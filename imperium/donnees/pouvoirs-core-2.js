@@ -73,8 +73,8 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     id: 'plasma-torch', nom: 'Torche à plasma', nomEn: 'Plasma Torch', discipline: 'pyromancie',
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
-    degatsBase: 4, ajouteDR: false, etats: [],
-    resume: 'Jusqu’au prochain tour, la main est enveloppée d’un plasma inoffensif pour vous, qui éclaire votre zone et sert de torche à plasma ; en mêlée, la main inflige 4 + bonus de Volonté de dégâts (Loud, Rending).',
+    degatsBase: 4, ajouteDR: false, etats: ['enflamme'],
+    resume: 'Jusqu’au prochain tour, la main est enveloppée d’un plasma inoffensif pour vous, qui éclaire votre zone et sert de torche à plasma ; en mêlée, la main inflige 4 + bonus de Force mentale (FM) de dégâts (Inflige (Enflammé), Bruyant, Rend (bonus de FM)).',
     source: 'Livre de base p. 178'
   }),
   Object.freeze({
@@ -82,7 +82,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'ardu', portee: 'special',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['aveugle'],
-    resume: 'Peau incandescente jusqu’au prochain tour : lumière vive dans votre zone et faible dans les zones adjacentes ; en action gratuite, intensifiez-la pour que votre zone devienne un danger mineur et que la première créature y entrant par round réussisse un test d’Endurance ardu opposé ou soit Aveuglée jusqu’au prochain tour. Portée imprimée : Special.',
+    resume: 'Peau incandescente jusqu’au prochain tour (portée imprimée : Special) : lumière vive dans votre zone et faible dans les zones adjacentes ; en action gratuite, intensifiez-la pour que votre zone devienne un danger mineur et qu’une créature qui y entre pour la première fois du round ou y commence son tour réussisse un test d’Endurance ardu opposé ou soit Aveuglée jusqu’au prochain tour (sauf vous).',
     source: 'Livre de base p. 178'
   }),
   Object.freeze({
@@ -179,7 +179,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Votre zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['a-terre'],
-    resume: 'Tourbillon de force dans votre zone jusqu’au prochain tour : terrain difficile, la première créature y entrant par round teste l’Athlétisme (Force) accessible opposé ou tombe À terre, les attaques dans ou à travers la zone se font avec un désavantage, et les objets non arrimés d’encombrement inférieur ou égal au DR sont projetés (ceux de 0 encombrement volent en tous sens).',
+    resume: 'Tourbillon de force dans votre zone jusqu’au prochain tour : terrain difficile, toute créature qui y entre (1re fois du round) ou y commence son tour teste l’Athlétisme (Force) accessible opposé ou tombe À terre, les attaques dans ou à travers la zone ont un désavantage, et les objets non arrimés d’encombrement inférieur ou égal au DR sont projetés (ceux de 0 encombrement volent en tous sens).',
     source: 'Livre de base p. 181'
   }),
   Object.freeze({
@@ -187,7 +187,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 4, difficulte: 'tres-ardu', portee: 'moyenne',
     cible: '1 zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['sonne'],
-    resume: 'Brèche béante dans une zone à moyenne portée : terrain difficile, zone gangrenée par le Warp et danger mortel jusqu’au prochain tour ; une créature blessée par le pouvoir teste la Discipline (Psychique) très ardu opposé ou est Sonnée. À l’arrêt du pouvoir, 1d10 au-dessus du bonus de Volonté : le vortex persiste jusqu’à ce qu’un psyker le ferme (test de Maîtrise psychique très ardu).',
+    resume: 'Brèche béante dans une zone à moyenne portée : terrain difficile, zone gangrenée par le Warp et danger mortel jusqu’au prochain tour ; une créature blessée par le pouvoir teste la Discipline (Psychique) très ardu opposé ou est Sonnée. À l’arrêt du pouvoir, si 1d10 ≥ bonus de FM, le vortex persiste jusqu’à ce qu’un psyker le ferme (test de Maîtrise psychique très ardu).',
     source: 'Livre de base p. 181'
   }),
   // --- Télépathie (p. 182-184) ---
@@ -268,7 +268,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['effraye'],
-    resume: 'Déverrouille les pires craintes d’une créature à moyenne portée : test de Discipline (Peur) ardu opposé, sinon elle devient Effrayée jusqu’au prochain tour ; seule elle voit la source illusoire de sa peur, toujours à sa portée immédiate. Elle retente le test à chaque fin de tour et est immunisée une heure si elle gagne.',
+    resume: 'Déverrouille les pires craintes d’une créature à moyenne portée : test de Discipline (Peur) ardu opposé, sinon elle devient Effrayée (majeur) jusqu’au prochain tour ; seule elle voit la source illusoire de sa peur, toujours à sa portée immédiate. Elle retente le test à chaque fin de tour et est immunisée une heure si elle gagne.',
     source: 'Livre de base p. 184'
   })
 ]);
