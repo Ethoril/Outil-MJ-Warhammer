@@ -82,7 +82,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: '1 zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Un phénomène psychique de la table p. 164 par DR apparaît dans une zone à portée moyenne jusqu’au prochain tour.',
+    resume: 'Un jet sur la table des phénomènes psychiques (p. 164) par DR ; vous choisissez un seul des résultats, qui apparaît dans une zone à portée moyenne jusqu’au début de votre prochain tour.',
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
@@ -114,7 +114,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
     degatsBase: 4, ajouteDR: true, etats: ['a-terre'],
-    resume: 'Anneau d’énergie ardente : chaque créature de votre zone subit 4 + bonus de Volonté + DR de dégâts et doit réussir un test d’Athlétisme (Force) opposé Accessible ou tomber À terre.',
+    resume: 'Anneau d’énergie ardente : chaque créature de votre zone, sauf vous, subit 4 + bonus de Volonté + DR de dégâts et doit réussir un test d’Athlétisme (Force) opposé Accessible ou tomber À terre.',
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
@@ -162,7 +162,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Un objet d’encombrement inférieur au DR devient brûlant : dégâts égaux au bonus de Volonté au contact, répétés à chaque fin de tour de la victime ; l’armure d’une armure portée n’atténue pas ces dégâts.',
+    resume: 'Un objet d’encombrement inférieur ou égal au DR devient brûlant : dégâts égaux au bonus de Volonté au contact, répétés à chaque fin de tour de la victime ; l’armure d’une armure portée n’atténue pas ces dégâts.',
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
@@ -194,7 +194,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: 'Spécial (objets)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Manipule des objets d’encombrement total inférieur au DR comme des mains invisibles (déplacement grossier dans votre zone, attaque de mêlée : 1 dégât par point d’encombrement, arme Ineffective).',
+    resume: 'Manipule des objets d’encombrement total inférieur ou égal au DR comme des mains invisibles (déplacement grossier dans votre zone, attaque de mêlée : 1 dégât par point d’encombrement, arme Ineffective).',
     source: 'Livre de base p. 171'
   }),
   // --- Biomancie (p. 171-173) ---
