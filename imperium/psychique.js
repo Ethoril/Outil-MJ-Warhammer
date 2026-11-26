@@ -1,0 +1,419 @@
+/**
+ * Imperium Maledictum : moteur psychique pur (Chapitre VI du Core Book, p. 161-166) — Seuil Warp,
+ * Charge Warp, Manifestation (Poussée, Abjuration « Deny the Witch! »), pouvoirs soutenus,
+ * Purgation, Phénomènes psychiques (table p. 164) et Périls du Warp (table p. 165).
+ *
+ * Module pur : aucun accès au DOM, aucun hasard implicite. Tous les dés passent par le
+ * fournisseur injecté `des = { d100(meta), lancer(expression, meta) }` (ou directement une
+ * fonction `rng` -> [0, 1[), avec un `meta.motif` explicite pour chaque jet, afin d'être sondé
+ * plus tard par `saisie-des.js` : 'manifestation', 'abjurer-sorcier', 'poussee-warp',
+ * 'purgation', 'phenomenes-psychiques', 'controle-warp', 'perils-warp'.
+ *
+ * Seul import autorisé : ./regles.js. Page PDF = page imprimée du Core Book, citée en commentaire.
+ * Yards = mètres, même valeur sans conversion. Un champ facultatif absent se lit comme vide au
+ * point de lecture (ex. `acteur.chargeWarp` absent -> 0). Aucune donnée d'entrée n'est mutée :
+ * chaque fonction retourne de nouveaux objets.
+ *
+ * Acteur (profil) : `{ id, carac: { FM, ... }, competences: { 'Maîtrise psychique': 50, ... },
+ * psyker: null | { assermente, seuilWarpBonus, pouvoirs }, chargeWarp, soutenus, corruption,
+ * etats, perilsEnAttente }`. Pouvoir : `{ id, nom, warpRating, competence?, caracFallback?,
+ * difficulte?, kind? }` (`kind` = 'test' par défaut, 'melee'/'tir' pour une attaque psychique).
+ */
+import { ETATS, bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
+
+// ---------------------------------------------------------------------------
+// Dés injectés : un appel par dé, RangeError si le dé manque
+// ---------------------------------------------------------------------------
+
+/** Accepte `{ d100(meta), lancer(expr, meta) }` ou une fonction `rng`. */
+function normaliserDes(des) {
+  if (typeof des === 'function') {
+    const rng = des;
+    return {
+      d100: () => 1 + Math.floor(rng() * 100),
+      lancer: expr => lancerExpression(expr, rng)
+    };
+  }
+  if (des && typeof des.d100 === 'function' && typeof des.lancer === 'function') return des;
+  throw new RangeError('Fournisseur de dés absent : des = { d100(meta), lancer(expression, meta) } ou rng requis.');
+}
+
+function d100(des, meta) {
+  const r = des.d100(meta);
+  const jet = typeof r === 'number' ? r : r?.jet;
+  return normaliserJet(jet); // RangeError si hors 1-100
+}
+
+function lancerDes(des, expression, meta) {
+  const v = des.lancer(expression, meta);
+  if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
+  return v;
+}
+
+// ---------------------------------------------------------------------------
+// Constantes et tables (p. 160-165)
+// ---------------------------------------------------------------------------
+
+/** Les six disciplines psychiques (p. 160-161 : pouvoirs mineurs + cinq disciplines). */
+export const DISCIPLINES = Object.freeze(['mineur', 'biomancie', 'divination', 'pyromancie', 'telekinesis', 'telepathie']);
+
+/**
+ * Table des Phénomènes psychiques (p. 164). La table imprimée commence à 11 : un jet de 01-10
+ * est sans effet (entrée 'aucun'). 101-125 : relancer et appliquer les deux effets ; 126+ :
+ * relancer sur la table des Périls (p. 165) comme si le test de contrôle de la Charge Warp
+ * était raté. `etat` = condition possible (avec son déclencheur en `si`).
+ */
+export const TABLE_PHENOMENES_PSYCHIQUES = Object.freeze([
+  Object.freeze({ min: 1, max: 10, id: 'aucun', nom: 'Aucun phénomène', resume: 'La table imprimée commence à 11 (p. 164) : aucun effet.', persistantResume: 'Aucun.', page: 164 }),
+  Object.freeze({ min: 11, max: 45, id: 'givre', nom: 'Givre', resume: 'La zone se couvre d’une fine couche de givre et d’un froid contre nature qui traverse vêtements et armures.', persistantResume: 'Le froid devient permanent.', page: 164 }),
+  Object.freeze({ min: 46, max: 49, id: 'hurlement-banshee', nom: 'Hurlement de banshee', resume: 'Un cri strident emplit la zone et couvre par intermittence tous les autres sons.', persistantResume: 'Des cris assourdissants se font entendre chaque jour.', page: 164 }),
+  Object.freeze({ min: 50, max: 52, id: 'larmes-de-sang', nom: 'Larmes de sang', resume: 'Images, icônes et statues de la zone semblent saigner.', persistantResume: 'Le saignement devient permanent.', page: 164 }),
+  Object.freeze({ min: 53, max: 55, id: 'sangsue-respiratoire', nom: 'Sangsue respiratoire', resume: 'L’air est aspiré des poumons de tous les présents : test d’Endurance (Fortitude) +0 ou Sonné pendant 1 round.', persistantResume: 'L’air de la zone devient définitivement irrespirable (comme une grenade suffocante, p. 135).', etat: [{ id: 'sonne', niveau: 'mineur', si: 'test d’Endurance +0 raté' }], page: 164 }),
+  Object.freeze({ min: 56, max: 58, id: 'sombre-presage', nom: 'Sombre presage', resume: 'Une brise sifflante inspire à ceux qui sont proches une angoisse indicible : test de Discipline (Peur) +0 ou Effrayé.', persistantResume: 'La zone devient définitivement oppressante.', etat: [{ id: 'effraye', niveau: 'mineur', si: 'test de Discipline (Peur) +0 raté' }], page: 164 }),
+  Object.freeze({ min: 59, max: 62, id: 'reflet-distoru', nom: 'Reflet distordu', resume: 'Les surfaces réfléchissantes de la zone montrent une version déformée et troublante de la réalité.', persistantResume: 'Les surfaces ne reflètent plus jamais ce qui est réellement présent.', page: 164 }),
+  Object.freeze({ min: 63, max: 67, id: 'chute-vers-le-haut', nom: 'Chute vers le haut', resume: 'La gravité s’inverse quelques secondes : test de Réflexes (Acrobaties) +0 ou chute de 10 mètres.', persistantResume: 'La gravité de la zone est définitivement altérée (surchargé, p. 357).', page: 164 }),
+  Object.freeze({ min: 68, max: 71, id: 'froid-glacial', nom: 'Froid glacial', resume: 'Les surfaces proches deviennent glaciales et l’haleine forme de la buée.', persistantResume: 'La zone reste froide et compte comme un environnement froid (p. 218).', page: 164 }),
+  Object.freeze({ min: 72, max: 76, id: 'ver-memoire', nom: 'Ver de mémoire', resume: 'Chacun peine à se souvenir de détails mineurs (noms, heure).', persistantResume: 'La zone devient un lieu d’oubli permanent.', page: 164 }),
+  Object.freeze({ min: 77, max: 81, id: 'paranoia-montante', nom: 'Paranoïa montante', resume: 'Chacun a la conviction soudaine et inébranlable d’être observé.', persistantResume: 'La zone baigne dans une méfiance permanente.', page: 164 }),
+  Object.freeze({ min: 82, max: 85, id: 'pourriture', nom: 'Pourriture et décomposition', resume: 'Les denrées périssables deviennent immangeables et la petite faune périt.', persistantResume: 'La zone garde une odeur de pourriture et les maladies y sont fréquentes.', page: 164 }),
+  Object.freeze({ min: 86, max: 95, id: 'voile-de-tenebres', nom: 'Voile de ténèbres', resume: 'Toutes les sources de lumière faiblissent nettement : la zone devient mal éclairée.', persistantResume: 'L’obscurcissement devient permanent.', page: 164 }),
+  Object.freeze({ min: 96, max: 100, id: 'echos-du-warp', nom: 'Échos du Warp', resume: 'Tous ceux qui sont dans la zone entendent des voix d’événements passés ou à venir : test de Discipline +0 ou Sonné.', persistantResume: 'Des voix hantent la zone pour toujours.', etat: [{ id: 'sonne', niveau: 'mineur', si: 'test de Discipline +0 raté' }], page: 164 }),
+  Object.freeze({ min: 101, max: 125, id: 'perforation-psychique', nom: 'Perforation psychique', resume: 'Relancer sur cette table (en ignorant les 101+) et appliquer les deux effets, standard et persistant.', persistantResume: 'Les deux effets persistants s’appliquent.', page: 164 }),
+  Object.freeze({ min: 126, max: Infinity, id: 'perils-du-warp', nom: 'Périls du Warp', resume: 'Relancer sur la table des Périls du Warp (p. 165), comme si le test de contrôle de la Charge Warp accumulée était raté.', persistantResume: 'Idem.', page: 164 })
+]);
+
+/**
+ * Table des Périls du Warp (p. 165). `corruption` = points de Corruption subis ; `degatsExpr` =
+ * dégâts à appliquer par le MJ (expression de dés) ; `etats` = conditions subies directement.
+ * La table imprimée commence à 11 et se termine à 171+ : un total hors bornes est ramené à
+ * l’entrée extrême.
+ */
+export const TABLE_PERILS_WARP = Object.freeze([
+  Object.freeze({ min: 11, max: 40, id: 'rattled', nom: 'Ébranlé', resume: 'Un aperçu d’une chose du Warp fait frissonner le psyker.', corruption: 1, etats: [{ id: 'effraye', niveau: 'mineur' }], page: 165 }),
+  Object.freeze({ min: 41, max: 45, id: 'gritted-teeth', nom: 'Dents serrées', resume: 'La puissance vous traverse : le psyker subit 3 blessures.', corruption: 1, degatsExpr: '3', page: 165 }),
+  Object.freeze({ min: 46, max: 50, id: 'decharge-psychique', nom: 'Décharge psychique', resume: 'Tous les appareils électroniques portés perdent leur charge.', corruption: 1, page: 165 }),
+  Object.freeze({ min: 51, max: 55, id: 'cascade-warplight', nom: 'Cascade de warplight', resume: 'Des arcs de lumière irisée jaillissent : tous les autres personnages à Courte portée subissent une touche à 1d10+6 dégâts (esquive comme un tir avec +1 DR).', corruption: 1, degatsExpr: '1d10+6', page: 165 }),
+  Object.freeze({ min: 56, max: 60, id: 'backlash', nom: 'Retour de flamme', resume: 'Une décharge violente abîme l’esprit du psyker.', corruption: 2, etats: [{ id: 'sonne', niveau: 'mineur' }], page: 165 }),
+  Object.freeze({ min: 61, max: 65, id: 'stolen-tongue', nom: 'Langue volée', resume: 'Le psyker est incapable de parler pendant 1d10 heures.', corruption: 2, page: 165 }),
+  Object.freeze({ min: 66, max: 70, id: 'photosensibilite', nom: 'Photosensibilité', resume: 'Pendant 1d10 heures, le psyker voit dans une obscurité presque totale mais est Aveuglé par la lumière vive.', corruption: 2, page: 165 }),
+  Object.freeze({ min: 71, max: 75, id: 'feature-creep', nom: 'Dérapage physique', resume: 'Un détail de l’apparence change subtilement et définitivement (au choix du MJ).', corruption: 2, page: 165 }),
+  Object.freeze({ min: 76, max: 80, id: 'gibbering-wreck', nom: 'Ruine babillante', resume: 'Le psyker hurle, l’esprit tordu par de terribles visions, et subit une source de Corruption modérée.', corruption: 2, etats: [{ id: 'sonne', niveau: 'mineur' }], page: 165 }),
+  Object.freeze({ min: 81, max: 85, id: 'soul-sear', nom: 'Brûlure d’âme', resume: 'Pendant 1d10 heures, le psyker ne peut utiliser aucun pouvoir psychique.', corruption: 2, page: 165 }),
+  Object.freeze({ min: 86, max: 90, id: 'locked-in', nom: 'Enfermé', resume: 'Le corps du psyker est immobilisé par une force invisible (Force 50) pendant 1d10 rounds.', corruption: 2, etats: [{ id: 'entrave', niveau: 'mineur' }], page: 165 }),
+  Object.freeze({ min: 91, max: 95, id: 'concussive-blast', nom: 'Onde de choc', resume: 'Le psyker est rendu Inconscient ; à Courte portée, test d’Endurance +0 ou Sonné.', corruption: 3, etats: [{ id: 'inconscient' }], page: 165 }),
+  Object.freeze({ min: 96, max: 100, id: 'blood-rain', nom: 'Pluie de sang', resume: 'Une tempête psychique couvre la zone de sang ; dans la zone, la Charge Warp des pouvoirs est doublée.', corruption: 3, page: 165 }),
+  Object.freeze({ min: 101, max: 105, id: 'timeslip', nom: 'Glissement temporel', resume: 'Le psyker est projeté 1d10 rounds dans le futur (il disparaît aux yeux des autres).', corruption: 3, page: 165 }),
+  Object.freeze({ min: 106, max: 110, id: 'daemonic-emergence', nom: 'Émergence démoniaque', resume: 'Un démon jaillit du Warp à Courte portée (1d10 : 1-3 Portepeste p. 352, 4-6 Sanguinaire p. 351, 7-8 Démonette p. 352, 9-10 Horror rose p. 353).', corruption: 3, page: 165 }),
+  Object.freeze({ min: 111, max: 140, id: 'cataclysmic-blast', nom: 'Décharge cataclysmique', resume: 'Le psyker et tous les personnages à Courte portée subissent une touche à 3d10 dégâts (Énergie) ; tout son équipement est détruit.', corruption: 3, degatsExpr: '3d10', page: 165 }),
+  Object.freeze({ min: 141, max: 150, id: 'mass-possession', nom: 'Possession de masse', resume: 'Des entités démoniaques utilisent le psyker comme pont : chaque round, 1d10, sur 8+ l’effet cesse ; le psyker ne peut pas se déplacer et subit une Corruption modérée.', corruption: 5, page: 165 }),
+  Object.freeze({ min: 151, max: 170, id: 'daemonhost', nom: 'Hôte de démon', resume: 'Test de Discipline Très ardu (-30) immédiat ou le psyker est possédé par un démon (presque sûrement mort).', corruption: 10, page: 165 }),
+  Object.freeze({ min: 171, max: Infinity, id: 'eye-of-terror', nom: 'Œil de la Terreur', resume: 'Une immense porte vers l’immaterium s’ouvre et quelque chose de terrible en émerge (au choix du MJ).', corruption: 5, page: 165 })
+]);
+
+/** Consulte la table des Phénomènes psychiques (p. 164) ; jet de 1 à +infini (101+ possible après modificateur). */
+export function consulterPhenomene(jet) {
+  return consulterPlage(TABLE_PHENOMENES_PSYCHIQUES, jet);
+}
+
+/** Consulte la table des Périls du Warp (p. 165) ; total borné à l’entrée extrême si hors table (table 11 à 171+). */
+export function consulterPerils(total) {
+  return consulterPlage(TABLE_PERILS_WARP, total);
+}
+
+function consulterPlage(table, valeur) {
+  const v = Number(valeur);
+  if (!Number.isInteger(v) || v < 1) throw new RangeError(`Valeur de table hors de 1+ : ${valeur}`);
+  const trouvee = table.find(e => v >= e.min && v <= e.max);
+  if (trouvee) return trouvee;
+  return v < table[0].min ? table[0] : table[table.length - 1]; // borné au max (p. 164-165 : dernières entrées 126+ / 171+)
+}
+
+// ---------------------------------------------------------------------------
+// Seuil Warp et plancher des pouvoirs soutenus (p. 162-163)
+// ---------------------------------------------------------------------------
+
+/** Seuil Warp = bonus de FM + bonus propre au psyker (ex. talent Psyker assermenté), p. 163. */
+export function seuilWarpDe(acteur) {
+  return bonusCarac(acteur?.carac?.FM) + (acteur?.psyker?.seuilWarpBonus ?? 0);
+}
+
+/** Plancher de Charge Warp = somme des Warp Rating des pouvoirs actuellement soutenus, p. 162. */
+export function plancherWarpSoutenu(soutenus = []) {
+  return (soutenus ?? []).reduce((s, p) => s + (Number(p?.warpRating ?? 0) || 0), 0);
+}
+
+/** Seuil d'un test de compétence (p. 92, 316) : compétence, compétence parente, puis caractéristique de repli. */
+function seuilDe(acteur, competence, caracFallback = 'FM') {
+  const c = acteur?.competences ?? {};
+  if (c[competence] !== null && c[competence] !== undefined) return Number(c[competence]);
+  const m = String(competence).match(/^(.+)\s*\((.+)\)$/);
+  if (m && c[m[1].trim()] !== null && c[m[1].trim()] !== undefined) return Number(c[m[1].trim()]);
+  return Number(acteur?.carac?.[caracFallback] ?? 0);
+}
+
+/** Applique des conditions à un acteur (p. 356-357 : condition à paliers repetée -> majeure). */
+function appliquerEtats(acteur, etats) {
+  let cur = acteur.etats ?? [];
+  for (const e of etats ?? []) {
+    const def = ETATS.find(d => d.id === e.id);
+    if (!def) throw new RangeError(`État inconnu : ${e.id}.`);
+    if (def.niveaux) {
+      const existant = cur.find(x => x.id === e.id);
+      cur = existant
+        ? cur.map(x => (x.id === e.id ? { id: e.id, niveau: 'majeur' } : x))
+        : [...cur, { id: e.id, niveau: e.niveau === 'majeur' ? 'majeur' : 'mineur' }];
+    } else if (!cur.some(x => x.id === e.id)) {
+      cur = [...cur, { id: e.id }];
+    }
+  }
+  return { ...acteur, etats: cur };
+}
+
+// ---------------------------------------------------------------------------
+// Manifestation d'un pouvoir (p. 161-163)
+// ---------------------------------------------------------------------------
+
+/**
+ * Manifeste un pouvoir psychique (p. 161-163).
+ * params : `{ acteur, pouvoir, difficulte?, avantages = [], desavantages = [], bonusDR = 0,
+ * pousser = false, abjurations = [], optionId? }` ; `des` en second argument.
+ *
+ * - Test de Maîtrise psychique (compétence du pouvoir, carac de repli 'FM') à la difficulté du
+ *   pouvoir ; `kind` = pouvoir.kind ?? 'test' (p. 162 : pas de coup critique direct, un double
+ *   réussi réduit seulement le Warp Rating de BFM, min 1).
+ * - Poussée (`pousser`, p. 162) : Avantage ajouté au test + 1d10 de Charge Warp (motif
+ *   'poussee-warp') quel que soit le résultat ; échec + maladresse -> Périls du Warp immédiats.
+ * - Abjuration (`abjurations`, p. 163) : liste de DR bruts des psykers adverses ; pénalité
+ *   cumulée -1 DR à partir de la 2e tentative, chaque DR positif restant retranche 1 DR au test.
+ * - Gain de Charge Warp (p. 162) : succès -> Warp Rating (double : max(1, WR - BFM)) ;
+ *   échec -> min(WR, |DR|) ; maladresse (99-00 ou double en échec) -> gain doublé.
+ * - Si l'Avantage laisse le choix d'inverser (p. 189) et sans `optionId`, retourne
+ *   `{ enAttenteInversion: true, apercu }` sans jamais contourner le choix du MJ.
+ */
+export function manifesterPouvoir(params, des) {
+  const { acteur, pouvoir, difficulte, avantages = [], desavantages = [], bonusDR = 0, pousser = false, abjurations = [], optionId } = params ?? {};
+  if (!acteur || !pouvoir) throw new RangeError('manifesterPouvoir exige params.acteur et params.pouvoir.');
+  const desN = normaliserDes(des);
+  const competence = pouvoir.competence ?? 'Maîtrise psychique';
+  const caracFallback = pouvoir.caracFallback ?? 'FM';
+  const seuil = seuilDe(acteur, competence, caracFallback);
+  const diff = difficulte ?? pouvoir.difficulte ?? 'intermediaire';
+  const kind = pouvoir.kind ?? 'test';
+  const av = pousser ? [...avantages, 'poussee'] : [...avantages]; // p. 162 : la Poussée donne un Avantage
+  let bonusDRTotal = Number(bonusDR) || 0;
+  (abjurations ?? []).forEach((a, i) => {
+    const dr = typeof a === 'number' ? a : Number(a?.dr ?? 0);
+    const apresPenalite = dr - i; // p. 163 : -1 DR cumulé à partir de la 2e tentative contre le même pouvoir
+    if (apresPenalite > 0) bonusDRTotal -= apresPenalite; // chaque +DR restant retranche 1 DR au test
+  });
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'manifestation', pouvoir: pouvoir.id ?? pouvoir.nom ?? null, pousser: pousser === true });
+  let ap = prevoirTest({ seuil, jet, difficulte: diff, avantages: av, desavantages, bonusDR: bonusDRTotal, kind });
+  if (ap.choixRequis) {
+    if (optionId) {
+      ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
+    } else {
+      return { enAttenteInversion: true, apercu: ap, acteur }; // choix explicite du MJ requis
+    }
+  }
+  const jetEff = ap.jet;
+  const double = jetEff === 100 || jetEff % 11 === 0; // p. 213
+  const maladresse = jetEff >= 99 || (double && !ap.reussi); // p. 188, 213, 162
+  const bfm = bonusCarac(acteur.carac?.FM);
+  const wr = Number(pouvoir.warpRating ?? 0) || 0;
+  let gain;
+  if (ap.reussi) {
+    gain = double ? Math.max(1, wr - bfm) : wr; // p. 162 : critique -> WR - BFM, min 1
+  } else {
+    gain = Math.min(wr, Math.abs(ap.dr)); // p. 162 : 1 Charge par -DR, max WR (min 0)
+  }
+  if (maladresse) gain *= 2; // p. 162 : maladresse -> Charge doublée
+  let pousseeJet = null;
+  if (pousser) {
+    pousseeJet = lancerDes(desN, '1d10', { id: acteur.id, motif: 'poussee-warp' }); // p. 162 : +1d10 dans tous les cas
+    gain += pousseeJet;
+  }
+  let acteur2 = { ...acteur, chargeWarp: (Number(acteur.chargeWarp ?? 0) || 0) + gain };
+  let perils = null;
+  if (pousser && !ap.reussi && maladresse) {
+    // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats (comme un test de contrôle raté, p. 166)
+    const excedent = Math.max(0, (acteur2.chargeWarp ?? 0) - seuilWarpDe(acteur));
+    perils = resoudrePerilsWarpInterne(acteur2, excedent, desN);
+    acteur2 = perils.acteur;
+  }
+  return {
+    enAttenteInversion: false,
+    acteur: acteur2,
+    test: ap,
+    gainWarp: gain,
+    chargeWarp: acteur2.chargeWarp,
+    pousseeJet,
+    double,
+    maladresse,
+    perils
+  };
+}
+
+/**
+ * Test d'Abjuration « Deny the Witch! » (p. 163) : Maîtrise psychique (+0) d'un psyker adverse
+ * à Courte portée. Passe le DR brut à `manifesterPouvoir` (via `abjurations`), qui applique la
+ * pénalité cumulée (-1 DR à partir de la 2e tentative contre le même pouvoir).
+ */
+export function abjurerSorcier(acteur, des) {
+  if (!acteur) throw new RangeError('abjurerSorcier exige un acteur.');
+  const desN = normaliserDes(des);
+  const competence = 'Maîtrise psychique';
+  const seuil = seuilDe(acteur, competence, 'FM');
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'abjurer-sorcier' });
+  const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 163
+  return { test: ap, dr: ap.dr, reussi: ap.reussi, enAttenteInversion: ap.choixRequis === true };
+}
+
+// ---------------------------------------------------------------------------
+// Pouvoirs soutenus (p. 162)
+// ---------------------------------------------------------------------------
+
+/** Enregistre un pouvoir soutenu (durée 'Sustained') : plancher de Charge Warp tant qu'il dure, p. 162. */
+export function soutenirPouvoir(acteur, pouvoir) {
+  if (!acteur || !pouvoir) throw new RangeError('soutenirPouvoir exige acteur et pouvoir.');
+  const soutenus = [...(acteur.soutenus ?? []), { ...pouvoir, soutenu: true }];
+  return { acteur: { ...acteur, soutenus }, pouvoir };
+}
+
+/** Met fin à un pouvoir soutenu (ou à tous si `pouvoirId` est omis), p. 162. */
+export function cesserSoutien(acteur, pouvoirId) {
+  if (!acteur) throw new RangeError('cesserSoutien exige un acteur.');
+  const soutenus = pouvoirId === undefined || pouvoirId === null
+    ? []
+    : (acteur.soutenus ?? []).filter(s => s.id !== pouvoirId);
+  return { acteur: { ...acteur, soutenus } };
+}
+
+// ---------------------------------------------------------------------------
+// Purgation (p. 163-164)
+// ---------------------------------------------------------------------------
+
+/**
+ * Purgation (p. 163-164). Action : test de Discipline (Psychique) (+0).
+ * - Succès : retire jusqu'à BFM + DR de Charge Warp, sans jamais descendre sous le plancher des
+ *   pouvoirs soutenus ni sous 0 ; puis 1d100 sur la table des Phénomènes (p. 164) avec +10 au
+ *   résultat par Charge Warp retirée (p. 163). 101-125 : relance ; 126+ : Périls du Warp.
+ * - Échec : aucune Charge retirée, pas de jet de Phénomènes (p. 163).
+ * - Hors combat (`horsCombat: true`, p. 163) : aucun test, la Charge retombe au plancher soutenu
+ *   et un seul jet de Phénomènes, sans modificateur.
+ */
+export function purgerWarp(acteur, { horsCombat = false, optionId } = {}, des) {
+  if (!acteur) throw new RangeError('purgerWarp exige un acteur.');
+  const desN = normaliserDes(des);
+  const charge = Number(acteur.chargeWarp ?? 0) || 0;
+  const plancher = plancherWarpSoutenu(acteur.soutenus ?? []);
+  if (horsCombat) {
+    const retrait = Math.max(0, charge - plancher); // p. 163 : hors stress, on retire toute la Charge (plancher soutenu excepté)
+    let acteur2 = { ...acteur, chargeWarp: plancher };
+    const jet = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', horsCombat: true });
+    const res = resoudrePhenomenes(acteur2, jet, 0, desN); // un seul jet, sans modificateur, p. 163
+    acteur2 = res.acteur;
+    return { enAttenteInversion: false, acteur: acteur2, reussi: true, horsCombat: true, retrait, chargeWarp: acteur2.chargeWarp, test: null, phenomenes: res.phenomenes, perils: res.perils };
+  }
+  const competence = 'Discipline (Psychique)';
+  const seuil = seuilDe(acteur, competence, 'FM');
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'purgation' });
+  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 163
+  if (ap.choixRequis) {
+    if (optionId) ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
+    else return { enAttenteInversion: true, apercu: ap, acteur };
+  }
+  if (!ap.reussi) {
+    return { enAttenteInversion: false, acteur, reussi: false, test: ap, retrait: 0, chargeWarp: charge, phenomenes: [], perils: null }; // p. 163 : échec -> rien
+  }
+  const bfm = bonusCarac(acteur.carac?.FM);
+  const retrait = Math.min(bfm + ap.dr, Math.max(0, charge - plancher)); // p. 163 : BFM + DR, plancher soutenu et 0 respectés
+  let acteur2 = { ...acteur, chargeWarp: charge - retrait };
+  const jetP = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' });
+  const res = resoudrePhenomenes(acteur2, jetP, 10 * retrait, desN); // p. 163 : +10 par Charge Warp retirée
+  acteur2 = res.acteur;
+  return { enAttenteInversion: false, acteur: acteur2, reussi: true, test: ap, retrait, chargeWarp: acteur2.chargeWarp, phenomenes: res.phenomenes, perils: res.perils };
+}
+
+/** Relance éventuelle des Phénomènes (101-125, p. 164) puis délégation à 126+ (Périls, p. 164-165). */
+function resoudrePhenomenes(acteur, jet, modificateur, desN) {
+  const phenomenes = [];
+  let entree = consulterPhenomene(jet + modificateur);
+  let relances = 0;
+  while (entree.id === 'perforation-psychique' && relances < 5) { // p. 164 : relancer en ignorant les 101+
+    phenomenes.push(entree);
+    entree = consulterPhenomene(d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' }) + modificateur);
+    relances += 1;
+  }
+  phenomenes.push(entree);
+  let perils = null;
+  let acteur2 = acteur;
+  if (entree.id === 'perils-du-warp') { // p. 164 : Périls comme si le test de contrôle était raté (p. 166)
+    const excedent = Math.max(0, (Number(acteur.chargeWarp ?? 0) || 0) - seuilWarpDe(acteur));
+    perils = resoudrePerilsWarpInterne(acteur, excedent, desN);
+    acteur2 = perils.acteur;
+  }
+  return { acteur: acteur2, phenomenes, perils };
+}
+
+// ---------------------------------------------------------------------------
+// Dépassement du Seuil Warp en fin de tour (p. 166) et Périls du Warp (p. 163, 165)
+// ---------------------------------------------------------------------------
+
+/**
+ * Fin de tour (p. 166) : si Charge Warp > Seuil Warp, test de Maîtrise psychique (+0).
+ * - Succès : la Charge est contenue, les pouvoirs soutenus deviennent Overt (p. 166).
+ * - Échec : marque `perilsEnAttente = { excedent }` sur l’acteur pour le début du prochain tour.
+ */
+export function verifierDepassementWarp(acteur, des) {
+  if (!acteur) throw new RangeError('verifierDepassementWarp exige un acteur.');
+  const desN = normaliserDes(des);
+  const charge = Number(acteur.chargeWarp ?? 0) || 0;
+  const seuil = seuilWarpDe(acteur);
+  if (charge <= seuil) return { enAttenteInversion: false, acteur, depasse: false, reussi: null, test: null, perilsEnAttente: null };
+  const competence = 'Maîtrise psychique';
+  const seuilTest = seuilDe(acteur, competence, 'FM');
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'controle-warp' });
+  const ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 166
+  if (ap.choixRequis) return { enAttenteInversion: true, apercu: ap, acteur, depasse: true };
+  if (ap.reussi) {
+    // p. 166 : le pouvoir à peine contenu devient évident, les pouvoirs soutenus deviennent Overt
+    const soutenus = (acteur.soutenus ?? []).map(s => ({ ...s, overt: true }));
+    return { enAttenteInversion: false, acteur: { ...acteur, soutenus }, depasse: true, reussi: true, test: ap, overt: true, perilsEnAttente: null };
+  }
+  const excedent = charge - seuil; // p. 166 : +10 au jet de Périls par point de Charge au-delà du Seuil
+  return {
+    enAttenteInversion: false,
+    acteur: { ...acteur, perilsEnAttente: { excedent } },
+    depasse: true,
+    reussi: false,
+    test: ap,
+    perilsEnAttente: { excedent }
+  };
+}
+
+/**
+ * Résout les Périls du Warp (p. 165-166) : 1d100 + 10 × excédent (par défaut celui de
+ * `perilsEnAttente`), consultation de la table p. 165, Corruption appliquée, Charge Warp
+ * remise à 0 et pouvoirs soutenus terminés (p. 162, 166).
+ */
+export function resoudrePerilsWarp(acteur, params = {}, des) {
+  if (!acteur) throw new RangeError('resoudrePerilsWarp exige un acteur.');
+  const desN = normaliserDes(des);
+  const excedent = Number(params.excedent ?? acteur.perilsEnAttente?.excedent ?? 0) || 0;
+  return resoudrePerilsWarpInterne(acteur, excedent, desN);
+}
+
+function resoudrePerilsWarpInterne(acteur, excedent, desN) {
+  const jet = d100(desN, { id: acteur.id, motif: 'perils-warp', excedent }); // p. 165
+  const total = jet + 10 * excedent; // p. 166 : +10 par point de Charge au-delà du Seuil
+  const entree = consulterPerils(total);
+  let acteur2 = {
+    ...acteur,
+    corruption: (Number(acteur.corruption ?? 0) || 0) + entree.corruption, // p. 166 : Corruption indiquée par la table
+    chargeWarp: 0, // p. 166 : la Charge Warp retombe à 0
+    soutenus: [], // p. 162 : tous les pouvoirs soutenus prennent fin immédiatement
+    perilsEnAttente: null
+  };
+  acteur2 = appliquerEtats(acteur2, entree.etats ?? []);
+  return { acteur: acteur2, jet, total, excedent, entree };
+}
