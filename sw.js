@@ -26,6 +26,7 @@ const ASSETS_TO_CACHE = [
   './imperium/projection-carte.js',
   './imperium/psychique.js',
   './imperium/corruption.js',
+  './imperium/vehicules.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
