@@ -30,7 +30,8 @@ import { normaliserJet, prevoirTest } from './regles.js';
 function d100(des, meta) {
   if (!des || typeof des.d100 !== 'function') throw new RangeError(`Fournisseur de dés absent : d100(${JSON.stringify(meta)}) requis.`);
   const r = des.d100(meta);
-  return normaliserJet(typeof r === 'number' ? r : r?.jet);
+  // normaliserJet (regles.js) accepte aussi la chaîne '00' (vaut 100).
+  return normaliserJet(typeof r === 'number' || typeof r === 'string' ? r : r?.jet);
 }
 
 const clone = v => JSON.parse(JSON.stringify(v));
@@ -72,8 +73,8 @@ export const FACTIONS_IMPERIUM = Object.freeze([
  * Macharien pouvant servir de Patrons (MJ p. 50-51, profils p. 54-59).
  */
 export const TRIUMVIRAT_FER = Object.freeze([
-  Object.freeze({ id: 'obsidian-5-penta', nom: 'Triumvir Obsidian 5-Penta', faction: 'mechanicus', page: 54, resume: 'Dogmatique, pourfendeur d\'hérétiques, allié de l\'Inquisition et du Ministorum.' }),
-  Object.freeze({ id: 'lathe-axis-438', nom: 'Triumvir Lathe Axis-438', faction: 'mechanicus', page: 56, resume: 'Exploratrice, despise la politique, liée aux houses de Navigateurs et aux consortium d\'infractionnistes.' }),
+  Object.freeze({ id: 'obsidian-5-penta', nom: 'Triumvir Obsidian 5-Penta', faction: 'mechanicus', page: 54, resume: 'Dogmatique, pourfendeur d\'hérétiques, fondateur de la Macharia Vectorii et allié de l\'Inquisition.' }),
+  Object.freeze({ id: 'lathe-axis-438', nom: 'Triumvir Lathe Axis-438', faction: 'mechanicus', page: 56, resume: 'Exploratrice, averse à la politique, liée aux maisons de Libres-Marchands et à la Flotte impériale, et secrètement aux consortiums d\'infractionnistes.' }),
   Object.freeze({ id: 'tolmet-quartic-9', nom: 'Triumvir Tolmet Quartic-9', faction: 'mechanicus', page: 58, resume: 'Stratège skitarii, partisan de l\'unité avec les autres factions impériales.' })
 ]);
 
@@ -87,12 +88,16 @@ export function consulterFaction(factionId) {
 // ---------------------------------------------------------------------------
 // Boons et Liabilities du Patron (Core p. 29-41 ; PL p. 41-47)
 // ---------------------------------------------------------------------------
-// Catalogue compact : `{ id, nom, faction?, influenceDelta?, resume, source }`.
+// Catalogue compact : `{ id, nom, faction?, influenceDelta?, deltas?, siFactionPatron?, resume, source }`.
 // `faction` : id de faction unique quand le livre ne vise qu'une faction ; tableau d'ids
 // quand le livre liste plusieurs factions fixes ; null quand le choix revient au MJ
 // (entrée marquée `choixMJ: true`) ou à une circonstance narrative (ex. planète du Patron).
 // `influenceDelta` n'est appliqué par le moteur que pour une `faction` unique ou un tableau
-// non `choixMJ`.
+// non `choixMJ`. `deltas` : objet `{ factionId: delta }` pour les deltas multi-signes d'un
+// coup (ex. +1 avec trois factions et -1 avec une quatrième, PL p. 42). `siFactionPatron` :
+// règle conditionnelle `{ factionPatron: { factionCible: delta } }` (Core p. 32) ; plusieurs
+// cibles = au choix, résolues par `donnees.choix[boonId]` dans `definirPatron`, sinon la
+// première listée. Les entrées sans aucun de ces champs n'ont aucun effet d'Influence.
 
 /**
  * Boons du Patron (Core p. 29-36 ; PL p. 41-44). Sont retenus ici les Boons porteurs
@@ -107,7 +112,7 @@ export const BOONS_PATRON = Object.freeze([
   // Core p. 30
   Object.freeze({ id: 'air-support', nom: 'Appui aérien', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Transport planétaire de bonne qualité et une frappe aérienne par mission.', source: 'Core p. 30' }),
   Object.freeze({ id: 'blackmailer', nom: 'Maître chanteur', faction: 'infractionnistes', influenceDelta: +1, resume: 'Le Patron détient des secrets compromettants ; +1 Supériorité face à une cible par mission.', source: 'Core p. 30' }),
-  Object.freeze({ id: 'ameliorator', nom: 'Ameliorator', faction: ['mechanicus', 'administratum'], influenceDelta: +1, choixMJ: true, resume: 'Modifications d\'armes et augmétiques gratuites, exigées quand l\'occasion se présente.', source: 'Core p. 30' }),
+  Object.freeze({ id: 'ameliorator', nom: 'Ameliorator', resume: 'Modifications d\'armes et augmétiques gratuites, exigées quand l\'occasion se présente (aucun ajustement d\'Influence).', source: 'Core p. 30' }),
   Object.freeze({ id: 'ancient-servants', nom: 'Serviteurs anciens', faction: ['mechanicus', 'administratum'], influenceDelta: +1, choixMJ: true, resume: 'Un servo-crâne monotâche par personnage.', source: 'Core p. 30' }),
   Object.freeze({ id: 'astropathic-communication', nom: 'Communication astropathique', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Un astropath au service du Patron permet de communiquer dans le vide.', source: 'Core p. 30' }),
   Object.freeze({ id: 'cartographica-contacts', nom: 'Contacts de la Cartographica', faction: ['flotte-imperiale', 'libre-marchand'], influenceDelta: +1, choixMJ: true, resume: 'Cartes du vide et voyages à coût réduit, voire gratuits.', source: 'Core p. 30' }),
@@ -118,16 +123,17 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'clerk-cadre', nom: 'Cadre de clercs', faction: 'administratum', influenceDelta: +1, resume: 'Deux adepts de l\'Administratum déployés pour une journée par mission.', source: 'Core p. 31' }),
   Object.freeze({ id: 'contrabandist', nom: 'Contrebandier', faction: 'infractionnistes', influenceDelta: +1, resume: 'N\'importe quel équipement du chap. 5 à moitié prix avant la mission.', source: 'Core p. 31' }),
   Object.freeze({ id: 'conveyance-commander', nom: 'Commandant des transports', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Transport de bonne qualité gratuit et registres d\'expédition sur demande.', source: 'Core p. 31' }),
+  Object.freeze({ id: 'deploy-devout', nom: 'Déploiement de dévots', faction: 'ministorum', influenceDelta: +1, resume: 'Un nombre de dévots fanatiques égal au nombre de personnages, déployés pour une journée par mission.', source: 'Core p. 31' }),
   // Core p. 32
-  Object.freeze({ id: 'drop-squad', nom: 'Drop Squad', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Un nombre d\'Armsmen égal au nombre de personnages déployés pour une journée.', source: 'Core p. 32' }),
+  Object.freeze({ id: 'drop-squad', nom: 'Drop Squad', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Un nombre de soldats de la Flotte (Navis Imperialis) égal au nombre de personnages déployés pour une journée.', source: 'Core p. 32' }),
   Object.freeze({ id: 'gang-backup', nom: 'Renfort de gang', faction: 'infractionnistes', influenceDelta: +1, resume: 'Des gangers infractionnistes déployés pour une journée par mission.', source: 'Core p. 32' }),
-  Object.freeze({ id: 'ideologue-crusader', nom: 'Croisé idéologue', faction: 'ministorum', influenceDelta: +1, resume: 'Avantage pour rallier à la foi ; +1 Influence du Patron avec le Ministorum si le Patron sert l\'Astra Militarum, la Flotte ou un Libre-Marchand.', source: 'Core p. 32' }),
+  Object.freeze({ id: 'ideologue-crusader', nom: 'Croisé idéologue', siFactionPatron: { 'astra-militarum': { ministorum: +1 }, 'flotte-imperiale': { ministorum: +1 }, 'libre-marchand': { ministorum: +1 }, 'ministorum': { 'astra-militarum': +1, 'flotte-imperiale': +1 } }, resume: 'Avantage pour rallier à la foi ; +1 Influence du Patron avec le Ministorum si le Patron sert la Garde, la Flotte ou un Libre-Marchand, et avec la Garde ou la Flotte (au choix) s\'il sert le Ministorum.', source: 'Core p. 32' }),
   // Core p. 33
   Object.freeze({ id: 'machine-spirit-maintenance', nom: 'Maintenance des esprits-machines', faction: 'mechanicus', influenceDelta: +1, resume: 'Une inspection rituelle de machine par mission, ouvrant l\'accès à un lieu.', source: 'Core p. 33' }),
   Object.freeze({ id: 'munitorum-surplus', nom: 'Surplus du Munitorum', faction: 'astra-militarum', influenceDelta: +1, resume: 'Surplus de l\'Astra Militarum : un équipement au choix en début de mission.', source: 'Core p. 33' }),
   // Core p. 34
   Object.freeze({ id: 'plausible-deniability', nom: 'Déni plausible', faction: 'infractionnistes', influenceDelta: +1, resume: 'Des agents du Patron commettent un crime de votre choix pour vous couvrir.', source: 'Core p. 34' }),
-  Object.freeze({ id: 'oracular', nom: 'Oraculaire', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Portents du Patron via tarot impérial ; une pouvoir psychique de divination par mission.', source: 'Core p. 34' }),
+  Object.freeze({ id: 'oracular', nom: 'Oraculaire', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Présages du Patron via tarot impérial ; une pouvoir psychique de divination par mission.', source: 'Core p. 34' }),
   Object.freeze({ id: 'psyker-support', nom: 'Soutien psyker', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Un psyker sanctionné, Primaris Psyker, déployé pour une journée par mission.', source: 'Core p. 34' }),
   Object.freeze({ id: 'planetary-domination', nom: 'Domination planétaire', resume: 'Le Patron règne sur un monde : +1 Influence avec toutes les factions sur cette planète.', source: 'Core p. 34' }),
   Object.freeze({ id: 'recruitment-drive', nom: 'Levée en masse', faction: ['astra-militarum', 'administratum', 'flotte-imperiale'], influenceDelta: +1, choixMJ: true, resume: 'Une levée de recrues forcées interrompt la zone par mission.', source: 'Core p. 34' }),
@@ -135,7 +141,7 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'servitor-clade', nom: 'Clade de serviteurs', faction: 'mechanicus', influenceDelta: +1, resume: 'Un serviteur asservi à chaque personnage pour une journée par mission.', source: 'Core p. 35' }),
   Object.freeze({ id: 'registered-trader', nom: 'Commerçant enregistré', faction: ['administratum', 'flotte-imperiale', 'libre-marchand'], influenceDelta: +1, choixMJ: true, resume: 'Licence de commerce dans le secteur ; remise selon l\'Influence du Patron.', source: 'Core p. 35' }),
   Object.freeze({ id: 'summon-sermoniser', nom: 'Prêche sur convocation', faction: 'ministorum', influenceDelta: +1, resume: 'Un prêtre du Ministorum déployé pour une journée par mission.', source: 'Core p. 35' }),
-  Object.freeze({ id: 'seconded-troopers', nom: 'Troupes prêtées', faction: 'astra-militarum', influenceDelta: +1, resume: 'Une escouade de troopers de la Garde déployée pour une journée par mission.', source: 'Core p. 35' }),
+  Object.freeze({ id: 'seconded-troopers', nom: 'Troupes prêtées', faction: 'astra-militarum', influenceDelta: +1, resume: 'Une escouade de la Garde déployée pour une journée par mission.', source: 'Core p. 35' }),
   // Core p. 36
   Object.freeze({ id: 'voidport-peerage', nom: 'Pairie de spatioport', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Autorité sur un ou plusieurs spatioports : registres, inspection, verrouillage, transport à -50%.', source: 'Core p. 36' }),
   Object.freeze({ id: 'voidsman-training-facility', nom: 'Installation d\'entraînement des voidsmen', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Accès à une installation de formation de la Flotte ; coût en XP réduit de 20.', source: 'Core p. 36' }),
@@ -154,7 +160,7 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'arms-of-the-omnissiah', nom: 'Armes de l\'Omnimessie', faction: 'mechanicus', influenceDelta: +1, resume: 'Forge-temples produisant armes et armures spécialisées ; Avantage aux tests de disponibilité (PL p. 41).', source: 'PL p. 41' }),
   Object.freeze({ id: 'code-of-civility', nom: 'Code de civilité', faction: ['administratum', 'astra-telepathica', 'libre-marchand'], influenceDelta: +2, choixMJ: true, resume: 'Conseil du Patron sur les interactions aristocratiques ; +2 DR au prochain test social contre un noble (PL p. 42).', source: 'PL p. 42' }),
   Object.freeze({ id: 'cult-of-conveyance', nom: 'Culte de la Conveyance', faction: 'mechanicus', influenceDelta: +1, resume: 'Manufactorums produisant des véhicules ; Avantage aux tests de disponibilité de véhicules (PL p. 42).', source: 'PL p. 42' }),
-  Object.freeze({ id: 'ideologue-dominus', nom: 'Ideologue Dominus', faction: ['ministorum', 'astra-militarum', 'flotte-imperiale'], influenceDelta: +1, choixMJ: true, resume: 'Croisades du Patron : +1 Influence avec le Ministorum, l\'Astra Militarum et la Flotte, mais -1 avec le Mechanicus (PL p. 42).', source: 'PL p. 42' }),
+  Object.freeze({ id: 'ideologue-dominus', nom: 'Ideologue Dominus', deltas: { ministorum: +1, 'astra-militarum': +1, 'flotte-imperiale': +1, mechanicus: -1 }, resume: 'Croisades du Patron : +1 Influence avec le Ministorum, l\'Astra Militarum et la Flotte, mais -1 avec le Mechanicus (PL p. 42).', source: 'PL p. 42' }),
   Object.freeze({ id: 'lector-dogmatis', nom: 'Lector-Dogmatis', faction: 'mechanicus', influenceDelta: +1, resume: 'Avantage pour rallier les fidèles du Culte de Mars à la guerre sainte (PL p. 43).', source: 'PL p. 43' }),
   Object.freeze({ id: 'talent-retention', nom: 'Rétention des talents', faction: ['ministorum', 'astra-militarum', 'flotte-imperiale'], influenceDelta: +1, choixMJ: true, resume: 'Le Patron recycle les morts et blessés en serviteurs (PL p. 44).', source: 'PL p. 44' })
 ]);
@@ -173,9 +179,10 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'dealbreaker', nom: 'Rompteur de contrat', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la faction du contrat rompu.', source: 'Core p. 38' }),
   Object.freeze({ id: 'draconian', nom: 'Draconien', faction: 'infractionnistes', influenceDelta: -2, resume: 'Traitements sévères des hors-la-loi ; -2 Influence avec les Infractionnistes.', source: 'Core p. 38' }),
   Object.freeze({ id: 'enemy', nom: 'Ennemi', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la faction de l\'ennemi juré.', source: 'Core p. 38' }),
-  Object.freeze({ id: 'dogmatic', nom: 'Dogmatique', faction: ['astra-telepathica', 'mechanicus', 'administratum', 'astra-militarum', 'ministorum', 'inquisition', 'flotte-imperiale'], influenceDelta: -3, resume: '-3 Influence avec six factions pour intolérance envers toute déviation au Credo.', source: 'Core p. 38' }),
+  Object.freeze({ id: 'dogmatic', nom: 'Dogmatique', resume: 'Aucune tolérance pour la moindre déviation au Credo impérial ; punitions typiques (solde dockée, flagellation) sans ajustement d\'Influence.', source: 'Core p. 38' }),
+  Object.freeze({ id: 'excommunicated', nom: 'Excommunié', faction: ['astra-telepathica', 'mechanicus', 'administratum', 'astra-militarum', 'ministorum', 'inquisition', 'flotte-imperiale'], influenceDelta: -3, resume: 'Accusé de crimes contre l\'Imperium, voire déclaré Excommunicate Traitoris par l\'Inquisition ; -3 Influence avec sept factions impériales.', source: 'Core p. 38' }),
   // Core p. 39
-  Object.freeze({ id: 'loose-cannon', nom: 'Cannon loose', faction: 'administratum', influenceDelta: -2, resume: 'Mépris affiché du Lex Imperialis ; -2 Influence avec l\'Administratum.', source: 'Core p. 39' }),
+  Object.freeze({ id: 'loose-cannon', nom: 'Tête brûlée', faction: 'administratum', influenceDelta: -2, resume: 'Mépris affiché du Lex Imperialis ; -2 Influence avec l\'Administratum.', source: 'Core p. 39' }),
   Object.freeze({ id: 'known-meddler', nom: 'Mêlé-partout notoire', faction: null, influenceDelta: -1, choixMJ: true, resume: '-1 Influence avec deux factions au choix du MJ.', source: 'Core p. 39' }),
   // Core p. 40
   Object.freeze({ id: 'offended-the-omnissiah', nom: 'Omnimessie offensé', faction: 'mechanicus', influenceDelta: -2, resume: '-2 Influence avec le Mechanicus pour une offense à ses Tech-Priests.', source: 'Core p. 40' }),
@@ -185,7 +192,7 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'suspect', nom: 'Suspect', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec une faction qui le suspecte, typiquement l\'Inquisition.', source: 'Core p. 41' }),
   Object.freeze({ id: 'unorthodox-beliefs', nom: 'Croyances hétérodoxes', faction: 'ministorum', influenceDelta: -2, resume: '-2 Influence avec le Ministorum.', source: 'Core p. 41' }),
   // PL p. 45-46
-  Object.freeze({ id: 'deteriorated-cognition', nom: 'Cognition dégradée', faction: null, influenceDelta: -1, choixMJ: true, resume: '-1 Influence avec une faction cible ; le Patron oublie ou confond les informations.', source: 'PL p. 45' }),
+  Object.freeze({ id: 'deteriorated-cognition', nom: 'Cognition dégradée', resume: 'Facultés cognitives dégradées (âge, implant défectueux) : informations oubliées ou contradictoires, sans ajustement d\'Influence.', source: 'PL p. 45' }),
   Object.freeze({ id: 'emotionless-calculator', nom: 'Calculateur sans émotions', faction: null, influenceDelta: -1, choixMJ: true, resume: '-1 Influence avec deux factions au choix du MJ, par Rite de la Pensée Pure.', source: 'PL p. 45' }),
   Object.freeze({ id: 'harvester', nom: 'Moissonneur', faction: null, influenceDelta: -1, choixMJ: true, resume: '-1 Influence avec une faction loyale dont le Patron prélève les sujets.', source: 'PL p. 45' }),
   Object.freeze({ id: 'motive-force-fanatic', nom: 'Fanatique de la Force Motrice', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la secte Electro-Priest opposée à celle du Patron.', source: 'PL p. 46' })
@@ -219,7 +226,7 @@ export const TABLE_EVENEMENTS_ENTRE_MISSIONS = Object.freeze({
     Object.freeze({ min: 6, max: 14, id: 'rencontre-fortuite', nom: 'Rencontre fortuite', resume: 'Un individu détenant un savoir étrange ; le prochain effort de conseil d\'expert compte comme ayant déjà localisé un expert.', page: 230 }),
     Object.freeze({ min: 15, max: 19, id: 'dispute', nom: 'Dispute', resume: 'Rencontre malencontreuse avec une autre faction ; l\'individu garde une rancune durable.', page: 230 }),
     Object.freeze({ min: 20, max: 25, id: 'mort-dans-l-ombre', nom: 'Mort dans l\'ombre', resume: 'Un PNJ allié frôle la mort et requiert un effort pour être sauvé, sinon rancune ou décès.', page: 230 }),
-    Object.freeze({ min: 26, max: 29, id: 'poursuivi', nom: 'Poursuivi', resume: 'Le groupe est suivi ; prochaine mission avec l\'état Fatigué.', page: 230 }),
+    Object.freeze({ min: 26, max: 29, id: 'poursuivi', nom: 'Poursuivi', resume: 'Le groupe est suivi ; prochaine mission avec l\'état Exténué.', page: 230 }),
     Object.freeze({ min: 30, max: 32, id: 'emeutes', nom: 'Émeutes', resume: 'Émeutes dans la population ; -2 DR à tous les tests d\'efforts durant l\'inter-mission.', page: 230 }),
     Object.freeze({ min: 33, max: 37, id: 'contagion', nom: 'Contagion', resume: 'Épidémie ; test de Résistance Difficile (-10) ou maladie (état Empoisonné) à la prochaine mission.', page: 230 }),
     Object.freeze({ min: 38, max: 45, id: 'repression', nom: 'Répression', resume: 'Verrouillage par les autorités ; Désavantage aux tests d\'activité illicite et d\'efforts.', page: 230 }),
@@ -231,13 +238,13 @@ export const TABLE_EVENEMENTS_ENTRE_MISSIONS = Object.freeze({
     Object.freeze({ min: 64, max: 74, id: 'chasseur-de-primes', nom: 'Chasseur de primes', resume: 'Une prime est mise sur la tête du groupe ; un chasseur de primes surgira dans une future mission.', page: 231 }),
     Object.freeze({ min: 75, max: 79, id: 'obligations', nom: 'Obligations', resume: 'Un ancien créancier réclame un service substantiel, possiblement base d\'une future mission.', page: 231 }),
     Object.freeze({ min: 80, max: 85, id: 'opportunite-inesperee', nom: 'Opportunité inespérée', resume: 'Gains faciles : un effort de Revenus réussi rapporte le double durant cet inter-mission.', page: 231 }),
-    Object.freeze({ min: 86, max: 91, id: 'celebration-de-victoire', nom: 'Célébration de victoire', resume: 'Grande célébration ; les participants ignorent le prochain état Fatigué subi.', page: 231 }),
-    Object.freeze({ min: 92, max: 95, id: 'dime-ecrasante', nom: 'Dîme écrasante', resume: 'Perte de 50% de la richesse accumulée non investie, ou remise d\'une arme Commun/Courant par personnage.', page: 231 }),
+    Object.freeze({ min: 86, max: 91, id: 'celebration-de-victoire', nom: 'Célébration de victoire', resume: 'Grande célébration ; les participants ignorent le prochain état Exténué subi.', page: 231 }),
+    Object.freeze({ min: 92, max: 95, id: 'dime-ecrasante', nom: 'Dîme écrasante', resume: 'Perte de 50% de la richesse accumulée non investie, ou remise d\'une arme Commune ou Rare par personnage.', page: 231 }),
     Object.freeze({ min: 96, max: 100, id: 'visiteur-tres-important', nom: 'Visiteur très important', resume: 'Test social Très ardu (-30) : succès -> +1 Influence avec sa faction (max +2), échec -> -1.', page: 231 })
   ]),
   mechanicus: Object.freeze([
     Object.freeze({ min: 1, max: 6, id: 'sabotage', nom: 'Sabotage', resume: 'Serviteurs défectueux ; disponibilités du marché divisées par deux (arrondi au supérieur) jusqu\'au prochain inter-mission.', page: 133 }),
-    Object.freeze({ min: 7, max: 12, id: 'scrapcode', nom: 'Scrapcode', resume: 'Rumeurs d\'infestation de code ; un effort de purification rituelle sinon -2 DR aux tests de Rapport à la prochaine aventure.', page: 133 }),
+    Object.freeze({ min: 7, max: 12, id: 'scrapcode', nom: 'Scrapcode', resume: 'Rumeurs d\'infestation de code ; un effort de purification rituelle sinon -2 DR à tous les tests de Sociabilité à la prochaine aventure.', page: 133 }),
     Object.freeze({ min: 13, max: 18, id: 'rumeur-binarique', nom: 'Rumeur binarique', resume: 'Fluctuations aetheriques : pas d\'effort de consolidation d\'Influence durant cet inter-mission.', page: 133 }),
     Object.freeze({ min: 19, max: 25, id: 'volonte-du-triumvirat', nom: 'Volonté du Triumvirat', resume: 'Mission de loyauté sous forme d\'effort long terme ; une augmétique offerte à l\'issue.', page: 133 }),
     Object.freeze({ min: 26, max: 32, id: 'confusion-machine', nom: 'Confusion machine', resume: 'Test Tech (Ingénierie) étendu Ardu (-20), 6 succès requis ; réussite -> +1 Influence du Patron avec le Mechanicus.', page: 133 }),
@@ -283,19 +290,19 @@ export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
   // Efforts individuels, Core p. 231-234
   Object.freeze({ id: 'speculation', nom: 'Spéculation', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Investir des solaires en choisissant un risque de 1 à 20 ; au prochain inter-mission, 1d100 > risque -> gain de risque %, sinon tout est perdu.', source: 'Core p. 231-232' }),
   Object.freeze({ id: 'commission', nom: 'Commission', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Commander un équipement rare : localiser d\'abord un Tech-Priest (conseil d\'expert) puis payer le coût complet.', source: 'Core p. 232' }),
-  Object.freeze({ id: 'consolider-influence', nom: 'Consolider l\'Influence', type: 'individuelle', competence: 'Rapport (Charme)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport (Charme) Intermédiaire (+0) : réussite -> +1 Influence avec la faction (max +3) et -1 sur chacun des 3 contacts choisis ; fumble -> -1 Influence avec l\'un d\'eux.', source: 'Core p. 232, 194' }),
+  Object.freeze({ id: 'consolider-influence', nom: 'Consolider l\'Influence', type: 'individuelle', competence: 'Rapport', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport Intermédiaire (+0) : réussite -> +1 Influence avec la faction (max +3) et -1 sur chacun des 3 contacts choisis ; maladresse -> -1 Influence avec l\'un d\'eux.', source: 'Core p. 232, 194' }),
   Object.freeze({ id: 'crafting', nom: 'Fabrication', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; matériaux à 1/4 du prix ; un test par effort, test final à la fin.', source: 'Core p. 232-233' }),
   Object.freeze({ id: 'devout-worship', nom: 'Culte fervent', type: 'individuelle', competence: 'Lore (Théologie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test de Lore (Théologie) Intermédiaire (+0) : réussite -> +1 point de Destin jusqu\'à la fin de la prochaine mission.', source: 'Core p. 233' }),
-  Object.freeze({ id: 'exhaustive-drilling', nom: 'Exercices épuisants', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Une arme au choix : les fumbles avec cette arme sont ignorés à la prochaine mission.', source: 'Core p. 233' }),
+  Object.freeze({ id: 'exhaustive-drilling', nom: 'Exercices épuisants', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Une arme au choix : les maladresses avec cette arme sont ignorées à la prochaine mission.', source: 'Core p. 233' }),
   Object.freeze({ id: 'medicae-in-extremis', nom: 'Medicae in extremis', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Soigner une blessure grave ; exige d\'abord un chirurgien compétent (conseil d\'expert), trois tests de traitement possibles.', source: 'Core p. 233-234' }),
-  Object.freeze({ id: 'garner-reputation', nom: 'Se faire une réputation', type: 'individuelle', competence: 'Rapport (Charme)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport (Charme) Intermédiaire (+0) auprès d\'une faction déjà rencontrée : réussite -> +1 Influence avec elle jusqu\'à la fin de la prochaine mission ; fumble enregistré, tentatives suivantes Difficile (-10), second fumble -> -1 Influence.', source: 'Core p. 234' }),
+  Object.freeze({ id: 'garner-reputation', nom: 'Se faire une réputation', type: 'individuelle', competence: 'Rapport (Charme)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport (Charme) Intermédiaire (+0) auprès d\'une faction déjà rencontrée : réussite -> +1 Influence avec elle jusqu\'à la fin de la prochaine mission ; maladresse enregistrée, tentatives suivantes Difficile (-10), seconde maladresse -> -1 Influence.', source: 'Core p. 234' }),
   Object.freeze({ id: 'income', nom: 'Revenus', type: 'individuelle', competence: null, carac: null, difficulte: 'intermediaire', resume: 'Test Intermédiaire (+0) avec une compétence ou spécialisation ayant des avances : 100 solaires par DR (150 avec spécialisation).', source: 'Core p. 234' }),
   Object.freeze({ id: 'training-rites', nom: 'Rites d\'entraînement', type: 'individuelle', competence: null, carac: null, difficulte: 'intermediaire', resume: 'Test Intermédiaire (+0) avec une compétence ayant au moins une avance : réussite -> Avantage à son prochain usage pendant la prochaine mission.', source: 'Core p. 234' }),
-  Object.freeze({ id: 'scout-surroundings', nom: 'Éclairer les environs', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Une zone au plus grande qu\'une ville : Avantage aux tests d\'Intuition (Lore) et Navigation la concernant à la prochaine mission.', source: 'Core p. 234' }),
-  Object.freeze({ id: 'consult-savant', nom: 'Consulter un savant', type: 'individuelle', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test d\'Enquête Intermédiaire (+0), Difficile (-10) si expertise Restreinte, Très ardu (-30) si hérétique : réussite -> +2 DR à un test pertinent avec cet expert à la prochaine mission.', source: 'Core p. 234' }),
+  Object.freeze({ id: 'scout-surroundings', nom: 'Éclairer les environs', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Une zone au plus grande qu\'une ville : Avantage aux tests d\'Intelligence (Lore) et de Navigation la concernant à la prochaine mission.', source: 'Core p. 234' }),
+  Object.freeze({ id: 'consult-savant', nom: 'Consulter un savant', type: 'individuelle', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test d\'Enquête Intermédiaire (+0), Difficile (-10) si expertise Restreinte, Ardu (-20) si hérétique : réussite -> +2 DR à un test pertinent avec cet expert à la prochaine mission.', source: 'Core p. 234' }),
   // Efforts individuels Mechanicus, PL p. 134-138
   Object.freeze({ id: 'creer-arme-combi', nom: 'Créer une arme combinée', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Combiner deux armes ; matériaux à 300 solaires ou moitié du plus cher ; résultat selon les DR (défauts selon table).', source: 'PL p. 134-135' }),
-  Object.freeze({ id: 'ameliorer-serviteur', nom: 'Améliorer un serviteur', type: 'individuelle', competence: 'Tech (Automates)', carac: 'Int', difficulte: 'ardu', resume: 'Test Tech (Automates) Ardu (-20) ; les DR sont cumulables et dépensés en modifications, avec un quirk par modification.', source: 'PL p. 135-136' }),
+  Object.freeze({ id: 'ameliorer-serviteur', nom: 'Améliorer un serviteur', type: 'individuelle', competence: 'Tech (Automates)', carac: 'Int', difficulte: 'ardu', resume: 'Test Tech (Automates) Ardu (-20) ; les DR sont cumulables et dépensés en modifications, avec un défaut par modification.', source: 'PL p. 135-136' }),
   Object.freeze({ id: 'ameliorations-experimentales', nom: 'Améliorations expérimentales', type: 'individuelle', competence: 'Tech (Augmétiques)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test Tech (Augmétiques) Intermédiaire (+0) : réussite -> bonus de DR de l\'augmétique doublé ; double -> l\'augmétique cesse de fonctionner.', source: 'PL p. 136' }),
   Object.freeze({ id: 'ameliorer-arme', nom: 'Améliorer une arme', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'ardu', resume: 'Test Tech (Ingénierie) Ardu (-20) ; un trait ajouté par succès, chacun exigeant un test de Lore (Cult Mechanicus) réussi.', source: 'PL p. 136-137' }),
   Object.freeze({ id: 'maintenir-systemes', nom: 'Maintenir les systèmes', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test Tech (Ingénierie) Intermédiaire (+0) : première panne d\'équipement évitée ; +1 DR -> équipement d\'un autre personnage aussi entretenu.', source: 'PL p. 138' }),
@@ -303,14 +310,14 @@ export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
   Object.freeze({ id: 'presenter-recherche', nom: 'Présenter des recherches', type: 'individuelle', competence: 'Tech', carac: 'Int', difficulte: 'tres-ardu', resume: 'Test Tech Très ardu (-30) d\'une spécialité au choix : réussite -> +1 Influence temporaire avec le Mechanicus ou un nouveau contact Mechanicus à +1.', source: 'PL p. 138' }),
   Object.freeze({ id: 'sanctifier-vehicule', nom: 'Sanctifier un véhicule', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Réparer un véhicule : test Tech (Ingénierie) Intermédiaire (+0), coût 10% du prix ou 2000 solaires par réparation (le moins cher) ; +1 DR au Pilotage et aux armes du véhicule à la prochaine mission.', source: 'PL p. 138' }),
   // Efforts de groupe Mechanicus, PL p. 138-142
-  Object.freeze({ id: 'analyse-de-bataille', nom: 'Analyse de bataille', type: 'groupe', competence: 'Intuition (Vue)', carac: 'Per', difficulte: 'difficile', resume: 'Chaque participant teste Intuition (Vue) Difficile (-10) : réussite -> +1 DR contre le même groupe et en Discrétion pour l\'éviter ; le groupe gagne +1 Supériorité contre lui.', source: 'PL p. 138-139' }),
+  Object.freeze({ id: 'analyse-de-bataille', nom: 'Analyse de bataille', type: 'groupe', competence: 'Vigilance (Vue)', carac: 'Per', difficulte: 'difficile', resume: 'Chaque participant teste Vigilance (Vue) Difficile (-10) : réussite -> +1 DR contre le même groupe et en Discrétion pour l\'éviter ; le groupe gagne +1 Supériorité contre lui.', source: 'PL p. 138-139' }),
   Object.freeze({ id: 'construire-vehicule', nom: 'Construire ou trouver un véhicule', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test étendu Intermédiaire (+0) de Tech (Ingénierie) (construction) ou Rapport (Marchandage/Enquête) (fourniture), résultats cumulés ; 1000 solaires de matériaux par effort ; table de création selon les DR.', source: 'PL p. 139' }),
   Object.freeze({ id: 'fabrication-de-masse', nom: 'Fabrication de masse', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; table coûts/DR, les consommables créés sont doublés.', source: 'PL p. 140' }),
   Object.freeze({ id: 'reforger-radical', nom: 'Reforger radical', type: 'groupe', competence: 'Tech', carac: 'Int', difficulte: 'tres-ardu', resume: 'Test Tech Très ardu (-30) combiné à un test Tech (Augmétiques/Biologis/Interdit) Intermédiaire (+0) : reforge du sujet selon la table (échange d\'augmétiques, de talents ; plus d\'un talent -> exposition mineure à la Corruption).', source: 'PL p. 141' }),
   Object.freeze({ id: 'venerer-omnissiah', nom: 'Vénérer l\'Omnimessie', type: 'groupe', competence: null, carac: null, difficulte: null, resume: 'Test étendu de groupe, 30 DR requis, 2 DR par participant (Discipline (Sang-froid), Linguistique (Cant Mechanicus), Lore (Théologie), Présence (Commandement), Rapport (Charme)) ; chaque réussite individuelle -> au choix Avantage, une avance ou +1 Influence temporaire Mechanicus ; 2 DR/participant -> +1 Influence du Patron avec le Mechanicus (max +3).', source: 'PL p. 142' }),
   // Efforts long terme Mechanicus, PL p. 143-145
   Object.freeze({ id: 'recherche-archeotech', nom: 'Recherche d\'archéotech', type: 'long-terme', competence: 'Logique (Investigation)', carac: 'Int', difficulte: 'ardu', resume: 'Premier effort : 3 jets sur la table des rumeurs (PL p. 143) ; puis test de Logique (Investigation) Ardu (-20) par inter-mission ; 20 DR cumulés -> une piste vers l\'archéotech.', source: 'PL p. 143-144' }),
-  Object.freeze({ id: 'etablir-manufactorum', nom: 'Établir un manufactorum', type: 'long-terme', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'ardu', resume: 'Test Ardu (-20) de Logique (Évaluation), Présence (Commandement) ou Tech (Ingénierie) ; 20 DR cumulés pour consacrer le manufactorum ; achèvement -> +1 Influence du Patron avec le Mechanicus et +1 avec une faction au choix, achats à moitié prix.', source: 'PL p. 145' })
+  Object.freeze({ id: 'etablir-manufactorum', nom: 'Établir un manufactorum', type: 'long-terme', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'ardu', resume: 'Test Ardu (-20) de Logique (Évaluation), Présence (Commandement), Rapport (Charme) ou Tech (Ingénierie) ; 20 DR cumulés pour consacrer le manufactorum ; achèvement -> +1 Influence du Patron avec le Mechanicus et +1 avec une faction au choix, achats à moitié prix.', source: 'PL p. 145' })
 ]);
 
 /** Recherche une activité par id ; lève un RangeError si inconnue. */
@@ -341,12 +348,41 @@ export function clampInfluence(v) {
 const idsDepuis = (liste) => (liste ?? []).map(x => (typeof x === 'string' ? x : x?.id)).filter(Boolean);
 
 /**
+ * Applique les ajustements d'Influence d'un Boon/Liability à `etat.influencePatron`.
+ * - `deltas` : objet `{ factionId: delta }`, deltas multi-signes appliqués tels quels
+ *   (ex. +1 avec trois factions et -1 avec une quatrième, PL p. 42) ;
+ * - `siFactionPatron` : règle conditionnelle `{ factionPatron: { factionCible: delta } }`
+ *   (Core p. 32) ; plusieurs cibles = au choix, la cible est `choix[entree.id]` si fournie
+ *   et listée, sinon la première listée ;
+ * - `faction` unique + `influenceDelta` : ajustement direct ; `faction` tableau non
+ *   `choixMJ` : ajustement sur chaque faction listée ; `choixMJ` ou `faction` null : laissé au MJ.
+ */
+function appliquerDeltaInfluence(etat, entree, factionPatron, choix = {}) {
+  const ajuste = (f, d) => { etat.influencePatron[f] = clampInfluence((etat.influencePatron[f] ?? 0) + d); };
+  if (entree.deltas) {
+    for (const [f, d] of Object.entries(entree.deltas)) ajuste(f, d);
+    return;
+  }
+  if (entree.siFactionPatron) {
+    const regle = entree.siFactionPatron[factionPatron];
+    if (!regle) return;
+    const cibles = Object.keys(regle);
+    const choisie = choix[entree.id] && cibles.includes(choix[entree.id]) ? choix[entree.id] : cibles[0];
+    ajuste(choisie, regle[choisie]);
+    return;
+  }
+  if (entree.influenceDelta == null) return;
+  const factions = Array.isArray(entree.faction) ? (entree.choixMJ ? [] : entree.faction) : (entree.faction ? [entree.faction] : []);
+  for (const f of factions) ajuste(f, entree.influenceDelta);
+}
+
+/**
  * Définit le Patron de la campagne et normalise
- * `{ nom, faction, devoir, motivation, comportement, solde, boons, liabilities, notes, source }`.
+ * `{ nom, faction, devoir, motivation, comportement, solde, boons, liabilities, notes, source, choix? }`.
  * Initialise l'Influence du Patron à +2 avec sa propre faction (Core p. 42), puis applique
- * les `influenceDelta` des Boons/Liabilities (et du Boon de devoir si `devoir` est une
- * sous-option Mechanicus connue) : `faction` unique -> ajustement direct ; tableau de
- * factions -> ajustement sur chaque faction listée ; `choixMJ` ou faction null -> laissé au MJ.
+ * les ajustements d'Influence des Boons/Liabilities (et du Boon de devoir si `devoir` est une
+ * sous-option Mechanicus connue) via `appliquerDeltaInfluence` ; `donnees.choix` =
+ * `{ boonId: factionId }` résout les cibles au choix des règles conditionnelles (Core p. 32).
  * Renvoie un nouvel état de campagne.
  */
 export function definirPatron(campagne, donnees = {}) {
@@ -374,19 +410,18 @@ export function definirPatron(campagne, donnees = {}) {
   let etat = clone(campagne);
   etat.patron = patron;
   etat.influencePatron = { [faction]: clampInfluence(2) }; // +2 Influence avec sa faction, Core p. 42
+  const choix = donnees.choix ?? {};
   for (const boonId of boonsEffectifs) {
     const b = BOONS_PATRON.find(x => x.id === boonId);
-    if (!b || b.influenceDelta == null) continue;
-    const factions = Array.isArray(b.faction) ? (b.choixMJ ? [] : b.faction) : (b.faction ? [b.faction] : []);
-    for (const f of factions) etat.influencePatron[f] = clampInfluence((etat.influencePatron[f] ?? 0) + b.influenceDelta);
+    if (!b) continue;
+    appliquerDeltaInfluence(etat, b, faction, choix);
   }
   for (const liabilityId of patron.liabilities) {
     const l = LIABILITIES_PATRON.find(x => x.id === liabilityId);
-    if (!l || l.influenceDelta == null) continue;
-    const factions = Array.isArray(l.faction) ? (l.choixMJ ? [] : l.faction) : (l.faction ? [l.faction] : []);
-    for (const f of factions) etat.influencePatron[f] = clampInfluence((etat.influencePatron[f] ?? 0) + l.influenceDelta);
+    if (!l) continue;
+    appliquerDeltaInfluence(etat, l, faction, choix);
   }
-  etat.journal = [...etat.journal, { type: 'patron', nom, faction, influencePatron: clone(etat.influencePatron) }];
+  etat.journal = [...(etat.journal ?? []), { type: 'patron', nom, faction, influencePatron: clone(etat.influencePatron) }];
   return etat;
 }
 
@@ -402,7 +437,7 @@ function ajuster(campagne, cible, factionId, delta, motif, options, type) {
   const applique = options?.limiteMission && brut > 0 ? Math.min(brut, 1) : brut;
   const avant = cible[factionId] ?? 0;
   const apres = clampInfluence(avant + applique); // bornes -5..+5, Core p. 192
-  const journal = [...campagne.journal, { type, factionId, delta: brut, applique, avant, apres, motif: String(motif ?? '') }];
+  const journal = [...(campagne.journal ?? []), { type, factionId, delta: brut, applique, avant, apres, motif: String(motif ?? '') }];
   return { apres, journal };
 }
 
@@ -449,7 +484,11 @@ export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron 
   if (contactId) {
     const contact = (campagne.contacts ?? []).find(c => c.id === contactId);
     if (!contact) throw new RangeError(`Contact inconnu : ${contactId}`);
-    base += contact.influence; // Core p. 193 : Influence du Contact + Influence de la faction
+    // Core p. 193 : le Contact doit appartenir à la faction et au personnage concernés.
+    if (contact.factionId !== factionId) throw new RangeError(`Le contact « ${contactId} » n'appartient pas à la faction « ${factionId} » (Core p. 193).`);
+    const persoDemande = String(persoId ?? '');
+    if (persoDemande && contact.persoId !== persoDemande) throw new RangeError(`Le contact « ${contactId} » n'appartient pas au personnage « ${persoDemande} » (Core p. 193).`);
+    base += contact.influence ?? 0; // Core p. 193 : Influence du Contact + Influence de la faction
   }
   return clampInfluence(base) + (Math.trunc(Number(temporaire) || 0));
 }
@@ -499,35 +538,53 @@ export function modifierInfluenceContact(campagne, contactId, delta, motif = '')
 }
 
 /**
- * Consolider l'Influence (Core p. 194, 232) : exige au moins 3 Contacts du personnage à
- * +1 ou plus dans la même faction (les `contactIds` choisis, ou les 3 premiers éligibles) ;
- * réussite -> +1 Influence avec la faction (sans dépasser +3 pour l'Influence personnelle,
- * Core p. 232) et -1 sur chacun des contacts choisis. Renvoie un nouvel état de campagne.
+ * Consolider l'Influence (Core p. 194, 232) : exige exactement 3 Contacts différents du
+ * personnage à +1 ou plus dans la même faction (les `contactIds` choisis, ou les 3 premiers
+ * éligibles) ; réussite -> +1 Influence avec la faction et -1 sur chacun des 3 contacts
+ * choisis. Core p. 232 : refuse (RangeError) si l'Influence personnelle avec la faction est
+ * déjà à +3 ou plus (pas d'augmentation au-delà de +3 par ce biais). Renvoie un nouvel état.
  */
 export function consoliderInfluence(campagne, { persoId, factionId, contactIds = null } = {}) {
   const perso = String(persoId ?? '');
   if (!perso) throw new RangeError('persoId requis pour consolider.');
   consulterFaction(factionId);
   const eligibles = (campagne.contacts ?? []).filter(c => c.persoId === perso && c.factionId === factionId && (c.influence ?? 0) >= 1);
-  const choisis = contactIds ?? eligibles.slice(0, 3).map(c => c.id);
-  const choisisValides = choisis.filter(id => eligibles.some(c => c.id === id));
-  if (choisisValides.length < 3) {
-    throw new RangeError(`Consolider l'Influence exige 3 contacts à +1 ou plus dans la faction « ${factionId} » (Core p. 194, 232) ; ${choisisValides.length} éligibles.`);
+  const avant = ((campagne.influencePersonnelle ?? {})[perso] ?? {})[factionId] ?? 0;
+  // p. 232 : pas d'augmentation de l'Influence personnelle au-delà de +3 par ce biais.
+  if (avant >= 3) {
+    throw new RangeError(`Influence personnelle déjà à +${avant} avec « ${factionId} » : la consolidation ne peut pas dépasser +3 (Core p. 232).`);
+  }
+  let choisis;
+  if (contactIds != null) {
+    const distincts = [...new Set(contactIds)];
+    if (distincts.length !== 3) {
+      throw new RangeError(`Consolider l'Influence exige exactement 3 contacts différents (Core p. 194, 232) ; ${distincts.length} distinct(s) fourni(s).`);
+    }
+    const invalides = distincts.filter(id => !eligibles.some(c => c.id === id));
+    if (invalides.length > 0) {
+      throw new RangeError(`Contacts non éligibles (hors personnage, faction ou +1) : ${invalides.join(', ')} (Core p. 194, 232).`);
+    }
+    choisis = distincts;
+  } else {
+    if (eligibles.length < 3) {
+      throw new RangeError(`Consolider l'Influence exige 3 contacts à +1 ou plus dans la faction « ${factionId} » (Core p. 194, 232) ; ${eligibles.length} éligibles.`);
+    }
+    choisis = eligibles.slice(0, 3).map(c => c.id);
   }
   let etat = clone(campagne);
-  const courant = etat.influencePersonnelle[perso] ?? {};
-  // p. 232 : l'Influence personnelle avec une faction ne dépasse pas +3 par ce biais.
-  const apresFaction = Math.min(3, clampInfluence((courant[factionId] ?? 0) + 1));
-  etat.influencePersonnelle = { ...etat.influencePersonnelle, [perso]: { ...courant, [factionId]: apresFaction } };
-  etat.contacts = etat.contacts.map(c => choisisValides.includes(c.id) ? { ...c, influence: clampInfluence(c.influence - 1) } : c);
-  etat.journal = [...etat.journal, { type: 'consolider-influence', persoId: perso, factionId, contacts: [...choisisValides], factionAvant: courant[factionId] ?? 0, factionApres: apresFaction }];
+  const courant = (etat.influencePersonnelle ?? {})[perso] ?? {};
+  // avant < 3, donc apres <= +3 (p. 232).
+  const apresFaction = clampInfluence((courant[factionId] ?? 0) + 1);
+  etat.influencePersonnelle = { ...(etat.influencePersonnelle ?? {}), [perso]: { ...courant, [factionId]: apresFaction } };
+  etat.contacts = (etat.contacts ?? []).map(c => choisis.includes(c.id) ? { ...c, influence: clampInfluence((c.influence ?? 0) - 1) } : c);
+  etat.journal = [...(etat.journal ?? []), { type: 'consolider-influence', persoId: perso, factionId, contacts: [...choisis], factionAvant: courant[factionId] ?? 0, factionApres: apresFaction }];
   return etat;
 }
 
 /**
- * Érosion des Contacts (Core p. 194) : si le personnage a au moins 3 Contacts à -1 ou
- * moins dans la même faction, son Influence avec cette faction baisse automatiquement de
- * -1 (à la fin de la mission en cours) et chacun de ces contacts regagne +1. Renvoie un
+ * Érosion des Contacts (Core p. 194) : par tranche de 3 Contacts à -1 ou moins dans la même
+ * faction, l'Influence du personnage avec cette faction baisse automatiquement de -1 (à la
+ * fin de la mission en cours) et chacun des 3 contacts de la tranche regagne +1. Renvoie un
  * nouvel état de campagne ; le journal porte `erosion: true` quand l'érosion s'applique.
  */
 export function verifierErosionContacts(campagne, { persoId, factionId } = {}) {
@@ -535,16 +592,19 @@ export function verifierErosionContacts(campagne, { persoId, factionId } = {}) {
   if (!perso) throw new RangeError('persoId requis pour vérifier l\'érosion.');
   consulterFaction(factionId);
   const negatifs = (campagne.contacts ?? []).filter(c => c.persoId === perso && c.factionId === factionId && (c.influence ?? 0) <= -1);
-  if (negatifs.length < 3) {
+  // p. 194 : une perte de -1 par tranche de 3 contacts négatifs, +1 sur ces 3 contacts.
+  const tranches = Math.floor(negatifs.length / 3);
+  if (tranches === 0) {
     return { ...clone(campagne), journal: [...(campagne.journal ?? []), { type: 'erosion', persoId: perso, factionId, erosion: false, negatifs: negatifs.length }] };
   }
+  const remontes = negatifs.slice(0, tranches * 3);
   let etat = clone(campagne);
-  const courant = etat.influencePersonnelle[perso] ?? {};
+  const courant = (etat.influencePersonnelle ?? {})[perso] ?? {};
   const avant = courant[factionId] ?? 0;
-  const apres = clampInfluence(avant - 1); // baisse automatique de -1, Core p. 194
-  etat.influencePersonnelle = { ...etat.influencePersonnelle, [perso]: { ...courant, [factionId]: apres } };
-  etat.contacts = etat.contacts.map(c => negatifs.some(n => n.id === c.id) ? { ...c, influence: clampInfluence(c.influence + 1) } : c);
-  etat.journal = [...etat.journal, { type: 'erosion', persoId: perso, factionId, erosion: true, contacts: negatifs.map(c => c.id), factionAvant: avant, factionApres: apres }];
+  const apres = clampInfluence(avant - tranches); // baisse automatique, Core p. 194
+  etat.influencePersonnelle = { ...(etat.influencePersonnelle ?? {}), [perso]: { ...courant, [factionId]: apres } };
+  etat.contacts = (etat.contacts ?? []).map(c => remontes.some(n => n.id === c.id) ? { ...c, influence: clampInfluence((c.influence ?? 0) + 1) } : c);
+  etat.journal = [...(etat.journal ?? []), { type: 'erosion', persoId: perso, factionId, erosion: true, tranches, contacts: remontes.map(c => c.id), factionAvant: avant, factionApres: apres }];
   return etat;
 }
 
@@ -585,9 +645,12 @@ function seuilParticipant(participant, competence, caracRepli) {
 /**
  * Résous une activité d'entre-missions : teste la compétence associée via `prevoirTest`
  * (regles.js) avec un jet d100 fourni par `des`, et consigne le résultat dans le journal.
+ * Une activité sans test (`competence` null, ex. entraînement de groupe) ne consomme
+ * aucun dé et renvoie `resultat: null`.
  * Si `activiteId === 'consolider-influence'` (Core p. 232, 194) : réussite -> applique
- * `consoliderInfluence`, fumble (échec éclatant, DR -5) -> -1 Influence sur le premier
- * contact choisi. `participant` = profil `{ id?, competences, carac }`.
+ * `consoliderInfluence` ; maladresse (99-00, ou double 11/22/.../99/100 en échec, p. 188,
+ * 213) -> -1 Influence sur le premier contact concerné (premier `contactIds` choisi, ou
+ * premier contact éligible sans `contactIds`). `participant` = profil `{ id?, competences, carac }`.
  * Renvoie `{ campagne, activite, resultat }` (campagne = nouvel état).
  */
 export function resoudreActiviteEntreMissions(campagne, { activiteId, participant = null, competence = null, seuil = null, difficulte = null, bonusDR = 0, avantages = [], desavantages = [], factionId = null, contactIds = null } = {}, des = null) {
@@ -596,20 +659,27 @@ export function resoudreActiviteEntreMissions(campagne, { activiteId, participan
   const diff = difficulte ?? activite.difficulte ?? 'intermediaire';
   const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, comp, activite.carac);
   const persoId = participant?.id ?? participant?.nom ?? null;
-  const jet = d100(des, { motif: `activite-${activiteId}`, participant: persoId ?? undefined, competence: comp ?? undefined });
-  const resultat = prevoirTest({ seuil: seuilEffectif, jet, difficulte: diff, avantages, desavantages, bonusDR });
+  // Activités sans test : aucun dé tiré.
+  const jet = comp ? d100(des, { motif: `activite-${activiteId}`, participant: persoId ?? undefined, competence: comp }) : null;
+  const resultat = comp ? prevoirTest({ seuil: seuilEffectif, jet, difficulte: diff, avantages, desavantages, bonusDR }) : null;
   let etat = {
     ...clone(campagne),
-    journal: [...(campagne.journal ?? []), { type: 'activite', activiteId, participant: persoId, competence: comp, seuil: seuilEffectif, resultat: clone(resultat) }]
+    journal: [...(campagne.journal ?? []), { type: 'activite', activiteId, participant: persoId, competence: comp, seuil: seuilEffectif, resultat: resultat ? clone(resultat) : null }]
   };
   if (activiteId === 'consolider-influence') {
     if (!persoId) throw new RangeError('consolider-influence exige un participant (persoId).');
     if (!factionId) throw new RangeError('consolider-influence exige une factionId.');
+    if (!resultat) throw new RangeError('consolider-influence exige un test de compétence (Core p. 232).');
+    // p. 188, 213 : maladresse = 99-00 (maladresseAuto), ou double (11, 22, ... 99, 100) en échec.
+    const maladresse = resultat.maladresseAuto || (!resultat.reussi && (resultat.jet === 100 || resultat.jet % 11 === 0));
     if (resultat.reussi) {
       etat = consoliderInfluence(etat, { persoId, factionId, contactIds });
-    } else if (resultat.palier?.id === '-5' && Array.isArray(contactIds) && contactIds.length > 0) {
-      // p. 232 : un fumble réduit l'Influence d'un des contacts choisis de -1.
-      etat = modifierInfluenceContact(etat, contactIds[0], -1, 'fumble-consolider-influence');
+    } else if (maladresse) {
+      // p. 232 : une maladresse réduit de -1 l'Influence du premier contact concerné
+      // (premier choisi, ou premier éligible quand aucun contactIds n'est fourni).
+      const eligibles = (etat.contacts ?? []).filter(c => c.persoId === persoId && c.factionId === factionId && (c.influence ?? 0) >= 1).map(c => c.id);
+      const cibles = Array.isArray(contactIds) && contactIds.length > 0 ? contactIds : eligibles;
+      if (cibles.length > 0) etat = modifierInfluenceContact(etat, cibles[0], -1, 'maladresse-consolider-influence');
     }
   }
   return { campagne: etat, activite, resultat };

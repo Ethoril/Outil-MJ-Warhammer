@@ -90,9 +90,17 @@ test('BOONS_PATRON / LIABILITIES_PATRON : catalogue structuré { id, nom, factio
   );
   assert.equal(consulterLiability('craven').faction, 'astra-militarum'); // -2 Astra Militarum, Core p. 37
   assert.equal(consulterLiability('craven').influenceDelta, -2);
-  assert.equal(consulterLiability('dogmatic').faction.length, 7); // -3 avec sept factions listées, Core p. 38
-  assert.equal(consulterLiability('dogmatic').influenceDelta, -3);
+  assert.equal(consulterLiability('excommunicated').faction.length, 7); // -3 avec sept factions impériales, Core p. 38
+  assert.equal(consulterLiability('excommunicated').influenceDelta, -3);
+  assert.equal(consulterLiability('dogmatic').influenceDelta, undefined); // Dogmatic : aucun delta d'Influence, Core p. 38
+  assert.equal(consulterBoon('ameliorator').influenceDelta, undefined); // Ameliorator : aucun delta, Core p. 30
+  assert.equal(consulterLiability('deteriorated-cognition').influenceDelta, undefined); // Cognition dégradée : aucun delta, PL p. 45
+  assert.deepEqual(
+    (({ id, faction, influenceDelta, source }) => ({ id, faction, influenceDelta, source }))(consulterBoon('deploy-devout')),
+    { id: 'deploy-devout', faction: 'ministorum', influenceDelta: +1, source: 'Core p. 31' }
+  );
   assert.equal(consulterLiability('abrupt').choixMJ, true); // trois factions au choix du MJ, Core p. 37
+  assert.equal(consulterLiability('harvester').influenceDelta, -1); // faction cible au choix du MJ, PL p. 45
   assert.equal(consulterLiability('emotionless-calculator').source, 'PL p. 45');
   assert.throws(() => consulterBoon('inconnu'), RangeError);
   assert.throws(() => consulterLiability('inconnu'), RangeError);
@@ -132,10 +140,11 @@ test('ACTIVITES_ENTRE_MISSIONS : efforts de groupe, individuels et long terme (C
     assert.ok(['groupe', 'individuelle', 'long-terme'].includes(a.type));
     assert.equal(typeof a.source, 'string');
   }
-  // Core p. 232, 194 : consolider l\'Influence = Rapport (Charme) Intermédiaire (+0).
+  // Core p. 232, 194 : consolider l\'Influence = Rapport Intermédiaire (+0), pas une spécialisation.
   const consolider = consulterActivite('consolider-influence');
-  assert.equal(consolider.competence, 'Rapport (Charme)');
+  assert.equal(consolider.competence, 'Rapport');
   assert.equal(consolider.difficulte, 'intermediaire');
+  assert.equal(consulterActivite('analyse-de-bataille').competence, 'Vigilance (Vue)'); // Awareness (Sight), PL p. 139
   assert.equal(consulterActivite('campagne-de-murmures').difficulte, 'ardu'); // Hard (-20), Core p. 229
   assert.equal(consulterActivite('presenter-recherche').difficulte, 'tres-ardu'); // Very Hard (-30), PL p. 138
   assert.throws(() => consulterActivite('inconnue'), RangeError);
@@ -168,6 +177,45 @@ test('definirPatron : normalisation et Influence du Patron à +2 avec sa faction
   assert.equal(c2.influencePatron['astra-militarum'], 2);
   assert.throws(() => definirPatron(creerCampagne(), { nom: 'X', faction: 'mars' }), RangeError);
   assert.throws(() => definirPatron(creerCampagne(), { faction: 'mechanicus' }), RangeError);
+});
+
+test('definirPatron : deltas conditionnels (ideologue-crusader, Core p. 32) et multi-signes (ideologue-dominus, PL p. 42)', () => {
+  // Patron de la Garde + Croisé idéologue -> +1 Influence avec le Ministorum (Core p. 32).
+  let c = definirPatron(creerCampagne(), { nom: 'Général', faction: 'astra-militarum', boons: ['ideologue-crusader'] });
+  assert.equal(c.influencePatron['astra-militarum'], 2); // +2 avec sa faction, p. 42
+  assert.equal(c.influencePatron['ministorum'], 1);
+  assert.equal(c.influencePatron['flotte-imperiale'], undefined);
+  // Patron Ministorum + Croisé idéologue -> +1 avec la Garde ou la Flotte au choix (Core p. 32).
+  c = definirPatron(creerCampagne(), { nom: 'Cardinal', faction: 'ministorum', boons: ['ideologue-crusader'] });
+  assert.equal(c.influencePatron['ministorum'], 2);
+  assert.equal(c.influencePatron['astra-militarum'], 1); // première cible listée par défaut
+  assert.equal(c.influencePatron['flotte-imperiale'], undefined);
+  c = definirPatron(creerCampagne(), { nom: 'Cardinal', faction: 'ministorum', boons: ['ideologue-crusader'], choix: { 'ideologue-crusader': 'flotte-imperiale' } });
+  assert.equal(c.influencePatron['flotte-imperiale'], 1);
+  assert.equal(c.influencePatron['astra-militarum'], undefined);
+  // Patron Libre-Marchand + Croisé idéologue -> +1 Ministorum (Core p. 32).
+  c = definirPatron(creerCampagne(), { nom: 'Marchand', faction: 'libre-marchand', boons: ['ideologue-crusader'] });
+  assert.equal(c.influencePatron['ministorum'], 1);
+  // Ideologue Dominus (PL p. 42) : +1 avec Ministorum/Garde/Flotte et -1 avec le Mechanicus.
+  c = definirPatron(creerCampagne(), { nom: 'Magos', faction: 'mechanicus', boons: ['ideologue-dominus'] });
+  assert.equal(c.influencePatron['mechanicus'], 1); // +2 (p. 42) - 1
+  assert.equal(c.influencePatron['ministorum'], 1);
+  assert.equal(c.influencePatron['astra-militarum'], 1);
+  assert.equal(c.influencePatron['flotte-imperiale'], 1);
+  // Déploiement de dévots (Core p. 31) : +1 Ministorum.
+  c = definirPatron(creerCampagne(), { nom: 'Prêtre', faction: 'administratum', boons: ['deploy-devout'] });
+  assert.equal(c.influencePatron['administratum'], 2);
+  assert.equal(c.influencePatron['ministorum'], 1);
+  // Ameliorator (Core p. 30) : aucun delta d'Influence.
+  c = definirPatron(creerCampagne(), { nom: 'Biologis', faction: 'mechanicus', devoir: 'magos-biologis', boons: ['ameliorator'] });
+  assert.deepEqual(c.influencePatron, { mechanicus: 2 });
+  // Excommunié (Core p. 38) : -3 avec les sept factions impériales listées.
+  c = definirPatron(creerCampagne(), { nom: 'Traître', faction: 'inquisition', liabilities: ['excommunicated'] });
+  for (const f of ['astra-telepathica', 'mechanicus', 'administratum', 'astra-militarum', 'ministorum', 'inquisition', 'flotte-imperiale']) {
+    assert.equal(c.influencePatron[f], f === 'inquisition' ? -1 : -3, f); // +2 p. 42 puis -3, sauf sa faction
+  }
+  assert.equal(c.influencePatron['infractionnistes'], undefined); // non listée p. 38
+  assert.equal(c.influencePatron['libre-marchand'], undefined);
 });
 
 // ---------------------------------------------------------------------------
@@ -220,6 +268,9 @@ test('bonusDRInfluence : modificateur de DR social = Influence (-5..+5) + tempor
   const contactId = c.contacts.at(-1).id;
   assert.equal(bonusDRInfluence(c, { persoId: 'wilkus', factionId: 'mechanicus', contactId }), 4); // +1 faction +3 contact
   assert.throws(() => bonusDRInfluence(c, { persoId: 'wilkus', factionId: 'mechanicus', contactId: 'contact-99' }), RangeError);
+  // Le contact doit appartenir à la faction et au personnage demandés (Core p. 193).
+  assert.throws(() => bonusDRInfluence(c, { persoId: 'wilkus', factionId: 'astra-militarum', contactId }), RangeError); // autre faction
+  assert.throws(() => bonusDRInfluence(c, { persoId: 'autre', factionId: 'mechanicus', contactId }), RangeError); // autre perso
 });
 
 // ---------------------------------------------------------------------------
@@ -241,7 +292,7 @@ test('ajouterContact / modifierInfluenceContact : influence à +1 par défaut, b
   assert.throws(() => ajouterContact(c, { nom: 'X', factionId: 'mars', persoId: 'leo' }), RangeError);
 });
 
-test('consoliderInfluence : 3 contacts à +1 ou plus -> +1 faction (max +3) et -1 sur chaque contact (Core p. 194, 232)', () => {
+test('consoliderInfluence : exactement 3 contacts différents à +1 ou plus -> +1 faction et -1 sur chaque contact (Core p. 194, 232)', () => {
   let c = creerCampagne();
   c = ajusterInfluencePersonnelle(c, 'kalli', 'astra-militarum', +1, 'mission'); // +1 faction
   for (const nom of ['A', 'B', 'C']) c = ajouterContact(c, { nom, factionId: 'astra-militarum', persoId: 'kalli', influence: 1 });
@@ -253,13 +304,20 @@ test('consoliderInfluence : 3 contacts à +1 ou plus -> +1 faction (max +3) et -
   c = consoliderInfluence(c, { persoId: 'kalli', factionId: 'astra-militarum' });
   assert.equal(c.influencePersonnelle['kalli']['astra-militarum'], 3); // +1, plafond +3 atteint, p. 232
   assert.deepEqual(c.contacts.map(x => x.influence), [0, 0, 0, 0, 0, 0]); // -1 sur les 3 éligibles utilisés
-  // Plafond +3 : une troisième consolidation reste à +3.
+  // Plafond +3 (Core p. 232) : consolidation refusée à +3 ou au-delà (plus de min() ni de conso à +0 gain).
   for (const nom of ['G', 'H', 'I']) c = ajouterContact(c, { nom, factionId: 'astra-militarum', persoId: 'kalli', influence: 2 });
-  c = consoliderInfluence(c, { persoId: 'kalli', factionId: 'astra-militarum', contactIds: ['contact-7', 'contact-8', 'contact-9'] });
-  assert.equal(c.influencePersonnelle['kalli']['astra-militarum'], 3); // plafonné à +3, p. 232
-  assert.deepEqual(c.contacts.slice(6).map(x => x.influence), [1, 1, 1]); // -1 sur chaque contact choisi
+  assert.throws(() => consoliderInfluence(c, { persoId: 'kalli', factionId: 'astra-militarum', contactIds: ['contact-7', 'contact-8', 'contact-9'] }), RangeError);
+  let c3 = ajusterInfluencePersonnelle(creerCampagne(), 'kalli', 'astra-militarum', +4, 'mission'); // +4
+  for (const nom of ['A', 'B', 'C']) c3 = ajouterContact(c3, { nom, factionId: 'astra-militarum', persoId: 'kalli', influence: 1 });
+  assert.throws(() => consoliderInfluence(c3, { persoId: 'kalli', factionId: 'astra-militarum' }), RangeError); // +4 refusé aussi
+  // Exige exactement 3 contacts différents : doublons et > 3 IDs refusés (p. 194, 232).
+  let c4 = creerCampagne();
+  for (const nom of ['A', 'B', 'C', 'D']) c4 = ajouterContact(c4, { nom, factionId: 'mechanicus', persoId: 'leo', influence: 1 });
+  assert.throws(() => consoliderInfluence(c4, { persoId: 'leo', factionId: 'mechanicus', contactIds: ['contact-1', 'contact-1', 'contact-1'] }), RangeError); // doublons
+  assert.throws(() => consoliderInfluence(c4, { persoId: 'leo', factionId: 'mechanicus', contactIds: ['contact-1', 'contact-2', 'contact-3', 'contact-4'] }), RangeError); // > 3 IDs
+  c4 = modifierInfluenceContact(c4, 'contact-4', -2, 'rixe'); // contact-4 ramené à -1 : plus éligible
   // contactIds partiellement inéligibles -> RangeError.
-  assert.throws(() => consoliderInfluence(c, { persoId: 'kalli', factionId: 'astra-militarum', contactIds: ['contact-1', 'contact-7', 'contact-8'] }), RangeError);
+  assert.throws(() => consoliderInfluence(c4, { persoId: 'leo', factionId: 'mechanicus', contactIds: ['contact-1', 'contact-2', 'contact-4'] }), RangeError);
   // Moins de 3 contacts éligibles -> RangeError (p. 194, 232).
   let c2 = creerCampagne();
   c2 = ajouterContact(c2, { nom: 'A', factionId: 'mechanicus', persoId: 'leo', influence: 1 });
@@ -282,6 +340,15 @@ test('verifierErosionContacts : 3 contacts à -1 ou moins -> -1 faction automati
   assert.equal(c2.journal.at(-1).erosion, false);
   assert.equal(c2.contacts[0].influence, -1);
   assert.deepEqual(c2.influencePersonnelle, {});
+  // 4 contacts négatifs : une seule tranche de 3 -> -1 faction et +1 sur les 3 premiers seulement (Core p. 194).
+  let c3 = creerCampagne();
+  c3 = ajusterInfluencePersonnelle(c3, 'leo', 'infractionnistes', +2, 'mission');
+  for (const nom of ['A', 'B', 'C', 'D']) c3 = ajouterContact(c3, { nom, factionId: 'infractionnistes', persoId: 'leo', influence: -1 });
+  c3 = verifierErosionContacts(c3, { persoId: 'leo', factionId: 'infractionnistes' });
+  assert.equal(c3.influencePersonnelle['leo']['infractionnistes'], 1); // un seul -1, p. 194
+  assert.deepEqual(c3.contacts.map(x => x.influence), [0, 0, 0, -1]); // +1 sur 3 contacts seulement
+  assert.equal(c3.journal.at(-1).erosion, true);
+  assert.equal(c3.journal.at(-1).tranches, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -333,23 +400,79 @@ test('resoudreActiviteEntreMissions « consolider-influence » : applique la con
   let c = creerCampagne();
   c = ajusterInfluencePersonnelle(c, 'kalli', 'astra-militarum', 1, 'mission');
   for (const nom of ['A', 'B', 'C']) c = ajouterContact(c, { nom, factionId: 'astra-militarum', persoId: 'kalli', influence: 1 });
-  const participant = { id: 'kalli', competences: { 'Rapport (Charme)': 50 }, carac: { Soc: 40 } };
+  const participant = { id: 'kalli', competences: { Rapport: 65 }, carac: { Soc: 40 } }; // compétence Rapport, Core p. 232
   const ids = ['contact-1', 'contact-2', 'contact-3'];
-  // Réussite : 50 vs jet 30, Intermédiaire -> DR +2 -> +1 faction, -1 sur chaque contact.
+  // Réussite : 65 vs jet 30, Intermédiaire -> DR +3 -> +1 faction, -1 sur chaque contact.
   const r = resoudreActiviteEntreMissions(c, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [30] }));
   assert.equal(r.resultat.reussi, true);
   assert.equal(r.campagne.influencePersonnelle['kalli']['astra-militarum'], 2); // p. 232, 194
   assert.deepEqual(r.campagne.contacts.map(x => x.influence), [0, 0, 0]);
   assert.equal(r.campagne.journal.some(j => j.type === 'consolider-influence'), true);
-  // Fumble (échec éclatant DR -5, jet 100) : -1 Influence sur le premier contact choisi, p. 232.
-  const r2 = resoudreActiviteEntreMissions(r.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [100] }));
+  // Maladresse 99 sur seuil 65 (99-00, p. 188) : -1 Influence sur le premier contact choisi, p. 232.
+  const r2 = resoudreActiviteEntreMissions(r.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [99] }));
   assert.equal(r2.resultat.reussi, false);
-  assert.equal(r2.resultat.palier.id, '-5');
-  assert.equal(r2.campagne.influencePersonnelle['kalli']['astra-militarum'], 2); // inchangé à l\'échec
+  assert.equal(r2.resultat.maladresseAuto, true);
+  assert.equal(r2.campagne.influencePersonnelle['kalli']['astra-militarum'], 2); // inchangé à l'échec
   assert.equal(r2.campagne.contacts[0].influence, -1); // -1 sur le contact, p. 232
-  // Échec simple : aucun effet (p. 232).
-  const r3 = resoudreActiviteEntreMissions(r2.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [60] }));
+  // Double en échec (66 = 6 x 11, p. 213) sur seuil 65 : maladresse -> -1 sur le premier contact.
+  const r3 = resoudreActiviteEntreMissions(r2.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [66] }));
   assert.equal(r3.resultat.reussi, false);
-  assert.equal(r3.campagne.influencePersonnelle['kalli']['astra-militarum'], 2);
-  assert.equal(r3.campagne.contacts[0].influence, -1); // aucun changement supplémentaire
+  assert.equal(r3.resultat.palier.id, '-0'); // DR 0 en échec, pas un « échec éclatant » DR -5
+  assert.equal(r3.campagne.contacts[0].influence, -2); // double en échec = maladresse, p. 213, 232
+  // 91 sur seuil 35 : échec sans maladresse (ni 99-00 ni double) -> aucun effet, p. 188, 213.
+  const p35 = { id: 'kalli', competences: { Rapport: 35 }, carac: { Soc: 30 } };
+  const r4 = resoudreActiviteEntreMissions(r3.campagne, { activiteId: 'consolider-influence', participant: p35, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [91] }));
+  assert.equal(r4.resultat.reussi, false);
+  assert.equal(r4.resultat.maladresseAuto, false);
+  assert.equal(r4.resultat.palier.id, '-5'); // DR <= -5 ne suffit pas : ce n'est pas une maladresse
+  assert.equal(r4.campagne.influencePersonnelle['kalli']['astra-militarum'], 2);
+  assert.equal(r4.campagne.contacts[0].influence, -2); // aucun changement
+  // Échec simple (70 sur seuil 65, ni 99-00 ni double) : aucun effet (p. 232).
+  const r5 = resoudreActiviteEntreMissions(r4.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [70] }));
+  assert.equal(r5.resultat.reussi, false);
+  assert.equal(r5.campagne.influencePersonnelle['kalli']['astra-militarum'], 2);
+  assert.equal(r5.campagne.contacts[0].influence, -2); // aucun changement supplémentaire
+  // Maladresse sans contactIds : le premier contact éligible est pénalisé (p. 232, 194).
+  let c5 = creerCampagne();
+  for (const nom of ['A', 'B', 'C']) c5 = ajouterContact(c5, { nom, factionId: 'mechanicus', persoId: 'leo', influence: 2 });
+  const r6 = resoudreActiviteEntreMissions(c5, { activiteId: 'consolider-influence', participant: { id: 'leo', competences: { Rapport: 50 }, carac: { Soc: 40 } }, factionId: 'mechanicus' }, desScriptes({ d100: [100] }));
+  assert.equal(r6.resultat.reussi, false);
+  assert.equal(r6.resultat.maladresseAuto, true);
+  assert.equal(r6.campagne.contacts[0].influence, 1); // -1 sur le premier éligible, p. 232
+  assert.equal(r6.campagne.contacts[1].influence, 2); // inchangé
+});
+
+test('dés injectés : la chaîne « 00 » vaut 100, et une activité sans test ne consomme aucun dé', () => {
+  let c = creerCampagne();
+  // Chaîne '00' -> jet 100 (normaliserJet, regles.js).
+  c = tirerEvenementEntreMissions(c, { table: 'core' }, desScriptes({ d100: ['00'] }));
+  assert.equal(c.evenements[0].jet, 100);
+  assert.equal(c.evenements[0].id, 'visiteur-tres-important'); // 96-00, p. 231
+  // Activité sans test (compétence null) : aucun d100 tiré, resultat null.
+  const r = resoudreActiviteEntreMissions(c, { activiteId: 'entrainement-au-combat', participant: { id: 'leo', competences: {}, carac: {} } }, desScriptes({ d100: [] }));
+  assert.equal(r.resultat, null);
+  assert.equal(r.campagne.journal.at(-1).type, 'activite');
+  assert.equal(r.campagne.journal.at(-1).resultat, null);
+  // Une compétence passée par l'appelant est testée normalement (ex. Revenus avec un skill choisi).
+  const r2 = resoudreActiviteEntreMissions(c, { activiteId: 'income', participant: { id: 'leo', competences: { Tir: 45 }, carac: {} }, competence: 'Tir' }, desScriptes({ d100: [20] }));
+  assert.equal(r2.resultat.reussi, true);
+  assert.equal(r2.resultat.seuil, 45);
+});
+
+test('état partiel : champs facultatifs absents (journal, influencePersonnelle, contacts) lus comme vides', () => {
+  const c = definirPatron({}, { nom: 'P', faction: 'mechanicus' }); // état sans journal
+  assert.equal(c.influencePatron['mechanicus'], 2); // +2, Core p. 42
+  assert.equal(c.journal.length, 1);
+  const c2 = ajusterInfluencePatron({}, 'mechanicus', -1, 'test'); // sans journal ni influencePatron
+  assert.equal(c2.influencePatron['mechanicus'], -1);
+  assert.equal(c2.journal.length, 1);
+  const c3 = verifierErosionContacts({ contacts: [{ id: 'contact-1', nom: 'A', factionId: 'mechanicus', persoId: 'leo', influence: -1 }] }, { persoId: 'leo', factionId: 'mechanicus' });
+  assert.equal(c3.journal.at(-1).erosion, false); // un seul contact négatif : pas d'érosion
+  const c4 = consoliderInfluence({ contacts: [
+    { id: 'a', nom: 'A', factionId: 'mechanicus', persoId: 'leo', influence: 1 },
+    { id: 'b', nom: 'B', factionId: 'mechanicus', persoId: 'leo', influence: 1 },
+    { id: 'c', nom: 'C', factionId: 'mechanicus', persoId: 'leo', influence: 1 }
+  ] }, { persoId: 'leo', factionId: 'mechanicus' }); // sans journal ni influencePersonnelle
+  assert.equal(c4.influencePersonnelle['leo']['mechanicus'], 1);
+  assert.deepEqual(c4.contacts.map(x => x.influence), [0, 0, 0]);
 });
