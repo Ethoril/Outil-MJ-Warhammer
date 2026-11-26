@@ -68,9 +68,9 @@ export const TABLE_PHENOMENES_PSYCHIQUES = Object.freeze([
   Object.freeze({ min: 11, max: 45, id: 'givre', nom: 'Givre', resume: 'La zone se couvre d’une fine couche de givre et d’un froid contre nature qui traverse vêtements et armures.', persistantResume: 'Le froid devient permanent.', page: 164 }),
   Object.freeze({ min: 46, max: 49, id: 'hurlement-banshee', nom: 'Hurlement de banshee', resume: 'Un cri strident emplit la zone et couvre par intermittence tous les autres sons.', persistantResume: 'Des cris assourdissants se font entendre chaque jour.', page: 164 }),
   Object.freeze({ min: 50, max: 52, id: 'larmes-de-sang', nom: 'Larmes de sang', resume: 'Images, icônes et statues de la zone semblent saigner.', persistantResume: 'Le saignement devient permanent.', page: 164 }),
-  Object.freeze({ min: 53, max: 55, id: 'sangsue-respiratoire', nom: 'Sangsue respiratoire', resume: 'L’air est aspiré des poumons de tous les présents : test d’Endurance (Fortitude) +0 ou Sonné pendant 1 round.', persistantResume: 'L’air de la zone devient définitivement irrespirable (comme une grenade suffocante, p. 135).', etat: [{ id: 'sonne', niveau: 'mineur', si: 'test d’Endurance +0 raté' }], page: 164 }),
-  Object.freeze({ min: 56, max: 58, id: 'sombre-presage', nom: 'Sombre presage', resume: 'Une brise sifflante inspire à ceux qui sont proches une angoisse indicible : test de Discipline (Peur) +0 ou Effrayé.', persistantResume: 'La zone devient définitivement oppressante.', etat: [{ id: 'effraye', niveau: 'mineur', si: 'test de Discipline (Peur) +0 raté' }], page: 164 }),
-  Object.freeze({ min: 59, max: 62, id: 'reflet-distoru', nom: 'Reflet distordu', resume: 'Les surfaces réfléchissantes de la zone montrent une version déformée et troublante de la réalité.', persistantResume: 'Les surfaces ne reflètent plus jamais ce qui est réellement présent.', page: 164 }),
+  Object.freeze({ min: 53, max: 55, id: 'sangsue-respiratoire', nom: 'Sangsue respiratoire', resume: 'L’air est aspiré des poumons de tous les présents : test d’Endurance (Résistance) +0 ou Sonné pendant 1 round.', persistantResume: 'L’air de la zone devient définitivement irrespirable (comme une grenade suffocante, p. 135).', etat: [{ id: 'sonne', niveau: 'mineur', si: 'test d’Endurance +0 raté' }], page: 164 }),
+  Object.freeze({ min: 56, max: 58, id: 'sombre-presage', nom: 'Sombre présage', resume: 'Une brise sifflante emplit la zone et inspire à ceux qui sont proches une angoisse indicible.', persistantResume: 'La zone devient définitivement oppressante : quiconque y entre doit réussir un test de Discipline (Peur) +0 ou devenir Effrayé.', page: 164 }),
+  Object.freeze({ min: 59, max: 62, id: 'reflet-deforme', nom: 'Reflet distordu', resume: 'Les surfaces réfléchissantes de la zone montrent une version déformée et troublante de la réalité.', persistantResume: 'Les surfaces ne reflètent plus jamais ce qui est réellement présent.', page: 164 }),
   Object.freeze({ min: 63, max: 67, id: 'chute-vers-le-haut', nom: 'Chute vers le haut', resume: 'La gravité s’inverse quelques secondes : test de Réflexes (Acrobaties) +0 ou chute de 10 mètres.', persistantResume: 'La gravité de la zone est définitivement altérée (surchargé, p. 357).', page: 164 }),
   Object.freeze({ min: 68, max: 71, id: 'froid-glacial', nom: 'Froid glacial', resume: 'Les surfaces proches deviennent glaciales et l’haleine forme de la buée.', persistantResume: 'La zone reste froide et compte comme un environnement froid (p. 218).', page: 164 }),
   Object.freeze({ min: 72, max: 76, id: 'ver-memoire', nom: 'Ver de mémoire', resume: 'Chacun peine à se souvenir de détails mineurs (noms, heure).', persistantResume: 'La zone devient un lieu d’oubli permanent.', page: 164 }),
@@ -103,9 +103,9 @@ export const TABLE_PERILS_WARP = Object.freeze([
   Object.freeze({ min: 91, max: 95, id: 'concussive-blast', nom: 'Onde de choc', resume: 'Le psyker est rendu Inconscient ; à Courte portée, test d’Endurance +0 ou Sonné.', corruption: 3, etats: [{ id: 'inconscient' }], page: 165 }),
   Object.freeze({ min: 96, max: 100, id: 'blood-rain', nom: 'Pluie de sang', resume: 'Une tempête psychique couvre la zone de sang ; dans la zone, la Charge Warp des pouvoirs est doublée.', corruption: 3, page: 165 }),
   Object.freeze({ min: 101, max: 105, id: 'timeslip', nom: 'Glissement temporel', resume: 'Le psyker est projeté 1d10 rounds dans le futur (il disparaît aux yeux des autres).', corruption: 3, page: 165 }),
-  Object.freeze({ min: 106, max: 110, id: 'daemonic-emergence', nom: 'Émergence démoniaque', resume: 'Un démon jaillit du Warp à Courte portée (1d10 : 1-3 Portepeste p. 352, 4-6 Sanguinaire p. 351, 7-8 Démonette p. 352, 9-10 Horror rose p. 353).', corruption: 3, page: 165 }),
+  Object.freeze({ min: 106, max: 110, id: 'daemonic-emergence', nom: 'Émergence démoniaque', resume: 'Un démon jaillit du Warp à Courte portée (1d10 : 1-3 Portepeste p. 352, 4-6 Sanguinaire p. 351, 7-8 Démonette p. 352, 9-10 Horreur rose p. 353).', corruption: 3, page: 165 }),
   Object.freeze({ min: 111, max: 140, id: 'cataclysmic-blast', nom: 'Décharge cataclysmique', resume: 'Le psyker et tous les personnages à Courte portée subissent une touche à 3d10 dégâts (Énergie) ; tout son équipement est détruit.', corruption: 3, degatsExpr: '3d10', page: 165 }),
-  Object.freeze({ min: 141, max: 150, id: 'mass-possession', nom: 'Possession de masse', resume: 'Des entités démoniaques utilisent le psyker comme pont : chaque round, 1d10, sur 8+ l’effet cesse ; le psyker ne peut pas se déplacer et subit une Corruption modérée.', corruption: 5, page: 165 }),
+  Object.freeze({ min: 141, max: 150, id: 'mass-possession', nom: 'Possession de masse', resume: 'Des entités démoniaques utilisent le psyker comme pont : chaque round, 1d10, sur 8+ l’effet cesse ; le psyker ne peut pas se déplacer, doit consacrer son Action à retenir la horde démoniaque et est une source de Corruption modérée tant que l’effet dure.', corruption: 5, page: 165 }),
   Object.freeze({ min: 151, max: 170, id: 'daemonhost', nom: 'Hôte de démon', resume: 'Test de Discipline Très ardu (-30) immédiat ou le psyker est possédé par un démon (presque sûrement mort).', corruption: 10, page: 165 }),
   Object.freeze({ min: 171, max: Infinity, id: 'eye-of-terror', nom: 'Œil de la Terreur', resume: 'Une immense porte vers l’immaterium s’ouvre et quelque chose de terrible en émerge (au choix du MJ).', corruption: 5, page: 165 })
 ]);
@@ -208,6 +208,10 @@ export function manifesterPouvoir(params, des) {
   });
   const jet = d100(desN, { id: acteur.id, competence, motif: 'manifestation', pouvoir: pouvoir.id ?? pouvoir.nom ?? null, pousser: pousser === true });
   let ap = prevoirTest({ seuil, jet, difficulte: diff, avantages: av, desavantages, bonusDR: bonusDRTotal, kind });
+  // p. 162 : un pouvoir psychique ne cause jamais de coup critique -> critique false sur le
+  // test retenu et sur chaque option d'inversion (une blessure critique ne peut venir que du
+  // dépassement des blessures max de la cible, hors de ce test)
+  ap = { ...ap, critique: false, options: ap.options.map(o => ({ ...o, critique: false })) };
   if (ap.choixRequis) {
     if (optionId) {
       ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
@@ -217,7 +221,7 @@ export function manifesterPouvoir(params, des) {
   }
   const jetEff = ap.jet;
   const double = jetEff === 100 || jetEff % 11 === 0; // p. 213
-  const maladresse = jetEff >= 99 || (double && !ap.reussi); // p. 188, 213, 162
+  const maladresse = ap.maladresseAuto || (double && !ap.reussi); // p. 188, 213, 162 (maladresseAuto fourni par regles.js)
   const bfm = bonusCarac(acteur.carac?.FM);
   const wr = Number(pouvoir.warpRating ?? 0) || 0;
   let gain;
@@ -293,7 +297,9 @@ export function cesserSoutien(acteur, pouvoirId) {
 // ---------------------------------------------------------------------------
 
 /**
- * Purgation (p. 163-164). Action : test de Discipline (Psychique) (+0).
+ * Purgation (p. 163-164). Action : test de Discipline (Psychique) (+0), avec les
+ * `avantages`/`desavantages` transmis au test (p. 189 ; `optionId` pour valider le choix
+ * d'inversion du MJ).
  * - Succès : retire jusqu'à BFM + DR de Charge Warp, sans jamais descendre sous le plancher des
  *   pouvoirs soutenus ni sous 0 ; puis 1d100 sur la table des Phénomènes (p. 164) avec +10 au
  *   résultat par Charge Warp retirée (p. 163). 101-125 : relance ; 126+ : Périls du Warp.
@@ -301,14 +307,14 @@ export function cesserSoutien(acteur, pouvoirId) {
  * - Hors combat (`horsCombat: true`, p. 163) : aucun test, la Charge retombe au plancher soutenu
  *   et un seul jet de Phénomènes, sans modificateur.
  */
-export function purgerWarp(acteur, { horsCombat = false, optionId } = {}, des) {
+export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [], desavantages = [] } = {}, des) {
   if (!acteur) throw new RangeError('purgerWarp exige un acteur.');
   const desN = normaliserDes(des);
   const charge = Number(acteur.chargeWarp ?? 0) || 0;
   const plancher = plancherWarpSoutenu(acteur.soutenus ?? []);
   if (horsCombat) {
     const retrait = Math.max(0, charge - plancher); // p. 163 : hors stress, on retire toute la Charge (plancher soutenu excepté)
-    let acteur2 = { ...acteur, chargeWarp: plancher };
+    let acteur2 = { ...acteur, chargeWarp: charge - retrait }; // comme en combat : jamais au-dessus de la charge actuelle
     const jet = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', horsCombat: true });
     const res = resoudrePhenomenes(acteur2, jet, 0, desN); // un seul jet, sans modificateur, p. 163
     acteur2 = res.acteur;
@@ -317,7 +323,7 @@ export function purgerWarp(acteur, { horsCombat = false, optionId } = {}, des) {
   const competence = 'Discipline (Psychique)';
   const seuil = seuilDe(acteur, competence, 'FM');
   const jet = d100(desN, { id: acteur.id, competence, motif: 'purgation' });
-  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 163
+  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 163
   if (ap.choixRequis) {
     if (optionId) ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
     else return { enAttenteInversion: true, apercu: ap, acteur };
@@ -334,15 +340,29 @@ export function purgerWarp(acteur, { horsCombat = false, optionId } = {}, des) {
   return { enAttenteInversion: false, acteur: acteur2, reussi: true, test: ap, retrait, chargeWarp: acteur2.chargeWarp, phenomenes: res.phenomenes, perils: res.perils };
 }
 
-/** Relance éventuelle des Phénomènes (101-125, p. 164) puis délégation à 126+ (Périls, p. 164-165). */
+/**
+ * Relance éventuelle des Phénomènes (101-125, p. 164) puis délégation à 126+ (Périls, p. 164-165).
+ * p. 164 « Perforation psychique » : dès qu'un jet tombe en 101-125, on relance en ignorant
+ * tous les résultats 101+ (y compris 126+ : jamais de Périls depuis 101-125) et on applique
+ * les effets standard ET persistant du résultat final (`persistant: true`). Si le modificateur
+ * est >= 100, aucune relance ne peut passer sous 101 : on relance alors sans modificateur pour
+ * garantir un résultat 11-100.
+ */
 function resoudrePhenomenes(acteur, jet, modificateur, desN) {
   const phenomenes = [];
   let entree = consulterPhenomene(jet + modificateur);
-  let relances = 0;
-  while (entree.id === 'perforation-psychique' && relances < 5) { // p. 164 : relancer en ignorant les 101+
+  if (entree.id === 'perforation-psychique') { // p. 164 : relancer en ignorant tous les 101+
     phenomenes.push(entree);
-    entree = consulterPhenomene(d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' }) + modificateur);
-    relances += 1;
+    const modRelance = modificateur >= 100 ? 0 : modificateur; // mod >= 100 : relancer sans modificateur
+    let relances = 0;
+    do {
+      entree = consulterPhenomene(d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' }) + modRelance);
+      relances += 1;
+    } while (entree.min >= 101 && relances < 5); // ignorer 101-125 et 126+
+    if (entree.min >= 101) { // sécurité : retombe sans modificateur pour garantir un résultat 11-100
+      entree = consulterPhenomene(d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' }));
+    }
+    entree = { ...entree, persistant: true }; // p. 164 : les deux effets, standard et persistant, s'appliquent
   }
   phenomenes.push(entree);
   let perils = null;
@@ -360,11 +380,12 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN) {
 // ---------------------------------------------------------------------------
 
 /**
- * Fin de tour (p. 166) : si Charge Warp > Seuil Warp, test de Maîtrise psychique (+0).
+ * Fin de tour (p. 166) : si Charge Warp > Seuil Warp, test de Maîtrise psychique (+0), avec les
+ * `avantages`/`desavantages` transmis au test (p. 189).
  * - Succès : la Charge est contenue, les pouvoirs soutenus deviennent Overt (p. 166).
  * - Échec : marque `perilsEnAttente = { excedent }` sur l’acteur pour le début du prochain tour.
  */
-export function verifierDepassementWarp(acteur, des) {
+export function verifierDepassementWarp(acteur, des, { avantages = [], desavantages = [] } = {}) {
   if (!acteur) throw new RangeError('verifierDepassementWarp exige un acteur.');
   const desN = normaliserDes(des);
   const charge = Number(acteur.chargeWarp ?? 0) || 0;
@@ -373,7 +394,7 @@ export function verifierDepassementWarp(acteur, des) {
   const competence = 'Maîtrise psychique';
   const seuilTest = seuilDe(acteur, competence, 'FM');
   const jet = d100(desN, { id: acteur.id, competence, motif: 'controle-warp' });
-  const ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 166
+  const ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 166
   if (ap.choixRequis) return { enAttenteInversion: true, apercu: ap, acteur, depasse: true };
   if (ap.reussi) {
     // p. 166 : le pouvoir à peine contenu devient évident, les pouvoirs soutenus deviennent Overt

@@ -65,7 +65,7 @@ test('TABLE_PHENOMENES_PSYCHIQUES (p. 164) : plages 11-45 a 96-100, 101-125, 126
   const ids = TABLE_PHENOMENES_PSYCHIQUES.map(e => `${e.min}-${e.max}:${e.id}`);
   assert.deepEqual(ids, [
     '1-10:aucun', '11-45:givre', '46-49:hurlement-banshee', '50-52:larmes-de-sang',
-    '53-55:sangsue-respiratoire', '56-58:sombre-presage', '59-62:reflet-distoru',
+    '53-55:sangsue-respiratoire', '56-58:sombre-presage', '59-62:reflet-deforme',
     '63-67:chute-vers-le-haut', '68-71:froid-glacial', '72-76:ver-memoire',
     '77-81:paranoia-montante', '82-85:pourriture', '86-95:voile-de-tenebres',
     '96-100:echos-du-warp', '101-125:perforation-psychique', '126-Infinity:perils-du-warp'
@@ -94,6 +94,15 @@ test('consulterPhenomene : consulte la table p. 164, bornes et modificateurs > 1
   assert.equal(consulterPhenomene(126).id, 'perils-du-warp');
   assert.equal(consulterPhenomene(200).id, 'perils-du-warp'); // borné au max (126+)
   assert.throws(() => consulterPhenomene(0), RangeError);
+});
+
+test('TABLE_PHENOMENES_PSYCHIQUES 56-58 (p. 164) : le test de Discipline (Peur) / Effrayé appartient à l’effet persistant seul', () => {
+  const e = consulterPhenomene(57);
+  assert.equal(e.id, 'sombre-presage');
+  assert.equal(e.etat, undefined); // aucun état sur l'effet standard (p. 164)
+  assert.ok(!/Peur|Effrayé/.test(e.resume), 'l’effet standard est purement atmosphérique (p. 164)');
+  assert.ok(/Discipline \(Peur\)/.test(e.persistantResume) && /Effrayé/.test(e.persistantResume),
+    'le test de Peur / Effrayé est décrit dans l’effet persistant (p. 164)');
 });
 
 test('TABLE_PERILS_WARP (p. 165) : 19 plages de 11-40 a 171+, Corruption exacte de chaque entrée', () => {
@@ -291,14 +300,27 @@ test('manifesterPouvoir : compétence du pouvoir et carac de repli FM (p. 161-16
   assert.equal(r.test.dr, 0); // jet 40, seuil 45 -> dizaines 4-4 = 0, jet <= seuil -> réussite marginale +0
   assert.equal(r.test.reussi, true);
   assert.equal(r.gainWarp, 2);
-  // kind 'melee' pour une attaque psychique : pas de critique direct même sur un double (p. 162)
+  // kind 'melee' pour une attaque psychique : jamais de coup critique, même sur un double (p. 162)
   const r2 = manifesterPouvoir(
     { acteur: psyker(), pouvoir: { id: 'smite', nom: 'Smite', warpRating: 3, kind: 'melee' } },
     desScriptes({ d100: [22] })
   );
-  assert.equal(r2.test.critique, true); // le moteur de combat signalerait un critique...
+  assert.equal(r2.test.critique, false); // p. 162 : les pouvoirs psychiques ne causent pas de coups critiques
+  assert.ok(r2.test.options.every(o => o.critique === false)); // idem sur chaque option d'inversion
   assert.equal(r2.double, true);
-  assert.equal(r2.gainWarp, 1); // ...mais p. 162 : WR 3 - BFM 4, min 1
+  assert.equal(r2.gainWarp, 1); // p. 162 : double réussi -> WR 3 - BFM 4, min 1
+  // idem en 'tir', et aussi dans l'aperçu tant que le MJ n'a pas choisi (p. 162, 189)
+  const r3 = manifesterPouvoir(
+    { acteur: psyker(), pouvoir: { id: 'smite', nom: 'Smite', warpRating: 3, kind: 'tir' } },
+    desScriptes({ d100: [22] })
+  );
+  assert.equal(r3.test.critique, false);
+  const r4 = manifesterPouvoir(
+    { acteur: psyker(), pouvoir: { id: 'smite', nom: 'Smite', warpRating: 3, kind: 'melee' }, avantages: ['cache'] },
+    desScriptes({ d100: [72] })
+  );
+  assert.equal(r4.enAttenteInversion, true);
+  assert.ok(r4.apercu.options.every(o => o.critique === false)); // aucune option ne signale de critique
 });
 
 test('manifesterPouvoir : dé manquant -> RangeError ; fournisseur rng accepté ; acteur non muté', () => {
@@ -397,6 +419,65 @@ test('purgerWarp : Phénomènes 126+ -> Périls du Warp comme si le test de cont
   assert.equal(r.perils.total, 11); // excédent 0 -> pas de +10
   assert.equal(r.acteur.corruption, 1);
   assert.equal(r.acteur.chargeWarp, 0); // remise à 0 après les Périls, p. 166
+});
+
+test('purgerWarp : Phénomènes 101-125 (Perforation psychique) -> relance en ignorant les 101+, effet final persistant, jamais de Périls (p. 164)', () => {
+  // +10 par Charge retirée (p. 163) : Purgation jet 40 -> DR +0, retrait 4 -> +40 ;
+  // Phénomènes 80 + 40 = 120 -> 101-125 ; relance 90 + 40 = 130 -> 126+ ignoré ; relance 60 + 40 = 100 -> 96-100
+  const des = desScriptes({ d100: [40, 80, 90, 60] });
+  const r = purgerWarp(psyker({ chargeWarp: 10 }), {}, des);
+  assert.equal(r.phenomenes.length, 2);
+  assert.equal(r.phenomenes[0].id, 'perforation-psychique');
+  assert.equal(r.phenomenes[1].id, 'echos-du-warp');
+  assert.equal(r.phenomenes[1].persistant, true); // p. 164 : effets standard ET persistant du résultat final
+  assert.equal(r.perils, null); // jamais de Périls depuis 101-125, même sur une relance à 126+
+  assert.equal(des.restants().d100, 0);
+  // borne 125 atteinte : plancher soutenu 7 -> retrait min(BFM 4, 10 - 7) = 3 -> +30 ;
+  // Phénomènes 95 + 30 = 125 -> 101-125 ; relance 100 + 30 = 130 -> 126+ ignoré ; relance 65 + 30 = 95 -> 86-95
+  const acteur = psyker({ chargeWarp: 10, soutenus: [{ id: 'v', warpRating: 7, soutenu: true }] });
+  const des2 = desScriptes({ d100: [40, 95, 100, 65] });
+  const r2 = purgerWarp(acteur, {}, des2);
+  assert.equal(r2.retrait, 3);
+  assert.equal(r2.phenomenes[0].id, 'perforation-psychique');
+  assert.equal(r2.phenomenes[1].id, 'voile-de-tenebres');
+  assert.equal(r2.phenomenes[1].persistant, true);
+  assert.equal(r2.perils, null);
+  assert.equal(des2.restants().d100, 0);
+});
+
+test('purgerWarp : modificateur >= 100 (10+ Charges purgées, +10 chacune p. 163) -> relance sans modificateur pour garantir un résultat 11-100 (p. 164)', () => {
+  // Discipline (Psychique) 65, jet 5 -> DR +6 (réussite auto 01-05, p. 188) ; BFM 4 + 6 = 10 ; charge 12 -> retrait 10 -> +100
+  const acteur = psyker({ chargeWarp: 12, competences: { 'Maîtrise psychique': 50, 'Discipline (Psychique)': 65 } });
+  // Phénomènes : 20 + 100 = 120 -> 101-125 ; relance sans modificateur (mod >= 100) : 30 -> 11-45 'givre'
+  const des = desScriptes({ d100: [5, 20, 30] });
+  const r = purgerWarp(acteur, {}, des);
+  assert.equal(r.retrait, 10);
+  assert.equal(r.phenomenes.length, 2);
+  assert.equal(r.phenomenes[0].id, 'perforation-psychique');
+  assert.equal(r.phenomenes[1].id, 'givre');
+  assert.equal(r.phenomenes[1].persistant, true);
+  assert.equal(r.perils, null); // la relance à 101+ n'a jamais déclenché les Périls
+  assert.equal(r.acteur.chargeWarp, 2); // 12 - 10
+  assert.equal(des.restants().d100, 0);
+});
+
+test('purgerWarp horsCombat : la Charge ne remonte jamais au-dessus de sa valeur actuelle (plancher soutenu > charge)', () => {
+  // charge 3, soutenu WR 5 -> plancher 5 ; retrait = max(0, 3 - 5) = 0 -> chargeWarp = charge - retrait = 3 (et non 5)
+  const acteur = psyker({ chargeWarp: 3, soutenus: [{ id: 'v', warpRating: 5, soutenu: true }] });
+  const r = purgerWarp(acteur, { horsCombat: true }, desScriptes({ d100: [20] })); // 20 -> 11-45 'givre'
+  assert.equal(r.retrait, 0);
+  assert.equal(r.acteur.chargeWarp, 3);
+  assert.equal(r.phenomenes[0].id, 'givre');
+});
+
+test('purgerWarp / verifierDepassementWarp : Avantage avec choix d’inversion transmis -> enAttenteInversion (p. 189)', () => {
+  const r = purgerWarp(psyker({ chargeWarp: 10 }), { avantages: ['cache'] }, desScriptes({ d100: [72] })); // 72 -> 27, choix requis
+  assert.equal(r.enAttenteInversion, true);
+  assert.equal(r.apercu.choixRequis, true);
+  const r2 = verifierDepassementWarp(psyker({ chargeWarp: 9 }), desScriptes({ d100: [72] }), { avantages: ['cache'] });
+  assert.equal(r2.depasse, true);
+  assert.equal(r2.enAttenteInversion, true);
+  assert.equal(r2.apercu.choixRequis, true);
 });
 
 // ---------------------------------------------------------------------------
