@@ -16,7 +16,7 @@
  */
 import {
   TAILLES,
-  prevoirTest, resoudreTestOppose, calculerArmureEffective
+  normaliserJet, prevoirTest, resoudreTestOppose, calculerArmureEffective
 } from './regles.js';
 
 // ---------------------------------------------------------------------------
@@ -26,9 +26,8 @@ import {
 function d100(des, meta) {
   if (!des || typeof des.d100 !== 'function') throw new RangeError(`Fournisseur de dés absent : d100(${JSON.stringify(meta)}) requis.`);
   const r = des.d100(meta);
-  const jet = typeof r === 'number' ? r : r?.jet;
-  if (!Number.isInteger(jet) || jet < 1 || jet > 100) throw new RangeError(`Jet hors de 1-100 : ${jet}`);
-  return jet;
+  // regles.js : jet 1..100, la chaîne '00' vaut 100.
+  return normaliserJet(typeof r === 'number' ? r : r?.jet);
 }
 
 function lancerDes(des, expression, meta) {
@@ -134,26 +133,25 @@ export function consulterCritiqueVehicule(total) {
 
 /**
  * Instincts de combat d'un Tech-thrall (table « Familiar Instincts », PL p. 113) :
- * mêlée, distance, traqueur, soutien, évite le combat (soigne/répare).
+ * mêlée, distance, traqueur, soutien.
  */
 export const INSTINCTS_COMBAT = Object.freeze([
   Object.freeze({ id: 'melee', libelle: 'Mêlée', effet: 'Charge l’ennemi le plus proche ou défend son maître.', page: 113 }),
-  Object.freeze({ id: 'distance', libelle: 'Distance', effet: 'Défend son maître à distance.', page: 113 }),
-  Object.freeze({ id: 'traqueur', libelle: 'Traqueur', effet: 'Tire sur l’ennemi le plus proche et manœuvre pour garder la distance optimale.', page: 113 }),
-  Object.freeze({ id: 'soutien', libelle: 'Soutien', effet: 'Se cache, attaque depuis la Discrétion, se désengage pour répéter.', page: 113 }),
-  Object.freeze({ id: 'evite-combat', libelle: 'Évite le combat', effet: 'Évite le combat et aide les personnages (soins, réparations).', page: 113 })
+  Object.freeze({ id: 'distance', libelle: 'Distance', effet: 'Tire sur l’ennemi le plus proche et manœuvre pour garder la distance optimale.', page: 113 }),
+  Object.freeze({ id: 'traqueur', libelle: 'Traqueur', effet: 'Se cache, attaque depuis la Discrétion et se désengage pour recommencer.', page: 113 }),
+  Object.freeze({ id: 'soutien', libelle: 'Soutien', effet: 'Évite le combat et se consacre à aider les personnages (soins, réparations).', page: 113 })
 ]);
 
 /**
  * Instincts de préservation d'un Tech-thrall (PL p. 113) : téméraire (jusqu’à la mort sauf
- * ordre de repli), brave, prudent (retraite à la moitié des blessures), lâche (retraite à un
- * quart des blessures, ou dès qu’il est menacé ou blessé).
+ * ordre de repli), brave (retraite à la moitié des blessures), prudent (un quart), lâche
+ * (dès qu’il est menacé ou qu’il perd la moindre blessure).
  */
 export const INSTINCTS_PRESERVATION = Object.freeze([
-  Object.freeze({ id: 'temeraire', libelle: 'Téméraire', effet: 'Combat jusqu’à la mort sauf ordre de repli.', page: 113 }),
-  Object.freeze({ id: 'brave', libelle: 'Brave', effet: 'Retraite sur ordre.', page: 113 }),
-  Object.freeze({ id: 'prudent', libelle: 'Prudent', effet: 'Retraite après avoir perdu la moitié de ses blessures.', page: 113 }),
-  Object.freeze({ id: 'lache', libelle: 'Lâche', effet: 'Retraite après un quart de blessures perdues, dès qu’il est menacé ou blessé.', page: 113 })
+  Object.freeze({ id: 'temeraire', libelle: 'Téméraire', effet: 'Combat jusqu’à la mort, sauf ordre de repli.', page: 113 }),
+  Object.freeze({ id: 'brave', libelle: 'Brave', effet: 'Se replie une fois la moitié de ses blessures perdues.', page: 113 }),
+  Object.freeze({ id: 'prudent', libelle: 'Prudent', effet: 'Se replie après avoir perdu un quart de ses blessures.', page: 113 }),
+  Object.freeze({ id: 'lache', libelle: 'Lâche', effet: 'Se replie s’il est menacé ou dès qu’il perd la moindre blessure.', page: 113 })
 ]);
 
 // ---------------------------------------------------------------------------
@@ -241,6 +239,9 @@ export function normaliserVehicule(donnees = {}) {
     type: donnees.type ?? 'roues',
     armureAvant: Number(donnees.armureAvant) || 0,
     armureCote: Number(donnees.armureCote) || 0,
+    // Armure d'origine (plafond de réparation en combat, PL p. 103) : par défaut l'armure actuelle.
+    armureAvantMax: Number(donnees.armureAvantMax) || Number(donnees.armureAvant) || 0,
+    armureCoteMax: Number(donnees.armureCoteMax) || Number(donnees.armureCote) || 0,
     vitesse: donnees.vitesse ?? 'normale',
     equipageMin: Number(donnees.equipageMin) || 0,
     equipageIds: [...(donnees.equipageIds ?? [])],
@@ -275,12 +276,16 @@ export const estVehicule = c => Boolean(
  *   contrôle (p. 226-227). Pour 8-9, le test n'est exigé que si le conducteur a été touché.
  * - Effets : 'bossele' +1 ; 'equipage' un membre touché (sans ajouter l'armure du véhicule si
  *   compartiment ouvert, p. 226 ; 1d10 dégâts si le résultat ne vient pas d'une attaque, p. 227) ;
- *   'cargaison' (repli sur 'equipage' sans cargaison) ; 'arme' (1re fois endommagée, 2e détruite,
- *   repli sur 'equipage' sans arme disponible, p. 227) ; 'armureBrisee' -1d5 sur la face touchée ;
- *   'mobilite' -1 cran de vitesse (sous « lente » → immobilisé ; aéronef qui tombe, p. 227) ;
- *   'detruit' : 1d10+10 dégâts et état `enflamme` pour tous les occupants (p. 227).
+ *   'cargaison' (repli sur 'equipage' sans cargaison) ; 'arme' (arme choisie au hasard ou via
+ *   `armeCible` : 1re fois endommagée, 2e détruite, repli sur 'equipage' sans arme disponible,
+ *   p. 227) ; 'armureBrisee' -1d5 sur la face touchée ; 'mobilite' -1 cran de vitesse (sous
+ *   « lente » → immobilisé ; aéronef qui tombe, p. 227) ; 'detruit' : 1d10+10 dégâts et état
+ *   `enflamme` pour tous les occupants (p. 227).
+ * - Les replis de 10/11 vers 'equipage' se traitent comme un résultat 8-9 : test de Pilotage
+ *   Intermédiaire (+0) exigé seulement si le conducteur a été touché (p. 227).
+ * - Trait Manœuvrable : +1 DR à tous les tests de Pilotage (p. 226), y compris le contrôle.
  */
-export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false } = {}, des) {
+export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null } = {}, des) {
   const v = normaliserVehicule(vehicule);
   if (face !== 'avant' && face !== 'cote') throw new RangeError(`Face inconnue : ${face}`);
   const armureBase = face === 'cote' ? v.armureCote : v.armureAvant;
@@ -311,25 +316,41 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
   nv.armesEndommagees = [...v.armesEndommagees];
   nv.armesDetruites = [...v.armesDetruites];
 
-  // Test de contrôle exigé par la table (p. 227) : Pilotage du conducteur, difficulté de la ligne.
+  // Application de l'effet (p. 227). Replis de la table : sans cargaison, 'cargaison' devient
+  // 'equipage' ; sans arme disponible (ou toutes détruites), 'arme' devient 'equipage' (p. 227).
+  // Un repli vers 'equipage' se traite comme un résultat 8-9 (contrôle +0 si conducteur touché).
+  const entreeEquipage = TABLE_CRITIQUES_VEHICULE.find(e => e.effet === 'equipage');
+  const idArmeDe = a => (typeof a === 'string' ? a : a.id);
+  const armesDisponibles = v.armes.filter(a => !v.armesDetruites.includes(idArmeDe(a)));
+  let effet = entree.effet;
   let diffControle = entree.controle;
-  if (!diffControle && conducteurTouche && entree.controleSiConducteurTouche) diffControle = entree.controleSiConducteurTouche;
+  let controleSiConducteurTouche = entree.controleSiConducteurTouche ?? null;
+  if (effet === 'cargaison' && !aTrait(v.traits, 'cargo', 'cargaison')) {
+    effet = 'equipage';
+    diffControle = entreeEquipage.controle;
+    controleSiConducteurTouche = entreeEquipage.controleSiConducteurTouche;
+  }
+  if (effet === 'arme' && armesDisponibles.length === 0) {
+    effet = 'equipage';
+    diffControle = entreeEquipage.controle;
+    controleSiConducteurTouche = entreeEquipage.controleSiConducteurTouche;
+  }
+
+  // Test de contrôle exigé par la table (p. 227) : Pilotage du conducteur, difficulté de la
+  // ligne ; trait Manœuvrable : +1 DR à tous les tests de Pilotage (p. 226).
+  if (!diffControle && conducteurTouche && controleSiConducteurTouche) diffControle = controleSiConducteurTouche;
   let controle = { requis: false, test: null };
   if (diffControle) {
     const seuil = seuilDe(pilote, 'Pilotage', 'Ag');
+    const bonusDR = aTrait(v.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0; // p. 226 : +1 DR
     const test = prevoirTest({
       seuil, jet: d100(des, { motif: 'controle-vehicule', competence: 'Pilotage', difficulte: diffControle }),
-      difficulte: diffControle, kind: 'test'
+      difficulte: diffControle, bonusDR, kind: 'test'
     });
     controle = { requis: true, difficulte: diffControle, test, reussi: test.reussi };
     if (!test.reussi) nv.horsDeControle = true; // p. 226-227 : test raté, le véhicule part hors de contrôle
   }
 
-  // Application de l'effet (p. 227). Replis de la table : sans cargaison, 'cargaison' devient
-  // 'equipage' ; sans arme disponible (ou toutes détruites), 'arme' devient 'equipage' (p. 227).
-  let effet = entree.effet;
-  if (effet === 'cargaison' && !aTrait(v.traits, 'cargo')) effet = 'equipage';
-  if (effet === 'arme' && !v.armes.some(a => !v.armesDetruites.includes(typeof a === 'string' ? a : a.id))) effet = 'equipage';
   let detail = null;
   if (effet === 'bossele') {
     nv.bossele += 1; // « cabossé » : +1 à tous les jets futurs de la table jusqu'à réparation
@@ -337,12 +358,21 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
   } else if (effet === 'equipage') {
     const degatsEquipage = arme ? null : lancerDes(des, '1d10', { motif: 'equipage-touche' }); // p. 227 : hors attaque, 1d10
     // p. 227 : la victime peut ajouter l'armure du véhicule ; p. 226 (trait Open) : elle ne le peut pas
-    detail = { equipageTouche: true, degatsEquipage, ignoreArmureVehicule: aTrait(v.traits, 'open') };
+    detail = { equipageTouche: true, degatsEquipage, ignoreArmureVehicule: aTrait(v.traits, 'open', 'ouvert') };
   } else if (effet === 'cargaison') {
     detail = { cargaisonTouchee: true };
   } else if (effet === 'arme') {
-    const cible = v.armes.find(a => !v.armesDetruites.includes(typeof a === 'string' ? a : a.id));
-    const idArme = typeof cible === 'string' ? cible : cible.id;
+    // p. 227 : une arme choisie au hasard est touchée ; `armeCible` permet au MJ de désigner l'arme.
+    let idArme;
+    if (armeCible && armesDisponibles.some(a => idArmeDe(a) === armeCible)) {
+      idArme = armeCible;
+    } else if (armesDisponibles.length === 1) {
+      idArme = idArmeDe(armesDisponibles[0]);
+    } else {
+      const n = armesDisponibles.length;
+      const jet = lancerDes(des, `1d${n}`, { motif: 'choix-arme', nbArmes: n }); // p. 227 : arme au hasard
+      idArme = idArmeDe(armesDisponibles[(jet - 1) % n]);
+    }
     if (v.armesEndommagees.includes(idArme)) {
       nv.armesEndommagees = nv.armesEndommagees.filter(x => x !== idArme);
       nv.armesDetruites = [...nv.armesDetruites, idArme]; // 2e résultat sur la même arme : détruite (p. 227)
@@ -400,28 +430,35 @@ export function manoeuvreEvasive({ vehicule, pilote } = {}, des) {
 
 /**
  * Éperonnage (p. 227) : test de Pilotage Intermédiaire (+0) du conducteur, opposé à Réflexes
- * (Esquive) de la cible à pied, ou à Pilotage si la cible est un véhicule. Le bélier doit pouvoir
- * entrer dans la Zone de la cible.
- * - Sur un succès, les dégâts dépendent de la taille du véhicule bélier (`DEGATS_EPERONNAGE`,
- *   p. 227) : 1 fixe pour minuscule/petite, base + DR sinon ; « Spread » si grande ou plus.
- * - Véhicule contre véhicule : les deux subissent les dégâts, et les dégâts subis par le bélier
- *   sont résolus contre son armure frontale (p. 227).
+ * (Esquive) de la cible à pied, ou à Pilotage (`piloteCible`, repli sur la cible) si la cible est
+ * un véhicule. Le bélier doit pouvoir entrer dans la Zone de la cible.
+ * - Traité comme une attaque de mêlée (p. 227, 211) : sur un succès, les dégâts ajoutent la
+ *   différence de DR du test opposé (`oppose.drNet`).
+ * - Les dégâts dépendent de la taille du véhicule bélier (`DEGATS_EPERONNAGE`, p. 227) : 1 fixe
+ *   pour minuscule/petite, base + DR sinon ; « Spread » si grande ou plus.
+ * - Véhicule contre véhicule : les deux subissent les dégâts (p. 227). La cible est touchée sur
+ *   la face choisie (`faceCible` : 'avant' ou 'cote') ; les dégâts subis par le bélier sont
+ *   toujours résolus contre son armure frontale.
+ * - Trait Manœuvrable : +1 DR à tous les tests de Pilotage (p. 226), des deux côtés.
  */
-export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive' } = {}, des) {
+export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive', faceCible = 'avant', piloteCible = null } = {}, des) {
+  if (faceCible !== 'avant' && faceCible !== 'cote') throw new RangeError(`Face de la cible inconnue : ${faceCible}`);
   const v = normaliserVehicule(vehicule);
   const seuilAttaque = seuilDe(pilote, 'Pilotage', 'Ag');
+  const bonusDRAttaque = aTrait(v.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0; // p. 226 : +1 DR à tous les tests de Pilotage
   const testAttaque = prevoirTest({
     seuil: seuilAttaque, jet: d100(des, { motif: 'eperonner', competence: 'Pilotage' }),
-    difficulte: 'intermediaire', kind: 'melee'
+    difficulte: 'intermediaire', bonusDR: bonusDRAttaque, kind: 'melee'
   });
   const cibleEstVehicule = estVehicule(cible);
   let modeDefense = defenseMode;
   let testDefense;
   if (cibleEstVehicule || defenseMode === 'pilotage') {
     modeDefense = 'pilotage'; // p. 227 : opposé par le Pilotage de la cible véhicule
+    const bonusDRDefense = aTrait(cible?.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0; // p. 226
     testDefense = prevoirTest({
-      seuil: seuilDe(cible, 'Pilotage', 'Ag'), jet: d100(des, { motif: 'eperonner-defense', competence: 'Pilotage' }),
-      difficulte: 'intermediaire', kind: 'melee'
+      seuil: seuilDe(piloteCible ?? cible, 'Pilotage', 'Ag'), jet: d100(des, { motif: 'eperonner-defense', competence: 'Pilotage' }),
+      difficulte: 'intermediaire', bonusDR: bonusDRDefense, kind: 'melee'
     });
   } else {
     modeDefense = 'esquive'; // p. 227 : à pied, la cible n'oppose que Réflexes (Esquive)
@@ -434,25 +471,27 @@ export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive' } =
   const reussi = oppose.gagnant === 'init';
   if (!reussi) {
     return {
-      vehicule: v, reussi: false, touche: false, oppose, modeDefense,
+      vehicule: v, reussi: false, touche: false, oppose, modeDefense, faceCible,
       testAttaque, testDefense, degats: null, cibleEstVehicule, page: 227
     };
   }
   const table = DEGATS_EPERONNAGE[v.taille] ?? DEGATS_EPERONNAGE.moyenne;
-  const dr = Math.max(0, testAttaque.dr);
+  // p. 227 + 211 : attaque de mêlée, les dégâts ajoutent la différence de DR du test opposé.
+  const dr = Math.max(0, oppose.drNet);
   const total = table.fixe !== undefined ? table.fixe : table.base + dr; // p. 227 : base + DR pour moyenne et plus
   const spread = TAILLES.indexOf(v.taille) >= TAILLES.indexOf('grande'); // p. 227 : Spread si grande ou plus
   let degatsCible = total;
   let degatsAttaquant = null;
   if (cibleEstVehicule) {
     const c = normaliserVehicule(cible);
-    degatsCible = Math.max(0, total - c.armureAvant);
-    degatsAttaquant = Math.max(0, total - v.armureAvant); // p. 227 : dégâts du bélier contre son armure frontale
+    const armureCible = faceCible === 'cote' ? c.armureCote : c.armureAvant; // p. 227 : la cible peut être touchée de côté
+    degatsCible = Math.max(0, total - armureCible);
+    degatsAttaquant = Math.max(0, total - v.armureAvant); // p. 227 : dégâts du bélier toujours contre son armure frontale
   }
   return {
-    vehicule: v, reussi: true, touche: true, oppose, modeDefense,
+    vehicule: v, reussi: true, touche: true, oppose, modeDefense, faceCible,
     testAttaque, testDefense,
-    degats: { tailleBelier: v.taille, table, dr, total, spread },
+    degats: { tailleBelier: v.taille, table, drNet: oppose.drNet, dr, total, spread },
     cibleEstVehicule, degatsCible, degatsAttaquant, page: 227
   };
 }
@@ -461,8 +500,9 @@ export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive' } =
  * Réparation risquée en combat (PL p. 103) : test de Tech (Ingénierie) Très ardu (-30) par un
  * personnage à bord (hors conducteur). Sur un succès, le véhicule gagne deux réparations au choix
  * parmi : retirer un « cabossé » (-1 bossele), réparer une arme endommagée, +1 armure frontale ou
- * latérale, +1 cran de vitesse (jusqu'à `vitesseMax`). Sur un échec, le réparateur subit une
- * blessure ignorant l'armure (PL p. 103).
+ * latérale (sans dépasser l'armure d'origine), +1 cran de vitesse (jusqu'à `vitesseMax`,
+ * la vitesse d'origine, PL p. 103). Sur un échec, le réparateur subit une blessure ignorant
+ * l'armure (PL p. 103).
  */
 export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vitesseMax = 'veloce' } = {}, des) {
   const v = normaliserVehicule(vehicule);
@@ -485,11 +525,15 @@ export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vite
         nv.armesEndommagees = nv.armesEndommagees.filter(x => x !== id);
         appliquees.push('arme');
       } else if (c === 'armure-avant') {
-        nv.armureAvant += 1;
-        appliquees.push('armure-avant');
+        if (nv.armureAvant < nv.armureAvantMax) { // PL p. 103 : on répare sans dépasser l'armure d'origine
+          nv.armureAvant += 1;
+          appliquees.push('armure-avant');
+        }
       } else if (c === 'armure-cote') {
-        nv.armureCote += 1;
-        appliquees.push('armure-cote');
+        if (nv.armureCote < nv.armureCoteMax) { // PL p. 103 : idem côté
+          nv.armureCote += 1;
+          appliquees.push('armure-cote');
+        }
       } else if (c === 'vitesse') {
         const i = VITESSES_VEHICULE.indexOf(nv.vitesse);
         const j = VITESSES_VEHICULE.indexOf(vitesseMax);
@@ -543,7 +587,9 @@ export function changerInstinctTechThrall({ technicien, techThrall, type, nouvel
     seuil, jet: d100(des, { motif: 'changer-instinct', competence: 'Tech (Automates)' }),
     difficulte: 'ardu', kind: 'test' // PL p. 113 : Hard (-20)
   });
-  const echecCritique = !test.reussi && test.palier?.id === '-5'; // PL p. 113 : le MJ choisit à la place
+  // PL p. 113 : échec critique, le MJ choisit à la place. p. 188 : 99-00 est toujours une
+  // maladresse automatique (96-98 est au pire un échec marginal -0, quel que soit le seuil).
+  const echecCritique = test.maladresseAuto === true;
   const nouveau = clone(techThrall ?? {});
   if (test.reussi) {
     nouveau.instincts = { ...(nouveau.instincts ?? {}), [type]: nouvelInstinct };
