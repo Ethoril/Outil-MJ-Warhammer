@@ -24,22 +24,22 @@ const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  */
 const LIVRE = [
   // --- Mêlée (p. 128) ---
-  ['hache-a-chaine', 128, 'Chainaxe', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 600, 'Rare', [['heavy', 4], ['loud'], ['rend', 4]]],
+  ['hache-a-chaine', 128, 'Chainaxe', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 600, 'Très rare', [['loud'], ['rend', 3]]],
   ['epee-tronconneuse', 128, 'Chainsword', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 500, 'Rare', [['loud'], ['rend', 2]]],
-  ['eviscerateur', 128, 'Eviscerator', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 3, 800, 'Très rare', [['defensive'], ['two-handed']]],
-  ['baton-de-force', 128, 'Force Staff', 'Mêlée (Deux mains)', 1, true, 'immediate', null, 2, 7000, 'Exotique', []],
-  ['epee-de-force', 128, 'Force Sword', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 8000, 'Exotique', [['loud'], ['rend', 3]]],
+  ['eviscerateur', 128, 'Eviscerator', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 3, 800, 'Très rare', [['heavy', 4], ['loud'], ['rend', 4], ['two-handed']]],
+  ['baton-de-force', 128, 'Force Staff', 'Mêlée (Deux mains)', 1, true, 'immediate', null, 2, 7000, 'Exotique', [['defensive'], ['two-handed']]],
+  ['epee-de-force', 128, 'Force Sword', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 8000, 'Exotique', []],
   ['hache', 128, 'Axe', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 80, 'Commune', [['rend', 1]]],
   ['gantelets-de-laiton', 128, 'Brass Knuckles', 'Mêlée (Mains nues)', 0, true, 'immediate', null, 0, 30, 'Commune', [['subtle']]],
   ['fleau', 128, 'Flail', 'Mêlée (Deux mains)', 3, true, 'immediate', null, 2, 200, 'Commune', [['heavy', 3], ['two-handed']]],
-  ['arme-lourde', 128, 'Great Weapon', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 2, 300, 'Commune', [['heavy', 4], ['two-handed']]],
+  ['arme-lourde', 128, 'Great Weapon', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 2, 300, 'Rare', [['heavy', 4], ['two-handed']]],
   ['marteau', 128, 'Hammer', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 25, 'Commune', []],
   ['arme-improvisee-une-main', 128, 'Improvised (One-handed)', 'Mêlée (Une main)', 1, true, 'immediate', null, 1, null, null, [['ineffective']]],
   ['arme-improvisee-deux-mains', 128, 'Improvised (Two-handed)', 'Mêlée (Deux mains)', 2, true, 'immediate', null, 3, null, null, [['ineffective'], ['two-handed']]],
   ['couteau', 128, 'Knife', 'Mêlée (Une main)', 0, true, 'immediate', null, 0, 50, 'Commune', [['subtle'], ['thrown', 'courte']]],
   ['baton', 128, 'Staff', 'Mêlée (Deux mains)', 1, true, 'immediate', null, 2, 25, 'Commune', [['defensive'], ['two-handed']]],
-  ['epee', 128, 'Sword', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 150, null, []],
-  ['mains-nues', 128, 'Unarmed', 'Mêlée (Mains nues)', 0, true, 'immediate', null, 0, null, 'Commune', [['ineffective']]],
+  ['epee', 128, 'Sword', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 150, 'Commune', []],
+  ['mains-nues', 128, 'Unarmed', 'Mêlée (Mains nues)', 0, true, 'immediate', null, 0, null, null, [['ineffective']]],
   ['fouet', 128, 'Whip', 'Mêlée (Une main)', 0, true, 'immediate', null, 1, 60, 'Rare', [['loud'], ['reach']]],
   ['flail-electrique', 128, 'Electro-Flail', 'Mêlée (Une main)', 0, true, 'immediate', null, 1, 500, 'Rare', [['loud'], ['reach'], ['inflict', 'sonne']]],
   ['electro-matraque', 128, 'Shock Maul', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 250, 'Rare', [['loud'], ['inflict', 'sonne']]],
@@ -51,20 +51,20 @@ const LIVRE = [
   // --- Tir, bolter et flammes (p. 132) ---
   ['pistolet-bolter', 132, 'Bolt Pistol', 'Tir (Pistolet)', 8, false, 'moyenne', 2, 2, 4000, 'Très rare', [['burst'], ['close'], ['loud'], ['penetrating', 4], ['spread']]],
   ['bolter', 132, 'Boltgun', 'Tir (Arme longue)', 8, false, 'longue', 4, 3, 5000, 'Très rare', [['loud'], ['penetrating', 4], ['rapid-fire', 2], ['spread'], ['two-handed']]],
-  ['bolter-lourd', 132, 'Heavy Bolter', 'Tir (Ordinance)', 10, false, 'longue', 6, 4, 9000, 'Très rare', [['heavy', 4], ['penetrating', 5], ['loud'], ['rapid-fire', 3], ['spread'], ['two-handed']]],
+  ['bolter-lourd', 132, 'Heavy Bolter', 'Tir (Artillerie)', 10, false, 'longue', 6, 4, 9000, 'Très rare', [['heavy', 4], ['penetrating', 5], ['loud'], ['rapid-fire', 3], ['spread'], ['two-handed']]],
   ['flamme-a-main', 132, 'Hand Flamer', 'Tir (Pistolet)', 7, false, 'courte', 2, 1, 500, 'Très rare', [['close'], ['flamer'], ['inflict', 'enflamme'], ['loud']]],
   ['lance-flammes', 132, 'Flamer', 'Tir (Arme longue)', 8, false, 'moyenne', 4, 2, 1000, 'Rare', [['flamer'], ['inflict', 'enflamme'], ['loud'], ['two-handed']]],
   // --- Tir, armes las (p. 132) ---
   ['pistolet-laser', 132, 'Laspistol', 'Tir (Pistolet)', 5, false, 'moyenne', 4, 0, 400, 'Commune', [['burst'], ['close'], ['loud'], ['reliable']]],
   ['fusil-laser', 132, 'Lasgun', 'Tir (Arme longue)', 6, false, 'longue', 8, 2, 600, 'Commune', [['burst'], ['loud'], ['reliable'], ['two-handed']]],
-  ['carabine-laser', 132, 'Las Carbine', 'Tir (Arme longue)', 5, false, 'moyenne', 6, 1, 800, 'Commune', [['loud'], ['rapid-fire', 3], ['reliable'], ['two-handed']]],
+  ['carabine-laser', 132, 'Las Carbine', 'Tir (Arme longue)', 5, false, 'moyenne', 6, 1, 800, 'Commune', [['loud'], ['rapid-fire'], ['reliable'], ['two-handed']]],
   ['las-long', 132, 'Long Las', 'Tir (Arme longue)', 6, false, 'extreme', 4, 2, 1000, 'Rare', [['burst'], ['loud'], ['penetrating', 1], ['reliable'], ['two-handed']]],
   ['pistolet-laser-hot-shot', 132, 'Hot-Shot Laspistol', 'Tir (Pistolet)', 8, false, 'moyenne', 2, 1, 900, 'Très rare', [['burst'], ['close'], ['loud'], ['penetrating', 2]]],
   ['fusil-laser-hot-shot', 132, 'Hot-Shot Lasgun', 'Tir (Arme longue)', 8, false, 'longue', 4, 3, 1000, 'Très rare', [['burst'], ['loud'], ['penetrating', 2], ['two-handed']]],
-  ['canon-laser', 132, 'Lascannon', 'Tir (Ordinance)', 18, false, 'extreme', 5, 4, 8000, 'Très rare', [['heavy', 4], ['loud'], ['penetrating', 10], ['two-handed']]],
+  ['canon-laser', 132, 'Lascannon', 'Tir (Artillerie)', 18, false, 'extreme', 5, 4, 8000, 'Très rare', [['heavy', 4], ['loud'], ['penetrating', 10], ['two-handed']]],
   // --- Tir, lanceurs (p. 132) ; dégâts « — » = 0, effets des munitions p. 136 ---
-  ['lance-grenades', 132, 'Grenade Launcher', 'Tir (Ordinance)', 0, false, 'longue', 6, 2, 1000, 'Très rare', [['loud'], ['two-handed']]],
-  ['lance-missiles', 132, 'Portable Missile Launcher', 'Tir (Ordinance)', 0, false, 'extreme', 1, 3, 2000, 'Très rare', [['heavy', 4], ['loud'], ['two-handed']]],
+  ['lance-grenades', 132, 'Grenade Launcher', 'Tir (Artillerie)', 0, false, 'longue', 6, 2, 1000, 'Très rare', [['loud'], ['two-handed']]],
+  ['lance-missiles', 132, 'Portable Missile Launcher', 'Tir (Artillerie)', 0, false, 'extreme', 1, 3, 2000, 'Très rare', [['heavy', 4], ['loud'], ['two-handed']]],
   // --- Tir, melta et plasma (p. 133) ---
   ['pistolet-inferno', 133, 'Inferno Pistol', 'Tir (Pistolet)', 16, false, 'courte', 3, 1, 8000, 'Exotique', [['close'], ['loud'], ['rend', 5]]],
   ['fusil-melta', 133, 'Meltagun', 'Tir (Arme longue)', 16, false, 'moyenne', 5, 2, 9000, 'Très rare', [['loud'], ['rend', 5], ['two-handed']]],
@@ -74,7 +74,7 @@ const LIVRE = [
   ['pistolet-automatique', 133, 'Autopistol', 'Tir (Pistolet)', 5, false, 'moyenne', 3, 0, 400, 'Commune', [['close'], ['loud'], ['rapid-fire', 3]]],
   ['fusil-automatique', 133, 'Autogun', 'Tir (Arme longue)', 6, false, 'longue', 5, 2, 600, 'Commune', [['loud'], ['rapid-fire', 3], ['two-handed']]],
   ['canon-a-main', 133, 'Hand Cannon', 'Tir (Pistolet)', 8, false, 'moyenne', 4, 1, 550, 'Rare', [['close'], ['heavy', 4], ['loud'], ['penetrating', 2]]],
-  ['mitrailleuse-lourde', 133, 'Heavy Stubber', 'Tir (Arme longue)', 8, false, 'extreme', 8, 3, 2000, 'Rare', [['heavy', 4], ['loud'], ['penetrating', 3], ['two-handed'], ['rapid-fire', 4]]],
+  ['mitrailleuse-lourde', 133, 'Heavy Stubber', 'Tir (Artillerie)', 8, false, 'extreme', 8, 3, 2000, 'Rare', [['heavy', 4], ['loud'], ['penetrating', 3], ['two-handed'], ['rapid-fire', 4]]],
   ['fusil-de-combat', 133, 'Shotgun (Combat)', 'Tir (Arme longue)', 6, false, 'moyenne', 12, 2, 600, 'Rare', [['inflict', 'a-terre'], ['loud'], ['spread'], ['two-handed']]],
   ['fusil-a-pompe', 133, 'Shotgun (Pump Action)', 'Tir (Arme longue)', 6, false, 'moyenne', 8, 1, 400, 'Commune', [['inflict', 'a-terre'], ['loud'], ['spread'], ['two-handed']]],
   ['fusil-de-sniper', 133, 'Sniper Rifle', 'Tir (Arme longue)', 8, false, 'extreme', 6, 2, 1000, 'Rare', [['loud'], ['two-handed']]],
@@ -88,13 +88,13 @@ const LIVRE = [
   // --- Grenades et explosifs (p. 136) ; dégâts « — » = 0 ---
   ['charge-explosive', 136, 'Blasting Charge', 'Tir (Lancer)', 10, false, 'moyenne', null, 0, 40, 'Commune', [['loud'], ['spread'], ['thrown', 'moyenne'], ['unstable']]],
   ['grenade-suffocante', 136, 'Choke Grenade', 'Tir (Lancer)', 0, false, 'moyenne', null, 0, 40, 'Rare', [['inflict', 'sonne'], ['thrown', 'moyenne'], ['unstable']]],
-  ['charge-demolition', 136, 'Demolition Charge', 'Tir (Ingénierie)', 16, false, 'immediate', null, 2, 50, 'Commune', [['loud'], ['spread'], ['unstable']]],
+  ['charge-demolition', 136, 'Demolition Charge', 'Tech (Ingénierie)', 16, false, 'immediate', null, 2, 50, 'Commune', [['loud'], ['spread'], ['unstable']]],
   ['bombe-incendiaire', 136, 'Fire Bomb', 'Tir (Lancer)', 0, false, 'moyenne', null, 1, 10, 'Commune', [['blast'], ['loud'], ['inflict', 'enflamme'], ['thrown', 'moyenne'], ['unstable']]],
   ['grenade-fragmentation', 136, 'Frag Grenade', 'Tir (Lancer)', 6, false, 'moyenne', null, 0, 50, 'Commune', [['blast'], ['loud'], ['thrown', 'moyenne'], ['unstable']]],
-  ['missile-frag', 136, 'Frag Missile', 'Tir (Ordinance)', 8, false, 'extreme', null, 1, 200, 'Rare', [['blast'], ['loud'], ['unstable']]],
+  ['missile-frag', 136, 'Frag Missile', 'Tir (Artillerie)', 8, false, 'extreme', null, 1, 200, 'Rare', [['blast'], ['loud'], ['unstable']]],
   ['grenade-krak', 136, 'Krak Grenade', 'Tir (Lancer)', 12, false, 'moyenne', null, 0, 60, 'Rare', [['loud'], ['penetrating', 4], ['spread'], ['thrown', 'moyenne'], ['unstable']]],
-  ['missile-krak', 136, 'Krak Missile', 'Tir (Ordinance)', 16, false, 'extreme', null, 1, 400, 'Rare', [['loud'], ['penetrating', 6], ['spread'], ['unstable']]],
-  ['bombe-melta', 136, 'Melta Bomb', 'Tir (Ingénierie)', 16, false, 'immediate', null, 2, 1000, 'Exotique', [['rend', 12], ['spread'], ['unstable']]],
+  ['missile-krak', 136, 'Krak Missile', 'Tir (Artillerie)', 16, false, 'extreme', null, 1, 400, 'Rare', [['loud'], ['penetrating', 6], ['spread'], ['unstable']]],
+  ['bombe-melta', 136, 'Melta Bomb', 'Tech (Ingénierie)', 16, false, 'immediate', null, 2, 1000, 'Exotique', [['rend', 12], ['unstable']]],
   ['grenade-photonique', 136, 'Photon Flash Grenade', 'Tir (Lancer)', 0, false, 'moyenne', null, 0, 200, 'Très rare', [['blast'], ['loud'], ['inflict', 'aveugle'], ['thrown', 'moyenne'], ['unstable']]],
   ['grenade-fumigene', 136, 'Smoke Grenade', 'Tir (Lancer)', 0, false, 'moyenne', null, 0, 30, 'Commune', [['blast'], ['thrown', 'moyenne'], ['unstable']]],
   ['grenade-a-toile', 136, 'Web Grenade', 'Tir (Lancer)', 0, false, 'moyenne', null, 0, 150, 'Très rare', [['loud'], ['blast'], ['inflict', 'entrave'], ['thrown', 'moyenne'], ['unstable']]]
@@ -102,12 +102,12 @@ const LIVRE = [
 
 /** Relevé des munitions spéciales (tableau p. 133) : [id, nomEn, degatsMod, multiplicateurCout, disponibilite, traits]. */
 const LIVRE_MUNITIONS = [
-  ['munitions-saignantes', 'Bleeder Rounds', 0, 2, 'Très rare', [['inflict', 'hemorragique'], ['range', 'extreme']]],
-  ['munitions-executeur', 'Executioner Rounds', 0, 2, 'Très rare', []],
+  ['munitions-saignantes', 'Bleeder Rounds', 0, 2, 'Très rare', [['inflict', 'hemorragique']]],
+  ['munitions-executeur', 'Executioner Rounds', 0, 2, 'Très rare', [['range', 'extreme']]],
   ['charge-las-hot-shot', 'Hot-Shot Las Pack', 2, 3, 'Rare', [['penetrating', 2]]],
-  ['obus-inferno', 'Inferno Shells', 0, 2, 'Très rare', [['inflict', 'enflamme'], ['penetrating', 3]]],
-  ['balles-man-stopper', 'Man-Stopper Bullets', 0, 3, 'Rare', [['inflict', 'empoisonne']]],
-  ['munitions-tox', 'Tox Rounds', 0, 3, 'Rare', []]
+  ['obus-inferno', 'Inferno Shells', 0, 2, 'Très rare', [['inflict', 'enflamme']]],
+  ['balles-man-stopper', 'Man-Stopper Bullets', 0, 3, 'Rare', [['penetrating', 3]]],
+  ['munitions-tox', 'Tox Rounds', 0, 3, 'Rare', [['inflict', 'empoisonne']]]
 ];
 
 /** Relevé des modifications d'armes (tableau p. 137) : [id, nomEn, categorie, cout, disponibilite]. */
@@ -115,9 +115,9 @@ const LIVRE_MODS = [
   ['cartouche-exterminateur', 'Exterminator Cartridge', 'attache de combat', 100, 'Commune'],
   ['attache-melee', 'Melee Attachment', 'attache de combat', 50, 'Rare'],
   ['mono-lame', 'Mono-edge', 'attache de combat', 250, 'Très rare'],
-  ['viseur-laser', 'Laser Sight', 'viseur', 50, 'Commune'],
-  ['omnispex', 'Omnispex', 'viseur', 50, 'Rare'],
-  ['omniscope', 'Omniscope', 'viseur', 200, 'Très rare'],
+  ['viseur-laser', 'Laser Sight', 'viseur', 50, 'Rare'],
+  ['omnispex', 'Omnispex', 'viseur', 200, 'Très rare'],
+  ['omniscope', 'Omniscope', 'viseur', 50, 'Commune'],
   ['reserve-munitions', 'Backpack Ammo Supply', 'attache de support', null, null],
   ['bipied', 'Bipod', 'attache de support', 30, 'Commune'],
   ['selecteur-de-tir', 'Fire Selector', 'attache de support', 140, 'Très rare'],
@@ -263,6 +263,15 @@ test('module pur : 0 import externe et gel des données', () => {
   for (const m of MUNITIONS_CORE) assert.ok(Object.isFrozen(m), `munition gelée : ${m.id}`);
   assert.ok(Object.isFrozen(MODIFICATIONS_ARMES_CORE), 'MODIFICATIONS_ARMES_CORE doit être gelé');
   for (const m of MODIFICATIONS_ARMES_CORE) assert.ok(Object.isFrozen(m), `modification gelée : ${m.id}`);
+  // Les tableaux et objets `traits` sont gelés aussi.
+  for (const id of Object.keys(ARMES_CORE)) {
+    assert.ok(Object.isFrozen(ARMES_CORE[id].traits), `tableau traits gelé : ${id}`);
+    for (const tr of ARMES_CORE[id].traits) assert.ok(Object.isFrozen(tr), `trait gelé : ${id}/${tr.id}`);
+  }
+  for (const m of MUNITIONS_CORE) {
+    assert.ok(Object.isFrozen(m.traits), `tableau traits gelé : ${m.id}`);
+    for (const tr of m.traits) assert.ok(Object.isFrozen(tr), `trait gelé : ${m.id}/${tr.id}`);
+  }
 });
 
 test('resume en paraphrase française courte, sans recopier le texte anglais du livre', () => {
@@ -285,6 +294,34 @@ test('resume en paraphrase française courte, sans recopier le texte anglais du 
   for (const id of Object.keys(ARMES_CORE)) {
     assert.ok(ARMES_CORE[id].resume.length >= 20, `${id} : resume trop court`);
   }
+});
+
+test('coquilles internes du livre : note visible dans resume, aucune valeur inventée', () => {
+  // Carabine laser : « Rapid Fire » sans rang imprimé p. 132 — trait stocké sans valeur, coquille notée.
+  const carabine = ARMES_CORE['carabine-laser'];
+  const rf = carabine.traits.find(tr => tr.id === 'rapid-fire');
+  assert.ok(rf, 'carabine-laser : trait rapid-fire présent');
+  assert.equal(rf.valeur, undefined, 'carabine-laser : aucun rang inventé (coquille p. 132)');
+  assert.match(carabine.resume, /sans rang/, 'carabine-laser : coquille notée dans resume');
+  // Épée de force : « — » p. 128 = aucun trait.
+  assert.deepEqual(enTuples(ARMES_CORE['epee-de-force'].traits), [], 'epee-de-force : aucun trait (— p. 128)');
+  // Bombe melta : texte p. 135 prime sur le tableau p. 136 (Dispersion) — trait retiré, note dans resume.
+  const bombe = ARMES_CORE['bombe-melta'];
+  assert.ok(!bombe.traits.some(tr => tr.id === 'spread'), 'bombe-melta : Dispersion retiré (texte p. 135 prime)');
+  assert.match(bombe.resume, /coquille interne/, 'bombe-melta : écart texte/tableau noté dans resume');
+  // Cartouche exterminateur : texte p. 137 (toute arme) prime sur le tableau (Deux mains) — note dans resume.
+  const cartouche = MODIFICATIONS_ARMES_CORE.find(m => m.id === 'cartouche-exterminateur');
+  assert.match(cartouche.utiliseAvec, /Toute arme/, 'cartouche-exterminateur : texte p. 137 prime (toute arme)');
+  assert.match(cartouche.resume, /coquille interne/, 'cartouche-exterminateur : écart texte/tableau noté dans resume');
+  assert.match(cartouche.resume, /lance-flammes/, 'cartouche-exterminateur : assimilée au lance-flammes (p. 129, 132), pas au flamme à main');
+  // Grenade suffocante : « entre ou commence son tour » (p. 135).
+  assert.match(ARMES_CORE['grenade-suffocante'].resume, /commence son tour/, 'grenade-suffocante : entrée ou début de tour noté');
+  // Double spécialisation Lancer + Artillerie notée sur les 5 grenades chargeables en lance-grenades (p. 136).
+  for (const id of ['grenade-suffocante', 'grenade-fragmentation', 'grenade-krak', 'grenade-photonique', 'grenade-fumigene']) {
+    assert.match(ARMES_CORE[id].resume, /lance-grenades/, `${id} : double spécialisation Lancer + Artillerie notée (p. 136)`);
+  }
+  // Le lance-grenades ne tire pas les missiles (réservés au lance-missiles, p. 134).
+  assert.match(ARMES_CORE['lance-grenades'].resume, /réservés au lance-missiles/, 'lance-grenades : missiles exclus (p. 134)');
 });
 
 test('source couvre exactement les pages 128, 132, 133, 136 (armes), 133 (munitions), 137 (modifications)', () => {
