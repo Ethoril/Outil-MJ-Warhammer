@@ -66,7 +66,17 @@ function seuilDe(acteur, competence, caracFallback = 'FM') {
 function estMaladresse(ap) {
   const jet = ap.jet;
   const double = jet === 100 || jet % 11 === 0; // p. 213
-  return jet >= 99 || (double && !ap.reussi); // p. 188 : 99-00 est toujours une maladresse
+  // p. 188 : 99-00 est toujours une maladresse (maladresseAuto fourni par regles.js)
+  const auto = ap.maladresseAuto ?? jet >= 99;
+  return auto || (double && !ap.reussi);
+}
+
+/** Caractéristique de repli d'après la compétence parente (p. 92 : Endurance -> E, Tech -> Int, Discipline -> FM). */
+function caracFallbackDe(competence) {
+  const c = String(competence ?? '');
+  if (/^Endurance/.test(c)) return 'E';
+  if (/^Tech/.test(c)) return 'Int';
+  return 'FM';
 }
 
 // ---------------------------------------------------------------------------
@@ -122,9 +132,9 @@ export const TABLE_MALIGNITES = Object.freeze([
   Object.freeze({ min: 31, max: 35, id: 'murmures-sombres', nom: 'Murmures sombres', resume: 'Des voix aliens et contre nature murmurent constamment à vos oreilles : Désavantage aux tests de Perception (Ouïe).', page: 223 }),
   Object.freeze({ min: 36, max: 40, id: 'souvenirs-fantomes', nom: 'Souvenirs fantômes', resume: 'Vous avez des souvenirs d’événements qui n’ont jamais eu lieu ; impossible de distinguer vos vrais souvenirs des faux.', page: 223 }),
   Object.freeze({ min: 41, max: 45, id: 'peur-irrationnelle', nom: 'Peur irrationnelle', resume: 'Horreur et répulsion pour une chose inoffensive choisie avec le MJ ; à sa rencontre, test Intermédiaire (+0) de Discipline (Peur) ou état Effrayé.', page: 223 }),
-  Object.freeze({ min: 46, max: 50, id: 'absences', nom: 'Absences', resume: 'Pertes de connaissance inexpliquées : à chaque maladresse, test Intermédiaire (+0) d’Endurance ou état Inconscient pendant 1d10 rounds.', page: 223 }),
-  Object.freeze({ min: 51, max: 55, id: 'fascination-morbide', nom: 'Fascination morbide', resume: 'Obsession pour le sang et les blessures : si quelqu’un de votre Zone subit une blessure critique, test Intermédiaire (+0) de Discipline ou état Sonné jusqu’à la fin de votre prochain tour.', page: 223 }),
-  Object.freeze({ min: 56, max: 60, id: 'rouages-dans-les-rouages', nom: 'Rouages dans les rouages', resume: 'Vous percevez tous les tics et signes révélateurs des désirs des mortels : Avantage à tous les tests d’Intuition (Contacts).', page: 223 }),
+  Object.freeze({ min: 46, max: 50, id: 'absences', nom: 'Absences', resume: 'Pertes de connaissance inexpliquées : à chaque maladresse, test Intermédiaire (+0) d’Endurance (Résistance) ou état Neutralisé pendant 1d10 rounds (p. 357).', page: 223 }),
+  Object.freeze({ min: 51, max: 55, id: 'fascination-morbide', nom: 'Fascination morbide', resume: 'Obsession pour le sang et les blessures : si quelqu’un de votre Zone, y compris vous-même, subit une blessure critique, test Intermédiaire (+0) de Discipline ou état Sonné jusqu’à la fin de votre prochain tour.', page: 223 }),
+  Object.freeze({ min: 56, max: 60, id: 'rouages-dans-les-rouages', nom: 'Rouages dans les rouages', resume: 'Vous percevez tous les tics et signes révélateurs des désirs des mortels : Avantage à tous les tests d’Intuition (Humains).', page: 223 }),
   Object.freeze({ min: 61, max: 65, id: 'demangeaison-inextirpable', nom: 'Démangeaison inextirpable', resume: 'Sensation constante qu’une chose répugnante rampe sous votre peau.', page: 223 }),
   Object.freeze({ min: 66, max: 70, id: 'sens-du-warp', nom: 'Sens du Warp', resume: 'Les yeux fermés, vous voyez le frémissement de l’immaterium sous la réalité : +1 progression en Perception (Psyniscience), même sans le talent Psyker.', page: 223 }),
   Object.freeze({ min: 71, max: 75, id: 'les-yeux', nom: 'Les Yeux', resume: 'Chaque ombre semble grouiller d’yeux qui vous observent : test Difficile (-10) de Discipline (Peur) pour entrer dans l’ombre ou l’obscurité, sinon état Effrayé.', page: 223 }),
@@ -213,8 +223,8 @@ function consulterPlage(table, jet) {
 // ---------------------------------------------------------------------------
 
 /**
- * Seuil de Corruption = bonus de FM + bonus d'E (Core p. 221 : « Willpower Bonus plus Toughness
- * Bonus » ; PL p. 127 : idem pour le Tech-Adept). Au-delà, danger de succomber.
+ * Seuil de Corruption = bonus de FM + bonus d'E, son somme (Core p. 221 ;
+ * PL p. 127 : idem pour le Tech-Adept). Au-delà, danger de succomber.
  */
 export function seuilCorruptionDe(acteur) {
   return bonusCarac(acteur?.carac?.FM) + bonusCarac(acteur?.carac?.E);
@@ -238,9 +248,11 @@ export function niveauExpositionEffectif(niveau, { origine = 'ordinaire', nbAugm
 
 /**
  * Résout une exposition à la Corruption (Core p. 221 ; PL p. 126-127).
- * params : `{ acteur, niveau, origine = 'ordinaire', competenceResistance = 'Discipline',
- * caracFallback = 'FM', nbAugmetiques = 0, bonusDR = 0, avantages = [], desavantages = [],
- * optionId? }` ; `des` en second argument.
+ * params : `{ acteur, niveau, origine = 'ordinaire', competenceResistance?, caracFallback?,
+ * nbAugmetiques = 0, bonusDR = 0, avantages = [], desavantages = [],
+ * optionId? }` ; `des` en second argument. Sans compétence explicite : Tech (repli Int) pour une
+ * origine technologique (PL p. 126), Discipline (repli FM) sinon ; `caracFallback` suit la
+ * compétence parente (p. 92 : Endurance -> E).
  *
  * - Niveau réduit à 'aucune' (Tech-Adept, PL p. 126) -> gain 0, aucun test.
  * - Sinon test de résistance Intermédiaire (+0) : Endurance pour une influence physique,
@@ -252,9 +264,13 @@ export function niveauExpositionEffectif(niveau, { origine = 'ordinaire', nbAugm
  */
 export function resoudreExpositionCorruption(params, des) {
   const {
-    acteur, niveau, origine = 'ordinaire', competenceResistance = 'Discipline',
-    caracFallback = 'FM', nbAugmetiques = 0, bonusDR = 0, avantages = [], desavantages = [], optionId
+    acteur, niveau, origine = 'ordinaire', nbAugmetiques = 0, bonusDR = 0,
+    avantages = [], desavantages = [], optionId
   } = params ?? {};
+  // PL p. 126 : une origine technologique se résiste avec Tech (carac. Int), sinon Discipline (FM) ;
+  // une compétence explicite prime, avec sa caractéristique de repli (p. 92 : Endurance -> E).
+  const competenceResistance = params?.competenceResistance ?? (origine === 'technologique' ? 'Tech' : 'Discipline');
+  const caracFallback = params?.caracFallback ?? caracFallbackDe(competenceResistance);
   if (!acteur) throw new RangeError('resoudreExpositionCorruption exige params.acteur.');
   if (niveau !== 'aucune' && !(niveau in EXPOSITIONS_CORRUPTION)) {
     throw new RangeError(`Niveau d'exposition inconnu : ${niveau}`);
@@ -298,7 +314,7 @@ export function resoudreExpositionCorruption(params, des) {
 
 /**
  * Lance 1d100 sur `table` en ignorant/relançant tout résultat déjà possédé par l'acteur
- * (Core p. 224 : « reroll ... until you receive a result that you don't have »).
+ * (Core p. 224 : on relance tant que le résultat tiré est déjà possédé par l'acteur).
  * Retourne `{ jet, entree, relances }` (relances = nombre de jets écartés).
  */
 function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
@@ -332,9 +348,12 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
-    acteur, competence = 'Discipline', caracFallback = 'FM', forgerAme = false,
-    origine = null, avantages = [], desavantages = [], optionId
+    acteur, forgerAme = false, origine = null, avantages = [], desavantages = [], optionId
   } = params ?? {};
+  // PL p. 127 : un Tech-Adept submergé par la Corruption technologique teste Tech (carac. Int) ;
+  // une compétence explicite prime, avec sa caractéristique de repli (p. 92 : Endurance -> E).
+  const competence = params?.competence ?? (origine === 'technologique' ? 'Tech' : 'Discipline');
+  const caracFallback = params?.caracFallback ?? caracFallbackDe(competence);
   if (!acteur) throw new RangeError('resoudreTestSeuilCorruption exige params.acteur.');
   const desN = normaliserDes(des);
   const seuilC = seuilCorruptionDe(acteur);
@@ -359,7 +378,7 @@ export function resoudreTestSeuilCorruption(params, des) {
     return { ...base, resiste: true, dissolution: null, forgerAme: false };
   }
   if (forgerAme === true) {
-    // p. 220 « Steel Your Soul » : on choisit de ne pas développer la mutation ; on ne perd donc aucune Corruption
+    // p. 220 « Forger son âme » : on choisit de ne pas développer la mutation ; on ne perd donc aucune Corruption
     return { ...base, resiste: false, forgerAme: true, dissolution: null };
   }
   // Échec -> Dissolution (p. 224 ; PL p. 127 pour la Corruption technologique)
@@ -390,6 +409,8 @@ export function resoudreTestSeuilCorruption(params, des) {
     forgerAme: false,
     perteCorruption: perte,
     dissolution,
+    // p. 221 + p. 224 : après Dissolution, le bonus de FM a été retiré -> on réévalue le dépassement du seuil
+    depasseSeuil: acteur2.corruption > seuilC,
     progenitureChaos: limiteAme(acteur2) // p. 224 : Limite de l'âme après ajout
   };
 }
@@ -429,7 +450,8 @@ export function appliquerAbsolution({ corruption = 0, montant = 0 } = {}) {
  *   des Tech Fumbles (PL p. 125) avec un nouveau 1d100.
  * - Si l'objet est d'origine xenos ou porte la marque du Chaos, on lance deux 1d100 et on
  *   retient le plus élevé (PL p. 125), et l'on signale le risque d'Exposition à la Corruption
- *   (PL p. 125, 126).
+ *   dès la manipulation de telles machines (PL p. 125, 126) ; le fumble 81-90 vaut en outre
+ *   Exposition mineure à la Corruption même sur un objet impérial (PL p. 125, 127).
  */
 export function resoudreRiteBinaire(params, des) {
   const {
@@ -471,8 +493,10 @@ export function resoudreRiteBinaire(params, des) {
     maladresse,
     origineObjet,
     fumble,
-    // PL p. 125 : travailler avec de telles machines compte souvent aussi comme une Exposition à la Corruption (p. 126)
-    risqueExpositionCorruption: xenosOuChaos && maladresse
+    // PL p. 125 : manipuler une machine xenos ou touchée par le Chaos compte souvent comme une
+    // Exposition à la Corruption (p. 126), même sans maladresse ; et le fumble 81-90 (la-chair-est-faible)
+    // vaut Exposition mineure à la Corruption (p. 127), même sur un objet impérial.
+    risqueExpositionCorruption: xenosOuChaos || fumble?.entree?.id === 'la-chair-est-faible'
   };
 }
 
@@ -497,7 +521,7 @@ export function connexionNoosphere(params, des) {
   const desN = normaliserDes(des);
   const tether = aDataTetherNoospherique(acteur);
   if (!tether) {
-    // PL p. 131 : « The only hard rule » — sans data-tether noosphérique, pas de connexion (PL p. 97)
+    // PL p. 131 : règle dure — sans data-tether noosphérique, pas de connexion (PL p. 97)
     return { enAttenteInversion: false, connecte: false, ok: false, raison: 'data-tether-noospherique-absent', acteur, test: null, page: 131 };
   }
   const competence = 'Discipline (Sang-froid)';
@@ -521,8 +545,8 @@ export function connexionNoosphere(params, des) {
  * caracFallbackA = 'Int', caracFallbackB = 'Int', avantagesA = [], desavantagesA = [],
  * avantagesB = [], desavantagesB = [], optionIdA?, optionIdB? }` ; `des` en second argument.
  *
- * - Celui qui échoue à son test subit des blessures (ignorant l'armure) égales à |drNet|
- *   (PL p. 131 : « wounds (ignoring armour) equal to the difference in SL »).
+ * - Le perdant du test opposé subit des blessures (armure ignorée) égales à |drNet|
+ *   (PL p. 131 : différence de SL, comme en mêlée).
  * - Toute maladresse dans la noosphère risque la Corruption technologique (PL p. 131, p. 126).
  */
 export function duelNoospherique(params, des) {
@@ -544,22 +568,26 @@ export function duelNoospherique(params, des) {
   if (apB.choixRequis) apB = selectionnerOptionTest(apB, optionIdB);
   const oppose = resoudreTestOppose(apA, apB); // p. 190
   const drNet = Math.abs(oppose.drNet);
-  const cote = (id, ap) => ({
+  // PL p. 131 : seul le perdant du test opposé subit |drNet| blessures (armure ignorée) ;
+  // en égalité parfaite, personne ne subit de blessures (laissé au MJ, p. 190).
+  const perdant = oppose.gagnant === 'init' ? 'defenseur' : oppose.gagnant === 'adv' ? 'attaquant' : null;
+  const cote = (id, ap, role) => ({
     id,
     test: ap,
     reussi: ap.reussi,
-    blessures: ap.reussi ? 0 : drNet, // PL p. 131 : échec -> blessures = différence de DR, en ignorant l'armure
-    ignoreArmure: !ap.reussi,
+    blessures: perdant === role ? drNet : 0, // PL p. 131 : blessures = différence de SL, armure ignorée
+    ignoreArmure: perdant === role && drNet > 0,
     maladresse: estMaladresse(ap),
     risqueCorruptionTechnologique: estMaladresse(ap) // PL p. 131 : toute maladresse dans la noosphère risque la Corruption technologique (p. 126)
   });
   return {
     enAttenteInversion: false,
     gagnant: oppose.gagnant === 'init' ? 'attaquant' : oppose.gagnant === 'adv' ? 'defenseur' : null,
+    perdant,
     egaliteParfaite: oppose.egaliteParfaite,
     drNet: oppose.drNet,
-    attaquant: cote(attaquant.id, apA),
-    defenseur: cote(defenseur.id, apB),
+    attaquant: cote(attaquant.id, apA, 'attaquant'),
+    defenseur: cote(defenseur.id, apB, 'defenseur'),
     page: 131
   };
 }

@@ -236,6 +236,25 @@ test('resoudreExpositionCorruption : origine technologique jamais reduite, test 
   assert.equal(r.gain, Math.max(0, 4 - 2)); // 2
 });
 
+test('resoudreExpositionCorruption : origine technologique sans competenceResistance -> test de Tech, repli Int (PL p. 126)', () => {
+  const r = resoudreExpositionCorruption(
+    { acteur: acteur(), niveau: 'moderee', origine: 'technologique' },
+    desScriptes({ d100: [30] })
+  );
+  assert.equal(r.test.seuil, 55); // compétence Tech, pas Discipline 50
+  assert.equal(r.test.reussi, true);
+  assert.equal(r.gain, 0); // 2 - DR +2, min 0 (p. 221)
+});
+
+test('resoudreExpositionCorruption : competence Endurance sans caracFallback -> repli sur E (p. 92)', () => {
+  const a = acteur({ competences: { 'Discipline': 50 } }); // compétence Endurance absente
+  const r = resoudreExpositionCorruption(
+    { acteur: a, niveau: 'mineure', competenceResistance: 'Endurance' },
+    desScriptes({ d100: [90] })
+  );
+  assert.equal(r.test.seuil, 40); // caractéristique E, pas FM 35
+});
+
 test('resoudreExpositionCorruption : Avantage inversible -> enAttenteInversion, puis optionId accepte (p. 189)', () => {
   const enAttente = resoudreExpositionCorruption(
     { acteur: acteur(), niveau: 'majeure', avantages: ['faveur'] },
@@ -292,6 +311,7 @@ test('resoudreTestSeuilCorruption : echec, 1d10 pair -> Mutation (p. 224), perte
   assert.equal(r.dissolution.entree.id, 'marque-de-sorciere'); // 01-05, p. 222
   assert.equal(r.dissolution.page, 222);
   assert.deepEqual(r.acteur.mutations, ['marque-de-sorciere']);
+  assert.equal(r.depasseSeuil, false); // après Dissolution : 10 - BFM 3 = 7 <= seuil 7 (p. 221, 224)
   assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-mutation']);
 });
 
@@ -306,6 +326,25 @@ test('resoudreTestSeuilCorruption : echec, 1d10 impair -> Malignite (p. 224, tab
   assert.deepEqual(r.acteur.malignites, ['eveil-psychique']);
   assert.deepEqual(r.acteur.mutations, []);
   assert.equal(r.acteur.corruption, 2); // 5 - BFM 3
+  assert.equal(r.depasseSeuil, false); // 2 <= seuil 7 après Dissolution (p. 221, 224)
+});
+
+test('resoudreTestSeuilCorruption : depasseSeuil réévalué après Dissolution (retrait du BFM, p. 224)', () => {
+  // corruption 12 - BFM 3 = 9 > seuil 7 -> toujours au-delà du seuil après Dissolution
+  const r = resoudreTestSeuilCorruption(
+    { acteur: acteur({ corruption: 12 }) },
+    desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] })
+  );
+  assert.equal(r.perteCorruption, 3);
+  assert.equal(r.acteur.corruption, 9);
+  assert.equal(r.depasseSeuil, true); // 9 > 7 (p. 221)
+  // corruption 10 - BFM 3 = 7 <= seuil 7 -> le seuil n'est plus dépassé
+  const r2 = resoudreTestSeuilCorruption(
+    { acteur: acteur({ corruption: 10 }) },
+    desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] })
+  );
+  assert.equal(r2.acteur.corruption, 7);
+  assert.equal(r2.depasseSeuil, false); // 7 <= 7 (p. 221)
 });
 
 test('resoudreTestSeuilCorruption : relance d\'un resultat deja possede (p. 224)', () => {
@@ -335,6 +374,27 @@ test('resoudreTestSeuilCorruption : dissolution technologique (test de Tech, PL 
   assert.equal(r.acteur.corruption, 5); // 8 - BFM 3 (PL p. 127 : bonus de FM d'abord)
   assert.equal(des.restants().lancer, 0, 'aucun 1d10 : 1d100 direct sur la table PL p. 128');
   assert.deepEqual(des.motifs, ['test-seuil-corruption', 'table-peril-technologie']);
+});
+
+test('resoudreTestSeuilCorruption : origine technologique sans competence -> test de Tech, repli Int (PL p. 127)', () => {
+  const r = resoudreTestSeuilCorruption(
+    { acteur: acteur({ corruption: 8 }), origine: 'technologique' },
+    desScriptes({ d100: [70, 96] })
+  );
+  assert.equal(r.test.seuil, 55); // compétence Tech, pas Discipline 50
+  assert.equal(r.test.reussi, false); // jet 70 -> DR -2
+  assert.equal(r.dissolution.type, 'peril-tech');
+  assert.equal(r.dissolution.entree.id, 'esprit-de-fer'); // 96-00, PL p. 128
+});
+
+test('resoudreTestSeuilCorruption : competence Endurance sans caracFallback -> repli sur E (p. 92)', () => {
+  const a = acteur({ corruption: 8, competences: { 'Discipline': 50 } }); // compétence Endurance absente
+  const r = resoudreTestSeuilCorruption(
+    { acteur: a, competence: 'Endurance' },
+    desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] })
+  );
+  assert.equal(r.test.seuil, 40); // caractéristique E, pas FM 35
+  assert.equal(r.dissolution.type, 'mutation');
 });
 
 test('resoudreTestSeuilCorruption : Limite de l\'ame (p. 224) -> progenitureChaos (Chaos Spawn p. 345)', () => {
@@ -416,7 +476,19 @@ test('resoudreRiteBinaire : double en echec (66) -> maladresse (p. 213) -> Tech 
   const r = resoudreRiteBinaire({ acteur: acteur() }, desScriptes({ d100: [66, 90] }));
   assert.equal(r.test.reussi, false); // Tech 55, 66 -> DR -1
   assert.equal(r.maladresse, true); // 66 est un double en échec
-  assert.equal(r.fumble.entree.id, 'la-chair-est-faible'); // 81-90 : Exposition mineure a la Corruption (p. 127)
+  assert.equal(r.fumble.entree.id, 'la-chair-est-faible'); // 81-90, PL p. 125
+  assert.equal(r.risqueExpositionCorruption, true); // 81-90 = Exposition mineure a la Corruption, même sur objet impérial (PL p. 125, 127)
+});
+
+test('resoudreRiteBinaire : objet xenos sans maladresse -> risque d\'Exposition signale des la manipulation (PL p. 125, 126)', () => {
+  const r = resoudreRiteBinaire(
+    { acteur: acteur(), origineObjet: 'xenos' },
+    desScriptes({ d100: [30] }) // Tech 55, jet 30 -> DR +2, réussite sans maladresse
+  );
+  assert.equal(r.test.reussi, true);
+  assert.equal(r.maladresse, false);
+  assert.equal(r.fumble, null); // pas de jet sur la table des Tech Fumbles sans maladresse
+  assert.equal(r.risqueExpositionCorruption, true); // PL p. 125 : travailler avec de telles machines compte souvent comme une Exposition (p. 126)
 });
 
 test('resoudreRiteBinaire : objet xenos -> deux 1d100, on retient le plus eleve + risque d\'Exposition (PL p. 125)', () => {
@@ -539,10 +611,43 @@ test('duelNoospherique : egalite parfaite laissée au MJ (p. 190)', () => {
   const def = acteur({ id: 'def', competences: { 'Tech': 50 } });
   const r = duelNoospherique({ attaquant: att, defenseur: def }, desScriptes({ d100: [30, 30] }));
   assert.equal(r.gagnant, null);
+  assert.equal(r.perdant, null);
   assert.equal(r.egaliteParfaite, true);
   assert.equal(r.drNet, 0);
   assert.equal(r.attaquant.blessures, 0);
   assert.equal(r.defenseur.blessures, 0);
+  assert.equal(r.attaquant.ignoreArmure, false);
+  assert.equal(r.defenseur.ignoreArmure, false);
+});
+
+test('duelNoospherique : les deux réussissent (+4 vs +1) -> seul le perdant du test opposé subit |drNet| blessures (PL p. 131)', () => {
+  const att = acteur({ id: 'att', competences: { 'Tech': 60 } });
+  const def = acteur({ id: 'def', competences: { 'Tech': 40 } });
+  // att jet 20 -> DR +4 (réussi) ; def jet 39 -> DR +1 (réussi aussi) : att gagne le test opposé, drNet 3
+  const r = duelNoospherique({ attaquant: att, defenseur: def }, desScriptes({ d100: [20, 39] }));
+  assert.equal(r.gagnant, 'attaquant');
+  assert.equal(r.perdant, 'defenseur');
+  assert.equal(r.drNet, 3);
+  assert.equal(r.attaquant.reussi, true);
+  assert.equal(r.defenseur.reussi, true); // le perdant a pourtant réussi son test
+  assert.equal(r.attaquant.blessures, 0);
+  assert.equal(r.defenseur.blessures, 3); // |drNet|, armure ignorée (PL p. 131)
+  assert.equal(r.defenseur.ignoreArmure, true);
+});
+
+test('duelNoospherique : les deux ratent (-1 vs -3) -> seul le perdant (-3) subit |drNet| blessures (PL p. 131)', () => {
+  const att = acteur({ id: 'att', competences: { 'Tech': 60 } });
+  const def = acteur({ id: 'def', competences: { 'Tech': 40 } });
+  // att jet 71 -> DR -1 (échec) ; def jet 73 -> DR -3 (échec) : -1 bat -3, att gagne, drNet 2
+  const r = duelNoospherique({ attaquant: att, defenseur: def }, desScriptes({ d100: [71, 73] }));
+  assert.equal(r.gagnant, 'attaquant'); // on peut gagner le test opposé en ratant son jet
+  assert.equal(r.perdant, 'defenseur');
+  assert.equal(r.drNet, 2);
+  assert.equal(r.attaquant.reussi, false);
+  assert.equal(r.defenseur.reussi, false);
+  assert.equal(r.attaquant.blessures, 0); // le gagnant ne subit rien, même en ayant raté
+  assert.equal(r.defenseur.blessures, 2); // |drNet| = |-1 - (-3)|, armure ignorée
+  assert.equal(r.defenseur.ignoreArmure, true);
 });
 
 test('duelNoospherique : Avantage inversible -> enAttenteInversion (p. 189)', () => {
