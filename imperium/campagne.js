@@ -179,7 +179,7 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'dealbreaker', nom: 'Rompteur de contrat', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la faction du contrat rompu.', source: 'Core p. 38' }),
   Object.freeze({ id: 'draconian', nom: 'Draconien', faction: 'infractionnistes', influenceDelta: -2, resume: 'Traitements sévères des hors-la-loi ; -2 Influence avec les Infractionnistes.', source: 'Core p. 38' }),
   Object.freeze({ id: 'enemy', nom: 'Ennemi', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la faction de l\'ennemi juré.', source: 'Core p. 38' }),
-  Object.freeze({ id: 'dogmatic', nom: 'Dogmatique', resume: 'Aucune tolérance pour la moindre déviation au Credo impérial ; punitions typiques (solde dockée, flagellation) sans ajustement d\'Influence.', source: 'Core p. 38' }),
+  Object.freeze({ id: 'dogmatic', nom: 'Dogmatique', resume: 'Aucune tolérance pour la moindre déviation au Credo impérial ; punitions typiques (solde retenue, flagellation) sans ajustement d\'Influence.', source: 'Core p. 38' }),
   Object.freeze({ id: 'excommunicated', nom: 'Excommunié', faction: ['astra-telepathica', 'mechanicus', 'administratum', 'astra-militarum', 'ministorum', 'inquisition', 'flotte-imperiale'], influenceDelta: -3, resume: 'Accusé de crimes contre l\'Imperium, voire déclaré Excommunicate Traitoris par l\'Inquisition ; -3 Influence avec sept factions impériales.', source: 'Core p. 38' }),
   // Core p. 39
   Object.freeze({ id: 'loose-cannon', nom: 'Tête brûlée', faction: 'administratum', influenceDelta: -2, resume: 'Mépris affiché du Lex Imperialis ; -2 Influence avec l\'Administratum.', source: 'Core p. 39' }),
@@ -557,7 +557,7 @@ export function consoliderInfluence(campagne, { persoId, factionId, contactIds =
   let choisis;
   if (contactIds != null) {
     const distincts = [...new Set(contactIds)];
-    if (distincts.length !== 3) {
+    if (distincts.length !== 3 || contactIds.length !== 3) {
       throw new RangeError(`Consolider l'Influence exige exactement 3 contacts différents (Core p. 194, 232) ; ${distincts.length} distinct(s) fourni(s).`);
     }
     const invalides = distincts.filter(id => !eligibles.some(c => c.id === id));
