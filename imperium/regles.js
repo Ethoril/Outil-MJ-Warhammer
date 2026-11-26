@@ -88,7 +88,7 @@ export function blessuresMax(carac) {
 /**
  * Blessures critiques max : 0 pour une Troupe, 1 pour une Élite, sinon bonus d'E (p. 88, 317).
  * Exception : un Tech-thrall de rôle Troupe reçoit des blessures critiques égales au bonus d'E
- * (Mecanicus Joueur p. 113), d'où l'option `techThrall`.
+ * (Mechanicus Joueur p. 113), d'où l'option `techThrall`.
  */
 export function critiquesMax(carac, role = 'pj', { techThrall = false } = {}) {
   if (role === 'troupe') return techThrall ? bonusCarac(carac.E) : 0;
@@ -402,12 +402,16 @@ export function resoudreTirEnMelee({ apAttaque, nbEngagesCible, autreEngagesIds 
   if (jet <= 5) reussi = true; // p. 188 : 01-05 toujours réussi
   else if (jet >= 96) reussi = false; // p. 188 : 96-00 toujours raté
   else reussi = drAjuste > 0 || (drAjuste === 0 && jet <= seuil);
+  // p. 188 : une réussite automatique 01-05 est au pire une réussite marginale (+0) et un échec
+  // automatique 96-00 au pire un échec marginal (-0) : on réutilise evaluerJet pour borner le DR final.
+  const drBase = Math.floor(seuil / 10) - Math.floor(jet / 10); // p. 187 : dizaines du seuil - dizaines du jet
+  const drFinal = evaluerJet({ seuilEffectif: seuil, jet, bonusDR: drAjuste - drBase, kind: 'tir' }).dr;
   const rateMaisReussiraitSansPenalite = apAttaque?.reussi === true && !reussi;
   if (rateMaisReussiraitSansPenalite && autreEngagesIds.length > 0) {
     // p. 314 : l'attaque touche l'un des autres combattants engagés avec la cible
-    return { toucheCible: false, toucheAllieOuAutre: true, candidats: [...autreEngagesIds], drFinal: drAjuste, reussi, page: 314 };
+    return { toucheCible: false, toucheAllieOuAutre: true, candidats: [...autreEngagesIds], drFinal, reussi, page: 314 };
   }
-  return { toucheCible: reussi, toucheAllieOuAutre: false, candidats: [], drFinal: drAjuste, reussi, page: 314 };
+  return { toucheCible: reussi, toucheAllieOuAutre: false, candidats: [], drFinal, reussi, page: 314 };
 }
 
 // ---------------------------------------------------------------------------
@@ -421,8 +425,9 @@ export function resoudreTirEnMelee({ apAttaque, nbEngagesCible, autreEngagesIds 
  * - Avantage aux tests opposés d'Athlétisme (Force) pour Défendre une Zone (p. 207) ;
  * - si `attaqueDistanceHorsZone`, bonus d'armure de `rating` contre les attaques à distance
  *   venant d'une autre Zone, jusqu'au prochain tour (1 fois par round contre une Zone donnée) ;
- * - si `rend > 0` (trait Rend de l'attaque, p. 125) : le bouclier est détruit ; si `rend > rating`
- *   les dégâts passent normalement, sinon l'attaque est annulée.
+ * - si `rend > 0` (trait Rend de l'attaque, p. 125) et que le bouclier est réellement porté
+ *   (`rating > 0`) : le bouclier est détruit et ne confère plus aucun bonus d'armure ; si
+ *   `rend > rating` les dégâts passent normalement, sinon l'attaque est annulée.
  */
 export function resoudreBouclier({ rating, armeMelee = false, attaqueDistanceHorsZone = false, rend = 0 } = {}) {
   const r = Number(rating) || 0;
@@ -436,9 +441,13 @@ export function resoudreBouclier({ rating, armeMelee = false, attaqueDistanceHor
     annulee: false,
     page: 142
   };
-  if (Number(rend) > 0) {
+  const rendValeur = Number(rend) || 0;
+  // p. 142 : « si vous utilisez un bouclier » contre une attaque Rend, le bouclier est détruit ;
+  // sans bouclier (rating 0), Rend ne détruit rien et n'annule rien.
+  if (r > 0 && rendValeur > 0) {
     res.detruit = true; // p. 142 : un bouclier utilisé contre une attaque Rend est détruit
-    res.annulee = !(Number(rend) > r); // Rend > Rating → dégâts normaux ; sinon attaque sans effet
+    res.annulee = !(rendValeur > r); // Rend > Rating → dégâts normaux ; sinon attaque sans effet
+    res.bonusArmure = 0; // bouclier détruit : plus aucun bonus d'armure, p. 142
   }
   return res;
 }
@@ -451,15 +460,20 @@ export const CHAMPS_FORCE = Object.freeze({
 
 /**
  * Champ de force (p. 142) : réduit les dégâts AVANT l'armure du résultat de `lancer(protection)`
- * (minimum 0). Si les dégâts entrants atteignent l'Overload, les dégâts sont tout de même annulés
- * mais le champ s'effondre (hors service jusqu'à réparation). Un champ de conversion qui réduit
- * 10+ dégâts d'une seule attaque embrase toute la Zone (état `aveugle` 1 round, p. 142, 356).
+ * (minimum 0), sans jamais réduire plus de dégâts que l'attaque n'en inflige. Si les dégâts entrants
+ * atteignent l'Overload, les dégâts sont tout de même annulés mais le champ s'effondre (hors service
+ * jusqu'à réparation). Un champ de conversion qui réduit 10+ dégâts d'une seule attaque embrase toute
+ * la Zone (état `aveugle` 1 round, p. 142, 356).
  * `lancer(expression)` est injecté (par défaut `lancerExpression`).
  */
 export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}) {
   const degats = Number(degatsEntrants) || 0;
   if (!champ || !champ.actif || champ.horsService) {
     return { degatsApresChamp: degats, surcharge: false, flashZone: false };
+  }
+  if (degats <= 0) {
+    // Aucun dégât entrant : rien à réduire, on ne lance même pas la Protection, p. 142.
+    return { degatsApresChamp: 0, reduction: 0, surcharge: false, horsService: false, flashZone: false, page: 142 };
   }
   const jette = lancer || (e => lancerExpression(e));
   const table = CHAMPS_FORCE[champ.id] ?? {};
@@ -469,8 +483,10 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}
     // p. 142 : dégâts annulés mais le champ s'effondre et est hors service jusqu'à réparation
     return { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: 142 };
   }
-  const reduction = Math.max(0, jette(protection)); // p. 142 : réduction avant l'armure
-  const flashZone = champ.id === 'conversion' && reduction >= 10; // p. 142 : éclair aveuglant de la Zone
+  // p. 142 : réduction avant l'armure, plafonnée aux dégâts réellement entrants.
+  const reduction = Math.min(degats, Math.max(0, jette(protection)));
+  // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque).
+  const flashZone = champ.id === 'conversion' && reduction >= 10; // état aveugle 1 round pour toute la Zone, p. 142, 356
   return {
     degatsApresChamp: Math.max(0, degats - reduction),
     reduction,

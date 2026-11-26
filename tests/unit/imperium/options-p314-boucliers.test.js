@@ -9,6 +9,7 @@ import {
   resoudreBouclier, CHAMPS_FORCE, resoudreChampForce, critiquesMax
 } from '../../../imperium/regles.js';
 import { normaliserProfil, validerProfil, valeursDerivees, normaliserArmureLocalisations } from '../../../imperium/profils.js';
+import { PNJ_DEPART, reserveDeDepart } from '../../../imperium/donnees-depart.js';
 
 // ---------------------------------------------------------------------------
 // Options p. 314
@@ -92,15 +93,22 @@ test('resoudreTirEnMelee : DR ajusté 0 réussit si le jet est sous le seuil ; 0
   const r0b = resoudreTirEnMelee({ apAttaque: { jet: 50, seuilEffectif: 45, dr: 2, reussi: true }, nbEngagesCible: 2, autreEngagesIds: ['a'] });
   assert.equal(r0b.reussi, false);
   assert.equal(r0b.toucheAllieOuAutre, true);
-  // 01-05 reste toujours réussi malgré la pénalité (p. 188).
+  // 01-05 reste toujours réussi malgré la pénalité (p. 188) et le DR final est borné à +0
+  // (réussite marginale), comme dans evaluerJet p. 188.
   const r5 = resoudreTirEnMelee({ apAttaque: { jet: 5, seuilEffectif: 45, dr: 3, reussi: true }, nbEngagesCible: 10, autreEngagesIds: ['a'] });
   assert.equal(r5.reussi, true);
   assert.equal(r5.toucheCible, true);
-  assert.equal(r5.drFinal, -7);
+  assert.equal(r5.drFinal, 0); // 3 - 10 = -7 borné à 0 : réussite automatique 01-05 = au pire +0, p. 188
+  // 96-00 reste toujours raté (p. 188) et le DR final est borné à -0 (échec marginal).
+  const r96 = resoudreTirEnMelee({ apAttaque: { jet: 96, seuilEffectif: 45, dr: 3, reussi: false }, nbEngagesCible: 0, autreEngagesIds: ['a'] });
+  assert.equal(r96.reussi, false);
+  assert.equal(r96.toucheAllieOuAutre, false);
+  assert.equal(r96.drFinal, 0); // +3 borné à 0 : échec automatique 96-00 = au pire -0, p. 188
   // 96-00 reste toujours raté (p. 188) : pas de redirection puisque déjà raté sans pénalité.
   const r97 = resoudreTirEnMelee({ apAttaque: { jet: 97, seuilEffectif: 45, dr: 3, reussi: false }, nbEngagesCible: 1, autreEngagesIds: ['a'] });
   assert.equal(r97.reussi, false);
   assert.equal(r97.toucheAllieOuAutre, false);
+  assert.equal(r97.drFinal, 0); // 3 - 1 = +2 borné à 0, p. 188
 });
 
 // ---------------------------------------------------------------------------
@@ -142,6 +150,25 @@ test('resoudreBouclier : trait Rend détruit le bouclier ; Rend > rating → dé
   const sansRend = resoudreBouclier({ rating: 4, rend: 0 });
   assert.equal(sansRend.detruit, false);
   assert.equal(sansRend.annulee, false);
+  // Rend égal au rating → attaque annulée (il faut Rend strictement supérieur au rating), p. 142.
+  const egale = resoudreBouclier({ rating: 4, rend: 4 });
+  assert.equal(egale.detruit, true);
+  assert.equal(egale.annulee, true);
+  // rating 0 = pas de bouclier : Rend ne détruit rien et n'annule rien, p. 142.
+  const sansBouclier = resoudreBouclier({ rating: 0, rend: 2 });
+  assert.equal(sansBouclier.detruit, false);
+  assert.equal(sansBouclier.annulee, false);
+  assert.equal(sansBouclier.bonusArmure, 0);
+  // Bouclier détruit par Rend > rating : dégâts normaux ET plus aucun bonus d'armure, p. 142.
+  const horsZone = resoudreBouclier({ rating: 4, attaqueDistanceHorsZone: true, rend: 5 });
+  assert.equal(horsZone.detruit, true);
+  assert.equal(horsZone.annulee, false);
+  assert.equal(horsZone.bonusArmure, 0); // bouclier détruit : aucun bonus d'armure, p. 142
+  // Bouclier détruit par Rend <= rating : attaque annulée, bonus d'armure aussi nul, p. 142.
+  const horsZoneAnnulee = resoudreBouclier({ rating: 4, attaqueDistanceHorsZone: true, rend: 3 });
+  assert.equal(horsZoneAnnulee.detruit, true);
+  assert.equal(horsZoneAnnulee.annulee, true);
+  assert.equal(horsZoneAnnulee.bonusArmure, 0);
 });
 
 // ---------------------------------------------------------------------------
@@ -204,6 +231,28 @@ test('resoudreChampForce : un champ de profil minimal ({ id, actif }) retombe su
   assert.equal(r.degatsApresChamp, 4);
 });
 
+test('resoudreChampForce : le flash de conversion dépend des dégâts réellement réduits, plafonnés aux dégâts entrants (p. 142)', () => {
+  const conversion = { id: 'conversion', protection: '2d10', overload: 20, actif: true, horsService: false };
+  // Jet de Protection 14 mais seulement 5 dégâts entrants : la réduction réelle est 5 < 10 → pas de flash, p. 142.
+  const r = resoudreChampForce({ champ: conversion, degatsEntrants: 5, lancer: () => 14 });
+  assert.equal(r.reduction, 5); // plafonnée aux dégâts entrants, p. 142
+  assert.equal(r.degatsApresChamp, 0);
+  assert.equal(r.flashZone, false); // « réduire 10 dégâts ou plus d'une même attaque », p. 142
+  // Exactement 10 dégâts entrants réduits → flash, p. 142.
+  const r10 = resoudreChampForce({ champ: conversion, degatsEntrants: 10, lancer: () => 20 });
+  assert.equal(r10.reduction, 10);
+  assert.equal(r10.degatsApresChamp, 0);
+  assert.equal(r10.flashZone, true);
+});
+
+test('resoudreChampForce : dégâts entrants nuls → aucun lancer de Protection (p. 142)', () => {
+  const champ = { id: 'refractor', protection: '1d10', overload: 10, actif: true, horsService: false };
+  let lancerAppele = false;
+  const r = resoudreChampForce({ champ, degatsEntrants: 0, lancer: () => { lancerAppele = true; return 8; } });
+  assert.equal(lancerAppele, false); // aucun dégât à réduire : on ne lance pas la Protection
+  assert.deepEqual(r, { degatsApresChamp: 0, reduction: 0, surcharge: false, horsService: false, flashZone: false, page: 142 });
+});
+
 // ---------------------------------------------------------------------------
 // Profils : champs facultatifs I9
 // ---------------------------------------------------------------------------
@@ -249,7 +298,7 @@ test('suivi PJ : conserve les champs existants et accepte en plus corruption, mu
   assert.equal(normaliserProfil({ nom: 'PNJ', kind: 'PNJ', carac: caracBase, suivi }).suivi, null);
 });
 
-test('techThrall : un Tech-thrall de rôle Troupe a des blessures critiques = bonus d’E (Mecanicus Joueur p. 113)', () => {
+test('techThrall : un Tech-thrall de rôle Troupe a des blessures critiques = bonus d’E (Mechanicus Joueur p. 113)', () => {
   assert.equal(critiquesMax({ E: 35 }, 'troupe'), 0); // p. 317
   assert.equal(critiquesMax({ E: 35 }, 'troupe', { techThrall: true }), 3); // exception p. 113
   assert.equal(critiquesMax({ E: 35 }, 'elite', { techThrall: true }), 1); // p. 113 ne vise que le rôle Troupe
@@ -278,6 +327,46 @@ test('champ de force d’un profil normalisé s’utilise avec resoudreChampForc
   assert.equal(r.degatsApresChamp, 8);
   const rHors = resoudreChampForce({ champ: { ...p.champForce, horsService: true }, degatsEntrants: 18, lancer: () => 10 });
   assert.equal(rHors.degatsApresChamp, 18); // champ hors service : plus de protection, p. 142
+});
+
+test('validerProfil : un profil v1 sans les 5 champs facultatifs I9 reste valide, sans réécrire les données', () => {
+  // Profil tel que sauvegardé avant I9 : psyker, champForce, bouclier, augmetiques, techThrall absents (undefined).
+  const profilV1 = {
+    id: 'soldat-imperial', nom: 'Soldat impérial', kind: 'PJ', role: null, camp: 'pj',
+    taille: 'moyenne', vitesse: 'normale', image: null,
+    carac: { ...caracBase }, competences: { Tir: 40 },
+    armure: 3, armes: ['fusil-laser'], resolution: 3, destinMax: 2,
+    blessuresMaxFixe: null, critiquesMaxFixe: null, initiativeFixe: null,
+    traitsTexte: '', notes: '', source: 'Livre de base p. 340',
+    suivi: { blessures: 0, critiques: 0, destin: 2, destinBrule: false, etats: [] }
+  };
+  const avant = JSON.parse(JSON.stringify(profilV1));
+  assert.deepEqual(validerProfil(profilV1), []); // absent = lu comme vide, jamais requis
+  assert.deepEqual(profilV1, avant); // jamais réécrit dans les données
+  assert.ok(!('psyker' in profilV1) && !('champForce' in profilV1) && !('bouclier' in profilV1)
+    && !('augmetiques' in profilV1) && !('techThrall' in profilV1));
+});
+
+test('validerProfil : tous les profils de donnees-depart.js sont valides, bruts et normalisés', () => {
+  // Statblocks bruts du Core Book : sans aucun des champs facultatifs I9 (ni valeurs fixes absentes).
+  for (const p of PNJ_DEPART) assert.deepEqual(validerProfil(p), [], p.id);
+  // Profils normalisés de la réserve de départ.
+  const reserve = reserveDeDepart();
+  for (const p of reserve.profils) assert.deepEqual(validerProfil(p), [], p.id);
+});
+
+test('validerProfil : les champs facultatifs I9 invalides sont rejetés (tests négatifs)', () => {
+  const base = normaliserProfil({ nom: 'X', kind: 'PJ', carac: caracBase });
+  assert.deepEqual(validerProfil(base), []); // profil normalisé vide valide
+  assert.ok(validerProfil({ ...base, bouclier: { nom: 'Bouclier', rating: -1 } }).some(e => /bouclier/i.test(e))); // rating < 0, p. 141-142
+  assert.ok(validerProfil({ ...base, bouclier: { nom: 'Bouclier', rating: '4' } }).some(e => /bouclier/i.test(e))); // rating non numérique
+  assert.ok(validerProfil({ ...base, techThrall: 'oui' }).some(e => /techThrall/i.test(e))); // pas un booléen
+  assert.ok(validerProfil({ ...base, augmetiques: 'oeil-bionique' }).some(e => /augm/i.test(e))); // pas une liste
+  assert.ok(validerProfil({ ...base, champForce: { id: 'refractor', actif: 'oui', horsService: false } }).some(e => /champForce/i.test(e)));
+  assert.ok(validerProfil({ ...base, psyker: { assermente: true, pouvoirs: [42] } }).some(e => /psyker/i.test(e))); // pouvoirs non string
+  // Un champ absent (undefined) n'est jamais une erreur, même mélangé à des champs remplis.
+  const { psyker, ...sansPsyker } = base;
+  assert.deepEqual(validerProfil(sansPsyker), []);
 });
 
 test('regles.js n’importe que ./tables-critiques.js (moteur pur)', () => {

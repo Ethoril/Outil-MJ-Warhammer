@@ -231,24 +231,31 @@ export function validerProfil(profil) {
   if (!Array.isArray(profil.armes) || profil.armes.some(a => typeof a !== 'string')) erreurs.push('Les armes du profil sont une liste d’ids.');
   for (const champ of ['resolution', 'destinMax', 'blessuresMaxFixe', 'critiquesMaxFixe', 'initiativeFixe']) {
     const v = profil[champ];
-    if (v !== null && (!Number.isFinite(v) || v < 0)) erreurs.push(`Le champ ${champ} est un nombre positif ou nul, ou null.`);
+    // Absent (undefined) = vide : champ facultatif lu comme null, jamais requis (réserve v1).
+    if (v !== null && v !== undefined && (!Number.isFinite(v) || v < 0)) erreurs.push(`Le champ ${champ} est un nombre positif ou nul, ou null.`);
   }
-  // Champs facultatifs (I9+) : présents et vides par défaut, validés seulement s'ils sont remplis.
-  if (profil.psyker !== null && (typeof profil.psyker !== 'object' || Array.isArray(profil.psyker)
-    || typeof profil.psyker.assermente !== 'boolean' || !Array.isArray(profil.psyker.pouvoirs)
-    || profil.psyker.pouvoirs.some(p => typeof p !== 'string'))) {
+  // Champs facultatifs (I9+) : un champ absent (undefined) se lit comme vide — jamais requis et
+  // jamais réécrit dans les données — et n'est validé que s'il est présent et rempli (réserve v1).
+  const psyker = profil.psyker ?? null;
+  if (psyker !== null && (typeof psyker !== 'object' || Array.isArray(psyker)
+    || typeof psyker.assermente !== 'boolean' || !Array.isArray(psyker.pouvoirs)
+    || psyker.pouvoirs.some(p => typeof p !== 'string'))) {
     erreurs.push('Le champ psyker est null ou `{ assermente, seuilWarpBonus, pouvoirs }`.');
   }
-  if (profil.champForce !== null && (typeof profil.champForce !== 'object' || Array.isArray(profil.champForce)
-    || typeof profil.champForce.actif !== 'boolean' || typeof profil.champForce.horsService !== 'boolean')) {
+  const champForce = profil.champForce ?? null;
+  if (champForce !== null && (typeof champForce !== 'object' || Array.isArray(champForce)
+    || typeof champForce.actif !== 'boolean' || typeof champForce.horsService !== 'boolean')) {
     erreurs.push('Le champ champForce est null ou `{ id, nom, protection, overload, actif, horsService }` (p. 142).');
   }
-  if (profil.bouclier !== null && (typeof profil.bouclier !== 'object' || Array.isArray(profil.bouclier)
-    || !Number.isFinite(profil.bouclier.rating) || profil.bouclier.rating < 0)) {
+  const bouclier = profil.bouclier ?? null;
+  if (bouclier !== null && (typeof bouclier !== 'object' || Array.isArray(bouclier)
+    || !Number.isFinite(bouclier.rating) || bouclier.rating < 0)) {
     erreurs.push('Le champ bouclier est null ou `{ nom, rating }` avec un rating positif ou nul (p. 141-142).');
   }
-  if (!Array.isArray(profil.augmetiques) || profil.augmetiques.some(a => typeof a !== 'string')) erreurs.push('Les augmétiques du profil sont une liste d’ids.');
-  if (typeof profil.techThrall !== 'boolean') erreurs.push('Le champ techThrall est un booléen.');
+  const augmetiques = profil.augmetiques ?? [];
+  if (!Array.isArray(augmetiques) || augmetiques.some(a => typeof a !== 'string')) erreurs.push('Les augmétiques du profil sont une liste d’ids.');
+  const techThrall = profil.techThrall ?? false;
+  if (typeof techThrall !== 'boolean') erreurs.push('Le champ techThrall est un booléen.');
   return erreurs;
 }
 
@@ -308,7 +315,7 @@ export function valeursDerivees(profil) {
   return {
     bonus,
     blessuresMax: profil.blessuresMaxFixe ?? blessuresMax(profil.carac),
-    // Tech-thrall de rôle Troupe : blessures critiques = bonus d'E (Mecanicus Joueur p. 113).
+    // Tech-thrall de rôle Troupe : blessures critiques = bonus d'E (Mechanicus Joueur p. 113).
     critiquesMax: profil.critiquesMaxFixe ?? critiquesMax(profil.carac, profil.role ?? 'pj', { techThrall: profil.techThrall === true }),
     initiative: profil.initiativeFixe ?? initiativeDe(profil.carac),
     armure: profil.armure ?? 0
