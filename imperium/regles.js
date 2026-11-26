@@ -85,9 +85,13 @@ export function blessuresMax(carac) {
   return bonusCarac(carac.F) + 2 * bonusCarac(carac.E) + bonusCarac(carac.FM);
 }
 
-/** Blessures critiques max : 0 pour une Troupe, 1 pour une Élite, sinon bonus d'E (p. 88, 317). */
-export function critiquesMax(carac, role = 'pj') {
-  if (role === 'troupe') return 0;
+/**
+ * Blessures critiques max : 0 pour une Troupe, 1 pour une Élite, sinon bonus d'E (p. 88, 317).
+ * Exception : un Tech-thrall de rôle Troupe reçoit des blessures critiques égales au bonus d'E
+ * (Mechanicus Joueur p. 113), d'où l'option `techThrall`.
+ */
+export function critiquesMax(carac, role = 'pj', { techThrall = false } = {}) {
+  if (role === 'troupe') return techThrall ? bonusCarac(carac.E) : 0;
   if (role === 'elite') return 1;
   return bonusCarac(carac.E);
 }
@@ -347,6 +351,151 @@ export function resoudreEsquiveDistance({ drAttaque, testDefense } = {}) {
 
 /** Désespéré : au début du tour, Supériorité du groupe > Résolution du PNJ (p. 197). */
 export const verifierDesespere = (superiorite, resolution) => (Number(superiorite) || 0) > (Number(resolution) || 0);
+
+// ---------------------------------------------------------------------------
+// Règles optionnelles du chapitre du MJ (p. 314) : désactivées par défaut
+// ---------------------------------------------------------------------------
+
+/** Options de règles du MJ (p. 314) : « Tir en mêlée » et « Résistance aux États », désactivées par défaut. */
+export const OPTIONS_REGLES_DEFAUT = Object.freeze({ tirEnMelee: false, resistanceEtats: false });
+
+/**
+ * Résistance aux États (option p. 314) : compétence et spécialisation de résistance de chacune des
+ * 12 conditions du tableau « Condition Resistance » p. 314. `caracFallback` = caractéristique de la
+ * compétence parente (p. 92 : Athlétisme F, Réflexes Ag, Endurance E, Discipline FM).
+ * Les états sans entrée (aveugle, desespere, surpris) ne se résistent pas → `competenceResistanceEtat` renvoie null.
+ */
+export const RESISTANCE_ETATS = Object.freeze({
+  enflamme: Object.freeze({ competence: 'Réflexes (Esquive)', caracFallback: 'Ag', page: 314 }),
+  hemorragique: Object.freeze({ competence: 'Endurance (Résistance)', caracFallback: 'E', page: 314 }),
+  assourdi: Object.freeze({ competence: 'Endurance (Douleur)', caracFallback: 'E', page: 314 }),
+  extenue: Object.freeze({ competence: 'Endurance (Résistance)', caracFallback: 'E', page: 314 }),
+  effraye: Object.freeze({ competence: 'Discipline (Peur)', caracFallback: 'FM', page: 314 }),
+  neutralise: Object.freeze({ competence: 'Endurance (Résistance)', caracFallback: 'E', page: 314 }),
+  surcharge: Object.freeze({ competence: 'Athlétisme (Force)', caracFallback: 'F', page: 314 }),
+  empoisonne: Object.freeze({ competence: 'Endurance (Poison)', caracFallback: 'E', page: 314 }),
+  'a-terre': Object.freeze({ competence: 'Réflexes (Équilibre)', caracFallback: 'Ag', page: 314 }),
+  entrave: Object.freeze({ competence: 'Athlétisme (Force)', caracFallback: 'F', page: 314 }),
+  sonne: Object.freeze({ competence: 'Endurance (Douleur)', caracFallback: 'E', page: 314 }),
+  inconscient: Object.freeze({ competence: 'Endurance (Résistance)', caracFallback: 'E', page: 314 })
+});
+
+/** Compétence de résistance d'un état (option p. 314) : `{ competence, caracFallback, page: 314 }`, ou null si l'état n'est pas dans le tableau. */
+export function competenceResistanceEtat(etatId) {
+  const entree = RESISTANCE_ETATS[etatId];
+  if (!entree) return null;
+  return { competence: entree.competence, caracFallback: entree.caracFallback, page: entree.page };
+}
+
+/**
+ * Tir en mêlée (option p. 314) : -1 DR par combattant actuellement engagé avec la cible visée.
+ * Malgré la pénalité, un succès touche la cible ; un échec qui aurait réussi sans la pénalité touche
+ * à la place l'un des autres combattants engagés (le MJ choisit parmi `autreEngagesIds`).
+ * 01-05 reste toujours réussi et 96-00 toujours raté (p. 188).
+ * `apAttaque` = aperçu du tir avant pénalité (`{ jet, seuilEffectif, dr, reussi }`).
+ */
+export function resoudreTirEnMelee({ apAttaque, nbEngagesCible, autreEngagesIds = [] } = {}) {
+  const jet = normaliserJet(apAttaque?.jet);
+  const seuil = Number(apAttaque?.seuilEffectif) || 0;
+  const drAjuste = (Number(apAttaque?.dr) || 0) - Math.max(0, Number(nbEngagesCible) || 0); // p. 314 : -1 DR par engagé
+  let reussi;
+  if (jet <= 5) reussi = true; // p. 188 : 01-05 toujours réussi
+  else if (jet >= 96) reussi = false; // p. 188 : 96-00 toujours raté
+  else reussi = drAjuste > 0 || (drAjuste === 0 && jet <= seuil);
+  // p. 188 : une réussite automatique 01-05 est au pire une réussite marginale (+0) et un échec
+  // automatique 96-00 au pire un échec marginal (-0) : on réutilise evaluerJet pour borner le DR final.
+  const drBase = Math.floor(seuil / 10) - Math.floor(jet / 10); // p. 187 : dizaines du seuil - dizaines du jet
+  const drFinal = evaluerJet({ seuilEffectif: seuil, jet, bonusDR: drAjuste - drBase, kind: 'tir' }).dr;
+  const rateMaisReussiraitSansPenalite = apAttaque?.reussi === true && !reussi;
+  if (rateMaisReussiraitSansPenalite && autreEngagesIds.length > 0) {
+    // p. 314 : l'attaque touche l'un des autres combattants engagés avec la cible
+    return { toucheCible: false, toucheAllieOuAutre: true, candidats: [...autreEngagesIds], drFinal, reussi, page: 314 };
+  }
+  return { toucheCible: reussi, toucheAllieOuAutre: false, candidats: [], drFinal, reussi, page: 314 };
+}
+
+// ---------------------------------------------------------------------------
+// Boucliers et Champs de force (p. 142)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bouclier (p. 142). `rating` = trait Bouclier (X) de l'équipement (p. 141).
+ * - `rating > 0` : plus de Désavantage à parer une attaque de mêlée sans arme de mêlée ;
+ * - si une arme de mêlée est portée en même temps, elle gagne le trait Defensive (p. 124) ;
+ * - Avantage aux tests opposés d'Athlétisme (Force) pour Défendre une Zone (p. 207) ;
+ * - si `attaqueDistanceHorsZone`, bonus d'armure de `rating` contre les attaques à distance
+ *   venant d'une autre Zone, jusqu'au prochain tour (1 fois par round contre une Zone donnée) ;
+ * - si `rend > 0` (trait Rend de l'attaque, p. 125) et que le bouclier est réellement porté
+ *   (`rating > 0`) : le bouclier est détruit et ne confère plus aucun bonus d'armure ; si
+ *   `rend > rating` les dégâts passent normalement, sinon l'attaque est annulée.
+ */
+export function resoudreBouclier({ rating, armeMelee = false, attaqueDistanceHorsZone = false, rend = 0 } = {}) {
+  const r = Number(rating) || 0;
+  const res = {
+    rating: r,
+    sansDesavantageMelee: r > 0,
+    armeMeleeDefensive: r > 0 && armeMelee === true,
+    avantageDefendreZone: r > 0, // Avantage Athlétisme (Force) pour Défendre une Zone, p. 142, 207
+    bonusArmure: attaqueDistanceHorsZone && r > 0 ? r : 0,
+    detruit: false,
+    annulee: false,
+    page: 142
+  };
+  const rendValeur = Number(rend) || 0;
+  // p. 142 : « si vous utilisez un bouclier » contre une attaque Rend, le bouclier est détruit ;
+  // sans bouclier (rating 0), Rend ne détruit rien et n'annule rien.
+  if (r > 0 && rendValeur > 0) {
+    res.detruit = true; // p. 142 : un bouclier utilisé contre une attaque Rend est détruit
+    res.annulee = !(rendValeur > r); // Rend > Rating → dégâts normaux ; sinon attaque sans effet
+    res.bonusArmure = 0; // bouclier détruit : plus aucun bonus d'armure, p. 142
+  }
+  return res;
+}
+
+/** Champs de force (p. 142) : Protection (expression de dés) et Overload (seuil de surcharge). */
+export const CHAMPS_FORCE = Object.freeze({
+  refractor: Object.freeze({ id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 10, page: 142 }),
+  conversion: Object.freeze({ id: 'conversion', nom: 'Champ de conversion', protection: '2d10', overload: 20, page: 142 })
+});
+
+/**
+ * Champ de force (p. 142) : réduit les dégâts AVANT l'armure du résultat de `lancer(protection)`
+ * (minimum 0), sans jamais réduire plus de dégâts que l'attaque n'en inflige. Si les dégâts entrants
+ * atteignent l'Overload, les dégâts sont tout de même annulés mais le champ s'effondre (hors service
+ * jusqu'à réparation). Un champ de conversion qui réduit 10+ dégâts d'une seule attaque embrase toute
+ * la Zone (état `aveugle` 1 round, p. 142, 356).
+ * `lancer(expression)` est injecté (par défaut `lancerExpression`).
+ */
+export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}) {
+  const degats = Number(degatsEntrants) || 0;
+  if (!champ || !champ.actif || champ.horsService) {
+    return { degatsApresChamp: degats, surcharge: false, flashZone: false };
+  }
+  if (degats <= 0) {
+    // Aucun dégât entrant : rien à réduire, on ne lance même pas la Protection, p. 142.
+    return { degatsApresChamp: 0, reduction: 0, surcharge: false, horsService: false, flashZone: false, page: 142 };
+  }
+  const jette = lancer || (e => lancerExpression(e));
+  const table = CHAMPS_FORCE[champ.id] ?? {};
+  const protection = champ.protection ?? table.protection;
+  const overload = champ.overload ?? table.overload;
+  if (overload !== null && overload !== undefined && degats >= overload) {
+    // p. 142 : dégâts annulés mais le champ s'effondre et est hors service jusqu'à réparation
+    return { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: 142 };
+  }
+  // p. 142 : réduction avant l'armure, plafonnée aux dégâts réellement entrants.
+  const reduction = Math.min(degats, Math.max(0, jette(protection)));
+  // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque).
+  const flashZone = champ.id === 'conversion' && reduction >= 10; // état aveugle 1 round pour toute la Zone, p. 142, 356
+  return {
+    degatsApresChamp: Math.max(0, degats - reduction),
+    reduction,
+    surcharge: false,
+    horsService: false,
+    flashZone,
+    page: 142
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Expressions de dés
