@@ -38,6 +38,7 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/bestiaire-core-1.js',
   './imperium/donnees/bestiaire-core-2.js',
   './imperium/donnees/bestiaire-core-3.js',
+  './imperium/donnees/bestiaire-core-4.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
