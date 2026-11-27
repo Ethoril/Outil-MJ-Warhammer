@@ -189,6 +189,8 @@ function desRejouer(vus, des) {
   const reste = (vus ?? []).map(v => ({ ...v }));
   return {
     d100(meta) {
+      // p. 95 : le jet désigné par le Rouleau consacré est relancé pour de vrai (second jet retenu)
+      if (meta?.relanceScroll === true) return d100(des, meta);
       const i = reste.findIndex(v => v.motif === (meta?.motif ?? null));
       if (i !== -1) return reste.splice(i, 1)[0].jet;
       return d100(des, meta);
@@ -1404,15 +1406,16 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   // p. 357 : à distance, PAS de critique automatique contre une cible Inconsciente/Neutralisée (mêlée seulement)
   const critiqueAuto = cible.etats.some(e => e.id === 'surpris'); // p. 199, 214
   let r = s;
-  // option p. 314 « Tir en mêlée » : -1 DR par engagé avec la cible visée ; un échec qui aurait réussi
-  // sans la pénalité touche à la place l'un des autres engagés (balle perdue)
+  // option p. 314 « Tir en mêlée » : -1 DR par combattant engagé avec la cible visée (tous camps,
+  // tireur compris s'il est engagé) ; un échec qui aurait réussi sans la pénalité touche à la place
+  // l'un des autres engagés (balle perdue)
   let tirMelee = null;
   if (r.options?.tirEnMelee === true) {
-    const nbEngages = engagesAvec(r, cible.id, p.camp);
+    const nbEngages = engagesAvec(r, cible.id, null);
     if (nbEngages > 0) {
       tirMelee = resoudreTirEnMelee({
         apAttaque: apA, nbEngagesCible: nbEngages,
-        autreEngagesIds: engagesIdsAvec(r, cible.id, p.camp)
+        autreEngagesIds: engagesIdsAvec(r, cible.id, null)
       });
     }
   }
