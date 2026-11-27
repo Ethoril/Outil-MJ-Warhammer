@@ -913,7 +913,7 @@ test('TALENTS_MRG : 8 talents, sans champ XP (p. 112-113)', () => {
 test('Tankbuster : critique sur tout multiple de 10 en plus des doubles (p. 113)', () => {
   assert.equal(estCritiqueTankbuster(10), true);
   assert.equal(estCritiqueTankbuster(20), true);
-  assert.equal(estCritiqueTankbuster(100), true);
+  assert.equal(estCritiqueTankbuster(100), false); // 96-00 toujours un échec (Core p. 188) : jamais de critique Tankbuster
   assert.equal(estCritiqueTankbuster(11), false); // double : gere par la regle des doubles (p. 213)
   assert.equal(estCritiqueTankbuster(55), false);
   assert.equal(estCritiqueTankbuster(7), false);

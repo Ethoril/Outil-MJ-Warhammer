@@ -506,14 +506,38 @@ export const CHAMPS_FORCE = Object.freeze({
 });
 
 /**
+ * Alias des ids de champs de force utilisés par les catalogues (`imperium/donnees/*.js`) vers les ids
+ * de `CHAMPS_FORCE`. Le rosarius est une variante de champ de conversion offerte à l'Ecclesiarchie
+ * (p. 142). Aucun id n'est renommé : les deux formes coexistent.
+ */
+const ALIAS_CHAMPS_FORCE = Object.freeze({
+  'champ-refracteur': 'refractor',
+  'champ-de-conversion': 'conversion',
+  'rosarius': 'conversion'
+});
+
+/**
+ * Résout un id de champ de force vers la définition figée de `CHAMPS_FORCE`, que l'id soit dans la
+ * forme moteur (`refractor`, `conversion`, `icon-of-the-just`) ou dans la forme catalogues
+ * (`champ-refracteur`, `champ-de-conversion`, `rosarius`). Renvoie null si l'id est inconnu.
+ */
+export function champForceDe(id) {
+  const cle = String(id ?? '');
+  if (Object.prototype.hasOwnProperty.call(CHAMPS_FORCE, cle)) return CHAMPS_FORCE[cle];
+  const alias = ALIAS_CHAMPS_FORCE[cle];
+  return alias ? CHAMPS_FORCE[alias] : null;
+}
+
+/**
  * Champ de force (p. 142) : réduit les dégâts AVANT l'armure du résultat de `lancer(protection)`
  * (minimum 0), sans jamais réduire plus de dégâts que l'attaque n'en inflige. Si les dégâts entrants
  * atteignent l'Overload, les dégâts sont tout de même annulés mais le champ s'effondre (hors service
  * jusqu'à réparation). Un champ de conversion qui réduit 10+ dégâts d'une seule attaque embrase toute
- * la Zone (état `aveugle` 1 round, p. 142, 356).
- * `lancer(expression)` est injecté (par défaut `lancerExpression`).
+ * la Zone (état `aveugle` 1 round, p. 142, 356) SAUF le porteur du champ (p. 142).
+ * `lancer(expression)` est injecté (par défaut `lancerExpression`) ; `porteurId` (facultatif) est
+ * recopié dans le résultat quand le flash se déclenche, avec `porteurExclu: true`.
  */
-export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}) {
+export function resoudreChampForce({ champ, degatsEntrants, lancer = null, porteurId = null } = {}) {
   const degats = Number(degatsEntrants) || 0;
   if (!champ || !champ.actif || champ.horsService) {
     return { degatsApresChamp: degats, surcharge: false, flashZone: false };
@@ -523,7 +547,7 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}
     return { degatsApresChamp: 0, reduction: 0, surcharge: false, horsService: false, flashZone: false, page: 142 };
   }
   const jette = lancer || (e => lancerExpression(e));
-  const table = CHAMPS_FORCE[champ.id] ?? {};
+  const table = champForceDe(champ.id) ?? {};
   const pageChamp = table.page ?? 142;
   const protection = champ.protection ?? table.protection;
   const overload = champ.overload ?? table.overload;
@@ -535,9 +559,9 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}
   const reduction = Math.min(degats, Math.max(0, jette(protection)));
   // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque) ;
   // IPG p. 92 : l'Icône du Juste (type 'conversion') aveugle aussi toute la Zone sur 10+ réduits.
-  const estConversion = champ.id === 'conversion' || champ.type === 'conversion' || table.type === 'conversion';
-  const flashZone = estConversion && reduction >= 10; // état aveugle 1 round pour toute la Zone, p. 142, 356
-  return {
+  const estConversion = champ.id === 'conversion' || champ.type === 'conversion' || table.type === 'conversion' || table.id === 'conversion';
+  const flashZone = estConversion && reduction >= 10; // état aveugle 1 round pour toute la Zone SAUF le porteur, p. 142, 356
+  const res = {
     degatsApresChamp: Math.max(0, degats - reduction),
     reduction,
     surcharge: false,
@@ -545,6 +569,13 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}
     flashZone,
     page: pageChamp
   };
+  if (flashZone) {
+    // p. 142 : le flash aveuglant « n'affecte pas autrement l'utilisateur » : le porteur du champ
+    // n'est pas aveuglé. L'exclusion est rendue explicite dans le résultat.
+    res.porteurExclu = true;
+    if (porteurId !== null && porteurId !== undefined) res.porteurId = porteurId;
+  }
+  return res;
 }
 
 // ---------------------------------------------------------------------------
@@ -735,10 +766,14 @@ export function possedeTalent(talents, id) {
 }
 
 /**
- * Tankbuster (MRG p. 113) : un test d’attaque réussi contre un véhicule est un critique sur tout
- * nombre divisible par 10 (10, 20, …, 100), en plus des doubles (11, 22, …, 99, 100, p. 213).
+ * Tankbuster (MRG p. 113) : un test d'attaque réussi contre un véhicule est un critique sur tout
+ * nombre divisible par 10 (10, 20, …, 90), en plus des doubles (11, 22, …, 99, 100, p. 213).
+ * `reussi` (défaut true) = succès du test d'attaque : un jet de 96-00 est toujours un échec (p. 188),
+ * donc un 96-00 ne déclare jamais de critique Tankbuster, même appelé sans `reussi` ; passer `test.reussi` à l'appel.
  */
-export function estCritiqueTankbuster(jet) {
+export function estCritiqueTankbuster(jet, reussi = true) {
+  if (reussi === false) return false; // p. 188 : test raté = jamais de critique
+  if (normaliserJet(jet) >= 96) return false; // p. 188 : 96-00 est toujours un échec, donc jamais un critique Tankbuster
   return normaliserJet(jet) % 10 === 0;
 }
 
@@ -800,7 +835,7 @@ export const TALENTS_INQUISITION_JOUEUR = Object.freeze([
   Object.freeze({ id: 'familiar-bonded', nom: 'Lié à un familier', nomEn: 'Familiar Bonded', prerequis: null, resume: 'Permet d’acquérir un Familier ordinaire ; rang 2 : Cyber- ou Psyber-Familier ; rang 3 : l’autre type (voir chapitre VI, p. 100-110).', source: 'IPG p. 65' }),
   Object.freeze({ id: 'gut-instinct', nom: 'Instinct sûr', nomEn: 'Gut Instinct', prerequis: '2 progressions en Logique (Investigation)', resume: 'Lors d’une enquête, peut dépenser 1 Point de Destin pour recevoir un indice personnel du MJ sur la prochaine piste, les connexions entre indices ou la personne à interroger.', source: 'IPG p. 65' }),
   Object.freeze({ id: 'hardened-suspicion', nom: 'Soupçon endurci', nomEn: 'Hardened Suspicion', prerequis: '2 progressions en Vigilance et en Intuition', resume: '+1 DR aux tests de Vigilance et d’Intuition contre les xénos et les créatures alignées sur le Chaos (cultistes, mutants, démons).', source: 'IPG p. 65' }),
-  Object.freeze({ id: 'inspired-defiance', nom: 'Défi inspiré', nomEn: 'Inspired Defiance', prerequis: '3 progressions en Discipline', resume: 'Avantage aux tests d’Endurance (Fortitude) et de Discipline pour résister à la Corruption (voir `inspiredDefiance` dans corruption.js).', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'inspired-defiance', nom: 'Défi inspiré', nomEn: 'Inspired Defiance', prerequis: '3 progressions en Discipline', resume: 'Avantage aux tests d’Endurance (Résistance) et de Discipline pour résister à la Corruption (voir `inspiredDefiance` dans corruption.js).', source: 'IPG p. 65' }),
   Object.freeze({ id: 'logical-liar', nom: 'Menteur logique', nomEn: 'Logical Liar', prerequis: '2 progressions en Logique', resume: 'Test de Rapport (Tromperie) : peut dépenser 1 Point de Destin pour utiliser l’Intelligence comme caractéristique au lieu de la Sociabilité.', source: 'IPG p. 65' }),
   Object.freeze({ id: 'many-masks', nom: 'Multiples masques', nomEn: 'Many Masks', prerequis: '1 progression en Discrétion, plus 1 en Discrétion (Déguisement) ou Dextérité (Main leste)', resume: 'Avantage aux tests d’application d’un kit de déguisement et d’adoption d’une nouvelle identité ; rangs suivants : bouc émissaire ou révélation surprise avant le combat.', source: 'IPG p. 65' }),
   Object.freeze({ id: 'security-augur', nom: 'Augure de sécurité', nomEn: 'Security Augur', prerequis: '3 progressions en Tech (Sécurité)', resume: 'Avantage à tous les tests pour identifier les systèmes de sécurité, interagir avec eux, les saboter, les contourner ou y accéder ; rang 2 : test de Tech (Sécurité) pour effacer les traces après les avoir utilisés.', source: 'IPG p. 66' }),
@@ -859,7 +894,7 @@ export function resoudreArmeGraviton({ cible, armureCible = 0, armureLourde = fa
   if (degats > 0 && jet !== null && jet !== undefined) { // p. 83 : le test n'a lieu que si la cible subit des dégâts
     const c = cible?.competences ?? {};
     const seuil = Number(c['Endurance'] ?? cible?.carac?.E ?? 0) || 0;
-    test = prevoirTest({ seuil, jet: normaliserJet(jet), difficulte: 'intermediaire', kind: 'test', bonusDR: malusTest }); // Challenging (+0), p. 83
+    test = prevoirTest({ seuil, jet: normaliserJet(jet), difficulte: 'intermediaire', kind: 'test', bonusDR: malusTest }); // Intermédiaire (+0), p. 83
     aTerre = !test.reussi; // p. 83 : échec -> à terre
   }
   return { bonusDegats, degatsApresBonus: degats + bonusDegats, malusTest, test, aTerre, page: 83 };
@@ -908,7 +943,7 @@ export function resoudreArmeDaemonbane({ attaquant, cible, armeId, degats = 0, j
   if (testDisciplineRequis && jetDiscipline !== null && jetDiscipline !== undefined) {
     const c = cible?.competences ?? {};
     const seuil = Number(c['Discipline'] ?? cible?.carac?.FM ?? 0) || 0;
-    test = prevoirTest({ seuil, jet: normaliserJet(jetDiscipline), difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 77-78
+    test = prevoirTest({ seuil, jet: normaliserJet(jetDiscipline), difficulte: 'intermediaire', kind: 'test' }); // Intermédiaire (+0), p. 77-78
     detruit = !test.reussi; // p. 77-78 : le démon est anéanti
   }
   return {
