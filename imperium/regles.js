@@ -280,16 +280,59 @@ function traitNormalise(t) {
  * Armure effective contre une attaque (p. 124-125, 204, 210). `Ineffective` double l'armure totale
  * (p. 124) ; `Penetrating(X)` ignore X points d'armure (min 0, p. 125) ; `ignoreCouvert` (Flamer p. 124,
  * action Cibler une localisation p. 210) ignore le couvert.
+ * - `face` + `armureArriere` (MRG p. 62) : armure directionnelle (ex. 6 devant / 3 derrière) ;
+ *   `face: 'arriere'` lit `armureArriere` (retombe sur `armureBase` si absent). Sans `face`, comportement
+ *   inchangé.
+ * - `modsArmure` (MRG p. 65) : `ceramite` ajoute +2 armure contre une arme `flamer` ou `spread` et ajoute
+ *   le trait `loud` à l'armure ; `additional-plating` ajoute +1 armure et ajoute `loud` si l'armure
+ *   (`traitsArmure`) n'a pas le trait `mesh`. Les deux mods interdisent tout autre mod (niveau données).
  */
-export function calculerArmureEffective({ armureBase = 0, couvert = 0, traitsArme = [], ignoreCouvert = false } = {}) {
+export function calculerArmureEffective({ armureBase = 0, armureArriere = null, face = null, couvert = 0, traitsArme = [], modsArmure = [], traitsArmure = [], ignoreCouvert = false } = {}) {
   const traits = traitsArme.map(traitNormalise);
+  const mods = modsArmure.map(traitNormalise);
+  const traitsArm = traitsArmure.map(traitNormalise);
   const couvertApplique = ignoreCouvert ? 0 : (Number(couvert) || 0);
-  let total = (Number(armureBase) || 0) + couvertApplique;
+  // MRG p. 62 : armure directionnelle ; face 'arriere' -> armureArriere (défaut : armureBase).
+  const baseEffective = face === 'arriere' ? (armureArriere ?? armureBase) : armureBase;
+  // MRG p. 65 : mods d'armure.
+  const idsArme = new Set(traits.map(t => t.id));
+  const ceramique = mods.some(m => m.id === 'ceramite' || m.id === 'ceramique');
+  const additionalPlating = mods.some(m => m.id === 'additional-plating' || m.id === 'plaques-supplementaires');
+  let bonusMods = 0;
+  if (ceramique && (idsArme.has('flamer') || idsArme.has('spread'))) bonusMods += 2; // p. 65 : +2 vs flamer/spread
+  if (additionalPlating) bonusMods += 1; // p. 65 : +1 armure
+  let total = (Number(baseEffective) || 0) + bonusMods + couvertApplique;
   const ineffective = traits.some(t => t.id === 'ineffective');
   if (ineffective) total *= 2; // p. 124 : toute l'armure est doublée contre une arme Ineffective
   const penetration = traits.filter(t => t.id === 'penetrating').reduce((s, t) => s + t.valeur, 0);
   const armureEffective = Math.max(0, total - penetration); // p. 125 : Penetrating ignore de l'armure
-  return { armureEffective, detail: { armureBase: Number(armureBase) || 0, couvertApplique, ineffective, penetration } };
+  const traitsAjoutes = [];
+  if (ceramique) traitsAjoutes.push('loud'); // p. 65 : la céramite ajoute Loud
+  if (additionalPlating && !traitsArm.some(t => t.id === 'mesh')) traitsAjoutes.push('loud'); // p. 65 : Loud si l'armure n'est pas Mesh
+  return {
+    armureEffective,
+    detail: {
+      armureBase: Number(armureBase) || 0, baseEffective: Number(baseEffective) || 0, face: face ?? null,
+      couvertApplique, ineffective, penetration, bonusMods,
+      mods: { ceramique, additionalPlating }, traitsAjoutes
+    }
+  };
+}
+
+/**
+ * Encombrement ajouté par les mods d'armure (MRG p. 65) : le premier mod ne pénalise pas,
+ * chaque mod supplémentaire ajoute +1 Enc. `encombrementModsArmure(0)` et `(1)` rendent 0.
+ */
+export function encombrementModsArmure(nbMods) {
+  return Math.max(0, (Number(nbMods) || 0) - 1);
+}
+
+/**
+ * Un mod d'armure est-il endommagé par un critique (MRG p. 65) ? Jet de sévérité BRUT (sans ajouts) :
+ * un nombre impair endommage le mod.
+ */
+export function modArmureEndommage(jetSeveriteBrut) {
+  return (Number(jetSeveriteBrut) || 0) % 2 === 1;
 }
 
 /** Dégâts finaux = dégâts de base + DR - armure effective, minimum 0 (p. 211-212). */
@@ -536,4 +579,177 @@ export function degatsEtatTour(etat, niveau = 'mineur', lancer = null) {
   if (etat === 'enflamme') return jette(niveau === 'majeur' ? '1d10' : '1d5'); // début de tour, p. 356
   if (etat === 'hemorragique') return niveau === 'majeur' ? 3 : 1; // fin de tour, p. 356
   return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Quirks & Deficiencies (MRG p. 118-120) : armes, armures, équipement
+// ---------------------------------------------------------------------------
+
+/**
+ * Tables Quirk & Deficiency du Macharian Requisition Guide (p. 118-120) : 10 quirks (boons) et
+ * 10 deficiencies (traits négatifs) par catégorie, tirés au d10. Les quirks véhicules sont dans
+ * `vehicules.js` (`QUIRKS_DEFICIENCIES_VEHICULE`) : 80 entrées au total.
+ * Chaque entrée : `{ id, nom, nomEn, resume, page }` — `resume` est une paraphrase courte en français,
+ * aucun texte du livre recopié. `consulterQuirkDeficiency(categorie, type, jet)` lit l'entrée au jet
+ * (1-10) ; la catégorie 'vehicules' est gérée par `vehicules.js` (qui exporte sa propre version
+ * couvrant les quatre catégories).
+ */
+const QD = (id, nom, nomEn, resume, page) => Object.freeze({ id, nom, nomEn, resume, page });
+
+/** Quirks & Deficiencies des ARMES (MRG p. 118, d10). */
+export const QUIRKS_DEFICIENCIES_ARMES = Object.freeze({
+  quirks: Object.freeze([
+    QD('blessing-of-abundance', 'Bénédiction d’abondance', 'Blessing of Abundance', 'Si l’attaque réduit le chargeur à 0, lancer 1d10 : sur 10, il reste 1 munition.', 118),
+    QD('opening-salvo', 'Salve d’ouverture', 'Opening Salvo', 'Premier tir de la rencontre : critique sur les succès en multiple de 10 comme sur les doubles.', 118),
+    QD('supremacy', 'Suprématie', 'Supremacy', 'Une fois par rencontre avec 1+ Supériorité : +1 dégât au premier coup porté.', 118),
+    QD('keen-spirit', 'Esprit affûté', 'Keen Spirit', 'Premier tir de la rencontre : Avantage au test.', 118),
+    QD('resilient-spirit', 'Esprit résilient', 'Resilient Spirit', 'Une fois par rencontre en ayant une blessure : ce test est fait avec Avantage.', 118),
+    QD('emperors-guidance', 'Guidance de l’Empereur', 'The Emperor’s Guidance', 'Une fois par rencontre après avoir dépensé de la Destin : le prochain tir gagne Avantage.', 118),
+    QD('unrelenting-spirit', 'Esprit implacable', 'Unrelenting Spirit', 'Une fois par rencontre sur un critique : le chargeur regagne 1 munition.', 118),
+    QD('unwavering-spirit', 'Esprit inébranlable', 'Unwavering Spirit', 'Une fois par rencontre : la première maladresse est ignorée.', 118),
+    QD('defiant-spirit', 'Esprit défiant', 'Defiant Spirit', 'Une fois par rencontre en étant dépassé en nombre : Avantage au premier tir.', 118),
+    QD('rebuking-spirit', 'Esprit réprobateur', 'Rebuking Spirit', 'Une fois par rencontre contre un démon ou une créature à Seuil de Warp : Avantage.', 118)
+  ]),
+  deficiencies: Object.freeze([
+    QD('disgruntled-spirit', 'Esprit mécontent', 'Disgruntled Spirit', 'Gain de 1+ Corruption : au prochain usage de l’arme, lancer la table des maladresses.', 118),
+    QD('expurgating-spirit', 'Esprit expuratoire', 'Expurgating Spirit', 'Avec 1+ Corruption au rechargement : 1d10, sur 10 l’arme s’enraye et le rechargement coûte une action de plus.', 118),
+    QD('voracity', 'Voracité', 'Voracity', 'Attaque réduisant le chargeur : 1d10, sur 10 le chargeur perd 1 munition de plus.', 118),
+    QD('curtailed', 'Portée réduite', 'Curtailed', 'Tant que l’action Viser n’a pas été faite : portée effective diminuée d’un cran.', 118),
+    QD('drained-spirit', 'Esprit vidé', 'Drained Spirit', 'Une fois par rencontre : le premier critique infligé devient un coup normal.', 118),
+    QD('surrounded', 'Encerclé', 'Surrounded', 'Une fois par rencontre en étant encerclé : lancer la table des maladresses.', 118),
+    QD('misery', 'Misère', 'Misery', 'Une fois par rencontre en ayant une blessure : ce test est fait avec Désavantage.', 118),
+    QD('condemn', 'Condamnation', 'Condemn', 'Après avoir brûlé de la Destin : au prochain tir, lancer la table des maladresses.', 118),
+    QD('odious-spirit', 'Esprit odieux', 'Odious Spirit', 'Une fois par rencontre avec une Mutation ou Malignance : ce test est fait avec Désavantage.', 118),
+    QD('nyctophobia', 'Nyctophobie', 'Nyctophobia', 'Premier tir de la rencontre dans une zone sombre ou mal éclairée : table des maladresses.', 118)
+  ])
+});
+
+/** Quirks & Deficiencies des ARMURES (MRG p. 119, d10). */
+export const QUIRKS_DEFICIENCIES_ARMURES = Object.freeze({
+  quirks: Object.freeze([
+    QD('unsullied', 'Sans souillure', 'Unsullied', 'Toujours propre : aucune salissure ni souillure permanente.', 119),
+    QD('buoyant', 'Flottante', 'Buoyant', 'Facilite la nage et le maintien à flot malgré le poids de l’armure.', 119),
+    QD('quick-catches', 'Agrafes rapides', 'Quick Catches', 'Se met et se retire deux fois plus vite.', 119),
+    QD('celerity', 'Célérité', 'Celerity', 'Une fois par rencontre avec 1+ Supériorité : vitesse Rapide pendant un tour.', 119),
+    QD('defiant-grit', 'Rage défiante', 'Defiant Grit', 'Une fois par rencontre sans Supériorité et sur un critique subi : -1 au jet de la table des blessures.', 119),
+    QD('unscoured', 'Non consumée', 'Unscoured', 'Une fois par rencontre avec 1+ Supériorité : la première condition Enflammé est ignorée.', 119),
+    QD('instinct-spirit', 'Esprit instinctif', 'Instinct Spirit', 'Une fois par rencontre : +1 DR à l’Esquive contre les armes à dispersion (Blast/Spread).', 119),
+    QD('domineering', 'Domination', 'Domineering', 'Une fois par rencontre : +1 DR aux tests de Présence (Intimidation).', 119),
+    QD('fortified', 'Fortifiée', 'Fortified', 'Une fois par rencontre sur un critique subi avec un couvert : -1 au jet de la table des blessures.', 119),
+    QD('righteous-bulwark', 'Rempart vertueux', 'Righteous Bulwark', 'Une fois par rencontre sur un critique subi en défendant une Zone : -1 au jet de la table des blessures.', 119)
+  ]),
+  deficiencies: Object.freeze([
+    QD('contemptuous-spirit', 'Esprit méprisant', 'Contemptuous Spirit', 'Gain de 1+ Corruption : la prochaine attaque subie gagne Infliger (À terre).', 119),
+    QD('malignant-rebuke', 'Rebuffade maligne', 'Malignant Rebuke', 'Avec 1+ Malignance ou Mutation, sur un critique subi : +1 au jet de la table des blessures.', 119),
+    QD('alone-in-the-dark', 'Seul dans le noir', 'Alone In The Dark', 'Une fois par rencontre, en se déplaçant vers/dans une zone sombre : table des maladresses.', 119),
+    QD('stumbling', 'Trébuchement', 'Stumbling', 'Une fois par rencontre sans Supériorité : vitesse Lente pendant un tour.', 119),
+    QD('caught-out', 'Pris au dépourvu', 'Caught Out', 'Une fois par rencontre : -1 DR à l’Esquive contre les armes à dispersion.', 119),
+    QD('crumbling', 'Effritement', 'Crumbling', 'Une fois par rencontre sans Supériorité et sur un critique subi : +1 au jet de la table des blessures.', 119),
+    QD('burdened', 'Accablée', 'Burdened', 'Gain de 1+ Corruption en combat : vitesse Lente pour le reste de la rencontre.', 119),
+    QD('ungainly', 'Maladroite', 'Ungainly', 'Une fois par rencontre à l’action Courir : 1d10, sur 10 table des maladresses.', 119),
+    QD('overwhelmed', 'Débordée', 'Overwhelmed', 'Une fois par rencontre en étant dépassé en nombre : la première attaque subie inflige +1 dégât.', 119),
+    QD('ill-fated', 'Malchanceuse', 'Ill-fated', 'Une fois par rencontre : double jet de localisation, l’attaquant choisit la localisation.', 119)
+  ])
+});
+
+/** Quirks & Deficiencies de l’EQUIPEMENT (MRG p. 119 quirks, p. 120 deficiencies, d10). */
+export const QUIRKS_DEFICIENCIES_EQUIPEMENT = Object.freeze({
+  quirks: Object.freeze([
+    QD('deceptive', 'Trompeuse', 'Deceptive', 'Ressemble à un autre type d’équipement et peut tromper.', 119),
+    QD('enduring', 'Endurante', 'Enduring', 'Durée doublée, sinon particulièrement résistante aux chocs.', 119),
+    QD('comfortable-fit', 'Ajustement confortable', 'Comfortable Fit', 'Encombrement de l’objet réduit de 1.', 119),
+    QD('emblematic', 'Emblématique', 'Emblematic', 'Disposition positive des membres de la faction représentée.', 119),
+    QD('exemplar', 'Exemplaire', 'Exemplar', 'Une fois par rencontre : +1 DR au test lié à l’objet.', 119),
+    QD('reticent', 'Réticente', 'Reticent', 'Fonctionne plus discrètement que les objets similaires.', 119),
+    QD('emboldening', 'Exaltante', 'Emboldening', 'Une fois par rencontre : +1 DR à tout test de Discipline.', 119),
+    QD('expeditious', 'Expéditive', 'Expeditious', 'Remplit sa fonction rapidement, presque avec zèle.', 119),
+    QD('unblemished', 'Sans tache', 'Unblemished', 'Se nettoie facilement et résiste aux toxines.', 119),
+    QD('hallowed', 'Bénie', 'Hallowed', 'Semble devenue un objet de foi : fait office de Symbole sacré.', 119)
+  ]),
+  deficiencies: Object.freeze([
+    QD('loud', 'Bruyante', 'Loud', 'Très bruyante à l’usage, peut attirer l’attention.', 120),
+    QD('loathing-spirit', 'Esprit répugnant', 'Loathing Spirit', 'Gain de 1+ Corruption : test de Tech Intermédiaire (+0) avant usage, sinon l’objet refuse de fonctionner.', 120),
+    QD('unorthodox', 'Peu orthodoxe', 'Unorthodox', 'Inutilisable sans un rituel inhabituel d’une heure chaque jour.', 120),
+    QD('repugnant-spirit', 'Esprit abominable', 'Repugnant Spirit', 'Une fois par rencontre avec une Malignance ou Mutation à l’usage : table des maladresses.', 120),
+    QD('bellicose-design', 'Allure belliqueuse', 'Bellicose Design', 'Apparence agressive : disposition négative d’une faction de l’Imperium.', 120),
+    QD('unclean', 'Sordide', 'Unclean', 'Se salit facilement et accumule les contaminants.', 120),
+    QD('inauspicious', 'Mauvais augure', 'Inauspicious', 'Après avoir dépensé ou brûlé de la Destin : test de Tech Intermédiaire (+0) avant usage.', 120),
+    QD('immaterial-abhorrence', 'Abhorrence immatérielle', 'Immaterial Abhorrence', 'Une fois par rencontre près d’un démon ou d’une créature à Seuil de Warp : test de Tech Intermédiaire (+0) ou l’objet cesse de fonctionner.', 120),
+    QD('prone-to-mishap', 'Sujette aux accidents', 'Prone to Mishap', 'Supporte mal les dégâts et met plus longtemps à être réparée.', 120),
+    QD('cascading-defeat', 'Défaite en cascade', 'Cascading Defeat', 'Une fois par rencontre, test raté lié à l’objet : il cesse de fonctionner jusqu’à réparation.', 120)
+  ])
+});
+
+/** Tables Quirks & Deficiencies gérées ici (la catégorie 'vehicules' est dans vehicules.js). */
+const TABLES_QUIRKS_DEFICIENCIES = Object.freeze({
+  armes: QUIRKS_DEFICIENCIES_ARMES,
+  armures: QUIRKS_DEFICIENCIES_ARMURES,
+  equipement: QUIRKS_DEFICIENCIES_EQUIPEMENT
+});
+
+/**
+ * Consulte une table Quirk & Deficiency (MRG p. 118-120) : `categorie` 'armes' | 'armures' |
+ * 'equipement' ('vehicules' : voir vehicules.js), `type` 'quirk' | 'deficiency', `jet` 1-10.
+ * Renvoie l’entrée figée `{ id, nom, nomEn, resume, page }`.
+ */
+export function consulterQuirkDeficiency(categorie, type, jet) {
+  const table = TABLES_QUIRKS_DEFICIENCIES[categorie];
+  if (!table) throw new RangeError(`Catégorie de quirk inconnue : ${categorie} (attendu : 'armes', 'armures', 'equipement' ; 'vehicules' est géré par vehicules.js)`);
+  const liste = type === 'quirk' ? table.quirks : type === 'deficiency' ? table.deficiencies : null;
+  if (!liste) throw new RangeError(`Type de quirk inconnu : ${type} (attendu : 'quirk' ou 'deficiency')`);
+  const j = Number(jet);
+  if (!Number.isInteger(j) || j < 1 || j > 10) throw new RangeError(`Jet de quirk hors de 1-10 : ${jet}`);
+  return liste[j - 1];
+}
+
+// ---------------------------------------------------------------------------
+// Talents du Macharian Requisition Guide, HORS XP (MRG p. 112-113)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les 8 talents MRG (p. 112-113), sans XP (décision MJ : effets en jeu et référence courte, sans XP) :
+ * `{ id, nom, nomEn, prerequis, resume, source }`. Aucun champ de coût en XP.
+ * Aides mécaniques : `estCritiqueTankbuster` (p. 113) et `testPassagersHothead` (p. 112).
+ */
+export const TALENTS_MRG = Object.freeze([
+  Object.freeze({ id: 'ace-pilot', nom: 'Pilote émérite', nomEn: 'Ace Pilot', prerequis: '2 progressions en Pilotage (même spécialisation)', resume: 'Aux commandes d’un véhicule correspondant à sa spécialisation de Pilotage, peut dépenser de la Destin pour ignorer tous les effets des dégâts critiques du véhicule jusqu’au début de son prochain tour, conditions comprises.', source: 'MRG p. 112' }),
+  Object.freeze({ id: 'drilled-maintenance', nom: 'Maintenance rodée', nomEn: 'Drilled Maintenance', prerequis: null, resume: 'Dispose toujours d’un kit d’entretien d’armes et entretient les armes en moitié de temps, la sienne et celle d’un allié dans le même temps.', source: 'MRG p. 112' }),
+  Object.freeze({ id: 'hothead', nom: 'Tête brûlée', nomEn: 'Hothead', prerequis: '2 progressions en Pilotage', resume: 'Peut se prendre plusieurs fois ; à chaque rang, une action de véhicule (p. 69-71) est faite avec Avantage, mais chaque fois tous les passagers doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur) ou être neutralisés jusqu’à un arrêt proper du véhicule. Voir `testPassagersHothead`.', source: 'MRG p. 112' }),
+  Object.freeze({ id: 'improvised-explosives-expert', nom: 'Expert en explosifs improvisés', nomEn: 'Improvised Explosives Expert', prerequis: '1 progression en Tech (Ingénierie)', resume: 'Test Intermédiaire (+0) de Tech (Ingénierie) et 30 minutes pour modifier une grenade ou arme explosive : changer la spécialisation, ajouter Pénétrant (4), Blast, Infliger (Aveuglé/Sourd/Stupéfié) ou la faire fonctionner en mine.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'loyal-companion', nom: 'Compagnon loyal', nomEn: 'Loyal Companion', prerequis: 'PNJ établi (au moins 3 missions ensemble, termes au moins neutres)', resume: 'Un PNJ suivi depuis au moins 3 missions, créé avec 30 en toutes caractéristiques puis ajusté par origine/faction/rôle ; le MJ peut lui accorder des XP et le joueur peut dépenser/brûler ses propres points de Destin pour lui.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'one-of-the-crew', nom: 'Un parmi l’équipage', nomEn: 'One of the Crew', prerequis: null, resume: 'Les équipages de vaisseaux spatiaux l’accueillent comme l’un des leurs : rumeurs partagées, faveurs diverses selon les bonds de confiance.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'tankbuster', nom: 'Chasseur de chars', nomEn: 'Tankbuster', prerequis: '2 progressions en Tir (Artillerie)', resume: 'Contre un véhicule, tout test réussi en multiple de 10 (10, 20, 30…) compte comme un critique, en plus des doubles. Voir `estCritiqueTankbuster`.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'tome-keeper', nom: 'Gardien des tomes', nomEn: 'Tome Keeper', prerequis: null, resume: 'Après chaque mission, obtient un livre offrant une compétence ou une option Commune/Rare de la section Livres.', source: 'MRG p. 113' })
+]);
+
+/** Le personnage possède-t-il ce talent (liste d’ids ou d’objets) ? */
+export function possedeTalent(talents, id) {
+  return (talents ?? []).some(t => (typeof t === 'string' ? t : t?.id) === id);
+}
+
+/**
+ * Tankbuster (MRG p. 113) : un test d’attaque réussi contre un véhicule est un critique sur tout
+ * nombre divisible par 10 (10, 20, …, 100), en plus des doubles (11, 22, …, 99, 100, p. 213).
+ */
+export function estCritiqueTankbuster(jet) {
+  return normaliserJet(jet) % 10 === 0;
+}
+
+/**
+ * Hothead (MRG p. 112) : quand l’action de véhicule choisie est faite avec Avantage, chaque passager
+ * doit réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur) ou être neutralisé
+ * jusqu’à un arrêt proper du véhicule. `jets` = un jet d100 par passager (ordre identique).
+ * Renvoie une entrée par passager `{ id, test, neutralise }`.
+ */
+export function testPassagersHothead({ passagers = [], jets = [] } = {}) {
+  return (passagers ?? []).map((p, i) => {
+    const c = p?.competences ?? {};
+    const seuil = Number(
+      c['Discipline (Sang-froid)'] ?? c['Discipline (Peur)'] ?? c['Discipline'] ?? p?.carac?.FM
+    ) || 0;
+    const test = prevoirTest({
+      seuil, jet: normaliserJet(jets[i]), difficulte: 'intermediaire', kind: 'test'
+    });
+    return { id: p?.id ?? null, test, neutralise: !test.reussi }; // p. 112 : échec = neutralisé
+  });
 }
