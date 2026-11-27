@@ -639,7 +639,7 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
     const i = VITESSES_VEHICULE.indexOf(nv.vitesse);
     nv.vitesse = i > 0 ? VITESSES_VEHICULE[Math.max(0, i - 1)] : 'immobilise'; // sous « lente » : immobilisé (p. 227)
     if (nv.type === 'aeronef' || nv.type === 'antigrav') nv.tombe = true; // p. 227 : un aéronef touché tombe
-    if (entree.malusPiloteControle) nv.malusControle = entree.malusPiloteControle; // MRG p. 72 : -10 aux contrôles/évasives
+    if (entree.malusPiloteControle) nv.malusControle = entree.malusPiloteControle; // MRG p. 72 : -10 aux contrôles/évasives ; le livre ne prévoit pas de cumul sur une 2e touche moteur/aile : on ne cumule pas (choix de l'outil), on remet -10
     if (entree.sousLenteHorsDeControle && nv.vitesse === 'immobilise') nv.horsDeControle = true; // MRG p. 72 : sous lente, hors de contrôle
     if (entree.chuteSiImmobilise && nv.vitesse === 'immobilise') {
       // MRG p. 73 (Legs Hit) : sous « lente », le conducteur doit réussir un test de Pilotage
@@ -781,8 +781,9 @@ export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive', fa
  * personnage à bord (hors conducteur). Sur un succès, le véhicule gagne deux réparations au choix
  * parmi : retirer un « cabossé » (-1 bossele), réparer une arme endommagée, +1 armure frontale ou
  * latérale (sans dépasser l'armure d'origine), +1 cran de vitesse (jusqu'à `vitesseMax`,
- * la vitesse d'origine, PL p. 103). Sur un échec, le réparateur subit une blessure ignorant
- * l'armure (PL p. 103).
+ * la vitesse d'origine, PL p. 103). La réparation d'un cran de vitesse remet à zéro le
+ * `malusControle` de -10 d'une touche Engine/Wing Hit (MRG p. 71-72). Sur un échec, le réparateur
+ * subit une blessure ignorant l'armure (PL p. 103).
  */
 export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vitesseMax = 'veloce' } = {}, des) {
   const v = normaliserVehicule(vehicule);
@@ -794,6 +795,8 @@ export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vite
   const nv = clone(v);
   nv.armesEndommagees = [...v.armesEndommagees];
   nv.armesDetruites = [...v.armesDetruites];
+  // Champ facultatif lu sur l'entrée brute (la copie normalisée le perd) : -10 de Engine/Wing Hit.
+  if (vehicule?.malusControle !== undefined) nv.malusControle = vehicule.malusControle;
   const appliquees = [];
   if (test.reussi) {
     // MRG p. 78-80 : le trait Armoured Tracks est réarmé une fois le véhicule réparé
@@ -823,6 +826,9 @@ export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vite
         if (i >= 0 && i < j) {
           nv.vitesse = VITESSES_VEHICULE[i + 1];
           appliquees.push('vitesse');
+          // MRG p. 71-72 : la réparation du moteur/aile (cran de vitesse restauré) est la réparation
+          // correspondante de la touche Engine/Wing Hit : le -10 de contrôle du pilote est remis à zéro.
+          nv.malusControle = 0;
         }
       }
     }
