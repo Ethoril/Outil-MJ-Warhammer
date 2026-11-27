@@ -23,7 +23,7 @@ const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  */
 const LIVRE = [
   // --- Mêlée (tableau p. 45) ---
-  ['tronconneuse-burnout-tranlo', 45, 'Tran’lo `Burnout’ Chainsword', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 650, null, 'Très rare', [['loud'], ['rend', 2]]],
+  ['tronconneuse-burnout-tranlo', 45, 'Tran’lo ’Burnout’ Chainsword', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 650, null, 'Très rare', [['loud'], ['rend', 2]]],
   ['hallebarde-a-chaine-viridan-mk-ii', 45, 'Viridan Mk II Chain Halberd', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 4, 1200, null, 'Très rare', [['heavy', 4], ['loud'], ['reach'], ['rend', 4], ['two-handed']]],
   ['lame-de-combat-monde-mort', 45, 'Death World Combat Blade (One-handed)', 'melee', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 250, null, 'Rare', [['heavy', 3], ['penetrating', 1], ['reliable']]],
   ['lame-de-combat-monde-mort-deux-mains', 45, 'Death World Combat Blade (Two-handed)', 'melee', 'Mêlée (Deux mains)', 3, true, 'immediate', null, 1, 250, null, 'Rare', [['heavy', 3], ['penetrating', 2], ['reliable'], ['two-handed']]],
@@ -32,7 +32,7 @@ const LIVRE = [
   ['foreuse-de-roche-lourde', 45, 'Heavy Rock Drill', 'melee', 'Mêlée (Deux mains)', 6, true, 'immediate', null, 5, 4000, null, 'Rare', [['heavy', 4], ['loud'], ['rend', 5], ['two-handed']]],
   ['scie-de-roche-lourde', 45, 'Heavy Rock Saw', 'melee', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 3, 3500, null, 'Rare', [['bulky'], ['heavy', 4], ['loud'], ['rend', 4], ['two-handed']]],
   ['griffe-servo-mrg', 45, 'Servo Claw', 'melee', 'Mêlée (Mains nues)', 4, true, 'immediate', null, 1, 1000, null, 'Rare', [['heavy', 4], ['penetrating', 4]]],
-  ['baton-d-office', 45, 'Staff of Office', 'melee', 'Mêlée (Deux mains)', 2, true, 'immediate', null, 2, 8000, null, 'Exotique', [['defensive'], ['ornamental'], ['two-handed']]],
+  ['baton-d-office-mrg', 45, 'Staff of Office', 'melee', 'Mêlée (Deux mains)', 2, true, 'immediate', null, 2, 8000, null, 'Exotique', [['defensive'], ['ornamental'], ['two-handed']]],
   ['masse-de-pouvoir-de-conformite', 45, 'Compliance Pattern Power Maul', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 1, 5000, null, 'Très rare', [['heavy', 4], ['penetrating', 3], ['two-handed']]],
   ['epee-de-pouvoir-regimentaire-macharienne', 45, 'Macharian Regimental Power Sword', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 10000, null, 'Exotique', [['master-crafted'], ['ornamental'], ['penetrating', 4]]],
   ['lame-ceremonielle-mortis-alpha', 45, 'Mortis Alpha Ceremonial Blade', 'melee', 'Mêlée (Deux mains)', 6, true, 'immediate', null, 2, 11000, null, 'Exotique', [['durable'], ['master-crafted'], ['ornamental'], ['penetrating', 4]]],
@@ -42,8 +42,8 @@ const LIVRE = [
   ['bolter-ajax', 51, 'Ajax Pattern Boltgun', 'tir', 'Tir (Arme longue)', 8, false, 'longue', 4, 3, 6500, 650, 'Exotique', [['loud'], ['penetrating', 4], ['rapid-fire', 2], ['reliable'], ['spread'], ['two-handed']]],
   ['pistolet-bolter-supremus', 51, 'Supremus Pattern Bolt Pistol', 'tir', 'Tir (Pistolet)', 8, false, 'moyenne', 4, 3, 5500, 550, 'Très rare', [['burst'], ['close'], ['loud'], ['penetrating', 4], ['reliable'], ['spread']]],
   // --- Tir, laser (tableau p. 51) ---
-  ['fusil-laser-recon-acatran', 51, 'Accatran Pattern `Spearhead’ Recon Lasgun', 'tir', 'Tir (Arme longue)', 5, false, 'longue', 8, 2, 700, 70, 'Très rare', [['loud'], ['rapid-fire', 1], ['reliable'], ['spread'], ['two-handed']]],
-  ['fusil-laser-fury-eskutchax', 51, 'Eskutchax Pattern Mark III `Fury’ Lasgun', 'tir', 'Tir (Arme longue)', 6, false, 'moyenne', 8, 2, 700, 70, 'Très rare', [['loud'], ['rapid-fire', 2], ['reliable'], ['two-handed']]],
+  ['fusil-laser-recon-accatran', 51, 'Accatran Pattern ’Spearhead’ Recon Lasgun', 'tir', 'Tir (Arme longue)', 5, false, 'longue', 8, 2, 700, 70, 'Très rare', [['loud'], ['rapid-fire', 1], ['reliable'], ['spread'], ['two-handed']]],
+  ['fusil-laser-fury-eskutchax', 51, 'Eskutchax Pattern Mark III ’Fury’ Lasgun', 'tir', 'Tir (Arme longue)', 6, false, 'moyenne', 8, 2, 700, 70, 'Très rare', [['loud'], ['rapid-fire', 2], ['reliable'], ['two-handed']]],
   ['fusil-laser-helbore-lucius-mk-i', 51, 'Lucius Mk I Helbore Pattern Lasgun', 'tir', 'Tir (Arme longue)', 6, false, 'longue', 4, 2, 700, 70, 'Très rare', [['loud'], ['reliable'], ['supercharge', 3], ['two-handed']]],
   ['laser-de-mine', 51, 'Mining Laser', 'tir', 'Tir (Artillerie)', 18, false, 'longue', 8, 5, 6000, 600, 'Très rare', [['heavy', 5], ['loud'], ['penetrating', 8], ['two-handed'], ['unstable']]],
   // --- Tir, melta (tableau p. 51) ---
@@ -52,12 +52,12 @@ const LIVRE = [
   ['canon-automatique', 51, 'Autocannon', 'tir', 'Tir (Artillerie)', 10, false, 'extreme', 6, 3, 4500, 225, 'Très rare', [['heavy', 4], ['loud'], ['penetrating', 5], ['rapid-fire', 3], ['two-handed']]],
   ['fusil-automatique-charcaros', 51, 'Charcaros Pattern Autogun', 'tir', 'Tir (Arme longue)', 6, false, 'longue', 5, 2, 650, 30, 'Très rare', [['defensive'], ['loud'], ['rapid-fire', 3], ['two-handed']]],
   ['fusil-a-pompe-enforcer-desperion', 51, 'Desperion Enforcer Shotgun', 'tir', 'Tir (Arme longue)', 6, false, 'moyenne', 12, 3, 950, 15, 'Très rare', [['inflict', 'a-terre'], ['loud'], ['spread'], ['two-handed']]],
-  ['fusil-automatique-deadstop-kallastin', 51, 'Kallastin Pattern `Deadstop’ Mk III Autogun', 'tir', 'Tir (Arme longue)', 7, false, 'longue', 5, 2, 700, 30, 'Très rare', [['burst'], ['loud'], ['penetrating', 1], ['two-handed']]],
-  ['fusil-a-pompe-shrine-sinbreaker', 51, 'Macharian `Sinbreaker’ Shrine Shotgun', 'tir', 'Tir (Arme longue)', 6, false, 'moyenne', 10, 1, 600, 10, 'Rare', [['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread'], ['two-handed']]],
+  ['fusil-automatique-deadstop-kallastin', 51, 'Kallastin Pattern ’Deadstop’ Mk III Autogun', 'tir', 'Tir (Arme longue)', 7, false, 'longue', 5, 2, 700, 30, 'Très rare', [['burst'], ['loud'], ['penetrating', 1], ['two-handed']]],
+  ['fusil-a-pompe-shrine-sinbreaker', 51, 'Macharian ’Sinbreaker’ Shrine Shotgun', 'tir', 'Tir (Arme longue)', 6, false, 'moyenne', 10, 1, 600, 10, 'Rare', [['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread'], ['two-handed']]],
   ['fusil-de-precision-osmodia', 51, 'Osmodia Pattern Sniper Rifle', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', 6, 2, 1200, 50, 'Rare', [['reliable'], ['two-handed']]],
   ['riveteuse-rx-9', 51, 'RX-9 Rivet Gun', 'tir', 'Tir (Arme longue)', 12, false, 'courte', 10, 3, 1700, 30, 'Rare', [['heavy', 3], ['loud'], ['penetrating', 4], ['two-handed']]],
-  ['riveteuse-forgestamp-rx-9', 51, 'RX-9 `Forgestamp’ Pattern Rivet Gun', 'tir', 'Tir (Arme longue)', 12, false, 'courte', 10, 3, 3400, 60, 'Très rare', [['heavy', 4], ['inflict', 'enflamme'], ['loud'], ['penetrating', 2], ['rapid-fire', 2], ['two-handed']]],
-  ['fusil-a-pompe-last-word-skarthius', 51, 'Skarthius Pattern `Last Word’ Shotgun', 'tir', 'Tir (Arme longue)', 9, false, 'moyenne', 2, 2, 800, 15, 'Rare', [['close'], ['inflict', 'a-terre'], ['loud'], ['spread'], ['two-handed']]],
+  ['riveteuse-forgestamp-rx-9', 51, 'RX-9 ’Forgestamp’ Pattern Rivet Gun', 'tir', 'Tir (Arme longue)', 12, false, 'courte', 10, 3, 3400, 60, 'Très rare', [['heavy', 4], ['inflict', 'enflamme'], ['loud'], ['penetrating', 2], ['rapid-fire', 2], ['two-handed']]],
+  ['fusil-a-pompe-last-word-skarthius', 51, 'Skarthius Pattern ’Last Word’ Shotgun', 'tir', 'Tir (Arme longue)', 9, false, 'moyenne', 2, 2, 800, 15, 'Rare', [['close'], ['inflict', 'a-terre'], ['loud'], ['spread'], ['two-handed']]],
   ['fusil-automatique-mk-iv-skarthius', 51, 'Skarthius Pattern Mk IV Autogun', 'tir', 'Tir (Arme longue)', 5, false, 'longue', 7, 1, 700, 35, 'Rare', [['close'], ['loud'], ['rapid-fire', 3], ['two-handed']]],
   // --- Tir, armes spécialisées (tableau p. 52) ---
   ['canon-a-fluide-deluge-haute-pression', 52, 'Deluge Fluid Cannon (High Pressure)', 'tir', 'Tir (Artillerie)', 8, false, 'longue', 5, 4, 2500, null, 'Rare', [['flamer'], ['heavy', 4], ['ineffective'], ['two-handed']]],
@@ -68,9 +68,9 @@ const LIVRE = [
   // --- Tir, pistolet à fusée (texte p. 59) ---
   ['pistolet-a-fusee', 59, 'Flare Pistol', 'tir', 'Tir (Pistolet)', 4, false, 'longue', 1, 1, 150, null, null, [['loud']]],
   // --- Grenades et explosifs (tableau p. 58) ---
-  ['charge-de-breche', 58, 'Breaching Charge', 'tir', 'Tir (Artillerie)', 12, false, 'immediate', null, 1, 150, null, 'Rare', [['loud'], ['rend', 12], ['unstable']]],
+  ['charge-de-breche', 58, 'Breaching Charge', 'tir', 'Tech (Ingénierie)', 12, false, 'immediate', null, 1, 150, null, 'Rare', [['loud'], ['rend', 12], ['unstable']]],
   ['charge-incendiaire', 58, 'Incendiary Charge', 'tir', 'Tech (Ingénierie)', 6, false, 'immediate', null, 1, 100, null, 'Rare', [['blast'], ['inflict', 'enflamme'], ['loud'], ['spread'], ['unstable']]],
-  ['fusee-de-secours', 58, 'Emergency Flare', 'tir', 'Tech (Ingénierie)', 4, false, 'moyenne', null, 1, 30, null, 'Rare', [['ineffective'], ['inflict', 'enflamme']]],
+  ['fusee-de-secours', 58, 'Emergency Flare', 'tir', 'Tech (Ingénierie)', 4, false, 'immediate', null, 1, 30, null, 'Rare', [['ineffective'], ['inflict', 'enflamme']]],
   ['mines', 58, 'Mines', 'tir', 'Tech (Ingénierie)', 12, false, 'immediate', null, 1, 50, null, 'Commune', [['blast'], ['loud'], ['penetrating', 2], ['unstable']]],
   ['grenade-gaz-effroi', 58, 'Scare Gas Grenade', 'tir', 'Tir (Lancer)', 0, false, 'moyenne', null, 0, 200, null, 'Très rare', [['inflict', 'effraye'], ['loud'], ['thrown', 'moyenne'], ['unstable']]]
 ];
@@ -225,19 +225,30 @@ test('coquilles MRG §3 tranchées : texte prioritaire, noteCoquille visible sur
   assert.ok(maul.traits.some(tr => tr.id === 'two-handed'), 'power maul : trait two-handed retenu (p. 45, 48)');
   assert.match(maul.noteCoquille, /Écart MRG p\. 45\/48/, 'power maul : noteCoquille avec écart et pages');
   assert.match(maul.resume, /Deux mains|p\. 48/, 'power maul : écart noté dans resume');
-  // 2. Breaching Charge (p. 58) : traits du texte loud, rend (12), unstable, sans spread du tableau.
+  // 2. Breaching Charge (p. 58) : pose sur test de Tech, traits du texte loud, rend (12), unstable, sans spread du tableau.
   const breche = ARMES_MACHARIAN['charge-de-breche'];
+  assert.equal(breche.specialisation, 'Tech (Ingénierie)', 'breaching charge : pose sur test de Tech (Ingénierie) retenue (texte p. 58, jamais tirée) contre Artillerie du tableau');
   assert.deepEqual(enTuples(breche.traits), [['loud'], ['rend', 12], ['unstable']], 'breaching charge : traits du texte retenus (p. 58)');
   assert.ok(!breche.traits.some(tr => tr.id === 'spread'), 'breaching charge : spread du tableau retiré (texte p. 58)');
   assert.match(breche.noteCoquille, /Écart MRG p\. 58/, 'breaching charge : noteCoquille avec écart et page');
+  assert.match(breche.noteCoquille, /Artillerie/, 'breaching charge : écart de spécialisation (Artillerie du tableau) noté');
+  assert.match(breche.noteCoquille, /Spread/, 'breaching charge : écart de trait (Spread du tableau) noté');
+  assert.match(breche.resume, /Artillerie/, 'breaching charge : écart Artillerie visible dans resume');
+  assert.match(breche.resume, /Spread/, 'breaching charge : écart Spread visible dans resume');
+  assert.match(breche.resume, /Bruyant, Déchirant \(12\), Instable/, 'breaching charge : traits traduits en français dans resume');
+  assert.match(breche.resume, /Accessible \(\+20\)/, 'breaching charge : Routine (+20) traduit Accessible (+20) (p. 58)');
   // 3. Mining Laser (p. 51/85) : 18 dégâts de l'armurerie retenus contre 12 embarqué p. 85.
   const laser = ARMES_MACHARIAN['laser-de-mine'];
   assert.equal(laser.degatsBase, 18, 'mining laser : 18 dégâts retenus (armurerie p. 51)');
   assert.match(laser.noteCoquille, /Écart MRG p\. 51\/85/, 'mining laser : noteCoquille avec écart et pages');
+  assert.match(laser.resume, /Écart MRG p\. 51\/85/, 'mining laser : écart visible dans resume');
   // 4. Strobing Phospor-lumen (tableau p. 60) contre Phosphor-lumen (texte p. 61).
   const phos = MODIFICATIONS_ARMES_MACHARIAN.find(m => m.id === 'phosphor-lumen-stroboscopique');
   assert.equal(phos.nomEn, 'Strobing Phosphor-lumen', 'phosphor-lumen : orthographe du texte p. 61 retenue');
   assert.match(phos.noteCoquille, /Écart MRG p\. 60\/61/, 'phosphor-lumen : noteCoquille avec écart et pages');
+  assert.match(phos.resume, /Écart MRG p\. 60\/61/, 'phosphor-lumen : écart visible dans resume');
+  // 5. Power Maul : écart également visible dans resume (coquille §3).
+  assert.match(maul.resume, /Écart MRG p\. 45\/48/, 'power maul : écart visible dans resume');
 });
 
 test('armes bimodes : 3 groupes de 2 profils liés par groupeBimode (p. 45, 52)', () => {
@@ -327,4 +338,101 @@ test('source couvre exactement les pages 45, 51, 52, 58, 59 (armes), 57 (munitio
   }
   for (const m of MUNITIONS_MACHARIAN) assert.equal(pageDe(m.source), 57, `${m.id} : munitions relevées p. 57`);
   for (const m of MODIFICATIONS_ARMES_MACHARIAN) assert.equal(pageDe(m.source), 60, `${m.id} : modifications relevées p. 60`);
+});
+
+test('corrections VERIF-R1 n° 1 : plus de collision d’id avec ARMES_MECHANICUS (baton-d-office-mrg)', () => {
+  assert.ok(!('baton-d-office' in ARMES_MACHARIAN), 'baton-d-office renommé : le Rod of Office Mechanicus (p. 74) existe déjà dans armes-mechanicus.js');
+  assert.ok(ARMES_MACHARIAN['baton-d-office-mrg'], 'baton-d-office-mrg présent (Staff of Office MRG p. 45, 8 000, Exotique)');
+  assert.equal(ARMES_MACHARIAN['baton-d-office-mrg'].cout, 8000, 'baton-d-office-mrg : 8 000 (MRG p. 45), distinct des 3 000 du Mechanicus');
+  assert.match(ARMES_MACHARIAN['baton-d-office-mrg'].resume, /Mechanicus Joueur p\. 74|Mechanicus p\. 74/, 'baton-d-office-mrg : variante notée dans resume');
+});
+
+test('corrections VERIF-R1 n° 2 : fusée de secours sans portée inventée (immediate, texte p. 58-59)', () => {
+  const f = ARMES_MACHARIAN['fusee-de-secours'];
+  assert.equal(f.portee, 'immediate', 'fusee-de-secours : objet Engineering au contact, aucune portée imprimée au tableau p. 58 ni dans le texte p. 59');
+  assert.match(f.resume, /sans imprimer de portée ni de trait Lancer/, 'fusee-de-secours : le lancer mentionné au texte p. 59 est noté sans portée imprimée');
+  assert.ok(!f.traits.some(tr => tr.id === 'thrown'), 'fusee-de-secours : pas de trait Lancer (non imprimé p. 58)');
+});
+
+test('corrections VERIF-R1 n° 3 : charge de brèche posée sur test de Tech, jamais tirée (texte p. 58)', () => {
+  const b = ARMES_MACHARIAN['charge-de-breche'];
+  assert.equal(b.specialisation, 'Tech (Ingénierie)', 'charge-de-breche : spécialisation Tech (Ingénierie), jamais tirée au lanceur (texte p. 58)');
+  assert.match(b.resume, /porte ou Barrière \(p\. 204\)/, 'charge-de-breche : destruction des portes/Barrières p. 204 notée');
+  assert.match(b.resume, /round suivant ou par détonateur \(p\. 144\)/, 'charge-de-breche : détonation round suivant ou détonateur p. 144 notée');
+});
+
+test('corrections VERIF-R1 n° 4 : règles de combat complètes dans les resume', () => {
+  // Tronçonneuse Burnout (p. 46) : maladresse sur un jet de 88, 99 ou 00, pas à une table 1d10.
+  const tronconneuse = ARMES_MACHARIAN['tronconneuse-burnout-tranlo'];
+  assert.doesNotMatch(tronconneuse.resume, /table des maladresses/, 'tronconneuse : la maladresse se joue sur le jet de 88, 99 ou 00 (p. 46)');
+  assert.match(tronconneuse.resume, /jet de 88, 99 ou 00/, 'tronconneuse : jet de 88, 99 ou 00 (p. 46)');
+  // Grenade à gaz de panique (p. 59) : quiconque entre dans la zone subit le même test.
+  const gaz = ARMES_MACHARIAN['grenade-gaz-effroi'];
+  assert.match(gaz.resume, /quiconque entre dans la zone subit le même test/, 'grenade-gaz-effroi : entrée dans la zone = même test (p. 59)');
+  assert.match(gaz.resume, /Endurance \(Résistance\)/, 'grenade-gaz-effroi : Endurance (Résistance) (p. 59)');
+  assert.match(gaz.resume, /non létal/, 'grenade-gaz-effroi : non létal (p. 59)');
+  // Mines (p. 59) : échec au désamorçage = détonation, personnage ou véhicule, danger majeur.
+  const mines = ARMES_MACHARIAN['mines'];
+  assert.match(mines.resume, /échec au désamorçage fait détoner la mine/, 'mines : échec au désamorçage fait détoner (p. 59)');
+  assert.match(mines.resume, /personnage ou d’un véhicule/, 'mines : déclenchement par personnage ou véhicule (p. 59)');
+  assert.match(mines.resume, /danger majeur une fois la première mine déclenchée/, 'mines : danger majeur après la première détonation (p. 59)');
+  // Canon Déluge haut débit (p. 56) : réserve chimique 500 solars et ses règles.
+  const deluge = ARMES_MACHARIAN['canon-a-fluide-deluge-haut-debit'];
+  assert.match(deluge.resume, /500 solars la réserve chimique/, 'deluge haut débit : 500 solars la réserve (p. 56)');
+  assert.match(deluge.resume, /Enflammé, Aveuglé, Empoisonné, À terre ou Sonné/, 'deluge haut débit : états infligés par la réserve chimique (p. 56)');
+  assert.match(deluge.resume, /armure scellée protège/, 'deluge haut débit : armure scellée protège (p. 56)');
+  assert.match(deluge.resume, /fluide corrosif rend l’arme Instable/, 'deluge haut débit : fluide corrosif = Instable (p. 56)');
+  assert.match(deluge.resume, /inflige Sonné/, 'deluge haut débit : état Sonné (pas « étourdit »)');
+  // Infrascope (p. 61) : +1 DR aux tests de Tir réussis uniquement.
+  const infrascope = MODIFICATIONS_ARMES_MACHARIAN.find(m => m.id === 'infrascope');
+  assert.match(infrascope.resume, /\+1 DR aux tests de Tir réussis/, 'infrascope : +1 DR aux tests de Tir réussis (p. 61)');
+  assert.match(infrascope.resume, /ne transforme pas un échec en touche/, 'infrascope : un échec reste un échec (p. 61)');
+});
+
+test('corrections VERIF-R1 remarques : vocabulaire du dépôt, coquilles visibles, extraction PDF nettoyée', () => {
+  const tout = [
+    ...Object.values(ARMES_MACHARIAN).map(a => ({ id: a.id, champs: [a.nom, a.nomEn, a.resume, a.noteCoquille ?? ''] })),
+    ...MUNITIONS_MACHARIAN.map(m => ({ id: m.id, champs: [m.nom, m.nomEn, m.resume, m.utiliseAvec] })),
+    ...MODIFICATIONS_ARMES_MACHARIAN.map(m => ({ id: m.id, champs: [m.nom, m.nomEn, m.resume, m.utiliseAvec, m.noteCoquille ?? ''] }))
+  ];
+  for (const e of tout) {
+    for (const champ of e.champs) {
+      assert.doesNotMatch(champ, /`/, `${e.id} : backtick d’extraction PDF nettoyé`);
+      assert.doesNotMatch(champ, /\(p\. \d+\) \(p\. \d+\)/, `${e.id} : double page nettoyée`);
+      assert.doesNotMatch(champ, /solaires/, `${e.id} : « solars » (vocabulaire du dépôt)`);
+      assert.doesNotMatch(champ, /braqué/, `${e.id} : « stabilisé » pour braced (p. 53)`);
+      assert.doesNotMatch(champ, /non léthal/, `${e.id} : « non létal »`);
+      assert.doesNotMatch(champ, /incendiaries/, `${e.id} : « incendiaires » (p. 57)`);
+      assert.doesNotMatch(champ, /mains non armées/, `${e.id} : « mains inexpérimentées » pour untrained hands (p. 55)`);
+      assert.doesNotMatch(champ, /Routine \(\+20\)/, `${e.id} : « Accessible (+20) » (vocabulaire regles.js)`);
+    }
+  }
+  // id sans coquille d’extraction : accatran -> accatran (nomEn Accatran conservé, p. 51).
+  assert.ok(ARMES_MACHARIAN['fusil-laser-recon-accatran'], 'id accatran corrigé en accatran');
+  assert.ok(!ARMES_MACHARIAN['fusil-laser-recon-acatran'], 'ancien id acatran supprimé');
+  assert.equal(ARMES_MACHARIAN['fusil-laser-recon-accatran'].nomEn, 'Accatran Pattern ’Spearhead’ Recon Lasgun', 'nomEn Accatran conservé (orthographe du livre p. 51)');
+  // Vocabulaire ciblé.
+  assert.match(ARMES_MACHARIAN['laser-de-mine'].resume, /stabilisé/, 'laser de mine : « stabilisé » (p. 53)');
+  assert.match(ARMES_MACHARIAN['riveteuse-forgestamp-rx-9'].resume, /mains inexpérimentées/, 'riveteuse Forgestamp : mains inexpérimentées (p. 55)');
+  assert.equal(MUNITIONS_MACHARIAN.find(m => m.id === 'agent-web-cx-19').nom, 'Agent de toile CX-19', 'munition : « Agent de toile » (p. 57)');
+  assert.match(MUNITIONS_MACHARIAN.find(m => m.id === 'munitions-promethium').resume, /incendiaires/, 'munitions prométhium : « incendiaires » (p. 57)');
+  assert.match(MODIFICATIONS_ARMES_MACHARIAN.find(m => m.id === 'crosse-repliable').resume, /Vigilance \(Vue\)/, 'crosse repliable : Vigilance (Vue) au repérage (p. 61)');
+  assert.match(MODIFICATIONS_ARMES_MACHARIAN.find(m => m.id === 'poignee-avant').resume, /portée Immédiate ou Courte/, 'poignée avant : portée Immédiate ou Courte (Close or Short, p. 61)');
+  assert.match(ARMES_MACHARIAN['pistolet-a-fusee'].resume, /30 solars/, 'pistolet à fusée : 30 solars (p. 59)');
+});
+
+test('corrections VERIF-R1 remarques : détails mineurs des textes p. 55-61 ajoutés aux resume', () => {
+  // Riveteuses RX-9 (p. 55) : avantage aux tests de Tech appropriés, à la discrétion du MJ.
+  for (const id of ['riveteuse-rx-9', 'riveteuse-forgestamp-rx-9']) {
+    assert.match(ARMES_MACHARIAN[id].resume, /discrétion du MJ, avantage aux tests de Tech appropriés/, `${id} : avantage Tech à la discrétion du MJ (p. 55)`);
+  }
+  // Soudeuse à orage (p. 56) : recharge 2 h sur prise standard.
+  assert.match(ARMES_MACHARIAN['soudeuse-a-orage'].resume, /recharge complète en 2 h sur prise standard/, 'soudeuse à orage : 2 h sur prise standard (p. 56)');
+  // Pistolet à fusée (p. 59) : la fusée retombe au sol à la fin de la rencontre.
+  assert.match(ARMES_MACHARIAN['pistolet-a-fusee'].resume, /retombe au sol à la fin de la rencontre/, 'pistolet à fusée : retombée à la fin de la rencontre (p. 59)');
+  // Lame cérémonielle Mortis Alpha (p. 45) : spécialisation Deux mains sans trait Deux mains au tableau.
+  const lame = ARMES_MACHARIAN['lame-ceremonielle-mortis-alpha'];
+  assert.match(lame.noteCoquille ?? '', /Deux mains sans le trait Deux mains/, 'lame Mortis Alpha : écart du tableau p. 45 noté');
+  // Bâton de choc (p. 45, 49) : allonge narrative sans trait Allonge au tableau.
+  assert.match(ARMES_MACHARIAN['baton-de-choc'].resume, /allonge narrative p\. 49, sans trait Allonge au tableau p\. 45/, 'baton de choc : allonge narrative notée (p. 49)');
 });
