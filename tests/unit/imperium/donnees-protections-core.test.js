@@ -1,7 +1,8 @@
 // Imperium Maledictum : catalogue des protections du Core Book (lot I17) — armures et boucliers
 // (tableau p. 141), champs de force (tableau p. 142), équipements utiles en combat/jeu (p. 143-151)
 // et augmétiques (tableaux p. 152-153). Rien n'est inventé : chaque valeur de contrôle ci-dessous
-// a été relevée à la main sur la page citée (page PDF = page imprimée, décalage 0).
+// a été relevée à la main sur la page citée du livre, tableaux lus dans l'extraction raw
+// (core.raw.txt, une ligne par entrée ; page PDF = page imprimée, décalage 0).
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
@@ -12,42 +13,42 @@ import { ARMURES_CORE, CHAMPS_FORCE_CORE, AUGMETIQUES_CORE, EQUIPEMENTS_CORE } f
 const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 /**
- * Relevé du livre pour chaque armure (tableau p. 141) :
+ * Relevé du livre pour chaque armure (tableau p. 141, lu dans core.raw.txt) :
  * [id, nomEn, localisations, armure, bouclierRating, traits, cout, disponibilite].
- * traits : [[id] | [id, valeur]] ; « — » du livre (pas de coût/disponibilité lisible) = null.
+ * traits : [[id] | [id, valeur]].
  * Disponibilité : Common 'Commune', Scarce 'Rare', Rare 'Très rare', Exotic 'Exotique'.
  * Localisations : Head 'tete', Arms 'bras', Body 'corps', Legs 'jambe', All 'toutes',
- * Special (boucliers) = tableau vide.
+ * Special (boucliers) = tableau vide ; leur colonne Traits Shield (X) est portée par bouclierRating.
  */
 const LIVRE_ARMURES = [
   ['robes-legieres', 'Robes/Light Leathers', ['bras', 'corps', 'jambe'], 1, null, [['subtle']], 10, 'Commune'],
-  ['cuirs-lourds', 'Heavy Leathers', ['bras', 'corps', 'jambe'], 2, null, [['subtle']], 60, 'Commune'],
-  ['bodyglove-arme', 'Armoured Bodyglove', ['bras', 'corps', 'jambe'], 2, null, [['heavy', 3]], 1200, 'Très rare'],
-  ['greatcoat-arme', 'Armoured Greatcoat', ['bras', 'corps', 'jambe'], 2, null, [], 500, 'Rare'],
-  ['plaque-de-recup', 'Scrap-plate', ['corps'], 3, null, [], 300, 'Commune'],
-  ['bouclier-de-recup', 'Scrap-shield', [], null, 1, [], 300, 'Commune'],
-  ['bouclier-de-combat', 'Combat Shield', [], null, 2, [], 5000, 'Rare'],
-  ['bouclier-de-breche', 'Boarding Shield', [], null, 4, [['loud']], 100, 'Très rare'],
-  ['gilet-peau-xenos', 'Xenos Hide Vest', ['corps'], 6, null, [], 500, 'Très rare'],
-  ['bottes-flak', 'Flak Boots', ['jambe'], 2, null, [], 800, 'Très rare'],
-  ['casque-flak', 'Flak Helmet', ['tete'], 2, null, [], 150, 'Exotique'],
-  ['gantelets-flak', 'Flak Gauntlets', ['bras'], 2, null, [], null, 'Très rare'],
-  ['gilet-flak', 'Flak Vest', ['corps'], 3, null, [], null, 'Très rare'],
-  ['veste-flak', 'Flak Jacket', ['bras', 'corps'], 3, null, [['heavy', 4], ['loud']], null, 'Très rare'],
-  ['armure-flak-militarum', 'Astra Militarum Flak Armour', ['toutes'], 4, null, [['loud']], 1000, 'Exotique'],
-  ['bottes-mesh', 'Mesh Boots', ['jambe'], 3, null, [], 600, null],
-  ['capuchon-mesh', 'Mesh Cowl', ['tete'], 3, null, [], 800, null],
-  ['gantelets-mesh', 'Mesh Gauntlets', ['bras'], 3, null, [], 600, null],
-  ['gilet-mesh', 'Mesh Vest', ['corps'], 4, null, [], 500, null],
-  ['mesh-xenos', 'Xenos Mesh', ['bras', 'corps', 'jambe'], 4, null, [], 5000, null],
-  ['casque-carapace', 'Carapace Helm', ['tete'], 5, null, [], 400, null],
-  ['gantelets-carapace', 'Carapace Gauntlets', ['bras'], 5, null, [], 300, null],
-  ['jambieres-carapace', 'Carapace Greaves', ['jambe'], 5, null, [], 300, null],
-  ['cuirasse-carapace', 'Carapace Chestplate', ['corps'], 6, null, [], 800, null],
-  ['carapace-enforcer', 'Enforcer Carapace', ['toutes'], 5, null, [], 1800, null],
-  ['carapace-tempestus', 'Tempestus Carapace', ['toutes'], 6, null, [], 4000, null],
-  ['armure-de-puissance-legere', 'Light Power Armour', ['toutes'], 8, null, [], 500000, null],
-  ['armure-de-puissance', 'Power Armour', ['toutes'], 10, null, [], 1000000, null]
+  ['cuirs-lourds', 'Heavy Leathers', ['bras', 'corps', 'jambe'], 2, null, [], 60, 'Commune'],
+  ['bodyglove-arme', 'Armoured Bodyglove', ['bras', 'corps', 'jambe'], 2, null, [['subtle']], 1200, 'Très rare'],
+  ['greatcoat-arme', 'Armoured Greatcoat', ['bras', 'corps', 'jambe'], 2, null, [['subtle']], 500, 'Très rare'],
+  ['plaque-de-recup', 'Scrap-plate', ['corps'], 3, null, [['heavy', 3]], 300, 'Très rare'],
+  ['bouclier-de-recup', 'Scrap-shield', [], null, 1, [], 50, 'Commune'],
+  ['bouclier-de-combat', 'Combat Shield', [], null, 2, [], 300, 'Commune'],
+  ['bouclier-de-breche', 'Boarding Shield', [], null, 4, [], 800, 'Très rare'],
+  ['gilet-peau-xenos', 'Xenos Hide Vest', ['corps'], 6, null, [], 5000, 'Exotique'],
+  ['bottes-flak', 'Flak Boots', ['jambe'], 2, null, [], 100, 'Commune'],
+  ['casque-flak', 'Flak Helmet', ['tete'], 2, null, [], 150, 'Commune'],
+  ['gantelets-flak', 'Flak Gauntlets', ['bras'], 2, null, [], 100, 'Commune'],
+  ['gilet-flak', 'Flak Vest', ['corps'], 3, null, [], 500, 'Commune'],
+  ['veste-flak', 'Flak Jacket', ['bras', 'corps'], 3, null, [], 800, 'Rare'],
+  ['armure-flak-militarum', 'Astra Militarum Flak Armour', ['toutes'], 4, null, [['loud']], 1000, 'Très rare'],
+  ['bottes-mesh', 'Mesh Boots', ['jambe'], 3, null, [], 600, 'Très rare'],
+  ['capuchon-mesh', 'Mesh Cowl', ['tete'], 3, null, [], 800, 'Très rare'],
+  ['gantelets-mesh', 'Mesh Gauntlets', ['bras'], 3, null, [], 600, 'Très rare'],
+  ['gilet-mesh', 'Mesh Vest', ['corps'], 4, null, [], 500, 'Très rare'],
+  ['mesh-xenos', 'Xenos Mesh', ['bras', 'corps', 'jambe'], 4, null, [], 5000, 'Exotique'],
+  ['casque-carapace', 'Carapace Helm', ['tete'], 5, null, [], 400, 'Très rare'],
+  ['gantelets-carapace', 'Carapace Gauntlets', ['bras'], 5, null, [], 300, 'Très rare'],
+  ['jambieres-carapace', 'Carapace Greaves', ['jambe'], 5, null, [], 300, 'Très rare'],
+  ['cuirasse-carapace', 'Carapace Chestplate', ['corps'], 6, null, [['heavy', 4], ['loud']], 800, 'Très rare'],
+  ['carapace-enforcer', 'Enforcer Carapace', ['toutes'], 5, null, [['heavy', 4], ['loud']], 1800, 'Très rare'],
+  ['carapace-tempestus', 'Tempestus Carapace', ['toutes'], 6, null, [['heavy', 4], ['loud']], 4000, 'Exotique'],
+  ['armure-de-puissance-legere', 'Light Power Armour', ['toutes'], 8, null, [['loud']], 500000, 'Exotique'],
+  ['armure-de-puissance', 'Power Armour', ['toutes'], 10, null, [['loud']], 1000000, 'Exotique']
 ];
 
 /** Relevé du tableau des champs de force p. 142 : [id, nomEn, protection, overload, cout, disponibilite]. */
@@ -108,7 +109,7 @@ const LIVRE_EQUIPEMENTS = [
   ['icone-sainte', 'Holy Icon', 148],
   ['lascutter', 'Lascutter', 148],
   ['haut-parleur', 'Laud Hailer', 148],
-  ['bottes-magnetiques', 'Mag Boots', 148],
+  ['bottes-magnetiques', 'Mag Boots', 149],
   ['longue-vue', 'Magnoculars', 149],
   ['menottes', 'Manacles', 149],
   ['perle-vox', 'Micro-Bead/Vox Bead', 149],
@@ -145,7 +146,7 @@ test('exhaustivité p. 141 : les 28 armures et boucliers du tableau, de Robes/Li
   assert.equal(ARMURES_CORE.filter(a => a.bouclierRating === null).length, 25);
 });
 
-test('chaque armure correspond au relevé ligne par ligne du tableau p. 141', () => {
+test('chaque armure correspond au relevé ligne par ligne du tableau p. 141 (core.raw.txt)', () => {
   const parId = new Map(ARMURES_CORE.map(a => [a.id, a]));
   for (const [id, nomEn, localisations, armure, bouclierRating, traits, cout, disponibilite] of LIVRE_ARMURES) {
     const a = parId.get(id);
@@ -155,10 +156,8 @@ test('chaque armure correspond au relevé ligne par ligne du tableau p. 141', ()
     assert.equal(a.armure, armure, `${id} : armure`);
     assert.equal(a.bouclierRating, bouclierRating, `${id} : bouclierRating`);
     assert.deepEqual(a.traits, traits.map(([tid, v]) => (v === undefined ? { id: tid } : { id: tid, valeur: v })), `${id} : traits`);
-    if (cout === null) assert.ok(!('cout' in a) || a.cout === null || a.cout === undefined, `${id} : cout absent (lu comme vide)`);
-    else assert.equal(a.cout, cout, `${id} : cout`);
-    if (disponibilite === null) assert.ok(!('disponibilite' in a) || a.disponibilite === null || a.disponibilite === undefined, `${id} : disponibilite absente (lue comme vide)`);
-    else assert.equal(a.disponibilite, disponibilite, `${id} : disponibilite`);
+    assert.equal(a.cout, cout, `${id} : cout`);
+    assert.equal(a.disponibilite, disponibilite, `${id} : disponibilite`);
     assert.equal(a.source, 'Livre de base p. 141', `${id} : source`);
   }
 });
@@ -184,6 +183,16 @@ test('exhaustivité p. 142 : les deux champs de force avec Protection et Overloa
   assert.equal(CHAMPS_FORCE_CORE.find(c => c.id === 'champ-de-conversion').overload, 20);
 });
 
+test('champ de conversion p. 142 : le flash aveugle toute la zone SAUF le porteur, et la réparation est un test de Tech très ardu de 8 h', () => {
+  const conversion = CHAMPS_FORCE_CORE.find(c => c.id === 'champ-de-conversion');
+  assert.match(conversion.resume, /sauf le porteur/, 'le porteur n’est pas aveuglé par son propre champ (p. 142)');
+  assert.match(conversion.resume, /aveugle 1 round/, 'état aveugle pendant 1 round pour les créatures de la zone (p. 142)');
+  for (const c of CHAMPS_FORCE_CORE) {
+    assert.match(c.resume, /très ardu \(-30\)/, `${c.id} : réparation = test de Tech très ardu (-30) (p. 142)`);
+    assert.match(c.resume, /8 h/, `${c.id} : au moins 8 h de travail pour réparer (p. 142)`);
+  }
+});
+
 test('exhaustivité p. 152-154 : les 15 augmétiques (6 remplacements p. 152, 9 implants p. 153)', () => {
   assert.equal(AUGMETIQUES_CORE.length, 15);
   assert.deepEqual(AUGMETIQUES_CORE.map(a => a.id), LIVRE_AUGMETIQUES.map(a => a[0]));
@@ -196,6 +205,15 @@ test('exhaustivité p. 152-154 : les 15 augmétiques (6 remplacements p. 152, 9 
     assert.ok(type === 'remplacement' || type === 'implant', `${id} : type`);
     assert.equal(a.type, type, `${id} : type`);
     assert.equal(pageDe(a.source), page, `${id} : page source`);
+  }
+});
+
+test('règles communes des méchadendrites présentes dans chaque résumé (Action, 1d10 < nb sur critique au corps, p. 154)', () => {
+  const mechadendrites = AUGMETIQUES_CORE.filter(a => a.id.startsWith('mechadendrite-'));
+  assert.equal(mechadendrites.length, 5);
+  for (const m of mechadendrites) {
+    assert.match(m.resume, /Action pour l’utiliser/, `${m.id} : utilisation = Action (p. 154)`);
+    assert.match(m.resume, /1d10 < nb de méchadendrites/, `${m.id} : critique au corps, 1d10 < nb de méchadendrites = l’une est endommagée (p. 154)`);
   }
 });
 
@@ -214,6 +232,36 @@ test('exhaustivité p. 143-151 : les équipements relevés, Grav Chute fidèle a
   assert.match(grav.resume, /10 minutes/, 'Grav Chute : ignore les dégâts de chute pendant 10 minutes (p. 148)');
   assert.match(grav.resume, /10 heures/, 'Grav Chute : recharge de 10 heures sur alimentation standard (p. 148)');
   assert.match(grav.resume, /2 000 solars/, 'Grav Chute : coût du tableau p. 151');
+  assert.match(grav.resume, /Très rare/, 'Grav Chute : Rare du tableau p. 151 = « Très rare » dans le vocabulaire du dépôt');
+  assert.doesNotMatch(grav.resume, /[^e] Rare,/, 'Grav Chute : plus de « Rare » brut du tableau anglais');
+});
+
+test('collier explosif p. 143-144 : désavantage seulement si le porteur tente de le retirer, détonation mortelle, pose de 1 minute', () => {
+  const collier = EQUIPEMENTS_CORE.find(e => e.id === 'collier-explosif');
+  assert.match(collier.resume, /tue automatiquement le porteur/, 'la détonation tue automatiquement le porteur (p. 144)');
+  assert.match(collier.resume, /1 minute/, 'la pose exige au moins 1 minute sur une cible inconsciente ou neutralisée (p. 144)');
+  assert.match(collier.resume, /très ardu \(-30\)/, 'retrait : test de Tech (Ingénierie) très ardu (-30) (p. 144)');
+  assert.match(collier.resume, /désavantage si c’est le porteur/, 'le désavantage ne s’applique que si le porteur tente de le retirer lui-même (p. 144)');
+});
+
+test('tarot de l’Empereur p. 147 : échec à -2 DR ou moins = perte, seule une maladresse brûle un point de Destinée', () => {
+  const tarot = EQUIPEMENTS_CORE.find(e => e.id === 'tarot-de-l-empereur');
+  assert.match(tarot.resume, /échec à -2 DR ou moins = 1 point de Destinée perdu/, 'un échec à -2 DR ou moins fait perdre 1 point de Destin (p. 147)');
+  assert.match(tarot.resume, /maladresse = 1 point de Destinée brûlé/, 'seule une maladresse fait brûler 1 point de Destin (p. 147)');
+  assert.doesNotMatch(tarot.resume, /échec à -2 DR ou moins = 1 point de Destinée brûlé/, 'l’échec ne brûle pas : il fait perdre (p. 147)');
+  assert.match(tarot.resume, /récupéré/, 'réussite à +2 DR ou plus = 1 point de Destinée récupéré (p. 147)');
+  assert.match(tarot.resume, /une fois par session/, 'une seule lecture par session (p. 147)');
+  assert.match(tarot.resume, /autre personnage volontaire/, 'lecture possible pour un autre personnage volontaire (p. 147)');
+  assert.match(tarot.resume, /toute sa Destinée est brûlée/, 'sans effet si toute la Destinée du personnage lu est brûlée (p. 147)');
+});
+
+test('bottes magnétiques p. 148-149 : Athlétisme (Escalade) ou Réflexes (Acrobaties), gravité nulle ou faible ignorée', () => {
+  const bottes = EQUIPEMENTS_CORE.find(e => e.id === 'bottes-magnetiques');
+  assert.equal(pageDe(bottes.source), 149, 'règles des bottes magnétiques p. 149');
+  assert.match(bottes.resume, /Athlétisme \(Escalade\)/, 'test d’Athlétisme (Escalade) (p. 149)');
+  assert.match(bottes.resume, /Réflexes \(Acrobaties\)/, 'ou test de Réflexes (Acrobaties) (p. 149)');
+  assert.doesNotMatch(bottes.resume, /Dextérité ou Athlétisme/, 'plus de compétence erronée (p. 149)');
+  assert.match(bottes.resume, /gravité nulle ou faible/, 'ignore les effets d’une gravité nulle ou faible (p. 149)');
 });
 
 test('unicité des id et des noms anglais sur les quatre catalogues', () => {
