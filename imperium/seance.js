@@ -1,5 +1,5 @@
 /**
- * Séance d’Imperium Maledictum (lot I6 du chantier multi-jeux) : état de jeu (réserve + rencontre),
+ * Séance d’Imperium Maledictum (lot I6 du chantier multi-jeux) : état de jeu (réserve + rencontre + campagne),
  * historique annuler / rétablir, sauvegarde dans la base du jeu, fichier d’export et d’import.
  * Module pur, sans DOM : un test sous Node le joue sur `fake-indexeddb` ; l’interface (`app.js`) arrive dans un lot suivant.
  *
@@ -13,6 +13,7 @@ import { createCompactStateCommand, applyStateChanges } from '../js/core/command
 import { createHistory, recordCommand, undo, redo, canUndo, canRedo } from '../js/core/history.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil } from './profils.js';
+import { creerCampagne } from './campagne.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
 
@@ -26,7 +27,7 @@ const CONTEXTE = 'local';
 // État de départ, lecture d'une sauvegarde ou d'un fichier
 // ---------------------------------------------------------------------------
 
-export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null });
+export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null, campagne: creerCampagne() });
 
 /** Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. */
 export function reconstruireReserve(brute) {
@@ -39,6 +40,21 @@ export function reconstruireReserve(brute) {
   return reserve;
 }
 
+/** La campagne d'une sauvegarde v1 (sans champ `campagne`) se lit comme une campagne neuve. */
+export function verifierCampagne(brute) {
+  if (brute === null || brute === undefined) return creerCampagne();
+  if (typeof brute !== 'object' || Array.isArray(brute) || brute.version !== 1) {
+    throw new RangeError('La campagne de ce fichier est illisible.');
+  }
+  return brute;
+}
+
+/**
+ * `vehicules` et `options` sont facultatifs dans une rencontre : lus comme vides/défaut
+ * s'ils manquent (rencontre v1), ils passent tels quels sinon (options Inquisition Q6,
+ * `possessionDemoniaque`, `marquesPhysiquesChaos` ; la Subtilité Q5 vit dans
+ * `campagne.subtilite`, pas dans les options de la rencontre).
+ */
 export function verifierRencontre(rencontre) {
   if (rencontre === null || rencontre === undefined) return null;
   if (typeof rencontre !== 'object' || rencontre.version !== R.VERSION_RENCONTRE || !Array.isArray(rencontre.participants)
@@ -91,7 +107,7 @@ export const ecrireCompetences = competences => Object.entries(competences ?? {}
 
 /**
  * `indexedDB` et `stockage` sont injectables (tests). `surSauvegarde(erreur | null)` est appelé après chaque écriture.
- * L'état est `{ reserve, rencontre }` ; chaque changement passe par `agir` et se retrouve dans l'historique.
+ * L'état est `{ reserve, rencontre, campagne }` ; chaque changement passe par `agir` et se retrouve dans l'historique.
  */
 export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeLocalStorage(), maintenant = () => Date.now(), surSauvegarde = () => {} } = {}) {
   let etat = etatDeDepart();
@@ -101,7 +117,7 @@ export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeL
   let compteur = 0;
 
   const instantane = (avecHistorique = true) => ({ version: VERSION_ETAT, reserve: etat.reserve, rencontre: etat.rencontre,
-    ...(avecHistorique ? { historique } : {}) });
+    campagne: etat.campagne ?? creerCampagne(), ...(avecHistorique ? { historique } : {}) });
 
   function ecrire(options = {}) {
     if (!persistance) return file;
@@ -112,7 +128,8 @@ export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeL
 
   function lireInstantane(brut) {
     if (!brut || typeof brut !== 'object' || brut.version !== VERSION_ETAT) throw new RangeError('La sauvegarde est d’une version inconnue.');
-    return { reserve: reconstruireReserve(brut.reserve), rencontre: verifierRencontre(brut.rencontre) };
+    // Rétrocompatibilité v1 : une sauvegarde ou un export sans `campagne` se lit avec une campagne neuve.
+    return { reserve: reconstruireReserve(brut.reserve), rencontre: verifierRencontre(brut.rencontre), campagne: verifierCampagne(brut.campagne) };
   }
 
   const seance = {
@@ -148,7 +165,7 @@ export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeL
       const avant = etat;
       let apres;
       try { apres = fn(avant, des); } catch (erreur) { return { change: false, erreur }; }
-      if (apres === avant || (apres.reserve === avant.reserve && apres.rencontre === avant.rencontre)) return { change: false, erreur: null };
+      if (apres === avant || (apres.reserve === avant.reserve && apres.rencontre === avant.rencontre && apres.campagne === avant.campagne)) return { change: false, erreur: null };
       historique = recordCommand(historique, createCompactStateCommand({ id: `c${maintenant()}-${++compteur}`, type, before: avant, after: apres }));
       etat = apres;
       ecrire();
@@ -175,7 +192,7 @@ export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeL
     /** Fichier d'export : il nomme son jeu, pour que l'autre jeu le refuse en le nommant. Aucune clé de premier niveau `reserve` ni `combat` (Warhammer le refuse). */
     exporter() {
       return { format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, jeu: JEU.id, nomJeu: JEU.nom,
-        exporteLe: new Date(maintenant()).toISOString(), contenu: { reserve: etat.reserve, rencontre: etat.rencontre } };
+        exporteLe: new Date(maintenant()).toISOString(), contenu: { reserve: etat.reserve, rencontre: etat.rencontre, campagne: etat.campagne ?? creerCampagne() } };
     },
 
     /** Remplace la séance par le contenu d'un fichier (la séance précédente reste dans les versions précédentes). */
