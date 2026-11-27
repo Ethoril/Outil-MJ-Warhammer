@@ -13,7 +13,7 @@ import {
   monterSurCreature, descendreDeMonture, deplacerZone,
   ajouterVehicule, embarquerVehicule, deplacerVehicule, attaquerVehicule,
   manoeuvreEvasiveVehicule, eperonnerVehicule, reparerVehicule,
-  participant, retirerEtat
+  participant, retirerEtat, appliquerEtat
 } from '../../../imperium/rencontre.js';
 import { reserveDeDepart } from '../../../imperium/donnees-depart.js';
 import { ajouterProfil, trouverProfil } from '../../../imperium/profils.js';
@@ -147,7 +147,7 @@ test('reporterSurReserve reporte aussi corruption, mutations, malignites, perils
 test('champ de force : reduction avant l\'armure (p. 142), Surcharge -> hors service, basculerChampForce', () => {
   let reserve = reserveDeDepart();
   reserve = ajouterProfil(reserve, profilCible('cible', { camp: 'pj',
-    champForce: { id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 6, actif: true, horsService: false }
+    champForce: { id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false }
   }));
   reserve = ajouterProfil(reserve, {
     id: 'tireur', nom: 'Tireur', kind: 'PNJ', role: 'elite', camp: 'ennemi',
@@ -159,19 +159,19 @@ test('champ de force : reduction avant l\'armure (p. 142), Surcharge -> hors ser
   let s = composerRencontre(reserve, ['cible', 'tireur'], { zones: ZONES2 });
   s = commencerRound(s); // initiative : tireur (14) avant cible (7)
   assert.equal(s.ordre[0], 'tireur');
-  // tir 1 : pistolet-laser (5) jet 30 -> DR +3 ; champ 1d10=4 absorbe 4 sur 5 -> reste 1 ; armure 0 -> 1+3 = 4 dégâts
+  // tir 1 : pistolet-laser (5) jet 30 -> DR +3, entrants 5+3 = 8 < Surcharge 10 ; champ 1d10=4 absorbe 4 -> reste 4 ; armure 0 -> 4 dégâts
   let des = desScriptes({ d100: [30], lancer: [['1d10', 4]] });
   s = pur(s, st => attaquerDistance(st, { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, des));
-  assert.equal(participant(s, 'cible').blessures, 4); // p. 142 : le champ réduit AVANT l'armure
+  assert.equal(participant(s, 'cible').blessures, 4); // p. 142 : le champ réduit le total arme+DR AVANT l'armure
   assert.equal(participant(s, 'cible').champForce.actif, true);
   assert.equal(participant(s, 'cible').champForce.horsService, false);
-  // tir 2 : canon-a-main (8) >= overload 6 -> Surcharge, dégâts annulés par le champ, champ hors service (p. 142)
+  // tir 2 : canon-a-main (8) jet 10 -> DR +5, entrants 8+5 = 13 >= Surcharge 10 -> dégâts annulés, champ hors service (p. 142)
   des = desScriptes({ d100: [10] }); // DR +5
   s = pur(s, st => attaquerDistance(st, { id: 'tireur', cibleId: 'cible', armeId: 'canon-a-main', modeDefense: 'aucune' }, des));
   const c = participant(s, 'cible');
   assert.equal(c.champForce.horsService, true);
   assert.equal(c.champForce.actif, false);
-  assert.equal(c.blessures, 9); // 4 + (0 apres champ + DR 5 - armure 0)
+  assert.equal(c.blessures, 4); // Surcharge : 0 dégât, les blessures restent à 4 (p. 142)
   // basculerChampForce : refuse sur un champ hors service, sinon active/desactive (p. 142)
   const bloque = basculerChampForce(s, { id: 'cible', actif: true });
   assert.equal(bloque.journal.at(-1).type, 'erreur');
@@ -420,22 +420,45 @@ test('montures : monterSurCreature, deplacerZone synchronisé avec test de chute
   s = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: false }));
   assert.equal(participant(s, 'psy').montureId, 'destrier');
   assert.equal(participant(s, 'destrier').monteePar, 'psy');
-  // déplacement : la monture suit ; monture déplacée contre son gré -> test de chute (Athlétisme 40), jet 80 -> échec, le cavalier est à terre (p. 203)
-  const des = desScriptes({ d100: [80] });
-  s = pur(s, st => deplacerZone(st, 'psy', 'zone-2', des));
+  // déplacement volontaire du cavalier : la monture suit, AUCUN test de chute (p. 203)
+  const desVide = desScriptes({ d100: [] });
+  s = pur(s, st => deplacerZone(st, 'psy', 'zone-2', desVide));
   assert.equal(participant(s, 'psy').zoneId, 'zone-2');
   assert.equal(participant(s, 'destrier').zoneId, 'zone-2'); // mouvement synchronisé (p. 203)
+  assert.equal(participant(s, 'psy').montureId, 'destrier');
+  assert.ok(!participant(s, 'psy').etats.some(e => e.id === 'a-terre'));
+  // la monture déplacée contre son gré -> test d'Athlétisme (Équitation) 40, jet 80 -> échec : cavalier à terre et descendu (p. 203)
+  let des = desScriptes({ d100: [80] });
+  s = pur(s, st => deplacerZone(st, 'destrier', 'zone-1', des));
+  assert.equal(participant(s, 'destrier').zoneId, 'zone-1');
   assert.ok(participant(s, 'psy').etats.some(e => e.id === 'a-terre'), 'chute : le cavalier tombe à terre (p. 203)');
+  assert.equal(participant(s, 'psy').montureId, null);
+  assert.equal(participant(s, 'destrier').monteePar, null);
+  // remonter, puis monture mise à terre : test de Réflexes (Ag 60), jet 80 -> échec -> à terre + descendu (p. 203)
+  s = pur(s, st => retirerEtat(st, { id: 'psy', etat: 'a-terre' }));
+  s = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: false }));
+  des = desScriptes({ d100: [80] });
+  s = pur(s, st => appliquerEtat(st, { id: 'destrier', etat: 'a-terre' }, des));
+  assert.ok(participant(s, 'psy').etats.some(e => e.id === 'a-terre'), 'monture à terre, Réflexes raté : le cavalier tombe (p. 203)');
+  assert.equal(participant(s, 'psy').montureId, null);
+  // succès du test de Réflexes (jet 20) : le cavalier saute de sa monture et retombe sur ses pieds (p. 203)
+  s = pur(s, st => retirerEtat(st, { id: 'psy', etat: 'a-terre' }));
+  s = pur(s, st => retirerEtat(st, { id: 'destrier', etat: 'a-terre' }));
+  s = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: false }));
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => appliquerEtat(st, { id: 'destrier', etat: 'a-terre' }, des));
+  assert.equal(participant(s, 'psy').montureId, null);
+  assert.ok(!participant(s, 'psy').etats.some(e => e.id === 'a-terre'), 'succès : retombe sur ses pieds (p. 203)');
+  // sanglé : monture déplacée contre son gré -> succès automatique, aucun dé consommé (p. 203)
+  s = pur(s, st => retirerEtat(st, { id: 'destrier', etat: 'a-terre' }));
+  s = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: true }));
+  s = pur(s, st => deplacerZone(st, 'destrier', 'zone-2', desVide));
+  assert.equal(participant(s, 'psy').montureId, 'destrier');
+  assert.ok(!participant(s, 'psy').etats.some(e => e.id === 'a-terre'));
   // descendre : le cavalier se sépare (p. 203)
   s = pur(s, st => descendreDeMonture(st, { id: 'psy' }));
   assert.equal(participant(s, 'psy').montureId, null);
   assert.equal(participant(s, 'destrier').monteePar, null);
-  // sanglé : succès automatique, aucun dé consommé (p. 203)
-  s = pur(s, st => retirerEtat(st, { id: 'psy', etat: 'a-terre' }));
-  let s2 = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: true }));
-  const desVide = desScriptes({ d100: [] });
-  s2 = pur(s2, st => deplacerZone(st, 'psy', 'zone-1', desVide));
-  assert.ok(!participant(s2, 'psy').etats.some(e => e.id === 'a-terre'));
 });
 
 // ---------------------------------------------------------------------------
@@ -497,4 +520,80 @@ test('véhicules : éperonner une cible à pied (p. 227) et réparer en combat (
   // le conducteur ne répare pas en conduisant (PL p. 103)
   const refuse = reparerVehicule(s, { vehiculeId: 'v1', technicienId: 'psy', choix: [] }, des);
   assert.equal(refuse.journal.at(-1).type, 'erreur');
+});
+
+// ---------------------------------------------------------------------------
+// Bouclier vs Rend : le bouclier ne subit Rend que s'il a servi (p. 142)
+// ---------------------------------------------------------------------------
+
+test('bouclier vs Rend : opposition en mêlée ou Zone parée à distance, sinon le bouclier ne sert pas (p. 142)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, {
+    id: 'cible', nom: 'Cible', kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale',
+    carac: { ...CARAC_BASE }, competences: { Mêlée: 60, Tir: 60 }, armure: 0,
+    armes: ['epee'], resolution: 3, destinMax: 3,
+    bouclier: { nom: 'Bouclier énergétique', rating: 3 }, source: 'test I27'
+  });
+  reserve = ajouterProfil(reserve, {
+    id: 'ennemi', nom: 'Ennemi', kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 40, CT: 50, F: 30, E: 40, Ag: 70, Int: 40, Per: 70, FM: 30, Soc: 40 },
+    competences: { Mêlée: 60, Tir: 60 }, armure: 0, armes: ['hache', 'epee-tronconneuse'], resolution: 2, source: 'test I27'
+  });
+  // mêlée SANS opposition : le bouclier n'a pas servi -> intact malgré Rend (1), dégâts normaux (p. 142)
+  let s = composerRencontre(reserve, ['cible', 'ennemi'], { zones: ZONES2 });
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'ennemi');
+  let des = desScriptes({ d100: [30] }); // Mêlée 60, jet 30 -> DR +3, touche (hache 2+BF 3 = 5)
+  s = pur(s, st => attaquerMelee(st, { id: 'ennemi', cibleId: 'cible', armeId: 'hache', modeDefense: 'aucune' }, des));
+  s = pur(s, st => choisirInversion(st, 'keep', des));
+  assert.equal(participant(s, 'cible').bouclier.rating, 3, 'sans opposition le bouclier ne subit pas Rend (p. 142)');
+  assert.equal(participant(s, 'cible').blessures, 8); // 5 + 3
+  // mêlée AVEC opposition : hache Rend (1) <= rating 3 -> attaque annulée, bouclier détruit (p. 142)
+  let s2 = composerRencontre(reserve, ['cible', 'ennemi'], { zones: ZONES2 });
+  s2 = commencerRound(s2);
+  des = desScriptes({ d100: [30, 50] }); // attaque DR +3 vs défense DR +1 (bouclier -> Avantage, inversion)
+  s2 = pur(s2, st => attaquerMelee(st, { id: 'ennemi', cibleId: 'cible', armeId: 'hache', modeDefense: 'opposition' }, des));
+  s2 = pur(s2, st => choisirInversion(st, 'keep', des));
+  assert.equal(participant(s2, 'cible').bouclier.rating, 0, 'bouclier utilisé contre Rend : détruit (p. 142)');
+  assert.equal(participant(s2, 'cible').blessures, 0, 'Rend (1) <= rating (3) : attaque annulée (p. 142)');
+  // mêlée AVEC opposition, Rend (2) > rating (1) : bouclier détruit, dégâts normaux (p. 142)
+  let s3 = composerRencontre(reserve, ['cible', 'ennemi'], { zones: ZONES2 });
+  s3 = { ...s3, participants: s3.participants.map(p => p.id === 'cible' ? { ...p, bouclier: { nom: 'Bouclier énergétique', rating: 1 } } : p) };
+  s3 = commencerRound(s3);
+  des = desScriptes({ d100: [30, 50] });
+  s3 = pur(s3, st => attaquerMelee(st, { id: 'ennemi', cibleId: 'cible', armeId: 'epee-tronconneuse', modeDefense: 'opposition' }, des));
+  s3 = pur(s3, st => choisirInversion(st, 'keep', des));
+  assert.equal(participant(s3, 'cible').bouclier.rating, 0, 'Rend (2) > rating (1) : bouclier quand même détruit (p. 142)');
+  assert.equal(participant(s3, 'cible').blessures, 8); // 3+BF 3 = 6 + DR net 2
+});
+
+// ---------------------------------------------------------------------------
+// Manœuvre évasive : malus de DR aux seuls tirs contre le véhicule (p. 226-227)
+// ---------------------------------------------------------------------------
+
+test('manœuvre évasive : -DR au tir uniquement, une touche peut devenir un échec ; rien en mêlée (p. 226-227)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy'], { zones: ZONES2 });
+  s = pur(s, st => ajouterVehicule(st, {
+    id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4,
+    vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 1
+  }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+  let des = desScriptes({ d100: [30] }); // Pilotage 50, jet 30 -> DR +2
+  s = pur(s, st => manoeuvreEvasiveVehicule(st, { vehiculeId: 'v1' }, des));
+  assert.equal(participant(s, 'psy').evasionVehiculeDR, 2);
+  // tir avec DR +3 : 7 - 2 = 5 entrants, <= armure 5 -> pas de pénétration (p. 226-227)
+  des = desScriptes({ d100: [] });
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 3, type: 'distance', face: 'avant' }, des));
+  assert.equal(s.vehicules[0].bossele, 1);
+  assert.equal(s.vehicules[0].detruit, false);
+  // tir avec DR +1 : 1 - 2 < 0 -> la touche devient un échec, 0 dégât (p. 226-227)
+  des = desScriptes({ d100: [] });
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 1, type: 'distance', face: 'avant' }, des));
+  assert.equal(s.vehicules[0].bossele, 1);
+  assert.ok(s.journal.some(j => /tir échoue/.test(j.texte)), 'touche devenue échec (p. 226-227)');
+  // mêlée : aucune soustraction, 7 dégâts entrants > armure 5 -> pénétration et critique (p. 226-227)
+  des = desScriptes({ d100: [], lancer: [['1d10', 2]] }); // critique : 2 + excédent 2 + cabossé 1 = 5 -> « cabossé »
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, type: 'melee', face: 'avant' }, des));
+  assert.equal(s.vehicules[0].bossele, 2, 'mêlée : l\'évasion ne s\'applique pas (p. 226-227)');
 });
