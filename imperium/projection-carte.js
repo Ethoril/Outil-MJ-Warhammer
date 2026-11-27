@@ -129,7 +129,9 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image, participant
     camp: participantCamp({ camp: participant.camp, kind: participant.kind, extensions: { campExplicit: true } }),
     kind: pj ? 'pc' : 'npc',
     visionSource: pj,
-    imageUrl: normalizeLibraryImage(imageUrlOf(apparent)) ?? null,
+    // contrat §6 et §8.1 : le pion garde toujours l'image (portrait) du cavalier, affichée en médaillon ;
+    // l'image de la monture passe seulement par `rider.imageUrl`
+    imageUrl: normalizeLibraryImage(imageUrlOf(participant)) ?? null,
     formImageUrl: null,
     color: null,
     sizeCells: TAILLE_EN_CASES[apparent.taille] ?? null,

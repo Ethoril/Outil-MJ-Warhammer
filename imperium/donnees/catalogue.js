@@ -14,7 +14,7 @@
  * aucun champ `livre` n'est ajouté aux profils. Les munitions, modifications d'armes et les
  * tables IPG restent des exports séparés de leurs fichiers d'origine.
  *
- * Module pur, sans DOM : 2 imports (le chapeau et les profils). Aucune base ni clé de
+ * Module pur, sans DOM : il importe le chapeau, les profils et tous les fichiers de données du dossier. Aucune base ni clé de
  * sauvegarde n'est lue ni écrite ici.
  */
 import { createFolderIndex, isWithinFolder } from '../../js/core/bestiary-folder-tree.js';

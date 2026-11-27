@@ -209,7 +209,7 @@ export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeL
       etat = suivant;
       historique = createHistory();
       await ecrire({ restore: { reason: 'avant-import', state: ancien } });
-      return { profils: etat.reserve.profils.length, armes: Object.keys(etat.reserve.armes).length, rencontre: etat.rencontre !== null };
+      return { profils: etat.reserve.profils.length, armes: Object.keys(etat.reserve.armes).length, rencontre: etat.rencontre !== null, campagne: etat.campagne !== null && etat.campagne !== undefined };
     },
 
     /** Repart de la réserve de départ ; la séance effacée reste dans les versions précédentes. */

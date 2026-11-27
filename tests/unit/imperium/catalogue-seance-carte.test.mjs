@@ -226,7 +226,10 @@ test('monté : le pion du cavalier porte mounted: true et rider décrit la montu
   assert.equal(pion.rider.ref, 'p:destrier');
   assert.equal(pion.rider.label, 'Destrier de guerre');
   assert.equal(pion.rider.imageUrl, 'maps/tokens/bestiaire/destrier.webp', 'image de la monture');
-  assert.equal(pion.imageUrl, 'maps/tokens/bestiaire/destrier.webp', 'image du pion = celle de la monture');
+  assert.notEqual(pion.imageUrl, 'maps/tokens/bestiaire/destrier.webp', 'contrat §8.1 : le pion garde le portrait du cavalier, la monture passe par rider.imageUrl');
+  assert.equal(pion.imageUrl, 'maps/tokens/joueurs/helza.webp', 'portrait du cavalier en médaillon (contrat §8.1)');
+  // PJ sans image dans l'outil : imageUrl null (« ne pas toucher », contrat §6), jamais l'image de la monture
+  assert.equal(etatPionDe({ ...cavalier, image: null }, { participants: r.participants }).imageUrl, null);
   assert.equal(pion.sizeCells, 3, 'taille de la monture (enorme -> 3 cases, p. 201, 313)');
   assert.ok(pion.rider.hp.max > 0 && pion.rider.hp.current === pion.rider.hp.max, 'PV de la monture');
   assert.equal(pion.rider.health, 'unharmed');
