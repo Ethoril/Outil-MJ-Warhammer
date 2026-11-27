@@ -180,14 +180,14 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'appropriator', nom: 'Appropriateur', resume: 'Liens vers les marchés noirs du secteur : entre les missions, achat d\'armes et équipement impériaux avec 50 % de chances d\'être en stock quelle que soit la disponibilité (aucun ajustement d\'Influence).', source: 'MRG p. 109' }),
   Object.freeze({ id: 'deathly-congregation', nom: 'Congrégation mortuaire', resume: 'Jusqu\'à deux servo-crânes au choix fournis par le Patron au début de chaque mission (aucun ajustement d\'Influence).', source: 'MRG p. 109' }),
   Object.freeze({ id: 'guild-factor', nom: 'Facteur de guilde', resume: 'Le Patron influence les guildes du secteur (ralentir des travaux, vider des canalisations, transporter le groupe discrètement) ; chaque faveur exige un paiement en nature pour préserver le secret (aucun ajustement d\'Influence).', source: 'MRG p. 109' }),
-  Object.freeze({ id: 'munitioneer', nom: 'Munitionnaire', faction: 'administratum', influenceDelta: +1, resume: 'Trois chargeurs complets pour une arme des spécialisations Longs Fusils ou Pistolets, au choix avant chaque mission ; +1 Influence du Patron avec l\'Administratum.', source: 'MRG p. 110' }),
+  Object.freeze({ id: 'munitioneer', nom: 'Munitionnaire', faction: 'administratum', influenceDelta: +1, resume: 'Trois chargeurs complets pour une arme des spécialisations Tir (Arme longue) ou Tir (Pistolet), au choix avant chaque mission ; +1 Influence du Patron avec l\'Administratum.', source: 'MRG p. 110' }),
   // Departmento Munitorum = subdivision logistique de l'Adeptus Administratum (Core p. 18) :
   // FACTIONS_IMPERIUM ne distingue pas le Munitorum, le delta vise donc 'administratum'.
-  Object.freeze({ id: 'patron-of-artisans', nom: 'Patron des artisans', faction: 'administratum', influenceDelta: +1, resume: 'Tout équipement fourni par un Boon du Patron commence avec un Défaut aléatoire (MRG p. 110, défauts p. 118-120) ; +1 Influence avec le Departmento Munitorum, branche de l\'Administratum (Core p. 18).', source: 'MRG p. 110' }),
+  Object.freeze({ id: 'patron-of-artisans', nom: 'Patron des artisans', faction: 'administratum', influenceDelta: +1, resume: 'Tout équipement fourni par un Boon du Patron commence avec une Singularité aléatoire (MRG p. 110, singularités p. 118-120) ; +1 Influence avec le Departmento Munitorum, branche de l\'Administratum (Core p. 18).', source: 'MRG p. 110' }),
   Object.freeze({ id: 'pattern-holder', nom: 'Porteur de schémas', resume: 'Au début de chaque mission, une arme à distance au choix peut perdre 2 dégâts de base et gagner au choix Rafale, Fiable, +1 chargeur ou +1 cran de portée (aucun ajustement d\'Influence).', source: 'MRG p. 110' }),
   Object.freeze({ id: 'personal-library', nom: 'Bibliothèque personnelle', resume: 'Entre les missions, accès à la bibliothèque du Patron pour entreprendre l\'effort « Étudier un livre » (MRG p. 15) avec un livre lié à une compétence au choix (aucun ajustement d\'Influence).', source: 'MRG p. 110' }),
   Object.freeze({ id: 'repair-bay', nom: 'Baie de réparation', resume: 'Accès à une aire d\'atterrissage, un dock de vaisseau ou un garage : coûts et temps des réparations et modifications des véhicules réduits de 50 % (aucun ajustement d\'Influence).', source: 'MRG p. 110' }),
-  Object.freeze({ id: 'solars-as-abstraction', nom: 'Solaires comme abstraction', resume: 'Avant chaque mission, le grade de solde peut être abaissé à Pauvre pour la durée de la mission en échange d\'un objet reçu à la fin, d\'une valeur au plus égale à la solde non touchée (aucun ajustement d\'Influence).', source: 'MRG p. 110' }),
+  Object.freeze({ id: 'solars-as-abstraction', nom: 'Solaires comme abstraction', resume: 'Avant chaque mission, le grade de solde peut être abaissé à Pauvre pour la durée de la mission en échange d\'un objet reçu à la fin, d\'une valeur au plus égale à la solde non touchée et quelle que soit sa disponibilité (aucun ajustement d\'Influence).', source: 'MRG p. 110' }),
   Object.freeze({ id: 'supply-line-audit', nom: 'Audit de ligne d\'approvisionnement', faction: 'administratum', influenceDelta: +2, resume: 'Entre les missions, le Patron peut bloquer une cargaison destinée à une faction ou un groupe choisi ; à la prochaine mission, les ennemis qui en dépendent sont moins bien équipés ; +2 Influence du Patron avec l\'Administratum.', source: 'MRG p. 110' }),
   Object.freeze({ id: 'void-logistician', nom: 'Logisticien du vide', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Le Patron fournit un Arvus Lighter (MRG p. 77) et peut retenir un Pilote (MRG p. 102) si nul opérateur n\'est formé ; +1 Influence du Patron avec la Flotte impériale.', source: 'MRG p. 110' }),
   // Boons de référence sans delta, ajoutés pour la cohérence du Patron pré-tiré MRG p. 123-124.
@@ -229,7 +229,7 @@ export const LIABILITIES_PATRON = Object.freeze([
   // MRG p. 111-112
   Object.freeze({ id: 'all-consuming-task', nom: 'Tâche dévorante', resume: 'Le Patron est tenu par une tâche jugée impossible par l\'Adeptus Terra : il réprimande les écarts hors mission, peut baisser le grade de solde d\'une mission ou imposer des tâches et punitions supplémentaires (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'dubious-procurement', nom: 'Approvisionnement douteux', resume: 'Tout objet Rare ou Exotique fourni par le Patron a 10 % de chances d\'être remarqué comme déplacé par les forces de l\'ordre ou d\'attirer une curiosité indésirable des Tech-Priests (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
-  Object.freeze({ id: 'filed-in-triplicate', nom: 'Classé en triple exemplaire', resume: 'Le Patron voue un culte au modus operandi du Departmento Munitorum : en inter-mission, trois tests Difficile (-10) de Linguistique ou Logique pour recevoir sa réquisition à temps, chaque échec renvoyant la paperasse (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
+  Object.freeze({ id: 'filed-in-triplicate', nom: 'Classé en triple exemplaire', resume: 'Le Patron voue un culte au modus operandi du Departmento Munitorum : en inter-mission, jusqu\'à trois tentatives pour réussir un test Difficile (-10) de Linguistique ou Logique afin de recevoir sa réquisition à temps avant la prochaine mission ; chaque échec rejette la paperasse (inexactitudes mineures ou informations manquantes) et oblige à la resoumettre (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'meat-grinder', nom: 'Broyeur', resume: 'Réputation du Patron : tout Mercenaire, Contact ou autre PNJ travaillant avec le groupe exige le double de sa solde ou un supplément, sinon quitte immédiatement le groupe (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'mistreatment-of-the-machine-spirit', nom: 'Mépris de l\'esprit-machine', faction: 'mechanicus', influenceDelta: -1, resume: 'Le Patron néglige l\'entretien des machines : les serviteurs du Mechanicus refusent de réparer son matériel et toute fourniture du Mechanicus a une disponibilité un cran plus rare ; -1 Influence avec le Mechanicus.', source: 'MRG p. 111' }),
   Object.freeze({ id: 'scraping-the-barrel', nom: 'Fond de tonneau gratté', resume: 'L\'équipement fourni par le Patron provient de surplus défectueux : tout équipement d\'un Boon du Patron gagne un Défaut aléatoire (MRG p. 111, défauts p. 118-120) (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
@@ -385,16 +385,18 @@ export function consulterActivite(activiteId) {
 /**
  * Table des résultats de l'audit indépendant (MRG p. 114) : paliers de DR du test de
  * Logique (Évaluation ou Investigation) Intermédiaire (+0). `drMin`/`drMax` null = sans borne.
+ * Tout audit réussi (1+ DR) rapporte une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT ;
+ * « Résultats exceptionnels » (5+ DR) en rapporte deux (MRG p. 114).
  */
 export const TABLE_AUDIT_INDEPENDANT = Object.freeze([
   Object.freeze({ drMin: null, drMax: -1, id: 'ligne-franchie', nom: 'Ligne franchie', resume: 'Audit échoué : une autorité du site barre l\'accès aux archives et registres clés ; des agents du site peuvent être envoyés enquêter ou gêner le groupe plus tard.', page: 114 }),
   Object.freeze({ drMin: 0, drMax: 0, id: 'audit-incomplet', nom: 'Audit incomplet', resume: 'Audit échoué : les interlocuteurs se montrent peu coopératifs et heureux de voir partir le groupe ; regagner l\'accès au site sera plus difficile à l\'avenir.', page: 114 }),
-  Object.freeze({ drMin: 1, drMax: 2, id: 'impropriete-mysterieuse', nom: 'Impropriété mystérieuse', resume: 'Audit réussi, mais le groupe a offensé quelqu\'un sans le savoir : -2 Influence personnelle avec la faction concernée jusqu\'à la fin de la prochaine mission.', page: 114 }),
-  Object.freeze({ drMin: 3, drMax: 4, id: 'resultats-positifs', nom: 'Résultats positifs', resume: 'Audit réussi : la faction accueille plus volontiers le personnage à l\'avenir.', page: 114 }),
+  Object.freeze({ drMin: 1, drMax: 2, id: 'impropriete-mysterieuse', nom: 'Impropriété mystérieuse', resume: 'Audit réussi : le groupe a offensé quelqu\'un sans le savoir (-2 Influence personnelle avec la faction concernée jusqu\'à la fin de la prochaine mission), plus une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 }),
+  Object.freeze({ drMin: 3, drMax: 4, id: 'resultats-positifs', nom: 'Résultats positifs', resume: 'Audit réussi : la faction accueille plus volontiers le personnage à l\'avenir, plus une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 }),
   Object.freeze({ drMin: 5, drMax: null, id: 'resultats-exceptionnels', nom: 'Résultats exceptionnels', resume: 'Audit réussi comme « Résultats positifs », plus deux récompenses au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 })
 ]);
 
-/** Récompenses au choix d'un audit à « Résultats exceptionnels » (MRG p. 114). */
+/** Récompenses au choix d'un audit réussi (MRG p. 114) : une seule, deux sur « Résultats exceptionnels » (5+ DR). */
 export const RECOMPENSES_AUDIT_INDEPENDANT = Object.freeze([
   Object.freeze({ id: 'reponse-veridique', nom: 'Réponse véridique', resume: 'Une réponse véridique du MJ à une question précise intéressant la cible de l\'audit.', page: 114 }),
   Object.freeze({ id: 'donnees-collationnees', nom: 'Données collationnées', resume: 'Un ensemble parfaitement collationné d\'informations et de données exploitables plus tard.', page: 114 }),
@@ -846,7 +848,7 @@ export function definirPatronPredefini(campagne, patronId = PATRON_APSILON_DECAN
  */
 export const TARIFS_HIRELINGS = Object.freeze([
   Object.freeze({ id: 'astropath', nom: 'Astropath', tarif: '5 000', profilPage: 99, page: 97 }),
-  Object.freeze({ id: 'fence', nom: 'Passeur', tarif: '100 + %', profilPage: 99, page: 97 }),
+  Object.freeze({ id: 'fence', nom: 'Receleur', tarif: '100 + %', profilPage: 99, page: 97 }),
   Object.freeze({ id: 'hired-muscle', nom: 'Homme de main', tarif: '500', profilPage: 100, page: 97 }),
   Object.freeze({ id: 'infiltrator', nom: 'Infiltrateur', tarif: '700', profilPage: 101, page: 97 }),
   Object.freeze({ id: 'local-guide', nom: 'Guide local', tarif: '100', profilPage: 101, page: 97 }),
@@ -916,7 +918,9 @@ export function consulterLoyauteHireling(niveau) {
  * Ajoute un Mercenaire (MRG p. 97-98) : `{ nom, type, factionId?, persoId?, loyaute?, role?, source? }`.
  * La Loyauté démarre à 0, ou alignée sur l'Influence du personnage (ou du Patron) avec la
  * faction liée au mercenaire quand `factionId` est fourni (ex. +2 Mechanicus -> Loyauté +2,
- * MRG p. 98) ; `loyaute` explicite prioritaire. Bornée -5..+5 et journalisée.
+ * MRG p. 98) ; seules les Influences effectivement enregistrées participent à la comparaison,
+ * une Influence négative n'étant pas écrasée par un 0 par défaut (ex. -1 -> Loyauté -1) ;
+ * `loyaute` explicite prioritaire. Bornée -5..+5 et journalisée.
  * Le champ `hirelings` est facultatif : absent, il se lit comme `[]`. Renvoie un nouvel état.
  */
 export function ajouterHireling(campagne, { nom, type, factionId = null, persoId = null, loyaute = null, role = '', source = '' } = {}) {
@@ -933,11 +937,15 @@ export function ajouterHireling(campagne, { nom, type, factionId = null, persoId
     loyauteInitiale = Number(loyaute);
   } else if (faction) {
     // MRG p. 98 : la Loyauté de départ peut suivre l'Influence du personnage ou du Patron
-    // avec la faction liée au mercenaire (ex. +2 -> Loyauté +2).
+    // avec la faction liée au mercenaire (ex. +2 -> Loyauté +2). Seules les Influences
+    // effectivement présentes participent : sans entrée enregistrée, on ne compare pas
+    // contre un 0 fictif qui écraserait une Influence négative (ex. -1 -> Loyauté -1).
     const perso = String(persoId ?? '');
-    const infPatron = (campagne.influencePatron ?? {})[faction] ?? 0;
-    const infPerso = perso ? ((campagne.influencePersonnelle ?? {})[perso] ?? {})[faction] ?? 0 : 0;
-    loyauteInitiale = Math.max(infPatron, infPerso);
+    const presentes = [
+      (campagne.influencePatron ?? {})[faction],
+      perso ? ((campagne.influencePersonnelle ?? {})[perso] ?? {})[faction] : undefined
+    ].filter(v => v !== undefined && v !== null);
+    loyauteInitiale = presentes.length ? Math.max(...presentes.map(Number)) : 0;
   } else {
     loyauteInitiale = 0; // départ à 0, MRG p. 98
   }
@@ -1011,9 +1019,9 @@ export const TABLE_TARIFS_VOIDSHIP = Object.freeze([
  * `{ min, max, id, nom, resume, page }` (alignement lu dans l\'extraction raw, p. 90).
  */
 export const TABLE_RENCONTRES_PASSAGERS = Object.freeze([
-  Object.freeze({ min: 1, max: 5, id: 'epaves-humaines', nom: ' Épaves humaines', resume: 'Mendiants et pickpockets installés dans les recoins rouillés sous les conduites de carburant et les cales.', page: 90 }),
+  Object.freeze({ min: 1, max: 5, id: 'epaves-humaines', nom: 'Épaves humaines', resume: 'Mendiants et pickpockets installés dans les recoins rouillés sous les conduites de carburant et les cales.', page: 90 }),
   Object.freeze({ min: 6, max: 10, id: 'serviteurs-de-maintenance', nom: 'Serviteurs de maintenance', resume: 'Leur programmation étouffe toute pensée ; ils arpentent le vaisseau pour riveter, nettoyer et graisser les cloisons.', page: 90 }),
-  Object.freeze({ min: 11, max: 15, id: 'voidsmen-ponts-inferieurs', nom: 'Voidsmen des ponts inférieurs', resume: 'Combinaisonstachées d\'huile, skinplants de lampe et cicatrices d\'accidents de machine : ils réparent les entrailles du vaisseau.', page: 90 }),
+  Object.freeze({ min: 11, max: 15, id: 'voidsmen-ponts-inferieurs', nom: 'Voidsmen des ponts inférieurs', resume: 'Combinaisons tachées d\'huile, skinplants de lampe et cicatrices d\'accidents de machine : ils réparent les entrailles du vaisseau.', page: 90 }),
   Object.freeze({ min: 16, max: 20, id: 'regiment-penal', nom: 'Régiment pénal', resume: 'La cale grouille de guerriers en armure légère, combinaisons numérotées et colliers à lumières clignotantes, tenus à l\'écart par des officiers armés.', page: 90 }),
   Object.freeze({ min: 21, max: 25, id: 'pelerins-machariens', nom: 'Pèlerins machariens', resume: 'Pour eux, ce vaisseau n\'est qu\'une petite étape d\'un pèlerinage de plusieurs décennies ; ils chantent des hymnes et bénissent passagers et équipage.', page: 90 }),
   Object.freeze({ min: 26, max: 30, id: 'ingenieurs-voidsmen', nom: 'Ingénieurs voidsmen', resume: 'Un groupe d\'équipage en combinaison void ; c\'est leur tour de braver le vide pour les réparations externes.', page: 90 }),
@@ -1068,7 +1076,7 @@ export const TABLE_RENCONTRES_WARP = Object.freeze([
   Object.freeze({ min: 1, max: 5, id: 'orage-warp-aveuglant', nom: 'Orage Warp aveuglant', resume: 'Le Warp bout d\'énergie et le navigateur hurle qu\'il ne voit plus l\'Astronomican ; retour d\'urgence en réel, émergence en un lieu inconnu.', page: 92 }),
   Object.freeze({ min: 6, max: 10, id: 'manifestation-demoniaque', nom: 'Manifestation démoniaque', resume: 'Le champ Geller est percé et une énergie psychique jaillit dans les ponts, matérialisant des démons (Core p. 351-354).', page: 92 }),
   Object.freeze({ min: 11, max: 15, id: 'possession-equipage', nom: 'Possession de l\'équipage', resume: 'Une vague d\'énergie démoniaque permet aux démons de pénétrer l\'esprit de certains membres d\'équipage et de les pousser à une mutinerie frénétique.', page: 92 }),
-  Object.freeze({ min: 16, max: 20, id: 'murmures-echoiques', nom: 'Murmures échoués', resume: 'Des voix étouffées résonnent dans les systèmes vox et l\'esprit de l\'équipage, annonçant d\'anciennes horreurs et de pires à venir ; test de Discipline ou état Sonner pour tous.', page: 92 }),
+  Object.freeze({ min: 16, max: 20, id: 'murmures-echoiques', nom: 'Murmures échoués', resume: 'Des voix étouffées résonnent dans les systèmes vox et l\'esprit de l\'équipage, annonçant d\'anciennes horreurs et de pires à venir ; test de Discipline ou état Sonné (ETATS « sonne », regles.js) pour tous.', page: 92 }),
   Object.freeze({ min: 21, max: 25, id: 'corruption-suinteuse', nom: 'Corruption suintante', resume: 'Des excroissances démoniaques poussent entre les ponts ; des panneaux éclatent, laissant s\'échapper une chair grouillante et puante.', page: 92 }),
   Object.freeze({ min: 26, max: 30, id: 'ruine-des-fideles', nom: 'Ruine des fidèles', resume: 'Les symboles sacrés à bord se brisent, ternissent ou fondent en riant de quatre voix ; nul n\'ose spéculer sur leur source.', page: 92 }),
   Object.freeze({ min: 31, max: 35, id: 'horreur-tortillante', nom: 'Horreur tortillante', resume: 'Une masse informe de bouches et de tentacules franchit le champ Geller et s\'accroche à la coque, que le champ tue lentement.', page: 92 }),
@@ -1082,7 +1090,7 @@ export const TABLE_RENCONTRES_WARP = Object.freeze([
   Object.freeze({ min: 71, max: 75, id: 'chiens-spectraux', nom: 'Chiens spectraux', resume: 'Les couloirs résonnent de griffes qui courent et d\'aboiements lointains, sans aucune présence détectable ; les animaux à bord fuient ou meurent de terreur.', page: 92 }),
   Object.freeze({ min: 76, max: 80, id: 'vision-inversee', nom: 'Vision inversée', resume: 'L\'énergie psychique frappe le champ Geller et déforme la vision de ceux à bord en vagues de couleurs inversées, sauf pour les yeux augmétiques chanceux.', page: 92 }),
   Object.freeze({ min: 81, max: 85, id: 'vaisseau-fantome', nom: 'Vaisseau fantôme', resume: 'Les scanners détectent un autre vaisseau à proximité, mais aucune communication n\'est possible et nul ne le voit par les hublots.', page: 92 }),
-  Object.freeze({ min: 86, max: 90, id: 'lueur-irreeelle', nom: 'Lueur irréelle', resume: 'Les énergies du Warp empreignent certaines parties du pont d\'une aura lambente de couleurs changeantes, qui s\'efface à la sortie du Warp.', page: 92 }),
+  Object.freeze({ min: 86, max: 90, id: 'lueur-irreelle', nom: 'Lueur irréelle', resume: 'Les énergies du Warp empreignent certaines parties du pont d\'une aura lambente de couleurs changeantes, qui s\'efface à la sortie du Warp.', page: 92 }),
   Object.freeze({ min: 91, max: 95, id: 'charge-angoissante', nom: 'Charge angoissante', resume: 'Une charge statique recouvre le vaisseau ; l\'équipage hésite à toucher aux commandes et aux appareils, de peur des décharges douloureuses.', page: 92 }),
   Object.freeze({ min: 96, max: 100, id: 'tremblement-du-geller', nom: 'Tremblement du Geller', resume: 'Le vaisseau frémit quand son champ Geller vacille ; des filaments du Warp tendent vers lui mais sont tranchés quand le champ repart.', page: 92 })
 ]);
@@ -1115,7 +1123,7 @@ export const TABLES_MEDICAE_MRG = Object.freeze({
     Object.freeze({ id: 'installation-augmetique', nom: 'Installation d\'augmétique', cout: '600 + coût de l\'augmétique', test: Object.freeze({ competence: 'Tech (Augmétiques)', carac: 'Int', difficulte: 'difficile' }), issueTypique: 'Procédure réussie, mais la nouvelle bionique démange constamment.', page: 105 })
   ]),
   bon: Object.freeze([
-    Object.freeze({ id: 'soigner-blessures', nom: 'Soigner les blessures', cout: '600', test: Object.freeze({ competence: 'Medicae', carac: 'Int', difficulte: 'accessible' }), issueTypique: 'Soigne 9 blessures (DR + 6).', page: 105 }),
+    Object.freeze({ id: 'soigner-blessures', nom: 'Soigner les blessures', cout: '600', test: Object.freeze({ competence: 'Medicae', carac: 'Int', difficulte: 'accessible' }), issueTypique: 'Soigne 9 blessures (DR + 6).', note: 'Coquille interne du livre (MRG p. 105) : la colonne Test imprime « soigne DR + 6 blessures » mais l\'issue typique imprimée est « soigne 9 blessures » ; les deux valeurs sont reportées telles quelles.', page: 105 }),
     Object.freeze({ id: 'traiter-maladie', nom: 'Traiter une maladie', cout: '150-750', test: Object.freeze({ competence: 'Medicae', carac: 'Int', difficulte: 'accessible' }), issueTypique: 'Le professionnel reconnaît et traite la plupart des maladies.', page: 105 }),
     Object.freeze({ id: 'soins-de-fortune', nom: 'Soins de fortune', cout: '600', test: Object.freeze({ competence: null, carac: null, difficulte: null, note: 'Colonne Traitement de la table des blessures critiques concernée (Core p. 358-361).' }), issueTypique: 'La blessure critique n\'est plus non traitée.', page: 105 }),
     Object.freeze({ id: 'os-casse-mineur', nom: 'Os cassé (mineur)', cout: '600', test: Object.freeze({ competence: 'Medicae', carac: 'Int', difficulte: 'accessible' }), issueTypique: 'La blessure critique est retirée.', page: 105 }),
@@ -1181,7 +1189,7 @@ export function delaiRechercheArchive({ influencePatron = 0, influencePersonnell
 export const TABLE_LEGALITE_LOCALE = Object.freeze([
   Object.freeze({ id: 'sanctifiee', nom: 'Sanctifiée', mondesTypiques: 'Mondes-reliques, niveaux supérieurs des ruches', regles: Object.freeze(['La plupart des niveaux et quartiers sont verrouillés, contrôles de sécurité réguliers et cargaisons minutieusement inspectées avec permis nombreux.', 'Comportement antisocial et parole hérétique ouverte attirent l\'attention et sont réprimés.', 'Stupéfiants et substances douteuses interdits en public hors rituels sanctionnés.', 'Port d\'armes interdit en public sauf armes cérémonielles.', 'Hébergement de hauts gradés de l\'Adeptus Terra et gardes du corps disponibles avec les permis ad hoc.']), page: 117 }),
   Object.freeze({ id: 'controlee', nom: 'Contrôlée', mondesTypiques: 'Mondes-forges, niveaux centraux des ruches', regles: Object.freeze(['Les autorités patrouillent régulièrement la plupart des niveaux et quartiers.', 'Le comportement antisocial attire l\'attention et est réprimé en cas de dommages visibles.', 'Certains stupéfiants et substances douteuses sont interdits.', 'Petites armes de poing et armes de mêlée discrètes généralement tolérées ; armes dissimulées problématiques, voire interdites.', 'Writs et autorisations exigés pour les armes lourdes.', 'Armes et équipement militaires attirent l\'attention si des civils non uniformés les manipulent.']), page: 117 }),
-  Object.freeze({ id: 'permissive', nom: 'Permissive', mondesTypiques: 'Mondes agricoles, mondes féodaux, niveaux inférieurs des ruches', regles: Object.freeze(['Poste local ou forteresse de patrouille, rarement de ronde, mais peut être appelé pour enquêter.', 'Dans certains cas, la population doit se défendre jusqu\'à l\'arrivée des renforts officiels.', 'La plupart des armes ne attirent pas l\'attention, sauf arsenaux pouvant rivaliser avec les institutions impériales locales.', 'La plupart des comportements étranges ou activités illégales sont ignorés.']), page: 117 }),
+  Object.freeze({ id: 'permissive', nom: 'Permissive', mondesTypiques: 'Mondes agricoles, mondes féodaux, niveaux inférieurs des ruches', regles: Object.freeze(['Poste local ou forteresse de patrouille, rarement de ronde, mais peut être appelé pour enquêter.', 'Dans certains cas, la population doit se défendre jusqu\'à l\'arrivée des renforts officiels.', 'La plupart des armes n\'attirent pas l\'attention, sauf arsenaux pouvant rivaliser avec les institutions impériales locales.', 'La plupart des comportements étranges ou activités illégales sont ignorés.']), page: 117 }),
   Object.freeze({ id: 'sans-loi', nom: 'Sans loi', mondesTypiques: 'Mondes de mort, mondes féraux, sprawls de ruches', regles: Object.freeze(['Pratiquement aucune présence des autorités, qui peuvent être appelées d\'une caserne ou d\'une colonie voisine.', 'La police a mieux à faire que de réprimer comportements antisociaux et stupéfiants illégaux ailleurs.', 'Porter des armes ne soulève aucune question ; les désarmés peuvent paraître suspects.', 'Certaines zones sans loi exigent le port d\'une arme personnelle pour la sécurité.']), page: 117 })
 ]);
 
@@ -1192,7 +1200,7 @@ export const TABLE_LEGALITE_LOCALE = Object.freeze([
 export const TABLE_COMPLICATIONS_VEHICULE = Object.freeze([
   Object.freeze({ min: 1, max: 1, id: 'route-brisee', nom: 'Route brisée', resume: 'Un éboulement rocheux ou une maçonnerie tombée couvre la route ; explosifs ou gros travaux pour dégager, bruyamment.', page: 121 }),
   Object.freeze({ min: 2, max: 2, id: 'secteur-envahi', nom: 'Secteur envahi ou surpeuplé', resume: 'Le véhicule doit traverser une zone densément végétalisée ou surpeuplée ; comment dégage-t-on la voie ?', page: 121 }),
-  Object.freeze({ min: 3, max: 3, id: 'embuscade-checkpoint', nom: 'Embuscade ou checkpoint ennemi', resume: 'L\'ennemi a dressé une embuscade avec véhicules et barricades ; le groupe a juste le temps de se cacher, ou de frapper le premier ?', page: 121 }),
+  Object.freeze({ min: 3, max: 3, id: 'embuscade-checkpoint', nom: 'Embuscade ou checkpoint ennemi', resume: 'L\'ennemi a dressé une embuscade avec véhicules cassés et barricades pour enfermer les véhicules qui arrivent ; le groupe remarque-t-il à temps ? Peut-il ruser pour passer ?', page: 121 }),
   Object.freeze({ min: 4, max: 4, id: 'meteo-extreme', nom: 'Météo extrême ou conditions difficiles', resume: 'Pluie ou neige battante, retombées radioactives ou gaz nocifs : rester à l\'intérieur, visibilité très réduite (Danger ou Occulté).', page: 121 }),
   Object.freeze({ min: 5, max: 5, id: 'pont-long', nom: 'Pont long', resume: 'Un profond ravin ; l\'unique passage est un pont étroit, rendu instable par une bataille ou un désastre passés.', page: 121 }),
   Object.freeze({ min: 6, max: 6, id: 'patrouille-ennemie', nom: 'Patrouille ennemie', resume: 'Des ennemis surgissent sur de petits véhicules rapides ; assez de temps pour se cacher, ou en profiter pour frapper les premiers ? Combat ou fuite ?', page: 121 }),

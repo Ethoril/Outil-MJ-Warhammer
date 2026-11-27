@@ -74,6 +74,15 @@ test('BOONS_PATRON MRG : les 11 Boons p. 109-110 avec leurs deltas, plus 2 Boons
     { id: 'patron-of-artisans', faction: 'administratum', influenceDelta: +1, source: 'MRG p. 110' }
   );
   assert.match(consulterBoon('patron-of-artisans').resume, /Departmento Munitorum/);
+  // p. 110 : l'équipement fourni commence avec une Singularité aléatoire (positive, p. 118-120),
+  // pas un Défaut (le Défaut aléatoire est le handicap Scraping the Barrel, p. 111).
+  assert.match(consulterBoon('patron-of-artisans').resume, /Singularité aléatoire/);
+  assert.doesNotMatch(consulterBoon('patron-of-artisans').resume, /Défaut/);
+  assert.match(consulterLiability('scraping-the-barrel').resume, /Défaut aléatoire/);
+  // p. 110 : Solars as Abstraction, l'objet reçu peut être de n'importe quelle disponibilité.
+  assert.match(consulterBoon('solars-as-abstraction').resume, /quelle que soit sa disponibilité/);
+  // p. 110 : Munitioneer, spécialisations Tir (Arme longue) ou Tir (Pistolet).
+  assert.match(consulterBoon('munitioneer').resume, /Tir \(Arme longue\) ou Tir \(Pistolet\)/);
   assert.deepEqual(
     (({ id, faction, influenceDelta }) => ({ id, faction, influenceDelta }))(consulterBoon('supply-line-audit')),
     { id: 'supply-line-audit', faction: 'administratum', influenceDelta: +2 } // +2, p. 110
@@ -101,6 +110,10 @@ test('LIABILITIES_PATRON MRG : les 10 Liabilities p. 111-112 avec leurs deltas',
     assert.equal(consulterLiability(id).influenceDelta, undefined, id);
     assert.equal(consulterLiability(id).source, 'MRG p. 111');
   }
+  // p. 111 : Filed in Triplicate, jusqu'à trois tentatives pour réussir UN test Difficile (-10),
+  // chaque échec renvoyant la paperasse à resoumettre (et non trois tests exigés).
+  assert.match(consulterLiability('filed-in-triplicate').resume, /trois tentatives pour réussir un test Difficile \(-10\)/);
+  assert.match(consulterLiability('filed-in-triplicate').resume, /resoumettre/);
   assert.deepEqual(
     (({ id, faction, influenceDelta }) => ({ id, faction, influenceDelta }))(consulterLiability('mistreatment-of-the-machine-spirit')),
     { id: 'mistreatment-of-the-machine-spirit', faction: 'mechanicus', influenceDelta: -1 } // Mechanicus -1, p. 111
@@ -228,6 +241,15 @@ test('TABLE_AUDIT_INDEPENDANT : 5 paliers de DR (MRG p. 114) et récompenses', (
   assert.ok(TABLE_AUDIT_INDEPENDANT.every(e => e.page === 114));
   assert.throws(() => consulterAuditIndependant('x'), RangeError);
   assert.equal(RECOMPENSES_AUDIT_INDEPENDANT.length, 4); // 4 récompenses au choix, p. 114
+  // p. 114 : « For a successful audit, choose one » -> tout audit réussi (1-2 et 3-4) rapporte
+  // UNE récompense au choix ; « Fantastic Results » (5+) en rapporte deux.
+  assert.match(consulterAuditIndependant(1).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.match(consulterAuditIndependant(2).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.match(consulterAuditIndependant(3).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.match(consulterAuditIndependant(4).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.match(consulterAuditIndependant(5).resume, /deux récompenses au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.doesNotMatch(consulterAuditIndependant(-1).resume, /récompense/); // audit échoué : aucune
+  assert.doesNotMatch(consulterAuditIndependant(0).resume, /récompense/);
 });
 
 test('resoudreActiviteEntreMissions fonctionne sur les activités MRG (étude sans test, audit avec test)', () => {
@@ -266,6 +288,7 @@ test('TARIFS_HIRELINGS : 9 types et tarifs par mission (MRG p. 97, affichage seu
   assert.deepEqual(TARIFS_HIRELINGS.map(t => t.tarif), ['5 000', '100 + %', '500', '700', '100', '600', '500', '1 500', '600']);
   assert.deepEqual(TARIFS_HIRELINGS.map(t => t.profilPage), [99, 99, 100, 101, 101, 102, 102, 103, 103]); // profils p. 99-103
   assert.ok(TARIFS_HIRELINGS.every(t => t.page === 97));
+  assert.equal(consulterTypeHireling('fence').nom, 'Receleur'); // « Fence » p. 99 : vente de biens volés ou illicites
   assert.throws(() => consulterTypeHireling('inconnu'), RangeError);
 });
 
@@ -331,6 +354,26 @@ test('ajouterHireling / ajusterLoyauteHireling : loyauté à 0 ou alignée sur l
   assert.deepEqual(JSON.parse(JSON.stringify(c)), c);
 });
 
+test('ajouterHireling : une Influence de faction négative enregistrée n\'est pas écrasée par un 0 par défaut (MRG p. 98)', () => {
+  // Apsilon Decantus : Mechanicus -1 (p. 124) ; sans persoId, la Loyauté démarre à -1, pas à 0.
+  let c = definirPatronPredefini(creerCampagne());
+  assert.equal(c.influencePatron['mechanicus'], -1);
+  c = ajouterHireling(c, { nom: 'Tech-prêtre', type: 'scholar', factionId: 'mechanicus' });
+  assert.equal(c.hirelings[0].loyaute, -1);
+  // Influence personnelle négative seule (aucune entrée Patron pour la faction) : idem.
+  c = creerCampagne();
+  c = ajusterInfluencePersonnelle(c, 'leo', 'mechanicus', -3, 'mission');
+  c = ajouterHireling(c, { nom: 'Pilote', type: 'pilot', factionId: 'mechanicus', persoId: 'leo' });
+  assert.equal(c.hirelings[0].loyaute, -3);
+  // Aucune Influence enregistrée pour la faction : départ à 0 (p. 98).
+  c = ajouterHireling(c, { nom: 'Guide', type: 'local-guide', factionId: 'astra-militarum' });
+  assert.equal(c.hirelings[1].loyaute, 0);
+  // Patron et perso tous deux enregistrés : la plus haute des deux l'emporte (ex. +2 Patron, -3 perso -> +2).
+  c = definirPatron(c, { nom: 'Magos', faction: 'mechanicus' }); // +2 Mechanicus, Core p. 42
+  c = ajouterHireling(c, { nom: 'Astropath', type: 'astropath', factionId: 'mechanicus', persoId: 'leo' });
+  assert.equal(c.hirelings[2].loyaute, 2);
+});
+
 // ---------------------------------------------------------------------------
 // Voidship (MRG p. 89-92)
 // ---------------------------------------------------------------------------
@@ -380,6 +423,13 @@ test('tables d100 des rencontres : 20 entrées chacune couvrant 1-100 (MRG p. 90
   assert.equal(t.entree.id, 'infini-tordu'); // 41-45, p. 92
   assert.throws(() => tirerTableMRG('rencontres-warp', {}, desScriptes()), RangeError);
   assert.throws(() => consulterTableMRG('rencontres-warp', 0), RangeError);
+  // p. 92, 16-20 : test de Discipline ou état Sonné (ETATS 'sonne', regles.js) ; id sans coquille.
+  assert.match(consulterTableMRG('rencontres-warp', 16).resume, /état Sonné/);
+  assert.doesNotMatch(consulterTableMRG('rencontres-warp', 16).resume, /Sonner/);
+  assert.equal(consulterTableMRG('rencontres-warp', 86).id, 'lueur-irreelle'); // 86-90, p. 92
+  // p. 90 : « Épaves humaines » sans espace initiale ; « Combinaisons tachées » avec l'espace.
+  assert.equal(consulterTableMRG('rencontres-passagers', 1).nom, 'Épaves humaines');
+  assert.match(consulterTableMRG('rencontres-passagers', 11).resume, /Combinaisons tachées/);
 });
 
 // ---------------------------------------------------------------------------
@@ -411,6 +461,11 @@ test('TABLES_MEDICAE_MRG : 4 qualités (pauvre/standard/bon/excellent) x 7 actes
   assert.equal(TABLES_MEDICAE_MRG.standard[1].cout, '50-250');
   assert.equal(TABLES_MEDICAE_MRG.bon[0].cout, '600');
   assert.match(TABLES_MEDICAE_MRG.bon[0].issueTypique, /9 blessures/);
+  // Coquille interne du livre relevée en note (MRG p. 105) : colonne Test « soigne DR + 6 »
+  // mais issue typique imprimée « soigne 9 blessures » ; les deux reportées telles quelles.
+  assert.match(TABLES_MEDICAE_MRG.bon[0].note, /Coquille interne/);
+  assert.match(TABLES_MEDICAE_MRG.bon[0].note, /DR \+ 6/);
+  assert.match(TABLES_MEDICAE_MRG.bon[0].note, /p\. 105/);
   assert.equal(TABLES_MEDICAE_MRG.bon[4].delaiRetrait, 'une semaine');
   assert.equal(TABLES_MEDICAE_MRG.excellent[0].cout, '1 200');
   assert.equal(TABLES_MEDICAE_MRG.excellent[0].test.difficulte, 'facile'); // Easy (+40)
@@ -486,6 +541,7 @@ test('TABLE_LEGALITE_LOCALE : 4 paliers (MRG p. 117)', () => {
   assert.equal(TABLE_LEGALITE_LOCALE[2].regles.length, 4); // Permissive, p. 117
   assert.equal(TABLE_LEGALITE_LOCALE[3].regles.length, 4); // Lawless, p. 117
   assert.ok(TABLE_LEGALITE_LOCALE.every(t => t.page === 117));
+  assert.match(TABLE_LEGALITE_LOCALE[2].regles[2], /n'attirent pas l'attention/); // p. 117, Permissive
 });
 
 test('TABLE_COMPLICATIONS_VEHICULE : 1d10, 10 entrées (MRG p. 121) via tirerTableMRG', () => {
@@ -493,6 +549,12 @@ test('TABLE_COMPLICATIONS_VEHICULE : 1d10, 10 entrées (MRG p. 121) via tirerTab
   assert.deepEqual(TABLE_COMPLICATIONS_VEHICULE.map(e => e.min), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.equal(tirerTableMRG('complications-vehicule', { jet: 1 }).entree.id, 'route-brisee'); // p. 121
   assert.equal(tirerTableMRG('complications-vehicule', { jet: 6 }).entree.id, 'patrouille-ennemie');
+  // p. 121, entrée 3 : remarquer à temps / ruser pour passer (et non la chute de l'entrée 6).
+  const emb = tirerTableMRG('complications-vehicule', { jet: 3 }).entree;
+  assert.equal(emb.id, 'embuscade-checkpoint');
+  assert.match(emb.resume, /remarque-t-il à temps/);
+  assert.match(emb.resume, /ruser pour passer/);
+  assert.doesNotMatch(emb.resume, /se cacher/);
   assert.equal(tirerTableMRG('complications-vehicule', { jet: 10 }).entree.id, 'long-tunnel');
   const t = tirerTableMRG('complications-vehicule', {}, desScriptes({ lancers: [7] }));
   assert.equal(t.entree.id, 'champ-de-mines');
