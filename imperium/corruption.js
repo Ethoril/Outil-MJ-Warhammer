@@ -22,7 +22,7 @@
  * Acteur (profil) : `{ id, carac: { FM, E, ... }, competences: { 'Discipline': 50, ... },
  * corruption, mutations: [id], malignites: [id], perilsTech: [id], augmetiques: [id | { id, nom }] }`.
  */
-import { bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression } from './regles.js';
+import { bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression, OPTIONS_REGLES_DEFAUT, possedeTalent } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -295,6 +295,534 @@ export function consulterMutationSubtile(jet, colonne = null) {
 }
 
 // ---------------------------------------------------------------------------
+// Options Inquisition (IGG) et table optionnelle des Marques physiques du Chaos (IGG p. 50)
+// ---------------------------------------------------------------------------
+
+/**
+ * Options Inquisition par défaut : le dictionnaire d'options booléennes de `regles.js` (I9,
+ * OPTIONS_REGLES_DEFAUT, inchangé) complété par deux options éteintes par défaut —
+ * `possessionDemoniaque` (IGG p. 79-83) et `marquesPhysiquesChaos` (IGG p. 50). Toute fonction
+ * dépendant d'une option lit `options?.possessionDemoniaque === true` (ou
+ * `options?.marquesPhysiquesChaos === true`) ; option éteinte -> aucun effet et aucun dé consommé.
+ */
+export const OPTIONS_INQUISITION_DEFAUT = Object.freeze({
+  ...OPTIONS_REGLES_DEFAUT,
+  possessionDemoniaque: false,
+  marquesPhysiquesChaos: false
+});
+
+/**
+ * Table des Marques physiques du Chaos (IGG p. 50, 1d100 : 20 plages 01-05 .. 96-100), lue dans
+ * l'extraction raw du livre. DISTINCTE des 4 Marques de dieux du Core p. 344 (Khorne, Nurgle,
+ * Slaanesh, Tzeentch). Optionnelle : activable dans `resoudreTestSeuilCorruption` seulement si
+ * `options?.marquesPhysiquesChaos === true` et `utiliserMarquesChaos === true`.
+ * `resume` = paraphrase courte en français ; ne jamais recopier le texte du livre.
+ * Coquille IGG p. 50 tranchée (texte de la règle prime, note visible `noteCoquille`) :
+ * 46-50 Pincer imprime « 4 + SL » ; la règle de mêlée Core p. 211 (dégâts = dégâts de l'arme +
+ * différence de DR) s'applique aux attaques à mains nues -> on retient 4 + ΔDR.
+ */
+export const TABLE_MARQUES_CHAOS = Object.freeze([
+  Object.freeze({ min: 1, max: 5, id: 'bec', nom: 'Bec', resume: 'La chair autour de la bouche se tord et durcit en un bec d’oiseau : -10 en Soc, mais les attaques à mains nues perdent Inefficace et gagnent Rend (1).', page: 50 }),
+  Object.freeze({ min: 6, max: 10, id: 'coloration-bizarre', nom: 'Coloration bizarre', resume: 'Des plaques de peau prennent des teintes étranges (vert vif, bleu profond, pourpre) à des endroits aléatoires.', page: 50 }),
+  Object.freeze({ min: 11, max: 15, id: 'pics-osseux', nom: 'Pics osseux', resume: 'Le squelette produit des pics osseux durs aux coudes et genoux : vêtements et armure à modifier sinon Désavantage à tous les tests d’Athlétisme ; attaques à mains nues : 2 + BF dégâts, perdent Inefficace (pics dégagés).', page: 50 }),
+  Object.freeze({ min: 16, max: 20, id: 'organe-chaos', nom: 'Organe du Chaos', resume: 'Un kyste contre nature et palpitant sort du cou : -10 en Soc, mais +10 en E.', page: 50 }),
+  Object.freeze({ min: 21, max: 25, id: 'nuage-de-mouches', nom: 'Nuage de mouches', resume: 'Une nuée de mouches bourdonnantes entoure constamment le personnage : -5 en Soc, mais pas de Désavantage en mêlée sans arme de mêlée ni bouclier.', page: 50 }),
+  Object.freeze({ min: 26, max: 30, id: 'sabots-fendus', nom: 'Sabots fendus', resume: 'Les pieds deviennent des moignons durcis fendus en sabots : -1 DR aux tests d’escalade ou profitant de vrais pieds ; les coups de pied en mêlée comptent comme un Marteau ; pas de jambières normales sans article spécial.', page: 50 }),
+  Object.freeze({ min: 31, max: 35, id: 'couronne-de-chair', nom: 'Couronne de chair', resume: 'Un anneau de protubérances charnues se forme autour de la tête (polypes, doigts, orteils, langues ou petits tentacules).', page: 50 }),
+  Object.freeze({ min: 36, max: 40, id: 'mauvais-oeil', nom: 'Mauvais œil', resume: 'Un œil brille d’une malignance (facettes d’insecte, deux pupilles, ou crimson bouillonnant) : -1 DR aux tests de Soc quand l’œil est visible, mais +10 aux tests de Présence (Intimidation).', page: 50 }),
+  Object.freeze({ min: 41, max: 45, id: 'visage-lisse', nom: 'Visage lisse', resume: 'Le visage devient un masque de peau lisse et sans traits (on voit, sent et parle encore) : -2 DR aux tests de Soc si le visage est visible ; pas d’effet des blessures aux yeux, nez, bouche ; plus besoin de manger ni de boire.', page: 50 }),
+  Object.freeze({
+    min: 46, max: 50, id: 'pince', nom: 'Pince',
+    resume: 'Une main et un avant-bras se durcissent et se fendent en une pince de crabe : Désavantage aux tests exigeant une manipulation fine de cette main ; attaques à mains nues de cette main : 4 + ΔDR dégâts, perdent Inefficace et gagnent Pénétrant (2).',
+    noteCoquille: 'Écart IGG p. 50 : Pincer imprime 4 + SL, la règle de mêlée Livre de base p. 211 utilise 4 + ΔDR.',
+    page: 50
+  }),
+  Object.freeze({ min: 51, max: 55, id: 'queue-prehensile', nom: 'Queue préhensile', resume: 'Une queue sinueuse et préhensile pousse à la base de la colonne : -10 en Soc si la queue est visible ; tant qu’elle est libre, elle compte comme un bras supplémentaire (sans doigts) et donne +1 DR aux attaques à mains nues.', page: 50 }),
+  Object.freeze({ min: 56, max: 60, id: 'peau-radiante', nom: 'Peau radiante', resume: 'La chair émet une lueur douce, diffuse et étrangement séduisante : -1 DR à tous les tests de Discrétion (Se cacher).', page: 50 }),
+  Object.freeze({ min: 61, max: 65, id: 'langue-de-serpent', nom: 'Langue de serpent', resume: 'La langue devient longue, sinueuse et fourchue : -1 DR aux tests impliquant la parole, mais +1 DR aux tests d’Intuition (Goût).', page: 50 }),
+  Object.freeze({ min: 66, max: 70, id: 'museau', nom: 'Museau', resume: 'Le nez se déforme en un groin noueux de porc : -5 en Soc, mais Avantage à tous les tests d’Intuition (Odorat).', page: 50 }),
+  Object.freeze({ min: 71, max: 75, id: 'doigts-tentacules', nom: 'Doigts tentacules', resume: 'Les doigts deviennent des tentacules souples et agités : -1 DR aux tests de Dextérité, mais Avantage aux tests d’empoignade ou résistant au désarmement.', page: 50 }),
+  Object.freeze({ min: 76, max: 80, id: 'traces-de-glaire', nom: 'Traces de glaire', resume: 'Des empreintes gluantes sont laissées quel que soit le chaussage : quiconque vous piste à la trace a Avantage aux tests correspondants.', page: 50 }),
+  Object.freeze({ min: 81, max: 85, id: 'peau-transparente', nom: 'Peau transparente', resume: 'Des portions de peau deviennent translucides, révélant tissus et organes sous-jacents.', page: 50 }),
+  Object.freeze({ min: 86, max: 90, id: 'appetit-contre-nature', nom: 'Appétit contre nature', resume: 'Compulsion de manger chaque jour une portion d’une « nourriture » immangeable choisie (araignées, mouches, vermine, moisissure) : sinon Empoisonné (mineur) jusqu’à consommation, puis -1 DR aux tests de Soc devant témoins.', page: 50 }),
+  Object.freeze({ min: 91, max: 95, id: 'peau-verrueuse', nom: 'Peau verruqueuse', resume: 'Le corps se couvre de grosses verrues velues : +1 armure sur toutes les localisations.', page: 50 }),
+  Object.freeze({ min: 96, max: 100, id: 'plaies-purulentes', nom: 'Plaies purulentes', resume: 'Des plaies suintantes couvrent le corps, toujours à un endroit visible (visage, dos de la main) : -1 DR aux tests de Medicinae pour vous soigner.', page: 50 })
+]);
+
+/** Consulte la table des Marques physiques du Chaos (IGG p. 50) pour un jet de 1 à 100. */
+export function consulterMarqueChaos(jet) {
+  return consulterPlage(TABLE_MARQUES_CHAOS, jet);
+}
+
+// ---------------------------------------------------------------------------
+// Possession démoniaque, Liaison de démons et Savoir interdit (IGG p. 78-83)
+// ---------------------------------------------------------------------------
+
+/**
+ * Paliers de possession (table « Possession Tracker », IGG p. 81), selon la Corruption totale :
+ * 01-30 Marionnette (Difficile -10), 31-60 Portail (Ardu -20), 61-99 Réceptacle (Très ardu -30),
+ * 100+ Élu (« Impossible » : aucun test possible, le démon a le contrôle total, p. 82).
+ * `difficulte` reprend le vocabulaire de `DIFFICULTES` (regles.js) ; 'impossible' n'y figure pas
+ * volontairement : à ce palier, aucun test de résistance n'est lancé (p. 82).
+ * Un Daemonhost (IGG p. 172) débute à 70 Corruption, soit le palier `receptacle` (p. 82).
+ */
+export const PALIERS_POSSESSION = Object.freeze([
+  Object.freeze({ min: 1, max: 30, id: 'marionnette', nom: 'Marionnette', difficulte: 'difficile', modifDR: -10, page: 81 }),
+  Object.freeze({ min: 31, max: 60, id: 'portail', nom: 'Portail', difficulte: 'ardu', modifDR: -20, page: 81 }),
+  Object.freeze({ min: 61, max: 99, id: 'receptacle', nom: 'Réceptacle', difficulte: 'tres-ardu', modifDR: -30, page: 81 }),
+  Object.freeze({ min: 100, max: Infinity, id: 'elu', nom: 'Élu', difficulte: 'impossible', modifDR: null, page: 81 })
+]);
+
+/**
+ * Palier de possession d'après la Corruption totale (IGG p. 81) : renvoie l'entrée de
+ * `PALIERS_POSSESSION`, ou null si la Corruption est < 1 (la table imprimée commence à 01).
+ */
+export function palierPossessionDe(corruption) {
+  const c = Number(corruption ?? 0) || 0;
+  if (c < 1) return null;
+  return PALIERS_POSSESSION.find(p => c >= p.min && c <= p.max) ?? PALIERS_POSSESSION[PALIERS_POSSESSION.length - 1];
+}
+
+/** Met à jour le palier de possession de l'acteur d'après sa Corruption (IGG p. 81). */
+function avecPalierPossession(acteur) {
+  const palier = palierPossessionDe(acteur?.corruption ?? 0);
+  return {
+    ...acteur,
+    possession: {
+      ...(acteur?.possession ?? {}),
+      actif: true,
+      palier: palier?.id ?? null,
+      palierDef: palier ?? null
+    }
+  };
+}
+
+/** Un Pariah/Blank (gène Pariah, p. 79) ne peut pas être possédé. */
+function estPariahOuBlank(acteur) {
+  return acteur?.pariah === true || acteur?.blank === true
+    || possedeTalent(acteur?.talents, 'pariah') || possedeTalent(acteur?.talents, 'blank');
+}
+
+/**
+ * Initie une possession démoniaque (IGG p. 79-81). params : `{ acteur, demon, options,
+ * bruleDestin = false }` ; `des` en second argument.
+ *
+ * - Option `options?.possessionDemoniaque === true` requise ; sinon aucun effet et aucun dé.
+ * - Refusée si l'acteur est un Pariah/Blank (p. 79 : « excluding those with the Pariah Gene »).
+ * - Refusée si l'acteur possède le talent `tainted-vessel` (IPG p. 67) contre CE démon
+ *   (même entité que `acteur.possession.demonId` / `demonsExorcises`).
+ * - `bruleDestin: true` annule la possession (veto, p. 79 : Brûler 1 Destin, Core p. 220) ;
+ *   aucun dé consommé.
+ * - Sinon : +2d10 Corruption immédiate (motif 'possession-initiale', p. 81) et
+ *   `acteur.possession = { actif: true, demonId, palier }` (palier mis à jour, p. 81).
+ */
+export function initierPossession({ acteur, demon = null, options = null, bruleDestin = false } = {}, des) {
+  if (!acteur) throw new RangeError('initierPossession exige params.acteur.');
+  const raisonBase = { actif: options?.possessionDemoniaque === true, refusee: false, raison: null };
+  const corruptionAvant = Number(acteur.corruption ?? 0) || 0;
+  if (options?.possessionDemoniaque !== true) {
+    // option éteinte -> aucun effet et aucun dé consommé
+    return { ...raisonBase, actif: false, acteur, gain: 0, corruptionAvant, corruptionApres: corruptionAvant, palier: null, page: 79 };
+  }
+  const demonId = typeof demon === 'string' ? demon : (demon?.id ?? demon?.nom ?? null);
+  if (bruleDestin === true) {
+    // p. 79 + Core p. 220 : Brûler 1 Destin annule la possession (veto du joueur)
+    return { ...raisonBase, refusee: true, raison: 'brule-destin', acteur, gain: 0, corruptionAvant, corruptionApres: corruptionAvant, palier: acteur?.possession?.palier ?? null, page: 79 };
+  }
+  if (estPariahOuBlank(acteur)) {
+    return { ...raisonBase, refusee: true, raison: 'pariah-blank', acteur, gain: 0, corruptionAvant, corruptionApres: corruptionAvant, palier: null, page: 79 };
+  }
+  const memeDemon = demonId !== null && (
+    acteur?.possession?.demonId === demonId
+    || (Array.isArray(acteur?.possession?.demonsExorcises) && acteur.possession.demonsExorcises.includes(demonId))
+  );
+  if (possedeTalent(acteur?.talents, 'tainted-vessel') && memeDemon) {
+    // IPG p. 67 : immunisé contre une nouvelle possession par la même entité
+    return { ...raisonBase, refusee: true, raison: 'tainted-vessel-meme-demon', acteur, gain: 0, corruptionAvant, corruptionApres: corruptionAvant, palier: acteur?.possession?.palier ?? null, page: 67 };
+  }
+  const desN = normaliserDes(des);
+  const gain = lancerDes(desN, '2d10', { id: acteur.id, motif: 'possession-initiale', demon: demonId }); // p. 81 : +2d10 Corruption immédiate
+  const corruptionApres = corruptionAvant + gain;
+  const acteur2 = avecPalierPossession({ ...acteur, corruption: corruptionApres });
+  return {
+    ...raisonBase,
+    demonId,
+    gain, corruptionAvant, corruptionApres,
+    acteur: { ...acteur2, possession: { ...acteur2.possession, demonId: acteur2.possession?.demonId ?? demonId } },
+    palier: acteur2.possession?.palier ?? null,
+    page: 81
+  };
+}
+
+/**
+ * Résiste / contrôle le démon (IGG p. 81-82). params : `{ acteur, options, avantages = [],
+ * desavantages = [], optionId? }` ; `des` en second argument. Le palier se lit sur la Corruption
+ * totale (table p. 81). Option `possessionDemoniaque` requise ET `acteur.possession.actif === true` ;
+ * sinon aucun effet et aucun dé consommé.
+ *
+ * - `marionnette` (p. 81) : le démon offre +2 DR à un test de compétence correspondant, contre
+ *   2 Corruption ; résistance par test Intermédiaire (+0) de Discipline (Sang-froid), chaque +DR
+ *   réduisant de 1 la Corruption gagnée (`gainCorruption = max(0, 2 - DR)` en cas de succès, 2 sinon).
+ * - `portail` (p. 81) : Discipline (Sang-froid) à la difficulté du palier (Ardu -20) ; échec ->
+ *   le démon prend le contrôle `1d5 + |DR|` rounds/min et l'acteur subit `|DR|` Corruption.
+ * - `receptacle` (p. 82) : Endurance (Résistance) à la difficulté du palier (Très ardu -30),
+ *   au plus BFM fois par jour (`tentativesRestantes`) ; succès -> contrôle repris
+ *   `1d5 + DR` rounds/min.
+ * - `elu` (p. 82) : 'impossible', aucun test ; le démon a le contrôle total et utiliser ses
+ *   caractéristiques coûte +2 Corruption à chaque fois (`coutCaracDemon: 2`).
+ */
+export function resisterPossession(params, des) {
+  const { acteur, options = null, avantages = [], desavantages = [], optionId } = params ?? {};
+  if (!acteur) throw new RangeError('resisterPossession exige params.acteur.');
+  const actif = options?.possessionDemoniaque === true && acteur?.possession?.actif === true;
+  const corruption = Number(acteur.corruption ?? 0) || 0;
+  const palier = palierPossessionDe(corruption) ?? acteur?.possession?.palierDef ?? null;
+  const baseRetour = { actif, palier: palier?.id ?? null, page: 81 };
+  if (!actif || !palier) {
+    // option éteinte ou non possédé -> aucun effet et aucun dé consommé
+    const raison = options?.possessionDemoniaque !== true ? 'option-possession-desactivee'
+      : acteur?.possession?.actif !== true ? 'non-possede' : 'palier-indetermine';
+    return { ...baseRetour, actif: false, test: null, reussi: null, controleDemon: false, gainCorruption: 0, acteur, raison };
+  }
+  const desN = normaliserDes(des);
+  if (palier.id === 'elu') {
+    // p. 82 : contrôle total du démon, aucun test ; caracs du démon = +2 Corruption à chaque usage
+    return {
+      ...baseRetour, test: null, reussi: null, impossible: true, controleDemon: true,
+      coutCaracDemon: 2, gainCorruption: 0, dureeControle: null, acteur, page: 82
+    };
+  }
+  if (palier.id === 'receptacle') {
+    // p. 82 : BFM tentatives par jour pour arracher le contrôle
+    const tentativesMax = bonusCarac(acteur.carac?.FM);
+    const tentatives = Number(acteur?.possession?.tentativesResistance ?? 0) || 0;
+    if (tentatives >= tentativesMax) {
+      return {
+        ...baseRetour, test: null, reussi: null, bloque: true, raison: 'tentatives-epuisees',
+        tentativesMax, tentativesRestantes: 0, controleDemon: true, gainCorruption: 0, dureeControle: null, acteur, page: 82
+      };
+    }
+    const competence = 'Endurance (Résistance)'; // p. 82 : Fortitude (Endurance) ; repli E (p. 92)
+    const seuil = seuilDe(acteur, competence, 'E');
+    const jet = d100(desN, { id: acteur.id, competence, motif: 'resister-possession', palier: palier.id });
+    let ap = prevoirTest({ seuil, jet, difficulte: palier.difficulte, kind: 'test', avantages, desavantages }); // difficulté du palier, p. 81
+    if (ap.choixRequis) {
+      if (optionId) ap = selectionnerOptionTest(ap, optionId);
+      else return { ...baseRetour, enAttenteInversion: true, apercu: ap, acteur };
+    }
+    const acteur2 = {
+      ...acteur,
+      possession: { ...(acteur.possession ?? {}), actif: true, palier: palier.id, tentativesResistance: tentatives + 1 }
+    };
+    if (ap.reussi) {
+      // p. 82 : contrôle repris 1d5 rounds + 1 round par +DR (ou autant de minutes en narratif)
+      const duree = lancerDes(desN, '1d5', { id: acteur.id, motif: 'controle-demon', palier: palier.id, issue: 'succes' }) + Math.max(0, ap.dr);
+      return {
+        ...baseRetour, test: ap, reussi: true, controleDemon: false, gainCorruption: 0,
+        dureeControle: { valeur: duree, unite: 'rounds/min' },
+        tentativesMax, tentativesRestantes: Math.max(0, tentativesMax - (tentatives + 1)),
+        acteur: acteur2, page: 82
+      };
+    }
+    return {
+      ...baseRetour, test: ap, reussi: false, controleDemon: true, gainCorruption: 0, dureeControle: null,
+      tentativesMax, tentativesRestantes: Math.max(0, tentativesMax - (tentatives + 1)),
+      acteur: acteur2, page: 82
+    };
+  }
+  // marionnette / portail : Discipline (Sang-froid), difficulté du palier (p. 81)
+  const competence = 'Discipline (Sang-froid)';
+  const seuil = seuilDe(acteur, competence, 'FM');
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'resister-possession', palier: palier.id });
+  const diff = palier.id === 'marionnette' ? 'intermediaire' : palier.difficulte; // p. 81 : Marionnette = Challenging (+0)
+  let ap = prevoirTest({ seuil, jet, difficulte: diff, kind: 'test', avantages, desavantages });
+  if (ap.choixRequis) {
+    if (optionId) ap = selectionnerOptionTest(ap, optionId);
+    else return { ...baseRetour, enAttenteInversion: true, apercu: ap, acteur };
+  }
+  if (palier.id === 'marionnette') {
+    // p. 81 : +2 DR offert par le démon contre 2 Corruption, -1 Corruption par +DR de résistance
+    const bonusOffertParDemon = 2;
+    const gainCorruption = ap.reussi ? Math.max(0, 2 - Math.max(0, ap.dr)) : 2;
+    return {
+      ...baseRetour, test: ap, reussi: ap.reussi, bonusOffertParDemon, corruptionDue: 2,
+      controleDemon: false, gainCorruption, dureeControle: null,
+      acteur: { ...acteur, corruption: corruption + gainCorruption }, page: 81
+    };
+  }
+  // portail (p. 81) : échec -> contrôle 1d5 + |DR| rounds/min et |DR| Corruption
+  if (ap.reussi) {
+    return { ...baseRetour, test: ap, reussi: true, controleDemon: false, gainCorruption: 0, dureeControle: null, acteur, page: 81 };
+  }
+  const drAbs = Math.abs(Math.min(0, ap.dr));
+  const duree = lancerDes(desN, '1d5', { id: acteur.id, motif: 'controle-demon', palier: palier.id, issue: 'echec' }) + drAbs;
+  return {
+    ...baseRetour, test: ap, reussi: false, controleDemon: true, gainCorruption: drAbs,
+    dureeControle: { valeur: duree, unite: 'rounds/min' },
+    acteur: { ...acteur, corruption: corruption + drAbs }, page: 81
+  };
+}
+
+/**
+ * Déchaîne le démon (« Unleash the Daemon », IGG p. 81-82). params : `{ acteur, choix, options,
+ * avantages = [], desavantages = [], optionId? }` ; `des` en second argument.
+ * `choix` : 'bonus-competence' (+2 DR à un test de compétence correspondant au type du démon),
+ * 'talent' (talent associé au démon pendant BFM + dizaine(Corruption) heures) ou 'soin'
+ * (récupère BFM + dizaine(Corruption) blessures). Option `possessionDemoniaque` requise ET
+ * possession active ; sinon aucun effet et aucun dé consommé.
+ *
+ * - Test de Discipline (Sang-froid) à la difficulté du palier (p. 81) ; en `elu`, le démon se
+ *   déchaîne à volonté (p. 82) : succès automatique, aucun dé de test.
+ * - Succès : le bénéfice choisi s'applique, puis +1d5 Corruption (motif 'dechainement-demon').
+ * - Échec : le bénéfice ne dure qu'une Action / une minute, puis le démon prend le contrôle
+ *   comme un échec de résistance (p. 81) : `1d5 + |DR|` rounds/min et `|DR|` Corruption.
+ */
+export function dechainementDemon(params, des) {
+  const { acteur, choix = 'bonus-competence', options = null, avantages = [], desavantages = [], optionId } = params ?? {};
+  if (!acteur) throw new RangeError('dechainementDemon exige params.acteur.');
+  if (!['bonus-competence', 'talent', 'soin'].includes(choix)) {
+    throw new RangeError(`choix inconnu : ${choix} (attendu 'bonus-competence', 'talent' ou 'soin', p. 81)`);
+  }
+  const actif = options?.possessionDemoniaque === true && acteur?.possession?.actif === true;
+  const corruption = Number(acteur.corruption ?? 0) || 0;
+  const palier = palierPossessionDe(corruption) ?? acteur?.possession?.palierDef ?? null;
+  const baseRetour = { actif, palier: palier?.id ?? null, choix, page: 81 };
+  if (!actif || !palier) {
+    const raison = options?.possessionDemoniaque !== true ? 'option-possession-desactivee'
+      : acteur?.possession?.actif !== true ? 'non-possede' : 'palier-indetermine';
+    return { ...baseRetour, actif: false, test: null, reussi: null, controleDemon: false, gainCorruption: 0, acteur, raison };
+  }
+  const desN = normaliserDes(des);
+  const bfm = bonusCarac(acteur.carac?.FM);
+  const dizaine = Math.floor(corruption / 10); // p. 81 : « decimal number of their current Corruption »
+  let ap = null;
+  let automatique = false;
+  if (palier.id === 'elu') {
+    automatique = true; // p. 82 : l'Élu déchaîne le démon quand il veut
+  } else {
+    const competence = 'Discipline (Sang-froid)';
+    const seuil = seuilDe(acteur, competence, 'FM');
+    const jet = d100(desN, { id: acteur.id, competence, motif: 'dechainement-demon', palier: palier.id, choix });
+    ap = prevoirTest({ seuil, jet, difficulte: palier.difficulte, kind: 'test', avantages, desavantages }); // difficulté du palier, p. 81
+    if (ap.choixRequis) {
+      if (optionId) ap = selectionnerOptionTest(ap, optionId);
+      else return { ...baseRetour, enAttenteInversion: true, apercu: ap, acteur };
+    }
+  }
+  const reussi = automatique || ap.reussi;
+  const jetD5 = lancerDes(desN, '1d5', { id: acteur.id, motif: 'dechainement-demon', palier: palier.id, choix }); // p. 81 : +1d5 Corruption
+  const gainCorruption = jetD5;
+  const benefice = choix === 'bonus-competence'
+    ? { type: 'bonus-competence', bonusDR: 2 }
+    : choix === 'talent'
+      ? { type: 'talent', dureeHeures: bfm + dizaine }
+      : { type: 'soin', blessures: bfm + dizaine };
+  if (reussi) {
+    return {
+      ...baseRetour,
+      test: ap, automatique, reussi: true, benefice,
+      controleDemon: false, gainCorruption,
+      acteur: avecPalierPossession({ ...acteur, corruption: corruption + gainCorruption }),
+      page: 81
+    };
+  }
+  // p. 81 : échec -> bénéfice pour une Action / une minute, puis contrôle pris par le démon
+  // (comme un échec de résistance : 1d5 + |DR| rounds/min et |DR| Corruption, p. 81)
+  const drAbs = Math.abs(Math.min(0, ap.dr));
+  const duree = lancerDes(desN, '1d5', { id: acteur.id, motif: 'controle-demon', palier: palier.id, issue: 'echec' }) + drAbs;
+  return {
+    ...baseRetour,
+    test: ap, automatique, reussi: false,
+    benefice: { ...benefice, dureeLimitee: '1 action / 1 minute' }, // p. 81
+    controleDemon: true, gainCorruption: gainCorruption + drAbs,
+    dureeControle: { valeur: duree, unite: 'rounds/min' },
+    acteur: avecPalierPossession({ ...acteur, corruption: corruption + gainCorruption + drAbs }),
+    page: 81
+  };
+}
+
+/**
+ * Exorcisme (IGG p. 82) : test prolongé à la difficulté du palier de possession (p. 81) ;
+ * la somme des DR (SL) doit atteindre la Corruption totale du possédé. params : `{ acteur,
+ * progression = 0, drAjoute = null, competence = 'Discipline (Sang-froid)', options }` ;
+ * `des` en second argument. `drAjoute` = DR directement fourni, ou sinon un test est lancé
+ * (1d100, motif 'exorcisme') et son DR retenu (les DR négatifs ne font pas progresser).
+ * Option `possessionDemoniaque` requise ET possession active ; sinon aucun effet, aucun dé.
+ * Succès (`exorcise: true`) : l'hôte recouvre le contrôle total (`possession.actif = false`)
+ * et obtient gratuitement le talent `tainted-vessel` (IPG p. 67).
+ */
+export function resoudreExorcisme({ acteur, progression = 0, drAjoute = null, competence = 'Discipline (Sang-froid)', options = null } = {}, des) {
+  if (!acteur) throw new RangeError('resoudreExorcisme exige params.acteur.');
+  const actif = options?.possessionDemoniaque === true && acteur?.possession?.actif === true;
+  const corruption = Number(acteur.corruption ?? 0) || 0;
+  const palier = palierPossessionDe(corruption) ?? acteur?.possession?.palierDef ?? null;
+  if (!actif || !palier) {
+    const raison = options?.possessionDemoniaque !== true ? 'option-possession-desactivee'
+      : acteur?.possession?.actif !== true ? 'non-possede' : 'palier-indetermine';
+    return {
+      actif: false, exorcise: false, raison,
+      progressionTotale: Number(progression) || 0, cibleCorruption: corruption, test: null, acteur, page: 82
+    };
+  }
+  const desN = normaliserDes(des);
+  const caracFallback = caracFallbackDe(competence);
+  let apport;
+  let ap = null;
+  if (drAjoute !== null && drAjoute !== undefined && Number.isFinite(Number(drAjoute))) {
+    apport = Number(drAjoute); // DR fourni directement (test prolongé déjà lancé ailleurs)
+  } else {
+    const seuil = seuilDe(acteur, competence, caracFallback);
+    const jet = d100(desN, { id: acteur.id, competence, motif: 'exorcisme', palier: palier.id });
+    ap = prevoirTest({ seuil, jet, difficulte: palier.difficulte, kind: 'test' }); // difficulté du palier, p. 82
+    apport = ap.dr;
+  }
+  const progressionTotale = Math.max(0, (Number(progression) || 0) + Math.max(0, apport)); // p. 82 : les SL s'accumulent
+  const exorcise = progressionTotale >= corruption; // p. 82 : SL >= Corruption totale -> démon exorcisé
+  let acteur2 = acteur;
+  if (exorcise) {
+    // p. 82 : contrôle total retrouvé ; IPG p. 67 : talent Vase souillé (tainted-vessel) gratuit
+    const talents = acteur.talents ?? [];
+    acteur2 = {
+      ...acteur,
+      talents: possedeTalent(talents, 'tainted-vessel') ? talents : [...talents, 'tainted-vessel'],
+      possession: { ...(acteur.possession ?? {}), actif: false, exorcise: true, palier: palier.id, palierDef: palier }
+    };
+  }
+  return {
+    actif: true, exorcise, raison: null,
+    palier: palier.id, difficulte: palier.difficulte, competence,
+    apport, progressionTotale, cibleCorruption: corruption,
+    test: ap, talentTaintedVesselOffert: exorcise, acteur: acteur2, page: 82
+  };
+}
+
+/**
+ * Invocation de démon (IGG p. 82) : méthode inverse de l'exorcisme — on ajoute les DR positifs
+ * à la Corruption de l'hôte jusqu'à 100+ (manifestation du démon). params : `{ acteur,
+ * drAjoute = null, competence = 'Discipline (Sang-froid)', options }` ; `des` en second argument.
+ * `drAjoute` = DR fourni directement, ou sinon un test est lancé (1d100, motif
+ * 'invocation-demon'). Option `possessionDemoniaque` requise ; sinon aucun effet, aucun dé.
+ */
+export function resoudreInvocationDemon({ acteur, drAjoute = null, competence = 'Discipline (Sang-froid)', options = null } = {}, des) {
+  if (!acteur) throw new RangeError('resoudreInvocationDemon exige params.acteur.');
+  const actif = options?.possessionDemoniaque === true;
+  const corruptionAvant = Number(acteur.corruption ?? 0) || 0;
+  if (!actif) {
+    return { actif: false, manifeste: false, raison: 'option-possession-desactivee', gain: 0, corruptionAvant, corruptionApres: corruptionAvant, test: null, acteur, page: 82 };
+  }
+  const desN = normaliserDes(des);
+  const caracFallback = caracFallbackDe(competence);
+  let apport;
+  let ap = null;
+  if (drAjoute !== null && drAjoute !== undefined && Number.isFinite(Number(drAjoute))) {
+    apport = Number(drAjoute);
+  } else {
+    const seuil = seuilDe(acteur, competence, caracFallback);
+    const jet = d100(desN, { id: acteur.id, competence, motif: 'invocation-demon' });
+    ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' });
+    apport = ap.dr;
+  }
+  const gain = Math.max(0, apport); // p. 82 : seuls les DR positifs s'ajoutent à la Corruption
+  const corruptionApres = corruptionAvant + gain;
+  return {
+    actif: true, manifeste: corruptionApres >= 100, // p. 82 : 100 Corruption ou plus -> le démon se manifeste
+    gain, corruptionAvant, corruptionApres, test: ap, acteur: { ...acteur, corruption: corruptionApres }, page: 82
+  };
+}
+
+/**
+ * Seuils de liaison d'un démon (IGG p. 83) : test prolongé de groupe dont le nombre de succès
+ * requis dépend du rôle du démon — Troupe 25 (Exposition mineure), Élite 50 (modérée),
+ * Chef 75 (majeure). Un Daemonhost lié de cette façon débute avec une Corruption égale au
+ * seuil atteint (p. 83).
+ */
+export const SEUILS_LIEN_DEMON = Object.freeze({
+  troupe: Object.freeze({ seuil: 25, exposition: 'mineure', page: 83 }),
+  elite: Object.freeze({ seuil: 50, exposition: 'moderee', page: 83 }),
+  chef: Object.freeze({ seuil: 75, exposition: 'majeure', page: 83 })
+});
+
+/**
+ * Résout une étape de la liaison d'un démon (IGG p. 83). params : `{ roleDemon, progression = 0,
+ * drAjoute = 0, maladresse = false, options }` — fonction pure, aucun dé. Option
+ * `possessionDemoniaque` requise ; sinon aucun effet.
+ *
+ * - `lie: true` si `progression + drAjoute >= seuil` (succès du test prolongé de groupe) ;
+ *   `corruptionInitiale` = le seuil atteint (Corruption de départ du Daemonhost lié, p. 83).
+ * - `exposition` = gravité de Corruption à résister pour les personnages impliqués
+ *   (mineure/moderee/majeure, p. 83).
+ * - `maladresse` (échec grave) -> `risquePhenomenesOuPerils: true` (p. 83 : un effet des tables
+ *   Phénomènes psychiques (p. 164) ou Périls du Warp (p. 165) peut en résulter).
+ * Les entreprises « Nom véritable » et « Rituel de liaison » (IPG p. 135-136) préparent la
+ * liaison en amont.
+ */
+export function resoudreLienDemon({ roleDemon, progression = 0, drAjoute = 0, maladresse = false, options = null } = {}) {
+  const seuilDef = SEUILS_LIEN_DEMON[roleDemon];
+  if (!seuilDef) throw new RangeError(`roleDemon inconnu : ${roleDemon} (attendu 'troupe', 'elite' ou 'chef', p. 83)`);
+  const actif = options?.possessionDemoniaque === true;
+  if (!actif) {
+    return { actif: false, lie: false, raison: 'option-possession-desactivee', roleDemon, seuil: seuilDef.seuil, progressionTotale: 0, corruptionInitiale: null, exposition: seuilDef.exposition, risquePhenomenesOuPerils: false, page: 83 };
+  }
+  const progressionTotale = (Number(progression) || 0) + (Number(drAjoute) || 0);
+  const lie = progressionTotale >= seuilDef.seuil;
+  return {
+    actif: true,
+    lie,
+    roleDemon,
+    seuil: seuilDef.seuil,
+    progressionTotale,
+    corruptionInitiale: lie ? seuilDef.seuil : null, // p. 83 : Corruption initiale du Daemonhost lié
+    exposition: seuilDef.exposition, // p. 83 : Corruption à résister par les personnages impliqués
+    risquePhenomenesOuPerils: maladresse === true, // p. 83 : échec grave / maladresse -> Phénomènes ou Périls (p. 164-165)
+    page: 83
+  };
+}
+
+/**
+ * Gravité d'un Savoir interdit (IGG p. 78), par Ordo : `mineure` / `majeure`.
+ * `resume` = paraphrase courte en français ; ne jamais recopier le texte du livre.
+ */
+export const SEVERITE_SAVOIR_INTERDIT = Object.freeze({
+  hereticus: Object.freeze({
+    mineure: Object.freeze({ id: 'mineure', resume: 'Contact avec des personnages infracteurs connus pour travailler avec des agents radicaux de l’Ordo Hereticus (hereteks, psykers renégats, contrebandiers).', page: 78 }),
+    majeure: Object.freeze({ id: 'majeure', resume: 'Connaissance de la sorcellerie du Warp et de pouvoirs psychiques interdits, hors des bornes de l’Impérium.', page: 78 })
+  }),
+  malleus: Object.freeze({
+    mineure: Object.freeze({ id: 'mineure', resume: 'Identification de connaissances sur les démons, le Chaos et les cultes qui seraient autrement censurées.', page: 78 }),
+    majeure: Object.freeze({ id: 'majeure', resume: 'Connaissance de la façon d’invoquer et de lier des démons (hôtes de démons, Lames de démons).', page: 78 })
+  }),
+  xenos: Object.freeze({
+    mineure: Object.freeze({ id: 'mineure', resume: 'Connaissance d’objets xenos, comment les obtenir et les utiliser.', page: 78 }),
+    majeure: Object.freeze({ id: 'majeure', resume: 'Connaissance des services xenos, comment les contacter et les utiliser (chasseurs de primes xenos, guides en espace frontalier).', page: 78 })
+  })
+});
+
+/**
+ * Conséquences d'un Savoir interdit (IGG p. 78) : réponses sociétales, effets négatifs et
+ * effets positifs (dont Supériorité contre les ennemis concernés, `superiorite: true`).
+ */
+export const CONSEQUENCES_SAVOIR_INTERDIT = Object.freeze({
+  sociétales: Object.freeze([
+    Object.freeze({ id: 'autorites-imperiales', resume: 'La connaissance interdite attire l’attention des autorités impériales (Arbites, investigateurs du Ministorum, inquisiteurs) qui cherchent à l’éradiquer et à purger ceux qui la détiennent, personnages compris.', page: 78 }),
+    Object.freeze({ id: 'ennemis', resume: 'Les ennemis des personnages cherchent à s’emparer de la connaissance ou à les détourner de l’Impérium (démons en négociation, Aeldari perfides).', page: 78 })
+  ]),
+  negatives: Object.freeze([
+    Object.freeze({ id: 'foi-affaiblie', resume: 'Connaissances de cultes, outils d’infracteurs et fréquentation d’abominations affaiblissent la foi en l’Impérium et tachent l’âme comme un gain de Corruption.', page: 78 }),
+    Object.freeze({ id: 'subtilite-recidive', resume: 'L’usage de ressources de récidivistes peut se répandre et peser sur la Subtilité.', page: 78 }),
+    Object.freeze({ id: 'tomes-du-chaos', resume: 'Tomes du Chaos, connaissance du Warp et consorts transmettent de la Corruption.', page: 78 }),
+    Object.freeze({ id: 'phenomenes-warp', resume: 'Toute activité démoniaque dans la zone peut causer des Phénomènes psychiques, pesant sur la Subtilité.', page: 78 }),
+    Object.freeze({ id: 'esprit-marqué-xenos', resume: 'Le contact avec des créatures ou de l’équipement xenos peut briser l’esprit ou laisser une tache sur la psyché, équivalente à de la Corruption.', page: 78 }),
+    Object.freeze({ id: 'subtilite-xenos', resume: 'La fréquentation d’entités xenos peut se répandre et peser sur la Subtilité.', page: 78 })
+  ]),
+  positifs: Object.freeze([
+    Object.freeze({ id: 'cultes-identifies', superiorite: true, resume: 'Identifier les cultes et leurs différences : Supériorité contre les ennemis concernés.', page: 78 }),
+    Object.freeze({ id: 'demons-bannis', superiorite: true, resume: 'Connaître la façon de bannir les démons et leurs capacités : Supériorité contre les ennemis concernés.', page: 78 }),
+    Object.freeze({ id: 'tactiques-xenos', superiorite: true, resume: 'Connaître leurs tactiques, armes et capacités : Supériorité contre les ennemis concernés.', page: 78 })
+  ]),
+  page: 78
+});
+
+// ---------------------------------------------------------------------------
 // Exposition à la Corruption et réduction Tech-Adept (Core p. 221 ; PL p. 126-127)
 // ---------------------------------------------------------------------------
 
@@ -434,11 +962,21 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  *   1d100 indépendants (un pour la colonne positive, un pour la colonne négative de
  *   `TABLE_MUTATIONS_SUBTILES`, p. 66), en relançant seulement la colonne en doublon (p. 66, 224),
  *   et l'on applique la paire obtenue, `dissolution.type === 'mutations-subtiles'`.
+ * - Options IGG (éteintes par défaut, voir `OPTIONS_INQUISITION_DEFAUT`) :
+ *   - `options.possessionDemoniaque === true` + `acteur.possession.actif === true` : la limite de
+ *     l'âme Core p. 224 est levée (IGG p. 80 : `progenitureChaos` forcé à false malgré mutations
+ *     > BE ou malignités > BFM) et le palier de possession de l'acteur est mis à jour
+ *     (`palierPossessionDe`) ;
+ *   - `options.marquesPhysiquesChaos === true` + `utiliserMarquesChaos === true` : en cas de
+ *     Dissolution standard, on lance en plus 1d100 sur `TABLE_MARQUES_CHAOS` (IGG p. 50, avec
+ *     relance de doublon p. 224), ajouté à `acteur.marquesChaos` et rapporté dans
+ *     `dissolution.marqueChaos` (avec l'éventuelle `noteCoquille`).
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
     acteur, forgerAme = false, origine = null, avantages = [], desavantages = [], optionId,
-    taintedVessel = false, utiliserMutationsSubtiles = false
+    taintedVessel = false, utiliserMutationsSubtiles = false, utiliserMarquesChaos = false,
+    options = null
   } = params ?? {};
   // PL p. 127 : un Tech-Adept submergé par la Corruption technologique teste Tech (carac. Int) ;
   // une compétence explicite prime, avec sa caractéristique de repli (p. 92 : Endurance -> E).
@@ -446,6 +984,9 @@ export function resoudreTestSeuilCorruption(params, des) {
   const caracFallback = params?.caracFallback ?? caracFallbackDe(competence);
   if (!acteur) throw new RangeError('resoudreTestSeuilCorruption exige params.acteur.');
   const desN = normaliserDes(des);
+  // IGG p. 80 : sous possession démoniaque (option activée), la limite de l'âme p. 224 est levée
+  const possessionActive = options?.possessionDemoniaque === true && acteur?.possession?.actif === true;
+  const acteurBase = possessionActive ? avecPalierPossession(acteur) : acteur;
   const seuilC = seuilCorruptionDe(acteur);
   const corruptionAvant = Number(acteur.corruption ?? 0) || 0;
   const seuilTest = seuilDe(acteur, competence, caracFallback);
@@ -459,9 +1000,10 @@ export function resoudreTestSeuilCorruption(params, des) {
     }
   }
   const base = {
-    enAttenteInversion: false, acteur, test: ap, resiste: false,
+    enAttenteInversion: false, acteur: acteurBase, test: ap, resiste: false,
     depasseSeuil: corruptionAvant > seuilC,
-    progenitureChaos: limiteAme(acteur)
+    progenitureChaos: possessionActive ? false : limiteAme(acteur), // IGG p. 80 : limite de l'âme levée
+    palierPossession: possessionActive ? (acteurBase.possession?.palier ?? null) : null
   };
   if (ap.reussi) {
     // p. 221 : on résiste pour l'instant, mais il faudra retester au prochain gain de Corruption
@@ -526,18 +1068,27 @@ export function resoudreTestSeuilCorruption(params, des) {
       ? { ...acteur2, mutations: [...possedes, entree.id] }
       : { ...acteur2, malignites: [...possedes, entree.id] };
     dissolution = { type, jetD10, jetD100, entree, relances, page: type === 'mutation' ? 222 : 223 };
+    if (options?.marquesPhysiquesChaos === true && utiliserMarquesChaos === true) {
+      // IGG p. 50 (option activée) : 1d100 supplémentaire sur la table des Marques physiques du
+      // Chaos, avec relance de doublon (p. 224) ; la marque est ajoutée à `acteur.marquesChaos`
+      const { jet: jetM, entree: entreeM, relances: relM } = tirerTableSansDoublon(desN, acteur.id, acteur2.marquesChaos ?? [], TABLE_MARQUES_CHAOS, 'table-marques-chaos');
+      acteur2 = { ...acteur2, marquesChaos: [...(acteur2.marquesChaos ?? []), entreeM.id] };
+      dissolution = { ...dissolution, marqueChaos: { jet: jetM, entree: entreeM, relances: relM, noteCoquille: entreeM.noteCoquille ?? null, page: 50 } };
+    }
   }
+  const acteurFinal = possessionActive ? avecPalierPossession(acteur2) : acteur2; // IGG p. 81 : palier mis à jour
   return {
     ...base,
-    acteur: acteur2,
+    acteur: acteurFinal,
     resiste: false,
     forgerAme: false,
     perteCorruption: perte,
     dissolution,
     immuniseMutation: taintedVessel === true, // IPG p. 67 (Tainted Vessel)
     // p. 221 + p. 224 : après Dissolution, le bonus de FM a été retiré -> on réévalue le dépassement du seuil
-    depasseSeuil: acteur2.corruption > seuilC,
-    progenitureChaos: limiteAme(acteur2) // p. 224 : Limite de l'âme après ajout
+    depasseSeuil: acteurFinal.corruption > seuilC,
+    progenitureChaos: possessionActive ? false : limiteAme(acteurFinal), // p. 224 ; IGG p. 80 : limite levée sous possession
+    palierPossession: possessionActive ? (acteurFinal.possession?.palier ?? null) : null
   };
 }
 
