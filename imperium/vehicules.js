@@ -423,7 +423,7 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
  * - 14-15 marcheur `chuteSiImmobilise` : sous « lente », test de Pilotage du conducteur, échec →
  *   `renverse` (le marcheur est à terre, p. 73) ;
  * - 16+ détruit : 1d10+10 et enflammé (p. 227) ; trait Volatile Cargo (p. 80) : l'explosion frappe
- *   toute la Zone (`detail.zoneEntire`).
+ *   toute la Zone (`detail.zoneEntiere`).
  * Champs facultatifs lus comme faux/0 si absents : `chenillesBlindeesUtilisees`, `malusControle`,
  * `renverse`, `quirks`.
  */
@@ -467,10 +467,14 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
   let effet = entree.effet;
   let diffControle = entree.controle;
   let controleSiConducteurTouche = entree.controleSiConducteurTouche ?? null;
+  // Entrée effectivement appliquée (un repli 10/11 vers 'equipage' reprend l'entrée equipage du
+  // type, p. 72-73 : ex. 8-9 aéronef `chaqueOccupant`).
+  let entreeEff = entree;
   const repliEquipage = () => {
     effet = 'equipage';
-    diffControle = entreeEquipage?.controle ?? null;
-    controleSiConducteurTouche = entreeEquipage?.controleSiConducteurTouche ?? null;
+    entreeEff = entreeEquipage ?? entree;
+    diffControle = entreeEff?.controle ?? null;
+    controleSiConducteurTouche = entreeEff?.controleSiConducteurTouche ?? null;
   };
   if (effet === 'cargaison' && !aTrait(v.traits, 'cargo', 'cargaison')) repliEquipage();
   if (effet === 'arme' && armesDisponibles.length === 0) repliEquipage();
@@ -525,21 +529,25 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
   } else if (effet === 'equipage' || effet === 'equipageSonne') {
     const openTout = aTrait(v.traits, 'open', 'ouvert');
     const openPassagers = aTrait(v.traits, 'open-passengers', 'passagers-ouverts'); // MRG p. 84 : variante
-    let victime = null;
-    if (occupantsL.length > 0) {
-      // p. 72-73 : un individu choisi au hasard parmi l'équipage/les passagers.
+    // 8-9 aéronef : CHAQUE occupant teste, aucun dé de choix n'est consommé (p. 72).
+    const chaqueOccupant = effet === 'equipage' && entreeEff.chaqueOccupant === true && occupantsL.length > 0;
+    // p. 72-73 : sinon, un individu choisi au hasard parmi l'équipage/les passagers.
+    const choisirVictime = () => {
+      if (occupantsL.length === 0) return null;
       const n = occupantsL.length;
       const jet = lancerDes(des, `1d${n}`, { motif: 'choix-occupant', nbOccupants: n });
-      victime = occupantsL[(jet - 1) % n];
-    }
+      return occupantsL[(jet - 1) % n];
+    };
+    const victime = chaqueOccupant ? null : choisirVictime();
     // p. 227 : la victime peut ajouter l'armure du véhicule ; p. 226 (Open) elle ne le peut pas ;
     // p. 84 (Open Passengers) : idem pour un passager.
     const ignoreArmureVehicule = openTout || (openPassagers && victime != null && (v.passagersIds ?? []).includes(victime.id));
-    if (effet === 'equipage' && entree.chaqueOccupant && occupantsL.length > 0) {
+    if (chaqueOccupant) {
       // MRG p. 72 (Flyer 8-9) : CHAQUE occupant teste Endurance (+0) ou subit 1d10 à une localisation aléatoire.
       const liste = occupantsL.map(o => {
         const test = prevoirTest({
-          seuil: Number(o?.carac?.E) || 0, jet: d100(des, { motif: 'occupant-endurance', occupant: o?.id ?? null }),
+          seuil: seuilDe(o, 'Endurance (Résistance)', 'E'), // p. 72 : Fortitude (Endurance), repli E (p. 92)
+          jet: d100(des, { motif: 'occupant-endurance', occupant: o?.id ?? null }),
           difficulte: 'intermediaire', kind: 'test'
         });
         let degats = null;
@@ -553,7 +561,8 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
       let sonne = false;
       if (victime) {
         testSonne = prevoirTest({
-          seuil: Number(victime?.carac?.E) || 0, jet: d100(des, { motif: 'equipage-sonne', occupant: victime?.id ?? null }),
+          seuil: seuilDe(victime, 'Endurance (Résistance)', 'E'), // p. 73 : Fortitude (Endurance), repli E (p. 92)
+          jet: d100(des, { motif: 'equipage-sonne', occupant: victime?.id ?? null }),
           difficulte: 'intermediaire', kind: 'test'
         });
         sonne = !testSonne.reussi;
@@ -564,7 +573,7 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
       };
     } else {
       const degatsEquipage = arme ? null : appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'equipage-touche' })); // p. 227 : hors attaque, 1d10
-      detail = { equipageTouche: true, chaqueOccupant: entree.chaqueOccupant === true, victime: victime?.id ?? null, degatsEquipage, ignoreArmureVehicule };
+      detail = { equipageTouche: true, chaqueOccupant: entreeEff.chaqueOccupant === true, victime: victime?.id ?? null, degatsEquipage, ignoreArmureVehicule };
     }
   } else if (effet === 'cargaison') {
     detail = { cargaisonTouchee: true };
@@ -606,7 +615,8 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
       const testChute = prevoirTest({
         seuil: seuilDe(pilote, 'Pilotage', 'Ag') + (Number(nv.malusControle) || 0),
         jet: d100(des, { motif: 'chute-marcheur', competence: 'Pilotage', difficulte: 'intermediaire' }),
-        difficulte: 'intermediaire', kind: 'test'
+        // p. 226 : Manœuvrable +1 DR à tous les tests de Pilotage.
+        difficulte: 'intermediaire', bonusDR: aTrait(v.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0, kind: 'test'
       });
       if (!testChute.reussi) nv.renverse = true;
       detail = { vitesse: nv.vitesse, tombe: nv.tombe === true, testChute, renverse: nv.renverse === true };
@@ -618,7 +628,7 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
     const degatsOccupants = appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'vehicule-detruit' }) + 10); // p. 227 : 1d10+10 et enflammé
     detail = {
       degatsOccupants, etat: 'enflamme',
-      zoneEntire: aTrait(v.traits, 'volatile-cargo', 'cargaison-volatile') // MRG p. 80 : l'explosion frappe toute la Zone
+      zoneEntiere: aTrait(v.traits, 'volatile-cargo', 'cargaison-volatile') // MRG p. 80 : l'explosion frappe toute la Zone
     };
   }
 
@@ -842,89 +852,89 @@ export function changerInstinctTechThrall({ technicien, techThrall, type, nouvel
 // Traits de vehicule supplementaires (Macharian Requisition Guide, p. 74-85)
 // ---------------------------------------------------------------------------
 
-export const TRAITS_VEHICULE_MRG = {
-  frail: {
+export const TRAITS_VEHICULE_MRG = Object.freeze({
+  frail: Object.freeze({
     id: 'frail',
     nom: 'Fragile',
     nomEn: 'Frail',
     resume: 'Lance 2d10 pour un crit de vehicule et garde le pire resultat (p. 84).',
     page: 84,
-  },
-  'armoured-tracks': {
+  }),
+  'armoured-tracks': Object.freeze({
     id: 'armoured-tracks',
     nom: 'Chenilles blindees',
     nomEn: 'Armoured Tracks',
     resume: 'Ignore le premier Engine/Wheels Hit subi ; reinitialise apres reparation (p. 78-80).',
     page: 80,
-  },
-  'volatile-cargo': {
+  }),
+  'volatile-cargo': Object.freeze({
     id: 'volatile-cargo',
-    nom: ' cargaison volatile',
+    nom: 'Cargaison volatile',
     nomEn: 'Volatile Cargo',
     resume: 'Si le vehicule est detruit, toute la Zone subit les degats (p. 80).',
     page: 80,
-  },
-  sluggish: {
+  }),
+  sluggish: Object.freeze({
     id: 'sluggish',
     nom: 'Lent',
     nomEn: 'Sluggish',
     resume: 'Demarre en lente ; +1 cran de vitesse par tour si deplace, sans depasser rapide (p. 84).',
     page: 84,
-  },
-  'sturdy-tracks': {
+  }),
+  'sturdy-tracks': Object.freeze({
     id: 'sturdy-tracks',
     nom: 'Chenilles robustes',
     nomEn: 'Sturdy Tracks',
     resume: 'Ignore les terrains difficiles (p. 78-80).',
     page: 80,
-  },
-  'sturdy-wheels': {
+  }),
+  'sturdy-wheels': Object.freeze({
     id: 'sturdy-wheels',
     nom: 'Roues robustes',
     nomEn: 'Sturdy Wheels',
     resume: 'Ignore les terrains difficiles (p. 85).',
     page: 85,
-  },
-  'high-ground': {
+  }),
+  'high-ground': Object.freeze({
     id: 'high-ground',
     nom: 'Sur les hauteurs',
     nomEn: 'High Ground',
     resume: 'Avantage aux tests du pilote contre une cible en contrebas (p. 75, 81-82).',
     page: 82,
-  },
-  'cargo-hauler': {
+  }),
+  'cargo-hauler': Object.freeze({
     id: 'cargo-hauler',
     nom: 'Transporteur de cargaison',
     nomEn: 'Cargo Hauler',
     resume: 'Peut transporter un vehicule de taille inferieure ou egale a grande, ou un conteneur (p. 74).',
     page: 74,
-  },
-  'mount-options': {
+  }),
+  'mount-options': Object.freeze({
     id: 'mount-options',
     nom: 'Options de montage',
     nomEn: 'Mount Options',
-    resume: "L'encombrement maximum d'une arme montee vaut la valeur du trait (2, 3 ou 3) (p. 75, 82, 85).",
+    resume: "L'encombrement maximal d'une arme montee vaut la valeur du trait (2 ou 3 selon le vehicule) (p. 75, 82, 85).",
     page: 85,
-  },
-  'auspex-suite': {
+  }),
+  'auspex-suite': Object.freeze({
     id: 'auspex-suite',
     nom: "Suite d'auspex",
     nomEn: 'Auspex Suite',
     resume: 'Auspex extreme, multicompasse et vox caster integres (p. 85).',
     page: 85,
-  },
-};
+  }),
+});
 
 // Variante du trait open-passengers (p. 84) : vehicule a passagers ouverts.
-export const VARIANTES_TRAITS_VEHICULE = {
-  'open-passengers': {
+export const VARIANTES_TRAITS_VEHICULE = Object.freeze({
+  'open-passengers': Object.freeze({
     id: 'open-passengers',
     nom: 'Passagers a decouvert',
     nomEn: 'Open Passengers',
     resume: "Les passagers sont a decouvert : jets de protection et jets d'ejection simplifiees (p. 84).",
     page: 84,
-  },
-};
+  }),
+});
 
 // Tous les traits supplementaires connus, y compris les variantes.
 export function tousLesTraitsVehicule() {
@@ -957,7 +967,8 @@ export function terrainsDifficilesIgnores(vehicule) {
 export function progressionSluggish(vehicule, vitesseActuelle = 'lente') {
   if (!aTrait(vehicule?.traits, 'sluggish')) return vitesseActuelle;
   const i = VITESSES_VEHICULE.indexOf(vitesseActuelle);
-  if (i === -1 || i >= VITESSES_VEHICULE.indexOf('rapide')) return vitesseActuelle;
+  // « immobilise » (sous « lente », p. 227) ne progresse pas : le trait part de « lente » (p. 84).
+  if (i <= 0 || i >= VITESSES_VEHICULE.indexOf('rapide')) return vitesseActuelle;
   return VITESSES_VEHICULE[i + 1];
 }
 
@@ -997,21 +1008,21 @@ export function equipementAuspexSuite(vehicule) {
 }
 
 /**
- * Test d'ejection quand le vehicule est hors de controle (p. 84, variante Open Passengers) :
- * test d'Agilite du passager ; sur un echec, il est ejecte et subit les degats indiques
- * (`degatsEjection`, 1d10+DR par defaut, p. 84).
+ * Test d'éjection quand le véhicule est hors de contrôle (Core p. 226, variante Open Passengers
+ * MRG p. 84) : test Intermédiaire (+0) de Réflexes du passager (p. 226, 84) ; sur un échec, il est
+ * projeté. Le livre n'imprime aucun dégât à l'éjection : `degatsEjection` n'est pris en compte que
+ * s'il est fourni explicitement (ex. crash, 1d10 p. 226).
  */
 export function testEjectionHorsDeControle({ occupant, degatsEjection = null, difficulte = 'intermediaire' } = {}, des) {
   const test = prevoirTest({
-    seuil: seuilDe(occupant, 'Agilité', 'Ag'),
-    jet: d100(des, { motif: 'ejection-hors-de-controle', competence: 'Agilité', difficulte }),
+    seuil: seuilDe(occupant, 'Réflexes', 'Ag'), // p. 226/84 : Réflexes (repli Ag, p. 92)
+    jet: d100(des, { motif: 'ejection-hors-de-controle', competence: 'Réflexes', difficulte }),
     difficulte, kind: 'test'
   });
   const ejecte = !test.reussi;
   let degats = null;
-  if (ejecte) {
-    const expr = degatsEjection ?? `1d10+${Math.abs(Math.min(0, test.dr))}`; // chute = |DR|
-    degats = { expression: expr, valeur: lancerDes(des, expr, { motif: 'ejection-hors-de-controle-degats' }) };
+  if (ejecte && degatsEjection) {
+    degats = { expression: degatsEjection, valeur: lancerDes(des, degatsEjection, { motif: 'ejection-hors-de-controle-degats' }) };
   }
   return { occupant, test, reussi: test.reussi, ejecte, degats, page: 84 };
 }
@@ -1021,19 +1032,24 @@ export function testEjectionHorsDeControle({ occupant, degatsEjection = null, di
 // ---------------------------------------------------------------------------
 
 export const ACTIONS_VEHICULE_MRG = Object.freeze([
-  Object.freeze({ id: 'abattre-aeronef', nom: 'Abattre un aeronef', nomEn: 'Bring It Down', competence: 'Pilotage', oppose: 'Pilotage', resume: 'Test oppose de Pilotage pour forcer un aeronef au sol : sur un succes, la cible devient hors de controle et subit un crit aeronef.', noteCoquille: 'p. 69 : coquille du livre notee (condition incoherente avec la table aeronef p. 72) ; on applique la table aeronef.', page: 69 }),
-  Object.freeze({ id: 'ecraser-vehicule', nom: 'Ecraser', nomEn: 'Crush', competence: 'Pilotage', oppose: 'Esquive ou Pilotage', resume: 'Pilotage Difficile (-10) oppose : ecraser un ennemi au sol ou endommager un vehicule adverse.', page: 70 }),
-  Object.freeze({ id: 'atterrissage-urgence', nom: 'Atterrissage d\'urgence', nomEn: 'Emergency Landing', competence: 'Pilotage', oppose: null, resume: 'Pilotage Intermediaire (+0) en reaction : poser un aeronef en securite ; echec = crit aeronef et hors de controle.', page: 70 }),
-  Object.freeze({ id: 'se-rapprocher', nom: 'Se rapprocher', nomEn: 'Get in Close', competence: 'Pilotage', oppose: 'Pilotage', resume: 'Pilotage Intermediaire (+0) oppose pour entrer dans la meme Zone qu\'un vehicule adverse.', page: 70 }),
-  Object.freeze({ id: 'sauter-sur-vehicule', nom: 'Sauter sur un vehicule', nomEn: 'Make the Jump', competence: 'Athlétisme', oppose: null, resume: 'Athlétisme Difficile (-10) passager, Ardu (-20) conducteur ; chute = |DR| degats.', page: 70 }),
-  Object.freeze({ id: 'prendre-le-volant', nom: 'Prendre le volant', nomEn: 'Take the Wheel', competence: 'Pilotage', oppose: 'Pilotage si le volant est tenu', resume: 'Pilotage Intermediaire (+0), oppose si un autre conducteur s\'accroche ; reussite = nouveau conducteur.', page: 71 }),
-  Object.freeze({ id: 'faufiler-vehicule', nom: 'Se faufiler', nomEn: 'Thread the Needle', competence: 'Pilotage', oppose: null, resume: 'Pilotage Difficile (-10) pour franchir un passage etroit ou un terrain difficile.', page: 71 }),
-  Object.freeze({ id: 'utiliser-arme-vehicule', nom: 'Utiliser une arme de vehicule', nomEn: 'Use Vehicle Weapon', competence: 'selon arme', oppose: null, resume: 'Tir avec une arme montee depuis le vehicule (tag de role requis).', page: 71 }),
+  Object.freeze({ id: 'abattre-aeronef', nom: 'Abattre un aeronef', nomEn: 'Bring It Down', competence: 'Tir', oppose: null, resume: 'Attaque à distance sur un véhicule volant : sur un succès, la cible descend d’1 Zone vers le sol au lieu de subir un crit ; si elle touche le sol, elle subit un crit (p. 69).', noteCoquille: 'p. 69 : le livre écrit « si le véhicule touche le sol après avoir raté ce test » (formulation reprise de l’atterrissage d’urgence) ; appliqué : attaque à distance, descente d’1 Zone, crit uniquement au contact du sol.', page: 69 }),
+  Object.freeze({ id: 'ecraser-vehicule', nom: 'Ecraser', nomEn: 'Crush', competence: 'Pilotage', oppose: 'Pilotage ou Esquive (+0)', resume: 'Chenilles/marcheur, taille >= cible : Pilotage Difficile (-10) ; piéton touché = blessure critique directe, véhicule = +2 au crit par point au-delà de l’armure (p. 69-70).', page: 70 }),
+  Object.freeze({ id: 'atterrissage-urgence', nom: 'Atterrissage d\'urgence', nomEn: 'Emergency Landing', competence: 'Pilotage', oppose: null, resume: 'Réaction, aéronef : Pilotage (+0) ; succès = atterrissage lourd sans dégâts ; échec = descente d’1 Zone + table Flyer, et 1d5 dégâts par passager si le sol est touché (p. 69).', page: 69 }),
+  Object.freeze({ id: 'se-rapprocher', nom: 'Se rapprocher', nomEn: 'Get in Close', competence: 'Pilotage', oppose: null, resume: 'Pilotage (+0) simple contre un véhicule de la même Zone : succès = portée immédiate (p. 70).', page: 70 }),
+  Object.freeze({ id: 'sauter-sur-vehicule', nom: 'Sauter sur un vehicule', nomEn: 'Make the Jump', competence: 'Athlétisme', oppose: 'Athlétisme/Réflexes si la cible est pleine', resume: 'Après Se rapprocher : Athlétisme -10 passager / -20 conducteur (le véhicule part hors de contrôle) ; cible pleine = test opposé, sinon 1 round accroché ; chute = |DR| (p. 70).', page: 70 }),
+  Object.freeze({ id: 'prendre-le-volant', nom: 'Prendre le volant', nomEn: 'Take the Wheel', competence: 'Pilotage', oppose: 'Pilotage si le volant est tenu', resume: 'Passager : Pilotage (+0), ou opposé si le conducteur résiste ; échec sans opposant = hors de contrôle (p. 71).', page: 71 }),
+  Object.freeze({ id: 'faufiler-vehicule', nom: 'Se faufiler', nomEn: 'Thread the Needle', competence: 'Pilotage', oppose: null, resume: 'Pilotage Difficile (-10) : rejoindre la Zone d’une cible ou rompre un « Se rapprocher » (p. 71).', page: 71 }),
+  Object.freeze({ id: 'utiliser-arme-vehicule', nom: 'Utiliser une arme de vehicule', nomEn: 'Use Vehicle Weapon', competence: 'selon arme', oppose: null, resume: 'Test avec une arme montée de série : tag de rôle équipage/passager et arme intacte requis (p. 71).', page: 71 }),
 ]);
 
 /** MRG p. 120 : quirk Daring, +1 DR aux actions de vehicule. */
 function bonusDRActionVehicule(v) {
   return quirksDe(v).includes('daring') ? 1 : 0;
+}
+
+/** p. 226 : Manœuvrable +1 DR à tous les tests de Pilotage ; MRG p. 120 : Daring +1 DR aux actions de véhicule. */
+function bonusDRPilotage(v) {
+  return (aTrait(v?.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0) + bonusDRActionVehicule(v);
 }
 
 /** Seuil de Pilotage du pilote, moins le malus de controle (MRG p. 72, Engine/Wing Hit). */
@@ -1042,205 +1058,291 @@ function seuilPilotageAvecMalus(v, pilote) {
 }
 
 /**
- * Abattre un aeronef (Bring It Down, p. 69) : test oppose de Pilotage. Sur un succes de
- * l'attaquant, l'aeronef cible passe hors de controle et subit un crit aeronef (p. 72).
+ * Abattre un aeronef (Bring It Down, p. 69) : ATTAQUE À DISTANCE (Tir) contre un véhicule volant.
+ * Sur un succès, au lieu de rouler sur la table Flyer, la cible descend d'1 Zone vers le sol ;
+ * elle ne subit un crit que si elle touche le sol en descendant. `auSol` = la cible n'est plus
+ * qu'à 1 Zone du sol (sa descente lui fait toucher le sol, p. 69).
  * Note : la coquille de la p. 69 est documentee dans ACTIONS_VEHICULE_MRG.
  */
-export function abattreAeronef({ vehiculeCible, piloteCible = null, attaquant, difficulte = 'difficile' } = {}, des) {
+export function abattreAeronef({ vehiculeCible, attaquant, piloteCible = null, occupants = [], auSol = false, portee = null, difficulte = 'intermediaire' } = {}, des) {
   const v = normaliserVehicule(vehiculeCible);
-  const testAttaque = prevoirTest({
-    seuil: seuilDe(attaquant, 'Pilotage', 'Ag'),
-    jet: d100(des, { motif: 'abattre-aeronef', competence: 'Pilotage', difficulte }),
-    difficulte, bonusDR: 0, kind: 'test'
-  });
-  const testDefense = prevoirTest({
-    seuil: seuilPilotageAvecMalus(vehiculeCible, piloteCible),
-    jet: d100(des, { motif: 'abattre-aeronef-defense', competence: 'Pilotage', difficulte }),
-    difficulte, bonusDR: bonusDRActionVehicule(vehiculeCible), kind: 'test'
-  });
-  const oppose = resoudreTestOppose(testAttaque, testDefense);
-  const reussi = oppose.gagnant === 'init';
-  let critique = null;
-  let cibleApres = v;
-  if (reussi) {
-    critique = roulerCritiqueVehicule({ vehicule: v, face: 'avant' }, des);
-    cibleApres = { ...v, ...critique.vehicule, horsDeControle: true };
+  if (v.type !== 'aeronef' && v.type !== 'antigrav') {
+    throw new RangeError(`Cible non volante : type « ${v.type} » (aéronef/antigrav requis, p. 69)`);
   }
-  return { vehiculeCible: cibleApres, reussi, oppose, testAttaque, testDefense, critique, page: 69 };
+  const test = prevoirTest({
+    seuil: seuilDe(attaquant, 'Tir', 'CT'), // p. 92 : Tir (Ranged) -> CT
+    jet: d100(des, { motif: 'abattre-aeronef', competence: 'Tir', portee }),
+    difficulte, bonusDR: 0, kind: 'tir'
+  });
+  if (!test.reussi) {
+    return { vehiculeCible: v, reussi: false, test, descendUneZone: false, toucheLeSol: false, critique: null, page: 69 };
+  }
+  // Succès : la cible descend d'1 Zone au lieu de subir un crit (p. 69).
+  const toucheLeSol = auSol === true;
+  let critique = null;
+  let cibleApres = { ...v, descendUneZone: true };
+  if (toucheLeSol) {
+    // p. 69 : si le véhicule touche le sol, il subit un crit (table du type, p. 72).
+    critique = roulerCritiqueVehicule({ vehicule: v, pilote: piloteCible, occupants }, des);
+    cibleApres = { ...critique.vehicule, descendUneZone: true };
+  }
+  return { vehiculeCible: cibleApres, reussi: true, test, descendUneZone: true, toucheLeSol, critique, page: 69 };
 }
 
 /**
- * Ecraser (Crush, p. 70) : Pilotage Difficile (-10) oppose a l'Esquive (cible a pied) ou au
- * Pilotage (cible vehicule). Sur un succes, les degats dependent de la taille du vehicule
- * (comme un eperonnage, p. 227) et ajoutent la difference de DR.
+ * Ecraser (Crush, p. 69-70) : Pilotage Difficile (-10) du conducteur, opposé à +0 par le Pilotage
+ * de la cible véhicule ou les Réflexes (Esquive) de la cible à pied (la difficulté -10 est celle de
+ * l'action, p. 190 : le MJ fixe la difficulté de chaque participant, +0 par défaut).
+ * - Restriction p. 69 : véhicule à chenilles ou marcheur, et taille au moins égale à celle de la cible.
+ * - Traité comme une attaque de mêlée (dégâts selon la taille du véhicule, comme l'éperonnage p. 227) ;
+ *   « Spread » si le véhicule est de taille grande ou plus (p. 69).
+ * - Cible à pied touchée : blessure critique DIRECTE (1d10 seul pour la table + localisation,
+ *   p. 69) à la place de tout dégât normal.
+ * - Cible véhicule touchée : chaque point de dégâts au-delà de l'armure de la cible ajoute +2 au
+ *   jet de sa table de crit (p. 69) ; le véhicule écraseur ne subit aucun dégât (contrairement à
+ *   l'éperonnage, p. 227).
  */
-export function ecraserVehicule({ vehicule, pilote, cible, piloteCible = null, faceCible = 'avant' } = {}, des) {
+export function ecraserVehicule({ vehicule, pilote, cible, piloteCible = null, faceCible = 'avant', occupantsCible = [] } = {}, des) {
   const v = normaliserVehicule(vehicule);
+  if (v.type !== 'chenilles' && v.type !== 'marcheur') {
+    throw new RangeError(`Crush réservé aux véhicules à chenilles ou marcheur : type « ${v.type} » (p. 69)`);
+  }
+  const tailleCible = estVehicule(cible) ? (cible.taille ?? 'moyenne') : (cible?.taille ?? 'moyenne');
+  if (TAILLES.indexOf(v.taille) < TAILLES.indexOf(tailleCible)) {
+    throw new RangeError(`Taille insuffisante : ${v.taille} < ${tailleCible} (p. 69 : taille au moins égale à la cible)`);
+  }
   const testAttaque = prevoirTest({
     seuil: seuilPilotageAvecMalus(vehicule, pilote),
     jet: d100(des, { motif: 'ecraser-vehicule', competence: 'Pilotage', difficulte: 'difficile' }),
-    difficulte: 'difficile', bonusDR: bonusDRActionVehicule(vehicule), kind: 'melee'
+    difficulte: 'difficile', bonusDR: bonusDRPilotage(vehicule), kind: 'melee'
   });
   const cibleEstVehicule = estVehicule(cible);
-  let testDefense;
-  if (cibleEstVehicule) {
-    testDefense = prevoirTest({
-      seuil: seuilPilotageAvecMalus(cible, piloteCible ?? cible),
-      jet: d100(des, { motif: 'ecraser-vehicule-defense', competence: 'Pilotage', difficulte: 'difficile' }),
-      difficulte: 'difficile', bonusDR: bonusDRActionVehicule(cible), kind: 'melee'
-    });
-  } else {
-    testDefense = prevoirTest({
-      seuil: seuilDe(cible, 'Réflexes (Esquive)', 'Ag'),
-      jet: d100(des, { motif: 'ecraser-vehicule-defense', competence: 'Réflexes (Esquive)', difficulte: 'difficile' }),
-      difficulte: 'difficile', kind: 'melee'
-    });
-  }
+  const testDefense = prevoirTest({
+    // p. 69 : opposé par le Pilotage (véhicule) ou les Réflexes (Esquive) de la cible, à +0.
+    seuil: cibleEstVehicule ? seuilPilotageAvecMalus(cible, piloteCible ?? cible) : seuilDe(cible, 'Réflexes (Esquive)', 'Ag'),
+    jet: d100(des, { motif: 'ecraser-vehicule-defense', competence: cibleEstVehicule ? 'Pilotage' : 'Réflexes (Esquive)', difficulte: 'intermediaire' }),
+    difficulte: 'intermediaire', bonusDR: cibleEstVehicule ? bonusDRPilotage(cible) : 0, kind: 'melee'
+  });
   const oppose = resoudreTestOppose(testAttaque, testDefense);
   const reussi = oppose.gagnant === 'init';
   if (!reussi) {
     return { vehicule: v, reussi: false, touche: false, oppose, testAttaque, testDefense, degats: null, page: 70 };
   }
+  // Attaque de mêlée : dégâts selon la taille du véhicule écraseur (table p. 227) + DR.
   const table = DEGATS_EPERONNAGE[v.taille] ?? DEGATS_EPERONNAGE.moyenne;
   const dr = Math.max(0, oppose.drNet);
   const total = table.fixe !== undefined ? table.fixe : table.base + dr;
-  const spread = TAILLES.indexOf(v.taille) >= TAILLES.indexOf('grande');
-  let degatsCible = total;
-  let degatsAttaquant = null;
-  if (cibleEstVehicule) {
-    const c = normaliserVehicule(cible);
-    const armureCible = faceCible === 'cote' ? c.armureCote : c.armureAvant;
-    degatsCible = Math.max(0, total - armureCible);
-    degatsAttaquant = Math.max(0, total - v.armureAvant);
+  const spread = TAILLES.indexOf(v.taille) >= TAILLES.indexOf('grande'); // p. 69 : Spread si grande ou plus
+  const degats = { taille: v.taille, table, drNet: oppose.drNet, dr, total, spread };
+  if (!cibleEstVehicule) {
+    // p. 69 : cible à pied touchée = blessure critique directe, 1d10 seul + localisation (p. 211),
+    // sans aucun dégât normal.
+    const jetBlessure = lancerDes(des, '1d10', { motif: 'ecraser-blessure-critique' });
+    const blessureCritique = { jet: jetBlessure, localisation: localisationDuJet(testAttaque.jet) };
+    return {
+      vehicule: v, reussi: true, touche: true, oppose, testAttaque, testDefense,
+      degats, cibleEstVehicule, degatsCible: null, degatsAttaquant: null, blessureCritique, page: 70
+    };
   }
+  // Cible véhicule : dégâts au-delà de son armure, chaque point ajoute +2 au jet de crit (p. 69).
+  const c = normaliserVehicule(cible);
+  const armureCible = faceCible === 'cote' ? c.armureCote : c.armureAvant;
+  const degatsCible = Math.max(0, total - armureCible);
+  const critique = roulerCritiqueVehicule({ vehicule: c, bonus: degatsCible * 2, face: faceCible, pilote: piloteCible, occupants: occupantsCible }, des);
   return {
     vehicule: v, reussi: true, touche: true, oppose, testAttaque, testDefense,
-    degats: { taille: v.taille, table, drNet: oppose.drNet, dr, total, spread },
-    cibleEstVehicule, degatsCible, degatsAttaquant, page: 70
+    degats, cibleEstVehicule, degatsCible, degatsAttaquant: null, critique, page: 70
   };
 }
 
 /**
- * Atterrissage d'urgence (Emergency Landing, p. 70) : Pilotage Intermediaire (+0) en
- * reaction. Succes : l'aeronef est pose en securite (vitesse lente, hors de controle retire).
- * Echec : crit aeronef (p. 72) et vehicule hors de controle.
+ * Atterrissage d'urgence (Emergency Landing, p. 69) : réaction du pilote d'un AÉRONEF
+ * (antigrav compris, p. 67), Pilotage Intermédiaire (+0). Succès : l'aéronef descend à pleine
+ * vitesse et se pose lourdement sans aucun dégât (p. 69). Échec : le moteur cale, l'aéronef
+ * descend d'1 Zone vers le sol et le pilote roule sur la table Flyer (p. 69, 72) ; si le véhicule
+ * touche le sol ce faisant (`auSol`), il subit le crit ET tous les passagers subissent 1d5 dégâts
+ * en plus (p. 69).
  */
-export function atterrissageUrgence({ vehicule, pilote, difficulte = 'intermediaire' } = {}, des) {
+export function atterrissageUrgence({ vehicule, pilote, occupants = [], auSol = false, difficulte = 'intermediaire' } = {}, des) {
   const v = normaliserVehicule(vehicule);
+  if (v.type !== 'aeronef' && v.type !== 'antigrav') {
+    throw new RangeError(`Atterrissage d'urgence réservé aux aéronefs : type « ${v.type} » (p. 69)`);
+  }
   const test = prevoirTest({
     seuil: seuilPilotageAvecMalus(vehicule, pilote),
     jet: d100(des, { motif: 'atterrissage-urgence', competence: 'Pilotage', difficulte, reaction: true }),
-    difficulte, bonusDR: bonusDRActionVehicule(vehicule), kind: 'reaction'
+    difficulte, bonusDR: bonusDRPilotage(vehicule), kind: 'reaction'
   });
   if (test.reussi) {
-    return { vehicule: { ...v, vitesse: 'lente', horsDeControle: false }, test, reussi: true, atterri: true, critique: null, page: 70 };
+    // p. 69 : atterrissage lourd à pleine vitesse, en visant à éviter tout dégât de l'impact.
+    return { vehicule: v, test, reussi: true, atterri: true, descendUneZone: false, toucheLeSol: false, critique: null, degatsPassagers: null, page: 69 };
   }
-  const critique = roulerCritiqueVehicule({ vehicule, face: 'avant' }, des);
+  // Échec : descente d'1 Zone et le pilote roule sur la table Flyer (p. 69, 72).
+  const critique = roulerCritiqueVehicule({ vehicule: v, pilote, occupants }, des);
+  const toucheLeSol = auSol === true;
+  let degatsPassagers = null;
+  if (toucheLeSol) {
+    // p. 69 : si le véhicule touche le sol, tous les passagers subissent 1d5 dégâts en plus.
+    const valeur = lancerDes(des, '1d5', { motif: 'atterrissage-urgence-sol' });
+    degatsPassagers = { expression: '1d5', valeur, passagers: occupants.map(o => o?.id ?? null) };
+  }
   return {
-    vehicule: { ...v, ...critique.vehicule, horsDeControle: true },
-    test, reussi: false, atterri: false, critique, page: 70
+    vehicule: critique.vehicule, test, reussi: false, atterri: false,
+    descendUneZone: true, toucheLeSol, critique, degatsPassagers, page: 69
   };
 }
 
 /**
- * Se rapprocher (Get in Close, p. 70) : Pilotage Intermediaire (+0) oppose pour entrer dans
- * la meme Zone qu'un vehicule adverse. Succes : la cible rejoint la Zone du vehicule.
+ * Se rapprocher (Get in Close, p. 70) : Pilotage Intermédiaire (+0) SIMPLE (pas de test opposé)
+ * contre un véhicule situé dans la MÊME Zone. Succès : le véhicule se place à portée immédiate
+ * de la cible et y reste (sauf si la cible s'éloigne, ex. Se faufiler). Échec : il ne se rapproche pas.
  */
-export function seRapprocher({ vehicule, pilote, cible, piloteCible = null } = {}, des) {
+export function seRapprocher({ vehicule, pilote, cible } = {}, des) {
   const v = normaliserVehicule(vehicule);
-  const testAttaque = prevoirTest({
+  if (!estVehicule(cible)) throw new RangeError(`Cible non véhicule : « Se rapprocher » vise un véhicule de la même Zone (p. 70)`);
+  const test = prevoirTest({
     seuil: seuilPilotageAvecMalus(vehicule, pilote),
     jet: d100(des, { motif: 'se-rapprocher', competence: 'Pilotage', difficulte: 'intermediaire' }),
-    difficulte: 'intermediaire', bonusDR: bonusDRActionVehicule(vehicule), kind: 'test'
+    difficulte: 'intermediaire', bonusDR: bonusDRPilotage(vehicule), kind: 'test'
   });
-  const testDefense = prevoirTest({
-    seuil: seuilPilotageAvecMalus(cible, piloteCible ?? cible),
-    jet: d100(des, { motif: 'se-rapprocher-defense', competence: 'Pilotage', difficulte: 'intermediaire' }),
-    difficulte: 'intermediaire', bonusDR: bonusDRActionVehicule(cible), kind: 'test'
-  });
-  const oppose = resoudreTestOppose(testAttaque, testDefense);
-  const reussi = oppose.gagnant === 'init';
-  const cibleApres = reussi && estVehicule(cible)
-    ? { ...normaliserVehicule(cible), dansLaMemeZoneQue: v.id ?? true }
-    : cible;
-  return { vehicule: v, cible: cibleApres, reussi, oppose, testAttaque, testDefense, page: 70 };
+  const reussi = test.reussi;
+  // p. 70 : succès, le véhicule est déplacé à portée immédiate de la cible.
+  const vehiculeApres = reussi
+    ? { ...v, porteeCible: 'immediate', dansLaMemeZoneQue: normaliserVehicule(cible).id ?? true }
+    : v;
+  return { vehicule: vehiculeApres, cible, reussi, test, page: 70 };
 }
 
 /**
- * Sauter sur un vehicule (Make the Jump, p. 70) : Athlétisme Difficile (-10) pour un
- * passager, Ardu (-20) pour le conducteur. Sur un echec, chute : degats = |DR| du test.
+ * Sauter sur un vehicule (Make the Jump, p. 70) : Athlétisme Difficult (-10) pour un passager,
+ * Ardu (-20) pour le conducteur — repli sur la Force (Athletics -> Str, p. 92). Le conducteur qui
+ * saute fait partir son véhicule hors de contrôle (p. 70). Si la cible n'a plus de place de
+ * passager, test opposé Athlétisme contre Réflexes pour pousser un occupant dehors ; en cas d'échec,
+ * le personnage s'accroche au flanc et a 1 round de plus. Échec du test : chute, dégâts = |DR| (p. 70).
  */
-export function sauterSurVehicule({ personnage, vehicule = null, conducteur = false } = {}, des) {
+export function sauterSurVehicule({ personnage, vehicule = null, vehiculeCible = null, conducteur = false, occupantCible = null } = {}, des) {
   const v = vehicule ? normaliserVehicule(vehicule) : null;
+  const cible = vehiculeCible ? normaliserVehicule(vehiculeCible) : null;
   const difficulte = conducteur ? 'ardu' : 'difficile'; // p. 70 : -10 passager, -20 conducteur
   const test = prevoirTest({
-    seuil: seuilDe(personnage, 'Athlétisme', 'Ag'),
+    seuil: seuilDe(personnage, 'Athlétisme', 'F'), // p. 92 : Athlétisme (Athletics) -> F
     jet: d100(des, { motif: 'sauter-sur-vehicule', competence: 'Athlétisme', difficulte, conducteur }),
     difficulte, bonusDR: vehicule ? bonusDRActionVehicule(vehicule) : 0, kind: 'test'
   });
   const chute = !test.reussi;
   const degatsChute = chute ? Math.abs(Math.min(0, test.dr)) : 0; // p. 70 : chute = |DR|
-  return { personnage, vehicule: v, test, reussi: test.reussi, chute, degatsChute, page: 70 };
+  // p. 70 : si c'est le conducteur qui saute, le véhicule part hors de contrôle
+  // (sauf si quelqu'un reprend le volant avant son prochain tour).
+  const vehiculeApres = v && conducteur ? { ...v, horsDeControle: true } : v;
+  // p. 70 : s'il n'y a plus de place de passager sur la cible, test opposé Athlétisme/Réflexes.
+  const ciblePleine = Boolean(cible) && (cible.passagersMax || 0) > 0 && (cible.passagersIds ?? []).length >= (cible.passagersMax || 0);
+  let opposition = null;
+  let pousseDehors = false;
+  let accroche = false;
+  if (test.reussi && ciblePleine) {
+    const testDefense = prevoirTest({
+      seuil: seuilDe(occupantCible ?? cible, 'Réflexes', 'Ag'),
+      jet: d100(des, { motif: 'sauter-sur-vehicule-defense', competence: 'Réflexes' }),
+      difficulte: 'intermediaire', kind: 'test'
+    });
+    opposition = resoudreTestOppose(test, testDefense);
+    pousseDehors = opposition.gagnant === 'init';
+    accroche = !pousseDehors; // s'accroche au flanc : 1 round de plus pour tenter de pousser le conducteur
+  }
+  return {
+    personnage, vehicule: vehiculeApres, vehiculeCible: cible,
+    test, reussi: test.reussi, chute, degatsChute, conducteur,
+    horsDeControle: Boolean(v && conducteur),
+    ciblePleine, opposition, pousseDehors, accroche, accrocheRounds: accroche ? 1 : 0,
+    page: 70
+  };
 }
 
 /**
- * Prendre le volant (Take the Wheel, p. 71) : Pilotage Intermediaire (+0) ; si un autre
- * conducteur s'accroche (`opposePar`), test oppose de Pilotage. Succes : le nouveau
- * conducteur prend le controle du vehicule.
+ * Prendre le volant (Take the Wheel, p. 71) : un passager fait un Pilotage Intermédiaire (+0) quand
+ * le conducteur est incapable ou absent ; contre un conducteur valide, test OPPOSÉ de Pilotage
+ * (`opposePar`), le gagnant prend le contrôle. Échec sans opposant : le véhicule part hors de
+ * contrôle (p. 71, 68).
  */
 export function prendreLeVolant({ vehicule, nouveauConducteur, opposePar = null } = {}, des) {
   const v = normaliserVehicule(vehicule);
   const testAttaque = prevoirTest({
     seuil: seuilDe(nouveauConducteur, 'Pilotage', 'Ag'),
     jet: d100(des, { motif: 'prendre-le-volant', competence: 'Pilotage', difficulte: 'intermediaire' }),
-    difficulte: 'intermediaire', bonusDR: bonusDRActionVehicule(vehicule), kind: 'test'
+    difficulte: 'intermediaire', bonusDR: bonusDRPilotage(vehicule), kind: 'test'
   });
   let oppose = null;
   let reussi = testAttaque.reussi;
   if (opposePar) {
     const testDefense = prevoirTest({
-      seuil: seuilDe(opposePar, 'Pilotage', 'Ag'),
+      seuil: seuilPilotageAvecMalus(vehicule, opposePar),
       jet: d100(des, { motif: 'prendre-le-volant-defense', competence: 'Pilotage', difficulte: 'intermediaire' }),
-      difficulte: 'intermediaire', kind: 'test'
+      difficulte: 'intermediaire', bonusDR: bonusDRPilotage(vehicule), kind: 'test'
     });
     oppose = resoudreTestOppose(testAttaque, testDefense);
     reussi = oppose.gagnant === 'init';
   }
-  const vehiculeApres = reussi ? { ...v, conducteur: nouveauConducteur?.id ?? nouveauConducteur?.nom ?? true } : v;
+  let vehiculeApres = v;
+  if (reussi) {
+    vehiculeApres = { ...v, conducteur: nouveauConducteur?.id ?? nouveauConducteur?.nom ?? true };
+  } else if (!opposePar) {
+    // p. 71 : échec (conducteur incapable/absent), le véhicule part hors de contrôle.
+    vehiculeApres = { ...v, horsDeControle: true };
+  }
   return { vehicule: vehiculeApres, reussi, oppose, testAttaque, page: 71 };
 }
 
 /**
- * Se faufiler (Thread the Needle, p. 71) : Pilotage Difficile (-10) pour franchir un passage
- * etroit, un obstacle ou un terrain difficile avec le vehicule.
+ * Se faufiler (Thread the Needle, p. 71) : Pilotage Difficile (-10) pour rejoindre la Zone d'un
+ * véhicule cible ou s'éloigner d'un véhicule qui a réussi « Se rapprocher ».
  */
 export function faufilerVehicule({ vehicule, pilote, difficulte = 'difficile' } = {}, des) {
   const v = normaliserVehicule(vehicule);
   const test = prevoirTest({
     seuil: seuilPilotageAvecMalus(vehicule, pilote),
     jet: d100(des, { motif: 'faufiler-vehicule', competence: 'Pilotage', difficulte }),
-    difficulte, bonusDR: bonusDRActionVehicule(vehicule), kind: 'test'
+    difficulte, bonusDR: bonusDRPilotage(vehicule), kind: 'test'
   });
   return { vehicule: v, test, reussi: test.reussi, faufile: test.reussi, page: 71 };
 }
 
 /**
- * Utiliser une arme de vehicule (Use Vehicle Weapon, p. 71) : tir avec une arme montee
- * depuis le vehicule. La competence utilisee est celle de l'arme (`arme.competence`,
- * ex. Tir), le tireur doit avoir le tag de role requis par l'arme (`arme.tagsRole`).
+ * Utiliser une arme de vehicule (Use Vehicle Weapon, p. 71) : attaque avec une arme montée DE
+ * SÉRIE sur le véhicule (présente dans `vehicule.armes`, intacte : ni endommagée ni détruite,
+ * p. 72-73), dont le tag de rôle (équipage/passager) correspond au rôle du tireur dans le véhicule.
+ * Le test est celui de l'arme montée (ex. Tir, repli CT p. 92), avec les stats de l'arme.
  */
-export function utiliserArmeVehicule({ vehicule, tireur, arme, cible = null, difficulte = 'intermediaire', portee = null } = {}, des) {
+export function utiliserArmeVehicule({ vehicule, tireur, arme, role = null, cible = null, difficulte = 'intermediaire', portee = null } = {}, des) {
   const v = normaliserVehicule(vehicule);
-  if (!peutMonterArmeMontee(v, arme)) {
-    throw new RangeError('Arme non montée sur ce vehicule (trait Mount Options insuffisant)');
+  const idArme = typeof arme === 'string' ? arme : arme?.id;
+  const armeMontee = v.armes.find(a => (typeof a === 'string' ? a : a?.id) === idArme);
+  if (!armeMontee) throw new RangeError(`Arme non montée sur ce véhicule : « ${idArme ?? '(inconnue)'} » (p. 71)`);
+  if (v.armesEndommagees.includes(idArme) || v.armesDetruites.includes(idArme)) {
+    throw new RangeError(`Arme « ${idArme} » inutilisable : endommagée ou détruite (p. 72-73)`);
   }
-  const competence = arme.competence ?? 'Tir';
+  // p. 71 : le tag de rôle de l'arme (Crew/Passenger) doit correspondre au rôle du tireur.
+  const tagRole = String((typeof armeMontee === 'object' ? (armeMontee.tagRole ?? armeMontee.role) : null) ?? (typeof arme === 'object' ? arme.tagRole : '') ?? '').toLowerCase();
+  const roleTireur = String(
+    role
+    ?? (tireur && (v.equipageIds ?? []).includes(tireur.id) ? 'equipage'
+      : (tireur && (v.passagersIds ?? []).includes(tireur.id) ? 'passager' : tireur?.role))
+    ?? ''
+  ).toLowerCase();
+  const tagNormalise = { crew: 'equipage', passenger: 'passager', equipage: 'equipage', passager: 'passager' }[tagRole] ?? null;
+  if (tagNormalise && roleTireur && tagNormalise !== roleTireur) {
+    throw new RangeError(`Tag de rôle « ${tagRole} » requis pour cette arme (rôle du tireur : « ${roleTireur} », p. 71)`);
+  }
+  const competence = (typeof armeMontee === 'object' && armeMontee.competence) || (typeof arme === 'object' && arme.competence) || 'Tir';
+  const estTir = /tir/i.test(competence);
+  const estMelee = /m[eê]l[eé]e/i.test(competence);
+  // p. 92 : Tir (Ranged) -> CT, Mêlée (Melee) -> CC.
+  const caracRepli = estTir ? 'CT' : estMelee ? 'CC' : 'Ag';
   const test = prevoirTest({
-    seuil: seuilDe(tireur, competence, 'Ag'),
+    seuil: seuilDe(tireur, competence, caracRepli),
     jet: d100(des, { motif: 'utiliser-arme-vehicule', competence, difficulte, portee }),
-    difficulte, bonusDR: bonusDRActionVehicule(vehicule), kind: 'tir'
+    difficulte, bonusDR: bonusDRActionVehicule(v), kind: estTir ? 'tir' : estMelee ? 'melee' : 'test'
   });
-  return { vehicule: v, tireur, arme, cible, test, reussi: test.reussi, page: 71 };
+  return { vehicule: v, tireur, arme: armeMontee, role: roleTireur || null, cible, test, reussi: test.reussi, page: 71 };
 }
 
 // ---------------------------------------------------------------------------

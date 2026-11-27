@@ -308,7 +308,8 @@ export function calculerArmureEffective({ armureBase = 0, armureArriere = null, 
   const armureEffective = Math.max(0, total - penetration); // p. 125 : Penetrating ignore de l'armure
   const traitsAjoutes = [];
   if (ceramique) traitsAjoutes.push('loud'); // p. 65 : la céramite ajoute Loud
-  if (additionalPlating && !traitsArm.some(t => t.id === 'mesh')) traitsAjoutes.push('loud'); // p. 65 : Loud si l'armure n'est pas Mesh
+  // p. 65 : Loud si l'armure n'est pas Mesh (sans doublon si la céramite l'a déjà ajouté).
+  if (additionalPlating && !traitsArm.some(t => t.id === 'mesh') && !traitsAjoutes.includes('loud')) traitsAjoutes.push('loud');
   return {
     armureEffective,
     detail: {
@@ -604,7 +605,7 @@ export const QUIRKS_DEFICIENCIES_ARMES = Object.freeze({
     QD('supremacy', 'Suprématie', 'Supremacy', 'Une fois par rencontre avec 1+ Supériorité : +1 dégât au premier coup porté.', 118),
     QD('keen-spirit', 'Esprit affûté', 'Keen Spirit', 'Premier tir de la rencontre : Avantage au test.', 118),
     QD('resilient-spirit', 'Esprit résilient', 'Resilient Spirit', 'Une fois par rencontre en ayant une blessure : ce test est fait avec Avantage.', 118),
-    QD('emperors-guidance', 'Guidance de l’Empereur', 'The Emperor’s Guidance', 'Une fois par rencontre après avoir dépensé de la Destin : le prochain tir gagne Avantage.', 118),
+    QD('emperors-guidance', 'Guidance de l’Empereur', 'The Emperor’s Guidance', 'Une fois par rencontre après avoir dépensé du Destin : le prochain tir gagne Avantage.', 118),
     QD('unrelenting-spirit', 'Esprit implacable', 'Unrelenting Spirit', 'Une fois par rencontre sur un critique : le chargeur regagne 1 munition.', 118),
     QD('unwavering-spirit', 'Esprit inébranlable', 'Unwavering Spirit', 'Une fois par rencontre : la première maladresse est ignorée.', 118),
     QD('defiant-spirit', 'Esprit défiant', 'Defiant Spirit', 'Une fois par rencontre en étant dépassé en nombre : Avantage au premier tir.', 118),
@@ -618,8 +619,8 @@ export const QUIRKS_DEFICIENCIES_ARMES = Object.freeze({
     QD('drained-spirit', 'Esprit vidé', 'Drained Spirit', 'Une fois par rencontre : le premier critique infligé devient un coup normal.', 118),
     QD('surrounded', 'Encerclé', 'Surrounded', 'Une fois par rencontre en étant encerclé : lancer la table des maladresses.', 118),
     QD('misery', 'Misère', 'Misery', 'Une fois par rencontre en ayant une blessure : ce test est fait avec Désavantage.', 118),
-    QD('condemn', 'Condamnation', 'Condemn', 'Après avoir brûlé de la Destin : au prochain tir, lancer la table des maladresses.', 118),
-    QD('odious-spirit', 'Esprit odieux', 'Odious Spirit', 'Une fois par rencontre avec une Mutation ou Malignance : ce test est fait avec Désavantage.', 118),
+    QD('condemn', 'Condamnation', 'Condemn', 'Après avoir brûlé du Destin : au prochain tir, lancer la table des maladresses.', 118),
+    QD('odious-spirit', 'Esprit odieux', 'Odious Spirit', 'Une fois par rencontre avec une Mutation ou Malignité : ce test est fait avec Désavantage.', 118),
     QD('nyctophobia', 'Nyctophobie', 'Nyctophobia', 'Premier tir de la rencontre dans une zone sombre ou mal éclairée : table des maladresses.', 118)
   ])
 });
@@ -640,7 +641,7 @@ export const QUIRKS_DEFICIENCIES_ARMURES = Object.freeze({
   ]),
   deficiencies: Object.freeze([
     QD('contemptuous-spirit', 'Esprit méprisant', 'Contemptuous Spirit', 'Gain de 1+ Corruption : la prochaine attaque subie gagne Infliger (À terre).', 119),
-    QD('malignant-rebuke', 'Rebuffade maligne', 'Malignant Rebuke', 'Avec 1+ Malignance ou Mutation, sur un critique subi : +1 au jet de la table des blessures.', 119),
+    QD('malignant-rebuke', 'Rebuffade maligne', 'Malignant Rebuke', 'Avec 1+ Malignité ou Mutation, sur un critique subi : +1 au jet de la table des blessures.', 119),
     QD('alone-in-the-dark', 'Seul dans le noir', 'Alone In The Dark', 'Une fois par rencontre, en se déplaçant vers/dans une zone sombre : table des maladresses.', 119),
     QD('stumbling', 'Trébuchement', 'Stumbling', 'Une fois par rencontre sans Supériorité : vitesse Lente pendant un tour.', 119),
     QD('caught-out', 'Pris au dépourvu', 'Caught Out', 'Une fois par rencontre : -1 DR à l’Esquive contre les armes à dispersion.', 119),
@@ -670,10 +671,10 @@ export const QUIRKS_DEFICIENCIES_EQUIPEMENT = Object.freeze({
     QD('loud', 'Bruyante', 'Loud', 'Très bruyante à l’usage, peut attirer l’attention.', 120),
     QD('loathing-spirit', 'Esprit répugnant', 'Loathing Spirit', 'Gain de 1+ Corruption : test de Tech Intermédiaire (+0) avant usage, sinon l’objet refuse de fonctionner.', 120),
     QD('unorthodox', 'Peu orthodoxe', 'Unorthodox', 'Inutilisable sans un rituel inhabituel d’une heure chaque jour.', 120),
-    QD('repugnant-spirit', 'Esprit abominable', 'Repugnant Spirit', 'Une fois par rencontre avec une Malignance ou Mutation à l’usage : table des maladresses.', 120),
+    QD('repugnant-spirit', 'Esprit abominable', 'Repugnant Spirit', 'Une fois par rencontre avec une Malignité ou Mutation à l’usage : table des maladresses.', 120),
     QD('bellicose-design', 'Allure belliqueuse', 'Bellicose Design', 'Apparence agressive : disposition négative d’une faction de l’Imperium.', 120),
     QD('unclean', 'Sordide', 'Unclean', 'Se salit facilement et accumule les contaminants.', 120),
-    QD('inauspicious', 'Mauvais augure', 'Inauspicious', 'Après avoir dépensé ou brûlé de la Destin : test de Tech Intermédiaire (+0) avant usage.', 120),
+    QD('inauspicious', 'Mauvais augure', 'Inauspicious', 'Après avoir dépensé ou brûlé du Destin : test de Tech Intermédiaire (+0) avant usage.', 120),
     QD('immaterial-abhorrence', 'Abhorrence immatérielle', 'Immaterial Abhorrence', 'Une fois par rencontre près d’un démon ou d’une créature à Seuil de Warp : test de Tech Intermédiaire (+0) ou l’objet cesse de fonctionner.', 120),
     QD('prone-to-mishap', 'Sujette aux accidents', 'Prone to Mishap', 'Supporte mal les dégâts et met plus longtemps à être réparée.', 120),
     QD('cascading-defeat', 'Défaite en cascade', 'Cascading Defeat', 'Une fois par rencontre, test raté lié à l’objet : il cesse de fonctionner jusqu’à réparation.', 120)
@@ -712,11 +713,11 @@ export function consulterQuirkDeficiency(categorie, type, jet) {
  * Aides mécaniques : `estCritiqueTankbuster` (p. 113) et `testPassagersHothead` (p. 112).
  */
 export const TALENTS_MRG = Object.freeze([
-  Object.freeze({ id: 'ace-pilot', nom: 'Pilote émérite', nomEn: 'Ace Pilot', prerequis: '2 progressions en Pilotage (même spécialisation)', resume: 'Aux commandes d’un véhicule correspondant à sa spécialisation de Pilotage, peut dépenser de la Destin pour ignorer tous les effets des dégâts critiques du véhicule jusqu’au début de son prochain tour, conditions comprises.', source: 'MRG p. 112' }),
+  Object.freeze({ id: 'ace-pilot', nom: 'Pilote émérite', nomEn: 'Ace Pilot', prerequis: '2 progressions en Pilotage (même spécialisation)', resume: 'Aux commandes d’un véhicule correspondant à sa spécialisation de Pilotage, peut dépenser du Destin pour ignorer tous les effets des dégâts critiques du véhicule jusqu’au début de son prochain tour, conditions comprises.', source: 'MRG p. 112' }),
   Object.freeze({ id: 'drilled-maintenance', nom: 'Maintenance rodée', nomEn: 'Drilled Maintenance', prerequis: null, resume: 'Dispose toujours d’un kit d’entretien d’armes et entretient les armes en moitié de temps, la sienne et celle d’un allié dans le même temps.', source: 'MRG p. 112' }),
-  Object.freeze({ id: 'hothead', nom: 'Tête brûlée', nomEn: 'Hothead', prerequis: '2 progressions en Pilotage', resume: 'Peut se prendre plusieurs fois ; à chaque rang, une action de véhicule (p. 69-71) est faite avec Avantage, mais chaque fois tous les passagers doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur) ou être neutralisés jusqu’à un arrêt proper du véhicule. Voir `testPassagersHothead`.', source: 'MRG p. 112' }),
-  Object.freeze({ id: 'improvised-explosives-expert', nom: 'Expert en explosifs improvisés', nomEn: 'Improvised Explosives Expert', prerequis: '1 progression en Tech (Ingénierie)', resume: 'Test Intermédiaire (+0) de Tech (Ingénierie) et 30 minutes pour modifier une grenade ou arme explosive : changer la spécialisation, ajouter Pénétrant (4), Blast, Infliger (Aveuglé/Sourd/Stupéfié) ou la faire fonctionner en mine.', source: 'MRG p. 113' }),
-  Object.freeze({ id: 'loyal-companion', nom: 'Compagnon loyal', nomEn: 'Loyal Companion', prerequis: 'PNJ établi (au moins 3 missions ensemble, termes au moins neutres)', resume: 'Un PNJ suivi depuis au moins 3 missions, créé avec 30 en toutes caractéristiques puis ajusté par origine/faction/rôle ; le MJ peut lui accorder des XP et le joueur peut dépenser/brûler ses propres points de Destin pour lui.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'hothead', nom: 'Tête brûlée', nomEn: 'Hothead', prerequis: '2 progressions en Pilotage', resume: 'Peut se prendre plusieurs fois ; à chaque rang, une action de véhicule (p. 69-71) est faite avec Avantage, mais chaque fois tous les passagers doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur) ou être neutralisés jusqu’à un arrêt convenable du véhicule. Voir `testPassagersHothead`.', source: 'MRG p. 112' }),
+  Object.freeze({ id: 'improvised-explosives-expert', nom: 'Expert en explosifs improvisés', nomEn: 'Improvised Explosives Expert', prerequis: '1 progression en Tech (Ingénierie)', resume: 'Test Intermédiaire (+0) de Tech (Ingénierie) et 30 minutes pour modifier une grenade ou arme explosive : changer la spécialisation, ajouter Pénétrant (4), Blast, Infliger (Aveuglé/Assourdi/Sonné) ou la faire fonctionner en mine.', source: 'MRG p. 113' }),
+  Object.freeze({ id: 'loyal-companion', nom: 'Compagnon loyal', nomEn: 'Loyal Companion', prerequis: 'PNJ établi (au moins 3 missions ensemble, termes au moins neutres)', resume: 'Un PNJ côtoyé sur au moins 3 missions, créé avec 30 en toutes caractéristiques puis ajusté par origine/faction/rôle ; le joueur peut dépenser et brûler ses propres points de Destin pour agir sur lui.', source: 'MRG p. 113' }),
   Object.freeze({ id: 'one-of-the-crew', nom: 'Un parmi l’équipage', nomEn: 'One of the Crew', prerequis: null, resume: 'Les équipages de vaisseaux spatiaux l’accueillent comme l’un des leurs : rumeurs partagées, faveurs diverses selon les bonds de confiance.', source: 'MRG p. 113' }),
   Object.freeze({ id: 'tankbuster', nom: 'Chasseur de chars', nomEn: 'Tankbuster', prerequis: '2 progressions en Tir (Artillerie)', resume: 'Contre un véhicule, tout test réussi en multiple de 10 (10, 20, 30…) compte comme un critique, en plus des doubles. Voir `estCritiqueTankbuster`.', source: 'MRG p. 113' }),
   Object.freeze({ id: 'tome-keeper', nom: 'Gardien des tomes', nomEn: 'Tome Keeper', prerequis: null, resume: 'Après chaque mission, obtient un livre offrant une compétence ou une option Commune/Rare de la section Livres.', source: 'MRG p. 113' })
@@ -737,15 +738,18 @@ export function estCritiqueTankbuster(jet) {
 
 /**
  * Hothead (MRG p. 112) : quand l’action de véhicule choisie est faite avec Avantage, chaque passager
- * doit réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur) ou être neutralisé
- * jusqu’à un arrêt proper du véhicule. `jets` = un jet d100 par passager (ordre identique).
+ * doit réussir un test Intermédiaire (+0) de Discipline (Sang-froid ou Peur — la meilleure des deux
+ * spécialisations) ou être neutralisé jusqu’à un arrêt convenable du véhicule.
+ * `jets` = un jet d100 par passager (ordre identique).
  * Renvoie une entrée par passager `{ id, test, neutralise }`.
  */
 export function testPassagersHothead({ passagers = [], jets = [] } = {}) {
   return (passagers ?? []).map((p, i) => {
     const c = p?.competences ?? {};
+    // p. 112 : « Discipline (Composure or Fear) » -> au choix, donc la meilleure des deux.
+    const specialisations = [Number(c['Discipline (Sang-froid)']), Number(c['Discipline (Peur)'])].filter(Number.isFinite);
     const seuil = Number(
-      c['Discipline (Sang-froid)'] ?? c['Discipline (Peur)'] ?? c['Discipline'] ?? p?.carac?.FM
+      specialisations.length > 0 ? Math.max(...specialisations) : c['Discipline'] ?? p?.carac?.FM
     ) || 0;
     const test = prevoirTest({
       seuil, jet: normaliserJet(jets[i]), difficulte: 'intermediaire', kind: 'test'
