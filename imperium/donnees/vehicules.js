@@ -160,7 +160,7 @@ export const VEHICULES_CATALOGUE = Object.freeze([
       arme('onager-dunecrawler-lance-missiles-daedalus', 'Lance-missiles Daedalus (équipage)', 'Daedalus Missile Launcher (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('penetrating', 6), t('spread'), t('unstable'), som()], 'Option d’arme secondaire : 16 dégâts, portée extrême, perforant (6), dispersion, instable (p. 107).'),
       arme('onager-dunecrawler-blaster-phosphore-lourd-jumele', 'Blaster au phosphore lourd jumelé Onager (équipage)', 'Twin Onager Heavy Phosphor Blaster (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4), som()], 'Option d’arme secondaire : 16 dégâts, portée extrême, perforant (3), rafales (4) (p. 107).')
     ],
-    resume: 'Siège : armure 16/8, lent, équipage 2, 0 passager, 4 500 000 solars, Exotique ; exchargement de données (+1 DR aux alliés de sa Zone sur sa dernière cible attaquée), champ Emanatus (-1d10 aux dégâts à distance des alliés à portée Courte), robuste, source instable (destruction : test de Réflexes Intermédiaire (+0) des créatures de sa Zone hors couvert, 8 dégâts si échec), arme au choix (p. 107).'
+    resume: 'Siège : armure 16/8, lent, équipage 2, 0 passager ; exchargement de données (+1 DR aux alliés de sa Zone sur sa dernière cible attaquée), champ Emanatus (-1d10 aux dégâts à distance subis par les alliés à portée Courte), robuste, source instable (destruction : test de Réflexes (Esquive) Intermédiaire (+0) des créatures de sa Zone hors couvert, 8 dégâts si échec), arme au choix (p. 107).'
   }),
 
   // --- Mechanicus Joueur p. 108-109 : Ironstrider Ballistarius et Sydonian Dragoon ---

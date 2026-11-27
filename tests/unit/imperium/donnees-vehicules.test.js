@@ -276,9 +276,9 @@ test('résumés corrigés d’après les règles imprimées (vérification I20)'
   // Onager Dunecrawler p. 107
   const onager = v('onager-dunecrawler');
   assert.match(onager.resume, /dernière cible attaquée/, 'Data Exload : condition de la dernière cible attaquée par le véhicule (p. 107)');
-  assert.match(onager.resume, /portée Courte/, 'Emanatus Force Field : alliés à portée Courte (p. 107)');
+  assert.match(onager.resume, /subis par les alliés à portée Courte/, 'Emanatus Force Field : dégâts subis par les alliés à portée Courte (p. 107)');
   assert.match(onager.resume, /1d10/, 'Emanatus Force Field : réduction de 1d10 (p. 107)');
-  assert.match(onager.resume, /Intermédiaire \(\+0\)/, 'Unstable Power Source : test Intermédiaire (+0), pas Difficile (p. 107 ; regles.js p. 188)');
+  assert.match(onager.resume, /Réflexes \(Esquive\) Intermédiaire \(\+0\)/, 'Unstable Power Source : test de Réflexes (Esquive) Intermédiaire (+0), pas Difficile (p. 107 ; regles.js p. 188)');
   assert.match(onager.resume, /couvert/, 'Unstable Power Source : créatures non abritées par un couvert (p. 107)');
   assert.ok(!/difficile/i.test(onager.resume), 'plus de test « difficile » erroné sur l’Onager');
   // Skorpius Dunerider p. 111
