@@ -1083,7 +1083,8 @@ export function abattreAeronef({ vehiculeCible, attaquant, piloteCible = null, o
   let cibleApres = { ...v, descendUneZone: true };
   if (toucheLeSol) {
     // p. 69 : si le véhicule touche le sol, il subit un crit (table du type, p. 72).
-    critique = roulerCritiqueVehicule({ vehicule: v, pilote: piloteCible, occupants }, des);
+    // Véhicule BRUT transmis (quirks p. 120, malusControle p. 72) : la copie normalisée les perdrait.
+    critique = roulerCritiqueVehicule({ vehicule: vehiculeCible, pilote: piloteCible, occupants }, des);
     cibleApres = { ...critique.vehicule, descendUneZone: true };
   }
   return { vehiculeCible: cibleApres, reussi: true, test, descendUneZone: true, toucheLeSol, critique, page: 69 };
@@ -1148,7 +1149,12 @@ export function ecraserVehicule({ vehicule, pilote, cible, piloteCible = null, f
   const c = normaliserVehicule(cible);
   const armureCible = faceCible === 'cote' ? c.armureCote : c.armureAvant;
   const degatsCible = Math.max(0, total - armureCible);
-  const critique = roulerCritiqueVehicule({ vehicule: c, bonus: degatsCible * 2, face: faceCible, pilote: piloteCible, occupants: occupantsCible }, des);
+  // p. 68 : seule une attaque qui PÉNÈTRE l'armure provoque un jet sur la table des crits ;
+  // aucun point de dégâts au-delà de l'armure -> aucun jet (comme attaquerVehicule, p. 226).
+  // Véhicule BRUT transmis à la table (quirks p. 120, malusControle p. 72, chenillesBlindeesUtilisees p. 80).
+  const critique = degatsCible > 0
+    ? roulerCritiqueVehicule({ vehicule: cible, bonus: degatsCible * 2, face: faceCible, pilote: piloteCible, occupants: occupantsCible }, des)
+    : null;
   return {
     vehicule: v, reussi: true, touche: true, oppose, testAttaque, testDefense,
     degats, cibleEstVehicule, degatsCible, degatsAttaquant: null, critique, page: 70
@@ -1178,7 +1184,8 @@ export function atterrissageUrgence({ vehicule, pilote, occupants = [], auSol = 
     return { vehicule: v, test, reussi: true, atterri: true, descendUneZone: false, toucheLeSol: false, critique: null, degatsPassagers: null, page: 69 };
   }
   // Échec : descente d'1 Zone et le pilote roule sur la table Flyer (p. 69, 72).
-  const critique = roulerCritiqueVehicule({ vehicule: v, pilote, occupants }, des);
+  // Véhicule BRUT transmis (quirks p. 120, malusControle p. 72) : la copie normalisée les perdrait.
+  const critique = roulerCritiqueVehicule({ vehicule, pilote, occupants }, des);
   const toucheLeSol = auSol === true;
   let degatsPassagers = null;
   if (toucheLeSol) {
@@ -1217,8 +1224,9 @@ export function seRapprocher({ vehicule, pilote, cible } = {}, des) {
  * Sauter sur un vehicule (Make the Jump, p. 70) : Athlétisme Difficult (-10) pour un passager,
  * Ardu (-20) pour le conducteur — repli sur la Force (Athletics -> Str, p. 92). Le conducteur qui
  * saute fait partir son véhicule hors de contrôle (p. 70). Si la cible n'a plus de place de
- * passager, test opposé Athlétisme contre Réflexes pour pousser un occupant dehors ; en cas d'échec,
- * le personnage s'accroche au flanc et a 1 round de plus. Échec du test : chute, dégâts = |DR| (p. 70).
+ * passager, test opposé DISTINCT Athlétisme (+0) contre Réflexes (+0) pour pousser un occupant
+ * dehors (le test de saut -10/-20 n'est pas réutilisé) ; en cas d'échec, le personnage s'accroche
+ * au flanc et a 1 round de plus. Échec du test : chute, dégâts = |DR| (p. 70).
  */
 export function sauterSurVehicule({ personnage, vehicule = null, vehiculeCible = null, conducteur = false, occupantCible = null } = {}, des) {
   const v = vehicule ? normaliserVehicule(vehicule) : null;
@@ -1237,15 +1245,23 @@ export function sauterSurVehicule({ personnage, vehicule = null, vehiculeCible =
   // p. 70 : s'il n'y a plus de place de passager sur la cible, test opposé Athlétisme/Réflexes.
   const ciblePleine = Boolean(cible) && (cible.passagersMax || 0) > 0 && (cible.passagersIds ?? []).length >= (cible.passagersMax || 0);
   let opposition = null;
+  let testOpposition = null;
   let pousseDehors = false;
   let accroche = false;
   if (test.reussi && ciblePleine) {
+    // p. 70 : pousser un occupant dehors = test opposé DISTINCT, Athlétisme (+0) contre
+    // Réflexes (+0) — le test de saut (-10/-20) n'est pas réutilisé.
+    testOpposition = prevoirTest({
+      seuil: seuilDe(personnage, 'Athlétisme', 'F'), // p. 92 : Athlétisme (Athletics) -> F
+      jet: d100(des, { motif: 'sauter-sur-vehicule-opposition', competence: 'Athlétisme' }),
+      difficulte: 'intermediaire', kind: 'test'
+    });
     const testDefense = prevoirTest({
       seuil: seuilDe(occupantCible ?? cible, 'Réflexes', 'Ag'),
       jet: d100(des, { motif: 'sauter-sur-vehicule-defense', competence: 'Réflexes' }),
       difficulte: 'intermediaire', kind: 'test'
     });
-    opposition = resoudreTestOppose(test, testDefense);
+    opposition = resoudreTestOppose(testOpposition, testDefense);
     pousseDehors = opposition.gagnant === 'init';
     accroche = !pousseDehors; // s'accroche au flanc : 1 round de plus pour tenter de pousser le conducteur
   }
@@ -1253,7 +1269,7 @@ export function sauterSurVehicule({ personnage, vehicule = null, vehiculeCible =
     personnage, vehicule: vehiculeApres, vehiculeCible: cible,
     test, reussi: test.reussi, chute, degatsChute, conducteur,
     horsDeControle: Boolean(v && conducteur),
-    ciblePleine, opposition, pousseDehors, accroche, accrocheRounds: accroche ? 1 : 0,
+    ciblePleine, opposition, testOpposition, pousseDehors, accroche, accrocheRounds: accroche ? 1 : 0,
     page: 70
   };
 }

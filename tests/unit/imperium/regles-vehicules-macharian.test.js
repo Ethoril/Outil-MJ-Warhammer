@@ -403,6 +403,24 @@ test('abattreAeronef : attaque à distance (Tir), succès = descente d\'1 Zone, 
   assert.throws(() => abattreAeronef({ vehiculeCible: { type: 'roues' }, attaquant }, desScriptes()), /non volante/);
 });
 
+test('abattreAeronef : la table des crits reçoit le véhicule BRUT (quirks p. 120, malusControle p. 72)', () => {
+  const attaquant = { id: 'a', competences: { Tir: 50 }, carac: { CT: 40 } };
+  // Cible BRUTE avec quirk Bulwark (-1 au jet de crit, p. 120) et malusControle -10 déjà subi (p. 72).
+  const vehiculeCible = { id: 'f1', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10 };
+  // Tir réussi (jet 30, seuil 50), cible au sol -> crit Flyer : 1d10 = 15, -1 Bulwark -> total 14 (14-15).
+  // Test de contrôle Difficult (-10) : seuil = 50 + malusControle(-10) = 40, lu sur le véhicule BRUT.
+  const des = desScriptes({ d100: [30, 30], lancer: [['1d10', 15]] });
+  const r = abattreAeronef({ vehiculeCible, attaquant, piloteCible: pilote50, auSol: true }, des);
+  assert.equal(r.toucheLeSol, true);
+  assert.equal(r.critique.total, 14); // Bulwark appliqué : lu sur le brut, pas sur la copie normalisée
+  assert.equal(r.critique.controle.requis, true); // 14-15 Flyer : Engine/Wing Hit (p. 72)
+  assert.equal(r.critique.controle.test.seuil, 40); // malusControle -10 du brut pris en compte (p. 72)
+  assert.deepEqual(r.critique.vehicule.quirks, ['bulwark']); // quirk préservé
+  assert.equal(r.critique.vehicule.malusControle, -10); // stocké sur le véhicule (p. 72)
+  assert.deepEqual(r.vehiculeCible.quirks, ['bulwark']); // propagé en sortie
+  assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
+});
+
 test('ecraserVehicule : restrictions chenilles/marcheur et taille >= cible (p. 69)', () => {
   const pilote = pilote50;
   // Véhicule à roues : refusé (p. 69).
@@ -471,6 +489,48 @@ test('ecraserVehicule : cible véhicule, +2 au crit par point de dégâts au-del
   assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
 });
 
+test('ecraserVehicule : aucun jet de crit si l\'armure de la cible absorbe tous les dégâts (p. 68-69)', () => {
+  // p. 68 : seule une attaque qui PÉNÈTRE l'armure provoque un jet sur la table des crits.
+  // Taille moyenne = 5 + DR (p. 70/227) ; armure 8 -> aucun point au-delà -> critique null, aucun dé.
+  const cible = { id: 'c', type: 'roues', armureAvant: 8, armureCote: 8, taille: 'moyenne' };
+  // Attaque : jet 30 (seuil 40, DR +1) vs défense Pilotage jet 50 (seuil 50, DR 0) -> drNet +1, dégâts 6.
+  const des = desScriptes({ d100: [30, 50], lancer: [] });
+  const r = ecraserVehicule({
+    vehicule: { type: 'chenilles', taille: 'moyenne' },
+    pilote: pilote50,
+    cible, piloteCible: pilote50
+  }, des);
+  assert.equal(r.reussi, true);
+  assert.equal(r.touche, true); // l'écrasement a bien lieu (test opposé gagné)
+  assert.equal(r.degats.total, 6); // base 5 (moyenne) + drNet 1
+  assert.equal(r.degatsCible, 0); // 6 - armure 8 = 0 : l'armure absorbe tout
+  assert.equal(r.critique, null); // aucun jet sur la table des crits (p. 68)
+  assert.deepEqual(des.restants(), { d100: 0, lancer: 0 }); // aucun 1d10 de table consommé
+});
+
+test('ecraserVehicule : la table des crits reçoit la cible BRUTE (Armoured Tracks déjà consommé, p. 80)', () => {
+  // Cible chenilles avec trait Armoured Tracks et chenillesBlindeesUtilisees = true (déjà consommé, p. 80) :
+  // le Engine/Wheels Hit 14-15 NE doit PAS être ignoré, et le champ brut doit être préservé en sortie.
+  const cible = {
+    id: 'c', type: 'chenilles', armureAvant: 4, armureCote: 4, taille: 'moyenne',
+    traits: ['armoured-tracks'], chenillesBlindeesUtilisees: true
+  };
+  // Attaque jet 30 (DR +1) vs défense jet 90 (DR -4) -> drNet +5 ; dégâts = 5 + 5 = 10 ; armure 4 -> excédent 6.
+  // 1d10 = 2 + bonus 12 -> total 14 (14-15 chenilles, toucheMoteur) ; contrôle Difficult, seuil 50, jet 30.
+  const des = desScriptes({ d100: [30, 90, 30], lancer: [['1d10', 2]] });
+  const r = ecraserVehicule({
+    vehicule: { type: 'chenilles', taille: 'moyenne' },
+    pilote: pilote50,
+    cible, piloteCible: pilote50
+  }, des);
+  assert.equal(r.degatsCible, 6);
+  assert.equal(r.critique.total, 14);
+  assert.equal(r.critique.effet, 'mobilite'); // PAS ignoré : chenillesBlindeesUtilisees lu sur la cible BRUTE (p. 80)
+  assert.equal(r.critique.detail?.chenillesBlindeesIgnore, undefined);
+  assert.equal(r.critique.vehicule.chenillesBlindeesUtilisees, true); // champ brut préservé
+  assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
+});
+
 test('atterrissageUrgence : aéronef seul, succès = atterrissage lourd sans dégâts, échec = -1 Zone + table Flyer (+1d5/passager au sol) (p. 69)', () => {
   // Restriction : véhicule non volant refusé (p. 69).
   assert.throws(
@@ -508,6 +568,21 @@ test('atterrissageUrgence : aéronef seul, succès = atterrissage lourd sans dé
   assert.equal(rSol.degatsPassagers.expression, '1d5');
   assert.equal(rSol.degatsPassagers.valeur, 3);
   assert.deepEqual(rSol.degatsPassagers.passagers, ['p1', 'p2']);
+});
+
+test('atterrissageUrgence : la table Flyer reçoit le véhicule BRUT (quirks p. 120, malusControle p. 72)', () => {
+  // Échec (jet 90, seuil 50) sur un aéronef BRUT portant quirk Bulwark et malusControle -10 déjà subi :
+  // 1d10 = 15, -1 Bulwark -> total 14 (14-15 Flyer) ; contrôle Difficult au seuil 50 + (-10) = 40.
+  const vehicule = { id: 'f', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10 };
+  const des = desScriptes({ d100: [90, 30], lancer: [['1d10', 15]] });
+  const r = atterrissageUrgence({ vehicule, pilote: pilote50 }, des);
+  assert.equal(r.reussi, false);
+  assert.equal(r.descendUneZone, true);
+  assert.equal(r.critique.total, 14); // Bulwark appliqué : lu sur le véhicule BRUT (p. 120)
+  assert.equal(r.critique.controle.test.seuil, 40); // malusControle -10 du brut pris en compte (p. 72)
+  assert.deepEqual(r.vehicule.quirks, ['bulwark']); // quirk préservé en sortie
+  assert.equal(r.vehicule.malusControle, -10); // stocké (p. 72)
+  assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
 });
 
 test('seRapprocher : Pilotage (+0) simple (pas d\'opposé), succès = portée immédiate avec la cible de la même Zone (p. 70)', () => {
@@ -556,22 +631,35 @@ test('sauterSurVehicule : Athlétisme repli F (p. 92), -10 passager / -20 conduc
   assert.equal(rKO.vehicule.horsDeControle, true);
 });
 
-test('sauterSurVehicule : cible pleine, test opposé Athlétisme/Réflexes, échec = 1 round accroché (p. 70)', () => {
+test('sauterSurVehicule : cible pleine, test opposé DISTINCT Athlétisme (+0)/Réflexes (+0), échec = 1 round accroché (p. 70)', () => {
   const perso = { id: 'p', competences: { Athlétisme: 50 } };
   const cible = { id: 'v2', type: 'roues', passagersMax: 1, passagersIds: ['autre'] }; // pleine
-  // Succès du saut (jet 30, seuil 40) puis opposé : Athlétisme DR +1 vs Réflexes jet 80 (DR -4) -> pousse dehors.
-  const desOut = desScriptes({ d100: [30, 80] });
+  // Succès du saut (jet 30, seuil 40, -10) puis test opposé DISTINCT : Athlétisme (+0) jet 20
+  // (seuil 50, DR +3) vs Réflexes jet 80 (seuil 0, DR -8) -> pousse dehors.
+  // Le test de saut (-10/-20) n'est PAS réutilisé pour l'opposition (p. 70).
+  const desOut = desScriptes({ d100: [30, 20, 80] });
   const rOut = sauterSurVehicule({ personnage: perso, vehicule: { type: 'roues' }, vehiculeCible: cible }, desOut);
   assert.equal(rOut.reussi, true);
   assert.equal(rOut.ciblePleine, true);
+  assert.ok(rOut.testOpposition);
+  assert.equal(rOut.test.difficulte, 'difficile'); // le saut reste à -10 (p. 70)
+  assert.equal(rOut.testOpposition.difficulte, 'intermediaire'); // +0 pour l'opposition (p. 70, 190)
+  assert.equal(rOut.testOpposition.seuil, 50);
+  assert.equal(rOut.testOpposition.jetLance, 20); // jet propre, distinct du jet de saut (30)
+  assert.equal(rOut.opposition.gagnant, 'init');
   assert.equal(rOut.pousseDehors, true);
   assert.equal(rOut.accroche, false);
+  assert.deepEqual(desOut.restants(), { d100: 0, lancer: 0 });
   // Échec de l'opposition : accroché au flanc, 1 round de plus (p. 70).
-  const desAcc = desScriptes({ d100: [30, 10] });
+  // Athlétisme (+0) jet 90 (seuil 50, DR -4) vs Réflexes jet 10 (seuil 60, DR +5) -> l'occupant gagne.
+  const desAcc = desScriptes({ d100: [30, 90, 10] });
   const rAcc = sauterSurVehicule(
     { personnage: perso, vehicule: { type: 'roues' }, vehiculeCible: cible, occupantCible: { competences: { Réflexes: 60 } } },
     desAcc
   );
+  assert.equal(rAcc.testOpposition.difficulte, 'intermediaire');
+  assert.equal(rAcc.testOpposition.seuil, 50); // +0, pas le -10/-20 du saut
+  assert.equal(rAcc.opposition.gagnant, 'adv');
   assert.equal(rAcc.pousseDehors, false);
   assert.equal(rAcc.accroche, true);
   assert.equal(rAcc.accrocheRounds, 1);
@@ -583,6 +671,7 @@ test('sauterSurVehicule : cible pleine, test opposé Athlétisme/Réflexes, éch
   );
   assert.equal(rLibre.ciblePleine, false);
   assert.equal(rLibre.opposition, null);
+  assert.equal(rLibre.testOpposition, null);
   assert.deepEqual(desLibre.restants(), { d100: 0, lancer: 0 });
 });
 
