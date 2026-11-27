@@ -189,7 +189,11 @@ function appliquerEtats(acteur, etats) {
 /**
  * Manifeste un pouvoir psychique (p. 161-163).
  * params : `{ acteur, pouvoir, difficulte?, avantages = [], desavantages = [], bonusDR = 0,
- * pousser = false, abjurations = [], optionId? }` ; `des` en second argument.
+ * pousser = false, abjurations = [], optionId?, antiPsy = null, modifDifficulte = 0 }` ; `des` en second argument.
+ * - `antiPsy` (IPG p. 78, 93, 95-96, 108) : sources anti-psychiques en jeu (arme Null, Capuche de
+ *   Null, Armure gravée, Sceaux hexagrammiques, relais Warp) ; les Désavantages et le cran de
+ *   difficulté du relais Warp sont calculés ici via `modificateursAntiPsychiques`, jamais au DR.
+ * - `modifDifficulte` : cran de difficulté supplémentaire ajouté au seuil (p. 188), défaut 0.
  *
  * - Test de Maîtrise psychique (compétence du pouvoir, carac de repli 'FM') à la difficulté du
  *   pouvoir ; `kind` = pouvoir.kind ?? 'test' (p. 162 : pas de coup critique direct, un double
@@ -204,7 +208,7 @@ function appliquerEtats(acteur, etats) {
  *   `{ enAttenteInversion: true, apercu }` sans jamais contourner le choix du MJ.
  */
 export function manifesterPouvoir(params, des) {
-  const { acteur, pouvoir, difficulte, avantages = [], desavantages = [], bonusDR = 0, pousser = false, abjurations = [], optionId } = params ?? {};
+  const { acteur, pouvoir, difficulte, avantages = [], desavantages = [], bonusDR = 0, pousser = false, abjurations = [], optionId, antiPsy = null, modifDifficulte = 0 } = params ?? {};
   if (!acteur || !pouvoir) throw new RangeError('manifesterPouvoir exige params.acteur et params.pouvoir.');
   const desN = normaliserDes(des);
   const competence = pouvoir.competence ?? 'Maîtrise psychique';
@@ -213,6 +217,15 @@ export function manifesterPouvoir(params, des) {
   const diff = difficulte ?? pouvoir.difficulte ?? 'intermediaire';
   const kind = pouvoir.kind ?? 'test';
   const av = pousser ? [...avantages, 'poussee'] : [...avantages]; // p. 162 : la Poussée donne un Avantage
+  let desavantagesN = desavantages;
+  let modifDiff = Number(modifDifficulte) || 0;
+  if (antiPsy) {
+    // IPG p. 78, 93, 95-96, 108 : Désavantages anti-psychiques + relais Warp au-delà de la Longue
+    // portée = cran de difficulté du test (p. 108 : « la difficulté augmente »), donc au seuil, pas au DR.
+    const mods = modificateursAntiPsychiques(antiPsy);
+    desavantagesN = [...desavantages, ...mods.desavantagesManifestation];
+    modifDiff += mods.malusTestRelaisWarp; // p. 108 : -10 cité-ruche, -20 continent, -30 au-delà
+  }
   let bonusDRTotal = Number(bonusDR) || 0;
   (abjurations ?? []).forEach((a, i) => {
     const dr = typeof a === 'number' ? a : Number(a?.dr ?? 0);
@@ -220,7 +233,7 @@ export function manifesterPouvoir(params, des) {
     if (apresPenalite > 0) bonusDRTotal -= apresPenalite; // chaque +DR restant retranche 1 DR au test
   });
   const jet = d100(desN, { id: acteur.id, competence, motif: 'manifestation', pouvoir: pouvoir.id ?? pouvoir.nom ?? null, pousser: pousser === true });
-  let ap = prevoirTest({ seuil, jet, difficulte: diff, avantages: av, desavantages, bonusDR: bonusDRTotal, kind });
+  let ap = prevoirTest({ seuil, jet, difficulte: diff, avantages: av, desavantages: desavantagesN, bonusDR: bonusDRTotal, modifDifficulte: modifDiff, kind });
   // p. 162 : un pouvoir psychique ne cause jamais de coup critique -> critique false sur le
   // test retenu et sur chaque option d'inversion (une blessure critique ne peut venir que du
   // dépassement des blessures max de la cible, hors de ce test)
@@ -338,7 +351,7 @@ export function modificateursAntiPsychiques({
   return {
     desavantagesManifestation,
     nbDesavantages: desavantagesManifestation.length,
-    malusTestRelaisWarp, // p. 108 : malus au test de Maîtrise psychique (pas au Seuil Warp)
+    malusTestRelaisWarp, // p. 108 : cran de difficulté du test de Maîtrise psychique (au seuil, pas au DR ni au Seuil Warp)
     malusSensEmprunt: emprunteSens ? -20 : 0, // p. 108 : Vigilance/Réflexes -20 pendant l'emprunt des sens
     sceauxHexagrammiquesGrilles: sceauxHexagrammiquesActifs === true, // p. 95 : après la 1re manifestation, le sceau « brûle » et est grillé
     zoneNullWeaponDangerMineur: nullWeaponDansZoneCible, // p. 78 : les démons traitent la zone comme un danger mineur

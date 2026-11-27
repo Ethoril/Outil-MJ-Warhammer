@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
   composerRencontre, definirOptionsRegles, commencerRound, passerTour, choisirInversion,
-  manifesterPouvoir, exposerCorruption, ajouterVehicule, embarquerVehicule, participant,
+  manifesterPouvoir, exposerCorruption, ajouterVehicule, embarquerVehicule, participant, enJeu,
   abjurerSorcier, opposerAttaqueDaemonhost, resoudreInvocationDemon,
   psykOutGrenade, nullRodSurPsyker, warpBuffer,
   testEjectionHorsDeControle, changerInstinctTechThrall, evaluerObeissanceFamilier, verifierEntretienImpayeFamilier
@@ -62,7 +62,9 @@ function rondePsy() {
     psyker: { assermente: true, seuilWarpBonus: 0 },
     suivi: { corruption: 3, blessures: 0, critiques: [], destin: 3, destinBrule: 0, etats: [] }
   }));
-  const s = composerRencontre(reserve, ['psy']);
+  let s = composerRencontre(reserve, ['psy']);
+  // statut psyker porté par le participant (p. 163 : tout psyker a un Seuil Warp)
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, psyker: { assermente: true, seuilWarpBonus: 0 } } : p) };
   return commencerRound(s);
 }
 
@@ -76,13 +78,41 @@ test('abjurerSorcier : test de Maîtrise psychique Challenging, attente d’inve
   let r = pur(s, st => abjurerSorcier(st, { id: 'psy' }, desScriptes({ d100: [20] })));
   assert.equal(r.enAttente, null);
   assert.match(r.journal.at(-1).texte, /DR \+3.*p\. 163/);
-  // Avantage (p. 189) : jet 72, inversion possible -> en attente, choisirInversion('reverse') rejoue (jet 27, DR +2)
+  // Avantage (p. 189) : jet 72, inversion possible -> en attente, choisirInversion('reverse') rejoue (jet 27, DR +3)
   let r2 = pur(s, st => abjurerSorcier(st, { id: 'psy', avantages: ['avantage'] }, desScriptes({ d100: [72] })));
   assert.equal(r2.enAttente?.type, 'inversion');
   assert.equal(r2.enAttente.action, 'abjurerSorcier');
   r2 = pur(r2, st => choisirInversion(st, 'reverse', desScriptes({ d100: [] })));
   assert.equal(r2.enAttente, null);
   assert.match(r2.journal.at(-1).texte, /27 -> succès \(DR \+3.*p\. 163/);
+});
+
+test('abjurerSorcier : un AUTRE psyker peut abjurer pendant le tour du manifestant (Core p. 163)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilBase('psy', {
+    kind: 'PJ', camp: 'pj', carac: { ...CARAC_BASE, Ag: 60 },
+    competences: { 'Maîtrise psychique': 50 },
+    psyker: { assermente: true, seuilWarpBonus: 0 }
+  }));
+  reserve = ajouterProfil(reserve, profilBase('psy2', {
+    kind: 'PNJ', camp: 'ennemi', carac: { ...CARAC_BASE, Ag: 30 },
+    competences: { 'Maîtrise psychique': 45 },
+    psyker: { assermente: true, seuilWarpBonus: 0 }
+  }));
+  let s = composerRencontre(reserve, ['psy', 'psy2']);
+  s = { ...s, participants: s.participants.map(p => ['psy', 'psy2'].includes(p.id) ? { ...p, psyker: { assermente: true, seuilWarpBonus: 0 } } : p) };
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'psy'); // Ag 60 avant Ag 30 : c'est le tour du manifestant
+  // p. 163 : tout psyker peut abjurer quand un autre psyker à Courte portée tente de manifester,
+  // même s'il n'est pas l'acteur courant -> psy2 abjure pendant le tour de psy (jet 20, seuil 45 -> DR +2)
+  const r = pur(s, st => abjurerSorcier(st, { id: 'psy2' }, desScriptes({ d100: [20] })));
+  assert.equal(r.enAttente, null);
+  assert.match(r.journal.at(-1).texte, /psy2 abjure.*DR \+2.*p\. 163/);
+  // un participant hors de combat ne peut pas abjurer (p. 163)
+  const s2 = { ...s, participants: s.participants.map(p => p.id === 'psy2' ? { ...p, etat: 'inconscient' } : p) };
+  const r2 = pur(s2, st => abjurerSorcier(st, { id: 'psy2' }, desScriptes({ d100: [] })));
+  assert.equal(r2.journal.at(-1).type, 'erreur');
+  assert.match(r2.journal.at(-1).texte, /ne peut pas abjurer.*p\. 163/);
 });
 
 test('opposerAttaqueDaemonhost : abjuration contre Regard impie / Poigne du Warp (IGG p. 172, Core p. 163)', () => {
@@ -137,6 +167,30 @@ test('psykOutGrenade : test Difficile, Sonné, Seuil Warp -2 pendant 3 rounds, d
   assert.ok(s.journal.some(j => /expire/.test(j.texte) && /p\. 91/.test(j.texte)));
 });
 
+test('psykOutGrenade : seules les créatures AVEC un Seuil Warp sont visées (IPG p. 91, Core p. 163)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilBase('psy', {
+    kind: 'PJ', camp: 'pj',
+    competences: { 'Maîtrise psychique': 50 },
+    psyker: { assermente: true, seuilWarpBonus: 0 },
+    suivi: { corruption: 0, blessures: 0, critiques: [], destin: 3, destinBrule: 0, etats: [] }
+  }));
+  // garde ordinaire : FM 51 (bonus de FM 5) mais PAS de Seuil Warp (pas psyker, p. 163)
+  reserve = ajouterProfil(reserve, profilBase('garde', { kind: 'PNJ', camp: 'ennemi', carac: { ...CARAC_BASE, Ag: 20 } }));
+  let s = composerRencontre(reserve, ['psy', 'garde']);
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, psyker: { assermente: true, seuilWarpBonus: 0 } } : p) };
+  s = commencerRound(s);
+  // un seul d100 consommé : seul le psyker fait le test (jet 80 -> échec, Sonné, Seuil -2, p. 91)
+  s = pur(s, st => psykOutGrenade(st, { zoneId: 'zone-1' }, desScriptes({ d100: [80] })));
+  const psy = participant(s, 'psy');
+  assert.equal(psy.malusSeuilWarp, 2);
+  assert.ok(psy.etats.some(e => e.id === 'sonne'));
+  const garde = participant(s, 'garde');
+  assert.equal(garde.malusSeuilWarp, undefined); // aucun test, aucun malus pour un non-psyker (p. 91, 163)
+  assert.equal(garde.etats.length, 0);
+  assert.equal(s.journal.filter(j => /Grenade Psyk-out/.test(j.texte)).length, 1);
+});
+
 test('nullRodSurPsyker : Rend (X) = Charge Warp, 1re fois/jour test Difficile -> Périls (IPG p. 79, 165-166)', () => {
   let s = rondePsy();
   s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 6 } : p) };
@@ -158,6 +212,24 @@ test('manifesterPouvoir : modificateurs anti-psychiques transmis au moteur (IPG 
   // sans antiPsy, le même jet 28 est un succès (DR +2), Charge Warp +3 (p. 162)
   r = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir }, desScriptes({ d100: [28] })));
   assert.match(r.journal.at(-1).texte, /succès/);
+  assert.equal(participant(r, 'psy').chargeWarp, 3);
+});
+
+test('manifesterPouvoir : relais Warp au-delà de la Longue portée = cran de difficulté, pas un ajustement de DR (IPG p. 108)', () => {
+  const s = rondePsy();
+  const pouvoir = { id: 'smite', nom: 'Smite', warpRating: 3, difficulte: 'intermediaire' };
+  // jet 45 : sans relais, seuil 50 -> DR +1, succès, Charge Warp +3 (p. 162)
+  let r = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir }, desScriptes({ d100: [45] })));
+  assert.match(r.journal.at(-1).texte, /succès \(DR \+1\)/);
+  assert.equal(participant(r, 'psy').chargeWarp, 3);
+  // relais Warp en cité-ruche (au-delà de la Longue portée, p. 108) : la difficulté augmente de -10,
+  // seuil effectif 40 -> jet 45 = échec marginal (DR +0), Charge Warp +0 — et non un DR de -9 (p. 187)
+  r = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir, antiPsy: { relaisWarp: 'cite-ruche' } }, desScriptes({ d100: [45] })));
+  assert.match(r.journal.at(-1).texte, /échec \(DR \+0\)/);
+  assert.equal(participant(r, 'psy').chargeWarp, 0);
+  // continent : cran -20, seuil effectif 30 ; jet 25 -> DR +1 succès (impossible avec un DR -20)
+  r = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir, antiPsy: { relaisWarp: 'continent' } }, desScriptes({ d100: [25] })));
+  assert.match(r.journal.at(-1).texte, /succès \(DR \+1\)/);
   assert.equal(participant(r, 'psy').chargeWarp, 3);
 });
 
@@ -220,19 +292,46 @@ test('exposerCorruption : immunité du cavalier lié à une monture liée (IGG p
   assert.equal(participant(r, 'psy').corruption, 6);
 });
 
+test('exposerCorruption : immunité du personnage LIÉ à la monture, même non monté (IGG p. 173)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilBase('cav', {
+    kind: 'PJ', camp: 'pj', carac: { ...CARAC_BASE, Ag: 20 },
+    competences: { Discipline: 40 },
+    suivi: { corruption: 5, blessures: 0, critiques: [], destin: 3, destinBrule: 0, etats: [] }
+  }));
+  reserve = ajouterProfil(reserve, profilBase('mont', { kind: 'PNJ', role: 'elite', camp: 'ennemi', carac: { ...CARAC_BASE, Ag: 40 } }));
+  let s = composerRencontre(reserve, ['cav', 'mont']);
+  // lié à la monture (montureLieeId) mais PAS monté (pas de montureId) : IGG p. 173 immunise quand même
+  s = { ...s, participants: s.participants.map(p => p.id === 'cav'
+    ? { ...p, montureLieeId: 'mont', corruption: 5 }
+    : p.id === 'mont' ? { ...p, montureLiee: true } : p) };
+  // origine = la monture elle-même (Source de Corruption, IGG p. 173) -> immunisé, aucun gain ni test
+  let r = pur(s, st => exposerCorruption(st, { id: 'cav', niveau: 'mineure', origine: 'mont' }, desScriptes({ d100: [] })));
+  assert.equal(participant(r, 'cav').corruption, 5);
+  assert.match(r.journal.at(-1).texte, /immunisé.*IGG p\. 173/);
+  // origine 'monture-liee' : la monture est résolue depuis le lien, même non monté
+  r = pur(s, st => exposerCorruption(st, { id: 'cav', niveau: 'mineure', origine: 'monture-liee' }, desScriptes({ d100: [] })));
+  assert.equal(participant(r, 'cav').corruption, 5);
+  assert.match(r.journal.at(-1).texte, /immunisé.*IGG p\. 173/);
+  // sans lien (montureLieeId absent) : pas d'immunité, test normal (p. 221), jet 80 -> échec, +1
+  const s2 = { ...s, participants: s.participants.map(p => p.id === 'cav' ? { ...p, montureLieeId: null } : p) };
+  r = pur(s2, st => exposerCorruption(st, { id: 'cav', niveau: 'mineure', origine: 'mont' }, desScriptes({ d100: [80] })));
+  assert.equal(participant(r, 'cav').corruption, 6);
+});
+
 test('testEjectionHorsDeControle : échec -> projeté hors du véhicule, dégâts si fournis (p. 226, MRG p. 84)', () => {
   let s = rondePsy();
   s = pur(s, st => ajouterVehicule(st, { id: 'veh', nom: 'Chimère', type: 'chenilles', zoneId: 'zone-1', passagersMax: 4 }));
   s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'veh', poste: 'passager' }));
-  // Réflexes (repli Ag 60), jet 80 -> échec : éjecté, 1d10 = 4 dégâts (p. 226, 84)
-  const r = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [80], lancer: [['1d10', 4]] })));
+  // Réflexes (repli Ag 60), jet 80 -> échec : éjecté, 1d10 dégâts = 4 sur une localisation aléatoire (7 -> corps, p. 226)
+  const r = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [80], lancer: [['1d10', 4], ['1d10', 7]] })));
   const p = participant(r, 'psy');
   assert.equal(p.vehiculeId, null);
   assert.equal(p.posteVehicule, null);
   assert.equal(p.blessures, 4);
   assert.equal(r.vehicules[0].passagersIds.length, 0);
   assert.ok(r.journal.some(j => /projeté hors du véhicule/.test(j.texte) && /p\. 226, MRG p\. 84/.test(j.texte)));
-  assert.ok(r.journal.some(j => /4 dégâts d'éjection/.test(j.texte)));
+  assert.ok(r.journal.some(j => /4 dégâts d'éjection \(1d10, localisation corps, p\. 226\)/.test(j.texte)));
   // succès : reste à bord, aucun dé de dégâts
   const r2 = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [10], lancer: [] })));
   assert.equal(participant(r2, 'psy').vehiculeId, 'veh');
@@ -277,15 +376,17 @@ test('evaluerObeissanceFamilier : Désavantage sans ordre, malus sans entraînem
   assert.match(r2.journal.at(-1).texte, /aucun Désavantage/);
 });
 
-test('verifierEntretienImpayeFamilier : 3e échec consécutif -> familier retiré (IPG p. 101)', () => {
+test('verifierEntretienImpayeFamilier : 3e échec consécutif -> familier retiré du service (IPG p. 101)', () => {
   let reserve = reserveDeDepart();
   reserve = ajouterProfil(reserve, profilBase('psy', { kind: 'PJ', camp: 'pj', competences: { Discipline: 40 } }));
   reserve = ajouterProfil(reserve, profilBase('fam', { kind: 'PNJ', role: 'troupe', camp: 'pj', carac: { ...CARAC_BASE, E: 40 } }));
   const s = composerRencontre(reserve, ['psy', 'fam']);
-  // Endurance (repli E 40), jet 80 -> échec n°3 -> le familier meurt ou est retiré (p. 101)
+  // Endurance (repli E 40), jet 80 -> échec n°3 -> « meurt ou est retiré du service » (p. 101) :
+  // état « retiré du service » via le chemin normal de changement d'état, hors de combat
   const r = pur(s, st => verifierEntretienImpayeFamilier(st, { familierId: 'fam', echecsConsecutifs: 2 }, desScriptes({ d100: [80] })));
-  assert.equal(participant(r, 'fam').etat, 'mort');
-  assert.match(r.journal.at(-1).texte, /3\/3.*p\. 101/);
+  assert.equal(participant(r, 'fam').etat, 'retire-du-service');
+  assert.equal(enJeu(participant(r, 'fam')), false);
+  assert.match(r.journal.at(-1).texte, /3\/3.*retiré du service.*p\. 101/);
   // succès : compteur remis à 0 (p. 101)
   const r2 = pur(s, st => verifierEntretienImpayeFamilier(st, { familierId: 'fam' }, desScriptes({ d100: [10] })));
   assert.match(r2.journal.at(-1).texte, /succès.*p\. 101/);

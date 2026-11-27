@@ -19,14 +19,14 @@ import {
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
   verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
   competenceResistanceEtat, resoudreTirEnMelee, resoudreTirEvasif,
-  resoudreBouclier, resoudreChampForce
+  resoudreBouclier, resoudreChampForce, estPsykerOuCreatureWarp
 } from './regles.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
   cesserSoutien, verifierDepassementWarp, resoudrePerilsWarp,
   abjurerSorcier as moteurAbjurerSorcier, opposerAttaqueDaemonhost as moteurOpposerAttaqueDaemonhost,
-  modificateursAntiPsychiques, resoudrePsykOutGrenade as moteurResoudrePsykOutGrenade,
+  resoudrePsykOutGrenade as moteurResoudrePsykOutGrenade,
   finRoundPsykOut, resoudreNullRodSurPsyker as moteurResoudreNullRodSurPsyker,
   soulGroundFinDeTour, appliquerWarpBuffer as moteurAppliquerWarpBuffer
 } from './psychique.js';
@@ -92,8 +92,8 @@ const armeDe = (state, id) => state.armes[id];
 const traitDe = (arme, id) => (arme?.traits ?? []).find(t => t.id === id);
 const aTrait = (arme, id) => Boolean(traitDe(arme, id));
 
-/** En jeu : ni mort, ni vaincu, ni enfui. */
-export const enJeu = p => p && !['mort', 'vaincu', 'fui'].includes(p.etat);
+/** En jeu : ni mort, ni vaincu, ni enfui, ni retiré du service (familier, IPG p. 101). */
+export const enJeu = p => p && !['mort', 'vaincu', 'fui', 'retire-du-service'].includes(p.etat);
 /** Seul un participant actif a un tour. */
 export const peutAgir = p => p && p.etat === 'actif';
 export const acteurCourant = state => (state.ordre.length > state.indexTour ? participant(state, state.ordre[state.indexTour]) : null);
@@ -2062,20 +2062,14 @@ export function manifesterPouvoir(state, params, des) {
   if (refus) return refus;
   const v = acteurAgissant(state, params?.id);
   if (v.erreur) return noter(state, v.erreur, 'erreur');
-  const { id, pouvoir, antiPsy = null, ...reste } = params ?? {};
+  const { id, pouvoir, ...reste } = params ?? {};
   if (!pouvoir) throw new RangeError('manifesterPouvoir exige params.pouvoir (objet pouvoir, p. 161-163).');
   const p = v.p;
   // I27b (IPG p. 78, 93, 95-96, 108) : `params.antiPsy` décrit les sources anti-psychiques en jeu
-  // (arme Null, Capuche de Null, Armure gravée, Sceaux hexagrammiques, relais Warp) ; la liste des
-  // Désavantages et le malus de test sont calculés par le moteur, jamais réimplémentés ici.
-  let desavantages = reste.desavantages ?? [];
-  let bonusDR = Number(reste.bonusDR ?? 0) || 0;
-  if (antiPsy) {
-    const mods = modificateursAntiPsychiques(antiPsy);
-    desavantages = [...desavantages, ...mods.desavantagesManifestation];
-    bonusDR += mods.malusTestRelaisWarp; // p. 108 : relais Warp au-delà de la Longue portée
-  }
-  const res = moteurManifesterPouvoir({ acteur: versActeur(p), pouvoir, ...reste, desavantages, bonusDR }, des);
+  // (arme Null, Capuche de Null, Armure gravée, Sceaux hexagrammiques, relais Warp) ; il est transmis
+  // tel quel au moteur, qui calcule les Désavantages et le cran de difficulté (relais Warp au-delà
+  // de la Longue portée, p. 108) — aucune formule ici.
+  const res = moteurManifesterPouvoir({ acteur: versActeur(p), pouvoir, ...reste }, des);
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'manifesterPouvoir', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
@@ -2177,9 +2171,16 @@ export function exposerCorruption(state, params, des) {
   const p = participant(state, params?.id);
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
   if (!params?.niveau) throw new RangeError('exposerCorruption exige params.niveau (mineure|moderee|majeure|aucune, p. 221).');
-  // I27b (IGG p. 173) : un cavalier lié à une monture liée (ex. Disque de Tzeentch) avec au moins
-  // 2 Corruption est immunisé à la Source de Corruption de cette monture — aucun gain, aucun test.
-  const monture = p.montureId ? participant(state, p.montureId) : null;
+  // I27b (IGG p. 173) : tout personnage LIÉ à une monture liée (« Bound Mount », ex. Disque de
+  // Tzeentch) avec au moins 2 Corruption est immunisé à la Source de Corruption de cette monture,
+  // qu'il soit monté ou non. La monture est résolue depuis `params.origine` (id du participant
+  // source) ou les champs de lien du participant ; c'est `estImmuniseCorruptionMontureLiee`
+  // (moteur) qui décide de l'immunité.
+  const origineMonture = params?.origine && params.origine !== 'monture-liee' ? participant(state, params.origine) : null;
+  const monture = origineMonture
+    ?? (p.montureLieeId ? participant(state, p.montureLieeId) : null)
+    ?? (Array.isArray(p.monturesLiees) ? p.monturesLiees.map(id => participant(state, id)).find(Boolean) ?? null : null)
+    ?? (p.montureId ? participant(state, p.montureId) : null);
   if (monture && (params?.origine === 'monture-liee' || params?.origine === monture.id)
       && estImmuniseCorruptionMontureLiee(p, monture)) {
     return noter(state, `${p.nom} est immunisé à la Source de Corruption de ${monture.nom} (monture liée, au moins 2 Corruption, IGG p. 173) : aucun gain.`, 'corruption');
@@ -2968,23 +2969,26 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
 // ---------------------------------------------------------------------------
 
 /**
- * Abjuration « Deny the Witch! » (Core p. 163) : un psyker adverse tente d'entraver la
- * manifestation d'un pouvoir (à Courte portée ; portée du talent Faveur du condamnateur, p. 64).
- * params : `{ id, abhorTheWitch?, condemnorsBoon?, avantages?, desavantages?, optionId? }`.
+ * Abjuration « Deny the Witch! » (Core p. 163) : un psyker tente d'entraver la manifestation d'un
+ * pouvoir (à Courte portée ; portée du talent Faveur du condamnateur, p. 64). Le livre autorise
+ * tout psyker à abjurer quand un AUTRE psyker à Courte portée tente un test de manifestation :
+ * l'abjurateur n'a donc pas besoin d'être l'acteur courant (p. 163), seulement en jeu et capable
+ * d'agir. params : `{ id, abhorTheWitch?, condemnorsBoon?, avantages?, desavantages?, optionId? }`.
  * Le DR brut sert à `manifesterPouvoir` (`abjurations`) ou `opposerAttaqueDaemonhost`.
  * Ouvre une attente d'inversion (p. 189) : choisirInversion.
  */
 export function abjurerSorcier(state, params, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
-  const v = acteurAgissant(state, params?.id);
-  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const p = participant(state, params?.id);
+  if (!p) return noter(state, `Participant introuvable : ${params?.id}.`, 'erreur');
+  if (!enJeu(p) || !peutAgir(p)) return noter(state, `${p.nom} ne peut pas abjurer (hors de combat ou incapable d'agir, p. 163).`, 'erreur');
   const { id, ...reste } = params ?? {};
-  const res = moteurAbjurerSorcier(versActeur(v.p), des, reste);
+  const res = moteurAbjurerSorcier(versActeur(p), des, reste);
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'abjurerSorcier', params, { test: res.test }, [{ cote: 'test', apercu: res.test }]);
   }
-  return noter(state, `${v.p.nom} abjure le sorcier : Maîtrise psychique ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. 163).`, 'test');
+  return noter(state, `${p.nom} abjure le sorcier : Maîtrise psychique ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. 163).`, 'test');
 }
 
 /**
@@ -3025,16 +3029,18 @@ export function resoudreInvocationDemon(state, params, des) {
 // ---------------------------------------------------------------------------
 
 /**
- * Grenade Psyk-out (IPG p. 91) dans une zone : chaque créature avec un Seuil Warp de la zone fait
- * un test de Maîtrise psychique Difficile (-10) (échec -> Sonné mineur) et voit son Seuil Warp
- * réduit de 2 pendant 3 rounds (décompte en fin de round via `finRoundPsykOut`). params : `{ zoneId }`.
+ * Grenade Psyk-out (IPG p. 91) dans une zone : chaque créature AVEC un Seuil Warp de la zone
+ * (p. 163 : tout psyker en a un ; les démons et créatures du Warp aussi — pas un garde ordinaire)
+ * fait un test de Maîtrise psychique Difficile (-10) (échec -> Sonné mineur) et voit son Seuil
+ * Warp réduit de 2 pendant 3 rounds (décompte en fin de round via `finRoundPsykOut`).
+ * params : `{ zoneId }`.
  */
 export function psykOutGrenade(state, { zoneId } = {}, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   if (!zoneId || !state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
   let r = state;
-  for (const p of r.participants.filter(p => enJeu(p) && p.zoneId === zoneId && seuilWarpDe(versActeur(p)) > 0)) {
+  for (const p of r.participants.filter(p => enJeu(p) && p.zoneId === zoneId && estPsykerOuCreatureWarp(versActeur(p)))) {
     const res = moteurResoudrePsykOutGrenade({ cible: versActeur(p) }, des);
     r = majActeur(r, p.id, res.cible);
     r = noter(r, `Grenade Psyk-out sur ${p.nom} : Maîtrise psychique ${res.test.jet} -> ${res.reussi ? 'succès' : 'échec, Sonné (mineur)'} ; Seuil Warp -2 pendant 3 rounds (p. 91).`, 'test');
@@ -3084,8 +3090,8 @@ export function warpBuffer(state, { maitreId, familierId, excedent = null } = {}
 /**
  * Test d'éjection d'un occupant quand le véhicule est hors de contrôle (Core p. 226, MRG p. 68-72,
  * variante Open Passengers p. 84) : test de Réflexes ; sur un échec, l'occupant est projeté hors du
- * véhicule (et subit `degatsEjection` si fourni, ex. 1d10 p. 226). params : `{ occupantId,
- * degatsEjection?, difficulte? }`.
+ * véhicule et subit `degatsEjection` (ex. 1d10 p. 226) sur une localisation aléatoire (p. 226).
+ * params : `{ occupantId, degatsEjection?, difficulte? }`.
  */
 export function testEjectionHorsDeControle(state, { occupantId, degatsEjection = null, difficulte = 'intermediaire' } = {}, des) {
   const refus = refuserSiEnAttente(state);
@@ -3099,8 +3105,10 @@ export function testEjectionHorsDeControle(state, { occupantId, degatsEjection =
     if (v) r = remplacerVehicule(r, { ...v, equipageIds: (v.equipageIds ?? []).filter(x => x !== p.id), passagersIds: (v.passagersIds ?? []).filter(x => x !== p.id) });
     r = maj(r, p.id, { vehiculeId: null, posteVehicule: null });
     if (res.degats) {
-      r = appliquerDegatsCible(r, p.id, { degats: res.degats.valeur, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state;
-      r = noter(r, `${p.nom} subit ${res.degats.valeur} dégâts d'éjection (${res.degats.expression}, p. 226).`, 'degats');
+      // p. 226 : le coup de 1d10 frappe une localisation aléatoire
+      const loc = localisationDuJet(lancerDes(des, '1d10', { id: p.id, motif: 'localisation-ejection' }));
+      r = appliquerDegatsCible(r, p.id, { degats: res.degats.valeur, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: loc, arme: null, des }).state;
+      r = noter(r, `${p.nom} subit ${res.degats.valeur} dégâts d'éjection (${res.degats.expression}, localisation ${loc}, p. 226).`, 'degats');
     }
   }
   return r;
@@ -3146,7 +3154,8 @@ export function evaluerObeissanceFamilier(state, { familierId, ordonneParMaitre 
 
 /**
  * Test hebdomadaire d'entretien impayé d'un familier (IPG p. 101) : Endurance (+0) ; 1er échec
- * consécutif -> Exténué (mineur), 2e -> majeur, 3e -> le familier meurt ou est retiré du service.
+ * consécutif -> Exténué (mineur), 2e -> majeur, 3e -> le familier meurt ou est retiré du service
+ * (p. 101) : état « retiré du service » posé par le chemin normal de changement d'état.
  * params : `{ familierId, echecsConsecutifs? }`.
  */
 export function verifierEntretienImpayeFamilier(state, { familierId, echecsConsecutifs = 0 } = {}, des) {
@@ -3156,8 +3165,8 @@ export function verifierEntretienImpayeFamilier(state, { familierId, echecsConse
   if (!f) return noter(state, `Familier introuvable : ${familierId}.`, 'erreur');
   const res = moteurVerifierEntretienImpayeFamilier({ familier: versActeur(f), echecsConsecutifs }, des);
   let r = majActeur(state, f.id, res.familier);
-  if (res.perdu) r = maj(r, f.id, { etat: 'mort' });
+  if (res.perdu) r = appliquerChangementEtat(r, f.id, 'retire-du-service'); // p. 101 : « meurt ou est retiré du service »
   const issue = res.reussi ? 'succès, compteur remis à 0'
-    : `échec ${res.echecsConsecutifsApres}/3${res.perdu ? ', le familier meurt ou est retiré du service' : `, Exténué (${res.niveau})`}`;
+    : `échec ${res.echecsConsecutifsApres}/3${res.perdu ? ', le familier est retiré du service' : `, Exténué (${res.niveau})`}`;
   return noter(r, `Entretien impayé de ${f.nom} : Endurance ${res.test.jet} -> ${issue} (p. 101).`, res.perdu ? 'alerte' : 'test');
 }
