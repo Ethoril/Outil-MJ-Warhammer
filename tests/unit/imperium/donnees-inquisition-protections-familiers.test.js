@@ -19,7 +19,7 @@ import {
   BESTIAIRE_INQUISITION_JOUEUR, ARMES_BESTIAIRE_INQUISITION_JOUEUR,
   AUGMETIQUES_CYBER_FAMILIER, TALENTS_FAMILIERS_INQUISITION
 } from '../../../imperium/donnees/bestiaire-inquisition-joueur.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, initiativeDe } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 
@@ -164,7 +164,7 @@ const LIVRE_PROFILS = [
     id: 'psyber-eagle', page: 114, nomEn: 'Psyber-Eagle', categorie: 'psyber-familier', taille: 'petite', vitesse: 'normale',
     carac: { CC: 20, CT: 10, F: 20, E: 20, Ag: 25, Int: 25, Per: 30, FM: 40, Soc: 20 },
     armure: 0, blessures: 10, critiques: 2, initiative: 5,
-    competences: { Vigilance: 40, Discipline: 45, Intuition: 35, Navigation: 30, 'Navigation (Piste)': 35, 'Maîtrise psychique': 45, Réflexes: 30, Discrétion: 30 },
+    competences: { Vigilance: 40, Discipline: 45, Intuition: 35, Navigation: 30, 'Navigation (Pistage)': 35, 'Maîtrise psychique': 45, Réflexes: 30, Discrétion: 30 },
     armes: ['bec-ou-griffes-psyber-eagle'],
     attaques: [
       { id: 'bec-ou-griffes-psyber-eagle', competence: 'Mêlée (Mains nues)', valeur: 20, degatsImprimes: 2, portee: 'immediate' }
@@ -174,7 +174,7 @@ const LIVRE_PROFILS = [
     id: 'razorwing', page: 115, nomEn: 'Razorwing', categorie: 'familier', taille: 'moyenne', vitesse: 'normale',
     carac: { CC: 35, CT: 15, F: 20, E: 20, Ag: 40, Int: 10, Per: 35, FM: 15, Soc: 10 },
     armure: 1, blessures: 7, critiques: 2, initiative: 7,
-    competences: { Athlétisme: 30, Vigilance: 40, 'Vigilance (Vue)': 45, Mêlée: 40, 'Mêlée (Mains nues)': 45, Navigation: 15, 'Navigation (Piste)': 20, Présence: 20, 'Présence (Intimidation)': 25, Réflexes: 45, Discrétion: 45, 'Discrétion (Déplacement silencieux)': 50 },
+    competences: { Athlétisme: 30, Vigilance: 40, 'Vigilance (Vue)': 45, Mêlée: 40, 'Mêlée (Mains nues)': 45, Navigation: 15, 'Navigation (Pistage)': 20, Présence: 20, 'Présence (Intimidation)': 25, Réflexes: 45, Discrétion: 45, 'Discrétion (Déplacement silencieux)': 50 },
     armes: ['morsure-ou-griffe-razorwing'],
     attaques: [
       { id: 'morsure-ou-griffe-razorwing', competence: 'Mêlée (Mains nues)', valeur: 45, degatsImprimes: 3, portee: 'immediate' }
@@ -185,7 +185,7 @@ const LIVRE_PROFILS = [
     carac: { CC: 30, CT: 5, F: 30, E: 30, Ag: 25, Int: 15, Per: 25, FM: 30, Soc: 10 },
     armure: 1, blessures: 12, critiques: 3, initiative: 4,
     // coquille imprimée p. 115 : « Presence, (Intimidation) 40 » -> 'Présence (Intimidation)': 40
-    competences: { Athlétisme: 35, Vigilance: 30, 'Vigilance (Goût)': 35, 'Vigilance (Psyniscience)': 35, Discipline: 35, 'Discipline (Psychique)': 40, Intuition: 30, Mêlée: 35, 'Mêlée (Mains nues)': 40, Navigation: 20, 'Navigation (Piste)': 25, 'Navigation (Warp)': 25, 'Présence (Intimidation)': 40, 'Maîtrise psychique': 35, Réflexes: 35, Discrétion: 35, 'Discrétion (Déplacement silencieux)': 45 },
+    competences: { Athlétisme: 35, Vigilance: 30, 'Vigilance (Goût)': 35, 'Vigilance (Psyniscience)': 35, Discipline: 35, 'Discipline (Psychique)': 40, Intuition: 30, Mêlée: 35, 'Mêlée (Mains nues)': 40, Navigation: 20, 'Navigation (Pistage)': 25, 'Navigation (Warp)': 25, 'Présence (Intimidation)': 40, 'Maîtrise psychique': 35, Réflexes: 35, Discrétion: 35, 'Discrétion (Déplacement silencieux)': 45 },
     armes: ['morsure-ou-griffe-wyvach'],
     attaques: [
       { id: 'morsure-ou-griffe-wyvach', competence: 'Mêlée (Mains nues)', valeur: 40, degatsImprimes: 4, portee: 'immediate' }
@@ -306,7 +306,7 @@ test('stimulants p. 95 : Frenzon/Onslaught/Spur, durée 1d10 rounds, règle de f
     assert.ok(s, `stimulant absent : ${id}`);
     assert.equal(s.nomEn, nomEn, `${id} : nomEn`);
     assert.equal(s.duree, duree, `${id} : durée`);
-    assert.match(s.fin, /Endurance.*\+0.*extenue/i, `${id} : règle de fin imprimée p. 95 (toute glande)`);
+    assert.match(s.fin, /Endurance \(Résistance\).*\+0.*Exténué/i, `${id} : règle de fin imprimée p. 95 (Fortitude (Endurance), Fatigued) : « Endurance (Résistance) » et « Exténué » en prose`);
     assert.equal(s.source, 'Inquisition Joueur p. 95', `${id} : source`);
   }
   const frenzon = STIMULANTS_COMBAT_GLAND.find(s => s.id === 'frenzon');
@@ -466,6 +466,93 @@ test('Talents p. 103-104/108 : 14 entrées, catégories, prérequis, aucun champ
     ['sonne', 'empoisonne', 'enflamme', 'hemorragique', 'entrave']);
   assert.equal(TALENTS_FAMILIERS_INQUISITION.filter(t => t.categorie === 'general').length, 7, '7 talents généraux');
   assert.equal(TALENTS_FAMILIERS_INQUISITION.filter(t => t.categorie === 'psyber').length, 7, '7 talents psyber');
+});
+
+// ---------------------------------------------------------------------------
+// Corrections de la vérification indépendante (VERIF-Q3.md)
+// ---------------------------------------------------------------------------
+
+test('correction bloquante : spécialisation canonique « Navigation (Pistage) » (p. 114-115), seuilCompetence conserve la valeur imprimée', () => {
+  // Le dépôt utilise la clé 'Navigation (Pistage)' pour Navigation (Tracking) (donnees-depart.js p. 342).
+  const attendues = { 'psyber-eagle': 35, razorwing: 20, wyvach: 25 }; // p. 114-115
+  for (const p of BESTIAIRE_INQUISITION_JOUEUR) {
+    for (const cle of Object.keys(p.competences)) {
+      assert.ok(!cle.includes('(Piste)'), `${p.id} : spécialisation non canonique « ${cle} »`);
+    }
+  }
+  for (const [id, valeur] of Object.entries(attendues)) {
+    const p = parId.get(id);
+    assert.equal(p.competences['Navigation (Pistage)'], valeur, `${id} : Navigation (Pistage) = ${valeur} (imprimé p. ${p.source.slice(-3)})`);
+    // Sans la spécialisation sous la bonne clé, seuilCompetence retomberait sur 'Navigation' et perdrait le +5.
+    assert.equal(seuilCompetence(normaliserProfil(p), 'Navigation (Pistage)', 'Int'), valeur, `${id} : seuilCompetence('Navigation (Pistage)') = spécialisation imprimée`);
+    assert.equal(seuilCompetence(normaliserProfil(p), 'Navigation', 'Int'), p.competences.Navigation, `${id} : compétence parente`);
+  }
+  assert.match(parId.get('psyber-eagle').traitsTexte, /Navigation \(Pistage\)/, 'psyber-eagle : traitsTexte cite Navigation (Pistage) (Skulker p. 114)');
+});
+
+test('correction bloquante : discreet-storage p. 106, règle de détection complète (auspex automatique, Vigilance Très ardu -30, Tech Sécurité Ardu -20)', () => {
+  const r = AUGMETIQUES_CYBER_FAMILIER.find(a => a.id === 'discreet-storage').resume;
+  assert.match(r, /automatiquement/i, 'détection automatique par scanner auspex au premier achat (p. 106)');
+  assert.match(r, /auspex/i, 'auspex mentionné');
+  assert.match(r, /Vigilance Intermédiaire \(\+0\)/i, 'test de Vigilance Intermédiaire (+0) au premier achat (p. 106)');
+  assert.match(r, /Vigilance Très ardu \(-30\)/i, 'second achat : inspection physique en Vigilance Très ardu (-30) (p. 106)');
+  assert.match(r, /Tech \(Sécurité\) Ardu \(-20\)/i, 'second achat : scanner en Tech (Sécurité) Ardu (-20) (p. 106)');
+});
+
+test('correction bloquante : purgation-aide p. 108, la blessure par Charge Warp dissipée vaut dès le premier achat (phrase distincte du second achat)', () => {
+  const r = TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'purgation-aide').resume;
+  assert.match(r, /1 blessure par Charge Warp/i, '1 blessure par Charge Warp dissipée (p. 108)');
+  const proposition = r.split('. ').find(s => /1 blessure/i.test(s));
+  assert.ok(proposition, 'proposition « 1 blessure » trouvée');
+  assert.ok(!/second achat/i.test(proposition), 'la blessure par Charge Warp ne doit pas être rattachée au second achat (phrase distincte p. 108)');
+  assert.match(r, /[Ss]econd achat/, 'le second achat (Phénomènes psychiques) reste décrit à part');
+});
+
+test('remarques mineures : vocabulaire français conforme au dépôt dans protections-inquisition.js', () => {
+  const armure = id => ARMURES_INQUISITION.find(a => a.id === id);
+  assert.equal(armure('truesilver-weave').nom, 'Tissage de vrai-argent', 'Truesilver -> vrai-argent');
+  assert.ok(!/truie-argent/i.test(armure('truesilver-weave').resume), 'resume : « vrai-argent », plus « truie-argent »');
+  assert.equal(armure('warded-armour').nom, 'Armure gravée de sceaux', 'Warded Armour -> Armure gravée de sceaux');
+  const wardsEquipement = EQUIPEMENTS_INQUISITION.find(e => e.id === 'hexagrammic-wards-equipement');
+  assert.equal(wardsEquipement.nom, 'Sceaux hexagrammiques (équipement)', 'Wards -> Sceaux hexagrammiques');
+  assert.match(wardsEquipement.resume, /cantiques/i, 'canticles -> cantiques');
+  const wardsAugmetique = AUGMETIQUES_INQUISITION.find(a => a.id === 'hexagrammic-wards-augmetique');
+  assert.equal(wardsAugmetique.nom, 'Sceaux hexagrammiques (augmétique)', 'Wards -> Sceaux hexagrammiques');
+  assert.ok(!/truie-argent|Wards/i.test(wardsAugmetique.resume), 'resume augmétique : « vrai-argent » / « Sceaux », plus « truie-argent » / « Wards »');
+  const poly = EQUIPEMENTS_INQUISITION.find(e => e.id === 'polymorphine');
+  assert.match(poly.resume, /Endurance \(Résistance\)/i, 'Polymorphine p. 97 : Fortitude (Endurance) -> Endurance (Résistance)');
+  assert.match(poly.resume, /Exténué/i, 'Polymorphine p. 97 : état Exténué en prose');
+  assert.match(AUGMETIQUES_INQUISITION.find(a => a.id === 'memory-partition-cogitator').resume, /Logique \(Enquête\)/, 'Logique (Investigation) -> Logique (Enquête) (cohérence dépôt)');
+  const onslaught = STIMULANTS_COMBAT_GLAND.find(s => s.id === 'onslaught');
+  assert.match(onslaught.resume, /surnom « Slaught »/i, 'Onslaught p. 95 : « ’Slaught » est un surnom canonique, pas une coquille');
+  for (const s of STIMULANTS_COMBAT_GLAND) {
+    assert.match(s.fin, /Endurance \(Résistance\) Intermédiaire \(\+0\)/, `${s.id} : fin p. 95 avec Endurance (Résistance)`);
+    assert.match(s.fin, /Exténué \(mineur\)/, `${s.id} : état Exténué en prose`);
+  }
+});
+
+test('remarques mineures : vocabulaire français conforme au dépôt dans bestiaire-inquisition-joueur.js', () => {
+  const profil = id => parId.get(id);
+  const digiLaser = parIdArmes.get('digi-laser');
+  assert.match(digiLaser.resume, /Rapprochée/, 'digi-laser p. 113 : trait Close -> Rapprochée (armes-core.js)');
+  assert.ok(!/Courte/.test(digiLaser.resume), 'plus de « Courte » pour le trait Close');
+  assert.match(profil('cherubim').notes, /élevé en cuve/i, 'Cherubim p. 111 : vat-grown -> élevé en cuve');
+  assert.match(profil('cyber-mastiff').notes, /Canidé sélectionné/i, 'Cyber-Mastiff p. 112 : bred -> sélectionné');
+  assert.match(profil('cyber-mastiff').traitsTexte, /Traqueur/, 'instinct Stalker -> Traqueur (vehicules.js)');
+  assert.match(profil('gyrinx').traitsTexte, /Traqueur/, 'instinct Stalker -> Traqueur (vehicules.js)');
+  const eagle = profil('psyber-eagle');
+  assert.match(eagle.traitsTexte, /Rôdeur : en Navigation \(Pistage\)/, 'Skulker -> Rôdeur (distinct de l\'instinct Traqueur)');
+  assert.match(eagle.traitsTexte, /Tampon Warp/, 'Warp Buffer -> Tampon Warp dans le texte');
+  const razorwing = profil('razorwing');
+  assert.ok(!/edges/i.test(razorwing.traitsTexte), 'plus d\'anglais résiduel « edges » dans traitsTexte');
+  assert.ok(!/tranchant/i.test(razorwing.traitsTexte), 'la prose descriptive est déplacée hors du bloc TRAITS, en notes');
+  assert.match(razorwing.notes, /bords tranchants comme une lame mono-fil/i, 'Razorwing p. 115 : bords tranchants en français, en notes');
+  assert.equal(TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'natural-implements').nom, 'Armes naturelles', 'Natural Implements -> Armes naturelles');
+  assert.match(TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'abhor-the-witch').resume, /abjurer le sorcier/i, 'Deny the Witch -> abjurer le sorcier (psychique.js)');
+  const borrow = TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'borrow-senses').resume;
+  assert.match(borrow, /tests de Vigilance où ces sens non humains sont pertinents/i, 'Borrow Senses p. 108 : accord « pertinents », tests de Vigilance précisés');
+  assert.match(TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'entwined-fates').resume, /points de Destin de son maître/i, 'Fate Points -> points de Destin (profils.js)');
+  assert.match(AUGMETIQUES_CYBER_FAMILIER.find(a => a.id === 'auto-medicae-suite').resume, /compétence Médecine plus élevée/i, 'Auto-Medicae Suite p. 105 : « higher Medicae Skill » -> compétence Médecine plus élevée');
 });
 
 // ---------------------------------------------------------------------------

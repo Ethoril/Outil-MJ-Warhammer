@@ -36,7 +36,8 @@
  *   `{ id, nom, nomEn, cout, disponibilite, resume, source }` (ENC « - » du livre = champ absent).
  * - Stimulant (`STIMULANTS_COMBAT_GLAND`, texte p. 95) :
  *   `{ id, nom, nomEn, bonus, duree, fin, resume, source }` ; la règle de fin imprimée
- *   s’applique à n’importe quel stimulant de la glande (p. 95).
+ *   s’applique à n’importe quel stimulant de la glande (p. 95) : test d’Endurance
+ *   (Résistance) Intermédiaire (+0) ou état Exténué (mineur).
  */
 const figer = o => {
   if (Object.isFrozen(o)) return o;
@@ -72,14 +73,14 @@ export const ARMURES_INQUISITION = Object.freeze([
     source: src(93)
   }),
   figer({
-    id: 'truesilver-weave', nom: 'Tisse-truie-argent', nomEn: 'Truesilver Weave',
+    id: 'truesilver-weave', nom: 'Tissage de vrai-argent', nomEn: 'Truesilver Weave',
     localisations: ['bras', 'corps', 'jambe'], armure: 3, bouclierRating: null, traits: [], encombrement: 3,
     cout: 5000, disponibilite: 'Exotique', penaliteDemons: -10,
-    resume: 'Bandes d’argent sanctifié (truie-argent) et de fer tissées dans le tissu des manteaux et filigranées dans les plaques de plasteel : armure 3 sur bras, corps et jambes, encombrement 3, 5 000 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -10 à tous ses tests contre le porteur (p. 92-93).',
+    resume: 'Bandes d’argent sanctifié (vrai-argent) et de fer tissées dans le tissu des manteaux et filigranées dans les plaques de plasteel : armure 3 sur bras, corps et jambes, encombrement 3, 5 000 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -10 à tous ses tests contre le porteur (p. 92-93).',
     source: src(93)
   }),
   figer({
-    id: 'warded-armour', nom: 'Armure wardée', nomEn: 'Warded Armour',
+    id: 'warded-armour', nom: 'Armure gravée de sceaux', nomEn: 'Warded Armour',
     localisations: ['bras', 'corps', 'jambe'], armure: 5, bouclierRating: null, traits: [t('heavy', 4), t('loud')], encombrement: 4,
     cout: 8000, disponibilite: 'Exotique', penaliteDemons: -10,
     resume: 'Couches de plasteel et céramite semblables à la carapace, gravées de sceaux hexagrammiques bénis : armure 5 sur bras, corps et jambes, lourd (Heavy 4) et bruyante (Loud), encombrement 4, 8 000 solars, Exotique ; toute tentative de manifestation d’un pouvoir psychique ciblant le porteur ou sa zone est à Désavantage, et un démon subit -10 à tous ses tests contre le porteur (p. 92-93).',
@@ -116,9 +117,9 @@ export const EQUIPEMENTS_INQUISITION = Object.freeze([
     source: src(95)
   }),
   figer({
-    id: 'hexagrammic-wards-equipement', nom: 'Wards hexagrammiques (équipement)', nomEn: 'Hexagrammic Wards (Personal Equipment)',
+    id: 'hexagrammic-wards-equipement', nom: 'Sceaux hexagrammiques (équipement)', nomEn: 'Hexagrammic Wards (Personal Equipment)',
     categorie: 'equipement-personnel', cout: 1000, disponibilite: 'Exotique', encombrement: 0,
-    resume: 'Porte-bonheur et canacles : portés, la première tentative de manifestation d’un pouvoir psychique ciblant le porteur est à Désavantage, puis le ward « grille » brièvement et se restaure en une heure de méditation ; version chirurgicale (augmétique) distincte (p. 94-95).',
+    resume: 'Porte-bonheur et cantiques de foi : portés, la première tentative de manifestation d’un pouvoir psychique ciblant le porteur est à Désavantage, puis le sceau « grille » brièvement et se restaure en une heure de méditation ; version chirurgicale (augmétique) distincte (p. 94-95).',
     source: src(95)
   }),
   figer({
@@ -142,7 +143,7 @@ export const EQUIPEMENTS_INQUISITION = Object.freeze([
   figer({
     id: 'polymorphine', nom: 'Polymorphine', nomEn: 'Polymorphine',
     categorie: 'outil', cout: 1000, disponibilite: 'Exotique', encombrement: 0,
-    resume: 'Drogue exotique des assassins Callidus : transformation en 1d5 rounds après un test d’Endurance Intermédiaire (+0) ; en cas d’échec, le personnage reste figé dans la transformation, subit l’état extenue (mineur) et y reste 30 minutes ; réussite = nouvelle forme (humain seulement sans entraînement) pendant 2 h max, avec Avantage aux tests où le déguisement sert (p. 97).',
+    resume: 'Drogue exotique des assassins Callidus : transformation en 1d5 rounds après un test d’Endurance (Résistance) Intermédiaire (+0) ; en cas d’échec, le personnage reste figé dans la transformation, subit l’état Exténué (mineur) et y reste 30 minutes ; réussite = nouvelle forme (humain seulement sans entraînement) pendant 2 h max, avec Avantage aux tests où le déguisement sert (p. 97).',
     source: src(97)
   }),
   figer({
@@ -174,9 +175,9 @@ export const AUGMETIQUES_INQUISITION = Object.freeze([
     source: src(95)
   }),
   figer({
-    id: 'hexagrammic-wards-augmetique', nom: 'Wards hexagrammiques (augmétique)', nomEn: 'Hexagrammic Wards (Augmetic)',
+    id: 'hexagrammic-wards-augmetique', nom: 'Sceaux hexagrammiques (augmétique)', nomEn: 'Hexagrammic Wards (Augmetic)',
     cout: 5000, disponibilite: 'Exotique',
-    resume: 'Wards gravés dans le crâne, filigrane de truie-argent sous la peau, difficiles à remarquer hors face-à-face : mêmes effets que la version équipement (Désavantage à la première manifestation ciblant le porteur), restauration en une heure avec une trousse de chirurgien ou un service médical spécialisé (p. 156 du livre de base) (p. 94-95).',
+    resume: 'Sceaux gravés dans le crâne, filigrane de vrai-argent sous la peau, difficiles à remarquer hors face-à-face : mêmes effets que la version équipement (Désavantage à la première manifestation ciblant le porteur), restauration en une heure avec une trousse de chirurgien ou un service médical spécialisé (p. 156 du livre de base) (p. 94-95).',
     source: src(95)
   }),
   figer({
@@ -188,7 +189,7 @@ export const AUGMETIQUES_INQUISITION = Object.freeze([
   figer({
     id: 'memory-partition-cogitator', nom: 'Cogitateur à partition mémorielle', nomEn: 'Memory Partition Cogitator',
     cout: 10000, disponibilite: 'Exotique',
-    resume: 'Cogitateur synaptique à partitions profondes : +1 DR aux tests de Logique (Investigation) ou d’Erudition, et +5 Intelligence (p. 94, 96).',
+    resume: 'Cogitateur synaptique à partitions profondes : +1 DR aux tests de Logique (Enquête) ou d’Erudition, et +5 Intelligence (p. 94, 96).',
     source: src(96)
   })
 ]);
@@ -196,14 +197,14 @@ export const AUGMETIQUES_INQUISITION = Object.freeze([
 /**
  * Stimulants sécrétés par la Glande de combat, texte p. 95 : 3 entrées.
  * La règle de fin imprimée s’applique à n’importe quel stimulant de la glande :
- * à la fin des effets, test d’Endurance Intermédiaire (+0) ou état extenue (mineur).
+ * à la fin des effets, test d’Endurance (Résistance) Intermédiaire (+0) ou état Exténué (mineur).
  */
 export const STIMULANTS_COMBAT_GLAND = Object.freeze([
   figer({
     id: 'frenzon', nom: 'Frenzon', nomEn: 'Frenzon',
     bonus: figer({ BF: 1, immunite: Object.freeze(['effraye']) }),
     duree: '1d10 rounds',
-    fin: 'test d’Endurance Intermédiaire (+0) ou état extenue (mineur)',
+    fin: 'test d’Endurance (Résistance) Intermédiaire (+0) ou état Exténué (mineur)',
     resume: 'Induit un état frénétique fanatique : +1 au bonus de Force et immunité à l’état effrayé, pendant 1d10 rounds (p. 95).',
     source: src(95)
   }),
@@ -211,15 +212,15 @@ export const STIMULANTS_COMBAT_GLAND = Object.freeze([
     id: 'onslaught', nom: 'Onslaught', nomEn: 'Onslaught',
     bonus: figer({ DR: figer({ competences: Object.freeze(['Vigilance', 'Réflexes']), valeur: 1 }), vitesse: 'rapide' }),
     duree: '1d10 rounds',
-    fin: 'test d’Endurance Intermédiaire (+0) ou état extenue (mineur)',
-    resume: 'Neuro-amplificateur de réflexes et de perception : +1 DR aux tests de Vigilance et de Réflexes et vitesse rapide, pendant 1d10 rounds ; l’usage prolongé dégrade les voies neurales (p. 95). Coquille imprimée : le texte cite aussi la dose sous le nom « `Slaught » (p. 95).',
+    fin: 'test d’Endurance (Résistance) Intermédiaire (+0) ou état Exténué (mineur)',
+    resume: 'Neuro-amplificateur de réflexes et de perception : +1 DR aux tests de Vigilance et de Réflexes et vitesse rapide, pendant 1d10 rounds ; l’usage prolongé dégrade les voies neurales (p. 95). La dose est aussi connue sous le surnom « Slaught » (p. 95).',
     source: src(95)
   }),
   figer({
     id: 'spur', nom: 'Spur', nomEn: 'Spur',
     bonus: figer({ DR: figer({ competences: Object.freeze(['CT', 'CC']), valeur: 1 }), avantage: Object.freeze(['Réflexes (Esquive)']) }),
     duree: '1d10 rounds',
-    fin: 'test d’Endurance Intermédiaire (+0) ou état extenue (mineur)',
+    fin: 'test d’Endurance (Résistance) Intermédiaire (+0) ou état Exténué (mineur)',
     resume: 'Hyper-stimulant réflexe (tremblements visibles) : +1 DR aux tests de CT et de CC et Avantage à toute tentative d’Esquive, pendant 1d10 rounds (p. 95).',
     source: src(95)
   })
