@@ -656,3 +656,11 @@ test('estImmuniseCorruptionMontureLiee (p. 173) : lié à la monture + au moins 
   assert.equal(estImmuniseCorruptionMontureLiee({ id: 'c1', corruption: 9 }, monture), false); // non lié
   assert.equal(estImmuniseCorruptionMontureLiee({ id: 'c1', montureLieeId: 'disque', corruption: 9 }, { id: 'autre', taille: 'grande' }), false); // monture non liée
 });
+
+test('Daemonhost : une attaque à DR 0 (réussite marginale) annulée par l’abjuration est abjurée, pas ratée (Core p. 163, 187)', () => {
+  const r = opposerAttaqueDaemonhost({ attaque: { id: 'regard-impie', dr: 0 }, abjurations: [1] });
+  assert.equal(r.touche, false);
+  assert.equal(r.abjure, true);
+  assert.equal(r.ratee, false);
+  assert.equal(r.degats, 0);
+});

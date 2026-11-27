@@ -812,7 +812,7 @@ export function opposerAttaqueDaemonhost({ attaque, abjurations = [] } = {}) {
   const drNet = dr - reduction;
   // p. 163 + p. 187 : l'abjuration ajuste le test d'attaque ; DR net 0 = réussite marginale (touche)
   const touche = drNet >= 0;
-  const abjure = touche ? false : (reduction > 0 && dr > 0); // abjuration a fait échouer une attaque qui aurait touché
+  const abjure = touche ? false : (reduction > 0 && dr >= 0); // abjuration a fait échouer une attaque qui aurait touché (DR 0 = réussite marginale, p. 187)
   const ratee = touche ? false : !abjure; // l'attaque était déjà ratée de elle-même
   const degats = touche ? Math.max(0, def.degatsBase + drNet) : 0;
   return {
