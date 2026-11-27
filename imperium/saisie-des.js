@@ -11,6 +11,8 @@
  * - `sondeAction(rencontre, requete, saisies)` / `planAction(...)` : sonde le moteur sur copie
  *   pour lister les champs de dés attendus, exposer `apercuInversion` si une inversion est en
  *   attente et qu'aucun dé ne manque, et indiquer `pretends` (prêt à exécuter).
+ * - `sondeCampagne(campagne, requete, saisies)` (lot I31b) : idem sur le moteur de campagne
+ *   (`campagne.js`), motifs `evenement-entre-missions` et `activite-*`, sans aucune règle relue.
  */
 import { analyserExpression, lancerExpression } from './regles.js';
 import {
@@ -26,6 +28,11 @@ import {
   abjurerSorcier, resoudreInvocationDemon, psykOutGrenade, nullRodSurPsyker, warpBuffer,
   testEjectionHorsDeControle, changerInstinctTechThrall, verifierEntretienImpayeFamilier
 } from './rencontre.js';
+// I31b — sondage de la campagne (campagne.js) : mêmes contrat et fournisseur enregistreur
+// que sondeAction, sur une copie, sans aucune règle relue ici.
+import {
+  ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions, creerCampagne
+} from './campagne.js';
 
 // ---------------------------------------------------------------------------
 // Validation d'une saisie
@@ -352,3 +359,114 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}
 }
 
 export const planAction = sondeAction;
+
+// ---------------------------------------------------------------------------
+// Sondage de la campagne (lot I31b)
+// ---------------------------------------------------------------------------
+
+/**
+ * Libellés des motifs posés par le moteur de campagne (campagne.js) : `evenement-entre-missions`
+ * (table d100, Core p. 230-231 / PL p. 133) et `activite-<id>` (test d'effort, Core p. 229-234 /
+ * PL p. 134-145). Le nom de l'activité est résolu dans ACTIVITES_ENTRE_MISSIONS, jamais réinventé.
+ */
+const LIBELLES_MOTIF_CAMPAGNE = {
+  'evenement-entre-missions': m => `Événement entre missions (table « ${m.table ?? 'core'} », Core p. 230-231, PL p. 133)`,
+  'activite-*': m => {
+    const id = String(m.motif ?? '').slice('activite-'.length);
+    const a = ACTIVITES_ENTRE_MISSIONS.find(x => x.id === id);
+    return `Activité entre missions « ${a?.nom ?? id} » (${m.competence ?? 'sans test'}, ${a?.source ?? 'Core p. 229-234'})`;
+  }
+};
+
+/** Libellé d'un motif de campagne : correspondance exacte, sinon préfixe « activite-* ». */
+function libelleDeMotifCampagne(motif, meta) {
+  if (!motif) return null;
+  if (LIBELLES_MOTIF_CAMPAGNE[motif]) return LIBELLES_MOTIF_CAMPAGNE[motif](meta);
+  for (const cle of Object.keys(LIBELLES_MOTIF_CAMPAGNE)) {
+    if (cle.endsWith('*') && motif.startsWith(cle.slice(0, -1))) return LIBELLES_MOTIF_CAMPAGNE[cle](meta);
+  }
+  return null;
+}
+
+function libelleDeMetaCampagne(expr, meta = {}) {
+  const motif = libelleDeMotifCampagne(meta.motif, meta);
+  const detail = motif ?? (meta.participant ? `Participant ${meta.participant}` : expr);
+  return `${detail} (${expr})`;
+}
+
+/** Exécute la requête de campagne sur la copie, signatures du moteur (jamais recodées ici). */
+function executerActionCampagneSurCopie(copie, requete, des) {
+  const { action, params = {} } = requete ?? {};
+  switch (action) {
+    case 'tirerEvenementEntreMissions': return tirerEvenementEntreMissions(copie, params, des);
+    case 'resoudreActiviteEntreMissions': return resoudreActiviteEntreMissions(copie, params, des);
+    default: throw new RangeError(`Action inconnue pour le sondage de campagne : ${action}.`);
+  }
+}
+
+/**
+ * Sonde le moteur de campagne sur une copie de `campagne` pour déterminer exactement les dés
+ * demandés par `requete` (`{ action, params }` : `tirerEvenementEntreMissions` ou
+ * `resoudreActiviteEntreMissions`), en injectant d'abord les valeurs déjà saisies
+ * (`d100`, `lancers`). Même fournisseur enregistreur que `sondeAction` : chaque appel de dé est
+ * listé dans `champs` avec un libellé français (motifs `evenement-entre-missions` et
+ * `activite-*`), aucune règle n'est relue ni recodée ici. Ne mute jamais `campagne`.
+ * Retourne `{ champs: [{ cle, type, des, libelle, valeurSaisie? }], pretends, erreur? }`.
+ */
+export function sondeCampagne(campagne, requete, { d100 = [], lancers = [] } = {}) {
+  // campagne absente (sauvegarde v1) : lue comme une campagne neuve, sans réécrire la donnée
+  const copie = JSON.parse(JSON.stringify(campagne ?? creerCampagne()));
+  const jets = [...d100];
+  const valeurs = [...lancers];
+  const champs = [];
+  const clesVues = new Map();
+  let manquants = 0;
+
+  const baseDe = (type, meta = {}) => [meta.motif ?? type, meta.participant ?? ''].filter(Boolean).join(':');
+  const nouvelleCle = (type, meta = {}) => {
+    const base = baseDe(type, meta);
+    const n = (clesVues.get(base) ?? 0) + 1;
+    clesVues.set(base, n);
+    return n === 1 ? base : `${base}#${n}`;
+  };
+  // Même jet factice que sondeAction : valeur purement technique, sans logique de règle.
+  const jetFactice = (type, meta) => ((48 + (clesVues.get(baseDe(type, meta)) ?? 1)) % 100) + 1;
+
+  const des = {
+    d100(meta = {}) {
+      if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return 50; }
+      const cle = nouvelleCle('d100', meta);
+      const libelle = libelleDeMetaCampagne('d100', meta);
+      if (jets.length) {
+        const valeurSaisie = jets.shift();
+        champs.push({ cle, type: 'd100', des: 'd100', libelle, valeurSaisie });
+        return valeurSaisie;
+      }
+      manquants += 1;
+      champs.push({ cle, type: 'd100', des: 'd100', libelle });
+      return jetFactice('d100', meta);
+    },
+    lancer(expression, meta = {}) {
+      const expr = String(expression);
+      if (!analyserExpression(expr).some(t => t.faces)) return lancerExpression(expr, () => 0);
+      if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return lancerExpression(expr, () => 0); }
+      const cle = nouvelleCle('lancer', meta);
+      const libelle = libelleDeMetaCampagne(expr, meta);
+      if (valeurs.length) {
+        const valeurSaisie = valeurs.shift();
+        champs.push({ cle, type: 'lancer', des: expr, libelle, valeurSaisie });
+        return valeurSaisie;
+      }
+      manquants += 1;
+      champs.push({ cle, type: 'lancer', des: expr, libelle });
+      return lancerExpression(expr, () => 0);
+    }
+  };
+
+  try {
+    executerActionCampagneSurCopie(copie, requete, des);
+  } catch (err) {
+    return { champs, pretends: false, erreur: err.message };
+  }
+  return { champs, pretends: manquants === 0 };
+}
