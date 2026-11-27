@@ -103,7 +103,7 @@ const LIVRE_OUTILS_SERVO = [
   ['outil-servo-passe-partout', 'Multikey (Servo Harness Tool)', 1, 1200],
   ['outil-servo-pict-enregistreur', 'Pict Recorder (Servo Harness Tool)', 1, 1200],
   ['outil-servo-brouilleur', 'Signal Jammer (Servo Harness Tool)', 1, 1250],
-  ['outil-servo-mechadendrite', 'Mechadendrite, Any (Servo Harness Tool)', 1, 1000],
+  ['outil-servo-mechadendrite', 'Mechadendrite (Any)', 1, 1000],
   ['outil-servo-arme-supplementaire', 'Additional Weapon (Servo Harness Tool)', 1, null],
   ['outil-servo-quadrupede', 'Quadruped (Servo Harness Tool)', 2, 1000],
   ['outil-servo-propulseurs', 'Manoeuvring Thrusters (Servo Harness Tool)', 1, 1000],
@@ -129,7 +129,7 @@ const LIVRE_ARTEFACTS = [
   ['aile-de-faolchu', "Faolchú's Wing", 'objet', 33, [1]],
   ['manteau-des-anciens', 'Mantle of Elders', 'augmetique', 34, [2]],
   ['unite-de-projection-d-images-solides', 'Solid-Image Projection Unit', 'objet', 36, [1]],
-  ['projecteur-thermoneuronique', 'Thermoneutronic Projector', 'modification', 36, [2]]
+  ['projecteur-thermoneutronique', 'Thermoneutronic Projector', 'modification', 36, [2]]
 ];
 
 const TOUTES = [...ARMURES_MECHANICUS, ...AUGMETIQUES_MECHANICUS, ...EQUIPEMENTS_ET_MODS_MECHANICUS, ...ARTEFACTS_MECHANICUS_MJ];
@@ -276,17 +276,18 @@ test('exhaustivité MJ p. 29-36 : les 9 artefacts hérétiques/xenos avec leur e
     assert.equal(a.nomEn, nomEn, `${id} : nomEn`);
     assert.equal(a.categorie, categorie, `${id} : categorie`);
     assert.equal(a.source, `Guide MJ Mechanicus p. ${page}`, `${id} : source`);
-    assert.deepEqual(a.expositionCorruption.map(e => e.valeur), expositions, `${id} : expositions (mineure 1 / moyenne 2, p. 29 et 32 MJ)`);
+    assert.deepEqual(a.expositionCorruption.map(e => e.valeur), expositions, `${id} : expositions (mineure 1 / moderee 2, p. 29 et 32 MJ)`);
     for (const e of a.expositionCorruption) {
       assert.equal(e.frequence, 'une fois par jour', `${id} : déclenchement quotidien (p. ${page} MJ)`);
-      assert.ok(['mineure', 'moyenne', 'majeure'].includes(e.niveau), `${id} : niveau`);
+      assert.ok(['mineure', 'moderee', 'majeure'].includes(e.niveau), `${id} : niveau (EXPOSITIONS_CORRUPTION de corruption.js : mineure | moderee | majeure)`);
       assert.ok(e.condition, `${id} : condition renseignée`);
     }
   }
   const helm = ARTEFACTS_MECHANICUS_MJ.find(a => a.id === 'casque-vox-kakophoniste');
-  assert.equal(helm.expositionCorruption.length, 2, 'Kakophonist\'s Vox Helm : mineure (interagir/utiliser) + moyenne (porter), p. 30 MJ');
-  assert.deepEqual(helm.profilMecanique.arme, { degatsBase: 8, ajouteBF: false, portee: 'courte', traits: [{ id: 'inflict', valeur: 'assourdi' }, { id: 'penetrating', valeur: 5 }] }, 'profil 8 dégâts, Assourdi, Penetrant (5) (p. 30 MJ)');
-  const thermo = ARTEFACTS_MECHANICUS_MJ.find(a => a.id === 'projecteur-thermoneuronique');
+  assert.equal(helm.expositionCorruption.length, 2, 'Kakophonist\'s Vox Helm : mineure (interagir/utiliser) + moderee (porter), p. 30 MJ');
+  assert.deepEqual(helm.profilMecanique.arme, { degatsBase: 8, ajouteBF: false, portee: 'courte', cible: 'toutes les autres créatures à portée Courte (sauf le porteur)', traits: [{ id: 'inflict', valeur: 'assourdi' }, { id: 'penetrating', valeur: 5 }] }, 'profil 8 dégâts, Assourdi, Pénétrant (5), toutes les autres créatures à portée Courte sauf le porteur (p. 30 MJ)');
+  assert.match(helm.profilMecanique.zoneMoyenne, /Discipline \(Peur\) Difficile \(-10\) ou état Effrayé/, 'toutes les créatures à portée Moyenne : Discipline (Peur) Difficile (-10) ou Effrayé (p. 30 MJ)');
+  const thermo = ARTEFACTS_MECHANICUS_MJ.find(a => a.id === 'projecteur-thermoneutronique');
   assert.deepEqual(thermo.profilMecanique.trait, { id: 'rend', valeur: 3 }, 'Thermoneutronic Projector : Déchirant (3) sur arme à Flamme (p. 36 MJ)');
 });
 
@@ -365,4 +366,104 @@ test('resumes en paraphrase française courte, sans recopier le texte anglais du
       assert.ok(champ.length <= 400, `${e.id} : texte trop long`);
     }
   }
+});
+
+test('fix revue : règles de l’Autosanguine Implant sur implant-autosanguin, pas sur Œil d’Achille (p. 96)', () => {
+  const oeil = AUGMETIQUES_MECHANICUS.find(a => a.id === 'oeil-d-achille');
+  assert.doesNotMatch(oeil.resume, /Hémorragique|contamination|1 Blessure par jour/i, 'plus aucun effet sanguin sur l’œil d’Achille (colonne de gauche p. 96)');
+  assert.match(oeil.resume, /peut relancer les jets de sévérité d'un critique/, 'relance facultative des jets de sévérité d’un critique (p. 96)');
+  const auto = AUGMETIQUES_MECHANICUS.find(a => a.id === 'implant-autosanguin');
+  assert.match(auto.resume, /récupère de l'état Hémorragique un round après l'avoir subi/, 'guérit d’Hémorragique 1 round après l’avoir subi (p. 96, haut de colonne)');
+  assert.match(auto.resume, /Avantage aux tests d'Endurance contre les contaminations du sang/, 'Avantage Endurance contre les contaminations du sang (poisons injectés, armes infectieuses) (p. 96)');
+  assert.match(auto.resume, /1 Blessure par jour/, 'récupère 1 Blessure/jour tant qu’actif (p. 96)');
+});
+
+test('fix revue : Cortex binaire — Aide restreint aux Progression, 4 blessures critiques précises chacune destructrice (p. 96-97)', () => {
+  const c = AUGMETIQUES_MECHANICUS.find(a => a.id === 'cortex-binaire');
+  assert.match(c.resume, /au moins 1 Progression/, 'action Aide seulement sur les tests de compétences d’Intelligence où le second cerveau avait au moins 1 Progression (p. 96)');
+  assert.match(c.resume, /25 %/, 'critique à la tête : 25 % de toucher le cortex (p. 96)');
+  for (const b of ['coup étourdissant', 'lacération', 'commotion cérébrale', 'crâne fracturé']) assert.match(c.resume, new RegExp(b), `blessure critique précise : ${b} (p. 96)`);
+  assert.match(c.resume, /chacune le détruisant aussitôt/, 'chacune de ces 4 blessures le détruit immédiatement (p. 96)');
+  assert.doesNotMatch(c.resume, /4 blessures crâniennes/, 'erreur « détruit par 4 blessures crâniennes » retirée');
+});
+
+test('fix revue : Bras-arme — test d’Endurance quand l’arme est branchée sur la bobine potentia et sa source affectée (p. 101)', () => {
+  const b = AUGMETIQUES_MECHANICUS.find(a => a.id === 'bras-arme');
+  assert.match(b.resume, /branchée sur la bobine potentia/i, 'condition : arme branchée sur la bobine potentia (p. 101)');
+  assert.match(b.resume, /source est affectée \(vidée ou à recharger\)/, 'quand sa source est vidée ou à recharger (p. 101)');
+  assert.match(b.resume, /Endurance Accessible \(\+20\)/, 'test d’Endurance Accessible (+20) (p. 101)');
+  assert.match(b.resume, /Exténué \(mineur\)/, 'sinon état Exténué (mineur) (p. 101)');
+  assert.match(b.resume, /pas d'arme à deux mains hors du bras-arme/i, 'pas d’arme à deux mains en dehors du bras-arme (p. 101)');
+  assert.match(b.resume, /encombrement et trait Lourd \(Heavy\) de l'arme montée/, 'encombrement et Heavy de l’arme montée toujours pris en compte (p. 101)');
+});
+
+test('fix revue : Crâne gardien — les 3 variantes gun-skull, dissector-skull et injector-skull (p. 86-87)', () => {
+  const c = EQUIPEMENTS_ET_MODS_MECHANICUS.find(e => e.id === 'crane-gardien');
+  assert.deepEqual(c.variantes.map(v => v.id), ['gun-skull', 'dissector-skull', 'injector-skull'], '3 variantes (p. 86-87)');
+  const inj = c.variantes.find(v => v.id === 'injector-skull');
+  assert.match(inj.effet, /compétence du commandant/, 'injector-skull utilise la compétence du commandant pour se faufiler (p. 87)');
+  assert.match(inj.effet, /aiguille silencieuse/, 'injector-skull attaque avec l’aiguille silencieuse (p. 87)');
+  assert.match(inj.effet, /charge chimique interchangeable/i, 'charge chimique interchangeable (p. 87)');
+});
+
+test('fix revue : Casque vox kakophoniste — zone Courte « toutes les autres créatures sauf le porteur », Peur à Moyenne (p. 30 MJ)', () => {
+  const h = ARTEFACTS_MECHANICUS_MJ.find(a => a.id === 'casque-vox-kakophoniste');
+  assert.match(h.profilMecanique.arme.cible, /toutes les autres créatures à portée Courte \(sauf le porteur\)/, 'dégâts soniques à toutes les autres créatures à portée Courte, sauf le porteur (p. 30 MJ)');
+  assert.match(h.profilMecanique.zoneMoyenne, /toutes les créatures à portée Moyenne/, 'test de Discipline (Peur) pour toutes les créatures à portée Moyenne (p. 30 MJ)');
+  assert.match(h.resume, /sauf le porteur/, '« sauf le porteur » repris dans le résumé (p. 30 MJ)');
+});
+
+test('fix revue : artefacts xenos — Corruption réservée aux Tech-Priests/Tech-Adepts ; niveau « moderee » (p. 32 MJ, corruption.js)', () => {
+  const XENOS = ['raiment-starmist', 'bouclier-bastion', 'aile-de-faolchu', 'manteau-des-anciens', 'unite-de-projection-d-images-solides', 'projecteur-thermoneutronique'];
+  const CHAOS = ['couronne-panoptique-voyant-warp', 'casque-vox-kakophoniste', 'tendons-du-creuset-du-warp'];
+  for (const id of XENOS) {
+    const a = ARTEFACTS_MECHANICUS_MJ.find(x => x.id === id);
+    for (const e of a.expositionCorruption) assert.match(e.condition, /Tech-Priests et Tech-Adepts uniquement/, `${id} : exposition xenos réservée aux Tech-Priests et Tech-Adepts (p. 32-36 MJ)`);
+    assert.match(a.resume, /Tech-Priests et Tech-Adepts/, `${id} : le résumé mentionne la cible xenos`);
+  }
+  for (const id of CHAOS) {
+    const a = ARTEFACTS_MECHANICUS_MJ.find(x => x.id === id);
+    for (const e of a.expositionCorruption) assert.doesNotMatch(e.condition, /Tech-Priests et Tech-Adepts uniquement/, `${id} : artefact du Chaos p. 30, tous personnages`);
+  }
+  const expos2 = ARTEFACTS_MECHANICUS_MJ.flatMap(a => a.expositionCorruption.filter(e => e.valeur === 2));
+  assert.equal(expos2.length, 5, '5 expositions de valeur 2 (moderee)');
+  for (const e of expos2) assert.equal(e.niveau, 'moderee', 'niveau « moderee » conforme à EXPOSITIONS_CORRUPTION (corruption.js)');
+});
+
+test('fix revue : Grille d’injection — effets mécaniques des 4 chems renseignés, plus de renvoi au livre (p. 98-99)', () => {
+  const g = AUGMETIQUES_MECHANICUS.find(a => a.id === 'grille-d-injection');
+  assert.deepEqual(g.chems.map(c => c.id), ['FZ-392', 'SL-203', 'SM-163', 'DT-474'], 'les 4 chems (p. 99)');
+  const fz = g.chems.find(c => c.id === 'FZ-392');
+  assert.match(fz.effets, /\+1 BF/, 'FZ-392 : +1 BF (p. 99)');
+  assert.match(fz.effets, /Effrayé/, 'FZ-392 : immunisé Effrayé (p. 99)');
+  assert.equal(fz.duree, '1d10 rounds', 'FZ-392 : 1d10 rounds (p. 99)');
+  const sl = g.chems.find(c => c.id === 'SL-203');
+  assert.match(sl.effets, /\+1 BAg et \+1 BPer/, 'SL-203 : +1 BAg et +1 BPer (p. 99)');
+  assert.match(sl.effets, /vitesse rapide/, 'SL-203 : vitesse rapide (p. 99)');
+  assert.equal(sl.duree, '1d10 rounds', 'SL-203 : 1d10 rounds (p. 99)');
+  const sm = g.chems.find(c => c.id === 'SM-163');
+  assert.match(sm.effets, /blessures critiques et des Blessures/, 'SM-163 : ignore blessures critiques et Blessures (p. 99)');
+  assert.equal(sm.duree, '1d10 + BE rounds', 'SM-163 : 1d10 + BE rounds (p. 99)');
+  const dt = g.chems.find(c => c.id === 'DT-474');
+  assert.match(dt.effets, /retire l'état Empoisonné/, 'DT-474 : retire Empoisonné, y compris du double chem (p. 99)');
+  assert.match(dt.effets, /Endurance \(Poison\) Intermédiaire \(\+0\)/, 'DT-474 : test d’Endurance (Poison) Intermédiaire (+0) (p. 99)');
+  assert.match(dt.effets, /Sonné 1d10 minutes/, 'DT-474 : ou Sonné 1d10 minutes (p. 99)');
+  assert.match(g.resume, /deux chems actifs = Empoisonné \(mineur\) jusqu'à la fin des deux/, 'double chem = Empoisonné (mineur) jusqu’à la fin des deux chems (p. 99)');
+});
+
+test('fix revue : vocabulaire conforme à regles.js dans tous les resumes (DR, difficultés, Endurance, états, maladresse, pas d’anglicismes)', () => {
+  const interdits = [/\bSR\b/, /Fortitude/, /Constitution/, /apeur/, /saignant/, /désastre/, /difficile \(\+0\)/, /routine \(\+20\)/, /Esquive \(Reflexes\)/, /Discipline \(Calme\)/, /\bDozens\b/, /interfacing/, /\btoken\b/, /\bFast\b/, /Holo-suit/, /\bWafer\b/, /\bslots?\b/, /iconicues/, /Reactorurs/, /cesses/];
+  for (const e of TOUTES) {
+    assert.ok(!interdits.some(m => m.test(e.resume)), `${e.id} : vocabulaire à corriger dans : ${e.resume}`);
+    const sansParentheses = e.resume.replace(/\([^)]*\)/g, '');
+    for (const mot of [/\bSubtle\b/, /\bDurable\b/, /\bHeavy\b/, /\bOrnamental\b/, /\bPenetrant\b/]) assert.ok(!mot.test(sansParentheses), `${e.id} : trait anglais nu (${mot}) hors parenthèses dans : ${e.resume}`);
+  }
+});
+
+test('fix revue : gel profond — localisations, traits, t(), expositionCorruption et sous-objets gelés (aligné sur armes-core.js)', () => {
+  const walk = (o, path) => {
+    assert.ok(Object.isFrozen(o), `${path} doit être gelé`);
+    for (const k of Object.keys(o)) if (o[k] !== null && typeof o[k] === 'object') walk(o[k], `${path}.${k}`);
+  };
+  for (const [nom, catalogue] of [['ARMURES_MECHANICUS', ARMURES_MECHANICUS], ['AUGMETIQUES_MECHANICUS', AUGMETIQUES_MECHANICUS], ['EQUIPEMENTS_ET_MODS_MECHANICUS', EQUIPEMENTS_ET_MODS_MECHANICUS], ['ARTEFACTS_MECHANICUS_MJ', ARTEFACTS_MECHANICUS_MJ]]) walk(catalogue, nom);
 });
