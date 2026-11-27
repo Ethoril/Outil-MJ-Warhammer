@@ -197,18 +197,18 @@ test('REQUETES_ZONES « tirer-daemonblade » (IPG p. 80) et « fortify-sanctity 
 // Rendu du panneau : chaîne HTML pure, zones vides, jauges, options éteintes par défaut
 // ---------------------------------------------------------------------------
 
-test('rendrePanneauCorruption : jauges « Points / Seuil » (seuil = BFM + BE lu par le moteur, p. 221), alerte si dépassement', () => {
+test('rendrePanneauCorruption : jauges « Points / Seuil » (seuil = BFM + BE lu par le moteur, p. 221), sans comparaison dans la vue', () => {
   let s = rencontreBase();
   assert.equal(seuilCorruptionDe(participant(s, 'pj1')), 9, 'BFM 5 + BE 4 (p. 221)');
   const html = rendrePanneauCorruption(s);
   assert.equal(typeof html, 'string');
   assert.match(html, /<strong>pj1<\/strong> — Corruption : <strong>3 \/ Seuil 9<\/strong>/);
   assert.doesNotMatch(html, /au-delà du Seuil/);
-  // au-delà du seuil : alerte + test de seuil à lancer (p. 221)
+  // au-delà du seuil : la vue affiche les deux valeurs du moteur sans comparer elle-même (aucune règle dans la vue)
   s = { ...s, participants: s.participants.map(p => p.id === 'pj1' ? { ...p, corruption: 12 } : p) };
   const htmlAlerte = rendrePanneauCorruption(s);
   assert.match(htmlAlerte, /Corruption : <strong>12 \/ Seuil 9<\/strong>/);
-  assert.match(htmlAlerte, /au-delà du Seuil/);
+  assert.doesNotMatch(htmlAlerte, /au-delà du Seuil/);
 });
 
 test('rendrePanneauCorruption : options de règles éteintes par défaut, bascule par data-action (definirOptionsRegles)', () => {

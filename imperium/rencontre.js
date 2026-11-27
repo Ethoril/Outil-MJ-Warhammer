@@ -2208,11 +2208,22 @@ export function testerSeuilCorruption(state, params, des) {
   if (refus) return refus;
   const p = participant(state, params?.id);
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
+  // p. 220 : « Forger son âme » est une option de Destin brûlé : impossible s'il ne reste aucun Destin à brûler
+  if (params?.forgerAme === true && (p.destinBrule ?? 0) + 1 > (p.destinMax ?? 3)) {
+    return noter(state, `${p.nom} ne peut plus brûler de point de Destin pour Forger son âme (p. 220).`, 'erreur');
+  }
   const res = resoudreTestSeuilCorruption({ acteur: versActeur(p), ...params, options: state.options ?? null }, des); // repli v1 : `options` absent
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'testerSeuilCorruption', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
   let r = majActeur(state, p.id, res.acteur);
+  if (res.forgerAme === true) {
+    // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin
+    const q = participant(r, p.id);
+    const destinBrule = (q.destinBrule ?? 0) + 1;
+    r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? 3) - destinBrule) });
+    r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, aucune mutation et aucune perte de Corruption (p. 220).`, 'destin');
+  }
   r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
   if (res.dissolution) r = noter(r, `Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}).`, 'corruption');
   if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
