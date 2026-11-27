@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BESTIAIRE_MECHANICUS_MJ, ARMES_BESTIAIRE_MECHANICUS_MJ } from '../../../imperium/donnees/bestiaire-mechanicus-mj.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 import { ARMES_MECHANICUS } from '../../../imperium/donnees/armes-mechanicus.js';
@@ -171,7 +171,7 @@ const LIVRE = [
     id: 'logis', page: 205, nomEn: 'Logis', role: 'chef', taille: 'moyenne', vitesse: 'normale',
     carac: { CC: 50, CT: 50, F: 30, E: 40, Ag: 50, Int: 70, Per: 70, FM: 60, Soc: 60 },
     armure: 1, blessures: 17, critiques: 4, initiative: 12, resolution: 3,
-    competences: { Vigilance: 80, Discipline: 75, 'Linguistique (Cant Mechanicus)': 80, 'Linguistique (Chiffre)': 80, 'Linguistique (Gothique)': 80, Logique: 80, Erudition: 80, 'Erudition (Culte Mechanicus)': 90, 'Erudition (Secteur)': 90, Navigation: 80, Tech: 80, 'Tech (Sécurité)': 90 },
+    competences: { Vigilance: 80, Discipline: 75, 'Linguistique (Cant Mechanicus)': 80, 'Linguistique (Chiffre)': 80, 'Linguistique (Haut Gothique)': 80, Logique: 80, Erudition: 80, 'Erudition (Culte Mechanicus)': 90, 'Erudition (Secteur)': 90, Navigation: 80, Tech: 80, 'Tech (Sécurité)': 90 },
     armes: ['pistolet-gamma', 'mains-nues'],
     attaques: [
       { id: 'pistolet-gamma', competence: 'Tir (Pistolet)', valeur: 50, degatsImprimes: 9, portee: 'courte' },
@@ -369,5 +369,107 @@ test('gel profond récursif : chaque objet/tableau des données est gelé', () =
     if (p.psyker) {
       assert.ok(Object.isFrozen(p.psyker) && Object.isFrozen(p.psyker.pouvoirs), `${p.id} : psyker gelé`);
     }
+    if (p.champForce) {
+      assert.ok(Object.isFrozen(p.champForce), `${p.id} : champForce gelé`);
+    }
   }
+});
+
+test('champ réfracteur du Navigator impérial renseigné (Possessions p. 201, champ p. 142)', () => {
+  const nav = parId.get('imperial-navigator');
+  assert.equal(nav.armure, 1, 'armure de base 1 conservée');
+  assert.deepEqual(nav.champForce, { id: 'champ-refracteur', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false });
+  assert.ok(Object.isFrozen(nav.champForce), 'champForce gelé dans les données');
+  const n = normaliserProfil(nav);
+  assert.deepEqual(n.champForce, { id: 'champ-refracteur', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false }, 'champForce conservé après normaliserProfil (plus de champForce: null)');
+  assert.match(nav.notes, /champForce/, 'note visible dans notes');
+  // Aucun autre profil du bestiaire n’a de champ de force en Possessions (p. 181, 183, 190, 200-205).
+  for (const p of BESTIAIRE_MECHANICUS_MJ) {
+    if (p.id === 'imperial-navigator') continue;
+    assert.equal(normaliserProfil(p).champForce, null, `${p.id} : pas de champ de force attendu`);
+  }
+});
+
+test('Linguistique (Haut Gothique) : spécialisation distincte (p. 95), Logis p. 205 et salvager p. 183', () => {
+  const logis = parId.get('logis');
+  assert.equal(logis.competences['Linguistique (Haut Gothique)'], 80, 'Logis p. 205 : Linguistics (High Gothic) 80');
+  assert.equal(logis.competences['Linguistique (Gothique)'], undefined, 'la spécialisation imprimée est Haut Gothique, pas Gothique');
+  // Sans la bonne clé, seuilCompetence retombe sur la caractéristique Int (70) : 80 attendu ici.
+  assert.equal(seuilCompetence(normaliserProfil(logis), 'Linguistique (Haut Gothique)', 'Int'), 80);
+  assert.match(parId.get('salvager-hearthkyn').traitsTexte, /Linguistique \(Haut Gothique\) 60/, 'liste des compétences supplémentaires du salvager, p. 183');
+});
+
+test('destinMax : Fidèle de l’Omnissiah accorde 1 point de Destin au Transmécanicien (p. 203)', () => {
+  const tm = parId.get('transmechanic');
+  assert.equal(tm.destinMax, 1, 'donnée brute');
+  assert.equal(normaliserProfil(tm).destinMax, 1, 'point de Destin conservé après normaliserProfil');
+  for (const p of BESTIAIRE_MECHANICUS_MJ) {
+    if (p.id === 'transmechanic') continue;
+    assert.equal(normaliserProfil(p).destinMax, null, `${p.id} : aucun point de Destin imprimé`);
+  }
+});
+
+test('coquille notée du Transmécanicien : pistolet à arc imprimé Tir (Pistolet) 30 contre CT 40 (p. 203)', () => {
+  const tm = parId.get('transmechanic');
+  const at = tm.armesProfil.find(a => a.id === 'pistolet-a-arc');
+  assert.equal(at.valeur, 30, 'valeur imprimée conservée dans armesProfil');
+  assert.equal(tm.carac.CT, 40);
+  assert.equal(seuilCompetence(normaliserProfil(tm), 'Tir (Pistolet)', 'CT'), 40, 'sans compétence Tir, le seuil retombe sur CT');
+  assert.match(tm.notes, /Tir \(Pistolet\) 30/, 'coquille notée : valeur imprimée');
+  assert.match(tm.notes, /CT vaut 40/, 'coquille notée : CT 40');
+});
+
+test('Heretek : Avantage limité aux tests de Tech interagissant avec la technologie visée (p. 200)', () => {
+  const h = parId.get('heretek').traitsTexte;
+  assert.match(h, /xéno-technicien \(Avantage aux tests de Tech interagissant avec la technologie xenos choisie/, 'xéno-technicien');
+  assert.match(h, /forgeron du Warp \(Avantage aux tests de Tech interagissant avec la technologie corrompue par le Warp/, 'forgeron du Warp');
+  assert.ok(!/Avantage contre la technologie/.test(h), 'plus d’extension de l’Avantage à tout test');
+  assert.match(h, /Cœur bionique : en action, test Intermédiaire \(\+0\) d’Endurance \(Résistance\)/, 'Cœur bionique : Fortitude (Endurance), p. 200');
+});
+
+test('flammes de forge du Tech-Spawn : souffle démoniaque, seul Inflict (Ablaze) imprimé (p. 181)', () => {
+  const f = ARMES_BESTIAIRE_MECHANICUS_MJ['flammes-de-forge'];
+  assert.equal(f.specialisation, 'Tir (Lancer)', 'compétence imprimée Ranged (Thrown) conservée');
+  assert.deepEqual(f.traits, [{ id: 'inflict', valeur: 'enflamme' }], 'pas de trait Lancer de grenade ajouté');
+  assert.ok(!/p\. 136/.test(f.resume), 'plus de renvoi à la règle générale des armes de jet p. 136');
+});
+
+test('vocabulaire du dépôt : DR, états et noms français (remarques de la vérification)', () => {
+  for (const a of Object.values(ARMES_BESTIAIRE_MECHANICUS_MJ)) {
+    assert.ok(!/\bSL\b/.test(a.resume), `arme ${a.id}.resume : SL → DR`);
+    assert.ok(!/rafale \(\d/.test(a.resume), `arme ${a.id}.resume : rafale → Tir rapide`);
+  }
+  assert.ok(ARMES_BESTIAIRE_MECHANICUS_MJ['ballistiques-tech-spawn'].resume.includes('Tir rapide (3)'), 'Tir rapide (3), distinct de Rafale');
+  assert.ok(ARMES_BESTIAIRE_MECHANICUS_MJ['bolter-autoch'].resume.includes('Tir rapide (2)'), 'Tir rapide (2), distinct de Rafale');
+  assert.match(ARMES_BESTIAIRE_MECHANICUS_MJ['globule-acide-biologique'].resume, /Rapprochée/, 'contact → Rapprochée');
+  assert.equal(ARMES_BESTIAIRE_MECHANICUS_MJ['lash-prehensile'].nom, 'Fouet préhensile', 'Lash → Fouet');
+  for (const p of BESTIAIRE_MECHANICUS_MJ) {
+    for (const champ of ['traitsTexte', 'notes']) {
+      assert.ok(!/\bSL\b/.test(p[champ] ?? ''), `${p.id}.${champ} : SL → DR`);
+    }
+    for (const a of p.armesProfil) assert.ok(!/\bSL\b/.test(a.note ?? ''), `${p.id}/${a.id}.note : SL → DR`);
+  }
+  const ts = parId.get('tech-spawn');
+  assert.match(ts.traitsTexte, /Démon mineur/, 'Démon inférieur → Démon mineur');
+  assert.ok(!/Démon inférieur/.test(ts.traitsTexte + ts.notes), 'plus de Démon inférieur');
+  assert.match(ts.traitsTexte, /1d10 ou au choix/, 'mutation : 1d10 ou au choix, p. 181');
+  assert.match(ts.traitsTexte, /9-0 : quand blessé par une attaque, inflige Empoisonné à toutes les créatures à courte portée/, 'mutation 9-0, p. 181');
+  assert.match(ts.traitsTexte, /exposition modérée, test Intermédiaire \(\+0\) d’Endurance contre 2 points, chaque DR réduit d’autant/, 'exposition modérée : chaque DR réduit d’autant, p. 181');
+  const va = parId.get('vasarii-mercenary');
+  assert.match(va.traitsTexte, /Hémorragique ou Exténué/, 'Fatigué → Exténué, p. 190');
+  assert.match(parId.get('salvager-hearthkyn').notes, /acte de revendication/, 'writ → acte de revendication, p. 183');
+  const h = parId.get('heretek').traitsTexte;
+  assert.match(h, /Sens bioniques/, 'Sens bionics → Sens bioniques, p. 200');
+  assert.ok(!/bionics|archeotech/.test(h), 'archeotech → archéotech, p. 200');
+  assert.match(parId.get('lexmechanic').notes, /Carabine stub/, 'Carbine stub → Carabine stub, p. 203');
+});
+
+test('renvois de pages des augmétiques (p. 201, 202) et Maître artisan « armes équipées » (p. 204)', () => {
+  const ta = parId.get('tech-adept');
+  assert.ok(!/liste p\. 202/.test(ta.traitsTexte), 'liste des 5 augmétiques imprimée p. 201, pas p. 202');
+  assert.match(ta.notes, /Liste des 5 augmétiques imprimée p\. 201/, 'renvoi corrigé dans notes');
+  assert.match(ta.notes, /en utilisant ce bras/, 'bras augmétique : en utilisant ce bras, p. 201');
+  assert.match(ta.notes, /en utilisant cette jambe/, 'jambe augmétique : en utilisant cette jambe, p. 201');
+  assert.ok(!/et 204/.test(parId.get('enginseer').traitsTexte), 'Enginseer : liste des Tech-adeptes augmentés p. 202, pas p. 204');
+  assert.match(parId.get('artisan').traitsTexte, /ses armes équipées et ses augmétiques/, 'Maître artisan : armes équipées, p. 204');
 });
