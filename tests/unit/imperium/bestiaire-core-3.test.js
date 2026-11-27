@@ -149,11 +149,11 @@ const LIVRE = [
     carac: { CC: 25, CT: 25, F: 30, E: 30, Ag: 40, Int: 30, Per: 40, FM: 50, Soc: 30 },
     armure: 1, blessures: 14, critiques: 1, initiative: 8, resolution: 2,
     competences: { Vigilance: 50, 'Vigilance (Psyniscience)': 60, Endurance: 40, Intuition: 50, 'Linguistique (Interdit)': 40, 'Erudition (Interdit)': 40, 'Maîtrise psychique': 60 },
-    armes: ['baton-du-chaos', 'pistolet-laser'],
+    armes: ['baton-du-chaos', 'pistolet-laser-renegat'],
     attaques: [
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 60, degatsImprimes: 7, portee: 'moyenne' }, // 7 + DR, ignore l’armure, Warp Rating 2
       { id: 'baton-du-chaos', competence: 'Mêlée (Deux mains)', valeur: 25, degatsImprimes: 5, portee: 'immediate' }, // 5 + Charge Warp + DR imprimés (hors Charge Warp)
-      { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 25, degatsImprimes: 5, portee: 'moyenne' }
+      { id: 'pistolet-laser-renegat', competence: 'Tir (Pistolet)', valeur: 25, degatsImprimes: 5, portee: 'moyenne' } // p. 346 : Rapprochée, Bruyant, Fiable seulement, sans Rafale (écart avec le tableau p. 132)
     ],
     seuilWarp: 5,
     assermente: false,
@@ -291,7 +291,7 @@ test('psyker : Rogue Psyker p. 346 non assermenté, Seuil Warp 5 et pouvoirs des
 });
 
 test('cas particuliers imprimés : armure 1+1d10 du contrebandier, vitesse « — » de la progéniture', () => {
-  // Smuggler p. 341 : armure imprimée « 1+1d10 » -> armure 1, le 1d10 noté.
+  // Smuggler p. 341 : armure imprimée « 1+1d10 » -> armure 1 + champ réfracteur 1d10 (p. 142).
   const smuggler = parId.get('smuggler');
   assert.equal(smuggler.armure, 1);
   assert.match(smuggler.notes, /1\+1d10/, 'smuggler : armure imprimée 1+1d10 notée (p. 341)');
@@ -301,6 +301,93 @@ test('cas particuliers imprimés : armure 1+1d10 du contrebandier, vitesse « �
   assert.match(spawn.notes, /Mouvement muté/, 'spawn : vitesse « — » et Mouvement muté notés (p. 345)');
   assert.match(spawn.traitsTexte, /1d10/, 'spawn : Mouvement muté au début de chaque tour (p. 345)');
   assert.match(spawn.notes, /14 blessures imprimées au lieu de 28/, 'spawn : coquille du livre notée (p. 345)');
+});
+
+test('smuggler p. 341 : le champ réfracteur des Possessions est renseigné dans champForce (p. 142)', () => {
+  const smuggler = parId.get('smuggler');
+  // Le statblock imprime Armour « 1+1d10 » et « a Refractor Field » : le 1d10 n'est pas perdu,
+  // il est la protection du champ de force (protection 1d10, surcharge 10, p. 142).
+  assert.deepEqual(smuggler.champForce, {
+    id: 'champ-refracteur', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false
+  }, 'smuggler : champForce du champ réfracteur (p. 341, 142)');
+  const n = normaliserProfil(smuggler);
+  assert.deepEqual(n.champForce, smuggler.champForce, 'champForce conservé par la normalisation');
+  assert.deepEqual(validerProfil(n), [], 'smuggler : profil valide avec champForce');
+  assert.equal(n.armure, 1, 'armure de base imprimée 1 (le 1d10 est le champ, pas de l’armure)');
+  assert.match(smuggler.notes, /champ réfracteur.*1d10|1d10.*surcharge 10/s, 'smuggler : notes rappellent protection 1d10, surcharge 10 (p. 142)');
+});
+
+test('rogue-psyker p. 346 : pistolet laser sans Rafale, arme dédiée pistolet-laser-renegat (écart avec p. 132)', () => {
+  const renegat = ARMES_BESTIAIRE_CORE_3['pistolet-laser-renegat'];
+  assert.ok(renegat, 'arme dédiée pistolet-laser-renegat présente dans ARMES_BESTIAIRE_CORE_3');
+  assert.ok(!ARMES_CORE['pistolet-laser-renegat'], 'absente de l’armurerie de base');
+  // Le statblock p. 346 imprime Close, Loud, Reliable seulement ; le tableau p. 132 ajoute Burst.
+  assert.deepEqual(renegat.traits.map(x => x.id), ['close', 'loud', 'reliable'], 'pas de trait Rafale (Burst) sur le pistolet laser du statblock p. 346');
+  assert.ok(ARMES_CORE['pistolet-laser'].traits.some(x => x.id === 'burst'), 'le tableau d’armurerie p. 132 imprime bien Burst (écart documenté)');
+  assert.equal(renegat.degatsBase, 5, '5 + DR (p. 346)');
+  assert.equal(renegat.chargeur, 4, 'chargeur 4 (p. 132, repris par le statblock p. 346)');
+  assert.match(renegat.resume, /Rafale/, 'écart avec le tableau p. 132 noté dans le résumé');
+  const psyker = parId.get('rogue-psyker');
+  assert.ok(psyker.armes.includes('pistolet-laser-renegat'), 'rogue-psyker : armes référence pistolet-laser-renegat (et non pistolet-laser)');
+  assert.ok(!psyker.armes.includes('pistolet-laser'), 'rogue-psyker : ne référence plus l’id pistolet-laser de l’armurerie (qui porte Burst)');
+  assert.ok(psyker.armesProfil.some(a => a.id === 'pistolet-laser-renegat'), 'rogue-psyker : attaque pistolet-laser-renegat dans armesProfil');
+  assert.match(psyker.notes, /Rapprochée, Bruyant, Fiable/, 'rogue-psyker : traits imprimés p. 346 notés en français');
+});
+
+test('bounty-hunter p. 342 : Poursuite implacable, le +1 DR d’attaque est une phrase distincte permanente', () => {
+  const bh = parId.get('bounty-hunter');
+  const t = bh.traitsTexte;
+  assert.match(t, /Poursuite implacable/, 'trait présent');
+  // p. 342, deux phrases : avantage pour retrouver la proie jusqu’au sommeil (conditionné à la blessure),
+  // puis « also gains +1 SL to Attack Tests targeting their quarry » — permanent, hors condition.
+  const iSommeil = t.indexOf('jusqu’à ce qu’il dorme');
+  const iBonus = t.indexOf('+1 DR');
+  assert.ok(iSommeil > -1, 'la durée « jusqu’à ce qu’il dorme » porte sur l’avantage de pistage');
+  assert.ok(iBonus > iSommeil, 'le +1 DR forme une phrase distincte, après la condition de durée');
+  assert.match(t, /aussi \+1 DR.*en permanence/s, 'le +1 DR n’est ni conditionné à la blessure ni limité au sommeil');
+});
+
+test('coquilles et écarts du Core notés visiblement (p. 128, 136, 150, 344)', () => {
+  // Cultiste p. 344 : bonus dérivés des marques détaillés, coquille imprimée de Tzeentch notée, « de la p. 344 ».
+  const cultist = parId.get('cultist');
+  assert.match(cultist.traitsTexte, /de la p\. 344/, 'cultiste : « de la p. 344 » (et non « du p. 344 »)');
+  assert.match(cultist.traitsTexte, /Slaanesh : \+10 Per et Soc, agit \+1 plus tôt/, 'marque de Slaanesh : +1 à l’ordre d’action (la Per y entre, p. 88)');
+  assert.match(cultist.traitsTexte, /Tzeentch : \+10 Int et FM, \+1 blessure/, 'marque de Tzeentch : +1 blessure (la FM y entre, p. 88)');
+  assert.match(cultist.traitsTexte, /coquille imprimée.*Tzeentch.*ni l’Int ni la FM/s, 'coquille imprimée notée : Tzeentch, +1 à l’ordre d’action non justifié par p. 88');
+  // Bâton du Chaos p. 346 : écart avec le bâton de force du tableau p. 128 (1 + BF vs 2 + BF) et focus psy p. 150.
+  const baton = ARMES_BESTIAIRE_CORE_3['baton-du-chaos'];
+  assert.match(baton.resume, /écart.*p\. 128/s, 'bâton du Chaos : écart 2 + BF (p. 346) vs 1 + BF (p. 128) noté');
+  assert.match(baton.resume, /focus psy.*p\. 150/s, 'bâton du Chaos : +1 DR du focus psy (p. 150) noté');
+  const psyker = parId.get('rogue-psyker');
+  const atBaton = psyker.armesProfil.find(a => a.id === 'baton-du-chaos');
+  assert.match(atBaton.note, /p\. 128/, 'rogue-psyker : écart du bâton noté dans l’attaque (p. 128, 346)');
+  assert.match(atBaton.note, /p\. 150/, 'rogue-psyker : focus psy noté dans l’attaque (p. 150, 346)');
+  // Gang Leader p. 342 : omission du trait Lancer (moyenne) des bombes incendiaires (tableau p. 136).
+  const gang = parId.get('gang-leader');
+  assert.match(gang.notes, /Lancer \(moyenne\).*p\. 136/s, 'gang-leader : omission du trait Lancer (moyenne) p. 342 notée (tableau p. 136)');
+  assert.match(gang.traitsTexte, /en cas de réussite, un nombre de gangers égal au DR/, 'gang-leader : Dirigeant d’infractionnistes, formulation du livre p. 342');
+  // Progéniture p. 345 : « chaque DR réduit d’autant » rappelé aussi sur l’exposition modérée.
+  const spawn = parId.get('chaos-spawn');
+  const expoModeree = spawn.traitsTexte.split('exposition modérée')[1] ?? '';
+  assert.match(expoModeree, /chaque DR réduit d’autant/, 'spawn : chaque DR réduit d’autant, aussi sur l’exposition modérée (p. 345)');
+});
+
+test('vocabulaire du dépôt : possessions et traits en français (protections-core.js, corruption.js)', () => {
+  const bh = parId.get('bounty-hunter');
+  assert.match(bh.notes, /bodyglove armé/, 'bounty-hunter : « bodyglove armé » (et non « gilet pare-balles")');
+  for (const nom of ['sangsue de communications', 'longue-vue', 'passe-partout', 'recycleur']) {
+    assert.ok(bh.notes.includes(nom), `bounty-hunter : possession « ${nom} »`);
+  }
+  const ganger = parId.get('ganger');
+  assert.match(ganger.notes, /Heavy \(brute à arme lourde\)/, 'ganger : variante Heavy = brute à arme lourde (p. 340)');
+  for (const p of [ganger, parId.get('gang-leader')]) {
+    assert.ok(p.notes.includes('cuirs lourds') && p.notes.includes('bouchons filtrants'), `${p.id} : cuirs lourds / bouchons filtrants`);
+  }
+  assert.ok(parId.get('smuggler').notes.includes('multicompasse') && parId.get('smuggler').notes.includes('perle vox'), 'smuggler : multicompasse / perle vox');
+  // Traits en français dans les textes : Inflige, Déchirant, Allonge, Rapprochée, Bruyant, Fiable.
+  const ten = ARMES_BESTIAIRE_CORE_3['tentacule-flagellant'];
+  assert.match(ten.resume, /Allonge, Inflige \(Entravé\), Déchirant \(1\)/, 'tentacule : Allonge / Inflige / Déchirant');
+  assert.doesNotMatch(parId.get('dreg').traitsTexte, /malignance/, 'dreg : « malignité » (vocabulaire corruption.js)');
 });
 
 test('module pur : 0 import externe et données gelées', () => {
