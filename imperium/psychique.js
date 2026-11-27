@@ -636,7 +636,7 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN, opts = {}) {
  * - Succès : la Charge est contenue, les pouvoirs soutenus deviennent Overt (p. 166).
  * - Échec : marque `perilsEnAttente = { excedent }` sur l’acteur pour le début du prochain tour.
  */
-export function verifierDepassementWarp(acteur, des, { avantages = [], desavantages = [] } = {}) {
+export function verifierDepassementWarp(acteur, des, { avantages = [], desavantages = [], optionId = null } = {}) {
   if (!acteur) throw new RangeError('verifierDepassementWarp exige un acteur.');
   const desN = normaliserDes(des);
   const charge = Number(acteur.chargeWarp ?? 0) || 0;
@@ -645,8 +645,14 @@ export function verifierDepassementWarp(acteur, des, { avantages = [], desavanta
   const competence = 'Maîtrise psychique';
   const seuilTest = seuilDe(acteur, competence, 'FM');
   const jet = d100(desN, { id: acteur.id, competence, motif: 'controle-warp' });
-  const ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 166
-  if (ap.choixRequis) return { enAttenteInversion: true, apercu: ap, acteur, depasse: true };
+  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 166
+  if (ap.choixRequis) {
+    if (optionId) {
+      ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion (VERIF-I10)
+    } else {
+      return { enAttenteInversion: true, apercu: ap, acteur, depasse: true };
+    }
+  }
   if (ap.reussi) {
     // p. 166 : le pouvoir à peine contenu devient évident, les pouvoirs soutenus deviennent Overt
     const soutenus = (acteur.soutenus ?? []).map(s => ({ ...s, overt: true }));

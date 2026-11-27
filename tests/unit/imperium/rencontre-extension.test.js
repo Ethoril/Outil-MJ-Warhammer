@@ -13,7 +13,11 @@ import {
   monterSurCreature, descendreDeMonture, deplacerZone,
   ajouterVehicule, embarquerVehicule, deplacerVehicule, attaquerVehicule,
   manoeuvreEvasiveVehicule, eperonnerVehicule, reparerVehicule,
-  participant, retirerEtat, appliquerEtat
+  initierPossession, resisterPossession, dechainerDemon, exorciserDemon, lierDemon,
+  tirerDaemonblade, corruptionDaemonblade, fortifySanctity,
+  actionVehicule, critiqueVehicule, actionsVehiculeConnues, donneesVehiculeR4,
+  quirkDeficienceVehicule, effetsTraitsVehicule,
+  participant, retirerEtat, appliquerEtat, depenserDestin
 } from '../../../imperium/rencontre.js';
 import { reserveDeDepart } from '../../../imperium/donnees-depart.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
@@ -813,4 +817,208 @@ test('début de tour : le relais du Rouleau consacré laisse le reste du début 
   s = pur(charge, st => passerTour(st, des));
   assert.equal(s.enAttente?.type, 'relance-scroll', 'relance du Rouleau en attente (p. 95)');
   assert.ok(participant(s, 'c1').etats.some(e => e.id === 'desespere'), 'Désespéré appliqué malgré le relais (p. 197)');
+});
+
+// ---------------------------------------------------------------------------
+// Correctif VERIF-I27 n°8 : relais Q6, R4, mortSubiteRole, optionId de verifierWarp, Daemonhost
+// ---------------------------------------------------------------------------
+
+test('Daemonhost : possession active (palier Réceptacle) posée avec les 70 Corruption (IGG p. 81-82)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilCible('hote-de-demon', { nom: 'Hôte de démon' }));
+  const avec = composerRencontre(reserve, ['hote-de-demon'], { optionsRegles: { possessionDemoniaque: true } });
+  const p = participant(avec, 'hote-de-demon');
+  assert.equal(p.corruption, 70); // IGG p. 81
+  assert.deepEqual(p.possession, { actif: true, palier: 'receptacle', demonId: null }); // 61-99 = Réceptacle (p. 81)
+  // les fonctions de possession voient le Daemonhost comme possédé : résistance au palier Réceptacle
+  // (Endurance 50, Très ardu -30 -> seuil 20 ; jet 20 = DR +0 succès ; 1d5 = 3 rounds de contrôle repris, p. 82)
+  const des = desScriptes({ d100: [20], lancer: [['1d5', 3]] });
+  const s2 = pur(avec, st => resisterPossession(st, { id: 'hote-de-demon' }, des));
+  assert.match(s2.journal.at(-1).texte, /résiste au démon/);
+  assert.equal(participant(s2, 'hote-de-demon').possession.actif, true);
+  assert.equal(participant(s2, 'hote-de-demon').possession.tentativesResistance, 1); // BFM 3 tentatives/jour (p. 82)
+  // sans l'option : ni Corruption ni possession (IGG p. 79-81)
+  const sans = composerRencontre(reserve, ['hote-de-demon']);
+  assert.equal(participant(sans, 'hote-de-demon').corruption, 0);
+  assert.equal(participant(sans, 'hote-de-demon').possession, null);
+});
+
+test('verifierWarp : optionId réellement appliqué par verifierDepassementWarp via choisirInversion (p. 166, 189)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy']);
+  s = commencerRound(s);
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
+  // Charge 8 > Seuil 5 ; jet 72 avec Avantage (inverse 27 < 72) -> choix requis -> attente 'verifierWarp' (p. 189)
+  let des = desScriptes({ d100: [72] });
+  let s2 = pur(charge8, st => passerTour(st, des, { avantages: ['avantage-test'] }));
+  assert.equal(s2.enAttente?.type, 'inversion');
+  assert.equal(s2.enAttente?.action, 'verifierWarp');
+  assert.equal(s2.enAttente?.apercus.test.jet, 72);
+  // optionId 'reverse' : le moteur applique l'inversion (27) -> Maîtrise 50, DR +2 -> succès, pas de Périls (p. 166)
+  des = desScriptes({ d100: [] });
+  s2 = pur(s2, st => choisirInversion(st, 'test:reverse', des));
+  assert.equal(s2.enAttente, null);
+  assert.equal(participant(s2, 'psy').perilsEnAttente, null);
+  // optionId 'keep' : 72 -> échec (DR -2) -> Périls en attente, excédent 8 - 5 = 3 (p. 166)
+  des = desScriptes({ d100: [72] });
+  let s3 = pur(charge8, st => passerTour(st, des, { avantages: ['avantage-test'] }));
+  des = desScriptes({ d100: [] });
+  s3 = pur(s3, st => choisirInversion(st, 'test:keep', des));
+  assert.deepEqual(participant(s3, 'psy').perilsEnAttente, { excedent: 3 });
+  // sans optionId transmis, le cas verifierWarp retombe en attente (pas de code mort)
+  des = desScriptes({ d100: [72] });
+  const s4 = pur(charge8, st => passerTour(st, des, { avantages: ['avantage-test'] }));
+  assert.equal(s4.enAttente?.action, 'verifierWarp');
+});
+
+test('Q6 possession : initierPossession pose possession + 2d10 Corruption (IGG p. 81), résister/déchaîner (p. 81-82)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('possede', { camp: 'ennemi', competences: { 'Discipline (Sang-froid)': 40 } }));
+  let s = composerRencontre(reserve, ['psy', 'possede'], { optionsRegles: { possessionDemoniaque: true } });
+  // option éteinte : aucun effet, aucun dé consommé (IGG p. 79)
+  let sSans = composerRencontre(reserve, ['possede']);
+  const desVide = desScriptes({ d100: [], lancer: [] });
+  sSans = pur(sSans, st => initierPossession(st, { id: 'possede', demon: 'd1' }, desVide));
+  assert.equal(participant(sSans, 'possede').corruption, 0);
+  assert.equal(participant(sSans, 'possede').possession, null);
+  // option active : +2d10=7 Corruption immédiate et possession { actif, palier Marionnette (01-30), demonId } (p. 81)
+  let des = desScriptes({ lancer: [['2d10', 7]] });
+  s = pur(s, st => initierPossession(st, { id: 'possede', demon: { id: 'd1', nom: 'Démon de Slaanesh' } }, des));
+  let p = participant(s, 'possede');
+  assert.equal(p.corruption, 7);
+  assert.deepEqual(p.possession, { actif: true, palier: 'marionnette', demonId: 'd1' });
+  // résister (Marionnette) : Discipline (Sang-froid) 40, jet 20 -> DR +2 succès -> Corruption gagnée max(0, 2-2) = 0 (p. 81)
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => resisterPossession(st, { id: 'possede' }, des));
+  assert.match(s.journal.at(-1).texte, /résiste au démon/);
+  assert.equal(participant(s, 'possede').corruption, 7);
+  // déchaîner le démon (choix 'soin') : Discipline 40, jet 30 -> DR +1 succès -> +1d5 Corruption (p. 81)
+  des = desScriptes({ d100: [30], lancer: [['1d5', 4]] });
+  s = pur(s, st => dechainerDemon(st, { id: 'possede', choix: 'soin' }, des));
+  assert.match(s.journal.at(-1).texte, /déchaîne le démon/);
+  assert.equal(participant(s, 'possede').corruption, 11); // 7 + 4
+  // exorcisme : DR cumulés >= Corruption totale -> démon exorcisé, possession inactive, talent Vase souillé (p. 82, IPG p. 67)
+  des = desScriptes({ d100: [] });
+  s = pur(s, st => exorciserDemon(st, { id: 'possede', progression: 5, drAjoute: 6 }, des));
+  p = participant(s, 'possede');
+  assert.equal(p.possession.actif, false);
+  assert.ok(p.talents.includes('tainted-vessel'));
+  // liaison (p. 83) : test prolongé de groupe, Troupe = seuil 25 ; DR fournis -> lié, Corruption initiale 25
+  des = desScriptes({ d100: [] });
+  s = pur(s, st => lierDemon(st, { roleDemon: 'troupe', progression: 10, drAjoute: 15 }, des));
+  assert.match(s.journal.at(-1).texte, /lié/);
+});
+
+test('Q6 : tirage de Lame de démon (IPG p. 80) avec inversion choisie via choisirInversion, Fortify Sanctity (IPG p. 130)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy']);
+  // tirage Daemonblade : Discipline 40, jet 72 avec Avantage (inverse 27) -> attente, puis 'reverse' -> succès, +0 Corruption (p. 80)
+  let des = desScriptes({ d100: [72] });
+  let s2 = pur(s, st => tirerDaemonblade(st, { id: 'psy', avantages: ['avantage-test'] }, des));
+  assert.equal(s2.enAttente?.action, 'tirerDaemonblade');
+  des = desScriptes({ d100: [] });
+  s2 = pur(s2, st => choisirInversion(st, 'test:reverse', des));
+  assert.equal(participant(s2, 'psy').corruption, 3); // inchangé (succès)
+  // 'keep' : 72 -> échec -> +2 Corruption (p. 80)
+  des = desScriptes({ d100: [72] });
+  let s3 = pur(s, st => tirerDaemonblade(st, { id: 'psy', avantages: ['avantage-test'] }, des));
+  des = desScriptes({ d100: [] });
+  s3 = pur(s3, st => choisirInversion(st, 'test:keep', des));
+  assert.equal(participant(s3, 'psy').corruption, 5); // 3 + 2
+  // Fortify Sanctity (exposition mineure = Intermédiaire +0) : Discipline (Sang-froid) non -> FM 51, jet 30 -> succès, annulée (p. 130)
+  des = desScriptes({ d100: [30] });
+  s = pur(s, st => fortifySanctity(st, { id: 'psy', niveau: 'mineure' }, des));
+  assert.match(s.journal.at(-1).texte, /annulée/);
+  // arme Tainted : +2 Corruption par Point de Destin dépensé avec l'arme (IPG p. 80), fonction pure
+  const s4 = pur(s, st => corruptionDaemonblade(st, { id: 'psy', depenseOuBruleDestin: true }));
+  assert.equal(participant(s4, 'psy').corruption, 5); // s3 avait 5... non : s repart de s (corruption 3) -> 3+2 = 5
+});
+
+test('mortSubiteRole : une Troupe est vaincue par tout critique même si les critiques sont ignorés (p. 216, 317)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('t1', { role: 'troupe', armure: 0 }));
+  let s = composerRencontre(reserve, ['psy', 't1']);
+  s = commencerRound(s);
+  // Destin brûlé 'ignorerCritiques' (p. 220) : les effets des critiques sont ignorés ce tour
+  s = pur(s, st => depenserDestin(st, 't1', 'ignorerCritiques'));
+  assert.equal(participant(s, 't1').ignoreCritiquesTour, true);
+  // attaque de mêlée qui déborde le max de blessures -> critique déclaré par le moteur (excédent > 0, p. 215) ;
+  // le moteur signale mortSubiteRole (p. 317) et le relais vainc la Troupe malgré 'ignorerCritiques'
+  const t1Max = { ...s, participants: s.participants.map(p => p.id === 't1' ? { ...p, blessures: p.blessuresMax - 1 } : p) };
+  const des = desScriptes({ d100: [20] }); // attaque 20 (Mêlée 60, DR +4) sans opposition ; l'excédent déclare le critique (p. 215)
+  s = pur(t1Max, st => attaquerMelee(st, { id: 'psy', cibleId: 't1', armeId: 'electro-matraque', modeDefense: 'aucune' }, des));
+  s = pur(s, st => choisirInversion(st, 'keep', des)); // Avantage « non opposé » (p. 189)
+  assert.equal(participant(s, 't1').etat, 'vaincu'); // mort subite du rôle relayée (p. 216, 317)
+  assert.equal(participant(s, 't1').critiques.length, 0); // critique non enregistré (effets ignorés, p. 220)
+});
+
+test('R4 : relais des actions de véhicule MRG (p. 69-71) via actionVehicule', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('ennemi', { competences: { Mêlée: 40, Tir: 40, Endurance: 50, 'Endurance (Douleur)': 50, Athlétisme: 40 } }));
+  let s = composerRencontre(reserve, ['psy', 'ennemi'], { zones: ZONES2 });
+  // 8 actions MRG relayées (p. 69-71)
+  assert.equal(actionsVehiculeConnues().length, 8);
+  assert.throws(() => actionVehicule(s, { vehiculeId: 'v1', action: 'inconnue' }, desScriptes({})), RangeError);
+  s = pur(s, st => ajouterVehicule(st, { id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4, vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, armes: ['mitrailleuse'], bossele: 0 }));
+  s = pur(s, st => ajouterVehicule(st, { id: 'v2', nom: 'Valkyrie', type: 'aeronef', armureAvant: 3, armureCote: 2, vitesse: 'rapide', taille: 'enorme', equipageMin: 1, passagersMax: 6 }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'ennemi', vehiculeId: 'v2', poste: 'conducteur' }));
+  // se-rapprocher : Pilotage 50, jet 20 -> DR +3 succès -> portée immédiate (p. 70)
+  let des = desScriptes({ d100: [20] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'se-rapprocher', cibleVehiculeId: 'v2' }, des));
+  assert.equal(s.vehicules.find(v => v.id === 'v1').porteeCible, 'immediate');
+  // faufiler : Pilotage Difficile (-10) -> seuil 40, jet 20 -> DR +2 succès (p. 71)
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'faufiler-vehicule' }, des));
+  assert.match(s.journal.at(-1).texte, /succès/);
+  // prendre le volant par un passager : psy est déjà conducteur ; test simple (pas d'opposé) jet 20 -> succès (p. 71)
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'prendre-le-volant', nouveauConducteurId: 'psy' }, des));
+  assert.equal(participant(s, 'psy').posteVehicule, 'conducteur');
+  // abattre un aéronef : Tir CT 50, jet 20 -> DR +3 succès -> v2 descend d'une Zone (p. 69)
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'abattre-aeronef', cibleVehiculeId: 'v2', attaquantId: 'psy' }, des));
+  assert.equal(s.vehicules.find(v => v.id === 'v2').descendUneZone, true);
+  // sauter sur un véhicule : Athlétisme 40, Difficult (-10) -> seuil 30, jet 80 -> échec DR -5 -> chute, 5 dégâts (p. 70)
+  des = desScriptes({ d100: [80] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v2', action: 'sauter-sur-vehicule', personnageId: 'ennemi', vehiculeCibleId: 'v1' }, des));
+  assert.equal(participant(s, 'ennemi').blessures, 5);
+  // utiliser une arme de véhicule : arme montée 'mitrailleuse', tireur psy (équipage), Tir CT 50, jet 20 -> succès (p. 71)
+  des = desScriptes({ d100: [20] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'utiliser-arme-vehicule', tireurId: 'psy', armeId: 'mitrailleuse', role: 'equipage' }, des));
+  assert.match(s.journal.at(-1).texte, /succès/);
+  // écraser une cible à pied : chenilles taille grande OK ; Pilotage 50 vs Esquive 40, jets 20/40 -> touche ->
+  // blessure critique directe 1d10=7 (p. 69-70) ; la Troupe 'ennemi'... non, 'ennemi' est troupe : mort subite (p. 317)
+  des = desScriptes({ d100: [20, 40], lancer: [['1d10', 7]] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'ecraser-vehicule', cibleId: 'ennemi' }, des));
+  assert.equal(participant(s, 'ennemi').etat, 'vaincu'); // blessure critique directe -> mort subite Troupe (p. 69, 317)
+  assert.equal(participant(s, 'ennemi').critiques.length, 1);
+});
+
+test('R4 : atterrissage d\'urgence, critique de véhicule et traits/quirks délégués (p. 69, 72-73, 120)', () => {
+  let reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy'], { zones: ZONES2 });
+  s = pur(s, st => ajouterVehicule(st, { id: 'v2', nom: 'Valkyrie', type: 'aeronef', armureAvant: 3, armureCote: 2, vitesse: 'rapide', taille: 'enorme', equipageMin: 1, passagersMax: 6, traits: [{ id: 'manoeuvrable' }, { id: 'sturdy-wheels' }] }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v2', poste: 'conducteur' }));
+  // atterrissage d'urgence : Pilotage 50 (+1 DR Manœuvrable), jet 80 -> échec -> table aéronef (1d10=5 -> bosselé, p. 72)
+  // + auSol -> chaque passager subit 1d5=3 dégâts (p. 69)
+  let des = desScriptes({ d100: [80], lancer: [['1d10', 5], ['1d5', 3]] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v2', action: 'atterrissage-urgence', auSol: true }, des));
+  const v2 = s.vehicules.find(v => v.id === 'v2');
+  assert.equal(v2.descendUneZone, true); // échec -> descente d'une Zone (p. 69)
+  assert.equal(v2.bossele, 1); // critique 5 sur la table aéronef (p. 72)
+  assert.equal(participant(s, 'psy').blessures, 3); // 1d5 dégâts au contact du sol (p. 69)
+  // critique de véhicule relayé : 1d10=2 -> « aucun » sur la table aéronef (p. 72)
+  des = desScriptes({ lancer: [['1d10', 2]] });
+  s = pur(s, st => critiqueVehicule(st, { vehiculeId: 'v2', bonus: 0 }, des));
+  assert.match(s.journal.at(-1).texte, /Critique de/);
+  // traits et quirks délégués au moteur (MRG p. 74-85, 120)
+  const eff = effetsTraitsVehicule(s, 'v2');
+  assert.deepEqual(eff.highGround, []); // High Ground exige une cible en contrebas (p. 75)
+  assert.equal(eff.terrainsDifficilesIgnores, true); // Sturdy Wheels (p. 78-80)
+  assert.equal(eff.sluggish, 'rapide'); // pas le trait Sluggish : vitesse inchangée (p. 84)
+  const q = quirkDeficienceVehicule('vehicules', 'quirk', 5); // table MRG p. 120
+  assert.ok(q && (q.id || q.nom));
+  assert.ok(Object.keys(donneesVehiculeR4().traits).length >= 9);
+  assert.ok(Object.keys(donneesVehiculeR4().quirks).length >= 1);
 });
