@@ -718,3 +718,113 @@ function resoudrePerilsWarpInterne(acteur, excedent, desN, opts = {}) {
   acteur2 = appliquerEtats(acteur2, entree.etats ?? []);
   return { acteur: acteur2, jet, total, excedent, entree, relanceScroll };
 }
+
+// ---------------------------------------------------------------------------
+// Effets Warp directs et attaques de Daemonhost (IGG p. 83, 172)
+// ---------------------------------------------------------------------------
+
+/**
+ * Déclenche un effet direct du Warp (IGG p. 83, 172) : un seul 1d100 sur la table demandée,
+ * sans test de contrôle intermédiaire.
+ * params : `{ acteur, table = 'phenomenes', modificateur = 0, excedent = 0 }` ; `des` en second
+ * argument.
+ *
+ * - `table: 'phenomenes'` -> 1d100 (motif 'phenomenes-psychiques') sur `TABLE_PHENOMENES_PSYCHIQUES`
+ *   (p. 164), avec `modificateur` ajouté au jet (règles de relance 101-125 / délégation 126+ de la
+ *   table p. 164 appliquées) : utilisé pour la blessure critique « Conduit to the Warp » du
+ *   Daemonhost (IGG p. 172) et les maladresses de la Liaison d'un démon (IGG p. 83).
+ * - `table: 'perils'` -> 1d100 (motif 'perils-warp') sur `TABLE_PERILS_WARP` (p. 165) avec
+ *   `total = jet + 10 x excedent` (p. 166) : utilisé pour la mort du Daemonhost (IGG p. 172) et
+ *   les maladresses de la Liaison (IGG p. 83). La procédure des Périls s'applique (Corruption de
+ *   la table, Charge Warp remise à 0, soutiens terminés, p. 162, 166).
+ */
+export function declencherEffetWarpDirect({ acteur, table = 'phenomenes', modificateur = 0, excedent = 0 } = {}, des) {
+  if (!acteur) throw new RangeError('declencherEffetWarpDirect exige params.acteur.');
+  const desN = normaliserDes(des);
+  if (table === 'phenomenes') {
+    const jet = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', source: 'effet-warp-direct' }); // IGG p. 172 / 83
+    const res = resoudrePhenomenes(acteur, jet, Number(modificateur) || 0, desN);
+    return {
+      enAttenteInversion: false,
+      acteur: res.acteur, table, jet, modificateur: Number(modificateur) || 0,
+      phenomenes: res.phenomenes, perils: res.perils, page: 164
+    };
+  }
+  if (table === 'perils') {
+    const res = resoudrePerilsWarpInterne(acteur, Number(excedent) || 0, desN); // 1d100 motif 'perils-warp', total = jet + 10 x excedent (p. 166)
+    return {
+      enAttenteInversion: false,
+      acteur: res.acteur, table, jet: res.jet, total: res.total, excedent: res.excedent,
+      entree: res.entree, phenomenes: null, perils: { jet: res.jet, total: res.total, excedent: res.excedent, entree: res.entree },
+      page: 165
+    };
+  }
+  throw new RangeError(`table inconnue : ${table} (attendu 'phenomenes' ou 'perils', IGG p. 83, 172)`);
+}
+
+/**
+ * Oppose une attaque de Daemonhost (IGG p. 172) par « Deny the Witch! » (Core p. 163).
+ * params : `{ attaque, abjurations = [] }` — fonction pure, aucun dé.
+ *
+ * - `attaque` : `{ id: 'regard-impie' | 'poigne-warp', seuil = 60, jet | dr, ... }` —
+ *   Regard impie (Unholy Gaze) : Maîtrise psychique (Télékinésie) 60, 3 + DR dégâts, portée
+ *   moyenne, Inflige (Effrayé) ; Poigne du Warp (Warp Grasp) : 60, 5 + DR dégâts, portée
+ *   immédiate, Inflige (À terre) (p. 172). Le DR de l'attaque se lit dans `attaque.dr`, ou se
+ *   calcule depuis `attaque.jet` contre `attaque.seuil` (Intermédiaire +0). Les dégâts
+ *   « 3/5 + DR » de p. 172 supposent un test opposé : l'attaque est un pouvoir psychique
+ *   contraire, opposable par « Deny the Witch! » comme tout autre pouvoir (note p. 172).
+ * - `abjurations` : DR bruts des tests « Deny the Witch! » (résultats d'`abjurerSorcier`) ;
+ *   chaque +DR réduit le DR de l'attaque de 1, avec une pénalité cumulée de -1 DR à partir de
+ *   la 2e tentative contre la même attaque (Core p. 163).
+ * - Issue de l'attaque (comme toute abjuration, c'est un ajustement du test d'attaque,
+ *   p. 163, 187) : DR net >= 0 -> l'attaque touche (DR net 0 = réussite marginale, p. 187),
+ *   dégâts = base + DR net et l'état est infligé ; DR net < 0 -> aucune touche, 0 dégât.
+ *   Si l'abjuration a fait passer une attaque réussie (DR > 0) sous 0, elle est « abjurée »
+ *   (`abjure: true`) ; si l'attaque était déjà ratée de elle-même (DR < 0 sans abjuration
+ *   efficace), elle est « ratée » (`ratee: true`).
+ */
+export function opposerAttaqueDaemonhost({ attaque, abjurations = [] } = {}) {
+  if (!attaque) throw new RangeError('opposerAttaqueDaemonhost exige params.attaque.');
+  const id = String(attaque.id ?? '').toLowerCase();
+  const defauts = {
+    'regard-impie': { nom: 'Regard impie', degatsBase: 3, portee: 'moyenne', etat: { id: 'effraye', libelle: 'Effrayé' } },
+    'poigne-warp': { nom: 'Poigne du Warp', degatsBase: 5, portee: 'immediate', etat: { id: 'a-terre', libelle: 'À terre' } }
+  };
+  const def = defauts[id] ?? { nom: attaque.nom ?? id, degatsBase: Number(attaque.degatsBase ?? 0) || 0, portee: attaque.portee ?? null, etat: attaque.etat ?? null };
+  const seuil = Number(attaque.seuil ?? 60); // p. 172 : Maîtrise psychique (Télékinésie) 60
+  let dr;
+  if (attaque.dr !== undefined && attaque.dr !== null && Number.isFinite(Number(attaque.dr))) {
+    dr = Number(attaque.dr);
+  } else {
+    if (attaque.jet === undefined || attaque.jet === null) throw new RangeError('opposerAttaqueDaemonhost exige attaque.dr ou attaque.jet (p. 172).');
+    const ap = prevoirTest({ seuil, jet: normaliserJet(attaque.jet), difficulte: 'intermediaire', kind: 'test' });
+    dr = ap.dr;
+  }
+  // Core p. 163 : 1re tentative normale, puis -1 DR cumulé par tentative suivante
+  let reduction = 0;
+  const detail = (abjurations ?? []).map((a, i) => {
+    const drA = typeof a === 'number' ? a : Number(a?.dr ?? 0);
+    const penalite = i; // -1 DR dès la 2e tentative (i = 1), -2 à la 3e, etc.
+    const applique = Math.max(0, drA - penalite);
+    reduction += applique;
+    return { tentative: i + 1, dr: drA, penalite, applique };
+  });
+  const drNet = dr - reduction;
+  // p. 163 + p. 187 : l'abjuration ajuste le test d'attaque ; DR net 0 = réussite marginale (touche)
+  const touche = drNet >= 0;
+  const abjure = touche ? false : (reduction > 0 && dr >= 0); // abjuration a fait échouer une attaque qui aurait touché (DR 0 = réussite marginale, p. 187)
+  const ratee = touche ? false : !abjure; // l'attaque était déjà ratée de elle-même
+  const degats = touche ? Math.max(0, def.degatsBase + drNet) : 0;
+  return {
+    attaque: { id, nom: def.nom, seuil, dr, degatsBase: def.degatsBase, portee: def.portee, etat: def.etat },
+    abjurations: detail,
+    reduction,
+    drNet,
+    touche,
+    abjure,
+    ratee,
+    degats,
+    etatSubi: touche ? def.etat : null,
+    page: 172
+  };
+}

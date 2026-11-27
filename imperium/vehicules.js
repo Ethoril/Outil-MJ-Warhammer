@@ -249,9 +249,17 @@ export const INSTINCTS_PRESERVATION = Object.freeze([
 // Montures (Core p. 203)
 // ---------------------------------------------------------------------------
 
+/** La monture est-elle une monture liée « Bound Mount » (IGG p. 173) ? */
+function estMontureLiee(monture) {
+  return monture?.montureLiee === true || aTrait(monture?.traits, 'bound-mount', 'bound mount');
+}
+
 /**
  * Peut-on monter cette monture (p. 203) ? La monture doit être au moins une taille au-dessus du
  * cavalier, disponible et pas déjà montée. Retourne `{ ok, erreur? }` avec un message français.
+ * Exception IGG p. 173 (« Bound Mount », ex. le Disque de Tzeentch, taille moyenne, vol) : une
+ * monture liée (`monture.montureLiee === true` ou trait 'bound-mount' / 'Bound Mount') accepte
+ * un cavalier de même taille (`tMonture >= tCavalier`).
  */
 export function peutMonter(cavalier, monture) {
   if (!monture) return { ok: false, erreur: 'monture absente' };
@@ -260,8 +268,31 @@ export function peutMonter(cavalier, monture) {
   const tCavalier = TAILLES.indexOf(cavalier?.taille);
   const tMonture = TAILLES.indexOf(monture.taille);
   if (tCavalier === -1 || tMonture === -1) return { ok: false, erreur: 'taille inconnue (cavalier ou monture)' };
-  if (tMonture < tCavalier + 1) return { ok: false, erreur: 'taille insuffisante : la monture doit faire au moins une taille de plus que le cavalier (p. 203)' };
+  const liee = estMontureLiee(monture); // IGG p. 173 : monture liée = cavalier de même taille accepté
+  const tailleMin = liee ? tCavalier : tCavalier + 1;
+  if (tMonture < tailleMin) {
+    return {
+      ok: false,
+      erreur: liee
+        ? 'taille insuffisante : la monture liée doit faire au moins la taille du cavalier (IGG p. 173)'
+        : 'taille insuffisante : la monture doit faire au moins une taille de plus que le cavalier (p. 203)'
+    };
+  }
   return { ok: true };
+}
+
+/**
+ * Le cavalier est-il immunisé à la Source de Corruption d'une monture liée (IGG p. 173) ?
+ * Vrai si la monture est une monture liée (« Bound Mount », ex. Disque de Tzeentch), si le
+ * cavalier est lié à cette monture (`cavalier.montureLieeId === monture.id` ou
+ * `cavalier.monturesLiees` contient `monture.id`) et s'il a au moins 2 points de Corruption.
+ */
+export function estImmuniseCorruptionMontureLiee(cavalier, monture) {
+  if (!cavalier || !monture || !estMontureLiee(monture)) return false;
+  const lie = cavalier?.montureLieeId === monture.id
+    || (Array.isArray(cavalier?.monturesLiees) && cavalier.monturesLiees.includes(monture.id));
+  if (!lie) return false;
+  return (Number(cavalier?.corruption ?? 0) || 0) >= 2; // IGG p. 173 : au moins 2 Corruption
 }
 
 /**
