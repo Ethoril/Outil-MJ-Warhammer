@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BESTIAIRE_CORE_1, ARMES_BESTIAIRE_CORE_1 } from '../../../imperium/donnees/bestiaire-core-1.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 import { POUVOIRS_CORE_1 } from '../../../imperium/donnees/pouvoirs-core-1.js';
@@ -55,9 +55,9 @@ const LIVRE = [
     carac: { CC: 25, CT: 25, F: 25, E: 40, Ag: 30, Int: 40, Per: 50, FM: 60, Soc: 25 },
     armure: 1, blessures: 16, critiques: 1, initiative: 8, resolution: 3,
     competences: { 'Vigilance (Psyniscience)': 60, 'Discipline (Psychique)': 70, 'Maîtrise psychique': 70, 'Maîtrise psychique (Télékinésie)': 80 },
-    armes: ['baton-de-force'],
+    armes: ['baton-de-force-primaris'],
     attaques: [
-      { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 25, degatsImprimes: 4, portee: 'immediate' },
+      { id: 'baton-de-force-primaris', competence: 'Mêlée (Deux mains)', valeur: 25, degatsImprimes: 4, portee: 'immediate' },
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsImprimes: 8, portee: 'moyenne' }
     ],
     seuilWarp: 12
@@ -96,10 +96,11 @@ const LIVRE = [
   },
   {
     id: 'gun-servitor', page: 323, nomEn: 'Gun Servitor', role: 'elite', taille: 'moyenne', vitesse: 'lente',
-    // p. 323 n'imprime pas de table pour le Gun Servitor : ligne du Serviteur reprise, rôle Élite (1 critique, p. 317)
+    // p. 323 n'imprime pas de ligne de compétences pour le Gun Servitor : le 40 est le score
+    // imprimé dans le bloc ATTACKS (Tir (Artillerie) 40)
     carac: { CC: 30, CT: 30, F: 50, E: 50, Ag: 20, Int: 10, Per: 10, FM: 10, Soc: 10 },
     armure: 2, blessures: 16, critiques: 1, initiative: 3, resolution: null,
-    competences: {},
+    competences: { 'Tir (Artillerie)': 40 },
     armes: ['bolter-lourd', 'multi-melta', 'canon-plasma'],
     attaques: [
       { id: 'bolter-lourd', competence: 'Tir (Artillerie)', valeur: 40, degatsImprimes: 10, portee: 'longue' },
@@ -142,9 +143,9 @@ const LIVRE = [
     carac: { CC: 25, CT: 25, F: 25, E: 25, Ag: 35, Int: 40, Per: 35, FM: 30, Soc: 30 },
     armure: 1, blessures: 9, critiques: 0, initiative: 6, resolution: 1,
     competences: { Vigilance: 40, Dextérité: 40, 'Intuition (Humains)': 40, Linguistique: 50, Logique: 50, Erudition: 50, Rapport: 40 },
-    armes: ['mains-nues'],
+    armes: ['poings-flasques'],
     attaques: [
-      { id: 'mains-nues', competence: 'Mêlée (Mains nues)', valeur: 25, degatsImprimes: 1, portee: 'immediate' }
+      { id: 'poings-flasques', competence: 'Mêlée (Mains nues)', valeur: 25, degatsImprimes: 1, portee: 'immediate' }
     ]
   },
   {
@@ -223,7 +224,7 @@ test('schéma de chaque profil : dossier PNJ ennemi, source dans la tranche, val
 test('chaque arme du catalogue bestiaire passe validerArme(normaliserArme(a))', () => {
   for (const a of Object.values(ARMES_BESTIAIRE_CORE_1)) {
     assert.deepEqual(validerArme(normaliserArme(a)), [], `arme ${a.id}`);
-    assert.match(a.source, /^Livre de base p\. (320|323|324)$/, `arme propre à la tranche p. 320/323/324 : ${a.id}`);
+    assert.match(a.source, /^Livre de base p\. (320|321|323|324|325)$/, `arme propre à la tranche p. 320-325 : ${a.id}`);
   }
   const idsProfil = BESTIAIRE_CORE_1.flatMap(p => p.armes);
   for (const id of idsProfil) {
@@ -312,7 +313,7 @@ test('psykers : assermenté, Seuil Warp imprimé et pouvoirs des catalogues', ()
     assert.ok(p.psyker.pouvoirs.length > 0, `${l.id} : pouvoirs`);
     for (const id of p.psyker.pouvoirs) assert.ok(idsPouvoirs.has(id), `${l.id} : pouvoir inconnu des catalogues : ${id}`);
   }
-  // Astropath p. 320 : Smite, Soulsight + 6 pouvoirs de Divination ; Primaris Psyker p. 321 :
+  // Astropathe p. 320 : Châtiment, Vision des âmes + 6 pouvoirs de Divination ; Psyker primaris p. 321 :
   // 7 pouvoirs mineurs + 4 pouvoirs de Télékinésie.
   assert.deepEqual(parId.get('astropath').psyker.pouvoirs,
     ['chatiment', 'vision-des-ames', 'radiesthesie', 'premonition', 'prescience', 'psychometrie', 'regard-de-voyance', 'sentinelle']);
@@ -345,4 +346,97 @@ test('paraphrases françaises courtes, sans recopier le texte anglais du livre',
       assert.ok(!motif.test(a.resume ?? ''), `arme ${a.id}.resume : reprise probable du texte anglais (${motif})`);
     }
   }
+});
+
+test('gel profond récursif : chaque objet/tableau des données est gelé', () => {
+  const verifierGele = (o, chemin) => {
+    if (o === null || typeof o !== 'object') return;
+    assert.ok(Object.isFrozen(o), `objet non gelé : ${chemin}`);
+    for (const [cle, v] of Object.entries(o)) verifierGele(v, `${chemin}.${cle}`);
+  };
+  verifierGele(BESTIAIRE_CORE_1, 'BESTIAIRE_CORE_1');
+  verifierGele(ARMES_BESTIAIRE_CORE_1, 'ARMES_BESTIAIRE_CORE_1');
+  for (const p of BESTIAIRE_CORE_1) {
+    // Les sous-structures d'un profil (carac, competences, armes, armesProfil, psyker) sont gelées aussi.
+    assert.ok(Object.isFrozen(p.carac) && Object.isFrozen(p.competences) && Object.isFrozen(p.armes) && Object.isFrozen(p.armesProfil), `${p.id} : sous-structures gelées`);
+    for (const a of p.armesProfil) assert.ok(Object.isFrozen(a), `${p.id} : attaque gelée`);
+    if (p.psyker) {
+      assert.ok(Object.isFrozen(p.psyker) && Object.isFrozen(p.psyker.pouvoirs), `${p.id} : psyker gelé`);
+    }
+  }
+});
+
+test('corrections de la revue I21 : compétence d’attaque du Gun Servitor (p. 323)', () => {
+  // p. 323 : pas de ligne de compétences imprimée pour le Gun Servitor, le bloc d’attaques imprime
+  // Tir (Artillerie) 40 ; sans compétence renseignée, le repli sur CT 30 donnerait 30 au lieu de 40.
+  const gun = parId.get('gun-servitor');
+  assert.deepEqual(gun.competences, { 'Tir (Artillerie)': 40 });
+  assert.equal(seuilCompetence(normaliserProfil(gun), 'Tir (Artillerie)', 'CT'), 40, 'seuil de Tir (Artillerie) = 40 imprimé p. 323');
+  for (const at of gun.armesProfil) assert.equal(at.valeur, 40, `${at.id} : valeur imprimée p. 323`);
+});
+
+test('corrections de la revue I21 : armes de profil fidèles aux statblocks (p. 321, 325)', () => {
+  // Adepte de l’Administratum p. 325 : poings flasques, 1 + DR fixe sans bonus de F, Inefficace
+  // (et non « mains nues » de l’armurerie de base, 0 + BF = 2 + DR pour F 25).
+  const adept = parId.get('administratum-adept');
+  assert.deepEqual(adept.armes, ['poings-flasques']);
+  const poings = ARMES_BESTIAIRE_CORE_1['poings-flasques'];
+  assert.equal(poings.degatsBase, 1);
+  assert.equal(poings.ajouteBF, false, 'pas de bonus de F : 1 + DR et non 2 + DR pour F 25');
+  assert.ok(poings.traits.some(tr => tr.id === 'ineffective'), 'trait Inefficace');
+  assert.ok(!ARMES_CORE['poings-flasques'], 'arme propre, absente de l’armurerie de base');
+  // Psyker primaris p. 321 : bâton de force 4 + DR + Charge Warp (2 + BF pour F 25), et non le
+  // bâton de l’armurerie p. 128 (1 + BF = 3 + DR) ; écart noté dans le resume.
+  const primaris = parId.get('primaris-psyker');
+  assert.deepEqual(primaris.armes, ['baton-de-force-primaris']);
+  const baton = ARMES_BESTIAIRE_CORE_1['baton-de-force-primaris'];
+  assert.equal(baton.degatsBase, 2);
+  assert.equal(baton.ajouteBF, true, '2 + bonus de F 2 = 4 + DR imprimés p. 321');
+  assert.match(baton.resume, /p\. 128/, 'écart avec le tableau d’armurerie p. 128 noté');
+  assert.ok(!ARMES_CORE['baton-de-force-primaris'], 'arme propre, absente de l’armurerie de base');
+});
+
+test('corrections de la revue I21 : trait Paria de la Sœur du Silence fidèle à p. 320', () => {
+  const t = parId.get('sister-of-silence').traitsTexte;
+  assert.match(t, /Sociabilité/, 'la plupart des tests de Sociabilité (et non « camaraderie » seulement)');
+  assert.match(t, /un individu dans sa zone/, 'manifestations ciblant un individu dans sa zone');
+  assert.match(t, /portée Courte d’elle/, 'manifestations effectuées à portée Courte d’elle');
+  assert.match(t, /esprit-ruche psychique/, 'individus liés à un esprit-ruche psychique');
+  assert.match(t, /commençant leur tour dans sa zone ou y entrant/, 'commencer son tour dans la zone ou y entrer');
+  assert.match(t, /Intermédiaire \(\+0\) de Discipline \(Sang-froid\)/, 'test Intermédiaire (+0) de Discipline (Sang-froid)');
+  assert.match(t, /Sonnés \(mineur\)/, 'sinon Sonné (mineur)');
+});
+
+test('corrections de la revue I21 : resume de la grenade psyk-out (Explosion de zone, p. 320)', () => {
+  const g = ARMES_BESTIAIRE_CORE_1['grenade-psyk-out'];
+  assert.ok(g.traits.some(tr => tr.id === 'blast' && tr.valeur === 4), 'trait blast (4)');
+  assert.match(g.resume, /Explosion de zone \(4\)/, 'Blast (4) = Explosion de zone (4)');
+  assert.ok(!/Dispersion/.test(g.resume), 'plus de « Dispersion » (Spread) dans le resume');
+});
+
+test('corrections de la revue I21 : coquilles internes du livre notées visiblement', () => {
+  assert.match(parId.get('astropath').notes, /Coquille du livre.*80.*70/s, 'astropathe : Châtiment 80 vs Maîtrise psychique 70 (p. 320)');
+  assert.match(parId.get('black-ship-crewmember').notes, /Coquille du livre/, 'membre d’équipage de vaisseau noir : fusil à pompe 6 dégâts sans + DR (p. 321)');
+  const notesArb = parId.get('arbitrator').notes;
+  assert.match(notesArb, /Coquilles? du livre/, 'arbitre : coquilles p. 327 notées');
+  assert.match(notesArb, /45/, 'grenade suffocante imprimée Tir (Lancer) 45 (p. 327)');
+  assert.match(notesArb, /Présence \(Intuition\)/, 'Présumé coupable imprimé avec Présence (Intuition) non listée (p. 327)');
+});
+
+test('corrections de la revue I21 : détails des traits et notes complétés', () => {
+  // Grenade suffocante (p. 321, 327, 136) : quiconque entre ou commence son tour dans la zone
+  // pendant les 3 prochains rounds fait le même test.
+  for (const id of ['black-ship-crewmember', 'enforcer', 'arbitrator']) {
+    assert.match(parId.get(id).notes, /entre ou commence son tour dans la zone pendant les 3 prochains rounds/, `${id} : clause d’entrée dans la zone`);
+  }
+  // Appel à la rescousse / Commandant arbitre : en action (p. 327).
+  assert.match(parId.get('enforcer').traitsTexte, /Appel à la rescousse : en action/, 'enforcer : appel à la rescousse en action');
+  assert.match(parId.get('arbitrator').traitsTexte, /Commandant arbitre : en action/, 'arbitre : commandant en action');
+  assert.match(parId.get('arbitrator').traitsTexte, /Appel à la rescousse : en action/, 'arbitre : appel à la rescousse en action');
+  // Tech-prêtre p. 324 : cœur augmétique en test Intermédiaire (+0) sur soi-même, toxines aéroportées.
+  const tech = parId.get('tech-priest').traitsTexte;
+  assert.match(tech, /test Intermédiaire \(\+0\) d’Endurance sur soi-même/, 'cœur augmétique : Intermédiaire (+0) sur soi-même');
+  assert.match(tech, /toxines aéroportées et les gaz empoisonnés/, 'système respiratoire : toxines aéroportées et gaz empoisonnés');
+  // Astropathe p. 320 : le MJ module difficulté et durée selon distance et interférences du Warp.
+  assert.match(parId.get('astropath').traitsTexte, /le MJ peut moduler la difficulté du test et la durée du rituel/, 'astropathe : modulation MJ distance/interférences Warp');
 });

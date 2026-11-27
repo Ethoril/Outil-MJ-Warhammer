@@ -20,7 +20,7 @@
  * - `resolution` : Resolve imprimée ; « See Traits » (serviteurs, p. 323) → null (p. 316).
  * - Piège du Core Book (formule PJ p. 88) : si le statblock imprime des blessures, critiques
  *   ou initiative différents de la formule, le champ `...Fixe` reprend la valeur imprimée
- *   (ex. Astropath p. 320 : 13 blessures imprimées au lieu de 12 ; Enforcer p. 327 :
+ *   (ex. Astropathe p. 320 : 13 blessures imprimées au lieu de 12 ; Exécuteur p. 327 :
  *   initiative 6 imprimée au lieu de 7).
  * - `armes` : ids d'armes (catalogue ARMES_CORE de armes-core.js, ou ARMES_BESTIAIRE_CORE_1
  *   ci-dessous pour les attaques propres aux statblocks absentes de l'armurerie de base).
@@ -32,12 +32,15 @@
  *   `pouvoirs` = ids des catalogues pouvoirs-core-1.js / pouvoirs-core-2.js.
  * - Gun Servitor et Medicae Servitor (p. 323) : le livre n'y imprime pas de table de
  *   caractéristiques ; la ligne du Serviteur (p. 323) est reprise, avec le rôle imprimé
- *   (Élite pour le Gun Servitor : 1 blessure critique, p. 317) — noted dans `notes`.
+ *   (Élite pour le Gun Servitor : 1 blessure critique, p. 317) — noté dans `notes`.
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
 const figer = o => {
-  if (Array.isArray(o.traits)) o.traits = Object.freeze(o.traits.map(tr => Object.freeze(tr)));
-  return Object.freeze(o);
+  if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+    for (const v of Object.values(o)) figer(v);
+    Object.freeze(o);
+  }
+  return o;
 };
 
 const LIVRE = 'Livre de base';
@@ -46,18 +49,21 @@ const src = p => `${LIVRE} p. ${p}`;
 /**
  * Armes propres aux statblocks de p. 319-327, absentes de l'armurerie de base (ARMES_CORE) :
  * griffe de serviteur et coup de crâne (p. 323), méchadendrite d'utilité (p. 324),
- * lame d'exécution et grenade psyk-out (p. 320), multi-melta et canon à plasma (p. 323).
+ * lame d'exécution et grenade psyk-out (p. 320), bâton de force de psyker primaris (p. 321),
+ * multi-melta et canon à plasma (p. 323), poings flasques (p. 325).
  * Schéma d'arme de profils.js : `{ id, nom, type, specialisation, degatsBase, ajouteBF,
  * portee, chargeur, traits, source }` (+ `nomEn`, `resume` en paraphrase courte).
  */
 export const ARMES_BESTIAIRE_CORE_1 = Object.freeze({
   'servoclaw': figer({ id: 'servoclaw', nom: 'Griffe de serviteur', nomEn: 'Servo Claw', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 2, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('penetrating', 2)], resume: 'Griffe cybernétique de serviteur : 7 + DR pour F 50 (2 + bonus de F), Pénétrant (2) (p. 323).', source: src(323) }),
-  'coup-de-crane': figer({ id: 'coup-de-crane', nom: 'Coup de crâne', nomEn: 'Skull Bash', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 1, ajouteBF: false, portee: 'immediate', chargeur: null, traits: [t('ineffective')], resume: 'Coup de crâne du servo-crâne : 1 dégât fixe (sans bonus de F), Ineffective (p. 323).', source: src(323) }),
+  'coup-de-crane': figer({ id: 'coup-de-crane', nom: 'Coup de crâne', nomEn: 'Skull Bash', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 1, ajouteBF: false, portee: 'immediate', chargeur: null, traits: [t('ineffective')], resume: 'Coup de crâne du servo-crâne : 1 dégât fixe (sans bonus de F), Inefficace (p. 323).', source: src(323) }),
   'mechadendrite-d-utilite': figer({ id: 'mechadendrite-d-utilite', nom: 'Méchadendrite d’utilité', nomEn: 'Utility Mechadendrite', type: 'melee', specialisation: 'Mêlée (Une main)', degatsBase: 1, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [], resume: 'Méchadendrite utilitaire de tech-prêtre, aussi combi-outil : 4 + DR pour F 30 (1 + bonus de F), sans trait (p. 324).', source: src(324) }),
   'lame-executioner': figer({ id: 'lame-executioner', nom: 'Lame d’exécution', nomEn: 'Executioner Greatblade', type: 'melee', specialisation: 'Mêlée (Deux mains)', degatsBase: 6, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('heavy', 2), t('penetrating', 6), t('two-handed')], resume: 'Grande lame à deux mains de Sœur du Silence : 11 + DR pour F 50 (6 + bonus de F), Lourde (2), Pénétrant (6), Deux mains (p. 320).', source: src(320) }),
-  'grenade-psyk-out': figer({ id: 'grenade-psyk-out', nom: 'Grenade psyk-out', nomEn: 'Psyk-out Grenade', type: 'tir', specialisation: 'Tir (Lancer)', degatsBase: 0, ajouteBF: false, portee: 'moyenne', chargeur: null, traits: [t('blast', 4), t('loud'), t('thrown', 'moyenne'), t('unstable')], resume: 'Grenade anti-psyker de Sœur du Silence : 0 dégât, Dispersion (4), double les dégâts contre psykers et démons (p. 320).', source: src(320) }),
-  'multi-melta': figer({ id: 'multi-melta', nom: 'Multi-melta', nomEn: 'Multi-melta', type: 'tir', specialisation: 'Tir (Artillerie)', degatsBase: 16, ajouteBF: false, portee: 'longue', chargeur: null, traits: [t('heavy', 4), t('rend', 10), t('two-handed')], resume: 'Melta lourd embarqué sur serviteur armé : 16 + DR, longue portée, Lourde (4), Rend (10), Deux mains ; chargeur non imprimé (p. 323).', source: src(323) }),
-  'canon-plasma': figer({ id: 'canon-plasma', nom: 'Canon à plasma', nomEn: 'Plasma Cannon', type: 'tir', specialisation: 'Tir (Artillerie)', degatsBase: 12, ajouteBF: false, portee: 'extreme', chargeur: null, traits: [t('loud'), t('heavy', 4), t('penetrating', 6), t('supercharge', 4), t('two-handed'), t('unstable')], resume: 'Canon à plasma embarqué sur serviteur armé : 12 + DR, portée extrême, Lourde (4), Pénétrant (6), Supercharge (4), Instable ; chargeur non imprimé (p. 323).', source: src(323) })
+  'grenade-psyk-out': figer({ id: 'grenade-psyk-out', nom: 'Grenade psyk-out', nomEn: 'Psyk-out Grenade', type: 'tir', specialisation: 'Tir (Lancer)', degatsBase: 0, ajouteBF: false, portee: 'moyenne', chargeur: null, traits: [t('blast', 4), t('loud'), t('thrown', 'moyenne'), t('unstable')], resume: 'Grenade anti-psyker de Sœur du Silence : 0 dégât, Explosion de zone (4), double les dégâts contre psykers et démons ; trait Lancer (moyenne) selon la règle générale des armes de jet (p. 320, 136).', source: src(320) }),
+  'multi-melta': figer({ id: 'multi-melta', nom: 'Multi-melta', nomEn: 'Multi-melta', type: 'tir', specialisation: 'Tir (Artillerie)', degatsBase: 16, ajouteBF: false, portee: 'longue', chargeur: null, traits: [t('heavy', 4), t('rend', 10), t('two-handed')], resume: 'Melta lourd embarqué sur serviteur armé : 16 + DR, longue portée, Lourde (4), Déchirant (10), Deux mains ; chargeur non imprimé (p. 323).', source: src(323) }),
+  'canon-plasma': figer({ id: 'canon-plasma', nom: 'Canon à plasma', nomEn: 'Plasma Cannon', type: 'tir', specialisation: 'Tir (Artillerie)', degatsBase: 12, ajouteBF: false, portee: 'extreme', chargeur: null, traits: [t('loud'), t('heavy', 4), t('penetrating', 6), t('supercharge', 4), t('two-handed'), t('unstable')], resume: 'Canon à plasma embarqué sur serviteur armé : 12 + DR, portée extrême, Lourde (4), Pénétrant (6), Supercharge (4), Instable ; chargeur non imprimé (p. 323).', source: src(323) }),
+  'baton-de-force-primaris': figer({ id: 'baton-de-force-primaris', nom: 'Bâton de force de psyker primaris', nomEn: 'Force Staff (Primaris Psyker)', type: 'melee', specialisation: 'Mêlée (Deux mains)', degatsBase: 2, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('defensive'), t('two-handed')], resume: 'Bâton de force du psyker primaris : 4 + DR + Charge Warp pour F 25 (2 + bonus de F + Charge Warp), Défensif, Deux mains ; le statblock p. 321 prime sur le tableau d’armurerie (1 + BF, p. 128) (p. 321).', source: src(321) }),
+  'poings-flasques': figer({ id: 'poings-flasques', nom: 'Poings flasques', nomEn: 'Flaccid Fists', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 1, ajouteBF: false, portee: 'immediate', chargeur: null, traits: [t('ineffective')], resume: 'Poings flasques de l’adepte de l’Administratum : 1 + DR, dégâts fixes sans bonus de F, Inefficace (p. 325).', source: src(325) })
 });
 
 /**
@@ -66,7 +72,7 @@ export const ARMES_BESTIAIRE_CORE_1 = Object.freeze({
  */
 export const BESTIAIRE_CORE_1 = Object.freeze([
   {
-    id: 'astropath', nom: 'Astropath', nomEn: 'Astropath', dossier: 'Livre de base / Adeptus Astra Telepathica',
+    id: 'astropath', nom: 'Astropathe', nomEn: 'Astropath', dossier: 'Livre de base / Adeptus Astra Telepathica',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 320 : CC 25 CT 25 F 25 E 25 Ag 25 Int 40 Per 60 FM 60 Soc 25 ; armure 1, blessures 13 imprimées (formule p. 88 : 2+2x2+6 = 12 -> blessuresMaxFixe), critiques 1, initiative 6 imprimée (formule 6+2 = 8 -> initiativeFixe), vitesse normale, résolution 3
     carac: { CC: 25, CT: 25, F: 25, E: 25, Ag: 25, Int: 40, Per: 60, FM: 60, Soc: 25 },
@@ -77,10 +83,10 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     armesProfil: [
       { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 25, degatsBase: 5, ajouteBF: false, portee: 'moyenne' }, // p. 320
       { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 1, ajouteBF: true, portee: 'immediate', note: '3 + DR + Charge Warp imprimés (1 + bonus de F 2 + Charge Warp)' }, // p. 320
-      { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 80, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Smite : 8 + DR, ignore l’armure, Warp Rating 2 (p. 320)' }
+      { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 80, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 320)' }
     ],
-    traitsTexte: 'Rituel astropathique : test ardu (-20) de Maîtrise psychique (Télépathie), 1 h non interruptible, pour envoyer/recevoir un message d’un autre astropath (p. 320). Aveugle : échoue automatiquement les tests de Vigilance (Vue), se repose sur Vigilance (Psyniscience), immunisé à l’état Aveuglé (p. 320). Psyker assermenté : Seuil Warp doublé (p. 320). Âme liée : avantage aux tests de résistance à la Corruption (p. 320). Pouvoirs : Smite et Vision des âmes (mineurs), Radiesthésie, Prémonition, Prescience, Psychométrie, Regard de voyance, Sentinelle (Divination) (p. 320).',
-    notes: 'Possessions : robes d’astropath, tarot de l’Empereur, jeu de regicide, psy focus (p. 320).',
+    traitsTexte: 'Rituel astropathique : test ardu (-20) de Maîtrise psychique (Télépathie), 1 h non interruptible, pour envoyer/recevoir un message d’un autre astropathe ; le MJ peut moduler la difficulté du test et la durée du rituel selon la distance entre les deux astropathes et les interférences du Warp (p. 320). Aveugle : échoue automatiquement les tests de Vigilance (Vue), se repose sur Vigilance (Psyniscience), immunisé à l’état Aveuglé (p. 320). Psyker assermenté : Seuil Warp doublé (p. 320). Âme liée : avantage aux tests de résistance à la Corruption (p. 320). Pouvoirs : Châtiment et Vision des âmes (mineurs), Radiesthésie, Prémonition, Prescience, Psychométrie, Regard de voyance, Sentinelle (Divination) (p. 320).',
+    notes: 'Possessions : robes d’astropathe, tarot de l’Empereur, jeu de regicide, psy focus (p. 320). Coquille du livre : Châtiment imprimé avec Maîtrise psychique 80 alors que la compétence imprimée est 70 (p. 320).',
     source: src(320)
   },
   {
@@ -95,7 +101,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'lame-executioner', competence: 'Mêlée (Deux mains)', valeur: 70, degatsBase: 6, ajouteBF: true, portee: 'immediate' }, // 11 + DR imprimés = 6 + bonus de F 5, p. 320
       { id: 'grenade-psyk-out', competence: 'Tir (Lancer)', valeur: 60, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 320
     ],
-    traitsTexte: 'Paria : aucun lien avec le Warp, coupe l’accès à l’immaterium alentour, gagne les tests opposés de résistance aux pouvoirs psychiques, immunisée à la possession démoniaque et indétectable par Psyniscience, tests de camaraderie à Désavantage, manifestations psychiques ciblant sa zone à Désavantage, les démons subissent sa zone comme un danger mineur, les ruches psychiques y entrant font un test de Discipline (Sang-froid) ou sont Sonnées (p. 320). Regard de la Paria : action, test opposé Présence (Intimidation) contre Discipline (Peur) d’un psyker visible à longue portée, -1 à la Supériorité du groupe si victoire (p. 320). Chasseuse de sorcières : avantage pour traquer un psyker, +1 DR aux attaques contre les psykers (p. 320). Vœu de tranquillité : ne parle jamais, communique en langue des signes (p. 96, 320).',
+    traitsTexte: 'Paria : aucun lien avec le Warp, coupe l’accès à l’immaterium alentour, gagne les tests opposés de résistance aux pouvoirs psychiques, immunisée à la possession démoniaque et indétectable par Psyniscience, la plupart des tests de Sociabilité à Désavantage, les tests de manifestation d’un pouvoir psychique ciblant sa zone, un individu dans sa zone ou effectués à portée Courte d’elle sont à Désavantage, les démons subissent sa zone comme un danger mineur, les individus liés à un esprit-ruche psychique commençant leur tour dans sa zone ou y entrant doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid), sinon ils sont Sonnés (mineur) (p. 320). Regard de la Paria : action, test opposé Présence (Intimidation) contre Discipline (Peur) d’un psyker visible à longue portée, -1 à la Supériorité du groupe si victoire (p. 320). Chasseuse de sorcières : avantage pour traquer un psyker, +1 DR aux attaques contre les psykers (p. 320). Vœu de tranquillité : ne parle jamais, communique en langue des signes (p. 96, 320).',
     notes: 'Possessions : une armure Vratine (p. 320). Grenade psyk-out : dégâts doublés contre psykers et démons (p. 320).',
     source: src(320)
   },
@@ -105,13 +111,13 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     // p. 321 : CC 25 CT 25 F 25 E 40 Ag 30 Int 40 Per 50 FM 60 Soc 25 ; armure 1, blessures 16, critiques 1, initiative 8, vitesse normale, résolution 3
     carac: { CC: 25, CT: 25, F: 25, E: 40, Ag: 30, Int: 40, Per: 50, FM: 60, Soc: 25 },
     competences: { 'Vigilance (Psyniscience)': 60, 'Discipline (Psychique)': 70, 'Maîtrise psychique': 70, 'Maîtrise psychique (Télékinésie)': 80 }, // p. 321
-    armure: 1, armes: ['baton-de-force'], resolution: 3,
+    armure: 1, armes: ['baton-de-force-primaris'], resolution: 3,
     psyker: { assermente: true, seuilWarpBonus: 6, pouvoirs: ['presence-angoissante', 'levitation', 'accalmie', 'chatiment', 'vision-des-ames', 'spasme', 'mains-spectrales', 'abjuration-mechanicum', 'crush', 'psychic-barrier', 'psychic-maelstrom'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (p. 321, 163)
     armesProfil: [
-      { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp)' }, // p. 321
-      { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Smite : 8 + DR, ignore l’armure, Warp Rating 2 (p. 321)' }
+      { id: 'baton-de-force-primaris', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp)' }, // p. 321
+      { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 321)' }
     ],
-    traitsTexte: 'Psyker assermenté : Seuil Warp doublé (p. 321). Pouvoirs mineurs : Présence angoissante, Lévitation, Accalmie, Smite, Vision des âmes, Spasme, Mains spectrales ; pouvoirs de Télékinésie : Abjuration Mechanicum, Crush, Barrière psychique, Maelström psychique (p. 321).',
+    traitsTexte: 'Psyker assermenté : Seuil Warp doublé (p. 321). Pouvoirs mineurs : Présence angoissante, Lévitation, Accalmie, Châtiment, Vision des âmes, Spasme, Mains spectrales ; pouvoirs de Télékinésie : Abjuration Mechanicum, Écrasement, Barrière psychique, Maelström psychique (p. 321).',
     notes: 'Possessions : uniforme de psyker primaris, psy focus (p. 321). Variantes Biomancer/Pyromancer imprimées p. 321 (hors tranche de données).',
     source: src(321)
   },
@@ -128,7 +134,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'grenade-suffocante', competence: 'Tir (Lancer)', valeur: 25, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 321, 136
     ],
     traitsTexte: 'Endurci à la sorcellerie : +1 DR aux tests opposés de résistance aux pouvoirs psychiques (p. 321).',
-    notes: 'Possessions : uniforme de cuir lourd ou combinaison spatiale, icône sacrée (p. 321). Grenade suffocante : 0 dégât, toute la zone fait un test ardu (-20) d’Endurance (Résistance) ou est Sonnée (mineur) 3 rounds (p. 321, 136).',
+    notes: 'Possessions : uniforme de cuir lourd ou combinaison spatiale, icône sacrée (p. 321). Grenade suffocante : 0 dégât, toute la zone fait un test ardu (-20) d’Endurance (Résistance) ou est Sonnée (mineur) 3 rounds, et quiconque entre ou commence son tour dans la zone pendant les 3 prochains rounds fait le même test (p. 321, 136). Coquille du livre : fusil à pompe imprimé « 6 dégâts » sans « + DR » (p. 321).',
     source: src(321)
   },
   {
@@ -153,10 +159,10 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     competences: { Athlétisme: 40, 'Athlétisme (Force)': 50, Dextérité: 40, Endurance: 40, 'Endurance (Résistance)': 50, 'Endurance (Douleur)': 50 }, // p. 323
     armure: 0, armes: ['arme-improvisee-une-main'], resolution: 1,
     armesProfil: [
-      { id: 'arme-improvisee-une-main', competence: 'Mêlée (Une main)', valeur: 25, degatsBase: 1, ajouteBF: true, portee: 'immediate' } // outils industriels : 4 + DR imprimés = 1 + bonus de F 3, Ineffective, p. 323
+      { id: 'arme-improvisee-une-main', competence: 'Mêlée (Une main)', valeur: 25, degatsBase: 1, ajouteBF: true, portee: 'immediate' } // outils industriels : 4 + DR imprimés = 1 + bonus de F 3, Inefficace, p. 323
     ],
     traitsTexte: '',
-    notes: 'Possessions : haillons, paire de bouchons de filtration de pacotille, icône sacrée, 5 solaires (p. 323).',
+    notes: 'Possessions : haillons, paire de bouchons de filtration de pacotille, icône sacrée, 5 solars (p. 323).',
     source: src(323)
   },
   {
@@ -164,7 +170,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'lente',
     // p. 323 : pas de table de caractéristiques imprimée pour le Gun Servitor -> ligne du Serviteur (p. 323) reprise, rôle Élite (1 blessure critique, p. 317) ; armure 2, blessures 16, initiative 3, vitesse lente, résolution « voir traits » (null)
     carac: { CC: 30, CT: 30, F: 50, E: 50, Ag: 20, Int: 10, Per: 10, FM: 10, Soc: 10 },
-    competences: {}, // aucune compétence imprimée p. 323 (repli sur les caractéristiques, p. 316)
+    competences: { 'Tir (Artillerie)': 40 }, // p. 323 : pas de ligne de compétences imprimée pour le Gun Servitor ; 40 = score imprimé dans le bloc d’attaques (Tir (Artillerie) 40)
     armure: 2, armes: ['bolter-lourd', 'multi-melta', 'canon-plasma'], resolution: null,
     armesProfil: [
       { id: 'bolter-lourd', competence: 'Tir (Artillerie)', valeur: 40, degatsBase: 10, ajouteBF: false, portee: 'longue' }, // p. 323
@@ -172,7 +178,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'canon-plasma', competence: 'Tir (Artillerie)', valeur: 40, degatsBase: 12, ajouteBF: false, portee: 'extreme' } // p. 323
     ],
     traitsTexte: 'Programmé pour servir (p. 323). Arme installée non retirable sans un test ardu (-20) de Tech (Augmétiques) (p. 323).',
-    notes: 'Une seule des trois armes est installée (p. 323). Caractéristiques : la ligne du Serviteur p. 323 est reprise, le livre n’imprimant pas de table pour ce profil. Possessions : aucune (p. 323).',
+    notes: 'Une seule des trois armes est installée (p. 323). Caractéristiques : la ligne du Serviteur p. 323 est reprise, le livre n’imprimant pas de table pour ce profil ; compétence de tir 40 reprise du bloc d’attaques imprimées p. 323 (pas de ligne de compétences imprimée). Possessions : aucune (p. 323).',
     source: src(323)
   },
   {
@@ -183,7 +189,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     competences: {}, // aucune compétence imprimée p. 323
     armure: 0, armes: ['coup-de-crane'], resolution: 1,
     armesProfil: [
-      { id: 'coup-de-crane', competence: 'Mêlée (Mains nues)', valeur: 10, degatsBase: 1, ajouteBF: false, portee: 'immediate' } // 1 dégât fixe, Ineffective, p. 323
+      { id: 'coup-de-crane', competence: 'Mêlée (Mains nues)', valeur: 10, degatsBase: 1, ajouteBF: false, portee: 'immediate' } // 1 dégât fixe, Inefficace, p. 323
     ],
     traitsTexte: 'Générateur antigrav : le servo-crâne vole (vitesse normale, vol imprimés, p. 323). Programmé pour servir : obéit à sa programmation jusqu’à reprogrammation (test ardu (-20) de Tech (Augmétiques)) (p. 323).',
     notes: '',
@@ -212,8 +218,8 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'mechadendrite-d-utilite', competence: 'Mêlée (Une main)', valeur: 30, degatsBase: 1, ajouteBF: true, portee: 'immediate' }, // 4 + DR imprimés = 1 + bonus de F 3, p. 324
       { id: 'pistolet-plasma', competence: 'Tir (Pistolet)', valeur: 30, degatsBase: 10, ajouteBF: false, portee: 'moyenne' } // p. 324
     ],
-    traitsTexte: 'Fortement augmenté : bras, jambes, cœur, système respiratoire et organes sensoriels augmétiques, méchadendrite utilitaire, méchadendrite optique, interface biomécanique (bénéfices déjà inclus dans le statblock, p. 324). Cœur augmétique : action, test d’Endurance (+0) pour retirer un état Hémorragique (p. 324). Système respiratoire augmétique : +2 DR aux tests d’Endurance contre toxines et gaz (p. 324). Interface biomécanique : +1 DR aux tests de Tech sur une machine connectée (p. 324). Méchadendrite optique : accès aux espaces exigus, lampe torche retirant le trait Obscurité d’une zone (p. 324). Méchadendrite utilitaire : combi-outil et arme de mêlée (p. 324).',
-    notes: 'Possessions : robes du Adeptus Mechanicus, auspex, combi-outil, 300 solaires (p. 324).',
+    traitsTexte: 'Fortement augmenté : bras, jambes, cœur, système respiratoire et organes sensoriels augmétiques, méchadendrite utilitaire, méchadendrite optique, interface biomécanique (bénéfices déjà inclus dans le statblock, p. 324). Cœur augmétique : en action, test Intermédiaire (+0) d’Endurance sur soi-même pour retirer un état Hémorragique (p. 324). Système respiratoire augmétique : +2 DR aux tests d’Endurance contre les toxines aéroportées et les gaz empoisonnés (p. 324). Interface biomécanique : +1 DR aux tests de Tech sur une machine connectée (p. 324). Méchadendrite optique : accès aux espaces exigus, lampe torche retirant le trait Obscurité d’une zone (p. 324). Méchadendrite utilitaire : combi-outil et arme de mêlée (p. 324).',
+    notes: 'Possessions : robes de l’Adeptus Mechanicus, auspex, combi-outil, 300 solars (p. 324).',
     source: src(324)
   },
   {
@@ -222,12 +228,12 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     // p. 325 : CC 25 CT 25 F 25 E 25 Ag 35 Int 40 Per 35 FM 30 Soc 30 ; armure 1, blessures 9, critiques 0, initiative 6, vitesse normale, résolution 1
     carac: { CC: 25, CT: 25, F: 25, E: 25, Ag: 35, Int: 40, Per: 35, FM: 30, Soc: 30 },
     competences: { Vigilance: 40, Dextérité: 40, 'Intuition (Humains)': 40, Linguistique: 50, Logique: 50, Erudition: 50, Rapport: 40 }, // p. 325
-    armure: 1, armes: ['mains-nues'], resolution: 1,
+    armure: 1, armes: ['poings-flasques'], resolution: 1,
     armesProfil: [
-      { id: 'mains-nues', competence: 'Mêlée (Mains nues)', valeur: 25, degatsBase: 1, ajouteBF: false, portee: 'immediate', note: 'poings flasques : 1 + DR, dégâts fixes sans bonus de F, Ineffective (p. 325)' }
+      { id: 'poings-flasques', competence: 'Mêlée (Mains nues)', valeur: 25, degatsBase: 1, ajouteBF: false, portee: 'immediate', note: 'poings flasques : 1 + DR, dégâts fixes sans bonus de F, Inefficace (p. 325)' }
     ],
     traitsTexte: 'Aplomb bureaucratique : résolution de 3 pour la paperasse, les dîmes et toute conversation bureaucratique (p. 325). Fouineur de données : avantage aux tests pour trouver ou récupérer une information dans un document ou une archive (p. 325).',
-    notes: 'Possessions : robes de l’Administratum, dataslate, parchemins de relevés, 30 solaires (p. 325).',
+    notes: 'Possessions : robes de l’Administratum, dataslate, parchemins de relevés, 30 solars (p. 325).',
     source: src(325)
   },
   {
@@ -241,7 +247,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'electro-matraque', competence: 'Mêlée (Une main)', valeur: 40, degatsBase: 2, ajouteBF: true, portee: 'immediate' } // 4 + DR imprimés = 2 + bonus de F 2, p. 326
     ],
     traitsTexte: 'Aplomb bureaucratique : résolution de 3 pour la paperasse, les dîmes et toute conversation bureaucratique (p. 326). Fouet en chef : utilise Présence (Intimidation) au lieu de Présence (Commandement) avec les membres de l’Administratum ; action pour ordonner à une troupe de l’Administratum d’agir immédiatement (p. 326).',
-    notes: 'Possessions : robes de l’Administratum, dataslate, parchemins de relevés, chrono, 50 solaires (p. 326).',
+    notes: 'Possessions : robes de l’Administratum, dataslate, parchemins de relevés, chrono, 50 solars (p. 326).',
     source: src(326)
   },
   {
@@ -258,8 +264,8 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'revolver-automatique', competence: 'Tir (Pistolet)', valeur: 40, degatsBase: 6, ajouteBF: false, portee: 'moyenne' }, // p. 327
       { id: 'grenade-suffocante', competence: 'Tir (Lancer)', valeur: 40, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 327, 136
     ],
-    traitsTexte: 'Appel à la rescousse : entendu de tous les exécuteurs dans un rayon d’un mile, renforts arrivant d’habitude en 1d10 rounds (ou minutes hors combat) (p. 327). Incarceratus : menotte en action gratuite lors d’une lutte (p. 327).',
-    notes: 'Possessions : armure carapace d’exécuteur, dataslate d’infractions, menottes, vox bead, 50 solaires (p. 327). Grenade suffocante : 0 dégât, test ardu (-20) d’Endurance (Résistance) ou Sonné (mineur) 3 rounds pour toute la zone (p. 327, 136).',
+    traitsTexte: 'Appel à la rescousse : en action, entendu de tous les exécuteurs dans un rayon d’un mile, renforts arrivant d’habitude en 1d10 rounds (ou minutes hors combat) (p. 327). Incarceratus : menotte en action gratuite lors d’une lutte (p. 327).',
+    notes: 'Possessions : armure carapace d’exécuteur, dataslate d’infractions, menottes, vox bead, 50 solars (p. 327). Grenade suffocante : 0 dégât, test ardu (-20) d’Endurance (Résistance) ou Sonné (mineur) 3 rounds pour toute la zone, et quiconque entre ou commence son tour dans la zone pendant les 3 prochains rounds fait le même test (p. 327, 136).',
     source: src(327)
   },
   {
@@ -275,8 +281,8 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'fusil-de-combat', competence: 'Tir (Arme longue)', valeur: 60, degatsBase: 6, ajouteBF: false, portee: 'moyenne' }, // p. 327
       { id: 'grenade-suffocante', competence: 'Tir (Lancer)', valeur: 45, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 327, 136
     ],
-    traitsTexte: 'Commandant arbitre : test de Présence (Commandement), chaque DR fait agir un exécuteur qui l’entend (p. 327). Appel à la rescousse : renforts en 1d10 rounds/minutes dans un rayon d’un mile (p. 327). Présumé coupable : test opposé Présence (Intuition) contre Discipline (Sang-froid) pour dénicher culpabilité ou preuves, -1 à la Supériorité du groupe si succès (p. 327). Incarceratus : menotte en action gratuite lors d’une lutte (p. 327).',
-    notes: 'Possessions : armure carapace d’exécuteur, dataslate d’infractions, menottes, vox bead, 100 solaires (p. 327). Grenade suffocante : 0 dégât, test ardu (-20) d’Endurance (Résistance) ou Sonné (mineur) 3 rounds pour toute la zone (p. 327, 136).',
+    traitsTexte: 'Commandant arbitre : en action, test de Présence (Commandement), chaque DR fait agir un exécuteur qui l’entend (p. 327). Appel à la rescousse : en action, renforts en 1d10 rounds/minutes dans un rayon d’un mile (p. 327). Présumé coupable : en action, test opposé Présence (Intuition) contre Discipline (Sang-froid) pour dénicher culpabilité ou preuves, -1 à la Supériorité du groupe si succès (p. 327). Incarceratus : menotte en action gratuite lors d’une lutte (p. 327).',
+    notes: 'Possessions : armure carapace d’exécuteur, dataslate d’infractions, menottes, vox bead, 100 solars (p. 327). Grenade suffocante : 0 dégât, test ardu (-20) d’Endurance (Résistance) ou Sonné (mineur) 3 rounds pour toute la zone, et quiconque entre ou commence son tour dans la zone pendant les 3 prochains rounds fait le même test (p. 327, 136). Coquilles du livre : grenade suffocante imprimée avec Tir (Lancer) 45 (Tir 50 dans les compétences) ; Présumé coupable imprimé avec Présence (Intuition), spécialisation non listée (repli sur Présence 50) (p. 327).',
     source: src(327)
   }
-]);
+].map(figer));
