@@ -826,8 +826,8 @@ export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vite
         if (i >= 0 && i < j) {
           nv.vitesse = VITESSES_VEHICULE[i + 1];
           appliquees.push('vitesse');
-          // MRG p. 71-72 : la réparation du moteur/aile (cran de vitesse restauré) est la réparation
-          // correspondante de la touche Engine/Wing Hit : le -10 de contrôle du pilote est remis à zéro.
+          // Choix de l'outil (MRG p. 71-72 se tait sur la durée du -10) : la réparation du moteur/aile
+          // (cran de vitesse restauré) remet à zéro le -10 de contrôle du pilote dû à Engine/Wing Hit.
           nv.malusControle = 0;
         }
       }

@@ -769,10 +769,11 @@ export function possedeTalent(talents, id) {
  * Tankbuster (MRG p. 113) : un test d'attaque réussi contre un véhicule est un critique sur tout
  * nombre divisible par 10 (10, 20, …, 90), en plus des doubles (11, 22, …, 99, 100, p. 213).
  * `reussi` (défaut true) = succès du test d'attaque : un jet de 96-00 est toujours un échec (p. 188),
- * donc un 100 raté ne déclare pas de critique Tankbuster — passer `test.reussi` à l'appel.
+ * donc un 96-00 ne déclare jamais de critique Tankbuster, même appelé sans `reussi` ; passer `test.reussi` à l'appel.
  */
 export function estCritiqueTankbuster(jet, reussi = true) {
-  if (reussi === false) return false; // p. 188 : test raté = jamais de critique, 100 inclus
+  if (reussi === false) return false; // p. 188 : test raté = jamais de critique
+  if (normaliserJet(jet) >= 96) return false; // p. 188 : 96-00 est toujours un échec, donc jamais un critique Tankbuster
   return normaliserJet(jet) % 10 === 0;
 }
 
