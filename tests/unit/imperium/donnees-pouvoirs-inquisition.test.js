@@ -28,8 +28,8 @@ const LIVRE = [
   { id: 'eclair-de-force', page: 69, nomEn: 'Force Bolt', discipline: 'mineur', overt: false, warpRating: 2, difficulte: 'difficile', portee: 'longue', cible: '1 créature ou objet', duree: 'Instantanée', soutenu: false, degatsBase: 6, ajouteDR: true, etats: [] },
   { id: 'directive-d-immolation', page: 69, nomEn: 'Immolation Directive', discipline: 'mineur', overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'special', cible: '1 objet', duree: 'Permanente', soutenu: false, degatsBase: null, ajouteDR: false, etats: [] },
   { id: 'marque', page: 69, nomEn: 'Mark', discipline: 'mineur', overt: true, warpRating: 2, difficulte: 'accessible', portee: 'immediate', cible: '1 créature ou objet', duree: '1 jour par DR', soutenu: false, degatsBase: null, ajouteDR: false, etats: [] },
-  { id: 'panique-induite', page: 70, nomEn: 'Induce Panic', discipline: 'biomancie', overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne', cible: '1 créature', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: ['effraye', 'entrave'] },
-  { id: 'ossification', page: 70, nomEn: 'Ossify', discipline: 'biomancie', overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne', cible: '1 créature', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: ['surcharge'] },
+  { id: 'panique-induite', page: 70, nomEn: 'Induce Panic', discipline: 'biomancie', overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne', cible: '1 créature', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: ['effraye'] },
+  { id: 'ossification', page: 70, nomEn: 'Ossify', discipline: 'biomancie', overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne', cible: '1 créature', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: ['surcharge', 'entrave'] },
   { id: 'secousse-stimulante', page: 70, nomEn: 'Stimulating Jolt', discipline: 'biomancie', overt: true, warpRating: 3, difficulte: 'difficile', portee: 'immediate', cible: '1 créature', duree: '1 round par DR', soutenu: false, degatsBase: null, ajouteDR: false, etats: [] },
   { id: 'discerner-les-mensonges', page: 71, nomEn: 'Discern Falsehoods', discipline: 'divination', overt: true, warpRating: 1, difficulte: 'intermediaire', portee: 'soi', cible: 'Votre zone', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: ['hemorragique'] },
   { id: 'pisteur', page: 72, nomEn: 'Pathfinder', discipline: 'divination', overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'courte', cible: '1 créature', duree: 'Soutenu', soutenu: true, degatsBase: null, ajouteDR: false, etats: [] },
@@ -219,4 +219,53 @@ test('resume en paraphrase française courte, sans recopier le texte anglais du 
       assert.ok(!motif.test(palier.effet), `palier DR ${palier.minDR} : reprise probable du texte anglais (${motif})`);
     }
   }
+});
+
+test('p. 70 : le paragraphe de retest + Entravé + immunité appartient à Ossification, pas à Panique induite (colonne de droite)', () => {
+  const panique = POUVOIRS_INQUISITION.find(p => p.id === 'panique-induite');
+  const ossification = POUVOIRS_INQUISITION.find(p => p.id === 'ossification');
+  assert.deepEqual(panique.etats, ['effraye'], 'panique-induite : Frightened seul (pas Restrained)');
+  assert.deepEqual(ossification.etats, ['surcharge', 'entrave'], 'ossification : Overburdened + Restrained');
+  assert.ok(!/entrav/i.test(panique.resume), 'panique-induite : aucune mention d’Entravé dans le resume');
+  assert.ok(/retest en fin de tour/i.test(panique.resume) && /immunité d’une heure/i.test(panique.resume), 'panique-induite : retest fin de tour + immunité 1 h conservés');
+  assert.ok(/retest en fin de tour/i.test(ossification.resume) && /fin du pouvoir si la cible gagne/i.test(ossification.resume), 'ossification : retest fin de tour mettant fin au pouvoir si la cible gagne');
+  assert.ok(/plus de DR que son bonus d’Endurance \(E\)/.test(ossification.resume) && /Entravée/.test(ossification.resume), 'ossification : Entravé si victoire de plus de DR que le bonus d’E');
+  assert.ok(/immunité d’une heure/i.test(ossification.resume), 'ossification : immunité d’une heure');
+});
+
+test('remarques mineures du livre reprises dans les resume (p. 68-75)', () => {
+  const res = id => POUVOIRS_INQUISITION.find(p => p.id === id).resume;
+  // p. 68 : seule la cible entend, test d’Endurance (Résistance), fin immédiate si elle gagne.
+  assert.ok(/seule elle l’entend/.test(res('manipulation-auditive')), 'manipulation-auditive : seule la cible entend les sons');
+  assert.ok(/Endurance \(Résistance\)/.test(res('manipulation-auditive')) && /fin immédiate du pouvoir si elle gagne/.test(res('manipulation-auditive')), 'manipulation-auditive : test d’Endurance (Résistance) et fin immédiate si la cible gagne');
+  // p. 68-69 : la cible doit aussi entendre le message.
+  assert.ok(/vous ayant entendu parler/.test(res('graine-de-code')), 'graine-de-code : la cible doit entendre le message');
+  // p. 70 : cible d’attaque tirée au sort, test d’Endurance (Résistance).
+  assert.ok(/tirée au sort/.test(res('panique-induite')) && /Endurance \(Résistance\)/.test(res('panique-induite')), 'panique-induite : cible tirée au sort + Endurance (Résistance)');
+  // p. 71 : entendre les paroles, première détection de la rencontre.
+  assert.ok(/il faut les entendre/.test(res('discerner-les-mensonges')) && /mensonge de la rencontre/.test(res('discerner-les-mensonges')), 'discerner-les-mensonges : entendre les paroles + 1re détection de la rencontre');
+  // p. 72 : explosion/éruption détruit l’objet, activation tant que détecté à longue portée.
+  assert.ok(/tant que vous le détectez à longue portée/.test(res('impregner-de-flamme')) && /détruisant l’objet/.test(res('impregner-de-flamme')), 'impregner-de-flamme : activation tant que détecté + destruction de l’objet');
+  // p. 74 : effet dès la fin du tour courant, même test pour un tiers qui sépare.
+  assert.ok(/dès la fin du tour courant/.test(res('amarre')) && /tiers/.test(res('amarre')), 'amarre : effet dès la fin du tour courant + test du tiers');
+  // p. 75 : la cible ignore la tentative même si elle gagne le test initial.
+  assert.ok(/gagne ou perde le test initial, elle ignore la tentative/.test(res('insinuation')), 'insinuation : tentative ignorée même en cas de victoire initiale');
+});
+
+test('vocabulaire français (regles.js) : Force mentale (FM), Endurance (E), Vigilance, sans franglais', () => {
+  const src = readFileSync(join(racine, 'imperium/donnees/pouvoirs-inquisition.js'), 'utf8');
+  for (const motif of [/Volonté/, /Robustesse/, /Perception/, /harmager/, /Penetrant/, /psychiste/]) {
+    assert.ok(!motif.test(src), `terme à bannir encore présent dans le module : ${motif}`);
+  }
+  for (const p of POUVOIRS_INQUISITION) {
+    assert.ok(!/TABLE_DISCERN_FALSEHOODS/.test(p.resume), `${p.id} : le nom JS de la table ne doit pas paraître dans le resume`);
+    if (/bonus de/.test(p.resume)) {
+      assert.ok(/bonus de Force mentale \(FM\)/.test(p.resume), `${p.id} : « bonus de Force mentale (FM) » attendu dans le resume`);
+    }
+  }
+  assert.ok(/Vigilance/.test(POUVOIRS_INQUISITION.find(p => p.id === 'regard-penetrant').resume), 'regard-penetrant : Vigilance');
+  assert.ok(/Vigilance \(Vue\)/.test(POUVOIRS_INQUISITION.find(p => p.id === 'cercle-de-feu').resume), 'cercle-de-feu : Vigilance (Vue)');
+  assert.ok(/Pénétrant/.test(POUVOIRS_INQUISITION.find(p => p.id === 'lame-psychique').resume), 'lame-psychique : trait Pénétrant');
+  assert.ok(/sans endommager/.test(POUVOIRS_INQUISITION.find(p => p.id === 'directive-d-immolation').resume), 'directive-d-immolation : sans endommager');
+  assert.ok(/psyker/.test(POUVOIRS_INQUISITION.find(p => p.id === 'discerner-les-mensonges').resume), 'discerner-les-mensonges : psyker');
 });

@@ -25,7 +25,7 @@
  *   manifestation, « SL » du livre anglais).
  * - `soutenu` : true si Duration: Sustained (p. 68).
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
- *   le livre ajoute le DR (SL) aux dégâts. Le bonus de Volonté (FM) s'ajoute aussi quand le
+ *   le livre ajoute le DR (SL) aux dégâts. Le bonus de Force mentale (FM) s'ajoute aussi quand le
  *   livre le prévoit, mentionné dans `resume`.
  * - `etats` : ids d'états de regles.js appliqués le cas échéant (Deafened -> 'assourdi',
  *   Frightened -> 'effraye', Restrained -> 'entrave', Overburdened -> 'surcharge',
@@ -39,7 +39,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'longue',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze(['assourdi']),
-    resume: 'Jusqu’au prochain tour, la cible à longue portée entend n’importe quelle série de sons choisie (une voix permet de lui parler) ; un bruit assourdissant lui impose un test d’Endurance difficile opposé, sinon elle devient Assourdie jusqu’à la fin du pouvoir. La spécialisation de Biomancie s’applique au test de Manifestation.',
+    resume: 'Jusqu’au prochain tour, la cible à longue portée entend la série de sons de votre choix, et seule elle l’entend ; un bruit assourdissant lui impose un test d’Endurance (Résistance) difficile opposé, fin immédiate du pouvoir si elle gagne, sinon Assourdie jusqu’à la fin du pouvoir. La spécialisation de Biomancie s’applique au test de Manifestation.',
     source: 'Inquisition Joueur p. 68'
   }),
   Object.freeze({
@@ -47,7 +47,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 1, difficulte: 'facile', portee: 'immediate',
     cible: '1 créature', duree: 'Permanente', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Message de 5 mots par DR enfoui dans le subconscient d’une créature au contact capable de parole ; la prochaine fois qu’elle se trouve au contact du destinataire choisi (un nom ou un type de créature), elle récite le message à voix haute sans s’en souvenir. La spécialisation de Télépathie s’applique au test de Manifestation.',
+    resume: 'Message de 5 mots par DR enfoui dans le subconscient d’une créature au contact capable de parole et vous ayant entendu parler ; la prochaine fois qu’elle se trouve au contact du destinataire choisi (un nom ou un type de créature), elle récite le message à voix haute sans s’en souvenir. La spécialisation de Télépathie s’applique au test de Manifestation.',
     source: 'Inquisition Joueur p. 68'
   }),
   Object.freeze({
@@ -55,7 +55,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 2, difficulte: 'difficile', portee: 'longue',
     cible: '1 créature ou objet', duree: 'Instantanée', soutenu: false,
     degatsBase: 6, ajouteDR: true, etats: Object.freeze([]),
-    resume: 'Projectile de force télékinétique à longue portée : 6 + bonus de Volonté + DR de dégâts, localisation au choix sur une créature. La spécialisation de Télékinésie s’applique au test de Manifestation.',
+    resume: 'Projectile de force télékinétique à longue portée : 6 + bonus de Force mentale (FM) + DR de dégâts, localisation au choix sur une créature. La spécialisation de Télékinésie s’applique au test de Manifestation.',
     source: 'Inquisition Joueur p. 69'
   }),
   Object.freeze({
@@ -63,7 +63,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'special',
     cible: '1 objet', duree: 'Permanente', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Objet d’encombrement 0 touché et doté d’un détonateur warp : quand la condition choisie se produit (à 1 mètre par DR près de la cible si elle dépend d’un événement ou d’un autre être), l’objet se désintègre sans harmager quoi que ce soit d’autre. Portée imprimée : Immediate/1 metre per SL. La spécialisation de Pyromancie s’applique au test de Manifestation.',
+    resume: 'Objet d’encombrement 0 touché et doté d’un détonateur warp : quand la condition choisie se produit (à 1 mètre par DR près de la cible si elle dépend d’un événement ou d’un autre être), l’objet se désintègre sans endommager quoi que ce soit d’autre. Portée imprimée : Immediate/1 metre per SL. La spécialisation de Pyromancie s’applique au test de Manifestation.',
     source: 'Inquisition Joueur p. 69'
   }),
   Object.freeze({
@@ -79,16 +79,16 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     id: 'panique-induite', nom: 'Panique induite', nomEn: 'Induce Panic', discipline: 'biomancie',
     overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
-    degatsBase: null, ajouteDR: false, etats: Object.freeze(['effraye', 'entrave']),
-    resume: 'Test d’Endurance ardu opposé : la cible perdante devient Effrayée de toute créature visible (alliés compris) jusqu’au prochain tour, et attaque au corps à corps celle qu’elle craint si elle commence son tour à sa portée immédiate ; victoire de plus de DR que le bonus de Robustesse : aussi Entravée. Retest en fin de tour, immunité d’une heure.',
+    degatsBase: null, ajouteDR: false, etats: Object.freeze(['effraye']),
+    resume: 'Test d’Endurance (Résistance) ardu opposé : si la cible gagne, le pouvoir cesse ; sinon elle devient Effrayée de toute créature visible (alliés compris) jusqu’au prochain tour et attaque au corps à corps, si elle commence son tour à portée immédiate d’une créature crainte, celle-ci étant tirée au sort s’il y en a plusieurs. Retest en fin de tour ; immunité d’une heure une fois la cible gagnante.',
     source: 'Inquisition Joueur p. 70'
   }),
   Object.freeze({
     id: 'ossification', nom: 'Ossification', nomEn: 'Ossify', discipline: 'biomancie',
     overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
-    degatsBase: null, ajouteDR: false, etats: Object.freeze(['surcharge']),
-    resume: 'Test d’Endurance (Douleur) ardu opposé, sinon la cible voit ses articulations et muscles se raidir et devient Surchargée jusqu’au prochain tour.',
+    degatsBase: null, ajouteDR: false, etats: Object.freeze(['surcharge', 'entrave']),
+    resume: 'Test d’Endurance (Douleur) ardu opposé, sinon la cible voit ses articulations et muscles se raidir et devient Surchargée jusqu’au prochain tour. Retest en fin de tour, fin du pouvoir si la cible gagne ; victoire de plus de DR que son bonus d’Endurance (E) : aussi Entravée. Immunité d’une heure une fois la cible gagnante.',
     source: 'Inquisition Joueur p. 70'
   }),
   Object.freeze({
@@ -105,7 +105,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 1, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Votre zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze(['hemorragique']),
-    resume: 'Jusqu’au prochain tour, révèle ce que dissimulent les paroles prononcées en personne dans votre zone selon la table TABLE_DISCERN_FALSEHOODS (p. 71, paliers cumulatifs par DR) ; à la première détection d’un mensonge, le psychiste saigne des oreilles et devient Hémorragique jusqu’à la fin du pouvoir.',
+    resume: 'Jusqu’au prochain tour, révèle ce que dissimulent les paroles prononcées en personne dans votre zone — il faut les entendre (les enregistrements ne comptent pas) — selon la table du pouvoir (p. 71, paliers cumulatifs par DR) ; à la première détection d’un mensonge de la rencontre, le psyker saigne des oreilles et devient Hémorragique jusqu’à la fin du pouvoir.',
     source: 'Inquisition Joueur p. 71'
   }),
   Object.freeze({
@@ -121,7 +121,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Jusqu’au prochain tour, avantage aux tests de Perception, d’Intuition et de Linguistique (Chiffre) fondés sur la vue ; voit à travers les solides (1 mètre par DR), voit dans l’obscurité totale, et ses yeux éclairent sa zone (obscurité et pénombre annulées).',
+    resume: 'Jusqu’au prochain tour, avantage aux tests de Vigilance, d’Intuition et de Linguistique (Chiffre) fondés sur la vue ; voit à travers les solides (1 mètre par DR), voit dans l’obscurité totale, et ses yeux éclairent sa zone (obscurité et pénombre annulées).',
     source: 'Inquisition Joueur p. 72'
   }),
   // --- Pyromancie (p. 72-73) ---
@@ -130,7 +130,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'special',
     cible: '1 objet', duree: '1 heure par DR', soutenu: false,
     degatsBase: 3, ajouteDR: false, etats: Object.freeze(['enflamme']),
-    resume: 'Objet d’encombrement 0 touché 1 minute, chargé 1 heure par DR (portée imprimée : Special) et repérable à longue portée ; à l’activation (action), au choix : flamme éclairante, explosion (3 + bonus de Volonté de dégâts, effet de zone Bruyant, Esquive opposée) ou éruption (Inflige Enflammé, se propage). Charger l’objet est Overt, pas le déclenchement.',
+    resume: 'Objet d’encombrement 0 touché 1 minute, chargé 1 heure par DR (portée imprimée : Special) ; tant que vous le détectez à longue portée, une action libère la charge : flamme éclairante, explosion (3 + bonus de Force mentale (FM), zone Bruyante, Esquive opposée) ou éruption (Inflige Enflammé, se propage), l’explosion et l’éruption détruisant l’objet. Charger l’objet est Overt, pas le déclenchement.',
     source: 'Inquisition Joueur p. 72'
   }),
   Object.freeze({
@@ -138,7 +138,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'special',
     cible: 'Spécial', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Se téléporte d’un feu assez grand pour s’y tenir, à portée immédiate, vers un autre feu ressenti dans un nombre de zones égal au DR (portée imprimée : 1 Zone per SL) ; les dégâts subis en entrant dans les flammes sont réduits du double du bonus de Volonté.',
+    resume: 'Se téléporte d’un feu assez grand pour s’y tenir, à portée immédiate, vers un autre feu ressenti dans un nombre de zones égal au DR (portée imprimée : 1 Zone per SL) ; les dégâts subis en entrant dans les flammes sont réduits du double du bonus de Force mentale (FM).',
     source: 'Inquisition Joueur p. 73'
   }),
   Object.freeze({
@@ -146,7 +146,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 zone', duree: 'Soutenu', soutenu: true,
     degatsBase: 3, ajouteDR: true, etats: Object.freeze([]),
-    resume: 'Mur de flammes de 3 mètres de haut et 1 mètre d’épaisseur sur tout le pourtour d’une zone à portée moyenne, jusqu’au prochain tour : 3 + bonus de Volonté + DR de dégâts pour chaque créature ou objet qui franchit le mur ; désavantage aux tests de Perception (Vue) et aux tirs à travers les flammes.',
+    resume: 'Mur de flammes de 3 mètres de haut et 1 mètre d’épaisseur sur tout le pourtour d’une zone à portée moyenne, jusqu’au prochain tour : 3 + bonus de Force mentale (FM) + DR de dégâts pour chaque créature ou objet qui franchit le mur ; désavantage aux tests de Vigilance (Vue) et aux tirs à travers les flammes.',
     source: 'Inquisition Joueur p. 73'
   }),
   // --- Télékinésie (p. 73-74) ---
@@ -155,7 +155,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 4, difficulte: 'tres-ardu', portee: 'moyenne',
     cible: 'Créatures (jusqu’au bonus de FM)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze(['surcharge']),
-    resume: 'Jusqu’au bonus de Volonté de créatures à portée moyenne subissent chacune un test d’Athlétisme (Force) très ardu opposé, sinon elles deviennent Surchargées jusqu’au prochain tour ; retest à chaque fin de tour, immunité d’une heure après une victoire.',
+    resume: 'Jusqu’au bonus de Force mentale (FM) de créatures à portée moyenne subissent chacune un test d’Athlétisme (Force) très ardu opposé, sinon elles deviennent Surchargées jusqu’au prochain tour ; retest à chaque fin de tour, immunité d’une heure après une victoire.',
     source: 'Inquisition Joueur p. 73'
   }),
   Object.freeze({
@@ -163,7 +163,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: 3, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Épée de force utilisable à une main jusqu’au prochain tour : dégâts 3 + bonus de Volonté, trait Penetrant (X) avec X égal au DR de la manifestation ; l’épée disparaît si elle quitte la main, mettant fin au pouvoir immédiatement.',
+    resume: 'Épée de force utilisable à une main jusqu’au prochain tour : dégâts 3 + bonus de Force mentale (FM), trait Pénétrant (X) avec X égal au DR de la manifestation ; l’épée disparaît si elle quitte la main, mettant fin au pouvoir immédiatement.',
     source: 'Inquisition Joueur p. 73'
   }),
   Object.freeze({
@@ -171,7 +171,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 créature et 1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Lie par un fil de force télékinétique un objet et une créature situés à portée moyenne et déjà à portée immédiate l’un de l’autre : tant que le lien dure, ils doivent rester à portée immédiate l’un de l’autre ; s’en éloigner exige de gagner, en action, un test d’Athlétisme (Force) difficile opposé pour briser le lien.',
+    resume: 'Lie un objet et une créature à portée moyenne, déjà à portée immédiate l’un de l’autre : dès la fin du tour courant, ils doivent rester à portée immédiate l’un de l’autre ; s’en éloigner, ou les séparer pour un tiers, exige de gagner en action un test d’Athlétisme (Force) difficile opposé pour briser le lien.',
     source: 'Inquisition Joueur p. 74'
   }),
   // --- Télépathie (p. 74-75) ---
@@ -180,7 +180,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 4, difficulte: 'tres-ardu', portee: 'moyenne',
     cible: '1 créature par bonus de FM', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Jusqu’au bonus de Volonté de créatures à portée moyenne subissent un test d’Intuition (Alentours) très ardu opposé ; les perdantes perçoivent jusqu’au prochain tour la même hallucination choisie (une zone à portée moyenne), modifiable chaque tour en y consacrant son action, sinon répétée à l’identique. Retest en fin de tour si elle paraît suspecte, immunité d’une heure.',
+    resume: 'Jusqu’au bonus de Force mentale (FM) de créatures à portée moyenne subissent un test d’Intuition (Alentours) très ardu opposé ; les perdantes perçoivent jusqu’au prochain tour la même hallucination choisie (une zone à portée moyenne), modifiable chaque tour en y consacrant son action, sinon répétée à l’identique. Retest en fin de tour si elle paraît suspecte, immunité d’une heure.',
     source: 'Inquisition Joueur p. 74'
   }),
   Object.freeze({
@@ -188,7 +188,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'courte',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Test de Discipline (Psychique) difficile opposé : la cible perdante vous considère comme un ami de confiance jusqu’au prochain tour, sans savoir que vous avez altéré son esprit ; retest quand elle subit des dégâts et à chaque fin de tour (victoire : fin du pouvoir et souvenir de la manipulation), immunité d’une heure après une victoire.',
+    resume: 'Test de Discipline (Psychique) difficile opposé : la cible perdante vous considère comme un ami de confiance jusqu’au prochain tour ; que la cible gagne ou perde le test initial, elle ignore la tentative. Retest quand elle subit des dégâts et à chaque fin de tour (victoire : fin du pouvoir et souvenir de la manipulation), immunité d’une heure après une victoire.',
     source: 'Inquisition Joueur p. 75'
   }),
   Object.freeze({
@@ -196,7 +196,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 créature par bonus de FM', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
-    resume: 'Jusqu’au bonus de Volonté de créatures à portée moyenne doivent gagner un test de Discipline (Psychique) difficile opposé (une cible consciente du pouvoir peut choisir de ne pas résister) ; chaque vaincue perd l’état Effrayé et cesse instantanément toute émotion ressentie.',
+    resume: 'Jusqu’au bonus de Force mentale (FM) de créatures à portée moyenne doivent gagner un test de Discipline (Psychique) difficile opposé (une cible consciente du pouvoir peut choisir de ne pas résister) ; chaque vaincue perd l’état Effrayé et cesse instantanément toute émotion ressentie.',
     source: 'Inquisition Joueur p. 75'
   })
 ]);
@@ -204,7 +204,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
 /**
  * Table « Discern Falsehoods » (p. 71) : paliers cumulatifs selon le DR du test de
  * Manifestation. `minDR`/`maxDR` : bornes du palier (maxDR null = « ou plus »), `effet` :
- * ce que le psychiste sait, `source` : 'Inquisition Joueur p. 71'.
+ * ce que le psyker sait, `source` : 'Inquisition Joueur p. 71'.
  */
 export const TABLE_DISCERN_FALSEHOODS = Object.freeze([
   Object.freeze({ minDR: 1, maxDR: 2, effet: 'Quelqu’un dit un mensonge éhonté.', source: 'Inquisition Joueur p. 71' }),
