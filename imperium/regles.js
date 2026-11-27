@@ -187,14 +187,16 @@ function evaluerJet({ seuilEffectif, jet, bonusDR = 0, kind = 'test' }) {
  * Retourne un aperçu avec les options légales d'inversion des dés (p. 189) : `choixRequis` si
  * l'Avantage permet de choisir, `inversionForcee` si le Désavantage impose d'inverser.
  */
-export function prevoirTest({ seuil, jet, difficulte = 'intermediaire', avantages = [], desavantages = [], bonusDR = 0, kind = 'test' } = {}) {
+export function prevoirTest({ seuil, jet, difficulte = 'intermediaire', avantages = [], desavantages = [], bonusDR = 0, modifDifficulte = 0, kind = 'test' } = {}) {
   const diff = DIFFICULTES[difficulte];
   if (!diff) throw new RangeError(`Difficulté inconnue : ${difficulte}`);
   const j = normaliserJet(jet);
   const avantage = resumerAvantage({ avantages, desavantages });
   // p. 188 : la difficulté s'ajoute au seuil ; on peut lancer même si le seuil effectif est <= 0
   // grâce au succès automatique des 01-05 (ex. Casseum, p. 188).
-  const seuilEffectif = Math.max(0, (Number(seuil) || 0) + diff.modif + avantage.modifSeuil);
+  // `modifDifficulte` (défaut 0) : cran de difficulté supplémentaire (ex. relais Warp au-delà de
+  // la Longue portée, IPG p. 108) — s'ajoute au seuil comme la difficulté, jamais au DR (p. 187).
+  const seuilEffectif = Math.max(0, (Number(seuil) || 0) + diff.modif + (Number(modifDifficulte) || 0) + avantage.modifSeuil);
   const inverse = inverserJet(j);
   let options;
   let choixRequis = false;
@@ -792,6 +794,19 @@ export const TALENTS_MRG = Object.freeze([
 /** Le personnage possède-t-il ce talent (liste d’ids ou d’objets) ? */
 export function possedeTalent(talents, id) {
   return (talents ?? []).some(t => (typeof t === 'string' ? t : t?.id) === id);
+}
+
+/**
+ * La créature a-t-elle un Seuil Warp (p. 163 : tout psyker en a un ; les démons et autres
+ * créatures du Warp en ont un aussi) ? Vrai si statut psyker, talent Psyker, démon
+ * (`estDaemon`) ou Seuil Warp imprimé positif. Un simple garde n'en a pas, même avec un
+ * bon bonus de FM (le Seuil Warp n'est pas le bonus de FM, p. 163).
+ */
+export function estPsykerOuCreatureWarp(acteur) {
+  return acteur?.estDaemon === true
+    || Boolean(acteur?.psyker)
+    || possedeTalent(acteur?.talents, 'psyker')
+    || (Number(acteur?.seuilWarp) || 0) > 0;
 }
 
 /**
