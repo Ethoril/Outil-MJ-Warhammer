@@ -156,6 +156,10 @@ test('onglet Armurerie — ARMES_CATALOGUE complet, économie en affichage seul 
   assert.ok(html.includes('Coût : 600 solars') && html.includes('Disponibilité : Très rare'), 'coût et disponibilité affichés, sans calcul');
   assert.ok(html.includes('Encombrement'), 'encombrement affiché');
   assert.ok(html.includes('title="Chainaxe"'), 'nom anglais en infobulle');
+  // onglet complet : une ligne par arme du catalogue, sans troncature
+  const nbArmes = Array.isArray(ARMES_CATALOGUE) ? ARMES_CATALOGUE.length : Object.keys(ARMES_CATALOGUE).length;
+  assert.equal((html.match(/<li class="biblio-ligne/g) ?? []).length, nbArmes, 'toutes les armes listées');
+  assert.doesNotMatch(html, /premières affichées/);
   assert.ok(html.includes('dégâts 3 +BF') && html.includes('portée Immédiate'), 'dégâts / portée / chargeur');
   assert.ok(html.includes('Traits : loud, rend 3'), 'traits écrits comme app.js');
   assert.ok(!html.includes('data-zone-des'), 'aucun dé dans la référence');
@@ -169,11 +173,11 @@ test('onglet Protections — PROTECTIONS_CATALOGUE (armures, boucliers, champs, 
   assert.ok(html.includes('Protection') && html.includes('surcharge'), 'champs de force avec seuil de surcharge');
 });
 
-test('onglet Pouvoirs — 91 pouvoirs avec discipline, Warp Rating, difficulté, portée', () => {
+test('onglet Pouvoirs — 91 pouvoirs avec discipline, Indice Warp, difficulté, portée', () => {
   const html = rendreBibliotheque(ETAT, { biblio: { onglet: 'pouvoirs' } });
   assert.match(statut(html), /91 pouvoirs/);
   assert.equal(POUVOIRS_CATALOGUE.length, 91);
-  assert.ok(html.includes('Warp Rating 2') && html.includes('Difficulté Intermédiaire') && html.includes('Portée Moyenne'));
+  assert.ok(html.includes('Indice Warp</span> 2') && html.includes('Difficulté Intermédiaire') && html.includes('Portée Moyenne'));
   assert.ok(html.includes('Ouvert (*)') && html.includes('soutenu'), 'pouvoirs ouverts et soutenus signalés');
   assert.ok(html.includes('États :'), 'états appliqués affichés en français');
 });

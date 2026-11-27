@@ -160,7 +160,7 @@ function optionsPouvoirs(selectionId) {
     .filter(([, liste]) => liste.length)
     .map(([d, liste]) => '<optgroup label="' + esc(LIBELLE_DISCIPLINE[d] ?? d) + '">' +
       liste.map(p => '<option value="' + esc(p.id) + '"' + (p.id === selectionId ? ' selected' : '') + '>' +
-        esc(p.nom) + ' (WR ' + (p.warpRating ?? 0) + ')</option>').join('') + '</optgroup>')
+        esc(p.nom) + ' (Indice Warp ' + (p.warpRating ?? 0) + ')</option>').join('') + '</optgroup>')
     .join('');
 }
 
@@ -188,7 +188,7 @@ function rendreJaugeWarp(p) {
   if (soutenus.length) {
     html += '<ul class="pouvoirs-soutenus">';
     for (const s of soutenus) {
-      html += '<li>' + esc(s.nom ?? s.id) + ' (WR ' + (s.warpRating ?? 0) + ') ' +
+      html += '<li>' + esc(s.nom ?? s.id) + ' (Indice Warp ' + (s.warpRating ?? 0) + ') ' +
         '<button type="button" data-action="cesser-pouvoir-soutenu" data-pouvoir-id="' + esc(s.id) + '">Cesser le soutien</button></li>';
     }
     html += '<li><button type="button" data-action="cesser-pouvoir-soutenu" data-pouvoir-id="">Cesser tous les soutiens</button></li></ul>';

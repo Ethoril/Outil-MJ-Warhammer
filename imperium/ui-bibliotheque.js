@@ -67,7 +67,8 @@ const LIBELLE_KIND = Object.freeze({ PJ: 'PJ', PNJ: 'PNJ' });
 const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}` : t.id)).join(', ');
 
 /** Au plus 100 lignes affichées par liste, comme le modèle Warhammer. */
-const MAX_LIGNES = 100;
+// Onglets complets (112 profils, 312 armes, toutes les protections) : aucune troncature.
+const MAX_LIGNES = Number.POSITIVE_INFINITY;
 
 // ---------------------------------------------------------------------------
 // Onglets et contrat POINT-8
@@ -204,7 +205,7 @@ function ficheProfil(profil) {
   const competences = Object.entries(profil.competences ?? {}).map(([n, v]) => `${n} ${v}`).join(', ');
   const armes = (profil.armes ?? []).map(id => trouverArmeCatalogue(id)?.nom ?? id).join(', ');
   const attaques = (profil.armesProfil ?? []).map(a =>
-    `${a.id} (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', Warp Rating ' + a.warpRating : ''}${a.note ? ' — ' + a.note : ''}`).join(' ; ');
+    `${a.id} (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + a.note : ''}`).join(' ; ');
   const psyker = profil.psyker
     ? `Psyker${profil.psyker.assermente ? ' assermenté' : ''} : Seuil Warp +${profil.psyker.seuilWarpBonus ?? 0}, pouvoirs : ${(profil.psyker.pouvoirs ?? []).join(', ')}`
     : null;
@@ -281,25 +282,25 @@ function rendreBestiaire(etat, biblio) {
 function rendreArmes() {
   const armes = Object.values(ARMES_CATALOGUE);
   return '<section class="biblio-armes" data-onglet="armes"><p class="biblio-statut" role="status">' + plural(armes.length, 'arme') + '.</p><ul class="biblio-liste">' +
-    armes.slice(0, MAX_LIGNES).map(a => ligneCatalogue(a,
+    armes.map(a => ligneCatalogue(a,
       [LIBELLE_TYPE_ARME[a.type] ?? a.type, a.specialisation, `dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}`,
        'portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee), a.chargeur !== null && a.chargeur !== undefined ? `chargeur ${a.chargeur}` : '',
        a.traits?.length ? 'Traits : ' + ecrireTraits(a.traits) : ''].filter(Boolean).join(' · ')
-    )).join('') + '</ul>' + (armes.length > MAX_LIGNES ? '<p class="avis">' + MAX_LIGNES + ' premières affichées.</p>' : '') + '</section>';
+    )).join('') + '</ul>' + '</section>';
 }
 
 /** Protections (`PROTECTIONS_CATALOGUE`) : armures, boucliers, champs de force, augmétiques, équipements. */
 function rendreProtections() {
   const protections = PROTECTIONS_CATALOGUE;
   return '<section class="biblio-protections" data-onglet="protections"><p class="biblio-statut" role="status">' + plural(protections.length, 'protection') + '.</p><ul class="biblio-liste">' +
-    protections.slice(0, MAX_LIGNES).map(p => ligneCatalogue(p,
+    protections.map(p => ligneCatalogue(p,
       [p.localisations?.length ? 'Localisations : ' + p.localisations.map(l => LIBELLE_LOCALISATION[l] ?? l).join(', ') : '',
        p.armure !== null && p.armure !== undefined ? 'Armure ' + p.armure : '',
        p.bouclierRating ? 'Bouclier ' + p.bouclierRating : '',
        p.protection ? 'Protection ' + p.protection + (p.overload ? ' (surcharge ' + p.overload + ')' : '') : '',
        p.type ? 'Type : ' + p.type : '', p.categorie ? 'Catégorie : ' + p.categorie : '',
        p.traits?.length ? 'Traits : ' + ecrireTraits(p.traits) : ''].filter(Boolean).join(' · ')
-    )).join('') + '</ul>' + (protections.length > MAX_LIGNES ? '<p class="avis">' + MAX_LIGNES + ' premières affichées.</p>' : '') + '</section>';
+    )).join('') + '</ul>' + '</section>';
 }
 
 /** Pouvoirs psychiques (`POUVOIRS_CATALOGUE`, 91 pouvoirs des 3 livres). */
@@ -308,7 +309,7 @@ function rendrePouvoirs() {
   return '<section class="biblio-pouvoirs" data-onglet="pouvoirs"><p class="biblio-statut" role="status">' + plural(pouvoirs.length, 'pouvoir') + '.</p><ul class="biblio-liste">' +
     pouvoirs.map(p => ligneCatalogue(p,
       ['Discipline ' + (LIBELLE_DISCIPLINE[p.discipline] ?? p.discipline), p.overt ? 'Ouvert (*)' : '',
-       'Warp Rating ' + (p.warpRating ?? '—'), 'Difficulté ' + (DIFFICULTES[p.difficulte]?.libelle ?? p.difficulte),
+       '<span title="Warp Rating">Indice Warp</span> ' + (p.warpRating ?? '—'), 'Difficulté ' + (DIFFICULTES[p.difficulte]?.libelle ?? p.difficulte),
        'Portée ' + (LIBELLE_PORTEE[p.portee] ?? p.portee), 'Cible : ' + (p.cible ?? '—'), 'Durée : ' + (p.duree ?? '—') + (p.soutenu ? ' (soutenu)' : ''),
        p.degatsBase !== null && p.degatsBase !== undefined ? `dégâts ${p.degatsBase}${p.ajouteDR ? ' +DR' : ''}` : '',
        p.etats?.length ? 'États : ' + p.etats.map(e => LIBELLE_ETAT[e] ?? e).join(', ') : ''].filter(Boolean).join(' · ')
