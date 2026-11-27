@@ -981,9 +981,10 @@ export function passerTour(state, des = null, opts = {}) {
   const attenteWarp = s.enAttente;
   s = { ...s, indexTour: s.indexTour + 1, enAttente: s.enAttente ?? null, dernierTest: null };
   s = sauterInactifs(s, des, false);
-  if (attenteWarp) {
+  if (attenteWarp && s.enAttente !== attenteWarp) {
     // même si un relais du Rouleau s'ouvre au début du tour suivant, l'attente Warp n'est pas
-    // perdue : elle est chaînée derrière l'attente en cours (`apres`) et restaurée à sa clôture
+    // perdue : elle est chaînée derrière l'attente en cours (`apres`) et restaurée à sa clôture.
+    // Si l'attente en cours EST l'attente Warp (aucun relais ouvert), on ne la chaîne pas à elle-même.
     s = { ...s, enAttente: s.enAttente ? { ...s.enAttente, apres: attenteWarp } : attenteWarp };
   }
   return s;
@@ -1021,8 +1022,11 @@ export function deplacerZone(state, id, zoneId, des = null) {
     s = chuteCavalier(s, cavalierId, 'deplacee', des);
     // p. 203 : le cavalier rejoint la Zone de sa monture dans les deux cas — succès : il reste en
     // selle et suit la monture ; échec : il tombe à portée Immédiate de la monture, donc dans sa Zone
-    s = maj(s, cavalierId, { zoneId });
+    s = maj(s, cavalierId, { zoneId, couvertActif: null, viseeActive: false });
   }
+  // p. 199-200 : après le déplacement de la monture ou du cavalier, seuls restent les engagements
+  // dont les deux participants partagent encore une zone
+  s = { ...s, engages: s.engages.filter(([a, b]) => participant(s, a)?.zoneId === participant(s, b)?.zoneId) };
   return s;
 }
 
@@ -2285,7 +2289,6 @@ export function resisterPossession(state, params, des) {
 }
 
 /** `res.acteur.id` vaut toujours `params.id` ; helper pour rester explicite. */
-const idSafe = (res, params) => params.id;
 
 /**
  * Déchaîne le démon (IGG p. 81-82). params : `{ id, choix? = 'bonus-competence'|'talent'|'soin', avantages?,
@@ -2334,7 +2337,7 @@ export function lierDemon(state, { roleDemon, progression = 0, drAjoute = 0, mal
   if (refus) return refus;
   const res = resoudreLienDemon({ roleDemon, progression, drAjoute, maladresse, options: state.options });
   if (!res.actif) return noter(state, `Liaison de démon inactive (option possessionDemoniaque éteinte, IGG p. 83).`, 'info');
-  return noter(state, `Liaison d'un démon de rôle « ${res.roleDemon} » : progression ${res.progressionTotale}/${res.seuil} -> ${res.lie ? `lié (Corruption initiale du Daemonhost : ${res.corruptionInitiale})` : 'non encore lié'}${res.risquePhenomenesOuPerils ? ', maladresse : Phénomènes ou Périls possibles (p. 164-165)' : ''} (IGG p. 83).`, 'corruption');
+  return noter(state, `Liaison d'un démon de rôle « ${res.roleDemon} » : progression ${res.progressionTotale}/${res.seuil} -> ${res.lie ? `lié (Corruption initiale de l’hôte de démon : ${res.corruptionInitiale})` : 'non encore lié'}${res.risquePhenomenesOuPerils ? ', maladresse : Phénomènes ou Périls possibles (p. 164-165)' : ''} (IGG p. 83).`, 'corruption');
 }
 
 /**
@@ -2871,9 +2874,11 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       if (res.vehicule?.horsDeControle) r = noter(r, `« ${v.nom} » part hors de contrôle (le conducteur a sauté, p. 70).`, 'alerte');
       r = noter(r, `« Sauter sur un véhicule » de ${perso.nom} : Athlétisme ${res.test.jet} -> ${res.reussi ? 'succès' : `chute, ${res.degatsChute} dégâts`} (p. 70).`, 'test');
       if (res.chute && res.degatsChute > 0) {
-        // p. 70 : la chute inflige |DR| dégâts à une localisation aléatoire
+        // p. 70 : la chute inflige des Dégâts égaux aux DR manqués à une localisation aléatoire,
+        // réduits par l'armure de cette localisation (rien ne dit de l'ignorer)
         const locChute = localisationDuJet(lancerDes(des, '1d10', { id: perso.id, motif: 'localisation-chute-saut' }));
-        r = appliquerDegatsCible(r, perso.id, { degats: res.degatsChute, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: locChute, arme: null, des }).state;
+        const degatsChuteNets = resoudreDegats({ degatsBase: res.degatsChute, dr: 0, armureEffective: armureDe(perso, locChute) });
+        r = appliquerDegatsCible(r, perso.id, { degats: degatsChuteNets, coupCritique: false, localisation: locChute, arme: null, des }).state;
       }
       if (res.reussi && cibleVeh) {
         let vc = { ...res.vehiculeCible };

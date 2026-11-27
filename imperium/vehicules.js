@@ -707,10 +707,13 @@ export function manoeuvreEvasive({ vehicule, pilote } = {}, des) {
  * Retourne par victime le test et les dégâts (0 si esquive réussie). Aucune victime n'est calculée ici.
  */
 export function resoudreSpread({ degats, victimes = [], attaquantId = null } = {}, des) {
-  const moitie = Math.floor((Number(degats) || 0) / 2); // p. 125 : la moitié des dégâts de l'attaque
+  // p. 125 : la moitié des dégâts de l'attaque ; le livre ne précise pas l'arrondi ici, mais quand il
+  // divise par deux il arrondit au supérieur (1d5 p. 7, Wither p. 172) : même convention, notée dans le résultat.
+  const moitie = Math.ceil((Number(degats) || 0) / 2);
   const liste = (victimes ?? []).filter(v => v && v.id !== attaquantId);
   return {
     degatsSpread: moitie,
+    noteArrondi: 'Moitié arrondie au supérieur : Core p. 125 ne précise pas l’arrondi ; le livre arrondit au supérieur quand il divise par deux (p. 7, 172).',
     victimes: liste.map(v => {
       const test = prevoirTest({
         seuil: seuilDe(v, 'Réflexes (Esquive)', 'Ag'),

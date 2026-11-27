@@ -830,12 +830,12 @@ test('éperonnage : localisation au jet de l\'attaque et Spread si taille grande
   s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
   // Pilotage 50 jet 21 (DR +3, unités 1 -> tête) vs Esquive 40 jet 40 (DR +0) -> touche, 10+3 = 13
   // Spread (taille grande, p. 227) : le MJ désigne la victime en portée Immédiate de la cible
-  // (victimesSpreadIds, comme le tir rapide) ; temoin Esquive 40 jet 80 -> échec, moitié 13/2 = 6, loc 1d10=6 (corps)
+  // (victimesSpreadIds, comme le tir rapide) ; temoin Esquive 40 jet 80 -> échec, moitié 13/2 = 6,5 arrondie au supérieur = 7 (p. 7, 172), loc 1d10=6 (corps)
   const des = desScriptes({ d100: [21, 40, 80], lancer: [['1d10', 6]] });
   s = pur(s, st => eperonnerVehicule(st, { vehiculeId: 'v1', cibleId: 'ennemi', victimesSpreadIds: ['temoin'] }, des));
   assert.equal(participant(s, 'ennemi').blessures, 13);
   assert.ok(s.journal.some(j => /t[eê]te/.test(j.texte)), 'localisation au jet (unités = 1 -> tête, p. 211)');
-  assert.equal(participant(s, 'temoin').blessures, 6, 'Spread : moitié des 13 dégâts (p. 125, 227)');
+  assert.equal(participant(s, 'temoin').blessures, 7, 'Spread : moitié des 13 dégâts, arrondie au supérieur (p. 125, 227)');
   // sans victime désignée, personne d'autre que la cible n'est touché (le MJ désigne, p. 125)
   let s2 = composerRencontre(reserve, ['psy', 'ennemi', 'temoin'], { zones: ZONES2 });
   s2 = pur(s2, st => ajouterVehicule(st, { id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4, vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 0 }));
@@ -1066,4 +1066,23 @@ test('R4 : atterrissage d\'urgence, critique de véhicule et traits/quirks dél�
   assert.ok(q && (q.id || q.nom));
   assert.ok(Object.keys(donneesVehiculeR4().traits).length >= 9);
   assert.ok(Object.keys(donneesVehiculeR4().quirks).length >= 1);
+});
+
+test('verifierWarp à deux participants : l’attente n’est pas chaînée à elle-même, le contrôle n’est pas redemandé (p. 166, 189)', () => {
+  let r = reservePsyker();
+  r = ajouterProfil(r, {
+    id: 'lent', nom: 'Lent', kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale',
+    carac: { ...CARAC_BASE, Ag: 20, Per: 20 }, competences: {}, armure: 0, armes: [], resolution: 3, destinMax: 0,
+    source: 'profil de test I27'
+  });
+  let s = composerRencontre(r, ['psy', 'lent']);
+  s = commencerRound(s);
+  assert.equal(s.participants[s.indexTour].id, 'psy', 'le psyker agit en premier (Initiative plus haute, p. 198)');
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
+  let s2 = pur(charge8, st => passerTour(st, desScriptes({ d100: [72] }), { avantages: ['avantage-test'] }));
+  assert.equal(s2.enAttente?.action, 'verifierWarp');
+  assert.equal(s2.enAttente?.apres, undefined, 'aucun chaînage de l’attente sur elle-même');
+  s2 = pur(s2, st => choisirInversion(st, 'test:keep', desScriptes({ d100: [] })));
+  assert.equal(s2.enAttente, null, 'le choix n’est pas redemandé');
+  assert.deepEqual(participant(s2, 'psy').perilsEnAttente, { excedent: 3 });
 });
