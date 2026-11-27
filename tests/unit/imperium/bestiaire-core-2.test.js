@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BESTIAIRE_CORE_2, ARMES_BESTIAIRE_CORE_2 } from '../../../imperium/donnees/bestiaire-core-2.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 
@@ -78,10 +78,10 @@ const LIVRE = [
     carac: { CC: 50, CT: 50, F: 60, E: 50, Ag: 30, Int: 25, Per: 40, FM: 50, Soc: 25 },
     armure: 10, blessures: 19, critiques: 1, initiative: 7, resolution: 3, destinMax: 1,
     competences: { Athlétisme: 70, Vigilance: 50, Discipline: 60, 'Discipline (Peur)': 70, 'Discipline (Psychique)': 70, Endurance: 60, Erudition: 30, 'Erudition (Théologie)': 40, Médecine: 30, 'Médecine (Humains)': 40, Mêlée: 60, Présence: 40, Tir: 60, 'Tir (Arme longue)': 70, Réflexes: 40 },
-    armes: ['bolter', 'pistolet-bolter', 'grenade-fragmentation', 'grenade-krak'],
+    armes: ['bolter', 'pistolet-bolter-soeur', 'grenade-fragmentation', 'grenade-krak'],
     attaques: [
       { id: 'bolter', competence: 'Tir (Arme longue)', valeur: 70, degatsImprimes: 8, portee: 'longue' },
-      { id: 'pistolet-bolter', competence: 'Tir (Pistolet)', valeur: 60, degatsImprimes: 8, portee: 'courte' },
+      { id: 'pistolet-bolter-soeur', competence: 'Tir (Pistolet)', valeur: 60, degatsImprimes: 8, portee: 'courte' },
       { id: 'grenade-fragmentation', competence: 'Tir (Lancer)', valeur: 50, degatsImprimes: 6, portee: 'moyenne' },
       { id: 'grenade-krak', competence: 'Tir (Lancer)', valeur: 50, degatsImprimes: 12, portee: 'moyenne' }
     ]
@@ -90,7 +90,7 @@ const LIVRE = [
     id: 'ministorum-priest', page: 332, nomEn: 'Ministorum Priest', role: 'elite', taille: 'moyenne', vitesse: 'normale',
     carac: { CC: 30, CT: 30, F: 30, E: 30, Ag: 30, Int: 40, Per: 40, FM: 50, Soc: 40 },
     armure: 1, armureChampForce: '1d10', blessures: 14, critiques: 1, initiative: 7, resolution: 1, destinMax: 1,
-    competences: { Vigilance: 50, Discipline: 60, 'Intuition (Humains)': 50, 'Linguistique (Gothique)': 50, Erudition: 50, 'Erudition (Théologie)': 60, Présence: 50, 'Présence (Commandement)': 60, Rapport: 50 },
+    competences: { Vigilance: 50, Discipline: 60, 'Intuition (Humains)': 50, 'Linguistique (Haut Gothique)': 50, Erudition: 50, 'Erudition (Théologie)': 60, Présence: 50, 'Présence (Commandement)': 60, Rapport: 50 },
     armes: ['pistolet-automatique', 'epee-tronconneuse'],
     attaques: [
       { id: 'pistolet-automatique', competence: 'Tir (Pistolet)', valeur: 30, degatsImprimes: 5, portee: 'moyenne' },
@@ -217,7 +217,7 @@ test('schéma de chaque profil : dossier PNJ ennemi, source dans la tranche, val
 test('chaque arme du catalogue bestiaire passe validerArme(normaliserArme(a))', () => {
   for (const a of Object.values(ARMES_BESTIAIRE_CORE_2)) {
     assert.deepEqual(validerArme(normaliserArme(a)), [], `arme ${a.id}`);
-    assert.match(a.source, /^Livre de base p\. (334|338)$/, `arme propre à la tranche p. 334/338 : ${a.id}`);
+    assert.match(a.source, /^Livre de base p\. (332|334|338)$/, `arme propre à la tranche p. 332/334/338 : ${a.id}`);
   }
   const idsProfil = BESTIAIRE_CORE_2.flatMap(p => p.armes);
   for (const id of idsProfil) {
@@ -297,13 +297,28 @@ test('attaques imprimées de chaque statblock (compétence, dégâts, portée)',
   }
 });
 
-test('module pur : 0 import externe et données gelées', () => {
+test('module pur : 0 import externe et données gelées en profondeur', () => {
   const src = readFileSync(join(racine, 'imperium/donnees/bestiaire-core-2.js'), 'utf8');
   assert.ok(!/^\s*import\s/m.test(src), 'aucun import autorisé dans ce module de données');
   assert.ok(!/^\s*export\s+default/m.test(src), 'exportations nommées uniquement');
   assert.ok(Object.isFrozen(BESTIAIRE_CORE_2), 'BESTIAIRE_CORE_2 doit être gelé');
   assert.ok(Object.isFrozen(ARMES_BESTIAIRE_CORE_2), 'ARMES_BESTIAIRE_CORE_2 doit être gelé');
-  for (const a of Object.values(ARMES_BESTIAIRE_CORE_2)) assert.ok(Object.isFrozen(a), `arme gelée : ${a.id}`);
+  for (const a of Object.values(ARMES_BESTIAIRE_CORE_2)) {
+    assert.ok(Object.isFrozen(a), `arme gelée : ${a.id}`);
+    assert.ok(Object.isFrozen(a.traits), `traits gelés : ${a.id}`);
+    for (const tr of a.traits) assert.ok(Object.isFrozen(tr), `trait gelé : ${a.id}/${tr.id}`);
+  }
+  // Gel profond (figer récursif, comme bestiaire-core-1.js) : aucun des 13 profils ni leurs
+  // sous-objets (carac, competences, armes, armesProfil, champForce) ne doit rester modifiable.
+  for (const p of BESTIAIRE_CORE_2) {
+    assert.ok(Object.isFrozen(p), `profil gelé : ${p.id}`);
+    assert.ok(Object.isFrozen(p.carac), `${p.id} : carac gelé`);
+    assert.ok(Object.isFrozen(p.competences), `${p.id} : competences gelées`);
+    assert.ok(Object.isFrozen(p.armes), `${p.id} : armes gelé`);
+    assert.ok(Object.isFrozen(p.armesProfil), `${p.id} : armesProfil gelé`);
+    for (const at of p.armesProfil) assert.ok(Object.isFrozen(at), `${p.id}/${at.id} : attaque gelée`);
+    if (p.champForce) assert.ok(Object.isFrozen(p.champForce), `${p.id} : champForce gelé`);
+  }
 });
 
 test('paraphrases françaises courtes, sans recopier le texte anglais du livre', () => {
@@ -322,4 +337,56 @@ test('paraphrases françaises courtes, sans recopier le texte anglais du livre',
       assert.ok(!motif.test(a.resume ?? ''), `arme ${a.id}.resume : reprise probable du texte anglais (${motif})`);
     }
   }
+});
+
+test('Sœur de bataille : le pistolet bolter garde sa portée courte imprimée p. 332 (arme dédiée)', () => {
+  const soeur = parId.get('battle-sister');
+  // normaliserProfil ne conserve pas armesProfil : l’attaque résolue via `armes` doit garder
+  // la portée imprimée du statblock, d’où une arme dédiée dans ARMES_BESTIAIRE_CORE_2.
+  assert.ok(soeur.armes.includes('pistolet-bolter-soeur'), 'battle-sister : arme dédiée pistolet-bolter-soeur');
+  const arme = ARMES_BESTIAIRE_CORE_2['pistolet-bolter-soeur'];
+  assert.equal(arme.portee, 'courte', 'portée courte imprimée p. 332');
+  assert.equal(ARMES_CORE['pistolet-bolter'].portee, 'moyenne', 'portée moyenne du tableau d’armes p. 132');
+  assert.equal(arme.degatsBase, ARMES_CORE['pistolet-bolter'].degatsBase, 'mêmes dégâts que l’arme p. 132');
+  assert.deepEqual(arme.traits.map(t => t.id), ARMES_CORE['pistolet-bolter'].traits.map(t => t.id), 'mêmes traits p. 332/132');
+  const at = soeur.armesProfil.find(a => a.id === 'pistolet-bolter-soeur');
+  assert.equal(at.portee, 'courte', 'armesProfil : portée courte p. 332');
+  assert.match(soeur.notes, /p\. 132/, 'écart de portée noté dans notes');
+});
+
+test('Prêtre du Ministorum : spécialisation Haut Gothique 50 et Rosarius nommé, valeurs imprimées conservées', () => {
+  const pretre = parId.get('ministorum-priest');
+  // p. 332 imprime Linguistics (High Gothic) 50 : spécialisation distincte (p. 95), pas « Gothique ».
+  assert.equal(pretre.competences['Linguistique (Haut Gothique)'], 50);
+  assert.equal(pretre.competences['Linguistique (Gothique)'], undefined, 'pas de spécialisation « Gothique » imprimée');
+  const n = normaliserProfil(pretre);
+  assert.equal(seuilCompetence(n, 'Linguistique (Haut Gothique)', 'Int'), 50, 'seuil de la spécialisation = 50 (pas le repli Int 40)');
+  // Armure « 1 + 1d10 » p. 332 conservée, mais le champ est nommé Rosarius (possessions p. 332) ;
+  // coquille interne notée : un rosarius est une variante de champ de conversion 2d10/20 (p. 142).
+  assert.equal(pretre.armure, 1);
+  assert.equal(pretre.champForce.nom, 'Rosarius');
+  assert.equal(pretre.champForce.protection, '1d10', 'valeur imprimée p. 332 conservée');
+  assert.match(pretre.notes, /coquille/i);
+  assert.match(pretre.notes, /p\. 142/);
+});
+
+test('traits corrigés p. 330 : Killing Zone à distance, Troupe de choc Intermédiaire (+0), Exécution sommaire', () => {
+  const scion = parId.get('tempestus-scion');
+  // « who make a Ranged Attack » p. 330 : le +1 DR ne s’applique qu’aux attaques à distance.
+  assert.match(scion.traitsTexte, /les autres Scions Tempestus qui font une attaque à distance contre la même cible/);
+  // « Challenging (+0) » p. 330 = Intermédiaire (+0) ; Difficile vaut -10 (regles.js).
+  assert.match(scion.traitsTexte, /test Intermédiaire \(\+0\) de Discipline \(Peur\)/);
+  assert.doesNotMatch(scion.traitsTexte, /Difficile \(\+0\)/);
+  const commissar = parId.get('commissar');
+  // « an NPC of the Commissar » / « makes a roll on the Perils of the Warp Table » p. 330.
+  assert.match(commissar.traitsTexte, /un PNJ sous ses ordres à courte portée qui échoue un test de Discipline ou fait un jet sur la table des Périls du Warp/);
+});
+
+test('Interrogateur : la note de la grenade suffocante est dans notes (Endurance (Résistance), entrée/début de tour, 3 rounds)', () => {
+  const inter = parId.get('interrogator');
+  const g = inter.armesProfil.find(a => a.id === 'grenade-suffocante');
+  assert.equal(g.degatsBase, 0, '« — » p. 335 = 0 dégât');
+  assert.equal(g.note, undefined, 'la note de zone est déplacée dans notes');
+  assert.match(inter.notes, /Endurance \(Résistance\)/, 'test ardu (-20) d’Endurance (Résistance) p. 335');
+  assert.match(inter.notes, /entre ou commence son tour dans la zone pendant les 3 prochains rounds/);
 });
