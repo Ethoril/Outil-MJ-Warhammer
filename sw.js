@@ -32,6 +32,7 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/pouvoirs-core-2.js',
   './imperium/donnees/armes-core.js',
   './imperium/donnees/protections-core.js',
+  './imperium/donnees/protections-mechanicus.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
