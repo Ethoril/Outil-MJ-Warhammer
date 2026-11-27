@@ -168,6 +168,48 @@ test('LIABILITIES_PATRON : utter-purity présent, sans delta d\'Influence (IGG p
   assert.ok(serranus.liabilities.includes('utter-purity')); // IGG p. 70-71
 });
 
+test('Boons Core des fiches IGG : Flamme purificatrice, Protection psychique, Rituels de purification, Strategos extremis, Réputation terrifiante (Core p. 31-35)', () => {
+  // Core p. 31 : liste des cinq options offertes en début de mission.
+  const flamme = consulterBoon('cleansing-flame');
+  for (const m of ['lance-flammes à main', 'lance-flammes', 'Inferno', 'bombes incendiaires', 'Exterminator']) {
+    assert.ok(flamme.resume.includes(m), `cleansing-flame : option manquante « ${m} »`);
+  }
+  assert.ok(!/sanctifiées/.test(flamme.resume), 'cleansing-flame : ne doit plus parler d\'armes de trait sanctifiées');
+  // Core p. 34 : Avantage aux tests de Discipline (Psychique) jusqu'à un échec.
+  const psy = consulterBoon('psychic-protection');
+  assert.match(psy.resume, /Discipline \(Psychique\)/);
+  assert.match(psy.resume, /Avantage/);
+  assert.match(psy.resume, /échec/);
+  // Core p. 34 : Avantage au premier test contre la Corruption + Corruption divisée par deux en fin de mission.
+  const rituels = consulterBoon('purification-rituals');
+  assert.match(rituels.resume, /premier test/);
+  assert.match(rituels.resume, /Corruption/);
+  assert.match(rituels.resume, /divise par deux/);
+  // Core p. 35 : +1 Supériorité.
+  assert.match(consulterBoon('strategos-extremis').resume, /\+1 Supériorité/);
+  // Core p. 32 : test Ardu (-20) de Discipline (Peur) (book « Hard (-20) » = ardu -20 dans regles.js).
+  const rep = consulterBoon('fearsome-reputation');
+  assert.match(rep.resume, /-20/);
+  assert.match(rep.resume, /Discipline \(Peur\)/);
+  assert.match(rep.resume, /Effrayés/);
+});
+
+test('Liabilities Core des fiches IGG : Corrompu, Surdimensionné, Révisionniste, Visions déformées (Core p. 37-41)', () => {
+  // Core p. 37 : sert une autre force que le Dieu-Emperor, jusqu'aux Puissances du Chaos (pas « corrompu par le Warp/démon »).
+  const corrompu = consulterLiability('corrupt');
+  assert.match(corrompu.resume, /autre force/);
+  assert.match(corrompu.resume, /Puissances du Chaos/);
+  assert.ok(!/démon/.test(corrompu.resume), 'corrupt : ne doit plus dire « par le Warp ou un démon »');
+  // Core p. 40 : infos/équipement/argent presque impossibles à obtenir en mission.
+  assert.match(consulterLiability('overextended').resume, /presque impossible/);
+  // Core p. 40 : falsifie les rapports, exige que le groupe vive sa version.
+  const rev = consulterLiability('revisionist');
+  assert.match(rev.resume, /falsifie/);
+  assert.match(rev.resume, /rapports/);
+  // Core p. 41 : visions qui envoient sur de fausses pistes.
+  assert.match(consulterLiability('warped-visions').resume, /fausses pistes/);
+});
+
 // ---------------------------------------------------------------------------
 // 10 Contacts nommés (IGG p. 125-134)
 // ---------------------------------------------------------------------------
@@ -217,6 +259,16 @@ test('ajouterContact : factionId null accepté (hors faction, IGG p. 123), chaî
   assert.throws(() => ajouterContact(creerCampagne(), { nom: 'X', factionId: 'mars', persoId: 'p1' }), RangeError);
 });
 
+test('ajouterContact : factionId absent (undefined) lu comme null — règle du projet « champ facultatif absent = vide »', () => {
+  const c = ajouterContact(creerCampagne(), { nom: 'SansFaction', persoId: 'p1' });
+  const ct = c.contacts.at(-1);
+  assert.equal(ct.factionId, null); // undefined se comporte comme null
+  assert.equal(ct.secret, false);
+  assert.equal(ct.verrouilleChantage, false);
+  // Une chaîne inconnue reste un RangeError.
+  assert.throws(() => ajouterContact(creerCampagne(), { nom: 'X', factionId: 'mars', persoId: 'p1' }), RangeError);
+});
+
 test('modifierInfluenceContact : le chantage verrouille la dégradation (IGG p. 124), forcer déverrouille', () => {
   let c = creerCampagne();
   c = ajouterContact(c, { nom: 'Chanteur', factionId: 'infractionnistes', persoId: 'p1', influence: 2, verrouilleChantage: true });
@@ -260,6 +312,21 @@ test('degraderContactInactif : -1 sur un Contact négligé (IGG p. 123), verroui
   assert.equal(r2.journal.at(-1).applique, 0);
   assert.equal(r2.journal.at(-1).bloque, true);
   assert.throws(() => degraderContactInactif(c, 'contact-inconnu'), RangeError);
+});
+
+test('degraderContactInactif : note « choix de l\'outil » dans le journal (IGG p. 123 ne dit que « loyauté dégradée »)', () => {
+  let c = ajouterContact(creerCampagne(), { nom: 'Négligé', factionId: 'administratum', persoId: 'p1', influence: 3 });
+  const id = c.contacts.at(-1).id;
+  const r = degraderContactInactif(c, id);
+  const j = r.journal.at(-1);
+  assert.equal(j.applique, -1); // pas fixe de -1 : choix de l'outil
+  assert.match(j.note, /IGG p\. 123/);
+  assert.match(j.note, /choix de l'outil/);
+  // Contact verrouillé par le chantage : la note est conservée, aucune dégradation.
+  const c2 = ajouterContact(creerCampagne(), { nom: 'Chanteur', factionId: 'administratum', persoId: 'p1', influence: 3, verrouilleChantage: true });
+  const r2 = degraderContactInactif(c2, c2.contacts.at(-1).id);
+  assert.equal(r2.journal.at(-1).applique, 0);
+  assert.match(r2.journal.at(-1).note, /choix de l'outil/);
 });
 
 test('influenceEffectiveContact : Contact + faction, bornée -5..+5 (IGG p. 123), patron en option, hors faction', () => {
@@ -404,4 +471,33 @@ test('tirerTableInquisitionMJ : jet fourni ou dé injecté (1d10, un appel par d
   assert.throws(() => tirerTableInquisitionMJ('table-inconnue', { jet: 1 }), RangeError);
   // Sans jet ni fournisseur de dés -> RangeError.
   assert.throws(() => tirerTableInquisitionMJ('safehouses', {}, null), RangeError);
+});
+
+test('Rosettes IGG p. 57 : champ Geller avec alternative « monde réel », aura-scrye auspex Core p. 145, port de données et exigences d\'accès', () => {
+  const geller = TABLES_INQUISITION_MJ.rosetteMalleus.entrees.find(e => e.id === 'geller-miniature'); // 9-10
+  assert.match(geller.resume, /pouvoirs psychiques/);
+  assert.match(geller.resume, /monde réel/); // « or shunt them from the Warp into realspace », IGG p. 57
+  const scrye = TABLES_INQUISITION_MJ.rosetteMalleus.entrees.find(e => e.id === 'aura-scrye'); // 7-8
+  assert.match(scrye.resume, /auspex \(Core p\. 145\)/);
+  const port = TABLES_INQUISITION_MJ.rosetteUniverselle.entrees.find(e => e.id === 'port-donnees'); // 7-8
+  assert.match(port.resume, /\+1 DR/);
+  assert.match(port.resume, /exigences d'accès/); // « capable of overwriting any access requirements »
+});
+
+test('Coquilles françaises corrigées : hymne disjoint (p. 56), de l\'Adeptus Mechanicus (p. 61), psykers errants (p. 131), Commerce silencieux (p. 129), différence de DR (p. 128)', () => {
+  const sceaux = consulterTableInquisitionMJ('rosetteConstruction', 10);
+  assert.match(sceaux.resume, /disjoint/);
+  assert.ok(!/disjointe/.test(sceaux.resume));
+  const sat = consulterTableInquisitionMJ('strangeMeetingPlaces', 2);
+  assert.equal(sat.id, 'satellite-vox');
+  assert.match(sat.resume, /de l'Adeptus Mechanicus/);
+  assert.ok(!/du Adeptus/.test(sat.resume));
+  const lethic = CONTACTS_INQUISITION_MJ.find(c => c.id === 'lethic-arandir');
+  assert.match(lethic.statblockBase, /Psykers errants/);
+  assert.match(lethic.role, /psykers errants/);
+  const vesta = CONTACTS_INQUISITION_MJ.find(c => c.id === 'vesta-lorraine');
+  assert.ok(Object.hasOwn(vesta.modifsProfil.ajouterCompetences, 'Lore (Commerce silencieux)')); // Silent Trade, IGG p. 129
+  assert.equal(vesta.modifsProfil.ajouterCompetences['Lore (Commerce silencieux)'], 70);
+  const hogarth = CONTACTS_INQUISITION_MJ.find(c => c.id === 'hogarth-drevet');
+  assert.equal(hogarth.modifsProfil.armes[0].degats, '5 + différence de DR'); // « 5 + SL difference », IGG p. 128
 });
