@@ -270,7 +270,7 @@ test('rendrePanneauPsychique : 91 pouvoirs proposés, case Pousser, abjurations 
   assert.match(html, /<select id="abj-psyker"><option value="psy">psy<\/option><option value="psy2">psy2<\/option>/);
 });
 
-test('rendrePanneauPsychique : pouvoirs soutenus avec « Cesser le soutien », Psyk-out / Null / Warp Buffer / Invocation / Daemonhost', () => {
+test('rendrePanneauPsychique : pouvoirs soutenus avec « Cesser le soutien », Psyk-out / Null / Tampon Warp / Invocation / Daemonhost', () => {
   let s = rencontreBase();
   const smite = trouverPouvoir('eclair-de-force') ?? POUVOIRS_CATALOGUE[0];
   s = {
@@ -287,7 +287,7 @@ test('rendrePanneauPsychique : pouvoirs soutenus avec « Cesser le soutien », P
   assert.match(html, /data-zone-des="psyk-out" data-zoneid="zone-1"/);
   assert.match(html, /Bâton de Null \(IPG p\. 79\)/);
   assert.match(html, /data-zone-des="null-rod" data-cibleid="psy" data-premiere="0"/);
-  assert.match(html, /Warp Buffer du Psyber-Familier \(IPG p\. 108\)/);
+  assert.match(html, /Tampon Warp du Psyber-Familier \(IPG p\. 108\)/);
   assert.match(html, /<select id="buffer-familier"><option value="fam">fam<\/option>/);
   assert.match(html, /Invocation de démon \(IGG p\. 82\)/);
   assert.match(html, /Attaque de Daemonhost \(IGG p\. 172\) — sans dé/);
@@ -306,4 +306,10 @@ test('ui-psychique.js : module pur sans DOM, rendu en chaîne, imports dans impe
   assert.ok(!/chargeWarp\s*[+\-*/]=/.test(source.replace(/Number\(p\?\.chargeWarp/g, '')), 'aucune mutation de Charge Warp');
   assert.equal(typeof rendrePanneauPsychique(rencontreBase()), 'string');
   assert.equal(typeof rendreRelanceScroll(rencontreBase()), 'string');
+});
+
+test('manifester : seules les abjurations du round en cours sont transmises (Core p. 163)', () => {
+  const rencontre = { round: 2, abjurationsEnCours: [{ id: 'psy2', dr: 3, reussi: true, round: 1 }, { id: 'psy2', dr: 1, reussi: true, round: 2 }] };
+  const requete = REQUETES_ZONES.manifester({ id: 'psy', pouvoir: 'smite' }, rencontre);
+  assert.deepEqual(requete.params.abjurations, [1], 'l’abjuration du round 1 ne pèse plus au round 2');
 });
