@@ -706,6 +706,12 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
       // statut psyker du profil (Seuil Warp, pouvoirs, Psyk-out, abjuration : Core p. 161-163, IPG p. 91)
       psyker: clone(profil.psyker) ?? null,
+      // Tech-thralls (PL p. 112-114), familiers d'Inquisition (IPG p. 101-110), monture liée (IGG p. 173)
+      techThrall: profil.techThrall === true,
+      modeFamilier: profil.modeFamilier ?? null,
+      categorieFamilier: profil.categorieFamilier ?? null,
+      montureLiee: profil.montureLiee === true,
+      augmetiques: [...(profil.augmetiques ?? [])],
       bouclierZoneBloquee: null, evasionVehiculeDR: 0
     };
   });
