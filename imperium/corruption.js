@@ -219,6 +219,62 @@ function consulterPlage(table, jet) {
 }
 
 // ---------------------------------------------------------------------------
+// Table des Mutations subtiles (IPG p. 66) — lue dans l'extraction raw du livre
+// ---------------------------------------------------------------------------
+
+/**
+ * Table des Mutations subtiles (IPG p. 66, 1d100 : 10 plages 01-10 .. 91-00). Chaque entrée donne
+ * une Mutation/Malignité « positive » et une « négative », identifiées par les ids canoniques de
+ * `TABLE_MUTATIONS` (p. 222) et `TABLE_MALIGNITES` (p. 223) (`positifTable`/`negatifTable`).
+ * Coquilles imprimées p. 66 tranchées (le nom de la règle prime, note visible `noteCoquille`) :
+ * - 61-70 négatif : imprimé « Fascination morbide (Malignités, 56-60) » ; Fascination morbide
+ *   vaut Malignités 51-55 (Core p. 223), 56-60 étant Rouages dans les rouages -> `fascination-morbide` ;
+ * - 71-80 négatif : imprimé « Sang ardent (Mutations, 21-25) » ; Sang ardent vaut Mutations 31-35
+ *   (Core p. 222), 21-25 étant Peau de fer -> `sang-ardent`.
+ */
+export const TABLE_MUTATIONS_SUBTILES = Object.freeze([
+  Object.freeze({ min: 1, max: 10, positif: 'propheties-sombres', positifTable: 'malignites', negatif: 'gout-de-cendre', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 11, max: 20, positif: 'chair-metal', positifTable: 'mutations', negatif: 'envies-affreuses', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 21, max: 30, positif: 'beaute-inhumaine', positifTable: 'mutations', negatif: 'absences', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 31, max: 40, positif: 'peau-de-fer', positifTable: 'mutations', negatif: 'demangeaison-inextirpable', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 41, max: 50, positif: 'irregularite-photonique', positifTable: 'mutations', negatif: 'nausee-irrationnelle', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 51, max: 60, positif: 'eveil-psychique', positifTable: 'malignites', negatif: 'langue-ballante', negatifTable: 'mutations', page: 66 }),
+  Object.freeze({
+    min: 61, max: 70, positif: 'brute-boursouflee', positifTable: 'mutations', negatif: 'fascination-morbide', negatifTable: 'malignites', page: 66,
+    noteCoquille: 'Coquille p. 66 : le négatif imprimé « Fascination morbide (Malignités, 56-60) » contredit le Core p. 223 (Fascination morbide = 51-55 ; 56-60 = Rouages dans les rouages). Le nom de la règle prime : `fascination-morbide`.'
+  }),
+  Object.freeze({
+    min: 71, max: 80, positif: 'regeneration-du-warp', positifTable: 'mutations', negatif: 'sang-ardent', negatifTable: 'mutations', page: 66,
+    noteCoquille: 'Coquille p. 66 : le négatif imprimé « Sang ardent (Mutations, 21-25) » contredit le Core p. 222 (Sang ardent = 31-35 ; 21-25 = Peau de fer). Le nom de la règle prime : `sang-ardent`.'
+  }),
+  Object.freeze({ min: 81, max: 90, positif: 'sens-du-warp', positifTable: 'malignites', negatif: 'paranoia-inebranlable', negatifTable: 'malignites', page: 66 }),
+  Object.freeze({ min: 91, max: 100, positif: 'rouages-dans-les-rouages', positifTable: 'malignites', negatif: 'corps-deperissant', negatifTable: 'mutations', page: 66 })
+]);
+
+/**
+ * Consulte la table des Mutations subtiles (IPG p. 66) pour un jet de 1 à 100. Renvoie les
+ * `id` canoniques de `TABLE_MUTATIONS`/`TABLE_MALIGNITES` (`positif`/`negatif`), avec la table
+ * d'origine et l'éventuelle `noteCoquille` (p. 66).
+ */
+export function consulterMutationSubtile(jet) {
+  const v = normaliserJet(jet);
+  const e = TABLE_MUTATIONS_SUBTILES.find(x => v >= x.min && v <= x.max);
+  if (!e) throw new RangeError(`Aucune entrée de Mutations subtiles pour le jet ${v} (p. 66).`);
+  const tablePos = e.positifTable === 'mutations' ? TABLE_MUTATIONS : TABLE_MALIGNITES;
+  const tableNeg = e.negatifTable === 'mutations' ? TABLE_MUTATIONS : TABLE_MALIGNITES;
+  const pos = tablePos.find(t => t.id === e.positif);
+  const neg = tableNeg.find(t => t.id === e.negatif);
+  if (!pos || !neg) throw new RangeError(`Entrée de Mutations subtiles incohérente (p. 66) : ${e.positif}/${e.negatif}.`);
+  return {
+    jet: v, min: e.min, max: e.max,
+    positif: pos.id, positifTable: e.positifTable,
+    negatif: neg.id, negatifTable: e.negatifTable,
+    noteCoquille: e.noteCoquille ?? null,
+    page: 66
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Exposition à la Corruption et réduction Tech-Adept (Core p. 221 ; PL p. 126-127)
 // ---------------------------------------------------------------------------
 
@@ -261,11 +317,13 @@ export function niveauExpositionEffectif(niveau, { origine = 'ordinaire', nbAugm
  *   en échec, le gain est intégral.
  * - Si l'Avantage laisse le choix d'inverser (p. 189) et sans `optionId`, retourne
  *   `{ enAttenteInversion: true, apercu }` sans jamais contourner le choix du MJ.
+ * - `inspiredDefiance: true` (talent IPG p. 65) ajoute un Avantage au test quand la compétence
+ *   de résistance est Discipline ou Endurance/Fortitude (jamais Tech).
  */
 export function resoudreExpositionCorruption(params, des) {
   const {
     acteur, niveau, origine = 'ordinaire', nbAugmetiques = 0, bonusDR = 0,
-    avantages = [], desavantages = [], optionId
+    avantages = [], desavantages = [], optionId, inspiredDefiance = false
   } = params ?? {};
   // PL p. 126 : une origine technologique se résiste avec Tech (carac. Int), sinon Discipline (FM) ;
   // une compétence explicite prime, avec sa caractéristique de repli (p. 92 : Endurance -> E).
@@ -289,8 +347,12 @@ export function resoudreExpositionCorruption(params, des) {
     return { ...base, test: null };
   }
   const seuilTest = seuilDe(acteur, competenceResistance, caracFallback);
+  // IPG p. 65 (Inspired Defiance) : Avantage aux tests d'Endurance (Fortitude) et de Discipline pour résister à la Corruption
+  const avantagesEff = inspiredDefiance === true && /(Discipline|Fortitude|Endurance)/.test(competenceResistance)
+    ? [...avantages, 'inspired-defiance']
+    : avantages;
   const jet = d100(desN, { id: acteur.id, competence: competenceResistance, motif: 'resistance-corruption', origine, niveau });
-  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages, bonusDR }); // Challenging (+0), p. 221
+  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages: avantagesEff, desavantages, bonusDR }); // Challenging (+0), p. 221
   if (ap.choixRequis) {
     if (optionId) {
       ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
@@ -345,10 +407,17 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  *   PL p. 128), puis 1d100 en relançant tout résultat déjà possédé (p. 224).
  * - Limite de l'âme (p. 224) : plus de mutations que le bonus d'E, ou plus de malignités que
  *   le bonus de FM -> `progenitureChaos: true` (Chaos Spawn p. 345, sous contrôle du MJ).
+ * - `taintedVessel: true` (talent IPG p. 67) : immunisé contre les effets mutants de la Corruption —
+ *   la perte de Corruption (bonus de FM, p. 224) s'applique toujours, mais `dissolution` vaut `null`
+ *   et le retour porte `immuniseMutation: true`.
+ * - `utiliserMutationsSubtiles: true` (talent IPG p. 66) : en cas de Dissolution, on tire 1d100 sur
+ *   `TABLE_MUTATIONS_SUBTILES` (en relançant tout résultat déjà possédé, p. 224) et l'on applique
+ *   la paire positive + négative, `dissolution.type === 'mutations-subtiles'`.
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
-    acteur, forgerAme = false, origine = null, avantages = [], desavantages = [], optionId
+    acteur, forgerAme = false, origine = null, avantages = [], desavantages = [], optionId,
+    taintedVessel = false, utiliserMutationsSubtiles = false
   } = params ?? {};
   // PL p. 127 : un Tech-Adept submergé par la Corruption technologique teste Tech (carac. Int) ;
   // une compétence explicite prime, avec sa caractéristique de repli (p. 92 : Endurance -> E).
@@ -391,6 +460,33 @@ export function resoudreTestSeuilCorruption(params, des) {
     const { jet: jetD100, entree, relances } = tirerTableSansDoublon(desN, acteur.id, acteur2.perilsTech ?? [], TABLE_PERILS_TECHNOLOGIE, 'table-peril-technologie');
     acteur2 = { ...acteur2, perilsTech: [...(acteur2.perilsTech ?? []), entree.id] };
     dissolution = { type: 'peril-tech', jetD100, entree, relances, page: 128 };
+  } else if (taintedVessel === true) {
+    // IPG p. 67 (Tainted Vessel) : immunisé contre les effets mutants de la Corruption — la perte de
+    // Corruption (bonus de FM, p. 224) s'applique toujours, mais aucune mutation/malignité n'est tirée.
+    dissolution = null; // le retour porte `immuniseMutation: true`
+  } else if (utiliserMutationsSubtiles === true) {
+    // IPG p. 66 (Subtle Mutation) : paire positive + négative sur la table des Mutations subtiles,
+    // en relançant tout jet dont l'un des deux ids est déjà possédé (p. 224, p. 66)
+    const idsPossedes = new Set([...(acteur2.mutations ?? []), ...(acteur2.malignites ?? [])].map(p => (typeof p === 'string' ? p : p?.id)));
+    let jetD100 = null, entree = null, relances = 0;
+    for (let tentative = 0; tentative < 100; tentative++) {
+      jetD100 = d100(desN, { id: acteur.id, motif: 'table-mutation-subtile', jet: tentative + 1 });
+      entree = consulterMutationSubtile(jetD100);
+      if (!idsPossedes.has(entree.positif) && !idsPossedes.has(entree.negatif)) break;
+      relances += 1; // p. 224 : résultat déjà possédé -> on relance
+      entree = null;
+    }
+    if (!entree) throw new RangeError('Table des Mutations subtiles épuisée : tous les résultats sont déjà possédés (p. 66, 224).');
+    let muts = acteur2.mutations ?? [];
+    let mals = acteur2.malignites ?? [];
+    if (entree.positifTable === 'mutations') muts = [...muts, entree.positif]; else mals = [...mals, entree.positif];
+    if (entree.negatifTable === 'mutations') muts = [...muts, entree.negatif]; else mals = [...mals, entree.negatif];
+    acteur2 = { ...acteur2, mutations: muts, malignites: mals };
+    dissolution = {
+      type: 'mutations-subtiles', jetD100, entree,
+      positif: entree.positif, negatif: entree.negatif, relances,
+      noteCoquille: entree.noteCoquille ?? null, page: 66
+    };
   } else {
     const jetD10 = lancerDes(desN, '1d10', { id: acteur.id, motif: 'dissolution-type' });
     const type = jetD10 % 2 === 0 ? 'mutation' : 'malignite'; // p. 224 : pair -> Mutations, impair -> Malignancies
@@ -409,6 +505,7 @@ export function resoudreTestSeuilCorruption(params, des) {
     forgerAme: false,
     perteCorruption: perte,
     dissolution,
+    immuniseMutation: taintedVessel === true, // IPG p. 67 (Tainted Vessel)
     // p. 221 + p. 224 : après Dissolution, le bonus de FM a été retiré -> on réévalue le dépassement du seuil
     depasseSeuil: acteur2.corruption > seuilC,
     progenitureChaos: limiteAme(acteur2) // p. 224 : Limite de l'âme après ajout
@@ -433,6 +530,106 @@ export function appliquerAbsolution({ corruption = 0, montant = 0 } = {}) {
   const avant = Number(corruption) || 0;
   const m = Math.max(0, Number(montant) || 0);
   return { avant, montant: m, apres: Math.max(0, avant - m), page: 225 };
+}
+
+// ---------------------------------------------------------------------------
+// Talents et activités de l'Inquisition (IPG p. 65-67, 80, 130)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tirage d'une Lame de démon (Daemonblade) à la dégainée (IPG p. 80) : une fois par rencontre,
+ * test Intermédiaire (+0) de Discipline ; en échec, le porteur gagne 2 points de Corruption.
+ * params : `{ acteur, avantages = [], desavantages = [], optionId? }` ; `des` en second argument.
+ */
+export function resoudreTirageDaemonblade({ acteur, avantages = [], desavantages = [], optionId } = {}, des) {
+  if (!acteur) throw new RangeError('resoudreTirageDaemonblade exige params.acteur.');
+  const desN = normaliserDes(des);
+  const competence = 'Discipline';
+  const seuilTest = seuilDe(acteur, competence, 'FM');
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'tirage-daemonblade' });
+  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 80
+  if (ap.choixRequis) {
+    if (optionId) {
+      ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
+    } else {
+      return { enAttenteInversion: true, apercu: ap, acteur };
+    }
+  }
+  const corruptionAvant = Number(acteur.corruption ?? 0) || 0;
+  const gain = ap.reussi ? 0 : 2; // p. 80 : échec -> +2 Corruption
+  const corruptionApres = corruptionAvant + gain;
+  return {
+    enAttenteInversion: false,
+    test: ap,
+    reussi: ap.reussi,
+    gain,
+    corruptionAvant,
+    corruptionApres,
+    acteur: { ...acteur, corruption: corruptionApres },
+    page: 80
+  };
+}
+
+/**
+ * Arme Tainted (p. 80) : chaque fois que le porteur dépense ou brûle un Point de Destin en rapport
+ * avec l'arme, il gagne 2 points de Corruption. Fonction pure (aucun dé).
+ */
+export function corruptionArmeTainted(acteur, { depenseOuBruleDestin = false } = {}) {
+  if (!acteur) throw new RangeError('corruptionArmeTainted exige un acteur.');
+  const corruptionAvant = Number(acteur.corruption ?? 0) || 0;
+  const gain = depenseOuBruleDestin ? 2 : 0; // p. 80 : +2 Corruption par Point de Destin dépensé/brûlé avec l'arme
+  const corruptionApres = corruptionAvant + gain;
+  return {
+    depenseOuBruleDestin,
+    gain,
+    corruptionAvant,
+    corruptionApres,
+    acteur: { ...acteur, corruption: corruptionApres },
+    page: 80
+  };
+}
+
+/** Difficultés du test d'annulation d'une exposition par Fortify Sanctity (IPG p. 130). */
+const DIFFICULTES_FORTIFY_SANCTITY = Object.freeze({ mineure: 'intermediaire', moderee: 'difficile', majeure: 'tres-ardu' });
+
+/**
+ * Fortify Sanctity (IPG p. 130) : pour chaque point de blessures max réduit (jusqu'à BE) lors de
+ * la préparation, le personnage peut tenter d'annuler une Exposition à la Corruption lors de la
+ * prochaine mission, par un test de `competence` (Discipline (Sang-froid) ou Endurance (Douleur)) ;
+ * difficulté selon la gravité : mineure = Intermédiaire (+0), modérée = Difficile (-10),
+ * majeure = Très ardu (-30). Succès -> l'exposition est annulée (`annuleExposition: true`).
+ * `chargesMax` = BE : nombre max d'expositions annulables (autant que de points de blessures max réduits).
+ * params : `{ acteur, niveau, competence = 'Discipline (Sang-froid)', caracFallback?, avantages = [],
+ * desavantages = [], optionId? }` ; `des` en second argument.
+ */
+export function resoudreFortifySanctity({ acteur, niveau, competence = 'Discipline (Sang-froid)', caracFallback, avantages = [], desavantages = [], optionId } = {}, des) {
+  if (!acteur) throw new RangeError('resoudreFortifySanctity exige params.acteur.');
+  if (!(niveau in EXPOSITIONS_CORRUPTION)) throw new RangeError(`Niveau d'exposition inconnu : ${niveau}`);
+  const desN = normaliserDes(des);
+  const diff = DIFFICULTES_FORTIFY_SANCTITY[niveau]; // p. 130
+  // p. 92 : Fortitude/Endurance -> E ; Discipline -> FM (via caracFallbackDe)
+  const fb = caracFallback ?? (/^(Endurance|Fortitude)/.test(competence) ? 'E' : caracFallbackDe(competence));
+  const seuilTest = seuilDe(acteur, competence, fb);
+  const jet = d100(desN, { id: acteur.id, competence, motif: 'fortify-sanctity', niveau });
+  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: diff, kind: 'test', avantages, desavantages });
+  if (ap.choixRequis) {
+    if (optionId) {
+      ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
+    } else {
+      return { enAttenteInversion: true, apercu: ap, acteur, niveau };
+    }
+  }
+  return {
+    enAttenteInversion: false,
+    test: ap,
+    reussi: ap.reussi,
+    annuleExposition: ap.reussi, // p. 130 : succès -> la Corruption ne s'installe pas
+    niveau,
+    difficulte: diff,
+    competence,
+    chargesMax: bonusCarac(acteur.carac?.E), // p. 130 : max BE expositions annulables
+    page: 130
+  };
 }
 
 // ---------------------------------------------------------------------------

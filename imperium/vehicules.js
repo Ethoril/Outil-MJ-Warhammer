@@ -17,6 +17,7 @@
 import {
   TAILLES, DIFFICULTES,
   normaliserJet, prevoirTest, resoudreTestOppose, calculerArmureEffective, localisationDuJet,
+  bonusCarac,
   consulterQuirkDeficiency as consulterQuirkDeficiencyBase
 } from './regles.js';
 
@@ -1418,4 +1419,226 @@ export function consulterQuirkDeficiency(categorie, type, jet) {
     return liste[j - 1];
   }
   return consulterQuirkDeficiencyBase(categorie, type, jet);
+}
+
+// ---------------------------------------------------------------------------
+// Familiers de l'Inquisition (IPG p. 100-110) : mode `familier-inquisition`,
+// distinct des Tech-thralls (qui restent régis par PL p. 112-114 ci-dessus)
+// ---------------------------------------------------------------------------
+
+/**
+ * Table des Tailles de Familier (IPG p. 109, 1d10). `multiplicateurCout` s'applique à tous les
+ * coûts du familier (coût de base 10 000 solars et entretien, p. 101, 109) ; `modifFMax`/`modifEMax`/
+ * `modifAgMax` s'appliquent aux maximums de caractéristiques (50 + modif, p. 109).
+ * Blessures (colonne Wounds p. 109) : voir `calculerBlessuresFamilier`.
+ * Blessures critiques = bonus d'E malgré le rôle Troupe (p. 109) : voir `critiquesMax` (regles.js,
+ * option `familier`).
+ */
+export const TABLE_TAILLE_FAMILIER = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'minuscule', libelle: 'Minuscule (ex. servo-crâne)', multiplicateurCout: 0.25, modifFMax: -20, modifEMax: -20, modifAgMax: +20, page: 109 }),
+  Object.freeze({ min: 3, max: 4, id: 'petite', libelle: 'Petite (ex. canidé)', multiplicateurCout: 0.5, modifFMax: -10, modifEMax: -10, modifAgMax: +10, page: 109 }),
+  Object.freeze({ min: 5, max: 6, id: 'moyenne', libelle: 'Moyenne (ex. humain)', multiplicateurCout: 1, modifFMax: 0, modifEMax: 0, modifAgMax: 0, page: 109 }),
+  Object.freeze({ min: 7, max: 10, id: 'grande', libelle: 'Grande (ex. ogryn)', multiplicateurCout: 2, modifFMax: +10, modifEMax: +10, modifAgMax: -10, page: 109 })
+]);
+
+/**
+ * Blessures d'un Familier selon sa taille (colonne Wounds de la table p. 109) :
+ * minuscule = 2 x BE ; petite = 2 x BE + BFM ; moyenne = BF + 2 x BE + BFM ;
+ * grande = (BF + 2 x BE + BFM) x 2. `carac` = `{ F, E, FM }` du familier.
+ */
+export function calculerBlessuresFamilier(taille, carac = {}) {
+  const bf = bonusCarac(carac.F), be = bonusCarac(carac.E), bfm = bonusCarac(carac.FM);
+  switch (taille) {
+    case 'minuscule': return 2 * be; // p. 109
+    case 'petite': return 2 * be + bfm; // p. 109
+    case 'moyenne': return bf + 2 * be + bfm; // p. 109
+    case 'grande': return (bf + 2 * be + bfm) * 2; // p. 109
+    default: throw new RangeError(`Taille de familier inconnue : ${taille} (p. 109)`);
+  }
+}
+
+/**
+ * Table des Instincts de Familier (IPG p. 110, 1d10) : un instinct de combat et un de
+ * préservation. Les ids sont ceux de `INSTINCTS_COMBAT`/`INSTINCTS_PRESERVATION` (PL p. 113).
+ */
+export const TABLE_INSTINCTS_FAMILIER = Object.freeze([
+  Object.freeze({ min: 1, max: 2, combat: 'melee', preservation: 'temeraire', effetCombat: 'Charge l’ennemi le plus proche ou défend son maître.', effetPreservation: 'Combat jusqu’à la mort, sauf ordre de repli.', page: 110 }),
+  Object.freeze({ min: 3, max: 4, combat: 'distance', preservation: 'brave', effetCombat: 'Tire sur l’ennemi le plus proche et manœuvre pour garder la distance optimale.', effetPreservation: 'Tente de se replier une fois la moitié de ses blessures perdues.', page: 110 }),
+  Object.freeze({ min: 5, max: 6, combat: 'traqueur', preservation: 'prudent', effetCombat: 'Se cache, attaque depuis la Discrétion et se désengage pour recommencer.', effetPreservation: 'Tente de se replier après avoir perdu un quart de ses blessures.', page: 110 }),
+  Object.freeze({ min: 7, max: 10, combat: 'soutien', preservation: 'lache', effetCombat: 'Évite le combat et se consacre à aider les personnages (soins, réparations).', effetPreservation: 'Tente de se replier s’il est menacé ou dès qu’il perd la moindre blessure.', page: 110 })
+]);
+
+/**
+ * Table des Mobilités de Familier (IPG p. 110, 1d10). Tout familier peut de plus gagner le vol
+ * à la place ou en plus (`OPTION_VOL_FAMILIER`, p. 110).
+ */
+export const TABLE_MOBILITE_FAMILIER = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'roues-ou-chenilles', coutSupplementaire: 1500, effet: 'Roues ou chenilles augmétiques (règles p. 153 du livre de base) ; +1 500 solars au coût de base.', page: 110 }),
+  Object.freeze({ min: 3, max: 4, id: 'serpentin', coutSupplementaire: 0, effet: 'Vitesse lente, Avantage à Discrétion (Déplacement silencieux) ; le terrain difficile ne lui donne pas de Désavantage.', page: 110 }),
+  Object.freeze({ min: 5, max: 6, id: 'bipede', coutSupplementaire: 0, effet: 'Vitesse normale, se déplace comme un humain.', page: 110 }),
+  Object.freeze({ min: 7, max: 8, id: 'quadrupede', coutSupplementaire: 0, effet: 'Vitesse rapide en ligne droite, Avantage à Athlétisme (Course).', page: 110 }),
+  Object.freeze({ min: 9, max: 10, id: 'multipede', coutSupplementaire: 0, effet: 'Vitesse lente, Avantage à Athlétisme (Escalade).', page: 110 })
+]);
+
+/** Option vol d'un Familier (note p. 110) : +1 000 / +2 000 / +3 000 solars au coût de base. */
+export const OPTION_VOL_FAMILIER = Object.freeze({ lente: 1000, normale: 2000, rapide: 3000, page: 110 });
+
+/** Table des Travers (quirks) de Familier (IPG p. 110, 1d10). */
+export const TABLE_TRAVERS_FAMILIER = Object.freeze([
+  Object.freeze({ min: 1, max: 1, id: 'travers-1', effet: 'Répond aux ordres mais reste sinon silencieux et distant.', page: 110 }),
+  Object.freeze({ min: 2, max: 2, id: 'travers-2', effet: 'Cherche constamment l’approbation de son maître ou de nouveaux ordres.', page: 110 }),
+  Object.freeze({ min: 3, max: 3, id: 'travers-3', effet: 'Se montre dédaigneux envers un personnage tiré au hasard à chaque session.', page: 110 }),
+  Object.freeze({ min: 4, max: 4, id: 'travers-4', effet: 'Obéit aux ordres, mais pas toujours comme prévu.', page: 110 }),
+  Object.freeze({ min: 5, max: 5, id: 'travers-5', effet: 'A le nez pour la nourriture, les cosmétiques ou d’autres objets bizarres.', page: 110 }),
+  Object.freeze({ min: 6, max: 6, id: 'travers-6', effet: 'Renifle ou scanne constamment tout ce qu’il touche.', page: 110 }),
+  Object.freeze({ min: 7, max: 7, id: 'travers-7', effet: 'Bave, exsude de la bave ou fuit des fluides mécaniques sur les gens.', page: 110 }),
+  Object.freeze({ min: 8, max: 8, id: 'travers-8', effet: 'Extrêmement bruyant quand il dort ou est en maintenance.', page: 110 }),
+  Object.freeze({ min: 9, max: 9, id: 'travers-9', effet: 'Boite ou se déplace comme s’il était blessé ou défectueux, alors que rien ne l’est.', page: 110 }),
+  Object.freeze({ min: 10, max: 10, id: 'travers-10', effet: 'Manifeste une aversion ouverte envers une faction tirée au hasard (grognements, hisslements, scanners rouges).', page: 110 })
+]);
+
+/**
+ * Entretien d'un Familier (IPG p. 101, 106, 109) : 10 % du grade de solde du maître + 4 solars
+ * par Talent acheté, le tout multiplié par le facteur de taille (table p. 109) ; moitié si le
+ * familier cyber a le Rite de nourriture solaire (p. 106, informatif).
+ */
+export function entretienFamilierInquisition({ taille = 'moyenne', soldePatron = 0, nbTalents = 0, riteNourritureSolaire = false } = {}) {
+  const entree = TABLE_TAILLE_FAMILIER.find(e => e.id === taille);
+  if (!entree) throw new RangeError(`Taille de familier inconnue : ${taille} (p. 109)`);
+  const solde = Number(soldePatron) || 0;
+  const talents = Number(nbTalents) || 0;
+  const base = 0.10 * solde + 4 * talents; // p. 101 : 10 % du grade de solde + 4 solars/Talent (taille moyenne)
+  const facteur = entree.multiplicateurCout; // p. 109 : la table des tailles modifie tous les coûts
+  const montant = base * facteur * (riteNourritureSolaire ? 0.5 : 1); // p. 106 : Rite de nourriture solaire -> moitié
+  return {
+    taille, tauxBase: 0.10, soldePatron: solde, nbTalents: talents, facteurTaille: facteur,
+    riteNourritureSolaire: riteNourritureSolaire === true, montant, page: 101
+  };
+}
+
+/**
+ * Test hebdomadaire d'entretien impayé d'un Familier (IPG p. 101) : Endurance (+0) ;
+ * 1er échec consécutif -> Exténué (mineur), 2e -> Exténué (majeur), 3e -> le familier meurt
+ * ou est retiré du service (`perdu: true`). Un succès remet le compteur à 0.
+ * `echecsConsecutifs` = échecs déjà en cours avant ce test.
+ */
+export function verifierEntretienImpayeFamilier({ familier, echecsConsecutifs = 0 }, des) {
+  const f = familier ?? {};
+  const seuil = seuilDe(f, 'Endurance', 'E'); // Fortitude -> E (p. 92)
+  const jet = d100(des, { id: f.id ?? null, competence: 'Endurance', motif: 'entretien-familier' });
+  const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 101
+  const echecsApres = ap.reussi ? 0 : (Number(echecsConsecutifs) || 0) + 1;
+  let etat = null, niveau = null, perdu = false, familierApres = { ...f };
+  if (!ap.reussi) {
+    if (echecsApres >= 3) {
+      perdu = true; // p. 101 : 3e échec -> le familier meurt ou est retiré
+    } else {
+      etat = 'extenue'; // p. 101 : Fatigued (mineur puis majeur)
+      niveau = echecsApres >= 2 ? 'majeur' : 'mineur';
+      const etats = (f.etats ?? []).filter(e => e.id !== 'extenue');
+      etats.push({ id: 'extenue', niveau });
+      familierApres = { ...f, etats };
+    }
+  }
+  return {
+    reussi: ap.reussi, test: ap, echecsConsecutifsApres: echecsApres,
+    etat, niveau, perdu, familier: familierApres, page: 101
+  };
+}
+
+/**
+ * Obéissance d'un Familier (IPG p. 101-103, 130) :
+ * - `desavantage` : agir sans ordre du maître (ou sur ordre d'un autre) donne un Désavantage à
+ *   tous les jets pertinents, SAUF une attaque conforme à l'instinct de combat (p. 101-102) ;
+ * - `malusSansEntrainement` : -10 à tous les tests si >= 2 missions sans entreprise
+ *   d'Entraînement du familier (p. 103, 130) ;
+ * - `limiteFamiliers` : nombre max de familiers = bonus de Soc du maître (p. 102), lu depuis
+ *   `familier.maitre.carac.Soc` (ou `familier.bonusSocMaitre`) ;
+ * - `decodage` : un tiers déchiffre le familier avec un test de Rapport (Animaux) Difficile (-10) (p. 101).
+ */
+export function evaluerObeissanceFamilier({ familier, ordonneParMaitre = true, conformeInstinct = false, missionsSansEntrainement = 0 } = {}) {
+  const ordonne = ordonneParMaitre === true;
+  const conforme = conformeInstinct === true;
+  const desavantage = !ordonne && !conforme; // p. 101-102
+  const missions = Number(missionsSansEntrainement) || 0;
+  const malusSansEntrainement = missions >= 2 ? -10 : 0; // p. 103, 130 : au moins un entraînement entre deux missions
+  const socMaitre = familier?.maitre?.carac?.Soc ?? familier?.bonusSocMaitre ?? null;
+  const limiteFamiliers = socMaitre === null || socMaitre === undefined ? null : bonusCarac(socMaitre); // p. 102 : max = BSoc
+  return {
+    ordonneParMaitre: ordonne, conformeInstinct: conforme, desavantage,
+    missionsSansEntrainement: missions, malusSansEntrainement,
+    limiteFamiliers,
+    decodage: { competence: 'Rapport (Animaux)', caracFallback: 'Soc', difficulte: 'difficile', modif: -10, page: 101 },
+    page: 101
+  };
+}
+
+/**
+ * Changer un instinct d'un Familier (IPG p. 101, 130) : l'entreprise d'Entraînement du
+ * familier ne modifie qu'UN seul instinct à la fois (combat OU préservation), sans XP
+ * (décision MJ : effets en jeu sans XP). Aucun dé : validation contre la table p. 110.
+ * Aucune entrée mutée : renvoie le nouveau familier.
+ */
+export function changerInstinctFamilierInquisition(familier, { type, nouvelInstinct } = {}) {
+  if (type !== 'combat' && type !== 'preservation') {
+    throw new RangeError(`Type d'instinct inconnu : ${type} (attendu : 'combat' ou 'preservation')`);
+  }
+  const valide = TABLE_INSTINCTS_FAMILIER.some(e => e[type] === nouvelInstinct);
+  if (!valide) throw new RangeError(`Instinct inconnu pour le type ${type} : ${nouvelInstinct} (table p. 110)`);
+  const nouveau = clone(familier ?? {});
+  nouveau.instincts = { ...(nouveau.instincts ?? {}), [type]: nouvelInstinct }; // p. 101 : un seul instinct à la fois
+  return { reussi: true, unSeulInstinct: true, type, nouvelInstinct, familier: nouveau, page: 130 };
+}
+
+/**
+ * Appliquer le gabarit Cyber (p. 105) ou Psyber (p. 107) à un Familier. Strictement exclusifs
+ * (p. 101) : un familier déjà du gabarit opposé est refusé (RangeError).
+ * - cyber (p. 105) : +1 armure, E +5, E max +20, +5 sur `opts.caracBonus`, 1 rang en
+ *   Endurance (Résistance) et Tech (Augmétiques), 2 remplacements augmétiques ;
+ * - psyber (p. 107) : FM +5, FM max +20, +5 sur `opts.caracBonus`, 1 rang en Vigilance
+ *   (Psyniscience), Discipline (Psychique) et Maîtrise psychique, blessures + BFM du maître ;
+ * - la procédure coûte les solars du coût de base du familier (p. 105, 107).
+ */
+export function appliquerGabaritFamilier(familier, gabarit, opts = {}) {
+  if (gabarit !== 'cyber' && gabarit !== 'psyber') {
+    throw new RangeError(`Gabarit inconnu : ${gabarit} (attendu : 'cyber' p. 105 ou 'psyber' p. 107)`);
+  }
+  const f = clone(familier ?? {});
+  const categorieActuelle = f.categorieFamilier ?? (f.modeFamilier === 'familier-inquisition' ? 'familier' : null);
+  const cible = gabarit === 'cyber' ? 'cyber-familier' : 'psyber-familier';
+  const autre = gabarit === 'cyber' ? 'psyber-familier' : 'cyber-familier';
+  if (categorieActuelle === autre) {
+    throw new RangeError(`Gabarits exclusifs (p. 101) : le familier est déjà ${autre}, impossible d'appliquer ${cible}.`);
+  }
+  const carac = { ...(f.carac ?? {}) };
+  const caracMax = { ...(f.caracMax ?? {}) };
+  const caracBonus = opts.caracBonus ?? null;
+  if (caracBonus) {
+    if (!(caracBonus in carac) && !['CC', 'CT', 'F', 'E', 'Ag', 'Int', 'Per', 'FM', 'Soc'].includes(caracBonus)) {
+      throw new RangeError(`Caractéristiques inconnue pour le +5 : ${caracBonus}`);
+    }
+    carac[caracBonus] = (Number(carac[caracBonus]) || 0) + 5; // +5 au choix du maître (p. 105, 107)
+  }
+  let modifications = [];
+  if (gabarit === 'cyber') {
+    f.armure = (Number(f.armure) || 0) + 1; // p. 105 : +1 armure
+    carac.E = (Number(carac.E) || 0) + 5; // p. 105 : E +5
+    caracMax.E = (Number(caracMax.E) || 50) + 20; // p. 105 : E max +20
+    modifications = ['armure +1', 'E +5', 'E max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, '1 rang en Endurance (Résistance) et Tech (Augmétiques)', '2 remplacements augmétiques'];
+  } else {
+    carac.FM = (Number(carac.FM) || 0) + 5; // p. 107 : FM +5
+    caracMax.FM = (Number(caracMax.FM) || 50) + 20; // p. 107 : FM max +20
+    const maitre = f.maitre ?? opts.maitre ?? null;
+    const bfmMaitre = bonusCarac(maitre?.carac?.FM);
+    f.blessuresMax = (Number(f.blessuresMax ?? calculerBlessuresFamilier(f.taille, carac)) || 0) + bfmMaitre; // p. 107 : blessures + BFM du maître
+    modifications = ['FM +5', 'FM max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, '1 rang en Vigilance (Psyniscience), Discipline (Psychique) et Maîtrise psychique', `blessures + BFM du maître (${bfmMaitre})`];
+  }
+  f.carac = carac;
+  f.caracMax = caracMax;
+  f.categorieFamilier = cible;
+  f.modeFamilier = 'familier-inquisition'; // mode distinct des Tech-thralls (jamais `techThrall`)
+  return {
+    applique: true, gabarit, categorieFamilier: cible, coutProcedure: f.coutBase ?? f.cout ?? null,
+    modifications, familier: f, page: gabarit === 'cyber' ? 105 : 107
+  };
 }

@@ -87,11 +87,12 @@ export function blessuresMax(carac) {
 
 /**
  * Blessures critiques max : 0 pour une Troupe, 1 pour une Élite, sinon bonus d'E (p. 88, 317).
- * Exception : un Tech-thrall de rôle Troupe reçoit des blessures critiques égales au bonus d'E
- * (Mechanicus Joueur p. 113), d'où l'option `techThrall`.
+ * Exceptions : un Tech-thrall de rôle Troupe reçoit des blessures critiques égales au bonus d'E
+ * (Mechanicus Joueur p. 113), d'où l'option `techThrall` ; idem pour un Familier de rôle Troupe
+ * (IPG p. 109), d'où l'option `familier`.
  */
-export function critiquesMax(carac, role = 'pj', { techThrall = false } = {}) {
-  if (role === 'troupe') return techThrall ? bonusCarac(carac.E) : 0;
+export function critiquesMax(carac, role = 'pj', { techThrall = false, familier = false } = {}) {
+  if (role === 'troupe') return (techThrall || familier) ? bonusCarac(carac.E) : 0; // IPG p. 109 : critiques = BE malgré le rôle Troupe
   if (role === 'elite') return 1;
   return bonusCarac(carac.E);
 }
@@ -499,7 +500,9 @@ export function resoudreBouclier({ rating, armeMelee = false, attaqueDistanceHor
 /** Champs de force (p. 142) : Protection (expression de dés) et Overload (seuil de surcharge). */
 export const CHAMPS_FORCE = Object.freeze({
   refractor: Object.freeze({ id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 10, page: 142 }),
-  conversion: Object.freeze({ id: 'conversion', nom: 'Champ de conversion', protection: '2d10', overload: 20, page: 142 })
+  conversion: Object.freeze({ id: 'conversion', nom: 'Champ de conversion', protection: '2d10', overload: 20, page: 142 }),
+  // IPG p. 92 : l'Icône du Juste compte comme un champ de conversion (flash aveuglant si 10+ réduits)
+  'icon-of-the-just': Object.freeze({ id: 'icon-of-the-just', nom: 'Icône du Juste', protection: '1d10+5', overload: 15, type: 'conversion', page: 92 })
 });
 
 /**
@@ -521,23 +524,26 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null } = {}
   }
   const jette = lancer || (e => lancerExpression(e));
   const table = CHAMPS_FORCE[champ.id] ?? {};
+  const pageChamp = table.page ?? 142;
   const protection = champ.protection ?? table.protection;
   const overload = champ.overload ?? table.overload;
   if (overload !== null && overload !== undefined && degats >= overload) {
     // p. 142 : dégâts annulés mais le champ s'effondre et est hors service jusqu'à réparation
-    return { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: 142 };
+    return { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: pageChamp };
   }
   // p. 142 : réduction avant l'armure, plafonnée aux dégâts réellement entrants.
   const reduction = Math.min(degats, Math.max(0, jette(protection)));
-  // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque).
-  const flashZone = champ.id === 'conversion' && reduction >= 10; // état aveugle 1 round pour toute la Zone, p. 142, 356
+  // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque) ;
+  // IPG p. 92 : l'Icône du Juste (type 'conversion') aveugle aussi toute la Zone sur 10+ réduits.
+  const estConversion = champ.id === 'conversion' || champ.type === 'conversion' || table.type === 'conversion';
+  const flashZone = estConversion && reduction >= 10; // état aveugle 1 round pour toute la Zone, p. 142, 356
   return {
     degatsApresChamp: Math.max(0, degats - reduction),
     reduction,
     surcharge: false,
     horsService: false,
     flashZone,
-    page: 142
+    page: pageChamp
   };
 }
 
@@ -756,4 +762,216 @@ export function testPassagersHothead({ passagers = [], jets = [] } = {}) {
     });
     return { id: p?.id ?? null, test, neutralise: !test.reussi }; // p. 112 : échec = neutralisé
   });
+}
+
+// ---------------------------------------------------------------------------
+// Spécialisations de l'Inquisition (IPG p. 62), HORS XP
+// ---------------------------------------------------------------------------
+
+/**
+ * Les 4 spécialisations de compétence des acolytes de l'Inquisition (IPG p. 62), sans XP :
+ * `{ id, nom, nomEn, competence, competenceEn, carac, ... , resume, source }`. Aucun champ de coût en XP.
+ */
+export const SPECIALISATIONS_INQUISITION = Object.freeze([
+  Object.freeze({ id: 'ordos-majeurs', nom: 'Ordos majeurs', nomEn: 'Major Ordos', competence: 'Erudition', competenceEn: 'Lore', carac: 'Int', restreinte: true, resume: 'Connaissance d’un Ordos au choix (Hereticus, Malleus ou Xenos) : inquisiteurs célèbres, méthodes, matériel emblématique et ennemis typiques ; permet de réquisitionner, commander ou fabriquer le matériel unique de l’Ordos.', source: 'IPG p. 62' }),
+  Object.freeze({ id: 'xeno-argot', nom: 'Xéno-argot', nomEn: 'Xeno-Cant', competence: 'Rapport', competenceEn: 'Rapport', carac: 'Soc', resume: 'Étiquette, signes corporels et connaissances générales pour aborder et traiter sur un pied d’égalité diverses espèces xénos, surtout celles en contact avec l’Humanité.', source: 'IPG p. 62' }),
+  Object.freeze({ id: 'deguisement', nom: 'Déguisement', nomEn: 'Disguise', competence: 'Discrétion', competences: Object.freeze(['Discrétion', 'Dextérité']), competenceEn: 'Stealth/Dexterity', carac: 'Ag', opposePar: 'Intuition', resume: 'Déguisement poussé (manières, langage corporel, indices verbels) et pas seulement vêtements et accessoires ; éviter d’être découvert est plus facile qu’emprunter une identité. Habituellement opposé par l’Intuition.', source: 'IPG p. 62' }),
+  Object.freeze({ id: 'usage-chimique', nom: 'Usage chimique', nomEn: 'Chem-Use', competence: 'Médecine', competenceEn: 'Medicae', carac: 'Int', resume: 'Chimie : reconnaître les échantillons chimiques et les signes de poisons ou toxines sur une créature ou un cadavre ; mieux fabriquer stimulants chimiques, poisons et toxines.', source: 'IPG p. 62' })
+]);
+
+// ---------------------------------------------------------------------------
+// Talents de l'Inquisition (IPG p. 63-67), HORS XP — 22 entrées (le livre prime sur l'inventaire)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les 22 talents de l'Inquisition Player's Guide (IPG p. 63-67), sans XP (décision MJ : effets en
+ * jeu et référence courte, sans XP) : `{ id, nom, nomEn, prerequis, resume, source }`.
+ * Aucun champ de coût en XP. Aide mécanique : `bonusFMUnwaveringWill` (p. 67).
+ */
+export const TALENTS_INQUISITION_JOUEUR = Object.freeze([
+  Object.freeze({ id: 'amalathian-apprentice', nom: 'Apprenti amalathien', nomEn: 'Amalathian Apprentice', prerequis: '2 progressions en Rapport', resume: 'Après une interaction positive avec le représentant d’une faction impériale, peut dépenser 1 Point de Destin et faire un test de Rapport (difficulté du MJ) pour en faire un Contact ; rangs suivants au choix.', source: 'IPG p. 63' }),
+  Object.freeze({ id: 'apostle-of-the-lex', nom: 'Apôtre du Lex', nomEn: 'Apostle of the Lex', prerequis: null, resume: 'Connaissance du Lex Imperialis ; à chaque rang au choix : +2 DR aux tests d’Erudition (droit), de Présence (Interrogation/Intimidation) ou de Rapport avec vigiles, Arbites ou Adeptus Arbites.', source: 'IPG p. 63' }),
+  Object.freeze({ id: 'ballistic-forensics', nom: 'Balistique forensique', nomEn: 'Ballistic Forensics', prerequis: '1 progression en Logique (Investigation) et 1 en Tir', resume: 'Lors d’une enquête avec Logique (Investigation), apprend en plus quelles armes à distance ont été utilisées sur la scène et quelles munitions y ont été tirées ; un très bon DR peut indiquer l’entraînement des tireurs.', source: 'IPG p. 63' }),
+  Object.freeze({ id: 'blunt-force-authority', nom: 'Autorité brutale', nomEn: 'Blunt Force Authority', prerequis: '2 progressions en Présence (Intimidation)', resume: 'Peut baisser sa Subtilité de 1 pour avoir Avantage à un test de Présence (Interrogation/Intimidation), ou de 1 pour +3 DR à un test de Rapport (Influence).', source: 'IPG p. 63' }),
+  Object.freeze({ id: 'clandestine', nom: 'Clandestin', nomEn: 'Clandestine', prerequis: '2 progressions en Rapport et en Présence', resume: 'Tant que la Subtilité du groupe est à Suspect ou moins, peut dépenser 1 Point de Destin pour compter comme Discret pendant un jour, individuellement ; les baisses de Subtilité qu’il cause s’appliquent toujours au groupe.', source: 'IPG p. 64' }),
+  Object.freeze({ id: 'condemnors-boon', nom: 'Faveur du condamnateur', nomEn: "Condemnor's Boon", prerequis: 'Volonté 40, talent Psyker ou Condamner le sorcier', resume: 'Avantage à tous les tests d’Abjurer le sorcier ; rang 2 : portée moyenne au lieu de courte ; rang 3 : portée longue (p. 64, voir `abjurerSorcier` dans psychique.js).', source: 'IPG p. 64' }),
+  Object.freeze({ id: 'cult-infiltrator', nom: 'Infiltrateur de culte', nomEn: 'Cult Infiltrator', prerequis: '2 progressions en Discipline et en Rapport', resume: 'À chaque rang, un déguisement de culte au choix, mais +2 Corruption à chaque fois.', source: 'IPG p. 64' }),
+  Object.freeze({ id: 'cypherist', nom: 'Cyphériste', nomEn: 'Cypherist', prerequis: '2 progressions en Linguistique (Chiffre) et en Logique', resume: 'Avantage aux tests pour reconnaître ou déchiffrer symboles, marques et codes secrets.', source: 'IPG p. 64' }),
+  Object.freeze({ id: 'familiar-bonded', nom: 'Lié à un familier', nomEn: 'Familiar Bonded', prerequis: null, resume: 'Permet d’acquérir un Familier ordinaire ; rang 2 : Cyber- ou Psyber-Familier ; rang 3 : l’autre type (voir chapitre VI, p. 100-110).', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'gut-instinct', nom: 'Instinct sûr', nomEn: 'Gut Instinct', prerequis: '2 progressions en Logique (Investigation)', resume: 'Lors d’une enquête, peut dépenser 1 Point de Destin pour recevoir un indice personnel du MJ sur la prochaine piste, les connexions entre indices ou la personne à interroger.', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'hardened-suspicion', nom: 'Soupçon endurci', nomEn: 'Hardened Suspicion', prerequis: '2 progressions en Vigilance et en Intuition', resume: '+1 DR aux tests de Vigilance et d’Intuition contre les xénos et les créatures alignées sur le Chaos (cultistes, mutants, démons).', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'inspired-defiance', nom: 'Défi inspiré', nomEn: 'Inspired Defiance', prerequis: '3 progressions en Discipline', resume: 'Avantage aux tests d’Endurance (Fortitude) et de Discipline pour résister à la Corruption (voir `inspiredDefiance` dans corruption.js).', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'logical-liar', nom: 'Menteur logique', nomEn: 'Logical Liar', prerequis: '2 progressions en Logique', resume: 'Test de Rapport (Tromperie) : peut dépenser 1 Point de Destin pour utiliser l’Intelligence comme caractéristique au lieu de la Sociabilité.', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'many-masks', nom: 'Multiples masques', nomEn: 'Many Masks', prerequis: '1 progression en Discrétion, plus 1 en Discrétion (Déguisement) ou Dextérité (Main leste)', resume: 'Avantage aux tests d’application d’un kit de déguisement et d’adoption d’une nouvelle identité ; rangs suivants : bouc émissaire ou révélation surprise avant le combat.', source: 'IPG p. 65' }),
+  Object.freeze({ id: 'security-augur', nom: 'Augure de sécurité', nomEn: 'Security Augur', prerequis: '3 progressions en Tech (Sécurité)', resume: 'Avantage à tous les tests pour identifier les systèmes de sécurité, interagir avec eux, les saboter, les contourner ou y accéder ; rang 2 : test de Tech (Sécurité) pour effacer les traces après les avoir utilisés.', source: 'IPG p. 66' }),
+  Object.freeze({ id: 'shadow-operative', nom: 'Opérateur de l’ombre', nomEn: 'Shadow Operative', prerequis: '3 progressions en Discrétion', resume: 'Ignore le Désavantage aux tests de Discrétion dû à la Subtilité courante.', source: 'IPG p. 66' }),
+  Object.freeze({ id: 'subtle-influencer', nom: 'Influenceur discret', nomEn: 'Subtle Influencer', prerequis: null, resume: 'La première fois qu’il contribuerait à une perte de Subtilité lors d’une mission, cette perte ne s’applique pas à lui.', source: 'IPG p. 66' }),
+  Object.freeze({ id: 'subtle-mutation', nom: 'Mutation subtile', nomEn: 'Subtle Mutation', prerequis: null, resume: 'À l’obtention puis à chaque future mutation/malignité due à la Corruption, peut tirer à la table des Mutations subtiles (p. 66) : les deux entrées (positive et négative) sont obligatoires, sans doublon (voir `utiliserMutationsSubtiles` dans corruption.js).', source: 'IPG p. 66' }),
+  Object.freeze({ id: 'subtle-psyker', nom: 'Psyker subtil', nomEn: 'Subtle Psyker', prerequis: 'Volonté 40, talent Psyker et 3 progressions en Maîtrise psychique', resume: '-10 aux jets de Phénomènes psychiques ; test Intermédiaire (+0) de Discrétion pour ne perdre aucune Subtilité en manifestant un pouvoir (voir `subtlePsyker` dans psychique.js).', source: 'IPG p. 67' }),
+  Object.freeze({ id: 'tainted-vessel', nom: 'Vase souillé', nomEn: 'Tainted Vessel', prerequis: 'Création de personnage uniquement ou discrétion du MJ ; pas un Sans-âme', resume: '-1 DR aux tests de Sociabilité ; immunisé contre les effets mutants de la Corruption ; +1 DR en Vigilance pour détecter démons et phénomènes démoniaques ; immunisé contre une nouvelle possession par la même entité (voir `taintedVessel` dans corruption.js).', source: 'IPG p. 67' }),
+  Object.freeze({ id: 'unwavering-will', nom: 'Volonté inébranlable', nomEn: 'Unwavering Will', prerequis: 'Volonté 40 et 2 progressions en Discipline', resume: 'Action gratuite : dépense 1 Point de Destin, le bonus de Volonté est doublé pour le reste de la rencontre. Voir `bonusFMUnwaveringWill`.', source: 'IPG p. 67' }),
+  Object.freeze({ id: 'you-didnt-see-anything', nom: 'Vous n’avez rien vu', nomEn: "You Didn't See Anything", prerequis: '2 progressions réparties entre Logique (Investigation), Discrétion ou Tech (Sécurité)', resume: 'En quittant une rencontre, peut annuler la perte de Subtilité qu’il y aurait causée ; test au choix de Logique (Investigation), Discrétion ou Tech (Sécurité) selon la situation.', source: 'IPG p. 67' })
+]);
+
+/**
+ * Unwavering Will (IPG p. 67) : action gratuite, 1 Point de Destin dépensé, le bonus de Volonté (BFM)
+ * est doublé pour le reste de la rencontre.
+ */
+export function bonusFMUnwaveringWill(acteur) {
+  const bfm = bonusCarac(acteur?.carac?.FM);
+  return { bfm, bfmDouble: bfm * 2, coutDestin: 1, page: 67 };
+}
+
+// ---------------------------------------------------------------------------
+// Combat et effets d'armes de l'Inquisition (IPG p. 77-93)
+// ---------------------------------------------------------------------------
+
+/** Identifiant normalisé d'une arme/munition/protection (chaîne ou objet `{ id, nom }`). */
+function idObjet(o) {
+  return typeof o === 'string' ? o : String(o?.id ?? o?.nom ?? '');
+}
+
+/**
+ * Bonus de dégâts d'une arme ou munition Tainted / Malefic (IPG p. 80, 84, 88) :
+ * `+min(Corruption, BFM)` ; doublé si l'arme a le quirk Aetheric Hunger (p. 80, « la prime de Tainted est doublée »).
+ */
+export function bonusDegatsTaintedMalefic(acteur, { aethericHunger = false } = {}) {
+  const corruption = Number(acteur?.corruption ?? 0) || 0;
+  const bfm = bonusCarac(acteur?.carac?.FM);
+  const base = Math.min(corruption, bfm); // p. 80, 84, 88 : Corruption plafonnée au BFM
+  return { bonus: aethericHunger ? base * 2 : base, base, corruption, bfm, aethericHunger, page: 80 };
+}
+
+/**
+ * Arme Graviton (IPG p. 83) : dégâts bonus égaux à l'armure de la cible (seulement si elle subit
+ * des dégâts) ; la cible doit réussir un test Intermédiaire (+0) d'Endurance ou être à terre
+ * (`a-terre`), avec -1 DR si elle porte une armure et -2 DR si l'armure est Heavy.
+ * `jet` (1-100) est facultatif : sans lui, seul le bonus est calculé.
+ */
+export function resoudreArmeGraviton({ cible, armureCible = 0, armureLourde = false, degatsInfliges = 0, jet = null } = {}) {
+  const armure = Number(armureCible) || 0;
+  const degats = Number(degatsInfliges) || 0;
+  const bonusDegats = degats > 0 ? armure : 0; // p. 83 : +dégâts = armure de la cible
+  const malusTest = armureLourde ? -2 : (armure > 0 ? -1 : 0); // p. 83 : -1 DR armure, -2 DR Heavy
+  let test = null, aTerre = false;
+  if (degats > 0 && jet !== null && jet !== undefined) {
+    const c = cible?.competences ?? {};
+    const seuil = Number(c['Endurance'] ?? cible?.carac?.E ?? 0) || 0;
+    test = prevoirTest({ seuil, jet: normaliserJet(jet), difficulte: 'intermediaire', kind: 'test', bonusDR: malusTest }); // Challenging (+0), p. 83
+    aTerre = !test.reussi; // p. 83 : échec -> à terre
+  }
+  return { bonusDegats, degatsApresBonus: degats + bonusDegats, malusTest, test, aTerre, page: 83 };
+}
+
+/**
+ * Lame Xenophase (IPG p. 79) : ignore au moins la moitié de la réduction de dégâts provenant de
+ * l'armure, des champs de force ou des pouvoirs psychiques -> il ne reste que la moitié (arrondie
+ * au inférieur) de chaque réduction.
+ */
+export function resoudreArmeXenophase({ armure = 0, champForce = 0, pouvoirPsychique = 0 } = {}) {
+  const moitie = v => Math.floor((Number(v) || 0) / 2); // p. 79 : « au moins la moitié » ignorée
+  return {
+    armureRestante: moitie(armure),
+    champForceRestant: moitie(champForce),
+    pouvoirPsychiqueRestant: moitie(pouvoirPsychique),
+    page: 79
+  };
+}
+
+/**
+ * Armes Daemonbane (IPG p. 77-78 : Daemonhammer, Nemesis Daemonhammer, Truename Staff) :
+ * - `annuleBonusArmureDaemon` : un démon frappé ne bénéficie d'aucun dé bonus d'armure (ex. trait Lesser Daemon) ;
+ * - `bonusDegatsWarp` : maniée par un psyker, Nemesis/Truename ajoute la Charge Warp courante,
+ *   doublée contre un démon (p. 78) ;
+ * - test de Discipline Intermédiaire (+0) pour le démon frappé par Nemesis (ou Truename dont le nom
+ *   y est gravé, `nomTruename: true`) : en échec, il est « déchard » (`detruit: true`, p. 77-78).
+ * `jetDiscipline` (1-100) est facultatif : sans lui, seul le test requis est signalé.
+ */
+export function resoudreArmeDaemonbane({ attaquant, cible, armeId, degats = 0, jetDiscipline = null, estDaemon = false, nomTruename = false } = {}) {
+  const id = idObjet(armeId);
+  const estDaemonbane = /daemonhammer|nemesis|truename/.test(id); // p. 77-78
+  const estNemesisOuTruename = /nemesis|truename/.test(id); // p. 78
+  const estPsyker = attaquant?.psyker === true || possedeTalent(attaquant?.talents, 'psyker');
+  const chargeWarp = Number(attaquant?.chargeWarp ?? 0) || 0;
+  const degatsEff = Number(degats) || 0;
+  const bonusDegatsWarp = (estPsyker && estNemesisOuTruename && degatsEff > 0) ? chargeWarp * (estDaemon ? 2 : 1) : 0; // p. 78
+  const testDisciplineRequis = estDaemon === true && degatsEff > 0 && estNemesisOuTruename && (/nemesis/.test(id) || nomTruename === true); // p. 77-78
+  let test = null, detruit = false;
+  if (testDisciplineRequis && jetDiscipline !== null && jetDiscipline !== undefined) {
+    const c = cible?.competences ?? {};
+    const seuil = Number(c['Discipline'] ?? cible?.carac?.FM ?? 0) || 0;
+    test = prevoirTest({ seuil, jet: normaliserJet(jetDiscipline), difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 77-78
+    detruit = !test.reussi; // p. 77-78 : « utterly unmade »
+  }
+  return {
+    annuleBonusArmureDaemon: estDaemonbane && estDaemon === true, // p. 77-78
+    bonusDegatsWarp,
+    testDisciplineRequis,
+    test,
+    detruit,
+    page: 78
+  };
+}
+
+/** Malus anti-Warp des 5 protections de l'Inquisition (IPG p. 92-93) : id -> malus appliqué aux tests contre le porteur. */
+export const MALUS_PROTECTIONS_ANTIWARP = Object.freeze({
+  'crusader-storm-shield': -10, // p. 92
+  'praesidium-protectiva': -20, // p. 93
+  'truesilver-weave': -10, // p. 93
+  'warded-armour': -10, // p. 93
+  'icon-of-the-just': -20 // p. 92
+});
+
+/**
+ * Modificateurs de combat propres à l'arsenal de l'Inquisition (IPG p. 77-93).
+ * params : `{ arme, munition, attaquant, cible, protectionsCible = [] }` (chaînes ou objets `{ id }`).
+ * Retour : `{ bonusDR, ignoreDefensive, caracDegats, bonusDegatsWarp, doubleDegatsApresReductions,
+ * ignoreArmurePsyDaemon, enflammeSiSeuilWarp, rendBFM, malusAntiWarp, sources }`.
+ */
+export function modificateursCombatInquisition({ arme, munition, attaquant, cible, protectionsCible = [] } = {}) {
+  const idArme = idObjet(arme);
+  const idMun = idObjet(munition);
+  const sources = [];
+  // p. 84 : Shuriken -> +1 DR à l'attaque
+  const bonusDR = /shuriken/.test(idArme) ? 1 : 0;
+  if (bonusDR) sources.push(84);
+  // p. 77 : Blink-Blade ignore la qualité Defensive des autres armes
+  const ignoreDefensive = /blink/.test(idArme);
+  if (ignoreDefensive) sources.push(77);
+  // p. 79 : Épée de force aeldari -> dégâts au choix selon BF ou BAg
+  const caracDegats = (/aeldari/.test(idArme) && /power|sword/.test(idArme)) ? ['F', 'Ag'] : null;
+  if (caracDegats) sources.push(79);
+  const cibleWarp = cible?.estDaemon === true || cible?.psyker === true || possedeTalent(cible?.talents, 'psyker') || (Number(cible?.seuilWarp) || 0) > 0;
+  const bfm = bonusCarac(attaquant?.carac?.FM);
+  // p. 83 (Incinerator) / p. 88 (Blessed Rounds) : +BFM dégâts vs démon ou créature à Seuil Warp
+  const bonusDegatsWarp = ((/incinerator/.test(idArme) || /blessed/.test(idMun)) && cibleWarp) ? bfm : 0;
+  if (bonusDegatsWarp) sources.push(/incinerator/.test(idArme) ? 83 : 88);
+  // p. 88 : Psybolt Rounds -> dégâts doublés APRÈS réductions vs psyker ou démon
+  const doubleDegatsApresReductions = /psybolt/.test(idMun) && (cible?.estDaemon === true || cible?.psyker === true || possedeTalent(cible?.talents, 'psyker'));
+  if (doubleDegatsApresReductions) sources.push(88);
+  // p. 82 : Psycannon ignore l'armure provenant des pouvoirs psychiques, traits démoniaques ou effets du Warp
+  const ignoreArmurePsyDaemon = /psycannon/.test(idArme);
+  if (ignoreArmurePsyDaemon) sources.push(82);
+  // p. 79 : Power Stake inflige Enflammé à une créature à Seuil Warp
+  const enflammeSiSeuilWarp = /power-stake/.test(idArme);
+  if (enflammeSiSeuilWarp) sources.push(79);
+  // p. 88 : Purgatus Stakes -> Rend (BFM) vs démon ou créature à Seuil Warp
+  const rendBFM = (/purgatus/.test(idMun) && /stake/.test(idMun) && cibleWarp) ? bfm : 0;
+  if (rendBFM) sources.push(88);
+  // p. 92-93 : malus aux tests contre le porteur des protections anti-Warp (le plus fort s'applique)
+  const malus = (protectionsCible ?? []).map(p => MALUS_PROTECTIONS_ANTIWARP[idObjet(p)] ?? 0).filter(v => v < 0);
+  const malusAntiWarp = malus.length > 0 ? Math.min(...malus) : 0;
+  if (malusAntiWarp) sources.push(92, 93);
+  return {
+    bonusDR,
+    ignoreDefensive,
+    caracDegats,
+    bonusDegatsWarp,
+    doubleDegatsApresReductions,
+    ignoreArmurePsyDaemon,
+    enflammeSiSeuilWarp,
+    rendBFM,
+    malusAntiWarp,
+    sources
+  };
 }
