@@ -28,16 +28,16 @@ const LIVRE = [
   // --- Mêlée (tableau p. 81) ---
   ['lame-teleportee', 81, 'Blink-Blade', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 8000, null, 'Exotique', [['penetrating', 2]]],
   ['griffe-venimeuse-scythienne', 81, 'Scythian Venom Talon', 'melee', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 5000, null, 'Exotique', [['inflict', 'hemorragique'], ['inflict', 'empoisonne']]],
-  ['glaive-de-duel', 81, 'Duelling Glaive', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 2, 1000, null, 'Rare', [['defensive'], ['reach'], ['two-handed']]],
+  ['glaive-de-duel', 81, 'Duelling Glaive', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 2, 1000, null, 'Très rare', [['defensive'], ['reach'], ['two-handed']]],
   ['marteau-daemoniaque-une-main', 81, 'Daemonhammer (One-handed)', 'melee', 'Mêlée (Une main)', 5, true, 'immediate', null, 1, 150000, null, 'Exotique', []],
   ['marteau-daemoniaque-deux-mains', 81, 'Daemonhammer (Two-handed)', 'melee', 'Mêlée (Deux mains)', 6, true, 'immediate', null, 2, 200000, null, 'Exotique', [['heavy', 4], ['two-handed']]],
   ['marteau-nemesis-une-main', 81, 'Nemesis Daemonhammer (One-handed)', 'melee', 'Mêlée (Une main)', 5, true, 'immediate', null, 1, 250000, null, 'Exotique', [['penetrating', 5]]],
   ['marteau-nemesis-deux-mains', 81, 'Nemesis Daemonhammer (Two-handed)', 'melee', 'Mêlée (Deux mains)', 6, true, 'immediate', null, 2, 300000, null, 'Exotique', [['heavy', 4], ['penetrating', 6], ['two-handed']]],
   ['baton-de-vrai-nom', 81, 'Truename Staff', 'melee', 'Mêlée (Deux mains)', 2, true, 'immediate', null, 2, 200000, null, 'Exotique', [['defensive'], ['two-handed']]],
-  ['baton-null', 81, 'Null Rod', 'melee', 'Mêlée (Deux mains)', 1, true, 'immediate', null, 2, 150000, null, 'Rare', [['defensive'], ['two-handed']]],
+  ['baton-null', 81, 'Null Rod', 'melee', 'Mêlée (Deux mains)', 1, true, 'immediate', null, 2, 150000, null, 'Très rare', [['defensive'], ['two-handed']]],
   ['epee-de-pouvoir-aeldari', 81, 'Aeldari Power Sword', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 150000, null, 'Exotique', [['penetrating', 4]]],
   ['lame-d-execution-ipg', 81, 'Executioner Greatblade', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 2, 150000, null, 'Exotique', [['defensive'], ['heavy', 4], ['two-handed'], ['penetrating', 4]]],
-  ['pieu-de-pouvoir', 81, 'Power Stake', 'melee', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 2, 10000, null, 'Rare', [['two-handed'], ['penetrating', 4]]],
+  ['pieu-de-pouvoir', 81, 'Power Stake', 'melee', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 2, 10000, null, 'Très rare', [['two-handed'], ['penetrating', 4]]],
   ['lame-xenophase', 81, 'Xenophase Blade', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 500000, null, 'Exotique', [['penetrating', 4]]],
   ['lame-daemoniaque', 81, 'Daemonblade', 'melee', 'Mêlée (Deux mains)', 5, true, 'immediate', null, 2, 1000000, null, 'Exotique', []],
   ['lame-corrompue', 81, 'Tainted Blade', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 1000000, null, 'Exotique', [['rend', 4]]],
@@ -45,10 +45,10 @@ const LIVRE = [
   ['psycannon', 86, 'Psycannon', 'tir', 'Tir (Artillerie)', 12, false, 'longue', 6, 3, 240000, 27000, 'Exotique', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread'], ['two-handed']]],
   ['condemnor-boltgun', 86, 'Condemnor Boltgun', 'tir', 'Tir (Arme longue)', 8, false, 'longue', 4, 2, 100000, 10000, 'Exotique', [['loud'], ['penetrating', 4], ['rapid-fire', 2], ['spread'], ['two-handed']]],
   ['condemnor-boltgun-arbalete', 86, 'Condemnor Boltgun (Stake)', 'tir', 'Tir (Arme longue)', 6, false, 'longue', 1, null, 100000, 10000, 'Exotique', [['penetrating', 4], ['two-handed']]],
-  ['arbalete-a-main', 86, 'Handbow', 'tir', 'Tir (Pistolet)', 5, false, 'courte', 1, 0, 500, 50, 'Rare', [['close'], ['penetrating', 2], ['subtle']]],
+  ['arbalete-a-main', 86, 'Handbow', 'tir', 'Tir (Pistolet)', 5, false, 'courte', 1, 0, 500, 50, 'Très rare', [['close'], ['penetrating', 2], ['subtle']]],
   ['arbalete-purgatus', 86, 'Purgatus Crossbow', 'tir', 'Tir (Arme longue)', 7, false, 'longue', 1, 1, 1900, 190, 'Exotique', [['penetrating', 4], ['reliable']]],
-  ['arbalete-a-pieux', 86, 'Stake Crossbow', 'tir', 'Tir (Arme longue)', 6, false, 'longue', 1, 1, 700, 70, 'Rare', [['penetrating', 2]]],
-  ['incinerateur', 86, 'Incinerator', 'tir', 'Tir (Arme longue)', 9, false, 'moyenne', 4, 2, 4000, 200, 'Rare', [['flamer'], ['inflict', 'enflamme'], ['loud'], ['two-handed']]],
+  ['arbalete-a-pieux', 86, 'Stake Crossbow', 'tir', 'Tir (Arme longue)', 6, false, 'longue', 1, 1, 700, 70, 'Très rare', [['penetrating', 2]]],
+  ['incinerateur', 86, 'Incinerator', 'tir', 'Tir (Arme longue)', 9, false, 'moyenne', 4, 2, 4000, 200, 'Très rare', [['flamer'], ['inflict', 'enflamme'], ['loud'], ['two-handed']]],
   ['pistolet-graviton', 86, 'Graviton Pistol', 'tir', 'Tir (Pistolet)', 4, false, 'courte', 3, 0, 1000, 200, 'Exotique', [['spread'], ['close']]],
   ['fusil-graviton', 86, 'Graviton Gun', 'tir', 'Tir (Arme longue)', 5, false, 'longue', 5, 1, 1500, 300, 'Exotique', [['spread']]],
   ['canon-kroot', 86, 'Kroot Gun', 'tir', 'Tir (Artillerie)', 8, false, 'longue', 8, 3, 15000, 1000, 'Exotique', [['heavy', 4], ['loud'], ['penetrating', 2], ['rapid-fire', 4], ['two-handed']]],
@@ -63,8 +63,8 @@ const LIVRE = [
   ['fusil-pulse', 87, 'Pulse Rifle', 'tir', 'Tir (Arme longue)', 7, false, 'extreme', 8, 1, 12000, 1000, 'Exotique', [['penetrating', 6], ['rapid-fire', 2], ['two-handed']]],
   ['pistolet-shuriken-ipg', 87, 'Shuriken Pistol', 'tir', 'Tir (Pistolet)', 6, false, 'moyenne', 4, 0, 8000, 800, 'Exotique', [['burst'], ['close'], ['penetrating', 4], ['reliable']]],
   ['fusil-shuriken', 87, 'Shuriken Rifle', 'tir', 'Tir (Arme longue)', 8, false, 'longue', 6, 1, 12000, 1200, 'Exotique', [['penetrating', 4], ['rapid-fire', 3], ['reliable'], ['two-handed']]],
-  ['fusil-arbites', 87, 'Arbites Shotgun', 'tir', 'Tir (Arme longue)', 8, false, 'longue', 8, 1, 1000, 50, 'Rare', [['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread'], ['two-handed']]],
-  ['pistolet-a-pompe', 87, 'Shotpistol', 'tir', 'Tir (Pistolet)', 7, false, 'moyenne', 4, 0, 800, 40, 'Rare', [['close'], ['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread']]],
+  ['fusil-arbites', 87, 'Arbites Shotgun', 'tir', 'Tir (Arme longue)', 8, false, 'longue', 8, 1, 1000, 50, 'Très rare', [['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread'], ['two-handed']]],
+  ['pistolet-a-pompe', 87, 'Shotpistol', 'tir', 'Tir (Pistolet)', 7, false, 'moyenne', 4, 0, 800, 40, 'Très rare', [['close'], ['inflict', 'a-terre'], ['loud'], ['reliable'], ['spread']]],
   ['armes-digitales', 87, 'Digital Weapons', 'tir', 'Tir (Pistolet)', 0, false, 'courte', 1, 0, 50000, 5000, 'Exotique', [['close'], ['subtle']]],
   ['disrupteur-neuro', 87, 'Neuro Disruptor', 'tir', 'Tir (Pistolet)', 8, false, 'courte', 3, 2, 25000, 2500, 'Exotique', [['close'], ['inflict', 'sonne'], ['penetrating', 6]]],
   ['pistolet-splinter', 87, 'Splinter Pistol', 'tir', 'Tir (Pistolet)', 5, false, 'courte', 4, 0, 10000, 1000, 'Exotique', [['burst'], ['close'], ['inflict', 'empoisonne'], ['penetrating', 2]]],
@@ -290,7 +290,7 @@ test('4 tables d100 : plages complètes 1..100 sans trou ni chevauchement, sché
     for (const e of table) for (let n = e.min; n <= e.max; n++) couverts.add(n);
     assert.equal(couverts.size, 100, `${nom} : couvre 1..100 sans trou`);
   }
-  // Aouts p. 80 : 10 plages de 10 ; effets hallucinogènes p. 90 : etats valides de regles.js.
+  // Atouts p. 80 : 10 plages de 10 ; effets hallucinogènes p. 90 : etats valides de regles.js.
   assert.deepEqual(TABLE_DAEMONBLADE_FEATURES.map(e => [e.min, e.max]), [[1, 10], [11, 20], [21, 30], [31, 40], [41, 50], [51, 60], [61, 70], [71, 80], [81, 90], [91, 100]], 'atouts p. 80 : plages imprimées');
   assert.deepEqual(TABLE_EFFETS_HALLUCINOGENES.map(e => [e.min, e.max]), [[1, 10], [11, 20], [21, 30], [31, 40], [41, 50], [51, 60], [61, 70], [71, 80], [81, 90], [91, 100]], 'effets p. 90 : plages imprimées');
   assert.deepEqual(TABLE_ARMES_CONSACREES.map(e => [e.min, e.max]), [[1, 20], [21, 40], [41, 60], [61, 80], [81, 100]], 'armes consacrées p. 133 : plages imprimées');
@@ -320,4 +320,64 @@ test('module pur : 0 import externe et gel profond des cinq exportations', () =>
   for (const e of TABLE_EFFETS_HALLUCINOGENES) gelProfondeur(e.etats, `TABLE_EFFETS_HALLUCINOGENES[${e.min}].etats`);
   gelProfondeur(TABLE_ARMES_CONSACREES, 'TABLE_ARMES_CONSACREES');
   gelProfondeur(TABLE_DEFAUTS_DAEMONBLADE, 'TABLE_DEFAUTS_DAEMONBLADE');
+});
+
+test('disponibilités : les 8 armes imprimées « Rare » au livre passent en « Très rare » (Scarce = Rare, Rare = Très rare)', () => {
+  // Vocabulaire du dépôt (armes-core.js ; core.raw.txt p. 128 : Chainsword Scarce = 'Rare', Chainaxe Rare = 'Très rare') :
+  // le « Rare » imprimé dans l'IPG (p. 81, 86, 87) se traduit donc par 'Très rare'.
+  const attendues = ['glaive-de-duel', 'baton-null', 'pieu-de-pouvoir', 'arbalete-a-main', 'arbalete-a-pieux', 'incinerateur', 'fusil-arbites', 'pistolet-a-pompe'];
+  for (const id of attendues) assert.equal(ARMES_INQUISITION[id].disponibilite, 'Très rare', `${id} : Rare imprimé au livre = 'Très rare'`);
+  // Aucune arme de l'armurerie IPG n'est en 'Rare' : ce rang est réservé au Scarce du livre, absent des tableaux p. 81, 86, 87, 91.
+  for (const id of Object.keys(ARMES_INQUISITION)) assert.notEqual(ARMES_INQUISITION[id].disponibilite, 'Rare', `${id} : 'Rare' réservé au Scarce du livre`);
+});
+
+test('règle des armes Corrompues p. 80 : bonus de Corruption jusqu’au BFM et +2 Corruption par point de Destin dépensé ou brûlé', () => {
+  for (const id of ['lame-daemoniaque', 'lame-corrompue']) {
+    const r = ARMES_INQUISITION[id].resume;
+    assert.match(r, /arme Corrompue/, `${id} : règle des armes Corrompues nommée (p. 80)`);
+    assert.match(r, /Corruption du porteur jusqu'à son bonus de Force Mentale \(BFM\)/, `${id} : bonus de dégâts = Corruption jusqu'au BFM (p. 80)`);
+    assert.match(r, /2 points de Corruption à chaque point de Destin dépensé ou brûlé/, `${id} : point de Destin dépensé ou brûlé (p. 80)`);
+  }
+});
+
+test('grenades hallucinogène et psychotroke : test pour toute créature commençant son tour dans la zone ou y entrant (p. 89-90)', () => {
+  for (const id of ['grenade-hallucinogene', 'grenade-psychotroke']) {
+    assert.match(ARMES_INQUISITION[id].resume, /commence son tour dans la zone ou y entre pendant son tour/, `${id} : déclencheur de zone (p. 89-90)`);
+  }
+  assert.match(ARMES_INQUISITION['grenade-hallucinogene'].resume, /test d'Endurance \(Poison\) Difficile \(-10\)/, 'hallucinogène : Fortitude (Poison) = Endurance (Poison) (p. 89)');
+});
+
+test('règles de combat relevées dans les resume (p. 78, 82, 85)', () => {
+  assert.match(ARMES_INQUISITION['marteau-nemesis-deux-mains'].resume, /aucun dé bonus à leur armure/, 'nemesis 2M : les démons ne bénéficient d’aucun dé bonus à leur armure (p. 78)');
+  assert.match(ARMES_INQUISITION['psycannon'].resume, /bonus normaux des munitions psybolt/, 'psycannon : s’ajoute aux bonus normaux des munitions psybolt (p. 82)');
+  assert.match(ARMES_INQUISITION['psycannon'].resume, /dégâts infligés doublés après réductions contre les démons et les psykers/, 'psycannon : dégâts psybolt doublés après réductions (p. 88)');
+  assert.match(ARMES_INQUISITION['pistolet-a-pompe'].resume, /accepte toute munition à projectiles solides ou de fusil à pompe/, 'pistolet à pompe : toute munition solide ou de fusil à pompe (p. 85)');
+  assert.match(ARMES_INQUISITION['armes-digitales'].resume, /reprend les dégâts .* et tous les autres traits/, 'armes digitales : reprend dégâts et tous les autres traits du pistolet imité (p. 85)');
+});
+
+test('armes consacrées p. 133 : Pénétrant (+2) et Déchirant (+2), bonus additifs et non valeurs fixes', () => {
+  const implacable = TABLE_ARMES_CONSACREES.find(e => e.nom === 'Implacable');
+  const castigateur = TABLE_ARMES_CONSACREES.find(e => e.nom === 'Castigateur');
+  assert.match(implacable.effet, /Pénétrant \(\+2\)/, 'Implacable 01-20 : Penetrating (+2) additif (p. 133)');
+  assert.doesNotMatch(implacable.effet, /Pénétrant \(2\)/, 'Implacable : pas la valeur fixe (2)');
+  assert.match(castigateur.effet, /Déchirant \(\+2\)/, 'Castigateur 41-60 : Rend (+2) additif (p. 133)');
+  assert.doesNotMatch(castigateur.effet, /\(2\) contre les démons/, 'Castigateur : pas la valeur fixe (2)');
+});
+
+test('détails secondaires des fiches : bâton null, mine cérébrale, gravitons (p. 78-79, 83, 89)', () => {
+  const baton = ARMES_INQUISITION['baton-null'].resume;
+  assert.match(baton, /visant la zone du porteur, un individu dans cette zone/, 'bâton null : Manifestation visant la zone ou un individu dedans (p. 78)');
+  assert.match(baton, /créature à Seuil Warp, Déchirant \(X\)/, 'bâton null : Déchirant (X) contre une créature à Seuil Warp (p. 79)');
+  const mine = ARMES_INQUISITION['mine-cerebrale-empyrienne'].resume;
+  assert.match(mine, /déclenchement automatique quand un ennemi entre dans la zone/, 'mine : déclenchement auto à l’entrée en zone (p. 89)');
+  assert.match(mine, /après une Lutte \(Entravé\)/, 'mine : fixation après Lutte/Entravé (p. 89)');
+  for (const id of ['pistolet-graviton', 'fusil-graviton']) {
+    assert.match(ARMES_INQUISITION[id].resume, /toute créature qui subit des dégâts/, `${id} : test d’Endurance seulement si la cible subit des dégâts (p. 83)`);
+  }
+});
+
+test('vocabulaire français : aucun anglicisme ni coquille signalé(e) dans le module', () => {
+  const srcModule = readFileSync(join(racine, 'imperium/donnees/armes-inquisition.js'), 'utf8');
+  const interdits = [/Volonté/, /Inflict/, /Rend \(/, /wards/, /Combi-weapon/, /Dark Age/, /plasti-crystal/, /armure de puissance/, /test de Résistance/, /Aouts/, /se fourreau/, /charrenée/, /miasme teintée/, /À la dégaine/];
+  for (const re of interdits) assert.ok(!re.test(srcModule), `terme à corriger encore présent : ${re}`);
 });
