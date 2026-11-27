@@ -507,8 +507,10 @@ test('sondeAction I27b : abjurerSorcier, psykOutGrenade, nullRodSurPsyker, warpB
 
   // Éjection hors de contrôle : d100 Réflexes, échec -> dégâts d'éjection (p. 226, MRG p. 84)
   const p5 = sansMutation(mk(), st => sondeAction(st, { action: 'testEjectionHorsDeControle', params: { occupantId: 'psy', degatsEjection: '1d10' } }, { d100: [80] }));
-  assert.deepEqual(p5.champs.map(cleBase), ['ejection-hors-de-controle', 'ejection-hors-de-controle-degats']);
-  assert.deepEqual(p5.champs.map(c => c.des), ['d100', '1d10']);
+  // I27b : le coup d'éjection frappe une localisation aléatoire (1d10, p. 226)
+  assert.deepEqual(p5.champs.map(cleBase), ['ejection-hors-de-controle', 'ejection-hors-de-controle-degats', 'localisation-ejection']);
+  assert.deepEqual(p5.champs.map(c => c.des), ['d100', '1d10', '1d10']);
+  assert.match(p5.champs[2].libelle, /Localisation \(éjection/);
   assert.match(p5.champs[1].libelle, /dégâts/);
   exigeLibelles(p5.champs);
 

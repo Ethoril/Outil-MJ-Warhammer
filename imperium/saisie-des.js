@@ -158,6 +158,7 @@ const LIBELLES_MOTIF = {
   'localisation-occupant': () => 'Localisation (occupant du véhicule, p. 227)',
   'localisation-spread': () => 'Localisation (dispersion, p. 125)',
   'localisation-chute-saut': () => 'Localisation (chute du saut, p. 70)',
+  'localisation-ejection': () => 'Localisation (éjection, p. 226)',
   'occupant-touche': () => 'Occupant touché (1d10 dégâts, p. 227)',
   'occupant-endurance': () => 'Endurance de l’occupant (MRG p. 72)',
   'equipage-touche': () => 'Équipage touché (1d10 dégâts, p. 227)',
