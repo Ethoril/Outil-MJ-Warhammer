@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BESTIAIRE_MECHANICUS_JOUEUR, ARMES_BESTIAIRE_MECHANICUS_JOUEUR } from '../../../imperium/donnees/bestiaire-mechanicus-joueur.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 import { ARMES_MECHANICUS } from '../../../imperium/donnees/armes-mechanicus.js';
@@ -42,10 +42,11 @@ const LIVRE = [
     carac: { CC: 50, CT: 50, F: 60, E: 70, Ag: 40, Int: 20, Per: 50, FM: 30, Soc: 30 },
     armure: 5, blessures: 23, critiques: 7, initiative: 9, resolution: null,
     competences: { 'Athlétisme (Force)': 70, 'Vigilance (Vue)': 60, 'Mêlée (Mains nues)': 60, 'Navigation (Surface)': 35, 'Présence (Intimidation)': 40, 'Tir (Artillerie)': 60, 'Tech (Sécurité)': 30 },
-    armes: ['griffe-a-arc', 'fusil-a-arc-lourd'],
+    armes: ['griffe-a-arc', 'fusil-a-arc-lourd-kataphron'],
     attaques: [
       { id: 'griffe-a-arc', competence: 'Mêlée (Mains nues)', valeur: 60, degatsImprimes: 6, portee: 'immediate' },
-      { id: 'fusil-a-arc-lourd', competence: 'Tir (Artillerie)', valeur: 60, degatsImprimes: 18, portee: 'longue' }
+      // p. 117 : « Burst, Loud » seuls imprimés (ni Lourde (4) ni Deux mains, contrairement à l'armurerie p. 78)
+      { id: 'fusil-a-arc-lourd-kataphron', competence: 'Tir (Artillerie)', valeur: 60, degatsImprimes: 18, portee: 'longue' }
     ]
   },
   {
@@ -65,7 +66,7 @@ const LIVRE = [
     // p. 118 : le livre imprime « Medium Construct » (et non Large) ; monture de cavalerie Skitarii (Livre de base p. 203)
     carac: { CC: 20, CT: 20, F: 40, E: 50, Ag: 50, Int: 10, Per: 40, FM: 30, Soc: 20 },
     armure: 2, blessures: 17, critiques: 5, initiative: 9, resolution: null,
-    competences: { 'Athlétisme (Course)': 50, 'Endurance (Résistance)': 60, 'Réflexes (Équilibre)': 55 },
+    competences: { 'Athlétisme (Course)': 50, 'Endurance (Résistance)': 60, 'Réflexes (Équilibre)': 55, 'Tir (Artillerie)': 25 }, // p. 118 ; Tir (Artillerie) 25 non imprimé dans les compétences, relevée du bloc d'attaques (souffle au soufre) comme pour le Serviteur armé p. 323
     armes: ['morsure', 'pattes-griffues', 'souffle-soufre'],
     attaques: [
       { id: 'morsure', competence: 'Mêlée (Mains nues)', valeur: 20, degatsImprimes: 4, portee: 'immediate' },
@@ -99,12 +100,13 @@ const LIVRE = [
     carac: { CC: 50, CT: 50, F: 40, E: 50, Ag: 30, Int: 20, Per: 20, FM: 20, Soc: 20 },
     armure: 4, blessures: 16, critiques: 5, initiative: 5, resolution: null,
     competences: { 'Athlétisme (Force)': 50, 'Endurance (Résistance)': 60, 'Tech (Sécurité)': 25 },
-    armes: ['servoclaw', 'igniteur-incendine', 'fusil-melta', 'blaster-phosphore'],
+    armes: ['griffe-serviteur-combat', 'igniteur-incendine', 'fusil-melta-serviteur', 'blaster-phosphore'],
     attaques: [
-      // p. 120 coquille : « 7 + SL » imprimés alors que la griffe de serviteur (p. 323) vaut 2 + bonus de F = 6 pour F 40
-      { id: 'servoclaw', competence: 'Mêlée (Mains nues)', valeur: 50, degatsImprimes: 7, portee: 'immediate' },
+      // p. 120 coquille : 7 + DR imprimés = 3 + bonus de F 4 (F 40), contre 2 + bonus de F pour la griffe de serviteur p. 323 (6 pour F 40)
+      { id: 'griffe-serviteur-combat', competence: 'Mêlée (Mains nues)', valeur: 50, degatsImprimes: 7, portee: 'immediate' },
       { id: 'igniteur-incendine', competence: 'Tir (Artillerie)', valeur: 50, degatsImprimes: 6, portee: 'longue' },
-      { id: 'fusil-melta', competence: 'Tir (Arme longue)', valeur: 50, degatsImprimes: 16, portee: 'moyenne' },
+      // p. 120 : « Loud, Rend (5) » seuls imprimés (pas de Deux mains, contrairement à l'armurerie Livre de base p. 133)
+      { id: 'fusil-melta-serviteur', competence: 'Tir (Arme longue)', valeur: 50, degatsImprimes: 16, portee: 'moyenne' },
       { id: 'blaster-phosphore', competence: 'Tir (Artillerie)', valeur: 50, degatsImprimes: 8, portee: 'moyenne' }
     ]
   },
@@ -123,11 +125,11 @@ const LIVRE = [
     carac: { CC: 40, CT: 40, F: 40, E: 40, Ag: 60, Int: 40, Per: 60, FM: 30, Soc: 30 },
     armure: 2, blessures: 15, critiques: 4, initiative: 17, resolution: 5,
     competences: { Athlétisme: 50, 'Vigilance (Vue)': 70, 'Vigilance (Ouïe)': 70, Discipline: 40, 'Intuition (Alentours)': 70, 'Navigation (Pistage)': 50, 'Présence (Commandement)': 40, 'Tir (Arme longue)': 45 },
-    armes: ['fusil-galvanique', 'caliver-plasma', 'masse-a-choc'],
+    armes: ['fusil-galvanique', 'caliver-plasma', 'masse-a-choc-skitarii'],
     attaques: [
       { id: 'fusil-galvanique', competence: 'Tir (Arme longue)', valeur: 45, degatsImprimes: 8, portee: 'longue' },
       { id: 'caliver-plasma', competence: 'Tir (Arme longue)', valeur: 45, degatsImprimes: 10, portee: 'longue' },
-      { id: 'masse-a-choc', competence: 'Mêlée (Une main)', valeur: 40, degatsImprimes: 6, portee: 'immediate' }
+      { id: 'masse-a-choc-skitarii', competence: 'Mêlée (Une main)', valeur: 40, degatsImprimes: 6, portee: 'immediate' }
     ]
   },
   {
@@ -145,18 +147,19 @@ const LIVRE = [
     id: 'skitarii-vanguard-alpha', page: 151, nomEn: 'Skitarii Vanguard Alpha', role: 'elite', taille: 'moyenne', vitesse: 'normale', techThrall: false,
     carac: { CC: 40, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 50, FM: 40, Soc: 40 },
     armure: 2, blessures: 16, critiques: 4, initiative: 14, resolution: 5,
-    competences: { 'Vigilance (Vue)': 55, 'Intuition (Humains)': 60, 'Logique (Investigation)': 55, 'Mêlée (Une main)': 50, 'Présence (Interrogatoire)': 50, 'Tir (Arme longue)': 55, 'Rapport (Questionnement)': 50, 'Tech (Sécurité)': 50 },
-    armes: ['carabine-radium', 'masse-a-choc'],
+    competences: { 'Vigilance (Vue)': 55, 'Intuition (Humains)': 60, 'Logique (Enquête)': 55, 'Mêlée (Une main)': 50, 'Présence (Interrogatoire)': 50, 'Tir (Arme longue)': 55, 'Rapport (Questionnement)': 50, 'Tech (Sécurité)': 50 },
+    armes: ['carabine-radium', 'masse-a-choc-skitarii'],
     attaques: [
       { id: 'carabine-radium', competence: 'Tir (Arme longue)', valeur: 55, degatsImprimes: 8, portee: 'moyenne' },
-      { id: 'masse-a-choc', competence: 'Mêlée (Une main)', valeur: 50, degatsImprimes: 6, portee: 'immediate' }
+      { id: 'masse-a-choc-skitarii', competence: 'Mêlée (Une main)', valeur: 50, degatsImprimes: 6, portee: 'immediate' }
     ]
   },
   {
     id: 'skitarii-vanguard', page: 151, nomEn: 'Skitarii Vanguard', role: 'troupe', taille: 'moyenne', vitesse: 'normale', techThrall: false,
+    // p. 151 coquille : initiative 11 imprimée contre 4 (Ag 25 + Per 25) + 5 Protocoles = 9 ; valeur imprimée retenue (initiativeFixe)
     carac: { CC: 30, CT: 35, F: 35, E: 40, Ag: 25, Int: 35, Per: 25, FM: 35, Soc: 20 },
     armure: 2, blessures: 14, critiques: 0, initiative: 11, resolution: 3,
-    competences: { 'Logique (Investigation)': 45, 'Tir (Arme longue)': 45, 'Tech (Sécurité)': 40 },
+    competences: { 'Logique (Enquête)': 45, 'Tir (Arme longue)': 45, 'Tech (Sécurité)': 40 },
     armes: ['carabine-radium', 'couteau'],
     attaques: [
       { id: 'carabine-radium', competence: 'Tir (Arme longue)', valeur: 45, degatsImprimes: 8, portee: 'moyenne' },
@@ -349,11 +352,139 @@ test('gel profond récursif : chaque objet/tableau des données est gelé', () =
   }
 });
 
-test('coquilles du livre notées visiblement (p. 118, 119, 120, 150)', () => {
+test('coquilles du livre notées visiblement (p. 118, 119, 120, 150, 151)', () => {
   assert.match(parId.get('kataphron-destroyer').notes, /Coquille du livre/, 'Kataphron Destroyer : compétence imprimée p. 118 mélangeant Mêlée et Athlétisme');
-  assert.match(parId.get('combat-servitor').notes, /Coquille du livre/, 'Combat Servitor : servo-claw 7 + SL pour F 40 (2 + BF = 6, p. 323) (p. 120)');
-  assert.match(parId.get('combat-servitor').armesProfil[0].note, /coquille/i, 'attaque servo-claw : coquille notée');
+  assert.match(parId.get('combat-servitor').notes, /Coquille du livre/, 'Combat Servitor : servo-griffe 7 + DR p. 120 = 3 + bonus de F 4 (F 40), contre 2 + bonus de F pour la griffe de serviteur p. 323 (p. 120)');
+  assert.match(parId.get('combat-servitor').armesProfil[0].note, /coquille/i, 'attaque griffe-serviteur-combat : coquille notée');
   assert.match(parId.get('auto-proxy-servitor').notes, /Coquille du livre/, 'Auto-Proxy Servitor : formulation du couvert p. 119');
   assert.match(parId.get('technomedic-servitor').notes, /12 000.*15 000/s, 'Technomedic Servitor : coût 12 000 p. 120 vs 15 000 table p. 116');
   assert.match(parId.get('skitarii-ranger-alpha').notes, /Coquille du livre/, 'Ranger Alpha : le trait omnispex du bloc répète le mot Vanguard (p. 150)');
+  assert.match(parId.get('skitarii-ranger').notes, /Coquille du livre/, 'Ranger p. 150 : mêmes coquilles « Vanguard » (omnispex) et « Rangerrs » (protocoles) que le Ranger Alpha');
+  assert.match(parId.get('skitarii-vanguard').notes, /Coquille du livre.*initiative 11/s, 'Vanguard p. 151 : initiative 11 imprimée contre 4 (Ag 25 + Per 25) + 5 Protocoles = 9');
+  assert.match(parId.get('serberys-cybercanid').notes, /contradiction/, 'Cybercanid p. 118 : « Medium Construct » vs règle des montures (Livre de base p. 203)');
+});
+
+test('serberys p. 118 : compétence Tir (Artillerie) 25 relevée du bloc d’attaques, seuilCompetence = 25 (et non CT 20)', () => {
+  const c = parId.get('serberys-cybercanid');
+  assert.equal(c.carac.CT, 20, 'sans compétence imprimée, le repli serait CT 20 (p. 316)');
+  assert.equal(c.competences['Tir (Artillerie)'], 25, 'score imprimé dans le bloc d’attaques (souffle au soufre, p. 118), comme le Serviteur armé p. 323');
+  assert.match(c.notes, /bloc d’attaques/, 'provenance notée dans notes');
+  // normaliserProfil ne conserve pas armesProfil : la compétence ajoutée garantit le bon seuil
+  assert.equal(seuilCompetence(normaliserProfil(c), 'Tir (Artillerie)', 'CT'), 25);
+});
+
+test('serberys p. 118 : Pattes augmétiques = +1 DR (et non +1 bonus de F) aux tests de Force concernés', () => {
+  const c = parId.get('serberys-cybercanid');
+  assert.match(c.traitsTexte, /Pattes augmétiques : \+1 DR aux tests de Force concernés/, 'p. 118 : « +1 SL » = +1 DR');
+  assert.ok(!/Pattes augmétiques : \+1 bonus de F/.test(c.traitsTexte), 'le livre n’imprime pas un bonus de Force');
+  assert.match(c.traitsTexte, /chercher ou traquer/, 'p. 118 : +2 DR pour chercher ou traquer une cible sentie');
+});
+
+test('armes dédiées fidèles aux statblocks p. 117 et 120 (écarts avec les armureries notés)', () => {
+  // Kataphron Breacher p. 117 : « Burst, Loud » seuls ; l’armurerie p. 78 ajoute Lourde (4) et Deux mains
+  const arc = ARMES_BESTIAIRE_MECHANICUS_JOUEUR['fusil-a-arc-lourd-kataphron'];
+  assert.equal(arc.degatsBase, 18);
+  assert.equal(arc.portee, 'longue');
+  assert.deepEqual(arc.traits.map(x => x.id), ['burst', 'loud'], 'traits imprimés p. 117 seulement');
+  assert.ok(ARMES_MECHANICUS['fusil-a-arc-lourd'].traits.some(x => x.id === 'heavy' && x.valeur === 4), 'écart documenté : Lourde (4) dans l’armurerie p. 78');
+  assert.ok(ARMES_MECHANICUS['fusil-a-arc-lourd'].traits.some(x => x.id === 'two-handed'), 'écart documenté : Deux mains dans l’armurerie p. 78');
+  const breacher = parId.get('kataphron-breacher');
+  assert.ok(breacher.armes.includes('fusil-a-arc-lourd-kataphron') && !breacher.armes.includes('fusil-a-arc-lourd'));
+  assert.ok(breacher.armesProfil.some(a => a.id === 'fusil-a-arc-lourd-kataphron'));
+  // Combat Servitor p. 120 : melta « Loud, Rend (5) » sans Deux mains (armurerie Livre de base p. 133), chargeur non imprimé
+  const melta = ARMES_BESTIAIRE_MECHANICUS_JOUEUR['fusil-melta-serviteur'];
+  assert.equal(melta.degatsBase, 16);
+  assert.equal(melta.portee, 'moyenne');
+  assert.deepEqual(melta.traits.map(x => x.id), ['loud', 'rend'], 'traits imprimés p. 120 seulement');
+  assert.equal(melta.traits.find(x => x.id === 'rend').valeur, 5);
+  assert.equal(melta.chargeur, null, 'chargeur non imprimé dans le statblock p. 120');
+  assert.ok(ARMES_CORE['fusil-melta'].traits.some(x => x.id === 'two-handed'), 'écart documenté : Deux mains dans l’armurerie p. 133');
+  // Combat Servitor p. 120 : servo-griffe 7 + DR = 3 + bonus de F 4, contre 2 + bonus de F pour la griffe de serviteur p. 323
+  const griffe = ARMES_BESTIAIRE_MECHANICUS_JOUEUR['griffe-serviteur-combat'];
+  assert.equal(griffe.degatsBase, 3);
+  assert.equal(griffe.ajouteBF, true);
+  assert.deepEqual(griffe.traits.map(x => x.id), ['penetrating']);
+  assert.equal(ARMES_BESTIAIRE_CORE_1['servoclaw'].degatsBase, 2, 'griffe de serviteur de l’armurerie (p. 323) : 2 + bonus de F');
+  const cs = parId.get('combat-servitor');
+  assert.ok(cs.armes.includes('griffe-serviteur-combat') && !cs.armes.includes('servoclaw'));
+  assert.ok(cs.armes.includes('fusil-melta-serviteur') && !cs.armes.includes('fusil-melta'));
+  assert.equal(cs.armesProfil[0].id, 'griffe-serviteur-combat');
+  assert.equal(cs.armesProfil[0].degatsBase, 3);
+  assert.equal(cs.armesProfil[0].degatsBase + bonusCarac(cs.carac.F), 7, '7 + DR imprimés p. 120 pour F 40');
+});
+
+test('disponibilités de la table p. 116 : Rare du livre = « Très rare » dans le dépôt (armes-core.js)', () => {
+  const attendu = {
+    'kastelan-robot': /1 000 000 solars, Exotique \(table p\. 116\)/,
+    'kataphron-breacher': /250 000 solars, Très rare \(table p\. 116\)/,
+    'kataphron-destroyer': /300 000 solars, Très rare \(table p\. 116\)/,
+    'serberys-cybercanid': /200 000 solars, Exotique \(table p\. 116\)/,
+    'auto-proxy-servitor': /15 000 solars, Très rare \(table p\. 116\)/,
+    'breacher-servitor': /15 000 solars, Très rare \(table p\. 116\)/,
+    'combat-servitor': /15 000 solars, Très rare \(table p\. 116\)/,
+    'technomedic-servitor': /12 000 solars.*15 000 solars, Très rare/s
+  };
+  for (const [id, motif] of Object.entries(attendu)) {
+    assert.match(parId.get(id).notes, motif, `${id} : coût et disponibilité de la table p. 116`);
+  }
+  // Scarce et Rare coexistent dans la table p. 116 : « Rare » du livre se traduit « Très rare » (pas « Rare »)
+  for (const p of BESTIAIRE_MECHANICUS_JOUEUR) {
+    assert.ok(!/Rare \(table p\. 116\)/.test(p.notes), `${p.id} : « Rare » du livre doit s’écrire « Très rare »`);
+  }
+});
+
+test('dégâts de mêlée notés « X + DR » (p. 316 : le livre imprime « X + SL », bonus de F inclus dans le X)', () => {
+  const armesMelee = Object.values(ARMES_BESTIAIRE_MECHANICUS_JOUEUR).filter(a => a.ajouteBF === true);
+  assert.ok(armesMelee.length >= 8, 'armes de mêlée du catalogue');
+  for (const a of armesMelee) {
+    assert.match(a.resume, /\+ DR pour F \d+/, `arme ${a.id}.resume : « X + DR pour F NN »`);
+    assert.ok(!/\+ bonus de F pour F/.test(a.resume), `arme ${a.id}.resume : plus de « X + bonus de F pour F »`);
+  }
+  // note du Kastelan p. 117 : arme de corps à corps optionnelle 7 + DR pour F 60 (1 + bonus de F)
+  assert.match(parId.get('kastelan-robot').notes, /7 \+ DR pour F 60 soit 1 \+ bonus de F/, 'arme de corps à corps optionnelle du Kastelan (p. 117)');
+  // notes des attaques de profil
+  const notesAttaques = BESTIAIRE_MECHANICUS_JOUEUR.flatMap(p => p.armesProfil).map(a => a.note ?? '').join(' ');
+  assert.ok(!/\+ bonus de F imprimés/.test(notesAttaques), 'notes d’attaques : dégâts imprimés notés « X + DR imprimés », jamais « X + bonus de F imprimés »');
+  assert.match(notesAttaques, /7 \+ DR imprimés p\. 120 = 3 \+ bonus de F 4/, 'servo-griffe p. 120');
+  // aucun « X + bonus de F » ne subsiste dans les textes du module
+  for (const p of BESTIAIRE_MECHANICUS_JOUEUR) {
+    for (const champ of ['traitsTexte', 'notes']) {
+      assert.ok(!/\+ bonus de F pour F/.test(p[champ] ?? ''), `${p.id}.${champ} : « X + DR », pas « X + bonus de F pour F »`);
+    }
+  }
+});
+
+test('vocabulaire du dépôt et remarques mineures (p. 113, 118, 128, 150, 151)', () => {
+  // possessions : « raiments de Skitarii » (et non « haillons »), « maître » (et non « handler »)
+  for (const id of ['skitarii-ranger-alpha', 'skitarii-ranger', 'skitarii-vanguard-alpha', 'skitarii-vanguard']) {
+    assert.match(parId.get(id).notes, /raiments de Skitarii/, `${id} : possessions p. 150-151`);
+    assert.ok(!/haillons/.test(parId.get(id).notes), `${id} : plus de « haillons »`);
+  }
+  for (const p of BESTIAIRE_MECHANICUS_JOUEUR) {
+    assert.ok(!/handler/i.test(p.traitsTexte ?? ''), `${p.id} : « handler » -> « maître » (vehicules.js)`);
+  }
+  assert.match(parId.get('serberys-cybercanid').traitsTexte, /ordre de son maître/, 'Bien dressé p. 118');
+  assert.match(parId.get('auto-proxy-servitor').traitsTexte, /à son maître/, 'Vision partagée p. 119');
+  // noms du dépôt : Galette doctrinale, Œil d’Achille, trait Close = « Rapprochée »
+  assert.match(parId.get('kastelan-robot').traitsTexte, /Galette doctrinale/, 'Doctrina wafer -> Galette doctrinale (protections-mechanicus.js)');
+  assert.ok(!/Doctrina wafer/i.test(parId.get('kastelan-robot').traitsTexte));
+  assert.match(parId.get('auto-proxy-servitor').traitsTexte, /Œil d’Achille/, 'Achillan Eye -> Œil d’Achille (protections-mechanicus.js)');
+  assert.ok(!/achillien/i.test(parId.get('auto-proxy-servitor').traitsTexte));
+  assert.match(ARMES_BESTIAIRE_MECHANICUS_JOUEUR['blaster-phosphore'].resume, /Rapprochée/, 'trait Close -> « Rapprochée » (armes-core.js)');
+  assert.ok(!/\bCourte\b/.test(ARMES_BESTIAIRE_MECHANICUS_JOUEUR['blaster-phosphore'].resume), 'plus de « Courte » pour le trait Close');
+  // instincts alignés sur vehicules.js (table p. 113) : Distance, Téméraire, « ou défend son maître »
+  assert.match(parId.get('kastelan-robot').traitsTexte, /Distance \(tire sur l’ennemi le plus proche/, 'instinct Distance (p. 113, 116)');
+  assert.match(parId.get('combat-servitor').traitsTexte, /Mêlée ou Distance, Téméraire/, 'instincts p. 120');
+  assert.match(parId.get('kataphron-breacher').traitsTexte, /Mêlée \(charge l’ennemi le plus proche ou défend son maître\)/, 'instinct Mêlée p. 113, 117');
+  assert.ok(!/Sans peur|À distance/.test(BESTIAIRE_MECHANICUS_JOUEUR.map(p => p.traitsTexte).join(' ')), 'plus de « Sans peur » ni « À distance »');
+  // cohérence compétences : « Logique (Enquête) » comme donnees-depart.js et bestiaire-core
+  assert.equal(parId.get('skitarii-vanguard-alpha').competences['Logique (Enquête)'], 55, 'p. 151');
+  assert.equal(parId.get('skitarii-vanguard').competences['Logique (Enquête)'], 45, 'p. 151');
+  // slug dédié pour la masse à choc des Skitarii (nomEn « Shock Maul » aussi porté par l’électro-matraque, Core p. 128)
+  assert.ok(ARMES_BESTIAIRE_MECHANICUS_JOUEUR['masse-a-choc-skitarii'], 'slug masse-a-choc-skitarii');
+  assert.ok(!ARMES_BESTIAIRE_MECHANICUS_JOUEUR['masse-a-choc'], 'plus d’id masse-a-choc');
+  assert.ok(!ARMES_CORE['masse-a-choc-skitarii'] && !ARMES_CORE['masse-a-choc'], 'l’électro-matraque reste la seule masse à choc du Core');
+  for (const id of ['skitarii-ranger-alpha', 'skitarii-vanguard-alpha']) {
+    assert.ok(parId.get(id).armes.includes('masse-a-choc-skitarii'), `${id} : masse à choc skitarii`);
+  }
 });
