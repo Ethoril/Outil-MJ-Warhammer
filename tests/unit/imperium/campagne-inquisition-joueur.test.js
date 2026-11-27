@@ -609,7 +609,7 @@ test('ACTIVITES_ENTRE_MISSIONS IPG : 22 activités (4 groupe, 10 individuelles, 
   assert.equal(consulterActivite('infiltrate-a-cult').difficulte, 'ardu'); // p. 134-135
   // Infiltrate a Cult : +1 Corruption sur échec de l'infiltrateur, test de Rapport (Tromperie) contre l'éjection (p. 135).
   assert.match(consulterActivite('infiltrate-a-cult').resume, /\+1 Corruption/);
-  assert.match(consulterActivite('infiltrate-a-cult').resume, /Rapport \(Tromperie\).*éjectés/s);
+  assert.match(consulterActivite('infiltrate-a-cult').resume, /si tous échouent.*Rapport \(Tromperie\).*éjecté/s); // test d'éjection seulement si tous échouent (p. 135)
   assert.equal(consulterActivite('learn-a-true-name').prerequisOrdo, 'ordo-malleus');
   assert.equal(consulterActivite('learn-a-true-name').competence, 'Discipline (Psychique)'); // p. 135
   assert.equal(consulterActivite('learn-a-true-name').carac, 'FM');
