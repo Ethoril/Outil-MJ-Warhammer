@@ -234,11 +234,9 @@ function rendreJaugesCorruption(etat) {
   for (const p of (etat?.participants ?? []).filter(enJeu)) {
     const corruption = Number(p?.corruption ?? 0) || 0;
     const seuil = seuilCorruptionDe(p); // lu par le moteur (corruption.js), jamais recalculé ici
-    const depasse = corruption > seuil;
     const palier = palierPossessionDe(corruption);
     html += '<p class="jauge-corruption" data-participant="' + esc(p.id) + '">' +
       '<strong>' + esc(p.nom) + '</strong> — Corruption : <strong>' + corruption + ' / Seuil ' + seuil + '</strong>';
-    if (depasse) html += ' <span class="alerte" role="alert">au-delà du Seuil : test de seuil à lancer (testerSeuilCorruption, p. 221)</span>';
     if (p?.possession?.actif) html += ' <span class="alerte" role="alert">possédé' + (palier ? ' (palier « ' + esc(palier.nom) + ' », IGG p. 81)' : '') + '</span>';
     if (p?.connecteNoosphere) html += ' <small>(connecté à la noosphère, PL p. 131)</small>';
     html += '</p>';
@@ -271,7 +269,7 @@ function blocExposition(etat, ui, acteur) {
     '<label>Bonus de DR <input type="number" min="-5" max="5" id="corr-bonusdr" value="0"></label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="corr-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="corr-desavantages" value="0"></label>' +
-    '<label><input type="checkbox" id="corr-inspireddefiance"> Inspired Defiance (Avantage, IPG p. 65)</label>' +
+    '<label><input type="checkbox" id="corr-inspireddefiance"> <span title="Inspired Defiance">Défiance inspirée</span> (Avantage, IPG p. 65)</label>' +
     '<span class="saisie-des" id="des-exposition" data-zone-des="exposition" data-id="' + esc(cible) +
     '" data-niveau="mineure" data-origine="ordinaire" data-nbaugmetiques="0" data-bonusdr="0" data-avantages="0" data-desavantages="0" data-inspireddefiance="0"></span>' +
     '<button type="button" id="exposer-corruption" class="principal">Exposer à la Corruption</button></fieldset>';
@@ -316,11 +314,11 @@ function blocNoosphere(etat, ui, acteur) {
   const p = (etat?.participants ?? []).find(x => x.id === cible);
   const tether = p ? aDataTetherNoospherique(p) : null; // lu par le moteur (corruption.js)
   const connectes = (etat?.participants ?? []).filter(x => enJeu(x) && x.connecteNoosphere === true);
-  let html = '<fieldset class="action-noosphere"><legend>Noosphère (PL p. 131 ; data-tether PL p. 97)</legend>' +
+  let html = '<fieldset class="action-noosphere"><legend>Noosphère (PL p. 131 ; attache de données PL p. 97)</legend>' +
     '<label>Personnage <select id="noos-id">' + optionsParticipants(etat) + '</select></label>' +
     (tether
       ? '<p class="avis">Data-tether noosphérique présent (PL p. 97) : connexion possible (PL p. 131).</p>'
-      : '<p class="avis">Aucun data-tether noosphérique (PL p. 97) : la connexion est impossible (PL p. 131).</p>') +
+      : '<p class="avis">Aucune <span title="data-tether">attache de données</span> noosphérique (PL p. 97) : la connexion est impossible (PL p. 131).</p>') +
     '<label>Avantages <input type="number" min="0" max="5" id="noos-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="noos-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-connexion-noosphere" data-zone-des="connexion-noosphere" data-id="' + esc(cible) +
@@ -405,7 +403,7 @@ function blocPossession(etat, ui, acteur) {
 /** Bloc « Lame de démon » (IPG p. 80) et « Fortify Sanctity » (IPG p. 130). */
 function blocLameEtSanctity(etat, ui, acteur) {
   const cible = ui.cibleLame ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
-  let html = '<fieldset class="action-daemonblade"><legend>Lame de démon (Daemonblade, IPG p. 80)</legend>' +
+  let html = '<fieldset class="action-daemonblade"><legend><span title="Daemonblade">Lame de démon</span> (IPG p. 80)</legend>' +
     '<label>Porteur <select id="lame-id">' + optionsParticipants(etat) + '</select></label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="lame-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="lame-desavantages" value="0"></label>' +
@@ -414,7 +412,7 @@ function blocLameEtSanctity(etat, ui, acteur) {
     '<button type="button" id="tirer-daemonblade" class="principal">Tirer la Lame de démon (une fois par rencontre, p. 80)</button>' +
     '<label><input type="checkbox" id="lame-destin" checked> Point de Destin dépensé/brûlé avec l’arme souillée</label>' +
     '<button type="button" data-action="corruption-daemonblade" data-id="' + esc(cible) + '" data-depense="1">Corruption de l’arme souillée (+2, p. 80, sans dé)</button></fieldset>';
-  html += '<fieldset class="action-fortify-sanctity"><legend>Fortify Sanctity (IPG p. 130)</legend>' +
+  html += '<fieldset class="action-fortify-sanctity"><legend><span title="Fortify Sanctity">Fortifier la sainteté</span> (IPG p. 130)</legend>' +
     '<label>Personnage <select id="sanctity-id">' + optionsParticipants(etat) + '</select></label>' +
     '<label>Exposition annulée <select id="sanctity-niveau">' + optionsNiveaux('mineure') + '</select></label>' +
     '<label>Compétence <select id="sanctity-competence"><option value="Discipline (Sang-froid)">Discipline (Sang-froid), p. 130</option><option value="Endurance (Douleur)">Endurance (Douleur), p. 130</option></select></label>' +

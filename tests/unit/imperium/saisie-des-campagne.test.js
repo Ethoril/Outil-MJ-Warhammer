@@ -133,3 +133,9 @@ test('sondeCampagne : erreurs du moteur remontées sans mutation (action inconnu
   // sondeAction (rencontre) inchangé : toujours exporté et fonctionnel
   assert.equal(typeof sondeAction, 'function');
 });
+
+test('sondeCampagne : campagne absente (sauvegarde v1) lue comme neuve, sans exception', () => {
+  const p = sondeCampagne(undefined, { action: 'tirerEvenementEntreMissions', params: {} });
+  assert.ok(Array.isArray(p.champs));
+  assert.equal(p.erreur, undefined);
+});

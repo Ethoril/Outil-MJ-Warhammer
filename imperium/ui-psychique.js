@@ -52,7 +52,13 @@ const repeter = (n, libelle = 'manuel') => Array.from({ length: Math.max(0, Numb
 function drAbjurations(dataset, rencontre) {
   const brut = String(dataset?.abjurations ?? '').trim();
   if (brut) return brut.split(',').map(s => Number(s.trim())).filter(Number.isFinite);
-  return (rencontre?.abjurationsEnCours ?? []).map(a => Number(a?.dr ?? 0)).filter(Number.isFinite);
+  return abjurationsDuRound(rencontre).map(a => Number(a?.dr ?? 0)).filter(Number.isFinite);
+}
+
+/** Abjurations rangées pour le round en cours seulement : une abjuration vise la tentative en cours (p. 163). */
+function abjurationsDuRound(rencontre) {
+  const round = rencontre?.round ?? null;
+  return (rencontre?.abjurationsEnCours ?? []).filter(a => (a?.round ?? null) === round);
 }
 
 /** Sources anti-psychiques cochées (IPG p. 78, 93, 95-96, 108) -> objet `antiPsy` transmis au moteur. */
@@ -111,7 +117,7 @@ export const REQUETES_ZONES = Object.freeze({
       relanceScrollSur: dataset?.relancesur === 'perils' ? 'perils' : 'phenomenes' // p. 95
     }
   }),
-  // Abjuration « Deny the Witch! » hors du tour (p. 163) : data-id, data-abhor, data-boon, data-avantages, data-desavantages
+  // Abjuration du sorcier hors du tour (p. 163) : data-id, data-abhor, data-boon, data-avantages, data-desavantages
   'abjuration': dataset => ({
     action: 'abjurerSorcier',
     params: {
@@ -129,7 +135,7 @@ export const REQUETES_ZONES = Object.freeze({
     action: 'nullRodSurPsyker',
     params: { cibleId: dataset?.cibleid, premiereFoisDuJour: dataset?.premiere === '1' || dataset?.premiere === 'true' }
   }),
-  // Warp Buffer du Psyber-Familier (IPG p. 108) : data-maitreid, data-familierid
+  // Tampon Warp du Psyber-Familier (IPG p. 108) : data-maitreid, data-familierid
   'warp-buffer': dataset => ({ action: 'warpBuffer', params: { maitreId: dataset?.maitreid, familierId: dataset?.familierid } }),
   // Invocation de démon (IGG p. 82) : data-id, data-drajoute (vide = test de Discipline (Sang-froid))
   'invocation': dataset => ({
@@ -198,7 +204,7 @@ function rendreJaugeWarp(p) {
  * Panneau psychique de la rencontre : jauges Charge Warp / Seuil des psykers en jeu, pouvoirs
  * soutenus, formulaire « Manifester un pouvoir » (91 pouvoirs, case Pousser, abjurations adverses,
  * anti-psychique), « Purgation », puis les actions hors du tour (abjuration, Psyk-out, Null,
- * Warp Buffer, invocation, Daemonhost). `etat` = la rencontre ; `ui` = sélections mémorisées
+ * Tampon Warp, invocation, hôte de démon). `etat` = la rencontre ; `ui` = sélections mémorisées
  * (ex. `ui.pouvoir`). Retourne une chaîne HTML intégrable dans #action (app.js, I32).
  */
 export function rendrePanneauPsychique(etat, ui = {}) {
@@ -218,7 +224,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
 
   // --- Manifester un pouvoir (p. 161-163) ---
   if (estPsyker) {
-    const abj = etat?.abjurationsEnCours ?? [];
+    const abj = abjurationsDuRound(etat);
     const drs = abj.map(a => Number(a?.dr ?? 0)).join(',');
     const premier = ui.pouvoir ?? POUVOIRS_CATALOGUE[0]?.id ?? '';
     html += '<fieldset class="action-manifester"><legend>Manifester un pouvoir (p. 161-163)</legend>' +
@@ -253,18 +259,18 @@ export function rendrePanneauPsychique(etat, ui = {}) {
       '<label><input type="checkbox" id="psy-scroll"> Rouleau consacré (relance une fois, p. 95)</label>' +
       '<label>Aide du Psyber-Familier <select id="psy-aide"><option value="0">aucune (p. 108)</option>' +
       '<option value="1">rang 1 : Avantage au test</option><option value="2">rang 2 : Avantage aussi aux Phénomènes</option></select></label>' +
-      '<label><input type="checkbox" id="psy-subtle"> Subtle Psyker (-10 aux Phénomènes, p. 67)</label>' +
+      '<label><input type="checkbox" id="psy-subtle"> Psyker subtil (-10 aux Phénomènes, p. 67)</label>' +
       '<label>Relancer sur <select id="psy-relancesur"><option value="phenomenes">Phénomènes (p. 95)</option><option value="perils">Périls du Warp (p. 95)</option></select></label>' +
       '<span class="saisie-des" id="des-purgation" data-zone-des="purgation" data-id="' + esc(acteur.id) +
       '" data-horscombat="0" data-scroll="0" data-aide="0" data-subtle="0" data-relancesur="phenomenes"></span>' +
       '<button type="button" id="purgation" class="principal">Purger la Charge Warp</button></fieldset>';
   }
 
-  // --- Abjuration « Deny the Witch! », y compris hors du tour de l'acteur courant (p. 163) ---
+  // --- Abjurer le sorcier, y compris hors du tour de l'acteur courant (p. 163) ---
   if (psykers.length) {
-    html += '<fieldset class="action-abjuration"><legend>Abjurer le sorcier « Deny the Witch! » (p. 163, Courte portée)</legend>' +
+    html += '<fieldset class="action-abjuration"><legend>Abjurer le sorcier (p. 163, Courte portée)</legend>' +
       '<label>Psyker abjurateur <select id="abj-psyker">' + optionsParticipants(etat, p => estPsykerOuCreatureWarp(p)) + '</select></label>' +
-      '<label><input type="checkbox" id="abj-abhor"> Abhor the Witch (+10, p. 108)</label>' +
+      '<label><input type="checkbox" id="abj-abhor"> Abhorre la sorcière (+10, p. 108)</label>' +
       '<label>Faveur du condamnateur <select id="abj-boon"><option value="0">rang 0 (Courte portée)</option><option value="1">rang 1 (Avantage)</option>' +
       '<option value="2">rang 2 (Moyenne portée)</option><option value="3">rang 3 (Longue portée)</option></select></label>' +
       '<label>Avantages <input type="number" min="0" max="5" id="abj-avantages" value="0"></label>' +
@@ -274,7 +280,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
       '<button type="button" id="abjurer" class="principal">Abjurer le sorcier</button></fieldset>';
   }
 
-  // --- Grenade Psyk-out (IPG p. 91), Bâton de Null (IPG p. 79), Warp Buffer (IPG p. 108) ---
+  // --- Grenade Psyk-out (IPG p. 91), Bâton de Null (IPG p. 79), Tampon Warp (IPG p. 108) ---
   html += '<fieldset class="action-psyk-out"><legend>Grenade Psyk-out (IPG p. 91)</legend>' +
     '<label>Zone <select id="psykout-zone">' + optionsZones(etat) + '</select></label>' +
     '<span class="saisie-des" id="des-psyk-out" data-zone-des="psyk-out" data-zoneid="' + esc(etat?.zones?.[0]?.id ?? '') + '"></span>' +
@@ -287,7 +293,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
       '<span class="saisie-des" id="des-null-rod" data-zone-des="null-rod" data-cibleid="' + esc(psykers[0].id) + '" data-premiere="0"></span>' +
       '<button type="button" id="null-rod" class="principal">Frapper avec le bâton</button></fieldset>';
 
-    html += '<fieldset class="action-warp-buffer"><legend>Warp Buffer du Psyber-Familier (IPG p. 108)</legend>' +
+    html += '<fieldset class="action-warp-buffer"><legend>Tampon Warp du Psyber-Familier (IPG p. 108)</legend>' +
       '<label>Maître <select id="buffer-maitre">' + optionsParticipants(etat, p => estPsykerOuCreatureWarp(p)) + '</select></label>' +
       '<label>Familier <select id="buffer-familier">' + optionsParticipants(etat, estPsyberFamilier) + '</select></label>' +
       '<span class="saisie-des" id="des-warp-buffer" data-zone-des="warp-buffer" data-maitreid="' + esc(psykers[0].id) +

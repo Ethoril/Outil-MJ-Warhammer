@@ -128,7 +128,7 @@ test('périmètre Core / PL : ACTIVITES_CAMPAGNE et TABLES_EVENEMENTS_CAMPAGNE e
 // Rendu du panneau : chaîne HTML pure, zones vides, Patron / Influence / Contacts / Consolidation
 // ---------------------------------------------------------------------------
 
-test('rendrePanneauCampagne : fiche Patron (Core p. 17-44), Boons/Handicaps résolus dans les tables du moteur', () => {
+test('rendrePanneauCampagne : fiche Patron (Core p. 17-44), Avantages/Handicaps résolus dans les tables du moteur', () => {
   const etat = etatBase();
   const html = sansMutation(etat, e => rendrePanneauCampagne(e));
   assert.equal(typeof html, 'string');
@@ -138,7 +138,7 @@ test('rendrePanneauCampagne : fiche Patron (Core p. 17-44), Boons/Handicaps rés
   assert.match(html, /Motivation : Connaissance \(Core p\. 27\)/);
   assert.match(html, /Comportement : Curieux \(Core p\. 28\)/);
   assert.match(html, /Solde : standard \(Core p\. 28\)/);
-  assert.match(html, /Boons : Ameliorator \(Core p\. 29-36\)/, 'nom du Boon résolu via BOONS_PATRON');
+  assert.match(html, /Avantages du Patron<\/span> : Ameliorator \(Core p\. 29-36\)/, 'nom du Boon résolu via BOONS_PATRON, libellé français');
   assert.match(html, /Handicaps : Ennemi \(Core p\. 37-41\)/, 'nom de la Liability résolu via LIABILITIES_PATRON');
   assert.match(html, new RegExp(`value="${PATRONS_PREDEFINIS[0].id}">${PATRONS_PREDEFINIS[0].nom}`), 'Patron pré-tiré MRG p. 123-124');
   assert.match(html, /data-action="patron-predefini" data-patron-id="auditor-apsilon-decantus"/);

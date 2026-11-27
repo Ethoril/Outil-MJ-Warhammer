@@ -31,7 +31,7 @@ import {
 // I31b — sondage de la campagne (campagne.js) : mêmes contrat et fournisseur enregistreur
 // que sondeAction, sur une copie, sans aucune règle relue ici.
 import {
-  ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions
+  ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions, creerCampagne
 } from './campagne.js';
 
 // ---------------------------------------------------------------------------
@@ -414,7 +414,8 @@ function executerActionCampagneSurCopie(copie, requete, des) {
  * Retourne `{ champs: [{ cle, type, des, libelle, valeurSaisie? }], pretends, erreur? }`.
  */
 export function sondeCampagne(campagne, requete, { d100 = [], lancers = [] } = {}) {
-  const copie = JSON.parse(JSON.stringify(campagne));
+  // campagne absente (sauvegarde v1) : lue comme une campagne neuve, sans réécrire la donnée
+  const copie = JSON.parse(JSON.stringify(campagne ?? creerCampagne()));
   const jets = [...d100];
   const valeurs = [...lancers];
   const champs = [];
