@@ -29,6 +29,7 @@ const ASSETS_TO_CACHE = [
   './imperium/vehicules.js',
   './imperium/ui-psychique.js',
   './imperium/ui-vehicules-montures.js',
+  './imperium/ui-corruption.js',
   './imperium/campagne.js',
   './imperium/donnees/pouvoirs-core-1.js',
   './imperium/donnees/pouvoirs-core-2.js',

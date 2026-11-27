@@ -1086,3 +1086,19 @@ test('verifierWarp à deux participants : l’attente n’est pas chaînée à e
   assert.equal(s2.enAttente, null, 'le choix n’est pas redemandé');
   assert.deepEqual(participant(s2, 'psy').perilsEnAttente, { excedent: 3 });
 });
+
+test('Forger son âme : un test de seuil raté avec forgerAme brûle 1 point de Destin, sans mutation (Core p. 220, 224)', () => {
+  const reserve = reservePsyker();
+  let s = commencerRound(composerRencontre(reserve, ['psy']));
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, corruption: 12, destin: 3, destinBrule: 0, destinMax: 3 } : p) };
+  // Discipline 40, jet 90 -> échec ; Forger son âme : aucune mutation, 1 Destin brûlé (p. 220)
+  const s2 = pur(s, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM', forgerAme: true }, desScriptes({ d100: [90] })));
+  const p = participant(s2, 'psy');
+  assert.equal(p.destinBrule, 1);
+  assert.equal(p.destin, 2);
+  assert.ok(s2.journal.some(j => /Forger son âme/.test(j.texte) && /p\. 220/.test(j.texte)));
+  // plus aucun Destin à brûler : refusé
+  const sans = { ...s, participants: s.participants.map(q => q.id === 'psy' ? { ...q, destinBrule: 3 } : q) };
+  const s3 = pur(sans, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM', forgerAme: true }, desScriptes({ d100: [] })));
+  assert.match(s3.journal.at(-1).texte, /ne peut plus brûler/);
+});
