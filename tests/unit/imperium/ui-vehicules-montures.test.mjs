@@ -320,3 +320,8 @@ test('ui-vehicules-montures.js : module pur sans DOM, rendu en chaîne, imports 
   assert.equal(typeof rendrePanneauMonture(rencontreBase()), 'string');
   assert.equal(typeof rendrePanneauVehicules(rencontreBase()), 'string');
 });
+
+test('éjection : aucun dégât imposé par défaut, le livre n’en imprime pas (Core p. 226, MRG p. 84)', () => {
+  const r = REQUETES_ZONES.ejection({ occupantid: 'passager', degatsejection: '', difficulte: 'intermediaire' });
+  assert.equal(r.params.degatsEjection, null);
+});

@@ -425,3 +425,22 @@ test('testEjectionHorsDeControle : le coup d’éjection est réduit par l’arm
   const r = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [80], lancer: [['1d10', 4], ['1d10', 7]] })));
   assert.equal(participant(r, 'psy').blessures, 2);
 });
+
+test('composerRencontre recopie Tech-thrall, familier d’Inquisition et monture liée du profil (PL p. 112, IPG p. 101, IGG p. 173)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, { id: 'fam', nom: 'Familier', kind: 'PNJ', camp: 'pj', role: 'troupe', taille: 'petite', vitesse: 'normale',
+    carac: { CC: 30, CT: 30, F: 20, E: 20, Ag: 40, Int: 20, Per: 40, FM: 30, Soc: 10 }, competences: {}, armure: 0, armes: [], resolution: 1,
+    modeFamilier: 'familier-inquisition', categorieFamilier: 'psyber-familier', source: 'profil de test' });
+  reserve = ajouterProfil(reserve, { id: 'disque', nom: 'Disque', kind: 'PNJ', camp: 'ennemi', role: 'elite', taille: 'moyenne', vitesse: 'rapide',
+    carac: { CC: 30, CT: 30, F: 30, E: 30, Ag: 40, Int: 10, Per: 30, FM: 30, Soc: 10 }, competences: {}, armure: 0, armes: [], resolution: 1,
+    montureLiee: true, source: 'profil de test' });
+  reserve = ajouterProfil(reserve, { id: 'thrall', nom: 'Serviteur', kind: 'PNJ', camp: 'pj', role: 'troupe', taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 30, CT: 30, F: 30, E: 30, Ag: 20, Int: 10, Per: 20, FM: 20, Soc: 5 }, competences: {}, armure: 0, armes: [], resolution: 1,
+    techThrall: true, source: 'profil de test' });
+  const s = composerRencontre(reserve, ['fam', 'disque', 'thrall']);
+  assert.equal(participant(s, 'fam').modeFamilier, 'familier-inquisition');
+  assert.equal(participant(s, 'fam').categorieFamilier, 'psyber-familier');
+  assert.equal(participant(s, 'disque').montureLiee, true);
+  assert.equal(participant(s, 'thrall').techThrall, true);
+  assert.equal(participant(s, 'thrall').modeFamilier, null);
+});

@@ -340,12 +340,15 @@ function blocEperonner(etat, v) {
 }
 
 /** Bloc « réparer en combat » (PL p. 103) : technicien à bord (hors conducteur), jusqu'à 2 choix. */
+/** Libellés français des choix de réparation (PL p. 103). */
+const LIBELLE_REPARATION = Object.freeze({ bossele: 'Bosselé', arme: 'Arme', 'armure-avant': 'Armure avant', 'armure-cote': 'Armure côté', vitesse: 'Vitesse' });
+
 function blocReparer(etat, v) {
   const aBord = (etat?.participants ?? []).filter(p => p.vehiculeId === v.id && enJeu(p) && p.posteVehicule !== 'conducteur');
   const choix = ['bossele', 'arme', 'armure-avant', 'armure-cote', 'vitesse'];
   return '<label>Technicien <select class="veh-technicien">' + aBord.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('') + '</select></label>' +
     '<fieldset class="choix-reparation"><legend>Jusqu’à 2 réparations (PL p. 103)</legend>' +
-    choix.map(c => '<label><input type="checkbox" class="veh-choix-reparation" value="' + esc(c) + '"> ' + esc(c) + '</label>').join('') + '</fieldset>' +
+    choix.map(c => '<label><input type="checkbox" class="veh-choix-reparation" value="' + esc(c) + '"> ' + esc(LIBELLE_REPARATION[c] ?? c) + '</label>').join('') + '</fieldset>' +
     '<span class="saisie-des" id="des-reparer-' + esc(v.id) + '" data-zone-des="reparer-vehicule" data-vehiculeid="' + esc(v.id) +
     '" data-technicienid="' + esc(aBord[0]?.id ?? '') + '" data-choix=""></span>' +
     '<button type="button" class="principal veh-reparer">Réparer en combat (PL p. 103)</button>';
@@ -381,9 +384,10 @@ function blocActionMRG(etat, v) {
 function blocEjection(etat, v) {
   const occupants = (etat?.participants ?? []).filter(p => p.vehiculeId === v.id && enJeu(p));
   return '<label>Occupant <select class="veh-ejection-occupant">' + occupants.map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('') + '</select></label>' +
-    '<label>Dégâts d’éjection <input type="text" class="veh-ejection-degats" value="1d10"> (p. 226)</label>' +
+    // Le livre n'imprime aucun dégât d'éjection (le 1d10 de la p. 226 est celui d'un crash) : le MJ en saisit s'il le décide
+    '<label>Dégâts d’éjection, si le MJ en décide <input type="text" class="veh-ejection-degats" value=""></label>' +
     '<span class="saisie-des" id="des-ejection-' + esc(v.id) + '" data-zone-des="ejection" data-occupantid="' + esc(occupants[0]?.id ?? '') +
-    '" data-degatsejection="1d10" data-difficulte="intermediaire"></span>' +
+    '" data-degatsejection="" data-difficulte="intermediaire"></span>' +
     '<button type="button" class="principal veh-ejection">Test d’éjection (p. 226, MRG p. 84)</button>';
 }
 

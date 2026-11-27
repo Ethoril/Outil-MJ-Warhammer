@@ -201,6 +201,11 @@ export function normaliserProfil(donnees = {}) {
     bouclier: normaliserBouclier(donnees.bouclier),
     augmetiques: Array.isArray(donnees.augmetiques) ? donnees.augmetiques.map(String) : [],
     techThrall: donnees.techThrall === true,
+    // Familiers d'Inquisition (IPG p. 101-110, mode distinct des Tech-thralls) et monture liée (IGG p. 173) :
+    // champs facultatifs, absents lus comme vides
+    modeFamilier: donnees.modeFamilier ? String(donnees.modeFamilier) : null,
+    categorieFamilier: donnees.categorieFamilier ? String(donnees.categorieFamilier) : null,
+    montureLiee: donnees.montureLiee === true,
     suivi: kind === 'PJ' ? copie(donnees.suivi) ?? null : null
   };
 }
