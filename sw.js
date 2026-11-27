@@ -42,6 +42,8 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/bestiaire-core-4.js',
   './imperium/donnees/bestiaire-mechanicus-joueur.js',
   './imperium/donnees/bestiaire-mechanicus-mj.js',
+  './imperium/donnees/protections-inquisition.js',
+  './imperium/donnees/bestiaire-inquisition-joueur.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
