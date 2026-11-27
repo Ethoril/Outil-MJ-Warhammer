@@ -1,0 +1,500 @@
+// Lot I27 : extension du moteur de rencontre (options p. 314, psychique, corruption, montures, vehicules).
+// Toutes les regles sont deleguees aux moteurs purs (regles.js, psychique.js, corruption.js, vehicules.js) ;
+// ce fichier ne teste que le relais : pages Core Book citees (page PDF = page imprimée), PL = Mechanicus joueur.
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import {
+  composerRencontre, definirOptionsRegles, reporterSurReserve,
+  commencerRound, passerTour,
+  attaquerMelee, attaquerDistance, choisirTirEnMelee, choisirInversion, engager, desengager,
+  basculerChampForce, parerBouclierZone,
+  manifesterPouvoir, purgerWarp, cesserPouvoirSoutenu,
+  exposerCorruption, testerSeuilCorruption, executerRiteBinaire, connecterNoosphere, duelNoospherique,
+  monterSurCreature, descendreDeMonture, deplacerZone,
+  ajouterVehicule, embarquerVehicule, deplacerVehicule, attaquerVehicule,
+  manoeuvreEvasiveVehicule, eperonnerVehicule, reparerVehicule,
+  participant, retirerEtat
+} from '../../../imperium/rencontre.js';
+import { reserveDeDepart } from '../../../imperium/donnees-depart.js';
+import { ajouterProfil, trouverProfil } from '../../../imperium/profils.js';
+
+/** Fournisseur de des scriptes : un appel par dé ; dé manquant -> RangeError. */
+function desScriptes({ d100 = [], lancer = [] } = {}) {
+  const jets = [...d100], valeurs = [...lancer];
+  return {
+    d100(meta) {
+      const e = jets.shift();
+      if (e === undefined) throw new RangeError(`d100 non scripté demandé (${JSON.stringify(meta)})`);
+      return typeof e === 'number' ? e : { jet: e.jet };
+    },
+    lancer(expression) {
+      if (/^[+-]?\d+$/.test(String(expression).trim())) return Number(expression);
+      const e = valeurs.shift();
+      if (!e) throw new RangeError(`lancer non scripté demandé (${expression})`);
+      assert.equal(e[0], expression, 'expression de dé inattendue');
+      return e[1];
+    }
+  };
+}
+
+/** Applique fn à l'état sans jamais le mutter : vérifie la pureté à chaque action. */
+function pur(s, fn) {
+  const snapshot = JSON.stringify(s);
+  const r = fn(s);
+  assert.equal(JSON.stringify(s), snapshot, 'l’état passé en paramètre ne doit pas être muté');
+  return r;
+}
+
+const ZONES2 = [{ id: 'zone-1', nom: 'Zone 1', traits: [] }, { id: 'zone-2', nom: 'Zone 2', traits: [] }];
+
+const CARAC_BASE = { CC: 40, CT: 50, F: 30, E: 40, Ag: 60, Int: 40, Per: 60, FM: 51, Soc: 40 };
+
+/** Réserve avec un PJ psyker (champ réfracteur + bouclier) et un PJ simple témoin. */
+function reservePsyker() {
+  let r = reserveDeDepart();
+  r = ajouterProfil(r, {
+    id: 'psy', nom: 'Psyker', kind: 'PJ', camp: 'pj',
+    taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE },
+    competences: { Tir: 60, Mêlée: 60, 'Maîtrise psychique': 50, 'Discipline (Psychique)': 50, 'Discipline': 40, 'Endurance (Douleur)': 50, Tech: 60, Pilotage: 50, Athlétisme: 40 },
+    armure: 0, armes: ['pistolet-laser', 'canon-a-main', 'electro-matraque'], resolution: 3, destinMax: 3,
+    psyker: { assermente: true, seuilWarpBonus: 0, pouvoirs: ['smite'] },
+    champForce: { id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false },
+    bouclier: { nom: 'Bouclier énergétique', rating: 3 },
+    suivi: { corruption: 3, mutations: ['mutation-x'], malignites: [], perilsTech: ['peril-y'], blessures: 0, critiques: [], destin: 3, destinBrule: 0, etats: [] },
+    source: 'profil de test I27'
+  });
+  return r;
+}
+
+/** Profil PNJ cible simple (camp ennemi, zone 1). */
+function profilCible(id, extra = {}) {
+  return {
+    id, nom: id, kind: 'PNJ', role: 'troupe', camp: 'ennemi',
+    taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 35, CT: 35, F: 30, E: 40, Ag: 40, Int: 20, Per: 30, FM: 30, Soc: 20 },
+    competences: { Mêlée: 40, Tir: 40, Endurance: 50, 'Endurance (Douleur)': 50 },
+    armure: 0, armes: ['couteau'], resolution: 1, ...extra, source: 'profil de test I27'
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Etat initial etendu et options p. 314 (desactivees par defaut)
+// ---------------------------------------------------------------------------
+
+test('composerRencontre : champs etendus I27 initialises, options p. 314 eteintes par defaut, definirOptionsRegles (p. 314)', () => {
+  const reserve = reservePsyker();
+  const s = composerRencontre(reserve, ['psy', 'ganger']);
+  const p = participant(s, 'psy');
+  assert.equal(p.chargeWarp, 0);
+  assert.deepEqual(p.pouvoirsSoutenus, []);
+  assert.equal(p.perilsEnAttente, null);
+  assert.equal(p.corruption, 3); // repris du suivi (p. 221-224)
+  assert.deepEqual(p.mutations, ['mutation-x']);
+  assert.deepEqual(p.malignites, []);
+  assert.deepEqual(p.perilsTech, ['peril-y']);
+  assert.equal(p.montureId, null);
+  assert.equal(p.sanglage, false);
+  assert.equal(p.champForce.id, 'refractor'); // clone du profil (p. 142)
+  assert.equal(p.champForce.actif, true);
+  assert.equal(p.bouclier.rating, 3);
+  assert.equal(p.bouclierZoneBloquee, null);
+  assert.equal(p.evasionVehiculeDR, 0);
+  assert.deepEqual(s.vehicules, []);
+  assert.deepEqual(s.options, { tirEnMelee: false, resistanceEtats: false, possessionDemoniaque: false, marquesPhysiquesChaos: false });
+  // definirOptionsRegles : patch fusionne, desactivable a tout moment (p. 314)
+  const s2 = pur(s, st => definirOptionsRegles(st, { tirEnMelee: true }));
+  assert.equal(s2.options.tirEnMelee, true);
+  assert.equal(s2.options.resistanceEtats, false);
+  const s3 = pur(s2, st => definirOptionsRegles(st, { tirEnMelee: false, resistanceEtats: true }));
+  assert.equal(s3.options.tirEnMelee, false);
+  assert.equal(s3.options.resistanceEtats, true);
+  assert.throws(() => definirOptionsRegles(s, 'tirEnMelee'), RangeError);
+});
+
+test('Daemonhost : 70 de Corruption a l\'entree uniquement avec l\'option possessionDemoniaque (IGG p. 81)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilCible('hote-de-demon', { nom: 'Hôte de démon' }));
+  const sans = composerRencontre(reserve, ['hote-de-demon']);
+  assert.equal(participant(sans, 'hote-de-demon').corruption, 0);
+  const avec = composerRencontre(reserve, ['hote-de-demon'], { optionsRegles: { possessionDemoniaque: true } });
+  assert.equal(participant(avec, 'hote-de-demon').corruption, 70); // IGG p. 81
+  assert.equal(avec.options.possessionDemoniaque, true);
+});
+
+// ---------------------------------------------------------------------------
+// Report sur reserve : corruption et suites (p. 221-224)
+// ---------------------------------------------------------------------------
+
+test('reporterSurReserve reporte aussi corruption, mutations, malignites, perilsTech sur le suivi du PJ', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy']);
+  // exposition mineure a la Corruption, test de Discipline echoue -> gain integral 1 (p. 221)
+  const des = desScriptes({ d100: [80] }); // Discipline 40, jet 80 : échec
+  s = pur(s, st => exposerCorruption(st, { id: 'psy', niveau: 'mineure' }, des));
+  assert.equal(participant(s, 'psy').corruption, 4); // 3 + 1 (p. 221)
+  const r2 = reporterSurReserve(reserve, s);
+  const suivi = trouverProfil(r2, 'psy').suivi;
+  assert.equal(suivi.corruption, 4);
+  assert.deepEqual(suivi.mutations, ['mutation-x']);
+  assert.deepEqual(suivi.perilsTech, ['peril-y']);
+  assert.deepEqual(suivi.malignites, []);
+});
+
+// ---------------------------------------------------------------------------
+// Champs de force (p. 142) : reduction avant l'armure, Surcharge, flash de conversion
+// ---------------------------------------------------------------------------
+
+test('champ de force : reduction avant l\'armure (p. 142), Surcharge -> hors service, basculerChampForce', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilCible('cible', { camp: 'pj',
+    champForce: { id: 'refractor', nom: 'Champ réfracteur', protection: '1d10', overload: 6, actif: true, horsService: false }
+  }));
+  reserve = ajouterProfil(reserve, {
+    id: 'tireur', nom: 'Tireur', kind: 'PNJ', role: 'elite', camp: 'ennemi',
+    taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 40, CT: 50, F: 30, E: 40, Ag: 70, Int: 40, Per: 70, FM: 30, Soc: 40 },
+    competences: { Tir: 60 }, armure: 0, armes: ['pistolet-laser', 'canon-a-main'], resolution: 2,
+    source: 'profil de test I27'
+  });
+  let s = composerRencontre(reserve, ['cible', 'tireur'], { zones: ZONES2 });
+  s = commencerRound(s); // initiative : tireur (14) avant cible (7)
+  assert.equal(s.ordre[0], 'tireur');
+  // tir 1 : pistolet-laser (5) jet 30 -> DR +3 ; champ 1d10=4 absorbe 4 sur 5 -> reste 1 ; armure 0 -> 1+3 = 4 dégâts
+  let des = desScriptes({ d100: [30], lancer: [['1d10', 4]] });
+  s = pur(s, st => attaquerDistance(st, { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, des));
+  assert.equal(participant(s, 'cible').blessures, 4); // p. 142 : le champ réduit AVANT l'armure
+  assert.equal(participant(s, 'cible').champForce.actif, true);
+  assert.equal(participant(s, 'cible').champForce.horsService, false);
+  // tir 2 : canon-a-main (8) >= overload 6 -> Surcharge, dégâts annulés par le champ, champ hors service (p. 142)
+  des = desScriptes({ d100: [10] }); // DR +5
+  s = pur(s, st => attaquerDistance(st, { id: 'tireur', cibleId: 'cible', armeId: 'canon-a-main', modeDefense: 'aucune' }, des));
+  const c = participant(s, 'cible');
+  assert.equal(c.champForce.horsService, true);
+  assert.equal(c.champForce.actif, false);
+  assert.equal(c.blessures, 9); // 4 + (0 apres champ + DR 5 - armure 0)
+  // basculerChampForce : refuse sur un champ hors service, sinon active/desactive (p. 142)
+  const bloque = basculerChampForce(s, { id: 'cible', actif: true });
+  assert.equal(bloque.journal.at(-1).type, 'erreur');
+  let s2 = composerRencontre(reserve, ['cible', 'tireur']);
+  s2 = pur(s2, st => basculerChampForce(st, { id: 'cible', actif: false }));
+  assert.equal(participant(s2, 'cible').champForce.actif, false);
+  assert.throws(() => basculerChampForce(s2, { id: 'cible', actif: 'oui' }), RangeError);
+});
+
+test('champ de conversion : flash aveuglant sur 10+ dégâts réduits, toute la Zone sauf le porteur (p. 142, 356)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, {
+    id: 'conv', nom: 'Porteur', kind: 'PJ', camp: 'pj',
+    taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE },
+    competences: {}, armure: 0, armes: ['epee'], resolution: 3, destinMax: 3,
+    champForce: { id: 'conversion', nom: 'Champ de conversion', protection: '2d10', overload: 20, actif: true, horsService: false },
+    source: 'profil de test I27'
+  });
+  reserve = ajouterProfil(reserve, {
+    id: 'temoin', nom: 'Témoin', kind: 'PJ', camp: 'pj',
+    taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE, Per: 20, Ag: 20 },
+    competences: {}, armure: 0, armes: ['epee'], resolution: 3, destinMax: 3, source: 'profil de test I27'
+  });
+  reserve = ajouterProfil(reserve, {
+    id: 'lourd', nom: 'Lourd', kind: 'PNJ', role: 'elite', camp: 'ennemi',
+    taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 50, CT: 35, F: 60, E: 40, Ag: 70, Int: 20, Per: 70, FM: 30, Soc: 20 },
+    competences: { Mêlée: 60 }, armure: 0, armes: ['arme-lourde'], resolution: 2, source: 'profil de test I27'
+  });
+  let s = composerRencontre(reserve, ['conv', 'temoin', 'lourd']);
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'lourd');
+  // mêlée arme-lourde : 4 + BF 6 (F 60) = 10 dégâts de base ; jet 10 -> DR +5 ; champ 2d10=10 absorbe les 10 -> flash (p. 142)
+  const des = desScriptes({ d100: [10], lancer: [['2d10', 10]] });
+  s = pur(s, st => attaquerMelee(st, { id: 'lourd', cibleId: 'conv', armeId: 'arme-lourde', modeDefense: 'aucune' }, des));
+  assert.equal(s.enAttente?.type, 'inversion'); // Avantage « non opposé » (p. 211) -> choix d'inversion (p. 189)
+  s = pur(s, st => choisirInversion(st, 'keep', des));
+  const conv = participant(s, 'conv');
+  const temoin = participant(s, 'temoin');
+  assert.ok(temoin.etats.some(e => e.id === 'aveugle'), 'le témoin de la Zone est Aveuglé (p. 142, 356)');
+  assert.ok(!conv.etats.some(e => e.id === 'aveugle'), 'le porteur du champ de conversion est exclu du flash (p. 142)');
+  assert.equal(conv.blessures, 5); // 0 après champ + DR 5 - armure 0
+  assert.equal(conv.champForce.actif, true); // 10 < overload 20 : pas de Surcharge
+});
+
+test('bouclier parant une Zone : +rating d\'armure contre les tirs hors de la Zone (p. 142, 207)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, {
+    id: 'pareur', nom: 'Porteur', kind: 'PJ', camp: 'pj',
+    taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE, Per: 20, Ag: 20 },
+    competences: {}, armure: 0, armes: ['epee'], resolution: 3, destinMax: 3,
+    bouclier: { nom: 'Bouclier énergétique', rating: 3 }, source: 'profil de test I27'
+  });
+  reserve = ajouterProfil(reserve, {
+    id: 'tireur2', nom: 'Tireur', kind: 'PNJ', role: 'elite', camp: 'ennemi',
+    taille: 'moyenne', vitesse: 'normale',
+    carac: { CC: 40, CT: 50, F: 30, E: 40, Ag: 70, Int: 40, Per: 70, FM: 30, Soc: 40 },
+    competences: { Tir: 60 }, armure: 0, armes: ['fusil-laser'], resolution: 2,
+    zoneId: undefined, source: 'profil de test I27'
+  });
+  let s = composerRencontre(reserve, [
+    { id: 'pareur', zoneId: 'zone-1' },
+    { id: 'tireur2', zoneId: 'zone-2' }
+  ], { zones: ZONES2 });
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'tireur2');
+  s = pur(s, st => parerBouclierZone(st, { id: 'pareur', zoneSourceId: 'zone-2' }));
+  assert.equal(participant(s, 'pareur').bouclierZoneBloquee, 'zone-2');
+  // fusil-laser (6) jet 30 -> DR +3 ; armure 0 + bouclier 3 -> 6+3-3 = 6 dégâts (p. 142)
+  const des = desScriptes({ d100: [30] });
+  s = pur(s, st => attaquerDistance(st, { id: 'tireur2', cibleId: 'pareur', armeId: 'fusil-laser', modeDefense: 'aucune' }, des));
+  assert.equal(participant(s, 'pareur').blessures, 6);
+  // hors de la zone bloquee ou sans bouclier : pas de bonus (p. 142)
+  const des2 = desScriptes({ d100: [30] });
+  let s2 = pur(s, st => attaquerDistance(st, { id: 'tireur2', cibleId: 'pareur', armeId: 'fusil-laser', modeDefense: 'aucune' }, des2));
+  // bouclierZoneBloquee reste 'zone-2' mais ne s'applique qu'au prochain tour du porteur : toujours actif ici
+  assert.equal(participant(s2, 'pareur').blessures, 12);
+});
+
+// ---------------------------------------------------------------------------
+// Option p. 314 « Tir en mêlée » : -1 DR par engagé, balle perdue
+// ---------------------------------------------------------------------------
+
+test('option tirEnMelee : balle perdue automatique (1 engagé) puis choix du MJ via choisirTirEnMelee (p. 314)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('cible'));
+  reserve = ajouterProfil(reserve, { id: 'allie1', nom: 'Allié 1', kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE, Per: 10, Ag: 10 }, competences: {}, armure: 0, armes: ['epee'], resolution: 3, destinMax: 3, source: 'test I27' });
+  reserve = ajouterProfil(reserve, { id: 'allie2', nom: 'Allié 2', kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_BASE, Per: 10, Ag: 20 }, competences: {}, armure: 0, armes: ['epee'], resolution: 3, destinMax: 3, source: 'test I27' });
+  let s = composerRencontre(reserve, ['psy', 'cible', 'allie1', 'allie2'], { zones: ZONES2, optionsRegles: { tirEnMelee: true } });
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'psy'); // initiative 12
+  s = pur(s, st => engager(st, 'allie1', 'cible'));
+  s = pur(s, st => engager(st, 'allie2', 'cible'));
+  // jet 60 = seuil Tir 60 (DR +0) ; -1 DR par engagé (2 engagés) -> DR -2 : échec, mais aurait réussi sans pénalité -> balle perdue
+  let des = desScriptes({ d100: [60] });
+  let s2 = pur(s, st => attaquerDistance(st, { id: 'psy', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, des));
+  assert.equal(s2.enAttente?.type, 'tir-en-melee');
+  assert.deepEqual(s2.enAttente.candidats.sort(), ['allie1', 'allie2']);
+  assert.equal(participant(s2, 'cible').blessures, 0);
+  // le MJ choisit allie2 comme victime de la balle perdue (p. 314)
+  des = desScriptes({});
+  s2 = pur(s2, st => choisirTirEnMelee(st, 'allie2', des));
+  assert.equal(s2.enAttente, null);
+  assert.ok(participant(s2, 'allie2').blessures > 0, 'la balle perdue touche allie2 (p. 314)');
+  assert.equal(participant(s2, 'cible').blessures, 0);
+  const rate = choisirTirEnMelee(s2, 'inconnu', des);
+  assert.equal(rate.journal.at(-1).type, 'erreur');
+  // un seul engagé éligible : balle perdue appliquée directement, sans attente
+  let s3 = pur(s, st => desengager(st, 'allie2', 'cible'));
+  des = desScriptes({ d100: [60] });
+  s3 = pur(s3, st => attaquerDistance(st, { id: 'psy', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, des));
+  assert.equal(s3.enAttente, null);
+  assert.ok(participant(s3, 'allie1').blessures > 0, 'balle perdue automatique sur le seul engagé (p. 314)');
+  assert.equal(participant(s3, 'cible').blessures, 0);
+  // sans l'option, le même jet (DR +0, jet = seuil) touche la cible normalement
+  let s4 = composerRencontre(reserve, ['psy', 'cible', 'allie1'], { zones: ZONES2 });
+  s4 = commencerRound(s4);
+  s4 = pur(s4, st => engager(st, 'allie1', 'cible'));
+  des = desScriptes({ d100: [60] });
+  s4 = pur(s4, st => attaquerDistance(st, { id: 'psy', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, des));
+  assert.ok(participant(s4, 'cible').blessures > 0, 'sans l\'option p. 314, pas de pénalité de mêlée');
+});
+
+// ---------------------------------------------------------------------------
+// Option p. 314 « Résistance aux États » : test avant Inflict (p. 314, 124)
+// ---------------------------------------------------------------------------
+
+test('option resistanceEtats : test de résistance avant la condition Inflict (p. 314)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('c1'));
+  // Per distincte pour c2 : évite l'égalité d'Initiative c1/c2 (décision en attente, p. 198)
+  reserve = ajouterProfil(reserve, profilCible('c2', { carac: { CC: 35, CT: 35, F: 30, E: 40, Ag: 40, Int: 20, Per: 40, FM: 30, Soc: 20 } }));
+  let s = composerRencontre(reserve, ['psy', 'c1', 'c2'], { optionsRegles: { resistanceEtats: true } });
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'psy');
+  // attaque 1 sur c1 : matraque (2+BF 3 = 5, armure 0) touche ; résistance à Sonné (Endurance (Douleur) 50) jet 30 -> succès, pas d'état
+  let des = desScriptes({ d100: [20, 30] });
+  s = pur(s, st => attaquerMelee(st, { id: 'psy', cibleId: 'c1', armeId: 'electro-matraque', modeDefense: 'aucune' }, des));
+  s = pur(s, st => choisirInversion(st, 'keep', des)); // Avantage « non opposé » (p. 189)
+  assert.ok(!participant(s, 'c1').etats.some(e => e.id === 'sonne'), 'résistance réussie : pas de condition (p. 314)');
+  // attaque 2 sur c2 : résistance jet 90 -> échec, c2 est Sonné (Inflict, p. 124, 314)
+  des = desScriptes({ d100: [20, 90] });
+  s = pur(s, st => attaquerMelee(st, { id: 'psy', cibleId: 'c2', armeId: 'electro-matraque', modeDefense: 'aucune' }, des));
+  s = pur(s, st => choisirInversion(st, 'keep', des));
+  assert.ok(participant(s, 'c2').etats.some(e => e.id === 'sonne'), 'résistance ratée : condition Sonné appliquée (p. 314)');
+  // sans l'option, la condition est appliquée sans test (p. 124)
+  let s2 = composerRencontre(reserve, ['psy', 'c1'], {});
+  s2 = commencerRound(s2);
+  des = desScriptes({ d100: [20] }); // un seul d100 : attaque seule, aucun test de résistance
+  s2 = pur(s2, st => attaquerMelee(st, { id: 'psy', cibleId: 'c1', armeId: 'electro-matraque', modeDefense: 'aucune' }, des));
+  s2 = pur(s2, st => choisirInversion(st, 'keep', des));
+  assert.ok(participant(s2, 'c1').etats.some(e => e.id === 'sonne'));
+});
+
+// ---------------------------------------------------------------------------
+// Psychique (p. 161-166) : manifestation, purgation, soutiens, Périls du Warp
+// ---------------------------------------------------------------------------
+
+test('psychique : manifesterPouvoir (Charge Warp), purgerWarp, cesserPouvoirSoutenu (p. 161-163)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy']);
+  s = commencerRound(s);
+  assert.equal(s.ordre[0], 'psy');
+  // manifestation de Smite (Warp Rating 3) : Maîtrise psychique 50, jet 20 -> DR +3, succès -> Charge Warp +3 (p. 162)
+  let des = desScriptes({ d100: [20] });
+  s = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir: { id: 'smite', nom: 'Smite', warpRating: 3, difficulte: 'intermediaire' } }, des));
+  assert.equal(participant(s, 'psy').chargeWarp, 3);
+  // purgation : Discipline (Psychique) 50, jet 20 -> DR +3, retrait min(BFM 5 + 3, 3) = 3 -> Charge 0 ; phénomènes 1 + 30 = 31 (p. 163-164)
+  des = desScriptes({ d100: [20, 1] });
+  s = pur(s, st => purgerWarp(st, { id: 'psy' }, des));
+  assert.equal(participant(s, 'psy').chargeWarp, 0);
+  // cesserPouvoirSoutenu : un pouvoir puis tous (p. 162)
+  const avecSoutien = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, pouvoirsSoutenus: [{ id: 'bouclier-psy', warpRating: 2 }, { id: 'autre', warpRating: 1 }] } : p) };
+  const s2 = pur(avecSoutien, st => cesserPouvoirSoutenu(st, { id: 'psy', pouvoirId: 'bouclier-psy' }));
+  assert.deepEqual(participant(s2, 'psy').pouvoirsSoutenus, [{ id: 'autre', warpRating: 1 }]);
+  const s3 = pur(s2, st => cesserPouvoirSoutenu(st, { id: 'psy' }));
+  assert.deepEqual(participant(s3, 'psy').pouvoirsSoutenus, []);
+  assert.throws(() => purgerWarp(s, { id: 'psy' }), RangeError); // des manquant -> le moteur leve
+});
+
+test('fin de tour : Charge Warp > Seuil -> test de contrôle, échec -> Périls du Warp au tour suivant (p. 166, 165)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy']);
+  s = commencerRound(s);
+  // Charge Warp 8 > Seuil 5 (BFM 5, p. 163) : fin de tour, test de Maîtrise psychique (50) jet 90 -> échec, perilsEnAttente excedent 3 (p. 166)
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
+  const des = desScriptes({ d100: [90, 20] }); // 90 = contrôle-warp (échec) ; 20 = perils-warp -> total 20 + 30 = 50 (p. 165)
+  s = pur(charge8, st => passerTour(st, des));
+  const p = participant(s, 'psy');
+  assert.equal(p.perilsEnAttente, null); // consommé au début du tour suivant (p. 166)
+  assert.equal(p.chargeWarp, 0); // remis à 0 après les Périls (p. 166)
+  assert.equal(p.corruption, 4); // entrée 46-50 : +1 Corruption (p. 165)
+  // sans dépassement, aucun test de contrôle n'est demandé (p. 166)
+  const desVide = desScriptes({ d100: [] });
+  const s2 = pur(s, st => passerTour(st, desVide));
+  assert.equal(participant(s2, 'psy').chargeWarp, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Corruption & Mechanicus (Core p. 220-224, PL p. 125-131)
+// ---------------------------------------------------------------------------
+
+test('corruption : exposerCorruption, testerSeuilCorruption, rite binaire, noosphère, duel noosphérique (p. 221-224, PL p. 125-131)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('c1', { carac: { CC: 35, CT: 35, F: 30, E: 40, Ag: 40, Int: 50, Per: 30, FM: 30, Soc: 20 } }));
+  let s = composerRencontre(reserve, ['psy', 'c1']);
+  s = commencerRound(s);
+  // test de seuil : Corruption 12 > seuil 9 (BFM 5 + BE 4) ; Discipline 40, jet 20 -> DR +2, succès -> résiste (p. 221)
+  const corrompu = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, corruption: 12 } : p) };
+  let des = desScriptes({ d100: [20] });
+  let s2 = pur(corrompu, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM' }, des));
+  assert.match(s2.journal.at(-1).texte, /résiste/);
+  // rite binaire : Tech 60, jet 30 -> succès (PL p. 125)
+  des = desScriptes({ d100: [30] });
+  s2 = pur(s2, st => executerRiteBinaire(st, { id: 'psy', competence: 'Tech' }, des));
+  assert.match(s2.journal.at(-1).texte, /rite binaire/);
+  // noosphère sans data-tether : connexion refusée, aucun dé (PL p. 97, 131)
+  des = desScriptes({ d100: [] });
+  s2 = pur(s2, st => connecterNoosphere(st, { id: 'psy' }, des));
+  assert.equal(participant(s2, 'psy').connecteNoosphere, false);
+  // duel noosphérique : psy Tech... psy Int 40 (Tech 60 en compétence) ; c1 Int 50, pas de compétence Tech -> 50
+  // jet psy 20 (Tech 60 -> DR +4) vs c1 80 (50 -> DR -3) : psy gagne, drNet 7 -> c1 subit 7 blessures, armure ignorée (PL p. 131)
+  des = desScriptes({ d100: [20, 80] });
+  s2 = pur(s2, st => duelNoospherique(st, { idA: 'psy', idB: 'c1', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' }, des));
+  assert.equal(participant(s2, 'c1').blessures, 7); // PL p. 131 : |DR net| = 4 - (-3), armure ignorée
+});
+
+// ---------------------------------------------------------------------------
+// Montures (p. 203) : monter, déplacement synchronisé + chute, descendre
+// ---------------------------------------------------------------------------
+
+test('montures : monterSurCreature, deplacerZone synchronisé avec test de chute, descendreDeMonture (p. 203)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, {
+    id: 'destrier', nom: 'Destrier', kind: 'PNJ', role: 'troupe', camp: 'pj',
+    taille: 'grande', vitesse: 'rapide',
+    carac: { CC: 45, CT: 35, F: 50, E: 50, Ag: 50, Int: 20, Per: 10, FM: 20, Soc: 20 },
+    competences: {}, armure: 0, armes: [], resolution: 1, source: 'test I27'
+  });
+  let s = composerRencontre(reserve, ['psy', 'destrier'], { zones: ZONES2 });
+  // taille insuffisante refuse : une monture 'moyenne' pour un cavalier 'moyenne' (p. 203)
+  let petite = { ...s, participants: s.participants.map(p => p.id === 'destrier' ? { ...p, taille: 'moyenne' } : p) };
+  const refuse = monterSurCreature(petite, { id: 'psy', montureId: 'destrier' });
+  assert.equal(refuse.journal.at(-1).type, 'erreur');
+  // monte : le cavalier rejoint la zone de la monture (p. 203)
+  s = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: false }));
+  assert.equal(participant(s, 'psy').montureId, 'destrier');
+  assert.equal(participant(s, 'destrier').monteePar, 'psy');
+  // déplacement : la monture suit ; monture déplacée contre son gré -> test de chute (Athlétisme 40), jet 80 -> échec, le cavalier est à terre (p. 203)
+  const des = desScriptes({ d100: [80] });
+  s = pur(s, st => deplacerZone(st, 'psy', 'zone-2', des));
+  assert.equal(participant(s, 'psy').zoneId, 'zone-2');
+  assert.equal(participant(s, 'destrier').zoneId, 'zone-2'); // mouvement synchronisé (p. 203)
+  assert.ok(participant(s, 'psy').etats.some(e => e.id === 'a-terre'), 'chute : le cavalier tombe à terre (p. 203)');
+  // descendre : le cavalier se sépare (p. 203)
+  s = pur(s, st => descendreDeMonture(st, { id: 'psy' }));
+  assert.equal(participant(s, 'psy').montureId, null);
+  assert.equal(participant(s, 'destrier').monteePar, null);
+  // sanglé : succès automatique, aucun dé consommé (p. 203)
+  s = pur(s, st => retirerEtat(st, { id: 'psy', etat: 'a-terre' }));
+  let s2 = pur(s, st => monterSurCreature(st, { id: 'psy', montureId: 'destrier', sanglage: true }));
+  const desVide = desScriptes({ d100: [] });
+  s2 = pur(s2, st => deplacerZone(st, 'psy', 'zone-1', desVide));
+  assert.ok(!participant(s2, 'psy').etats.some(e => e.id === 'a-terre'));
+});
+
+// ---------------------------------------------------------------------------
+// Véhicules (Core p. 225-227, PL p. 103) : ajout, embarquement, manœuvre, attaque, éperonnage, réparation
+// ---------------------------------------------------------------------------
+
+test('véhicules : ajouterVehicule, embarquer, deplacerVehicule, manœuvre évasive, attaque sans pénétration (p. 225-227)', () => {
+  const reserve = reservePsyker();
+  let s = composerRencontre(reserve, ['psy'], { zones: ZONES2 });
+  s = pur(s, st => ajouterVehicule(st, {
+    id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4,
+    vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 1
+  }));
+  assert.equal(s.vehicules.length, 1);
+  assert.equal(s.vehicules[0].zoneId, 'zone-1');
+  // embarquement conducteur + passager ; le passager rejoint la zone du véhicule (p. 225-226)
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+  assert.equal(participant(s, 'psy').vehiculeId, 'v1');
+  assert.equal(participant(s, 'psy').posteVehicule, 'conducteur');
+  assert.throws(() => embarquerVehicule(s, { id: 'psy', vehiculeId: 'v1', poste: 'canonnier' }), RangeError);
+  // déplacement du véhicule : les occupants suivent (p. 225-226)
+  s = pur(s, st => deplacerVehicule(st, { vehiculeId: 'v1', zoneId: 'zone-2' }));
+  assert.equal(s.vehicules[0].zoneId, 'zone-2');
+  assert.equal(participant(s, 'psy').zoneId, 'zone-2');
+  // manœuvre évasive : Pilotage 50, jet 30 -> DR +2 -> -2 aux tirs contre le véhicule jusqu'au prochain tour (p. 227)
+  let des = desScriptes({ d100: [30] });
+  s = pur(s, st => manoeuvreEvasiveVehicule(st, { vehiculeId: 'v1' }, des));
+  assert.equal(participant(s, 'psy').evasionVehiculeDR, 2);
+  // attaque : 3 dégâts - 2 (évasion) = 1 < armure frontale 5 -> aucune pénétration, aucun jet de critique (p. 226)
+  des = desScriptes({ d100: [] });
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 3, face: 'avant' }, des));
+  assert.equal(s.vehicules[0].bossele, 1); // inchangé
+  assert.equal(s.vehicules[0].detruit, false);
+  const introuvable = attaquerVehicule(s, { vehiculeId: 'vX', degats: 3 }, des);
+  assert.equal(introuvable.journal.at(-1).type, 'erreur');
+});
+
+test('véhicules : éperonner une cible à pied (p. 227) et réparer en combat (PL p. 103)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('ennemi'));
+  // mécano passager : c'est lui qui répare (PL p. 103 : jamais le conducteur)
+  reserve = ajouterProfil(reserve, profilCible('mecano', { camp: 'pj', carac: { CC: 35, CT: 35, F: 30, E: 40, Ag: 40, Int: 50, Per: 50, FM: 30, Soc: 20 }, competences: { 'Tech (Ingénierie)': 60 } }));
+  let s = composerRencontre(reserve, ['psy', 'ennemi', 'mecano'], { zones: ZONES2 });
+  s = pur(s, st => ajouterVehicule(st, {
+    id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4,
+    vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 1
+  }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'mecano', vehiculeId: 'v1', poste: 'passager' }));
+  // éperonnage : Pilotage 50 jet 20 (DR +3) vs Esquive de la cible (Ag 40 -> Réflexes 40) jet 40 (DR +0) -> touche (p. 227)
+  // taille grande : base 10 + DR net 3 = 13 dégâts de base ; armure 0 de la cible -> 13 blessures (p. 227)
+  let des = desScriptes({ d100: [20, 40] });
+  s = pur(s, st => eperonnerVehicule(st, { vehiculeId: 'v1', cibleId: 'ennemi' }, des));
+  assert.equal(participant(s, 'ennemi').blessures, 13);
+  // réparation en combat : Tech (Ingénierie) 60, jet 30 vs Très ardu (-30) -> seuil effectif 30, DR +0 -> succès ; 'bossele' retiré (PL p. 103)
+  des = desScriptes({ d100: [30] });
+  s = pur(s, st => reparerVehicule(st, { vehiculeId: 'v1', technicienId: 'mecano', choix: ['bossele'] }, des));
+  assert.equal(s.vehicules[0].bossele, 0);
+  // le conducteur ne répare pas en conduisant (PL p. 103)
+  const refuse = reparerVehicule(s, { vehiculeId: 'v1', technicienId: 'psy', choix: [] }, des);
+  assert.equal(refuse.journal.at(-1).type, 'erreur');
+});

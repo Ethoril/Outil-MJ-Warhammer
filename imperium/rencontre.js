@@ -4,8 +4,9 @@
  * `des = { d100(meta) -> entier | { jet }, lancer(expression, meta) -> entier }`, un appel par dé demandé ;
  * un dé manquant lève un RangeError explicite (permet à une UI de prédire les dés nécessaires en sondant le moteur).
  *
- * Toutes les règles passent par regles.js / tables-critiques.js / profils.js (lots I1-I2) : aucune formule
- * n'est réimplémentée ici. Seuls imports autorisés : ./regles.js et ./profils.js.
+ * Toutes les règles passent par regles.js / profils.js / psychique.js / corruption.js / vehicules.js
+ * (lots I1-I2, I9-I12, R4, Q4, Q6, I27) : aucune formule n'est réimplémentée ici.
+ * Seuls imports autorisés : ./regles.js, ./profils.js, ./psychique.js, ./corruption.js, ./vehicules.js.
  *
  * Conventions : interface et journal en français ; page du PDF = page imprimée du Core Book citée en commentaire ;
  * aucune donnée d'entrée mutée (état sérialisable en JSON) ; yards = mètres sans conversion.
@@ -16,9 +17,23 @@ import {
   COUVERT, PORTEES, ETATS,
   bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet,
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
-  verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique
+  verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
+  competenceResistanceEtat, resoudreTirEnMelee,
+  resoudreBouclier, resoudreChampForce
 } from './regles.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
+import {
+  seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
+  cesserSoutien, verifierDepassementWarp, resoudrePerilsWarp
+} from './psychique.js';
+import {
+  OPTIONS_INQUISITION_DEFAUT, seuilCorruptionDe, resoudreExpositionCorruption, resoudreTestSeuilCorruption,
+  resoudreRiteBinaire, connexionNoosphere, duelNoospherique as moteurDuelNoospherique
+} from './corruption.js';
+import {
+  peutMonter, verifierChuteMonture, normaliserVehicule, estVehicule,
+  attaquerVehicule as moteurAttaquerVehicule, manoeuvreEvasive, eperonner, reparerVehiculeEnCombat
+} from './vehicules.js';
 
 export const VERSION_RENCONTRE = 1;
 
@@ -94,6 +109,64 @@ function engagesAvec(state, id, camp) {
   return state.engages.filter(([a, b]) => a === id || b === id)
     .map(([a, b]) => (a === id ? b : a))
     .filter(other => participant(state, other)?.camp === camp && enJeu(participant(state, other))).length;
+}
+
+/** Ids des participants d'un camp engagés avec `id` (sans `id` lui-même). */
+function engagesIdsAvec(state, id, camp) {
+  return state.engages.filter(([a, b]) => a === id || b === id)
+    .map(([a, b]) => (a === id ? b : a))
+    .filter(other => other !== id && participant(state, other)?.camp === camp && enJeu(participant(state, other)));
+}
+
+// ---------------------------------------------------------------------------
+// Pont vers les moteurs purs (psychique.js / corruption.js / vehicules.js) — I27
+// ---------------------------------------------------------------------------
+
+/**
+ * Participant vu comme « acteur » par les moteurs purs : le champ `pouvoirsSoutenus` de la rencontre
+ * est exposé sous le nom `soutenus` attendu par psychique.js (p. 162).
+ */
+function versActeur(p) {
+  return { ...p, soutenus: p.pouvoirsSoutenus ?? p.soutenus ?? [] };
+}
+
+/** Recopie le résultat d'un moteur dans le participant : `soutenus` redevient `pouvoirsSoutenus`. */
+function depuisActeur(acteur) {
+  const { soutenus, ...reste } = acteur;
+  return { ...reste, pouvoirsSoutenus: soutenus ?? [] };
+}
+
+/** Applique le `acteur` renvoyé par un moteur au participant `id` de l'état. */
+function majActeur(s, id, acteur) {
+  return maj(s, id, depuisActeur(acteur));
+}
+
+/**
+ * Fournisseur de dés « rejeu » : les jets dont le `motif` est listé dans `jetsParMotif` sont
+ * remplacés par les valeurs scriptées (un tableau écicule les valeurs dans l'ordre), tous les
+ * autres dés sont délégués au fournisseur réel. Sert à rejouer un moteur avec le jet déjà choisi
+ * par `choisirInversion` (p. 189) + `optionId`, sans réimplémenter la règle.
+ */
+function desRejeu(jetsParMotif, des) {
+  return {
+    d100(meta) {
+      const cle = meta?.motif;
+      const file = jetsParMotif[cle];
+      if (file !== undefined) {
+        const v = Array.isArray(file) ? file.shift() : file;
+        if (v === undefined) throw new RangeError(`Jet de rejeu épuisé pour le motif ${cle}.`);
+        return v;
+      }
+      return d100(des, meta);
+    },
+    lancer(expression, meta) { return lancerDes(des, expression, meta); }
+  };
+}
+
+/** Ouvre une attente d'inversion (p. 189) pour une action de moteur déléguée (I27). */
+function enAttenteMoteur(s, action, params, apercus, inversions) {
+  return noter({ ...s, enAttente: { type: 'inversion', action, params: clone(params), apercus, inversions } },
+    `Choix d'inversion des dés en attente (${inversions.map(i => i.cote).join(', ')}, p. 189) : choisirInversion.`, 'alerte');
 }
 
 // ---------------------------------------------------------------------------
@@ -271,8 +344,11 @@ function enregistrerCritique(s, id, localisation, severite) {
  * Applique des dégâts à une cible via appliquerDegats (p. 214-215) : blessures plafonnées, excédent,
  * critique (localisation au 1d10 pour un coup critique p. 215, sinon localisation de l'attaque p. 211),
  * test d'Endurance (Douleur) si blessures au max (p. 214), Rend (p. 125), Inflict (p. 124).
+ * Champ de force (p. 142) : si `degatsBase`/`dr`/`armureEffective` sont fournis et que la cible a un
+ * champ actif, resoudreChampForce réduit les dégâts AVANT l'armure (Surcharge -> champ hors service,
+ * flash aveuglant de la Zone pour un champ de conversion, p. 142, 356).
  */
-function appliquerDegatsCible(s, cibleId, { degats, coupCritique, retenirCoups = false, localisation = null, viaDouble = false, arme = null, des }) {
+function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, armureEffective = null, coupCritique, retenirCoups = false, localisation = null, viaDouble = false, arme = null, des }) {
   const c = participant(s, cibleId);
   if (!enJeu(c)) return { state: s, res: null };
   let r = s;
@@ -282,10 +358,33 @@ function appliquerDegatsCible(s, cibleId, { degats, coupCritique, retenirCoups =
     r = noter(r, `${c.nom} évite tous les dégâts et effets (Destin brûlé « L'Empereur vous protège », p. 220).`, 'destin');
     return { state: r, res: null };
   }
+  // p. 142 : champ de force avant l'armure (uniquement pour une attaque avec degatsBase/dr)
+  let degatsAAppliquer = degats;
+  if (degatsBase !== null && c.champForce?.actif === true && !c.champForce.horsService) {
+    const champRes = resoudreChampForce({
+      champ: c.champForce, degatsEntrants: degatsBase,
+      lancer: e => lancerDes(des, e, { id: cibleId, motif: 'champ-force', champ: c.champForce.id }),
+      porteurId: cibleId
+    });
+    degatsAAppliquer = armureEffective !== null
+      ? resoudreDegats({ degatsBase: champRes.degatsApresChamp, dr, armureEffective })
+      : champRes.degatsApresChamp;
+    r = noter(r, `Champ de force de ${c.nom} (${c.champForce.id}) : ${champRes.reduction ?? 0} dégâts absorbés, ${champRes.degatsApresChamp} restants${champRes.surcharge ? ' — Surcharge, le champ s\'effondre (hors service, p. 142)' : ''} (p. 142).`, 'protection');
+    if (champRes.surcharge || champRes.horsService) {
+      r = maj(r, cibleId, { champForce: { ...c.champForce, actif: false, horsService: true } });
+    }
+    if (champRes.flashZone) {
+      // p. 142, 356 : flash aveuglant de conversion -> toute la Zone est Aveuglée 1 round, SAUF le porteur
+      for (const q of r.participants.filter(x => x.zoneId === c.zoneId && x.id !== cibleId && enJeu(x))) {
+        if (!q.etats.some(e => e.id === 'aveugle')) r = appliquerEtatInterne(r, q.id, 'aveugle');
+      }
+      r = noter(r, `Flash du champ de conversion : toute la zone est Aveuglée 1 round, sauf ${c.nom} (p. 142, 356).`, 'alerte');
+    }
+  }
   const res = appliquerDegats({
-    blessures: c.blessures, blessuresMax: c.blessuresMax,
-    critiquesNonTraitees: critiquesNonTraitees(c), critiquesMax: c.critiquesMax,
-    role: c.role ?? 'pj', degats, coupCritique, retenirCoups
+    blessures: participant(r, cibleId).blessures, blessuresMax: c.blessuresMax,
+    critiquesNonTraitees: critiquesNonTraitees(participant(r, cibleId)), critiquesMax: c.critiquesMax,
+    role: c.role ?? 'pj', degats: degatsAAppliquer ?? 0, coupCritique, retenirCoups
   });
   r = maj(r, cibleId, { blessures: res.blessures });
   r = noter(r, `${c.nom} subit ${res.degats} dégâts (${res.blessuresAvant} -> ${res.blessures}/${c.blessuresMax} blessures).`, 'degats');
@@ -303,8 +402,23 @@ function appliquerDegatsCible(s, cibleId, { degats, coupCritique, retenirCoups =
     // p. 124 : Inflict(Condition) si l'attaque inflige des blessures
     const inflict = traitDe(arme, 'inflict');
     if (inflict) {
-      r = appliquerEtatInterne(r, cibleId, String(inflict.valeur ?? 'sonne'), 'mineur'); // durée par défaut : 1 round, p. 124
-      r = noter(r, `${participant(r, cibleId).nom} subit la condition ${inflict.valeur} (Inflict, p. 124).`, 'etat');
+      const etatId = String(inflict.valeur ?? 'sonne');
+      // option p. 314 « Résistance aux États » : la cible peut tenter un test pour éviter la condition
+      const resDef = r.options?.resistanceEtats === true ? competenceResistanceEtat(etatId) : null;
+      if (resDef) {
+        const cible = participant(r, cibleId);
+        const seuil = seuilDe(cible, resDef.competence, resDef.caracFallback);
+        const jet = d100(des, { id: cibleId, competence: resDef.competence, motif: 'resistance-etat', etat: etatId });
+        const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // p. 314 : Test Intermédiaire (+0)
+        r = noter(r, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à ${etatId}, DR ${ap.dr >= 0 ? '+' : ''}${ap.dr}, option p. 314).`, 'test');
+        if (!ap.reussi) {
+          r = appliquerEtatInterne(r, cibleId, etatId, 'mineur'); // durée par défaut : 1 round, p. 124
+          r = noter(r, `${cible.nom} subit la condition ${etatId} (Inflict, p. 124).`, 'etat');
+        }
+      } else {
+        r = appliquerEtatInterne(r, cibleId, etatId, 'mineur'); // durée par défaut : 1 round, p. 124
+        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${etatId} (Inflict, p. 124).`, 'etat');
+      }
     }
   }
   // p. 214 : blessures au maximum -> test d'Endurance (Douleur) Intermédiaire (+0) ou inconscient ;
@@ -457,7 +571,7 @@ function appliquerMaladresse(s, id, arme, des) {
  * entre 0 et 3 (p. 196) ; `surprise` : null | 'pj' | 'ennemi' — si non nul, ouvre un round de surprise
  * (roundSurprise, p. 199) où seul le camp surprenant agit et où le camp surpris gagne la condition 'surpris'.
  */
-export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', nom: 'Zone 1', traits: [] }], superioriteInitiale = 0, surprise = null } = {}) {
+export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', nom: 'Zone 1', traits: [] }], superioriteInitiale = 0, surprise = null, optionsRegles = null } = {}) {
   if (!Array.isArray(entrees) || !entrees.length) throw new RangeError('Une rencontre a besoin d’au moins un participant.');
   if (surprise !== null && surprise !== 'pj' && surprise !== 'ennemi') throw new RangeError(`Surprise inconnue : ${surprise} (attendu : null, 'pj' ou 'ennemi').`);
   if (!Array.isArray(zones) || !zones.length) throw new RangeError('La rencontre a besoin d’au moins une zone.');
@@ -475,6 +589,12 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
     const suivi = profil.kind === 'PJ' ? profil.suivi : null;
     const zone = zoneId ?? zones[0].id;
     if (!zones.some(z => z.id === zone)) throw new RangeError(`Zone inconnue : ${zone}.`);
+    // IGG p. 81 : un Daemonhost (bestiaire Q8) entre en rencontre à 70 de Corruption sur son suivi de
+    // Possession, uniquement avec l'option `possessionDemoniaque` active (p. 79-81).
+    const estDaemonhost = profil.id === 'hote-de-demon'
+      || String(profil.nomEn ?? '').toLowerCase() === 'daemonhost'
+      || /hôte de démon/i.test(String(profil.nom ?? ''));
+    const corruptionInitiale = estDaemonhost && optionsRegles?.possessionDemoniaque === true ? 70 : (suivi?.corruption ?? 0);
     return {
       id, profilId, nom,
       kind: profil.kind, role: profil.role, camp: profil.camp,
@@ -499,7 +619,15 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       ignoreCritiquesTour: false, chargeMalusDefense: false, viseeActive: false, esquiveActive: false,
       couvertActif: null, saisirInitProchainRound: false, maladresseInitBas: false,
       aSubiPremiereCritique: false, desavantageTour: false, eviterDegatsActif: false, destinPourEmpereur: null,
-      destinSurvie: false
+      destinSurvie: false,
+      // I27 : champs étendus (psychique, corruption, montures, boucliers/champs de force, vehicules)
+      chargeWarp: 0, pouvoirsSoutenus: [], perilsEnAttente: null,
+      corruption: corruptionInitiale,
+      mutations: clone(suivi?.mutations ?? []), malignites: clone(suivi?.malignites ?? []),
+      perilsTech: clone(suivi?.perilsTech ?? []),
+      montureId: null, sanglage: false,
+      champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
+      bouclierZoneBloquee: null, evasionVehiculeDR: 0
     };
   });
   // p. 199 : le camp surpris subit la condition 'surpris' pendant le round de surprise
@@ -516,6 +644,9 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
     journal: [{ round: 0, texte: 'Rencontre composée.', type: 'info' }],
     participants, armes,
     zones: clone(zones),
+    // p. 314 + IGG (Q6) : options de règles du MJ, toutes désactivées par défaut
+    options: { ...OPTIONS_INQUISITION_DEFAUT, ...(optionsRegles ?? {}) },
+    vehicules: [], // I27 : véhicules de la rencontre (normaliserVehicule, p. 225-226)
     superiorite: Math.max(0, Math.min(3, Number(superioriteInitiale) || 0)), // p. 196 : maximum +3 avant le combat
     surprise,
     surpriseJouee: false,
@@ -526,7 +657,19 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
   };
 }
 
-/** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats. */
+/**
+ * Modifie les options de règles du MJ (p. 314, IGG p. 50/79-83) : `patch` est fusionné dans
+ * `state.options` (ex. `{ tirEnMelee: true }`). Toutes les options restent désactivables à tout moment.
+ */
+export function definirOptionsRegles(state, patch = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new RangeError('definirOptionsRegles exige un objet de patch (ex. { tirEnMelee: true }).');
+  const options = { ...state.options, ...clone(patch) };
+  return noter({ ...state, options }, `Options de règles mises à jour : ${Object.entries(patch).map(([k, v]) => `${k}=${v}`).join(', ')} (p. 314).`, 'option');
+}
+
+/** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
   for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
@@ -535,7 +678,10 @@ export function reporterSurReserve(reserve, rencontre) {
         blessures: p.blessures,
         critiques: clone(p.critiques),
         destin: p.destin, destinBrule: p.destinBrule,
-        etats: clone(p.etats)
+        etats: clone(p.etats),
+        corruption: p.corruption ?? 0, // I27 : Corruption et suites (p. 221-224)
+        mutations: clone(p.mutations ?? []), malignites: clone(p.malignites ?? []),
+        perilsTech: clone(p.perilsTech ?? [])
       }
     });
   }
@@ -671,11 +817,12 @@ function finDeRound(s) {
   return r;
 }
 
-/** Début du tour d'un acteur : drapeaux remis à zéro, Enflammé (p. 356), Désespéré (p. 197, 318). */
+/** Début du tour d'un acteur : drapeaux remis à zéro, Enflammé (p. 356), Désespéré (p. 197, 318), Périls du Warp en attente (p. 165-166), chute de monture (p. 203). */
 function debutTour(s, id, des) {
   let r = maj(s, id, {
     reactionUtilisee: false, superioriteUtiliseeCeTour: false, chargeMalusDefense: false,
-    esquiveActive: false, ignoreCritiquesTour: false, desavantageTour: false, destinPourEmpereur: null
+    esquiveActive: false, ignoreCritiquesTour: false, desavantageTour: false, destinPourEmpereur: null,
+    bouclierZoneBloquee: null, evasionVehiculeDR: 0 // p. 142, 227 : valables jusqu'au prochain tour du porteur
   });
   const p = participant(r, id);
   const enflamme = p.etats.find(e => e.id === 'enflamme');
@@ -685,7 +832,29 @@ function debutTour(s, id, des) {
     const deg = lancerDes(des, expr, { id, etat: 'enflamme', phase: 'debut-tour' });
     r = appliquerDegatsIgnorantArmure(r, id, deg, des);
   }
-  const q = participant(r, id);
+  // p. 165-166 : Périls du Warp en attente (test de contrôle raté à la fin du tour précédent)
+  let q = participant(r, id);
+  if (enJeu(q) && q.perilsEnAttente) {
+    const res = resoudrePerilsWarp(versActeur(q), { consecratedScroll: q.rouleauConsacre === true }, des); // p. 165-166
+    if (res.enAttenteRelanceScroll) {
+      // p. 95 : Rouleau consacré — choix du porteur à relayer (relancerScroll)
+      return noter({ ...majActeur(r, id, res.acteur), enAttente: { type: 'relance-scroll', action: 'perilsWarp', params: { id, consecratedScroll: true }, jetScroll: res.jetScroll, motif: res.motif } },
+        `Périls du Warp de ${q.nom} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+    }
+    r = majActeur(r, id, res.acteur); // p. 166 : dégâts/états/Corruption appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
+    r = noter(r, `Périls du Warp pour ${q.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
+    q = participant(r, id);
+  }
+  // p. 203 : la monture est À terre -> le cavalier doit se relever (sinon il tombe à terre)
+  if (enJeu(q) && q.montureId) {
+    const monture = participant(r, q.montureId);
+    if (monture && enJeu(monture) && monture.etats.some(e => e.id === 'a-terre')) {
+      const chute = verifierChuteMonture({ cavalier: versActeur(q), arnachageSanglage: q.sanglage === true, motif: 'a-terre' }, des);
+      r = noter(r, `${q.nom} — chute de monture (monture à terre, p. 203) : ${chute.reussi ? 'il se relève' : 'il tombe à terre'}.`, 'alerte');
+      if (!chute.reussi) r = appliquerEtatInterne(r, id, 'a-terre');
+    }
+  }
+  q = participant(r, id);
   if (q.kind === 'PNJ' && enJeu(q)) {
     const res = resolutionEffective(r, q);
     // p. 197 : au début du tour, Supériorité > Résolution -> Désespéré (Condition des PNJ uniquement, p. 197)
@@ -698,28 +867,47 @@ function debutTour(s, id, des) {
   return r;
 }
 
-/** Fin du tour de l'acteur courant : Hémorragique (1 ou 3 dégâts ignorant l'armure, p. 356). */
-function finDeTour(s, id, des) {
+/**
+ * Fin du tour de l'acteur courant : Hémorragique (p. 356) puis, si Charge Warp > Seuil Warp, test de
+ * contrôle (p. 166, `verifierDepassementWarp` — `opts.optionId` lui est transmis, VERIF-I10).
+ */
+function finDeTour(s, id, des, opts = {}) {
   const p = participant(s, id);
   if (!enJeu(p)) return s;
+  let r = s;
   const hem = p.etats.find(e => e.id === 'hemorragique');
-  if (!hem) return s;
-  const deg = degatsEtatTour('hemorragique', hem.niveau, e => lancerDes(des, e, { id, etat: 'hemorragique', phase: 'fin-tour' })); // p. 356 : fin de tour, ignore l'armure
-  return appliquerDegatsIgnorantArmure(s, id, deg, des, { arreterApresCritique: 'hemorragique' });
+  if (hem) {
+    const deg = degatsEtatTour('hemorragique', hem.niveau, e => lancerDes(des, e, { id, etat: 'hemorragique', phase: 'fin-tour' })); // p. 356 : fin de tour, ignore l'armure
+    r = appliquerDegatsIgnorantArmure(r, id, deg, des, { arreterApresCritique: 'hemorragique' });
+  }
+  // p. 166 : fin de tour, Charge Warp > Seuil Warp -> test de Maîtrise psychique de contrôle
+  const q = participant(r, id);
+  if (enJeu(q) && (Number(q.chargeWarp ?? 0) || 0) > seuilWarpDe(versActeur(q))) {
+    const res = verifierDepassementWarp(versActeur(q), des, { avantages: [], desavantages: [], optionId: opts.optionId ?? null });
+    r = majActeur(r, id, res.acteur);
+    if (res.depasse) {
+      r = noter(r, res.reussi
+        ? `${q.nom} contient sa Charge Warp (Maîtrise psychique ${res.test.jet} : succès, DR +${res.test.dr}) ; pouvoirs soutenus Overt (p. 166).`
+        : `${q.nom} — Maîtrise psychique ${res.test.jet} : échec (DR ${res.test.dr}) ; Périls du Warp en attente au prochain tour (excédent ${res.perilsEnAttente?.excedent}, p. 166).`, 'test');
+    }
+  }
+  return r;
 }
 
 /**
- * Passe le tour de l'acteur courant : applique Hémorragique en fin de tour (p. 356), puis en fin de round
- * les Mourants meurent (p. 215) et le round de surprise se termine (±1 Supériorité, p. 199) ; enfin début
- * de tour de l'acteur suivant (drapeaux, Enflammé p. 356, Désespéré p. 197). `des` sert aux jets d'état.
+ * Passe le tour de l'acteur courant : applique Hémorragique en fin de tour (p. 356) et le test de
+ * contrôle Warp si la Charge dépasse le Seuil (p. 166), puis en fin de round les Mourants meurent
+ * (p. 215) et le round de surprise se termine (±1 Supériorité, p. 199) ; enfin début de tour de
+ * l'acteur suivant (drapeaux, Enflammé p. 356, Périls en attente p. 165-166, Désespéré p. 197).
+ * `des` sert aux jets d'état ; `opts.optionId` est transmis à `verifierDepassementWarp` (VERIF-I10).
  */
-export function passerTour(state, des = null) {
+export function passerTour(state, des = null, opts = {}) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   if (!state.round && !state.ordre.length) return commencerRoundInterne(state, {}, des);
   let s = state;
   const acteur = acteurCourant(s);
-  if (acteur) s = finDeTour(s, acteur.id, des);
+  if (acteur) s = finDeTour(s, acteur.id, des, opts);
   s = { ...s, indexTour: s.indexTour + 1, enAttente: null, dernierTest: null };
   return sauterInactifs(s, des, false);
 }
@@ -728,8 +916,12 @@ export function passerTour(state, des = null) {
 // Zones, engagements
 // ---------------------------------------------------------------------------
 
-/** Déplace un participant vers une autre zone (p. 199-200) : perd couvert et visée (p. 207, 210), et les engagements inter-zones. */
-export function deplacerZone(state, id, zoneId) {
+/**
+ * Déplace un participant vers une autre zone (p. 199-200) : perd couvert et visée (p. 207, 210), et les
+ * engagements inter-zones. I27 : un cavalier emmène sa monture avec lui (mouvement synchronisé, p. 203)
+ * et un déplacement de monture contre son gré fait tester la chute du cavalier (sauf sanglé, p. 203).
+ */
+export function deplacerZone(state, id, zoneId, des = null) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   const p = participant(state, id);
@@ -739,7 +931,25 @@ export function deplacerZone(state, id, zoneId) {
   // p. 199-200 : un engagement exige d'être dans la même zone ; on ne garde que les engagements
   // dont les deux participants partagent encore une zone (les engagements inter-zones sont rompus)
   s = { ...s, engages: s.engages.filter(([a, b]) => participant(s, a)?.zoneId === participant(s, b)?.zoneId) };
-  return noter(s, `${p.nom} se déplace vers ${state.zones.find(z => z.id === zoneId).nom} (p. 199-200).`, 'action');
+  s = noter(s, `${p.nom} se déplace vers ${state.zones.find(z => z.id === zoneId).nom} (p. 199-200).`, 'action');
+  // p. 203 : la monture accompagne son cavalier
+  const monture = p.montureId ? participant(s, p.montureId) : null;
+  if (monture && enJeu(monture)) {
+    s = maj(s, monture.id, { zoneId });
+    s = noter(s, `${monture.nom} accompagne ${p.nom} vers ${state.zones.find(z => z.id === zoneId).nom} (monture, p. 203).`, 'action');
+  }
+  // p. 203 : monture déplacée contre son gré -> test de chute du cavalier (succès automatique si sanglé)
+  if (monture && enJeu(participant(s, p.id)) && des) {
+    const chute = verifierChuteMonture({ cavalier: versActeur(participant(s, p.id)), arnachageSanglage: participant(s, p.id).sanglage === true, motif: 'deplacee' }, des);
+    if (chute.test) {
+      s = noter(s, `${p.nom} — Athlétisme (Équitation) / Rapport (Animaux) ${chute.test.jet} : ${chute.test.reussi ? 'succès' : 'échec'}, la monture est déplacée (p. 203).`, 'test');
+    }
+    if (chute.aTerre) {
+      s = appliquerEtatInterne(s, p.id, 'a-terre');
+      s = noter(s, `${p.nom} tombe de ${monture.nom} et est À terre (p. 203).`, 'alerte');
+    }
+  }
+  return s;
 }
 
 /** Définit les traits environnementaux d'une zone (p. 204). */
@@ -942,9 +1152,12 @@ export function attaquerMelee(state, params, des) {
     const defDes = collecterDesavantages(cible, []);
     const defArme = armeMeleeDe(state, cible);
     const aBouclier = (cible.armes ?? []).map(a => state.armes[a]).some(a => a && (a.traits ?? []).some(t => t.id === 'shield'));
+    // p. 142 : bouclier (équipement) — rating > 0 annule le Désavantage « sans arme de mêlée » et
+    // donne Defensive à l'arme de mêlée portée en même temps
+    const boucDef = resoudreBouclier({ rating: Math.max(cible.bouclier?.rating ?? 0, aBouclier ? 1 : 0), armeMelee: Boolean(defArme) });
     if (modeDefense === 'opposition') {
-      if (!defArme && !aBouclier) defDes.push('sans-arme-melee'); // p. 211 : sans arme de mêlée ni bouclier -> Désavantage
-      if (defArme && aTrait(defArme, 'defensive')) defAv.push('defensive'); // p. 124 : Defensive -> Avantage en défense
+      if (!defArme && !boucDef.sansDesavantageMelee) defDes.push('sans-arme-melee'); // p. 211, 142
+      if ((defArme && aTrait(defArme, 'defensive')) || boucDef.armeMeleeDefensive) defAv.push('defensive'); // p. 124, 142
       if (cible.esquiveActive) defAv.push('esquive'); // p. 208
       if (cible.chargeMalusDefense) defDes.push('charge'); // p. 207 : a chargé -> Désavantage en défense
       const seuilD = seuilDe(cible, defArme?.specialisation ?? 'Mêlée', 'CC');
@@ -1002,14 +1215,31 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   const degatsBase = (arme.degatsBase ?? 0) + (arme.ajouteBF ? bonusCarac(p.carac.F) : 0); // p. 211 : mêlée = dégâts de l'arme + BF
   // p. 204 : le couvert ne protège que contre les attaques à distance ; p. 210 : localisation ciblée ignore le couvert
   const { armureEffective } = calculerArmureEffective({ armureBase: armureDe(cible, loc), couvert: 0, traitsArme: arme.traits, ignoreCouvert: true });
-  const degats = touche ? resoudreDegats({ degatsBase, dr: drNet, armureEffective }) : 0; // p. 211
+  // p. 142 : un bouclier utilisé contre une attaque Rend est détruit ; si Rend <= rating, l'attaque est annulée
+  let annuleeParBouclier = false;
+  const rendTrait = traitDe(arme, 'rend');
+  const ratingBouclier = cible.bouclier?.rating ?? 0;
+  if (touche && rendTrait && ratingBouclier > 0) {
+    const bRend = resoudreBouclier({ rating: ratingBouclier, rend: Number(rendTrait.valeur) || 0 });
+    if (bRend.detruit) {
+      r = maj(r, cible.id, { bouclier: { ...cible.bouclier, rating: 0 } });
+      r = noter(r, `Le bouclier de ${cible.nom} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
+    }
+    annuleeParBouclier = bRend.annulee;
+    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier de ${cible.nom} (p. 142).`, 'protection');
+  }
+  const degats = touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drNet, armureEffective }) : 0; // p. 211
   // p. 213 : double + DR positif = critique, même en perdant le test opposé ; p. 214-215, 357 :
   // le critique automatique (cible incapable/surprise) exige une attaque qui touche
   const coupCritique = (touche && critiqueAuto) || apA.critique; // p. 213, 214-215, 357
   r = noter(r, `${p.nom} — attaque de mêlée (${arme.specialisation ?? 'Mêlée'}) ${apA.jet} : ${apA.reussi ? 'succès' : 'échec'} DR ${apA.dr >= 0 ? '+' : ''}${apA.dr}${touche ? `, touche (${loc})` : ', rate'} (p. 211).`, 'test');
   if (touche || coupCritique) {
-    // p. 213 : un critique touche même en perdant le test opposé
-    r = appliquerDegatsCible(r, cible.id, { degats, coupCritique, retenirCoups: params.retenirCoups ?? false, localisation: loc, viaDouble: apA.critique, arme, des }).state;
+    // p. 213 : un critique touche même en perdant le test opposé ; degatsBase/dr/armureEffective
+    // sont transmis pour que le champ de force (p. 142) réduise avant l'armure
+    r = appliquerDegatsCible(r, cible.id, {
+      degats, degatsBase: touche && !annuleeParBouclier ? degatsBase : null, dr: drNet, armureEffective,
+      coupCritique, retenirCoups: params.retenirCoups ?? false, localisation: loc, viaDouble: apA.critique, arme, des
+    }).state;
   }
   // p. 213 : défense avec la compétence Mêlée et critique -> riposte par un coup critique
   if (modeDefense === 'opposition' && apD && apD.critique) {
@@ -1097,10 +1327,24 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   // p. 357 : à distance, PAS de critique automatique contre une cible Inconsciente/Neutralisée (mêlée seulement)
   const critiqueAuto = cible.etats.some(e => e.id === 'surpris'); // p. 199, 214
   let r = s;
-  let touche = apA.reussi, drFinal = apA.dr;
-  if (modeDefense === 'esquive' && apD) {
-    const esq = resoudreEsquiveDistance({ drAttaque: apA.dr, testDefense: apD }); // p. 212 : esquive retranche le DR, <= +0 -> rate
-    touche = apA.reussi && esq.touche;
+  // option p. 314 « Tir en mêlée » : -1 DR par engagé avec la cible visée ; un échec qui aurait réussi
+  // sans la pénalité touche à la place l'un des autres engagés (balle perdue)
+  let tirMelee = null;
+  if (r.options?.tirEnMelee === true) {
+    const nbEngages = engagesAvec(r, cible.id, p.camp);
+    if (nbEngages > 0) {
+      tirMelee = resoudreTirEnMelee({
+        apAttaque: apA, nbEngagesCible: nbEngages,
+        autreEngagesIds: engagesIdsAvec(r, cible.id, p.camp)
+      });
+    }
+  }
+  const ballePerdue = Boolean(tirMelee?.toucheAllieOuAutre);
+  let touche = ballePerdue ? false : (tirMelee ? tirMelee.reussi : apA.reussi);
+  let drFinal = tirMelee ? tirMelee.drFinal : apA.dr;
+  if (modeDefense === 'esquive' && apD && !ballePerdue) {
+    const esq = resoudreEsquiveDistance({ drAttaque: drFinal, testDefense: apD }); // p. 212 : esquive retranche le DR, <= +0 -> rate
+    touche = touche && esq.touche;
     drFinal = esq.drFinal;
     r = noter(r, `${cible.nom} — Réflexes (Esquive) ${apD.jet} : ${apD.reussi ? `réussie, DR ${apD.dr >= 0 ? '+' : ''}${apD.dr}` : 'échouée'} ; attaque ${touche ? `touche (DR final ${drFinal >= 0 ? '+' : ''}${drFinal})` : 'rate'} (p. 212).`, 'test');
     if (participant(r, cible.id).esquiveActive) r = maj(r, cible.id, { esquiveActive: false }); // p. 208 : consommée, sans Réaction
@@ -1115,15 +1359,51 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   const c = participant(r, cible.id);
   const couvert = c.couvertActif ? (COUVERT[c.couvertActif] ?? 0) : 0; // p. 204 : léger +2, moyen +4, lourd +6
   const ignoreCouvert = Boolean(params.cibleLocalisation) || aTrait(arme, 'flamer'); // p. 210, 124 : Flamer ignore le couvert
-  const { armureEffective } = calculerArmureEffective({ armureBase: armureDe(c, loc), couvert, traitsArme: arme.traits, ignoreCouvert });
-  const degats = touche ? resoudreDegats({ degatsBase: (arme.degatsBase ?? 0) + cout.bonusDegats, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
+  // p. 142 : bouclier parant une Zone -> bonus d'armure contre les tirs hors de la Zone (1 fois par round)
+  let bonusBouclier = 0;
+  if (c.bouclier && (c.bouclier.rating ?? 0) > 0 && participant(r, p.id).zoneId !== c.zoneId && c.bouclierZoneBloquee === participant(r, p.id).zoneId) {
+    bonusBouclier = resoudreBouclier({ rating: c.bouclier.rating, attaqueDistanceHorsZone: true }).bonusArmure;
+    if (bonusBouclier > 0) r = noter(r, `Bouclier de ${c.nom} parant la zone ${participant(r, p.id).zoneId} : +${bonusBouclier} armure contre ce tir (p. 142).`, 'protection');
+  }
+  const { armureEffective } = calculerArmureEffective({ armureBase: armureDe(c, loc) + bonusBouclier, couvert, traitsArme: arme.traits, ignoreCouvert });
+  const degatsBase = (arme.degatsBase ?? 0) + cout.bonusDegats; // p. 212 : dégâts de l'arme (+ mode de tir)
+  // p. 142 : un bouclier utilisé contre une attaque Rend est détruit ; si Rend <= rating, l'attaque est annulée
+  let annuleeParBouclier = false;
+  const rendTrait = traitDe(arme, 'rend');
+  const ratingBouclier = c.bouclier?.rating ?? 0;
+  if (touche && rendTrait && ratingBouclier > 0) {
+    const bRend = resoudreBouclier({ rating: ratingBouclier, rend: Number(rendTrait.valeur) || 0 });
+    if (bRend.detruit) {
+      r = maj(r, cible.id, { bouclier: { ...c.bouclier, rating: 0 } });
+      r = noter(r, `Le bouclier de ${c.nom} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
+    }
+    annuleeParBouclier = bRend.annulee;
+    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier de ${c.nom} (p. 142).`, 'protection');
+  }
+  const degats = touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
   // p. 213 : double + DR positif = critique, même en ratant ; p. 214-215 : le critique automatique
   // (attaque contre un ennemi surpris) exige une attaque qui touche
   const coupCritique = (touche && critiqueAuto) || apA.critique; // p. 213, 214-215
   r = noter(r, `${p.nom} — tir (${arme.nom}, ${mode}) ${apA.jet} : ${apA.reussi ? 'succès' : 'échec'} DR ${apA.dr >= 0 ? '+' : ''}${apA.dr}${touche ? `, touche (${loc})` : ', rate'} (p. 212).`, 'test');
   if (cout.spread) r = noter(r, `Tir rapide en mode Spread : les créatures en portée Immédiate de la cible subissent la moitié des dégâts (p. 125).`, 'info');
-  if (touche || coupCritique) {
-    r = appliquerDegatsCible(r, cible.id, { degats, coupCritique, retenirCoups: params.retenirCoups ?? false, localisation: loc, viaDouble: apA.critique, arme, des }).state;
+  if (ballePerdue && !params.ballePerdueId && tirMelee.candidats.length > 1) {
+    // p. 314 : plusieurs engagés éligibles pour la balle perdue -> le MJ choisit (choisirTirEnMelee)
+    return noter({ ...r, enAttente: { type: 'tir-en-melee', action: 'attaquerDistance', params: clone(params), apercus: { attaque: apA, defense: apD }, candidats: [...tirMelee.candidats] } },
+      `Tir en mêlée (option p. 314) : la balle perdue peut toucher ${tirMelee.candidats.map(id => participant(r, id)?.nom ?? id).join(', ')} — choisirTirEnMelee requis.`, 'alerte');
+  }
+  // p. 314 : balle perdue — un seul engagé éligible, ou choix du MJ fait (params.ballePerdueId)
+  const victime = ballePerdue ? participant(r, params.ballePerdueId ?? tirMelee.candidats[0]) : c;
+  if (touche || coupCritique || (ballePerdue && victime)) {
+    let armEffV = armureEffective, degatsV = degats;
+    if (ballePerdue && victime && victime.id !== c.id) {
+      armEffV = calculerArmureEffective({ armureBase: armureDe(victime, loc), couvert: 0, traitsArme: arme.traits, ignoreCouvert: true }).armureEffective;
+      degatsV = resoudreDegats({ degatsBase, dr: drFinal, armureEffective: armEffV });
+      r = noter(r, `Balle perdue (option p. 314) : ${victime.nom} est touché à la place de ${c.nom}.`, 'alerte');
+    }
+    r = appliquerDegatsCible(r, (victime ?? c).id, {
+      degats: degatsV, degatsBase: (touche && !annuleeParBouclier) || (ballePerdue && victime) ? degatsBase : null, dr: drFinal, armureEffective: armEffV,
+      coupCritique, retenirCoups: params.retenirCoups ?? false, localisation: loc, viaDouble: apA.critique, arme, des
+    }).state;
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355
   // p. 212 : les munitions sont notées même si le tir rate ; p. 123-125 : coût du mode
@@ -1164,8 +1444,43 @@ export function choisirInversion(state, optionId, des) {
     case 'testLibre': return finaliserTestLibre(s, e.params, apercus.test, des);
     case 'testOppose': return finaliserTestOppose(s, e.params, apercus.a, apercus.b, des);
     case 'premiersSoins': return finaliserPremiersSoins(s, e.params, apercus.test, des);
+    // I27 : actions des moteurs purs (psychique.js / corruption.js) — re-jeu avec le jet résolu + optionId
+    case 'manifesterPouvoir': return manifesterPouvoir(s, { ...e.params, optionId: option }, desRejeu({ manifestation: apercus.test.jet }, des));
+    case 'purgerWarp': return purgerWarp(s, { ...e.params, optionId: option }, desRejeu({ purgation: apercus.test.jet }, des));
+    case 'verifierWarp': return appliquerVerifierWarp(s, { ...e.params, optionId: option }, desRejeu({ 'controle-warp': apercus.test.jet }, des));
+    case 'exposerCorruption': return exposerCorruption(s, { ...e.params, optionId: option }, desRejeu({ 'resistance-corruption': apercus.test.jet }, des));
+    case 'testerSeuilCorruption': return testerSeuilCorruption(s, { ...e.params, optionId: option }, desRejeu({ 'test-seuil-corruption': apercus.test.jet }, des));
+    case 'executerRiteBinaire': return executerRiteBinaire(s, { ...e.params, optionId: option }, desRejeu({ 'rite-binaire': apercus.test.jet }, des));
+    case 'connecterNoosphere': return connecterNoosphere(s, { ...e.params, optionId: option }, desRejeu({ 'connexion-noosphere': apercus.test.jet }, des));
+    case 'duelNoospherique': return duelNoospherique(s, { ...e.params, optionIdA: e.apercus.a === apercus.a ? option : e.params.optionIdA, optionIdB: option }, desRejeu({ 'duel-noospherique': [apercus.a.jet, apercus.b.jet] }, des));
     default: throw new RangeError(`Action inconnue en attente : ${e.action}.`);
   }
+}
+
+/**
+ * Résout un tir en mêlée en attente (option p. 314) : désigne quel engagé subit la balle perdue
+ * (parmi `enAttente.candidats`), puis finalise l'attaque à distance.
+ */
+export function choisirTirEnMelee(state, cibleId, des) {
+  const e = state.enAttente;
+  if (!e || e.type !== 'tir-en-melee') return noter(state, 'Aucun tir en mêlée en attente.', 'erreur');
+  if (!e.candidats.includes(cibleId)) return noter(state, `Candidat inconnu : ${cibleId} (attendu : ${e.candidats.join(', ')}, p. 314).`, 'erreur');
+  const s = noter({ ...state, enAttente: null }, `Balle perdue (option p. 314) : ${participant(state, cibleId)?.nom ?? cibleId} est touché (p. 314).`, 'resultat');
+  return finaliserAttaqueDistance(s, { ...e.params, ballePerdueId: cibleId }, e.apercus.attaque, e.apercus.defense ?? null, des);
+}
+
+/**
+ * Relaye le choix de relance du Rouleau consacré (IPG p. 95) : `relancer: true` relance le jet
+ * désigné (second jet retenu, rouleau consommé), `false` garde le premier jet. Rejoue l'action
+ * en attente (`purgerWarp` ou Périls du Warp) avec le même fournisseur de dés et le choix.
+ */
+export function relancerScroll(state, { id, relancer }, des) {
+  const e = state.enAttente;
+  if (!e || e.type !== 'relance-scroll') return noter(state, 'Aucune relance de Rouleau consacré en attente.', 'erreur');
+  if (typeof relancer !== 'boolean') throw new RangeError('relancerScroll exige relancer: true|false (p. 95).');
+  const s = noter({ ...state, enAttente: null }, `Rouleau consacré (p. 95) : ${relancer ? 'relance du jet' : 'premier jet retenu'} (1d100=${e.jetScroll}).`, 'resultat');
+  if (e.action === 'perilsWarp') return appliquerPerilsWarp(s, { ...e.params, relancerScroll: relancer }, des);
+  return purgerWarp(s, { ...e.params, relancerScroll: relancer }, des);
 }
 
 /**
@@ -1572,4 +1887,478 @@ export function brulerDestin(state, id, effet, params = {}) {
   }
   const q = participant(r, id);
   return noter(r, `${p.nom} brûle un point de Destin (${effet}, p. 220) : Destin ${q.destin}/${q.destinMax}, brûlé ${q.destinBrule}.`, 'destin');
+}
+
+// ---------------------------------------------------------------------------
+// Psychique (p. 161-166) — délégation pure à psychique.js (I27)
+// ---------------------------------------------------------------------------
+
+/**
+ * Manifeste un pouvoir psychique (p. 161-163). params : `{ id, pouvoir, difficulte?, avantages?,
+ * desavantages?, bonusDR?, pousser?, abjurations?, optionId? }` ; `des` en second argument.
+ * Si l'Avantage laisse le choix d'inverser (p. 189) sans `optionId`, ouvre une attente d'inversion
+ * résolue par `choisirInversion`. La Charge Warp gagnée est portée sur le participant.
+ */
+export function manifesterPouvoir(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = acteurAgissant(state, params?.id);
+  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const { id, pouvoir, ...reste } = params ?? {};
+  if (!pouvoir) throw new RangeError('manifesterPouvoir exige params.pouvoir (objet pouvoir, p. 161-163).');
+  const p = v.p;
+  const res = moteurManifesterPouvoir({ acteur: versActeur(p), pouvoir, ...reste }, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'manifesterPouvoir', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  let r = majActeur(state, id, res.acteur);
+  r = noter(r, `${p.nom} manifeste « ${pouvoir.nom ?? pouvoir.id ?? ''} » : ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp +${res.gainWarp} = ${res.chargeWarp} (p. 161-163).`, 'test');
+  if (res.perils) {
+    // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats
+    r = majActeur(r, id, res.perils.acteur);
+    r = noter(r, `Périls du Warp immédiats pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 162, 165-166).`, 'alerte');
+  }
+  return r;
+}
+
+/**
+ * Purgation de la Charge Warp (p. 163-164). params : `{ id, horsCombat?, avantages?, desavantages?,
+ * purgationAide?, subtlePsyker?, consecratedScroll?, relanceScrollSur?, relancerScroll?, optionId? }`.
+ * Ouvre une attente d'inversion (p. 189) ou de relance du Rouleau consacré (p. 95, `relancerScroll`).
+ */
+export function purgerWarp(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = acteurAgissant(state, params?.id);
+  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const { id, ...reste } = params ?? {};
+  const p = v.p;
+  const res = moteurPurgerWarp(versActeur(p), reste, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'purgerWarp', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  if (res.enAttenteRelanceScroll) {
+    return noter({ ...state, enAttente: { type: 'relance-scroll', action: 'purgerWarp', params: clone(params), jetScroll: res.jetScroll, motif: res.motif } },
+      `Purgation de ${p.nom} : jet de ${res.motif} 1d100=${res.jetScroll}, relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+  }
+  let r = majActeur(state, id, res.acteur);
+  if (res.test) r = noter(r, `${p.nom} — Discipline (Psychique) ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
+  else r = noter(r, `Purgation hors combat de ${p.nom} : Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
+  for (const ph of res.phenomenes ?? []) r = noter(r, `Phénomène psychique : ${ph.nom} (p. 164).`, 'alerte');
+  if (res.perils) r = noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 164-166).`, 'alerte');
+  if (res.blessuresFamilier) r = noter(r, `Le familier subit ${res.blessuresFamilier} blessure(s) (Purgation aidée, p. 108).`, 'alerte');
+  if (res.scrollConsomme) r = noter(r, 'Rouleau consacré consommé (p. 95).', 'info');
+  return r;
+}
+
+/** Met fin à un pouvoir soutenu (p. 162), ou à tous si `pouvoirId` est omis. */
+export function cesserPouvoirSoutenu(state, { id, pouvoirId } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
+  const res = cesserSoutien(versActeur(p), pouvoirId);
+  const r = majActeur(state, id, res.acteur);
+  return noter(r, `${p.nom} cesse de soutenir ${pouvoirId ?? 'tous ses pouvoirs'} (p. 162).`, 'action');
+}
+
+/** Applique verifierDepassementWarp (p. 166) à un participant (rejeu avec optionId, VERIF-I10). */
+function appliquerVerifierWarp(state, params, des) {
+  const p = participant(state, params?.id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
+  const res = verifierDepassementWarp(versActeur(p), des, { avantages: [], desavantages: [], optionId: params?.optionId ?? null });
+  let r = majActeur(state, p.id, res.acteur);
+  if (res.depasse) {
+    r = noter(r, res.reussi
+      ? `${p.nom} contient sa Charge Warp (Maîtrise psychique ${res.test.jet} : succès) ; pouvoirs soutenus Overt (p. 166).`
+      : `${p.nom} — Maîtrise psychique ${res.test.jet} : échec ; Périls du Warp en attente (excédent ${res.perilsEnAttente?.excedent}, p. 166).`, 'test');
+  }
+  return r;
+}
+
+/** Applique resoudrePerilsWarp (p. 165-166) à un participant (début de tour ou relance p. 95). */
+function appliquerPerilsWarp(state, params, des) {
+  const p = participant(state, params?.id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
+  const res = resoudrePerilsWarp(versActeur(p), params ?? {}, des);
+  if (res.enAttenteRelanceScroll) {
+    return noter({ ...state, enAttente: { type: 'relance-scroll', action: 'perilsWarp', params: clone(params), jetScroll: res.jetScroll, motif: res.motif } },
+      `Périls du Warp de ${p.nom} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+  }
+  let r = majActeur(state, p.id, res.acteur); // p. 166 : Corruption/états appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
+  return noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
+}
+
+// ---------------------------------------------------------------------------
+// Corruption & Mechanicus (Core p. 220-224, PL p. 125-131) — délégation à corruption.js (I27)
+// ---------------------------------------------------------------------------
+
+/**
+ * Exposition à la Corruption (Core p. 221 ; PL p. 126-127). params : `{ id, niveau, origine?,
+ * competenceResistance?, caracFallback?, nbAugmetiques?, bonusDR?, avantages?, desavantages?,
+ * optionId?, inspiredDefiance? }`. Le gain est porté sur `participant.corruption`.
+ */
+export function exposerCorruption(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, params?.id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
+  if (!params?.niveau) throw new RangeError('exposerCorruption exige params.niveau (mineure|moderee|majeure|aucune, p. 221).');
+  const res = resoudreExpositionCorruption({ acteur: versActeur(p), ...params }, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'exposerCorruption', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  let r = maj(state, p.id, { corruption: res.corruptionApres });
+  r = noter(r, `${p.nom} subit une exposition ${res.niveauEffectif} à la Corruption : +${res.gain} = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''} (p. ${res.page}).`, 'corruption');
+  if (res.depasseSeuil) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil à lancer (testerSeuilCorruption, p. 221).`, 'alerte');
+  return r;
+}
+
+/**
+ * Test de seuil de Corruption (Core p. 221, 224 ; PL p. 127). params : `{ id, competence?,
+ * caracFallback?, forgerAme?, origine?, avantages?, desavantages?, optionId?, taintedVessel?,
+ * utiliserMutationsSubtiles?, utiliserMarquesChaos? }`. Les options de la rencontre
+ * (`possessionDemoniaque`, `marquesPhysiquesChaos`) sont transmises au moteur (IGG p. 50, 79-83).
+ */
+export function testerSeuilCorruption(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, params?.id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
+  const res = resoudreTestSeuilCorruption({ acteur: versActeur(p), ...params, options: state.options }, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'testerSeuilCorruption', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  let r = majActeur(state, p.id, res.acteur);
+  r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
+  if (res.dissolution) r = noter(r, `Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}).`, 'corruption');
+  if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
+  return r;
+}
+
+/**
+ * Rite binaire (PL p. 125). params : `{ id, competence?, caracFallback?, difficulte?, origineObjet?,
+ * avantages?, desavantages?, optionId? }`. Un fumble ou un objet xenos/Chaos signale un risque
+ * d'exposition à la Corruption (à traiter via exposerCorruption, PL p. 125-126).
+ */
+export function executerRiteBinaire(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = acteurAgissant(state, params?.id);
+  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const { id, ...reste } = params ?? {};
+  const res = resoudreRiteBinaire({ acteur: versActeur(v.p), ...reste }, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'executerRiteBinaire', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  let r = noter(state, `${v.p.nom} — rite binaire (${params?.competence ?? 'Tech'}) ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, PL p. 125).`, 'test');
+  if (res.maladresse && res.fumble) r = noter(r, `Maladresse : Tech Fumble 1d100=${res.fumble.jetRetenu} -> ${res.fumble.entree?.nom ?? ''} (PL p. 125).`, 'alerte');
+  if (res.risqueExpositionCorruption) r = noter(r, `Risque d'exposition à la Corruption (PL p. 125-126) : exposerCorruption à lancer.`, 'alerte');
+  return r;
+}
+
+/**
+ * Connexion à la noosphère (PL p. 131) : exige l'augmétique data-tether (PL p. 97).
+ * params : `{ id, avantages?, desavantages?, optionId? }`. Le résultat est porté sur
+ * `participant.connecteNoosphere`.
+ */
+export function connecterNoosphere(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = acteurAgissant(state, params?.id);
+  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const { id, ...reste } = params ?? {};
+  const res = connexionNoosphere({ acteur: versActeur(v.p), ...reste }, des);
+  if (res.enAttenteInversion) {
+    return enAttenteMoteur(state, 'connecterNoosphere', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+  }
+  let r = maj(state, id, { connecteNoosphere: res.connecte === true });
+  r = noter(r, res.ok
+    ? `${v.p.nom} — Discipline (Sang-froid) ${res.test.jet} : ${res.test.reussi ? 'connexion acceptée' : 'connexion rejetée'} (PL p. 131).`
+    : `${v.p.nom} ne peut pas se connecter à la noosphère (data-tether absent, PL p. 97, 131).`, 'test');
+  return r;
+}
+
+/**
+ * Duel noosphérique (PL p. 131) : test opposé entre deux participants connectés. params :
+ * `{ idA, idB, competenceA?, competenceB?, caracFallbackA?, caracFallbackB?, avantagesA?,
+ * desavantagesA?, avantagesB?, desavantagesB?, optionIdA?, optionIdB? }`. Le perdant subit
+ * |DR net| blessures ignorant l'armure (appliquées ici).
+ */
+export function duelNoospherique(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const a = participant(state, params?.idA), b = participant(state, params?.idB);
+  if (!a || !enJeu(a) || !b || !enJeu(b)) return noter(state, 'Participants du duel noosphérique introuvables ou hors de combat.', 'erreur');
+  const res = moteurDuelNoospherique({ attaquant: versActeur(a), defenseur: versActeur(b), ...params }, des);
+  if (res.enAttenteInversion) {
+    const inv = [];
+    if (res.apercuA?.choixRequis) inv.push({ cote: 'a', apercu: res.apercuA });
+    if (res.apercuB?.choixRequis) inv.push({ cote: 'b', apercu: res.apercuB });
+    return enAttenteMoteur(state, 'duelNoospherique', params, { a: res.apercuA, b: res.apercuB }, inv);
+  }
+  let r = noter(state, `Duel noosphérique : ${a.nom} DR ${res.attaquant.test.dr >= 0 ? '+' : ''}${res.attaquant.test.dr} vs ${b.nom} DR ${res.defenseur.test.dr >= 0 ? '+' : ''}${res.defenseur.test.dr} -> ${res.gagnant ?? 'égalité parfaite'} (diff. ${res.drNet}, PL p. 131).`, 'test');
+  const perdantId = res.perdant === 'attaquant' ? params.idA : res.perdant === 'defenseur' ? params.idB : null;
+  if (perdantId) {
+    const cote = perdantId === params.idA ? res.attaquant : res.defenseur;
+    if (cote.blessures > 0) r = appliquerDegatsIgnorantArmure(r, perdantId, cote.blessures, des); // PL p. 131 : armure ignorée
+    if (cote.maladresse) r = noter(r, `Maladresse dans la noosphère : risque de Corruption technologique pour ${participant(r, perdantId).nom} (PL p. 131, 126).`, 'alerte');
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------------------
+// Boucliers & champs de force (p. 142) — I27
+// ---------------------------------------------------------------------------
+
+/** Active/désactive un champ de force (p. 142). */
+export function basculerChampForce(state, { id, actif }) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!p.champForce) return noter(state, `${p.nom} n'a pas de champ de force (p. 142).`, 'erreur');
+  if (p.champForce.horsService) return noter(state, `Le champ de force de ${p.nom} est hors service (Surcharge, p. 142) : réparation requise.`, 'erreur');
+  if (typeof actif !== 'boolean') throw new RangeError('basculerChampForce exige actif: true|false (p. 142).');
+  const r = maj(state, id, { champForce: { ...p.champForce, actif } });
+  return noter(r, `Champ de force de ${p.nom} (${p.champForce.id}) ${actif ? 'activé' : 'désactivé'} (p. 142).`, 'action');
+}
+
+/**
+ * Pare une Zone avec un bouclier (p. 142, 207) : jusqu'au prochain tour du porteur, les attaques à
+ * distance venant de `zoneSourceId` subissent +rating d'armure (1 fois par round contre cette Zone).
+ */
+export function parerBouclierZone(state, { id, zoneSourceId }) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!p.bouclier || !(p.bouclier.rating > 0)) return noter(state, `${p.nom} n'a pas de bouclier à utiliser (p. 142).`, 'erreur');
+  if (!state.zones.some(z => z.id === zoneSourceId)) return noter(state, `Zone inconnue : ${zoneSourceId}.`, 'erreur');
+  const r = maj(state, id, { bouclierZoneBloquee: zoneSourceId });
+  return noter(r, `${p.nom} pare la zone ${state.zones.find(z => z.id === zoneSourceId)?.nom ?? zoneSourceId} avec son bouclier (+${p.bouclier.rating} armure contre les tirs de cette zone, jusqu'au prochain tour, p. 142, 207).`, 'action');
+}
+
+// ---------------------------------------------------------------------------
+// Montures (p. 203) — délégation à vehicules.js (I27)
+// ---------------------------------------------------------------------------
+
+/** Monte sur une créature (p. 203) : la monture doit être au moins une taille au-dessus (sauf monture liée, IGG p. 173). */
+export function monterSurCreature(state, { id, montureId, sanglage = false } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  const monture = participant(state, montureId);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!monture) return noter(state, `Monture introuvable : ${montureId}.`, 'erreur');
+  if (!enJeu(p) || !enJeu(monture)) return noter(state, 'Cavalier et monture doivent être en jeu (p. 203).', 'erreur');
+  const ok = peutMonter(p, monture);
+  if (!ok.ok) return noter(state, `Impossible de monter ${monture.nom} : ${ok.erreur} (p. 203).`, 'erreur');
+  let r = maj(state, id, { montureId, sanglage: sanglage === true, zoneId: monture.zoneId });
+  r = maj(r, montureId, { monteePar: id });
+  return noter(r, `${p.nom} monte sur ${monture.nom}${sanglage ? ' (sanglé, arnachage)' : ''} (p. 203).`, 'action');
+}
+
+/** Descourt une monture (p. 203) : le cavalier retrouve sa propre vitesse et peut se déplacer séparément. */
+export function descendreDeMonture(state, { id } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!p.montureId) return noter(state, `${p.nom} n'est pas sur une monture (p. 203).`, 'erreur');
+  const monture = participant(state, p.montureId);
+  let r = maj(state, id, { montureId: null, sanglage: false });
+  if (monture?.monteePar === id) r = maj(r, monture.id, { monteePar: null });
+  return noter(r, `${p.nom} descend de ${monture?.nom ?? p.montureId} (p. 203).`, 'action');
+}
+
+// ---------------------------------------------------------------------------
+// Véhicules (Core p. 225-227, PL p. 103) — délégation à vehicules.js (I27)
+// ---------------------------------------------------------------------------
+
+const vehiculeDe = (state, vehiculeId) => state.vehicules.find(v => v.id === vehiculeId) ?? null;
+const remplacerVehicule = (state, vehicule) => ({ ...state, vehicules: state.vehicules.map(v => (v.id === vehicule.id ? vehicule : v)) });
+/** Participants embarqués sur un véhicule (poste conducteur/équipage/passager). */
+const occupantsDe = (state, vehiculeId) => state.participants.filter(p => p.vehiculeId === vehiculeId && enJeu(p));
+/** Le conducteur d'un véhicule (poste 'conducteur', sinon premier équipage). */
+const conducteurDe = (state, vehiculeId) => {
+  const occ = occupantsDe(state, vehiculeId);
+  return occ.find(p => p.posteVehicule === 'conducteur') ?? occ[0] ?? null;
+};
+
+/** Ajoute un véhicule à la rencontre (p. 225-226), placé dans une zone. */
+export function ajouterVehicule(state, vehicule) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  if (!vehicule || !vehicule.id) throw new RangeError('ajouterVehicule exige un véhicule avec un id (p. 225-226).');
+  if (vehiculeDe(state, vehicule.id)) return noter(state, `Véhicule déjà présent : ${vehicule.id}.`, 'erreur');
+  const zoneId = vehicule.zoneId ?? state.zones[0]?.id;
+  if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
+  const v = { ...normaliserVehicule(vehicule), id: vehicule.id, zoneId };
+  return noter({ ...state, vehicules: [...state.vehicules, v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${zoneId}, p. 225-226).`, 'vehicule');
+}
+
+/** Embarque un participant sur un véhicule (p. 225-226) : poste 'conducteur' | 'equipage' | 'passager'. */
+export function embarquerVehicule(state, { id, vehiculeId, poste = 'passager' }) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  const v = vehiculeDe(state, vehiculeId);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!v) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
+  if (!['conducteur', 'equipage', 'passager'].includes(poste)) throw new RangeError(`poste inconnu : ${poste} (attendu : conducteur, equipage, passager, p. 225).`);
+  let vehicule = { ...v };
+  if (poste === 'conducteur' || poste === 'equipage') {
+    if (!vehicule.equipageIds.includes(id)) vehicule = { ...vehicule, equipageIds: [...vehicule.equipageIds, id] };
+  } else if (vehicule.passagersIds.length < (vehicule.passagersMax || Infinity)) {
+    vehicule = { ...vehicule, passagersIds: [...vehicule.passagersIds, id] };
+  } else return noter(state, `Plus de place passager dans « ${v.nom} » (p. 225).`, 'erreur');
+  let r = remplacerVehicule(state, vehicule);
+  r = maj(r, id, { vehiculeId, posteVehicule: poste, zoneId: vehicule.zoneId });
+  return noter(r, `${p.nom} embarque sur « ${v.nom} » (poste ${poste}, p. 225-226).`, 'vehicule');
+}
+
+/** Déplace un véhicule vers une autre zone (p. 225-226) ; les occupants suivent. */
+export function deplacerVehicule(state, { vehiculeId, zoneId }) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
+  if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
+  let r = remplacerVehicule(state, { ...v, zoneId });
+  for (const p of occupantsDe(state, vehiculeId)) r = maj(r, p.id, { zoneId });
+  return noter(r, `« ${v.nom} » se déplace vers ${state.zones.find(z => z.id === zoneId).nom} (p. 225-226).`, 'vehicule');
+}
+
+/**
+ * Attaque contre un véhicule (p. 226-227). params : `{ vehiculeId, degats, face? = 'avant', armeId?,
+ * attaquantId?, conducteurTouche?, armeCible? }`. Le DR de manœuvre évasive du conducteur (p. 227)
+ * est soustrait aux dégâts entrants. Les effets sur les occupants (p. 227) sont appliqués ici.
+ */
+export function attaquerVehicule(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, params?.vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
+  const pilote = conducteurDe(state, v.id);
+  const occupants = occupantsDe(state, v.id);
+  // p. 227 : le DR de la manœuvre évasive est soustrait aux attaques à distance contre le véhicule
+  const evasion = Math.max(0, Number(pilote?.evasionVehiculeDR ?? 0) || 0);
+  const degatsEntrants = Math.max(0, (Number(params?.degats) || 0) - evasion);
+  const arme = params?.armeId ? armeDe(state, params.armeId) : null;
+  const res = moteurAttaquerVehicule({
+    vehicule: v, degatsEntrants, face: params?.face ?? 'avant', arme,
+    pilote, conducteurTouche: params?.conducteurTouche === true, armeCible: params?.armeCible ?? null,
+    occupants
+  }, des);
+  let r = remplacerVehicule(state, res.vehicule);
+  r = noter(r, `Attaque contre « ${v.nom} » (face ${res.face}) : ${res.degatsEntrants} dégâts, armure ${res.armureEffective} -> ${res.touche ? `touche, critique 1d10=${res.jetCritique} + excédent ${res.excedent} = ${res.total} : ${res.entree?.effet ?? ''}` : 'aucun dégât'} (p. 226-227).`, res.touche ? 'degats' : 'info');
+  // Effets sur les occupants (p. 227)
+  const d = res.detail ?? {};
+  if (d.chaqueOccupant && Array.isArray(d.occupants)) {
+    for (const o of d.occupants) {
+      if (o.degats > 0) r = appliquerDegatsIgnorantArmure(r, o.id, o.degats, des);
+    }
+  } else if (d.victime && d.degatsEquipage > 0 && !res.armePresente) {
+    // p. 227 : hors attaque, la victime subit 1d10 (l'arme absorbant le coup sinon)
+    if (!params?.armeId) r = appliquerDegatsIgnorantArmure(r, d.victime, d.degatsEquipage, des);
+  }
+  if (d.victime && d.etat) r = appliquerEtatInterne(r, d.victime, d.etat, d.niveau ?? 'mineur');
+  if (d.degatsOccupants > 0) {
+    for (const o of occupants) r = appliquerDegatsIgnorantArmure(r, o.id, d.degatsOccupants, des); // p. 227 : véhicule détruit
+    for (const o of occupants) r = appliquerEtatInterne(r, o.id, d.etat ?? 'enflamme');
+  }
+  return r;
+}
+
+/** Manœuvre évasive (p. 226-227) : le DR obtenu est soustrait aux tirs contre le véhicule jusqu'au prochain tour du conducteur. */
+export function manoeuvreEvasiveVehicule(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, params?.vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
+  const pilote = conducteurDe(state, v.id);
+  if (!pilote) return noter(state, `« ${v.nom} » n'a pas de conducteur (p. 227).`, 'erreur');
+  const res = manoeuvreEvasive({ vehicule: v, pilote }, des);
+  let r = maj(state, pilote.id, { evasionVehiculeDR: res.bonusDR });
+  r = noter(r, `${pilote.nom} — manœuvre évasive (Pilotage ${res.test.jet} : ${res.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; -${res.bonusDR} aux tirs contre « ${v.nom} » jusqu'à son prochain tour (p. 226-227).`, 'test');
+  return r;
+}
+
+/**
+ * Éperonnage (p. 227) : le véhicule bélier attaque une cible à pied (`cibleId`) ou un autre
+ * véhicule (`cibleVehiculeId`). params : `{ vehiculeId, cibleId?, cibleVehiculeId?, faceCible?,
+ * defenseMode? }`. Les dégâts sont appliqués à la cible (et au bélier si véhicule contre véhicule).
+ */
+export function eperonnerVehicule(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, params?.vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
+  const pilote = conducteurDe(state, v.id);
+  if (!pilote) return noter(state, `« ${v.nom} » n'a pas de conducteur (p. 227).`, 'erreur');
+  const cible = params?.cibleId ? participant(state, params.cibleId) : null;
+  const cibleVeh = params?.cibleVehiculeId ? vehiculeDe(state, params.cibleVehiculeId) : null;
+  if (!cible && !cibleVeh) return noter(state, 'Cible introuvable pour l\'éperonnage (p. 227).', 'erreur');
+  if (cible && !enJeu(cible)) return noter(state, `${cible.nom} est hors de combat.`, 'erreur');
+  const piloteCible = cibleVeh ? conducteurDe(state, cibleVeh.id) : null;
+  const res = eperonner({
+    vehicule: v, pilote, cible: cible ?? cibleVeh,
+    defenseMode: params?.defenseMode ?? 'esquive',
+    faceCible: params?.faceCible ?? 'avant',
+    piloteCible
+  }, des);
+  let r = remplacerVehicule(state, res.vehicule);
+  const att = res.testAttaque, def = res.testDefense;
+  r = noter(r, `Éperonnage de « ${v.nom} » (Pilotage ${att.jet} DR ${att.dr >= 0 ? '+' : ''}${att.dr} vs ${def.jet} DR ${def.dr >= 0 ? '+' : ''}${def.dr}) : ${res.reussi ? 'touche' : 'manqué'} (p. 227).`, 'test');
+  if (!res.reussi) return r;
+  if (res.cibleEstVehicule && cibleVeh) {
+    // p. 227 : les dégâts bruts du bélier frappent la face visée -> application via le moteur d'attaque
+    const occCible = occupantsDe(state, cibleVeh.id);
+    const resC = moteurAttaquerVehicule({
+      vehicule: cibleVeh, degatsEntrants: res.degats.total, face: res.faceCible,
+      pilote: piloteCible, occupants: occCible
+    }, des);
+    r = remplacerVehicule(r, resC.vehicule);
+    r = noter(r, `« ${cibleVeh.nom} » subit ${res.degats.total} dégâts bruts (face ${res.faceCible}, armure ${resC.armureEffective}) : ${resC.touche ? `critique 1d10=${resC.jetCritique} + excédent ${resC.excedent} = ${resC.total} : ${resC.entree?.effet ?? ''}` : 'aucun dégât'} (p. 227).`, resC.touche ? 'degats' : 'info');
+    if (res.degatsAttaquant !== null && res.degatsAttaquant >= 0) {
+      const resA = moteurAttaquerVehicule({ vehicule: v, degatsEntrants: res.degats.total, face: 'avant', pilote, occupants: occupantsDe(state, v.id) }, des);
+      r = remplacerVehicule(r, resA.vehicule);
+      r = noter(r, `Le bélier « ${v.nom} » subit ${res.degats.total} dégâts bruts (armure frontale ${resA.armureEffective}, p. 227).`, 'degats');
+    }
+  } else if (cible) {
+    // p. 227 + 211 : attaque de mêlée, dégâts de base + DR du test opposé, armure normale
+    const loc = 'corps';
+    const armureEffective = calculerArmureEffective({ armureBase: armureDe(cible, loc), couvert: 0, traitsArme: [], ignoreCouvert: true }).armureEffective;
+    // p. 227 : le total du moteur inclut déjà le DR du test opposé (base + DR) -> on ne le réajoute pas
+    const degats = resoudreDegats({ degatsBase: res.degats.total, dr: 0, armureEffective });
+    r = appliquerDegatsCible(r, cible.id, {
+      degats, degatsBase: res.degats.total, dr: 0, armureEffective,
+      coupCritique: false, localisation: loc, arme: null, des
+    }).state;
+    r = noter(r, `« ${v.nom} » éperonne ${cible.nom} : ${res.degats.total} dégâts (base + DR ${res.degats.dr}, p. 227).`, 'degats');
+  }
+  return r;
+}
+
+/**
+ * Réparation risquée en combat d'un véhicule (PL p. 103) : test de Tech (Ingénierie) Très ardu
+ * par un personnage à bord (hors conducteur). params : `{ vehiculeId, technicienId, choix? }`
+ * (`choix` : jusqu'à 2 bénéfices parmi 'bossele', 'arme', 'armure-avant', 'armure-cote', 'vitesse').
+ * Sur un échec, le réparateur subit 1 blessure ignorant l'armure.
+ */
+export function reparerVehicule(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, params?.vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
+  const tech = participant(state, params?.technicienId);
+  if (!tech || !enJeu(tech)) return noter(state, `Technicien introuvable ou hors de combat : ${params?.technicienId}.`, 'erreur');
+  if (tech.vehiculeId !== v.id) return noter(state, `${tech.nom} doit être à bord de « ${v.nom} » pour le réparer (PL p. 103).`, 'erreur');
+  if (tech.posteVehicule === 'conducteur') return noter(state, 'Le conducteur ne peut pas réparer en conduisant (PL p. 103).', 'erreur');
+  const res = reparerVehiculeEnCombat({ vehicule: v, technicien: tech, choix: params?.choix ?? [] }, des);
+  let r = remplacerVehicule(state, res.vehicule);
+  r = noter(r, `${tech.nom} — Tech (Ingénierie) ${res.test.jet} : ${res.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; réparations : ${res.reparationsAppliquees.join(', ') || 'aucune'} (PL p. 103).`, 'test');
+  if (res.blessureReparateur > 0) r = appliquerDegatsIgnorantArmure(r, tech.id, res.blessureReparateur, des); // PL p. 103 : échec, 1 blessure ignorant l'armure
+  return r;
 }
