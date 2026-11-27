@@ -2990,7 +2990,12 @@ export function abjurerSorcier(state, params, des) {
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'abjurerSorcier', params, { test: res.test }, [{ cote: 'test', apercu: res.test }]);
   }
-  return noter(state, `${p.nom} abjure le sorcier : Maîtrise psychique ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. 163).`, 'test');
+  // I30a (Core p. 163) : le DR obtenu est rangé dans `abjurationsEnCours` pour que le formulaire
+  // de manifestation le relise et le passe à `manifesterPouvoir(..., { abjurations })` ; champ
+  // facultatif absent = liste vide au point de lecture (aucune migration).
+  const abjurationsEnCours = [...(state.abjurationsEnCours ?? []), { id, dr: res.dr, reussi: res.reussi === true, round: state.round }];
+  return noter({ ...state, abjurationsEnCours },
+    `${p.nom} abjure le sorcier : Maîtrise psychique ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. 163).`, 'test');
 }
 
 /**
