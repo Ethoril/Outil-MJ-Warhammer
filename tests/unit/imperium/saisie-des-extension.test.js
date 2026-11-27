@@ -209,9 +209,10 @@ test('sondeAction I27 : plafond generique — la relance de doublon (p. 224) ne 
   };
   const p = sansMutation(mk(), st => sondeAction(st, { action: 'testerSeuilCorruption', params: { id: 'psy', competence: 'Discipline', caracFallback: 'FM' } }));
   assert.equal(p.pretends, false);
-  assert.ok(p.champs.length <= 50, `plafond générique dépassé : ${p.champs.length} champs`);
-  assert.ok(p.champs.filter(c => cleBase(c) === 'table-malignite').length <= 50);
-  assert.match(String(p.erreur), /Table épuisée/);
+  // Le jet factice ne se répète pas pour un même motif (50 puis 51) : une seule relance listée,
+  // aucune fausse erreur « Table épuisée » (le livre dit seulement de relancer un doublon, p. 224).
+  assert.equal(p.champs.filter(c => cleBase(c) === 'table-malignite').length, 2);
+  assert.equal(p.erreur, undefined);
   exigeLibelles(p.champs);
 });
 
@@ -224,7 +225,7 @@ test('sondeAction I27 : rite binaire et Tech Fumble (PL p. 125), noosphère et d
   // Maladresse (100, double) : Tech Fumble 1d100 en aval (PL p. 125)
   const p1 = sansMutation(s, st => sondeAction(st, { action: 'executerRiteBinaire', params: { id: 'psy', competence: 'Tech' } }, { d100: [100] }));
   assert.deepEqual(p1.champs.map(cleBase), ['rite-binaire', 'tech-fumble']);
-  assert.match(p1.champs[1].libelle, /Tech Fumble/);
+  assert.match(p1.champs[1].libelle, /Maladresse technologique/);
   exigeLibelles(p1.champs);
 
   // Noosphère sans data-tether : aucun dé (PL p. 97, 131) ; avec : un d100
@@ -397,7 +398,7 @@ test('sondeAction I27 : manoeuvreEvasiveVehicule, eperonnerVehicule (Spread p. 1
   assert.ok(p1.champs.some(c => cleBase(c) === 'eperonner-defense' && c.des === 'd100'));
   assert.ok(p1.champs.some(c => cleBase(c) === 'spread-esquive' && c.des === 'd100'), 'esquive du Spread découverte');
   assert.ok(p1.champs.some(c => cleBase(c) === 'localisation-spread' && c.des === '1d10'), 'localisation du Spread découverte');
-  assert.match(p1.champs.find(c => cleBase(c) === 'spread-esquive').libelle, /Esquive du Spread/);
+  assert.match(p1.champs.find(c => cleBase(c) === 'spread-esquive').libelle, /Esquive de la dispersion/);
   exigeLibelles(p1.champs);
   const p1b = sansMutation(s, st => sondeAction(st, { action: 'eperonnerVehicule', params: { vehiculeId: 'v1', cibleId: 'cible', victimesSpreadIds: ['ennemi2'] } }, { d100: [20, 40, 80], lancers: [5] }));
   assert.equal(p1b.pretends, true);
@@ -471,7 +472,7 @@ test('sondeAction I27b : abjurerSorcier, psykOutGrenade, nullRodSurPsyker, warpB
   r = ajouterProfil(r, profilCible('thrall', { camp: 'pj', nom: 'Tech-thrall', carac: { CC: 40, CT: 40, F: 45, E: 45, Ag: 30, Int: 40, Per: 20, FM: 20, Soc: 10 } }));
   const mk = (opts = {}) => commencerRound(composerRencontre(r, ['psy', 'cible', 'fam', 'thrall'], { zones: ZONES2, ...opts }));
 
-  // Abjuration « Deny the Witch! » : d100 Maîtrise psychique (p. 163)
+  // Abjuration du sorcier : d100 Maîtrise psychique (p. 163)
   const p0 = sansMutation(mk(), st => sondeAction(st, { action: 'abjurerSorcier', params: { id: 'psy' } }));
   assert.equal(p0.champs.length, 1);
   assert.equal(cleBase(p0.champs[0]), 'abjurer-sorcier');
@@ -629,8 +630,6 @@ test('sondeAction I27 : choisirInversion sur dechainementDemon (attente) ne rede
   let s = commencerRound(composerRencontre(r, ['psy', 'possede'], { zones: ZONES2, optionsRegles: { possessionDemoniaque: true } }));
   s = { ...s, participants: s.participants.map(p => (p.id === 'possede' ? { ...p, corruption: 7, possession: { actif: true, palier: 'marionnette', demonId: 'd1' } } : p)) };
   const params = { id: 'possede', choix: 'soin', avantages: ['avantage-test'] };
-  const sAttente = sansMutation(s, st => st === s ? undefined : undefined) ?? null;
-  const attente = (await0 => await0)(null);
   const s2 = dechainerDemon(s, params, fournisseurStrict({ d100: [72] }));
   assert.equal(s2.enAttente?.type, 'inversion');
   assert.equal(s2.enAttente.action, 'dechainementDemon');

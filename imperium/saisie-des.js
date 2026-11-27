@@ -117,7 +117,7 @@ const LIBELLES_MOTIF = {
   'perils': () => 'Périls du Warp (table 1d100, p. 165-166)',
   'phenomenes-psychiques': () => 'Phénomènes psychiques (table 1d100, p. 164)',
   'phenomenes': () => 'Phénomènes psychiques (table 1d100, p. 164)',
-  'abjurer-sorcier': m => `Abjuration « Deny the Witch! » (${m.competence ?? 'Maîtrise psychique'}, p. 163)`,
+  'abjurer-sorcier': m => `Abjuration du sorcier (${m.competence ?? 'Maîtrise psychique'}, p. 163)`,
   'psyk-out': m => `Grenade Psyk-out (${m.competence ?? 'Maîtrise psychique'}, p. 91)`,
   'null-rod': m => `Bâton de Null (${m.competence ?? 'Maîtrise psychique'}, p. 79)`,
   // I27 — options p. 314 et Corruption/Mechanicus (Core p. 220-224, PL p. 125-131)
@@ -132,7 +132,7 @@ const LIBELLES_MOTIF = {
   'table-mutation-subtile-*': m => `Mutation subtile (${m.motif?.split('-').pop() ?? 'colonne'}, IPG p. 66)`,
   'table-peril-technologie': () => 'Périls de la Technologie (1d100, PL p. 128)',
   'rite-binaire': m => `Rite binaire (${m.competence ?? 'Tech'}, PL p. 125)`,
-  'tech-fumble': () => 'Tech Fumble (table 1d100, PL p. 125)',
+  'tech-fumble': () => 'Maladresse technologique (table 1d100, PL p. 125)',
   'connexion-noosphere': m => `Connexion noosphérique (${m.competence ?? 'Discipline (Sang-froid)'}, PL p. 131)`,
   'duel-noospherique': m => `Duel noosphérique (${m.role === 'defenseur' ? 'défenseur' : 'attaquant'}, PL p. 131)`,
   // I27 — possession démoniaque & Lame de démon (IGG p. 79-83, IPG p. 67, 80, 130)
@@ -151,12 +151,12 @@ const LIBELLES_MOTIF = {
   'critique-vehicule': () => 'Critique de véhicule (1d10, p. 226-227, MRG p. 72-73)',
   'controle-vehicule': m => `Contrôle du véhicule (${m.competence ?? 'Pilotage'}, p. 226-227)`,
   'manoeuvre-evasive': m => `Manœuvre évasive (${m.competence ?? 'Pilotage'}, p. 226-227)`,
-  'spread-esquive': m => `Esquive du Spread (${m.competence ?? 'Réflexes (Esquive)'}, p. 125)`,
+  'spread-esquive': m => `Esquive de la dispersion (${m.competence ?? 'Réflexes (Esquive)'}, p. 125)`,
   'eperonner': m => `Éperonnage (${m.competence ?? 'Pilotage'}, p. 227)`,
   'eperonner-defense': m => `Défense contre l’éperonnage (${m.competence ?? 'Esquive'}, p. 227)`,
   'reparation-combat': m => `Réparation en combat (${m.competence ?? 'Tech (Ingénierie)'}, PL p. 103)`,
   'localisation-occupant': () => 'Localisation (occupant du véhicule, p. 227)',
-  'localisation-spread': () => 'Localisation (Spread, p. 125)',
+  'localisation-spread': () => 'Localisation (dispersion, p. 125)',
   'localisation-chute-saut': () => 'Localisation (chute du saut, p. 70)',
   'occupant-touche': () => 'Occupant touché (1d10 dégâts, p. 227)',
   'occupant-endurance': () => 'Endurance de l’occupant (MRG p. 72)',
@@ -185,7 +185,7 @@ const LIBELLES_MOTIF = {
   'ejection-hors-de-controle-degats': () => 'Éjection hors de contrôle (dégâts, p. 226)',
   'entretien-familier': () => 'Entretien impayé du familier (IPG p. 101)',
   'changer-instinct': () => 'Changement d’instinct du Tech-thrall (PL p. 113)',
-  'selfish-preservation': () => 'Instinct de préservation (quirk, MRG p. 120)'
+  'selfish-preservation': () => 'Instinct de préservation (particularité, MRG p. 120)'
 };
 
 /** Libellé d'un motif : correspondance exacte, sinon préfixe générique « xxx-* » (ex. table-mutation-subtile-*). */
@@ -284,12 +284,17 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}
   const clesVues = new Map();
   let manquants = 0;
 
+  const baseDe = (type, meta = {}) => [meta.motif ?? meta.etat ?? type, meta.id ?? ''].filter(Boolean).join(':');
   const nouvelleCle = (type, meta = {}) => {
-    const base = [meta.motif ?? meta.etat ?? type, meta.id ?? ''].filter(Boolean).join(':');
+    const base = baseDe(type, meta);
     const n = (clesVues.get(base) ?? 0) + 1;
     clesVues.set(base, n);
     return n === 1 ? base : `${base}#${n}`;
   };
+  // Jet factice d'un d100 manquant : 50 la première fois pour un motif, puis 51, 52… pour le même
+  // motif (relance d'un doublon, p. 224) : le sondage ne retombe jamais en boucle sur la même entrée.
+  // Valeur purement technique, sans logique de règle.
+  const jetFactice = (type, meta) => ((48 + (clesVues.get(baseDe(type, meta)) ?? 1)) % 100) + 1;
 
   const des = {
     d100(meta = {}) {
@@ -303,7 +308,7 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}
       }
       manquants += 1;
       champs.push({ cle, type: 'd100', des: 'd100', libelle });
-      return 50;
+      return jetFactice('d100', meta);
     },
     lancer(expression, meta = {}) {
       const expr = String(expression);
