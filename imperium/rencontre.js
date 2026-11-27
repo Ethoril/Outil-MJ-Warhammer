@@ -18,7 +18,7 @@ import {
   bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet,
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
   verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
-  competenceResistanceEtat, resoudreTirEnMelee,
+  competenceResistanceEtat, resoudreTirEnMelee, resoudreTirEvasif,
   resoudreBouclier, resoudreChampForce
 } from './regles.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
@@ -36,7 +36,7 @@ import {
 } from './corruption.js';
 import {
   peutMonter, verifierChuteMonture, normaliserVehicule, estVehicule,
-  attaquerVehicule as moteurAttaquerVehicule, manoeuvreEvasive, eperonner, reparerVehiculeEnCombat,
+  attaquerVehicule as moteurAttaquerVehicule, manoeuvreEvasive, eperonner, reparerVehiculeEnCombat, resoudreSpread,
   ACTIONS_VEHICULE_MRG, abattreAeronef, ecraserVehicule, atterrissageUrgence, seRapprocher,
   sauterSurVehicule, prendreLeVolant, faufilerVehicule, utiliserArmeVehicule, roulerCritiqueVehicule,
   tousLesTraitsVehicule, consulterQuirkDeficiency, QUIRKS_DEFICIENCIES_VEHICULE,
@@ -851,7 +851,7 @@ export function resoudreEgaliteInitiative(state, gagnantId, des = null) {
   if (!e || e.type !== 'egalite-init') return noter(state, 'Aucune égalité d’Initiative en attente.', 'erreur');
   if (gagnantId !== e.a && gagnantId !== e.b) return noter(state, `Gagnant inconnu : ${gagnantId} (attendu : ${e.a} ou ${e.b}).`, 'erreur');
   let s = reordonnerEgalite(state, e.a, e.b, gagnantId);
-  s = { ...s, enAttente: null };
+  s = { ...s, enAttente: e.apres ?? null };
   s = noter(s, `Égalité d'Initiative résolue : ${participant(s, gagnantId).nom} agit avant ${participant(s, gagnantId === e.a ? e.b : e.a).nom} (p. 198).`, 'resultat');
   return sauterInactifs(s, des, true);
 }
@@ -981,7 +981,11 @@ export function passerTour(state, des = null, opts = {}) {
   const attenteWarp = s.enAttente;
   s = { ...s, indexTour: s.indexTour + 1, enAttente: s.enAttente ?? null, dernierTest: null };
   s = sauterInactifs(s, des, false);
-  if (attenteWarp && !s.enAttente) s = { ...s, enAttente: attenteWarp };
+  if (attenteWarp) {
+    // même si un relais du Rouleau s'ouvre au début du tour suivant, l'attente Warp n'est pas
+    // perdue : elle est chaînée derrière l'attente en cours (`apres`) et restaurée à sa clôture
+    s = { ...s, enAttente: s.enAttente ? { ...s.enAttente, apres: attenteWarp } : attenteWarp };
+  }
   return s;
 }
 
@@ -1015,6 +1019,9 @@ export function deplacerZone(state, id, zoneId, des = null) {
   const cavalierId = p.monteePar ?? null;
   if (cavalierId && enJeu(participant(s, cavalierId)) && des) {
     s = chuteCavalier(s, cavalierId, 'deplacee', des);
+    // p. 203 : le cavalier rejoint la Zone de sa monture dans les deux cas — succès : il reste en
+    // selle et suit la monture ; échec : il tombe à portée Immédiate de la monture, donc dans sa Zone
+    s = maj(s, cavalierId, { zoneId });
   }
   return s;
 }
@@ -1551,7 +1558,7 @@ export function choisirInversion(state, optionId, des) {
   if (inversions.length) {
     return noter({ ...state, enAttente: { ...e, apercus, inversions } }, `Inversion « ${cote}:${option} » choisie (p. 189) ; ${inversions.length} autre(s) en attente.`, 'resultat');
   }
-  let s = noter({ ...state, enAttente: null }, `Inversion « ${cote}:${option} » choisie (p. 189).`, 'resultat');
+  let s = noter({ ...state, enAttente: e.apres ?? null }, `Inversion « ${cote}:${option} » choisie (p. 189).`, 'resultat');
   switch (e.action) {
     case 'attaquerMelee': return finaliserAttaqueMelee(s, e.params, apercus.attaque, apercus.defense ?? null, des);
     case 'attaquerDistance': return finaliserAttaqueDistance(s, e.params, apercus.attaque, apercus.defense ?? null, des);
@@ -1597,7 +1604,7 @@ export function relancerScroll(state, { id, relancer }, des) {
   const e = state.enAttente;
   if (!e || e.type !== 'relance-scroll') return noter(state, 'Aucune relance de Rouleau consacré en attente.', 'erreur');
   if (typeof relancer !== 'boolean') throw new RangeError('relancerScroll exige relancer: true|false (p. 95).');
-  const s = noter({ ...state, enAttente: null }, `Rouleau consacré (p. 95) : ${relancer ? 'relance du jet' : 'premier jet retenu'} (1d100=${e.jetScroll}).`, 'resultat');
+  const s = noter({ ...state, enAttente: e.apres ?? null }, `Rouleau consacré (p. 95) : ${relancer ? 'relance du jet' : 'premier jet retenu'} (1d100=${e.jetScroll}).`, 'resultat');
   // p. 95 : on rejoue l'action en attente avec les mêmes dés enregistrés ; seul le jet désigné par
   // le Rouleau est relancé (relancer: true), sinon le premier jet est retenu tel quel
   const desM = desRejouer(e.jets ?? null, des);
@@ -1613,7 +1620,7 @@ export function trancherEgalite(state, decision, des = null) {
   const e = state.enAttente;
   if (!e || e.type !== 'egalite') return noter(state, 'Aucune égalité en attente.', 'erreur');
   if (!['a', 'b', 'relancer'].includes(decision)) throw new RangeError(`Décision inconnue : ${decision} (attendu : 'a', 'b' ou 'relancer').`);
-  let s = { ...state, enAttente: null };
+  let s = { ...state, enAttente: e.apres ?? null };
   if (decision === 'relancer') {
     if (!des) throw new RangeError('« relancer » exige le fournisseur de dés (nouveaux jets, p. 190).');
     const reroll = (cote) => {
@@ -2357,7 +2364,7 @@ export function corruptionDaemonblade(state, { id, depenseOuBruleDestin = true }
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
   const res = corruptionArmeTainted(versActeur(p), { depenseOuBruleDestin });
   const r = majActeur(state, id, res.acteur);
-  return noter(r, `${p.nom} : ${res.gain > 0 ? `+${res.gain} Corruption = ${res.corruptionApres} (Point de Destin dépensé avec l'arme Tainted, IPG p. 80)` : 'aucune Corruption (arme Tainted, IPG p. 80)'}`, 'corruption');
+  return noter(r, `${p.nom} : ${res.gain > 0 ? `+${res.gain} Corruption = ${res.corruptionApres} (Point de Destin dépensé avec l'arme souillée, IPG p. 80)` : 'aucune Corruption (arme souillée, IPG p. 80)'}`, 'corruption');
 }
 
 /**
@@ -2375,7 +2382,7 @@ export function fortifySanctity(state, params, des) {
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'fortifySanctity', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
-  return noter(state, `${p.nom} — Fortify Sanctity (${res.niveau}, ${res.competence}) ${res.test.jet} : ${res.reussi ? 'succès, l\'exposition est annulée' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, IPG p. 130).`, 'test');
+  return noter(state, `${p.nom} — Fortifier la sainteté (${res.niveau}, ${res.competence}) ${res.test.jet} : ${res.reussi ? 'succès, l\'exposition est annulée' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, IPG p. 130).`, 'test');
 }
 
 // ---------------------------------------------------------------------------
@@ -2506,9 +2513,11 @@ export function deplacerVehicule(state, { vehiculeId, zoneId }) {
 }
 
 /**
- * Attaque contre un véhicule (p. 226-227). params : `{ vehiculeId, degats, dr?, face? = 'avant',
+ * Attaque contre un véhicule (p. 226-227). params : `{ vehiculeId, degats, dr?, apAttaque?, face? = 'avant',
  * armeId?, attaquantId?, conducteurTouche?, armeCible?, type? }`.
  * - `degats` = dégâts de l'attaque (arme + DR du test, p. 211) ; `dr` = DR du test de tir (facultatif).
+ * - `apAttaque` = aperçu du test de tir `{ jet, seuilEffectif, dr, reussi }`, requis si le conducteur
+ *   a une manœuvre évasive active : le malus de DR s'applique au test (p. 226-227), délégué au moteur.
  * - Manœuvre évasive (p. 226-227) : malus de DR appliqué au test des attaques À DISTANCE contre le
  *   véhicule (`type: 'distance'` ou arme de tir) — une touche peut devenir un échec ; rien en mêlée.
  * - Les effets du critique sur les occupants et la colonne Contrôle (p. 226-227) sont appliqués ici.
@@ -2521,16 +2530,18 @@ export function attaquerVehicule(state, params, des) {
   const pilote = conducteurDe(state, v.id);
   const occupants = occupantsDe(state, v.id);
   const arme = params?.armeId ? armeDe(state, params.armeId) : null;
-  // p. 226-227 : la manœuvre évasive du conducteur est un malus de DR au test des tirs contre le
-  // véhicule (pas en mêlée) ; si le DR du tir moins ce malus est négatif, le tir échoue
+  // p. 226-227 : la manœuvre évasive du conducteur est un malus de DR au TEST des tirs contre le
+  // véhicule (pas en mêlée), appliqué par le moteur (p. 188 : 01-05 toujours réussi, 96-00 raté)
   const estTir = params?.type === 'distance' || (arme?.type === 'tir');
   const evasion = estTir ? Math.max(0, Number(pilote?.evasionVehiculeDR ?? 0) || 0) : 0;
   let degatsEntrants = Number(params?.degats) || 0;
   let tirEvisé = false;
+  let resEvasif = null;
   if (evasion > 0) {
-    const drAttaque = (params?.dr !== undefined && params?.dr !== null) ? Number(params.dr) || 0 : null;
-    if (drAttaque !== null && drAttaque - evasion < 0) { tirEvisé = true; degatsEntrants = 0; } // p. 226-227 : touche devenue échec
-    else degatsEntrants = Math.max(0, degatsEntrants - evasion);
+    if (!params?.apAttaque) throw new RangeError('apAttaque ({ jet, seuilEffectif, dr, reussi }) requis pour appliquer la manœuvre évasive à un tir (p. 226-227).');
+    resEvasif = resoudreTirEvasif({ apAttaque: params.apAttaque, malusDR: evasion });
+    if (!resEvasif.reussi) { tirEvisé = true; degatsEntrants = 0; } // p. 226-227 : touche devenue échec
+    else degatsEntrants = Math.max(0, degatsEntrants - (Number(params.apAttaque.dr) || 0) + resEvasif.drFinal);
   }
   const res = moteurAttaquerVehicule({
     vehicule: v, degatsEntrants, face: params?.face ?? 'avant', arme,
@@ -2540,7 +2551,7 @@ export function attaquerVehicule(state, params, des) {
   let r = remplacerVehicule(state, res.vehicule);
   r = noter(r, `Attaque contre « ${v.nom} » (face ${res.face}) : ${res.degatsEntrants} dégâts, armure ${res.armureEffective} -> ${res.touche ? `touche, critique 1d10=${res.jetCritique} + excédent ${res.excedent} = ${res.total} : ${res.entree?.effet ?? ''}` : 'aucun dégât'} (p. 226-227).`, res.touche ? 'degats' : 'info');
   if (evasion > 0) {
-    r = noter(r, `Manœuvre évasive (p. 226-227) : -${evasion} DR au tir contre « ${v.nom} »${tirEvisé ? ' — le tir échoue' : ` — ${degatsEntrants} dégâts entrants`}.`, tirEvisé ? 'alerte' : 'test');
+    r = noter(r, `Manœuvre évasive (p. 226-227) : -${evasion} DR au test de tir (jet ${params.apAttaque.jet}) contre « ${v.nom} »${tirEvisé ? ' — le tir échoue' : ` — DR final ${resEvasif.drFinal >= 0 ? '+' : ''}${resEvasif.drFinal}, ${degatsEntrants} dégâts entrants`}.`, tirEvisé ? 'alerte' : 'test');
   }
   // colonne Contrôle (p. 226-227) : test de Pilotage du conducteur exigé par la table, lancé par le moteur
   if (res.controle?.requis) {
@@ -2555,37 +2566,40 @@ export function attaquerVehicule(state, params, des) {
  * - « Équipage touché » (10-11) : la victime subit un coup à une localisation aléatoire — le coup de
  *   l'arme qui a causé le résultat si l'attaque vient d'une arme, 1d10 sinon — en ajoutant l'armure
  *   du véhicule à la sienne, sauf véhicule Open (p. 226) ;
- * - 8-9 aéronef : chaque occupant subit 1d10 à une localisation aléatoire (test d'Endurance déjà lancé) ;
+ * - 8-9 aéronef : chaque occupant subit 1d10 à une localisation aléatoire, sans ajouter l'armure du
+ *   véhicule (test d'Endurance déjà lancé, MRG p. 72) ;
  * - « détruit » (16+) : 1d10+10 à une localisation aléatoire pour chaque occupant, plus Enflammé.
  */
 function appliquerEffetsOccupantsVehicule(s, res, { params, arme, occupants, des }) {
   const d = res.detail ?? {};
   const v = res.vehicule;
   const armureVehicule = (res.face === 'cote' ? v.armureCote : v.armureAvant) ?? 0;
-  const degatsOccupant = (r, occId, degats, armureVehiculeAjoutee) => {
+  const degatsOccupant = (r, occId, degats, armureVehiculeAjoutee, traitsArme = []) => {
     if (!(degats > 0)) return r;
     // p. 211 : localisation au 1d10 (pas de test d'attaque : coup au hasard)
     const loc = localisationDuJet(lancerDes(des, '1d10', { occupant: occId, motif: 'localisation-occupant' }));
     const occ = participant(r, occId);
     const armureBase = (armureDe(occ, loc) ?? 0) + (armureVehiculeAjoutee ? armureVehicule : 0);
-    const { armureEffective } = calculerArmureEffective({ armureBase, traitsArme: arme?.traits ?? [], ignoreCouvert: true });
+    const { armureEffective } = calculerArmureEffective({ armureBase, traitsArme, ignoreCouvert: true });
     const deg = resoudreDegats({ degatsBase: degats, dr: 0, armureEffective });
     return appliquerDegatsCible(r, occId, { degats: deg, degatsBase: null, dr: 0, armureEffective, coupCritique: false, localisation: loc, arme: null, des }).state;
   };
   let r = s;
   if (d.chaqueOccupant && Array.isArray(d.occupants)) {
+    // MRG p. 72 (aéronef 8-9) : 1d10 à une localisation aléatoire, SANS l'armure du véhicule ni les traits de l'arme
     for (const o of d.occupants) {
-      if (o.degats > 0) r = degatsOccupant(r, o.id, o.degats, !d.ignoreArmureVehicule);
+      if (o.degats > 0) r = degatsOccupant(r, o.id, o.degats, false, []);
     }
   } else if (d.victime) {
-    // p. 227 : si le résultat vient d'une attaque, la victime subit le coup de l'arme ; sinon 1d10
+    // p. 227 : si le résultat vient d'une attaque, la victime subit le coup de l'arme (traits compris) ; sinon 1d10
     const degatsVictime = arme ? (Number(params?.degats) || 0) : (d.degatsEquipage ?? 0);
-    if (degatsVictime > 0) r = degatsOccupant(r, d.victime, degatsVictime, !d.ignoreArmureVehicule);
+    if (degatsVictime > 0) r = degatsOccupant(r, d.victime, degatsVictime, !d.ignoreArmureVehicule, arme ? (arme.traits ?? []) : []);
     if (d.etat) r = appliquerEtatInterne(r, d.victime, d.etat, d.niveau ?? 'mineur', des);
   }
   if (d.degatsOccupants > 0) {
-    // p. 227 : « détruit » — 1d10+10 à une localisation aléatoire pour chaque occupant, + Enflammé
-    for (const o of occupants) r = degatsOccupant(r, o.id, d.degatsOccupants, false);
+    // p. 227 : « détruit » — 1d10+10 à une localisation aléatoire pour chaque occupant, + Enflammé,
+    // sans l'armure du véhicule ni les traits de l'arme
+    for (const o of occupants) r = degatsOccupant(r, o.id, d.degatsOccupants, false, []);
     for (const o of occupants) r = appliquerEtatInterne(r, o.id, d.etat ?? 'enflamme', 'mineur', des);
   }
   return r;
@@ -2606,9 +2620,39 @@ export function manoeuvreEvasiveVehicule(state, params, des) {
 }
 
 /**
+ * Spread d'une attaque de véhicule (p. 125, 227, 69) : le MJ désigne les créatures en portée
+ * Immédiate de la cible via `params.victimesSpreadIds` (comme le tir rapide) ; les tests d'Esquive
+ * et la moitié des dégâts sont résolus par le moteur (`resoudreSpread`). Rien n'est calculé ici.
+ */
+function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des) {
+  const victimesIds = Array.isArray(params?.victimesSpreadIds) ? params.victimesSpreadIds : [];
+  if (victimesIds.length === 0) {
+    return noter(r, `Spread (p. 125) : les créatures en portée Immédiate de ${cible.nom}, autres que l'attaquant, subissent la moitié des dégâts — désigner les victimes via victimesSpreadIds.`, 'info');
+  }
+  const victimes = victimesIds.map(id => participant(r, id)).filter(Boolean);
+  const sp = resoudreSpread({ degats: degatsTotal, victimes, attaquantId: pilote?.id ?? null }, des);
+  for (const v of sp.victimes) {
+    const q = participant(r, v.id);
+    if (!q) continue;
+    if (v.reussi) {
+      r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : succès, esquive le souffle (p. 125).`, 'test');
+    } else {
+      const locQ = localisationDuJet(lancerDes(des, '1d10', { id: q.id, motif: 'localisation-spread' }));
+      const aeQ = calculerArmureEffective({ armureBase: armureDe(q, locQ), couvert: 0, traitsArme: [], ignoreCouvert: true }).armureEffective;
+      const degQ = resoudreDegats({ degatsBase: v.degats, dr: 0, armureEffective: aeQ });
+      r = appliquerDegatsCible(r, q.id, { degats: degQ, degatsBase: null, dr: 0, armureEffective: aeQ, coupCritique: false, localisation: locQ, arme: null, des }).state;
+      r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : échec, subit la moitié des dégâts (${v.degats}, p. 125).`, 'degats');
+    }
+  }
+  return r;
+}
+
+/**
  * Éperonnage (p. 227) : le véhicule bélier attaque une cible à pied (`cibleId`) ou un autre
  * véhicule (`cibleVehiculeId`). params : `{ vehiculeId, cibleId?, cibleVehiculeId?, faceCible?,
- * defenseMode? }`. Les dégâts sont appliqués à la cible (et au bélier si véhicule contre véhicule).
+ * defenseMode?, victimesSpreadIds? }`. Les dégâts sont appliqués à la cible (et au bélier si véhicule
+ * contre véhicule). Spread (p. 125) : `victimesSpreadIds` = créatures en portée Immédiate de la cible
+ * désignées par le MJ.
  */
 export function eperonnerVehicule(state, params, des) {
   const refus = refuserSiEnAttente(state);
@@ -2657,26 +2701,9 @@ export function eperonnerVehicule(state, params, des) {
       coupCritique: false, localisation: loc, arme: null, des
     }).state;
     r = noter(r, `« ${v.nom} » éperonne ${cible.nom} : ${res.degats.total} dégâts (base + DR ${res.degats.dr}, ${loc}, p. 227).`, 'degats');
-    // p. 227 : Spread si le bélier est de taille grande ou plus — les créatures à portée Immédiate de
-    // la cible (même zone, autres que le bélier et ses occupants) testent Réflexes (Esquive) ou subissent la moitié des dégâts (p. 125)
-    if (res.degats.spread) {
-      const moitie = Math.ceil(res.degats.total / 2);
-      const idsBelier = new Set([v.id, ...occupantsDe(r, v.id).map(o => o.id)]);
-      for (const q of r.participants.filter(x => enJeu(x) && x.id !== cible.id && !idsBelier.has(x.id) && x.zoneId === cible.zoneId)) {
-        const seuil = seuilDe(q, 'Réflexes (Esquive)', 'Ag');
-        const jet = d100(des, { id: q.id, competence: 'Réflexes (Esquive)', motif: 'spread-eperonnage', cible: cible.id });
-        const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // p. 125 : Challenging (+0)
-        if (ap.reussi) {
-          r = noter(r, `${q.nom} — Réflexes (Esquive) ${jet} : succès, esquive le souffle de l'éperonnage (p. 125, 227).`, 'test');
-        } else {
-          const locQ = localisationDuJet(lancerDes(des, '1d10', { id: q.id, motif: 'localisation-occupant' }));
-          const aeQ = calculerArmureEffective({ armureBase: armureDe(q, locQ), couvert: 0, traitsArme: [], ignoreCouvert: true }).armureEffective;
-          const degQ = resoudreDegats({ degatsBase: moitie, dr: 0, armureEffective: aeQ });
-          r = appliquerDegatsCible(r, q.id, { degats: degQ, degatsBase: null, dr: 0, armureEffective: aeQ, coupCritique: false, localisation: locQ, arme: null, des }).state;
-          r = noter(r, `${q.nom} — Réflexes (Esquive) ${jet} : échec, subit la moitié des dégâts de l'éperonnage (${moitie}, p. 125, 227).`, 'degats');
-        }
-      }
-    }
+    // p. 227 + 125 : Spread si le bélier est de taille grande ou plus — le MJ désigne les créatures
+    // en portée Immédiate de la cible (params.victimesSpreadIds, comme le tir rapide, p. 125)
+    if (res.degats.spread) r = appliquerSpreadVehicule(r, res.degats.total, cible, params, pilote, des);
   }
   return r;
 }
@@ -2807,6 +2834,8 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
         // p. 69 : cible à pied touchée = blessure critique directe (1d10 seul + localisation)
         r = enregistrerCritique(r, ciblePied.id, res.blessureCritique.localisation, res.blessureCritique.jet, des);
         r = noter(r, `« ${v.nom} » écrase ${ciblePied.nom} : blessure critique directe (1d10=${res.blessureCritique.jet}, p. 69).`, 'critique');
+        // p. 69 + 125 : Spread si le véhicule est de taille grande ou plus — victimes désignées par le MJ
+        if (res.degats.spread) r = appliquerSpreadVehicule(r, res.degats.total, ciblePied, params, pilote, des);
       }
       return r;
     }
@@ -2832,14 +2861,20 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
     case 'sauter-sur-vehicule': {
       const perso = params.personnageId ? participant(state, params.personnageId) : null;
       if (!perso) return noter(state, `Personnage introuvable : ${params.personnageId} (p. 70).`, 'erreur');
+      // p. 70 : le conducteur (posteVehicule du véhicule) saute à -20, un passager à -10
+      const estConducteur = perso.vehiculeId === v.id && perso.posteVehicule === 'conducteur';
       const res = sauterSurVehicule({
         personnage: perso, vehicule: v, vehiculeCible: cibleVeh,
-        conducteur: params.conducteur === true, occupantCible: params.occupantCible ? participant(state, params.occupantCible) : null
+        conducteur: params.conducteur === true || estConducteur, occupantCible: params.occupantCible ? participant(state, params.occupantCible) : null
       }, des);
       r = remplacerVehicule(state, res.vehicule ?? v);
       if (res.vehicule?.horsDeControle) r = noter(r, `« ${v.nom} » part hors de contrôle (le conducteur a sauté, p. 70).`, 'alerte');
       r = noter(r, `« Sauter sur un véhicule » de ${perso.nom} : Athlétisme ${res.test.jet} -> ${res.reussi ? 'succès' : `chute, ${res.degatsChute} dégâts`} (p. 70).`, 'test');
-      if (res.chute && res.degatsChute > 0) r = appliquerDegatsCible(r, perso.id, { degats: res.degatsChute, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state; // p. 70 : chute = |DR|
+      if (res.chute && res.degatsChute > 0) {
+        // p. 70 : la chute inflige |DR| dégâts à une localisation aléatoire
+        const locChute = localisationDuJet(lancerDes(des, '1d10', { id: perso.id, motif: 'localisation-chute-saut' }));
+        r = appliquerDegatsCible(r, perso.id, { degats: res.degatsChute, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: locChute, arme: null, des }).state;
+      }
       if (res.reussi && cibleVeh) {
         let vc = { ...res.vehiculeCible };
         if (!vc.passagersIds.includes(perso.id) && vc.passagersIds.length < (vc.passagersMax || Infinity)) vc = { ...vc, passagersIds: [...vc.passagersIds, perso.id] };

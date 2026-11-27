@@ -459,6 +459,27 @@ export function resoudreTirEnMelee({ apAttaque, nbEngagesCible, autreEngagesIds 
   return { toucheCible: reussi, toucheAllieOuAutre: false, candidats: [], drFinal, reussi, page: 314 };
 }
 
+/**
+ * Manœuvre évasive d'un véhicule (p. 226-227) : le DR obtenu est un malus de DR au test des
+ * attaques À DISTANCE contre le véhicule — une touche peut devenir un échec. 01-05 reste toujours
+ * réussi et 96-00 toujours raté (p. 188). `apAttaque` = aperçu du tir avant malus
+ * (`{ jet, seuilEffectif, dr, reussi }`) ; `malusDR` = DR de la manœuvre évasive.
+ */
+export function resoudreTirEvasif({ apAttaque, malusDR = 0 } = {}) {
+  const jet = normaliserJet(apAttaque?.jet);
+  const seuil = Number(apAttaque?.seuilEffectif) || 0;
+  const malus = Math.max(0, Number(malusDR) || 0); // p. 227 : DR soustrait au test du tir
+  const drAjuste = (Number(apAttaque?.dr) || 0) - malus;
+  let reussi;
+  if (jet <= 5) reussi = true; // p. 188 : 01-05 toujours réussi
+  else if (jet >= 96) reussi = false; // p. 188 : 96-00 toujours raté
+  else reussi = drAjuste > 0 || (drAjuste === 0 && jet <= seuil);
+  // p. 188 : idem resoudreTirEnMelee, on réutilise evaluerJet pour borner le DR final
+  const drBase = Math.floor(seuil / 10) - Math.floor(jet / 10); // p. 187 : dizaines du seuil - dizaines du jet
+  const drFinal = evaluerJet({ seuilEffectif: seuil, jet, bonusDR: drAjuste - drBase, kind: 'tir' }).dr;
+  return { reussi, touche: reussi, drFinal, malusDR: malus, page: 227 };
+}
+
 // ---------------------------------------------------------------------------
 // Boucliers et Champs de force (p. 142)
 // ---------------------------------------------------------------------------

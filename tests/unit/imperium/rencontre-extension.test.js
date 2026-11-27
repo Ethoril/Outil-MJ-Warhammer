@@ -209,7 +209,8 @@ test('champ de conversion : flash aveuglant sur 10+ dégâts réduits, toute la 
   let s = composerRencontre(reserve, ['conv', 'temoin', 'lourd']);
   s = commencerRound(s);
   assert.equal(s.ordre[0], 'lourd');
-  // mêlée arme-lourde : 4 + BF 6 (F 60) = 10 dégâts de base ; jet 10 -> DR +5 ; champ 2d10=10 absorbe les 10 -> flash (p. 142)
+  // mêlée arme-lourde : 4 + BF 6 (F 60) = 10 dégâts de base ; jet 10 -> DR +5 ; le champ reçoit les 15 dégâts
+  // (arme + DR, p. 211) et absorbe 2d10=10 -> flash sur 10+ dégâts réduits (p. 142)
   const des = desScriptes({ d100: [10], lancer: [['2d10', 10]] });
   s = pur(s, st => attaquerMelee(st, { id: 'lourd', cibleId: 'conv', armeId: 'arme-lourde', modeDefense: 'aucune' }, des));
   assert.equal(s.enAttente?.type, 'inversion'); // Avantage « non opposé » (p. 211) -> choix d'inversion (p. 189)
@@ -218,8 +219,8 @@ test('champ de conversion : flash aveuglant sur 10+ dégâts réduits, toute la 
   const temoin = participant(s, 'temoin');
   assert.ok(temoin.etats.some(e => e.id === 'aveugle'), 'le témoin de la Zone est Aveuglé (p. 142, 356)');
   assert.ok(!conv.etats.some(e => e.id === 'aveugle'), 'le porteur du champ de conversion est exclu du flash (p. 142)');
-  assert.equal(conv.blessures, 5); // 0 après champ + DR 5 - armure 0
-  assert.equal(conv.champForce.actif, true); // 10 < overload 20 : pas de Surcharge
+  assert.equal(conv.blessures, 5); // 15 dégâts (arme 10 + DR 5) - 10 absorbés par le champ - armure 0
+  assert.equal(conv.champForce.actif, true); // 15 < overload 20 : pas de Surcharge
 });
 
 test('bouclier parant une Zone : +rating d\'armure contre les tirs hors de la Zone (p. 142, 207)', () => {
@@ -436,6 +437,7 @@ test('montures : monterSurCreature, deplacerZone synchronisé avec test de chute
   let des = desScriptes({ d100: [80] });
   s = pur(s, st => deplacerZone(st, 'destrier', 'zone-1', des));
   assert.equal(participant(s, 'destrier').zoneId, 'zone-1');
+  assert.equal(participant(s, 'psy').zoneId, 'zone-1', 'chute : le cavalier tombe à portée Immédiate de la monture, dans sa Zone (p. 203)');
   assert.ok(participant(s, 'psy').etats.some(e => e.id === 'a-terre'), 'chute : le cavalier tombe à terre (p. 203)');
   assert.equal(participant(s, 'psy').montureId, null);
   assert.equal(participant(s, 'destrier').monteePar, null);
@@ -587,20 +589,26 @@ test('manœuvre évasive : -DR au tir uniquement, une touche peut devenir un éc
   let des = desScriptes({ d100: [30] }); // Pilotage 50, jet 30 -> DR +2
   s = pur(s, st => manoeuvreEvasiveVehicule(st, { vehiculeId: 'v1' }, des));
   assert.equal(participant(s, 'psy').evasionVehiculeDR, 2);
-  // tir avec DR +3 : 7 - 2 = 5 entrants, <= armure 5 -> pas de pénétration (p. 226-227)
+  // tir avec DR +3 (jet 20, seuil 60) : malus -2 au TEST délégué au moteur -> DR final +1, 7 - 3 + 1 = 5
+  // entrants, <= armure 5 -> pas de pénétration (p. 226-227)
   des = desScriptes({ d100: [] });
-  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 3, type: 'distance', face: 'avant' }, des));
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 3, type: 'distance', face: 'avant', apAttaque: { jet: 20, seuilEffectif: 60, dr: 3, reussi: true } }, des));
   assert.equal(s.vehicules[0].bossele, 1);
   assert.equal(s.vehicules[0].detruit, false);
-  // tir avec DR +1 : 1 - 2 < 0 -> la touche devient un échec, 0 dégât (p. 226-227)
+  // tir avec DR +1 (jet 50) : 1 - 2 < 0 -> la touche devient un échec, 0 dégât (p. 226-227)
   des = desScriptes({ d100: [] });
-  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 1, type: 'distance', face: 'avant' }, des));
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 1, type: 'distance', face: 'avant', apAttaque: { jet: 50, seuilEffectif: 60, dr: 1, reussi: true } }, des));
   assert.equal(s.vehicules[0].bossele, 1);
   assert.ok(s.journal.some(j => /tir échoue/.test(j.texte)), 'touche devenue échec (p. 226-227)');
+  // jet 03 : 01-05 reste TOUJOURS un succès malgré le malus (p. 188) -> DR final +0, 7 - 1 + 0 = 6 > armure 5
+  // -> pénétration, critique 1d10=3 + excédent 1 + cabossé 1 = 5 -> « cabossé » (p. 226-227, 188)
+  des = desScriptes({ d100: [], lancer: [['1d10', 3]] });
+  s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, dr: 1, type: 'distance', face: 'avant', apAttaque: { jet: 3, seuilEffectif: 60, dr: 1, reussi: true } }, des));
+  assert.equal(s.vehicules[0].bossele, 2, '01-05 toujours réussi : le tir touche malgré l\'évasion (p. 188, 226-227)');
   // mêlée : aucune soustraction, 7 dégâts entrants > armure 5 -> pénétration et critique (p. 226-227)
-  des = desScriptes({ d100: [], lancer: [['1d10', 2]] }); // critique : 2 + excédent 2 + cabossé 1 = 5 -> « cabossé »
+  des = desScriptes({ d100: [], lancer: [['1d10', 2]] }); // critique : 2 + excédent 2 + cabossé 2 = 6 -> « cabossé »
   s = pur(s, st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 7, type: 'melee', face: 'avant' }, des));
-  assert.equal(s.vehicules[0].bossele, 2, 'mêlée : l\'évasion ne s\'applique pas (p. 226-227)');
+  assert.equal(s.vehicules[0].bossele, 3, 'mêlée : l\'évasion ne s\'applique pas (p. 226-227)');
 });
 
 // ---------------------------------------------------------------------------
@@ -721,6 +729,32 @@ test('véhicules : « équipage touché » avec arme + armure du véhicule, « a
   assert.ok(participant(s, 'psy').etats.some(e => e.id === 'enflamme') && participant(s, 'temoin').etats.some(e => e.id === 'enflamme'), 'véhicule détruit : occupants Enflammés (p. 227)');
 });
 
+test('aéronef 8-9 : 1d10 par occupant SANS l\'armure du véhicule ; « détruit » : 1d10+10 sans les traits de l\'arme (p. 72, 227)', () => {
+  let reserve = reservePsyker();
+  reserve = ajouterProfil(reserve, profilCible('temoin', { camp: 'pj', armure: 4 }));
+  reserve = { ...reserve, armes: { ...reserve.armes, 'lance-foudre': { id: 'lance-foudre', nom: 'Lance-foudre', type: 'tir', specialisation: 'Tir', degatsBase: 8, portee: 'longue', chargeur: null, traits: [{ id: 'penetrating', valeur: 5 }], source: 'test I27' } } };
+  const mk = () => {
+    let s = composerRencontre(reserve, ['psy', 'temoin'], { zones: ZONES2 });
+    s = pur(s, st => ajouterVehicule(st, { id: 'v1', nom: 'Valkyrie', type: 'aeronef', armureAvant: 3, armureCote: 2, vitesse: 'rapide', taille: 'enorme', equipageMin: 1, passagersMax: 6, bossele: 0 }));
+    s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+    return pur(s, st => embarquerVehicule(st, { id: 'temoin', vehiculeId: 'v1', poste: 'passager' }));
+  };
+  // 8-9 aéronef : degats 8, armure 3 -> excédent 5 ; critique 1d10=4 -> total 9 ; chaque occupant teste
+  // Endurance (E 40) jet 90 -> échec -> 1d10 dégâts (psy 5, temoin 7), loc aléatoires (6, 2) ;
+  // l'armure du véhicule (3) n'est JAMAIS ajoutée (MRG p. 72)
+  let des = desScriptes({ d100: [90, 90], lancer: [['1d10', 4], ['1d10', 5], ['1d10', 7], ['1d10', 6], ['1d10', 2]] });
+  let s = pur(mk(), st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 8, type: 'distance', face: 'avant' }, des));
+  assert.equal(participant(s, 'psy').blessures, 5, 'aéronef 8-9 : 1d10 sans l\'armure du véhicule (p. 72)');
+  assert.equal(participant(s, 'temoin').blessures, 3, 'aéronef 8-9 : 7 - armure 4 du temoin, pas celle du véhicule (p. 72)');
+  // 16+ « détruit » avec une arme Penetrating (5) : 1d10+10 = 13 sans appliquer le trait à l'armure
+  // (temoin : 13 - 4 = 9, et non 13) ; loc psy 6, temoin 2
+  des = desScriptes({ d100: [], lancer: [['1d10', 1], ['1d10', 3], ['1d10', 6], ['1d10', 2]] });
+  s = pur(mk(), st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 20, armeId: 'lance-foudre', type: 'distance', face: 'avant' }, des));
+  assert.equal(s.vehicules[0].detruit, true);
+  assert.equal(participant(s, 'psy').blessures, 13, 'détruit : 1d10+10 = 13, armure 0 (p. 227)');
+  assert.equal(participant(s, 'temoin').blessures, 9, 'détruit : les traits de l\'arme ne s\'appliquent pas (13 - armure 4, p. 227)');
+});
+
 // ---------------------------------------------------------------------------
 // Bouclier vs Rend à distance + parade de Zone une seule fois par round (p. 142)
 // ---------------------------------------------------------------------------
@@ -795,12 +829,20 @@ test('éperonnage : localisation au jet de l\'attaque et Spread si taille grande
   s = pur(s, st => ajouterVehicule(st, { id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4, vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 0 }));
   s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
   // Pilotage 50 jet 21 (DR +3, unités 1 -> tête) vs Esquive 40 jet 40 (DR +0) -> touche, 10+3 = 13
-  // Spread (taille grande) : temoin Esquive 40 jet 80 -> échec, moitié 7, loc 1d10=6 (corps)
+  // Spread (taille grande, p. 227) : le MJ désigne la victime en portée Immédiate de la cible
+  // (victimesSpreadIds, comme le tir rapide) ; temoin Esquive 40 jet 80 -> échec, moitié 13/2 = 6, loc 1d10=6 (corps)
   const des = desScriptes({ d100: [21, 40, 80], lancer: [['1d10', 6]] });
-  s = pur(s, st => eperonnerVehicule(st, { vehiculeId: 'v1', cibleId: 'ennemi' }, des));
+  s = pur(s, st => eperonnerVehicule(st, { vehiculeId: 'v1', cibleId: 'ennemi', victimesSpreadIds: ['temoin'] }, des));
   assert.equal(participant(s, 'ennemi').blessures, 13);
   assert.ok(s.journal.some(j => /t[eê]te/.test(j.texte)), 'localisation au jet (unités = 1 -> tête, p. 211)');
-  assert.equal(participant(s, 'temoin').blessures, 7, 'Spread : moitié des dégâts (p. 125, 227)');
+  assert.equal(participant(s, 'temoin').blessures, 6, 'Spread : moitié des 13 dégâts (p. 125, 227)');
+  // sans victime désignée, personne d'autre que la cible n'est touché (le MJ désigne, p. 125)
+  let s2 = composerRencontre(reserve, ['psy', 'ennemi', 'temoin'], { zones: ZONES2 });
+  s2 = pur(s2, st => ajouterVehicule(st, { id: 'v1', nom: 'Chimère', type: 'chenilles', armureAvant: 5, armureCote: 4, vitesse: 'normale', taille: 'grande', equipageMin: 1, passagersMax: 4, bossele: 0 }));
+  s2 = pur(s2, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'v1', poste: 'conducteur' }));
+  s2 = pur(s2, st => eperonnerVehicule(st, { vehiculeId: 'v1', cibleId: 'ennemi' }, desScriptes({ d100: [21, 40], lancer: [['1d10', 6]] })));
+  assert.equal(participant(s2, 'ennemi').blessures, 13);
+  assert.equal(participant(s2, 'temoin').blessures, 0, 'sans victimesSpreadIds, aucune victime Spread automatique (p. 125)');
 });
 
 // ---------------------------------------------------------------------------
@@ -979,16 +1021,19 @@ test('R4 : relais des actions de véhicule MRG (p. 69-71) via actionVehicule', (
   des = desScriptes({ d100: [20] });
   s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'abattre-aeronef', cibleVehiculeId: 'v2', attaquantId: 'psy' }, des));
   assert.equal(s.vehicules.find(v => v.id === 'v2').descendUneZone, true);
-  // sauter sur un véhicule : Athlétisme 40, Difficult (-10) -> seuil 30, jet 80 -> échec DR -5 -> chute, 5 dégâts (p. 70)
-  des = desScriptes({ d100: [80] });
-  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v2', action: 'sauter-sur-vehicule', personnageId: 'ennemi', vehiculeCibleId: 'v1' }, des));
-  assert.equal(participant(s, 'ennemi').blessures, 5);
+  // sauter sur un véhicule : 'ennemi' est le conducteur de v2 -> Hard (-20, p. 70), pas -10 ;
+  // Athlétisme 40, seuil 20, jet 80 -> échec DR -6 -> chute, 6 dégâts à une localisation aléatoire (1d10=5)
+  // et v2 part hors de contrôle (le conducteur a sauté, p. 70)
+  des = desScriptes({ d100: [80], lancer: [['1d10', 5]] });
+  s = pur(s, st => actionVehicule(st, { vehiculeId: 'v2', action: 'sauter-sur-vehicule', personnageId: 'ennemi', cibleVehiculeId: 'v1' }, des));
+  assert.equal(participant(s, 'ennemi').blessures, 6, 'conducteur : -20 -> DR -6 -> 6 dégâts de chute (p. 70)');
+  assert.equal(s.vehicules.find(v => v.id === 'v2').horsDeControle, true, 'le conducteur a sauté : v2 hors de contrôle (p. 70)');
   // utiliser une arme de véhicule : arme montée 'mitrailleuse', tireur psy (équipage), Tir CT 50, jet 20 -> succès (p. 71)
   des = desScriptes({ d100: [20] });
   s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'utiliser-arme-vehicule', tireurId: 'psy', armeId: 'mitrailleuse', role: 'equipage' }, des));
   assert.match(s.journal.at(-1).texte, /succès/);
   // écraser une cible à pied : chenilles taille grande OK ; Pilotage 50 vs Esquive 40, jets 20/40 -> touche ->
-  // blessure critique directe 1d10=7 (p. 69-70) ; la Troupe 'ennemi'... non, 'ennemi' est troupe : mort subite (p. 317)
+  // blessure critique directe 1d10=7 (p. 69-70) ; 'ennemi' est une Troupe : mort subite (p. 317)
   des = desScriptes({ d100: [20, 40], lancer: [['1d10', 7]] });
   s = pur(s, st => actionVehicule(st, { vehiculeId: 'v1', action: 'ecraser-vehicule', cibleId: 'ennemi' }, des));
   assert.equal(participant(s, 'ennemi').etat, 'vaincu'); // blessure critique directe -> mort subite Troupe (p. 69, 317)
