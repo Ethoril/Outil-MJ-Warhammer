@@ -701,6 +701,32 @@ export function manoeuvreEvasive({ vehicule, pilote } = {}, des) {
 }
 
 /**
+ * Trait Spread (p. 125, 227, 69) : les créatures DÉSIGNÉES par le MJ en portée Immédiate de la
+ * cible (autres que l'attaquant) doivent réussir un test Intermédiaire (+0) de Réflexes (Esquive)
+ * ou subir la moitié des dégâts de l'attaque. `victimes` = acteurs désignés par le MJ.
+ * Retourne par victime le test et les dégâts (0 si esquive réussie). Aucune victime n'est calculée ici.
+ */
+export function resoudreSpread({ degats, victimes = [], attaquantId = null } = {}, des) {
+  // p. 125 : la moitié des dégâts de l'attaque ; le livre ne précise pas l'arrondi ici, mais quand il
+  // divise par deux il arrondit au supérieur (1d5 p. 7, Wither p. 172) : même convention, notée dans le résultat.
+  const moitie = Math.ceil((Number(degats) || 0) / 2);
+  const liste = (victimes ?? []).filter(v => v && v.id !== attaquantId);
+  return {
+    degatsSpread: moitie,
+    noteArrondi: 'Moitié arrondie au supérieur : Core p. 125 ne précise pas l’arrondi ; le livre arrondit au supérieur quand il divise par deux (p. 7, 172).',
+    victimes: liste.map(v => {
+      const test = prevoirTest({
+        seuil: seuilDe(v, 'Réflexes (Esquive)', 'Ag'),
+        jet: d100(des, { motif: 'spread-esquive', competence: 'Réflexes (Esquive)', victime: v?.id ?? null }),
+        difficulte: 'intermediaire', kind: 'test' // p. 125 : Intermédiaire (+0)
+      });
+      return { id: v.id, test, reussi: test.reussi, degats: test.reussi ? 0 : moitie };
+    }),
+    page: 125
+  };
+}
+
+/**
  * Éperonnage (p. 227) : test de Pilotage Intermédiaire (+0) du conducteur, opposé à Réflexes
  * (Esquive) de la cible à pied, ou à Pilotage (`piloteCible`, repli sur la cible) si la cible est
  * un véhicule. Le bélier doit pouvoir entrer dans la Zone de la cible.

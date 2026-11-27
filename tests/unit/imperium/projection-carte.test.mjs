@@ -422,8 +422,9 @@ test('la projection elle-même ne charge que imperium/ et les modules communs du
   const fermee = fermeture('imperium/projection-carte.js');
   const dehors = fermee.filter(chemin => !chemin.startsWith('imperium/') && !communs.includes(chemin));
   assert.deepEqual(dehors, [], `hors de imperium/ et du chapeau : ${dehors.join(', ')}`);
-  assert.deepEqual(fermee, ['imperium/profils.js', 'imperium/regles.js', 'imperium/rencontre.js',
-    'imperium/tables-critiques.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
+  // I27 : la rencontre délègue aussi aux moteurs psychique, corruption et véhicules (toujours sous imperium/).
+  assert.deepEqual(fermee, ['imperium/corruption.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
+    'imperium/tables-critiques.js', 'imperium/vehicules.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
     'js/data/donnees-communes.js'].sort());
 });
 
