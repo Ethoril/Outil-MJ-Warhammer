@@ -10,12 +10,32 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { VEHICULES_MACHARIAN } from '../../../imperium/donnees/vehicules-macharian.js';
 import { BESTIAIRE_MACHARIAN, ARMES_BESTIAIRE_MACHARIAN } from '../../../imperium/donnees/bestiaire-macharian.js';
-import { normaliserVehicule, estVehicule, VITESSES_VEHICULE, TYPES_VEHICULE } from '../../../imperium/vehicules.js';
-import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees } from '../../../imperium/profils.js';
-import { TAILLES, PORTEES, bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
+import { normaliserVehicule, estVehicule, attaquerVehicule, VITESSES_VEHICULE, TYPES_VEHICULE } from '../../../imperium/vehicules.js';
+import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
+import { TAILLES, PORTEES, bonusCarac, blessuresMax, critiquesMax, initiativeDe, resoudreChampForce } from '../../../imperium/regles.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+
+/** Dés scriptés : d100 et lancers prédéfinis, consommés dans l’ordre (comme vehicules.test.js). */
+function desScriptes({ d100 = [], lancer = [] } = {}) {
+  const jets = [...d100], valeurs = [...lancer];
+  return {
+    d100(meta) {
+      const e = jets.shift();
+      if (e === undefined) throw new RangeError(`d100 non scripté demandé (${JSON.stringify(meta)})`);
+      return typeof e === 'number' ? e : { jet: e.jet };
+    },
+    lancer(expression) {
+      if (/^[+-]?\d+$/.test(String(expression).trim())) return Number(expression);
+      const e = valeurs.shift();
+      if (!e) throw new RangeError(`lancer non scripté demandé (${expression})`);
+      assert.equal(e[0], expression, 'expression de dé inattendue');
+      return e[1];
+    },
+    restants: () => ({ d100: jets.length, lancer: valeurs.length })
+  };
+}
 
 /**
  * Relevé du livre pour chaque véhicule MRG :
@@ -30,16 +50,16 @@ const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  */
 const LIVRE_V = [
   // --- Aéronefs p. 74-77 ---
-  ['valkyrie', 74, 'Valkyrie', 'aeronef', 12, 8, 'veloce', 4, 12, 'grande', 30000000, 'Très rare',
+  ['valkyrie', 74, 'Valkyrie', 'aeronef', 12, 8, 'veloce', 4, 12, 'grande', 30000000, 'Rare',
     [['rugged']],
     [['valkyrie-multi-laser', 'Multi-Laser (Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 5]]],
-     ['valkyrie-bolter-lourd', 'Heavy Bolter (Long Guns, Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread']]],
-     ['valkyrie-missiles-hellstrike', 'Hellstrike Missiles (Ordnance, Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['blast'], ['burst'], ['loud'], ['penetrating', 6]]]],
+     ['valkyrie-bolter-lourd', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread']]],
+     ['valkyrie-missiles-hellstrike', 'Hellstrike Missiles (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['blast'], ['burst'], ['loud'], ['penetrating', 6]]]],
     null],
   ['valkyrie-sky-talon', 74, 'Valkyrie Sky Talon', 'aeronef', 12, 8, 'veloce', 2, 0, 'grande', 35000000, 'Très rare',
     [['cargo-hauler'], ['rugged']],
-    [['valkyrie-sky-talon-bolter-lourd', 'Heavy Bolter (Bolt, Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread']]],
-     ['valkyrie-sky-talon-missiles-hellstrike', 'Hellstrike Missiles (Launcher, Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['blast'], ['burst'], ['loud'], ['penetrating', 6]]]],
+    [['valkyrie-sky-talon-bolter-lourd', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread']]],
+     ['valkyrie-sky-talon-missiles-hellstrike', 'Hellstrike Missiles (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['blast'], ['burst'], ['loud'], ['penetrating', 6]]]],
     null],
   ['jet-bike', 75, 'Jet Bike', 'aeronef', 6, 5, 'veloce', 1, 0, 'moyenne', 80000, 'Exotique',
     [['high-ground'], ['maneuverable'], ['mount-options'], ['open']], [], null],
@@ -80,13 +100,13 @@ const LIVRE_V = [
     'hellhound'],
   ['taurox', 80, 'Taurox', 'chenilles', 12, 8, 'veloce', 2, 10, 'grande', 3500000, 'Très rare',
     [['maneuverable'], ['rugged'], ['sturdy-tracks']],
-    [['taurox-autocannons-jumes', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 2]]]],
+    [['taurox-autocanons-jumeles', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 2]]]],
     null],
   // --- Marcheurs p. 81-82 ---
   ['strider', 81, 'Strider', 'marcheur', 5, 4, 'rapide', 1, 1, 'moyenne', 110000, 'Rare',
     [['high-ground'], ['maneuverable'], ['open']], [], null],
   ['strider-marshstrider', 81, "Strider 'Marshstrider'", 'marcheur', 2, 2, 'rapide', 1, 0, 'moyenne', 110000, 'Rare',
-    [['high-ground'], ['maneuverable'], ['open']], [], 'strider'],
+    [['high-ground'], ['maneuverable'], ['open'], ['cargo']], [], 'strider'],
   ['strider-compliance-platform', 81, "Strider 'Vigilite Compliance Platform'", 'marcheur', 5, 4, 'normale', 1, 1, 'moyenne', 110000, 'Rare',
     [['high-ground'], ['maneuverable'], ['open']], [], 'strider'],
   ['sentinel', 82, 'Sentinel', 'marcheur', 6, 4, 'rapide', 2, 0, 'moyenne', 220000, 'Très rare',
@@ -96,12 +116,12 @@ const LIVRE_V = [
   // --- Roues p. 84-85 ---
   ['cargo-8', 84, 'Cargo-8', 'roues', 10, 8, 'lente', 2, 8, 'grande', 100000, 'Commune',
     [['cargo'], ['rugged'], ['sluggish']],
-    [['cargo-8-autocannons-jumes', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 2]]]],
+    [['cargo-8-autocanons-jumeles', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 2]]]],
     null],
   ['goliath-truck', 84, 'Goliath Truck', 'roues', 12, 8, 'normale', 2, 8, 'grande', 1500000, 'Rare',
-    [['rugged'], ['open-passagers']],
+    [['rugged'], ['open', 'passagers']],
     [['goliath-truck-mitrailleuse-lourde', 'Heavy Stubber (Passenger)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4]]],
-     ['goliath-truck-autocannons-jumes', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 4]]]],
+     ['goliath-truck-autocanons-jumeles', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 4]]]],
     null],
   ['ground-car', 84, 'Ground Car', 'roues', 5, 5, 'rapide', 1, 6, 'grande', 50000, 'Rare',
     [['cargo'], ['frail']], [], null],
@@ -137,7 +157,7 @@ const LIVRE_B = [
     carac: { CC: 40, CT: 40, F: 40, E: 50, Ag: 35, Int: 30, Per: 30, FM: 30, Soc: 30 },
     armure: 3, blessures: 14, critiques: 0, initiative: 6, resolution: 1,
     competences: { Athlétisme: 50, Vigilance: 40, Endurance: 60, Mêlée: 50, Tir: 50, Réflexes: 40 },
-    armes: ['gantelets-de-laiton', 'epee-tronconneuse', 'arme-lourde', 'couteau', 'matraque-a-choc', 'fusil-de-combat', 'canon-a-main', 'pistolet-laser', 'fusil-laser', 'las-long'],
+    armes: ['gantelets-de-laiton', 'epee-tronconneuse', 'arme-lourde', 'couteau', 'matraque-a-choc', 'fusil-de-combat', 'canon-a-main', 'pistolet-laser', 'fusil-laser', 'las-long-homme-de-main'],
     attaques: [
       { id: 'gantelets-de-laiton', competence: 'Mêlée (Une main)', valeur: 50, degatsImprimes: 4, portee: 'immediate' },
       { id: 'epee-tronconneuse', competence: 'Mêlée (Une main)', valeur: 50, degatsImprimes: 7, portee: 'immediate' },
@@ -148,7 +168,7 @@ const LIVRE_B = [
       { id: 'canon-a-main', competence: 'Tir (Pistolet)', valeur: 50, degatsImprimes: 8, portee: 'moyenne' },
       { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 50, degatsImprimes: 5, portee: 'moyenne' },
       { id: 'fusil-laser', competence: 'Tir (Arme longue)', valeur: 50, degatsImprimes: 6, portee: 'longue' },
-      { id: 'las-long', competence: 'Tir (Arme longue)', valeur: 50, degatsImprimes: 6, portee: 'extreme' }
+      { id: 'las-long-homme-de-main', competence: 'Tir (Arme longue)', valeur: 50, degatsImprimes: 6, portee: 'extreme' } // sans Bruyant (statblock p. 100, contre armurerie p. 132)
     ]
   },
   {
@@ -156,9 +176,9 @@ const LIVRE_B = [
     carac: { CC: 35, CT: 35, F: 40, E: 40, Ag: 55, Int: 45, Per: 55, FM: 40, Soc: 35 },
     armure: 2, blessures: 16, critiques: 1, initiative: 9, resolution: 2,
     competences: { Athlétisme: 55, Vigilance: 55, Dextérité: 60, Discipline: 50, 'Intuition (Humains)': 50, 'Logique (Enquête)': 50, Mêlée: 55, 'Navigation (Pistage)': 55, Tir: 55, 'Rapport (Tromperie)': 40, Discrétion: 60 },
-    armes: ['pistolet-a-aiguilles', 'couteau'],
+    armes: ['pistolet-a-aiguilles-infiltrateur', 'couteau'],
     attaques: [
-      { id: 'pistolet-a-aiguilles', competence: 'Tir (Pistolet)', valeur: 55, degatsImprimes: 1, portee: 'moyenne' }, // dégâts illisibles (caractère corrompu p. 101) : 1 + SL du Livre de base p. 133 retenu
+      { id: 'pistolet-a-aiguilles-infiltrateur', competence: 'Tir (Pistolet)', valeur: 55, degatsImprimes: 0, portee: 'moyenne' }, // « — Damage » p. 101 (tiret cadratin = 0 dégât, sans DR) ; Perforant (6) de l'armurerie p. 133 absent du statblock
       { id: 'couteau', competence: 'Mêlée (Une main)', valeur: 55, degatsImprimes: 4, portee: 'immediate' }
     ]
   },
@@ -211,7 +231,7 @@ const LIVRE_B = [
     id: 'scholar', page: 103, nomEn: 'Scholar', role: 'troupe',
     carac: { CC: 25, CT: 25, F: 25, E: 25, Ag: 35, Int: 40, Per: 35, FM: 30, Soc: 30 },
     armure: 1, blessures: 9, critiques: 0, initiative: 6, resolution: 1,
-    competences: { Vigilance: 40, Dextérité: 40, 'Intuition (Personnes)': 40, Linguistique: 50, 'Logique (Enquête)': 50, 'Erudition (deux au choix)': 40, Rapport: 35 },
+    competences: { Vigilance: 40, Dextérité: 40, 'Intuition (Personnes)': 40, Linguistique: 50, 'Logique (Enquête)': 50, 'Erudition (deux au choix)': 40, Rapport: 35, 'Mêlée (Une main)': 40 }, // ATTACKS p. 103 : Knife Melee (One-handed) 40, absent de Skills
     armes: ['couteau'],
     attaques: [
       { id: 'couteau', competence: 'Mêlée (Une main)', valeur: 40, degatsImprimes: 2, portee: 'immediate' }
@@ -378,6 +398,48 @@ test('variantes : les 6 variantes pointent vers une fiche de base existante et c
   assert.deepEqual(bane.armes.map(a => a.id), ['hellhound-bane-wolf-canon-chimique', 'hellhound-bane-wolf-multi-melta']);
 });
 
+test('disponibilité p. 71 : Valkyrie Scarce -> Rare (la Valkyrie Sky Talon seule est Rare -> Très rare)', () => {
+  assert.equal(parIdV.get('valkyrie').disponibilite, 'Rare', 'tableau p. 71 : « Valkyrie (Flyer) 30,000,000 Scarce »');
+  assert.equal(parIdV.get('valkyrie-sky-talon').disponibilite, 'Très rare', 'tableau p. 71 : « Valkyrie Sky Talon (Flyer) 35,000,000 Rare »');
+  assert.match(parIdV.get('valkyrie').resume, /Rare \(tableau p\. 71/, 'resume à jour');
+});
+
+test('Sentinel p. 82 : options de montage « arme à distance encombrement 3 ET tronçonneuse (allonge) OU élévateur » (le livre dit « and ... or »)', () => {
+  const v = parIdV.get('sentinel');
+  assert.match(v.resume, /encombrement 3 et une tronçonneuse de sentinelle \(avec allonge\) ou un élévateur/, '« et » du livre conservé, pas un « ou » exclusif');
+});
+
+test('Marshstrider p. 81 : trait cargo présent, le critique 10 (cargaison touchée) ne replie pas vers equipage (moteur vehicules.js)', () => {
+  const marsh = parIdV.get('strider-marshstrider');
+  assert.ok(marsh.traits.some(tr => tr.id === 'cargo'), 'trait cargo (p. 81 : « Cargo 50 »)');
+  // Armure 2, dégâts 10 -> excédent 8 ; jet 1d10 = 2 -> total 10 -> effet 'cargaison' (p. 227).
+  const des = desScriptes({ d100: [10], lancer: [['1d10', 2]] });
+  const r = attaquerVehicule({ vehicule: marsh, degatsEntrants: 10, face: 'avant' }, des);
+  assert.equal(r.total, 10);
+  assert.equal(r.effet, 'cargaison', 'critique 10 = cargaison touchée, pas de repli vers equipage');
+  assert.deepEqual(r.detail, { cargaisonTouchee: true });
+  // Témoin : le Strider de base (sans soute) replie bien vers 'equipage' sur le même jet.
+  const base = parIdV.get('strider');
+  const des2 = desScriptes({ lancer: [['1d10', 2], ['1d10', 5]] });
+  const r2 = attaquerVehicule({ vehicule: base, degatsEntrants: 13, face: 'avant' }, des2); // armure 5, excédent 8, total 10
+  assert.equal(r2.effet, 'equipage', 'sans trait cargo, le repli vers equipage s’applique (p. 227)');
+  assert.equal(r2.detail.equipageTouche, true);
+});
+
+test('Goliath Truck p. 84 : trait open (passagers) reconnu par le moteur, ignoreArmureVehicule vrai sur un critique équipage', () => {
+  const v = parIdV.get('goliath-truck');
+  const open = v.traits.find(tr => tr.id === 'open');
+  assert.ok(open, 'trait open présent (p. 84 : « Open (Passengers) »)');
+  assert.equal(open.valeur, 'passagers', 'précision passagers conservée en valeur');
+  assert.ok(!v.traits.some(tr => tr.id === 'open-passagers'), 'id franglais supprimé');
+  // Armure 12, dégâts 14 -> excédent 2 ; Rugged : deux 1d10, min(9,6)=6 -> total 8 -> effet 'equipage'.
+  const des = desScriptes({ lancer: [['1d10', 9], ['1d10', 6], ['1d10', 7]] }); // 2 jets Rugged + dégâts de la victime (1d10, p. 227)
+  const r = attaquerVehicule({ vehicule: v, degatsEntrants: 14, face: 'avant' }, des);
+  assert.equal(r.effet, 'equipage');
+  assert.equal(r.detail.ignoreArmureVehicule, true, 'compartiment ouvert (p. 84, 226) : pas d’armure du véhicule pour la victime');
+  assert.deepEqual(des.restants(), { d100: 0, lancer: 0 }, 'tous les dés scriptés consommés');
+});
+
 // ---------------------------------------------------------------------------
 // Bestiaire Mercenaires MRG (p. 99-103)
 // ---------------------------------------------------------------------------
@@ -483,16 +545,27 @@ test('attaques imprimées de chaque statblock mercenaire (compétence, dégâts 
   }
 });
 
-test('Fence p. 99 : champ réfracteur actif pour « 1 + 1d10 » (armure 1 + champ)', () => {
+test('Fence p. 99 : champ réfracteur actif, armure imprimée « 1 + 1d10 » = armure 1 + protection 1d10 du champ (Core p. 142)', () => {
   const p = parIdB.get('fence');
   const n = normaliserProfil(p);
   assert.equal(n.armure, 1, 'armure 1 (le « + 1d10 » imprimé relève du champ, p. 99)');
   assert.ok(n.champForce, 'champForce présent');
   assert.equal(n.champForce.id, 'refractor', 'champ réfracteur (p. 142 du Livre de base)');
-  assert.equal(n.champForce.protection, '1 + 1d10', 'protection imprimée « 1 + 1d10 » (p. 99)');
+  assert.equal(n.champForce.protection, '1d10', 'protection « 1d10 » de la table p. 142 (pas « 1 + 1d10 » : resoudreChampForce réduit déjà avant l’armure 1)');
   assert.equal(n.champForce.overload, 10, 'overload du réfracteur (p. 142 du Livre de base)');
   assert.equal(n.champForce.actif, true, 'champ actif');
   assert.equal(n.champForce.horsService, false);
+  // Preuve moteur : la protection demandée au lancer est bien « 1d10 » seule (sinon l’armure 1
+  // serait doublée en « 2 + 1d10 » au lieu du « 1 + 1d10 » imprimé p. 99).
+  let expression = null;
+  const r = resoudreChampForce({ champ: n.champForce, degatsEntrants: 9, lancer: e => { expression = e; return 4; } });
+  assert.equal(expression, '1d10', 'expression de protection lancée');
+  assert.equal(r.reduction, 4, 'réduction = 1d10 avant l’armure (p. 142)');
+  assert.equal(r.degatsApresChamp, 5, 'dégâts après champ, avant armure 1');
+  // Overload 10 (p. 142) : 10+ dégâts entrants annulent mais effondrent le champ.
+  const r2 = resoudreChampForce({ champ: n.champForce, degatsEntrants: 10, lancer: () => 10 });
+  assert.equal(r2.surcharge, true, 'overload 10 atteint : champ hors service (p. 142)');
+  assert.equal(r2.horsService, true);
 });
 
 test('Sanctioned Psyker p. 103 : psyker assermenté, Seuil Warp 10 = 2 x bonus de FM 5', () => {
@@ -509,7 +582,7 @@ test('Sanctioned Psyker p. 103 : psyker assermenté, Seuil Warp 10 = 2 x bonus d
 test('chaque arme du catalogue bestiaire macharian passe validerArme(normaliserArme(a)), et chaque arme de profil est connue', () => {
   for (const a of Object.values(ARMES_BESTIAIRE_MACHARIAN)) {
     assert.deepEqual(validerArme(normaliserArme(a)), [], `arme ${a.id}`);
-    assert.match(a.source, /^Macharian p\. (99|100|103)$/, `arme propre aux statblocks p. 99-103 : ${a.id}`);
+    assert.match(a.source, /^Macharian p\. (99|100|101|103)$/, `arme propre aux statblocks p. 99-103 : ${a.id}`);
   }
   const idsProfil = BESTIAIRE_MACHARIAN.flatMap(p => [...p.armes, ...p.armesProfil.map(a => a.id)]);
   for (const id of new Set(idsProfil)) {
@@ -521,6 +594,47 @@ test('chaque arme du catalogue bestiaire macharian passe validerArme(normaliserA
   }
   // La matraque à choc du Hired Muscle n’a aucun trait imprimé sur le statblock p. 100.
   assert.deepEqual(ARMES_BESTIAIRE_MACHARIAN['matraque-a-choc'].traits, [], 'Shock Maul sans traits imprimés (p. 100)');
+});
+
+test('Infiltrator p. 101 : pistolet à aiguilles dédié « — Damage » (0 dégât, sans Perforant 6 du Core p. 133), branché dans armes et armesProfil', () => {
+  const a = ARMES_BESTIAIRE_MACHARIAN['pistolet-a-aiguilles-infiltrateur'];
+  assert.ok(a, 'arme dédiée présente');
+  assert.equal(a.degatsBase, 0, '« — Damage » p. 101 = 0 dégât (tiret cadratin, même convention que p. 58 et Core p. 335), sans DR');
+  assert.equal(a.ajouteBF, false, 'pas de bonus de DR');
+  assert.ok(!a.traits.some(tr => tr.id === 'penetrating'), 'Perforant (6) absent du statblock p. 101 (imprimé p. 133 du Livre de base)');
+  assert.deepEqual(a.traits.map(tr => tr.id), ['close', 'inflict', 'subtle'], 'Rapprochée, Empoisonné, Discret (p. 101)');
+  assert.deepEqual(validerArme(normaliserArme(a)), [], 'arme valide (degatsBase 0 autorisé)');
+  assert.ok(!ARMES_CORE['pistolet-a-aiguilles-infiltrateur'], 'absente de l’armurerie de base');
+  // Le profil ne pointe plus vers ARMES_CORE['pistolet-a-aiguilles'] (1 + DR, Perforant 6).
+  const p = parIdB.get('infiltrator');
+  assert.ok(p.armes.includes('pistolet-a-aiguilles-infiltrateur'), 'armes -> arme dédiée');
+  assert.ok(!p.armes.includes('pistolet-a-aiguilles'), 'armes ne pointe plus vers l’armurerie de base');
+  const at = p.armesProfil.find(x => x.id === 'pistolet-a-aiguilles-infiltrateur');
+  assert.equal(at.degatsBase, 0, 'attaque imprimée : 0 dégât (p. 101)');
+  assert.match(at.note, /Perforant \(6\)/, 'écart avec Core p. 133 noté visiblement');
+});
+
+test('Hired Muscle p. 100 : las long dédié sans Bruyant (armurerie Core p. 132 l’imprime), branché dans armes et armesProfil', () => {
+  const a = ARMES_BESTIAIRE_MACHARIAN['las-long-homme-de-main'];
+  assert.ok(a, 'variante dédiée présente');
+  assert.equal(a.degatsBase, 6);
+  assert.equal(a.portee, 'extreme');
+  assert.ok(!a.traits.some(tr => tr.id === 'loud'), 'Bruyant absent du statblock p. 100');
+  assert.deepEqual(a.traits.map(tr => tr.id), ['burst', 'penetrating', 'reliable', 'two-handed'], 'Rafale, Perforant (1), Fiable, Deux mains (p. 100)');
+  assert.ok(ARMES_CORE['las-long'].traits.some(tr => tr.id === 'loud'), 'l’armurerie de base imprime bien Bruyant (p. 132) : écart réel');
+  assert.match(a.resume, /p\. 132/, 'écart avec Core p. 132 noté visiblement');
+  const p = parIdB.get('hired-muscle');
+  assert.ok(p.armes.includes('las-long-homme-de-main') && !p.armes.includes('las-long'), 'armes -> variante dédiée');
+  assert.ok(p.armesProfil.some(x => x.id === 'las-long-homme-de-main' && x.degatsBase === 6), 'armesProfil branché');
+});
+
+test('Scholar p. 103 : « Mêlée (Une main) » 40 renseignée (ligne attaques), seuilCompetence = 40 et non CC 25', () => {
+  const p = parIdB.get('scholar');
+  assert.equal(p.competences['Mêlée (Une main)'], 40, 'compétence d’attaque p. 103 (Knife: Melee (One-handed) 40, ATTACKS)');
+  const n = normaliserProfil(p);
+  assert.equal(seuilCompetence(n, 'Mêlée (Une main)', 'CC'), 40, 'seuil d’attaque = 40');
+  assert.equal(seuilCompetence(n, 'Mêlée', 'CC'), 25, 'sans la spécialisation, retombe sur CC 25 (seule CC est dans Skills)');
+  assert.match(p.notes, /ligne attaques/, 'provenance notée visiblement dans notes');
 });
 
 // ---------------------------------------------------------------------------
@@ -570,4 +684,13 @@ test('paraphrases françaises courtes, sans recopier le texte anglais du livre',
     }
   }
   for (const v of VEHICULES_MACHARIAN) assert.ok(v.resume.length >= 20, `${v.id} : resume trop court`);
+});
+
+test('vocabulaire du dépôt : aucun « SL », « Contact » ou « rafales (X) » dans les deux modules de données', () => {
+  for (const rel of ['imperium/donnees/vehicules-macharian.js', 'imperium/donnees/bestiaire-macharian.js']) {
+    const src = readFileSync(join(racine, rel), 'utf8');
+    assert.ok(!/\bSL\b/.test(src), `${rel} : « SL » à remplacer par « DR »`);
+    assert.ok(!/\bContact\b/.test(src), `${rel} : « Contact » à remplacer par « Rapprochée »`);
+    assert.ok(!/rafales\s*\(/i.test(src), `${rel} : « rafales (X) » à remplacer par « Tir rapide (X) » (distinct de Rafale/Burst)`);
+  }
 });

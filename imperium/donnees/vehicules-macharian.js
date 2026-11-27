@@ -29,8 +29,11 @@
  * - `armes` : armes embarquées, même schéma qu'une arme du catalogue
  *   `{ id, nom, nomEn, type: 'melee'|'tir', specialisation, degatsBase, ajouteBF, portee,
  *   chargeur, traits, resume }` (portée du vocabulaire de `PORTEES` regles.js ; mêlée =
- *   'immediate' ; spécialisations de tir : Long Guns/Bolt → 'Tir (Arme longue)', Ordnance/
- *   Launcher/Las/Solid Projectile → 'Tir (Artillerie)', comme p. 99 et p. 133 du Livre de base).
+ *   'immediate' ; spécialisations de tir : Long Guns → 'Tir (Arme longue)', Ordnance →
+ *   'Tir (Artillerie)' (p. 99 du Livre de base). Coquilles MRG : Bolt, Launcher, Las et
+ *   Solid Projectile imprimés p. 74 et 85 sont absents de la liste p. 99 ; Bolt est rangé en
+ *   'Tir (Arme longue)', Launcher/Las/Solid Projectile en 'Tir (Artillerie)' d’après p. 133,
+ *   et notés dans le `resume` de l’arme concernée.
  * - `varianteDe` : id de la fiche de base pour les 6 variantes.
  * - `cout`/`disponibilite` : colonne Cost/Avail du tableau p. 71 (affichage seul) ; les
  *   variantes sans ligne propre au tableau reprennent le coût de leur châssis, sauf la
@@ -44,6 +47,9 @@
  *   trait open, coût 242 000.
  * - Ridgerunner « Mining Laser » (p. 85) : 12 dégâts retenus sur l'arme embarquée, contre
  *   18 pour le Mining Laser de l'armurerie MRG p. 51 (12 retenu ici, écart noté).
+ * - Spécialisations de tir hors liste p. 99 du Livre de base : « Bolt » et « Launcher » du
+ *   Valkyrie Sky Talon (p. 74), « Las » du laser minier et « Solid Projectile » de la
+ *   mitrailleuse lourde du Ridgerunner (p. 85) — notées dans le `resume` des armes.
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
 const figer = o => {
@@ -66,14 +72,14 @@ export const VEHICULES_MACHARIAN = Object.freeze([
   figer({
     id: 'valkyrie', nom: 'Valkyrie', nomEn: 'Valkyrie', livre: LIVRE, page: 74, source: src(74),
     type: 'aeronef', armureAvant: 12, armureCote: 8, vitesse: 'veloce', equipageMin: 4, passagersMax: 12, taille: 'grande',
-    cout: 30000000, disponibilite: 'Très rare', // tableau p. 71 : 30,000,000 Rare
+    cout: 30000000, disponibilite: 'Rare', // tableau p. 71 : 30,000,000 Scarce
     traits: [t('rugged')],
     armes: [
-      arme('valkyrie-multi-laser', 'Multi-laser (équipage)', 'Multi-Laser (Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 5)], 'Multi-laser : 8 dégâts, portée extrême, bruyant, perforant (4), rafales (5) (p. 74).'),
-      arme('valkyrie-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Long Guns, Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 74).'),
-      arme('valkyrie-missiles-hellstrike', 'Missiles hellstrike (équipage)', 'Hellstrike Missiles (Ordnance, Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('blast'), t('burst'), t('loud'), t('penetrating', 6)], 'Missiles hellstrike : 16 dégâts, portée extrême, souffle, rafale, bruyants, perforants (6) (p. 74).')
+      arme('valkyrie-multi-laser', 'Multi-laser (équipage)', 'Multi-Laser (Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 5)], 'Multi-laser : 8 dégâts, portée extrême, bruyant, perforant (4), Tir rapide (5) (p. 74).'),
+      arme('valkyrie-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 74).'),
+      arme('valkyrie-missiles-hellstrike', 'Missiles hellstrike (équipage)', 'Hellstrike Missiles (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('blast'), t('burst'), t('loud'), t('penetrating', 6)], 'Missiles hellstrike : 16 dégâts, portée extrême, souffle, rafale, bruyants, perforants (6) (p. 74).')
     ],
-    resume: 'Transport de troupes aéroporté fortement armé : armure 12/8, véloce, équipage 4, 12 passagers, taille grande, 30 000 000 solars, Très rare (tableau p. 71) ; robuste (deux jets de critique, garder le bas) ; armé d’un multi-laser, d’un bolter lourd et de missiles hellstrike (p. 74).'
+    resume: 'Transport de troupes aéroporté fortement armé : armure 12/8, véloce, équipage 4, 12 passagers, taille grande, 30 000 000 solars, Rare (tableau p. 71 : Scarce) ; robuste (deux jets de critique, garder le bas) ; armé d’un multi-laser, d’un bolter lourd et de missiles hellstrike (p. 74).'
   }),
   // p. 74 : Valkyrie Sky Talon (ligne propre du tableau p. 71)
   figer({
@@ -82,10 +88,10 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 35000000, disponibilite: 'Très rare', // tableau p. 71 : 35,000,000 Rare
     traits: [t('cargo-hauler'), t('rugged')],
     armes: [
-      arme('valkyrie-sky-talon-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Bolt, Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 74).'),
-      arme('valkyrie-sky-talon-missiles-hellstrike', 'Missiles hellstrike (équipage)', 'Hellstrike Missiles (Launcher, Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('blast'), t('burst'), t('loud'), t('penetrating', 6)], 'Missiles hellstrike : 16 dégâts, portée extrême, souffle, rafale, bruyants, perforants (6) (p. 74).')
+      arme('valkyrie-sky-talon-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 74). Coquille p. 74 : spécialisation « Bolt » absente de la liste p. 99 du Livre de base, Tir (Arme longue) retenu.'),
+      arme('valkyrie-sky-talon-missiles-hellstrike', 'Missiles hellstrike (équipage)', 'Hellstrike Missiles (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [t('blast'), t('burst'), t('loud'), t('penetrating', 6)], 'Missiles hellstrike : 16 dégâts, portée extrême, souffle, rafale, bruyants, perforants (6) (p. 74). Coquille p. 74 : spécialisation « Launcher » absente de la liste p. 99 du Livre de base, Tir (Artillerie) retenu.')
     ],
-    resume: 'Variante Sky Talon de la Valkyrie, ligne propre du tableau p. 71 : armure 12/8, véloce, équipage 2, 0 passager, taille grande, 35 000 000 solars, Très rare ; porte-chargeur (peut sangler et larguer un véhicule de taille grande ou moins, ou un conteneur standard), robuste ; bolter lourd et missiles hellstrike (p. 74).'
+    resume: 'Variante Sky Talon de la Valkyrie, ligne propre du tableau p. 71 (35 000 000, Rare) : armure 12/8, véloce, équipage 2, 0 passager, taille grande, 35 000 000 solars, Très rare ; porte-chargeur (peut sangler et larguer un véhicule de taille grande ou moins, ou un conteneur standard), robuste ; bolter lourd et missiles hellstrike (p. 74). Coquille p. 74 : « Ranged (Bolt) » et « Ranged (Launcher) » hors de la liste des spécialisations p. 99 du Livre de base.'
   }),
   // p. 75 : Jet Bike
   figer({
@@ -112,9 +118,9 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 90000000, disponibilite: 'Très rare', // tableau p. 71 : 90,000,000 Rare
     traits: [t('cargo'), t('maneuverable'), t('rugged')],
     armes: [
-      arme('aquila-lander-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez de appareil : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 76).')
+      arme('aquila-lander-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez d’appareil : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 76).')
     ],
-    resume: 'Nef surface-orbite : armure 15/12, rapide, équipage 1, 7 passagers, taille grande, 90 000 000 solars, Très rare (tableau p. 71) ; soute de 250 encombrement ou 7 personnes, maniable, robuste ; bolter lourd en nez (p. 76).'
+    resume: 'Nef surface-orbite (texte et variante « Wings of Faith » p. 76, statblock imprimé p. 77) : armure 15/12, rapide, équipage 1, 7 passagers, taille grande, 90 000 000 solars, Très rare (tableau p. 71) ; soute de 250 encombrement ou 7 personnes, maniable, robuste ; bolter lourd en nez (p. 76-77).'
   }),
   // p. 76 : variante 'Wings of Faith' de l’Aquila Lander (mêmes statistiques, texte p. 76)
   figer({
@@ -123,10 +129,10 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 90000000, disponibilite: 'Très rare', // pas de ligne propre au tableau p. 71 : coût du châssis
     traits: [t('cargo'), t('maneuverable'), t('rugged')],
     armes: [
-      arme('aquila-wings-of-faith-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez de appareil : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 76).')
+      arme('aquila-wings-of-faith-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez d’appareil : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 76).')
     ],
     varianteDe: 'aquila-lander',
-    resume: 'Variante « Wings of Faith » : mêmes statistiques que l’Aquila Lander (p. 76), coût du châssis (pas de ligne au tableau p. 71) ; autonomie réduite d’environ 30 % et flammes aux évents d’ailes : tout personnage immédiatement sur les côtés ou à l’arrière d’un Lander en mouvement est traité comme touché par un lance-flammes de main (p. 76).'
+    resume: 'Variante « Wings of Faith » : mêmes statistiques que l’Aquila Lander (p. 76), coût du châssis (pas de ligne au tableau p. 71) ; autonomie réduite d’environ 30 % et flammes aux évents d’ailes : tout personnage immédiatement sur les côtés ou à l’arrière d’un Lander en marche est traité comme touché par un lance-flammes de main (p. 76).'
   }),
   // p. 77 : Arvus Lighter
   figer({
@@ -156,8 +162,8 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 4200000, disponibilite: 'Rare', // tableau p. 71 : 4,200,000 Scarce
     traits: [t('armoured-tracks'), t('rugged'), t('sturdy-tracks')],
     armes: [
-      arme('chimera-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 78).'),
-      arme('chimera-multi-laser', 'Multi-laser (équipage)', 'Multi-Laser (Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 5)], 'Multi-laser : 8 dégâts, portée extrême, bruyant, perforant (4), rafales (5) (p. 78).'),
+      arme('chimera-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 78).'),
+      arme('chimera-multi-laser', 'Multi-laser (équipage)', 'Multi-Laser (Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 5)], 'Multi-laser : 8 dégâts, portée extrême, bruyant, perforant (4), Tir rapide (5) (p. 78).'),
       arme('chimera-batterie-lasguns', 'Batterie de fusils laser (6x passager)', 'Lasgun Battery (6x Passenger)', 'tir', 'Tir (Arme longue)', 6, false, 'longue', [t('burst'), t('loud'), t('reliable')], 'Tirs de sabord des passagers : 6 dégâts, longue portée, rafale, bruyants, fiables (p. 78).')
     ],
     resume: 'Transport de troupes chenillé : armure 14/8, rapide, équipage 3, 12 passagers, taille grande, 4 200 000 solars, Rare (tableau p. 71) ; chenilles blindées (ignore le premier critique moteur, réarmé après réparation), robuste, chenilles tout-terrain ; bolter lourd, multi-laser et batterie de lasguns des passagers, armes de l’équipage remplaçables par toute arme Lourde (p. 78).'
@@ -169,7 +175,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 5000000, disponibilite: 'Très rare', // tableau p. 71 : 5,000,000 Rare
     traits: [t('armoured-tracks'), t('rugged'), t('sturdy-tracks')],
     armes: [
-      arme('crassus-bolters-lourds', 'Bolters lourds (4x équipage)', 'Heavy Bolters (4x Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'longue', [t('heavy', 4), t('penetrating', 5), t('loud'), t('rapid-fire', 3), t('spread')], 'Quatre bolters lourds : 10 dégâts, longue portée, lourds (4), perforants (5), bruyants, rafales (3), dispersion (p. 79).')
+      arme('crassus-bolters-lourds', 'Bolters lourds (4x équipage)', 'Heavy Bolters (4x Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'longue', [t('heavy', 4), t('penetrating', 5), t('loud'), t('rapid-fire', 3), t('spread')], 'Quatre bolters lourds : 10 dégâts, longue portée, lourds (4), perforants (5), bruyants, Tir rapide (3), dispersion (p. 79).')
     ],
     resume: 'Transport de troupes surblindé : armure 16/14, vitesse normale, équipage 4, 20 passagers, taille énorme, 5 000 000 solars, Très rare (tableau p. 71) ; chenilles blindées, robuste, tout-terrain ; peut monter jusqu’à quatre armes lourdes, dont quatre bolters lourds (p. 79).'
   }),
@@ -180,7 +186,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 4500000, disponibilite: 'Très rare', // tableau p. 71 : 4,500,000 Rare
     traits: [t('armoured-tracks'), t('rugged'), t('sturdy-tracks'), t('volatile-cargo')],
     armes: [
-      arme('hellhound-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd de caisse : 10 dégâts, longue portée, bruyant, perforant (5), rafales (3), dispersion (p. 80).'),
+      arme('hellhound-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd de caisse : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 80).'),
       arme('hellhound-canon-inferno', 'Canon inferno (équipage)', 'Inferno Cannon (Crew)', 'tir', 'Tir (Arme longue)', 12, false, 'moyenne', [t('flamer'), t('inflict', 'enflamme'), t('loud'), t('penetrating', 2)], 'Canon inferno de tourelle : 12 dégâts, moyenne portée, lance-flammes, enflamme (majeur), bruyant, perforant (2) (p. 80).')
     ],
     resume: 'Char d’assaut rapproché : armure 14/8, rapide, équipage 3, 0 passager, taille grande, 4 500 000 solars, Très rare (tableau p. 71) ; chenilles blindées, robuste, tout-terrain, cargaison volatile (sur un critique « détruit », l’explosion touche toute la zone) ; bolter lourd et canon inferno (p. 80).'
@@ -205,9 +211,9 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 3500000, disponibilite: 'Très rare', // tableau p. 71 : 3,500,000 Rare
     traits: [t('maneuverable'), t('rugged'), t('sturdy-tracks')],
     armes: [
-      arme('taurox-autocannons-jumes', 'Autocannons jumelés (équipage)', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 2)], 'Autocannons jumelés de caisse : 10 dégâts, portée extrême, bruyants, perforants (4), rafales (2) (p. 80).')
+      arme('taurox-autocanons-jumeles', 'Autocanons jumelés (équipage)', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 2)], 'Autocanons jumelés de caisse : 10 dégâts, portée extrême, bruyants, perforants (4), Tir rapide (2) (p. 80).')
     ],
-    resume: 'Transport chenillé rapide : armure 12/8, véloce, équipage 2, 10 passagers, taille grande, 3 500 000 solars, Très rare (tableau p. 71) ; maniable, robuste, chenilles tout-terrain ; autocannons jumelés (p. 80).'
+    resume: 'Transport chenillé rapide : armure 12/8, véloce, équipage 2, 10 passagers, taille grande, 3 500 000 solars, Très rare (tableau p. 71) ; maniable, robuste, chenilles tout-terrain ; autocanons jumelés (p. 80).'
   }),
 
   // --- Marcheurs (Walker) ---
@@ -225,10 +231,10 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'strider-marshstrider', nom: 'Marcheur « Marshstrider »', nomEn: "Strider 'Marshstrider'", livre: LIVRE, page: 81, source: src(81),
     type: 'marcheur', armureAvant: 2, armureCote: 2, vitesse: 'rapide', equipageMin: 1, passagersMax: 0, taille: 'moyenne',
     cout: 110000, disponibilite: 'Rare', // pas de ligne propre au tableau p. 71 : coût du châssis
-    traits: [t('high-ground'), t('maneuverable'), t('open')],
+    traits: [t('high-ground'), t('maneuverable'), t('open'), t('cargo')],
     armes: [],
     varianteDe: 'strider',
-    resume: 'Variante « Marshstrider » (mondes marécageux) : armure 2/2, 0 passager, soute de 50 encombrement (p. 81) ; reste du profil identique au Strider (p. 81), coût du châssis (pas de ligne au tableau p. 71).'
+    resume: 'Variante « Marshstrider » (mondes marécageux) : armure 2/2, 0 passager, soute de 50 encombrement (p. 81) ; reste du profil identique au Strider (p. 81), coût du châssis (pas de ligne au tableau p. 71). Le trait cargo est requis : un critique 10 (cargaison touchée) ne doit pas replier vers l’équipage (p. 81, 227).'
   }),
   // p. 81 : variante Vigilite Compliance Platform du Strider
   figer({
@@ -238,7 +244,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     traits: [t('high-ground'), t('maneuverable'), t('open')],
     armes: [],
     varianteDe: 'strider',
-    resume: 'Variante « Vigilite Compliance Platform » : projecteurs puissants, haut-parleur géant et plateforme de détention pour deux infractionnistes ; peut monter une arme d’encombrement 3 pour disperser les foules (mitrailleuse lourde préférée des Vigilites) ; le poids abaissé la vitesse à normale (p. 81). Coût du châssis (pas de ligne au tableau p. 71).'
+    resume: 'Variante « Vigilite Compliance Platform » : projecteurs puissants, haut-parleur géant et plateforme de détention pour deux infractionnistes ; peut monter une arme d’encombrement 3 pour disperser les foules (mitrailleuse lourde préférée des Vigilites) ; le poids abaisse la vitesse à normale (p. 81). Coût du châssis (pas de ligne au tableau p. 71).'
   }),
   // p. 82 : Sentinel
   figer({
@@ -247,7 +253,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 220000, disponibilite: 'Très rare', // tableau p. 71 : 220,000 Rare
     traits: [t('high-ground'), t('maneuverable'), t('mount-options'), t('open'), t('rugged')],
     armes: [],
-    resume: 'Marcheur bipède tout-terrain : armure 6/4, rapide, équipage 2, 0 passager, taille moyenne, 220 000 solars, Très rare (tableau p. 71) ; hauteur, maniable, peut recevoir une arme à distance d’encombrement 3 (ou une tronçonneuse de sentinelle avec allonge, ou un élévateur), compartiments ouverts, robuste (p. 82).'
+    resume: 'Marcheur bipède tout-terrain : armure 6/4, rapide, équipage 2, 0 passager, taille moyenne, 220 000 solars, Très rare (tableau p. 71) ; hauteur, maniable, peut recevoir une arme à distance d’encombrement 3 et une tronçonneuse de sentinelle (avec allonge) ou un élévateur, compartiments ouverts, robuste (p. 82).'
   }),
   // p. 82 : variante Enclosed du Sentinel — coquille : le texte prime (armure 5/4, vitesse normale, +10 %)
   figer({
@@ -269,7 +275,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 100000, disponibilite: 'Commune', // tableau p. 71 : 100,000 Common
     traits: [t('cargo'), t('rugged'), t('sluggish')],
     armes: [
-      arme('cargo-8-autocannons-jumes', 'Autocannons jumelés (équipage)', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 2)], 'Autocannons jumelés : 10 dégâts, portée extrême, bruyants, perforants (4), rafales (2) (p. 84).')
+      arme('cargo-8-autocanons-jumeles', 'Autocanons jumelés (équipage)', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 2)], 'Autocanons jumelés : 10 dégâts, portée extrême, bruyants, perforants (4), Tir rapide (2) (p. 84).')
     ],
     resume: 'Camion huit-roues : armure 10/8, lent au départ (vitesse qui monte d’un cran à chaque tour où il a été déplacé, jusqu’à rapide), équipage 2, 8 passagers, taille grande, 100 000 solars, Commune (tableau p. 71) ; soute de 200 encombrement ou 8 personnes (idem pour chaque conteneur tracté, jusqu’à quatre), robuste, lent (p. 84).'
   }),
@@ -278,12 +284,12 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'goliath-truck', nom: 'Camion Goliath', nomEn: 'Goliath Truck', livre: LIVRE, page: 84, source: src(84),
     type: 'roues', armureAvant: 12, armureCote: 8, vitesse: 'normale', equipageMin: 2, passagersMax: 8, taille: 'grande',
     cout: 1500000, disponibilite: 'Rare', // tableau p. 71 : 1,500,000 Scarce
-    traits: [t('rugged'), t('open-passagers')],
+    traits: [t('rugged'), t('open', 'passagers')], // p. 84 : « Open (Passengers) » — id reconnu par le moteur ('open'), la cible passager est précisée en valeur
     armes: [
-      arme('goliath-truck-mitrailleuse-lourde', 'Mitrailleuse lourde (passager)', 'Heavy Stubber (Passenger)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4)], 'Mitrailleuse lourde : 8 dégâts, portée extrême, bruyante, perforante (3), rafales (4) (p. 84).'),
-      arme('goliath-truck-autocannons-jumes', 'Autocannons jumeaux (équipage)', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 4)], 'Autocannons jumeaux : 10 dégâts, portée extrême, bruyants, perforants (4), rafales (4) (p. 84).')
+      arme('goliath-truck-mitrailleuse-lourde', 'Mitrailleuse lourde (passager)', 'Heavy Stubber (Passenger)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4)], 'Mitrailleuse lourde : 8 dégâts, portée extrême, bruyante, perforante (3), Tir rapide (4) (p. 84).'),
+      arme('goliath-truck-autocanons-jumeles', 'Autocanons jumelés (équipage)', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 4)], 'Autocanons jumelés : 10 dégâts, portée extrême, bruyants, perforants (4), Tir rapide (4) (p. 84).')
     ],
-    resume: 'Véhicule de transport tout-terrain très protégé (permasteel, étanchéité) : armure 12/8, vitesse normale, équipage 2, 8 passagers, taille grande, 1 500 000 solars, Rare (tableau p. 71) ; robuste, compartiment passagers ouvert (passagers ciblables, pas d’armure du véhicule sur un critique équipage pour un passager, test de Réflexes Intermédiaire (+0) à la perte de contrôle sinon éjection, opposition possible en mêlée) ; mitrailleuse lourde et autocannons jumeaux (p. 84).'
+    resume: 'Véhicule de transport tout-terrain très protégé (permasteel, étanchéité) : armure 12/8, vitesse normale, équipage 2, 8 passagers, taille grande, 1 500 000 solars, Rare (tableau p. 71) ; robuste, compartiment passagers ouvert (équipage et passagers ciblables directement, pas d’armure du véhicule sur un critique équipage/passagers pour un passager, test de Réflexes Intermédiaire (+0) à la perte de contrôle sinon éjection, opposition possible en mêlée) ; mitrailleuse lourde et autocanons jumelés (p. 84).'
   }),
   // p. 84 : Ground Car
   figer({
@@ -310,10 +316,10 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 120000, disponibilite: 'Rare', // tableau p. 71 : 120,000 Scarce
     traits: [t('auspex-suite'), t('rugged'), t('sturdy-wheels')],
     armes: [
-      arme('ridgerunner-mitrailleuse-lourde', 'Mitrailleuse lourde (équipage)', 'Heavy Stubber (Crew)', 'tir', 'Tir (Artillerie)', 8, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4)], 'Mitrailleuse lourde : 8 dégâts, portée extrême, bruyante, perforante (3), rafales (4) ; spécialisation « Solid Projectile » absente de la liste p. 99 du Livre de base, Tir (Artillerie) retenu d’après p. 133 (p. 85).'),
-      arme('ridgerunner-laser-minier', 'Laser minier (passager)', 'Mining Laser (Passenger)', 'tir', 'Tir (Artillerie)', 12, false, 'longue', [t('loud'), t('penetrating', 8)], 'Laser minier embarqué : 12 dégâts, longue portée, bruyant, perforant (8) (p. 85). Écart MRG p. 51/85 : 12 dégâts sur le Ridgerunner p. 85 contre 18 en armurerie p. 51 (12 retenu ici).')
+      arme('ridgerunner-mitrailleuse-lourde', 'Mitrailleuse lourde (équipage)', 'Heavy Stubber (Crew)', 'tir', 'Tir (Artillerie)', 8, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4)], 'Mitrailleuse lourde : 8 dégâts, portée extrême, bruyante, perforante (3), Tir rapide (4) ; spécialisation « Solid Projectile » absente de la liste p. 99 du Livre de base, Tir (Artillerie) retenu d’après p. 133 (p. 85).'),
+      arme('ridgerunner-laser-minier', 'Laser minier (passager)', 'Mining Laser (Passenger)', 'tir', 'Tir (Artillerie)', 12, false, 'longue', [t('loud'), t('penetrating', 8)], 'Laser minier embarqué : 12 dégâts, longue portée, bruyant, perforant (8) (p. 85). Coquille p. 85 : spécialisation « Las » absente de la liste p. 99 du Livre de base, Tir (Artillerie) retenu. Écart MRG p. 51/85 : 12 dégâts sur le Ridgerunner p. 85 contre 18 en armurerie p. 51 (12 retenu ici).')
     ],
     noteCoquille: 'Écart MRG p. 51/85 : 12 dégâts sur le Ridgerunner p. 85 contre 18 en armurerie p. 51 (12 retenu ici).',
-    resume: 'Buggy d’exploration rapide et solide : armure 7/5, rapide, équipage 3, 2 passagers, taille grande, 120 000 solars, Rare (tableau p. 71) ; suite auspex (auspex portée extrême, multicompas, vox), robuste, roues tout-terrain ; mitrailleuse lourde et laser minier (p. 85). Écart MRG p. 51/85 : 12 dégâts sur le Ridgerunner p. 85 contre 18 en armurerie p. 51 (12 retenu ici).'
+    resume: 'Buggy d’exploration rapide et solide : armure 7/5, rapide, équipage 3, 2 passagers, taille grande, 120 000 solars, Rare (tableau p. 71) ; suite auspex (auspex portée extrême, multicompasse, vox), robuste, roues tout-terrain ; mitrailleuse lourde et laser minier (p. 85). Écart MRG p. 51/85 : 12 dégâts sur le Ridgerunner p. 85 contre 18 en armurerie p. 51 (12 retenu ici).'
   })
 ]);
