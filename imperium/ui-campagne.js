@@ -479,11 +479,11 @@ function rendreActivites(etat, campagne, ui) {
     '<label>Activité <select id="camp-act-activite">' + optionsActivites(activiteId) + '</select></label>' +
     '<label>Participant <select id="camp-act-participant">' + optionsProfils(etat, profilId) + '</select></label>' +
     '<label>Compétence <input type="text" id="camp-act-competence" value=""> <small>(vide = compétence de l’activité)</small></label>' +
-    '<label>Seuil <input type="number" min="0" max="100" id="camp-act-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
+    '<label>Seuil <input type="number" id="camp-act-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
     '<label>Difficulté <select id="camp-act-difficulte"><option value="">difficulté de l’activité</option>' + optionsDifficultes('') + '</select></label>' +
-    '<label>Bonus de DR <input type="number" min="-5" max="5" id="camp-act-bonusdr" value="0"></label>' +
-    '<label>Avantages <input type="number" min="0" max="5" id="camp-act-avantages" value="0"></label>' +
-    '<label>Désavantages <input type="number" min="0" max="5" id="camp-act-desavantages" value="0"></label>' +
+    '<label>Bonus de DR <input type="number" id="camp-act-bonusdr" value="0"></label>' +
+    '<label>Avantages <input type="number" id="camp-act-avantages" value="0"></label>' +
+    '<label>Désavantages <input type="number" id="camp-act-desavantages" value="0"></label>' +
     '<label>Faction <select id="camp-act-faction"><option value="">aucune (ex. consolider l’Influence, Core p. 232)</option>' + optionsFactions('') + '</select></label>' +
     '<label>Contacts choisis <input type="text" id="camp-act-contactids" value=""> <small>(ids séparés par des virgules, ex. contact-1,contact-2,contact-3)</small></label>' +
     '<span class="saisie-des" id="des-activite" data-zone-des="activite" data-activiteid="' + esc(activiteId) +
@@ -508,21 +508,21 @@ function rendreSubtilite(etat, campagne, ui) {
   } else {
     html += '<p class="avis">Subtilité inactive (option désactivée par défaut, IPG p. 116) ; aucun effet tant que <code>campagne.subtilite.actif</code> n’est pas vrai.</p>';
   }
-  html += '<label>Note à l’activation <input type="number" min="1" max="10" id="camp-sub-note" value="' + esc(actif ? s.note : 10) + '"></label>' +
-    '<button type="button" data-action="activer-subtilite" data-actif="1" data-note="10">Activer la Subtilité</button>' +
+  html += '<label>Note à l’activation <input type="number" id="camp-sub-note" value="' + esc(actif ? s.note : '') + '"> <small>(vide = valeur par défaut du moteur)</small></label>' +
+    '<button type="button" data-action="activer-subtilite" data-actif="1" data-note="">Activer la Subtilité</button>' +
     '<button type="button" data-action="activer-subtilite" data-actif="0">Désactiver la Subtilité</button>' +
     '<fieldset class="checklist-subtilite"><legend>Checklist de fin de rencontre (IPG p. 117, 123-124)</legend>' +
     CHECKLIST_SUBTILITE.questions.map(q =>
-      '<label><input type="checkbox" id="camp-sub-' + esc(q.id) + '" value="1"> ' + esc(q.id) + ' (IPG p. ' + q.page + ')</label>').join('') +
+      '<label><input type="checkbox" id="camp-sub-' + esc(q.id) + '" value="1"> ' + esc(q.resume ?? q.id) + ' (IPG p. ' + q.page + ')</label>').join('') +
     '<button type="button" data-action="appliquer-checklist-subtilite" data-temoins="0" data-preuves="0" data-positif="0">Appliquer la checklist (sans dé)</button></fieldset>' +
     '<fieldset class="jauger-subtilite"><legend>Juger la Subtilité (test secret, IPG p. 118)</legend>' +
     '<label>Participant <select id="camp-sub-participant">' + optionsProfils(etat, ui.participantSubtilite ?? etat?.reserve?.profils?.[0]?.id ?? '') + '</select></label>' +
     '<label>Compétence <input type="text" id="camp-sub-competence" value=""> <small>(vide = compétence de la jauge)</small></label>' +
-    '<label>Seuil <input type="number" min="0" max="100" id="camp-sub-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
+    '<label>Seuil <input type="number" id="camp-sub-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
     '<label>Difficulté <select id="camp-sub-difficulte"><option value="">difficulté de la jauge</option>' + optionsDifficultes('') + '</select></label>' +
-    '<label>Bonus de DR <input type="number" min="-5" max="5" id="camp-sub-bonusdr" value="0"></label>' +
-    '<label>Avantages <input type="number" min="0" max="5" id="camp-sub-avantages" value="0"></label>' +
-    '<label>Désavantages <input type="number" min="0" max="5" id="camp-sub-desavantages" value="0"></label>' +
+    '<label>Bonus de DR <input type="number" id="camp-sub-bonusdr" value="0"></label>' +
+    '<label>Avantages <input type="number" id="camp-sub-avantages" value="0"></label>' +
+    '<label>Désavantages <input type="number" id="camp-sub-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-jauger-subtilite" data-zone-des="jauger-subtilite" data-participant="' + esc(etat?.reserve?.profils?.[0]?.id ?? '') + '"' +
     ' data-competence="" data-seuil="" data-difficulte="" data-bonusdr="0" data-avantages="0" data-desavantages="0"></span>' +
     '<button type="button" id="jauger-subtilite" class="principal">Juger la Subtilité</button></fieldset>' +
@@ -560,7 +560,7 @@ function rendreHirelings(etat, campagne) {
     '<label>Type <select id="camp-hire-type">' + optionsTypesHireling(TARIFS_HIRELINGS[0]?.id) + '</select></label>' +
     '<label>Faction liée <select id="camp-hire-faction"><option value="">aucune</option>' + optionsFactions('', true) + '</select></label>' +
     '<label>Personnage <select id="camp-hire-perso">' + optionsProfils(etat) + '</select></label>' +
-    '<label>Loyauté <input type="number" min="-5" max="5" id="camp-hire-loyaute" value=""> <small>(vide = déduite de l’Influence, MRG p. 98)</small></label>' +
+    '<label>Loyauté <input type="number" id="camp-hire-loyaute" value=""> <small>(vide = déduite de l’Influence, MRG p. 98)</small></label>' +
     '<label>Rôle <input type="text" id="camp-hire-role" value=""></label>' +
     '<label>Motif <input type="text" id="camp-loy-motif" value=""></label>' +
     '<button type="button" data-action="ajouter-hireling">Ajouter le mercenaire</button></fieldset>' +
@@ -582,11 +582,11 @@ function rendreRequisitions(etat, campagne, ui) {
     '<label><input type="checkbox" id="camp-req-autorite" value="1"> Autorité illimitée (IPG p. 25)</label>' +
     '<label>Contact <select id="camp-req-contact"><option value="">aucun</option>' + optionsContacts(campagne, '') + '</select></label>' +
     '<label>Compétence <input type="text" id="camp-req-competence" value=""> <small>(vide = compétence de la réquisition)</small></label>' +
-    '<label>Seuil <input type="number" min="0" max="100" id="camp-req-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
+    '<label>Seuil <input type="number" id="camp-req-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
     '<label>Difficulté <select id="camp-req-difficulte"><option value="">difficulté de la réquisition</option>' + optionsDifficultes('') + '</select></label>' +
-    '<label>Bonus de DR <input type="number" min="-5" max="5" id="camp-req-bonusdr" value="0"></label>' +
-    '<label>Avantages <input type="number" min="0" max="5" id="camp-req-avantages" value="0"></label>' +
-    '<label>Désavantages <input type="number" min="0" max="5" id="camp-req-desavantages" value="0"></label>' +
+    '<label>Bonus de DR <input type="number" id="camp-req-bonusdr" value="0"></label>' +
+    '<label>Avantages <input type="number" id="camp-req-avantages" value="0"></label>' +
+    '<label>Désavantages <input type="number" id="camp-req-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-requisition" data-zone-des="requisition-inquisition" data-participant="' + esc(profilId) + '"' +
     ' data-factionid="" data-utiliserpatron="0" data-autoriteillimitee="0" data-contactid="" data-ressource="" data-competence=""' +
     ' data-seuil="" data-difficulte="" data-bonusdr="0" data-avantages="0" data-desavantages="0"></span>' +
@@ -601,13 +601,13 @@ function rendreDebriefing(etat, ui) {
   const profilId = ui.participantDebriefing ?? etat?.reserve?.profils?.[0]?.id ?? '';
   return '<fieldset class="debriefing"><legend>Débriefing (IGG p. 60)</legend>' +
     '<label>Participant <select id="camp-deb-participant">' + optionsProfils(etat, profilId) + '</select></label>' +
-    '<label>Preuves présentées <input type="number" min="0" id="camp-deb-preuves" value="0"></label>' +
+    '<label>Preuves présentées <input type="number" id="camp-deb-preuves" value="0"></label>' +
     '<label>Compétence <input type="text" id="camp-deb-competence" value=""> <small>(vide = compétence du débriefing)</small></label>' +
-    '<label>Seuil <input type="number" min="0" max="100" id="camp-deb-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
+    '<label>Seuil <input type="number" id="camp-deb-seuil" value=""> <small>(vide = seuil du participant)</small></label>' +
     '<label>Difficulté <select id="camp-deb-difficulte"><option value="">difficulté du débriefing</option>' + optionsDifficultes('') + '</select></label>' +
-    '<label>Bonus de DR <input type="number" min="-5" max="5" id="camp-deb-bonusdr" value="0"></label>' +
-    '<label>Avantages <input type="number" min="0" max="5" id="camp-deb-avantages" value="0"></label>' +
-    '<label>Désavantages <input type="number" min="0" max="5" id="camp-deb-desavantages" value="0"></label>' +
+    '<label>Bonus de DR <input type="number" id="camp-deb-bonusdr" value="0"></label>' +
+    '<label>Avantages <input type="number" id="camp-deb-avantages" value="0"></label>' +
+    '<label>Désavantages <input type="number" id="camp-deb-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-debriefing" data-zone-des="debriefing" data-participant="' + esc(profilId) + '"' +
     ' data-nbpreuves="0" data-competence="" data-seuil="" data-difficulte="" data-bonusdr="0" data-avantages="0" data-desavantages="0"></span>' +
     '<button type="button" id="lancer-debriefing" class="principal">Lancer le débriefing</button></fieldset>';

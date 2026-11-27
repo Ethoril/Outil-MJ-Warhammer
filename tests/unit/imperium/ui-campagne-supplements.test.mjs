@@ -191,7 +191,7 @@ test('rendrePanneauCampagne : Subtilité dans campagne.subtilite (jamais une opt
   const html = sansMutation(etat, e => rendrePanneauCampagne(e));
   // active (note 8 -> Discret, IPG p. 117) : la vue ne recode pas le niveau, résolu par le moteur
   assert.match(html, /Active — note 8 : <strong>Discret<\/strong> \(IPG p\. 117\)/);
-  assert.match(html, /data-action="activer-subtilite" data-actif="1" data-note="10">Activer la Subtilité</);
+  assert.match(html, /data-action="activer-subtilite" data-actif="1" data-note="">Activer la Subtilité</);
   assert.match(html, /data-action="activer-subtilite" data-actif="0">Désactiver la Subtilité</);
   assert.match(html, /data-action="appliquer-checklist-subtilite" data-temoins="0" data-preuves="0" data-positif="0">Appliquer la checklist \(sans dé\)</);
   for (const q of ['temoins', 'preuves', 'positif']) assert.ok(html.includes(`id="camp-sub-${q}"`), `question checklist ${q}`);
@@ -273,4 +273,15 @@ test('ui-campagne.js : module pur sans DOM, imports internes à imperium/ unique
   // la Subtilité vit dans campagne.subtilite : la vue ne l'active jamais directement
   assert.ok(!/activerSubtilite\s*\(/.test(source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*/g, '')), 'la vue n’appelle pas activerSubtilite (bouton data-action, câblé par I32)');
   assert.equal(typeof rendrePanneauCampagne(etatBase()), 'string');
+});
+
+test('vue de campagne : aucune borne de règle recopiée dans les champs de saisie (le moteur borne)', () => {
+  const html = rendrePanneauCampagne({ reserve: { profils: [], armes: {} }, rencontre: null, campagne: creerCampagne() }, {});
+  assert.ok((html.match(/<input type="number"/g) ?? []).length >= 10, 'les champs numériques sont bien rendus');
+  assert.doesNotMatch(html, /<input type="number"[^>]*\s(min|max)="/);
+});
+
+test('checklist de Subtilité : chaque question affichée par son résumé français du moteur (IPG p. 117)', () => {
+  const html = rendrePanneauCampagne({ reserve: { profils: [], armes: {} }, rencontre: null, campagne: creerCampagne() }, {});
+  assert.match(html, /Le groupe a-t-il été observé/);
 });
