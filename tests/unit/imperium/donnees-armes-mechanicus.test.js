@@ -23,7 +23,7 @@ const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  */
 const LIVRE = [
   // --- Mêlée (p. 74) ---
-  ['masse-d-arc', 74, 'Arc Maul', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 5000, null, 'Très rare', [['inflict', 'sonne'], ['secrets-of-mars']]],
+  ['masse-d-arc', 74, 'Skitarii Cavalry Arc Maul', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 1, 5000, null, 'Très rare', [['inflict', 'sonne'], ['secrets-of-mars']]],
   ['sabre-de-cavalerie', 74, 'Skitarii Cavalry Sabre', 'melee', 'Mêlée (Une main)', 5, true, 'immediate', null, 1, 3000, null, 'Rare', [['penetrating', 3], ['secrets-of-mars']]],
   ['lance-taser-skitarii', 74, 'Skitarii Taser Lance', 'melee', 'Mêlée (Une main)', 4, true, 'immediate', null, 2, 5000, null, 'Très rare', [['heavy', 3], ['inflict', 'sonne'], ['reach'], ['secrets-of-mars']]],
   ['gantelets-electrostatiques', 74, 'Electrostatic Gauntlets', 'melee', 'Mêlée (Mains nues)', 6, true, 'immediate', null, 2, 4000, null, 'Exotique', [['inflict', 'sonne'], ['reach'], ['secrets-of-mars']]],
@@ -33,9 +33,9 @@ const LIVRE = [
   ['glaive-omnissien', 74, 'Omnissian Glaive', 'melee', 'Mêlée (Deux mains)', 7, true, 'immediate', null, 3, 6000, null, 'Exotique', [['heavy', 5], ['master-crafted'], ['ornamental'], ['penetrating', 6], ['two-handed'], ['secrets-of-mars']]],
   ['baton-omnissien', 74, 'Omnissian Rod', 'melee', 'Mêlée (Deux mains)', 4, true, 'immediate', null, 3, 10000, null, 'Exotique', [['master-crafted'], ['ornamental'], ['penetrating', 5], ['two-handed'], ['secrets-of-mars']]],
   // --- Bâton omnissien, mode tir (texte p. 76 : « utilisable comme un fusil plasma », Livre de base p. 133) ---
-  ['baton-omnissien-tir', 76, 'Omnissian Rod (Ranged Mode)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', 12, 2, null, 550, 'Exotique', [['loud'], ['penetrating', 6], ['supercharge', 4], ['two-handed'], ['unstable'], ['secrets-of-mars']]],
-  ['lame-transonique', 74, 'Transonic Blade', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 2, 5000, null, 'Très rare', [['transonic'], ['secrets-of-mars']]],
-  ['griffe-a-cordes', 74, 'Chordclaw', 'melee', 'Mêlée (Mains nues)', 3, true, 'immediate', null, 2, 5000, null, 'Très rare', [['transonic'], ['secrets-of-mars']]],
+  ['baton-omnissien-tir', 76, 'Omnissian Rod (Ranged Mode)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', 12, 3, null, 550, 'Exotique', [['loud'], ['penetrating', 6], ['supercharge', 4], ['two-handed'], ['unstable'], ['secrets-of-mars']]],
+  ['lame-transonique', 74, 'Transonic Blade', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 2, 5000, null, 'Très rare', [['secrets-of-mars']]],
+  ['griffe-a-cordes', 74, 'Transonic Chordclaw', 'melee', 'Mêlée (Mains nues)', 3, true, 'immediate', null, 2, 5000, null, 'Très rare', [['secrets-of-mars']]],
   ['rasoir-transonique', 74, 'Transonic Razor', 'melee', 'Mêlée (Une main)', 2, true, 'immediate', null, 1, 4000, null, 'Très rare', [['lightweight'], ['secrets-of-mars']]],
   ['perceuse-de-breche', 74, 'Breacher', 'melee', 'Mêlée (Une main)', 5, true, 'immediate', null, 3, 7000, null, 'Rare', [['heavy', 2], ['loud'], ['rend', 4], ['secrets-of-mars']]],
   ['baton-de-commandement', 74, 'Control Stave', 'melee', 'Mêlée (Une main)', 3, true, 'immediate', null, 1, 2000, null, 'Exotique', [['defensive'], ['inflict', 'sonne'], ['ornamental'], ['secrets-of-mars']]],
@@ -86,7 +86,7 @@ const LIVRE = [
 
 /** Relevé des munitions spéciales (tableau p. 82) : [id, nomEn, degatsMod, multiplicateurCout, disponibilite, traits]. */
 const LIVRE_MUNITIONS = [
-  ['cartouche-gel-electroplasmique', 'Electroplasmic Gel Canister', 2, 2, 'Rare', [['inflict', 'entrave'], ['secrets-of-mars']]],
+  ['cartouche-gel-electroplasmique', 'Electroplasmic Gel Canister', 2, 2, 'Très rare', [['inflict', 'entrave'], ['secrets-of-mars']]],
   ['munitions-enrichies', 'Enriched Rounds', 4, 2, 'Rare', [['inflict', 'empoisonne'], ['secrets-of-mars']]],
   ['munitions-haywire', 'Haywire Rounds', 2, 3, 'Très rare', [['penetrating', 2], ['secrets-of-mars']]]
 ];
@@ -244,8 +244,9 @@ test('cas particuliers : bâton omnissien à deux profils utilisables en combat,
   assert.equal(melee.type, 'melee', 'baton-omnissien : profil de mêlée (tableau p. 74)');
   assert.equal(tir.type, 'tir', 'baton-omnissien-tir : profil de tir (p. 76)');
   assert.match(melee.resume, /mode tir/, 'baton-omnissien : le mode tir est noté dans resume (p. 76)');
-  assert.match(melee.resume, /Defensive/, 'baton-omnissien : mode bâton ajoute Defensive (p. 76)');
-  assert.match(melee.resume, /Reach/, 'baton-omnissien : mode fouet ajoute Reach (p. 76)');
+  assert.match(melee.resume, /défensif/i, 'baton-omnissien : mode bâton ajoute le trait défensif (p. 76)');
+  assert.match(melee.resume, /allonge/i, 'baton-omnissien : mode fouet ajoute l’allonge (p. 76)');
+  assert.match(melee.resume, /Sonné/, 'baton-omnissien : mode fouet ajoute Sonné (p. 76)');
   assert.match(tir.resume, /fusil plasma/, 'baton-omnissien-tir : profil du fusil plasma (Livre de base p. 133) noté');
   // Servo-Arm : « Penetrating » imprimé sans rang p. 74 — rang omis, non inventé, coquille notée.
   const servo = ARMES_MECHANICUS['bras-serviteur'];
@@ -262,4 +263,67 @@ test('source couvre exactement les pages 74, 76, 78, 79, 83 (armes) et 82 (munit
     assert.match(a.source, /^Mechanicus Joueur p\. (74|76|78|79|83)$/, `${a.id} : source`);
   }
   for (const m of MUNITIONS_MECHANICUS) assert.equal(pageDe(m.source), 82, `${m.id} : munitions relevées p. 82`);
+});
+
+test('corrections de la revue VERIF-I18 : règles et vocabulaire des resume conformes au livre', () => {
+  const A = ARMES_MECHANICUS;
+  // 1. « Transonic » est un type d'arme de mêlée (p. 76), pas un trait : le tableau p. 74 imprime « — » (0xad).
+  for (const id of ['lame-transonique', 'griffe-a-cordes']) {
+    assert.deepEqual(enTuples(A[id].traits), [['secrets-of-mars']], `${id} : seul secrets-of-mars, aucun trait inventé (p. 74)`);
+  }
+  assert.match(A['rasoir-transonique'].resume, /ignorent l’armure \(p\. 76\)/, 'rasoir-transonique : règle transonique notée (p. 76)');
+  // 2. Disponibilité p. 82 : « Rare » imprimé = 'Très rare' dans le vocabulaire du dépôt (p. 73).
+  assert.equal(MUNITIONS_MECHANICUS.find(m => m.id === 'cartouche-gel-electroplasmique').disponibilite, 'Très rare', 'gel électroplasmique : Rare imprimé p. 82 = Très rare');
+  // 3. Grenade cant (p. 83) : test ardu d'Endurance, effets succès/échec, serviteurs Neutralisés.
+  const cant = A['grenade-cant'].resume;
+  assert.match(cant, /test ardu \(-20\) d’Endurance/, 'grenade-cant : test ardu (-20) d’Endurance (p. 83)');
+  assert.match(cant, /interface sans fil ou noosphérique/, 'grenade-cant : interface visée (p. 83)');
+  assert.match(cant, /succès → Désavantage aux tests de contrôle 1d10 rounds/, 'grenade-cant : succès → Désavantage 1d10 rounds (p. 83)');
+  assert.match(cant, /échec → 1 Blessure ignorant l’armure et échec automatique des tests de contrôle 1d10 rounds/, 'grenade-cant : échec → Blessure + échec auto 1d10 rounds (p. 83)');
+  assert.match(cant, /serviteurs mécaniques Neutralisés/, 'grenade-cant : serviteurs mécaniques Neutralisés (p. 83)');
+  // 4. Carabine phosphore (p. 80) : tant qu'elle est enflammée, la cible ne bénéficie ni de la pénombre ni des ténèbres.
+  assert.match(A['carabine-phosphore'].resume, /ne tire aucun bénéfice de la pénombre ou des ténèbres/, 'carabine-phosphore : sens corrigé (p. 80)');
+  // 5. Règles de combat complétées dans les resume.
+  assert.match(A['gantelets-electrostatiques'].resume, /sauf l’attaquant/, 'gantelets électrostatiques : décharge à demi-dégâts sauf l’attaquant (p. 75)');
+  assert.match(A['gantelets-electrostatiques'].resume, /à mains nues/, 'gantelets électrostatiques : porteur à mains nues sans le talent (p. 75)');
+  const haywire = MUNITIONS_MECHANICUS.find(m => m.id === 'munitions-haywire').resume;
+  assert.match(haywire, /si la munition inflige des dégâts/, 'munitions haywire : déclencheur = dégâts infligés (p. 82)');
+  assert.match(haywire, /augmétiques d’un personnage comprises/, 'munitions haywire : augmétiques d’un personnage comprises (p. 82)');
+  assert.match(haywire, /coups critiques véhicules avec Avantage/, 'munitions haywire : Avantage sur la table des coups critiques véhicules (p. 82)');
+  for (const id of ['masse-d-arc', 'sabre-de-cavalerie', 'lance-taser-skitarii']) {
+    assert.match(A[id].resume, /dos de monture/, `${id} : monture visée (p. 75)`);
+    assert.match(A[id].resume, /\+1 DR/, `${id} : bonus de cavalerie +1 DR (p. 75)`);
+  }
+  // 6. nomEn complétés (tableau p. 74, exemples p. 75).
+  assert.equal(A['masse-d-arc'].nomEn, 'Skitarii Cavalry Arc Maul', 'masse-d-arc : nomEn p. 74-75');
+  assert.equal(A['griffe-a-cordes'].nomEn, 'Transonic Chordclaw', 'griffe-a-cordes : nomEn p. 74');
+  // Remarques mineures : détails et vocabulaire.
+  assert.equal(A['baton-omnissien-tir'].encombrement, 3, 'baton-omnissien-tir : encombrement 3 du bâton (p. 74)');
+  assert.match(A['baton-omnissien-tir'].resume, /encombrement 3 du bâton \(p\. 74\)/, 'baton-omnissien-tir : encombrement noté (p. 74)');
+  for (const id of ['macrostubber', 'canon-transonique']) {
+    assert.ok(!A[id].traits.some(tr => tr.id === 'two-handed'), `${id} : pas de trait two-handed au tableau p. 79`);
+    assert.doesNotMatch(A[id].resume, /à deux mains/, `${id} : resume ne claim plus « à deux mains » (p. 79)`);
+  }
+  assert.doesNotMatch(A['canon-transonique'].resume, /ignore l’armure/, 'canon-transonique : la règle transonique p. 76 ne vise que les armes de mêlée');
+  assert.match(A['fusil-a-arc-lourd'].resume, /Pénétrant \(3\)/, 'fusil à arc lourd : effet Arc rappelé (p. 80)');
+  assert.match(A['serres-de-pteraxii'].resume, /mains restent libres/, 'serres de Pteraxii : mains libres en augmétique de pied (p. 77)');
+  assert.match(A['vivisecteur'].resume, /une seule utilisable à la fois/, 'vivisecteur : un outil à la fois (p. 77)');
+  assert.match(A['vivisecteur'].resume, /échangeables entre missions/, 'vivisecteur : modifiable entre missions (p. 77)');
+  assert.match(A['vivisecteur'].resume, /table des maladresses/, 'vivisecteur : table des maladresses (p. 77)');
+  assert.match(A['carabine-radium'].resume, /table des maladresses/, 'carabine au radium : table des maladresses (p. 81)');
+  assert.match(MUNITIONS_MECHANICUS.find(m => m.id === 'munitions-enrichies').resume, /table des maladresses/, 'munitions enrichies : table des maladresses (p. 82)');
+  assert.match(A['baton-sangsue-electrique'].resume, /bonus d’E/, 'bâton sangsue électrique : bonus d’E (p. 75)');
+  assert.match(A['carabine-galvanique'].resume, /Sonné \(majeur\), ou Neutralisé/, 'carabine galvanique : Sonné (majeur) puis Neutralisé (p. 80)');
+  assert.match(A['pistolet-a-arc'].resume, /Sonné \(mineur\) sur un coup critique/, 'pistolet à arc : Sonné (mineur) sur critique (p. 80)');
+  assert.match(A['grenade-a-arc'].resume, /Sonné \(mineur\) 1 round/, 'grenade à arc : Sonné (mineur) 1 round (p. 83)');
+  const gel = MUNITIONS_MECHANICUS.find(m => m.id === 'cartouche-gel-electroplasmique');
+  assert.equal(gel.utiliseAvec, 'Armes au trait Lance-flammes', 'gel : trait lance-flammes francisé (p. 82)');
+  assert.match(gel.resume, /coquille du livre/, 'gel : coquille tableau/texte p. 82 notée (texte suivi)');
+  // Vocabulaire du dépôt dans tous les resume : DR (pas DL), Endurance, maladresse, Sonné, Neutralisé, mains nues.
+  const tout = [...Object.values(A).map(a => a.resume), ...MUNITIONS_MECHANICUS.map(m => `${m.resume} ${m.utiliseAvec}`)];
+  for (const r of tout) {
+    assert.doesNotMatch(r, /\bDL\b/, 'vocabulaire : DR et non DL');
+    assert.doesNotMatch(r, /Vigueur|raté|désarmé|incapacité/, 'vocabulaire obsolète');
+    assert.doesNotMatch(r, /étourdi\b/, 'condition Sonné et non « étourdi »');
+  }
 });
