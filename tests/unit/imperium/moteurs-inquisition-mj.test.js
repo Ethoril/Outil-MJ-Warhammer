@@ -113,6 +113,15 @@ test('TABLE_MARQUES_CHAOS : coquille p. 50 tranchée, 46-50 Pincer retient 4 + d
   assert.equal(consulterMarqueChaos(1).noteCoquille, undefined);
 });
 
+test('TABLE_MARQUES_CHAOS : compétences en vocabulaire outil — Vigilance (Goût/Odorat), pas Intuition (p. 50)', () => {
+  const langue = consulterMarqueChaos(61); // 61-65 Langue de serpent
+  const museau = consulterMarqueChaos(66); // 66-70 Museau
+  assert.match(langue.resume, /Vigilance \(Goût\)/);
+  assert.match(museau.resume, /Vigilance \(Odorat\)/);
+  assert.doesNotMatch(langue.resume, /Intuition/);
+  assert.doesNotMatch(museau.resume, /Intuition/);
+});
+
 // ---------------------------------------------------------------------------
 // resoudreTestSeuilCorruption : Marques du Chaos optionnelles (IGG p. 50) et limite de
 // l'âme levée sous possession (IGG p. 80), options éteintes par défaut
@@ -125,38 +134,58 @@ test('seuil Corruption, option marques éteinte : aucune marque tirée, aucun d�
     des
   );
   assert.equal(r.resiste, false);
+  assert.equal(r.dissolution.type, 'mutation');
   assert.equal(r.dissolution.marqueChaos, undefined);
   assert.equal(r.acteur.marquesChaos, undefined);
   assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-mutation']);
   assert.equal(r.palierPossession, null);
 });
 
-test('seuil Corruption, option marques activée + utiliserMarquesChaos : 1d100 de plus sur p. 50, doublon relancé (p. 224)', () => {
-  const des = desScriptes({ d100: [90, 10, 3, 48], lancer: [['1d10', 4]] }); // marque : 03 -> bec possédé, relance -> 48 pince
+test('seuil Corruption, option marques activée + utiliserMarquesChaos, 1d10 pair : la table p. 50 REMPLACE celle des Mutations, un seul tirage (p. 224)', () => {
+  const des = desScriptes({ d100: [90, 3, 48], lancer: [['1d10', 4]] }); // pair -> marque ; 03 -> bec déjà possédé, relance -> 48 pince
   const r = resoudreTestSeuilCorruption(
     {
-      acteur: acteur({ corruption: 10, marquesChaos: ['bec'] }), // 01-05 déjà possédé -> relance
+      acteur: acteur({ corruption: 10, marquesChaos: ['bec'] }), // 01-05 déjà possédé -> relance (p. 224)
       utiliserMarquesChaos: true,
       options: { ...OPTIONS_INQUISITION_DEFAUT, marquesPhysiquesChaos: true }
     },
     des
   );
-  const m = r.dissolution.marqueChaos;
-  assert.ok(m, 'marqueChaos présente');
-  assert.equal(m.entree.id, 'pince'); // 48 -> 46-50, après relance du doublon 03 (bec)
-  assert.equal(m.relances, 1);
-  assert.equal(m.noteCoquille, TABLE_MARQUES_CHAOS[9].noteCoquille); // coquille visible (p. 50)
+  assert.equal(r.dissolution.type, 'marque-chaos'); // la marque remplace la mutation, pas un second résultat
+  assert.equal(r.dissolution.entree.id, 'pince'); // 48 -> 46-50, après relance du doublon 03 (bec)
+  assert.equal(r.dissolution.relances, 1);
+  assert.equal(r.dissolution.noteCoquille, TABLE_MARQUES_CHAOS[9].noteCoquille); // coquille visible (p. 50)
+  assert.equal(r.dissolution.page, 50);
+  assert.deepEqual(r.acteur.mutations, []); // aucune mutation ajoutée en plus
   assert.deepEqual(r.acteur.marquesChaos, ['bec', 'pince']);
-  assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-mutation', 'table-marques-chaos', 'table-marques-chaos']);
+  assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-marques-chaos', 'table-marques-chaos']);
 });
 
-test('seuil Corruption, option marques activée mais utiliserMarquesChaos absent : aucune marque', () => {
+test('seuil Corruption, option marques activée + utiliserMarquesChaos, 1d10 impair : Malignité (p. 223), aucune marque', () => {
+  const des = desScriptes({ d100: [90, 20], lancer: [['1d10', 3]] }); // impair -> malignité, pas de tirage de marque
+  const r = resoudreTestSeuilCorruption(
+    {
+      acteur: acteur({ corruption: 10 }),
+      utiliserMarquesChaos: true,
+      options: { ...OPTIONS_INQUISITION_DEFAUT, marquesPhysiquesChaos: true }
+    },
+    des
+  );
+  assert.equal(r.dissolution.type, 'malignite');
+  assert.equal(r.dissolution.page, 223);
+  assert.equal(r.acteur.marquesChaos, undefined);
+  assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-malignite']);
+});
+
+test('seuil Corruption, option marques activée mais utiliserMarquesChaos absent : aucune marque, mutation standard (p. 222)', () => {
   const des = desScriptes({ d100: [90, 10], lancer: [['1d10', 4]] });
   const r = resoudreTestSeuilCorruption(
     { acteur: acteur({ corruption: 10 }), options: { ...OPTIONS_INQUISITION_DEFAUT, marquesPhysiquesChaos: true } },
     des
   );
+  assert.equal(r.dissolution.type, 'mutation');
   assert.equal(r.dissolution.marqueChaos, undefined);
+  assert.equal(r.acteur.marquesChaos, undefined);
   assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-mutation']);
 });
 
@@ -200,8 +229,8 @@ test('limite de l\'âme conservée sans l\'option ou sans possession active (p. 
 
 const OPT_POSSESSION = { ...OPTIONS_INQUISITION_DEFAUT, possessionDemoniaque: true };
 
-test('PALIERS_POSSESSION (p. 81) : 4 paliers 01-30 / 31-60 / 61-99 / 100+ avec difficultés et modifDR', () => {
-  assert.deepEqual(PALIERS_POSSESSION.map(p => [p.min, p.max, p.id, p.difficulte, p.modifDR]), [
+test('PALIERS_POSSESSION (p. 81) : 4 paliers 01-30 / 31-60 / 61-99 / 100+ avec difficultés et modifSeuil', () => {
+  assert.deepEqual(PALIERS_POSSESSION.map(p => [p.min, p.max, p.id, p.difficulte, p.modifSeuil]), [
     [1, 30, 'marionnette', 'difficile', -10],
     [31, 60, 'portail', 'ardu', -20],
     [61, 99, 'receptacle', 'tres-ardu', -30],
@@ -394,6 +423,52 @@ test('resoudreExorcisme (p. 82) : SL accumulés >= Corruption totale -> exorcis�
   assert.deepEqual(des2.motifs, ['exorcisme']);
 });
 
+test('resoudreExorcisme, palier elu (p. 81-82) : « Impossible », refusé sans aucun test même avec DR fourni', () => {
+  const a = acteur({ corruption: 105, possession: { actif: true, demonId: 'demon-x' } });
+  const des = desScriptes({});
+  const r = resoudreExorcisme({ acteur: a, progression: 90, drAjoute: 50, options: OPT_POSSESSION }, des);
+  assert.equal(r.exorcise, false);
+  assert.equal(r.impossible, true);
+  assert.equal(r.palier, 'elu');
+  assert.equal(r.test, null);
+  assert.deepEqual(des.motifs, []); // aucun dé consommé
+  const des2 = desScriptes({});
+  const r2 = resoudreExorcisme({ acteur: a, options: OPT_POSSESSION }, des2); // sans drAjoute : idem, pas de 1d100
+  assert.equal(r2.impossible, true);
+  assert.deepEqual(des2.motifs, []);
+});
+
+test('exorcisme réussi (p. 82) : le démon est ajouté à demonsExorcises, la possession suivante enregistre le nouveau démon (IPG p. 67)', () => {
+  const a = acteur({ corruption: 40, possession: { actif: true, demonId: 'demon-a' }, talents: [] });
+  const r = resoudreExorcisme({ acteur: a, drAjoute: 45, options: OPT_POSSESSION }, desScriptes({}));
+  assert.equal(r.exorcise, true);
+  assert.deepEqual(r.acteur.possession.demonsExorcises, ['demon-a']);
+  assert.equal(r.acteur.possession.demonId, 'demon-a');
+  assert.equal(r.acteur.possession.actif, false);
+  assert.ok(r.acteur.talents.includes('tainted-vessel'));
+  // nouvelle possession par un autre démon : demonId remplacé, puis exorcisé -> les deux sont enregistrés
+  const a2 = { ...r.acteur, corruption: 40, possession: { ...r.acteur.possession, actif: true } };
+  const r2 = initierPossession({ acteur: a2, demon: 'demon-b', options: OPT_POSSESSION }, desScriptes({ lancer: [['2d10', 5]] }));
+  assert.equal(r2.acteur.possession.demonId, 'demon-b'); // le nouveau démon remplace l'ancien
+  const r3 = resoudreExorcisme({ acteur: { ...r2.acteur, corruption: 45 }, drAjoute: 50, options: OPT_POSSESSION }, desScriptes({}));
+  assert.equal(r3.exorcise, true);
+  assert.deepEqual(r3.acteur.possession.demonsExorcises, ['demon-a', 'demon-b']);
+  // Vase souillé : immunisé contre une nouvelle possession par le même démon (IPG p. 67)
+  const r4 = initierPossession(
+    { acteur: { ...r3.acteur, possession: { ...r3.acteur.possession, actif: false } }, demon: 'demon-b', options: OPT_POSSESSION },
+    desScriptes({})
+  );
+  assert.equal(r4.refusee, true);
+  assert.equal(r4.raison, 'tainted-vessel-meme-demon');
+  assert.equal(r4.gain, 0);
+  const r5 = initierPossession(
+    { acteur: { ...r3.acteur, possession: { ...r3.acteur.possession, actif: false } }, demon: 'demon-c', options: OPT_POSSESSION },
+    desScriptes({ lancer: [['2d10', 3]] })
+  );
+  assert.equal(r5.refusee, false); // un autre démon peut posséder
+  assert.equal(r5.gain, 3);
+});
+
 test('resoudreInvocationDemon (p. 82) : DR positifs ajoutés à la Corruption jusqu\'à 100+', () => {
   const a = acteur({ corruption: 50 });
   const rOff = resoudreInvocationDemon({ acteur: a, drAjoute: 60, options: { ...OPTIONS_INQUISITION_DEFAUT } }, desScriptes({}));
@@ -449,7 +524,7 @@ test('Savoir interdit (p. 78) : 3 Ordos x mineure/majeure + conséquences socié
     assert.ok(SEVERITE_SAVOIR_INTERDIT[ordo].majeure.resume);
     assert.equal(SEVERITE_SAVOIR_INTERDIT[ordo].mineure.page, 78);
   }
-  assert.equal(CONSEQUENCES_SAVOIR_INTERDIT.sociétales.length, 2);
+  assert.equal(CONSEQUENCES_SAVOIR_INTERDIT.societales.length, 2);
   assert.equal(CONSEQUENCES_SAVOIR_INTERDIT.negatives.length, 6);
   assert.equal(CONSEQUENCES_SAVOIR_INTERDIT.positifs.length, 3);
   for (const p of CONSEQUENCES_SAVOIR_INTERDIT.positifs) {
@@ -457,6 +532,20 @@ test('Savoir interdit (p. 78) : 3 Ordos x mineure/majeure + conséquences socié
     assert.equal(p.page, 78);
   }
   assert.equal(CONSEQUENCES_SAVOIR_INTERDIT.page, 78);
+});
+
+test('Savoir interdit (p. 78) : chaque conséquence négative/positive porte son Ordo (colonnes de la table)', () => {
+  // colonne Hereticus : 2 négatifs + 1 positif ; Malleus : 2 + 1 ; Xenos : 2 + 1 (p. 78)
+  assert.deepEqual(CONSEQUENCES_SAVOIR_INTERDIT.negatives.map(c => c.ordo), ['hereticus', 'hereticus', 'malleus', 'malleus', 'xenos', 'xenos']);
+  assert.deepEqual(CONSEQUENCES_SAVOIR_INTERDIT.positifs.map(c => c.ordo), ['hereticus', 'malleus', 'xenos']);
+  for (const c of [...CONSEQUENCES_SAVOIR_INTERDIT.negatives, ...CONSEQUENCES_SAVOIR_INTERDIT.positifs]) {
+    assert.ok(['hereticus', 'malleus', 'xenos'].includes(c.ordo), `ordo manquant pour ${c.id}`);
+    assert.equal(c.page, 78);
+  }
+  // la Supériorité contre les cultes ne vaut que pour l'Hereticus (colonne p. 78)
+  const cultes = CONSEQUENCES_SAVOIR_INTERDIT.positifs.find(p => p.id === 'cultes-identifies');
+  assert.equal(cultes.ordo, 'hereticus');
+  assert.equal(cultes.superiorite, true);
 });
 
 // ---------------------------------------------------------------------------
@@ -492,23 +581,49 @@ test('opposerAttaqueDaemonhost (p. 172) : Deny the Witch! (Core p. 163), -1 DR c
   const r1 = opposerAttaqueDaemonhost({ attaque: { id: 'regard-impie', dr: 4 }, abjurations: [3] });
   assert.equal(r1.attaque.degatsBase, 3); // Unholy Gaze : 3 + DR (p. 172)
   assert.equal(r1.drNet, 1);
+  assert.equal(r1.touche, true);
   assert.equal(r1.degats, 4);
   assert.equal(r1.abjure, false);
+  assert.equal(r1.ratee, false);
   assert.equal(r1.etatSubi.id, 'effraye');
   const r2 = opposerAttaqueDaemonhost({ attaque: { id: 'regard-impie', dr: 4 }, abjurations: [5] });
   assert.equal(r2.drNet, -1);
-  assert.equal(r2.abjure, true); // DR net <= 0 : attaque abjurée
+  assert.equal(r2.abjure, true); // l'abjuration a fait échouer une attaque qui aurait touché
+  assert.equal(r2.ratee, false);
+  assert.equal(r2.touche, false);
   assert.equal(r2.degats, 0);
   assert.equal(r2.etatSubi, null);
   const r3 = opposerAttaqueDaemonhost({ attaque: { id: 'poigne-warp', dr: 4 }, abjurations: [2, 3] });
   assert.equal(r3.attaque.degatsBase, 5); // Warp Grasp : 5 + DR (p. 172)
-  assert.equal(r3.abjurations[1].penalite, 1); // Core p. 163 : -1 SL dès la 2e tentative
+  assert.equal(r3.abjurations[1].penalite, 1); // Core p. 163 : -1 DR dès la 2e tentative
   assert.equal(r3.reduction, 4); // 2 + max(0, 3 - 1)
-  assert.equal(r3.abjure, true);
+  assert.equal(r3.drNet, 0);
+  assert.equal(r3.touche, true); // p. 187 : un ajustement à 0 reste une réussite marginale -> l'attaque touche
+  assert.equal(r3.abjure, false);
+  assert.equal(r3.degats, 5); // 5 + 0
+  assert.equal(r3.etatSubi.id, 'a-terre');
   const r4 = opposerAttaqueDaemonhost({ attaque: { id: 'poigne-warp', jet: 30, seuil: 60 } }); // DR lu depuis le jet
   assert.equal(r4.attaque.portee, 'immediate');
-  assert.equal(r4.abjure, r4.drNet <= 0);
-  assert.ok(r4.degats === 0 || r4.degats === 5 + r4.drNet);
+  assert.equal(r4.drNet, 3);
+  assert.equal(r4.touche, true);
+  assert.equal(r4.abjure, false);
+  assert.equal(r4.degats, 8); // 5 + 3
+});
+
+test('opposerAttaqueDaemonhost (p. 172, 187) : attaque ratée de elle-même = « ratée », pas « abjurée » ; DR 0 sans abjuration = touche marginale', () => {
+  const ratee = opposerAttaqueDaemonhost({ attaque: { id: 'regard-impie', dr: -2 }, abjurations: [] });
+  assert.equal(ratee.ratee, true);
+  assert.equal(ratee.abjure, false); // aucune abjuration : ce n'est pas une abjuration
+  assert.equal(ratee.touche, false);
+  assert.equal(ratee.degats, 0);
+  assert.equal(ratee.etatSubi, null);
+  const marginale = opposerAttaqueDaemonhost({ attaque: { id: 'regard-impie', dr: 0 }, abjurations: [] });
+  assert.equal(marginale.drNet, 0);
+  assert.equal(marginale.touche, true); // p. 187 : DR 0 = réussite marginale
+  assert.equal(marginale.abjure, false);
+  assert.equal(marginale.ratee, false);
+  assert.equal(marginale.degats, 3); // 3 + 0
+  assert.equal(marginale.etatSubi.id, 'effraye');
 });
 
 // ---------------------------------------------------------------------------

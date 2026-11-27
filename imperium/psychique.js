@@ -770,12 +770,18 @@ export function declencherEffetWarpDirect({ acteur, table = 'phenomenes', modifi
  *   Regard impie (Unholy Gaze) : Maîtrise psychique (Télékinésie) 60, 3 + DR dégâts, portée
  *   moyenne, Inflige (Effrayé) ; Poigne du Warp (Warp Grasp) : 60, 5 + DR dégâts, portée
  *   immédiate, Inflige (À terre) (p. 172). Le DR de l'attaque se lit dans `attaque.dr`, ou se
- *   calcule depuis `attaque.jet` contre `attaque.seuil` (Intermédiaire +0).
+ *   calcule depuis `attaque.jet` contre `attaque.seuil` (Intermédiaire +0). Les dégâts
+ *   « 3/5 + DR » de p. 172 supposent un test opposé : l'attaque est un pouvoir psychique
+ *   contraire, opposable par « Deny the Witch! » comme tout autre pouvoir (note p. 172).
  * - `abjurations` : DR bruts des tests « Deny the Witch! » (résultats d'`abjurerSorcier`) ;
  *   chaque +DR réduit le DR de l'attaque de 1, avec une pénalité cumulée de -1 DR à partir de
  *   la 2e tentative contre la même attaque (Core p. 163).
- * - Si le DR net est <= 0, l'attaque est abjurée (`abjure: true`, aucun dégât ni état) ;
- *   sinon dégâts = base + DR net et l'état est infligé.
+ * - Issue de l'attaque (comme toute abjuration, c'est un ajustement du test d'attaque,
+ *   p. 163, 187) : DR net >= 0 -> l'attaque touche (DR net 0 = réussite marginale, p. 187),
+ *   dégâts = base + DR net et l'état est infligé ; DR net < 0 -> aucune touche, 0 dégât.
+ *   Si l'abjuration a fait passer une attaque réussie (DR > 0) sous 0, elle est « abjurée »
+ *   (`abjure: true`) ; si l'attaque était déjà ratée de elle-même (DR < 0 sans abjuration
+ *   efficace), elle est « ratée » (`ratee: true`).
  */
 export function opposerAttaqueDaemonhost({ attaque, abjurations = [] } = {}) {
   if (!attaque) throw new RangeError('opposerAttaqueDaemonhost exige params.attaque.');
@@ -804,16 +810,21 @@ export function opposerAttaqueDaemonhost({ attaque, abjurations = [] } = {}) {
     return { tentative: i + 1, dr: drA, penalite, applique };
   });
   const drNet = dr - reduction;
-  const abjure = drNet <= 0;
-  const degats = abjure ? 0 : Math.max(0, def.degatsBase + drNet);
+  // p. 163 + p. 187 : l'abjuration ajuste le test d'attaque ; DR net 0 = réussite marginale (touche)
+  const touche = drNet >= 0;
+  const abjure = touche ? false : (reduction > 0 && dr > 0); // abjuration a fait échouer une attaque qui aurait touché
+  const ratee = touche ? false : !abjure; // l'attaque était déjà ratée de elle-même
+  const degats = touche ? Math.max(0, def.degatsBase + drNet) : 0;
   return {
     attaque: { id, nom: def.nom, seuil, dr, degatsBase: def.degatsBase, portee: def.portee, etat: def.etat },
     abjurations: detail,
     reduction,
     drNet,
+    touche,
     abjure,
+    ratee,
     degats,
-    etatSubi: abjure ? null : def.etat,
+    etatSubi: touche ? def.etat : null,
     page: 172
   };
 }
