@@ -460,7 +460,7 @@ test('Le Murmureur (p. 145) : taille absente notée, caractéristiques « * » e
 test('Daemonhost (p. 172) : résolution 3* et note Sarcophagus of Chains -> 5', () => {
   const h = parId.get('hote-de-demon');
   assert.equal(h.resolution, 3);
-  assert.match(h.notes, /Sarcophagus de Chains/, 'note Sarcophagus of Chains (p. 172)');
+  assert.match(h.notes, /Sarcophage de chaînes/, 'note Sarcophagus of Chains (p. 172)');
   assert.match(h.notes, /5/, 'résolution portée à 5 quand libéré (p. 172)');
   assert.ok(h.traitsNoms.includes('Conduit to the Warp'), 'traitsNoms : Conduit to the Warp (lot Q6, psychique.js)');
 });
