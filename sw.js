@@ -49,6 +49,7 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/bestiaire-inquisition-joueur.js',
   './imperium/donnees/vehicules-macharian.js',
   './imperium/donnees/bestiaire-macharian.js',
+  './imperium/donnees/bestiaire-inquisition-mj.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
