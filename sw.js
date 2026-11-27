@@ -50,6 +50,7 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/vehicules-macharian.js',
   './imperium/donnees/bestiaire-macharian.js',
   './imperium/donnees/bestiaire-inquisition-mj.js',
+  './imperium/donnees/catalogue.js',
   './favicon.svg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
