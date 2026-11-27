@@ -16,6 +16,13 @@
  *   p. 97-103 (tarifs p. 97, loyauté -5..+5 p. 98) ; services voidship p. 89-92, Medicae p. 104-105,
  *   communications p. 107, recherche d'archives p. 108, légalité locale p. 117, complications
  *   véhicules p. 121. Tarifs en affichage seul (zéro calcul d'économie), activités sans XP.
+ * - Inquisition Player's Guide (IPG) p. 25-37, 98-99, 116-138 : 3 Ordos Majoris et leurs
+ *   tables d10 de Boons/Liabilities (p. 26-28), 7 Philosophies (p. 29-31, structure extensible
+ *   à 14 dans le lot Q7), Boons/Liabilities IPG p. 32-36 (dont Duty Boon Autorité illimitée
+ *   p. 25, encart « Les liens qui unissent » p. 32, table des modifications Jokaero d100
+ *   p. 34), Réquisitions p. 98-99, Subtilité (option activable, désactivée par défaut)
+ *   p. 116-124, événements et activités d'entre-missions p. 125-138. Talents et activités
+ *   sans XP (décision MJ).
  *
  * Module pur : aucun accès au DOM, aucun hasard non injectable (les dés passent par le
  * fournisseur injecté `des = { d100(meta) -> entier | { jet }, lancer(expression, meta) -> entier }`,
@@ -96,6 +103,217 @@ export function consulterFaction(factionId) {
   const f = FACTIONS_IMPERIUM.find(f => f.id === factionId);
   if (!f) throw new RangeError(`Faction inconnue : ${factionId}`);
   return f;
+}
+
+// ---------------------------------------------------------------------------
+// Ordos Majoris et Philosophies de l'Inquisition (IPG p. 26-31)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les trois Ordos Majoris pouvant servir de Patron Inquisiteur (IPG p. 26-28). Chacun
+ * porte `boonDevoir: 'limitless-authority'` (Duty Boon de tout Inquisiteur, IPG p. 25-28)
+ * et ses 4 tables d10 : Boons puritain/radical et Liabilities puritain/radical
+ * (`tablesBoons`/`tablesLiabilities`, entrées `{ min, max, id, nom, star? }` ; `star` =
+ * astérisque du livre, le Boon/La Liability affecte alors l'Influence, IPG p. 25).
+ */
+export const ORDOS_INQUISITION = Object.freeze([
+  Object.freeze({
+    id: 'ordo-hereticus', nom: 'Ordo Hereticus', page: 26, boonDevoir: 'limitless-authority',
+    resume: 'Section de l\'Inquisition dédiée à identifier et éliminer l\'hérésie (IPG p. 26).',
+    tablesBoons: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'beacon-of-judgement', nom: 'Phare de jugement' }),
+        Object.freeze({ min: 2, max: 2, id: 'clandestine-inquisition-training-facility', nom: 'Installation d\'entraînement clandestine de l\'Inquisition', star: true }),
+        Object.freeze({ min: 3, max: 3, id: 'contact-network', nom: 'Réseau de contacts' }),
+        Object.freeze({ min: 4, max: 4, id: 'data-vault-access', nom: 'Accès au datavault' }),
+        Object.freeze({ min: 5, max: 5, id: 'fearsome-reputation', nom: 'Réputation terrifiante' }),
+        Object.freeze({ min: 6, max: 6, id: 'sanctum-obscurus', nom: 'Sanctum obscur' }),
+        Object.freeze({ min: 7, max: 7, id: 'sororitas-sanction', nom: 'Sanction des Sororitas' }),
+        Object.freeze({ min: 8, max: 8, id: 'spy-network', nom: 'Réseau d\'espions' }),
+        Object.freeze({ min: 9, max: 9, id: 'strategos-extremis', nom: 'Strategos extremis' }),
+        Object.freeze({ min: 10, max: 10, id: 'witch-hunt', nom: 'Chasse aux sorcières' })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'backchannel-contacts', nom: 'Contacts clandestins' }),
+        Object.freeze({ min: 2, max: 2, id: 'cover-story', nom: 'Histoire de couverture' }),
+        Object.freeze({ min: 3, max: 3, id: 'death-cult-agents', nom: 'Agents d\'un culte de la mort' }),
+        Object.freeze({ min: 4, max: 4, id: 'dubious-allies', nom: 'Alliés douteux' }),
+        Object.freeze({ min: 5, max: 5, id: 'hunting-hounds', nom: 'Chiens de chasse' }),
+        Object.freeze({ min: 6, max: 6, id: 'plausible-deniability', nom: 'Déni plausible', star: true }),
+        Object.freeze({ min: 7, max: 7, id: 'psychic-instruction', nom: 'Instruction psychique' }),
+        Object.freeze({ min: 8, max: 8, id: 'sanctum-obscurus', nom: 'Sanctum obscur' }),
+        Object.freeze({ min: 9, max: 9, id: 'spy-network', nom: 'Réseau d\'espions' }),
+        Object.freeze({ min: 10, max: 10, id: 'tentative-alliance', nom: 'Alliance tactique' })
+      ])
+    }),
+    tablesLiabilities: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'abrupt', nom: 'Abrupt', star: true }),
+        Object.freeze({ min: 2, max: 2, id: 'be-ever-vigilant', nom: 'Soyez toujours vigilant' }),
+        Object.freeze({ min: 3, max: 3, id: 'convoluted-communicae', nom: 'Communicae alambiqués' }),
+        Object.freeze({ min: 4, max: 4, id: 'dogmatic', nom: 'Dogmatique' }),
+        Object.freeze({ min: 5, max: 5, id: 'demands-discretion', nom: 'Exige la discrétion', star: true }),
+        Object.freeze({ min: 6, max: 6, id: 'nemesis', nom: 'Némésis' }),
+        Object.freeze({ min: 7, max: 7, id: 'paranoid', nom: 'Paranoïaque' }),
+        Object.freeze({ min: 8, max: 8, id: 'pious-stipulations', nom: 'Stipulations pieuses' }),
+        Object.freeze({ min: 9, max: 9, id: 'psyker-slayer', nom: 'Tueur de psykers', star: true }),
+        Object.freeze({ min: 10, max: 10, id: 'sidereal-quests', nom: 'Quêtes sidérales' })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'crisis-of-faith', nom: 'Crise de foi' }),
+        Object.freeze({ min: 2, max: 2, id: 'enemy', nom: 'Ennemi', star: true }),
+        Object.freeze({ min: 3, max: 3, id: 'enemy-operatives', nom: 'Opératifs ennemis' }),
+        Object.freeze({ min: 4, max: 4, id: 'hidden-philosophy', nom: 'Philosophie cachée' }),
+        Object.freeze({ min: 5, max: 5, id: 'known-meddler', nom: 'Mêlé-partout notoire' }),
+        Object.freeze({ min: 6, max: 6, id: 'loose-cannon', nom: 'Tête brûlée', star: true }),
+        Object.freeze({ min: 7, max: 7, id: 'sanction-denied', nom: 'Sanction refusée' }),
+        Object.freeze({ min: 8, max: 8, id: 'unorthodox-beliefs', nom: 'Croyances hétérodoxes' }),
+        Object.freeze({ min: 9, max: 9, id: 'wheels-within-wheels', nom: 'Rouages dans les rouages' }),
+        Object.freeze({ min: 10, max: 10, id: 'witch-hunter', nom: 'Chasseur de sorcières' })
+      ])
+    })
+  }),
+  Object.freeze({
+    id: 'ordo-malleus', nom: 'Ordo Malleus', page: 27, boonDevoir: 'limitless-authority',
+    resume: 'Bras de l\'Inquisition consacré à éliminer les menaces démoniaques ; seuls ses membres peuvent appeler les Chevaliers Gris (IPG p. 27).',
+    tablesBoons: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'ceremonialist', nom: 'Cérémonialiste', star: true }),
+        Object.freeze({ min: 2, max: 2, id: 'cleansing-flame', nom: 'Flamme purificatrice' }),
+        Object.freeze({ min: 3, max: 3, id: 'contact-network', nom: 'Réseau de contacts' }),
+        Object.freeze({ min: 4, max: 4, id: 'daemonshield', nom: 'Bouclier anti-démons' }),
+        Object.freeze({ min: 5, max: 5, id: 'data-vault-access', nom: 'Accès au datavault' }),
+        Object.freeze({ min: 6, max: 6, id: 'grey-knights-sanction', nom: 'Sanction des Chevaliers Gris' }),
+        Object.freeze({ min: 7, max: 7, id: 'psychic-protection', nom: 'Protection psychique' }),
+        Object.freeze({ min: 8, max: 8, id: 'purification-rituals', nom: 'Rituels de purification' }),
+        Object.freeze({ min: 9, max: 9, id: 'spy-network', nom: 'Réseau d\'espions' }),
+        Object.freeze({ min: 10, max: 10, id: 'strategos-extremis', nom: 'Strategos extremis' })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'blackmailer', nom: 'Maître chanteur' }),
+        Object.freeze({ min: 2, max: 2, id: 'death-cult-agents', nom: 'Agents d\'un culte de la mort' }),
+        Object.freeze({ min: 3, max: 3, id: 'dubious-allies', nom: 'Alliés douteux' }),
+        Object.freeze({ min: 4, max: 4, id: 'forbidden-archive', nom: 'Archive interdite' }),
+        Object.freeze({ min: 5, max: 5, id: 'hunting-hounds', nom: 'Chiens de chasse' }),
+        Object.freeze({ min: 6, max: 6, id: 'null-sanctum', nom: 'Sanctum null' }),
+        Object.freeze({ min: 7, max: 7, id: 'pall-in-the-warp', nom: 'Voile contre le Warp' }),
+        Object.freeze({ min: 8, max: 8, id: 'psychic-instruction', nom: 'Instruction psychique' }),
+        Object.freeze({ min: 9, max: 9, id: 'psyker-prep', nom: 'Préparation psyker', star: true }),
+        Object.freeze({ min: 10, max: 10, id: 'witch-hunt', nom: 'Chasse aux sorcières' })
+      ])
+    }),
+    tablesLiabilities: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'abrupt', nom: 'Abrupt', star: true }),
+        Object.freeze({ min: 2, max: 2, id: 'be-ever-vigilant', nom: 'Soyez toujours vigilant' }),
+        Object.freeze({ min: 3, max: 3, id: 'deadly-assignments', nom: 'Missions meurtrières' }),
+        Object.freeze({ min: 4, max: 4, id: 'demands-discretion', nom: 'Exige la discrétion', star: true }),
+        Object.freeze({ min: 5, max: 5, id: 'nemesis', nom: 'Némésis' }),
+        Object.freeze({ min: 6, max: 6, id: 'paranoid', nom: 'Paranoïaque' }),
+        Object.freeze({ min: 7, max: 7, id: 'psyker-slayer', nom: 'Tueur de psykers', star: true }),
+        Object.freeze({ min: 8, max: 8, id: 'sidereal-quests', nom: 'Quêtes sidérales' }),
+        Object.freeze({ min: 9, max: 9, id: 'wheels-within-wheels', nom: 'Rouages dans les rouages' }),
+        Object.freeze({ min: 10, max: 10, id: 'witch-hunter', nom: 'Chasseur de sorcières' })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'corrupt', nom: 'Corrompu' }),
+        Object.freeze({ min: 2, max: 2, id: 'crisis-of-faith', nom: 'Crise de foi' }),
+        Object.freeze({ min: 3, max: 3, id: 'enemy-operatives', nom: 'Opératifs ennemis' }),
+        Object.freeze({ min: 4, max: 4, id: 'heretek-connection', nom: 'Connexion hérétique', star: true }),
+        Object.freeze({ min: 5, max: 5, id: 'hidden-philosophy', nom: 'Philosophie cachée' }),
+        Object.freeze({ min: 6, max: 6, id: 'lost-and-the-damned', nom: 'Perdu et damné' }),
+        Object.freeze({ min: 7, max: 7, id: 'obsessive-objective', nom: 'Objectif obsessionnel' }),
+        Object.freeze({ min: 8, max: 8, id: 'sanction-denied', nom: 'Sanction refusée' }),
+        Object.freeze({ min: 9, max: 9, id: 'sleeper-agent', nom: 'Agent dormeur' }),
+        Object.freeze({ min: 10, max: 10, id: 'unorthodox-beliefs', nom: 'Croyances hétérodoxes' })
+      ])
+    })
+  }),
+  Object.freeze({
+    id: 'ordo-xenos', nom: 'Ordo Xenos', page: 28, boonDevoir: 'limitless-authority',
+    resume: 'Chasseurs d\'aliens de l\'Inquisition, voués à la mono-domination de l\'Humanité ; ils peuvent appeler la Deathwatch (IPG p. 28).',
+    tablesBoons: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'beacon-of-judgement', nom: 'Phare de jugement' }),
+        Object.freeze({ min: 2, max: 2, id: 'clandestine-inquisition-training-facility', nom: 'Installation d\'entraînement clandestine de l\'Inquisition', star: true }),
+        Object.freeze({ min: 3, max: 3, id: 'contact-network', nom: 'Réseau de contacts' }),
+        Object.freeze({ min: 4, max: 4, id: 'cover-story', nom: 'Histoire de couverture' }),
+        Object.freeze({ min: 5, max: 5, id: 'deathwatch-sanction', nom: 'Sanction de la Deathwatch' }),
+        Object.freeze({ min: 6, max: 6, id: 'fearsome-reputation', nom: 'Réputation terrifiante' }),
+        Object.freeze({ min: 7, max: 7, id: 'oracular', nom: 'Oraculaire', star: true }),
+        Object.freeze({ min: 8, max: 8, id: 'sanctum-obscurus', nom: 'Sanctum obscur' }),
+        Object.freeze({ min: 9, max: 9, id: 'spy-network', nom: 'Réseau d\'espions' }),
+        Object.freeze({ min: 10, max: 10, id: 'strategos-extremis', nom: 'Strategos extremis' })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'arms-of-the-alien', nom: 'Armes de l\'alien' }),
+        Object.freeze({ min: 2, max: 2, id: 'backchannel-contacts', nom: 'Contacts clandestins' }),
+        Object.freeze({ min: 3, max: 3, id: 'contrabandist', nom: 'Contrebandier', star: true }),
+        Object.freeze({ min: 4, max: 4, id: 'dubious-allies', nom: 'Alliés douteux' }),
+        Object.freeze({ min: 5, max: 5, id: 'forbidden-archive', nom: 'Archive interdite' }),
+        Object.freeze({ min: 6, max: 6, id: 'hunting-hounds', nom: 'Chiens de chasse' }),
+        Object.freeze({ min: 7, max: 7, id: 'jokaero-technician', nom: 'Technicien Jokaero' }),
+        Object.freeze({ min: 8, max: 8, id: 'pall-in-the-warp', nom: 'Voile contre le Warp' }),
+        Object.freeze({ min: 9, max: 9, id: 'plausible-deniability', nom: 'Déni plausible' }), // sans astérisque dans ce tableau (IPG p. 28)
+        Object.freeze({ min: 10, max: 10, id: 'xenotechnician', nom: 'Xénotechnicien' })
+      ])
+    }),
+    tablesLiabilities: Object.freeze({
+      puritain: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'abrupt', nom: 'Abrupt', star: true }),
+        Object.freeze({ min: 2, max: 2, id: 'demands-discretion', nom: 'Exige la discrétion', star: true }),
+        Object.freeze({ min: 3, max: 3, id: 'enemy', nom: 'Ennemi', star: true }),
+        Object.freeze({ min: 4, max: 4, id: 'hallowed-ignorance', nom: 'Sainte ignorance' }),
+        Object.freeze({ min: 5, max: 5, id: 'hidden-philosophy', nom: 'Philosophie cachée' }),
+        Object.freeze({ min: 6, max: 6, id: 'nemesis', nom: 'Némésis' }),
+        Object.freeze({ min: 7, max: 7, id: 'offended-the-omnissiah', nom: 'Omnimessie offensé', star: true }),
+        Object.freeze({ min: 8, max: 8, id: 'paranoid', nom: 'Paranoïaque' }),
+        Object.freeze({ min: 9, max: 9, id: 'rumoured-dead', nom: 'Présumé mort' }),
+        Object.freeze({ min: 10, max: 10, id: 'unorthodox-beliefs', nom: 'Croyances hétérodoxes', star: true })
+      ]),
+      radical: Object.freeze([
+        Object.freeze({ min: 1, max: 1, id: 'deadly-assignments', nom: 'Missions meurtrières' }),
+        Object.freeze({ min: 2, max: 2, id: 'enemy-operatives', nom: 'Opératifs ennemis' }),
+        Object.freeze({ min: 3, max: 3, id: 'heretek-connection', nom: 'Connexion hérétique', star: true }),
+        Object.freeze({ min: 4, max: 4, id: 'impostor', nom: 'Imposteur' }),
+        Object.freeze({ min: 5, max: 5, id: 'loose-cannon', nom: 'Tête brûlée', star: true }),
+        Object.freeze({ min: 6, max: 6, id: 'meticulous-archivist', nom: 'Archiviste méticuleux' }),
+        Object.freeze({ min: 7, max: 7, id: 'offended-the-omnissiah', nom: 'Omnimessie offensé', star: true }),
+        Object.freeze({ min: 8, max: 8, id: 'sanction-denied', nom: 'Sanction refusée' }),
+        Object.freeze({ min: 9, max: 9, id: 'sidereal-quests', nom: 'Quêtes sidérales' }),
+        Object.freeze({ min: 10, max: 10, id: 'suspect', nom: 'Suspect' })
+      ])
+    })
+  })
+]);
+
+/** Recherche un Ordo par id ; lève un RangeError si inconnu (IPG p. 26-28). */
+export function consulterOrdo(ordoId) {
+  const o = ORDOS_INQUISITION.find(o => o.id === ordoId);
+  if (!o) throw new RangeError(`Ordo inconnu : ${ordoId}`);
+  return o;
+}
+
+/**
+ * Les sept Philosophies de l'Inquisition du secteur Macharien (IPG p. 29-31), avec leur
+ * axe `puritain`/`radical`. Structure extensible (14 Philosophies dans le lot Q7, IGG).
+ * Aucun bénéfice mécanique (IPG p. 25) : choix narratif.
+ */
+export const PHILOSOPHIES_INQUISITION = Object.freeze([
+  Object.freeze({ id: 'amalathian', nom: 'Amalathien', axe: 'puritain', page: 30, resume: 'Préserver le statu quo : institutions impériales et Dieu-Emperor ne font qu\'un ; unité, tradition, résistance au changement (IPG p. 30).' }),
+  Object.freeze({ id: 'isstvanian', nom: 'Isstvanien', axe: 'radical', page: 30, resume: 'Le conflit rend l\'Humanité plus forte ; fomenter la guerre et la violence expose faiblesse et corruption (IPG p. 30).' }),
+  Object.freeze({ id: 'monodominant', nom: 'Monodominant', axe: 'puritain', page: 30, resume: 'L\'Humanité ne survit que si tout ce qui la menace est éradiqué sans merci ; application stricte à la lettre (IPG p. 30-31).' }),
+  Object.freeze({ id: 'oblationist', nom: 'Oblationniste', axe: 'radical', page: 31, resume: 'Employer les outils de l\'ennemi est damnation, mais l\'Imperium vaut un tel sacrifice ; secret absolu (IPG p. 31).' }),
+  Object.freeze({ id: 'polypsykana', nom: 'Polypsykana', axe: 'radical', page: 31, resume: 'L\'éveil psychique est un don : protéger, nourrir et explorer le potentiel psychique de l\'Humanité (IPG p. 31).' }),
+  Object.freeze({ id: 'recongregator', nom: 'Recongregateur', axe: 'radical', page: 30, resume: 'Les institutions de l\'Imperium sont au-delà du salut : les abattre et les remplacer, typiquement les généraux successeurs de Macharius (IPG p. 30).' }),
+  Object.freeze({ id: 'thorian', nom: 'Thorien', axe: 'puritain', page: 31, resume: 'Le Dieu-Emperor reviendra parmi nous : chercher ou façonner le vaisseau parfait de Sa Volonté divine (IPG p. 31).' })
+]);
+
+/** Recherche une Philosophie par id ; lève un RangeError si inconnue (IPG p. 29-31). */
+export function consulterPhilosophie(philosophieId) {
+  const p = PHILOSOPHIES_INQUISITION.find(p => p.id === philosophieId);
+  if (!p) throw new RangeError(`Philosophie inconnue : ${philosophieId}`);
+  return p;
 }
 
 // ---------------------------------------------------------------------------
@@ -192,7 +410,34 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'void-logistician', nom: 'Logisticien du vide', faction: 'flotte-imperiale', influenceDelta: +1, resume: 'Le Patron fournit un Arvus Lighter (MRG p. 77) et peut retenir un Pilote (MRG p. 102) si nul opérateur n\'est formé ; +1 Influence du Patron avec la Flotte impériale.', source: 'MRG p. 110' }),
   // Boons de référence sans delta, ajoutés pour la cohérence du Patron pré-tiré MRG p. 123-124.
   Object.freeze({ id: 'data-vault-access', nom: 'Accès au datavault', resume: 'Le Patron donne accès à tout dépôt de connaissances lié à sa faction (ex. registres de dîme de l\'Administratum) (aucun ajustement d\'Influence).', source: 'Core p. 31' }),
-  Object.freeze({ id: 'tithe-inspection', nom: 'Inspection de la dîme', resume: 'Boon de devoir du Tithe Prefectus : une fois par mission, une « inspection » parfaitement légale d\'un lieu ou d\'une personne par la faction du Patron, à laquelle le groupe peut assister (aucun ajustement d\'Influence).', source: 'Core p. 18' })
+  Object.freeze({ id: 'tithe-inspection', nom: 'Inspection de la dîme', resume: 'Boon de devoir du Tithe Prefectus : une fois par mission, une « inspection » parfaitement légale d\'un lieu ou d\'une personne par la faction du Patron, à laquelle le groupe peut assister (aucun ajustement d\'Influence).', source: 'Core p. 18' }),
+  // Duty Boon de tout Patron Inquisiteur (IPG p. 25)
+  Object.freeze({ id: 'limitless-authority', nom: 'Autorité illimitée', resume: 'Boon de devoir de tout Inquisiteur : en utilisant l\'Influence du Patron, on peut choisir d\'utiliser à la place son Influence avec l\'Inquisition (IPG p. 25).', source: 'IPG p. 25' }),
+  // IPG p. 32-35
+  Object.freeze({ id: 'adeptus-arbites-ties', nom: 'Liens avec l\'Adeptus Arbites', faction: 'administratum', influenceDelta: +1, resume: 'Liens profonds avec juges, arbitres et forteresses de précinct de l\'Adeptus Arbites : une fois par campagne, déployer une grande force d\'Arbites en mission (chute au rang 4 Ouvert, ou -1 Subtilité si déjà à 4 ou moins) ; +1 Influence du Patron avec l\'Administratum.', source: 'IPG p. 32' }),
+  Object.freeze({ id: 'arms-of-the-alien', nom: 'Armes de l\'alien', especes: Object.freeze([
+    Object.freeze({ id: 'aeldari', nom: 'Aeldari', armes: Object.freeze(['Pistolet shuriken', 'Fusil shuriken']) }),
+    Object.freeze({ id: 'drukhari', nom: 'Drukhari', armes: Object.freeze(['Pistolet éclateur', 'Fusil éclateur']) }),
+    Object.freeze({ id: 'ligues-de-votann', nom: 'Ligues de Votann', armes: Object.freeze(['Pistolet graviton', 'Fusil graviton']) }),
+    Object.freeze({ id: 'kroot', nom: 'Kroot', armes: Object.freeze(['Pistolet kroot', 'Fusil kroot']) }),
+    Object.freeze({ id: 'tau', nom: 'T\'au', armes: Object.freeze(['Pistolet à impulsion', 'Carabine à impulsion', 'Fusil à impulsion']) })
+  ]), repeatable: true, resume: 'Collection d\'armes d\'une espèce xenos au choix (5 espèces, une arme à distance par personnage en début de mission si non équipé) ; prenable plusieurs fois, une espèce différente à chaque fois (IPG p. 32).', source: 'IPG p. 32' }),
+  Object.freeze({ id: 'beacon-of-judgement', nom: 'Phare de jugement', resume: 'L\'Inquisiteur opère au grand jour : en utilisant l\'Autorité illimitée, l\'Influence du Patron avec l\'Inquisition est doublée dans les tests sociaux ; la Subtilité du groupe ne peut jamais être Discrète (plafond 7) (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'chapter-ties', nom: 'Liens avec un Chapitre', resume: 'Liens avec un Chapitre de Space Marines du secteur : une fois par campagne, déployer des Space Marines (nombre décidé par le Chapitre) ; le groupe doit quitter la zone de opérations ; chute au rang 4 Ouvert, ou -1 Subtilité si déjà à 4 ou moins (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'daemonshield', nom: 'Bouclier anti-démons', resume: 'Sigiles tracés sur l\'équipement : une fois par mission, Avantage à un test pour résister à la Corruption ou à un test opposé contre un psyker ou un démon (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'death-cult-agents', nom: 'Agents d\'un culte de la mort', resume: 'Un assassin d\'un culte de la mort peut être dépêché une fois par mission contre une cible désignée (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'deathwatch-sanction', nom: 'Sanction de la Deathwatch', resume: 'Une fois par campagne, le Patron peut requérir l\'aide d\'une kill team de la Deathwatch contre une menace xenos (preuves convaincantes exigées) ; un déploiement sans cause suffisante coûte au Patron de l\'Influence avec l\'Ordo Xenos et l\'acolyte jugé responsable risque la peine de mort (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'dubious-allies', nom: 'Alliés douteux', resume: 'Le Patron fréquente des fréquentations douteuses (mercenaires xenos, anciens cultistes, psykers non sanctionnés) : il fournit des contacts et serviteurs d\'origines inhabituelles, sans éveiller les soupçons (sauf peut-être au sein de l\'Inquisition) (IPG p. 33).', source: 'IPG p. 33' }),
+  Object.freeze({ id: 'grey-knights-sanction', nom: 'Sanction des Chevaliers Gris', resume: 'Une fois par campagne, appeler les Chevaliers Gris contre une menace démoniaque grave ; les témoins sont tués ou internés, l\'abus coûte de l\'Influence avec l\'Ordo Malleus et peut valoir la peine de mort (IPG p. 34).', source: 'IPG p. 34' }),
+  Object.freeze({ id: 'hunting-hounds', nom: 'Chiens de chasse', resume: 'Un cyber-mastiff (ou familier similaire) prêté pour la durée d\'une mission, à coût d\'entretien réduit de moitié (IPG p. 34).', source: 'IPG p. 34' }),
+  Object.freeze({ id: 'jokaero-technician', nom: 'Technicien Jokaero', tableModifications: 'jokaero', resume: 'Un armurier Jokaero dans la suite : avant chaque mission, un équipement déterminé au hasard gagne une Qualité déterminée au hasard sur TABLE_MODIFICATIONS_JOKAERO (d100, IPG p. 34).', source: 'IPG p. 34' }),
+  Object.freeze({ id: 'officio-assassinorum-ties', nom: 'Liens avec l\'Officio Assassinorum', faction: 'administratum', influenceDelta: +1, resume: 'Liens avec l\'Officio Assassinorum : une fois par campagne, un assassin élimine une cible unique ; la disparition de la cible peut attirer la sécurité (baisse de Subtilité de -1 à -3) ; +1 Influence du Patron avec l\'Administratum.', source: 'IPG p. 34' }),
+  Object.freeze({ id: 'ordo-tempestus-ties', nom: 'Liens avec l\'Ordo Tempestus', faction: 'astra-militarum', influenceDelta: +1, noteCoquille: 'Coquille imprimée « Astra Miliarum » (IPG p. 34) : la faction visée est l\'Astra Militarum.', resume: 'Liens avec des commandants de l\'Ordo Tempestus : une fois par campagne, déployer un bataillon de Scions Tempestus en mission (chute au rang 4 Ouvert, ou -1 Subtilité si déjà à 4 ou moins) ; +1 Influence du Patron avec l\'Astra Militarum.', source: 'IPG p. 34' }),
+  Object.freeze({ id: 'pall-in-the-warp', nom: 'Voile contre le Warp', resume: 'Signature psychique inquiétante imprimée sur les serviteurs du Patron : les psykers opposés au groupe voient leur Résolution réduite de 1 (minimum 1) (IPG p. 35).', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'psychic-instruction', nom: 'Instruction psychique', sansXP: true, resume: 'Le Patron forme lui-même les psykers à son service : coût en XP des pouvoirs psychiques réduit de 20 entre les missions — hors calcul XP (décision MJ), IPG p. 35.', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'psyker-prep', nom: 'Préparation psyker', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Un psyker puissant conduit des rituels pré-mission : au premier test de Manifestation de chaque mission, chaque allié gagne +1 DR ; +1 Influence du Patron avec l\'Astra Telepathica.', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'silent-trader', nom: 'Commerçant clandestin', resume: 'Liens avec le commerce clandestin : rapporter intacts des armes et artefacts xenos au Patron augmente temporairement d\'un cran le grade de solde du groupe (IPG p. 35).', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'sororitas-sanction', nom: 'Sanction des Sororitas', resume: 'Une fois par campagne, appeler l\'Adepta Sororitas contre une menace hérétique ; leur mésusage coûte de l\'Influence avec l\'Ordo Hereticus et le Ministorum (IPG p. 35).', source: 'IPG p. 35' })
 ]);
 
 /**
@@ -236,7 +481,18 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'smuggler', nom: 'Contrebandier', resume: 'Le Patron s\'enrichit par le commerce illicite et fait transporter ses marchandises par les opératifs : au début de chaque mission, une cache à livrer près du lieu de mission ; saisie et poursuites si découvert, solde retenue si non livrée (aucun ajustement d\'Influence).', source: 'MRG p. 112' }),
   Object.freeze({ id: 'unclean-provenance', nom: 'Provenance impure', resume: 'Équipement issu de stocks hérétiques imparfaitement reconsacrés : 1d100 secret par objet fourni, sur 1-5 l\'objet est souillé ; s\'il est encore là à la fin de la prochaine mission, Exposition mineure à la Corruption (aucun ajustement d\'Influence).', source: 'MRG p. 112' }),
   Object.freeze({ id: 'under-audit', nom: 'Sous audit', faction: 'administratum', influenceDelta: -1, resume: 'Le Patron et ses opérations sont sous enquête (contrôle de l\'Administratum ou enquête criminelle) : tests sociaux contre ces autorités en Désavantage ; -1 Influence avec l\'Administratum.', source: 'MRG p. 112' }),
-  Object.freeze({ id: 'void-renegade', nom: 'Renégat du vide', faction: 'flotte-imperiale', influenceDelta: -2, resume: 'Le Patron travaille avec contrebandiers, rogue traders douteux et pirates : si l\'équipage d\'un vaisseau le reconnaît, passage facturé le double et pires quartiers à bord ; -2 Influence avec la Flotte impériale.', source: 'MRG p. 112' })
+  Object.freeze({ id: 'void-renegade', nom: 'Renégat du vide', faction: 'flotte-imperiale', influenceDelta: -2, resume: 'Le Patron travaille avec contrebandiers, rogue traders douteux et pirates : si l\'équipage d\'un vaisseau le reconnaît, passage facturé le double et pires quartiers à bord ; -2 Influence avec la Flotte impériale.', source: 'MRG p. 112' }),
+  // IPG p. 35-36
+  Object.freeze({ id: 'crisis-of-faith', nom: 'Crise de foi', resume: 'Un événement récent a ébranlé la foi du Patron : après chaque mission, il peut basculer de puritain à radical ou inversement (voir `declencherCriseDeFoi`) ; -1 Influence avec l\'Inquisition et +1 avec une faction au choix ; non reprenable (IPG p. 35).', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'deadly-assignments', nom: 'Missions meurtrières', resume: 'Le Patron envoie volontiers le groupe dans des missions à haut risque sans tout révéler des dangers (IPG p. 35).', source: 'IPG p. 35' }),
+  Object.freeze({ id: 'enemy-operatives', nom: 'Opératifs ennemis', resume: 'Une équipe d\'opératifs ennemis (gang d\'infractionnistes, agents de culte, xenos) harcèle les plans du Patron : meurtre, sabotage, menaces (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'heretek-connection', nom: 'Connexion hérétique', faction: 'mechanicus', influenceDelta: -1, resume: 'Le Patron équipe le groupe de matériel hors doctrine de Mars, parfois tech-hérétique (5 % de chance par équipement en début de mission) ; -1 Influence avec le Mechanicus (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'hidden-philosophy', nom: 'Philosophie cachée', resume: 'Le Patron adhère secrètement à une autre Philosophie que celle affichée ; les missions exigent parfois des objectifs inhabituels (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'lost-and-the-damned', nom: 'Perdu et damné', resume: 'Le Patron se considère irrémédiablement corrompu par le Warp et emploie les forces démoniaques à son avantage (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'obsessive-objective', nom: 'Objectif obsessionnel', resume: 'Un objectif personnel ou une vendetta domine les buts du Patron, au détriment possible de la mission principale (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'sanction-denied', nom: 'Sanction refusée', resume: 'Le Patron a trop souvent appelé les Chapitres Militants ou insulté leur honneur : leurs demandes sont refusées et l\'Influence avec eux tombe à 0 si le Patron est identifié (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'sleeper-agent', nom: 'Agent dormeur', resume: 'Le Patron sert secrètement une autre puissance, à son insu ; le MJ peut révéler cette personnalité cachée à tout moment (IPG p. 36).', source: 'IPG p. 36' }),
+  Object.freeze({ id: 'wheels-within-wheels', nom: 'Rouages dans les rouages', resume: 'Toile de mensonges si complexe que tout gain ou perte d\'Influence du Patron avec une faction est redirigé vers une autre faction (voir `factionRedirigee` dans `ajusterInfluencePatron`) ; l\'Influence personnelle n\'est pas touchée (IPG p. 36).', source: 'IPG p. 36' })
 ]);
 
 /** Recherche un Boon par id ; lève un RangeError si inconnu. */
@@ -253,13 +509,52 @@ export function consulterLiability(liabilityId) {
   return l;
 }
 
+/**
+ * Encart « Les liens qui unissent » (IPG p. 32) : si le Patron possède l'un des 4 Boons
+ * Core suivants, il peut déployer un détachement plus important de cette force, une fois
+ * par campagne, au prix d'une perte de -1 à -3 Subtilité (selon la taille du déploiement
+ * et la solidité de l'alibi).
+ */
+export const THE_TIES_THAT_BIND = Object.freeze({
+  id: 'the-ties-that-bind',
+  nom: 'Les liens qui unissent',
+  boons: Object.freeze(['deploy-devout', 'drop-squad', 'psyker-support', 'seconded-troopers']),
+  frequence: 'une-fois-par-campagne',
+  subtiliteMin: -1,
+  subtiliteMax: -3,
+  page: 32,
+  resume: 'Déploiement élargi d\'une force d\'une faction liée (Déploiement de dévots p. 31, Drop Squad p. 32, Soutien psyker p. 34, Troupes prêtées p. 35 du Core) : une fois par campagne, au prix de -1 à -3 Subtilité (IPG p. 32).'
+});
+
+/**
+ * Table des modifications Jokaero (d100, 4 tranches, IPG p. 34) : Qualité gagnée par un
+ * équipement choisi avant chaque mission quand le Patron a le Boon Technicien Jokaero.
+ * Alignement lu dans inquisition-joueur.raw.txt p. 34 (le numéro de page est collé à la
+ * plage 26-50 dans l'extraction layout).
+ */
+export const TABLE_MODIFICATIONS_JOKAERO = Object.freeze([
+  Object.freeze({ min: 1, max: 25, id: 'lightweight', nom: 'Léger', page: 34 }),
+  Object.freeze({ min: 26, max: 50, id: 'master-crafted', nom: 'Maître-artisan', page: 34 }),
+  Object.freeze({ min: 51, max: 75, id: 'ornamental', nom: 'Ornemental', page: 34 }),
+  Object.freeze({ min: 76, max: 100, id: 'durable', nom: 'Durable', page: 34 })
+]);
+
+/** Consulte la table des modifications Jokaero : entrée couvrant le jet, ou RangeError (IPG p. 34). */
+export function consulterModificationJokaero(jet) {
+  const j = normaliserJet(jet);
+  const trouvee = TABLE_MODIFICATIONS_JOKAERO.find(e => j >= e.min && j <= e.max);
+  if (!trouvee) throw new RangeError(`Aucune modification Jokaero pour le jet ${j} (IPG p. 34)`);
+  return trouvee;
+}
+
 // ---------------------------------------------------------------------------
 // Table des événements entre missions (d100 Core p. 230-231 ; d100 PL p. 133)
 // ---------------------------------------------------------------------------
 
 /**
- * Tables d100 des événements d'entre-missions : `core` (Core p. 230-231) et `mechanicus`
- * (table Adeptus Mechanicus, PL p. 133). Chaque entrée : `{ min, max, id, nom, resume, page }`.
+ * Tables d100 des événements d'entre-missions : `core` (Core p. 230-231), `mechanicus`
+ * (table Adeptus Mechanicus, PL p. 133) et `inquisition` (IPG p. 126-127).
+ * Chaque entrée : `{ min, max, id, nom, resume, page }`.
  */
 export const TABLE_EVENEMENTS_ENTRE_MISSIONS = Object.freeze({
   core: Object.freeze([
@@ -299,6 +594,22 @@ export const TABLE_EVENEMENTS_ENTRE_MISSIONS = Object.freeze({
     Object.freeze({ min: 81, max: 87, id: 'delegation-de-chevaliers', nom: 'Délégation de chevaliers', resume: 'Une délégation de Maison de Chevaliers ; un effort pour gagner un allié du Patron.', page: 133 }),
     Object.freeze({ min: 88, max: 96, id: 'supplements-biochimiques', nom: 'Suppléments biochimiques', resume: '2d10 stims de combat expérimentaux : +1 DR en CC/CT pendant 1d10 rounds, puis Désavantage d\'autant.', page: 133 }),
     Object.freeze({ min: 97, max: 100, id: 'benediction-de-l-omnissiah', nom: 'Bénédiction de l\'Omnimessie', resume: 'Reconsécration d\'une machine ; un effort de contemplation permet d\'acquérir le Talent Foi (Culte de Mars) pour 50 XP.', page: 133 })
+  ]),
+  // Table Inquisition (IPG p. 126-127), 13 entrées couvrant 1..100.
+  inquisition: Object.freeze([
+    Object.freeze({ min: 1, max: 7, id: 'commercants-clandestins', nom: 'Commerçants clandestins', resume: 'Des rumeurs de marché suggèrent un dealer de biens xenos prohibés : jusqu\'au prochain inter-mission, le personnage peut chercher des biens exotiques xenos comme s\'ils étaient Rares ; un test de disponibilité échoué fait fuir le vendeur et peut entraîner des représailles.', page: 126 }),
+    Object.freeze({ min: 8, max: 15, id: 'etrange-individu', nom: 'Étrange individu', resume: 'Un étranger à la posture étrangement inhumaine : le suivre lance une poursuite quasi impossible, test Ardu (-20) d\'Athlétisme (Course) ; réussite -> intel utile et nouvelles pistes, +1 DR aux tests d\'enquête sur la présence xenos à la prochaine mission.', page: 126 }),
+    Object.freeze({ min: 16, max: 22, id: 'nuisance-indesirable', nom: 'Nuisance indésirable', resume: 'Des parasites xenos prospèrent là où le personnage passe son inter-mission : disponibilité des biens périssables et machines vulnérables réduite d\'un cran jusqu\'au prochain inter-mission.', page: 126 }),
+    Object.freeze({ min: 23, max: 30, id: 'emergence-politique', nom: 'Émergence politique', resume: 'Une autorité rare (ex. Rogue Trader) est dans la région : test Intermédiaire (+0) de Rapport (Enquête) ; réussite -> l\'Influence du personnage avec une faction au choix compte +1 jusqu\'au prochain inter-mission.', page: 126 }),
+    Object.freeze({ min: 31, max: 37, id: 'tache-urgente', nom: 'Tâche urgente', resume: 'Missive directe de l\'Inquisiteur : test étendu Intermédiaire (+0) d\'une compétence au choix, trois tentatives ; 100 solaires par DR au prochain inter-mission. Coquille imprimée « Challenging (-0) » (IPG p. 126) lue « Challenging (+0) » = intermediaire.', noteCoquille: '« Challenging (-0) » imprimé (IPG p. 126) : lu « Challenging (+0) » (intermediaire), le texte de la règle prime.', page: 126 }),
+    Object.freeze({ min: 38, max: 45, id: 'nuits-sans-sommeil', nom: 'Nuits sans sommeil', resume: 'Rêves hantés de possibles activités démoniaques : test Difficile (-10) de Discipline (Psychique) ; réussite -> +2 DR à un test au choix avant le prochain inter-mission, échec -> Exposition mineure à la Corruption.', page: 126 }),
+    Object.freeze({ min: 46, max: 52, id: 'enquete-meticuleuse', nom: 'Enquête méticuleuse', resume: 'Rumeurs de démons : Désavantage aux tests d\'efforts durant cet inter-mission, mais +1 Influence temporaire avec l\'Inquisition et le Ministorum jusqu\'au prochain inter-mission.', page: 126 }),
+    Object.freeze({ min: 53, max: 60, id: 'portents-du-warp', nom: 'Portents du Warp', resume: 'Lectures techno-arcanes suggérant un amincissement de l\'espace réel : jusqu\'au prochain inter-mission, toute source de Corruption inflige 1 Corruption supplémentaire.', page: 126 }),
+    Object.freeze({ min: 61, max: 67, id: 'source-corrompue', nom: 'Source corrompue', resume: 'Provisions régionales contaminées : 1d10 x 50 solaires de vivres importés, sinon test Difficile (-10) d\'Endurance (Résistance) ou Endurance (Poison) ; échec à Endurance (Résistance) -> état Exténué à la prochaine mission, échec à Endurance (Poison) -> 1 Corruption (IPG p. 126).', page: 126 }),
+    Object.freeze({ min: 68, max: 75, id: 'sabotage', nom: 'Sabotage', resume: 'Ralentissements de manufactorum et pénuries : prix des nouveaux achats +50 % jusqu\'au prochain inter-mission, sauf réquisition officielle (-1 Influence avec les pouvoirs locaux ou baisse de Subtilité).', page: 126 }),
+    Object.freeze({ min: 76, max: 82, id: 'chasse-au-psyker', nom: 'Chasse au psyker', resume: 'Signes d\'activité psyker : test Intermédiaire (+0) de Présence (Intimidation), Difficile (-10) d\'Intuition (Alentours), ou chasse aux sorcières sans test (baisse de Subtilité) ; réussite -> capture du psyker rogue et +1 Influence temporaire avec l\'Astra Telepathica et l\'Inquisition.', page: 127 }),
+    Object.freeze({ min: 83, max: 91, id: 'toile-de-mensonges', nom: 'Toile de mensonges', resume: 'Folle rumeur d\'hérésie : test Intermédiaire (+0) de Rapport (Enquête) ; réussite -> +2 DR à un jet au choix jusqu\'au prochain inter-mission.', page: 127 }),
+    Object.freeze({ min: 92, max: 100, id: 'peurs-semees', nom: 'Peurs semées', resume: 'Brûlages de sorcières et exécutions publiques récentes : jusqu\'au prochain inter-mission, afficher officiellement l\'autorité inquisitoriale donne +1 DR aux tests pertinents, mais tout test échoué subit -2 DR supplémentaires.', page: 127 })
   ])
 });
 
@@ -368,7 +679,32 @@ export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
     Object.freeze({ id: 'point-d-ancrage', nom: 'Point d\'ancrage d\'arme', resume: 'Ajoute une arme et ses munitions en sacrifiant des places passagers : capacité Passagers réduite de l\'Encombrement de l\'arme, impossible si cet Encombrement dépasse les Passagers (MRG p. 114).' }),
     Object.freeze({ id: 'reglage-performance', nom: 'Réglage performance', resume: '+1 cran de Vitesse, mais -10 à tous les tests de Pilotage futurs sur ce véhicule, dont l\'esprit-machine devient capricieux (MRG p. 114).' })
   ]), resume: 'Choisir un véhicule et réussir un test de Tech (Ingénierie) Intermédiaire (+0) pour appliquer une des trois modifications (MRG p. 114).', source: 'MRG p. 114' }),
-  Object.freeze({ id: 'vehicle-practice', nom: 'Pratique du véhicule', type: 'individuelle', competence: 'Pilotage', carac: 'Ag', difficulte: 'ardu', reserveDR: true, resume: 'Test de Pilotage Ardu (-20) avec la spécialisation idoine sur un véhicule précis : chaque DR réussi constitue une réserve de +1 DR, dépensable aux tests de Pilotage sur ce véhicule (ou un modèle proche) à la prochaine mission (MRG p. 114).', source: 'MRG p. 114' })
+  Object.freeze({ id: 'vehicle-practice', nom: 'Pratique du véhicule', type: 'individuelle', competence: 'Pilotage', carac: 'Ag', difficulte: 'ardu', reserveDR: true, resume: 'Test de Pilotage Ardu (-20) avec la spécialisation idoine sur un véhicule précis : chaque DR réussi constitue une réserve de +1 DR, dépensable aux tests de Pilotage sur ce véhicule (ou un modèle proche) à la prochaine mission (MRG p. 114).', source: 'MRG p. 114' }),
+  // Efforts de groupe Inquisition, IPG p. 127-128 (sans XP, décision MJ)
+  Object.freeze({ id: 'prepare-hexagrammatic-wards', nom: 'Préparer des sceaux hexagrammatiques', type: 'groupe', competence: null, carac: null, difficulte: null, prerequisOrdo: 'ordo-malleus', resume: 'Sécuriser une région (segment de ruche, ville, centres de commandement d\'un front) jusqu\'au prochain inter-mission : manifestations psychiques exigeant un test Ardu (-20) de Discipline (Psychique) supplémentaire (échec -> état Exténué), phénomènes et périls du Warp à -30 (jamais permanents), démons à Désavantage et -2 à l\'Armure de Démon mineur ou assimilé (min 1) ; les sceaux doivent être ré-entretenus (IPG p. 127).', source: 'IPG p. 127' }),
+  Object.freeze({ id: 'search-for-xenos-infiltration', nom: 'Rechercher une infiltration xenos', type: 'groupe', competence: 'Présence (Intimidation)', carac: 'Soc', difficulte: 'intermediaire', prerequisOrdo: 'ordo-xenos', resume: 'Test de groupe Intermédiaire (+0) de Présence (Intimidation), Rapport (Enquête) ou Tech (Sécurité) : la moitié des réussites -> +1 DR pour obtenir un soutien populaire immédiat ; toutes les réussites -> le MJ fournit des indices sur la présence xenos (Avantage aux tests concernés) (IPG p. 128).', source: 'IPG p. 128' }),
+  Object.freeze({ id: 'punish-dissent', nom: 'Punir la dissidence', type: 'groupe', competence: 'Présence (Interrogatoire)', carac: 'Soc', difficulte: 'intermediaire', prerequisOrdo: 'ordo-hereticus', resume: 'Test de groupe Intermédiaire (+0) de Présence (Interrogatoire) ou Présence (Intimidation) : +1 DR par participant ayant réussi, uniquement sur les tests de Présence réussis avant le prochain inter-mission ; les participants connus subissent un Désavantage durable aux tests de Rapport (Charme) avec les opprimés (IPG p. 128).', source: 'IPG p. 128' }),
+  Object.freeze({ id: 'pool-knowledge', nom: 'Mettre en commun les connaissances', type: 'groupe', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'difficile', prerequisPatronInquisition: true, resume: 'Chaque personnage teste Rapport (Enquête) Difficile (-10) : pour chaque réussite, le groupe peut relancer deux tests à la prochaine mission grâce aux informations reçues (IPG p. 128).', source: 'IPG p. 128' }),
+  // Efforts individuels Inquisition, IPG p. 129-132 (sans XP, décision MJ)
+  Object.freeze({ id: 'condemn-nemesis', nom: 'Condamner un némésis', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Choisir un ennemi individuel précis : s\'il est rencontré avant le prochain inter-mission, +2 Supériorité immédiate, sinon +1 Supériorité plus tard ; cesse si l\'ennemi s\'adapte ou si l\'équipement spécialisé n\'est plus disponible (IPG p. 129).', source: 'IPG p. 129' }),
+  Object.freeze({ id: 'cultivate-network', nom: 'Cultiver un réseau', type: 'individuelle', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport (Enquête) Intermédiaire (+0) : réussite -> +1 Influence avec une faction au choix (ou Influence 1 avec une nouvelle faction) à la prochaine mission ; échec à -3 DR ou plus -> les informateurs sont capturés, -1 Influence ou atteinte à la Subtilité (IPG p. 129).', source: 'IPG p. 129' }),
+  Object.freeze({ id: 'erase-truth', nom: 'Effacer la vérité', type: 'individuelle', competence: 'Présence (Intimidation)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test Intermédiaire (+0) de couverture des traces (Présence (Intimidation), Discrétion (Furtivité) ou Tech (Sécurité) typiquement) : réussite -> Avantage aux tests pour nier toute implication et +1 DR pour faire accepter le faux récit (IPG p. 130).', source: 'IPG p. 130' }),
+  Object.freeze({ id: 'familiar-training', nom: 'Entraînement du familier', type: 'individuelle', competence: 'Tech (Augmétiques)', carac: 'Int', difficulte: 'intermediaire', sansXP: true, resume: 'Au moins une fois toutes les deux missions, et une seule activité couvre tous les familiers du personnage à la fois : changer un Instinct de Combat ou de Préservation d\'un familier se fait sans test (le test Intermédiaire (+0) de Tech (Augmétiques) pour un Construct ou de Rapport (Animaux) pour une Bête ne sert qu\'au gain d\'XP du familier, hors outil) ; négligence -> -10 aux tests du familier. Aucun XP (décision MJ), IPG p. 130.', source: 'IPG p. 130' }),
+  Object.freeze({ id: 'fortify-sanctity', nom: 'Fortifier la sainteté', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Réduire ses Blessures max jusqu\'au bonus d\'Endurance (BE) pour la prochaine mission : chaque point perdu permet de tenter d\'annuler une Exposition à la Corruption (test de Discipline (Sang-froid) ou Endurance (Douleur), Intermédiaire/Difficile/Très ardu selon l\'exposition) (IPG p. 130).', source: 'IPG p. 130' }),
+  Object.freeze({ id: 'litanies-of-recollection', nom: 'Litanies de récollection', type: 'individuelle', competence: 'Logique (Investigation)', carac: 'Int', difficulte: 'ardu', resume: 'Test de Logique (Investigation) Ardu (-20) (ou autre compétence pertinente) : chaque DR positif -> le MJ confirme un lien entre deux indices, un indice manqué ou un nouvel indice (IPG p. 131).', source: 'IPG p. 131' }),
+  Object.freeze({ id: 'mental-sanitisation', nom: 'Sanitation mentale', type: 'individuelle', competence: 'Discipline (Sang-froid)', carac: 'FM', difficulte: 'intermediaire', resume: 'Retirer 1 point de Corruption, puis test Intermédiaire (+0) de Endurance (Douleur) ou Discipline (Sang-froid) : réussite -> 1 point de Corruption supplémentaire retiré ; -2 Blessures max à la prochaine mission (IPG p. 131).', source: 'IPG p. 131' }),
+  Object.freeze({ id: 'petition-for-guidance', nom: 'Pétition pour obtenir conseil', type: 'individuelle', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'intermediaire', prerequisInfluence: Object.freeze({ factionId: 'inquisition', min: 2 }), resume: 'Prérequis : Influence >= 2 avec l\'Inquisition. Test de Rapport (Enquête) Intermédiaire (+0) pour obtenir une audience d\'Inquisiteur (Ardu (-20) pour un autre membre gradé) : réussite -> jusqu\'à Influence-avec-l\'Inquisition questions posées au supérieur (IPG p. 131).', source: 'IPG p. 131' }),
+  Object.freeze({ id: 'rejuvenat-treatment', nom: 'Traitement de rejuvenat', type: 'individuelle', competence: null, carac: null, difficulte: null, cout: '5 000 solaires (gratuit si Influence >= 3 avec l\'Inquisition ou une faction pertinente)', resume: 'Programme pharmaceutique : +2 Blessures max à la prochaine mission et +1d100 ans d\'espérance de vie (affichage seul, IPG p. 131).', source: 'IPG p. 131' }),
+  Object.freeze({ id: 'secure-information-network', nom: 'Sécuriser le réseau d\'information', type: 'individuelle', competence: 'Rapport (Enquête)', carac: 'Soc', difficulte: 'intermediaire', resume: 'Jusqu\'à 3 contacts d\'une même faction : test Intermédiaire (+0) de Rapport (Enquête), Présence (Intimidation), Discrétion (Furtivité) ou Tech (Sécurité) ; tous les -2 DR -> -1 Influence avec l\'un de ces contacts ; réussite -> révélation de l\'Influence la plus haute de chaque contact, +1 par DR au-delà du premier (IPG p. 132).', source: 'IPG p. 132' }),
+  // Efforts long terme Inquisition, IPG p. 132-138 (sans XP, décision MJ)
+  Object.freeze({ id: 'craft-anointed-weapon', nom: 'Fabriquer une arme bénie', type: 'long-terme', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', prerequisOrdo: Object.freeze(['ordo-hereticus', 'ordo-malleus']), resume: 'Règles de Fabrication (Core p. 232) avec Corruption <= bonus de Force Mentale (BFM) : test final Intermédiaire (+0) pour bénir complètement l\'arme (compétence au choix du MJ) ; réussite -> effet d\'arme bénie (table d100 IPG p. 133), réussite impressionnante (+3 DR) -> effet au choix ; échec -> arme sans effet (IPG p. 133).', source: 'IPG p. 133' }),
+  Object.freeze({ id: 'craft-daemonblade', nom: 'Fabriquer une lame démoniaque', type: 'long-terme', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'tres-ardu', prerequisOrdo: 'ordo-malleus', resume: 'Fabrication Très ardu (-30), au moins 10 DR, Lore (Interdit) utilisable ; chaque participant gagne 2 Corruption à l\'achèvement ; plus de 3 échecs -> un défaut de lame démoniaque (table d100 IPG p. 134) (IPG p. 134).', source: 'IPG p. 134' }),
+  Object.freeze({ id: 'infiltrate-a-cult', nom: 'Infiltrer un culte', type: 'long-terme', competence: 'Rapport (Tromperie)', carac: 'Soc', difficulte: 'ardu', resume: 'Test Ardu (-20) d\'une compétence pertinente (Intuition (Humains), Présence (Commandement), Rapport (Tromperie)) à chaque inter-mission (un infiltrateur qui échoue gagne +1 Corruption) ; chaque réussite fait progresser un stade (acceptation par les membres de base/Intermédiaires/dirigeants, +1 Supériorité cumulé contre le culte) ; si tous échouent, un stade est perdu avec la dernière récompense, et chaque infiltrateur doit en plus réussir un test Intermédiaire (+0) de Rapport (Tromperie) sinon il est découvert et éjecté du culte (IPG p. 134-135).', source: 'IPG p. 134-135' }),
+  Object.freeze({ id: 'learn-a-true-name', nom: 'Apprendre un vrai nom', type: 'long-terme', competence: 'Discipline (Psychique)', carac: 'FM', difficulte: 'ardu', prerequisOrdo: 'ordo-malleus', resume: 'Test Ardu (-20) (difficulté selon le tier du démon : Intermédiaire/Difficile/Ardu) : chaque réussite fait progresser un stade (immunisé à la Peur, +1 DR puis Avantage aux tests opposés, enfin Vrai Nom complet +3 DR pour lier/bannir/combattre) ; chaque test échoué -> +1 Corruption (IPG p. 135).', source: 'IPG p. 135' }),
+  Object.freeze({ id: 'prepare-a-ritual-of-binding', nom: 'Préparer un rituel de sceau', type: 'long-terme', competence: 'Linguistique (Haut Gothique)', carac: 'Int', difficulte: 'intermediaire', prerequisOrdo: 'ordo-malleus', resume: 'Test Intermédiaire (+0) d\'une compétence choisie à chaque inter-mission, 20 DR cumulés requis ; paliers à 5/10/15/20 DR (Avantage à Discipline (Sang-froid), Avantage aux tests opposés contre les démons avec le réceptacle, zone sanctifiée, rituel lançable en mission) (IPG p. 136).', source: 'IPG p. 136' }),
+  Object.freeze({ id: 'reinforce-anti-xenos-propaganda', nom: 'Renforcer la propagande anti-xenos', type: 'long-terme', competence: 'Présence (Intimidation)', carac: 'Soc', difficulte: 'intermediaire', prerequisOrdo: 'ordo-xenos', resume: 'Test Intermédiaire (+0) d\'une compétence choisie (ex. Présence (Intimidation), Linguistique (Gothique)) à chaque inter-mission ; stades : +5 Force Mentale (FM) des locaux contre les xenos, +1 DR puis +2 DR aux tests de renseignement sur les xenos, et Talent Haine (Xenos) pour les habitants (IPG p. 136-137).', source: 'IPG p. 136-137' }),
+  Object.freeze({ id: 'research-cultist-network-ciphers', nom: 'Étudier les chiffres d\'un réseau culte', type: 'long-terme', competence: 'Linguistique (Chiffre)', carac: 'Int', difficulte: 'intermediaire', prerequisOrdo: 'ordo-hereticus', resume: 'Test Intermédiaire (+0) de Linguistique (Chiffre) (ou compétence approuvée par le MJ) à chaque inter-mission ; stades 1-4 : marqueurs d\'identité, cellule d\'origine, expéditeur, lexique complet (+2 DR pour s\'immiscer dans le réseau du culte) (IPG p. 137).', source: 'IPG p. 137' }),
+  Object.freeze({ id: 'xenos-diplomacy', nom: 'Diplomatie xenos', type: 'long-terme', competence: 'Lore (Interdit)', carac: 'Int', difficulte: 'ardu', prerequisOrdo: 'ordo-xenos', resume: 'Test Ardu (-20) d\'une compétence pertinente (Lore (Interdit), Intuition (Groupe)) : chaque réussite fait progresser un stade de +1 Influence avec la faction xenos visée, trois fois au total, la dernière avec aide possible des PNJ xenos (IPG p. 138).', source: 'IPG p. 138' })
 ]);
 
 /** Recherche une activité par id ; lève un RangeError si inconnue. */
@@ -469,6 +805,9 @@ function appliquerDeltaInfluence(etat, entree, factionPatron, choix = {}) {
  * les ajustements d'Influence des Boons/Liabilities (et du Boon de devoir si `devoir` est une
  * sous-option Mechanicus connue) via `appliquerDeltaInfluence` ; `donnees.choix` =
  * `{ boonId: factionId }` résout les cibles au choix des règles conditionnelles (Core p. 32).
+ * Champs facultatifs Inquisition (IPG p. 25-31) conservés si fournis : `ordo` (id d'un
+ * Ordo Majoris, IPG p. 26-28) et `philosophie` (id d'une Philosophie, IPG p. 29-31) ; `axe`
+ * (puritain/radical) est déduit de la Philosophie quand elle est connue.
  * Renvoie un nouvel état de campagne.
  */
 export function definirPatron(campagne, donnees = {}) {
@@ -488,6 +827,20 @@ export function definirPatron(campagne, donnees = {}) {
     notes: String(donnees.notes ?? ''),
     source: String(donnees.source ?? '')
   };
+  // Champs facultatifs Inquisition (IPG p. 25-31) : conservés uniquement s'ils sont fournis.
+  if (donnees.ordo !== undefined && donnees.ordo !== null && String(donnees.ordo) !== '') {
+    patron.ordo = String(donnees.ordo);
+    consulterOrdo(patron.ordo); // lève un RangeError si l'Ordo est inconnu (IPG p. 26-28)
+  }
+  if (donnees.philosophie !== undefined && donnees.philosophie !== null && String(donnees.philosophie) !== '') {
+    patron.philosophie = String(donnees.philosophie);
+    const philo = PHILOSOPHIES_INQUISITION.find(p => p.id === patron.philosophie);
+    if (philo) patron.axe = philo.axe; // axe puritain/radical déduit de la Philosophie (IPG p. 29)
+    else consulterPhilosophie(patron.philosophie); // lève un RangeError si inconnue
+  }
+  if (donnees.axe !== undefined && donnees.axe !== null && String(donnees.axe) !== '') {
+    patron.axe = String(donnees.axe); // axe puritain/radical explicite (IPG p. 29)
+  }
   // Boon de devoir des sous-options Mechanicus (PL p. 32-40).
   const sousOption = FACTIONS_IMPERIUM.find(f => f.id === faction)?.sousOptions?.find(s => s.id === patron.devoir);
   const boonsEffectifs = sousOption?.boonDuty && !patron.boons.includes(sousOption.boonDuty)
@@ -507,6 +860,11 @@ export function definirPatron(campagne, donnees = {}) {
     if (!l) continue;
     appliquerDeltaInfluence(etat, l, faction, choix);
   }
+  // p. 33 : si le Patron obtient le Boon « Phare de jugement » alors que la Subtilité est
+  // déjà active, la note est plafonnée à 7 (jamais Discrète).
+  if (etat.subtilite?.actif === true && patronABoun(etat, 'beacon-of-judgement')) {
+    etat = ajusterSubtilite(etat, 0, 'plafond-phare-de-jugement');
+  }
   etat.journal = [...(etat.journal ?? []), { type: 'patron', nom, faction, influencePatron: clone(etat.influencePatron) }];
   return etat;
 }
@@ -521,20 +879,26 @@ function ajuster(campagne, cible, factionId, delta, motif, options, type) {
   // p. 195 : durant une mission, l'Influence ne peut normalement monter que d'un niveau,
   // mais peut chuter bien plus (contrôle optionnel `limiteMission`).
   const applique = options?.limiteMission && brut > 0 ? Math.min(brut, 1) : brut;
-  const avant = cible[factionId] ?? 0;
+  // Rouages dans les rouages (IPG p. 36) : `options.factionRedirigee` redirige le delta
+  // de l'Influence du Patron vers une autre faction (l'Influence personnelle n'est pas touchée).
+  const cle = options?.factionRedirigee ? String(options.factionRedirigee) : factionId;
+  if (options?.factionRedirigee) consulterFaction(cle);
+  const avant = cible[cle] ?? 0;
   const apres = clampInfluence(avant + applique); // bornes -5..+5, Core p. 192
-  const journal = [...(campagne.journal ?? []), { type, factionId, delta: brut, applique, avant, apres, motif: String(motif ?? '') }];
-  return { apres, journal };
+  const journal = [...(campagne.journal ?? []), { type, factionId, ...(options?.factionRedirigee ? { factionRedirigee: cle } : {}), delta: brut, applique, avant, apres, motif: String(motif ?? '') }];
+  return { apres, cle, journal };
 }
 
 /**
  * Ajuste l'Influence du Patron avec une faction (bornée -5..+5, Core p. 192), consignée
  * dans le journal. `options.limiteMission` (Core p. 195) : plafonne une hausse à +1.
+ * `options.factionRedirigee` (Rouages dans les rouages, IPG p. 36) : le delta s'applique
+ * à cette autre faction au lieu de `factionId` (l'Influence personnelle n'est pas touchée).
  * Renvoie un nouvel état de campagne.
  */
 export function ajusterInfluencePatron(campagne, factionId, delta, motif, options = {}) {
-  const { apres, journal } = ajuster(campagne, campagne.influencePatron ?? {}, factionId, delta, motif, options, 'influence-patron');
-  return { ...clone(campagne), influencePatron: { ...(campagne.influencePatron ?? {}), [factionId]: apres }, journal };
+  const { apres, cle, journal } = ajuster(campagne, campagne.influencePatron ?? {}, factionId, delta, motif, options, 'influence-patron');
+  return { ...clone(campagne), influencePatron: { ...(campagne.influencePatron ?? {}), [cle]: apres }, journal };
 }
 
 /**
@@ -546,7 +910,10 @@ export function ajusterInfluencePersonnelle(campagne, persoId, factionId, delta,
   const perso = String(persoId ?? '');
   if (!perso) throw new RangeError('persoId requis pour une Influence personnelle.');
   const courant = campagne.influencePersonnelle?.[perso] ?? {};
-  const { apres, journal } = ajuster(campagne, courant, factionId, delta, motif, options, 'influence-personnelle');
+  // La redirection de faction (IPG p. 36) ne s'applique pas à l'Influence personnelle.
+  const optionsPersonnelles = { ...(options ?? {}) };
+  delete optionsPersonnelles.factionRedirigee;
+  const { apres, journal } = ajuster(campagne, courant, factionId, delta, motif, optionsPersonnelles, 'influence-personnelle');
   return {
     ...clone(campagne),
     influencePersonnelle: { ...(campagne.influencePersonnelle ?? {}), [perso]: { ...courant, [factionId]: apres } },
@@ -560,23 +927,43 @@ export function ajusterInfluencePersonnelle(campagne, persoId, factionId, delta,
  * 193) ; sinon Influence personnelle de `persoId` avec la faction. `contactId` optionnel :
  * l'Influence du Contact s'ajoute à celle de la faction (Core p. 193). `temporaire` :
  * Influence temporaire (Core p. 195), ex. pot-de-vin, jusqu'au prochain test social échoué
- * avec ce contact. Retourne le modificateur (-5..+5 + temporaire).
+ * avec ce contact. `autoriteIllimitee` (Autorité illimitée, IPG p. 25) : utilise l'Influence
+ * du Patron avec l'Inquisition au lieu de la faction cible, doublée si le Patron a le Boon
+ * « Phare de jugement » (IPG p. 33). Si la Subtilité est active et au niveau Exposé
+ * (IPG p. 117, 122), +1 DR supplémentaire sur toute Influence du Patron utilisée.
+ * Retourne le modificateur (-5..+5 + temporaire).
  */
-export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron = false, temporaire = 0, contactId = null } = {}) {
+export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron = false, temporaire = 0, contactId = null, autoriteIllimitee = false } = {}) {
   consulterFaction(factionId);
-  let base = utiliserPatron
-    ? (campagne.influencePatron?.[factionId] ?? 0)
-    : (campagne.influencePersonnelle?.[persoId]?.[factionId] ?? 0);
-  if (contactId) {
-    const contact = (campagne.contacts ?? []).find(c => c.id === contactId);
-    if (!contact) throw new RangeError(`Contact inconnu : ${contactId}`);
-    // Core p. 193 : le Contact doit appartenir à la faction et au personnage concernés.
-    if (contact.factionId !== factionId) throw new RangeError(`Le contact « ${contactId} » n'appartient pas à la faction « ${factionId} » (Core p. 193).`);
-    const persoDemande = String(persoId ?? '');
-    if (persoDemande && contact.persoId !== persoDemande) throw new RangeError(`Le contact « ${contactId} » n'appartient pas au personnage « ${persoDemande} » (Core p. 193).`);
-    base += contact.influence ?? 0; // Core p. 193 : Influence du Contact + Influence de la faction
+  let base;
+  if (autoriteIllimitee) {
+    // Autorité illimitée (IPG p. 25) : Influence du Patron avec l'Inquisition.
+    base = campagne.influencePatron?.['inquisition'] ?? 0;
+    // Phare de jugement (IPG p. 33) : cette Influence est doublée dans les tests sociaux.
+    if ((campagne.patron?.boons ?? []).includes('beacon-of-judgement')) base *= 2;
+  } else {
+    base = utiliserPatron
+      ? (campagne.influencePatron?.[factionId] ?? 0)
+      : (campagne.influencePersonnelle?.[persoId]?.[factionId] ?? 0);
+    if (contactId) {
+      const contact = (campagne.contacts ?? []).find(c => c.id === contactId);
+      if (!contact) throw new RangeError(`Contact inconnu : ${contactId}`);
+      // Core p. 193 : le Contact doit appartenir à la faction et au personnage concernés.
+      if (contact.factionId !== factionId) throw new RangeError(`Le contact « ${contactId} » n'appartient pas à la faction « ${factionId} » (Core p. 193).`);
+      const persoDemande = String(persoId ?? '');
+      if (persoDemande && contact.persoId !== persoDemande) throw new RangeError(`Le contact « ${contactId} » n'appartient pas au personnage « ${persoDemande} » (Core p. 193).`);
+      base += contact.influence ?? 0; // Core p. 193 : Influence du Contact + Influence de la faction
+    }
   }
-  return clampInfluence(base) + (Math.trunc(Number(temporaire) || 0));
+  // Subtilité active et Exposé (IPG p. 117, 122) : +1 DR sur les tests utilisant l'Influence du Patron.
+  // Le +1 DR s'ajoute après le clamp de l'Influence (-5..+5, Core p. 192) : c'est un bonus au test,
+  // pas une valeur d'Influence (il n'est donc pas écrêté à +5).
+  let bonusExpose = 0;
+  if ((utiliserPatron || autoriteIllimitee) && campagne.subtilite?.actif === true) {
+    const niveau = consulterNiveauSubtilite(campagne.subtilite.note ?? 10);
+    if (niveau.id === 'expose') bonusExpose = 1;
+  }
+  return clampInfluence(base) + bonusExpose + (Math.trunc(Number(temporaire) || 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -1246,4 +1633,226 @@ export function tirerTableMRG(nomTable, { jet = null } = {}, des = null) {
     ? (t.de === 'd10' ? Math.trunc(Number(jet)) : normaliserJet(jet))
     : (t.de === 'd10' ? lancerDes(des, '1d10', { motif: `table-mrg:${nomTable}` }) : d100(des, { motif: `table-mrg:${nomTable}` }));
   return { table: nomTable, jet: j, entree: consulterTableMRG(nomTable, j) };
+}
+
+
+// ---------------------------------------------------------------------------
+// Inquisition Player's Guide : Subtilité, Réquisitions et Crise de foi
+// (IPG p. 25, 33, 35-36, 98-99, 116-124)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les 4 paliers de Subtilité (IPG p. 117) : `discret` 10-8, `suspect` 7-5, `ouvert` 4-2,
+ * `expose` 1. La note de Subtilité est bornée 1..10 (IPG p. 118). `techniquesClandestines` /
+ * `techniquesOstentatoires` = modificateurs des tests de dissimulation / d'intimidation
+ * (p. 117, 119-122) ; `influencePatron` = effet de l'usage de l'Influence du Patron (p. 117).
+ * Au niveau `expose`, la note est verrouillée à 1 jusqu'à la fin de la mission (p. 122).
+ */
+export const NIVEAUX_SUBTILITE = Object.freeze([
+  Object.freeze({ min: 8, max: 10, id: 'discret', nom: 'Discret', nomLivre: 'Covert', page: 117, techniquesClandestines: '+1 DR', techniquesOstentatoires: 'Désavantage', influencePatron: '-1 Subtilité en utilisant l\'Influence du Patron', resume: 'Nul ne sait que des agents de l\'Inquisition opèrent dans la région ; le groupe agit dans l\'ombre (IPG p. 117, 119).' }),
+  Object.freeze({ min: 5, max: 7, id: 'suspect', nom: 'Suspect', nomLivre: 'Suspicious', page: 117, techniquesClandestines: '-1 DR', techniquesOstentatoires: '+1 DR', influencePatron: '-1 Subtilité en utilisant l\'Influence du Patron', resume: 'Une partie perceptive de la population sait que l\'Inquisition opère dans la région et certains pensent le groupe être ses agents (IPG p. 117, 120).' }),
+  Object.freeze({ min: 2, max: 4, id: 'ouvert', nom: 'Ouvert', nomLivre: 'Overt', page: 117, techniquesClandestines: 'Désavantage', techniquesOstentatoires: 'Avantage', influencePatron: 'Aucun effet', resume: 'Rumeurs abondantes : presque tout le monde sait que le groupe est constitué d\'agents de l\'Inquisition (IPG p. 117, 121).' }),
+  Object.freeze({ min: 1, max: 1, id: 'expose', nom: 'Exposé', nomLivre: 'Exposed', page: 117, techniquesClandestines: 'Désavantage et -1 DR', techniquesOstentatoires: 'Avantage et +1 DR', influencePatron: '+1 DR sur les tests utilisant l\'Influence du Patron', verrou: true, resume: 'Tout le monde sait que le groupe est constitué d\'agents de l\'Inquisition ; la note reste à 1 quoi que fasse le groupe jusqu\'à la fin de la mission (IPG p. 117, 122).' })
+]);
+
+/**
+ * Checklist d'ajustement de la Subtilité (IPG p. 117, 124) : à la fin de chaque rencontre,
+ * le MJ répond à 3 questions ; chaque « oui » négatif vaut -1, le positif +1 (max +1,
+ * les négatifs étant calculés d'abord, net borné -2..+1, p. 123-124).
+ */
+export const CHECKLIST_SUBTILITE = Object.freeze({
+  questions: Object.freeze([
+    Object.freeze({ id: 'temoins', effet: -1, page: 117, resume: 'Le groupe a-t-il été observé en train de faire quelque chose qui diminue la Subtilité (montrer la rosette, utiliser l\'Influence du Patron, révéler son allégeance à l\'Inquisition, technologie xenos avérée, pouvoirs psychiques ostentatoires, questions suspectes) ? -> -1 (IPG p. 117, 124).' }),
+    Object.freeze({ id: 'preuves', effet: -1, page: 117, resume: 'Le groupe a-t-il laissé des preuves pertinentes qui diminuent la Subtilité (dégâts matériels, traces d\'effraction, munitions tirées, outils clandestins, cadavres, traces hérétiques/xenos/démoniaques) ? -> -1 (IPG p. 117, 124).' }),
+    Object.freeze({ id: 'positif', effet: +1, page: 117, resume: 'Le groupe a-t-il fait quelque chose pour augmenter la Subtilité (supprimer l\'information, fabriquer des preuves trompeuses, influencer des témoins ou une autorité locale, éliminer furtivement ses ennemis) ? -> +1 (IPG p. 117, 124).' })
+  ]),
+  netMin: -2,
+  netMax: 1,
+  page: 117
+});
+
+/**
+ * Active (ou désactive) l'option Subtilité sur la campagne : `campagne.subtilite =
+ * { actif, note }`, note bornée 1..10 (IPG p. 118, défaut 10 = Discret). Si le Patron a le
+ * Boon « Phare de jugement », la note est plafonnée à 7 à l'activation (jamais Discrète,
+ * IPG p. 33). Option désactivée par défaut : tant que `campagne.subtilite?.actif !== true`,
+ * aucun effet de Subtilité ne s'applique. Renvoie un nouvel état de campagne.
+ */
+export function activerSubtilite(campagne, { actif = true, note = 10 } = {}) {
+  const n = Math.trunc(Number(note));
+  if (!Number.isInteger(n) || n < 1 || n > 10) throw new RangeError(`Note de Subtilité hors de 1..10 : ${note} (IPG p. 118)`);
+  // p. 33 : Phare de jugement, la Subtilité ne peut jamais être Discrète (plafond 7).
+  const noteFinale = patronABoun(campagne, 'beacon-of-judgement') ? Math.min(n, 7) : n;
+  const etat = { ...clone(campagne), subtilite: { actif: Boolean(actif), note: noteFinale } };
+  etat.journal = [...(etat.journal ?? []), { type: 'subtilite', actif: Boolean(actif), note: noteFinale }];
+  return etat;
+}
+
+/** Consulte le palier de Subtilité d'une note (1..10) ; RangeError hors de 1..10 (IPG p. 117-118). */
+export function consulterNiveauSubtilite(note) {
+  const n = Math.trunc(Number(note));
+  if (!Number.isInteger(n) || n < 1 || n > 10) throw new RangeError(`Note de Subtilité hors de 1..10 : ${note} (IPG p. 118)`);
+  const trouve = NIVEAUX_SUBTILITE.find(p => n >= p.min && n <= p.max);
+  if (!trouve) throw new RangeError(`Aucun niveau de Subtilité pour la note ${n} (IPG p. 117)`);
+  return trouve;
+}
+
+/** Le Patron possède-t-il ce Boon ? */
+function patronABoun(campagne, boonId) {
+  return (campagne.patron?.boons ?? []).includes(boonId);
+}
+
+/**
+ * Ajuste la note de Subtilité de `delta` (motif consigné dans le journal), bornée 1..10
+ * (IPG p. 118). Si l'option est éteinte (`campagne.subtilite?.actif !== true`), aucun
+ * effet : renvoie une copie inchangée. Verrou (IPG p. 122) : à 1 (Exposé), la note ne peut
+ * plus monter jusqu'à la fin de la mission, sauf `forcer: true`. Plafond (IPG p. 33) : si le
+ * Patron a le Boon « Phare de jugement », la note est plafonnée à 7 (jamais Discret).
+ * Renvoie un nouvel état de campagne.
+ */
+export function ajusterSubtilite(campagne, delta, motif, { forcer = false } = {}) {
+  const s = campagne.subtilite;
+  if (s?.actif !== true) return clone(campagne); // option éteinte : aucun effet (IPG p. 116)
+  const brut = Math.trunc(Number(delta) || 0);
+  const avant = Math.trunc(Number(s.note ?? 10));
+  let apres = Math.max(1, Math.min(10, avant + brut)); // bornée 1..10, IPG p. 118
+  let verrou = false;
+  // p. 122 : à 1 (Exposé), la Subtilité ne peut plus augmenter jusqu'à la fin de la mission.
+  if (avant <= 1 && apres > 1 && !forcer) { apres = 1; verrou = true; }
+  // p. 33 : Phare de jugement, la Subtilité ne peut jamais atteindre Discret (plafond 7).
+  if (patronABoun(campagne, 'beacon-of-judgement')) apres = Math.min(apres, 7);
+  const etat = { ...clone(campagne), subtilite: { ...s, note: apres } };
+  etat.journal = [...(etat.journal ?? []), { type: 'subtilite', delta: brut, avant, apres, verrou, motif: String(motif ?? '') }];
+  return etat;
+}
+
+/**
+ * Applique la checklist de Subtilité (IPG p. 117, 123-124) : `{ temoins, preuves, positif }`
+ * (booléens) ; les négatifs (-1 chacun) sont appliqués d'abord, puis le +1 maximum, pour un
+ * net borné -2..+1. Si l'option est éteinte, aucun effet. Renvoie un nouvel état.
+ */
+export function appliquerChecklistSubtilite(campagne, { temoins = false, preuves = false, positif = false } = {}, motif = 'checklist-subtilite') {
+  const s = campagne.subtilite;
+  if (s?.actif !== true) return clone(campagne); // option éteinte : aucun effet (IPG p. 116)
+  let net = (temoins ? -1 : 0) + (preuves ? -1 : 0) + (positif ? +1 : 0);
+  net = Math.max(CHECKLIST_SUBTILITE.netMin, Math.min(CHECKLIST_SUBTILITE.netMax, net)); // -2..+1, p. 123-124
+  return ajusterSubtilite(campagne, net, motif);
+}
+
+/**
+ * Jauge la Subtilité (IPG p. 118) : test secret (par défaut Rapport (Enquête) Intermédiaire
+ * (+0), difficulté au choix du MJ) dont le jet d100 est fourni par `des`. Succès -> le MJ
+ * révèle le niveau actuel ; échec -> fausse information (note présentée comme inchangée) ;
+ * maladresse (p. 188, 213) -> -1 Subtilité. Si l'option est éteinte, aucun dé n'est tiré
+ * et aucun effet ne s'applique.
+ * Renvoie `{ campagne, resultat, actif, niveau, fausseInformation, maladresse }`.
+ */
+export function jaugerSubtilite(campagne, { participant = null, competence = 'Rapport (Enquête)', carac = 'Soc', seuil = null, difficulte = 'intermediaire', bonusDR = 0, avantages = [], desavantages = [] } = {}, des = null) {
+  const s = campagne.subtilite;
+  if (s?.actif !== true) {
+    return { campagne: clone(campagne), resultat: null, actif: false, niveau: null, fausseInformation: false, maladresse: false };
+  }
+  const persoId = participant?.id ?? participant?.nom ?? null;
+  const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, competence, carac);
+  const jet = d100(des, { motif: 'jauger-subtilite', participant: persoId ?? undefined, competence });
+  const resultat = prevoirTest({ seuil: seuilEffectif, jet, difficulte, avantages, desavantages, bonusDR });
+  const note = Math.trunc(Number(s.note ?? 10));
+  const niveau = consulterNiveauSubtilite(note);
+  // p. 188, 213 : maladresse = 99-00 (maladresseAuto), ou double (11, 22, ... 99, 100) en échec.
+  const maladresse = resultat.maladresseAuto || (!resultat.reussi && (resultat.jet === 100 || resultat.jet % 11 === 0));
+  let etat = {
+    ...clone(campagne),
+    journal: [...(campagne.journal ?? []), { type: 'jauger-subtilite', participant: persoId, competence, seuil: seuilEffectif, resultat: clone(resultat) }]
+  };
+  // p. 118 : une maladresse fait diminuer la Subtilité de -1.
+  if (maladresse) etat = ajusterSubtilite(etat, -1, 'maladresse-jauger-subtilite');
+  return {
+    campagne: etat,
+    resultat,
+    actif: true,
+    // succès -> niveau réel révélé ; échec -> fausse information (IPG p. 118).
+    niveau: resultat.reussi ? { note, id: niveau.id, nom: niveau.nom } : null,
+    fausseInformation: !resultat.reussi,
+    maladresse
+  };
+}
+
+/**
+ * Réquisition inquisitionienne (IPG p. 98-99) : test de Rapport (compétence `competence`,
+ * défaut 'Rapport') modifié par l'Influence — personnelle, ou du Patron (`utiliserPatron`),
+ * ou via l'Autorité illimitée (`autoriteIllimitee`, IPG p. 25 : Influence du Patron avec
+ * l'Inquisition, doublée avec le Phare de jugement p. 33). Le jet d100 est fourni par `des`.
+ * Succès -> la ressource demandée (`ressource`) est accordée. Si la Subtilité est active :
+ * -1 en Discret/Suspect sur usage de l'Influence du Patron (IPG p. 117) ; en échec sur
+ * Influence personnelle, le risque de baisse de Subtilité est signalé (IPG p. 99).
+ * Renvoie `{ campagne, resultat, bonusDR, ressourceAccordee, deltaSubtilite, risqueBaisseSubtilite }`.
+ */
+export function resoudreRequisitionInquisition(campagne, { participant = null, factionId = null, utiliserPatron = false, autoriteIllimitee = false, contactId = null, competence = 'Rapport', carac = 'Soc', seuil = null, difficulte = 'intermediaire', bonusDR = 0, avantages = [], desavantages = [], ressource = '' } = {}, des = null) {
+  if (!factionId) throw new RangeError('Une réquisition exige une factionId (la cible).');
+  consulterFaction(factionId);
+  const persoId = participant?.id ?? participant?.nom ?? null;
+  const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, competence, carac);
+  const bonus = bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron, contactId, autoriteIllimitee });
+  const jet = d100(des, { motif: 'requisition-inquisition', participant: persoId ?? undefined, factionId, competence });
+  const resultat = prevoirTest({ seuil: seuilEffectif, jet, difficulte, avantages, desavantages, bonusDR: bonus + (Math.trunc(Number(bonusDR) || 0)) });
+  let etat = {
+    ...clone(campagne),
+    journal: [...(campagne.journal ?? []), { type: 'requisition', factionId, participant: persoId, ressource: String(ressource ?? ''), competence, seuil: seuilEffectif, bonusDR: bonus, resultat: clone(resultat) }]
+  };
+  const subtiliteActive = campagne.subtilite?.actif === true;
+  const niveau = subtiliteActive ? consulterNiveauSubtilite(campagne.subtilite.note ?? 10) : null;
+  let deltaSubtilite = 0;
+  // IPG p. 117 : utiliser l'Influence du Patron en Discret/Suspect diminue la Subtilité de -1.
+  if (subtiliteActive && (utiliserPatron || autoriteIllimitee) && (niveau.id === 'discret' || niveau.id === 'suspect')) {
+    etat = ajusterSubtilite(etat, -1, 'requisition-influence-patron');
+    deltaSubtilite = -1;
+  }
+  // IPG p. 99 : un échec sur Influence personnelle menace de diminuer la Subtilité
+  // (signalé uniquement si l'option Subtilité est active).
+  const risqueBaisseSubtilite = subtiliteActive && !utiliserPatron && !autoriteIllimitee && !resultat.reussi;
+  if (risqueBaisseSubtilite) {
+    etat = { ...etat, journal: [...etat.journal, { type: 'requisition-risque-subtilite', factionId, participant: persoId, motif: 'échec sur Influence personnelle : risque de baisse de Subtilité (IPG p. 99)' }] };
+  }
+  return { campagne: etat, resultat, bonusDR: bonus, ressourceAccordee: resultat.reussi, deltaSubtilite, risqueBaisseSubtilite };
+}
+
+/**
+ * Crise de foi (IPG p. 35) : retire la Liability `crisis-of-faith` du Patron (non
+ * répétable), bascule son axe puritain <-> radical, ajoute le Boon et la Liability de
+ * remplacement choisis (`nouveauBoon`, `nouvelleLiability`), applique -1 Influence du
+ * Patron avec l'Inquisition et +1 avec `factionGain` (au choix). Renvoie un nouvel état.
+ */
+export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLiability = null, factionGain = null } = {}) {
+  const patron = campagne.patron;
+  if (!patron) throw new RangeError('La crise de foi exige un Patron défini.');
+  const libs = patron.liabilities ?? [];
+  if (!libs.includes('crisis-of-faith')) {
+    throw new RangeError('Crise de foi non répétable : la Liability « crisis-of-faith » n\'est plus sur la fiche du Patron (IPG p. 35).');
+  }
+  let etat = clone(campagne);
+  etat.patron = { ...patron, liabilities: libs.filter(l => l !== 'crisis-of-faith') };
+  if (nouveauBoon) {
+    const b = String(nouveauBoon);
+    if (!etat.patron.boons.includes(b)) etat.patron.boons = [...etat.patron.boons, b];
+  }
+  if (nouvelleLiability) {
+    const l = String(nouvelleLiability);
+    // p. 35 : la Crise de foi ne peut pas être réattribuée (« cannot retake this Liability »).
+    if (l === 'crisis-of-faith') {
+      throw new RangeError('Crise de foi non reprenable : la Liability « crisis-of-faith » ne peut pas être réattribuée (IPG p. 35).');
+    }
+    if (!etat.patron.liabilities.includes(l)) etat.patron.liabilities = [...etat.patron.liabilities, l];
+  }
+  // Bascule puritain <-> radical (IPG p. 35) : axe déduit de la Philosophie si connue.
+  const philo = PHILOSOPHIES_INQUISITION.find(p => p.id === etat.patron.philosophie);
+  const axeActuel = etat.patron.axe ?? philo?.axe ?? null;
+  if (axeActuel !== 'puritain' && axeActuel !== 'radical') {
+    throw new RangeError('Axe de la Philosophie du Patron indéterminé (ni puritain ni radical) : impossible de basculer (IPG p. 35).');
+  }
+  etat.patron.axe = axeActuel === 'puritain' ? 'radical' : 'puritain';
+  // -1 Influence avec l'Inquisition, +1 avec une faction au choix (IPG p. 35).
+  etat = ajusterInfluencePatron(etat, 'inquisition', -1, 'crise-de-foi');
+  if (factionGain) etat = ajusterInfluencePatron(etat, String(factionGain), +1, 'crise-de-foi');
+  etat = { ...etat, journal: [...etat.journal, { type: 'crise-de-foi', axeAvant: axeActuel, axeApres: etat.patron.axe, nouveauBoon: nouveauBoon ?? null, nouvelleLiability: nouvelleLiability ?? null, factionGain: factionGain ?? null }] };
+  return etat;
 }
