@@ -29,14 +29,14 @@
  *   - `localisations` : 'tete' | 'bras' | 'corps' | 'jambe' | 'toutes'
  *     (Head / Arms / Body / Legs / All du tableau).
  *   - `armureArriere` : armure du dos quand le tableau distingue front/arrière
- *     (Macharian Honour Guard Armour : 6 front, 3 arrière, p. 62).
+ *     (Macharian Honour Guard Armour : 6 devant, 3 derrière, p. 62).
  *   - `traits` : `[{ id, valeur? }]`, ids anglais comme dans regles.js
  *     (ex. `{ id: 'heavy', valeur: 4 }`, `{ id: 'loud' }`).
  * - Modification d'armure (`MODIFICATIONS_ARMURES_MACHARIAN`, tableau p. 65) :
  *   `{ id, nom, nomEn, cout, disponibilite, resume, source }` ; `cout: null` quand le
  *   tableau imprime « *See Entry » (coût = moitié du prix de l'armure de base, p. 65).
  *   Règle générale p. 65 : la première modification d'une pièce d'armure est sans
- *   drawback, chaque suivante ajoute +1 encombrement ; sur un critique subi par la pièce,
+ *   inconvénient, chaque suivante ajoute +1 encombrement ; sur un critique subi par la pièce,
  *   si le jet de sévérité (sans ajouts) est impair, la modification est endommagée.
  * - Augmetique (`AUGMETIQUES_MACHARIAN`, tableau p. 13, fiches p. 13-14) :
  *   `{ id, nom, nomEn, type: 'remplacement'|'implant', cout, disponibilite, resume, source }`.
@@ -54,8 +54,8 @@
  *   - `noteCoquille` : note visible quand le livre se contredit (texte prime, p. 38/43).
  *   Règles communes : un serviteur mecanique agit quand un personnage dépense son Action
  *   et réussit un test de Tech (Ingénierie ou Sécurité) (p. 29) ; les livres se recherchent
- *   par un test de Logique (Investigation) ou Lore Accessible (+20), et l'effort de
- *   downtime « étudier un livre » donne un Avantage sur un test lié à un sujet du livre,
+ *   par un test de Logique (Investigation) ou Érudition Accessible (+20), et l'effort de
+ *   temps libre « étudier un livre » donne un Avantage sur un test lié à un sujet du livre,
  *   réutilisable sans cumul (p. 15, hors XP).
  */
 const figer = o => {
@@ -76,7 +76,7 @@ export const ARMURES_MACHARIAN = Object.freeze([
     id: 'armure-flak-darkshroud', nom: 'Armure flak « Darkshroud »', nomEn: "'Darkshroud' Flak Armour",
     categorie: 'armure', localisations: ['toutes'], armure: 3, bouclierRating: null, traits: [],
     encombrementPorte: 3, encombrement: 4, cout: 2000, disponibilite: 'Exotique',
-    resume: 'Armure flak indétectable aux auspex et capteurs thermiques : détection seulement si le porteur réussit un test de Tech Ardu (-20) ; les armes à omnispex ou lunette thermique ne bénéficient pas de ces mods contre le porteur. Flak : +1 armure contre les dégâts Dispersion/Explosion (p. 139 du livre de base). 2 000 solars, Exotique, enc 3 (4) (tableau p. 62).',
+    resume: 'Armure flak indétectable aux auspex et capteurs thermiques : détection par auspex (ou similaire) seulement si l’utilisateur de l’auspex réussit un test de Tech Ardu (-20) ; les armes à omnispex ou lunette thermique ne bénéficient pas de ces mods contre le porteur. Flak : +1 armure contre Dispersion/Explosion (p. 139). 2 000 solars, Exotique, enc 3 (4) (tableau p. 62).',
     source: 'Macharian p. 62'
   }),
   figer({
@@ -90,7 +90,7 @@ export const ARMURES_MACHARIAN = Object.freeze([
     id: 'armure-garde-honneur-macharius', nom: 'Armure de la Garde d’honneur macharienne', nomEn: 'Macharian Honour Guard Armour',
     categorie: 'armure', localisations: ['toutes'], armure: 6, armureArriere: 3, bouclierRating: null, traits: [t('heavy', 4)],
     encombrementPorte: 3, encombrement: 4, cout: 10000, disponibilite: 'Exotique',
-    resume: 'Armure céramite de la garde de Macharius, plaques seulement à l’avant (6 front, 3 arrière), avec visière-miroir renforcée intégrée (mod p. 65) : lourd (Heavy 4) ; le porteur gagne +1 DR pour impressionner ou s’imposer aux fidèles, et -1 DR face aux hérétiques, infractionistes ou ennemis de Macharius (p. 64). 10 000 solars, Exotique, enc 3 (4) (tableau p. 62).',
+    resume: 'Armure céramite de la garde de Macharius, plaques seulement à l’avant (6 devant, 3 derrière), avec visière-miroir renforcée intégrée (mod p. 65) : lourd (Heavy 4) ; le porteur gagne +1 DR pour impressionner ou s’imposer aux fidèles, et -1 DR face aux hérétiques, infractionistes ou ennemis de Macharius (p. 64). 10 000 solars, Exotique, enc 3 (4) (tableau p. 62).',
     source: 'Macharian p. 64'
   }),
   figer({
@@ -104,21 +104,21 @@ export const ARMURES_MACHARIAN = Object.freeze([
     id: 'combinaison-protection-legere', nom: 'Combinaison de protection légère', nomEn: 'Light Protection Suit',
     categorie: 'tenue-industrielle', localisations: ['bras', 'corps', 'jambe'], armure: 2, bouclierRating: null, traits: [],
     encombrementPorte: 1, encombrement: 3, cout: 200, disponibilite: 'Commune',
-    resume: 'Combinaison de travail en caoutchouc synthétique pour environnements relativement sûrs ; discrète (Subtle) en zone industrielle appropriée, lampe torche montée, et -2 aux dégâts des dangers mineurs, majeurs ou mortels (p. 63). 200 solars, Commune, enc 1 (3) (tableau p. 62).',
+    resume: 'Combinaison de travail en caoutchouc synthétique pour environnements relativement sûrs ; discrète (Subtle) en zone industrielle appropriée, lampe torche montée, et -2 aux dégâts des dangers mineurs, majeurs ou mortels en plus de l’armure (p. 63). 200 solars, Commune, enc 1 (3) (tableau p. 62).',
     source: 'Macharian p. 63'
   }),
   figer({
     id: 'combinaison-protection-moyenne', nom: 'Combinaison de protection moyenne', nomEn: 'Medium Protection Suit',
     categorie: 'tenue-industrielle', localisations: ['bras', 'corps', 'jambe'], armure: 3, bouclierRating: null, traits: [],
     encombrementPorte: 2, encombrement: 4, cout: 500, disponibilite: 'Commune',
-    resume: 'Combinaison de travail standard des ouvriers du secteur, plus encombrante mais protégeant des dangers ordinairement mortels ; mêmes bonus que la version légère (discret en zone industrielle, lampe torche, -2 aux dégâts des dangers, p. 63). 500 solars, Commune, enc 2 (4) (tableau p. 62).',
+    resume: 'Combinaison de travail standard des ouvriers du secteur, plus encombrante mais protégeant des dangers ordinairement mortels ; mêmes bonus que la version légère (discret en zone industrielle, lampe torche, -2 aux dégâts des dangers en plus de l’armure, p. 63). 500 solars, Commune, enc 2 (4) (tableau p. 62).',
     source: 'Macharian p. 63'
   }),
   figer({
     id: 'combinaison-protection-lourde', nom: 'Combinaison de protection lourde', nomEn: 'Heavy Protection Suit',
     categorie: 'tenue-industrielle', localisations: ['bras', 'corps', 'jambe'], armure: 4, bouclierRating: null, traits: [t('heavy', 4), t('loud')],
     encombrementPorte: 3, encombrement: 5, cout: 1000, disponibilite: 'Rare',
-    resume: 'Combinaison rigide et massive pour les travaux les plus dangereux, permettant de rester longtemps en milieu normalement mortel ; lourd (Heavy 4) et bruyante (Loud), mêmes bonus (discret en zone industrielle, lampe torche, -2 aux dégâts des dangers, p. 63). 1 000 solars, Scarce du tableau = Rare, enc 3 (5) (tableau p. 62).',
+    resume: 'Combinaison rigide et massive pour les travaux les plus dangereux, permettant de rester longtemps en milieu normalement mortel ; lourd (Heavy 4) et bruyante (Loud), mêmes bonus (discret en zone industrielle, lampe torche, -2 aux dégâts des dangers en plus de l’armure, p. 63). 1 000 solars, Scarce du tableau = Rare, enc 3 (5) (tableau p. 62).',
     source: 'Macharian p. 63'
   })
 ]);
@@ -128,7 +128,7 @@ export const MODIFICATIONS_ARMURES_MACHARIAN = Object.freeze([
   figer({
     id: 'blindage-supplementaire', nom: 'Blindage supplémentaire', nomEn: 'Additional Armour Plating',
     cout: null, disponibilite: 'Rare',
-    resume: 'Plaques supplémentaires sur flak ou carapace : +1 armure, bloque toute autre modification sur la pièce, et ajoute le trait Loud (sauf mesh) ; coût = moitié du prix de l’armure de base (tableau « *See Entry », p. 65). Scarce du tableau = Rare.',
+    resume: 'Plaques supplémentaires sur toute pièce d’armure : +1 armure, bloque toute autre modification sur la pièce, et ajoute le trait bruyant (Loud) à toute armure autre que le mesh ; coût = moitié du prix de l’armure de base (tableau « *See Entry », p. 65). Scarce du tableau = Rare.',
     source: 'Macharian p. 65'
   }),
   figer({
@@ -140,7 +140,7 @@ export const MODIFICATIONS_ARMURES_MACHARIAN = Object.freeze([
   figer({
     id: 'revetement-ceramite', nom: 'Revêtement et plaques céramite', nomEn: 'Ceramite Plating & Coating',
     cout: null, disponibilite: 'Très rare',
-    resume: 'Céramite dispersant la chaleur : +2 armure contre les dégâts des armes à Flamer et à Dispersion, ajoute le trait Loud et bloque toute autre modification ; coût = moitié du prix de l’armure de base (tableau « *See Entry », p. 65). Rare du tableau = Très rare.',
+    resume: 'Céramite dispersant la chaleur : +2 armure contre les dégâts des armes à lance-flammes et à Dispersion, ajoute le trait bruyant (Loud) et bloque toute autre modification ; coût = moitié du prix de l’armure de base (tableau « *See Entry », p. 65). Rare du tableau = Très rare.',
     source: 'Macharian p. 65'
   }),
   figer({
@@ -186,7 +186,7 @@ export const AUGMETIQUES_MACHARIAN = Object.freeze([
   figer({
     id: 'prothese-simple', nom: 'Prothèse simple', nomEn: 'Simple Prosthesis',
     type: 'remplacement', cout: 200, disponibilite: 'Rare',
-    resume: 'Prothèse de membre fonctionnelle comme son équivalent augmétique standard, mais sans +1 armure ni bonus de caractéristique ; offerte gratuitement à la création (p. 14). 200 solars, Scarce du tableau = Rare.',
+    resume: 'Prothèse de membre fonctionnelle comme son équivalent augmétique standard, mais sans +1 armure ni bonus de DR aux tests liés ; offerte gratuitement à la création (p. 14). 200 solars, Scarce du tableau = Rare.',
     source: 'Macharian p. 14'
   }),
   figer({
@@ -209,45 +209,45 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'manuel-securite-monde-forge', nom: 'Manuel de sécurité du citoyen de monde-forge', nomEn: "Forge World Citizen's Safety Manual",
     categorie: 'livre', cout: 3, disponibilite: 'Commune',
-    resume: 'Livret de prières et consignes de sécurité des manufactorums ; compétences liées : Intuition (Alentours), Lore (Mondes-forges), Tech (Ingénierie) (p. 16). Recherche d’infos : test de Logique (Investigation) ou Lore Accessible (+20) ; étude en downtime : Avantage sur un test lié à un sujet (p. 15). 3 solars, Commune (tableau p. 15).',
+    resume: 'Livret de prières et consignes de sécurité des manufactorums ; compétences liées : Intuition (Alentours), Érudition (Mondes-forges), Tech (Ingénierie) (p. 16). Recherche d’infos : test de Logique (Investigation) ou Érudition Accessible (+20) ; étude en temps libre : Avantage sur un test lié à un sujet (p. 15). 3 solars, Commune (tableau p. 15).',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'histoires-de-macharia', nom: 'Histoires de Macharia', nomEn: 'Histories of Macharia',
     categorie: 'livre',
     paliers: [palier(3, 'Commune'), palier(15, 'Rare'), palier(3000, 'Très rare'), palier(10000, 'Exotique')],
-    resume: 'Volumes d’histoire du secteur (ex. vie de Lord Solar Macharius), éditions de plus en plus luxueuses ; compétences liées : Lore (Secteur macharien), Présence (Commandement) (p. 16). Recherche et étude comme tout livre (p. 15). 4 paliers au tableau p. 15 : 3 Commune, 15 Rare, 3 000 Très rare, 10 000 Exotique.',
+    resume: 'Volumes d’histoire du secteur (ex. vie de Lord Solar Macharius), éditions de plus en plus luxueuses ; compétences liées : Érudition (Secteur macharien), Présence (Commandement) (p. 16). Recherche et étude comme tout livre (p. 15). 4 paliers au tableau p. 15 : 3 Commune, 15 Rare, 3 000 Très rare, 10 000 Exotique.',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'texte-sacre', nom: 'Texte sacré', nomEn: 'Holy Text',
     categorie: 'livre',
     paliers: [palier(150, 'Rare'), palier(5000, 'Très rare'), palier(150000, 'Exotique')],
-    resume: 'Textes de l’Adeptus Ministorum (ex. écrits de Sebastian Thor) ; compétences liées : Discipline (Sang-froid), Linguistiques (Haut Gothic), Lore (Théologie) (p. 16). Livre Rare = qualité maître artisan ou ornemental, Exotique = les deux (p. 122 du livre de base) ; peut servir d’icône sainte au choix du MJ (p. 148). 3 paliers au tableau p. 15 : 150 Rare, 5 000 Très rare, 150 000 Exotique.',
+    resume: 'Textes de l’Adeptus Ministorum (ex. Sebastian Thor) ; compétences liées : Discipline (Sang-froid), Linguistique (Haut Gothique), Érudition (Théologie) (p. 16). Livre Très rare (Rare au tableau) = qualité maître artisan ou ornemental, Exotique = les deux (p. 122) ; icône sainte possible pour les Très rares ou Exotiques (p. 148). 3 paliers : 150 Rare, 5 000 Très rare, 150 000 Exotique (p. 15).',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'primer-infanterie', nom: 'Primer exaltant de l’infanterie impériale', nomEn: "Imperial Infantryman's Uplifting Primer",
     categorie: 'livre', cout: 5, disponibilite: 'Commune',
-    resume: 'Livret de tout trooper de l’Astra Militarum (démontage du lasgun, tactique, fautes à éviter) ; compétences liées : Discipline (Sang-froid), Lore (Astra Militarum), Tir (Armes longues) (p. 16). Recherche et étude comme tout livre (p. 15). 5 solars, Commune (tableau p. 15).',
+    resume: 'Livret de tout soldat de l’Astra Militarum (démontage du fusil laser, tactique, fautes à éviter) ; compétences liées : Discipline (Sang-froid), Érudition (Astra Militarum), Tir (Armes longues) (p. 16). Recherche et étude comme tout livre (p. 15). 5 solars, Commune (tableau p. 15).',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'manuel-munitorum', nom: 'Manuel du Munitorum impérial', nomEn: 'Imperial Munitorum Manual',
     categorie: 'livre', cout: 50, disponibilite: 'Très rare',
-    resume: 'Guide de l’équipement fabriqué pour l’Astra Militarum, pour quartermasters et logisticiens ; compétences liées : Linguistiques (Cypher), Logique (Évaluation), Lore (Armes impériales) (p. 16). Recherche et étude comme tout livre (p. 15). 50 solars, Rare du tableau = Très rare.',
+    resume: 'Guide de l’équipement fabriqué pour l’Astra Militarum, pour intendants et logisticiens ; compétences liées : Linguistique (Cypher), Logique (Évaluation), Érudition (Armes impériales) (p. 16). Recherche et étude comme tout livre (p. 15). 50 solars, Rare du tableau = Très rare.',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'liber-anatomicus-poche', nom: 'Liber Anatomicus (édition de poche)', nomEn: 'Liber Anatomicus (Pocket Edition)',
     categorie: 'livre', cout: 5, disponibilite: 'Rare',
-    resume: 'Anatomie humaine, medicae de terrain et chirurgie de campagne, diffusé chez les medics de l’Astra Militarum ; compétences liées : Fortitude (Douleur), Médicae (Humain) (p. 16). Recherche et étude comme tout livre (p. 15). 5 solars, Scarce du tableau = Rare.',
+    resume: 'Anatomie humaine, médecine de terrain et chirurgie de campagne, diffusé chez les médecins militaires de l’Astra Militarum ; compétences liées : Endurance (Douleur), Médicae (Humain) (p. 16). Recherche et étude comme tout livre (p. 15). 5 solars, Scarce du tableau = Rare.',
     source: 'Macharian p. 15'
   }),
   figer({
     id: 'litanie-du-sacrifice', nom: 'Litanie du Sacrifice', nomEn: 'Litany of Sacrifice',
     categorie: 'livre', cout: 4, disponibilite: 'Rare',
-    resume: 'Scriptures et illustrations du martyre adressées aux fidèles ; compétences liées : Discipline (Sang-froid), Fortitude (Douleur), Présence (Commandement) (p. 17). Recherche et étude comme tout livre (p. 15). 4 solars, Scarce du tableau = Rare.',
+    resume: 'Scriptures et illustrations du martyre adressées aux fidèles ; compétences liées : Discipline (Sang-froid), Endurance (Douleur), Présence (Commandement) (p. 17). Recherche et étude comme tout livre (p. 15). 4 solars, Scarce du tableau = Rare.',
     source: 'Macharian p. 15'
   }),
   figer({
@@ -259,7 +259,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'tactica-imperialis', nom: 'Tactica Imperialis', nomEn: 'Tactica Imperialis',
     categorie: 'livre', cout: 10, disponibilite: 'Très rare',
-    resume: 'Campagnes victorieuses de l’Imperium, manuel de formation des officiers ; compétences liées : Lore (Tactique), Présence (Commandement) (p. 17). Recherche et étude comme tout livre (p. 15). 10 solars, Rare du tableau = Très rare.',
+    resume: 'Campagnes victorieuses de l’Imperium, manuel de formation des officiers ; compétences liées : Érudition (Tactique), Présence (Commandement) (p. 17). Recherche et étude comme tout livre (p. 15). 10 solars, Rare du tableau = Très rare.',
     source: 'Macharian p. 15'
   }),
   figer({
@@ -278,7 +278,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
     id: 'recherche-xenos', nom: 'Recherche xenos', nomEn: 'Xenos Research',
     categorie: 'livre',
     paliers: [palier(5000, 'Rare'), palier(150000, 'Exotique')],
-    resume: 'Volumes interdits sur la physiologie et le comportement des xenos (ex. Liber Xenologis de Janus Draik), réservés aux Rogue Traders, Deathwatch et Inquisiteurs ; compétences liées : Intuition (Xenos), Lore (Interdit — Xenos) (p. 17). Recherche et étude comme tout livre (p. 15). 2 paliers au tableau p. 15 : 5 000 Rare, 150 000 Exotique.',
+    resume: 'Volumes interdits sur la physiologie et le comportement des xenos (ex. Liber Xenologis de Janus Draik), réservés aux Rogue Traders, Deathwatch et Inquisiteurs ; compétences liées : Intuition (Xenos), Érudition (Interdit — Xenos) (p. 17). Recherche et étude comme tout livre (p. 15). 2 paliers au tableau p. 15 : 5 000 Rare, 150 000 Exotique.',
     source: 'Macharian p. 15'
   }),
   // --- Vêtements et harnais, tableau CLOTHING p. 18 (fiches p. 19-21) ---
@@ -289,9 +289,9 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
     source: 'Macharian p. 19'
   }),
   figer({
-    id: 'tenues-de-combat', nom: 'Tenues de combat et battle dress', nomEn: 'Combat Fatigues and Battle Dress',
+    id: 'tenues-de-combat', nom: 'Fatigues et tenues de combat', nomEn: 'Combat Fatigues and Battle Dress',
     categorie: 'vetement', cout: 100, disponibilite: 'Commune',
-    resume: 'Camouflages variés, parfois inadaptés au théâtre d’opérations : +1 DR à la Discrétion (Furtivité) en environnement adapté (agri, monde mort, feral, forge, ruche, sanctuaire ou vide), -1 DR et désavantage à la Perception (Vue) des opposants si le camouflage est inadapté ; camouflage spécifique sur armure/équipement : +100 solars (p. 19). 100 solars, Commune (tableau p. 18).',
+    resume: 'Camouflages variés, parfois inadaptés : +1 DR à la Discrétion (Furtivité) en environnement adapté (agri, monde mort, feral, forge, ruche, sanctuaire, vide) ; camouflage totalement inadapté : -1 DR à la Discrétion (Furtivité) du porteur et avantage aux adversaires en Perception (Vue) pour le repérer ; camouflage spécifique : +100 solars (p. 19). 100 solars, Commune (tableau p. 18).',
     source: 'Macharian p. 19'
   }),
   figer({
@@ -316,7 +316,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'tenues-ignifugees', nom: 'Tenues ignifugées', nomEn: 'Flame Resistant Fatigues',
     categorie: 'vetement', cout: 100, disponibilite: 'Rare',
-    resume: 'Tenues des unités déployées sur les mondes volcaniques : +2 armure contre les armes à Flamer et les dégâts de dangers liés au feu, et +1 DR à l’Endurance contre la chaleur extrême (p. 20). 100 solars, Scarce du tableau = Rare (tableau p. 18).',
+    resume: 'Tenues des unités déployées sur les mondes volcaniques : +2 armure contre les armes à lance-flammes et les dégâts des dangers mineurs ou majeurs liés aux flammes ou à la brûlure (p. 206 du livre de base), et +1 DR à l’Endurance contre la chaleur extrême (p. 20). 100 solars, Scarce du tableau = Rare (tableau p. 18).',
     source: 'Macharian p. 20'
   }),
   figer({
@@ -342,7 +342,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'deguisement-ouvrier-crultan', nom: 'Déguisement d’ouvrier agricole crultan (monde agricole)', nomEn: 'Crultan Field Labourer (Agri World)',
     categorie: 'deguisement', cout: 5, disponibilite: 'Commune',
-    resume: 'Gants usés, chapeau de paille et icône impériale des laborers d’un monde agricole ; +1 DR à la Discrétion et aux tests opposés de vérification d’identité en environnement adapté (p. 18). 5 solars, Commune (tableau p. 19).',
+    resume: 'Gants usés, chapeau de paille et icône impériale des ouvriers agricoles d’un monde agricole ; +1 DR à la Discrétion et aux tests opposés de vérification d’identité en environnement adapté (p. 18). 5 solars, Commune (tableau p. 19).',
     source: 'Macharian p. 19'
   }),
   figer({
@@ -403,7 +403,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'holster-fulgurant', nom: 'Holster fulgurant', nomEn: 'Quickdraw Holster',
     categorie: 'holster', cout: null, disponibilite: 'Très rare',
-    resume: 'Dégainage accéléré (ressorts ou plaques électromagnétiques) : coût non imprimé au tableau (« — »), égal à la moitié du prix de l’arme à distance à une main choisie ; l’arme bénéficie du talent de dégainage rapide (p. 115 du livre de base), ou l’attaque compte comme une attaque surprise si le personnage a déjà le talent (p. 199) (p. 22). Rare du tableau = Très rare.',
+    resume: 'Dégainage accéléré (ressorts ou plaques électromagnétiques) : coût = moitié du prix de l’arme à distance à une main choisie (tableau « ½ Weapon Cost », caractère ½ mal extrait dans le raw) ; l’arme bénéficie du talent de dégainage rapide (p. 115 du livre de base), ou l’attaque compte comme une attaque surprise si le personnage a déjà le talent (p. 199) (p. 22). Rare du tableau = Très rare.',
     source: 'Macharian p. 22'
   }),
   figer({
@@ -416,7 +416,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'combinaison-aegis-umbral', nom: 'Combinaison spatiale « Aegis Umbral » de couverture', nomEn: "'Aegis Umbral' Covert Pattern",
     categorie: 'combinaison-vide', cout: 4000, disponibilite: 'Très rare',
-    resume: 'Combinaison profilée dissimulant des capteurs augurs (composant synskin, p. 145 du livre de base) : encombrement 3 portée mais armure 1 seulement, bouteille d’air et casque encore requis (p. 23). 4 000 solars, Rare du tableau = Très rare (tableau p. 23).',
+    resume: 'Combinaison profilée conçue pour dissimuler le porteur aux capteurs augurs : confère les effets du synskin (p. 145 du livre de base : masque la signature thermique, +1 DR aux tests de Discrétion (Furtivité) si portée seule) ; encombrement 3 portée mais armure 1 seulement, bouteille d’air et casque encore requis (p. 23). 4 000 solars, Rare du tableau = Très rare (tableau p. 23).',
     source: 'Macharian p. 23'
   }),
   figer({
@@ -456,7 +456,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'crane-interrogateur', nom: 'Crâne interrogateur de données', nomEn: 'Data Interrogator',
     categorie: 'serviteur-mecanique', cout: 4000, disponibilite: 'Très rare',
-    resume: 'Crâne de magos bourré de méchadendrites pour forcer les serrures cogitatrices : programmation par test de Tech (Sécurité) Difficile (-10) ; verrouillé sur la machine visée, il exécute sa directive en 3+1d10 minutes (accélérable via auspex/tablette, -1 minute par DR d’un test Accessible +20) (p. 31). 4 000 solars, Rare du tableau = Très rare.',
+    resume: 'Crâne de magos bourré de méchadendrites pour forcer les serrures cogitatrices : programmation par test de Tech (Sécurité) Difficile (-10) ; verrouillé sur la machine visée, il exécute sa directive en 3+1d10 minutes (accélération : raccorder un auspex ou une tablette, dépenser une Action, test de Tech (Sécurité) Accessible (+20), -1 min par DR) (p. 31). 4 000 solars, Rare du tableau = Très rare.',
     source: 'Macharian p. 31'
   }),
   figer({
@@ -475,7 +475,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'crane-messager', nom: 'Crâne messager', nomEn: 'Messenger Skull',
     categorie: 'serviteur-mecanique', cout: 4000, disponibilite: 'Très rare',
-    resume: 'Servo-crâne avec enregistreur audio/vidéo et vox : vole à vitesse rapide au-dessus du terrain et cherche son destinataire dans une sphère limitée (niveau de ruche, vaisseau) ; déchiffrage d’un message non chiffré : test de Tech (Sécurité) Intermédiaire (+0) et 1 h de travail (plus si chiffré) (p. 32-33). 4 000 solars, Rare du tableau = Très rare.',
+    resume: 'Servo-crâne avec enregistreur audio/vidéo et vox : vole à vitesse rapide au-dessus du terrain et cherche son destinataire dans une sphère limitée (niveau de ruche, vaisseau) ; déchiffrage d’un message non chiffré : test de Tech (Sécurité) Intermédiaire (+0) et 1 h de travail (plus si chiffré) (p. 32). 4 000 solars, Rare du tableau = Très rare.',
     source: 'Macharian p. 32'
   }),
   figer({
@@ -500,7 +500,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'crane-tome', nom: 'Crâne tome', nomEn: 'Tome Skull',
     categorie: 'serviteur-mecanique', cout: 3500, disponibilite: 'Très rare',
-    resume: 'Pupitre volant portant un livre (p. 15) et donnant accès à son contenu aux auditeurs, parfois lu à voix haute ; recherche d’info : test de Logique (Investigation) ou Lore (Académique) Accessible (+20) ; ne comprend que bas et haut Gothic par défaut (p. 33). 3 500 solars, Rare du tableau = Très rare.',
+    resume: 'Pupitre volant portant un livre (p. 15) et donnant accès à son contenu aux auditeurs, parfois lu à voix haute ; recherche d’info : test de Logique (Investigation) ou Érudition (Académique) Accessible (+20) ; ne comprend que le bas et le haut gothique par défaut (p. 33). 3 500 solars, Rare du tableau = Très rare.',
     source: 'Macharian p. 33'
   }),
   figer({
@@ -513,7 +513,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'injecteur-auto-coagulant', nom: 'Injecteur auto-coagulant', nomEn: 'Auto-coagulant Injector',
     categorie: 'medicae', cout: 75, disponibilite: 'Commune',
-    resume: 'Dose unique à usage facile : test de Médicale Facile (+40) pour retirer tout état Hémorragique chez le receveur ; l’état revient dans les 3 h sans soins appropriés (p. 34). 75 solars, Commune (tableau p. 34).',
+    resume: 'Dose unique à usage facile : test de Médicae Facile (+40) pour retirer tout état Hémorragique chez le receveur ; l’état revient dans les 3 h sans soins appropriés (p. 34). 75 solars, Commune (tableau p. 34).',
     source: 'Macharian p. 34'
   }),
   figer({
@@ -531,45 +531,45 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'cuve-suspension-biochimique', nom: 'Cuve de suspension biochimique', nomEn: 'Suspension Vat (Biochemical)',
     categorie: 'medicae', cout: 10000, disponibilite: 'Exotique',
-    resume: 'Stase amniotique biochimique de soins de excellente qualité (p. 157 du livre de base) : soigne blessures, blessures critiques et états, en quelques jours ; peut aussi conserver un corps plusieurs années avec surveillance quotidienne (p. 37). 10 000 solars, Exotique (tableau p. 34).',
+    resume: 'Stase amniotique biochimique comptant comme soins de qualité excellente (p. 157 du livre de base) : traite blessures, blessures critiques et séquelles en quelques jours ; peut aussi conserver un corps plusieurs années avec surveillance quotidienne (p. 37). 10 000 solars, Exotique (tableau p. 34).',
     source: 'Macharian p. 37'
   }),
   figer({
     id: 'cuve-suspension-cryogenique', nom: 'Cuve de suspension cryogénique', nomEn: 'Suspension Vat (Cryogenic)',
     categorie: 'medicae', cout: 8000, disponibilite: 'Exotique',
-    resume: 'Suspension cryogénique de soins de excellente qualité (p. 157 du livre de base) : soigne blessures, blessures critiques et états, mais le traitement prend plusieurs mois selon la gravité ; plus facile à trouver qu’une cuve biochimique ; conservation possible plusieurs années avec surveillance quotidienne (p. 37). 8 000 solars, Exotique (tableau p. 34).',
+    resume: 'Suspension cryogénique comptant comme soins de qualité excellente (p. 157 du livre de base) : traite blessures, blessures critiques et séquelles, mais le traitement prend plusieurs mois selon la gravité ; plus facile à trouver qu’une cuve biochimique ; conservation possible plusieurs années avec surveillance quotidienne (p. 37). 8 000 solars, Exotique (tableau p. 34).',
     source: 'Macharian p. 37'
   }),
   // --- Medicae Packs, tableau p. 35 (fiches p. 35-36), encombrement 1 ---
   figer({
     id: 'medipack-officio-medicae', nom: 'Medipack Officio Medicae', nomEn: 'Officio Medicae Medipack',
     categorie: 'medicae', cout: 600, disponibilite: 'Rare', encombrement: 1,
-    resume: 'Medipack civil standard : +1 DR à tous les tests de Médicale ; contient 1 injecteur (p. 151 du livre de base), 1 dose de De-tox (p. 36) et 1 d’Hyper-coagulant (p. 36) (p. 35). 600 solars, Scarce du tableau = Rare, enc 1 (tableau p. 35).',
+    resume: 'Medipack civil standard : +1 DR à tous les tests de Médicae ; contient 1 injecteur (p. 151 du livre de base), 1 dose de De-tox (p. 36) et 1 d’Hyper-coagulant (p. 36) (p. 35). 600 solars, Scarce du tableau = Rare, enc 1 (tableau p. 35).',
     source: 'Macharian p. 35'
   }),
   figer({
     id: 'medipack-militarum', nom: 'Medipack Militarum standard', nomEn: 'Militarum Issue Medipack',
     categorie: 'medicae', cout: 750, disponibilite: 'Très rare', encombrement: 1,
-    resume: 'Medipack militaire avec articles bénis : +2 DR à tous les tests de Médicale ; contient spray inhibiteur de microfaune (p. 40), 1 injecteur, 1 Adrenaline (p. 36), 1 De-tox, 1 Hyper-coagulant et 1 Stimm (p. 37) (p. 35). 750 solars, Rare du tableau = Très rare, enc 1 (tableau p. 35).',
+    resume: 'Medipack militaire avec articles bénis : +2 DR à tous les tests de Médicae ; contient spray inhibiteur de microfaune (p. 40), 1 injecteur, 1 Adrenaline (p. 36), 1 De-tox, 1 Hyper-coagulant et 1 Stimm (p. 37) (p. 35). 750 solars, Rare du tableau = Très rare, enc 1 (tableau p. 35).',
     source: 'Macharian p. 35'
   }),
   figer({
     id: 'medipack-hospitaller', nom: 'Medipack Hospitaller', nomEn: 'Hospitaller Medipack',
     categorie: 'medicae', cout: 1000, disponibilite: 'Exotique', encombrement: 1,
-    resume: 'Medipack des Sœurs Hospitaller : +2 DR à tous les tests de Médicale et le soigné gagne +1 DR à tous ses tests de Fortitude pendant 1 h ; contient 1 injecteur, 2 Adrenaline, 1 De-tox, 1 Hyper-coagulant et 2 Stimm (p. 36). 1 000 solars, Exotique, enc 1 (tableau p. 35).',
+    resume: 'Medipack des Sœurs Hospitaller : +2 DR à tous les tests de Médicae et le soigné gagne +1 DR à tous ses tests d’Endurance pendant 1 h ; contient 1 injecteur, 2 Adrenaline, 1 De-tox, 1 Hyper-coagulant et 2 Stimm (p. 36). 1 000 solars, Exotique, enc 1 (tableau p. 35).',
     source: 'Macharian p. 36'
   }),
   // --- Medicae Drugs, tableau p. 36 (fiches p. 36-37), prix à la dose, encombrement 0 ---
   figer({
     id: 'shot-adrenaline', nom: 'Shot d’adrénaline', nomEn: 'Adrenaline Shot',
     categorie: 'medicae', cout: 10, disponibilite: 'Commune', encombrement: 0,
-    resume: 'Administration par injecteur ou inhalateur (test de Médicale (Humain) Facile (+40), p. 36) : soigne immédiatement l’état Assourdi et ignore l’état Exténué pendant 1 h (p. 36). 10 solars la dose, Commune, enc 0 (tableau p. 36).',
+    resume: 'Administration par injecteur ou inhalateur (test de Médicae (Humain) Facile (+40), p. 36) : soigne immédiatement l’état Sonné et ignore l’état Exténué pendant 1 h (p. 36). 10 solars la dose, Commune, enc 0 (tableau p. 36).',
     source: 'Macharian p. 36'
   }),
   figer({
     id: 'de-tox', nom: 'De-tox', nomEn: 'De-tox',
     categorie: 'medicae', cout: 30, disponibilite: 'Commune', encombrement: 0,
-    resume: 'Purge les drogues, toxines et poisons : soigne immédiatement l’état Empoisonné et les effets récents d’autres drogues ; test d’Endurance Intermédiaire (+0) ou Assourdi 1d10 minutes (p. 36). 30 solars la dose, Commune, enc 0 (tableau p. 36).',
+    resume: 'Purge les drogues, toxines et poisons : soigne immédiatement l’état Empoisonné et les effets récents d’autres drogues ; test d’Endurance Intermédiaire (+0) ou Sonné 1d10 minutes (p. 36). 30 solars la dose, Commune, enc 0 (tableau p. 36).',
     source: 'Macharian p. 36'
   }),
   figer({
@@ -581,7 +581,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'meta-regulant', nom: 'Méta-régulant', nomEn: 'Meta-regulant',
     categorie: 'medicae', cout: 30, disponibilite: 'Rare', encombrement: 0,
-    resume: 'Régule le métabolisme du patient : +2 DR aux tests de Médicale faits sur lui pendant 1 h, mais -2 DR à ses tests de Fortitude sur la même durée (p. 37). 30 solars la dose, Scarce du tableau = Rare, enc 0 (tableau p. 36).',
+    resume: 'Régule le métabolisme du patient : +2 DR aux tests de Médicae faits sur lui pendant 1 h, mais -2 DR à ses tests d’Endurance sur la même durée (p. 37). 30 solars la dose, Scarce du tableau = Rare, enc 0 (tableau p. 36).',
     source: 'Macharian p. 37'
   }),
   figer({
@@ -598,7 +598,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
     source: 'Macharian p. 38'
   }),
   figer({
-    id: 'kit-sceau-notaire', nom: 'Kit à sceau et notaire de l’Administratum', nomEn: 'Administratum Seal and Notary Kit',
+    id: 'kit-sceau-notaire', nom: 'Kit à sceau et notaire de l’Administratum', nomEn: 'Adeptus Administratum Seal and Notary Kit',
     categorie: 'divers', cout: 50, disponibilite: 'Très rare', encombrement: 1,
     resume: 'Kit standard pour sceller et authentifier les paperasses de l’Adeptus Administratum ; les versions de hauts gradés portent leurs codes et sceaux personnels (p. 38). 50 solars, Rare du tableau = Très rare, enc 1 (tableau p. 38).',
     source: 'Macharian p. 38'
@@ -606,7 +606,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'sigil-administratum', nom: 'Sigil de fonction de l’Administratum', nomEn: 'Adeptus Administratum Sigil of Office',
     categorie: 'divers', cout: 250, disponibilite: 'Rare', encombrement: 0,
-    resume: 'Insigne de rang de l’Adeptus Administratum, souvent avec codes et autorisations traçables : +1 DR aux tests de Camaraderie avec les personnages impressionnables (p. 38). 250 solars, Scarce du tableau = Rare, enc 0 (tableau p. 38).',
+    resume: 'Insigne de rang de l’Adeptus Administratum, souvent avec codes et autorisations traçables : +1 DR aux tests de Sociabilité avec les personnages impressionnables (p. 38). 250 solars, Scarce du tableau = Rare, enc 0 (tableau p. 38).',
     source: 'Macharian p. 38'
   }),
   figer({
@@ -648,7 +648,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'augure-de-salut', nom: 'Augure de salut', nomEn: 'Salvation Augur',
     categorie: 'divers', cout: 50, disponibilite: 'Rare', encombrement: 0,
-    resume: 'Petit auspex au poignet, au nez ou sur les vêtements alertant sur un ou plusieurs dangers toxiques ou radiologiques (alarme sonore, couleur, vibration ou chaleur) sans test ; test de Tech Accessible (+20) pour connaître la nature exacte et la concentration d’un danger (p. 41). 50 solars, Scarce du tableau = Rare, enc 0 (tableau p. 38).',
+    resume: 'Petit auspex au poignet, au nez ou sur les vêtements alertant sur un ou plusieurs dangers toxiques ou radiologiques (alarme sonore, couleur, vibration ou chaleur) sans test ; test de Tech Accessible (+20) avec un auspex (ou appareil similaire) raccordé pour connaître la nature exacte et la concentration du danger (p. 41). 50 solars, Scarce du tableau = Rare, enc 0 (tableau p. 38).',
     source: 'Macharian p. 41'
   }),
   figer({
@@ -684,7 +684,7 @@ export const EQUIPEMENTS_MACHARIAN = Object.freeze([
   figer({
     id: 'kit-entretien-armes', nom: 'Kit d’entretien d’armes', nomEn: 'Weapon Maintenance Kit',
     categorie: 'divers', cout: 50, disponibilite: 'Commune', encombrement: 1,
-    resume: 'Nettoyants, huiles et cires bénis, chiffons, outils consacrés (et pics diamantins pour armes à chaîne, agents chimiques pour lance-flammes) : entre les missions, test de Tech (Ingénierie) Accessible (+20) par arme ; réussite = l’arme ignore le premier résultat d’échec critique subi ensuite (p. 43). 50 solars, Commune, enc 1 (tableau p. 38).',
+    resume: 'Nettoyants, huiles et cires bénis, chiffons, outils consacrés (et pics diamantins pour armes à chaîne, agents chimiques pour lance-flammes) : entre les missions, test de Tech (Ingénierie) Accessible (+20) par arme ; réussite = l’arme ignore la première maladresse subie ensuite (p. 43). 50 solars, Commune, enc 1 (tableau p. 38).',
     source: 'Macharian p. 43'
   }),
   figer({

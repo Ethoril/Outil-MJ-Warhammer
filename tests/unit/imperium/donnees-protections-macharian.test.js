@@ -129,7 +129,7 @@ const LIVRE_EQUIPEMENTS = [
   ['stimm', 'Stimm', 'medicae', 40, 'Commune', 0, null, 37],
   // divers / Miscellanea, tableau p. 38 + fiche p. 43
   ['formulaires-administratum', 'Adeptus Administratum Forms', 'divers', 10, 'Commune', 1, null, 38],
-  ['kit-sceau-notaire', 'Administratum Seal and Notary Kit', 'divers', 50, 'Très rare', 1, null, 38],
+  ['kit-sceau-notaire', 'Adeptus Administratum Seal and Notary Kit', 'divers', 50, 'Très rare', 1, null, 38],
   ['sigil-administratum', 'Adeptus Administratum Sigil of Office', 'divers', 250, 'Rare', 0, null, 38],
   ['archaeo-auspex', 'Archaeo-auspex', 'divers', 2500, 'Très rare', 1, null, 39],
   ['kit-toilette-infanterie', "Infantryman's Grooming Kit", 'divers', 10, 'Commune', 0, null, 39],
@@ -185,7 +185,7 @@ test('chaque armure correspond au relevé ligne par ligne du tableau p. 62 (mach
     assert.deepEqual(a.localisations, localisations, `${id} : localisations (All/Arms, Body, Legs)`);
     assert.equal(a.armure, armure, `${id} : armure`);
     if (armureArriere === null) assert.ok(!('armureArriere' in a), `${id} : pas d'armureArriere imprimée`);
-    else assert.equal(a.armureArriere, armureArriere, `${id} : armure arrière (6 front, 3 back)`);
+    else assert.equal(a.armureArriere, armureArriere, `${id} : armure arrière (6 devant, 3 derrière)`);
     assert.equal(a.bouclierRating, null, `${id} : aucun bouclier dans le MRG`);
     assert.deepEqual(a.traits, traits.map(([tid, v]) => (v === undefined ? { id: tid } : { id: tid, valeur: v })), `${id} : traits`);
     assert.equal(a.encombrementPorte, encPorte, `${id} : encombrement porté (X de « X (Y) »)`);
@@ -205,7 +205,7 @@ test('Macharian Honour Guard Armour p. 62 : directionnelle, armure 6 devant et 3
   assert.deepEqual(hg.traits, [{ id: 'heavy', valeur: 4 }]);
   assert.equal(hg.cout, 10000);
   assert.equal(hg.disponibilite, 'Exotique');
-  assert.match(hg.resume, /6 front, 3 arrière/, 'resume fidèle au texte de la fiche p. 64');
+  assert.match(hg.resume, /6 devant, 3 derrière/, 'resume fidèle au texte de la fiche p. 64');
 });
 
 test('chaque modification d’armure correspond au tableau p. 65, coûts « *See Entry » laissés null', () => {
@@ -314,10 +314,11 @@ test('Vid Capture Relay p. 43 : coquille MRG, absent du tableau p. 38, coût/dis
   assert.match(vid.resume, /1 h de vidéo|flux en direct/, 'effet de la fiche p. 43');
 });
 
-test('Quickdraw Holster p. 22 : coût non imprimé (« — »), moitié du prix de l’arme dans le resume', () => {
+test('Quickdraw Holster p. 22 : cellule « ½ Weapon Cost » du tableau, moitié du prix de l’arme dans le resume', () => {
   const q = EQUIPEMENTS_MACHARIAN.find(e => e.id === 'holster-fulgurant');
-  assert.equal(q.cout, null, '« — Weapon Cost » du tableau p. 22 = non inventé');
+  assert.equal(q.cout, null, '« ½ Weapon Cost » du tableau p. 22 (caractère ½ mal extrait dans le raw) = coût non chiffré, non inventé');
   assert.equal(q.disponibilite, 'Très rare', 'Rare du tableau = Très rare');
+  assert.match(q.resume, /½ Weapon Cost/, 'cellule du tableau citée telle quelle (½ mal extrait, pas « — »)');
   assert.match(q.resume, /moitié du prix de l’arme/, 'prix = moitié du prix de l’arme à une main (p. 22)');
 });
 
@@ -412,8 +413,10 @@ test('resumes en paraphrase française courte, sans recopier le texte anglais du
   const extraitsInterdits = [/\bthe\b/i, /\band\b/i, /\byou\b/i, /\byour\b/i, /\bwithin\b/i, /\buntil\b/i, /\bdamage\b/i, /\bavailability\b/i, /\bweapon\b/i, /\btarget\b/i, /\battack\b/i, /\brange\b/i, /\bshield\b/i, /\bfield\b/i];
   for (const e of toutes()) {
     for (const champ of [e.nom, e.resume]) {
+      // un jeton de cellule de tableau cité tel quel (ex. « ½ Weapon Cost » p. 22) n'est pas de la prose copiée
+      const prose = champ.replace(/½ Weapon Cost/g, '½');
       for (const motif of extraitsInterdits) {
-        assert.ok(!motif.test(champ), `${e.id} : reprise probable du texte anglais (${motif}) dans : ${champ}`);
+        assert.ok(!motif.test(prose), `${e.id} : reprise probable du texte anglais (${motif}) dans : ${champ}`);
       }
       assert.ok(champ.length <= 400, `${e.id} : texte trop long`);
     }
@@ -423,4 +426,90 @@ test('resumes en paraphrase française courte, sans recopier le texte anglais du
 test('précache sw.js : la ligne ./imperium/donnees/protections-macharian.js est listée', () => {
   const sw = readFileSync(join(racine, 'sw.js'), 'utf8');
   assert.ok(sw.includes("'./imperium/donnees/protections-macharian.js',"), 'ligne de précache présente à côté des autres ./imperium/…');
+});
+
+test('corrections de la vérification R2 : sujets des règles fidèles aux pages citées du livre', () => {
+  const parId = new Map(EQUIPEMENTS_MACHARIAN.map(e => [e.id, e]));
+  const armures = new Map(ARMURES_MACHARIAN.map(a => [a.id, a]));
+  const mods = new Map(MODIFICATIONS_ARMURES_MACHARIAN.map(m => [m.id, m]));
+  const augs = new Map(AUGMETIQUES_MACHARIAN.map(a => [a.id, a]));
+
+  // p. 62 : le test de Tech Ardu (-20) est celui de l'utilisateur de l'auspex, pas du porteur de l'armure
+  const darkshroud = armures.get('armure-flak-darkshroud');
+  assert.match(darkshroud.resume, /l’utilisateur de l’auspex réussit un test de Tech Ardu \(-20\)/, '« if the wielder passes a Hard (-20) Tech Test » = l’utilisateur de l’auspex (p. 62)');
+  assert.doesNotMatch(darkshroud.resume, /porteur réussit/, 'le test ne porte pas sur le porteur');
+
+  // p. 19 : camouflage inadapté = -1 DR à la Discrétion du porteur, Avantage aux adversaires (Perception Vue)
+  const fatigues = parId.get('tenues-de-combat');
+  assert.match(fatigues.resume, /-1 DR à la Discrétion \(Furtivité\) du porteur/, '« Stealth Tests at -1 SL » se applique au porteur (p. 19)');
+  assert.match(fatigues.resume, /avantage aux adversaires en Perception \(Vue\) pour le repérer/, '« opposed characters have Advantage in spotting » (p. 19)');
+  assert.doesNotMatch(fatigues.resume, /désavantage à la Perception/, 'les adversaires ont l’avantage, pas un désavantage');
+
+  // p. 36 : Stunned = Sonné (regles.js), pas Assourdi (Deafened)
+  assert.match(parId.get('shot-adrenaline').resume, /soigne immédiatement l’état Sonné/, 'Adrenaline Shot soigne Sonné (p. 36)');
+  assert.doesNotMatch(parId.get('shot-adrenaline').resume, /Assourdi/);
+  assert.match(parId.get('de-tox').resume, /Sonné 1d10 minutes/, 'De-tox : test d’Endurance Intermédiaire (+0) ou Sonné 1d10 min (p. 36, cf. DT-474)');
+  assert.doesNotMatch(parId.get('de-tox').resume, /Assourdi/);
+
+  // p. 15 : « Rare Availability » du livre = Très rare (5 000 solars), pas le palier Scarce = Rare à 150 solars
+  const holy = parId.get('texte-sacre');
+  assert.match(holy.resume, /Livre Très rare \(Rare au tableau\) = qualité maître artisan ou ornemental, Exotique = les deux/, '« Books listed with Rare Availability » = Rare anglais = Très rare (p. 15, qualités p. 122)');
+  assert.match(holy.resume, /icône sainte possible pour les Très rares ou Exotiques/, 'règle commune p. 15 : icône sainte pour Rare ou Exotic (p. 148)');
+  assert.doesNotMatch(holy.resume, /Livre Rare =/, 'le palier « Rare » français (150 solars, Scarce) n’est pas visé');
+
+  // p. 20 : +2 armure seulement contre les dangers mineurs ou majeurs liés au feu (pas les dangers mortels)
+  const frf = parId.get('tenues-ignifugees');
+  assert.match(frf.resume, /armes à lance-flammes/, 'Flamer = lance-flammes');
+  assert.match(frf.resume, /dangers mineurs ou majeurs liés aux flammes ou à la brûlure/, '« Minor or Major Hazards » seulement (p. 20, renvoi p. 206)');
+  assert.doesNotMatch(frf.resume, /Flamer/);
+
+  // p. 23 + livre de base p. 145 : la combinaison confère les effets du synskin
+  const aegis = parId.get('combinaison-aegis-umbral');
+  assert.match(aegis.resume, /confère les effets du synskin/, '« grants the benefits of Synskin » (p. 23, renvoi p. 145)');
+  assert.match(aegis.resume, /masque la signature thermique/, 'synskin : dissipe/masque la chaleur (p. 145)');
+  assert.match(aegis.resume, /\+1 DR aux tests de Discrétion \(Furtivité\) si portée seule/, 'synskin : +1 DR en Discrétion (Furtivité) si seule (p. 145)');
+
+  // p. 37 + livre de base p. 157 : les cuves traitent blessures, blessures critiques et séquelles (Injuries), pas les états
+  for (const id of ['cuve-suspension-biochimique', 'cuve-suspension-cryogenique']) {
+    assert.match(parId.get(id).resume, /blessures, blessures critiques et séquelles/, '« Wounds, Critical Wounds, and Injuries » = séquelles, pas états (p. 37, p. 157)');
+    assert.doesNotMatch(parId.get(id).resume, /et états/, 'la cuve ne traite pas les états (Conditions)');
+    assert.match(parId.get(id).resume, /soins de qualité excellente/, '« Excellent Quality Medical Care » (p. 157)');
+  }
+
+  // p. 65 : le blindage supplémentaire s'applique à toute pièce d'armure (sauf mesh pour le trait bruyant)
+  assert.match(mods.get('blindage-supplementaire').resume, /toute pièce d’armure/, '« Armour pieces modified » = toute pièce (p. 65)');
+  assert.match(mods.get('blindage-supplementaire').resume, /autre que le mesh/, '« any armour that is not Mesh gains the Loud Trait » (p. 65)');
+
+  // p. 14 : prothèse simple sans bonus de DR aux tests liés
+  assert.match(augs.get('prothese-simple').resume, /sans \+1 armure ni bonus de DR aux tests liés/, '« no bonus SL to related Tests » (p. 14)');
+
+  // p. 41 : test de Tech Accessible (+20) en raccordant un auspex (ou similaire)
+  assert.match(parId.get('augure-de-salut').resume, /auspex \(ou appareil similaire\) raccordé/, '« attach an Auspex or similar device » (p. 41)');
+
+  // p. 31 : accélération du crâne interrogateur = Action + test de Tech (Sécurité) Accessible (+20)
+  assert.match(parId.get('crane-interrogateur').resume, /dépenser une Action, test de Tech \(Sécurité\) Accessible \(\+20\)/, '« spending an Action to perform a Routine (+20) Tech (Security) Test » (p. 31)');
+
+  // p. 32 : la fiche du crâne messager est en p. 32 (pas 32-33)
+  assert.doesNotMatch(parId.get('crane-messager').resume, /32-33/);
+  assert.match(parId.get('crane-messager').resume, /\(p\. 32\)/);
+
+  // p. 63 : -2 aux dégâts des dangers en plus de l'armure (tenues industrielles)
+  for (const id of ['combinaison-protection-legere', 'combinaison-protection-moyenne', 'combinaison-protection-lourde'])
+    assert.match(armures.get(id).resume, /en plus de l’armure/, '« in addition to what the regular armour value would reduce » (p. 63)');
+
+  // p. 38 : nomEn = titre complet de la fiche (« Adminstratum » du tableau est une coquille)
+  assert.equal(parId.get('kit-sceau-notaire').nomEn, 'Adeptus Administratum Seal and Notary Kit', 'titre de la fiche p. 38 (tableau : « Adminstratum », coquille)');
+
+  // p. 43 : « first Fumble » = première maladresse
+  assert.match(parId.get('kit-entretien-armes').resume, /première maladresse/, 'Fumble = maladresse');
+  assert.doesNotMatch(parId.get('kit-entretien-armes').resume, /échec critique/);
+});
+
+test('vocabulaire du dépôt : anglicismes et coquilles FR retirés du module', () => {
+  const src = readFileSync(join(racine, 'imperium/donnees/protections-macharian.js'), 'utf8');
+  for (const mot of ['Lore', 'Fortitude', 'Camaraderie', 'Médicale', 'Linguistiques', 'Haut Gothic', 'Gothic', 'battle dress', 'trooper', 'lasgun', 'quartermasters', 'medics', 'laborers', 'drawback', 'downtime', 'échec critique', 'de excellente', '6 front', 'Flamer', 'Assourdi', 'bonus de caractéristique'])
+    assert.ok(!src.includes(mot), `anglicisme ou coquille restant dans le module : ${mot}`);
+  // vocabulaire attendu : Endurance, Médicale→Médicae, Sociabilité, Érudition, Linguistique (Haut Gothique), lance-flammes, Sonné
+  for (const mot of ['Endurance (Douleur)', 'Médicae', 'Sociabilité', 'Érudition (', 'Linguistique (Haut Gothique)', 'lance-flammes', 'Sonné'])
+    assert.ok(src.includes(mot), `vocabulaire du dépôt attendu dans le module : ${mot}`);
 });
