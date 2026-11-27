@@ -409,20 +409,22 @@ test('Sentinel p. 82 : options de montage « arme à distance encombrement 3 ET 
   assert.match(v.resume, /encombrement 3 et une tronçonneuse de sentinelle \(avec allonge\) ou un élévateur/, '« et » du livre conservé, pas un « ou » exclusif');
 });
 
-test('Marshstrider p. 81 : trait cargo présent, le critique 10 (cargaison touchée) ne replie pas vers equipage (moteur vehicules.js)', () => {
+test('Marshstrider p. 81 : trait cargo présent ; marcheur, le critique 10 suit la table des marcheurs (équipage touché, MRG p. 73)', () => {
   const marsh = parIdV.get('strider-marshstrider');
   assert.ok(marsh.traits.some(tr => tr.id === 'cargo'), 'trait cargo (p. 81 : « Cargo 50 »)');
-  // Armure 2, dégâts 10 -> excédent 8 ; jet 1d10 = 2 -> total 10 -> effet 'cargaison' (p. 227).
-  const des = desScriptes({ d100: [10], lancer: [['1d10', 2]] });
+  assert.equal(marsh.type, 'marcheur');
+  // Armure 2, dégâts 10 -> excédent 8 ; jet 1d10 = 2 -> total 10. La table des marcheurs (MRG p. 73) n'a pas
+  // de résultat « cargaison » : 10 = équipage touché, 1d10 dégâts hors attaque. La soute ne change rien ici.
+  const des = desScriptes({ d100: [10], lancer: [['1d10', 2], ['1d10', 4]] });
   const r = attaquerVehicule({ vehicule: marsh, degatsEntrants: 10, face: 'avant' }, des);
   assert.equal(r.total, 10);
-  assert.equal(r.effet, 'cargaison', 'critique 10 = cargaison touchée, pas de repli vers equipage');
-  assert.deepEqual(r.detail, { cargaisonTouchee: true });
-  // Témoin : le Strider de base (sans soute) replie bien vers 'equipage' sur le même jet.
+  assert.equal(r.effet, 'equipage', 'critique 10 d’un marcheur = équipage touché (p. 73)');
+  assert.equal(r.detail.equipageTouche, true);
+  // Témoin : le Strider de base (sans soute) donne le même résultat sur le même jet.
   const base = parIdV.get('strider');
-  const des2 = desScriptes({ lancer: [['1d10', 2], ['1d10', 5]] });
+  const des2 = desScriptes({ d100: [10], lancer: [['1d10', 2], ['1d10', 5]] }); // contrôle Accessible (+20) du 10 (p. 73)
   const r2 = attaquerVehicule({ vehicule: base, degatsEntrants: 13, face: 'avant' }, des2); // armure 5, excédent 8, total 10
-  assert.equal(r2.effet, 'equipage', 'sans trait cargo, le repli vers equipage s’applique (p. 227)');
+  assert.equal(r2.effet, 'equipage', 'marcheur sans soute : équipage touché (p. 73)');
   assert.equal(r2.detail.equipageTouche, true);
 });
 

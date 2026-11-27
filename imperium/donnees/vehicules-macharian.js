@@ -234,7 +234,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     traits: [t('high-ground'), t('maneuverable'), t('open'), t('cargo')],
     armes: [],
     varianteDe: 'strider',
-    resume: 'Variante « Marshstrider » (mondes marécageux) : armure 2/2, 0 passager, soute de 50 encombrement (p. 81) ; reste du profil identique au Strider (p. 81), coût du châssis (pas de ligne au tableau p. 71). Le trait cargo est requis : un critique 10 (cargaison touchée) ne doit pas replier vers l’équipage (p. 81, 227).'
+    resume: 'Variante « Marshstrider » (mondes marécageux) : armure 2/2, 0 passager, soute de 50 encombrement (p. 81) ; reste du profil identique au Strider (p. 81), coût du châssis (pas de ligne au tableau p. 71). Trait cargo (soute) ; marcheur : ses critiques suivent la table des marcheurs, sans résultat « cargaison » (MRG p. 73).'
   }),
   // p. 81 : variante Vigilite Compliance Platform du Strider
   figer({
