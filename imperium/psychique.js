@@ -483,13 +483,18 @@ export function cesserSoutien(acteur, pouvoirId) {
  *   - `purgationAide: 2` : Avantage aussi au jet de Phénomènes, avant le +10 x retrait (p. 108) ;
  *   - `subtlePsyker: true` : -10 au jet de Phénomènes (total ramené à 1 minimum, p. 67) ;
  *   - `consecratedScroll: true` + `relanceScrollSur: 'phenomenes'|'perils'` (défaut 'phenomenes') :
- *     le porteur choisit de relancer UNE SEULE fois le jet désigné, après lecture du premier
- *     résultat (les deux jets sont rendus dans `relanceScroll`) ; le Rouleau consacré est alors
- *     détruit (`scrollConsomme`, p. 95) — une seule relance par rouleau.
+ *     le Rouleau consacré permet de relancer UNE SEULE fois le jet désigné (p. 95), AU CHOIX du
+ *     porteur après lecture du premier résultat. `relancerScroll: true` -> relance (le second jet
+ *     est retenu, les deux jets sont rendus dans `relanceScroll`, rouleau détruit :
+ *     `scrollConsomme`) ; `relancerScroll: false` -> premier jet retenu, rouleau intact
+ *     (`relanceScroll: null`, `scrollConsomme: false`) ; `relancerScroll` absent -> arrêt juste
+ *     après le premier jet du jet désigné, rien n'est appliqué, et retour de
+ *     `{ enAttenteRelanceScroll: true, jetScroll, motif, acteur }` (acteur inchangé) : le caller
+ *     rejoue le même appel avec les mêmes dés et son choix (`relancerScroll`).
  * Hors combat, aucune blessure de familier : pas de test de Purgation hors combat (p. 163), donc
  * l'aide du familier (p. 108) ne s'applique pas.
  */
-export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [], desavantages = [], purgationAide = 0, subtlePsyker = false, consecratedScroll = false, relanceScrollSur = 'phenomenes' } = {}, des) {
+export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [], desavantages = [], purgationAide = 0, subtlePsyker = false, consecratedScroll = false, relanceScrollSur = 'phenomenes', relancerScroll } = {}, des) {
   if (!acteur) throw new RangeError('purgerWarp exige un acteur.');
   if (relanceScrollSur !== 'phenomenes' && relanceScrollSur !== 'perils') {
     throw new RangeError(`relanceScrollSur inconnu : ${relanceScrollSur} (attendu : 'phenomenes' ou 'perils', p. 95)`);
@@ -501,7 +506,8 @@ export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [
     avantagePhenomenes: rangAide >= 2, // p. 108 : 2e rang -> Avantage aussi au jet de Phénomènes
     subtlePsyker: subtlePsyker === true, // p. 67 : -10 au jet de Phénomènes
     consecratedScroll: consecratedScroll === true, // p. 95 : rouleau disponible
-    relanceScrollSur // p. 95 : jet désigné pour l'unique relance
+    relanceScrollSur, // p. 95 : jet désigné pour l'unique relance
+    relancerScroll // p. 95 : choix du porteur (undefined = en attente, true = relancer, false = garder)
   };
   const charge = Number(acteur.chargeWarp ?? 0) || 0;
   const plancher = plancherWarpSoutenu(acteur.soutenus ?? []);
@@ -510,10 +516,14 @@ export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [
     let acteur2 = { ...acteur, chargeWarp: charge - retrait }; // comme en combat : jamais au-dessus de la charge actuelle
     const jet = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', horsCombat: true });
     const res = resoudrePhenomenes(acteur2, jet, 0, desN, optsPhenomenes); // un seul jet, sans modificateur, p. 163
+    if (res.enAttenteRelanceScroll) {
+      // p. 95 : le porteur choisit de relancer ou non après lecture du premier jet -> rien n'est appliqué
+      return { enAttenteRelanceScroll: true, jetScroll: res.jetScroll, motif: res.motif, acteur };
+    }
     acteur2 = res.acteur;
     return {
       enAttenteInversion: false, acteur: acteur2, reussi: true, horsCombat: true, retrait, chargeWarp: acteur2.chargeWarp, test: null,
-      phenomenes: res.phenomenes, perils: res.perils,
+      phenomenes: res.phenomenes, perils: res.perils, relanceScroll: res.relanceScroll ?? null,
       blessuresFamilier: 0, // p. 163 : pas de test de Purgation hors combat -> l'aide du familier (p. 108) ne s'applique pas
       scrollConsomme: res.scrollConsomme === true
     };
@@ -534,10 +544,14 @@ export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [
   let acteur2 = { ...acteur, chargeWarp: charge - retrait };
   const jetP = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques' });
   const res = resoudrePhenomenes(acteur2, jetP, 10 * retrait, desN, optsPhenomenes); // p. 163 : +10 par Charge Warp retirée
+  if (res.enAttenteRelanceScroll) {
+    // p. 95 : le porteur choisit de relancer ou non après lecture du premier jet -> rien n'est appliqué
+    return { enAttenteRelanceScroll: true, jetScroll: res.jetScroll, motif: res.motif, acteur };
+  }
   acteur2 = res.acteur;
   return {
     enAttenteInversion: false, acteur: acteur2, reussi: true, test: ap, retrait, chargeWarp: acteur2.chargeWarp,
-    phenomenes: res.phenomenes, perils: res.perils,
+    phenomenes: res.phenomenes, perils: res.perils, relanceScroll: res.relanceScroll ?? null,
     blessuresFamilier: rangAide >= 1 ? retrait : 0, // p. 108 : 1 blessure du familier par Charge dissipée
     scrollConsomme: res.scrollConsomme === true
   };
@@ -562,12 +576,20 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN, opts = {}) {
     jetRetenu = Math.min(jet, inverse);
   }
   let relanceScroll = null;
-  // p. 95 : le Rouleau consacré permet de relancer UNE SEULE fois le résultat désigné
-  // (`relanceScrollSur`), après lecture du premier jet ; il est alors détruit.
+  // p. 95 : le Rouleau consacré permet de relancer UNE SEULE fois le jet désigné
+  // (`relanceScrollSur`), au choix du porteur après lecture du premier résultat.
   if (opts.consecratedScroll && opts.relanceScrollSur !== 'perils') {
-    const jet2 = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', relanceScroll: true });
-    relanceScroll = { jet: jetRetenu, jetRelance: jet2 };
-    jetRetenu = jet2;
+    if (opts.relancerScroll === undefined) {
+      // p. 95 : choix du porteur requis -> arrêt après le premier jet, rien n'est appliqué
+      return { acteur, enAttenteRelanceScroll: true, jetScroll: jetRetenu, motif: 'phenomenes' };
+    }
+    if (opts.relancerScroll === true) {
+      // p. 95 : relance choisie -> le second jet est retenu, le rouleau est détruit
+      const jet2 = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', relanceScroll: true });
+      relanceScroll = { jet: jetRetenu, jetRelance: jet2 };
+      jetRetenu = jet2;
+    }
+    // relancerScroll === false : premier jet retenu, rouleau intact
   }
   // p. 67 (Subtle Psyker) : -10 au jet de Phénomènes ; le total est ramené à 1 minimum (la table commence à 01)
   const mod = (Number(modificateur) || 0) + (opts.subtlePsyker ? -10 : 0);
@@ -591,7 +613,14 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN, opts = {}) {
   if (entree.id === 'perils-du-warp') { // p. 164 : Périls comme si le test de contrôle était raté (p. 166)
     const excedent = Math.max(0, (Number(acteur.chargeWarp ?? 0) || 0) - seuilWarpDe(acteur));
     // p. 95 : une seule relance par rouleau — si elle a déjà servi sur les Phénomènes, les Périls ne sont pas relancés
-    perils = resoudrePerilsWarpInterne(acteur, excedent, desN, { consecratedScroll: opts.consecratedScroll === true && opts.relanceScrollSur === 'perils' });
+    perils = resoudrePerilsWarpInterne(acteur, excedent, desN, {
+      consecratedScroll: opts.consecratedScroll === true && opts.relanceScrollSur === 'perils',
+      relancerScroll: opts.relancerScroll
+    });
+    if (perils.enAttenteRelanceScroll) {
+      // p. 95 : choix du porteur requis sur le jet de Périls désigné -> rien n'est appliqué
+      return { acteur, enAttenteRelanceScroll: true, jetScroll: perils.jetScroll, motif: 'perils' };
+    }
     acteur2 = perils.acteur;
   }
   return { acteur: acteur2, phenomenes, perils, avantagePhenomenes, relanceScroll, scrollConsomme: relanceScroll !== null || (perils?.relanceScroll ?? null) !== null };
@@ -638,24 +667,44 @@ export function verifierDepassementWarp(acteur, des, { avantages = [], desavanta
  * Résout les Périls du Warp (p. 165-166) : 1d100 + 10 × excédent (par défaut celui de
  * `perilsEnAttente`), consultation de la table p. 165, Corruption appliquée, Charge Warp
  * remise à 0 et pouvoirs soutenus terminés (p. 162, 166).
- * `params.consecratedScroll: true` (p. 95) : le porteur choisit de relancer UNE SEULE fois ce
- * jet de Périls, après lecture du premier résultat ; le Rouleau consacré est alors détruit.
+ * `params.consecratedScroll: true` (p. 95) : le Rouleau consacré permet de relancer UNE SEULE
+ * fois ce jet de Périls, au choix du porteur après lecture du premier résultat :
+ * `params.relancerScroll: true` -> relance (le second jet est retenu, les deux jets sont rendus
+ * dans `relanceScroll`, rouleau détruit : `scrollConsomme`) ; `params.relancerScroll: false` ->
+ * premier jet retenu, rouleau intact ; `params.relancerScroll` absent -> arrêt juste après le
+ * premier jet, rien n'est appliqué, et retour de
+ * `{ enAttenteRelanceScroll: true, jetScroll, motif: 'perils', acteur }` (acteur inchangé) :
+ * le caller rejoue le même appel avec les mêmes dés et son choix.
  */
 export function resoudrePerilsWarp(acteur, params = {}, des) {
   if (!acteur) throw new RangeError('resoudrePerilsWarp exige un acteur.');
   const desN = normaliserDes(des);
   const excedent = Number(params.excedent ?? acteur.perilsEnAttente?.excedent ?? 0) || 0;
-  return resoudrePerilsWarpInterne(acteur, excedent, desN, { consecratedScroll: params.consecratedScroll === true }); // p. 95 : Rouleau consacré
+  // p. 95 : Rouleau consacré -> relance au choix du porteur (`params.relancerScroll`)
+  const res = resoudrePerilsWarpInterne(acteur, excedent, desN, { consecratedScroll: params.consecratedScroll === true, relancerScroll: params.relancerScroll });
+  if (res.enAttenteRelanceScroll) {
+    // p. 95 : le porteur choisit de relancer ou non après lecture du premier jet -> rien n'est appliqué
+    return { enAttenteRelanceScroll: true, jetScroll: res.jetScroll, motif: 'perils', acteur };
+  }
+  return { ...res, scrollConsomme: res.relanceScroll !== null };
 }
 
 function resoudrePerilsWarpInterne(acteur, excedent, desN, opts = {}) {
   let jet = d100(desN, { id: acteur.id, motif: 'perils-warp', excedent }); // p. 165
   let relanceScroll = null;
   if (opts.consecratedScroll) {
-    // p. 95 : Rouleau consacré -> relance une fois le jet de Périls, puis détruit
-    const jet2 = d100(desN, { id: acteur.id, motif: 'perils-warp', relanceScroll: true, excedent });
-    relanceScroll = { jet, jetRelance: jet2 };
-    jet = jet2;
+    // p. 95 : Rouleau consacré -> le porteur choisit de relancer une fois ce jet
+    if (opts.relancerScroll === undefined) {
+      // p. 95 : choix du porteur requis -> arrêt après le premier jet, rien n'est appliqué
+      return { acteur, jet, total: null, excedent, entree: null, relanceScroll: null, enAttenteRelanceScroll: true, jetScroll: jet };
+    }
+    if (opts.relancerScroll === true) {
+      // p. 95 : relance choisie -> le second jet est retenu, le rouleau est détruit
+      const jet2 = d100(desN, { id: acteur.id, motif: 'perils-warp', relanceScroll: true, excedent });
+      relanceScroll = { jet, jetRelance: jet2 };
+      jet = jet2;
+    }
+    // relancerScroll === false : premier jet retenu, rouleau intact
   }
   const total = jet + 10 * excedent; // p. 166 : +10 par point de Charge au-delà du Seuil
   const entree = consulterPerils(total);

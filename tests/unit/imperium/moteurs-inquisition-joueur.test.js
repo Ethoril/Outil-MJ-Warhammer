@@ -18,7 +18,7 @@ import {
 } from '../../../imperium/corruption.js';
 import {
   seuilWarpDe, abjurerSorcier, modificateursAntiPsychiques, resoudrePsykOutGrenade, finRoundPsykOut,
-  resoudreNullRodSurPsyker, soulGroundFinDeTour, appliquerWarpBuffer, purgerWarp
+  resoudreNullRodSurPsyker, soulGroundFinDeTour, appliquerWarpBuffer, purgerWarp, resoudrePerilsWarp
 } from '../../../imperium/psychique.js';
 import {
   INSTINCTS_COMBAT, INSTINCTS_PRESERVATION,
@@ -409,16 +409,20 @@ test('purgerWarp options IPG (p. 67, 95, 108) : Purgation Aide, Subtle Psyker, R
   // Subtle Psyker (p. 67) : -10 au jet de Phénomènes -> 20 + 50 - 10 = 60
   const r3 = purgerWarp(acteur(), { subtlePsyker: true }, desScriptes({ d100: [30, 20] }));
   assert.equal(r3.phenomenes[0].id, 'reflet-deforme'); // 59-62
-  // Rouleau consacré hors combat (p. 95, 163) : relance du jet de Phénomènes désigné, rouleau consommé
-  const r4 = purgerWarp({ ...acteur(), chargeWarp: 3 }, { horsCombat: true, consecratedScroll: true }, desScriptes({ d100: [80, 30] }));
+  // Rouleau consacré hors combat (p. 95, 163) : relance choisie par le porteur (relancerScroll: true), rouleau consommé
+  const r4 = purgerWarp({ ...acteur(), chargeWarp: 3 }, { horsCombat: true, consecratedScroll: true, relancerScroll: true }, desScriptes({ d100: [80, 30] }));
   assert.equal(r4.horsCombat, true);
   assert.equal(r4.retrait, 3);
+  assert.equal(r4.relanceScroll.jet, 80); // premier jet, p. 95
+  assert.equal(r4.relanceScroll.jetRelance, 30); // relance retenue, p. 95
   assert.equal(r4.phenomenes[0].id, 'givre'); // relance 30 -> 11-45, p. 164
   assert.equal(r4.scrollConsomme, true); // p. 95
   assert.equal(r4.blessuresFamilier, 0); // p. 163 : pas de test de Purgation hors combat -> pas de blessure du familier (p. 108)
   // p. 95 : UNE SEULE relance par rouleau — si elle a servi sur les Phénomènes, les Périls ne sont PAS relancés
   // (Purgation 30 -> DR +1, retrait 5 ; Phénomènes 80 relancé 90 -> 90 + 50 = 140 -> Périls ; jet de Périls 50 non relancé)
-  const r5 = purgerWarp(acteur(), { consecratedScroll: true }, desScriptes({ d100: [30, 80, 90, 50] }));
+  const r5 = purgerWarp(acteur(), { consecratedScroll: true, relancerScroll: true }, desScriptes({ d100: [30, 80, 90, 50] }));
+  assert.equal(r5.relanceScroll.jet, 80); // premier jet, p. 95
+  assert.equal(r5.relanceScroll.jetRelance, 90); // relance retenue, p. 95
   assert.equal(r5.phenomenes[0].id, 'perils-du-warp'); // 126+, p. 164
   assert.equal(r5.perils.entree.id, 'decharge-psychique'); // jet 50 + 10 x 0 = 50, p. 165
   assert.equal(r5.perils.relanceScroll, null); // le rouleau est déjà consommé : pas de 2e relance, p. 95
@@ -426,8 +430,9 @@ test('purgerWarp options IPG (p. 67, 95, 108) : Purgation Aide, Subtle Psyker, R
   assert.equal(r5.acteur.chargeWarp, 0); // p. 166 : Périls -> Charge Warp à 0
   // relanceScrollSur: 'perils' — la relance est réservée au jet de Périls désigné (p. 95)
   // (Purgation 30, Phénomènes 80 -> 130 -> Périls, jet de Périls 50 relancé 20 -> 20, 'rattled')
-  const r6 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils' }, desScriptes({ d100: [30, 80, 50, 20] }));
+  const r6 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils', relancerScroll: true }, desScriptes({ d100: [30, 80, 50, 20] }));
   assert.equal(r6.phenomenes[0].id, 'perils-du-warp');
+  assert.equal(r6.relanceScroll, null); // la relance n'a pas servi sur les Phénomènes
   assert.equal(r6.perils.relanceScroll.jet, 50); // premier jet rendu, p. 95
   assert.equal(r6.perils.relanceScroll.jetRelance, 20); // relance du jet désigné, p. 95
   assert.equal(r6.perils.entree.id, 'rattled'); // 20 + 10 x 0, p. 165
@@ -438,6 +443,94 @@ test('purgerWarp options IPG (p. 67, 95, 108) : Purgation Aide, Subtle Psyker, R
   assert.equal(r7.perils, null);
   assert.equal(r7.scrollConsomme, false); // p. 95 : pas de relance utilisée -> rouleau intact
   assert.throws(() => purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'bidule' }, desScriptes({})), RangeError);
+});
+
+test('Rouleau consacré (p. 95) : la relance du jet désigné est AU CHOIX du porteur, après lecture du premier jet', () => {
+  const acteur = () => ({
+    id: 'p', carac: { FM: 45, E: 40 }, competences: { 'Discipline (Psychique)': 45 },
+    chargeWarp: 5, soutenus: [], corruption: 0, etats: []
+  });
+  // --- Phénomènes (jet désigné par défaut, purgerWarp) ---
+  // Sans relancerScroll : arrêt juste après le premier jet de Phénomènes, rien n'est appliqué
+  const p1 = purgerWarp(acteur(), { consecratedScroll: true }, desScriptes({ d100: [30, 80] })); // Purgation 30, Phénomènes 80
+  assert.deepEqual(Object.keys(p1).sort(), ['acteur', 'enAttenteRelanceScroll', 'jetScroll', 'motif']);
+  assert.equal(p1.enAttenteRelanceScroll, true);
+  assert.equal(p1.jetScroll, 80); // premier jet rendu, p. 95
+  assert.equal(p1.motif, 'phenomenes');
+  assert.equal(p1.acteur.chargeWarp, 5); // acteur inchangé : aucune Charge retirée, rien d'appliqué
+  // Rejeu du même appel, mêmes dés, choix relancerScroll: true -> second jet retenu, rouleau consommé
+  const p2 = purgerWarp(acteur(), { consecratedScroll: true, relancerScroll: true }, desScriptes({ d100: [30, 80, 30] }));
+  assert.equal(p2.enAttenteRelanceScroll, undefined);
+  assert.equal(p2.relanceScroll.jet, p1.jetScroll); // mêmes dés -> même premier jet (80)
+  assert.equal(p2.relanceScroll.jetRelance, 30);
+  assert.equal(p2.phenomenes[0].id, 'paranoia-montante'); // second jet retenu : 30 + 50 = 80 -> 77-81, p. 164
+  assert.equal(p2.perils, null);
+  assert.equal(p2.scrollConsomme, true); // p. 95 : le rouleau est détruit
+  // ... choix relancerScroll: false -> premier jet retenu, rouleau intact
+  const p3 = purgerWarp(acteur(), { consecratedScroll: true, relancerScroll: false }, desScriptes({ d100: [30, 80, 50] }));
+  assert.equal(p3.relanceScroll, null); // p. 95 : premier jet gardé, pas de relance enregistrée
+  assert.equal(p3.phenomenes[0].id, 'perils-du-warp'); // premier jet 80 retenu : 80 + 50 = 130, p. 164
+  assert.equal(p3.perils.jet, 50); // mêmes dés -> le jet de Périls suit le même premier jet
+  assert.equal(p3.perils.relanceScroll, null);
+  assert.equal(p3.scrollConsomme, false); // p. 95 : rouleau intact
+  // Hors combat : même attente après le premier jet de Phénomènes (p. 95, 163)
+  const p4 = purgerWarp({ ...acteur(), chargeWarp: 3 }, { horsCombat: true, consecratedScroll: true }, desScriptes({ d100: [80] }));
+  assert.equal(p4.enAttenteRelanceScroll, true);
+  assert.equal(p4.jetScroll, 80);
+  assert.equal(p4.motif, 'phenomenes');
+  assert.equal(p4.acteur.chargeWarp, 3); // acteur inchangé, p. 163 : rien n'est retiré tant que le choix n'est pas fait
+  // --- Périls désignés (relanceScrollSur: 'perils', purgerWarp) ---
+  // Purgation 30, Phénomènes 80 -> 130 -> Périls ; sans relancerScroll : arrêt après le premier jet de Périls
+  const q1 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils' }, desScriptes({ d100: [30, 80, 50] }));
+  assert.equal(q1.enAttenteRelanceScroll, true);
+  assert.equal(q1.jetScroll, 50); // premier jet de Périls rendu, p. 95
+  assert.equal(q1.motif, 'perils');
+  assert.equal(q1.acteur.chargeWarp, 5); // acteur inchangé : rien n'est appliqué
+  // Rejeu, mêmes dés, relancerScroll: true -> second jet retenu, rouleau consommé
+  const q2 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils', relancerScroll: true }, desScriptes({ d100: [30, 80, 50, 20] }));
+  assert.equal(q2.enAttenteRelanceScroll, undefined);
+  assert.equal(q2.perils.relanceScroll.jet, q1.jetScroll); // mêmes dés -> même premier jet (50)
+  assert.equal(q2.perils.relanceScroll.jetRelance, 20);
+  assert.equal(q2.perils.entree.id, 'rattled'); // second jet retenu : 20 + 10 x 0, p. 165
+  assert.equal(q2.scrollConsomme, true); // p. 95 : le rouleau est détruit
+  // ... relancerScroll: false -> premier jet de Périls retenu, rouleau intact
+  const q3 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils', relancerScroll: false }, desScriptes({ d100: [30, 80, 50] }));
+  assert.equal(q3.perils.jet, q1.jetScroll); // mêmes dés -> même premier jet (50)
+  assert.equal(q3.perils.relanceScroll, null);
+  assert.equal(q3.perils.entree.id, 'decharge-psychique'); // 50 + 10 x 0, p. 165
+  assert.equal(q3.scrollConsomme, false); // p. 95 : rouleau intact
+  assert.equal(q3.acteur.chargeWarp, 0); // p. 166 : Périls appliqués normalement
+  // --- Périls via resoudrePerilsWarp ---
+  const s1 = resoudrePerilsWarp(acteur(), { consecratedScroll: true }, desScriptes({ d100: [50] }));
+  assert.deepEqual(Object.keys(s1).sort(), ['acteur', 'enAttenteRelanceScroll', 'jetScroll', 'motif']);
+  assert.equal(s1.enAttenteRelanceScroll, true);
+  assert.equal(s1.jetScroll, 50); // premier jet rendu, p. 95
+  assert.equal(s1.motif, 'perils');
+  assert.equal(s1.acteur.chargeWarp, 5); // acteur inchangé : Corruption non appliquée, Charge non remise à 0
+  assert.equal(s1.acteur.corruption, 0);
+  const s2 = resoudrePerilsWarp(acteur(), { consecratedScroll: true, relancerScroll: true }, desScriptes({ d100: [50, 20] }));
+  assert.equal(s2.relanceScroll.jet, s1.jetScroll); // mêmes dés -> même premier jet (50)
+  assert.equal(s2.relanceScroll.jetRelance, 20);
+  assert.equal(s2.jet, 20); // second jet retenu
+  assert.equal(s2.total, 20);
+  assert.equal(s2.entree.id, 'rattled'); // p. 165
+  assert.equal(s2.scrollConsomme, true); // p. 95 : rouleau détruit
+  assert.equal(s2.acteur.chargeWarp, 0); // p. 166
+  assert.equal(s2.acteur.corruption, 1);
+  const s3 = resoudrePerilsWarp(acteur(), { consecratedScroll: true, relancerScroll: false }, desScriptes({ d100: [50] }));
+  assert.equal(s3.jet, s1.jetScroll); // mêmes dés -> même premier jet (50)
+  assert.equal(s3.relanceScroll, null);
+  assert.equal(s3.total, 50);
+  assert.equal(s3.entree.id, 'decharge-psychique'); // 50, p. 165
+  assert.equal(s3.scrollConsomme, false); // p. 95 : rouleau intact
+  // Sans Rouleau consacré : jamais d'état d'attente, comportement inchangé (p. 163-166)
+  const t1 = purgerWarp(acteur(), {}, desScriptes({ d100: [30, 20] }));
+  assert.equal(t1.enAttenteRelanceScroll, undefined);
+  assert.equal(t1.phenomenes[0].id, 'froid-glacial'); // 20 + 50 = 70, p. 164
+  const t2 = resoudrePerilsWarp(acteur(), {}, desScriptes({ d100: [50] }));
+  assert.equal(t2.enAttenteRelanceScroll, undefined);
+  assert.equal(t2.relanceScroll, null);
+  assert.equal(t2.scrollConsomme, false);
 });
 
 // ---------------------------------------------------------------------------
