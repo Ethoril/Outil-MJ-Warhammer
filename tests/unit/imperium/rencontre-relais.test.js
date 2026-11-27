@@ -178,7 +178,9 @@ test('psykOutGrenade : seules les créatures AVEC un Seuil Warp sont visées (IP
   // garde ordinaire : FM 51 (bonus de FM 5) mais PAS de Seuil Warp (pas psyker, p. 163)
   reserve = ajouterProfil(reserve, profilBase('garde', { kind: 'PNJ', camp: 'ennemi', carac: { ...CARAC_BASE, Ag: 20 } }));
   let s = composerRencontre(reserve, ['psy', 'garde']);
-  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, psyker: { assermente: true, seuilWarpBonus: 0 } } : p) };
+  // le statut psyker vient du profil, recopié par composerRencontre (aucune injection à la main)
+  assert.ok(participant(s, 'psy').psyker, 'psyker recopié du profil');
+  assert.equal(participant(s, 'garde').psyker, null);
   s = commencerRound(s);
   // un seul d100 consommé : seul le psyker fait le test (jet 80 -> échec, Sonné, Seuil -2, p. 91)
   s = pur(s, st => psykOutGrenade(st, { zoneId: 'zone-1' }, desScriptes({ d100: [80] })));
@@ -331,7 +333,7 @@ test('testEjectionHorsDeControle : échec -> projeté hors du véhicule, dégât
   assert.equal(p.blessures, 4);
   assert.equal(r.vehicules[0].passagersIds.length, 0);
   assert.ok(r.journal.some(j => /projeté hors du véhicule/.test(j.texte) && /p\. 226, MRG p\. 84/.test(j.texte)));
-  assert.ok(r.journal.some(j => /4 dégâts d'éjection \(1d10, localisation corps, p\. 226\)/.test(j.texte)));
+  assert.ok(r.journal.some(j => /4 dégâts d'éjection \(1d10 = 4, moins l'armure, localisation corps, p\. 226\)/.test(j.texte)));
   // succès : reste à bord, aucun dé de dégâts
   const r2 = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [10], lancer: [] })));
   assert.equal(participant(r2, 'psy').vehiculeId, 'veh');
@@ -412,4 +414,14 @@ test('repli v1 : rencontre sans vehicules, options ni chargeWarp fonctionne sans
   // fin de tour sans chargeWarp : lu comme 0, aucun test de contrôle (p. 166)
   r = pur(r, st => passerTour(st, desScriptes({ d100: [] })));
   assert.equal(participant(r, 'psy').chargeWarp, undefined); // champ absent = vide au point de lecture
+});
+
+test('testEjectionHorsDeControle : le coup d’éjection est réduit par l’armure de la localisation (Core p. 211, 226)', () => {
+  let s = rondePsy();
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, armure: 2 } : p) };
+  s = pur(s, st => ajouterVehicule(st, { id: 'veh', nom: 'Chimère', type: 'chenilles', zoneId: 'zone-1', passagersMax: 4 }));
+  s = pur(s, st => embarquerVehicule(st, { id: 'psy', vehiculeId: 'veh', poste: 'passager' }));
+  // jet 80 -> éjecté ; 1d10 = 4 sur le corps (7), armure 2 -> 2 blessures
+  const r = pur(s, st => testEjectionHorsDeControle(st, { occupantId: 'psy', degatsEjection: '1d10' }, desScriptes({ d100: [80], lancer: [['1d10', 4], ['1d10', 7]] })));
+  assert.equal(participant(r, 'psy').blessures, 2);
 });

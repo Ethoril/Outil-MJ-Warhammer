@@ -704,6 +704,8 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       perilsTech: clone(suivi?.perilsTech ?? []),
       montureId: null, sanglage: false,
       champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
+      // statut psyker du profil (Seuil Warp, pouvoirs, Psyk-out, abjuration : Core p. 161-163, IPG p. 91)
+      psyker: clone(profil.psyker) ?? null,
       bouclierZoneBloquee: null, evasionVehiculeDR: 0
     };
   });
@@ -3105,10 +3107,12 @@ export function testEjectionHorsDeControle(state, { occupantId, degatsEjection =
     if (v) r = remplacerVehicule(r, { ...v, equipageIds: (v.equipageIds ?? []).filter(x => x !== p.id), passagersIds: (v.passagersIds ?? []).filter(x => x !== p.id) });
     r = maj(r, p.id, { vehiculeId: null, posteVehicule: null });
     if (res.degats) {
-      // p. 226 : le coup de 1d10 frappe une localisation aléatoire
+      // p. 226 : le coup de 1d10 frappe une localisation aléatoire, réduit par l'armure de cette
+      // localisation (dégâts p. 211), comme la chute d'un saut raté
       const loc = localisationDuJet(lancerDes(des, '1d10', { id: p.id, motif: 'localisation-ejection' }));
-      r = appliquerDegatsCible(r, p.id, { degats: res.degats.valeur, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: loc, arme: null, des }).state;
-      r = noter(r, `${p.nom} subit ${res.degats.valeur} dégâts d'éjection (${res.degats.expression}, localisation ${loc}, p. 226).`, 'degats');
+      const degatsNets = resoudreDegats({ degatsBase: res.degats.valeur, dr: 0, armureEffective: armureDe(p, loc) });
+      r = appliquerDegatsCible(r, p.id, { degats: degatsNets, coupCritique: false, localisation: loc, arme: null, des }).state;
+      r = noter(r, `${p.nom} subit ${degatsNets} dégâts d'éjection (${res.degats.expression} = ${res.degats.valeur}, moins l'armure, localisation ${loc}, p. 226).`, 'degats');
     }
   }
   return r;
