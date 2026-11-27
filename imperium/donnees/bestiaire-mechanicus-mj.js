@@ -250,7 +250,7 @@ export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
       { id: 'pistolet-eradication', competence: 'Tir (Pistolet)', valeur: 40, degatsBase: 8, ajouteBF: false, portee: 'courte' }, // p. 204
       { id: 'mains-nues', competence: 'Mêlée (Mains nues)', valeur: 40, degatsBase: 0, ajouteBF: true, portee: 'immediate' } // 5 + SL imprimés = 0 + bonus de F 5, Inefficace, p. 204
     ],
-    traitsTexte: 'Tech-prêtre augmenté : jusqu’à 5 augmétiques installés parmi la liste des Tech-prêtres augmentés (p. 204, liste p. 204). Maître artisan : ses armes équipées et ses augmétiques ont la qualité maître-artisan (+1 DR aux tests qui les utilisent, +2 à la valeur d’armure) ; en 4 heures et sur un test Intermédiaire (+0) de Tech (Ingénierie), il peut appliquer cette qualité à tout nouvel objet en sa possession (p. 204).',
+    traitsTexte: 'Tech-prêtre augmenté : jusqu’à 5 augmétiques installés parmi la liste des Tech-prêtres augmentés (p. 204, liste p. 204). Maître artisan : ses objets et armes équipés et ses augmétiques ont la qualité maître-artisan (+1 DR aux tests qui les utilisent, +2 à la valeur d’armure) ; en 4 heures et sur un test Intermédiaire (+0) de Tech (Ingénierie), il peut appliquer cette qualité à tout nouvel objet en sa possession (p. 204).',
     notes: 'Possessions : robes de l’Adeptus Mechanicus, auspex, combi-outil, 300 solars (p. 204). Pistolet à éradication : profil du Guide Mechanicus p. 79 (p. 204).',
     source: src(204)
   },

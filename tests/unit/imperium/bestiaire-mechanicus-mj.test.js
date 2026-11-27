@@ -471,5 +471,5 @@ test('renvois de pages des augmétiques (p. 201, 202) et Maître artisan « arme
   assert.match(ta.notes, /en utilisant ce bras/, 'bras augmétique : en utilisant ce bras, p. 201');
   assert.match(ta.notes, /en utilisant cette jambe/, 'jambe augmétique : en utilisant cette jambe, p. 201');
   assert.ok(!/et 204/.test(parId.get('enginseer').traitsTexte), 'Enginseer : liste des Tech-adeptes augmentés p. 202, pas p. 204');
-  assert.match(parId.get('artisan').traitsTexte, /ses armes équipées et ses augmétiques/, 'Maître artisan : armes équipées, p. 204');
+  assert.match(parId.get('artisan').traitsTexte, /ses objets et armes équipés et ses augmétiques/, 'Maître artisan : objets et armes équipés, augmétiques, p. 204');
 });
