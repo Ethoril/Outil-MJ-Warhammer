@@ -139,6 +139,7 @@ test('chaque zone de dés du panneau est sondée par sondeCampagne ; les 5 nouve
     // sondage par sondeCampagne, comme app.js en I32
     const plan = sondeCampagne(etat.campagne, requete, { d100: [50], lancers: [7, 7, 7] });
     assert.ok(plan && typeof plan === 'object', `sondeCampagne appelé pour ${dataset.zoneDes}`);
+    assert.equal(plan.erreur, undefined, `sondeCampagne dispatche ${requete.action} (I31c)`);
     if (!plan.erreur) {
       // action déjà dispatchée par sondeCampagne (socle I31b) : champs sondés avec libellés FR
       assert.ok(plan.champs.length >= 1, `au moins un champ de dé sondé pour ${dataset.zoneDes}`);

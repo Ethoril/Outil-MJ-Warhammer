@@ -31,7 +31,8 @@ import {
 // I31b — sondage de la campagne (campagne.js) : mêmes contrat et fournisseur enregistreur
 // que sondeAction, sur une copie, sans aucune règle relue ici.
 import {
-  ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions, creerCampagne
+  ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions, creerCampagne,
+  jaugerSubtilite, resoudreRequisitionInquisition, resoudreDebriefing, tirerTableMRG, tirerTableInquisitionMJ
 } from './campagne.js';
 
 // ---------------------------------------------------------------------------
@@ -375,7 +376,12 @@ const LIBELLES_MOTIF_CAMPAGNE = {
     const id = String(m.motif ?? '').slice('activite-'.length);
     const a = ACTIVITES_ENTRE_MISSIONS.find(x => x.id === id);
     return `Activité entre missions « ${a?.nom ?? id} » (${m.competence ?? 'sans test'}, ${a?.source ?? 'Core p. 229-234'})`;
-  }
+  },
+  'jauger-subtilite': m => `Jauger la Subtilité (${m.competence ?? 'Rapport (Enquête)'}, IPG p. 117-118)`,
+  'requisition-inquisition': m => `Réquisition de l'Inquisition (${m.competence ?? 'Rapport'}, IPG p. 98-99)`,
+  'debriefing': m => `Débriefing (${m.competence ?? 'Rapport'}, IGG p. 60)`,
+  'table-mrg:*': m => `Table du Macharian « ${String(m.motif ?? '').slice('table-mrg:'.length)} » (MRG)`,
+  'table-inquisition-mj:*': m => `Table de l'Inquisition MJ « ${String(m.motif ?? '').slice('table-inquisition-mj:'.length)} » (IGG p. 56-61)`
 };
 
 /** Libellé d'un motif de campagne : correspondance exacte, sinon préfixe « activite-* ». */
@@ -400,6 +406,12 @@ function executerActionCampagneSurCopie(copie, requete, des) {
   switch (action) {
     case 'tirerEvenementEntreMissions': return tirerEvenementEntreMissions(copie, params, des);
     case 'resoudreActiviteEntreMissions': return resoudreActiviteEntreMissions(copie, params, des);
+    // I31c : suppléments (IPG p. 98-99, 116-124 ; IGG p. 56-61 ; MRG p. 89-124)
+    case 'jaugerSubtilite': return jaugerSubtilite(copie, params, des);
+    case 'resoudreRequisitionInquisition': return resoudreRequisitionInquisition(copie, params, des);
+    case 'resoudreDebriefing': return resoudreDebriefing(copie, params, des);
+    case 'tirerTableMRG': return tirerTableMRG(params.nomTable, params, des); // la table ne prend pas la campagne
+    case 'tirerTableInquisitionMJ': return tirerTableInquisitionMJ(params.nomTable, params, des);
     default: throw new RangeError(`Action inconnue pour le sondage de campagne : ${action}.`);
   }
 }
