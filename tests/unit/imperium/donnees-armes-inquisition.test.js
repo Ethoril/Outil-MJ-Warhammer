@@ -224,11 +224,11 @@ test('coquilles IPG §3 tranchées : texte prioritaire, noteCoquille visible sur
     assert.match(arme.noteCoquille, /texte retenu/, `${id} : texte retenu noté`);
     assert.match(arme.resume, /Écart IPG p\. 77-78\/81/, `${id} : écart visible dans resume`);
   }
-  // 4. Pulse Rifle (p. 87) : disponibilité Exotique bien présente dans le .raw.txt p. 87.
+  // 4. Pulse Rifle (p. 87) : disponibilité Exotique imprimée sur sa ligne ; le livre est juste, donc aucune note de coquille.
   const pulse = ARMES_INQUISITION['fusil-pulse'];
-  assert.equal(pulse.disponibilite, 'Exotique', 'pulse rifle : Exotique imprimé sur sa ligne du .raw.txt p. 87');
-  assert.match(pulse.noteCoquille, /raw\.txt p\. 87/, 'pulse rifle : note de vérification .raw.txt p. 87');
-  assert.match(pulse.resume, /raw\.txt p\. 87/, 'pulse rifle : vérification visible dans resume');
+  assert.equal(pulse.disponibilite, 'Exotique', 'pulse rifle : Exotique imprimé sur sa ligne p. 87');
+  assert.equal(pulse.noteCoquille, undefined, 'pulse rifle : aucune note de coquille');
+  assert.doesNotMatch(pulse.resume, /raw\.txt/, 'pulse rifle : aucune trace de procédure interne dans resume');
 });
 
 test('armes bimodes : 2 groupes de 2 profils liés par groupeBimode (p. 82/86, p. 84/86)', () => {
