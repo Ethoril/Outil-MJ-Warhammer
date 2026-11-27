@@ -296,23 +296,64 @@ export function consulterOrdo(ordoId) {
 
 /**
  * Les sept Philosophies de l'Inquisition du secteur Macharien (IPG p. 29-31), avec leur
- * axe `puritain`/`radical`. Structure extensible (14 Philosophies dans le lot Q7, IGG).
+ * axe `puritain`/`radical` et leur plage `jet` sur la table d100 des Philosophies de
+ * l'Inquisition (IGG p. 15). Les 7 Philosophies inédites de l'IGG (p. 17-29) sont dans
+ * `PHILOSOPHIES_INQUISITION_IGG` ; les 14 ensemble dans `PHILOSOPHIES_INQUISITION_COMPLETES`.
  * Aucun bénéfice mécanique (IPG p. 25) : choix narratif.
  */
 export const PHILOSOPHIES_INQUISITION = Object.freeze([
-  Object.freeze({ id: 'amalathian', nom: 'Amalathien', axe: 'puritain', page: 30, resume: 'Préserver le statu quo : institutions impériales et Dieu-Emperor ne font qu\'un ; unité, tradition, résistance au changement (IPG p. 30).' }),
-  Object.freeze({ id: 'isstvanian', nom: 'Isstvanien', axe: 'radical', page: 30, resume: 'Le conflit rend l\'Humanité plus forte ; fomenter la guerre et la violence expose faiblesse et corruption (IPG p. 30).' }),
-  Object.freeze({ id: 'monodominant', nom: 'Monodominant', axe: 'puritain', page: 30, resume: 'L\'Humanité ne survit que si tout ce qui la menace est éradiqué sans merci ; application stricte à la lettre (IPG p. 30-31).' }),
-  Object.freeze({ id: 'oblationist', nom: 'Oblationniste', axe: 'radical', page: 31, resume: 'Employer les outils de l\'ennemi est damnation, mais l\'Imperium vaut un tel sacrifice ; secret absolu (IPG p. 31).' }),
-  Object.freeze({ id: 'polypsykana', nom: 'Polypsykana', axe: 'radical', page: 31, resume: 'L\'éveil psychique est un don : protéger, nourrir et explorer le potentiel psychique de l\'Humanité (IPG p. 31).' }),
-  Object.freeze({ id: 'recongregator', nom: 'Recongregateur', axe: 'radical', page: 30, resume: 'Les institutions de l\'Imperium sont au-delà du salut : les abattre et les remplacer, typiquement les généraux successeurs de Macharius (IPG p. 30).' }),
-  Object.freeze({ id: 'thorian', nom: 'Thorien', axe: 'puritain', page: 31, resume: 'Le Dieu-Emperor reviendra parmi nous : chercher ou façonner le vaisseau parfait de Sa Volonté divine (IPG p. 31).' })
+  Object.freeze({ id: 'amalathian', nom: 'Amalathien', axe: 'puritain', jet: Object.freeze({ min: 1, max: 7 }), page: 30, resume: 'Préserver le statu quo : institutions impériales et Dieu-Emperor ne font qu\'un ; unité, tradition, résistance au changement (IPG p. 30).' }),
+  Object.freeze({ id: 'isstvanian', nom: 'Isstvanien', axe: 'radical', jet: Object.freeze({ min: 15, max: 21 }), page: 30, resume: 'Le conflit rend l\'Humanité plus forte ; fomenter la guerre et la violence expose faiblesse et corruption (IPG p. 30).' }),
+  Object.freeze({ id: 'monodominant', nom: 'Monodominant', axe: 'puritain', jet: Object.freeze({ min: 29, max: 36 }), page: 30, resume: 'L\'Humanité ne survit que si tout ce qui la menace est éradiqué sans merci ; application stricte à la lettre (IPG p. 30-31).' }),
+  Object.freeze({ id: 'oblationist', nom: 'Oblationniste', axe: 'radical', jet: Object.freeze({ min: 37, max: 43 }), page: 31, resume: 'Employer les outils de l\'ennemi est damnation, mais l\'Imperium vaut un tel sacrifice ; secret absolu (IPG p. 31).' }),
+  Object.freeze({ id: 'polypsykana', nom: 'Polypsykana', axe: 'radical', jet: Object.freeze({ min: 65, max: 71 }), page: 31, resume: 'L\'éveil psychique est un don : protéger, nourrir et explorer le potentiel psychique de l\'Humanité (IPG p. 31).' }),
+  Object.freeze({ id: 'recongregator', nom: 'Recongregateur', axe: 'radical', jet: Object.freeze({ min: 72, max: 78 }), page: 30, resume: 'Les institutions de l\'Imperium sont au-delà du salut : les abattre et les remplacer, typiquement les généraux successeurs de Macharius (IPG p. 30).' }),
+  Object.freeze({ id: 'thorian', nom: 'Thorien', axe: 'puritain', jet: Object.freeze({ min: 86, max: 93 }), page: 31, resume: 'Le Dieu-Emperor reviendra parmi nous : chercher ou façonner le vaisseau parfait de Sa Volonté divine (IPG p. 31).' })
 ]);
 
-/** Recherche une Philosophie par id ; lève un RangeError si inconnue (IPG p. 29-31). */
+/**
+ * Les sept Philosophies inédites de l'Inquisition GM's Guide (IGG p. 17-29), avec leur
+ * axe `puritain`/`radical` et leur plage `jet` sur la table d100 IGG p. 15.
+ */
+export const PHILOSOPHIES_INQUISITION_IGG = Object.freeze([
+  Object.freeze({ id: 'horusian', nom: 'Horusien', axe: 'radical', jet: Object.freeze({ min: 8, max: 14 }), page: 17, resume: 'Branche xanthite : façonner un vaisseau/avatar digne d\'accueillir l\'âme du Dieu-Emperor, exploiter le Warp et les démons en secret (IGG p. 17).' }),
+  Object.freeze({ id: 'libricar', nom: 'Libricar', axe: 'radical', jet: Object.freeze({ min: 22, max: 28 }), page: 19, resume: 'Statut quo à tout prix, mais purger la corruption des classes dirigeantes, quitte à sacrifier à tous les niveaux de société (IGG p. 19).' }),
+  Object.freeze({ id: 'ocularian', nom: 'Ocularian', axe: 'radical', jet: Object.freeze({ min: 44, max: 50 }), page: 22, resume: 'La connaissance parfaite de l\'avenir est le plus grand pouvoir : divination, calcul des destins et secret absolu sur ce savoir futur (IGG p. 22).' }),
+  Object.freeze({ id: 'phaenonite', nom: 'Phaenonite', axe: 'radical', jet: Object.freeze({ min: 51, max: 57 }), page: 23, resume: 'Excommunicate Traitoris : détruire l\'Imperium et les Puissances Ruineuses, refonder une Humanité immortelle, fusion de l\'homme et de la machine par le Warp (IGG p. 23).' }),
+  Object.freeze({ id: 'plutonian', nom: 'Plutonien', axe: 'radical', jet: Object.freeze({ min: 58, max: 64 }), page: 24, resume: 'Possession démoniaque contrôlée avec les Exorcists pour créer des chasseurs de démons résistants au Warp (IGG p. 24).' }),
+  Object.freeze({ id: 'seculos-attendous', nom: 'Seculos Attendous', axe: 'radical', jet: Object.freeze({ min: 79, max: 85 }), page: 27, resume: 'Le Ministorum corrompt lentement l\'Imperium : l\'infiltrer et le démanteler, retirer le Culte Impérial du pouvoir (IGG p. 27).' }),
+  Object.freeze({ id: 'xanthism', nom: 'Xanthisme', axe: 'radical', jet: Object.freeze({ min: 94, max: 100 }), page: 29, resume: 'Le pouvoir du Warp est une arme : le plier à la volonté de l\'Humanité, capturer démons et artefacts du Chaos pour mieux les combattre (IGG p. 29).' })
+]);
+
+/**
+ * Les quatorze Philosophies de l'Inquisition (IPG p. 29-31 + IGG p. 15-29), triées par
+ * plage d100 : couverture 1..100 sans trou de la table IGG p. 15 (« 00 » vaut 100).
+ */
+export const PHILOSOPHIES_INQUISITION_COMPLETES = Object.freeze(
+  [...PHILOSOPHIES_INQUISITION, ...PHILOSOPHIES_INQUISITION_IGG].sort((a, b) => a.jet.min - b.jet.min)
+);
+
+/** Recherche une Philosophie par id ; lève un RangeError si inconnue (IPG p. 29-31 ; IGG p. 15-29). */
 export function consulterPhilosophie(philosophieId) {
   const p = PHILOSOPHIES_INQUISITION.find(p => p.id === philosophieId);
   if (!p) throw new RangeError(`Philosophie inconnue : ${philosophieId}`);
+  return p;
+}
+
+/**
+ * Consulte une des 14 Philosophies de l'Inquisition (IPG p. 29-31 + IGG p. 15-29) par id
+ * ou par jet d100 de la table IGG p. 15 (01-07 Amalathian ... 94-00 Xanthism ; « 00 » vaut
+ * 100). Lève un RangeError si l'id est inconnu ou si le jet tombe hors de 1..100.
+ */
+export function consulterPhilosophieInquisition(jetOuId) {
+  if (typeof jetOuId === 'number' || (typeof jetOuId === 'string' && jetOuId.trim() !== '' && !Number.isNaN(Number(jetOuId)))) {
+    const j = normaliserJet(jetOuId);
+    const p = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => j >= p.jet.min && j <= p.jet.max);
+    if (!p) throw new RangeError(`Aucune Philosophie pour le jet ${j} (table d100 IGG p. 15)`);
+    return p;
+  }
+  const p = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === jetOuId);
+  if (!p) throw new RangeError(`Philosophie inconnue : ${jetOuId}`);
   return p;
 }
 
@@ -437,7 +478,24 @@ export const BOONS_PATRON = Object.freeze([
   Object.freeze({ id: 'psychic-instruction', nom: 'Instruction psychique', sansXP: true, resume: 'Le Patron forme lui-même les psykers à son service : coût en XP des pouvoirs psychiques réduit de 20 entre les missions — hors calcul XP (décision MJ), IPG p. 35.', source: 'IPG p. 35' }),
   Object.freeze({ id: 'psyker-prep', nom: 'Préparation psyker', faction: 'astra-telepathica', influenceDelta: +1, resume: 'Un psyker puissant conduit des rituels pré-mission : au premier test de Manifestation de chaque mission, chaque allié gagne +1 DR ; +1 Influence du Patron avec l\'Astra Telepathica.', source: 'IPG p. 35' }),
   Object.freeze({ id: 'silent-trader', nom: 'Commerçant clandestin', resume: 'Liens avec le commerce clandestin : rapporter intacts des armes et artefacts xenos au Patron augmente temporairement d\'un cran le grade de solde du groupe (IPG p. 35).', source: 'IPG p. 35' }),
-  Object.freeze({ id: 'sororitas-sanction', nom: 'Sanction des Sororitas', resume: 'Une fois par campagne, appeler l\'Adepta Sororitas contre une menace hérétique ; leur mésusage coûte de l\'Influence avec l\'Ordo Hereticus et le Ministorum (IPG p. 35).', source: 'IPG p. 35' })
+  Object.freeze({ id: 'sororitas-sanction', nom: 'Sanction des Sororitas', resume: 'Une fois par campagne, appeler l\'Adepta Sororitas contre une menace hérétique ; leur mésusage coûte de l\'Influence avec l\'Ordo Hereticus et le Ministorum (IPG p. 35).', source: 'IPG p. 35' }),
+  // Boons Core de référence des fiches de Patrons Inquisiteurs pré-tirés et de leurs tables d10 (IGG p. 63-73) ; aucun delta d'Influence inventé.
+  Object.freeze({ id: 'augmetics-bay', nom: 'Baie d\'augmétiques', resume: 'Base dans une installation d\'augmétiques : pas de test de disponibilité pour les augmétiques, chirurgies arrangeables gratuitement et de qualité (Core p. 30).', source: 'Core p. 30' }),
+  Object.freeze({ id: 'contact-network', nom: 'Réseau de contacts', resume: 'Informateurs dans tout le secteur Macharien : Avantage aux tests de Rapport (Enquête) dans la zone (Core p. 31).', source: 'Core p. 31' }),
+  Object.freeze({ id: 'cleansing-flame', nom: 'Flamme purificatrice', resume: 'Passion de la purgation par le feu sacré : en début de mission, chaque personnage peut recevoir au choix, s\'il ne le possède pas déjà, un lance-flammes à main, un lance-flammes, un chargeur d\'obus Inferno, 3 bombes incendiaires ou une cartouche Exterminator (Core p. 31).', source: 'Core p. 31' }),
+  Object.freeze({ id: 'cover-story', nom: 'Histoire de couverture', resume: 'Fausses identités fabriquées une fois par mission ; la nouvelle identité gagne +1 Influence avec une faction (Core p. 31).', source: 'Core p. 31' }),
+  Object.freeze({ id: 'fearsome-reputation', nom: 'Réputation terrifiante', resume: 'Le seul nom du Patron inspire la terreur : ceux qui connaissent sa réputation doivent réussir un test Ardu (-20) de Discipline (Peur) ou être Effrayés (Core p. 32).', source: 'Core p. 32' }),
+  Object.freeze({ id: 'forbidden-archive', nom: 'Archive interdite', resume: 'Accès à des connaissances étranges et hérétiques : Avantage aux tests de Lore (Interdit) (Core p. 32).', source: 'Core p. 32' }),
+  Object.freeze({ id: 'forger', nom: 'Faussaire', resume: 'Création ou acquisition de faux papiers de n\'importe quel type, livrés en une semaine (Core p. 32).', source: 'Core p. 32' }),
+  Object.freeze({ id: 'noble-blood', nom: 'Sang noble', resume: 'Writ d\'introduction donnant droit à une audience avec un membre de la noblesse, une fois par mission (Core p. 34).', source: 'Core p. 34' }),
+  Object.freeze({ id: 'null-sanctum', nom: 'Sanctum null', resume: 'Base d\'opérations avec une prison-null immune aux pouvoirs psychiques et aux phénomènes du Warp (Core p. 34).', source: 'Core p. 34' }),
+  Object.freeze({ id: 'psychic-protection', nom: 'Protection psychique', resume: 'En début de mission, le Patron protège le groupe contre les pouvoirs psychiques, personnellement ou via un psyker sanctionné à son service : Avantage aux tests de Discipline (Psychique) jusqu\'à un premier échec à un tel test ; d\'autres psykers peuvent détecter cette protection (Core p. 34).', source: 'Core p. 34' }),
+  Object.freeze({ id: 'purification-rituals', nom: 'Rituels de purification', resume: 'Rituel avant chaque mission pour protéger le groupe du Warp : Avantage au premier test pour résister à la Corruption ; en fin de mission, un rituel de purification divise par deux les points de Corruption actuels (Core p. 34).', source: 'Core p. 34' }),
+  Object.freeze({ id: 'sanctum-obscurus', nom: 'Sanctum obscur', resume: 'Planque secrète connue du seul groupe et du Patron, équipée pour les activités clandestines (Core p. 35).', source: 'Core p. 35' }),
+  Object.freeze({ id: 'spy-network', nom: 'Réseau d\'espions', resume: 'Cohorte d\'informateurs infiltrés dans chaque faction impériale, pouvant renseigner sur leurs activités (Core p. 35).', source: 'Core p. 35' }),
+  Object.freeze({ id: 'strategos-extremis', nom: 'Strategos extremis', resume: 'Expert tactique et stratège : une fois par mission, conseil du Patron en situation critique, ce qui peut faire gagner +1 Supériorité au groupe (Core p. 35).', source: 'Core p. 35' }),
+  Object.freeze({ id: 'witch-hunt', nom: 'Chasse aux sorcières', resume: 'Une fois par mission, le Patron peut agiter une chasse à une ou plusieurs personnes suspectées d\'être des psykers (Core p. 36).', source: 'Core p. 36' }),
+  Object.freeze({ id: 'xenotechnician', nom: 'Xénotechnicien', resume: 'Intérêt pour la technologie xenos interdite et pouvoir de conserver ces curiosités interdites sans être exécuté (Core p. 36).', source: 'Core p. 36' })
 ]);
 
 /**
@@ -492,7 +550,24 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'obsessive-objective', nom: 'Objectif obsessionnel', resume: 'Un objectif personnel ou une vendetta domine les buts du Patron, au détriment possible de la mission principale (IPG p. 36).', source: 'IPG p. 36' }),
   Object.freeze({ id: 'sanction-denied', nom: 'Sanction refusée', resume: 'Le Patron a trop souvent appelé les Chapitres Militants ou insulté leur honneur : leurs demandes sont refusées et l\'Influence avec eux tombe à 0 si le Patron est identifié (IPG p. 36).', source: 'IPG p. 36' }),
   Object.freeze({ id: 'sleeper-agent', nom: 'Agent dormeur', resume: 'Le Patron sert secrètement une autre puissance, à son insu ; le MJ peut révéler cette personnalité cachée à tout moment (IPG p. 36).', source: 'IPG p. 36' }),
-  Object.freeze({ id: 'wheels-within-wheels', nom: 'Rouages dans les rouages', resume: 'Toile de mensonges si complexe que tout gain ou perte d\'Influence du Patron avec une faction est redirigé vers une autre faction (voir `factionRedirigee` dans `ajusterInfluencePatron`) ; l\'Influence personnelle n\'est pas touchée (IPG p. 36).', source: 'IPG p. 36' })
+  Object.freeze({ id: 'wheels-within-wheels', nom: 'Rouages dans les rouages', resume: 'Toile de mensonges si complexe que tout gain ou perte d\'Influence du Patron avec une faction est redirigé vers une autre faction (voir `factionRedirigee` dans `ajusterInfluencePatron`) ; l\'Influence personnelle n\'est pas touchée (IPG p. 36).', source: 'IPG p. 36' }),
+  // Liabilities Core de référence des fiches de Patrons Inquisiteurs pré-tirés et de leurs tables d10 (IGG p. 63-73) ; aucun delta d'Influence inventé.
+  Object.freeze({ id: 'convoluted-communicae', nom: 'Communicae alambiqués', resume: 'Le Patron ne communique avec ses acolytes que par messages codés et alambiqués (Core p. 37).', source: 'Core p. 37' }),
+  Object.freeze({ id: 'corrupt', nom: 'Corrompu', resume: 'Le Patron sert secrètement une autre force que le Dieu-Emperor : simple intérêt personnel ou cupidité criminelle, ou bien pire, la proie des Puissances du Chaos (Core p. 37).', source: 'Core p. 37' }),
+  Object.freeze({ id: 'demands-discretion', nom: 'Exige la discrétion', resume: 'Le Patron exige que son implication dans les missions reste privée ; il peut pénaliser ceux qui utilisent son Influence sans raison valable (Core p. 38).', source: 'Core p. 38' }),
+  Object.freeze({ id: 'hallowed-ignorance', nom: 'Sainte ignorance', resume: 'Le Patron croit l\'ignorance vertueuse pour ses subordonnés et peut supprimer les informations qu\'il juge inutiles (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'incessant-updates', nom: 'Mises à jour incessantes', resume: 'Le Patron exige des rapports constants et importuns sur l\'avancement des missions (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'meticulous-archivist', nom: 'Archiviste méticuleux', resume: 'Le Patron consigne méticuleusement toutes les actions du groupe dans des archives (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'obsolete-observer', nom: 'Observateur obsolète', resume: 'Un serviteur équipé d\'un pict-enregistreur documente les exploits du groupe, parfois en gênant la mission (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'overextended', nom: 'Surdimensionné', resume: 'Le Patron est constamment occupé par de nombreux complots, missions et affectations et se rend rarement disponible : en pleine mission, obtenir de lui informations, équipement ou argent est presque impossible (Core p. 40).', source: 'Core p. 40' }),
+  Object.freeze({ id: 'paranoid', nom: 'Paranoïaque', resume: 'Le Patron ne fait confiance à personne, y compris au groupe : rapports questionnés, surveillance, missions suicidaires possibles (Core p. 40).', source: 'Core p. 40' }),
+  Object.freeze({ id: 'pious-stipulations', nom: 'Stipulations pieuses', resume: 'Le Patron impose des exigences de piété strictes qui compliquent les missions (Core p. 40).', source: 'Core p. 40' }),
+  Object.freeze({ id: 'revisionist', nom: 'Révisionniste', resume: 'Le Patron falsifie les rapports et déforme la vérité pour vivre sa propre version de la réalité, qu\'il attend du groupe qu\'elle reste conforme (Core p. 40).', source: 'Core p. 40' }),
+  Object.freeze({ id: 'strange-tastes', nom: 'Goûts bizarres', resume: 'Le Patron a des goûts étranges ou malsains qui embarrassent ses acolytes (Core p. 41).', source: 'Core p. 41' }),
+  Object.freeze({ id: 'warped-visions', nom: 'Visions déformées', resume: 'Le Patron subit des visions (cauchemars nés du Warp ou préscience envoyée par l\'Empereur) qui envoient les acolytes sur de fausses pistes : indices et objectifs tirés de ses hallucinations spectrales, brouillant ses desseins (Core p. 41).', source: 'Core p. 41' }),
+  Object.freeze({ id: 'witch-hunter', nom: 'Chasseur de sorcières', resume: 'Le Patron poursuit les psykers pour les livrer aux dîmes des Black Ships, voire exige la tête des psykers errants (Core p. 41).', source: 'Core p. 41' }),
+  // IGG p. 71 : Liability inédite de la fiche de Konstan Serranus, sans delta d'Influence.
+  Object.freeze({ id: 'utter-purity', nom: 'Pureté absolue', resume: 'Le Patron exige une pureté sans compromis et punit sévèrement quiconque touche au Warp, aux psykers, aux xenos, aux mutants ou aux hérétiques (jusqu\'à l\'amputation, l\'exécution ou l\'arco-flagellation) ; aucun ajustement d\'Influence (IGG p. 71).', source: 'IGG p. 71' })
 ]);
 
 /** Recherche un Boon par id ; lève un RangeError si inconnu. */
@@ -834,9 +909,9 @@ export function definirPatron(campagne, donnees = {}) {
   }
   if (donnees.philosophie !== undefined && donnees.philosophie !== null && String(donnees.philosophie) !== '') {
     patron.philosophie = String(donnees.philosophie);
-    const philo = PHILOSOPHIES_INQUISITION.find(p => p.id === patron.philosophie);
-    if (philo) patron.axe = philo.axe; // axe puritain/radical déduit de la Philosophie (IPG p. 29)
-    else consulterPhilosophie(patron.philosophie); // lève un RangeError si inconnue
+    const philo = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === patron.philosophie);
+    if (philo) patron.axe = philo.axe; // axe puritain/radical déduit de la Philosophie (IPG p. 29 ; IGG p. 15-29)
+    else consulterPhilosophieInquisition(patron.philosophie); // lève un RangeError si inconnue
   }
   if (donnees.axe !== undefined && donnees.axe !== null && String(donnees.axe) !== '') {
     patron.axe = String(donnees.axe); // axe puritain/radical explicite (IPG p. 29)
@@ -971,17 +1046,27 @@ export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron 
 // ---------------------------------------------------------------------------
 
 /**
- * Ajoute un Contact (Core p. 193) : `{ id, nom, factionId, persoId, influence, role, source }`,
- * `influence` bornée -5..+5 et à +1 par défaut. Renvoie un nouvel état de campagne.
+ * Ajoute un Contact (Core p. 193 ; IGG p. 123-124) : `{ id, nom, factionId, persoId, influence, role, source, secret?, verrouilleChantage? }`,
+ * `influence` bornée -5..+5 et à +1 par défaut. `factionId: null` = Contact hors faction
+ * (IGG p. 123 : « outside known Factions ») ; une faction chaîne inconnue lève toujours un
+ * RangeError. Un `factionId` absent (`undefined`) est lu comme `null` (règle du projet :
+ * un champ facultatif absent se lit comme vide). `secret` et `verrouilleChantage` sont
+ * facultatifs et lus comme `false` si absents (IGG p. 124 : le chantage peut verrouiller
+ * l'Influence au lieu de la dégrader).
+ * Renvoie un nouvel état de campagne.
  */
-export function ajouterContact(campagne, { nom, factionId, persoId, influence = 1, role = '', source = '' } = {}) {
+export function ajouterContact(campagne, { nom, factionId, persoId, influence = 1, role = '', source = '', secret = false, verrouilleChantage = false } = {}) {
   const n = String(nom ?? '').trim();
   if (!n) throw new RangeError('Le Contact exige un nom.');
-  consulterFaction(factionId);
+  let faction = null;
+  if (factionId !== null && factionId !== undefined) {
+    faction = String(factionId);
+    consulterFaction(faction); // lève un RangeError si la faction est inconnue
+  }
   const perso = String(persoId ?? '').trim();
   if (!perso) throw new RangeError('persoId requis pour un Contact.');
   const id = `contact-${(campagne.contacts ?? []).length + 1}`;
-  const contact = { id, nom: n, factionId, persoId: perso, influence: clampInfluence(influence), role: String(role ?? ''), source: String(source ?? '') };
+  const contact = { id, nom: n, factionId: faction, persoId: perso, influence: clampInfluence(influence), role: String(role ?? ''), source: String(source ?? ''), secret: Boolean(secret), verrouilleChantage: Boolean(verrouilleChantage) };
   return {
     ...clone(campagne),
     contacts: [...(campagne.contacts ?? []), contact],
@@ -991,22 +1076,85 @@ export function ajouterContact(campagne, { nom, factionId, persoId, influence = 
 
 /**
  * Ajuste l'Influence d'un Contact (bornée -5..+5, Core p. 192-193), consigné dans le
- * journal. Renvoie un nouvel état de campagne.
+ * journal. `options.forcer` contourne le verrouillage par chantage. Renvoie un nouvel
+ * état de campagne.
+ * IGG p. 124 : quand le Contact a été forcé par le chantage (`verrouilleChantage: true`),
+ * son Influence est verrouillée à sa valeur actuelle au lieu de se dégrader — jusqu'à ce
+ * que le Contact se libère (`forcer: true`).
  */
-export function modifierInfluenceContact(campagne, contactId, delta, motif = '') {
+export function modifierInfluenceContact(campagne, contactId, delta, motif = '', options = {}) {
   const brut = Math.trunc(Number(delta) || 0);
+  const forcer = options?.forcer === true;
+  const original = (campagne.contacts ?? []).find(c => c.id === contactId);
+  if (!original) throw new RangeError(`Contact inconnu : ${contactId}`);
+  const verrouille = original.verrouilleChantage === true && brut < 0 && !forcer;
+  const applique = verrouille ? 0 : brut;
   const contacts = (campagne.contacts ?? []).map(c => {
     if (c.id !== contactId) return c;
-    const apres = clampInfluence((c.influence ?? 0) + brut);
-    return { ...c, influence: apres };
+    return { ...c, influence: clampInfluence((c.influence ?? 0) + applique) };
   });
-  if (!contacts.some(c => c.id === contactId)) throw new RangeError(`Contact inconnu : ${contactId}`);
-  const avant = campagne.contacts.find(c => c.id === contactId).influence ?? 0;
+  const avant = original.influence ?? 0;
   const apres = contacts.find(c => c.id === contactId).influence;
   return {
     ...clone(campagne),
     contacts,
-    journal: [...(campagne.journal ?? []), { type: 'contact-influence', contactId, delta: brut, avant, apres, motif: String(motif ?? '') }]
+    journal: [...(campagne.journal ?? []), { type: 'contact-influence', contactId, delta: brut, applique, avant, apres, ...(verrouille ? { bloque: true } : {}), motif: String(motif ?? '') }]
+  };
+}
+
+/**
+ * Dégrade l'Influence d'un Contact laissé inactif (IGG p. 123 : un Contact négligé trop
+ * longtemps devient complaisant ou détaché, sa loyauté se dégrade) : -1 d'Influence,
+ * bornée -5..+5, consigné dans le journal. Un Contact dont l'Influence est verrouillée par
+ * le chantage (`verrouilleChantage: true`, IGG p. 124) ne se dégrade pas. Renvoie un
+ * nouvel état de campagne.
+ * Note : le livre dit seulement que la loyauté se dégrade (IGG p. 123) ; le pas fixe
+ * de -1 est un choix de l'outil, consigné dans le champ `note` de l'entrée de journal.
+ */
+export function degraderContactInactif(campagne, contactId, motif = 'contact-inactif') {
+  const original = (campagne.contacts ?? []).find(c => c.id === contactId);
+  if (!original) throw new RangeError(`Contact inconnu : ${contactId}`);
+  const verrouille = original.verrouilleChantage === true;
+  const brut = -1;
+  const applique = verrouille ? 0 : brut;
+  const contacts = (campagne.contacts ?? []).map(c => c.id === contactId ? { ...c, influence: clampInfluence((c.influence ?? 0) + applique) } : c);
+  const avant = original.influence ?? 0;
+  const apres = contacts.find(c => c.id === contactId).influence;
+  return {
+    ...clone(campagne),
+    contacts,
+    journal: [...(campagne.journal ?? []), { type: 'contact-inactif', contactId, delta: brut, applique, avant, apres, ...(verrouille ? { bloque: true } : {}), motif: String(motif ?? ''), note: 'IGG p. 123 dit seulement que la loyauté se dégrade ; le pas de -1 est un choix de l\'outil.' }]
+  };
+}
+
+/**
+ * Influence effective d'un Contact (IGG p. 123) : Influence personnelle du Contact +
+ * Influence de sa faction si elle est présente (Influence personnelle du personnage propriétaire),
+ * le tout borné -5..+5 (Core p. 192).
+ * Note IGG p. 123 : l'Influence du Patron sert de niveau initial (baseline) d'un nouveau
+ * Contact d'une faction existante, pas à l'Influence effective ; l'option `utiliserPatron`
+ * ne fait que relire ce niveau côté Patron. Ex. +2 avec le Contact et -1 avec la faction ->
+ * +1 effectif. Un Contact hors faction (`factionId: null`) n'a que son Influence personnelle.
+ * Lève un RangeError si le Contact est inconnu. Renvoie
+ * `{ contactId, influenceContact, factionId, influenceFaction, effective }`.
+ */
+export function influenceEffectiveContact(campagne, contactId, { utiliserPatron = false } = {}) {
+  const contact = (campagne.contacts ?? []).find(c => c.id === contactId);
+  if (!contact) throw new RangeError(`Contact inconnu : ${contactId}`);
+  const influenceContact = Math.trunc(Number(contact.influence ?? 0));
+  let influenceFaction = 0;
+  if (contact.factionId) {
+    consulterFaction(contact.factionId);
+    influenceFaction = utiliserPatron
+      ? Math.trunc(Number((campagne.influencePatron ?? {})[contact.factionId] ?? 0))
+      : Math.trunc(Number(((campagne.influencePersonnelle ?? {})[contact.persoId] ?? {})[contact.factionId] ?? 0));
+  }
+  return {
+    contactId,
+    influenceContact,
+    factionId: contact.factionId ?? null,
+    influenceFaction,
+    effective: clampInfluence(influenceContact + influenceFaction) // bornée -5..+5, Core p. 192
   };
 }
 
@@ -1855,4 +2003,375 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
   if (factionGain) etat = ajusterInfluencePatron(etat, String(factionGain), +1, 'crise-de-foi');
   etat = { ...etat, journal: [...etat.journal, { type: 'crise-de-foi', axeAvant: axeActuel, axeApres: etat.patron.axe, nouveauBoon: nouveauBoon ?? null, nouvelleLiability: nouvelleLiability ?? null, factionGain: factionGain ?? null }] };
   return etat;
+}
+
+// ---------------------------------------------------------------------------
+// Inquisition GM's Guide : 6 Patrons Inquisiteurs pré-tirés (IGG p. 62-73)
+// ---------------------------------------------------------------------------
+
+/**
+ * Tables d10 « Additional Boons and Liabilities » des 6 Patrons Inquisiteurs pré-tirés
+ * (IGG p. 63, 65, 67, 69, 71, 73) : 5 tranches `1-2..9-10`, chaque entrée cite un Boon et
+ * une Liability de référence `{ min, max, boon: { id, nom, source }, liability: { id, nom, source, note? }, page }`.
+ * Alignements lus dans inquisition-mj.raw.txt. Coquille imprimée : « Sanctum Obscuris »
+ * (IGG p. 73) pour Sanctum Obscurus ; l'id retenu est `sanctum-obscurus`.
+ */
+export const TABLES_BOONS_LIABILITES_PATRONS_MJ = Object.freeze({
+  'ksenia-baek': Object.freeze({ de: 'd10', page: 63, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'clandestine-inquisition-training-facility', nom: 'Installation d\'entraînement clandestine de l\'Inquisition', source: 'Core p. 30' }), liability: Object.freeze({ id: 'corrupt', nom: 'Corrompu', source: 'Core p. 37' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'contact-network', nom: 'Réseau de contacts', source: 'Core p. 31' }), liability: Object.freeze({ id: 'overextended', nom: 'Surdimensionné', source: 'Core p. 40' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'null-sanctum', nom: 'Sanctum null', source: 'Core p. 34' }), liability: Object.freeze({ id: 'strange-tastes', nom: 'Goûts bizarres', source: 'Core p. 41' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'psychic-protection', nom: 'Protection psychique', source: 'Core p. 34' }), liability: Object.freeze({ id: 'suspect', nom: 'Suspect', source: 'Core p. 41', note: 'Cible : Inquisition (IGG p. 63).' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'psyker-support', nom: 'Soutien psyker', source: 'Core p. 34' }), liability: Object.freeze({ id: 'warped-visions', nom: 'Visions déformées', source: 'Core p. 41' }) })
+  ]) }),
+  'aegidius-halikarn': Object.freeze({ de: 'd10', page: 65, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'clandestine-inquisition-training-facility', nom: 'Installation d\'entraînement clandestine de l\'Inquisition', source: 'Core p. 30' }), liability: Object.freeze({ id: 'corrupt', nom: 'Corrompu', source: 'Core p. 37' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'cleansing-flame', nom: 'Flamme purificatrice', source: 'Core p. 31' }), liability: Object.freeze({ id: 'incessant-updates', nom: 'Mises à jour incessantes', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'cover-story', nom: 'Histoire de couverture', source: 'Core p. 31' }), liability: Object.freeze({ id: 'known-meddler', nom: 'Mêlé-partout notoire', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'plausible-deniability', nom: 'Déni plausible', source: 'Core p. 34' }), liability: Object.freeze({ id: 'revisionist', nom: 'Révisionniste', source: 'Core p. 40' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'strategos-extremis', nom: 'Strategos extremis', source: 'Core p. 35' }), liability: Object.freeze({ id: 'suspect', nom: 'Suspect', source: 'Core p. 41' }) })
+  ]) }),
+  'sylvestrine-horst': Object.freeze({ de: 'd10', page: 67, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'clandestine-inquisition-training-facility', nom: 'Installation d\'entraînement clandestine de l\'Inquisition', source: 'Core p. 30' }), liability: Object.freeze({ id: 'crisis-of-faith', nom: 'Crise de foi', source: 'IPG p. 35' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'deploy-devout', nom: 'Déploiement de dévots', source: 'Core p. 31' }), liability: Object.freeze({ id: 'incessant-updates', nom: 'Mises à jour incessantes', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'noble-blood', nom: 'Sang noble', source: 'Core p. 34' }), liability: Object.freeze({ id: 'meticulous-archivist', nom: 'Archiviste méticuleux', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'spy-network', nom: 'Réseau d\'espions', source: 'Core p. 35' }), liability: Object.freeze({ id: 'obsolete-observer', nom: 'Observateur obsolète', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'strategos-extremis', nom: 'Strategos extremis', source: 'Core p. 35' }), liability: Object.freeze({ id: 'pious-stipulations', nom: 'Stipulations pieuses', source: 'Core p. 40' }) })
+  ]) }),
+  'alis-raud': Object.freeze({ de: 'd10', page: 69, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'backchannel-contacts', nom: 'Contacts clandestins', source: 'Core p. 30' }), liability: Object.freeze({ id: 'abrupt', nom: 'Abrupt', source: 'Core p. 37' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'blackmailer', nom: 'Maître chanteur', source: 'Core p. 30' }), liability: Object.freeze({ id: 'excommunicated', nom: 'Excommunié', source: 'Core p. 38' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'cover-story', nom: 'Histoire de couverture', source: 'Core p. 31' }), liability: Object.freeze({ id: 'loose-cannon', nom: 'Tête brûlée', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'forger', nom: 'Faussaire', source: 'Core p. 32' }), liability: Object.freeze({ id: 'psyker-slayer', nom: 'Tueur de psykers', source: 'Core p. 40' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'witch-hunt', nom: 'Chasse aux sorcières', source: 'Core p. 36' }), liability: Object.freeze({ id: 'saboteur', nom: 'Saboteur', source: 'Core p. 41' }) })
+  ]) }),
+  'konstan-serranus': Object.freeze({ de: 'd10', page: 71, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'adeptus-mechanicus-instruction', nom: 'Instruction de l\'Adeptus Mechanicus', source: 'Core p. 29' }), liability: Object.freeze({ id: 'abrupt', nom: 'Abrupt', source: 'Core p. 37' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'cleansing-flame', nom: 'Flamme purificatrice', source: 'Core p. 31' }), liability: Object.freeze({ id: 'enemy', nom: 'Ennemi', source: 'Core p. 38', note: 'Inquisitor Eskender Thracius (IGG p. 72).' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'ideologue-crusader', nom: 'Croisé idéologue', source: 'Core p. 32' }), liability: Object.freeze({ id: 'incessant-updates', nom: 'Mises à jour incessantes', source: 'Core p. 39' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'purification-rituals', nom: 'Rituels de purification', source: 'Core p. 34' }), liability: Object.freeze({ id: 'paranoid', nom: 'Paranoïaque', source: 'Core p. 40' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'strategos-extremis', nom: 'Strategos extremis', source: 'Core p. 35' }), liability: Object.freeze({ id: 'unorthodox-beliefs', nom: 'Croyances hétérodoxes', source: 'Core p. 41' }) })
+  ]) }),
+  'eskender-thracius': Object.freeze({ de: 'd10', page: 73, entrees: Object.freeze([
+    Object.freeze({ min: 1, max: 2, boon: Object.freeze({ id: 'adeptus-mechanicus-instruction', nom: 'Instruction de l\'Adeptus Mechanicus', source: 'Core p. 29' }), liability: Object.freeze({ id: 'convoluted-communicae', nom: 'Communicae alambiqués', source: 'Core p. 37' }) }),
+    Object.freeze({ min: 3, max: 4, boon: Object.freeze({ id: 'arms-of-the-alien', nom: 'Armes de l\'alien (Aeldari)', source: 'IPG p. 32' }), liability: Object.freeze({ id: 'enemy', nom: 'Ennemi', source: 'Core p. 38', note: 'Inquisitor Konstan Serranus (IGG p. 71).' }) }),
+    Object.freeze({ min: 5, max: 6, boon: Object.freeze({ id: 'forbidden-archive', nom: 'Archive interdite', source: 'Core p. 32' }), liability: Object.freeze({ id: 'excommunicated', nom: 'Excommunié', source: 'Core p. 38' }) }),
+    Object.freeze({ min: 7, max: 8, boon: Object.freeze({ id: 'sanctum-obscurus', nom: 'Sanctum obscur', source: 'Core p. 35', note: 'Coquille imprimée « Sanctum Obscuris » (IGG p. 73) : le texte de la règle prime, id `sanctum-obscurus`.' }), liability: Object.freeze({ id: 'offended-the-omnissiah', nom: 'Omnimessie offensé', source: 'Core p. 40' }) }),
+    Object.freeze({ min: 9, max: 10, boon: Object.freeze({ id: 'tentative-alliance', nom: 'Alliance tactique', source: 'Core p. 36' }), liability: Object.freeze({ id: 'suspect', nom: 'Suspect', source: 'Core p. 41' }) })
+  ]) })
+});
+
+/**
+ * Les 6 Patrons Inquisiteurs pré-tirés du secteur Macharien (IGG p. 62-73) :
+ * `{ id, nom, faction: 'inquisition', ordo, philosophie, comportement, solde, boons, liabilities, influencePatron, tableAdditionnelle, note?, source }`.
+ * - `influencePatron` : Influence du Patron lue sur la fiche (IGG p. 63, 65, 67, 69, 71, 73),
+ *   incluant le +2 avec l'Inquisition (Core p. 42) ;
+ * - `tableAdditionnelle` : clé de la table d10 « Additional Boons and Liabilities » de la
+ *   fiche dans TABLES_BOONS_LIABILITES_PATRONS_MJ.
+ * Écart noté : la fiche de Ksenia Baek indique Ordo Hereticus (IGG p. 62-63) tandis que
+ * l'encart Ordo Malleus de l'IPG p. 27 la cite comme exemple ; la fiche IGG prime.
+ */
+export const PATRONS_INQUISITION_MJ = Object.freeze([
+  Object.freeze({
+    id: 'ksenia-baek', nom: 'Ksenia Baek', faction: 'inquisition', ordo: 'ordo-hereticus',
+    philosophie: 'thorian', comportement: 'Zealous', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'pall-in-the-warp', 'psychic-instruction']),
+    liabilities: Object.freeze(['obsessive-objective', 'witch-hunter']),
+    influencePatron: Object.freeze({ inquisition: 2, 'astra-telepathica': 1 }),
+    tableAdditionnelle: 'ksenia-baek',
+    note: 'Écart : l\'encart Ordo Malleus IPG p. 27 cite « Inquisitor Ksenia Baek », mais la fiche IGG p. 62-63 indique Ordo Hereticus ; la fiche IGG prime.',
+    source: 'IGG p. 62-63'
+  }),
+  Object.freeze({
+    id: 'aegidius-halikarn', nom: 'Aegidius Halikarn', faction: 'inquisition', ordo: 'ordo-hereticus',
+    philosophie: 'recongregator', comportement: 'Inscrutable', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'fearsome-reputation', 'sanctum-obscurus']),
+    liabilities: Object.freeze(['abrupt', 'demands-discretion', 'paranoid']),
+    influencePatron: Object.freeze({ inquisition: 2, mechanicus: -1, ministorum: -1, administratum: -1, 'libre-marchand': -1 }),
+    tableAdditionnelle: 'aegidius-halikarn',
+    source: 'IGG p. 64-65'
+  }),
+  Object.freeze({
+    id: 'sylvestrine-horst', nom: 'Sylvestrine Horst', faction: 'inquisition', ordo: 'ordo-hereticus',
+    philosophie: 'amalathian', comportement: 'Zealous', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'contact-network', 'sanctum-obscurus']),
+    liabilities: Object.freeze(['deadly-assignments', 'enemy-operatives']),
+    influencePatron: Object.freeze({ inquisition: 2, ministorum: 2 }),
+    tableAdditionnelle: 'sylvestrine-horst',
+    source: 'IGG p. 66-67'
+  }),
+  Object.freeze({
+    id: 'alis-raud', nom: 'Alis Raud', faction: 'inquisition', ordo: 'ordo-malleus',
+    philosophie: 'xanthism', comportement: 'Pragmatic', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'daemonshield', 'spy-network']),
+    liabilities: Object.freeze(['demands-discretion', 'known-meddler', 'obsessive-objective']),
+    influencePatron: Object.freeze({ inquisition: 2, infractionnistes: 2, 'astra-telepathica': -1, 'flotte-imperiale': -1 }),
+    tableAdditionnelle: 'alis-raud',
+    source: 'IGG p. 68-69'
+  }),
+  Object.freeze({
+    id: 'konstan-serranus', nom: 'Konstan Serranus', faction: 'inquisition', ordo: 'ordo-xenos',
+    philosophie: 'monodominant', comportement: 'Wrathful', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'augmetics-bay', 'servitor-clade']),
+    liabilities: Object.freeze(['dogmatic', 'obsolete-observer', 'utter-purity']),
+    influencePatron: Object.freeze({ inquisition: 2, mechanicus: 2 }),
+    tableAdditionnelle: 'konstan-serranus',
+    source: 'IGG p. 70-71'
+  }),
+  Object.freeze({
+    id: 'eskender-thracius', nom: 'Eskender Thracius', faction: 'inquisition', ordo: 'ordo-xenos',
+    philosophie: 'isstvanian', comportement: 'Pragmatic', solde: 'standard',
+    boons: Object.freeze(['limitless-authority', 'dubious-allies', 'xenotechnician']),
+    liabilities: Object.freeze(['demands-discretion', 'hallowed-ignorance', 'heretek-connection']),
+    influencePatron: Object.freeze({ inquisition: 2, mechanicus: -1, administratum: -1 }),
+    tableAdditionnelle: 'eskender-thracius',
+    source: 'IGG p. 72-73'
+  })
+]);
+
+// ---------------------------------------------------------------------------
+// Inquisition GM's Guide : 10 Contacts nommés (IGG p. 125-134)
+// ---------------------------------------------------------------------------
+
+/**
+ * Les 10 Contacts nommés de l'Inquisition (IGG p. 125-134), présets structurés hors prose :
+ * `{ id, nom, role, factionId, statblockBase, modifsProfil, compagnon?, source }`.
+ * `factionId: null` = Contact hors faction (Lethic Arandir, IGG p. 131). `statblockBase` =
+ * statblock de référence du Core ; `modifsProfil` = modifications structurées de ce
+ * statblock (compétences retirées/ajoutées, traits, armes, pouvoirs).
+ */
+export const CONTACTS_INQUISITION_MJ = Object.freeze([
+  Object.freeze({
+    id: 'agira-chernov', nom: 'Agira Chernov', role: 'Clerc de l\'Administratum', factionId: 'administratum',
+    statblockBase: 'Adept de l\'Administratum (Core p. 325)',
+    modifsProfil: Object.freeze({ retirerCompetences: Object.freeze(['Intuition (Humains)']), ajouterCompetences: Object.freeze({ 'Linguistique (Chiffres)': 60, 'Lore (Interdit)': 70, 'Lore (Adeptus Terra)': 70 }) }),
+    source: 'IGG p. 125'
+  }),
+  Object.freeze({
+    id: 'celestina-visconti', nom: 'Celestina Visconti', role: 'Socialite', factionId: 'ministorum',
+    statblockBase: 'Prêtre du Ministorum (Core p. 332)',
+    modifsProfil: Object.freeze({}),
+    compagnon: Object.freeze({ id: 'modesta', nom: 'Modesta', role: 'Servo-crâne assistant', statblockBase: 'Servo-crâne (Core p. 323)', note: 'Châssis fait du crâne d\'une ancienne peer ; la lame fichée dans son front est un couteau avec le trait Inflict (Empoisonné) et la modification Tranchant mono, retirable uniquement par Celestina (IGG p. 126).' }),
+    source: 'IGG p. 126'
+  }),
+  Object.freeze({
+    id: 'darius-dauphine', nom: 'Darius Dauphine', role: 'Gardien de prison', factionId: 'astra-militarum',
+    statblockBase: 'Commissaire (Core p. 330)',
+    modifsProfil: Object.freeze({ retirerTraits: Object.freeze(['Exécution sommaire']), ajouterTraits: Object.freeze(['Attaque de spécialiste Charge de démolition (Core p. 329)']) }),
+    source: 'IGG p. 127'
+  }),
+  Object.freeze({
+    id: 'hogarth-drevet', nom: 'Hogarth Drevet', role: 'Croyant impérial', factionId: 'ministorum',
+    statblockBase: 'Dévot (Core p. 331)',
+    modifsProfil: Object.freeze({ armes: Object.freeze([Object.freeze({ nom: 'Épée-tronçonneuse', competence: 'Mêlée (Une main)', seuil: 25, degats: '5 + différence de DR', traits: Object.freeze(['Bruyante', 'Rend (2)']) })]) }),
+    source: 'IGG p. 128'
+  }),
+  Object.freeze({
+    id: 'vesta-lorraine', nom: 'Vesta Lorraine', role: 'Marchande d\'art', factionId: 'libre-marchand',
+    statblockBase: 'Marchand (Core p. 338)',
+    modifsProfil: Object.freeze({ ajouterCompetences: Object.freeze({ 'Lore (Commerce silencieux)': 70, 'Tech (Ingénierie)': 60 }) }),
+    source: 'IGG p. 129'
+  }),
+  Object.freeze({
+    id: 'jerithin-hammer', nom: 'Jerithin Hammer', role: 'Chasseur de primes', factionId: 'infractionnistes',
+    statblockBase: 'Chasseur de primes (Core p. 342)',
+    modifsProfil: Object.freeze({ statblocksReseau: 'Gangster et Dreg (Core p. 340) pour son réseau d\'informateurs et de coureurs' }),
+    source: 'IGG p. 130'
+  }),
+  Object.freeze({
+    id: 'lethic-arandir', nom: 'Lethic Arandir', role: 'Chercheuse (psykers errants)', factionId: null,
+    statblockBase: 'Psykers errants (Core p. 346)',
+    modifsProfil: Object.freeze({ pouvoirs: 'Pouvoirs psychiques mineurs et de Divination du statblock (Core p. 346, 174-176)' }),
+    source: 'IGG p. 131'
+  }),
+  Object.freeze({
+    id: 'mizo-leskar', nom: 'Mizo Leskar', role: 'Astropath', factionId: 'astra-telepathica',
+    statblockBase: 'Astropath (Core p. 320)',
+    modifsProfil: Object.freeze({ pouvoirs: Object.freeze(['Discerner les mensonges', 'Pisteur', 'Vue perçante (IPG p. 71-72)']) }),
+    source: 'IGG p. 132'
+  }),
+  Object.freeze({
+    id: 'orhys-phi-07et', nom: 'Orhys-Phi-07et', role: 'Explorateur échoué', factionId: 'mechanicus',
+    statblockBase: 'Tech-Prêtre (Core p. 324)',
+    modifsProfil: Object.freeze({ note: 'Vaste réseau de communication avec d\'autres Explorateurs, Tech-Priests et datavaults du Mechanicus (IGG p. 133).' }),
+    source: 'IGG p. 133'
+  }),
+  Object.freeze({
+    id: 'zarin-varuna', nom: 'Zarin Varuna', role: 'Officier logistique', factionId: 'libre-marchand',
+    statblockBase: 'Contrebandier (Core p. 341)',
+    modifsProfil: Object.freeze({ ajouterCompetences: Object.freeze({ 'Intuition (Aeldari)': 70, 'Intuition (Votann)': 70, 'Linguistique (Aeldari)': 60, 'Linguistique (Votann)': 60, 'Lore (Aeldari)': 70, 'Lore (Votann)': 70 }), entourage: 'Trois hommes d\'armes (Core p. 337) : Nila Lensk, Laskor Rausch, Ekhter Viers, protégeant son Arvus Lighter.' }),
+    source: 'IGG p. 134'
+  })
+]);
+
+// ---------------------------------------------------------------------------
+// Inquisition GM's Guide : Débriefing (p. 60) et 8 tables d10 MJ (p. 56-61)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bonus de Débriefing (IGG p. 60) : chaque preuve présentée au Patron pendant le
+ * débriefing vaut +1 DR sur les tests de Sociabilité faits en conversation avec lui.
+ * Renvoie un entier >= 0.
+ */
+export function calculerBonusDebriefing({ nbPreuves = 0 } = {}) {
+  return Math.max(0, Math.trunc(Number(nbPreuves) || 0));
+}
+
+/**
+ * Débriefing avec un Patron Inquisiteur (IGG p. 60) : test de justification (compétence
+ * `competence`, carac de repli `carac`), difficulté au choix du MJ entre `intermediaire`
+ * (Intermédiaire +0) et `tres-ardu` (Très ardu -30) — la plage imprimée « Challenging (+0)
+ * à Very Hard (-30) » ; toute autre difficulté lève RangeError. Le bonus de débriefing
+ * (+1 DR par preuve, `calculerBonusDebriefing`) s'ajoute à `bonusDR`. Le jet d100 est
+ * fourni par `des` et le résultat consigné dans le journal (type 'debriefing').
+ * Renvoie `{ campagne, resultat, bonusDR, nbPreuves }` (campagne = nouvel état).
+ */
+export function resoudreDebriefing(campagne, { participant = null, nbPreuves = 0, competence = 'Rapport', carac = 'Soc', seuil = null, difficulte = 'intermediaire', bonusDR = 0, avantages = [], desavantages = [] } = {}, des = null) {
+  const DIFFS_DEBRIEFING = ['intermediaire', 'difficile', 'ardu', 'tres-ardu']; // IGG p. 60
+  if (!DIFFS_DEBRIEFING.includes(difficulte)) throw new RangeError(`Difficulté de débriefing hors de intermediaire..tres-ardu : ${difficulte} (IGG p. 60)`);
+  const persoId = participant?.id ?? participant?.nom ?? null;
+  const nPreuves = Math.trunc(Number(nbPreuves) || 0);
+  const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, competence, carac);
+  const bonus = calculerBonusDebriefing({ nbPreuves: nPreuves }) + Math.trunc(Number(bonusDR) || 0);
+  const jet = d100(des, { motif: 'debriefing', participant: persoId ?? undefined, competence, nbPreuves: nPreuves });
+  const resultat = prevoirTest({ seuil: seuilEffectif, jet, difficulte, avantages, desavantages, bonusDR: bonus });
+  const etat = {
+    ...clone(campagne),
+    journal: [...(campagne.journal ?? []), { type: 'debriefing', participant: persoId, competence, seuil: seuilEffectif, nbPreuves: nPreuves, bonusDR: bonus, resultat: clone(resultat) }]
+  };
+  return { campagne: etat, resultat, bonusDR: bonus, nbPreuves: nPreuves };
+}
+
+/**
+ * Table d10 de construction d'une Rosette d'Inquisiteur (IGG p. 56) :
+ * `{ min, max, id, nom, resume, page }`.
+ */
+export const TABLE_ROSETTE_CONSTRUCTION = Object.freeze([
+  Object.freeze({ min: 1, max: 1, id: 'argent-electoo', nom: 'Argent et électoo', resume: 'Rosette d\'argent incrustée de circuits façon électoo ; quand l\'Inquisiteur engage ses capteurs génétiques, ses circuits scintillent.', page: 56 }),
+  Object.freeze({ min: 2, max: 2, id: 'os-culture-adn', nom: 'Os de culture (ADN)', resume: 'Os de culture prélevé sur l\'ADN propre de l\'Inquisiteur, portant naturellement son marqueur génétique.', page: 56 }),
+  Object.freeze({ min: 3, max: 3, id: 'marbre-noir', nom: 'Marbre noir', resume: 'Marbre noir taillé en icône de l\'Inquisition ; glacé en permanence mais réputé brûler la chair des impurs.', page: 56 }),
+  Object.freeze({ min: 4, max: 4, id: 'os-seigneur-oublie', nom: 'Os de seigneur oublié', resume: 'Os d\'un Inquisitor Lord oublié de longue date, incrusté d\'argent poli formant un script illisible et le symbole de l\'Inquisition.', page: 56 }),
+  Object.freeze({ min: 5, max: 5, id: 'plasteel-saint', nom: 'Plasteel d\'un saint', resume: 'Couches de plasteel endommagé ayant appartenu à un saint, récupéré sur un ancien champ de bataille.', page: 56 }),
+  Object.freeze({ min: 6, max: 6, id: 'metal-inconnu-hologramme', nom: 'Métal inconnu et hologramme', resume: 'Dalle de métal inconnu très dense ; au verrouillage génétique, projette un hologramme miniature du visage de l\'Inquisiteur et de ses accréditations.', page: 56 }),
+  Object.freeze({ min: 7, max: 7, id: 'verre-sablier-terra', nom: 'Sablier de verre de Terra', resume: 'Verre durci en sablier rempli de sable fin ; stries de Haut-Gothique gravées listant les Inquisiteurs passés et proclamant que le sable vient de Terra.', page: 56 }),
+  Object.freeze({ min: 8, max: 8, id: 'ceramique-bataille', nom: 'Céramite de bataille', resume: 'Céramite usée par les batailles ; de minutieuses gravures relatent comment sa protection a sauvé ses précédents porteurs.', page: 56 }),
+  Object.freeze({ min: 9, max: 9, id: 'rockcrete-cathedrum', nom: 'Rockcrete de cathedrum', resume: 'Rockcrete des ruines d\'un cathedrum (site d\'une bataille contre un ennemi de l\'Ordos), taillé en encensoir dont la chambre interne contient partiellement le liquide céphalorachidien de l\'Inquisiteur.', page: 56 }),
+  Object.freeze({ min: 10, max: 10, id: 'sceaux-purete', nom: 'Sceaux de pureté', resume: 'Sceaux de pureté densément empilés et laqués pour fusionner ; le conglomérat de textes forme un hymne orthopraxique disjoint qui persiste dans l\'esprit.', page: 56 })
+]);
+
+/** Table d10 des fonctions de Rosette de l'Ordo Hereticus (IGG p. 57). `etats` = ids de `ETATS` (regles.js). */
+export const TABLE_ROSETTE_HERETICUS = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'focus-psychique', nom: 'Focus psychique', resume: 'Rosette imprégnée d\'énergie psychique autrefois sanctionnée : sert de Focus psychique et permet un test de Psyniscience avec Avantage une fois par jour.', page: 57 }),
+  Object.freeze({ min: 3, max: 4, id: 'os-serviteur-vide', nom: 'Os de servant vide', resume: 'Incorpore les os d\'un servant vide de l\'Inquisition ; en dépensant un point de Destin, les psykers à portée Moyenne doivent réussir un test Difficile (-10) de Discipline (Sang-froid) ou être Sonné pendant 3 rounds.', etats: Object.freeze(['sonne']), page: 57 }),
+  Object.freeze({ min: 5, max: 6, id: 'glyphes-dissipation', nom: 'Glyphes de dissipation', resume: 'Glyphes hexagrammiques archaïques accélérant la dissipation de l\'énergie psychique : une action suffit pour réduire de moitié la Charge Warp courante ; les glyphes retrouvent leur efficacité après une semaine.', page: 57 }),
+  Object.freeze({ min: 7, max: 8, id: 'scanner-faute-ame', nom: 'Scanner faute-âme', resume: 'Technologie cryptique proche d\'un scanner faute-âme : une fois par jour, Avantage sur un test de Perception, Intuition ou Navigation pour traquer hérétiques, psykers fuyards ou mutants.', page: 57 }),
+  Object.freeze({ min: 9, max: 10, id: 'psyocculum', nom: 'Psyocculum', resume: 'Enchevêtrée de matériaux psychoactifs proches d\'un psyocculum : de à peine détectables micro-vibrations quand elle approche d\'un démon ou d\'un psyker à portée Moyenne.', page: 57 })
+]);
+
+/** Table d10 des fonctions de Rosette de l'Ordo Malleus (IGG p. 57). */
+export const TABLE_ROSETTE_MALLEUS = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'cristal-alarme-warp', nom: 'Cristal d\'alarme Warp', resume: 'Structure cristalline psycho-active sensible qui vibre et tinte de façon menaçante quand le réel est brisé par un portail Warp ou une incursion démoniaque dans un rayon de 1 km.', page: 57 }),
+  Object.freeze({ min: 3, max: 4, id: 'glyphes-anti-pouvoir', nom: 'Glyphes anti-pouvoir', resume: 'Glyphes hexagrammiques dissimulés : quand un pouvoir psychique cible le porteur, présenter la rosette impose un Désavantage au test de Maîtrise psychique ; les glyphes se consument alors brièvement et se restaurent après une heure de méditation et de dévotion.', page: 57 }),
+  Object.freeze({ min: 5, max: 6, id: 'noyau-null', nom: 'Noyau de Null Rod', resume: 'Cœur proche d\'une Null Rod : utilisable en attaque de mêlée contre une cible ayant un Seuil Warp, l\'attaque gagne Rend (X) où X est la Charge Warp courante de la cible ; l\'effet demande une semaine pour recharger.', page: 57 }),
+  Object.freeze({ min: 7, max: 8, id: 'aura-scrye', nom: 'Aura-scrye', resume: 'Miniature d\'aura-scrye, technologie rare fonctionnant comme un auspex (Core p. 145) mais conçue pour détecter les démons : fonctionne une heure avant de nécessiter 12 heures de recharge.', page: 57 }),
+  Object.freeze({ min: 9, max: 10, id: 'geller-miniature', nom: 'Champ Geller miniaturisé', resume: 'Rosette véritablement ancienne bâtie autour d\'un générateur de champ Geller miniaturisé : activation en Action avec un test Très ardu (-30) de Tech pour protéger le porteur, pendant un nombre d\'heures égal au DR, des périls du Warp, phénomènes du Warp et pouvoirs psychiques, ou bien les chasser du Warp vers le monde réel ; un haut Magos du Mechanicus peut recharger l\'appareil.', page: 57 })
+]);
+
+/** Table d10 des fonctions de Rosette de l'Ordo Xenos (IGG p. 57). `etats` = ids de `ETATS` (regles.js). */
+export const TABLE_ROSETTE_XENOS = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'traduction-interdit', nom: 'Traduction (Interdit)', resume: 'Technologies de traduction archaïques câblées dans la rosette : leur utilisateur peut faire un test de Linguistique (Interdit) avec Avantage une fois par jour.', page: 57 }),
+  Object.freeze({ min: 3, max: 4, id: 'scanners-provenance', nom: 'Scanners de provenance', resume: 'Système anachronique de scanners déterminant la provenance d\'une technologie : un test Difficile (-10) de Tech permet de dire si une espèce xenos a pu la construire.', page: 57 }),
+  Object.freeze({ min: 5, max: 6, id: 'laspistolet-jokaero', nom: 'Laspistolet Jokaero', resume: 'Modifications Jokaero dont un digi-laser : la rosette fait office de laspistol dont le chargeur se régénère entièrement 24 heures après le tir, alimenté par une source Jokaero.', page: 57 }),
+  Object.freeze({ min: 7, max: 8, id: 'cri-xenos', nom: 'Cri xenos', resume: 'Émission d\'un cri aigu débilitant audible d\'une seule espèce xenos choisie (Aeldari et Drukhari, Orques, T\'au ou Kroot) à portée Moyenne : les créatures touchées doivent réussir un test Difficile (-10) de Fortitude (Endurance) ou être Assourdi et Sonné pendant 3 rounds.', etats: Object.freeze(['assourdi', 'sonne']), page: 57 }),
+  Object.freeze({ min: 9, max: 10, id: 'extracteur-bio', nom: 'Extracteur bio', resume: 'Extracteur d\'échantillons biologiques : un test Difficile (-10) de Tech identifie un échantillon, limité au catalogue d\'une bibliothèque d\'Ordo Xenos vieille de plusieurs siècles, les espèces récentes pouvant être inconnues.', page: 57 })
+]);
+
+/** Table d10 des fonctions de Rosette universelles (IGG p. 57). `etats` = ids de `ETATS` (regles.js). */
+export const TABLE_ROSETTE_UNIVERSELLE = Object.freeze([
+  Object.freeze({ min: 1, max: 2, id: 'bombe-melta', nom: 'Bombe melta', resume: 'Rosette piégée avec une bombe melta (Core p. 136) qui se déclenche si quelqu\'un que l\'Inquisiteur n\'a pas sanctionné la manipule.', page: 57 }),
+  Object.freeze({ min: 3, max: 4, id: 'balise-detresse', nom: 'Balise de détresse', resume: 'Balise de détresse d\'urgence émettant un signal de guidage : elle diffuse sa position par des canaux vox codés lisibles seulement par l\'Inquisition, avec une portée s\'étendant à une planète entière.', page: 57 }),
+  Object.freeze({ min: 5, max: 6, id: 'declencheur-urgence', nom: 'Déclencheur d\'urgence', resume: 'Déclencheur d\'urgence activable en Action gratuite, qui fait simultanément office de grenade fumigène, de brouilleur de signal et d\'étourdisseur (Core p. 136, 150).', page: 57 }),
+  Object.freeze({ min: 7, max: 8, id: 'port-donnees', nom: 'Port de données', resume: 'Port de données dissimulé s\'interfaçant avec un cogitateur : fait office de combi-outil (Core p. 146) et confère +1 DR quand les accréditations de l\'Inquisiteur sont pertinentes et capables de passer outre aux exigences d\'accès.', page: 57 }),
+  Object.freeze({ min: 9, max: 10, id: 'neurotoxine', nom: 'Bombe neurotoxique', resume: 'Rosette piégée avec une puissante bombe neurotoxique : au déclenchement (manipulation par un non-sanctionné), toute créature dans la même Zone que la rosette doit réussir un test Intermédiaire (+0) de Fortitude (Poison) ou subir l\'état Empoisonné (majeur).', etats: Object.freeze(['empoisonne']), page: 57 })
+]);
+
+/** Table d10 des moyens de communication alambiqués d'un Patron Inquisiteur (IGG p. 58). */
+export const TABLE_COMMUNICAE_CONVOLUEES = Object.freeze([
+  Object.freeze({ min: 1, max: 1, id: 'relais-astropathes', nom: 'Relais d\'astropathes', resume: 'Relais d\'astropathes et de psykers transmettant mentalement les ordres à un acolyte, le rendant inapte jusqu\'à ce qu\'il ait délivré le message pour le compte de l\'Inquisiteur.', page: 58 }),
+  Object.freeze({ min: 2, max: 2, id: 'coursiers-infractionnistes', nom: 'Coursiers infractionnistes', resume: 'Coursiers infractionnistes bien payés, suffisamment menacés et blackmailés pour craindre la colère de l\'Inquisiteur.', page: 58 }),
+  Object.freeze({ min: 3, max: 3, id: 'cyphres-livres-vox', nom: 'Cyphres de livres sur vox', resume: 'Cyphres de livres diffusés sur le système vox local : décoder chaque message exige le contenu d\'un archivium local particulier.', page: 58 }),
+  Object.freeze({ min: 4, max: 4, id: 'sermons-precheurs', nom: 'Sermons des prédicateurs', resume: 'Messages encodés dans les sermons des prédicateurs locaux : assister à chaque office quotidien pour recevoir les nouveaux messages.', page: 58 }),
+  Object.freeze({ min: 5, max: 5, id: 'douilles-munitions', nom: 'Douilles de munitions', resume: 'Ordres écrits cachés dans les douilles des cargaisons de munitions envoyées aux acolytes ; chaque balle est estampillée de la marque de l\'Inquisition.', page: 58 }),
+  Object.freeze({ min: 6, max: 6, id: 'servo-cranes-pirates', nom: 'Servo-crânes piratés', resume: 'Servo-crânes locaux piratés et redirigés pour délivrer et récupérer les messages des personnages.', page: 58 }),
+  Object.freeze({ min: 7, max: 7, id: 'polymorphine', nom: 'Polymorphine', resume: 'Polymorphine appliquée à l\'Inquisiteur ou à des messagers désignés pour donner des ordres sous les traits de la population locale, avec une chevalière ressemblant à sa rosette.', page: 58 }),
+  Object.freeze({ min: 8, max: 8, id: 'oiseau-cyber-familier', nom: 'Cyber-familier oiseau', resume: 'Cyber-familier oiseau de proie aux ailes tranchantes et nombreux augmétiques, dont une seconde tête mécanique équipée d\'un projecteur hololithique relayant visuellement les ordres.', page: 58 }),
+  Object.freeze({ min: 9, max: 9, id: 'vox-chiffres-tournants', nom: 'Canaux vox chiffrés tournants', resume: 'Canaux vox chiffrés à rotation d\'horaires : connaître les mathématiques et les cyphres pour utiliser le bon canal au bon créneau.', page: 58 }),
+  Object.freeze({ min: 10, max: 10, id: 'serviteur-hymnes', nom: 'Serviteur aux hymnes', resume: 'Serviteur assigné aux personnages diffusant des hymnes impériaux pour les garder dans la foi ; en réalité il transmet des messages codés par interférences, perçus comme une cacophonie.', page: 58 })
+]);
+
+/** Table d10 des planques de l'Inquisition (IGG p. 60). */
+export const TABLE_SAFEHOUSES_INQUISITION = Object.freeze([
+  Object.freeze({ min: 1, max: 1, id: 'auberge', nom: 'Auberge', resume: 'Chambres sûres réservées dans une auberge ; l\'hôte et tenancier sont liés à l\'Inquisition par des paiements réguliers ou un chantage mortel.', page: 60 }),
+  Object.freeze({ min: 2, max: 2, id: 'caserne-garde', nom: 'Caserne de la Garde impériale', resume: 'Caserne de l\'Astra Militarum abandonnée, à l\'écart des autres postes impériaux mais légèrement fortifiée, d\'où l\'on voit facilement quiconque approche.', page: 60 }),
+  Object.freeze({ min: 3, max: 3, id: 'poste-arbites', nom: 'Poste Arbites abandonné', resume: 'Poste de guet Arbites ou Vigilite abandonné avec sa tour de garde ; des casiers contiennent de vieux uniformes et de l\'équipement hétéroclite.', page: 60 }),
+  Object.freeze({ min: 4, max: 4, id: 'hangar-spatioport', nom: 'Hangar de spatioport', resume: 'Unité de hangar auxiliaire du spatioport local, assez grande pour abriter un Valkyrie ou véhicule similaire et proche des pôles de transport locaux et interplanétaires.', page: 60 }),
+  Object.freeze({ min: 5, max: 5, id: 'sous-sol-bar-gang', nom: 'Sous-sol d\'un bar de gang', resume: 'Sous-sol d\'un bar miteux tenu par un gang infractionniste, avec entrée de service isolée ; le bar d\'au-dessus permet de récolter des informations et de consolider ses identités de couverture.', page: 60 }),
+  Object.freeze({ min: 6, max: 6, id: 'aile-manoir-noble', nom: 'Aile d\'un manoir noble', resume: 'Aile vide du manoir d\'un noble, avec entrées et sorties secrètes ; le noble de la maison doit beaucoup au Patron malgré son aversion pour la présence des personnages.', page: 60 }),
+  Object.freeze({ min: 7, max: 7, id: 'etages-spire-ruche', nom: 'Étages d\'une spire de ruche', resume: 'Étages supérieurs d\'une spire de ruche abandonnée : appartements poussiéreux, salles de réunion et plateformes d\'observation, avec un ascenseur caché menant à la ruche en contrebas.', page: 60 }),
+  Object.freeze({ min: 8, max: 8, id: 'coin-manufactorum', nom: 'Coin d\'un manufactorum', resume: 'Coin inutilisé d\'un manufactorum mis de côté par un Tech-Priest pour l\'usage de l\'Inquisition ; outillage et matériaux en surplus, et l\'ambiance industrielle couvre les activités bruyantes.', page: 60 }),
+  Object.freeze({ min: 9, max: 9, id: 'aile-archivium', nom: 'Aile d\'un archivium', resume: 'Aile peu fréquentée d\'un archivium de l\'Administratum, remplie d\'anciens registres de dîmes poussiéreux ; de bons termes avec l\'Administratum facilitent l\'accès aux informations des ailes adjacentes.', page: 60 }),
+  Object.freeze({ min: 10, max: 10, id: 'cathedrum', nom: 'Petit cathedrum', resume: 'Petit cathedrum bien entretenu dont le culte impérial local est une couverture soigneusement montée ; les prêtres restent dévots et ont ordre de se tenir à l\'écart des personnages comme s\'ils étaient des saints.', page: 60 })
+]);
+
+/** Table d10 des lieux de rencontre étranges pour briefings et débriefings (IGG p. 61). */
+export const TABLE_LIEUX_REUNION_ETRANGES = Object.freeze([
+  Object.freeze({ min: 1, max: 1, id: 'cathedrum-passage-secret', nom: 'Cathedrum animé et passage secret', resume: 'Dans les chambres intérieures d\'un cathedrum toujours animé, le Patron arrive par un passage secret connu des seuls membres de sa faction philosophique.', page: 61 }),
+  Object.freeze({ min: 2, max: 2, id: 'satellite-vox', nom: 'Satellite relais vox', resume: 'Satellite relais vox désaffecté en orbite ; les agents locaux de l\'Adeptus Mechanicus assurent le transport aller-retour.', page: 61 }),
+  Object.freeze({ min: 3, max: 3, id: 'salle-controle-manufactorum', nom: 'Salle de contrôle d\'un manufactorum', resume: 'Salle de contrôle abandonnée d\'un manufactorum animé ; le bruit industriel constant couvre toute tentative d\'écoute.', page: 61 }),
+  Object.freeze({ min: 4, max: 4, id: 'gare-ferroviaire', nom: 'Gare ferroviaire abandonnée', resume: 'Gare de transport ferroviaire abandonnée où le Patron possède une locomotive et une voiture pour véhiculer ses agents sur le réseau ferré.', page: 61 }),
+  Object.freeze({ min: 5, max: 5, id: 'cellules-prefecture', nom: 'Cellules d\'une préfecture', resume: 'Cellules les plus profondes d\'une préfecture-forteresse Vigilite ou Arbites ; les Arbites peuvent embarquer les personnages depuis la rue pour les y conduire directement.', page: 61 }),
+  Object.freeze({ min: 6, max: 6, id: 'morgue-administratum', nom: 'Morgue de l\'Administratum', resume: 'Section abandonnée d\'une morgue gérée par l\'Administratum, avec de nombreuses entrées de service et des chambres froides pour le stockage de cadavres et d\'équipement.', page: 61 }),
+  Object.freeze({ min: 7, max: 7, id: 'cathedrum-oublie', nom: 'Cathedrum oublié', resume: 'Cathedrum oublié dans les niveaux inférieurs d\'une ruche, tenu par un culte impérial ésotérique mais discret qui accepte la présence du Patron sans poser de questions.', page: 61 }),
+  Object.freeze({ min: 8, max: 8, id: 'bloc-hab-condamne', nom: 'Bloc hab condamné', resume: 'Bloc hab condamné si évidemment au bord de l\'effondrement que même les gangs s\'en tiennent à l\'écart ; il offre des zones de stockage pour véhicules et gros équipement.', page: 61 }),
+  Object.freeze({ min: 9, max: 9, id: 'jardin-spire', nom: 'Jardin sous le dôme d\'une spire', resume: 'Jardin isolé rempli d\'espèces végétales exotiques sous le dôme du toit d\'une spire ; le Patron connaît une entrée secrète à la base de la spire et une petite aire d\'atterrissage.', page: 61 }),
+  Object.freeze({ min: 10, max: 10, id: 'officine-chirurgeon', nom: 'Officine d\'un chirurgeon', resume: 'Arrière-salle d\'un chirurgeon d\'une ruelle fréquenté par les infractionnistes ; le Patron y a son propre bureau équipé de fournitures medicae abondantes mais douteuses et d\'instruments d\'interrogatoire.', page: 61 })
+]);
+
+/**
+ * Registre des 8 tables d10 MJ de l'Inquisition GM's Guide (p. 56-61) :
+ * `{ de: 'd10', entrees, page }`. `consulterTableInquisitionMJ(nomTable, jet)` consulte
+ * directement ; `tirerTableInquisitionMJ` tire le dé via `des` quand `jet` n'est pas
+ * fourni (un appel par dé).
+ */
+export const TABLES_INQUISITION_MJ = Object.freeze({
+  rosetteConstruction: Object.freeze({ de: 'd10', entrees: TABLE_ROSETTE_CONSTRUCTION, page: 56 }),
+  rosetteHereticus: Object.freeze({ de: 'd10', entrees: TABLE_ROSETTE_HERETICUS, page: 57 }),
+  rosetteMalleus: Object.freeze({ de: 'd10', entrees: TABLE_ROSETTE_MALLEUS, page: 57 }),
+  rosetteXenos: Object.freeze({ de: 'd10', entrees: TABLE_ROSETTE_XENOS, page: 57 }),
+  rosetteUniverselle: Object.freeze({ de: 'd10', entrees: TABLE_ROSETTE_UNIVERSELLE, page: 57 }),
+  convolutedCommunicae: Object.freeze({ de: 'd10', entrees: TABLE_COMMUNICAE_CONVOLUEES, page: 58 }),
+  safehouses: Object.freeze({ de: 'd10', entrees: TABLE_SAFEHOUSES_INQUISITION, page: 60 }),
+  strangeMeetingPlaces: Object.freeze({ de: 'd10', entrees: TABLE_LIEUX_REUNION_ETRANGES, page: 61 })
+});
+
+/** Consulte une table d10 MJ de l'Inquisition pour un jet donné ; RangeError si table inconnue ou jet hors entrées. */
+export function consulterTableInquisitionMJ(nomTable, jet) {
+  const t = TABLES_INQUISITION_MJ[nomTable];
+  if (!t) throw new RangeError(`Table Inquisition MJ inconnue : ${nomTable}`);
+  const j = Math.trunc(Number(jet));
+  const entree = t.entrees.find(e => j >= e.min && j <= e.max);
+  if (!entree) throw new RangeError(`Aucune entrée pour le jet ${j} sur la table Inquisition MJ « ${nomTable} »`);
+  return entree;
+}
+
+/**
+ * Tirage pur sur une table d10 MJ de l'Inquisition (IGG p. 56-61) : `jet` fourni
+ * directement, sinon le dé est demandé à `des` (`lancer('1d10')`, un appel par dé).
+ * Renvoie `{ table, jet, entree }`.
+ */
+export function tirerTableInquisitionMJ(nomTable, { jet = null } = {}, des = null) {
+  const t = TABLES_INQUISITION_MJ[nomTable];
+  if (!t) throw new RangeError(`Table Inquisition MJ inconnue : ${nomTable}`);
+  const j = (jet !== null && jet !== undefined) ? Math.trunc(Number(jet)) : lancerDes(des, '1d10', { motif: `table-inquisition-mj:${nomTable}` });
+  return { table: nomTable, jet: j, entree: consulterTableInquisitionMJ(nomTable, j) };
 }
