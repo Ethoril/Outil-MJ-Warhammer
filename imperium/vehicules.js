@@ -1491,10 +1491,10 @@ export const TABLE_TRAVERS_FAMILIER = Object.freeze([
   Object.freeze({ min: 4, max: 4, id: 'travers-4', effet: 'Obéit aux ordres, mais pas toujours comme prévu.', page: 110 }),
   Object.freeze({ min: 5, max: 5, id: 'travers-5', effet: 'A le nez pour la nourriture, les cosmétiques ou d’autres objets bizarres.', page: 110 }),
   Object.freeze({ min: 6, max: 6, id: 'travers-6', effet: 'Renifle ou scanne constamment tout ce qu’il touche.', page: 110 }),
-  Object.freeze({ min: 7, max: 7, id: 'travers-7', effet: 'Bave, exsude de la bave ou fuit des fluides mécaniques sur les gens.', page: 110 }),
+  Object.freeze({ min: 7, max: 7, id: 'travers-7', effet: 'Bave, exsude de la glaire ou fuit des fluides mécaniques sur les gens.', page: 110 }),
   Object.freeze({ min: 8, max: 8, id: 'travers-8', effet: 'Extrêmement bruyant quand il dort ou est en maintenance.', page: 110 }),
   Object.freeze({ min: 9, max: 9, id: 'travers-9', effet: 'Boite ou se déplace comme s’il était blessé ou défectueux, alors que rien ne l’est.', page: 110 }),
-  Object.freeze({ min: 10, max: 10, id: 'travers-10', effet: 'Manifeste une aversion ouverte envers une faction tirée au hasard (grognements, hisslements, scanners rouges).', page: 110 })
+  Object.freeze({ min: 10, max: 10, id: 'travers-10', effet: 'Manifeste une aversion ouverte envers une faction tirée au hasard (grognements, sifflements, scanners rouges).', page: 110 })
 ]);
 
 /**
@@ -1562,8 +1562,15 @@ export function evaluerObeissanceFamilier({ familier, ordonneParMaitre = true, c
   const desavantage = !ordonne && !conforme; // p. 101-102
   const missions = Number(missionsSansEntrainement) || 0;
   const malusSansEntrainement = missions >= 2 ? -10 : 0; // p. 103, 130 : au moins un entraînement entre deux missions
-  const socMaitre = familier?.maitre?.carac?.Soc ?? familier?.bonusSocMaitre ?? null;
-  const limiteFamiliers = socMaitre === null || socMaitre === undefined ? null : bonusCarac(socMaitre); // p. 102 : max = BSoc
+  // p. 102 : max de familiers = bonus de Soc du maître, lu depuis `familier.maitre.carac.Soc`
+  // (caractéristique -> bonusCarac) ou `familier.bonusSocMaitre` (déjà exprimé en bonus : 4 -> 4, pas 0)
+  let limiteFamiliers = null;
+  const socMaitre = familier?.maitre?.carac?.Soc;
+  if (socMaitre !== null && socMaitre !== undefined) {
+    limiteFamiliers = bonusCarac(socMaitre);
+  } else if (familier?.bonusSocMaitre !== null && familier?.bonusSocMaitre !== undefined) {
+    limiteFamiliers = Number(familier.bonusSocMaitre) || 0;
+  }
   return {
     ordonneParMaitre: ordonne, conformeInstinct: conforme, desavantage,
     missionsSansEntrainement: missions, malusSansEntrainement,
@@ -1593,10 +1600,13 @@ export function changerInstinctFamilierInquisition(familier, { type, nouvelInsti
 /**
  * Appliquer le gabarit Cyber (p. 105) ou Psyber (p. 107) à un Familier. Strictement exclusifs
  * (p. 101) : un familier déjà du gabarit opposé est refusé (RangeError).
- * - cyber (p. 105) : +1 armure, E +5, E max +20, +5 sur `opts.caracBonus`, 1 rang en
- *   Endurance (Résistance) et Tech (Augmétiques), 2 remplacements augmétiques ;
- * - psyber (p. 107) : FM +5, FM max +20, +5 sur `opts.caracBonus`, 1 rang en Vigilance
- *   (Psyniscience), Discipline (Psychique) et Maîtrise psychique, blessures + BFM du maître ;
+ * - cyber (p. 105) : +1 armure, E +5, E max +20, +5 sur `opts.caracBonus` (caractéristique
+ *   DISTINCTE de E, p. 105 « a separate Characteristic »), 1 rang en Endurance (Résistance) et
+ *   Tech (Augmétiques) (seules avances de compétences listées, `avancesCompetences`), 2
+ *   remplacements augmétiques ;
+ * - psyber (p. 107) : FM +5, FM max +20, +5 sur `opts.caracBonus` (caractéristique distincte de
+ *   FM, p. 107 « another Characteristic »), 1 rang en Vigilance (Psyniscience), Discipline
+ *   (Psychique) et Maîtrise psychique, blessures + BFM du maître ;
  * - la procédure coûte les solars du coût de base du familier (p. 105, 107).
  */
 export function appliquerGabaritFamilier(familier, gabarit, opts = {}) {
@@ -1614,24 +1624,30 @@ export function appliquerGabaritFamilier(familier, gabarit, opts = {}) {
   const caracMax = { ...(f.caracMax ?? {}) };
   const caracBonus = opts.caracBonus ?? null;
   if (caracBonus) {
-    if (!(caracBonus in carac) && !['CC', 'CT', 'F', 'E', 'Ag', 'Int', 'Per', 'FM', 'Soc'].includes(caracBonus)) {
-      throw new RangeError(`Caractéristiques inconnue pour le +5 : ${caracBonus}`);
+    // p. 105 « a separate Characteristic » / p. 107 « another Characteristic » : le +5 au choix est
+    // une caractéristique DISTINCTE de celle déjà augmentée (E pour cyber, FM pour psyber)
+    const interdite = gabarit === 'cyber' ? 'E' : 'FM';
+    if (caracBonus === interdite || !['CC', 'CT', 'F', 'E', 'Ag', 'Int', 'Per', 'FM', 'Soc'].includes(caracBonus)) {
+      throw new RangeError(`Caractéristique inconnue ou déjà augmentée pour le +5 : ${caracBonus} (p. ${gabarit === 'cyber' ? 105 : 107})`);
     }
     carac[caracBonus] = (Number(carac[caracBonus]) || 0) + 5; // +5 au choix du maître (p. 105, 107)
   }
   let modifications = [];
+  let avancesCompetences = [];
   if (gabarit === 'cyber') {
     f.armure = (Number(f.armure) || 0) + 1; // p. 105 : +1 armure
     carac.E = (Number(carac.E) || 0) + 5; // p. 105 : E +5
     caracMax.E = (Number(caracMax.E) || 50) + 20; // p. 105 : E max +20
-    modifications = ['armure +1', 'E +5', 'E max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, '1 rang en Endurance (Résistance) et Tech (Augmétiques)', '2 remplacements augmétiques'];
+    avancesCompetences = ['Endurance (Résistance)', 'Tech (Augmétiques)']; // p. 105 : 1 avance dans ces seules compétences
+    modifications = ['armure +1', 'E +5', 'E max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, '2 remplacements augmétiques'];
   } else {
     carac.FM = (Number(carac.FM) || 0) + 5; // p. 107 : FM +5
     caracMax.FM = (Number(caracMax.FM) || 50) + 20; // p. 107 : FM max +20
     const maitre = f.maitre ?? opts.maitre ?? null;
     const bfmMaitre = bonusCarac(maitre?.carac?.FM);
     f.blessuresMax = (Number(f.blessuresMax ?? calculerBlessuresFamilier(f.taille, carac)) || 0) + bfmMaitre; // p. 107 : blessures + BFM du maître
-    modifications = ['FM +5', 'FM max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, '1 rang en Vigilance (Psyniscience), Discipline (Psychique) et Maîtrise psychique', `blessures + BFM du maître (${bfmMaitre})`];
+    avancesCompetences = ['Vigilance (Psyniscience)', 'Discipline (Psychique)', 'Maîtrise psychique']; // p. 107 : 1 avance dans ces seules compétences
+    modifications = ['FM +5', 'FM max +20', `+5 en ${caracBonus ?? '(au choix, non précisé)'}`, `blessures + BFM du maître (${bfmMaitre})`];
   }
   f.carac = carac;
   f.caracMax = caracMax;
@@ -1639,6 +1655,6 @@ export function appliquerGabaritFamilier(familier, gabarit, opts = {}) {
   f.modeFamilier = 'familier-inquisition'; // mode distinct des Tech-thralls (jamais `techThrall`)
   return {
     applique: true, gabarit, categorieFamilier: cible, coutProcedure: f.coutBase ?? f.cout ?? null,
-    modifications, familier: f, page: gabarit === 'cyber' ? 105 : 107
+    modifications, avancesCompetences, familier: f, page: gabarit === 'cyber' ? 105 : 107
   };
 }

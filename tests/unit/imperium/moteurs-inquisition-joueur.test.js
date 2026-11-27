@@ -17,7 +17,7 @@ import {
   resoudreTirageDaemonblade, corruptionArmeTainted, resoudreFortifySanctity
 } from '../../../imperium/corruption.js';
 import {
-  seuilWarpDe, abjurerSorcier, modificateursAntiPsychiques, resoudrePsykOutGrenade,
+  seuilWarpDe, abjurerSorcier, modificateursAntiPsychiques, resoudrePsykOutGrenade, finRoundPsykOut,
   resoudreNullRodSurPsyker, soulGroundFinDeTour, appliquerWarpBuffer, purgerWarp
 } from '../../../imperium/psychique.js';
 import {
@@ -177,6 +177,11 @@ test('evaluerObeissanceFamilier (p. 101-103, 130) : Désavantage sans ordre sauf
   assert.equal(evaluerObeissanceFamilier({ familier: f, missionsSansEntrainement: 2 }).malusSansEntrainement, -10); // p. 103, 130
   assert.equal(evaluerObeissanceFamilier({ familier: f, missionsSansEntrainement: 1 }).malusSansEntrainement, 0);
   assert.deepEqual(attaqueInstinct.decodage, { competence: 'Rapport (Animaux)', caracFallback: 'Soc', difficulte: 'difficile', modif: -10, page: 101 });
+  // Repli `bonusSocMaitre` : champ déjà exprimé en BONUS (4 -> 4, pas bonusCarac(4) = 0), p. 102
+  const f2 = { bonusSocMaitre: 4 };
+  assert.equal(evaluerObeissanceFamilier({ familier: f2 }).limiteFamiliers, 4);
+  assert.equal(evaluerObeissanceFamilier({ familier: { maitre: { carac: { Soc: 45 } } } }).limiteFamiliers, 4); // via carac -> bonusCarac
+  assert.equal(evaluerObeissanceFamilier({ familier: {} }).limiteFamiliers, null);
 });
 
 test('changerInstinctFamilierInquisition (p. 101, 130) : un seul instinct à la fois, sans XP, sans mutation d’entrée', () => {
@@ -202,16 +207,23 @@ test('appliquerGabaritFamilier (p. 101, 105, 107) : cyber et psyber strictement 
   assert.equal(cyber.familier.carac.F, 35); // +5 au choix
   assert.equal(cyber.coutProcedure, 10000); // coût de la procédure = coût de base, p. 105
   assert.equal(cyber.page, 105);
+  assert.deepEqual(cyber.avancesCompetences, ['Endurance (Résistance)', 'Tech (Augmétiques)']); // p. 105 : seules avances de compétences listées
   assert.equal(base.carac.E, 30); // entrée non mutée
   assert.throws(() => appliquerGabaritFamilier(cyber.familier, 'psyber'), RangeError); // exclusifs, p. 101
+  // p. 105 : le +5 au choix porte sur une caractéristique DISTINCTE de E
+  assert.throws(() => appliquerGabaritFamilier(base, 'cyber', { caracBonus: 'E' }), RangeError);
   const psyber = appliquerGabaritFamilier(base, 'psyber', { caracBonus: 'Ag', maitre: { carac: { FM: 45 } } });
   assert.equal(psyber.categorieFamilier, 'psyber-familier');
   assert.equal(psyber.familier.carac.FM, 35); // FM +5, p. 107
   assert.equal(psyber.familier.caracMax.FM, 70); // FM max +20
   assert.equal(psyber.familier.carac.Ag, 5); // +5 au choix (Ag absent -> 0 + 5)
   assert.equal(psyber.familier.blessuresMax, 16); // moyenne BF3+2xBE6+BFM3 = 12, + BFM du maître (4), p. 107
+  assert.deepEqual(psyber.avancesCompetences, ['Vigilance (Psyniscience)', 'Discipline (Psychique)', 'Maîtrise psychique']); // p. 107 : seules avances listées
   assert.equal(psyber.page, 107);
   assert.throws(() => appliquerGabaritFamilier(base, 'xeno'), RangeError);
+  // p. 107 : le +5 au choix porte sur une caractéristique distincte de FM
+  assert.throws(() => appliquerGabaritFamilier(base, 'psyber', { caracBonus: 'FM' }), RangeError);
+  assert.throws(() => appliquerGabaritFamilier(base, 'psyber', { caracBonus: 'ZZ' }), RangeError);
 });
 
 // ---------------------------------------------------------------------------
@@ -226,27 +238,33 @@ test('seuilWarpDe étendu (p. 107, 80, 91) : +BFM du Psyber-Familier, +objet, -m
   };
   assert.equal(seuilWarpDe(avecPsyber), 9); // + BFM 3 du Psyber-Familier, p. 107
   assert.equal(seuilWarpDe({ ...avecPsyber, psyker: { seuilWarpBonus: 2, bonusSeuilWarpObjet: 4 } }), 13); // ex. Daemonblade familier +4, p. 80
-  assert.equal(seuilWarpDe({ ...avecPsyber, psyker: { seuilWarpBonus: 2, bonusSeuilWarpObjet: 4 }, malusSeuilWarp: 2 }), 11); // ex. Psyk-out -2, p. 91
+  assert.equal(seuilWarpDe({ ...avecPsyber, psyker: { seuilWarpBonus: 2, bonusSeuilWarpObjet: 4 }, malusSeuilWarp: 2 }), 11); // ex. Psyk-out, malus +2 retranché (Seuil réduit de 2), p. 91
   assert.equal(seuilWarpDe({ carac: { FM: 40 } }), 4); // aucun champ facultatif -> 0 ajouté
 });
 
-test('abjurerSorcier (p. 163, 64, 108) : portée courte par défaut, Condemnor’s Boon rangs 2/3, Abhor the Witch +10', () => {
+test('abjurerSorcier (p. 163, 64, 108) : portée courte par défaut, Condemnor’s Boon rangs 2/3, Abhor the Witch +10 au seuil', () => {
   const acteur = { id: 'abj', carac: { FM: 40 }, competences: { 'Maîtrise psychique': 50 } };
   const base = abjurerSorcier(acteur, desScriptes({ d100: [40] }));
   assert.equal(base.portee, 'courte'); // p. 163
-  assert.equal(base.bonusDR, 0);
+  assert.equal(base.bonusSeuil, 0);
+  assert.equal(base.test.seuil, 50);
   assert.equal(base.reussi, true);
   assert.equal(base.page, 163);
   const r2 = abjurerSorcier(acteur, desScriptes({ d100: [40] }), { condemnorsBoon: 2 });
   assert.equal(r2.portee, 'moyenne'); // p. 64, rang 2
   const r3 = abjurerSorcier(acteur, desScriptes({ d100: [40] }), { condemnorsBoon: 3 });
   assert.equal(r3.portee, 'longue'); // p. 64, rang 3
-  // Abhor the Witch (p. 108) : +10 au test -> un jet de 55 (échoué sans) réussit avec
+  // Abhor the Witch (p. 108) : +10 au test = +10 au seuil (comme toute difficulté, p. 188), PAS +10 DR :
+  // un jet de 55 (échoué sans) réussit avec, un jet de 92 contre 50 échoue même avec
   const sans = abjurerSorcier(acteur, desScriptes({ d100: [55] }));
   assert.equal(sans.reussi, false);
+  assert.equal(sans.test.seuil, 50);
   const avec = abjurerSorcier(acteur, desScriptes({ d100: [55] }), { abhorTheWitch: true });
-  assert.equal(avec.bonusDR, 10);
-  assert.equal(avec.reussi, true);
+  assert.equal(avec.bonusSeuil, 10);
+  assert.equal(avec.test.seuil, 60); // 50 + 10 au seuil, p. 108
+  assert.equal(avec.reussi, true); // jet 55, seuil effectif 60 -> DR +1
+  const tropLoin = abjurerSorcier(acteur, desScriptes({ d100: [92] }), { abhorTheWitch: true });
+  assert.equal(tropLoin.reussi, false); // jet 92, seuil 60 -> DR -3 : le +10 au test ne sauve pas tout
   // Condemnor’s Boon rang 1 (p. 64) : Avantage au test -> jet 72 inversible, choix requis sans optionId
   const rang1 = abjurerSorcier(acteur, desScriptes({ d100: [72] }), { condemnorsBoon: 1 });
   assert.equal(rang1.enAttenteInversion, true);
@@ -256,8 +274,9 @@ test('abjurerSorcier (p. 163, 64, 108) : portée courte par défaut, Condemnor�
 test('modificateursAntiPsychiques (p. 78, 93, 95, 96, 108) : Null, Warded, Sceaux, Relais Warp, Emprunt des sens', () => {
   const aucun = modificateursAntiPsychiques({});
   assert.deepEqual(aucun.desavantagesManifestation, []);
-  assert.equal(aucun.malusSeuilRelaisWarp, 0);
+  assert.equal(aucun.malusTestRelaisWarp, 0);
   assert.equal(aucun.malusSensEmprunt, 0);
+  assert.equal(aucun.sceauxHexagrammiquesGrilles, false);
   assert.equal(aucun.zoneNullWeaponDangerMineur, false);
   const nullW = modificateursAntiPsychiques({ nullWeaponDansZoneCible: true });
   assert.deepEqual(nullW.desavantagesManifestation, ['null-weapon']); // p. 78
@@ -267,23 +286,44 @@ test('modificateursAntiPsychiques (p. 78, 93, 95, 96, 108) : Null, Warded, Sceau
     sceauxHexagrammiquesActifs: true, relaisWarp: 'cite-ruche', emprunteSens: true
   });
   assert.deepEqual(tout.desavantagesManifestation, ['null-weapon', 'null-hood', 'warded-armour', 'sceaux-hexagrammiques']); // p. 78, 96, 93, 95
-  assert.equal(tout.malusSeuilRelaisWarp, -10); // au-delà de la Longue portée en cité-ruche, p. 108
-  assert.equal(modificateursAntiPsychiques({ relaisWarp: 'continent' }).malusSeuilRelaisWarp, -20); // p. 108
+  assert.equal(tout.malusTestRelaisWarp, -10); // au-delà de la Longue portée en cité-ruche, p. 108 (malus au TEST, pas au Seuil)
+  assert.equal(tout.sceauxHexagrammiquesGrilles, true); // p. 95 : après la 1re manifestation, le sceau est grillé
+  assert.equal(modificateursAntiPsychiques({ relaisWarp: 'continent' }).malusTestRelaisWarp, -20); // p. 108
+  assert.equal(modificateursAntiPsychiques({ relaisWarp: 'au-dela' }).malusTestRelaisWarp, -30); // p. 108 : « et ainsi de suite », -10 par cran au-delà du continent
   assert.equal(tout.malusSensEmprunt, -20); // Vigilance/Réflexes -20, p. 108
 });
 
-test('resoudrePsykOutGrenade (p. 91) : Maîtrise psychique -10 ou Sonné mineur, Seuil Warp -2 pendant 3 rounds', () => {
+test('resoudrePsykOutGrenade (p. 91) : Maîtrise psychique -10 ou Sonné mineur, Seuil Warp -2 pendant 3 rounds (suivi)', () => {
   const cible = { id: 'c', carac: { FM: 40 }, competences: { 'Maîtrise psychique': 50 }, etats: [] };
   const ko = resoudrePsykOutGrenade({ cible }, desScriptes({ d100: [80] }));
   assert.equal(ko.reussi, false);
   assert.deepEqual(ko.etat, { id: 'sonne', niveau: 'mineur' }); // p. 91
   assert.ok(ko.cible.etats.some(e => e.id === 'sonne'));
-  assert.equal(ko.cible.malusSeuilWarp, -2); // -2 au Seuil Warp, p. 91
+  assert.equal(ko.cible.malusSeuilWarp, 2); // malus POSITIF de 2 retranché par seuilWarpDe, p. 91
+  assert.equal(ko.malusSeuilWarp, 2);
+  assert.equal(ko.cible.malusSeuilWarpRounds, 3); // durée suivie : 3 rounds restants, p. 91
   assert.equal(ko.dureeRounds, 3); // les effets durent 3 rounds, p. 91
   assert.equal(ko.page, 91);
+  // Chaînage grenade -> seuilWarpDe : Seuil 4 -> 2 (réduit de 2), p. 91
+  assert.equal(seuilWarpDe(cible), 4);
+  assert.equal(seuilWarpDe(ko.cible), 2);
+  // Suivi de la durée : après 3 fins de round, le malus retombe et le Seuil revient à 4, p. 91
+  let c = ko.cible;
+  const r1 = finRoundPsykOut(c);
+  assert.equal(r1.roundsRestants, 2);
+  assert.equal(r1.expire, false);
+  assert.equal(seuilWarpDe(r1.cible), 2);
+  const r2 = finRoundPsykOut(r1.cible);
+  assert.equal(r2.roundsRestants, 1);
+  const r3 = finRoundPsykOut(r2.cible);
+  assert.equal(r3.roundsRestants, 0);
+  assert.equal(r3.expire, true);
+  assert.equal(r3.cible.malusSeuilWarp, 0);
+  assert.equal(seuilWarpDe(r3.cible), 4); // effet terminé après 3 rounds, p. 91
   const ok = resoudrePsykOutGrenade({ cible }, desScriptes({ d100: [30] }));
   assert.equal(ok.etat, null);
-  assert.equal(ok.cible.malusSeuilWarp, -2); // « de plus » : la réduction s’applique aussi en cas de succès, p. 91
+  assert.equal(ok.cible.malusSeuilWarp, 2); // « de plus » : la réduction s’applique aussi en cas de succès, p. 91
+  assert.equal(seuilWarpDe(ok.cible), 2);
 });
 
 test('resoudreNullRodSurPsyker (p. 79) : Rend (Charge Warp), 1re touche/jour = Maîtrise -10 ou Périls', () => {
@@ -313,17 +353,33 @@ test('soulGroundFinDeTour (p. 108) : -1 Charge Warp en fin de tour, jamais sous 
   assert.equal(r2.acteur.chargeWarp, 2);
 });
 
-test('appliquerWarpBuffer (p. 108) : les Périls du Warp sont redirigés sur le familier (1d100 + 10 x excédent)', () => {
-  const r = appliquerWarpBuffer(
-    { maitre: { id: 'm' }, familier: { id: 'f', corruption: 0, etats: [] }, excedent: 2 },
-    desScriptes({ d100: [30] })
-  );
-  assert.equal(r.total, 50); // 30 + 10 x 2, p. 166
-  assert.equal(r.entree.id, 'decharge-psychique'); // 46-50, p. 165
-  assert.equal(r.familier.corruption, 1); // Corruption de la table appliquée au familier, p. 166
-  assert.equal(r.familier.chargeWarp, 0);
+test('appliquerWarpBuffer (p. 108, 166) : seuls les RÉSULTATS de la table frappent le familier, la procédure des Périls reste celle du maître', () => {
+  const maitre = { id: 'm', chargeWarp: 8, soutenus: [{ id: 'p', warpRating: 2 }], perilsEnAttente: { excedent: 4 }, corruption: 0, etats: [] };
+  const familier = { id: 'f', corruption: 0, etats: [] };
+  // Sans `excedent` explicite : repli sur maitre.perilsEnAttente.excedent (4), p. 166
+  const r = appliquerWarpBuffer({ maitre, familier }, desScriptes({ d100: [36] }));
+  assert.equal(r.excedent, 4); // repli sur l'attente du maître, p. 166
+  assert.equal(r.total, 76); // 36 + 10 x 4, p. 166
+  assert.equal(r.entree.id, 'gibbering-wreck'); // 76-80, p. 165
+  // p. 108 : seuls les résultats de la table vont au familier
+  assert.equal(r.familier.corruption, 2); // Corruption de la table appliquée au familier, p. 166
+  assert.ok(r.familier.etats.some(e => e.id === 'sonne' && e.niveau === 'mineur')); // état de la table au familier
   assert.equal(r.redirigeSurFamilier, true);
   assert.equal(r.page, 108);
+  // p. 166 : la procédure des Périls s'applique au maître (Charge à 0, soutiens terminés, attente levée)
+  assert.equal(r.maitre.chargeWarp, 0);
+  assert.deepEqual(r.maitre.soutenus, []);
+  assert.equal(r.maitre.perilsEnAttente, null);
+  assert.equal(r.maitre.corruption, 0); // le maître ne subit pas la Corruption de la table
+  // Le familier ne perd rien : pas de remise à 0 de sa Charge (il n'est pas le psyker en Périls)
+  assert.equal(r.familier.chargeWarp, undefined);
+  // Avec excedent explicite prioritaire sur l'attente
+  const r2 = appliquerWarpBuffer({ maitre, familier, excedent: 2 }, desScriptes({ d100: [30] }));
+  assert.equal(r2.excedent, 2);
+  assert.equal(r2.total, 50); // 30 + 10 x 2, p. 166
+  assert.equal(r2.entree.id, 'decharge-psychique'); // 46-50, p. 165
+  assert.equal(r2.familier.corruption, 1);
+  assert.equal(r2.maitre.chargeWarp, 0);
 });
 
 test('purgerWarp options IPG (p. 67, 95, 108) : Purgation Aide, Subtle Psyker, Rouleau consacré', () => {
@@ -353,12 +409,35 @@ test('purgerWarp options IPG (p. 67, 95, 108) : Purgation Aide, Subtle Psyker, R
   // Subtle Psyker (p. 67) : -10 au jet de Phénomènes -> 20 + 50 - 10 = 60
   const r3 = purgerWarp(acteur(), { subtlePsyker: true }, desScriptes({ d100: [30, 20] }));
   assert.equal(r3.phenomenes[0].id, 'reflet-deforme'); // 59-62
-  // Rouleau consacré hors combat (p. 95, 163) : relance du jet de Phénomènes, rouleau consommé
+  // Rouleau consacré hors combat (p. 95, 163) : relance du jet de Phénomènes désigné, rouleau consommé
   const r4 = purgerWarp({ ...acteur(), chargeWarp: 3 }, { horsCombat: true, consecratedScroll: true }, desScriptes({ d100: [80, 30] }));
   assert.equal(r4.horsCombat, true);
   assert.equal(r4.retrait, 3);
   assert.equal(r4.phenomenes[0].id, 'givre'); // relance 30 -> 11-45, p. 164
   assert.equal(r4.scrollConsomme, true); // p. 95
+  assert.equal(r4.blessuresFamilier, 0); // p. 163 : pas de test de Purgation hors combat -> pas de blessure du familier (p. 108)
+  // p. 95 : UNE SEULE relance par rouleau — si elle a servi sur les Phénomènes, les Périls ne sont PAS relancés
+  // (Purgation 30 -> DR +1, retrait 5 ; Phénomènes 80 relancé 90 -> 90 + 50 = 140 -> Périls ; jet de Périls 50 non relancé)
+  const r5 = purgerWarp(acteur(), { consecratedScroll: true }, desScriptes({ d100: [30, 80, 90, 50] }));
+  assert.equal(r5.phenomenes[0].id, 'perils-du-warp'); // 126+, p. 164
+  assert.equal(r5.perils.entree.id, 'decharge-psychique'); // jet 50 + 10 x 0 = 50, p. 165
+  assert.equal(r5.perils.relanceScroll, null); // le rouleau est déjà consommé : pas de 2e relance, p. 95
+  assert.equal(r5.scrollConsomme, true);
+  assert.equal(r5.acteur.chargeWarp, 0); // p. 166 : Périls -> Charge Warp à 0
+  // relanceScrollSur: 'perils' — la relance est réservée au jet de Périls désigné (p. 95)
+  // (Purgation 30, Phénomènes 80 -> 130 -> Périls, jet de Périls 50 relancé 20 -> 20, 'rattled')
+  const r6 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils' }, desScriptes({ d100: [30, 80, 50, 20] }));
+  assert.equal(r6.phenomenes[0].id, 'perils-du-warp');
+  assert.equal(r6.perils.relanceScroll.jet, 50); // premier jet rendu, p. 95
+  assert.equal(r6.perils.relanceScroll.jetRelance, 20); // relance du jet désigné, p. 95
+  assert.equal(r6.perils.entree.id, 'rattled'); // 20 + 10 x 0, p. 165
+  assert.equal(r6.scrollConsomme, true); // p. 95 : le rouleau est détruit
+  // Si les Phénomènes ne mènent pas aux Périls, le rouleau n'est pas consommé (relance non utilisée)
+  const r7 = purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'perils' }, desScriptes({ d100: [30, 20] }));
+  assert.equal(r7.phenomenes[0].id, 'froid-glacial'); // 20 + 50 = 70, p. 164
+  assert.equal(r7.perils, null);
+  assert.equal(r7.scrollConsomme, false); // p. 95 : pas de relance utilisée -> rouleau intact
+  assert.throws(() => purgerWarp(acteur(), { consecratedScroll: true, relanceScrollSur: 'bidule' }, desScriptes({})), RangeError);
 });
 
 // ---------------------------------------------------------------------------
@@ -403,6 +482,18 @@ test('consulterMutationSubtile (p. 66) : renvoie les ids canoniques + noteCoquil
   for (let v = 1; v <= 100; v++) assert.ok(consulterMutationSubtile(v)); // couverture 1-100
   assert.throws(() => consulterMutationSubtile(0), RangeError);
   assert.throws(() => consulterMutationSubtile(101), RangeError);
+  // p. 66 : les deux colonnes sont deux listes indépendantes -> consultation par colonne
+  const pos5 = consulterMutationSubtile(5, 'positif');
+  assert.deepEqual([pos5.colonne, pos5.id, pos5.table, pos5.noteCoquille, pos5.page], ['positif', 'propheties-sombres', 'malignites', null, 66]);
+  const neg5 = consulterMutationSubtile(5, 'negatif');
+  assert.deepEqual([neg5.colonne, neg5.id, neg5.table], ['negatif', 'gout-de-cendre', 'malignites']);
+  const neg65 = consulterMutationSubtile(65, 'negatif'); // plage 61-70, coquille
+  assert.equal(neg65.id, 'fascination-morbide');
+  assert.ok(neg65.noteCoquille.includes('fascination-morbide'));
+  const pos75 = consulterMutationSubtile(75, 'positif'); // plage 71-80
+  assert.equal(pos75.id, 'regeneration-du-warp');
+  assert.equal(pos75.table, 'mutations');
+  assert.throws(() => consulterMutationSubtile(5, 'bidule'), RangeError);
 });
 
 test('resoudreExpositionCorruption + inspiredDefiance (p. 65, 221) : Avantage si Discipline/Endurance, pas si Tech', () => {
@@ -442,23 +533,44 @@ test('resoudreTestSeuilCorruption : dissolution standard (p. 224), taintedVessel
   assert.equal(r1.perteCorruption, 4);
   assert.equal(r1.acteur.corruption, 4);
   assert.equal(desT.restants().d100, 0); // aucun jet de table consommé
-  // Subtle Mutation (p. 66) : 1d100 = 65 -> paire brute-boursouflee + fascination-morbide (coquille notée)
-  const r2 = resoudreTestSeuilCorruption({ acteur: acteur(), utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65] }));
+  // Subtle Mutation (p. 66) : DEUX 1d100 indépendants (un par colonne) — 65/65 -> brute-boursouflee + fascination-morbide (coquille notée)
+  const r2 = resoudreTestSeuilCorruption({ acteur: acteur(), utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65, 65] }));
   assert.equal(r2.dissolution.type, 'mutations-subtiles');
-  assert.equal(r2.dissolution.jetD100, 65);
+  assert.equal(r2.dissolution.jetD100Positif, 65);
+  assert.equal(r2.dissolution.jetD100Negatif, 65);
   assert.equal(r2.dissolution.positif, 'brute-boursouflee');
   assert.equal(r2.dissolution.negatif, 'fascination-morbide');
   assert.ok(r2.dissolution.noteCoquille.includes('fascination-morbide'));
   assert.deepEqual(r2.acteur.mutations, ['brute-boursouflee']);
   assert.deepEqual(r2.acteur.malignites, ['fascination-morbide']);
   assert.equal(r2.dissolution.page, 66);
-  // Relance si doublon (p. 224 + p. 66) : 65 déjà possédé -> relance, 5 -> propheties-sombres + gout-de-cendre
+  // Colonnes indépendantes : positif 30 (inhuman beauty) + négatif 75 (sang-ardent, coquille) -> deux ids de deux lignes différentes
+  const r2b = resoudreTestSeuilCorruption({ acteur: acteur(), utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 30, 75] }));
+  assert.equal(r2b.dissolution.positif, 'beaute-inhumaine'); // ligne 21-30
+  assert.equal(r2b.dissolution.negatif, 'sang-ardent'); // ligne 71-80, coquille
+  assert.ok(r2b.dissolution.noteCoquille.includes('sang-ardent'));
+  assert.deepEqual(r2b.acteur.mutations, ['beaute-inhumaine', 'sang-ardent']);
+  assert.deepEqual(r2b.acteur.malignites, []);
+  // Relance de la SEULE colonne en doublon (p. 66 + p. 224) : 'brute-boursouflee' déjà possédée ->
+  // seule la colonne positive est relancée (65 -> 30), la colonne négative 75 est conservée telle quelle
   const a3 = { ...acteur(), mutations: ['brute-boursouflee'], malignites: ['fascination-morbide'] };
-  const r3 = resoudreTestSeuilCorruption({ acteur: a3, utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65, 5] }));
+  const r3 = resoudreTestSeuilCorruption({ acteur: a3, utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65, 30, 75] }));
+  assert.equal(r3.dissolution.relancesPositif, 1); // colonne positive relancée une fois
+  assert.equal(r3.dissolution.relancesNegatif, 0); // colonne négative non relancée (75 -> sang-ardent, non possédé)
   assert.equal(r3.dissolution.relances, 1);
-  assert.equal(r3.dissolution.jetD100, 5);
-  assert.equal(r3.dissolution.positif, 'propheties-sombres');
-  assert.equal(r3.dissolution.negatif, 'gout-de-cendre');
+  assert.equal(r3.dissolution.jetD100Positif, 30);
+  assert.equal(r3.dissolution.jetD100Negatif, 75);
+  assert.equal(r3.dissolution.positif, 'beaute-inhumaine');
+  assert.equal(r3.dissolution.negatif, 'sang-ardent');
+  // Doublon sur les deux colonnes : chaque colonne est relancée indépendamment (p. 66 + p. 224)
+  const a4 = { ...acteur(), mutations: ['brute-boursouflee', 'fascination-morbide'] };
+  const r4 = resoudreTestSeuilCorruption({ acteur: a4, utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65, 71, 65, 5] }));
+  assert.equal(r4.dissolution.relancesPositif, 1); // 65 -> doublon (brute-boursouflee) -> 71 -> regeneration-du-warp
+  assert.equal(r4.dissolution.relancesNegatif, 1); // 65 -> doublon (fascination-morbide) -> 5 -> gout-de-cendre
+  assert.equal(r4.dissolution.jetD100Positif, 71);
+  assert.equal(r4.dissolution.jetD100Negatif, 5);
+  assert.equal(r4.dissolution.positif, 'regeneration-du-warp');
+  assert.equal(r4.dissolution.negatif, 'gout-de-cendre');
 });
 
 test('resoudreTirageDaemonblade (p. 80) : Discipline +0 à la dégainée, échec = +2 Corruption', () => {
@@ -601,7 +713,7 @@ test('bonusDegatsTaintedMalefic (p. 80, 84, 88) : +min(Corruption, BFM), doublé
   assert.equal(bonusDegatsTaintedMalefic({ carac: { FM: 45 } }).bonus, 0); // Corruption absente = 0
 });
 
-test('resoudreArmeGraviton (p. 83) : +armure en dégâts, Endurance +0 ou à terre, -1/-2 DR armure/Heavy', () => {
+test('resoudreArmeGraviton (p. 83) : +armure en dégâts (inconditionnel), Endurance +0 si la cible subit des dégâts, -1/-2 DR armure/Heavy', () => {
   const cible = { competences: { Endurance: 50 }, carac: { E: 40 } };
   const r = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 3, jet: 90 });
   assert.equal(r.bonusDegats, 4); // +dégâts = armure de la cible, p. 83
@@ -612,9 +724,13 @@ test('resoudreArmeGraviton (p. 83) : +armure en dégâts, Endurance +0 ou à ter
   assert.equal(lourd.malusTest, -2); // Heavy -> -2 DR, p. 83
   const ok = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 3, jet: 30 });
   assert.equal(ok.aTerre, false);
+  // p. 83 : le bonus de dégâts = armure n'est PAS conditionné (le livre ne le conditionne pas) ;
+  // seuls le test d'Endurance et « à terre » exigent que la cible subisse des dégâts (degatsInfliges = dégâts bruts)
   const sansDegats = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 0, jet: 90 });
-  assert.equal(sansDegats.bonusDegats, 0); // aucun dégât subi -> pas de bonus ni de test, p. 83
-  assert.equal(sansDegats.test, null);
+  assert.equal(sansDegats.bonusDegats, 4); // bonus = armure même sans dégâts subis, p. 83
+  assert.equal(sansDegats.degatsApresBonus, 4);
+  assert.equal(sansDegats.test, null); // mais pas de test d'Endurance si la cible ne subit aucun dégât, p. 83
+  assert.equal(sansDegats.aTerre, false);
 });
 
 test('resoudreArmeXenophase (p. 79) : ignore au moins la moitié de armure/champ/pouvoir', () => {
@@ -625,14 +741,14 @@ test('resoudreArmeXenophase (p. 79) : ignore au moins la moitié de armure/champ
   assert.equal(r.page, 79);
 });
 
-test('resoudreArmeDaemonbane (p. 77-78) : pas de dé d’armure démoniaque, +Charge Warp x2 vs démon, Discipline ou déchard', () => {
+test('resoudreArmeDaemonbane (p. 77-78) : pas de dé d’armure démoniaque, +Charge Warp (Nemesis toujours, Truename seulement si arme de force), Discipline ou anéanti', () => {
   const attaquant = { psyker: true, chargeWarp: 3, talents: [] };
   const cible = { competences: { Discipline: 50 }, carac: { FM: 40 } };
   const r = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, jetDiscipline: 90, estDaemon: true });
   assert.equal(r.annuleBonusArmureDaemon, true); // p. 77-78
-  assert.equal(r.bonusDegatsWarp, 6); // 3 x 2 contre un démon, p. 78
+  assert.equal(r.bonusDegatsWarp, 6); // 3 x 2 contre un démon, p. 78 (Nemesis = toujours arme de force)
   assert.equal(r.testDisciplineRequis, true);
-  assert.equal(r.detruit, true); // échec au Discipline +0 -> « déchard », p. 77-78
+  assert.equal(r.detruit, true); // échec au Discipline +0 -> le démon est anéanti, p. 77-78
   const ok = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, jetDiscipline: 30, estDaemon: true });
   assert.equal(ok.detruit, false);
   const marteau = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'daemonhammer', degats: 5, estDaemon: true });
@@ -642,8 +758,16 @@ test('resoudreArmeDaemonbane (p. 77-78) : pas de dé d’armure démoniaque, +Ch
   const pasDaemon = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, estDaemon: false });
   assert.equal(pasDaemon.annuleBonusArmureDaemon, false);
   assert.equal(pasDaemon.bonusDegatsWarp, 3); // psyker, pas un démon -> x1, p. 78
-  const truename = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: true, nomTruename: true, jetDiscipline: 90 });
-  assert.equal(truename.detruit, true); // nom gravé sur le bâton, p. 78
+  // p. 78 : « Some Truename Staves can be Force Weapons » -> bonus de Charge Warp SEULEMENT si `armeDeForce: true`
+  const truenameOrdinaire = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: true, nomTruename: true, jetDiscipline: 90 });
+  assert.equal(truenameOrdinaire.detruit, true); // nom gravé sur le bâton, p. 78
+  assert.equal(truenameOrdinaire.bonusDegatsWarp, 0); // bâton non arme de force -> pas de bonus de Charge Warp, p. 78
+  assert.equal(truenameOrdinaire.armeDeForce, false);
+  const truenameForce = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: true, armeDeForce: true });
+  assert.equal(truenameForce.bonusDegatsWarp, 6); // arme de force + psyker -> Charge x2 contre un démon, p. 78
+  assert.equal(truenameForce.armeDeForce, true);
+  const truenameForceHumain = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: false, armeDeForce: true });
+  assert.equal(truenameForceHumain.bonusDegatsWarp, 3); // x1 hors démon, p. 78
 });
 
 test('modificateursCombatInquisition (p. 77-93) : Shuriken, Blink-Blade, Aeldari, Incinerator/Blessed, Psybolt, Psycannon, Stakes, protections', () => {
@@ -656,11 +780,25 @@ test('modificateursCombatInquisition (p. 77-93) : Shuriken, Blink-Blade, Aeldari
   assert.equal(modificateursCombatInquisition({ munition: 'blessed-rounds', attaquant: att, cible: { estDaemon: false } }).bonusDegatsWarp, 0);
   assert.equal(modificateursCombatInquisition({ munition: 'psybolt-rounds', attaquant: att, cible: { psyker: true } }).doubleDegatsApresReductions, true); // x2 après réductions, p. 88
   assert.equal(modificateursCombatInquisition({ arme: 'psycannon', attaquant: att, cible: {} }).ignoreArmurePsyDaemon, true); // p. 82
-  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: {} }).enflammeSiSeuilWarp, true); // Enflammé, p. 79
+  // p. 79 : Power Stake n'enflamme que si la CIBLE a un Seuil Warp (comme les autres effets conditionnés à la cible)
+  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: { seuilWarp: 5 } }).enflammeSiSeuilWarp, true); // Enflammé, p. 79
+  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: { psyker: true } }).enflammeSiSeuilWarp, true);
+  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: {} }).enflammeSiSeuilWarp, false); // cible sans Seuil Warp, p. 79
   assert.equal(modificateursCombatInquisition({ munition: 'purgatus-stakes', attaquant: att, cible: { estDaemon: true } }).rendBFM, 4); // Rend (BFM), p. 88
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield', 'praesidium-protectiva'] }).malusAntiWarp, -20); // p. 92-93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour', 'truesilver-weave'] }).malusAntiWarp, -10); // p. 93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['icon-of-the-just'] }).malusAntiWarp, -20); // p. 92
+  // p. 92-93 : malus anti-Warp seulement pour un démon ou une créature à Seuil Warp contre le porteur ;
+  // Warded Armour : démons seulement (p. 93)
+  const demon = { estDaemon: true };
+  const psykerAtt = { psyker: true };
+  const humain = { carac: { FM: 45 } };
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'], attaquant: demon }).malusAntiWarp, -10); // p. 92
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'], attaquant: { seuilWarp: 5 } }).malusAntiWarp, -10); // créature à Seuil Warp, p. 92
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield', 'praesidium-protectiva'], attaquant: psykerAtt }).malusAntiWarp, -20); // le plus fort, p. 92-93
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour', 'truesilver-weave'], attaquant: demon }).malusAntiWarp, -10); // p. 93
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour'], attaquant: { seuilWarp: 5 } }).malusAntiWarp, 0); // Warded Armour : démons seulement, p. 93
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour'], attaquant: psykerAtt }).malusAntiWarp, 0); // psyker sans démon -> 0, p. 93
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['icon-of-the-just'], attaquant: demon }).malusAntiWarp, -20); // p. 92
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['icon-of-the-just'], attaquant: humain }).malusAntiWarp, 0); // attaquant ordinaire : pas de malus, p. 92
+  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'] }).malusAntiWarp, 0); // sans attaquant démon/Warp : 0, p. 92-93
   assert.equal(modificateursCombatInquisition({}).malusAntiWarp, 0);
   const vide = modificateursCombatInquisition({});
   assert.equal(vide.bonusDR, 0);

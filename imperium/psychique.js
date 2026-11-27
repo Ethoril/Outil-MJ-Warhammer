@@ -136,7 +136,8 @@ function consulterPlage(table, valeur) {
  * Seuil Warp = bonus de FM + bonus propre au psyker (ex. talent Psyker assermenté), p. 163,
  * + bonus de FM du Psyber-Familier lié (`acteur.familier.categorieFamilier === 'psyber-familier'`,
  * p. 107) + bonus d'objet (`acteur.psyker.bonusSeuilWarpObjet`, ex. Daemonblade « familier » +4,
- * p. 80) - `malusSeuilWarp` (ex. grenade Psyk-out -2, p. 91). Chaque champ absent vaut 0.
+ * p. 80) - `malusSeuilWarp` (malus positif retranché, ex. grenade Psyk-out +2, p. 91).
+ * Chaque champ absent vaut 0.
  */
 export function seuilWarpDe(acteur) {
   let seuil = bonusCarac(acteur?.carac?.FM) + (acteur?.psyker?.seuilWarpBonus ?? 0); // p. 163
@@ -145,7 +146,7 @@ export function seuilWarpDe(acteur) {
     seuil += bonusCarac(fam?.carac?.FM); // p. 107 : +BFM du Psyber-Familier lié
   }
   seuil += Number(acteur?.psyker?.bonusSeuilWarpObjet ?? 0) || 0; // ex. Daemonblade « familier » +4, p. 80
-  seuil -= Number(acteur?.malusSeuilWarp ?? acteur?.psyker?.malusSeuilWarp ?? 0) || 0; // ex. Psyk-out -2, p. 91
+  seuil -= Number(acteur?.malusSeuilWarp ?? acteur?.psyker?.malusSeuilWarp ?? 0) || 0; // p. 91 : Psyk-out, malus +2 retranché (Seuil réduit de 2)
   return seuil;
 }
 
@@ -274,7 +275,8 @@ export function manifesterPouvoir(params, des) {
  * à Courte portée. Passe le DR brut à `manifesterPouvoir` (via `abjurations`), qui applique la
  * pénalité cumulée (-1 DR à partir de la 2e tentative contre le même pouvoir).
  * Options IPG (3e argument facultatif, absent = comportement p. 163 inchangé) :
- * - `abhorTheWitch: true` : +10 au test (talent Psyber du familier, p. 108) ;
+ * - `abhorTheWitch: true` : +10 au test (talent Psyber du familier, p. 108) — comme toute
+ *   difficulté/modificateur de test (p. 188), le +10 s'ajoute au seuil, pas au DR ;
  * - `condemnorsBoon: 1|2|3` : rang du talent (p. 64) -> Avantage au test à partir du rang 1,
  *   portée 'moyenne' au rang 2, 'longue' au rang 3 (Courte portée par défaut, p. 163).
  */
@@ -283,21 +285,21 @@ export function abjurerSorcier(acteur, des, opts = {}) {
   const { abhorTheWitch = false, condemnorsBoon = 0, avantages = [], desavantages = [], optionId } = opts ?? {};
   const desN = normaliserDes(des);
   const competence = 'Maîtrise psychique';
-  const seuil = seuilDe(acteur, competence, 'FM');
-  const bonusDR = abhorTheWitch ? 10 : 0; // p. 108 Abhor the Witch : +10 à « Deny the Witch! »
+  const bonusSeuil = abhorTheWitch ? 10 : 0; // p. 108 Abhor the Witch : +10 au test « Deny the Witch! » (ajouté au seuil, p. 188)
+  const seuil = seuilDe(acteur, competence, 'FM') + bonusSeuil;
   const rang = Number(condemnorsBoon) || 0;
   const av = rang >= 1 ? [...avantages, 'condemnors-boon'] : [...avantages]; // p. 64 : Avantage au test
   const portee = rang >= 3 ? 'longue' : rang === 2 ? 'moyenne' : 'courte'; // p. 64 (rangs 2/3) ; Courte par défaut, p. 163
   const jet = d100(desN, { id: acteur.id, competence, motif: 'abjurer-sorcier', abhorTheWitch: abhorTheWitch === true, rangCondemnorsBoon: rang });
-  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test', avantages: av, desavantages, bonusDR }); // Challenging (+0), p. 163
+  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test', avantages: av, desavantages }); // Challenging (+0), p. 163
   if (ap.choixRequis) {
     if (optionId) {
       ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
     } else {
-      return { enAttenteInversion: true, test: ap, dr: ap.dr, reussi: ap.reussi, portee, bonusDR, acteur };
+      return { enAttenteInversion: true, test: ap, dr: ap.dr, reussi: ap.reussi, portee, bonusSeuil, acteur };
     }
   }
-  return { test: ap, dr: ap.dr, reussi: ap.reussi, enAttenteInversion: ap.choixRequis === true, portee, bonusDR, rangCondemnorsBoon: rang, abhorTheWitch: abhorTheWitch === true, page: 163 };
+  return { test: ap, dr: ap.dr, reussi: ap.reussi, enAttenteInversion: ap.choixRequis === true, portee, bonusSeuil, rangCondemnorsBoon: rang, abhorTheWitch: abhorTheWitch === true, page: 163 };
 }
 
 /**
@@ -308,10 +310,10 @@ export function abjurerSorcier(acteur, des, opts = {}) {
  * - `nullHoodPortee` : Capuche de Null (p. 96) -> Désavantage ;
  * - `wardedArmourPortee` : Armure gravée de sceaux (p. 93) -> Désavantage ;
  * - `sceauxHexagrammiquesActifs` : Sceaux hexagrammiques portés et non encore grillés (p. 95)
- *   -> Désavantage à la 1re manifestation, puis le sceau est grillé ;
+ *   -> Désavantage à la 1re manifestation, puis le sceau est grillé (`sceauxHexagrammiquesGrilles`) ;
  * - `relaisWarp` : pouvoir lancé via le familier comme point d'origine (p. 108) ; au-delà de la
- *   Longue portée, -10 (dans une cité-ruche) / -20 (à l'échelle d'un continent) au test de
- *   Maîtrise psychique ;
+ *   Longue portée, malus au test de Maîtrise psychique (`malusTestRelaisWarp`) : -10 dans une
+ *   cité-ruche, -20 à l'échelle d'un continent, et ainsi de suite (-30 au-delà) ;
  * - `emprunteSens` : Borrow Senses actif (p. 108) -> -20 aux tests de Vigilance et de Réflexes.
  * Chaque source de Désavantage est listée dans `desavantagesManifestation` (p. 189).
  */
@@ -329,14 +331,16 @@ export function modificateursAntiPsychiques({
   if (nullHoodPortee) desavantagesManifestation.push('null-hood'); // p. 96
   if (wardedArmourPortee) desavantagesManifestation.push('warded-armour'); // p. 93
   if (sceauxHexagrammiquesActifs) desavantagesManifestation.push('sceaux-hexagrammiques'); // p. 95 : 1re manifestation, puis grillé
-  let malusSeuilRelaisWarp = 0;
-  if (relaisWarp === 'cite-ruche') malusSeuilRelaisWarp = -10; // p. 108
-  else if (relaisWarp === 'continent' || relaisWarp === 'au-dela') malusSeuilRelaisWarp = -20; // p. 108 : « and so on » = -10 par cran d'échelle
+  let malusTestRelaisWarp = 0;
+  if (relaisWarp === 'cite-ruche') malusTestRelaisWarp = -10; // p. 108 : au-delà de la Longue portée
+  else if (relaisWarp === 'continent') malusTestRelaisWarp = -20; // p. 108
+  else if (relaisWarp === 'au-dela') malusTestRelaisWarp = -30; // p. 108 : « et ainsi de suite », -10 par cran d'échelle au-delà du continent
   return {
     desavantagesManifestation,
     nbDesavantages: desavantagesManifestation.length,
-    malusSeuilRelaisWarp,
+    malusTestRelaisWarp, // p. 108 : malus au test de Maîtrise psychique (pas au Seuil Warp)
     malusSensEmprunt: emprunteSens ? -20 : 0, // p. 108 : Vigilance/Réflexes -20 pendant l'emprunt des sens
+    sceauxHexagrammiquesGrilles: sceauxHexagrammiquesActifs === true, // p. 95 : après la 1re manifestation, le sceau « brûle » et est grillé
     zoneNullWeaponDangerMineur: nullWeaponDansZoneCible, // p. 78 : les démons traitent la zone comme un danger mineur
     page: 78
   };
@@ -346,6 +350,9 @@ export function modificateursAntiPsychiques({
  * Grenade Psyk-out (IPG p. 91) : toute créature avec un Seuil Warp dans la zone fait un test
  * de Maîtrise psychique Difficile (-10) ou est Sonnée (mineur) ; son Seuil Warp est réduit de 2
  * pendant 3 rounds.
+ * Convention de signe unique : `malusSeuilWarp` est un malus POSITIF que `seuilWarpDe` retranche
+ * (Seuil 4 -> 2 après la grenade). La durée est suivie sur la cible : `malusSeuilWarpRounds`
+ * = rounds restants (3), décrémenté à chaque round par `finRoundPsykOut`.
  */
 export function resoudrePsykOutGrenade({ cible }, des) {
   if (!cible) throw new RangeError('resoudrePsykOutGrenade exige params.cible.');
@@ -356,8 +363,25 @@ export function resoudrePsykOutGrenade({ cible }, des) {
   const etat = ap.reussi ? null : { id: 'sonne', niveau: 'mineur' }; // p. 91 : échec -> Sonné
   let cible2 = { ...cible };
   if (etat) cible2 = appliquerEtats(cible2, [etat]);
-  cible2.malusSeuilWarp = (Number(cible.malusSeuilWarp ?? 0) || 0) - 2; // p. 91 : Seuil Warp -2
-  return { test: ap, reussi: ap.reussi, etat, malusSeuilWarp: -2, dureeRounds: 3, cible: cible2, page: 91 };
+  // p. 91 : Seuil Warp réduit de 2 (malus positif retranché par seuilWarpDe), effets persistants 3 rounds
+  cible2.malusSeuilWarp = (Number(cible.malusSeuilWarp ?? 0) || 0) + 2;
+  cible2.malusSeuilWarpRounds = 3;
+  return { test: ap, reussi: ap.reussi, etat, malusSeuilWarp: 2, dureeRounds: 3, cible: cible2, page: 91 };
+}
+
+/**
+ * Fin de round pour une cible sous l'effet d'une grenade Psyk-out (p. 91 : les effets durent
+ * 3 rounds) : décrémente `malusSeuilWarpRounds` et, à 0, retire la contribution de la grenade
+ * (-2) de `malusSeuilWarp`. Retourne la nouvelle cible sans jamais modifier l'entrée.
+ */
+export function finRoundPsykOut(cible) {
+  const rounds = Number(cible?.malusSeuilWarpRounds ?? 0) || 0;
+  if (rounds <= 0) {
+    return { cible: { ...cible }, malusSeuilWarp: Number(cible?.malusSeuilWarp ?? 0) || 0, roundsRestants: 0, expire: false };
+  }
+  const restants = rounds - 1;
+  const malus = restants > 0 ? (Number(cible.malusSeuilWarp ?? 0) || 0) : Math.max(0, (Number(cible.malusSeuilWarp ?? 0) || 0) - 2); // p. 91 : -2 retiré à l'expiration
+  return { cible: { ...cible, malusSeuilWarp: malus, malusSeuilWarpRounds: restants }, malusSeuilWarp: malus, roundsRestants: restants, expire: restants === 0 };
 }
 
 /**
@@ -399,23 +423,24 @@ export function soulGroundFinDeTour(acteur) {
 
 /**
  * Warp Buffer (talent Psyber du familier, IPG p. 108) : si le maître doit lancer sur la table
- * des Périls du Warp (p. 165), le Psyber-Familier peut être désigné comme cible des résultats
- * à la place. Le jet est 1d100 + 10 x `excedent` (p. 166), appliqué au familier.
+ * des Périls du Warp (p. 165), le Psyber-Familier peut être désigné comme cible des RÉSULTATS
+ * à la place. Le jet est 1d100 + 10 x `excedent` (p. 166, repli sur `maitre.perilsEnAttente.excedent`),
+ * mais la procédure des Périls (p. 166) reste celle du maître : Charge Warp remise à 0, pouvoirs
+ * soutenus terminés, attente levée. Seuls les résultats de la table (Corruption, états, dégâts)
+ * frappent le familier.
  */
-export function appliquerWarpBuffer({ maitre, familier, excedent = 0 }, des) {
+export function appliquerWarpBuffer({ maitre, familier, excedent = null }, des) {
   const desN = normaliserDes(des);
-  const ex = Number(excedent ?? maitre?.perilsEnAttente?.excedent ?? 0) || 0;
-  const jet = d100(desN, { id: familier?.id ?? maitre?.id ?? null, motif: 'perils-warp', cible: 'familier', excedent: ex });
+  const ex = Number(excedent ?? maitre?.perilsEnAttente?.excedent ?? 0) || 0; // p. 166 : +10 par point au-delà du Seuil
+  const jet = d100(desN, { id: maitre?.id ?? familier?.id ?? null, motif: 'perils-warp', cible: 'familier', excedent: ex });
   const total = jet + 10 * ex; // p. 166
   const entree = consulterPerils(total);
-  let fam2 = {
-    ...(familier ?? {}),
-    corruption: (Number(familier?.corruption ?? 0) || 0) + entree.corruption, // p. 166
-    chargeWarp: 0,
-    perilsEnAttente: null
-  };
+  // p. 166 : la procédure des Périls s'applique au maître (Charge Warp à 0, soutiens terminés, attente levée)
+  const maitre2 = { ...(maitre ?? {}), chargeWarp: 0, soutenus: [], perilsEnAttente: null };
+  // p. 108 : seuls les résultats de la table sont désignés sur le familier
+  let fam2 = { ...(familier ?? {}), corruption: (Number(familier?.corruption ?? 0) || 0) + entree.corruption }; // p. 166
   fam2 = appliquerEtats(fam2, entree.etats ?? []);
-  return { maitre, familier: fam2, jet, total, excedent: ex, entree, redirigeSurFamilier: true, page: 108 };
+  return { maitre: maitre2, familier: fam2, jet, total, excedent: ex, entree, redirigeSurFamilier: true, page: 108 };
 }
 
 // ---------------------------------------------------------------------------
@@ -457,18 +482,26 @@ export function cesserSoutien(acteur, pouvoirId) {
  *     familier subit 1 blessure par Charge Warp dissipée (`blessuresFamilier = retrait`, p. 108) ;
  *   - `purgationAide: 2` : Avantage aussi au jet de Phénomènes, avant le +10 x retrait (p. 108) ;
  *   - `subtlePsyker: true` : -10 au jet de Phénomènes (total ramené à 1 minimum, p. 67) ;
- *   - `consecratedScroll: true` : relance une fois le jet de Phénomènes ou de Périls ; le Rouleau
- *     consacré est alors détruit (`scrollConsomme`, p. 95).
+ *   - `consecratedScroll: true` + `relanceScrollSur: 'phenomenes'|'perils'` (défaut 'phenomenes') :
+ *     le porteur choisit de relancer UNE SEULE fois le jet désigné, après lecture du premier
+ *     résultat (les deux jets sont rendus dans `relanceScroll`) ; le Rouleau consacré est alors
+ *     détruit (`scrollConsomme`, p. 95) — une seule relance par rouleau.
+ * Hors combat, aucune blessure de familier : pas de test de Purgation hors combat (p. 163), donc
+ * l'aide du familier (p. 108) ne s'applique pas.
  */
-export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [], desavantages = [], purgationAide = 0, subtlePsyker = false, consecratedScroll = false } = {}, des) {
+export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [], desavantages = [], purgationAide = 0, subtlePsyker = false, consecratedScroll = false, relanceScrollSur = 'phenomenes' } = {}, des) {
   if (!acteur) throw new RangeError('purgerWarp exige un acteur.');
+  if (relanceScrollSur !== 'phenomenes' && relanceScrollSur !== 'perils') {
+    throw new RangeError(`relanceScrollSur inconnu : ${relanceScrollSur} (attendu : 'phenomenes' ou 'perils', p. 95)`);
+  }
   const desN = normaliserDes(des);
   const rangAide = Number(purgationAide) || 0;
   const av = rangAide >= 1 ? [...avantages, 'purgation-aide'] : [...avantages]; // p. 108 : Avantage au test de Purgation
   const optsPhenomenes = {
     avantagePhenomenes: rangAide >= 2, // p. 108 : 2e rang -> Avantage aussi au jet de Phénomènes
     subtlePsyker: subtlePsyker === true, // p. 67 : -10 au jet de Phénomènes
-    consecratedScroll: consecratedScroll === true // p. 95 : relance possible, rouleau consommé
+    consecratedScroll: consecratedScroll === true, // p. 95 : rouleau disponible
+    relanceScrollSur // p. 95 : jet désigné pour l'unique relance
   };
   const charge = Number(acteur.chargeWarp ?? 0) || 0;
   const plancher = plancherWarpSoutenu(acteur.soutenus ?? []);
@@ -481,7 +514,7 @@ export function purgerWarp(acteur, { horsCombat = false, optionId, avantages = [
     return {
       enAttenteInversion: false, acteur: acteur2, reussi: true, horsCombat: true, retrait, chargeWarp: acteur2.chargeWarp, test: null,
       phenomenes: res.phenomenes, perils: res.perils,
-      blessuresFamilier: rangAide >= 1 ? retrait : 0, // p. 108 : 1 blessure du familier par Charge dissipée
+      blessuresFamilier: 0, // p. 163 : pas de test de Purgation hors combat -> l'aide du familier (p. 108) ne s'applique pas
       scrollConsomme: res.scrollConsomme === true
     };
   }
@@ -529,8 +562,9 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN, opts = {}) {
     jetRetenu = Math.min(jet, inverse);
   }
   let relanceScroll = null;
-  if (opts.consecratedScroll) {
-    // p. 95 : le Rouleau consacré permet de relancer une fois le résultat ; il est alors détruit
+  // p. 95 : le Rouleau consacré permet de relancer UNE SEULE fois le résultat désigné
+  // (`relanceScrollSur`), après lecture du premier jet ; il est alors détruit.
+  if (opts.consecratedScroll && opts.relanceScrollSur !== 'perils') {
     const jet2 = d100(desN, { id: acteur.id, motif: 'phenomenes-psychiques', relanceScroll: true });
     relanceScroll = { jet: jetRetenu, jetRelance: jet2 };
     jetRetenu = jet2;
@@ -556,7 +590,8 @@ function resoudrePhenomenes(acteur, jet, modificateur, desN, opts = {}) {
   let acteur2 = acteur;
   if (entree.id === 'perils-du-warp') { // p. 164 : Périls comme si le test de contrôle était raté (p. 166)
     const excedent = Math.max(0, (Number(acteur.chargeWarp ?? 0) || 0) - seuilWarpDe(acteur));
-    perils = resoudrePerilsWarpInterne(acteur, excedent, desN, { consecratedScroll: opts.consecratedScroll === true });
+    // p. 95 : une seule relance par rouleau — si elle a déjà servi sur les Phénomènes, les Périls ne sont pas relancés
+    perils = resoudrePerilsWarpInterne(acteur, excedent, desN, { consecratedScroll: opts.consecratedScroll === true && opts.relanceScrollSur === 'perils' });
     acteur2 = perils.acteur;
   }
   return { acteur: acteur2, phenomenes, perils, avantagePhenomenes, relanceScroll, scrollConsomme: relanceScroll !== null || (perils?.relanceScroll ?? null) !== null };
@@ -603,6 +638,8 @@ export function verifierDepassementWarp(acteur, des, { avantages = [], desavanta
  * Résout les Périls du Warp (p. 165-166) : 1d100 + 10 × excédent (par défaut celui de
  * `perilsEnAttente`), consultation de la table p. 165, Corruption appliquée, Charge Warp
  * remise à 0 et pouvoirs soutenus terminés (p. 162, 166).
+ * `params.consecratedScroll: true` (p. 95) : le porteur choisit de relancer UNE SEULE fois ce
+ * jet de Périls, après lecture du premier résultat ; le Rouleau consacré est alors détruit.
  */
 export function resoudrePerilsWarp(acteur, params = {}, des) {
   if (!acteur) throw new RangeError('resoudrePerilsWarp exige un acteur.');

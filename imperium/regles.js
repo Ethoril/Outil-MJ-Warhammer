@@ -775,7 +775,7 @@ export function testPassagersHothead({ passagers = [], jets = [] } = {}) {
 export const SPECIALISATIONS_INQUISITION = Object.freeze([
   Object.freeze({ id: 'ordos-majeurs', nom: 'Ordos majeurs', nomEn: 'Major Ordos', competence: 'Erudition', competenceEn: 'Lore', carac: 'Int', restreinte: true, resume: 'Connaissance d’un Ordos au choix (Hereticus, Malleus ou Xenos) : inquisiteurs célèbres, méthodes, matériel emblématique et ennemis typiques ; permet de réquisitionner, commander ou fabriquer le matériel unique de l’Ordos.', source: 'IPG p. 62' }),
   Object.freeze({ id: 'xeno-argot', nom: 'Xéno-argot', nomEn: 'Xeno-Cant', competence: 'Rapport', competenceEn: 'Rapport', carac: 'Soc', resume: 'Étiquette, signes corporels et connaissances générales pour aborder et traiter sur un pied d’égalité diverses espèces xénos, surtout celles en contact avec l’Humanité.', source: 'IPG p. 62' }),
-  Object.freeze({ id: 'deguisement', nom: 'Déguisement', nomEn: 'Disguise', competence: 'Discrétion', competences: Object.freeze(['Discrétion', 'Dextérité']), competenceEn: 'Stealth/Dexterity', carac: 'Ag', opposePar: 'Intuition', resume: 'Déguisement poussé (manières, langage corporel, indices verbels) et pas seulement vêtements et accessoires ; éviter d’être découvert est plus facile qu’emprunter une identité. Habituellement opposé par l’Intuition.', source: 'IPG p. 62' }),
+  Object.freeze({ id: 'deguisement', nom: 'Déguisement', nomEn: 'Disguise', competence: 'Discrétion', competences: Object.freeze(['Discrétion', 'Dextérité']), competenceEn: 'Stealth/Dexterity', carac: 'Ag', opposePar: 'Intuition', resume: 'Déguisement poussé (manières, langage corporel, indices verbaux) et pas seulement vêtements et accessoires ; éviter d’être découvert est plus facile qu’emprunter une identité. Habituellement opposé par l’Intuition.', source: 'IPG p. 62' }),
   Object.freeze({ id: 'usage-chimique', nom: 'Usage chimique', nomEn: 'Chem-Use', competence: 'Médecine', competenceEn: 'Medicae', carac: 'Int', resume: 'Chimie : reconnaître les échantillons chimiques et les signes de poisons ou toxines sur une créature ou un cadavre ; mieux fabriquer stimulants chimiques, poisons et toxines.', source: 'IPG p. 62' })
 ]);
 
@@ -843,18 +843,20 @@ export function bonusDegatsTaintedMalefic(acteur, { aethericHunger = false } = {
 }
 
 /**
- * Arme Graviton (IPG p. 83) : dégâts bonus égaux à l'armure de la cible (seulement si elle subit
- * des dégâts) ; la cible doit réussir un test Intermédiaire (+0) d'Endurance ou être à terre
- * (`a-terre`), avec -1 DR si elle porte une armure et -2 DR si l'armure est Heavy.
- * `jet` (1-100) est facultatif : sans lui, seul le bonus est calculé.
+ * Arme Graviton (IPG p. 83) : dégâts bonus égaux à l'armure de la cible — le livre ne conditionne
+ * PAS ce bonus (il s'applique dès que l'arme touche). `degatsInfliges` = dégâts bruts infligés par
+ * l'arme graviton (avant réductions) ; il ne sert qu'à savoir si la cible subit des dégâts : toute
+ * créature qui subit des dégâts d'une arme graviton doit réussir un test Intermédiaire (+0)
+ * d'Endurance ou être à terre (`a-terre`), avec -1 DR si elle porte une armure et -2 DR si
+ * l'armure est Heavy. `jet` (1-100) est facultatif : sans lui, seul le bonus est calculé.
  */
 export function resoudreArmeGraviton({ cible, armureCible = 0, armureLourde = false, degatsInfliges = 0, jet = null } = {}) {
   const armure = Number(armureCible) || 0;
-  const degats = Number(degatsInfliges) || 0;
-  const bonusDegats = degats > 0 ? armure : 0; // p. 83 : +dégâts = armure de la cible
+  const degats = Number(degatsInfliges) || 0; // dégâts bruts de l'arme, avant réductions
+  const bonusDegats = armure; // p. 83 : +dégâts = armure de la cible, sans condition
   const malusTest = armureLourde ? -2 : (armure > 0 ? -1 : 0); // p. 83 : -1 DR armure, -2 DR Heavy
   let test = null, aTerre = false;
-  if (degats > 0 && jet !== null && jet !== undefined) {
+  if (degats > 0 && jet !== null && jet !== undefined) { // p. 83 : le test n'a lieu que si la cible subit des dégâts
     const c = cible?.competences ?? {};
     const seuil = Number(c['Endurance'] ?? cible?.carac?.E ?? 0) || 0;
     test = prevoirTest({ seuil, jet: normaliserJet(jet), difficulte: 'intermediaire', kind: 'test', bonusDR: malusTest }); // Challenging (+0), p. 83
@@ -881,31 +883,38 @@ export function resoudreArmeXenophase({ armure = 0, champForce = 0, pouvoirPsych
 /**
  * Armes Daemonbane (IPG p. 77-78 : Daemonhammer, Nemesis Daemonhammer, Truename Staff) :
  * - `annuleBonusArmureDaemon` : un démon frappé ne bénéficie d'aucun dé bonus d'armure (ex. trait Lesser Daemon) ;
- * - `bonusDegatsWarp` : maniée par un psyker, Nemesis/Truename ajoute la Charge Warp courante,
- *   doublée contre un démon (p. 78) ;
+ * - `bonusDegatsWarp` : maniée par un psyker, Nemesis ajoute la Charge Warp courante, doublée
+ *   contre un démon (p. 78 — Nemesis est toujours une arme de force) ; pour le Truename Staff,
+ *   seuls certains bâtons sont des armes de force (p. 78) : le bonus n'est accordé que si
+ *   `armeDeForce: true` ;
  * - test de Discipline Intermédiaire (+0) pour le démon frappé par Nemesis (ou Truename dont le nom
- *   y est gravé, `nomTruename: true`) : en échec, il est « déchard » (`detruit: true`, p. 77-78).
+ *   y est gravé, `nomTruename: true`) : en échec, il est anéanti (`detruit: true`, p. 77-78).
  * `jetDiscipline` (1-100) est facultatif : sans lui, seul le test requis est signalé.
  */
-export function resoudreArmeDaemonbane({ attaquant, cible, armeId, degats = 0, jetDiscipline = null, estDaemon = false, nomTruename = false } = {}) {
+export function resoudreArmeDaemonbane({ attaquant, cible, armeId, degats = 0, jetDiscipline = null, estDaemon = false, nomTruename = false, armeDeForce = false } = {}) {
   const id = idObjet(armeId);
   const estDaemonbane = /daemonhammer|nemesis|truename/.test(id); // p. 77-78
-  const estNemesisOuTruename = /nemesis|truename/.test(id); // p. 78
+  const estNemesis = /nemesis/.test(id);
+  const estTruename = /truename/.test(id);
+  const estNemesisOuTruename = estNemesis || estTruename; // p. 78
   const estPsyker = attaquant?.psyker === true || possedeTalent(attaquant?.talents, 'psyker');
   const chargeWarp = Number(attaquant?.chargeWarp ?? 0) || 0;
   const degatsEff = Number(degats) || 0;
-  const bonusDegatsWarp = (estPsyker && estNemesisOuTruename && degatsEff > 0) ? chargeWarp * (estDaemon ? 2 : 1) : 0; // p. 78
-  const testDisciplineRequis = estDaemon === true && degatsEff > 0 && estNemesisOuTruename && (/nemesis/.test(id) || nomTruename === true); // p. 77-78
+  // p. 78 : Nemesis = toujours arme de force ; Truename Staff = seulement si `armeDeForce: true` (« Some Truename Staves can be Force Weapons »)
+  const bonusWarpActif = estPsyker && estNemesisOuTruename && degatsEff > 0 && (estNemesis || (estTruename && armeDeForce === true));
+  const bonusDegatsWarp = bonusWarpActif ? chargeWarp * (estDaemon ? 2 : 1) : 0; // p. 78
+  const testDisciplineRequis = estDaemon === true && degatsEff > 0 && estNemesisOuTruename && (estNemesis || nomTruename === true); // p. 77-78
   let test = null, detruit = false;
   if (testDisciplineRequis && jetDiscipline !== null && jetDiscipline !== undefined) {
     const c = cible?.competences ?? {};
     const seuil = Number(c['Discipline'] ?? cible?.carac?.FM ?? 0) || 0;
     test = prevoirTest({ seuil, jet: normaliserJet(jetDiscipline), difficulte: 'intermediaire', kind: 'test' }); // Challenging (+0), p. 77-78
-    detruit = !test.reussi; // p. 77-78 : « utterly unmade »
+    detruit = !test.reussi; // p. 77-78 : le démon est anéanti
   }
   return {
     annuleBonusArmureDaemon: estDaemonbane && estDaemon === true, // p. 77-78
     bonusDegatsWarp,
+    armeDeForce: armeDeForce === true && estTruename, // p. 78 : Truename Staff arme de force
     testDisciplineRequis,
     test,
     detruit,
@@ -913,7 +922,7 @@ export function resoudreArmeDaemonbane({ attaquant, cible, armeId, degats = 0, j
   };
 }
 
-/** Malus anti-Warp des 5 protections de l'Inquisition (IPG p. 92-93) : id -> malus appliqué aux tests contre le porteur. */
+/** Malus anti-Warp des 5 protections de l'Inquisition (IPG p. 92-93) : id -> malus appliqué aux tests d'un démon ou d'une créature à Seuil Warp contre le porteur (Warded Armour : démons seulement, p. 93). */
 export const MALUS_PROTECTIONS_ANTIWARP = Object.freeze({
   'crusader-storm-shield': -10, // p. 92
   'praesidium-protectiva': -20, // p. 93
@@ -927,6 +936,8 @@ export const MALUS_PROTECTIONS_ANTIWARP = Object.freeze({
  * params : `{ arme, munition, attaquant, cible, protectionsCible = [] }` (chaînes ou objets `{ id }`).
  * Retour : `{ bonusDR, ignoreDefensive, caracDegats, bonusDegatsWarp, doubleDegatsApresReductions,
  * ignoreArmurePsyDaemon, enflammeSiSeuilWarp, rendBFM, malusAntiWarp, sources }`.
+ * p. 92-93 : `malusAntiWarp` ne s'applique qu'aux tests d'un démon ou d'une créature à Seuil
+ * Warp contre le porteur d'une protection anti-Warp (Warded Armour : démons seulement, p. 93).
  */
 export function modificateursCombatInquisition({ arme, munition, attaquant, cible, protectionsCible = [] } = {}) {
   const idArme = idObjet(arme);
@@ -952,14 +963,23 @@ export function modificateursCombatInquisition({ arme, munition, attaquant, cibl
   // p. 82 : Psycannon ignore l'armure provenant des pouvoirs psychiques, traits démoniaques ou effets du Warp
   const ignoreArmurePsyDaemon = /psycannon/.test(idArme);
   if (ignoreArmurePsyDaemon) sources.push(82);
-  // p. 79 : Power Stake inflige Enflammé à une créature à Seuil Warp
-  const enflammeSiSeuilWarp = /power-stake/.test(idArme);
+  // p. 79 : Power Stake inflige Enflammé quand il touche une créature à Seuil Warp (conditionné à la cible)
+  const enflammeSiSeuilWarp = /power-stake/.test(idArme) && cibleWarp;
   if (enflammeSiSeuilWarp) sources.push(79);
   // p. 88 : Purgatus Stakes -> Rend (BFM) vs démon ou créature à Seuil Warp
   const rendBFM = (/purgatus/.test(idMun) && /stake/.test(idMun) && cibleWarp) ? bfm : 0;
   if (rendBFM) sources.push(88);
-  // p. 92-93 : malus aux tests contre le porteur des protections anti-Warp (le plus fort s'applique)
-  const malus = (protectionsCible ?? []).map(p => MALUS_PROTECTIONS_ANTIWARP[idObjet(p)] ?? 0).filter(v => v < 0);
+  // p. 92-93 : malus aux tests contre le porteur des protections anti-Warp — seulement pour un
+  // démon ou une créature à Seuil Warp (Warded Armour : démons seulement, p. 93) ; le plus fort s'applique
+  const attaquantWarp = attaquant?.estDaemon === true || attaquant?.psyker === true
+    || possedeTalent(attaquant?.talents, 'psyker') || (Number(attaquant?.seuilWarp) || 0) > 0;
+  const malus = (protectionsCible ?? []).map(p => {
+    const id = idObjet(p);
+    const m = MALUS_PROTECTIONS_ANTIWARP[id] ?? 0;
+    if (m >= 0) return 0;
+    if (id === 'warded-armour') return attaquant?.estDaemon === true ? m : 0; // p. 93 : démons seulement
+    return attaquantWarp ? m : 0; // p. 92-93 : démon ou créature à Seuil Warp
+  }).filter(v => v < 0);
   const malusAntiWarp = malus.length > 0 ? Math.min(...malus) : 0;
   if (malusAntiWarp) sources.push(92, 93);
   return {

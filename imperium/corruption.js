@@ -223,8 +223,10 @@ function consulterPlage(table, jet) {
 // ---------------------------------------------------------------------------
 
 /**
- * Table des Mutations subtiles (IPG p. 66, 1d100 : 10 plages 01-10 .. 91-00). Chaque entrée donne
- * une Mutation/Malignité « positive » et une « négative », identifiées par les ids canoniques de
+ * Table des Mutations subtiles (IPG p. 66, 1d100 : 10 plages 01-10 .. 91-00). Les deux colonnes
+ * sont deux listes INDÉPENDANTES (p. 66 : on lance pour une mutation positive ET pour une négative,
+ * soit deux 1d100) : chaque entrée ne sert que de liste de correspondance plage -> id. Chaque entrée
+ * donne une Mutation/Malignité « positive » et une « négative », identifiées par les ids canoniques de
  * `TABLE_MUTATIONS` (p. 222) et `TABLE_MALIGNITES` (p. 223) (`positifTable`/`negatifTable`).
  * Coquilles imprimées p. 66 tranchées (le nom de la règle prime, note visible `noteCoquille`) :
  * - 61-70 négatif : imprimé « Fascination morbide (Malignités, 56-60) » ; Fascination morbide
@@ -255,11 +257,29 @@ export const TABLE_MUTATIONS_SUBTILES = Object.freeze([
  * Consulte la table des Mutations subtiles (IPG p. 66) pour un jet de 1 à 100. Renvoie les
  * `id` canoniques de `TABLE_MUTATIONS`/`TABLE_MALIGNITES` (`positif`/`negatif`), avec la table
  * d'origine et l'éventuelle `noteCoquille` (p. 66).
+ * p. 66 : on lance POUR une mutation positive ET POUR une négative — les deux colonnes de la
+ * table sont deux listes indépendantes. Avec `colonne = 'positif'|'negatif'`, ne renvoie que le
+ * côté demandé : `{ jet, colonne, min, max, id, table, noteCoquille, page }`.
  */
-export function consulterMutationSubtile(jet) {
+export function consulterMutationSubtile(jet, colonne = null) {
   const v = normaliserJet(jet);
+  if (colonne !== null && colonne !== 'positif' && colonne !== 'negatif') {
+    throw new RangeError(`Colonne inconnue : ${colonne} (attendu : 'positif' ou 'negatif', p. 66)`);
+  }
   const e = TABLE_MUTATIONS_SUBTILES.find(x => v >= x.min && v <= x.max);
   if (!e) throw new RangeError(`Aucune entrée de Mutations subtiles pour le jet ${v} (p. 66).`);
+  if (colonne === 'positif' || colonne === 'negatif') {
+    // p. 66 : chaque colonne se lance indépendamment (1d100 chacune)
+    const table = (colonne === 'positif' ? e.positifTable : e.negatifTable) === 'mutations' ? TABLE_MUTATIONS : TABLE_MALIGNITES;
+    const entree = table.find(t => t.id === (colonne === 'positif' ? e.positif : e.negatif));
+    if (!entree) throw new RangeError(`Entrée de Mutations subtiles incohérente (p. 66) : ${colonne} ${e.positif}/${e.negatif}.`);
+    return {
+      jet: v, colonne, min: e.min, max: e.max,
+      id: entree.id, table: colonne === 'positif' ? e.positifTable : e.negatifTable,
+      noteCoquille: e.noteCoquille ?? null,
+      page: 66
+    };
+  }
   const tablePos = e.positifTable === 'mutations' ? TABLE_MUTATIONS : TABLE_MALIGNITES;
   const tableNeg = e.negatifTable === 'mutations' ? TABLE_MUTATIONS : TABLE_MALIGNITES;
   const pos = tablePos.find(t => t.id === e.positif);
@@ -410,9 +430,10 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  * - `taintedVessel: true` (talent IPG p. 67) : immunisé contre les effets mutants de la Corruption —
  *   la perte de Corruption (bonus de FM, p. 224) s'applique toujours, mais `dissolution` vaut `null`
  *   et le retour porte `immuniseMutation: true`.
- * - `utiliserMutationsSubtiles: true` (talent IPG p. 66) : en cas de Dissolution, on tire 1d100 sur
- *   `TABLE_MUTATIONS_SUBTILES` (en relançant tout résultat déjà possédé, p. 224) et l'on applique
- *   la paire positive + négative, `dissolution.type === 'mutations-subtiles'`.
+ * - `utiliserMutationsSubtiles: true` (talent IPG p. 66) : en cas de Dissolution, on lance deux
+ *   1d100 indépendants (un pour la colonne positive, un pour la colonne négative de
+ *   `TABLE_MUTATIONS_SUBTILES`, p. 66), en relançant seulement la colonne en doublon (p. 66, 224),
+ *   et l'on applique la paire obtenue, `dissolution.type === 'mutations-subtiles'`.
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
@@ -465,27 +486,35 @@ export function resoudreTestSeuilCorruption(params, des) {
     // Corruption (bonus de FM, p. 224) s'applique toujours, mais aucune mutation/malignité n'est tirée.
     dissolution = null; // le retour porte `immuniseMutation: true`
   } else if (utiliserMutationsSubtiles === true) {
-    // IPG p. 66 (Subtle Mutation) : paire positive + négative sur la table des Mutations subtiles,
-    // en relançant tout jet dont l'un des deux ids est déjà possédé (p. 224, p. 66)
+    // IPG p. 66 (Subtle Mutation) : on lance POUR une mutation positive ET POUR une négative ;
+    // les deux colonnes de la table sont deux listes indépendantes -> deux 1d100 (un par colonne),
+    // en relançant seulement la colonne dont le résultat est déjà possédé (p. 66 : « on relance
+    // si l'on obtient un doublon » ; p. 224)
     const idsPossedes = new Set([...(acteur2.mutations ?? []), ...(acteur2.malignites ?? [])].map(p => (typeof p === 'string' ? p : p?.id)));
-    let jetD100 = null, entree = null, relances = 0;
-    for (let tentative = 0; tentative < 100; tentative++) {
-      jetD100 = d100(desN, { id: acteur.id, motif: 'table-mutation-subtile', jet: tentative + 1 });
-      entree = consulterMutationSubtile(jetD100);
-      if (!idsPossedes.has(entree.positif) && !idsPossedes.has(entree.negatif)) break;
-      relances += 1; // p. 224 : résultat déjà possédé -> on relance
-      entree = null;
-    }
-    if (!entree) throw new RangeError('Table des Mutations subtiles épuisée : tous les résultats sont déjà possédés (p. 66, 224).');
+    const tirerColonne = (colonne) => {
+      let relances = 0;
+      for (let tentative = 0; tentative < 100; tentative++) {
+        const jetC = d100(desN, { id: acteur.id, motif: `table-mutation-subtile-${colonne}`, jet: tentative + 1 });
+        const r = consulterMutationSubtile(jetC, colonne);
+        if (!idsPossedes.has(r.id)) return { jet: jetC, entree: r, relances };
+        relances += 1; // p. 66 + p. 224 : doublon -> on relance la seule colonne concernée
+      }
+      throw new RangeError('Table des Mutations subtiles épuisée : tous les résultats sont déjà possédés (p. 66, 224).');
+    };
+    const pos = tirerColonne('positif');
+    const neg = tirerColonne('negatif');
     let muts = acteur2.mutations ?? [];
     let mals = acteur2.malignites ?? [];
-    if (entree.positifTable === 'mutations') muts = [...muts, entree.positif]; else mals = [...mals, entree.positif];
-    if (entree.negatifTable === 'mutations') muts = [...muts, entree.negatif]; else mals = [...mals, entree.negatif];
+    if (pos.entree.table === 'mutations') muts = [...muts, pos.entree.id]; else mals = [...mals, pos.entree.id];
+    if (neg.entree.table === 'mutations') muts = [...muts, neg.entree.id]; else mals = [...mals, neg.entree.id];
     acteur2 = { ...acteur2, mutations: muts, malignites: mals };
     dissolution = {
-      type: 'mutations-subtiles', jetD100, entree,
-      positif: entree.positif, negatif: entree.negatif, relances,
-      noteCoquille: entree.noteCoquille ?? null, page: 66
+      type: 'mutations-subtiles',
+      jetD100Positif: pos.jet, jetD100Negatif: neg.jet, // p. 66 : deux 1d100 indépendants
+      positif: pos.entree.id, negatif: neg.entree.id,
+      relancesPositif: pos.relances, relancesNegatif: neg.relances, relances: pos.relances + neg.relances,
+      noteCoquille: pos.entree.noteCoquille ?? neg.entree.noteCoquille ?? null,
+      page: 66
     };
   } else {
     const jetD10 = lancerDes(desN, '1d10', { id: acteur.id, motif: 'dissolution-type' });
