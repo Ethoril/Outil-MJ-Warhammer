@@ -187,7 +187,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     competences: { Vigilance: 70, Dextérité: 55, 'Discipline (Sang-froid)': 80, 'Intuition (Humains)': 70, 'Logique (Enquête)': 80, 'Médecine (Interdit)': 80, 'Médecine (Humains)': 80, 'Présence (Commandement)': 80, 'Tir (Lancer)': 50, 'Rapport (Tromperie)': 80, 'Discrétion (Dissimulation)': 50, Tech: 80 }, // p. 147
     armure: 2, armes: ['pistolet-automatique', 'fioles-chimiques', 'aiguillon-injecteur'], resolution: 4,
     armesProfil: [
-      { id: 'pistolet-automatique', competence: 'Tir (Pistolet)', valeur: 40, degatsBase: 5, ajouteBF: false, portee: 'moyenne' }, // p. 147
+      { id: 'pistolet-automatique', competence: 'Tir (Pistolet)', valeur: 40, degatsBase: 5, ajouteBF: false, portee: 'moyenne', traits: [t('close'), t('loud')], note: 'Autopistolet de Gantus Black : seuls les traits close et loud sont imprimés p. 147, sans le Tir rapide (3) de l’arme de l’armurerie' }, // p. 147
       { id: 'fioles-chimiques', competence: 'Tir (Lancer)', valeur: 50, degatsBase: 0, ajouteBF: false, portee: 'moyenne' }, // p. 147
       { id: 'aiguillon-injecteur', competence: 'Mêlée (Deux mains)', valeur: 40, degatsBase: 0, ajouteBF: true, portee: 'immediate' } // 4 + DR imprimés = 0 + bonus de F 4, p. 147
     ],
@@ -223,11 +223,11 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsTexte: 'Tireur d’élite hernkyn : quand le Hernkyn Yaegir Vise ou se Cache, le trait Pénétrant de l’arme utilisée gagne +1 à sa prochaine attaque ; les armes sans Pénétrant ne sont pas affectées (p. 153).',
     noteCoquille: 'Écart IGG p. 153 : Tir/Mêlée 50 dans Skills contre 45 sur Bolt Revolver et 40 sur Plasma Knife (valeurs imprimées retenues : compétences 50, attaques 45 et 40).',
-    notes: 'Possessions : icône ancestrale, combi-outil, tranchée, combinaison spatiale (p. 153).',
+    notes: 'Possessions : icône ancestrale, combi-outil, manteau de tranchée, combinaison spatiale (p. 153).',
     source: src(153)
   },
   {
-    id: 'valastra', nom: 'Valastra de l’Endless Whisper', nomEn: 'Valastra', dossier: 'Inquisition MJ / Menaces du secteur',
+    id: 'valastra', nom: 'Valastra du Murmure sans fin', nomEn: 'Valastra', dossier: 'Inquisition MJ / Menaces du secteur',
     kind: 'PNJ', role: 'chef', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 155 : CC 50 CT 10 F 50 E 60 Ag 70 Int 60 Per 50 FM 60 Soc 70 ; armure « 1d5+2 », blessures 23, critiques 6, initiative 12, vitesse normale, résolution 3
     carac: { CC: 50, CT: 10, F: 50, E: 60, Ag: 70, Int: 60, Per: 50, FM: 60, Soc: 70 },
@@ -275,7 +275,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     source: src(157)
   },
   {
-    id: 'acolyte-hybride', nom: 'Acolyte Hybrid', nomEn: 'Acolyte Hybrid', dossier: 'Inquisition MJ / Bestiaire',
+    id: 'acolyte-hybride', nom: 'Acolyte hybride', nomEn: 'Acolyte Hybrid', dossier: 'Inquisition MJ / Bestiaire',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 172 : CC 40 CT 30 F 50 E 50 Ag 60 Int 30 Per 40 FM 60 Soc 20 ; armure 2, blessures 21, critiques 1, initiative 10, vitesse normale, résolution 3
     carac: { CC: 40, CT: 30, F: 50, E: 50, Ag: 60, Int: 30, Per: 40, FM: 60, Soc: 20 },
@@ -305,7 +305,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsNoms: ['Conduit to the Warp', 'Source of Corruption'],
     traitsTexte: 'Conduit vers le Warp : à chaque blessure critique subie, 1d100 sur la table des Phénomènes psychiques (Livre de base p. 164) ; à sa mort, 1d100 sur la table des Périls du Warp (p. 165) (p. 172). Wards maléfiques : blessures critiques supplémentaires égales au bonus de FM (inclus ci-dessus) ; les alliés à longue portée dont le vrai nom est inscrit sur ses sceaux ou sa chair gagnent +1d5 armure (p. 172). Source de Corruption : voir l’Hôte = exposition mineure, test Intermédiaire (+0) de Discipline (Psychique) contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points ; les personnages dans la compagnie de l’Hôte doivent réussir ces tests au moins une fois par jour (p. 172).',
-    notes: 'Armure imprimée « 1 + 1d5 » (p. 172) : base 1 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Blessures critiques imprimées 5 contre 1 selon la formule p. 88 (élite) : `critiquesMaxFixe: 5` retenu (p. 172). Résolution imprimée « 3* » (p. 172) : le Sarcophagus de Chains (possession) la porte à 5 quand la créature est libérée. Possessions : Sarcophagus de Chains (p. 172). Les attaques psychiques (Regard impie, Prise du Warp) peuvent être contrées par Abjurer le sorcier comme tout pouvoir psychique (Livre de base p. 163) (p. 172).',
+    notes: 'Armure imprimée « 1 + 1d5 » (p. 172) : base 1 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Blessures critiques imprimées 5 contre 1 selon la formule p. 88 (élite) : `critiquesMaxFixe: 5` retenu (p. 172). Résolution imprimée « 3* » (p. 172) : le Sarcophage de chaînes (Sarcophagus of Chains) (possession) la porte à 5 quand la créature est libérée. Possessions : Sarcophage de chaînes (p. 172). Les attaques psychiques (Regard impie, Prise du Warp) peuvent être contrées par Abjurer le sorcier comme tout pouvoir psychique (Livre de base p. 163) (p. 172).',
     source: src(172)
   },
   {
@@ -325,7 +325,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     source: src(173)
   },
   {
-    id: 'kroot-carnivore', nom: 'Kroot Carnivore', nomEn: 'Kroot Carnivore', dossier: 'Inquisition MJ / Bestiaire',
+    id: 'kroot-carnivore', nom: 'Carnivore kroot', nomEn: 'Kroot Carnivore', dossier: 'Inquisition MJ / Bestiaire',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 173 : CC 30 CT 30 F 40 E 30 Ag 40 Int 30 Per 30 FM 30 Soc 30 ; armure 1, blessures 13, critiques 0, initiative 7, vitesse normale, résolution 2
     carac: { CC: 30, CT: 30, F: 40, E: 30, Ag: 40, Int: 30, Per: 30, FM: 30, Soc: 30 },
@@ -354,7 +354,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     source: src(173)
   },
   {
-    id: 'garde-spectre', nom: 'Wraithguard', nomEn: 'Wraithguard', dossier: 'Inquisition MJ / Bestiaire',
+    id: 'garde-spectre', nom: 'Garde spectre', nomEn: 'Wraithguard', dossier: 'Inquisition MJ / Bestiaire',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'grande', vitesse: 'lente',
     // p. 174 : CC 50 CT 60 F 60 E 60 Ag 40 Int 30 Per 40 FM 30 Soc 10 ; armure 5, blessures 21, critiques 1, initiative 8, vitesse lente, résolution 3
     carac: { CC: 50, CT: 60, F: 60, E: 60, Ag: 40, Int: 30, Per: 40, FM: 30, Soc: 10 },
@@ -381,7 +381,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
       { id: 'fusil-laser', competence: 'Tir (Arme longue)', valeur: 40, degatsBase: 6, ajouteBF: false, portee: 'longue' }, // p. 174
       { id: 'couteau', competence: 'Mêlée (Une main)', valeur: 40, degatsBase: 0, ajouteBF: true, portee: 'immediate' } // 4 + DR imprimés = 0 + bonus de F 4, p. 174
     ],
-    traitsTexte: 'Pour le Chaos ! : en action, le garde traître subit 1d5 dégâts ignorant l’armure et l’état À terre pour donner l’Avantage aux alliés de sa zone à leur prochain test d’attaque (p. 174).',
+    traitsTexte: 'Pour le Chaos ! : en action, le garde traître subit 1d5 dégâts ignorant l’armure et gagne l’état À terre pour donner l’Avantage aux alliés de sa zone à leur prochain test d’attaque (p. 174).',
     notes: 'Possessions : armure de flak de l’Astra Militarum dégradée, outil de tranchée, lambeaux d’écrits hérétiques, équipement de survie en sac à dos, uniforme en lambeaux (p. 174).',
     source: src(174)
   },
