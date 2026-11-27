@@ -16,7 +16,7 @@
  *   changement) et `etat` est l'état de séance (pour résoudre le profil du participant).
  *
  * Comportement repris de l'espace « Campagne » de Warhammer, sans l'importer : fiche Patron
- * (Faction, Devoir, Motivation, Comportement, Solde, Boons/Handicaps), jauges d'Influence par
+ * (Faction, Devoir, Motivation, Comportement, Solde, Avantages/Handicaps), jauges d'Influence par
  * faction (Influence du Patron, secrète MJ, et Influence personnelle), gestion des Contacts
  * avec Consolidation (« 3 contacts à +1 », Core p. 194, 232), Événements entre missions
  * (tables d100 Core p. 230-231 et PL p. 133) et Activités entre missions (efforts Core
@@ -167,7 +167,7 @@ function optionsTablesEvenements(selection) {
 const nomBoon = id => BOONS_PATRON.find(b => b.id === id)?.nom ?? id;
 const nomLiability = id => LIABILITIES_PATRON.find(l => l.id === id)?.nom ?? id;
 
-/** Fiche du Patron (Core p. 17-44) : champs affichés tels quels, Boons/Handicaps résolus. */
+/** Fiche du Patron (Core p. 17-44) : champs affichés tels quels, Avantages/Handicaps (Boons/Liabilities) résolus. */
 function rendrePatron(campagne) {
   const p = campagne?.patron;
   let html = '<fieldset class="fiche-patron"><legend>Patron (Core p. 17-44)</legend>';
@@ -184,7 +184,7 @@ function rendrePatron(campagne) {
       (p.ordo ? '<li>Ordo : ' + esc(p.ordo) + ' (IPG p. 26-28)</li>' : '') +
       (p.philosophie ? '<li>Philosophie : ' + esc(p.philosophie) + ' (IPG p. 29-31)</li>' : '') +
       (p.axe ? '<li>Axe : ' + esc(p.axe) + ' (IPG p. 29)</li>' : '') +
-      '<li>Boons : ' + ((p.boons ?? []).map(nomBoon).map(esc).join(', ') || '—') + ' (Core p. 29-36)</li>' +
+      '<li><span title="Boons">Avantages du Patron</span> : ' + ((p.boons ?? []).map(nomBoon).map(esc).join(', ') || '—') + ' (Core p. 29-36)</li>' +
       '<li>Handicaps : ' + ((p.liabilities ?? []).map(nomLiability).map(esc).join(', ') || '—') + ' (Core p. 37-41)</li>' +
       (p.notes ? '<li>Notes : ' + esc(p.notes) + '</li>' : '') +
       '</ul>';
@@ -257,7 +257,7 @@ function rendreContacts(etat, campagne) {
     '<label>Nom <input type="text" id="camp-contact-nom" value=""></label>' +
     '<label>Faction <select id="camp-contact-faction">' + optionsFactions('', true) + '</select></label>' +
     '<label>Personnage <select id="camp-contact-perso">' + optionsProfils(etat) + '</select></label>' +
-    '<label>Influence <input type="number" min="-5" max="5" id="camp-contact-influence" value="1"> (défaut +1, Core p. 193)</label>' +
+    '<label>Influence <input type="number" id="camp-contact-influence" value="1"> (défaut +1, Core p. 193)</label>' +
     '<label>Rôle <input type="text" id="camp-contact-role" value=""></label>' +
     '<button type="button" data-action="ajouter-contact">Ajouter le contact</button></fieldset>';
   // Consolidation : 3 contacts à +1 ou plus dans la même faction (Core p. 194, 232), sans dé
