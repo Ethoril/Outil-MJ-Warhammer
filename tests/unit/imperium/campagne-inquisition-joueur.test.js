@@ -2,8 +2,8 @@
 // Valeurs vérifiées contre inquisition-joueur.txt (page PDF = page imprimée, citée en
 // commentaire) ; alignements de tableaux lus dans inquisition-joueur.raw.txt :
 // 3 Ordos et leurs 12 tables d10 (Boons/Liabilities puritain/radical) IPG p. 26-28 ;
-// 7 Philosophies IPG p. 29-31 ; Boons p. 25, 32-35 (dont encart Liens qui unissent p. 32
-// et table Jokaero d100 p. 34) ; Liabilities p. 35-36 (Crise de foi p. 35, Rouages p. 36) ;
+// 7 Philosophies IPG p. 29-31 ; 18 Boons p. 32-35 + Duty Boon p. 25 (dont encart Liens qui
+// unissent p. 32 et table Jokaero d100 p. 34) ; Liabilities p. 35-36 (Crise de foi p. 35,
 // Réquisitions et Autorité illimitée IPG p. 25, 33, 98-99 ; Subtilité (option éteinte par
 // défaut) IPG p. 116-124 ; table d'événements inquisition d100 IPG p. 126-127 (13 entrées) ;
 // 22 activités d'entre-missions IPG p. 127-138 (4 groupe, 10 individuelles, 8 long terme),
@@ -150,19 +150,32 @@ test('definirPatron conserve les champs facultatifs ordo/philosophie/axe (IPG p.
 });
 
 // ---------------------------------------------------------------------------
-// 16 Boons IPG + Duty Boon (p. 25, 32-35), encart p. 32, table Jokaero p. 34
+// 18 Boons IPG + Duty Boon (p. 25, 32-35), encart p. 32, table Jokaero p. 34
 // ---------------------------------------------------------------------------
 
-test('BOONS_PATRON IPG : les 16 Boons p. 32-35 plus le Duty Boon limitless-authority p. 25', () => {
-  const ids16 = ['adeptus-arbites-ties', 'arms-of-the-alien', 'beacon-of-judgement', 'chapter-ties',
-    'daemonshield', 'death-cult-agents', 'grey-knights-sanction', 'hunting-hounds', 'jokaero-technician',
-    'officio-assassinorum-ties', 'ordo-tempestus-ties', 'pall-in-the-warp', 'psychic-instruction',
-    'psyker-prep', 'silent-trader', 'sororitas-sanction'];
+test('BOONS_PATRON IPG : les 18 Boons p. 32-35 plus le Duty Boon limitless-authority p. 25', () => {
+  const ids18 = ['adeptus-arbites-ties', 'arms-of-the-alien', 'beacon-of-judgement', 'chapter-ties',
+    'daemonshield', 'death-cult-agents', 'deathwatch-sanction', 'dubious-allies', 'grey-knights-sanction',
+    'hunting-hounds', 'jokaero-technician', 'officio-assassinorum-ties', 'ordo-tempestus-ties',
+    'pall-in-the-warp', 'psychic-instruction', 'psyker-prep', 'silent-trader', 'sororitas-sanction'];
   const ids = BOONS_PATRON.map(b => b.id);
-  for (const id of ids16) assert.ok(ids.includes(id), `Boon IPG manquant : ${id}`);
+  for (const id of ids18) assert.ok(ids.includes(id), `Boon IPG manquant : ${id}`);
   assert.ok(ids.includes('limitless-authority'));
-  for (const id of [...ids16, 'limitless-authority']) assert.match(consulterBoon(id).source, /^IPG p\. /, id);
+  for (const id of [...ids18, 'limitless-authority']) assert.match(consulterBoon(id).source, /^IPG p\. /, id);
   assert.equal(consulterBoon('limitless-authority').source, 'IPG p. 25');
+  // Deathwatch Sanction et Dubious Allies (p. 33) : aucun ajustement d'Influence (pas d'astérisque p. 33).
+  assert.equal(consulterBoon('deathwatch-sanction').source, 'IPG p. 33');
+  assert.equal(consulterBoon('dubious-allies').source, 'IPG p. 33');
+  assert.equal(consulterBoon('deathwatch-sanction').influenceDelta, undefined);
+  assert.equal(consulterBoon('dubious-allies').influenceDelta, undefined);
+  // Les ids des 12 tables d10 des Ordos qui appartiennent aux Boons IPG p. 32-35 résolvent via consulterBoon.
+  for (const o of ORDOS_INQUISITION) {
+    for (const ax of ['puritain', 'radical']) {
+      for (const e of o.tablesBoons[ax]) {
+        if (ids18.includes(e.id)) assert.equal(consulterBoon(e.id).id, e.id);
+      }
+    }
+  }
   // Deltas d'Influence (astérisque du livre, p. 25).
   assert.deepEqual(pick(consulterBoon('adeptus-arbites-ties'), ['faction', 'influenceDelta']),
     { faction: 'administratum', influenceDelta: +1 }); // p. 32
@@ -180,8 +193,13 @@ test('BOONS_PATRON IPG : les 16 Boons p. 32-35 plus le Duty Boon limitless-autho
   assert.deepEqual(aota.especes.map(e => e.id), ['aeldari', 'drukhari', 'ligues-de-votann', 'kroot', 'tau']);
   assert.ok(aota.especes.every(e => e.armes.length >= 2));
   assert.equal(aota.repeatable, true);
-  // Jokaero Technician renvoie à la table des modifications (p. 34).
+  // Jokaero Technician renvoie à la table des modifications (p. 34) : équipement déterminé au hasard.
   assert.equal(consulterBoon('jokaero-technician').tableModifications, 'jokaero');
+  assert.match(consulterBoon('jokaero-technician').resume, /déterminé au hasard/); // p. 34
+  // Règle de Subtilité des trois déploiements (chute au rang 4 Ouvert, ou -1 si déjà <= 4) : p. 32, 33, 34.
+  for (const id of ['adeptus-arbites-ties', 'chapter-ties', 'ordo-tempestus-ties']) {
+    assert.match(consulterBoon(id).resume, /rang 4 Ouvert.*-1 Subtilité si déjà à 4 ou moins/, id);
+  }
   // Psychic Instruction : hors calcul XP (décision MJ), p. 35.
   assert.equal(consulterBoon('psychic-instruction').sansXP, true);
   assert.throws(() => consulterBoon('inconnu'), RangeError);
@@ -246,6 +264,8 @@ test('declencherCriseDeFoi : retire crisis-of-faith, bascule laxe, -1 inquisitio
   assert.deepEqual([j.axeAvant, j.axeApres, j.factionGain], ['puritain', 'radical', 'mechanicus']);
   // Non répétable : seconde crise impossible (p. 35).
   assert.throws(() => declencherCriseDeFoi(c2, {}), RangeError);
+  // Non reprenable : la Liability crisis-of-faith ne peut pas être réattribuée (p. 35).
+  assert.throws(() => declencherCriseDeFoi(c, { nouvelleLiability: 'crisis-of-faith' }), RangeError);
   // Bascule inverse depuis une philosophie radicale.
   const r = definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', philosophie: 'polypsykana', liabilities: ['crisis-of-faith'] });
   assert.equal(declencherCriseDeFoi(r, {}).patron.axe, 'puritain');
@@ -304,6 +324,9 @@ test('bonusDRInfluence : autoriteIllimitee utilise Influence Patron avec inquisi
   assert.equal(consulterNiveauSubtilite(1).id, 'expose');
   assert.equal(bonusDRInfluence(ce, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 3); // 2 + 1
   assert.equal(bonusDRInfluence(ce, { persoId: 'leo', factionId: 'inquisition', utiliserPatron: true }), 3); // 2 + 1
+  // Le +1 DR Exposé s'ajoute APRÈS le clamp de l'Influence : à +5, il donne 6 et non 5 (p. 117, 122).
+  const c5e = activerSubtilite(c5, { note: 1 });
+  assert.equal(bonusDRInfluence(c5e, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 6); // clamp(5) + 1
   // Hors Exposé, aucun +1 (p. 117).
   const cs = activerSubtilite(c, { note: 5 });
   assert.equal(bonusDRInfluence(cs, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 2);
@@ -430,9 +453,18 @@ test('ajusterSubtilite : bornee 1..10, verrouillee a 1 en Exposé sans forcer, p
   assert.equal(ajusterSubtilite(b, 0, 'plafond').subtilite.note, 7);
   const b2 = activerSubtilite(definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', boons: ['beacon-of-judgement'] }), { note: 5 });
   assert.equal(ajusterSubtilite(b2, +5, 'plafond').subtilite.note, 7); // 10 -> plafonné 7
+  // Le plafond s'applique dès l'activation (p. 33) : activerSubtilite à 10 -> note 7.
+  assert.deepEqual(activerSubtilite(definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', boons: ['beacon-of-judgement'] }), { note: 10 }).subtilite, { actif: true, note: 7 });
+  // Idem si definirPatron ajoute le Boon alors que la Subtilité est déjà active (p. 33).
+  const pre = activerSubtilite(creerCampagne(), { note: 10 });
+  const apres = definirPatron(pre, { nom: 'I', faction: 'inquisition', boons: ['beacon-of-judgement'] });
+  assert.equal(apres.subtilite.note, 7);
+  assert.equal(apres.journal.filter(j => j.type === 'subtilite').at(-1).motif, 'plafond-phare-de-jugement');
   // Sans le Boon, la note 10 reste à 10.
   const s = activerSubtilite(creerCampagne(), { note: 10 });
   assert.equal(ajusterSubtilite(s, +5, 'x').subtilite.note, 10);
+  // Activation sans le Boon : aucuneicap.
+  assert.deepEqual(activerSubtilite(creerCampagne(), { note: 10 }).subtilite, { actif: true, note: 10 });
 });
 
 test('appliquerChecklistSubtilite : 3 questions, les negatifs comptent -1 chacun puis +1 max, net borne -2..+1 (IPG p. 117, 123-124)', () => {
@@ -511,6 +543,8 @@ test('TABLE_EVENEMENTS_ENTRE_MISSIONS.inquisition : 13 entrees couvrant 1..100 (
   assert.equal(consulterEvenement('inquisition', 7).id, 'commercants-clandestins');
   assert.equal(consulterEvenement('inquisition', 8).id, 'etrange-individu'); // 08-15, p. 126
   assert.equal(consulterEvenement('inquisition', 31).id, 'tache-urgente'); // 31-37, p. 126
+  assert.equal(consulterEvenement('inquisition', 61).id, 'source-corrompue'); // 61-67, p. 126
+  assert.match(consulterEvenement('inquisition', 61).resume, /Exténué/); // état Exténué (et non « Fatigué »), p. 126
   assert.equal(consulterEvenement('inquisition', 100).id, 'peurs-semees'); // 92-00, p. 127
   assert.equal(consulterEvenement('inquisition', 92).id, 'peurs-semees');
   // Coquille imprimée « Challenging (-0) » p. 126 notée et lue intermediaire (+0).
@@ -552,12 +586,30 @@ test('ACTIVITES_ENTRE_MISSIONS IPG : 22 activités (4 groupe, 10 individuelles, 
   assert.equal(consulterActivite('search-for-xenos-infiltration').difficulte, 'intermediaire'); // p. 128
   assert.equal(consulterActivite('punish-dissent').prerequisOrdo, 'ordo-hereticus');
   assert.equal(consulterActivite('punish-dissent').competence, 'Présence (Interrogatoire)');
+  // Punir la dissidence : +1 DR par participant réussi, uniquement sur les tests de Présence réussis (p. 128).
+  assert.match(consulterActivite('punish-dissent').resume, /\+1 DR par participant ayant réussi, uniquement sur les tests de Présence réussis/);
+  // Préparer des sceaux hexagrammatiques : Exténué sur échec de Discipline, phénomènes jamais permanents,
+  // -2 Armure démons (min 1) (p. 127).
+  assert.match(consulterActivite('prepare-hexagrammatic-wards').resume, /échec -> état Exténué/);
+  assert.match(consulterActivite('prepare-hexagrammatic-wards').resume, /jamais permanents/);
+  assert.match(consulterActivite('prepare-hexagrammatic-wards').resume, /-2 à l'Armure de Démon mineur ou assimilé \(min 1\)/);
+  // Entraînement du familier : une activité couvre tous les familiers, changement d'Instinct sans test (p. 130).
+  assert.match(consulterActivite('familiar-training').resume, /tous les familiers du personnage à la fois/);
+  assert.match(consulterActivite('familiar-training').resume, /sans test/);
+  // Fortifier la sainteté : Blessures max réduites jusqu'au bonus d'Endurance (p. 130).
+  assert.match(consulterActivite('fortify-sanctity').resume, /jusqu'au bonus d'Endurance \(BE\)/);
   assert.equal(consulterActivite('pool-knowledge').prerequisPatronInquisition, true);
   assert.equal(consulterActivite('pool-knowledge').difficulte, 'difficile'); // p. 128
   assert.deepEqual(consulterActivite('craft-anointed-weapon').prerequisOrdo, ['ordo-hereticus', 'ordo-malleus']); // p. 133
+  assert.ok(Object.isFrozen(consulterActivite('craft-anointed-weapon').prerequisOrdo));
+  assert.match(consulterActivite('craft-anointed-weapon').resume, /bonus de Force Mentale \(BFM\)/); // p. 133
   assert.equal(consulterActivite('craft-daemonblade').prerequisOrdo, 'ordo-malleus');
   assert.equal(consulterActivite('craft-daemonblade').difficulte, 'tres-ardu'); // p. 134
+  assert.match(consulterActivite('craft-daemonblade').resume, /Lore \(Interdit\)/); // p. 134
   assert.equal(consulterActivite('infiltrate-a-cult').difficulte, 'ardu'); // p. 134-135
+  // Infiltrate a Cult : +1 Corruption sur échec de l'infiltrateur, test de Rapport (Tromperie) contre l'éjection (p. 135).
+  assert.match(consulterActivite('infiltrate-a-cult').resume, /\+1 Corruption/);
+  assert.match(consulterActivite('infiltrate-a-cult').resume, /Rapport \(Tromperie\).*éjectés/s);
   assert.equal(consulterActivite('learn-a-true-name').prerequisOrdo, 'ordo-malleus');
   assert.equal(consulterActivite('learn-a-true-name').competence, 'Discipline (Psychique)'); // p. 135
   assert.equal(consulterActivite('learn-a-true-name').carac, 'FM');
@@ -567,7 +619,7 @@ test('ACTIVITES_ENTRE_MISSIONS IPG : 22 activités (4 groupe, 10 individuelles, 
   assert.equal(consulterActivite('research-cultist-network-ciphers').prerequisOrdo, 'ordo-hereticus'); // p. 137
   assert.equal(consulterActivite('research-cultist-network-ciphers').competence, 'Linguistique (Chiffre)');
   assert.equal(consulterActivite('xenos-diplomacy').prerequisOrdo, 'ordo-xenos');
-  assert.equal(consulterActivite('xenos-diplomacy').competence, 'Erudition (Interdit)'); // p. 138
+  assert.equal(consulterActivite('xenos-diplomacy').competence, 'Lore (Interdit)'); // p. 138
   assert.equal(consulterActivite('xenos-diplomacy').difficulte, 'ardu');
   // Individuelles : prérequis et détails (p. 129-132).
   assert.deepEqual(consulterActivite('petition-for-guidance').prerequisInfluence, { factionId: 'inquisition', min: 2 }); // p. 131
