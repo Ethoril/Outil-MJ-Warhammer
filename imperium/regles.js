@@ -551,15 +551,23 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null, porte
   const pageChamp = table.page ?? 142;
   const protection = champ.protection ?? table.protection;
   const overload = champ.overload ?? table.overload;
+  const estConversion = champ.id === 'conversion' || champ.type === 'conversion' || table.type === 'conversion' || table.id === 'conversion';
   if (overload !== null && overload !== undefined && degats >= overload) {
-    // p. 142 : dégâts annulés mais le champ s'effondre et est hors service jusqu'à réparation
-    return { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: pageChamp };
+    // p. 142 : dégâts annulés mais le champ s'effondre et est hors service jusqu'à réparation.
+    // Décision du MJ (27/11) : un champ de conversion qui annule ainsi 10 dégâts ou plus déclenche
+    // aussi son flash (zone aveuglée, sauf le porteur).
+    const flashSurcharge = estConversion && degats >= 10;
+    const resSurcharge = { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: flashSurcharge, page: pageChamp };
+    if (flashSurcharge) {
+      resSurcharge.porteurExclu = true;
+      if (porteurId !== null && porteurId !== undefined) resSurcharge.porteurId = porteurId;
+    }
+    return resSurcharge;
   }
   // p. 142 : réduction avant l'armure, plafonnée aux dégâts réellement entrants.
   const reduction = Math.min(degats, Math.max(0, jette(protection)));
   // p. 142 : le flash de conversion se teste sur les dégâts réellement réduits (10+ d'une même attaque) ;
   // IPG p. 92 : l'Icône du Juste (type 'conversion') aveugle aussi toute la Zone sur 10+ réduits.
-  const estConversion = champ.id === 'conversion' || champ.type === 'conversion' || table.type === 'conversion' || table.id === 'conversion';
   const flashZone = estConversion && reduction >= 10; // état aveugle 1 round pour toute la Zone SAUF le porteur, p. 142, 356
   const res = {
     degatsApresChamp: Math.max(0, degats - reduction),

@@ -768,11 +768,12 @@ test('CHAMPS_FORCE (p. 92, 142) : icon-of-the-just 1d10+5 overload 15 type conve
   assert.equal(flash.degatsApresChamp, 2);
   assert.equal(flash.page, 92);
   assert.equal(flash.surcharge, false);
-  // Surcharge à 15 dégâts entrants (p. 92) : dégâts annulés, champ hors service
+  // Surcharge à 15 dégâts entrants (p. 92) : dégâts annulés, champ hors service ; décision du MJ (27/11) :
+  // un champ de type conversion qui annule ainsi 10 dégâts ou plus déclenche aussi son flash.
   const surcharge = resoudreChampForce({ champ: { id: 'icon-of-the-just', actif: true }, degatsEntrants: 15, lancer: () => 10 });
   assert.equal(surcharge.surcharge, true);
   assert.equal(surcharge.horsService, true);
-  assert.equal(surcharge.flashZone, false);
+  assert.equal(surcharge.flashZone, true);
   assert.equal(surcharge.page, 92);
   // Rétrocompatibilité : refractor inchangé (pas de flash), conversion flash à 10+ (p. 142) ; dégâts < overload
   const refr = resoudreChampForce({ champ: { id: 'refractor', actif: true }, degatsEntrants: 9, lancer: () => 5 });

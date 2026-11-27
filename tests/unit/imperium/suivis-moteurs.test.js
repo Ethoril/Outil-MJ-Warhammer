@@ -70,9 +70,13 @@ test('resoudreChampForce : flash de conversion -> aveugle 1 round toute la Zone 
   const refr = resoudreChampForce({ champ: { id: 'refractor', protection: '1d10', overload: 10, actif: true }, degatsEntrants: 9, lancer: () => 9 });
   assert.equal(refr.flashZone, false);
   assert.equal('porteurExclu' in refr, false);
-  // Surcharge (dégâts >= Overload) : champs inchangés, pas de flash (p. 142).
-  const surcharge = resoudreChampForce({ champ: conversion, degatsEntrants: 20, lancer: () => 12 });
-  assert.deepEqual(surcharge, { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: false, page: 142 });
+  // Surcharge (dégâts >= Overload) : dégâts annulés, champ hors service (p. 142) ; décision du MJ (27/11) :
+  // un champ de conversion qui annule ainsi 10 dégâts ou plus déclenche aussi son flash, porteur exclu.
+  const surcharge = resoudreChampForce({ champ: conversion, degatsEntrants: 20, lancer: () => 12, porteurId: 'pj-1' });
+  assert.deepEqual(surcharge, { degatsApresChamp: 0, surcharge: true, horsService: true, flashZone: true, page: 142, porteurExclu: true, porteurId: 'pj-1' });
+  // Un réfracteur en surcharge n'a jamais de flash.
+  const surchargeRefr = resoudreChampForce({ champ: { id: 'refractor', protection: '1d10', overload: 10, actif: true }, degatsEntrants: 12, lancer: () => 3 });
+  assert.equal(surchargeRefr.flashZone, false);
 });
 
 test('resoudreChampForce : la réduction du seuil de flash est plafonnée aux dégâts entrants (p. 142)', () => {
