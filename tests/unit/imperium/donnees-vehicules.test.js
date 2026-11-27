@@ -36,45 +36,45 @@ const LIVRE = [
     [['maneuverable'], ['open']], [], [], null],
   // --- Mechanicus Joueur p. 104 : Archaeopter de base ---
   ['archaeopter', 'Mechanicus Joueur', 104, 'Archaeopter', 'aeronef', 10, 8, 'veloce', 1, 2, 'grande', 95000000, 'Exotique',
-    [['hardwired-crew'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
+    [['hardwired-crew-pilot'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
     [['archaeopter-mitrailleuse-lourde-cognis-jumelee', 'Twin Cognis Heavy Stubber (Pteraxii Pilot)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 8], ['reliable']]],
      ['archaeopter-mitrailleuse-lourde-cognis', 'Cognis Heavy Stubber (2x Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 4], ['reliable']]]],
     [], null],
   // --- Mechanicus Joueur p. 105 : patrons de l'Archaeopter ---
   ['archaeopter-fusilave', 'Mechanicus Joueur', 105, 'Archaeopter Fusilave', 'aeronef', 10, 8, 'veloce', 1, 2, 'grande', 95000000, 'Exotique',
-    [['hardwired-crew'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['bombing-run'], ['secrets-of-mars']],
+    [['hardwired-crew-pilot'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['bombing-run'], ['secrets-of-mars']],
     [['archaeopter-fusilave-mitrailleuse-lourde-cognis-jumelee', 'Twin Cognis Heavy Stubber (Pteraxii Pilot)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 8], ['reliable']]],
      ['archaeopter-fusilave-mitrailleuse-lourde-cognis', 'Cognis Heavy Stubber (2x Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 4], ['reliable']]],
-     ['archaeopter-fusilave-bombe-tectomagnetique', 'Tectomagnic Bomb', 'tir', 'Tir (Artillerie)', 10, false, null, [['blast'], ['inflict', 'sonne'], ['loud'], ['secrets-of-mars'], ['unstable']]]],
+     ['archaeopter-fusilave-bombe-tectomagnetique', 'Tectomagnic Bomb (Pteraxii Pilot)', 'tir', 'Tir (Artillerie)', 10, false, null, [['blast'], ['inflict', 'sonne'], ['loud'], ['secrets-of-mars'], ['unstable']]]],
     [], 'archaeopter'],
   ['archaeopter-stratoraptor', 'Mechanicus Joueur', 105, 'Archaeopter Stratoraptor', 'aeronef', 10, 8, 'veloce', 1, 2, 'grande', 95000000, 'Exotique',
-    [['hardwired-crew'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
+    [['hardwired-crew-pilot'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
     [['archaeopter-stratoraptor-mitrailleuse-lourde-cognis-jumelee', 'Twin Cognis Heavy Stubber (Pteraxii Pilot)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 8], ['reliable']]],
      ['archaeopter-stratoraptor-mitrailleuse-lourde-cognis', 'Cognis Heavy Stubber (2x Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 4], ['reliable']]],
      ['archaeopter-stratoraptor-canon-laser-cognis-jumele', 'Twin Cognis Lascannon (Pteraxii Pilot)', 'tir', 'Tir (Artillerie)', 18, false, 'extreme', [['burst'], ['loud'], ['penetrating', 10], ['secrets-of-mars']]],
      ['archaeopter-stratoraptor-blaster-phosphore-lourd', 'Heavy Phosphor Blaster (Pteraxii Pilot)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['rend', 2], ['secrets-of-mars']]]],
     [], 'archaeopter'],
   ['archaeopter-transvector', 'Mechanicus Joueur', 105, 'Archaeopter Transvector', 'aeronef', 10, 8, 'veloce', 1, 11, 'grande', 95000000, 'Exotique',
-    [['hardwired-crew'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
+    [['hardwired-crew-pilot'], ['maneuverable'], ['multi-spectrum-countermeasures'], ['secrets-of-mars']],
     [['archaeopter-transvector-mitrailleuse-lourde-cognis-jumelee', 'Twin Cognis Heavy Stubber (Pteraxii Pilot)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 8], ['reliable']]],
      ['archaeopter-transvector-mitrailleuse-lourde-cognis', 'Cognis Heavy Stubber (2x Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['secrets-of-mars'], ['penetrating', 3], ['rapid-fire', 4], ['reliable']]]],
     [], 'archaeopter'],
   // --- Mechanicus Joueur p. 106 : Termite Terrax ---
   ['terrax-termite-assault-drill', 'Mechanicus Joueur', 106, 'Terrax Pattern Termite Assault Drill', 'chenilles', 12, 6, 'normale', 3, 12, 'grande', 7000000, 'Exotique',
     [['armoured-tracks'], ['sturdy-tracks'], ['tunneller'], ['termite-assault'], ['secrets-of-mars']],
-    [['terrax-termite-foreuse-termite', 'Termite Drill', 'melee', '', 20, false, 'immediate', [['loud'], ['penetrating', 8]]],
-     ['terrax-termite-coupeur-melta', 'Terrax Melta Cutter', 'tir', 'Tir (Arme longue)', 16, false, 'longue', [['loud'], ['rapid-fire', 5], ['rend', 5], ['secrets-of-mars']]]],
-    [['terrax-termite-combi-bolters', 'Combi-Bolters (2x Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'longue', [['loud'], ['penetrating', 4], ['rapid-fire', 4], ['spread']]],
-     ['terrax-termite-lance-flammes-lourds', 'Heavy Flamers (2x Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'moyenne', [['flamer'], ['inflict', 'enflamme'], ['loud']]],
-     ['terrax-termite-chargeurs-volkite-jumelees', 'Twin Volkite Chargers (2x Crew)', 'tir', 'Tir (Arme longue)', 16, false, 'moyenne', [['loud'], ['rend', 5]]]],
+    [['terrax-termite-foreuse-termite', 'Termite Drill (Pilot)', 'melee', '', 20, false, 'immediate', [['loud'], ['penetrating', 8], ['secrets-of-mars']]],
+     ['terrax-termite-coupeur-melta', 'Terrax Melta Cutter (Crew)', 'tir', 'Tir (Arme longue)', 16, false, 'longue', [['loud'], ['rapid-fire', 5], ['rend', 5], ['secrets-of-mars']]]],
+    [['terrax-termite-combi-bolters', 'Combi-Bolters (2x Crew)', 'tir', 'Tir (Arme longue)', 8, false, 'longue', [['loud'], ['penetrating', 4], ['rapid-fire', 4], ['spread'], ['secrets-of-mars']]],
+     ['terrax-termite-lance-flammes-lourds', 'Heavy Flamers (2x Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'moyenne', [['flamer'], ['inflict', 'enflamme'], ['loud'], ['secrets-of-mars']]],
+     ['terrax-termite-chargeurs-volkite-jumeles', 'Twin Volkite Chargers (2x Crew)', 'tir', 'Tir (Arme longue)', 16, false, 'moyenne', [['loud'], ['rend', 5], ['secrets-of-mars']]]],
     null],
   // --- Mechanicus Joueur p. 107 : Onager Dunecrawler ---
   ['onager-dunecrawler', 'Mechanicus Joueur', 107, 'Onager Dunecrawler', 'marcheur', 16, 8, 'lente', 2, 0, 'grande', 4500000, 'Exotique',
     [['data-exload'], ['emanatus-force-field'], ['rugged'], ['unstable-power-source'], ['secrets-of-mars']],
     [['onager-dunecrawler-mitrailleuse-lourde', 'Heavy Stubber (Crew)', 'tir', 'Tir (Artillerie)', 8, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4], ['secrets-of-mars']]]],
-    [['onager-dunecrawler-beamer-eradication', 'Eradication Beamer (Crew)', 'tir', 'Tir (Artillerie)', 12, false, 'longue', [['loud'], ['heavy', 4], ['penetrating', 3], ['rend', 2]]],
-     ['onager-dunecrawler-lance-missiles-daedalus', 'Daedalus Missile Launcher (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['penetrating', 6], ['spread'], ['unstable']]],
-     ['onager-dunecrawler-blaster-phosphore-lourd-jumele', 'Twin Onager Heavy Phosphor Blaster (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4]]]],
+    [['onager-dunecrawler-beamer-eradication', 'Eradication Beamer (Crew)', 'tir', 'Tir (Artillerie)', 12, false, 'longue', [['loud'], ['heavy', 4], ['penetrating', 3], ['rend', 2], ['secrets-of-mars']]],
+     ['onager-dunecrawler-lance-missiles-daedalus', 'Daedalus Missile Launcher (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['penetrating', 6], ['spread'], ['unstable'], ['secrets-of-mars']]],
+     ['onager-dunecrawler-blaster-phosphore-lourd-jumele', 'Twin Onager Heavy Phosphor Blaster (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4], ['secrets-of-mars']]]],
     null],
   // --- Mechanicus Joueur p. 109 : Ironstriders ---
   ['ironstrider-ballistarius', 'Mechanicus Joueur', 109, 'Ballistarii Pattern Ironstrider', 'marcheur', 6, 4, 'rapide', 1, 0, 'moyenne', 3300000, 'Exotique',
@@ -98,7 +98,7 @@ const LIVRE = [
   ['skorpius-disintegrator', 'Mechanicus Joueur', 111, 'Skorpius Disintegrator', 'aeronef', 12, 7, 'rapide', 4, 0, 'grande', 5000000, 'Exotique',
     [['hardwired-crew-gunner'], ['hovercraft'], ['secrets-of-mars']],
     [['skorpius-disintegrator-mitrailleuse-lourde-cognis-serviteur', 'Cognis Heavy Stubber (Servitor)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4], ['reliable'], ['secrets-of-mars']]],
-     ['skorpius-disintegrator-lance-missiles-disrupteur', 'Disruptor Missile Launcher (Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'longue', [['loud']]],
+     ['skorpius-disintegrator-lance-missiles-disrupteur', 'Disruptor Missile Launcher (Crew)', 'tir', 'Tir (Artillerie)', 10, false, 'longue', [['loud'], ['secrets-of-mars']]],
      ['skorpius-disintegrator-mitrailleuse-lourde-cognis-equipage', 'Cognis Heavy Stubber (2x Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4], ['reliable'], ['secrets-of-mars']]]],
     [['skorpius-disintegrator-canon-energie-belleros', 'Belleros Energy Cannon (Servitor)', 'tir', 'Tir (Artillerie)', 8, false, 'longue', [['blast'], ['loud'], ['penetrating', 3], ['secrets-of-mars']]],
      ['skorpius-disintegrator-canon-ferrumite', 'Ferrumite Cannon (Servitor)', 'tir', 'Tir (Artillerie)', 18, false, 'extreme', [['inflict', 'enflamme'], ['loud'], ['penetrating', 4], ['reliable'], ['secrets-of-mars']]]],
@@ -258,6 +258,56 @@ test('trait secrets-of-mars (PL p. 103) présent sur chaque véhicule Mechanicus
   });
 });
 
+test('secrets-of-mars (règle générale PL p. 103) sur chaque arme et option des véhicules Mechanicus Joueur, jamais dans le Core', () => {
+  for (const v of VEHICULES_CATALOGUE) {
+    for (const a of [...v.armes, ...(v.options ?? [])]) {
+      const aSom = a.traits.some(tr => tr.id === 'secrets-of-mars');
+      if (v.livre === 'Mechanicus Joueur') {
+        assert.ok(aSom, `${v.id}/${a.id} : secrets-of-mars attendu sur chaque armement (règle générale p. 103, armements inclus)`);
+      } else {
+        assert.ok(!aSom, `${v.id}/${a.id} : pas de secrets-of-mars dans le Core Book p. 226`);
+      }
+    }
+  }
+});
+
+test('résumés corrigés d’après les règles imprimées (vérification I20)', () => {
+  const v = id => VEHICULES_CATALOGUE.find(x => x.id === id);
+  // Onager Dunecrawler p. 107
+  const onager = v('onager-dunecrawler');
+  assert.match(onager.resume, /dernière cible attaquée/, 'Data Exload : condition de la dernière cible attaquée par le véhicule (p. 107)');
+  assert.match(onager.resume, /portée Courte/, 'Emanatus Force Field : alliés à portée Courte (p. 107)');
+  assert.match(onager.resume, /1d10/, 'Emanatus Force Field : réduction de 1d10 (p. 107)');
+  assert.match(onager.resume, /Intermédiaire \(\+0\)/, 'Unstable Power Source : test Intermédiaire (+0), pas Difficile (p. 107 ; regles.js p. 188)');
+  assert.match(onager.resume, /couvert/, 'Unstable Power Source : créatures non abritées par un couvert (p. 107)');
+  assert.ok(!/difficile/i.test(onager.resume), 'plus de test « difficile » erroné sur l’Onager');
+  // Skorpius Dunerider p. 111
+  const dunerider = v('skorpius-dunerider');
+  assert.match(dunerider.resume, /Entravé/, 'Suppression Protocol mentionné dans le resume du véhicule (p. 111)');
+  const twin = dunerider.armes.find(a => a.id === 'skorpius-dunerider-mitrailleuse-lourde-cognis-jumelee-serviteur');
+  assert.match(twin.resume, /Entravé/, 'Inflict (Restrained) = Entravé, pas Entraîné (p. 111 ; regles.js p. 357)');
+  assert.ok(!/Entraîné/.test(twin.resume), 'état « Entraîné » erroné retiré');
+  // Termite Terrax p. 106
+  const terrax = v('terrax-termite-assault-drill');
+  assert.match(terrax.resume, /touche automatique/, 'Termite Assault : touche automatique de la foreuse (p. 106)');
+  assert.match(terrax.resume, /bruyants à dispersion/, 'Termite Assault : 10 dégâts bruyants à dispersion (p. 106)');
+  assert.ok(!/attaque de foreuse en immédiate/.test(terrax.resume), 'formulation « attaque en immédiate » retirée');
+  assert.match(terrax.resume, /réarmé/, 'Armoured Tracks : effet réarmé après une réparation (p. 106)');
+  // Coquille Core p. 226 notée
+  const hauler = v('cargo-hauler');
+  assert.ok(hauler.noteCoquille && /Solid Projectile/.test(hauler.noteCoquille), 'coquille « Ranged (Solid Projectile) » p. 226 notée (spécialisation absente de la liste p. 99)');
+  // Skorpius Disintegrator p. 111
+  const dis = v('skorpius-disintegrator');
+  assert.ok(/mot parasite/.test(dis.noteCoquille) && /Loud/.test(dis.noteCoquille), 'noteCoquille affinée : « Cognis » mot parasite en trop devant « Loud » (p. 111)');
+  // Blast (souffle) distingué de Spread (dispersion)
+  const bombe = v('archaeopter-fusilave').armes.find(a => a.id === 'archaeopter-fusilave-bombe-tectomagnetique');
+  assert.match(bombe.resume, /souffle/, 'Blast = souffle pour la bombe tectomagnétique (p. 105)');
+  const belleros = dis.options.find(o => o.id === 'skorpius-disintegrator-canon-energie-belleros');
+  assert.match(belleros.resume, /souffle/, 'Blast = souffle pour le canon Belleros (p. 111)');
+  const combi = terrax.options.find(o => o.id === 'terrax-termite-combi-bolters');
+  assert.match(combi.resume, /dispersion/, 'Spread = dispersion pour les combi-bolters (p. 106)');
+});
+
 test('options d’armes secondaires : Termite (3, p. 106), Onager (3, p. 107), Ironstriders (2 chacun, p. 109), Disintegrator (2, p. 111)', () => {
   const attendu = {
     'terrax-termite-assault-drill': 3, 'onager-dunecrawler': 3,
@@ -270,7 +320,7 @@ test('options d’armes secondaires : Termite (3, p. 106), Onager (3, p. 107), I
 
 test('coquille du livre notée : « Cognis » imprimé comme trait sur la 3e arme du Skorpius Disintegrator (p. 111)', () => {
   const v = VEHICULES_CATALOGUE.find(x => x.id === 'skorpius-disintegrator');
-  assert.ok(v.noteCoquille && /Cognis/.test(v.noteCoquille), 'noteCoquille présent avec la coquille p. 111');
+  assert.ok(v.noteCoquille && /Cognis/.test(v.noteCoquille) && /mot parasite/.test(v.noteCoquille), 'noteCoquille présent avec la coquille p. 111 (« Cognis » mot parasite en trop devant « Loud »)');
   const arme = v.armes.find(a => a.id === 'skorpius-disintegrator-mitrailleuse-lourde-cognis-equipage');
   assert.match(arme.resume, /Coquille du livre/, 'coquille notée dans le resume de l’arme (p. 111)');
   assert.ok(arme.traits.some(tr => tr.id === 'secrets-of-mars'), 'Secrets of Mars retenu (règle générale p. 103)');
@@ -292,7 +342,11 @@ test('module pur : 0 import externe, pas d’export default, gel profond des don
       assert.ok(Object.isFrozen(a.traits), `traits de l’arme gelés : ${a.id}`);
       for (const tr of a.traits) assert.ok(Object.isFrozen(tr), `trait d’arme gelé : ${a.id}/${tr.id}`);
     }
-    for (const o of (v.options ?? [])) assert.ok(Object.isFrozen(o) && Object.isFrozen(o.traits), `option gelée : ${v.id}/${o.id}`);
+    for (const o of (v.options ?? [])) {
+      assert.ok(Object.isFrozen(o), `option gelée : ${v.id}/${o.id}`);
+      assert.ok(Object.isFrozen(o.traits), `traits d’option gelés : ${v.id}/${o.id}`);
+      for (const tr of o.traits) assert.ok(Object.isFrozen(tr), `trait d’option gelé : ${v.id}/${o.id}/${tr.id}`);
+    }
   }
 });
 
