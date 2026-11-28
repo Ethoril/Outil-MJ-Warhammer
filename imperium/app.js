@@ -1728,6 +1728,34 @@ function lancerInterface() {
         role: $('#camp-hire-role')?.value ?? ''
       }) }));
       case 'ajuster-loyaute-hireling': return agir('loyaute-hireling', etat => ({ ...etat, campagne: C.ajusterLoyauteHireling(etat.campagne ?? C.creerCampagne(), b.dataset.hirelingId, Number(b.dataset.delta) || 0, $('#camp-loy-motif')?.value ?? '') }));
+      // --- I32c : crise de foi, érosion des contacts, Influence d'un contact, recherche d'archives ---
+      case 'crise-de-foi': return agir('crise-de-foi', etat => ({ ...etat, campagne: C.declencherCriseDeFoi(etat.campagne ?? C.creerCampagne(), { factionGain: $('#camp-crise-faction')?.value || null }) }));
+      case 'verifier-erosion': return agir('erosion', etat => ({ ...etat, campagne: C.verifierErosionContacts(etat.campagne ?? C.creerCampagne(), { persoId: $('#camp-erosion-perso')?.value ?? '', factionId: $('#camp-erosion-faction')?.value ?? '' }) }));
+      case 'modifier-influence-contact': return agir('influence-contact', etat => ({ ...etat, campagne: C.modifierInfluenceContact(etat.campagne ?? C.creerCampagne(), b.dataset.contactId, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
+      case 'delai-recherche-archive': {
+        // MRG p. 108 : 1d10 - Influence du Patron - Influence personnelle ; 10 naturel -> +1d10 (relance).
+        // `delaiRechercheArchive` ne prend pas la campagne : résultat affiché en message, rien d'écrit.
+        const el = $('#camp-arch-jet');
+        const r = validerEntier(el?.value, { min: 1, max: 10, libelle: 'Recherche d’archives (1d10, MRG p. 108)' });
+        if (!r.ok) { bloquerSaisie(el, r.message); return { change: false, erreur: null }; }
+        const lancers = [r.valeur];
+        const rel = String($('#camp-arch-relance')?.value ?? '').trim();
+        if (rel !== '') {
+          const rv = validerEntier(rel, { min: 1, max: 10, libelle: 'Relance bureaucratique (1d10, MRG p. 108)' });
+          if (!rv.ok) { bloquerSaisie($('#camp-arch-relance'), rv.message); return { change: false, erreur: null }; }
+          lancers.push(rv.valeur);
+        }
+        const camp = seance.etat.campagne ?? C.creerCampagne();
+        const faction = $('#camp-arch-faction')?.value ?? '';
+        const perso = $('#camp-arch-perso')?.value ?? '';
+        const ip = Number(camp.influencePatron?.[faction] ?? 0) || 0;
+        const ipe = Number(camp.influencePersonnelle?.[perso]?.[faction] ?? 0) || 0;
+        try {
+          const res = C.delaiRechercheArchive({ influencePatron: ip, influencePersonnelle: ipe }, fournisseurStrict({ d100: [], lancers }));
+          message(`Recherche d’archives (MRG p. 108) : 1d10=${res.jet} - Influence du Patron ${ip} - Influence personnelle ${ipe} = ${res.total} -> ${res.delaiMinimal ? 'quelques heures' : `${res.jours} jour(s)`}${res.relance ? ` (relance +${res.relance})` : ''}.`, 'info');
+        } catch (erreur) { message(`Impossible : ${erreur.message}`, 'erreur'); return { change: false, erreur }; }
+        return { change: false, erreur: null };
+      }
       default:
     }
   });
