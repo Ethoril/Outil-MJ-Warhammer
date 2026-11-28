@@ -1102,3 +1102,20 @@ test('Forger son âme : un test de seuil raté avec forgerAme brûle 1 point de 
   const s3 = pur(sans, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM', forgerAme: true }, desScriptes({ d100: [] })));
   assert.match(s3.journal.at(-1).texte, /ne peut plus brûler/);
 });
+
+test('pouvoir Soutenu : une manifestation réussie le met en soutien (plancher de Charge Warp), Cesser le retire (p. 162)', () => {
+  const reserve = reservePsyker();
+  let s = commencerRound(composerRencontre(reserve, ['psy']));
+  const soutenu = { id: 'barriere-test', nom: 'Barrière', warpRating: 2, difficulte: 'intermediaire', soutenu: true };
+  // Maîtrise psychique 50, jet 20 -> succès : le pouvoir est soutenu
+  s = pur(s, st => manifesterPouvoir(st, { id: 'psy', pouvoir: soutenu }, desScriptes({ d100: [20] })));
+  assert.deepEqual(participant(s, 'psy').pouvoirsSoutenus.map(p => p.id), ['barriere-test']);
+  assert.ok(s.journal.some(j => /soutient « Barrière »/.test(j.texte)));
+  // un échec ne soutient rien
+  let e = commencerRound(composerRencontre(reserve, ['psy']));
+  e = pur(e, st => manifesterPouvoir(st, { id: 'psy', pouvoir: soutenu }, desScriptes({ d100: [90] })));
+  assert.deepEqual(participant(e, 'psy').pouvoirsSoutenus, []);
+  // Cesser le soutien
+  s = pur(s, st => cesserPouvoirSoutenu(st, { id: 'psy', pouvoirId: 'barriere-test' }));
+  assert.deepEqual(participant(s, 'psy').pouvoirsSoutenus, []);
+});
