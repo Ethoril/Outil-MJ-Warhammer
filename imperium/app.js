@@ -1461,8 +1461,9 @@ function lancerInterface() {
     if (!r0) {
       const c = ui.compo[profilId] ?? { n: 0, zoneId: null };
       ui.compo[profilId] = { ...c, n: c.n + n, zoneId: c.zoneId ?? zonesActuelles()[0].id };
+      ui.onglet = 'preparer'; // avant le rendu déclenché par agir, pour basculer tout de suite
       const r = agir('biblio-composition', etat => ({ ...etat, reserve: copierProfilPourReserve(profilId, etat.reserve).reserve }));
-      if (r.change) { ui.onglet = 'preparer'; message(`« ${profilId} » × ${n} ajouté à la composition (onglet Préparer).`); }
+      if (r.change) message(`« ${profilId} » × ${n} ajouté à la composition (onglet Préparer).`);
       return r;
     }
     const r = agir('renfort', etat => {
