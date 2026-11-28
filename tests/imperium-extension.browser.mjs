@@ -7,8 +7,10 @@
 // renfort en rencontre via ajouterRenfort ; les 4 profils du parcours ajoutés par la Bibliothèque).
 // Psychique et Véhicules/montures (I32b) : parcours primaris (manifeste/Pousse/soutient/abjure/purge/Périls,
 // refus sur case vide), Serberys monté puis démonté, cargo-hauler -1/-2 (attaque, critique, action MRG).
+// Hors ligne (I32d) : setOffline(true) puis rechargement, les 4 onglets servis par le précache du service worker.
 // À lancer sous `timeout 120`.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
@@ -557,6 +559,38 @@ async function campagneI32c(browser, origin, port) {
   await context.close();
 }
 
+// --- Domaine Hors ligne (I32d) ----------------------------------------------------------------------------------------
+// setOffline(true) puis rechargement : les 4 onglets répondent hors ligne, servis par le précache du service worker.
+async function horsLigne(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  // localhost n'enregistre pas le service worker : le test le fait à la place de la page.
+  await context.addInitScript(() => { if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(() => {})); });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push('pageerror: ' + e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push('console: ' + m.text()); });
+  await page.goto(`${origin}/imperium/`);
+  await attendrePret(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  // Tout le précache Imperium (liste lue dans sw.js) est en cache avant de couper le réseau.
+  const entrees = readFileSync(new URL('../sw.js', import.meta.url), 'utf8')
+    .match(/'\.\/imperium\/[^']+'/g).map(s => '/' + s.slice(3, -1));
+  assert.ok(entrees.length > 0, 'entrées imperium du précache de sw.js');
+  await expect.poll(async () => await page.evaluate(async urls =>
+    (await Promise.all(urls.map(u => caches.match(u)))).every(Boolean), entrees), { timeout: 15000 }).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await attendrePret(page);
+  // Rechargement des 4 onglets hors ligne.
+  for (const o of ['preparer', 'jouer', 'campagne', 'bibliotheque']) {
+    await page.locator(`#onglet-${o}`).click();
+    await expect(page.locator(`#panneau-${o}`)).toBeVisible();
+  }
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function main() {
   const debut = Date.now();
   const { server, origin, port } = await startStaticServer({ root });
@@ -571,7 +605,8 @@ async function main() {
       ['Psychique (I32b) : primaris manifeste/Pousse/soutient, abjure hors du tour, purge, Périls, refus case vide', psychique],
       ['Véhicules et montures (I32b) : Serberys monté/démonté, cargo-hauler -1/-2, attaque, critique, action MRG', vehicules],
       ['Corruption (I32c) : exposition, seuil + Forger son âme, rite binaire, noosphère, Possession activée en rencontre', corruption],
-      ['Campagne (I32c) : activités MRG/IPG, table inquisition, noms FR Ordo/Philosophie, Subtilité, crise/érosion/contact/archives', campagneI32c]
+      ['Campagne (I32c) : activités MRG/IPG, table inquisition, noms FR Ordo/Philosophie, Subtilité, crise/érosion/contact/archives', campagneI32c],
+      ['Hors ligne (I32d) : setOffline(true), rechargement, les 4 onglets servis par le précache', horsLigne]
     ];
     for (const [nom, fn] of domaines) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); }
