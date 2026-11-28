@@ -754,6 +754,65 @@ export function definirOptionsRegles(state, patch = {}) {
   return noter({ ...state, options }, `Options de règles mises à jour : ${Object.entries(patch).map(([k, v]) => `${k}=${v}`).join(', ')} (p. 314).`, 'option');
 }
 
+/**
+ * Renfort en cours de rencontre (décision MJ 28/11, comme Warhammer « C27 » dans js/core/store.js) :
+ * compose le(s) participant(s) depuis la réserve exactement comme `composerRencontre` (mêmes champs,
+ * mêmes options de règles), puis l'insère à son rang d'Initiative dans le round en cours. Un rang déjà
+ * dépassé (avant l'acteur courant dans `ordre`) attend le round suivant, puisque `indexTour` n'avance
+ * que vers l'avant ; au round suivant, `commencerRound` retriee tout l'ordre (p. 198).
+ * `state` : la rencontre en cours ; `reserve` : la réserve (le profil doit s'y trouver) ;
+ * `profilId` : id du profil de la réserve ; `{ zoneId, n }` : zone d'arrivée et nombre d'exemplaires
+ * (un PJ ne peut être renforcé qu'en un seul exemplaire, comme à la composition).
+ * Aucune règle nouvelle : la composition est déléguée à `composerRencontre`, le rang à `trierOrdre` (p. 198).
+ */
+export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 } = {}) {
+  if (!state || !Array.isArray(state.participants) || !Array.isArray(state.ordre)) throw new RangeError('ajouterRenfort exige une rencontre en cours.');
+  const profil = trouverProfil(reserve, profilId);
+  if (!profil) throw new RangeError(`Profil introuvable : ${profilId}.`);
+  const nombre = Math.max(1, Math.min(9, Math.trunc(Number(n) || 1)));
+  if (nombre > 1 && profil.kind === 'PJ') throw new RangeError(`${profil.nom} ne peut figurer qu’une fois dans la rencontre.`);
+  const zone = zoneId ?? state.zones?.[0]?.id ?? null;
+  if (zone && !state.zones.some(z => z.id === zone)) throw new RangeError(`Zone inconnue : ${zone}.`);
+  // Composition identique à composerRencontre (mêmes champs, mêmes options), sur une rencontre jetable.
+  const entrees = Array.from({ length: nombre }, () => ({ id: profilId, zoneId: zone }));
+  const composee = composerRencontre(reserve, entrees, { zones: state.zones, optionsRegles: state.options ?? null });
+  // Un exemplaire déjà présent garde le nommage « -2 », « -3 »… de la composition.
+  const vus = {};
+  for (const p of state.participants) if (p.profilId) vus[p.profilId] = (vus[p.profilId] ?? 0) + 1;
+  const nouveaux = composee.participants.map((p, i) => {
+    const rang = (vus[profilId] ?? 0) + i + 1;
+    return rang === 1 && !state.participants.some(x => x.id === p.id)
+      ? p
+      : { ...p, id: `${profilId}-${rang}`, nom: `${profil.nom} ${rang}` };
+  });
+  let next = {
+    ...state,
+    participants: [...state.participants, ...nouveaux],
+    armes: { ...state.armes, ...composee.armes }
+  };
+  // Insertion à son rang d'Initiative dans la piste figée du round en cours (comme Warhammer C27).
+  let enRound = false;
+  if (state.ordre.length && state.round > 0) {
+    enRound = true;
+    const ordreTrie = trierOrdre(next, next.participants.filter(enJeu).map(p => p.id));
+    const rang = {};
+    ordreTrie.forEach((id, i) => { rang[id] = i; });
+    let ordre = [...state.ordre];
+    let indexTour = state.indexTour;
+    for (const nv of nouveaux) {
+      let pos = ordre.length;
+      for (let i = 0; i < ordre.length; i++) if ((rang[ordre[i]] ?? 999) > (rang[nv.id] ?? 999)) { pos = i; break; }
+      ordre.splice(pos, 0, nv.id);
+      if (pos <= indexTour) indexTour += 1; // rang déjà dépassé : il agit au round suivant
+    }
+    next = { ...next, ordre, indexTour };
+  }
+  return noter(next, nouveaux.map(p => p.nom).join(', ') +
+    (enRound
+      ? ` entre en renfort au round ${state.round} (rang d’Initiative, p. 198).`
+      : ' rejoint la rencontre avant le round 1.'), 'info');
+}
+
 /** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
