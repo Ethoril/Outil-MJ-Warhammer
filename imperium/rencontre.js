@@ -24,7 +24,7 @@ import {
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
-  cesserSoutien, verifierDepassementWarp, resoudrePerilsWarp,
+  cesserSoutien, soutenirPouvoir, verifierDepassementWarp, resoudrePerilsWarp,
   abjurerSorcier as moteurAbjurerSorcier, opposerAttaqueDaemonhost as moteurOpposerAttaqueDaemonhost,
   resoudrePsykOutGrenade as moteurResoudrePsykOutGrenade,
   finRoundPsykOut, resoudreNullRodSurPsyker as moteurResoudreNullRodSurPsyker,
@@ -2154,6 +2154,15 @@ export function manifesterPouvoir(state, params, des) {
     // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats
     r = majActeur(r, id, res.perils.acteur);
     r = noter(r, `Périls du Warp immédiats pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 162, 165-166).`, 'alerte');
+  }
+  // p. 162 : un pouvoir de durée « Soutenu » manifesté avec succès dure jusqu'à ce que le psyker y mette
+  // fin ; il fixe le plancher de Charge Warp (délégué à soutenirPouvoir du moteur)
+  if (res.test.reussi && pouvoir.soutenu === true && !res.perils) {
+    const q = participant(r, id);
+    if (q && enJeu(q)) {
+      r = majActeur(r, id, soutenirPouvoir(versActeur(q), pouvoir).acteur);
+      r = noter(r, `${p.nom} soutient « ${pouvoir.nom ?? pouvoir.id ?? ''} » (p. 162).`, 'info');
+    }
   }
   return r;
 }
