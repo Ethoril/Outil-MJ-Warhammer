@@ -29,7 +29,7 @@ import * as R from './rencontre.js';
 import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import * as C from './campagne.js';
-import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE } from './donnees/catalogue.js';
+import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -1454,6 +1454,12 @@ function lancerInterface() {
    * à la composition (Préparer) ; rencontre en cours, RENFORT via `R.ajouterRenfort` (décision MJ
    * 28/11, comme Warhammer C27). Le nombre N est lu dans le champ `data-biblio-n-profil` (I31d).
    */
+  /** Nom français d'un profil (réserve, sinon catalogue des livres), jamais son id technique. */
+  function nomProfilBiblio(profilId) {
+    return seance.etat.reserve.profils.find(p => p.id === profilId)?.nom
+      ?? BESTIAIRE_CATALOGUE.find(p => p.id === profilId)?.nom ?? profilId;
+  }
+
   function ajouterDepuisBibliotheque(profilId) {
     const champN = document.querySelector(`[data-biblio-n-profil="${CSS.escape(profilId)}"]`);
     const n = Math.max(1, Math.min(20, Number(champN?.value) || 1));
@@ -1463,14 +1469,14 @@ function lancerInterface() {
       ui.compo[profilId] = { ...c, n: c.n + n, zoneId: c.zoneId ?? zonesActuelles()[0].id };
       ui.onglet = 'preparer'; // avant le rendu déclenché par agir, pour basculer tout de suite
       const r = agir('biblio-composition', etat => ({ ...etat, reserve: copierProfilPourReserve(profilId, etat.reserve).reserve }));
-      if (r.change) message(`« ${profilId} » × ${n} ajouté à la composition (onglet Préparer).`);
+      if (r.change) message(`« ${nomProfilBiblio(profilId)} » × ${n} ajouté à la composition (onglet Préparer).`);
       return r;
     }
     const r = agir('renfort', etat => {
       const copie = copierProfilPourReserve(profilId, etat.reserve);
       return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, copie.reserve, profilId, { zoneId: etat.rencontre.zones[0]?.id ?? null, n }) };
     });
-    if (r.change) message(`Renfort : « ${profilId} » × ${n} rejoint la rencontre (round ${r0.round}).`);
+    if (r.change) message(`Renfort : « ${nomProfilBiblio(profilId)} » × ${n} rejoint la rencontre (round ${r0.round}).`);
     return r;
   }
 

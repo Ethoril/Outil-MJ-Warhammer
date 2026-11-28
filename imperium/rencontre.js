@@ -767,10 +767,15 @@ export function definirOptionsRegles(state, patch = {}) {
  */
 export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 } = {}) {
   if (!state || !Array.isArray(state.participants) || !Array.isArray(state.ordre)) throw new RangeError('ajouterRenfort exige une rencontre en cours.');
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
   const profil = trouverProfil(reserve, profilId);
   if (!profil) throw new RangeError(`Profil introuvable : ${profilId}.`);
-  const nombre = Math.max(1, Math.min(9, Math.trunc(Number(n) || 1)));
-  if (nombre > 1 && profil.kind === 'PJ') throw new RangeError(`${profil.nom} ne peut figurer qu’une fois dans la rencontre.`);
+  const nombre = Math.max(1, Math.min(20, Math.trunc(Number(n) || 1)));
+  // comme à la composition : un PJ ne figure qu'une fois, y compris s'il est déjà en jeu
+  if (profil.kind === 'PJ' && (nombre > 1 || state.participants.some(p => p.profilId === profilId))) {
+    throw new RangeError(`${profil.nom} ne peut figurer qu’une fois dans la rencontre.`);
+  }
   const zone = zoneId ?? state.zones?.[0]?.id ?? null;
   if (zone && !state.zones.some(z => z.id === zone)) throw new RangeError(`Zone inconnue : ${zone}.`);
   // Composition identique à composerRencontre (mêmes champs, mêmes options), sur une rencontre jetable.
@@ -794,14 +799,17 @@ export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 
   let enRound = false;
   if (state.ordre.length && state.round > 0) {
     enRound = true;
-    const ordreTrie = trierOrdre(next, next.participants.filter(enJeu).map(p => p.id));
-    const rang = {};
-    ordreTrie.forEach((id, i) => { rang[id] = i; });
+    // p. 198 : Initiative décroissante puis Réflexes ; comparée à TOUTE la piste du round (vaincus compris,
+    // qui y restent), sans les drapeaux du round suivant (saisir l'initiative, maladresse)
+    const passeAvant = (a, b) => (b.initiative !== a.initiative ? a.initiative > b.initiative : cleReflexes(a) > cleReflexes(b));
     let ordre = [...state.ordre];
     let indexTour = state.indexTour;
     for (const nv of nouveaux) {
       let pos = ordre.length;
-      for (let i = 0; i < ordre.length; i++) if ((rang[ordre[i]] ?? 999) > (rang[nv.id] ?? 999)) { pos = i; break; }
+      for (let i = 0; i < ordre.length; i++) {
+        const existant = participant(next, ordre[i]);
+        if (existant && passeAvant(nv, existant)) { pos = i; break; }
+      }
       ordre.splice(pos, 0, nv.id);
       if (pos <= indexTour) indexTour += 1; // rang déjà dépassé : il agit au round suivant
     }

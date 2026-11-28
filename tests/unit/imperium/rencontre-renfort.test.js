@@ -107,3 +107,20 @@ test('un PJ ne peut pas être renforcé deux fois ; profil inconnu refusé', () 
   assert.throws(() => ajouterRenfort(s, reserve, 'inconnu', { n: 1 }), /Profil introuvable/);
   assert.throws(() => ajouterRenfort(s, reserve, 'recrue', { zoneId: 'zone-x' }), /Zone inconnue/);
 });
+
+test('un vaincu resté dans la piste ne décale pas le rang du renfort (p. 198)', () => {
+  const reserve = reserveTest();
+  let s = composerRencontre(reserve, ['eclaireur', 'assassin', 'chef-de-gang']);
+  s = commencerRound(s, { des: desVides() }); // Éclaireur 90, Assassin 80, Chef 50
+  s = { ...s, participants: s.participants.map(p => p.id === 'assassin' ? { ...p, etat: 'vaincu' } : p) };
+  // Recrue (Init 10) : dernière, après le Chef (50), même si l'Assassin vaincu reste dans la piste
+  s = ajouterRenfort(s, reserve, 'recrue', { n: 1 });
+  assert.deepEqual(noms(s), ['Éclaireur', 'Assassin', 'Chef de gang', 'Recrue']);
+});
+
+test('un PJ déjà en jeu ne peut pas entrer une seconde fois en renfort', () => {
+  const reserve = reserveTest();
+  let s = composerRencontre(reserve, ['eclaireur', 'chef-de-gang']);
+  s = commencerRound(s, { des: desVides() });
+  assert.throws(() => ajouterRenfort(s, reserve, 'eclaireur', { n: 1 }), /qu’une fois/);
+});
