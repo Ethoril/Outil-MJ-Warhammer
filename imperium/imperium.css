@@ -149,3 +149,46 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 
 @media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* --- Lot I32a : onglets Campagne / Bibliothèque, sous-vues de la rencontre (POINT-9) --- */
+
+/* Verrou d'attente : blocs relance-scroll (IPG p. 95) et tir-en-melee (option p. 314). */
+.relance-scroll, .tir-en-melee { padding: 8px; border: 2px solid var(--accent); border-radius: 6px; background: var(--avis); margin: 6px 0; }
+.relance-scroll > div, .tir-en-melee > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+/* Les 4 panneaux de domaine de la rencontre, sous #carte-action, chacun dans un <details>. */
+.domaines { margin-top: 10px; display: grid; gap: 6px; }
+.domaines details.domaine { border: 1px solid var(--bord); border-radius: 6px; padding: 4px 8px; background: var(--bouton); }
+.domaines details.domaine > summary { cursor: pointer; font-weight: 600; }
+.domaines details.domaine[open] > summary { margin-bottom: 6px; }
+
+/* Jauges Charge Warp / Seuil (p. 163) et Corruption / Seuil (p. 221). */
+.jauge-warp, .jauge-corruption { margin: 2px 0; font-size: 13px; }
+.jauges-warp .jauge-psyker, .jauges-corruption .jauge-corruption { margin: 4px 0; }
+.alerte { color: var(--alerte); font-weight: 700; }
+.pouvoirs-soutenus { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+
+/* Ligne « Options actives » en lecture seule dans #carte-etat. */
+.options-actives { margin: 4px 0; font-size: 13px; color: var(--doux); font-style: italic; }
+
+/* Bibliothèque (I31d) : onglets, dossiers, fiches, filtres. */
+.biblio-onglets { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.biblio-onglets button.actif { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--bg)); font-weight: 700; }
+.biblio-filtres { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 8px; }
+.biblio-liste { list-style: none; margin: 0; padding: 0; }
+.biblio-liste li { padding: 4px 0; border-bottom: 1px dotted var(--bord); }
+.biblio-profil .biblio-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.biblio-n { width: 52px; }
+.biblio-fiche { margin-top: 8px; }
+.biblio-dossier-lien { font-weight: 600; }
+
+/* Journal de campagne. */
+#journal-campagne { margin: 0; padding-left: 20px; max-height: 50vh; overflow: auto; font-size: 13px; }
+#journal-campagne li { padding: 3px 0; border-bottom: 1px dotted var(--bord); }
+
+/* Notes de coquille du catalogue (livre corrigé par l'outil) et champ de véhicule. */
+.note-coquille { font-size: 12px; color: var(--doux); font-style: italic; }
+fieldset.vehicule { border-left: 3px solid var(--accent); }
+.fiche-vehicule, .occupants-vehicule { font-size: 13px; }
+.actions-vehicule-base, .actions-vehicule-combat, .actions-vehicule-ejection { margin: 6px 0; padding: 6px; border: 1px dashed var(--bord); border-radius: 4px; }
+.choix-reparation label { margin-right: 8px; }

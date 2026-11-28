@@ -26,8 +26,130 @@ import {
 } from './profils.js';
 import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS } from './regles.js';
 import * as R from './rencontre.js';
-import { validerEntier, tirerCase, fournisseurStrict, sondeAction } from './saisie-des.js';
+import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
 import { creerLiaisonCarte } from './projection-carte.js';
+import * as C from './campagne.js';
+import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
+import { seuilWarpDe } from './psychique.js';
+import { seuilCorruptionDe } from './corruption.js';
+import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
+import { rendrePanneauCorruption, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
+import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
+import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP } from './ui-campagne.js';
+import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
+
+/** Table fusionnée des 5 `REQUETES_ZONES` des sous-vues (POINT-9) : type de zone -> (dataset, etat) => requête. */
+const REQUETES_ZONES = Object.freeze({ ...RZ_PSY, ...RZ_COR, ...RZ_VEH, ...RZ_BIBLIO, ...RZ_CAMP });
+/** Types de zones propres à l'onglet Campagne : sondées par `sondeCampagne` sur `seance.etat.campagne`. */
+const TYPES_CAMPAGNE = new Set(Object.keys(RZ_CAMP));
+
+/** Libellés français des 4 options de règles (p. 314, IGG p. 50/79-83), éteintes par défaut. */
+const LIBELLE_OPTION = Object.freeze({
+  tirEnMelee: 'Tir en mêlée (p. 314)',
+  resistanceEtats: 'Résistance aux états (p. 314)',
+  possessionDemoniaque: 'Possession démoniaque (IGG p. 79-81)',
+  marquesPhysiquesChaos: 'Marques physiques du Chaos (IGG p. 50)'
+});
+const OPTIONS_DEFAUT = Object.freeze({ tirEnMelee: false, resistanceEtats: false, possessionDemoniaque: false, marquesPhysiquesChaos: false });
+
+// --- Recopie des champs dans les data-* des zones (POINT-9) : id du champ -> [id de la zone, attribut data-*] ---
+
+/** Panneau Jouer : champs des sous-vues Psychique / Corruption / Montures vers leurs zones `data-zone-des`. */
+const CHAMPS_ZONES_JOUER = Object.freeze({
+  'psy-pouvoir': ['des-manifester', 'pouvoir'], 'psy-pousser': ['des-manifester', 'pousser'],
+  'psy-bonusdr': ['des-manifester', 'bonusdr'], 'psy-avantages': ['des-manifester', 'avantages'], 'psy-desavantages': ['des-manifester', 'desavantages'],
+  'psy-horscombat': ['des-purgation', 'horscombat'], 'psy-scroll': ['des-purgation', 'scroll'], 'psy-aide': ['des-purgation', 'aide'],
+  'psy-subtle': ['des-purgation', 'subtle'], 'psy-relancesur': ['des-purgation', 'relancesur'],
+  'abj-psyker': ['des-abjuration', 'id'], 'abj-abhor': ['des-abjuration', 'abhor'], 'abj-boon': ['des-abjuration', 'boon'],
+  'abj-avantages': ['des-abjuration', 'avantages'], 'abj-desavantages': ['des-abjuration', 'desavantages'],
+  'psykout-zone': ['des-psyk-out', 'zoneid'],
+  'nullrod-cible': ['des-null-rod', 'cibleid'], 'nullrod-premiere': ['des-null-rod', 'premiere'],
+  'buffer-maitre': ['des-warp-buffer', 'maitreid'], 'buffer-familier': ['des-warp-buffer', 'familierid'],
+  'invocation-id': ['des-invocation', 'id'], 'invocation-dr': ['des-invocation', 'drajoute'],
+  'corr-cible-expo': ['des-exposition', 'id'], 'corr-niveau': ['des-exposition', 'niveau'], 'corr-origine': ['des-exposition', 'origine'],
+  'corr-nbaugmetiques': ['des-exposition', 'nbaugmetiques'], 'corr-bonusdr': ['des-exposition', 'bonusdr'],
+  'corr-avantages': ['des-exposition', 'avantages'], 'corr-desavantages': ['des-exposition', 'desavantages'], 'corr-inspireddefiance': ['des-exposition', 'inspireddefiance'],
+  'seuil-cible': ['des-test-seuil', 'id'], 'seuil-origine': ['des-test-seuil', 'origine'], 'seuil-competence': ['des-test-seuil', 'competence'],
+  'seuil-forgerame': ['des-test-seuil', 'forgerame'], 'seuil-taintedvessel': ['des-test-seuil', 'taintedvessel'],
+  'seuil-mutationssubtiles': ['des-test-seuil', 'mutationssubtiles'], 'seuil-marqueschaos': ['des-test-seuil', 'marqueschaos'],
+  'seuil-avantages': ['des-test-seuil', 'avantages'], 'seuil-desavantages': ['des-test-seuil', 'desavantages'],
+  'rite-id': ['des-rite-binaire', 'id'], 'rite-competence': ['des-rite-binaire', 'competence'], 'rite-difficulte': ['des-rite-binaire', 'difficulte'],
+  'rite-origineobjet': ['des-rite-binaire', 'origineobjet'], 'rite-avantages': ['des-rite-binaire', 'avantages'], 'rite-desavantages': ['des-rite-binaire', 'desavantages'],
+  'noos-id': ['des-connexion-noosphere', 'id'], 'noos-avantages': ['des-connexion-noosphere', 'avantages'], 'noos-desavantages': ['des-connexion-noosphere', 'desavantages'],
+  'duel-a': ['des-duel-noosphere', 'ida'], 'duel-b': ['des-duel-noosphere', 'idb'],
+  'duel-avantagesa': ['des-duel-noosphere', 'avantagesa'], 'duel-desavantagesa': ['des-duel-noosphere', 'desavantagesa'],
+  'duel-avantagesb': ['des-duel-noosphere', 'avantagesb'], 'duel-desavantagesb': ['des-duel-noosphere', 'desavantagesb'],
+  'poss-id': ['des-initier-possession', 'id'], 'poss-demon': ['des-initier-possession', 'demon'], 'poss-bruledestin': ['des-initier-possession', 'bruledestin'],
+  'poss-resister-id': ['des-resister-possession', 'id'], 'poss-avantages': ['des-resister-possession', 'avantages'], 'poss-desavantages': ['des-resister-possession', 'desavantages'],
+  'poss-dechainer-id': ['des-dechainement-demon', 'id'], 'poss-choix': ['des-dechainement-demon', 'choix'],
+  'poss-exorciser-id': ['des-exorcisme', 'id'], 'poss-progression': ['des-exorcisme', 'progression'], 'poss-drajoute': ['des-exorcisme', 'drajoute'],
+  'lame-id': ['des-tirer-daemonblade', 'id'], 'lame-avantages': ['des-tirer-daemonblade', 'avantages'], 'lame-desavantages': ['des-tirer-daemonblade', 'desavantages'],
+  'sanctity-id': ['des-fortify-sanctity', 'id'], 'sanctity-niveau': ['des-fortify-sanctity', 'niveau'], 'sanctity-competence': ['des-fortify-sanctity', 'competence'],
+  'sanctity-avantages': ['des-fortify-sanctity', 'avantages'], 'sanctity-desavantages': ['des-fortify-sanctity', 'desavantages'],
+  'thrall-cible': ['des-instinct-thrall', 'techthrallid'], 'thrall-type': ['des-instinct-thrall', 'type'], 'thrall-instinct': ['des-instinct-thrall', 'nouvelinstinct'],
+  'familier-cible': ['des-entretien-familier', 'familierid'], 'familier-echecs': ['des-entretien-familier', 'echecsconsecutifs']
+});
+
+/** Panneau Campagne : champs vers leurs zones (types sondés par sondeCampagne). */
+const CHAMPS_ZONES_CAMPAGNE = Object.freeze({
+  'camp-evt-table': ['des-evenement-entre-missions', 'table'],
+  'camp-act-activite': ['des-activite', 'activiteid'], 'camp-act-participant': ['des-activite', 'participant'],
+  'camp-act-competence': ['des-activite', 'competence'], 'camp-act-seuil': ['des-activite', 'seuil'], 'camp-act-difficulte': ['des-activite', 'difficulte'],
+  'camp-act-bonusdr': ['des-activite', 'bonusdr'], 'camp-act-avantages': ['des-activite', 'avantages'], 'camp-act-desavantages': ['des-activite', 'desavantages'],
+  'camp-act-faction': ['des-activite', 'factionid'], 'camp-act-contactids': ['des-activite', 'contactids'],
+  'camp-sub-participant': ['des-jauger-subtilite', 'participant'], 'camp-sub-competence': ['des-jauger-subtilite', 'competence'],
+  'camp-sub-seuil': ['des-jauger-subtilite', 'seuil'], 'camp-sub-difficulte': ['des-jauger-subtilite', 'difficulte'],
+  'camp-sub-bonusdr': ['des-jauger-subtilite', 'bonusdr'], 'camp-sub-avantages': ['des-jauger-subtilite', 'avantages'], 'camp-sub-desavantages': ['des-jauger-subtilite', 'desavantages'],
+  'camp-req-participant': ['des-requisition', 'participant'], 'camp-req-faction': ['des-requisition', 'factionid'], 'camp-req-ressource': ['des-requisition', 'ressource'],
+  'camp-req-patron': ['des-requisition', 'utiliserpatron'], 'camp-req-autorite': ['des-requisition', 'autoriteillimitee'], 'camp-req-contact': ['des-requisition', 'contactid'],
+  'camp-req-competence': ['des-requisition', 'competence'], 'camp-req-seuil': ['des-requisition', 'seuil'], 'camp-req-difficulte': ['des-requisition', 'difficulte'],
+  'camp-req-bonusdr': ['des-requisition', 'bonusdr'], 'camp-req-avantages': ['des-requisition', 'avantages'], 'camp-req-desavantages': ['des-requisition', 'desavantages'],
+  'camp-deb-participant': ['des-debriefing', 'participant'], 'camp-deb-preuves': ['des-debriefing', 'nbpreuves'],
+  'camp-deb-competence': ['des-debriefing', 'competence'], 'camp-deb-seuil': ['des-debriefing', 'seuil'], 'camp-deb-difficulte': ['des-debriefing', 'difficulte'],
+  'camp-deb-bonusdr': ['des-debriefing', 'bonusdr'], 'camp-deb-avantages': ['des-debriefing', 'avantages'], 'camp-deb-desavantages': ['des-debriefing', 'desavantages'],
+  'camp-table-mrg': ['des-table-mrg', 'table'], 'camp-table-iggj': ['des-table-inquisition-mj', 'table']
+});
+
+/** Champs d'un `fieldset.vehicule` : classe -> [préfixe de zone, attribut data-*]. */
+const CHAMPS_VEHICULE = Object.freeze({
+  'veh-degats': ['attaque', 'degats'], 'veh-face': ['attaque', 'face'], 'veh-type-attaque': ['attaque', 'type'],
+  'veh-cible-id': ['eperonner', 'cibleid'], 'veh-cible-vehicule': ['eperonner', 'ciblevehiculeid'], 'veh-face-cible': ['eperonner', 'facecible'],
+  'veh-technicien': ['reparer', 'technicienid'],
+  'veh-bonus-critique': ['critique', 'bonus'], 'veh-face-critique': ['critique', 'face'],
+  'veh-action': ['action', 'action'], 'veh-mrg-cible-id': ['action', 'cibleid'], 'veh-mrg-cible-vehicule': ['action', 'ciblevehiculeid'],
+  'veh-mrg-arme': ['action', 'armeid'], 'veh-mrg-ausol': ['action', 'ausol'], 'veh-mrg-conducteur': ['action', 'conducteur'],
+  'veh-ejection-occupant': ['ejection', 'occupantid'], 'veh-ejection-degats': ['ejection', 'degatsejection']
+});
+/** Préfixe de zone -> type `data-zone-des` des blocs d'un véhicule (p. 226-227, MRG p. 69-84). */
+const PREFIXE_ZONE_VEHICULE = Object.freeze({
+  attaque: 'attaque-vehicule', evasive: 'manoeuvre-evasive', eperonner: 'eperonner', reparer: 'reparer-vehicule',
+  critique: 'critique-vehicule', action: 'action-vehicule', ejection: 'ejection'
+});
+/** « Personne » de l'action MRG : action -> clé data-* lue par `actionVehicule` (rencontre.js, p. 69-71). */
+const CLE_PERSONNE_ACTION_MRG = Object.freeze({
+  'abattre-aeronef': 'attaquantid', 'sauter-sur-vehicule': 'personnageid',
+  'prendre-le-volant': 'nouveauconducteurid', 'utiliser-arme-vehicule': 'tireurid'
+});
+
+/** Boutons d'action des sous-vues -> id de leur zone de dés (requête lue dans REQUETES_ZONES). */
+const BOUTON_ZONE = Object.freeze({
+  manifester: 'des-manifester', purgation: 'des-purgation', abjurer: 'des-abjuration', 'psyk-out': 'des-psyk-out',
+  'null-rod': 'des-null-rod', 'warp-buffer': 'des-warp-buffer', invocation: 'des-invocation',
+  'exposer-corruption': 'des-exposition', 'tester-seuil': 'des-test-seuil', 'executer-rite': 'des-rite-binaire',
+  'connecter-noosphere': 'des-connexion-noosphere', 'duel-noosphere': 'des-duel-noosphere',
+  'initier-possession': 'des-initier-possession', 'resister-possession': 'des-resister-possession',
+  'dechainer-demon': 'des-dechainement-demon', 'exorciser-demon': 'des-exorcisme',
+  'tirer-daemonblade': 'des-tirer-daemonblade', 'fortify-sanctity': 'des-fortify-sanctity',
+  'changer-instinct': 'des-instinct-thrall', 'entretien-familier': 'des-entretien-familier',
+  'tirer-evenement': 'des-evenement-entre-missions', 'lancer-activite': 'des-activite', 'jauger-subtilite': 'des-jauger-subtilite',
+  'lancer-requisition': 'des-requisition', 'lancer-debriefing': 'des-debriefing',
+  'tirer-table-mrg': 'des-table-mrg', 'tirer-table-iggj': 'des-table-inquisition-mj'
+});
+/** Classe du bouton véhicule -> préfixe de sa zone de dés (dans le même fieldset.vehicule). */
+const CLASSE_ZONE_VEHICULE = Object.freeze({
+  'veh-attaquer': 'attaque', 'veh-evasive': 'evasive', 'veh-eperonner': 'eperonner', 'veh-reparer': 'reparer',
+  'veh-critique': 'critique', 'veh-action-mrg': 'action', 'veh-ejection': 'ejection'
+});
 
 /** Libellés français des localisations d'armure (p. 211, 316). */
 const LIBELLE_LOCALISATION = Object.freeze({ tete: 'Tête', bras: 'Bras', brasG: 'Bras G', brasD: 'Bras D', corps: 'Corps', jambe: 'Jambes', jambeG: 'Jambe G', jambeD: 'Jambe D' });
@@ -69,7 +191,8 @@ const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ?
 
 function lancerInterface() {
   const $ = sel => document.querySelector(sel);
-  const ui = { onglet: 'preparer', edition: null, compo: {}, zones: null, surprise: '', superiorite: 0, filtreRound: 'tous', versions: false };
+  const ui = { onglet: 'preparer', edition: null, compo: {}, zones: null, surprise: '', superiorite: 0, filtreRound: 'tous', versions: false,
+    options: { ...OPTIONS_DEFAUT }, biblio: {} };
   let seance = null;
   let carte = null;
   let delaiMessage = null;
@@ -150,16 +273,84 @@ function lancerInterface() {
       if (el.matches('input[type=checkbox]')) valeurs.set(el.id, el.checked);
       else if (el.matches('input, select, textarea')) valeurs.set(el.id, el.value);
     }
+    // Les champs `.veh-*` d'un véhicule n'ont pas d'id : gardés par (data-vehicule-id, index, classe) (POINT-9).
+    for (const fs of zone.querySelectorAll('fieldset.vehicule[data-vehicule-id]')) {
+      const vid = fs.dataset.vehiculeId;
+      fs.querySelectorAll('input, select').forEach((el, i) => {
+        const cls = [...el.classList].find(c => c.startsWith('veh-'));
+        if (cls) valeurs.set(`veh:${vid}:${i}:${cls}`, el.matches('input[type=checkbox]') ? el.checked : el.value);
+      });
+    }
+    // Bibliothèque : les compteurs « × N » n'ont pas d'id, gardés par data-biblio-n-profil (I31d).
+    for (const el of zone.querySelectorAll('[data-biblio-n-profil]')) valeurs.set('biblio-n:' + el.dataset.biblioNProfil, el.value);
     return valeurs;
   }
   function rendreChamps(zone, valeurs) {
     for (const [id, valeur] of valeurs) {
+      if (id.startsWith('biblio-n:')) {
+        const el = zone.querySelector(`[data-biblio-n-profil="${CSS.escape(id.slice(9))}"]`);
+        if (el) el.value = valeur;
+        continue;
+      }
+      if (id.startsWith('veh:')) {
+        const [, vid, i, cls] = id.split(':');
+        const fs = zone.querySelector(`fieldset.vehicule[data-vehicule-id="${CSS.escape(vid)}"]`);
+        const el = fs?.querySelectorAll('input, select')[Number(i)];
+        if (!el || ![...el.classList].includes(cls)) continue;
+        if (el.matches('input[type=checkbox]')) el.checked = valeur; else el.value = valeur;
+        continue;
+      }
       const el = zone.querySelector(`#${CSS.escape(id)}`);
       if (!el) continue;
       if (el.matches('input[type=checkbox]')) el.checked = valeur;
       else if (el.matches('select')) { if ([...el.options].some(o => o.value === valeur || o.text === valeur)) el.value = valeur; }
       else el.value = valeur;
     }
+  }
+
+  /** Recopie un champ saisi dans le `data-*` de sa zone (tables POINT-9) avant de re-sonder les dés. */
+  function recopierChampZone(el) {
+    const panneau = el.closest('#panneau-jouer, #panneau-campagne');
+    if (!panneau) return;
+    const fs = el.closest('fieldset.vehicule[data-vehicule-id]');
+    if (fs && panneau.id === 'panneau-jouer') {
+      const setZone = (prefixe, attr, valeur) => {
+        const zone = fs.querySelector(`[data-zone-des="${PREFIXE_ZONE_VEHICULE[prefixe]}"]`);
+        if (zone) zone.dataset[attr] = valeur;
+      };
+      const cls = [...el.classList].find(c => CHAMPS_VEHICULE[c]);
+      if (cls) {
+        const [prefixe, attr] = CHAMPS_VEHICULE[cls];
+        setZone(prefixe, attr, el.matches('input[type=checkbox]') ? (el.checked ? '1' : '0') : (el.value ?? ''));
+      }
+      if (el.classList.contains('veh-choix-reparation')) {
+        setZone('reparer', 'choix', [...fs.querySelectorAll('.veh-choix-reparation:checked')].map(c => c.value).join(','));
+      }
+      if (el.classList.contains('veh-action') || el.classList.contains('veh-mrg-personne')) {
+        // « Personne » de l'action MRG : la clé data-* dépend de l'action choisie (p. 69-71).
+        const cle = CLE_PERSONNE_ACTION_MRG[fs.querySelector('.veh-action')?.value ?? ''] ?? null;
+        for (const k of Object.values(CLE_PERSONNE_ACTION_MRG)) setZone('action', k, '');
+        if (cle) setZone('action', cle, fs.querySelector('.veh-mrg-personne')?.value ?? '');
+      }
+      return;
+    }
+    // Anti-psychique : cases cochées + relais, agrégés en liste séparée par des virgules (IPG p. 78-108).
+    if (panneau.id === 'panneau-jouer' && el.id.startsWith('psy-antipsy-')) {
+      const zone = panneau.querySelector('#des-manifester');
+      if (zone) {
+        const coches = [...panneau.querySelectorAll('.antipsy input[type=checkbox]:checked')].map(c => c.value);
+        const relais = panneau.querySelector('#psy-antipsy-relais')?.value ?? '';
+        if (relais) coches.push(relais);
+        zone.dataset.antipsy = coches.join(',');
+      }
+      return;
+    }
+    const table = panneau.id === 'panneau-jouer' ? CHAMPS_ZONES_JOUER : CHAMPS_ZONES_CAMPAGNE;
+    const entry = table[el.id];
+    if (!entry) return;
+    const zone = panneau.querySelector('#' + CSS.escape(entry[0]));
+    if (!zone) return;
+    zone.dataset[entry[1]] = el.matches('input[type=checkbox]') ? (el.checked ? '1' : '0') : (el.value ?? '');
   }
 
   // --- Actions --------------------------------------------------------------------------------------------------------
@@ -201,6 +392,35 @@ function lancerInterface() {
       ...opts,
       avantRendre: r => { if (r.change) for (const c of champs) if (c.id) champsAVider.add(c.id); }
     });
+  }
+
+  /**
+   * Action de campagne avec dés saisis, sur le modèle de `jouerSaisi` — mais SANS passer par
+   * `jouer()` (qui lit `rencontre().journal` et planterait sans rencontre). Le retour du moteur est
+   * normalisé `res.campagne ?? res`. Les tables MRG / Inquisition MJ ne prennent pas la campagne :
+   * leur résultat est affiché en message, rien n'est écrit dans l'état.
+   */
+  function jouerCampagneSaisi(type, fn, champs, requete = null) {
+    const lu = lireChamps(champs);
+    if (!lu.ok) { bloquerSaisie(lu.el, lu.message); return { change: false, erreur: null }; }
+    const des = fournisseurStrict({ d100: lu.d100, lancers: lu.lancers });
+    if (requete && (requete.action === 'tirerTableMRG' || requete.action === 'tirerTableInquisitionMJ')) {
+      let res = null;
+      try { res = fn(seance.etat.campagne ?? C.creerCampagne(), des); }
+      catch (erreur) { message(`Impossible : ${erreur.message}`, 'erreur'); return { change: false, erreur }; }
+      const entree = res?.entree ?? res ?? null;
+      const nomTable = requete.params?.nomTable ?? '';
+      message(`${requete.action === 'tirerTableMRG' ? 'Table MRG' : 'Table Inquisition MJ'} « ${nomTable} » : ${entree?.nom ?? JSON.stringify(entree)}${entree?.jet !== undefined ? ` (jet ${entree.jet})` : ''}${entree?.page ? `, p. ${entree.page}` : ''}.`, 'info');
+      for (const c of champs) if (c.id) champsAVider.add(c.id);
+      rendre();
+      return { change: false, erreur: null };
+    }
+    return agir(type, (etat, d) => {
+      const camp = etat.campagne ?? C.creerCampagne();
+      const res = fn(camp, d);
+      const suivante = (res && res.campagne !== undefined) ? res.campagne : res;
+      return suivante === camp ? etat : { ...etat, campagne: suivante };
+    }, { des, avantRendre: r => { if (r.change) for (const c of champs) if (c.id) champsAVider.add(c.id); } });
   }
 
   /** Double-clic de confirmation (comme cthulhu/app.js) : le premier clic arme le bouton, le second exécute. */
@@ -279,6 +499,22 @@ function lancerInterface() {
         ${['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD'].map(locChamp).join('')}
       </fieldset>
       <fieldset><legend>Armes équipées</legend>${armesCases || '<small>Aucune arme dans la réserve.</small>'}</fieldset>
+      <fieldset><legend>Psyker (p. 161-166)</legend>
+        <label><input type="checkbox" name="psyker"${p?.psyker ? ' checked' : ''}> Psyker</label>
+        <label><input type="checkbox" name="psyker-assermente"${p?.psyker?.assermente ? ' checked' : ''}> Assermenté (p. 161)</label>
+        <label>Bonus de Seuil Warp <input type="number" min="0" max="9" name="psyker-seuil" value="${p?.psyker?.seuilWarpBonus ?? ''}"></label>
+        <label class="large">Pouvoirs du catalogue <select name="psyker-pouvoirs" multiple size="6" aria-label="Pouvoirs psychiques">${POUVOIRS_CATALOGUE.map(pv => `<option value="${esc(pv.id)}"${p?.psyker?.pouvoirs?.includes(pv.id) ? ' selected' : ''}>${esc(pv.nom)} (Indice Warp ${pv.warpRating ?? 0})</option>`).join('')}</select></label>
+      </fieldset>
+      <fieldset><legend>Champ de force et bouclier (p. 141-142)</legend>
+        ${(() => {
+          const champsForce = PROTECTIONS_CATALOGUE.filter(x => x.protection != null && x.overload != null);
+          const boucliers = PROTECTIONS_CATALOGUE.filter(x => (x.bouclierRating ?? 0) > 0 && !(x.localisations ?? []).length);
+          return '<label>Champ de force <select name="champForce"><option value="">aucun</option>' +
+            champsForce.map(c => `<option value="${esc(c.id)}"${p?.champForce?.id === c.id ? ' selected' : ''}>${esc(c.nom)} (${esc(c.protection)}, surcharge ${c.overload}, p. 142)</option>`).join('') + '</select></label>' +
+            '<label>Bouclier <select name="bouclier"><option value="">aucun</option>' +
+            boucliers.map(b => `<option value="${esc(b.id)}"${p?.bouclier?.nom === b.nom ? ' selected' : ''}>${esc(b.nom)} (Bouclier ${b.bouclierRating}, p. 141-142)</option>`).join('') + '</select></label>';
+        })()}
+      </fieldset>
       <div class="champs">
         <label>Résolution <input type="number" min="0" name="resolution" value="${p?.resolution ?? ''}"></label>
         <label>Destin max <input type="number" min="0" name="destinMax" value="${p?.destinMax ?? ''}"></label>
@@ -318,7 +554,12 @@ function lancerInterface() {
       armes: f.getAll('armes').map(String),
       resolution: f.get('resolution'), destinMax: f.get('destinMax'),
       blessuresMaxFixe: f.get('blessuresMaxFixe'), critiquesMaxFixe: f.get('critiquesMaxFixe'), initiativeFixe: f.get('initiativeFixe'),
-      image: texte('image') || null, traitsTexte: texte('traitsTexte'), notes: texte('notes'), source: texte('source')
+      image: texte('image') || null, traitsTexte: texte('traitsTexte'), notes: texte('notes'), source: texte('source'),
+      psyker: f.get('psyker') === 'on'
+        ? { assermente: f.get('psyker-assermente') === 'on', seuilWarpBonus: f.get('psyker-seuil'), pouvoirs: f.getAll('psyker-pouvoirs').map(String) }
+        : null,
+      champForce: (() => { const c = PROTECTIONS_CATALOGUE.find(x => x.id === texte('champForce')); return c ? { id: c.id, nom: c.nom, protection: c.protection ?? null, overload: c.overload ?? null, actif: true, horsService: false } : null; })(),
+      bouclier: (() => { const b = PROTECTIONS_CATALOGUE.find(x => x.id === texte('bouclier')); return b ? { nom: b.nom, rating: b.bouclierRating ?? 0 } : null; })()
     };
   }
 
@@ -400,6 +641,9 @@ function lancerInterface() {
           <option value="ennemi"${ui.surprise === 'ennemi' ? ' selected' : ''}>L’ennemi surprend</option>
         </select></label>
       </div>
+      <fieldset><legend>Options de règles (p. 314, IGG p. 50/79-83 — éteintes par défaut)</legend>
+        ${Object.entries(LIBELLE_OPTION).map(([cle, lib]) => `<label><input type="checkbox" id="opt-${cle}" data-option-regle="${cle}"${ui.options[cle] ? ' checked' : ''}> ${lib}</label>`).join('')}
+      </fieldset>
       <p class="barre">
         <button type="button" id="composer" class="principal" data-action="composer"${enCours ? ' disabled' : ''}>Composer la rencontre</button>
         <button type="button" data-action="nouveau-profil">Nouveau profil</button>
@@ -446,7 +690,7 @@ function lancerInterface() {
       if (p.kind === 'PJ') { if (c.n) entrees.push({ id: p.id, zoneId }); continue; }
       for (let i = 0; i < c.n; i++) entrees.push({ id: p.id, zoneId });
     }
-    const r = agir('composition', etat => ({ ...etat, rencontre: R.composerRencontre(etat.reserve, entrees, { zones, superioriteInitiale, surprise }) }));
+    const r = agir('composition', etat => ({ ...etat, rencontre: R.composerRencontre(etat.reserve, entrees, { zones, superioriteInitiale, surprise, optionsRegles: { ...ui.options } }) }));
     if (r.change) { ui.onglet = 'jouer'; rendre(); message('Rencontre composée.'); }
   }
 
@@ -536,7 +780,14 @@ function lancerInterface() {
       case 'libre': return { action: 'testLibre', params: paramsLibre() };
       case 'oppose': return { action: 'testOppose', params: paramsOppose() };
       case 'destin': return { action: 'depenserDestin', id: zone.dataset.destinPid, effet: $('#destin-effet-' + zone.dataset.destinPid).value, params: paramsDestin(zone.dataset.destinPid) };
-      default: return null;
+      // Balle perdue (option p. 314) : un bouton par candidat, la zone porte data-cible-id (rendu par app.js).
+      case 'tir-en-melee': return { action: 'choisirTirEnMelee', cibleId: zone.dataset.cibleId };
+      default: {
+        // Table fusionnée des 5 REQUETES_ZONES des sous-vues (POINT-9) : types Campagne -> etat de séance.
+        const fn = REQUETES_ZONES[kind];
+        if (!fn) return null;
+        return fn(zone.dataset, TYPES_CAMPAGNE.has(kind) ? seance.etat : rencontre());
+      }
     }
   }
 
@@ -574,7 +825,10 @@ function lancerInterface() {
       if (!Number.isFinite(v)) return;
       if (preset.type === 'd100') d100.push(v); else lancers.push(v);
     });
-    const plan = sondeAction(rencontre(), requete, { d100, lancers });
+    // Les types de la Campagne sont sondés sur le moteur de campagne (sondeCampagne), pas sur la rencontre.
+    const plan = TYPES_CAMPAGNE.has(zone.dataset.zoneDes)
+      ? sondeCampagne(seance.etat.campagne, requete, { d100, lancers })
+      : sondeAction(rencontre(), requete, { d100, lancers });
     if (plan && plan.champs && presetsZone) {
       plan.champs.forEach(champ => {
         if (champ.valeurSaisie != null) return;
@@ -594,10 +848,24 @@ function lancerInterface() {
     return plan.champs.map(c => ({ sel: '#' + CSS.escape(idChampDe(zone, c.cle)), id: idChampDe(zone, c.cle), type: c.type, libelle: c.libelle }));
   }
 
-  function majDesZones(presets) {
-    const panneau = $('#panneau-jouer');
-    if (!panneau) return;
+  /** Dés saisis d'un panneau, mémorisés avant re-rendu (hors champs consommés par la dernière action). */
+  function presetsDe(panneau) {
+    const presets = new Map();
     panneau.querySelectorAll('[data-zone-des]').forEach(zone => {
+      const m = new Map();
+      zone.querySelectorAll('input[data-champ-des]').forEach(el => {
+        if (el.value.trim() !== '' && !champsAVider.has(el.id)) m.set(el.dataset.cle, { type: el.dataset.champDes, brut: el.value.trim() });
+      });
+      presets.set(cleZone(zone), m);
+    });
+    return presets;
+  }
+
+  /** Met à jour les zones de dés de tous les panneaux (Jouer et Campagne, POINT-9). */
+  function majDesZones(presets) {
+    for (const panneau of [$('#panneau-jouer'), $('#panneau-campagne')]) {
+      if (!panneau) continue;
+      panneau.querySelectorAll('[data-zone-des]').forEach(zone => {
       const cleZ = cleZone(zone);
       const plan = sondeZone(zone, presets ? presets.get(cleZ) : null);
       if (!plan) return;
@@ -626,7 +894,8 @@ function lancerInterface() {
         if (el) el.focus();
       }
       ajouterBoutonsLancer(zone);
-    });
+      });
+    }
   }
 
   function modesTirOptions(arme) {
@@ -721,7 +990,12 @@ function lancerInterface() {
       html += '<td>' + (rang[p.id] || '—') + '</td>';
       html += '<td><strong>' + esc(p.nom) + '</strong><br><small>' + esc(LIBELLE_KIND[p.kind] || p.kind || '') + (p.role ? ' · ' + esc(LIBELLE_ROLE[p.role] || p.role) : '') + ' · ' + esc(LIBELLE_CAMP[p.camp] || p.camp) + '</small>' +
         (p.resolution != null ? '<br><small>Résolution ' + p.resolution + '</small>' : '') +
-        (p.initiative != null ? '<br><small>Init ' + p.initiative + '</small>' : '') + '</td>';
+        (p.initiative != null ? '<br><small>Init ' + p.initiative + '</small>' : '') +
+        (p.psyker ? '<br><small>Psyker' + (p.psyker.assermente ? ' assermenté' : '') + ' · Charge Warp ' + (p.chargeWarp ?? 0) + '/Seuil ' + seuilWarpDe(p) + ' (p. 163)</small>' : '') +
+        '<br><small>Corruption ' + (p.corruption ?? 0) + '/Seuil ' + seuilCorruptionDe(p) + ' (p. 221)</small>' +
+        (p.champForce ? '<br><small>Champ de force ' + esc(p.champForce.nom) + (p.champForce.horsService ? ' (hors service, p. 142)' : p.champForce.actif ? ' (actif)' : ' (inactif)') + '</small>' : '') +
+        (p.bouclier ? '<br><small>Bouclier ' + esc(p.bouclier.nom) + ' ' + p.bouclier.rating + ' (p. 141-142)</small>' : '') +
+        (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') + '</td>';
       html += '<td><select id="zone-p-' + esc(p.id) + '" data-zone-p="' + esc(p.id) + '">' +
         r.zones.map(z => '<option value="' + esc(z.id) + '"' + (p.zoneId === z.id ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') +
         '</select></td>';
@@ -817,6 +1091,19 @@ function lancerInterface() {
     return html;
   }
 
+  /** Balle perdue du tir en mêlée (option p. 314) : un bouton par candidat, zone `data-zone-des="tir-en-melee"`. */
+  function rendreTirEnMelee(r, e) {
+    let html = '<div class="tir-en-melee" role="alert">';
+    html += '<p>Tir en mêlée (option p. 314) : la balle perdue peut toucher l’un des engagés — qui est visé ?</p>';
+    for (const cid of e.candidats ?? []) {
+      const p = r.participants.find(x => x.id === cid);
+      html += '<div><button type="button" data-tir-en-melee="' + esc(cid) + '">' + esc(p?.nom ?? cid) + '</button>' +
+        '<span class="saisie-des" id="des-tir-en-melee-' + esc(cid) + '" data-zone-des="tir-en-melee" data-cible-id="' + esc(cid) + '"></span></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
   function optionsParticipants(r, filtre) {
     return enJeuListe(r).filter(filtre || (() => true)).map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('');
   }
@@ -839,6 +1126,8 @@ function lancerInterface() {
       if (e.type === 'egalite-init') html += rendreEgaliteInit(r, e);
       else if (e.type === 'inversion') html += rendreInversion(r, e);
       else if (e.type === 'egalite') html += rendreEgalite(r, e);
+      else if (e.type === 'relance-scroll') html += rendreRelanceScroll(r, ui); // Rouleau consacré (IPG p. 95)
+      else if (e.type === 'tir-en-melee') html += rendreTirEnMelee(r, e); // Balle perdue (option p. 314)
     }
     const acteur = R.acteurCourant(r);
     if (!acteur) return html || '<h3>—</h3>';
@@ -964,14 +1253,7 @@ function lancerInterface() {
       return;
     }
     // On mémorise les dés saisis (hors champs consommés par la dernière action) avant de tout re-rendre.
-    const presets = new Map();
-    panneau.querySelectorAll('[data-zone-des]').forEach(zone => {
-      const m = new Map();
-      zone.querySelectorAll('input[data-champ-des]').forEach(el => {
-        if (el.value.trim() !== '' && !champsAVider.has(el.id)) m.set(el.dataset.cle, { type: el.dataset.champDes, brut: el.value.trim() });
-      });
-      presets.set(cleZone(zone), m);
-    });
+    const presets = presetsDe(panneau);
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
     champsAVider.clear();
@@ -984,6 +1266,7 @@ function lancerInterface() {
       <section class="carte" id="carte-etat" aria-labelledby="t-etat">
         <h2 id="t-etat">État de la rencontre</h2>
         ${rendreSuperiorite(r)}
+        <p class="options-actives">Options actives : ${Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune'}</p>
         ${rendreZones(r)}
         ${rendreParticipants(r)}
       </section>
@@ -994,6 +1277,12 @@ function lancerInterface() {
         <button type="button" data-action="abandonner-rencontre" title="Sans rien reporter sur la réserve">Abandonner la rencontre</button></p>
         <hr>
         <div class="outils">${rendreOutils(r)}</div>
+        <section class="domaines" aria-label="Domaines de la rencontre">
+          <details class="domaine" data-domaine="psychique"><summary>Psychique (Core p. 161-166)</summary>${rendrePanneauPsychique(r, ui)}</details>
+          <details class="domaine" data-domaine="corruption"><summary>Corruption et possession (Core p. 220-225, IGG p. 50/79-83)</summary>${rendrePanneauCorruption(r, ui)}</details>
+          <details class="domaine" data-domaine="montures"><summary>Montures et familiers (Core p. 203, IPG p. 101-103, PL p. 112-114)</summary>${rendrePanneauMonture(r, ui)}</details>
+          <details class="domaine" data-domaine="vehicules"><summary>Véhicules (Core p. 225-227, MRG p. 69-73)</summary>${rendrePanneauVehicules(r, ui)}</details>
+        </section>
       </section>
       <section class="carte" id="carte-journal" aria-labelledby="t-journal">
         <h2 id="t-journal">Journal</h2>
@@ -1017,9 +1306,71 @@ function lancerInterface() {
     rendreJournal();
     if (r.enAttente) {
       panneau.querySelectorAll('button').forEach(b => {
-        if (!b.closest('.inversion') && !b.closest('.egalite')) b.disabled = true;
+        if (!b.closest('.inversion') && !b.closest('.egalite') && !b.closest('.relance-scroll') && !b.closest('.tir-en-melee')) b.disabled = true;
       });
     }
+  }
+
+  // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
+
+  /** Libellés français des types d’entrées du journal de campagne. */
+  const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
+    patron: 'Patron défini', 'influence-patron': 'Influence du Patron', 'influence-personnelle': 'Influence personnelle',
+    contact: 'Contact ajouté', 'contact-influence': 'Influence d’un contact', 'contact-inactif': 'Contact inactif',
+    erosion: 'Érosion des contacts', evenement: 'Événement entre missions', activite: 'Activité entre missions',
+    'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
+    'jauger-subtilite': 'Jauge de Subtilité', requisition: 'Réquisition inquisitionienne',
+    'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité'
+  });
+  const LIBELLE_CLE_JOURNAL = Object.freeze({
+    nom: 'nom', faction: 'faction', factionId: 'faction', persoId: 'personnage', participant: 'participant', delta: 'variation',
+    avant: 'avant', apres: 'après', motif: 'motif', jet: 'jet', table: 'table', activiteId: 'activité', competence: 'compétence',
+    seuil: 'seuil', ressource: 'ressource', nbPreuves: 'preuves', bonusDR: 'DR', contactId: 'contact', hirelingId: 'mercenaire',
+    actif: 'actif', note: 'note', contacts: 'contacts', negatifs: 'contacts négatifs', demon: 'démon', progression: 'progression'
+  });
+
+  /** Ligne de journal de campagne en français (champs connus traduits, sinon JSON compact). */
+  function texteEntreeJournal(l) {
+    const morceaux = [];
+    for (const [k, v] of Object.entries(l)) {
+      if (k === 'type' || v === null || v === undefined || v === '') continue;
+      const lib = LIBELLE_CLE_JOURNAL[k] ?? k;
+      if (k === 'resultat') morceaux.push(`résultat : ${v.reussite === true ? 'réussite' : v.reussite === false ? 'échec' : 'voir détail'}`);
+      else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
+      else if (k === 'influencePatron') continue;
+      else if (typeof v === 'object') morceaux.push(`${lib} : ${JSON.stringify(v)}`);
+      else morceaux.push(`${lib} ${v}`);
+    }
+    return morceaux.join(' · ');
+  }
+
+  function rendreCampagne() {
+    const panneau = $('#panneau-campagne');
+    const presets = presetsDe(panneau);
+    const gardees = garderChamps(panneau);
+    for (const id of champsAVider) gardees.delete(id);
+    champsAVider.clear();
+    const campagne = seance.etat.campagne ?? C.creerCampagne();
+    const entrees = campagne.journal ?? [];
+    panneau.innerHTML = `<section class="carte" id="carte-campagne">${rendrePanneauCampagne(seance.etat, ui)}</section>
+      <section class="carte" aria-labelledby="t-journal-campagne">
+        <h2 id="t-journal-campagne">Journal de campagne</h2>
+        ${entrees.length
+          ? '<ol id="journal-campagne">' + entrees.map(l => '<li class="j-' + esc(l.type || 'note') + '"><strong>' + esc(LIBELLE_JOURNAL_CAMPAGNE[l.type] ?? l.type ?? 'note') + '</strong> — ' + esc(texteEntreeJournal(l)) + '</li>').join('') + '</ol>'
+          : '<p class="avis">Aucune entrée pour l’instant.</p>'}
+      </section>`;
+    rendreChamps(panneau, gardees);
+    majDesZones(presets);
+    ajouterBoutonsLancer(panneau);
+  }
+
+  // --- Rendu : onglet Bibliothèque ---------------------------------------------------------------------------------------
+
+  function rendreBibliothequePanneau() {
+    const panneau = $('#panneau-bibliotheque');
+    const gardees = garderChamps(panneau);
+    panneau.innerHTML = `<section class="carte" id="carte-bibliotheque">${rendreBibliotheque(seance.etat, ui)}</section>`;
+    rendreChamps(panneau, gardees);
   }
 
   // --- Rendu : en-tête, onglets, fichiers -------------------------------------------------------------------------------
@@ -1088,6 +1439,8 @@ function lancerInterface() {
     }
     rendrePreparer();
     rendreJouer();
+    rendreCampagne();
+    rendreBibliothequePanneau();
     rendreFichiers();
   }
 
@@ -1096,11 +1449,55 @@ function lancerInterface() {
   /** Action tactique sans dé : on joue tout de suite pour l'acteur courant. */
   const tactique = (type, fn) => jouer(type, s => fn(s, R.acteurCourant(s)?.id));
 
+  /**
+   * « Ajouter à la rencontre (N) » de la Bibliothèque : hors rencontre, copie en réserve et ajout
+   * à la composition (Préparer) ; rencontre en cours, RENFORT via `R.ajouterRenfort` (décision MJ
+   * 28/11, comme Warhammer C27). Le nombre N est lu dans le champ `data-biblio-n-profil` (I31d).
+   */
+  /** Nom français d'un profil (réserve, sinon catalogue des livres), jamais son id technique. */
+  function nomProfilBiblio(profilId) {
+    return seance.etat.reserve.profils.find(p => p.id === profilId)?.nom
+      ?? BESTIAIRE_CATALOGUE.find(p => p.id === profilId)?.nom ?? profilId;
+  }
+
+  function ajouterDepuisBibliotheque(profilId) {
+    const champN = document.querySelector(`[data-biblio-n-profil="${CSS.escape(profilId)}"]`);
+    const n = Math.max(1, Math.min(20, Number(champN?.value) || 1));
+    const r0 = rencontre();
+    if (!r0) {
+      const c = ui.compo[profilId] ?? { n: 0, zoneId: null };
+      ui.compo[profilId] = { ...c, n: c.n + n, zoneId: c.zoneId ?? zonesActuelles()[0].id };
+      ui.onglet = 'preparer'; // avant le rendu déclenché par agir, pour basculer tout de suite
+      const r = agir('biblio-composition', etat => ({ ...etat, reserve: copierProfilPourReserve(profilId, etat.reserve).reserve }));
+      if (r.change) message(`« ${nomProfilBiblio(profilId)} » × ${n} ajouté à la composition (onglet Préparer).`);
+      return r;
+    }
+    const r = agir('renfort', etat => {
+      const copie = copierProfilPourReserve(profilId, etat.reserve);
+      return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, copie.reserve, profilId, { zoneId: etat.rencontre.zones[0]?.id ?? null, n }) };
+    });
+    if (r.change) message(`Renfort : « ${nomProfilBiblio(profilId)} » × ${n} rejoint la rencontre (round ${r0.round}).`);
+    return r;
+  }
+
   document.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
-    if (b.dataset.onglet) { ui.onglet = b.dataset.onglet; return rendre(); }
+    // Onglets : branche réservée aux vrais onglets [role=tab] — les boutons de la Bibliothèque
+    // portent aussi data-onglet (« armes », …) et ne doivent pas changer d'écran (bogue I32a).
+    if (b.matches('[role=tab]') && b.dataset.onglet) { ui.onglet = b.dataset.onglet; return rendre(); }
     const id = b.dataset.id;
+    if (b.dataset.relanceScroll !== undefined) {
+      // Rouleau consacré (IPG p. 95) : « Relancer » / « Garder », chacun avec sa zone de dés.
+      const relancer = b.dataset.relanceScroll === 'true' || b.dataset.relanceScroll === '1';
+      const zone = b.parentElement?.querySelector('.saisie-des');
+      return jouerSaisi('relance-scroll', (s, d) => R.relancerScroll(s, { id: zone?.dataset.id ?? '', relancer }, d), zone ? champsDeZone(zone) : []);
+    }
+    if (b.dataset.tirEnMelee) {
+      // Balle perdue du tir en mêlée (option p. 314) : un bouton par candidat.
+      const cid = b.dataset.tirEnMelee;
+      return jouerSaisi('tir-en-melee', (s, d) => R.choisirTirEnMelee(s, cid, d), champsDeZone($('#des-tir-en-melee-' + cid)));
+    }
     if (b.dataset.egaliteInit) {
       const gagnant = b.dataset.egaliteInit;
       return jouerSaisi('egalite-init', (s, d) => R.resoudreEgaliteInitiative(s, gagnant, d), champsDeZone($('#des-egalite-init-' + gagnant)));
@@ -1114,6 +1511,33 @@ function lancerInterface() {
       const decision = b.dataset.egalite;
       const champs = decision === 'relancer' ? champsDeZone($('#des-egalite')) : [];
       return jouerSaisi('egalite', (s, d) => R.trancherEgalite(s, decision, d), champs);
+    }
+    // Boutons des sous-vues avec zone de dés : requête de la table fusionnée, dés de la zone du bouton.
+    const zoneIdBouton = BOUTON_ZONE[b.id];
+    if (zoneIdBouton) {
+      const zone = $('#' + CSS.escape(zoneIdBouton));
+      if (!zone) return;
+      const kind = zone.dataset.zoneDes;
+      const requete = requeteDeZone(kind, zone);
+      if (!requete) return;
+      if (TYPES_CAMPAGNE.has(kind)) {
+        const estTable = requete.action === 'tirerTableMRG' || requete.action === 'tirerTableInquisitionMJ';
+        const fn = estTable ? (_camp, d) => C[requete.action](requete.params.nomTable, requete.params, d)
+          : (camp, d) => C[requete.action](camp, requete.params, d);
+        return jouerCampagneSaisi(kind, fn, champsDeZone(zone), requete);
+      }
+      if (typeof R[requete.action] !== 'function') return;
+      return jouerSaisi(kind, (s, d) => R[requete.action](s, requete.params, d), champsDeZone(zone));
+    }
+    // Boutons d'un véhicule en jeu : zone dans le même fieldset.vehicule.
+    const clsVeh = Object.keys(CLASSE_ZONE_VEHICULE).find(c => b.classList.contains(c));
+    if (clsVeh) {
+      const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
+      const zone = fs?.querySelector(`[data-zone-des="${PREFIXE_ZONE_VEHICULE[CLASSE_ZONE_VEHICULE[clsVeh]]}"]`);
+      if (!zone) return;
+      const requete = requeteDeZone(zone.dataset.zoneDes, zone);
+      if (!requete || typeof R[requete.action] !== 'function') return;
+      return jouerSaisi(zone.dataset.zoneDes, (s, d) => R[requete.action](s, requete.params, d), champsDeZone(zone));
     }
     switch (b.dataset.action ?? b.id) {
       case 'composer': return composer();
@@ -1199,6 +1623,111 @@ function lancerInterface() {
       case 'recharger': return tactique('recharger', (s, acteurId) => R.recharger(s, { id: acteurId, armeId: $('#tactique-recharger').value }));
       case 'aider': return tactique('aider', (s, acteurId) => R.aider(s, { id: acteurId, cibleId: $('#tactique-aider').value }));
       case 'fuir': return confirmer(b, 'Confirmer la fuite', () => tactique('fuir', (s, acteurId) => R.fuir(s, { id: acteurId })));
+      // --- Sous-vues de la rencontre : actions sans dé ---
+      case 'basculer-option': return jouer('option-regle', s => R.definirOptionsRegles(s, { [b.dataset.option]: b.dataset.valeur === '1' }));
+      case 'cesser-pouvoir-soutenu': return jouer('pouvoir-soutenu', s => R.cesserPouvoirSoutenu(s, { id: R.acteurCourant(s)?.id ?? id, pouvoirId: b.dataset.pouvoirId || null }));
+      case 'opposer-attaque-daemonhost': {
+        const drBrut = String($('#dh-dr')?.value ?? '').trim();
+        const jetBrut = String($('#dh-jet')?.value ?? '').trim();
+        const attaque = { id: $('#dh-attaque')?.value ?? '', dr: drBrut === '' ? null : Number(drBrut), jet: jetBrut === '' ? null : Number(jetBrut) };
+        const r0 = rencontre();
+        const abjurations = (r0?.abjurationsEnCours ?? []).filter(a => (a?.round ?? null) === r0.round).map(a => ({ id: a.id, dr: Number(a.dr ?? 0) }));
+        return jouer('daemonhost', s => R.opposerAttaqueDaemonhost(s, { attaque, abjurations }));
+      }
+      case 'lier-demon': return jouer('lier-demon', s => R.lierDemon(s, {
+        roleDemon: $('#lier-role')?.value ?? b.dataset.role ?? 'troupe',
+        progression: Number($('#lier-progression')?.value ?? 0) || 0,
+        drAjoute: Number($('#lier-drajoute')?.value ?? 0) || 0,
+        maladresse: !!$('#lier-maladresse')?.checked
+      }));
+      case 'corruption-daemonblade': return jouer('daemonblade', s => R.corruptionDaemonblade(s, { id: b.dataset.id ?? id, depenseOuBruleDestin: b.dataset.depense !== '0' }));
+      case 'monter': return jouer('monter', s => R.monterSurCreature(s, { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked }));
+      case 'descendre': return jouer('descendre', s => R.descendreDeMonture(s, { id: b.dataset.id ?? id }));
+      case 'obeissance-familier': return jouer('obeissance-familier', s => R.evaluerObeissanceFamilier(s, {
+        familierId: b.dataset.familierId ?? $('#familier-cible')?.value ?? '',
+        ordonneParMaitre: !!$('#familier-ordre')?.checked,
+        conformeInstinct: !!$('#familier-conforme')?.checked,
+        missionsSansEntrainement: Number($('#familier-missions')?.value ?? 0) || 0
+      }));
+      case 'ajouter-vehicule': {
+        const catalogueId = $('#vehicule-catalogue')?.value ?? b.dataset.vehicule ?? '';
+        const zoneId = $('#vehicule-zone')?.value ?? b.dataset.zoneid ?? (rencontre()?.zones?.[0]?.id ?? zonesActuelles()[0].id);
+        return jouer('ajout-vehicule', s => R.ajouterVehicule(s, instancierVehicule(s, catalogueId, zoneId)));
+      }
+      case 'embarquer-vehicule': {
+        const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
+        return jouer('embarquer', s => R.embarquerVehicule(s, {
+          id: fs?.querySelector('.veh-embarquer-id')?.value ?? '',
+          vehiculeId: b.dataset.vehiculeid ?? fs?.dataset.vehiculeId ?? '',
+          poste: fs?.querySelector('.veh-embarquer-poste')?.value ?? 'passager'
+        }));
+      }
+      case 'deplacer-vehicule': {
+        const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
+        return jouer('deplacer-vehicule', s => R.deplacerVehicule(s, { vehiculeId: b.dataset.vehiculeid ?? fs?.dataset.vehiculeId ?? '', zoneId: fs?.querySelector('.veh-deplacer-zone')?.value ?? '' }));
+      }
+      // --- Onglet Bibliothèque ---
+      case 'biblio-onglet': ui.biblio = { ...ui.biblio, onglet: b.dataset.onglet, dossier: null, fiche: null }; return rendre();
+      case 'biblio-dossier': ui.biblio = { ...ui.biblio, dossier: b.dataset.dossier || null }; return rendre();
+      case 'biblio-fiche': ui.biblio = { ...ui.biblio, fiche: b.dataset.profil ?? null }; return rendre();
+      case 'copier-reserve': {
+        const r = agir('biblio-copie', etat => ({ ...etat, reserve: copierProfilPourReserve(b.dataset.profil ?? id, etat.reserve).reserve }));
+        if (r.change) message(`« ${b.dataset.profil ?? id} » copié dans la réserve.`);
+        return r;
+      }
+      case 'ajouter-rencontre': return ajouterDepuisBibliotheque(b.dataset.profil ?? id);
+      // --- Onglet Campagne : actions sans dé ---
+      case 'patron-predefini': return agir('patron-predefini', etat => ({ ...etat, campagne: C.definirPatronPredefini(etat.campagne ?? C.creerCampagne(), $('#camp-patron-predef')?.value ?? b.dataset.patronId) }));
+      case 'patron-inquisition-mj': {
+        const fiche = C.PATRONS_INQUISITION_MJ.find(x => x.id === ($('#camp-patron-iggj')?.value ?? b.dataset.patronId)) ?? null;
+        if (!fiche) return message('Patron Inquisiteur introuvable.', 'erreur');
+        return agir('patron-iggj', etat => {
+          let camp = etat.campagne ?? C.creerCampagne();
+          camp = C.definirPatron(camp, { nom: fiche.nom, faction: fiche.faction, ordo: fiche.ordo, philosophie: fiche.philosophie, comportement: fiche.comportement, solde: fiche.solde, boons: [...(fiche.boons ?? [])], liabilities: [...(fiche.liabilities ?? [])], source: fiche.source });
+          for (const [fid, v] of Object.entries(fiche.influencePatron ?? {})) {
+            const delta = (Number(v) || 0) - (camp.influencePatron?.[fid] ?? 0);
+            if (delta !== 0) camp = C.ajusterInfluencePatron(camp, fid, delta, `patron-iggj:${fiche.id}`);
+          }
+          return { ...etat, campagne: camp };
+        });
+      }
+      case 'definir-patron': return agir('patron', etat => ({ ...etat, campagne: C.definirPatron(etat.campagne ?? C.creerCampagne(), {
+        nom: $('#camp-patron-nom')?.value ?? '', faction: $('#camp-patron-faction')?.value ?? '',
+        ordo: $('#camp-patron-ordo')?.value || undefined, philosophie: $('#camp-patron-philosophie')?.value || undefined,
+        devoir: $('#camp-patron-devoir')?.value ?? '', motivation: $('#camp-patron-motivation')?.value ?? '',
+        comportement: $('#camp-patron-comportement')?.value ?? '', solde: $('#camp-patron-solde')?.value ?? 'standard',
+        notes: $('#camp-patron-notes')?.value ?? ''
+      }) }));
+      case 'ajuster-influence-patron': return agir('influence-patron', etat => ({ ...etat, campagne: C.ajusterInfluencePatron(etat.campagne ?? C.creerCampagne(), b.dataset.faction, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
+      case 'ajuster-influence-personnelle': return agir('influence-personnelle', etat => ({ ...etat, campagne: C.ajusterInfluencePersonnelle(etat.campagne ?? C.creerCampagne(), b.dataset.perso, b.dataset.faction, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
+      case 'ajouter-contact': return agir('contact', etat => ({ ...etat, campagne: C.ajouterContact(etat.campagne ?? C.creerCampagne(), {
+        nom: $('#camp-contact-nom')?.value ?? '', factionId: $('#camp-contact-faction')?.value || null,
+        persoId: $('#camp-contact-perso')?.value || null, influence: Number($('#camp-contact-influence')?.value ?? 1) || 1,
+        role: $('#camp-contact-role')?.value ?? ''
+      }) }));
+      case 'contact-predefini': {
+        const fiche = C.CONTACTS_INQUISITION_MJ.find(x => x.id === ($('#camp-contact-predef')?.value ?? b.dataset.contactId)) ?? null;
+        if (!fiche) return message('Contact nommé introuvable.', 'erreur');
+        return agir('contact-predefini', etat => ({ ...etat, campagne: C.ajouterContact(etat.campagne ?? C.creerCampagne(), {
+          nom: fiche.nom, factionId: fiche.factionId, persoId: $('#camp-contact-perso')?.value || null,
+          influence: Number($('#camp-contact-influence')?.value ?? 1) || 1, role: fiche.role ?? '', source: fiche.source ?? ''
+        }) }));
+      }
+      case 'consolider-influence': return agir('consolider-influence', etat => ({ ...etat, campagne: C.consoliderInfluence(etat.campagne ?? C.creerCampagne(), { persoId: $('#camp-consol-perso')?.value ?? '', factionId: $('#camp-consol-faction')?.value ?? '', contactIds: null }) }));
+      case 'activer-subtilite': {
+        const noteBrute = String($('#camp-sub-note')?.value ?? '').trim();
+        return agir('subtilite', etat => ({ ...etat, campagne: C.activerSubtilite(etat.campagne ?? C.creerCampagne(), { actif: b.dataset.actif === '1', note: noteBrute === '' ? undefined : Number(noteBrute) }) }));
+      }
+      case 'appliquer-checklist-subtilite': return agir('checklist-subtilite', etat => ({ ...etat, campagne: C.appliquerChecklistSubtilite(etat.campagne ?? C.creerCampagne(), {
+        temoins: !!$('#camp-sub-temoins')?.checked, preuves: !!$('#camp-sub-preuves')?.checked, positif: !!$('#camp-sub-positif')?.checked
+      }) }));
+      case 'ajouter-hireling': return agir('hireling', etat => ({ ...etat, campagne: C.ajouterHireling(etat.campagne ?? C.creerCampagne(), {
+        nom: $('#camp-hire-nom')?.value ?? '', type: $('#camp-hire-type')?.value ?? '',
+        factionId: $('#camp-hire-faction')?.value || null, persoId: $('#camp-hire-perso')?.value || null,
+        loyaute: String($('#camp-hire-loyaute')?.value ?? '').trim() === '' ? null : Number($('#camp-hire-loyaute')?.value),
+        role: $('#camp-hire-role')?.value ?? ''
+      }) }));
+      case 'ajuster-loyaute-hireling': return agir('loyaute-hireling', etat => ({ ...etat, campagne: C.ajusterLoyauteHireling(etat.campagne ?? C.creerCampagne(), b.dataset.hirelingId, Number(b.dataset.delta) || 0, $('#camp-loy-motif')?.value ?? '') }));
       default:
     }
   });
@@ -1244,18 +1773,37 @@ function lancerInterface() {
     } else if (['libre-qui', 'oppose-a', 'oppose-b'].includes(el.id)) {
       majCompetences('#' + el.id, el.id === 'libre-qui' ? '#libre-competence' : '#' + el.id + '-comp');
       majDesZones(); return;
-    } else if (el.closest?.('#panneau-jouer')) {
+    } else if (el.dataset?.biblioLivre !== undefined || el.dataset?.biblioRole !== undefined) {
+      // Filtres livre / rôle de la Bibliothèque (resynchronisés dans ui.biblio).
+      ui.biblio = { ...ui.biblio, livre: el.dataset.biblioLivre !== undefined ? el.value : (ui.biblio.livre ?? ''), role: el.dataset.biblioRole !== undefined ? el.value : (ui.biblio.role ?? '') };
+      return rendre();
+    } else if (el.dataset?.biblioTexte !== undefined) {
+      ui.biblio = { ...ui.biblio, texte: el.value };
+      return rendre();
+    } else if (el.dataset?.optionRegle) {
+      ui.options[el.dataset.optionRegle] = el.checked; // options de règles de la composition (Préparer)
+    } else if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) {
+      recopierChampZone(el); // recopie du champ dans le data-* de sa zone (POINT-9), puis re-sondage
       majDesZones(); return;
     }
   });
   document.addEventListener('input', ev => {
     if (ev.target.closest?.('#form-profil')) return majDerives();
-    if (ev.target.closest?.('#panneau-jouer')) majDesZones();
+    const el = ev.target;
+    if (el.dataset?.biblioTexte !== undefined) { ui.biblio = { ...ui.biblio, texte: el.value }; return; } // re-rendu au « change » seulement
+    if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) { recopierChampZone(el); majDesZones(); }
   });
   document.addEventListener('submit', ev => {
     ev.preventDefault();
     if (ev.target.id === 'form-profil') enregistrerProfil(ev.target);
     else if (ev.target.id === 'form-arme') enregistrerArme(ev.target);
+  });
+  // Raccourcis 1-4 pour les 4 onglets, hors saisie (input, select, textarea).
+  document.addEventListener('keydown', ev => {
+    if (ev.target.closest?.('input, select, textarea')) return;
+    const onglets = ['preparer', 'jouer', 'campagne', 'bibliotheque'];
+    const n = Number(ev.key);
+    if (n >= 1 && n <= 4 && String(n) === ev.key) { ui.onglet = onglets[n - 1]; rendre(); }
   });
 
   // --- Menu Fichiers ----------------------------------------------------------------------------------------------------
