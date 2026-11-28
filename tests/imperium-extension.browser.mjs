@@ -438,6 +438,125 @@ async function vehicules(browser, origin, port) {
   await context.close();
 }
 
+// --- Domaine Corruption (I32c) ----------------------------------------------------------------------------------------
+// Acolyte (PJ) : exposition (p. 221), test de seuil avec « Forger son âme » (p. 220), rite binaire
+// (PL p. 125), noosphère (PL p. 131, avis data-tether p. 97), option Possession activée en cours de
+// rencontre (IGG p. 79-83) puis possession initiée ; refus sur case vide.
+async function corruption(browser, origin, port) {
+  const { context, page, erreurs } = await nouveauContexte(browser, origin, port);
+  await creerPjPsyker(page);
+  await composerEtCommencer(page);
+  const domaine = page.locator('#carte-action details.domaine[data-domaine="corruption"]');
+  await ouvrirDomaine(page, 'corruption');
+  // Jauges « Corruption / Seuil » (p. 221) et options de règles rendues (éteintes par défaut).
+  await expect(domaine.locator('.jauge-corruption').first()).toContainText(/Corruption : 0 \/ Seuil \d+/);
+  await expect(domaine.locator('.action-possession > legend')).toContainText(/éteinte/);
+  // Exposition (p. 221) : refus sur case vide, puis jet saisi.
+  const zoneE = page.locator('#des-exposition');
+  assert.ok(await zoneE.locator('input[data-champ-des]').count() > 0, 'cases de la zone exposition');
+  const j0 = await journal(page);
+  await page.locator('#exposer-corruption').click();
+  await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
+  await expect(zoneE.locator('input[data-champ-des]').first()).toHaveAttribute('aria-invalid', 'true');
+  assert.equal(await journal(page), j0, 'case vide : aucune ligne au journal');
+  await remplirZone(page, zoneE, 0.24);
+  await page.locator('#exposer-corruption').click();
+  assert.match(await journal(page), /subit une exposition .* à la Corruption/s);
+  // Test de seuil avec « Brûler 1 Destin : Forger son âme » (p. 220, 224).
+  await ouvrirDomaine(page, 'corruption');
+  await page.locator('#seuil-forgerame').check();
+  await remplirZone(page, page.locator('#des-test-seuil'), 0.24);
+  await page.locator('#tester-seuil').click();
+  assert.match(await journal(page), /Forger son âme/s);
+  assert.match(await journal(page), /test de seuil de Corruption/s);
+  // Rite binaire (PL p. 122-125).
+  await ouvrirDomaine(page, 'corruption');
+  await remplirZone(page, page.locator('#des-rite-binaire'), 0.24);
+  await page.locator('#executer-rite').click();
+  assert.match(await journal(page), /rite binaire/s);
+  // Noosphère (PL p. 131) : bloc rendu avec l'avis data-tether (PL p. 97), zone sondée.
+  await ouvrirDomaine(page, 'corruption');
+  await expect(page.locator('#des-connexion-noosphere')).toHaveAttribute('data-zone-des', 'connexion-noosphere');
+  await expect(domaine).toContainText(/attache de données/);
+  // Option Possession activée EN COURS DE RENCONTRE (IGG p. 79-83), puis possession initiée.
+  await page.locator('[data-action="basculer-option"][data-option="possessionDemoniaque"]').click();
+  await expect(domaine.locator('.action-possession > legend')).toContainText(/activée/);
+  await ouvrirDomaine(page, 'corruption'); // re-rendu après l'activation : le <details> est refermé
+  await remplirZone(page, page.locator('#des-initier-possession'), 0.24); // +2d10 Corruption (p. 81)
+  await page.locator('#initier-possession').click();
+  assert.match(await journal(page), /possédé/s);
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
+// --- Domaine Campagne I32c --------------------------------------------------------------------------------------------
+// Activités MRG (5) et IPG (22) proposées avec leur source, table d'événements inquisition (IPG p. 126-127),
+// noms français Ordo/Philosophie sur la fiche Patron, note de Subtilité lue dans son champ, crise de foi,
+// érosion des contacts, Influence d'un contact, recherche d'archives (MRG p. 108).
+async function campagneI32c(browser, origin, port) {
+  const { context, page, erreurs } = await nouveauContexte(browser, origin, port);
+  await creerPjPsyker(page); // Acolyte en réserve : participant des activités
+  await page.keyboard.press('3');
+  await expect(page.locator('#panneau-campagne')).toBeVisible();
+  const panneau = page.locator('#panneau-campagne');
+  // Activités MRG (5) et IPG (22) proposées, source lue dans les données (I32c).
+  await expect(panneau.locator('#camp-act-activite option[value="study-book"]')).toHaveText('Étudier un livre — MRG p. 15');
+  await expect(panneau.locator('#camp-act-activite option[value="pool-knowledge"]')).toHaveText(/IPG p\. 128/);
+  // Table d'événements inquisition (IPG p. 126-127).
+  await expect(panneau.locator('#camp-evt-table option[value="inquisition"]')).toHaveText(/IPG p\. 126-127/);
+  // Patron Inquisiteur pré-tiré (IGG p. 62-73) : noms français de l'Ordo et de la Philosophie (IPG p. 26-31).
+  await panneau.locator('#camp-patron-iggj').selectOption('ksenia-baek');
+  await panneau.locator('[data-action="patron-inquisition-mj"]').click();
+  await expect(panneau.locator('.ordo-nom')).toContainText('Ordo Hereticus');
+  await expect(panneau.locator('.philosophie-nom')).toContainText('Thorien');
+  // Subtilité : la note est lue dans le champ camp-sub-note (IPG p. 116-118).
+  await panneau.locator('#camp-sub-note').fill('8');
+  await panneau.locator('[data-action="activer-subtilite"][data-actif="1"]').click();
+  await expect(panneau.locator('.subtilite-etat')).toContainText(/Active — note 8 : Discret/);
+  // Événement inquisition tiré (d100 saisi) -> journal de campagne.
+  await panneau.locator('#camp-evt-table').selectOption('inquisition');
+  const zoneEvt = panneau.locator('#des-evenement-entre-missions');
+  await amorcerJet(page, 0.5);
+  await boutonLancer(zoneEvt.locator('input[data-champ-des]').first()).click();
+  await expect(zoneEvt.locator('input[data-champ-des]').first()).toHaveValue('51');
+  await panneau.locator('#tirer-evenement').click();
+  await expect(page.locator('#journal-campagne')).toContainText('Événement entre missions');
+  // Activité IPG sondée par sondeCampagne (erase-truth, IPG p. 130) avec l'Acolyte.
+  await panneau.locator('#camp-act-activite').selectOption('erase-truth');
+  const zoneAct = panneau.locator('#des-activite');
+  assert.ok(await zoneAct.locator('input[data-champ-des]').count() > 0, 'cases de la zone activité IPG');
+  await remplirZone(page, zoneAct, 0.24);
+  await panneau.locator('#lancer-activite').click();
+  await expect(page.locator('#journal-campagne')).toContainText('Activité entre missions');
+  // Contact ajouté, Influence modifiée (IGG p. 124), érosion vérifiée (Core p. 194).
+  await panneau.locator('#camp-contact-nom').fill('Informateur');
+  await panneau.locator('#camp-contact-faction').selectOption('mechanicus');
+  await panneau.locator('#camp-contact-perso').selectOption('acolyte');
+  await panneau.locator('#camp-contact-influence').fill('-2');
+  await panneau.locator('[data-action="ajouter-contact"]').click();
+  await expect(page.locator('#journal-campagne')).toContainText('Contact ajouté');
+  await panneau.locator('[data-action="modifier-influence-contact"][data-delta="1"]').first().click();
+  await expect(page.locator('#journal-campagne')).toContainText('Influence d’un contact');
+  await panneau.locator('#camp-erosion-perso').selectOption('acolyte');
+  await panneau.locator('#camp-erosion-faction').selectOption('mechanicus');
+  await panneau.locator('[data-action="verifier-erosion"]').click();
+  await expect(page.locator('#journal-campagne')).toContainText('Érosion des contacts');
+  // Crise de foi (IPG p. 35) : bouton câblé (ici sans la Liability -> refus moteur affiché).
+  await panneau.locator('#camp-crise-faction').selectOption('mechanicus');
+  await panneau.locator('[data-action="crise-de-foi"]').click();
+  await expect(page.locator('#message')).toContainText(/Impossible/);
+  // Recherche d'archives (MRG p. 108) : 1d10 saisi au bouton « Lancer », résultat en message.
+  await panneau.locator('#camp-arch-faction').selectOption('mechanicus');
+  const caseJet = panneau.locator('#camp-arch-jet');
+  await amorcerJet(page, 0.4); // 1d10 -> 5
+  await boutonLancer(caseJet).click();
+  await expect(caseJet).toHaveValue('5');
+  await panneau.locator('#delai-recherche-archive').click();
+  await expect(page.locator('#message')).toContainText(/Recherche d’archives \(MRG p\. 108\)/);
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function main() {
   const debut = Date.now();
   const { server, origin, port } = await startStaticServer({ root });
@@ -450,7 +569,9 @@ async function main() {
       ['Campagne : journal, refus sur case vide puis activité, Patron pré-tiré', campagne],
       ['Bibliothèque : onglets sans plantage, filtres, copie, ajouter (N) puis renfort, 4 profils du parcours', bibliotheque],
       ['Psychique (I32b) : primaris manifeste/Pousse/soutient, abjure hors du tour, purge, Périls, refus case vide', psychique],
-      ['Véhicules et montures (I32b) : Serberys monté/démonté, cargo-hauler -1/-2, attaque, critique, action MRG', vehicules]
+      ['Véhicules et montures (I32b) : Serberys monté/démonté, cargo-hauler -1/-2, attaque, critique, action MRG', vehicules],
+      ['Corruption (I32c) : exposition, seuil + Forger son âme, rite binaire, noosphère, Possession activée en rencontre', corruption],
+      ['Campagne (I32c) : activités MRG/IPG, table inquisition, noms FR Ordo/Philosophie, Subtilité, crise/érosion/contact/archives', campagneI32c]
     ];
     for (const [nom, fn] of domaines) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); }

@@ -38,6 +38,13 @@
  * - `ajouter-hireling` -> `ajouterHireling(campagne, { nom, type, factionId, persoId, loyaute, role })` (MRG p. 97-98) ;
  * - `ajuster-loyaute-hireling` -> `ajusterLoyauteHireling(campagne, data-hireling-id, Number(data-delta), motif)` (MRG p. 98, sans dé).
  *
+ * Suppléments I32c : activités MRG (5, p. 15 et 113-114) et IPG (22, p. 130-138) proposées avec leur
+ * `source` lu dans les données, table d'événements `inquisition` (IPG p. 126-127), noms français de
+ * l'Ordo et de la Philosophie sur la fiche Patron (résolus dans ORDOS_INQUISITION /
+ * PHILOSOPHIES_INQUISITION_COMPLETES), livre des Philosophies lu dans le champ `source` des données,
+ * et boutons sans dé `crise-de-foi` (IPG p. 35), `verifier-erosion` (Core p. 194),
+ * `modifier-influence-contact` (IGG p. 124) plus `delai-recherche-archive` (MRG p. 108, 1d10 saisi).
+ *
  * Suppléments I31c : Subtilité (`campagne.subtilite`, `activerSubtilite`, IPG p. 116-124, option
  * éteinte par défaut — jamais une option de rencontre), Ordos Majoris et 14 Philosophies du Patron
  * (IPG p. 26-31, IGG p. 15-29), 6 Patrons Inquisiteurs pré-tirés (IGG p. 62-73) à côté de Decantus,
@@ -78,13 +85,13 @@ const bool = v => v === '1' || v === 'true' || v === true;
 /** Seuil saisi, vide -> null (le moteur lit alors le seuil du participant). */
 const seuilDe = v => (vide(v) === undefined ? null : Number(v));
 
-/** Activités Core / PL seulement (hors MRG et IPG, autres sous-lots). */
+/** Activités entre missions proposées : Core, PL, MRG (5, p. 15 et 113-114) et IPG (22, p. 130-138) — I32c. */
 export const ACTIVITES_CAMPAGNE = Object.freeze(
-  ACTIVITES_ENTRE_MISSIONS.filter(a => /^(Core|PL)\b/.test(a.source ?? ''))
+  ACTIVITES_ENTRE_MISSIONS.filter(a => /^(Core|PL|MRG|IPG)\b/.test(a.source ?? ''))
 );
 
-/** Tables d'événements Core / PL (mechanicus) seulement. */
-export const TABLES_EVENEMENTS_CAMPAGNE = Object.freeze(['core', 'mechanicus']);
+/** Tables d'événements Core / PL / Inquisition (IPG p. 126-127) — I32c. */
+export const TABLES_EVENEMENTS_CAMPAGNE = Object.freeze(['core', 'mechanicus', 'inquisition']);
 
 /** La campagne lue dans l'état de séance (absente = campagne neuve, champ facultatif vide). */
 const campagneDe = etat => etat?.campagne ?? creerCampagne();
@@ -100,11 +107,11 @@ const nomFaction = factionId => (factionId ? consulterFaction(factionId)?.nom ??
 // ---------------------------------------------------------------------------
 
 export const REQUETES_ZONES = Object.freeze({
-  // Événement entre missions (table d100, Core p. 230-231 ; PL p. 133) : data-table
-  // (core|mechanicus)
+  // Événement entre missions (table d100, Core p. 230-231 ; PL p. 133 ; IPG p. 126-127) :
+  // data-table (core|mechanicus|inquisition)
   'evenement-entre-missions': dataset => ({
     action: 'tirerEvenementEntreMissions',
-    params: { table: dataset?.table === 'mechanicus' ? 'mechanicus' : 'core' }
+    params: { table: ['core', 'mechanicus', 'inquisition'].includes(dataset?.table) ? dataset.table : 'core' }
   }),
   // Activité (effort) entre missions (Core p. 229-234 ; PL p. 134-145) : data-activiteid,
   // data-participant (id d'un profil de la réserve), data-competence (vide = compétence de
@@ -214,7 +221,7 @@ function optionsProfils(etat, selection) {
     .join('');
 }
 
-/** Options des activités Core / PL, groupées par type (Core p. 229-234 ; PL p. 134-145). */
+/** Options des activités Core / PL / MRG / IPG (I32c), groupées par type, source lue dans les données. */
 function optionsActivites(selection) {
   return Object.keys(LIBELLE_TYPE_ACTIVITE)
     .map(type => [type, ACTIVITES_CAMPAGNE.filter(a => a.type === type)])
@@ -233,9 +240,14 @@ function optionsDifficultes(selection) {
     .join('');
 }
 
-/** Options des tables d'événements Core / PL. */
+/** Options des tables d'événements Core / PL / Inquisition (IPG p. 126-127 ; pages lues dans les données). */
 function optionsTablesEvenements(selection) {
-  const libelles = Object.freeze({ core: 'Core p. 230-231', mechanicus: 'Adeptus Mechanicus, PL p. 133' });
+  const evtInq = TABLE_EVENEMENTS_ENTRE_MISSIONS.inquisition ?? [];
+  const libelles = Object.freeze({
+    core: 'Core p. 230-231',
+    mechanicus: 'Adeptus Mechanicus, PL p. 133',
+    inquisition: 'Inquisition, IPG p. ' + (evtInq[0]?.page ?? 126) + '-' + (evtInq.at(-1)?.page ?? 127)
+  });
   return TABLES_EVENEMENTS_CAMPAGNE
     .map(t => '<option value="' + esc(t) + '"' + (t === selection ? ' selected' : '') + '>' +
       esc(libelles[t] ?? t) + '</option>')
@@ -250,13 +262,21 @@ function optionsOrdos(selection) {
     .join('');
 }
 
-/** Options des 14 Philosophies de l'Inquisition (IPG p. 29-31 ; IGG p. 15-29). */
+/** Options des 14 Philosophies de l'Inquisition (IPG p. 29-31 ; IGG p. 15-29) : livre lu dans le champ `source` des données (absent = vide, repli page). */
 function optionsPhilosophies(selection) {
   return PHILOSOPHIES_INQUISITION_COMPLETES
-    .map(p => '<option value="' + esc(p.id) + '"' + (p.id === selection ? ' selected' : '') + '>' +
-      esc(p.nom) + ' (' + esc(p.axe) + ', ' + (p.page >= 30 ? 'IPG' : 'IGG') + ' p. ' + p.page + ')</option>')
+    .map(p => {
+      const livre = p.source ?? (p.page >= 30 ? 'IPG' : 'IGG');
+      return '<option value="' + esc(p.id) + '"' + (p.id === selection ? ' selected' : '') + '>' +
+        esc(p.nom) + ' (' + esc(p.axe) + ', ' + esc(livre) + ' p. ' + p.page + ')</option>';
+    })
     .join('');
 }
+
+/** Nom français d'un Ordo (IPG p. 26-28), résolu dans les données du moteur. */
+const nomOrdo = id => ORDOS_INQUISITION.find(o => o.id === id)?.nom ?? id;
+/** Nom français d'une Philosophie, résolu dans les données du moteur (IPG p. 29-31 ; IGG p. 15-29). */
+const nomPhilosophie = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
 
 /** Options des 6 Patrons Inquisiteurs pré-tirés (IGG p. 62-73). */
 function optionsPatronsInquisition(selection) {
@@ -344,8 +364,8 @@ function rendrePatron(campagne) {
       '<li>Motivation : ' + esc(p.motivation || '—') + ' (Core p. 27)</li>' +
       '<li>Comportement : ' + esc(p.comportement || '—') + ' (Core p. 28)</li>' +
       '<li>Solde : ' + esc(p.solde || 'standard') + ' (Core p. 28)</li>' +
-      (p.ordo ? '<li>Ordo : ' + esc(p.ordo) + ' (IPG p. 26-28)</li>' : '') +
-      (p.philosophie ? '<li>Philosophie : ' + esc(p.philosophie) + ' (IPG p. 29-31)</li>' : '') +
+      (p.ordo ? '<li>Ordo : ' + esc(p.ordo) + ' (IPG p. 26-28)</li><li class="ordo-nom">Ordo (nom français) : <strong>' + esc(nomOrdo(p.ordo)) + '</strong></li>' : '') +
+      (p.philosophie ? '<li>Philosophie : ' + esc(p.philosophie) + ' (IPG p. 29-31)</li><li class="philosophie-nom">Philosophie (nom français) : <strong>' + esc(nomPhilosophie(p.philosophie)) + '</strong></li>' : '') +
       (p.axe ? '<li>Axe : ' + esc(p.axe) + ' (IPG p. 29)</li>' : '') +
       '<li><span title="Boons">Avantages du Patron</span> : ' + ((p.boons ?? []).map(nomBoon).map(esc).join(', ') || '—') + ' (Core p. 29-36)</li>' +
       '<li>Handicaps : ' + ((p.liabilities ?? []).map(nomLiability).map(esc).join(', ') || '—') + ' (Core p. 37-41)</li>' +
@@ -373,6 +393,10 @@ function rendrePatron(campagne) {
     '<label>Solde <input type="text" id="camp-patron-solde" value="' + esc(p?.solde ?? 'standard') + '"> (Core p. 28)</label>' +
     '<label>Notes <input type="text" id="camp-patron-notes" value="' + esc(p?.notes ?? '') + '"></label>' +
     '<button type="button" data-action="definir-patron">Définir le Patron</button></fieldset>' +
+    // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix
+    '<fieldset class="crise-de-foi"><legend>Crise de foi (IPG p. 35, sans dé)</legend>' +
+    '<label>Faction gagnant +1 Influence du Patron <select id="camp-crise-faction">' + optionsFactions('') + '</select></label>' +
+    '<button type="button" data-action="crise-de-foi">Déclencher la crise de foi</button></fieldset>' +
     '</fieldset>';
   return html;
 }
@@ -417,7 +441,9 @@ function rendreContacts(etat, campagne) {
         (c.role ? ', rôle : ' + esc(c.role) : '') +
         (c.secret ? ', secret (IGG p. 124)' : '') +
         (c.verrouilleChantage ? ', verrouillé par le chantage (IGG p. 124)' : '') +
-        (c.source ? ' <small>(' + esc(c.source) + ')</small>' : '') + '</li>';
+        (c.source ? ' <small>(' + esc(c.source) + ')</small>' : '') +
+        ' <button type="button" data-action="modifier-influence-contact" data-contact-id="' + esc(c.id ?? '') + '" data-delta="1">+1</button>' +
+        ' <button type="button" data-action="modifier-influence-contact" data-contact-id="' + esc(c.id ?? '') + '" data-delta="-1">-1</button></li>';
     }
     html += '</ul>';
   } else {
@@ -441,6 +467,11 @@ function rendreContacts(etat, campagne) {
     '<label>Personnage <select id="camp-consol-perso">' + optionsProfils(etat) + '</select></label>' +
     '<label>Faction <select id="camp-consol-faction">' + optionsFactions('') + '</select></label>' +
     '<button type="button" data-action="consolider-influence">Consolider l’Influence (sans dé)</button></fieldset>' +
+    // Érosion des Contacts (Core p. 194) : par tranche de 3 contacts négatifs, -1 Influence et +1 sur les contacts
+    '<fieldset class="erosion"><legend>Vérifier l’érosion des Contacts (Core p. 194, sans dé)</legend>' +
+    '<label>Personnage <select id="camp-erosion-perso">' + optionsProfils(etat) + '</select></label>' +
+    '<label>Faction <select id="camp-erosion-faction">' + optionsFactions('') + '</select></label>' +
+    '<button type="button" data-action="verifier-erosion">Vérifier l’érosion (sans dé)</button></fieldset>' +
     '</fieldset>';
   return html;
 }
@@ -633,6 +664,23 @@ function rendreTablesMJ(ui) {
 }
 
 /**
+ * Recherche d'archives (MRG p. 108) : délai = 1d10 - Influence du Patron - Influence personnelle
+ * (jours ; <= 1 -> « quelques heures » ; 10 naturel -> relance bureaucratique de +1d10 jours).
+ * Les cases de dés sont rendues ici mais PAS sondées (hors REQUETES_ZONES, comme les tables MRG :
+ * `delaiRechercheArchive` ne prend pas la campagne) : app.js lit les cases directement.
+ */
+function rendreRechercheArchives(etat, ui) {
+  return '<fieldset class="recherche-archives"><legend>Recherche d’archives (MRG p. 108)</legend>' +
+    '<label>Faction <select id="camp-arch-faction">' + optionsFactions(ui.factionArchives ?? '') + '</select></label>' +
+    '<label>Personnage <select id="camp-arch-perso">' + optionsProfils(etat, ui.participantArchives ?? etat?.reserve?.profils?.[0]?.id ?? '') + '</select></label>' +
+    '<span class="saisie-des" id="des-delai-archive">' +
+    '<label>1d10 <input type="number" class="case-des" id="camp-arch-jet" data-champ-des="lancer" data-des="1d10" data-cle="recherche-archive" value="" aria-label="Recherche d’archives (1d10, MRG p. 108)"></label>' +
+    '<label>1d10 de relance (si 10 naturel) <input type="number" class="case-des" id="camp-arch-relance" data-champ-des="lancer" data-des="1d10" data-cle="recherche-archive-relance" value="" aria-label="Relance bureaucratique (1d10, MRG p. 108)"></label>' +
+    '</span>' +
+    '<button type="button" id="delai-recherche-archive" class="principal">Lancer la recherche d’archives</button></fieldset>';
+}
+
+/**
  * Panneau « Campagne » : fiche Patron (Core p. 17-44), Influence du Patron et personnelle par
  * faction (Core p. 192-195), Contacts + Consolidation (Core p. 193-194, 232), puis Événements
  * (d100, Core p. 230-231 / PL p. 133) et Activités (Core p. 229-234 / PL p. 134-145) entre
@@ -653,5 +701,6 @@ export function rendrePanneauCampagne(etat, ui = {}) {
   html += rendreTablesMJ(ui);
   html += rendreEvenements(campagne, ui);
   html += rendreActivites(etat, campagne, ui);
+  html += rendreRechercheArchives(etat, ui);
   return html + '</fieldset>';
 }

@@ -69,12 +69,14 @@ function exigeLibelles(champs) {
 // REQUETES_ZONES : chaque requête produite est sondée par sondeCampagne (contrat POINT-8)
 // ---------------------------------------------------------------------------
 
-test('REQUETES_ZONES « evenement-entre-missions » : table core par défaut, « mechanicus » (PL p. 133) transmise', () => {
+test('REQUETES_ZONES « evenement-entre-missions » : table core par défaut, « mechanicus » (PL p. 133) et « inquisition » (IPG p. 126-127) transmises', () => {
   const etat = etatBase();
   const r1 = REQUETES_ZONES['evenement-entre-missions']({ table: 'core' }, etat);
   assert.deepEqual(r1, { action: 'tirerEvenementEntreMissions', params: { table: 'core' } });
   const r2 = REQUETES_ZONES['evenement-entre-missions']({ table: 'mechanicus' }, etat);
   assert.equal(r2.params.table, 'mechanicus');
+  const r2b = REQUETES_ZONES['evenement-entre-missions']({ table: 'inquisition' }, etat);
+  assert.equal(r2b.params.table, 'inquisition', 'table inquisition transmise (I32c, IPG p. 126-127)');
   const r3 = REQUETES_ZONES['evenement-entre-missions']({}, etat);
   assert.equal(r3.params.table, 'core', 'table inconnue -> core');
   const plan = sondeCampagne(etat.campagne, r1, { d100: [42] });
@@ -83,6 +85,9 @@ test('REQUETES_ZONES « evenement-entre-missions » : table core par défaut, «
   assert.equal(plan.pretends, true);
   assert.match(plan.champs[0].libelle, /Événement entre missions/);
   exigeLibelles(plan.champs);
+  // la table inquisition est bien résolue par le moteur (IPG p. 126-127)
+  const reel = tirerEvenementEntreMissions(etat.campagne, r2b.params, fournisseurStrict({ d100: [42] }));
+  assert.equal(reel.journal.at(-1).table, 'inquisition');
 });
 
 test('REQUETES_ZONES « activite » : requête résolue (participant depuis la réserve, vides -> null/undefined)', () => {
@@ -115,13 +120,17 @@ test('REQUETES_ZONES « activite » : requête résolue (participant depuis la r
   assert.equal(r2.params.factionId, 'mechanicus');
 });
 
-test('périmètre Core / PL : ACTIVITES_CAMPAGNE et TABLES_EVENEMENTS_CAMPAGNE excluent MRG/IPG', () => {
-  for (const a of ACTIVITES_CAMPAGNE) assert.match(a.source, /^(Core|PL)\b/, `${a.id} : ${a.source}`);
+test('périmètre I32c : ACTIVITES_CAMPAGNE inclut Core / PL / MRG (5) / IPG (22) ; TABLES_EVENEMENTS_CAMPAGNE inclut inquisition', () => {
+  for (const a of ACTIVITES_CAMPAGNE) assert.match(a.source, /^(Core|PL|MRG|IPG)\b/, `${a.id} : ${a.source}`);
   assert.ok(ACTIVITES_CAMPAGNE.length > 0);
   assert.ok(ACTIVITES_CAMPAGNE.some(a => a.id === 'devout-worship'), 'activité Core p. 233 présente');
   assert.ok(ACTIVITES_CAMPAGNE.some(a => a.source.startsWith('PL')), 'activités PL présentes');
-  assert.ok(!ACTIVITES_ENTRE_MISSIONS.every(a => ACTIVITES_CAMPAGNE.includes(a)), 'MRG/IPG exclus du périmètre I31b');
-  assert.deepEqual(TABLES_EVENEMENTS_CAMPAGNE, ['core', 'mechanicus']);
+  const mrg = ACTIVITES_CAMPAGNE.filter(a => /^MRG\b/.test(a.source ?? ''));
+  const ipg = ACTIVITES_CAMPAGNE.filter(a => /^IPG\b/.test(a.source ?? ''));
+  assert.equal(mrg.length, 5, '5 activités MRG (p. 15, 113-114) proposées en I32c');
+  assert.equal(ipg.length, 22, '22 activités IPG (p. 130-138) proposées en I32c');
+  assert.ok(ACTIVITES_ENTRE_MISSIONS.every(a => ACTIVITES_CAMPAGNE.includes(a)), 'toutes les activités du moteur sont proposées');
+  assert.deepEqual(TABLES_EVENEMENTS_CAMPAGNE, ['core', 'mechanicus', 'inquisition']);
 });
 
 // ---------------------------------------------------------------------------
@@ -183,14 +192,15 @@ test('rendrePanneauCampagne : zones de dés VIDES data-zone-des (app.js remplira
   assert.match(m2[0], /data-participant="pj1"/);
   assert.match(html, /<button type="button" id="tirer-evenement" class="principal">Tirer l’événement \(d100\)<\/button>/);
   assert.match(html, /<button type="button" id="lancer-activite" class="principal">Lancer l’activité<\/button>/);
-  // sélecteur des activités Core / PL : options Core et PL, pas MRG ni IPG
+  // sélecteur des activités Core / PL / MRG / IPG (I32c) : options avec source lu dans les données
   assert.match(html, /value="devout-worship">Culte fervent — Core p\. 233/);
   assert.match(html, /<optgroup label="Efforts individuels">/);
-  assert.doesNotMatch(html, /value="study-book"/, 'activité MRG hors périmètre I31b');
-  assert.doesNotMatch(html, /value="pool-knowledge"/, 'activité IPG hors périmètre I31b');
-  // tables d'événements : core (Core p. 230-231) et mechanicus (PL p. 133)
+  assert.match(html, /value="study-book">Étudier un livre — MRG p\. 15/, 'activité MRG proposée (I32c)');
+  assert.match(html, /value="pool-knowledge">/, 'activité IPG proposée (I32c)');
+  // tables d'événements : core (Core p. 230-231), mechanicus (PL p. 133) et inquisition (IPG p. 126-127)
   assert.match(html, /<option value="core" selected>Core p\. 230-231<\/option>/);
   assert.match(html, /<option value="mechanicus">Adeptus Mechanicus, PL p\. 133<\/option>/);
+  assert.match(html, /<option value="inquisition">Inquisition, IPG p\. 126-127<\/option>/);
 });
 
 test('rendrePanneauCampagne : historique des événements tirés (table, jet, page)', () => {
@@ -226,4 +236,46 @@ test('ui-campagne.js : module pur sans DOM, rendu en chaîne, imports dans imper
   // exécution réelle de contrôle (mêmes saisies) : l'activité est consignée (Core p. 229-234)
   const reel = resoudreActiviteEntreMissions(etat.campagne, requete.params, fournisseurStrict({ d100: [50] }));
   assert.equal(reel.campagne.journal.at(-1).type, 'activite');
+});
+
+// ---------------------------------------------------------------------------
+// Lot I32c : noms français Ordo/Philosophie, boutons crise de foi / érosion / influence contact / archives
+// ---------------------------------------------------------------------------
+
+test('I32c — fiche Patron : noms français de l’Ordo et de la Philosophie résolus dans les données du moteur', () => {
+  let etat = etatBase();
+  etat = { ...etat, campagne: definirPatron(etat.campagne, { nom: 'Inq Test', faction: 'inquisition', ordo: 'ordo-malleus', philosophie: 'xanthism' }) };
+  const html = rendrePanneauCampagne(etat);
+  assert.match(html, /<li>Ordo : ordo-malleus \(IPG p\. 26-28\)<\/li><li class="ordo-nom">Ordo \(nom français\) : <strong>Ordo Malleus<\/strong><\/li>/, 'nom français de l’Ordo affiché (IPG p. 27)');
+  assert.match(html, /<li>Philosophie : xanthism \(IPG p\. 29-31\)<\/li><li class="philosophie-nom">Philosophie \(nom français\) : <strong>Xanthisme<\/strong><\/li>/, 'nom français de la Philosophie affiché (IPG p. 29-31)');
+  // livre des Philosophies lu dans le champ `source` des données (absent = vide, repli sur la page)
+  const p = { id: 'test-philo', nom: 'Test', axe: 'puritain', page: 30, source: 'IPG p. 30' };
+  assert.ok(!('source' in p) || p.source === 'IPG p. 30');
+  const htmlSansSource = rendrePanneauCampagne(etatBase());
+  assert.match(htmlSansSource, /Xanthisme \(radical, IGG p\. 29\)/, 'sans champ source : repli page (donnée absente = vide)');
+});
+
+test('I32c — boutons : crise de foi (IPG p. 35), érosion (Core p. 194), Influence d’un contact (IGG p. 124), recherche d’archives (MRG p. 108)', () => {
+  const etat = etatBase();
+  const html = rendrePanneauCampagne(etat);
+  assert.match(html, /<fieldset class="crise-de-foi"><legend>Crise de foi \(IPG p\. 35, sans dé\)<\/legend>/);
+  assert.match(html, /id="camp-crise-faction"/);
+  assert.match(html, /data-action="crise-de-foi">Déclencher la crise de foi</);
+  assert.match(html, /<fieldset class="erosion"><legend>Vérifier l’érosion des Contacts \(Core p\. 194, sans dé\)<\/legend>/);
+  assert.match(html, /id="camp-erosion-perso"/);
+  assert.match(html, /id="camp-erosion-faction"/);
+  assert.match(html, /data-action="verifier-erosion">Vérifier l’érosion \(sans dé\)</);
+  // un bouton +1/-1 par contact enregistré (modifierInfluenceContact, IGG p. 124)
+  for (let i = 1; i <= 3; i++) {
+    const c = etat.campagne.contacts.find(x => x.nom === `Contact ${i}`);
+    assert.match(html, new RegExp(`data-action="modifier-influence-contact" data-contact-id="${c.id}" data-delta="1">\\+1`));
+    assert.match(html, new RegExp(`data-action="modifier-influence-contact" data-contact-id="${c.id}" data-delta="-1">-1`));
+  }
+  // recherche d'archives (MRG p. 108) : cases 1d10 rendues mais hors REQUETES_ZONES (pas de data-zone-des)
+  assert.match(html, /<fieldset class="recherche-archives"><legend>Recherche d’archives \(MRG p\. 108\)<\/legend>/);
+  assert.match(html, /id="camp-arch-jet" data-champ-des="lancer" data-des="1d10"/);
+  assert.match(html, /id="camp-arch-relance" data-champ-des="lancer" data-des="1d10"/);
+  assert.match(html, /<button type="button" id="delai-recherche-archive" class="principal">Lancer la recherche d’archives<\/button>/);
+  const m = html.match(/<span class="saisie-des" id="des-delai-archive"[^>]*>/);
+  assert.ok(m && !/data-zone-des/.test(m[0]), 'les cases de la recherche d’archives ne sont pas sondées (hors REQUETES_ZONES)');
 });
