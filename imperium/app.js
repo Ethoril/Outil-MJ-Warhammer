@@ -34,7 +34,7 @@ import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
 import { rendrePanneauCorruption, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
-import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
+import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, prochainIdVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
 import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP } from './ui-campagne.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 
@@ -1776,6 +1776,23 @@ function lancerInterface() {
       return rendre();
     } else if (el.dataset?.optionRegle) {
       ui.options[el.dataset.optionRegle] = el.checked; // options de règles de la composition (Préparer)
+    } else if (el.id === 'vehicule-catalogue' || el.id === 'vehicule-zone') {
+      // Le bouton « Ajouter le véhicule » resynchronise ses data-* : catalogue, zone et id d'instance
+      // recalculé par prochainIdVehicule (note I30b, p. 225-226).
+      const bAjout = el.closest('#panneau-jouer')?.querySelector('[data-action="ajouter-vehicule"]');
+      if (bAjout) {
+        const catalogueId = $('#vehicule-catalogue')?.value ?? bAjout.dataset.vehicule ?? '';
+        const zoneId = $('#vehicule-zone')?.value ?? bAjout.dataset.zoneid ?? '';
+        bAjout.dataset.vehicule = catalogueId;
+        bAjout.dataset.zoneid = zoneId;
+        bAjout.dataset.instanceId = rencontre() ? prochainIdVehicule(rencontre(), catalogueId) : bAjout.dataset.instanceId;
+      }
+      majDesZones(); return;
+    } else if (el.id === 'monture-candidate') {
+      // Le bouton « Monter » resynchronise sa monture (data-monture-id, p. 203).
+      const bMonter = el.closest('#panneau-jouer')?.querySelector('[data-action="monter"]');
+      if (bMonter) bMonter.dataset.montureId = el.value;
+      return;
     } else if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) {
       recopierChampZone(el); // recopie du champ dans le data-* de sa zone (POINT-9), puis re-sondage
       majDesZones(); return;

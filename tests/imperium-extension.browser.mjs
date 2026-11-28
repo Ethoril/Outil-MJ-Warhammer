@@ -5,6 +5,8 @@
 // puis jet saisi), Campagne (journal de campagne, refus sur case vide puis activité, Patron pré-tiré),
 // Bibliothèque (onglets internes sans plantage, filtres, « Ajouter (N) » hors rencontre = composition,
 // renfort en rencontre via ajouterRenfort ; les 4 profils du parcours ajoutés par la Bibliothèque).
+// Psychique et Véhicules/montures (I32b) : parcours primaris (manifeste/Pousse/soutient/abjure/purge/Périls,
+// refus sur case vide), Serberys monté puis démonté, cargo-hauler -1/-2 (attaque, critique, action MRG).
 // À lancer sous `timeout 120`.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +69,53 @@ async function composerEtCommencer(page) {
   await prep.locator('input[data-compo="ganger"]').fill('1');
   await prep.getByRole('button', { name: 'Composer la rencontre' }).click();
   await expect(page.locator('#panneau-jouer')).toBeVisible();
+  await page.getByRole('button', { name: 'Commencer le round 1' }).click();
+  await expect(page.locator('#round')).toHaveText('Round 1');
+  for (let i = 0; i < 4 && await page.locator('[data-egalite-init]').count(); i++) {
+    await page.locator('[data-egalite-init]').first().click();
+    await page.waitForTimeout(150);
+  }
+  await expect(page.locator('#action h3')).toContainText('Au tour de');
+}
+
+/** Remplit toutes les cases vides d'une zone de dés via leurs boutons « Lancer » (re-sondage inclus). */
+async function remplirZone(page, zone, v = 0.5) {
+  for (let essai = 0; essai < 10; essai++) {
+    const cases = zone.locator('input[data-champ-des]');
+    const n = await cases.count();
+    let rempli = false;
+    for (let i = 0; i < n; i++) {
+      const el = cases.nth(i);
+      if ((await el.inputValue()).trim() === '') {
+        await amorcerJet(page, v);
+        await boutonLancer(el).click();
+        await expect(el).not.toHaveValue('');
+        rempli = true;
+      }
+    }
+    if (!rempli) return;
+  }
+  throw new Error('remplirZone : des cases restent vides après 10 passes');
+}
+
+/** Ouvre le <details> d'un domaine de la rencontre (re-rendu ferme les détails à chaque action). */
+async function ouvrirDomaine(page, nom) {
+  await page.locator(`#carte-action details.domaine[data-domaine="${nom}"]`).evaluate(el => { el.open = true; });
+}
+
+/** Ajoute un profil du catalogue par la Bibliothèque (hors rencontre = composition, p. 225-226/321). */
+async function ajouterProfilBiblio(page, recherche, profilId) {
+  await page.keyboard.press('4');
+  await expect(page.locator('#panneau-bibliotheque')).toBeVisible();
+  const biblio = page.locator('#panneau-bibliotheque');
+  await biblio.locator('[data-biblio-texte]').fill(recherche);
+  await biblio.locator('[data-biblio-texte]').press('Tab');
+  await biblio.locator(`[data-action="ajouter-rencontre"][data-profil="${profilId}"]`).click();
+  await expect(page.locator('#message')).toContainText('ajouté à la composition');
+}
+
+/** Démarre le round 1 et résout l'éventuelle égalité d'Initiative (p. 198). */
+async function commencerRound1(page) {
   await page.getByRole('button', { name: 'Commencer le round 1' }).click();
   await expect(page.locator('#round')).toHaveText('Round 1');
   for (let i = 0; i < 4 && await page.locator('[data-egalite-init]').count(); i++) {
@@ -242,6 +291,153 @@ async function bibliotheque(browser, origin, port) {
   await context.close();
 }
 
+// --- Domaine Psychique (I32b) -----------------------------------------------------------------------------------------
+// Primaris Psyker (p. 321, Init 8 > Acolyte 7) : manifeste, Pousse, soutient (Barrière psychique,
+// pouvoir soutenu p. 162), abjure hors du tour, purge, Périls du Warp ; refus sur case vide.
+async function psychique(browser, origin, port) {
+  const { context, page, erreurs } = await nouveauContexte(browser, origin, port);
+  await ajouterProfilBiblio(page, 'primaris', 'primaris-psyker'); // Core p. 321
+  await creerPjPsyker(page); // Acolyte, psyker assermenté (Init 7)
+  const prep = page.locator('#panneau-preparer');
+  await prep.locator('[data-compo="acolyte"]').check(); // primaris-psyker déjà à 1
+  await prep.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await expect(page.locator('#panneau-jouer')).toBeVisible();
+  await commencerRound1(page);
+  await expect(page.locator('#action h3')).toContainText('primaris'); // Init 8 > 7 : le primaris agit
+  await ouvrirDomaine(page, 'psychique');
+  const zoneM = page.locator('#des-manifester');
+  // Refus sur case vide : aucun jet, état et journal inchangés.
+  assert.ok(await zoneM.locator('input[data-champ-des]').count() > 0, 'cases de la zone manifester');
+  const j0 = await journal(page);
+  await page.locator('#manifester').click();
+  await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
+  await expect(zoneM.locator('input[data-champ-des]').first()).toHaveAttribute('aria-invalid', 'true');
+  assert.equal(await journal(page), j0, 'case vide : aucune ligne au journal');
+  // Manifeste « Châtiment » (WR 2, p. 321/162) : 25 -> succès, Charge Warp +2.
+  await page.locator('#psy-pouvoir').selectOption('chatiment');
+  await remplirZone(page, zoneM, 0.24); // d100 -> 25
+  await page.locator('#manifester').click();
+  assert.match(await journal(page), /manifeste « Châtiment » : 25 -> succès.*Charge Warp \+2 = 2/s);
+  // Poussée (p. 162) : Avantage + 1d10 de Charge Warp quel que soit le résultat.
+  await ouvrirDomaine(page, 'psychique');
+  await page.locator('#psy-pouvoir').selectOption('chatiment');
+  await page.locator('#psy-pousser').check();
+  await remplirZone(page, page.locator('#des-manifester'), 0.24); // d100 25 + 1d10 3
+  await page.locator('#manifester').click();
+  assert.match(await journal(page), /Charge Warp \+5 = 7/s);
+  // Soutient : manifeste « Barrière psychique » (durée Soutenu, WR 3, p. 162) ; jauge Seuil 12 (p. 321).
+  await ouvrirDomaine(page, 'psychique');
+  await page.locator('#psy-pousser').uncheck();
+  await page.locator('#psy-pouvoir').selectOption('psychic-barrier');
+  await remplirZone(page, page.locator('#des-manifester'), 0.24);
+  await page.locator('#manifester').click();
+  assert.match(await journal(page), /manifeste « Barrière psychique »/);
+  assert.match(await journal(page), /soutient « Barrière psychique » \(p\. 162\)/);
+  await ouvrirDomaine(page, 'psychique');
+  await expect(page.locator('#carte-action details.domaine[data-domaine="psychique"] .jauge-warp').first())
+    .toContainText(/Charge Warp : 10 \/ Seuil 12/);
+  // Cesse le soutien (p. 162) : le bouton n'apparaît que pour un pouvoir réellement soutenu.
+  const cesser = page.locator('#carte-action button[data-action="cesser-pouvoir-soutenu"][data-pouvoir-id="psychic-barrier"]');
+  await expect(cesser).toBeVisible();
+  await cesser.click();
+  assert.match(await journal(page), /Barrière psychique|soutien/);
+  await ouvrirDomaine(page, 'psychique');
+  await expect(page.locator('#carte-action button[data-action="cesser-pouvoir-soutenu"][data-pouvoir-id="psychic-barrier"]')).toHaveCount(0);
+  // Abjuration hors du tour (p. 163) : l'autre psyker (Acolyte) abjure, pas l'acteur courant.
+  const acteur = await page.locator('#action h3').innerText();
+  const options = await page.locator('#abj-psyker option').allInnerTexts();
+  const autre = options.find(t => !acteur.includes(t.trim()));
+  assert.ok(autre, `un autre psyker que l'acteur courant (${acteur}) dans #abj-psyker`);
+  await page.locator('#abj-psyker').selectOption({ label: autre.trim() });
+  await remplirZone(page, page.locator('#des-abjuration'), 0.24);
+  await page.locator('#abjurer').click();
+  assert.match(await journal(page), /abjure le sorcier/);
+  // Purgation (p. 163-164).
+  await ouvrirDomaine(page, 'psychique');
+  await remplirZone(page, page.locator('#des-purgation'), 0.24);
+  await page.locator('#purgation').click();
+  assert.match(await journal(page), /Discipline \(Psychique\) 25 : succès.*Charge Warp -10 = 0/s);
+  // Périls du Warp (p. 162) : Poussée + échec + maladresse (99) -> Périls immédiats.
+  await ouvrirDomaine(page, 'psychique');
+  await page.locator('#psy-pouvoir').selectOption('chatiment');
+  await page.locator('#psy-pousser').check();
+  await remplirZone(page, page.locator('#des-manifester'), 0.98); // d100 99 (maladresse) + 1d10 10 + table 99
+  await page.locator('#manifester').click();
+  assert.match(await journal(page), /Périls du Warp immédiats pour .* \(1d100=99/s);
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
+// --- Domaine Véhicules et montures (I32b) ----------------------------------------------------------------------------
+// Cybercanidé Serberys (PL p. 118) monté puis démonté (p. 203, cavalier Petite taille) ; cargo-hauler
+// (p. 226) ajouté en instances -1 puis -2, attaque, critique, une action MRG « Se rapprocher » (p. 70).
+async function vehicules(browser, origin, port) {
+  const { context, page, erreurs } = await nouveauContexte(browser, origin, port);
+  // PJ cavalier : taille Petite (monture taille Moyenne exigée, p. 203) et Initiative fixe 99 (acte d'abord).
+  await page.keyboard.press('1');
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  const form = page.locator('#form-profil');
+  await form.locator('[name=nom]').fill('Rider');
+  const carac = { CC: 30, CT: 30, F: 30, E: 40, Ag: 30, Int: 40, Per: 40, FM: 30, Soc: 40 }; // p. 334
+  for (const [nom, valeur] of Object.entries(carac)) await form.locator(`[name="carac-${nom}"]`).fill(String(valeur));
+  await form.locator('[name=taille]').selectOption('petite');
+  await form.locator('[name=initiativeFixe]').fill('99');
+  await form.getByRole('button', { name: 'Créer le profil' }).click();
+  await expect(page.locator('#panneau-preparer tr[data-profil="rider"]')).toBeVisible();
+  await ajouterProfilBiblio(page, 'serberys', 'serberys-cybercanid'); // PL p. 118
+  const prep = page.locator('#panneau-preparer');
+  await prep.locator('[data-compo="rider"]').check();
+  await prep.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await expect(page.locator('#panneau-jouer')).toBeVisible();
+  await commencerRound1(page);
+  await expect(page.locator('#action h3')).toContainText('Rider');
+  // Monter sur le Serberys (p. 203), puis descendre.
+  await ouvrirDomaine(page, 'montures');
+  await page.locator('#monture-candidate').selectOption({ label: 'Cybercanidé Serberys' });
+  await page.locator('[data-action="monter"]').click();
+  assert.match(await journal(page), /Rider monte sur Cybercanidé Serberys/s);
+  await ouvrirDomaine(page, 'montures');
+  await page.locator('[data-action="descendre"]').click();
+  assert.match(await journal(page), /Rider descend de Cybercanidé Serberys/s);
+  // Deux instances de cargo-hauler (p. 225-226) : -1 puis -2.
+  await ouvrirDomaine(page, 'vehicules');
+  await page.locator('#vehicule-catalogue').selectOption('cargo-hauler');
+  await page.locator('[data-action="ajouter-vehicule"]').click();
+  await expect(page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-1"]')).toHaveCount(1);
+  await ouvrirDomaine(page, 'vehicules');
+  await page.locator('[data-action="ajouter-vehicule"]').click();
+  await expect(page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-2"]')).toHaveCount(1);
+  await ouvrirDomaine(page, 'vehicules');
+  // Attaque contre cargo-hauler-1 (p. 226-227) : refus sur case vide, puis 15 dégâts (armure 10 -> touche + crit).
+  const fs1 = page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-1"]');
+  await fs1.locator('.veh-degats').fill('15');
+  const zoneA = page.locator('#des-attaque-cargo-hauler-1');
+  assert.ok(await zoneA.locator('input[data-champ-des]').count() > 0, 'case de critique de l’attaque');
+  const j0 = await journal(page);
+  await fs1.locator('.veh-attaquer').click();
+  await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
+  await expect(zoneA.locator('input[data-champ-des]').first()).toHaveAttribute('aria-invalid', 'true');
+  assert.equal(await journal(page), j0, 'case vide : aucune ligne au journal');
+  await remplirZone(page, page.locator('#des-attaque-cargo-hauler-1'), 0.24); // 1d10 -> 3
+  await page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-1"] .veh-attaquer').click();
+  assert.match(await journal(page), /Attaque contre « .* » \(face avant\) : 15 dégâts, armure 10 -> touche/s);
+  // Critique de cargo-hauler-1 (p. 227).
+  await ouvrirDomaine(page, 'vehicules');
+  await remplirZone(page, page.locator('#des-critique-cargo-hauler-1'), 0.24); // 1d10 -> 3
+  await page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-1"] .veh-critique').click();
+  assert.match(await journal(page), /Critique de « .* » \(1d10=3 \+ 0 = 3\)/s);
+  // Action MRG « Se rapprocher » de cargo-hauler-2 vers cargo-hauler-1 (p. 70).
+  await ouvrirDomaine(page, 'vehicules');
+  const fs2 = page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-2"]');
+  await fs2.locator('.veh-action').selectOption('se-rapprocher');
+  await fs2.locator('.veh-mrg-cible-vehicule').selectOption('cargo-hauler-1');
+  await remplirZone(page, page.locator('#des-action-cargo-hauler-2'), 0.24); // d100 -> 25
+  await fs2.locator('.veh-action-mrg').click();
+  assert.match(await journal(page), /« Se rapprocher » de « .* » : Pilotage 25 ->/s);
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function main() {
   const debut = Date.now();
   const { server, origin, port } = await startStaticServer({ root });
@@ -252,7 +448,9 @@ async function main() {
       ['Préparer : 4 onglets, raccourcis 1-4, formulaire psyker/protections, options, composition', preparer],
       ['Jouer : domaines en détails, Options actives, fiche psyker, refus sur case vide puis jet', jouer],
       ['Campagne : journal, refus sur case vide puis activité, Patron pré-tiré', campagne],
-      ['Bibliothèque : onglets sans plantage, filtres, copie, ajouter (N) puis renfort, 4 profils du parcours', bibliotheque]
+      ['Bibliothèque : onglets sans plantage, filtres, copie, ajouter (N) puis renfort, 4 profils du parcours', bibliotheque],
+      ['Psychique (I32b) : primaris manifeste/Pousse/soutient, abjure hors du tour, purge, Périls, refus case vide', psychique],
+      ['Véhicules et montures (I32b) : Serberys monté/démonté, cargo-hauler -1/-2, attaque, critique, action MRG', vehicules]
     ];
     for (const [nom, fn] of domaines) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); }
