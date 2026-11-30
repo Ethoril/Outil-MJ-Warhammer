@@ -9,6 +9,8 @@ Révision du 13/11/2026 : `imageUrl` (et `rider.imageUrl`) admet aussi un chemin
 Révision du 22/11/2026 : nouveau message carte → outil `map.turnReset { ref }`, émis à chaque annulation du mouvement du tour ; l'outil MJ rend l'Action du Tour dépensée par une Course signalée et remet à zéro le déplacement du Tour (§10). **Changement de protocole** : la version passe à **2** (`MAP_LINK_VERSION` = `MJ_LINK_VERSION` = `LIAISON_CARTE.version` = 2, §2.3) ; aucun autre message ni champ ne change.
 Révision du 23/11/2026 : **point d'impact** d'un sort de zone choisi d'un clic sur l'écran MJ de la carte : nouveaux messages outil → carte `mj.impactQuery { queryId, label, radiusCells, casterRef }` et `mj.impactCancel { queryId }`, carte → outil `map.impact { queryId, levelId, cell, refs }` ou `map.impact { queryId, cancelled: true }` (§10.1). **Changement de protocole** : la version passe à **3** (`LIAISON_CARTE.version` = 3, §2.3) ; aucun autre message ni champ ne change.
 Révision du 24/11/2026 : la carte **se souvient** de la case d'un pion lié retiré par `token.remove` et l'y repose s'il revient par `token.add` avec le même `ref` (§7). Comportement de la carte seule : aucun message ni champ ne change, la version du protocole reste **3**.
+Révision du 27/11/2026 : nouveau message `fx.attack { attackerRef, targetRef, outcome, damage? }`, l'issue d'une attaque montrée sur la carte (§9.3). **Ajout compatible** : une carte qui ne le connaît pas l'ignore, un jeu qui ne le fournit pas ne l'envoie pas ; la version du protocole reste **3**. Arbitré par le mainteneur le même jour, nom et cinq issues comprises.
+Révision du 27/11/2026 : le point d'impact se vise en **deux temps** — le clic du MJ **pose** le cercle sur la table, visible des joueurs, qu'il replace autant qu'il veut, et c'est une **validation** qui envoie l'unique `map.impact` (§10.1). Demandée par le mainteneur le même jour. **Comportement de la carte seule** : aucun message ni champ ne change, l'outil MJ attend la même réponse — simplement plus tard — et la version du protocole reste **3**.
 Copie identique dans les deux dépôts :
 - `Outil MJ Warhammer/docs/CONTRAT_LIAISON_MAP_DISPLAY.md` ;
 - `rpg-map-display/docs/CONTRAT-LIAISON-OUTIL-MJ.md`.
@@ -212,7 +214,7 @@ La bascule ne se fait **que depuis l'outil MJ**. Les boutons « monté » de Map
    - sinon, elle répond `mount.refused { reason: 'not-adjacent' }`. L'outil MJ n'applique pas la bascule et affiche « Rapprochez le cavalier de sa monture sur la carte ».
 3. Si la carte est déconnectée, ou si un des pions n'est pas posé, l'outil MJ applique la bascule sans vérification.
 
-## 9. Effets de blessure et de mort
+## 9. Effets de blessure, de mort et d'attaque
 
 Les effets sont des événements **éphémères**, joués sur l'écran MJ et sur la tablette. La carte les republie vers la tablette par son transport, sans les persister. **Un pion caché (`hidden`) ne joue aucun effet sur la tablette.**
 
@@ -240,6 +242,49 @@ Les effets sont des événements **éphémères**, joués sur l'écran MJ et sur
 
 Après l'animation, le rendu durable est le même pour toutes les causes : pion désaturé et croix discrète (§7). La correspondance exacte entre résultats de critiques et `decapitation` ou `dismemberment` se fixe au lot 4, à partir de `js/core/criticals.js`.
 
+### 9.3 Attaque
+
+`fx.attack { attackerRef, targetRef, outcome, damage? }`, avec `outcome` = `'hit' | 'miss' | 'critical' | 'parried' | 'dodged'`.
+
+⭐ **Arbitré par le mainteneur le 27/11/2026**, nom et issues comprises. C'est l'outil MJ qui résout ;
+la carte ne connaît ni seuil, ni défense, ni dégâts calculés, et se contente de montrer l'issue qu'on
+lui donne. La frontière du §1 ne bouge pas.
+
+| `outcome` | Ce que la carte montre |
+|---|---|
+| `hit` | Le coup porte |
+| `miss` | Le coup manque, sans raison montrée |
+| `critical` | Le coup porte et c'est un critique |
+| `parried` | La cible a paré |
+| `dodged` | La cible a esquivé |
+
+- ⭐ **Cinq issues, et non trois** : le mainteneur a voulu que la table voie **pourquoi** un coup n'a
+  pas porté, et pas seulement qu'il a manqué. ⚠ Il a retenu cette option en connaissant son prix,
+  qui lui a été dit : cinq à six dessins à concevoir et à éprouver à la table, et une frontière qui
+  se rapproche d'une règle montrée plutôt que d'un simple effet.
+- ⛔ **Pas de `fumble`.** Un coup qui se retourne contre son auteur se lira comme un `miss` ; l'outil
+  MJ en garde le détail dans sa fiche. Si l'issue mérite d'être vue, c'est la blessure de l'attaquant
+  (`fx.wound`) qui la montrera.
+- `damage` est **optionnel** : l'outil MJ décide s'il le chiffre. Absent, la carte ne chiffre rien.
+- Un `ref` inconnu, un message malformé ou un autre émetteur ne produisent **rien**, comme pour
+  `fx.wound` et `fx.death`.
+- ⛔ **Les DEUX extrémités doivent être actuellement visibles** pour que la tablette dessine quoi que
+  ce soit — et pas seulement « non `hidden` ». Une arrivée qui tombe en clair donnerait la direction
+  d'un attaquant que les joueurs ne voient pas : c'est une **fuite**, pas un acte explicite comme le
+  `ping`. Le test est refait à chaque image, comme pour les autres effets depuis le 27/11 (H-4).
+  L'écran MJ, lui, voit toujours tout.
+- ⚠ **Sur le réseau, l'événement s'appelle `attack`, pas `fx.attack`**, et il porte des **cases** :
+  `{ from: Cell, to: Cell, levelId, outcome, damage? }` (CdC §7). Ce n'est pas une incohérence —
+  `fx.wound` et `fx.death` deviennent eux aussi un unique `fx` en sortant vers la tablette, et le
+  réseau ne transporte jamais de `ref` de l'outil MJ. La carte résout les deux `ref` en cases avant
+  de republier.
+- ⚠ **Où en est le code (27/11/2026).** Map Display **consomme** `fx.attack` et **republie** l'événement
+  réseau `attack` du CdC §7 : les deux `ref` résolus en cases, étage commun exigé, rien si une
+  extrémité est cachée, message périmé ignoré comme `fx.wound`. ⛔ **Aucun rendu** : la tablette
+  ignore `attack` par sa branche par défaut, et le **vocabulaire visuel** des cinq issues reste à
+  arbitrer, donc à éprouver à la table (§11 point 12). ⛔ L'outil MJ, lui, **n'émet pas encore**
+  `fx.attack` : sa copie du contrat n'est pas répliquée, et la réplication passe par le mainteneur.
+
 ## 10. Retours de la carte vers l'outil MJ
 
 | Message | Payload | Effet dans l'outil MJ |
@@ -256,17 +301,23 @@ L'outil MJ envoie aussi `mj.engagements { pairs }`, à chaque changement et à c
 
 L'outil MJ envoie aussi `mj.turn { ref }` (révision du 21/11/2026) : la `ref` du pion du participant actif, `null` hors tour ou si l'actif n'est pas dans la scène. Il part à chaque changement de tour et **toujours** dans l'instantané. Map Display cerne ce pion d'un halo **sur l'écran MJ seulement**, jamais sur la tablette ; une monture fusionnée (§8.1) se trouve par `rider.ref`. Le tour n'est pas persisté, **republié vers la tablette** (`turn.select`, révision du 22/11/2026 — **à reporter dans la copie du dépôt outil MJ**).
 
-### 10.1 Point d'impact d'un sort de zone (version 3, révision du 23/11/2026)
+### 10.1 Point d'impact d'un sort de zone (version 3, révisions du 23/11/2026 et du 27/11/2026)
 
-Le MJ lance un sort de zone dans l'outil MJ et désigne son point d'impact d'un clic sur une case de la carte, vide ou non. La carte renvoie la case et les pions liés pris dans le rayon ; l'outil MJ les précoche comme cibles et le MJ peut en décocher.
+Le MJ lance un sort de zone dans l'outil MJ et vise son point d'impact sur la carte. ⭐ **Le visé se fait en deux temps** (révision du 27/11/2026) : le clic du MJ **pose** le gabarit du sort sur la table, où les joueurs le voient, et ne répond rien ; le MJ le replace autant qu'il veut ; une **validation** envoie l'unique réponse. La carte renvoie alors la case retenue et les pions liés pris dans le rayon ; l'outil MJ les précoche comme cibles et le MJ peut en décocher.
+
+⛔ Ce que ce choix coûte, et qui est assumé : les joueurs voient le MJ chercher son centre, donc l'intention du sort avant qu'il ne soit résolu. C'est le but — la table doit pouvoir dire « ça prend aussi le pilier » avant les dés, pas après.
 
 | Message | Sens | Payload | Effet |
 |---|---|---|---|
-| `mj.impactQuery` | outil → carte | `{ queryId, label, radiusCells, casterRef }` : `queryId` texte ou nombre, unique par demande ; `label` court (nom du sort, 40 caractères au plus) ; `radiusCells` nombre ≥ 0, rayon en cases selon l'échelle des sorts (§4 : 1 m = 1 case), surpuissance comprise ; `casterRef` `ref` du lanceur ou `null` | L'écran MJ passe en mode « point d'impact » : bandeau « Point d'impact : `label` · rayon N cases — clique une case ; Échap annule », aperçu du cercle sous le pointeur. Étage : celui du lanceur s'il est posé (`casterRef`, monture fusionnée par `rider.ref`), sinon l'étage affiché. Une nouvelle demande remplace la précédente, qui reçoit `map.impact { queryId, cancelled: true }`. La tablette n'en voit rien. |
-| `map.impact` | carte → outil | Clic : `{ queryId, levelId, cell, refs }` ; `cell` est la case cliquée dans les coordonnées entières de la carte, **opaque pour l'outil MJ** (il ne l'interprète pas) ; `refs` liste sans doublon des `ref` des pions liés de cet étage dont l'emprise a au moins une case à une distance ≤ `radiusCells` de la case cliquée (géométrie du §14 D4, comme `map.distance`), pions cachés et morts compris ; une monture fusionnée donne sa `ref` et `rider.ref`. Abandon (Échap, ou demande remplacée) : `{ queryId, cancelled: true }`. Une seule réponse par demande, toujours émise par l'onglet gm.html | L'outil MJ ignore un `queryId` qu'il n'attend plus. Sinon il précoche comme cibles du sort les participants **actifs** de la rencontre dont la `ref` figure dans `refs` (les autres `ref` sont ignorées), garde tout décochable, et note le point d'impact ; `refs: []` = sort sur une case sans personne. `cancelled` : l'outil MJ revient au choix manuel des cibles. |
-| `mj.impactCancel` | outil → carte | `{ queryId }` | L'outil MJ n'attend plus (panneau du sort fermé, autre sort, résolution effacée) : la carte quitte le mode « point d'impact » sans répondre. Sans effet si `queryId` n'est pas la demande en cours. |
+| `mj.impactQuery` | outil → carte | `{ queryId, label, radiusCells, casterRef }` : `queryId` texte ou nombre, unique par demande ; `label` court (nom du sort, 40 caractères au plus) ; `radiusCells` nombre ≥ 0, rayon en cases selon l'échelle des sorts (§4 : 1 m = 1 case), surpuissance comprise ; `casterRef` `ref` du lanceur ou `null` | L'écran MJ passe en mode « point d'impact » : bandeau « Point d'impact : `label` · rayon N cases — clique une case ; Échap annule », aperçu du cercle sous le pointeur. Étage : celui du lanceur s'il est posé (`casterRef`, monture fusionnée par `rider.ref`), sinon l'étage affiché. Une nouvelle demande remplace la précédente, qui reçoit `map.impact { queryId, cancelled: true }` et dont le cercle quitte la table. Tant que rien n'est posé, la tablette n'en voit rien : ni bandeau, ni aperçu. |
+| `map.impact` | carte → outil | Validation : `{ queryId, levelId, cell, refs }` ; `cell` est la case du centre du gabarit **au moment de la validation** (et non celle du premier clic), dans les coordonnées entières de la carte, **opaque pour l'outil MJ** (il ne l'interprète pas) ; `refs` liste sans doublon des `ref` des pions liés de cet étage dont l'emprise a au moins une case à une distance ≤ `radiusCells` de cette case (géométrie du §14 D4, comme `map.distance`), pions cachés et morts compris, calculée à la validation elle aussi ; une monture fusionnée donne sa `ref` et `rider.ref`. Abandon (Échap, ou demande remplacée) : `{ queryId, cancelled: true }`. Une seule réponse par demande, toujours émise par l'onglet gm.html. ⚠ **L'outil MJ attend donc plus longtemps qu'en version 3 initiale** : le temps que le MJ soit satisfait de son cercle. Rien ne borne ce délai, et l'absence de réponse n'est pas une panne | L'outil MJ ignore un `queryId` qu'il n'attend plus. Sinon il précoche comme cibles du sort les participants **actifs** de la rencontre dont la `ref` figure dans `refs` (les autres `ref` sont ignorées), garde tout décochable, et note le point d'impact ; `refs: []` = sort sur une case sans personne. `cancelled` : l'outil MJ revient au choix manuel des cibles. |
+| `mj.impactCancel` | outil → carte | `{ queryId }` | L'outil MJ n'attend plus (panneau du sort fermé, autre sort, résolution effacée) : la carte quitte le mode « point d'impact » sans répondre, et le cercle en cours de visé quitte la table. Sans effet si `queryId` n'est pas la demande en cours. |
 
-Après le clic, la carte laisse au point d'impact un **gabarit cercle ordinaire** (calque `templates`), centré sur la case, du rayon demandé, visible des joueurs ; le MJ l'efface comme tout gabarit. Rien n'est persisté par la liaison, rien n'est rejoué, rien ne passe dans l'instantané : à la déconnexion, une demande en cours est perdue des deux côtés, l'outil MJ revient au choix manuel et la carte quitte le mode. Un pion non lié n'est jamais dans `refs`.
+**Le gabarit, du premier clic à la validation.** Le cercle posé est un **gabarit cercle ordinaire** (calque `templates`), centré sur la case, du rayon demandé, `visibleToPlayers` vrai dès la pose. Il se replace d'un clic sur une autre case ou au glisser, et **s'accroche au centre de la case** au relâchement : un point d'impact désigne une case, et ce que les joueurs voient ne doit pas diverger de la case répondue. Comme pour tout geste du MJ, rien n'est publié pendant le glisser avant le relâchement. Les gestes de validation et d'abandon de l'écran MJ : **Entrée** ou le bouton « Valider · Entrée » du bandeau valident ; **Échap** ou « Ranger » abandonnent.
+
+⛔ **Un abandon retire le cercle de la table**, chez le MJ comme sur la tablette : Échap, demande remplacée, `mj.impactCancel`, déconnexion. Un cercle rouge laissé après un sort abandonné ferait croire à un sort lancé. Après une **validation**, au contraire, le gabarit reste et le MJ l'efface comme tout gabarit.
+
+Rien n'est persisté **par la liaison**, rien n'est rejoué, rien ne passe dans l'instantané : à la déconnexion, une demande en cours est perdue des deux côtés, l'outil MJ revient au choix manuel et la carte quitte le mode. ⚠ Le gabarit, lui, est un gabarit ordinaire, donc persisté comme les autres : un F5 du MJ pendant un visé perd la demande et **laisse le cercle** sur la table, que le MJ efface à la main. Un pion non lié n'est jamais dans `refs`.
 
 ## 11. Amendements de Map Display couverts par ce contrat
 
@@ -290,8 +341,9 @@ Après le clic, la carte laisse au point d'impact un **gabarit cercle ordinaire*
 7. **Événements réseau** (CdC §7) : republication vers la tablette des états liés et des effets éphémères, et fusion et séparation des pions de monture.
 8. **Verrous d'interface** : sur un pion lié, les contrôles des champs détenus par l'outil MJ sont grisés, sur le panneau MJ comme sur la tablette.
 9. **Pose armée** du cavalier au démontage, et contrôle d'adjacence à la remonte.
-10. **Point d'impact** (version 3, révision du 23/11/2026, §10.1) : mode « point d'impact » de l'écran MJ (bandeau, aperçu du cercle, clic sur une case, Échap), réponse `map.impact`, gabarit cercle laissé au point d'impact ; les fichiers neufs qu'il exige (module, tests) entrent au manifeste.
+10. **Point d'impact** (version 3, révisions du 23/11/2026 et du 27/11/2026, §10.1) : mode « point d'impact » de l'écran MJ (bandeau, aperçu du cercle, clic qui pose le gabarit, replacement au clic et au glisser accroché à la case, bouton « Valider · Entrée » du bandeau, Entrée, Échap), réponse `map.impact` à la validation, retrait du gabarit à l'abandon ; les fichiers neufs qu'il exige (module, tests) entrent au manifeste.
 11. **Mémoire des cases** (révision du 24/11/2026, §7) : la carte retient la place d'un pion lié retiré et l'y repose s'il revient avec le même `ref` ; champ de campagne et fichiers neufs éventuels au manifeste.
+12. **Attaque** (révision du 27/11/2026, §9.3) : la ligne de `fx.js` au manifeste devient « effets de blessure, de mort et d'attaque » ; nouvel événement `attack` au CdC §7 ; les dessins des cinq issues et les fichiers neufs qu'ils exigent (images, module, tests) entrent au manifeste. ⛔ Le **vocabulaire visuel** des cinq issues n'est pas arbitré : il s'éprouve à la table.
 
 ## 12. Changements côté outil MJ
 
