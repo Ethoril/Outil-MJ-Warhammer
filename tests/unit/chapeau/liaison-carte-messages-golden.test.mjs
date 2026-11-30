@@ -148,6 +148,13 @@ async function playScenario() {
   const escaped = link.queryImpact({ label: 'Boule de feu', radiusCells: 4, caster: sauteur, candidates });
   from('map.impact', { queryId: escaped.queryId, cancelled: true });
   answers.push(['queryImpact', await escaped.answer]);
+  // Issue d'une attaque (contrat §9.3, révision du 27/11/2026) : ajoutée en fin de scénario ; un trait chiffré, un sans
+  // dégâts, et trois refus (issue hors liste, `fumble`, participant inconnu) qui ne postent rien.
+  answers.push(['attack', link.attack({ attackerId: 'g', targetId: 'h', outcome: 'hit', damage: 3 })]);
+  answers.push(['attack', link.attack({ attackerId: 'h', targetId: 'g', outcome: 'parried' })]);
+  answers.push(['attack', link.attack({ attackerId: 'g', targetId: 'h', outcome: 'fumble' })]);
+  answers.push(['attack', link.attack({ attackerId: 'g', targetId: 'h', outcome: 'esquive' })]);
+  answers.push(['attack', link.attack({ attackerId: 'x', targetId: 'h', outcome: 'miss' })]);
   return { messages, statuses, placements, adjacency, ran, answers };
 }
 
@@ -164,7 +171,7 @@ test('CA7 — le scénario d’or couvre bien chaque message attendu', async () 
   const { messages } = await playScenario();
   const types = new Set(messages.map(message => message.type));
   for (const type of ['mj.hello', 'mj.snapshot', 'mj.roster', 'mj.engagements', 'token.add', 'token.state', 'token.remove', 'fx.wound', 'fx.death',
-    'mount.request', 'mount.split', 'mj.distanceQuery', 'mj.ping', 'mj.impactQuery', 'mj.impactCancel']) assert.ok(types.has(type), `message ${type} présent`);
+    'mount.request', 'mount.split', 'mj.distanceQuery', 'mj.ping', 'mj.impactQuery', 'mj.impactCancel', 'fx.attack']) assert.ok(types.has(type), `message ${type} présent`);
   assert.ok(messages.some(message => message.type === 'token.state' && message.payload.mounted === true), 'pion monté');
   assert.ok(messages.some(message => message.type === 'token.state' && message.payload.formImageUrl), 'forme bestiale');
   assert.ok(messages.some(message => message.type === 'token.add' && message.payload.bondCells > 0), 'porteur de Bond');

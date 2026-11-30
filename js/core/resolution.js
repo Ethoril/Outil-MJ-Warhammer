@@ -141,6 +141,18 @@ export function previewMountedSecondaryTest(subject, { score, roll, stat, skill 
   return { ready: true, test: selectV5Test(secondary.preview, secondary.optionId), detail: secondaryTestDetail(secondary), questions };
 }
 
+/**
+ * Défense à l'Esquive : compétence Esquive de la fiche (ou du contexte), libellé ou nom « Esquive »/« Dodge », ou test d'Agilité.
+ * Seule lecture de cette règle : l'aperçu d'attaque et l'issue montrée sur la carte (`fx.attack`, map-link.js) s'y fient.
+ */
+export function isDodgeDefenseInput(defense) {
+  const fold = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const skillId = defense?.extensions?.fiche?.skillId || defense?.v5?.context?.skillId;
+  return skillId === 'skill-45_73_71_75_69_76_65-base'
+    || ['esquive', 'dodge'].includes(fold(defense?.skillId || defense?.skill || defense?.name || defense?.label))
+    || ['ag', 'agility', 'agilite'].includes(fold(defense?.attr || defense?.attribute || defense?.characteristic));
+}
+
 // Sang corrosif (D19, MJ 17/11) : la localisation de chaque engagé est tirée une seule fois par résolution et gardée d'un aperçu
 // recalculé à l'autre, jusqu'au commit (`applyResolution` l'oublie). Les résolutions abandonnées sont oubliées au-delà des 50 dernières.
 const traitLocationRolls = new Map();
@@ -270,9 +282,7 @@ function buildResolutionPreview(input) {
   }
   const normalizedDefenseSkill = String(normalized.defense?.skillId || normalized.defense?.skill || normalized.defense?.name || normalized.defense?.label || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   const normalizedDefenseAttribute = String(normalized.defense?.attr || normalized.defense?.attribute || normalized.defense?.characteristic || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const isDodgeDefense = defenderSkillId === 'skill-45_73_71_75_69_76_65-base'
-    || ['esquive', 'dodge'].includes(normalizedDefenseSkill)
-    || ['ag', 'agility', 'agilite'].includes(normalizedDefenseAttribute);
+  const isDodgeDefense = isDodgeDefenseInput(normalized.defense);
   const mountedDodgePlan = normalized.defense && isDodgeDefense
     ? planMountedDodge(normalized.target) : { disadvantageSources: [] };
   const mountedDodge = normalized.defense && isDodgeDefense

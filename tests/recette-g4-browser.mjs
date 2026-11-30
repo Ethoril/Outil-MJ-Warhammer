@@ -182,7 +182,7 @@ try {
     assert.equal(queries[0].payload.label, spells.zone.name.slice(0, 40));
     assert.equal(queries[0].payload.radiusCells, spells.zone.meters);
     assert.equal(queries[0].payload.casterRef, casterRef);
-    assert.match(await zone.locator('[data-impact-waiting]').innerText(), /Clique une case sur la carte/);
+    assert.match(await zone.locator('[data-impact-waiting]').innerText(), /Pose le cercle sur la carte.*Valider · Entrée/);
     await page.screenshot({ path: `${shots}02-attente-carte.png` });
   });
   await check('G4-c : la réponse précoche exactement les actifs des refs ; le MJ décoche ; le sort part aux cochés', async () => {

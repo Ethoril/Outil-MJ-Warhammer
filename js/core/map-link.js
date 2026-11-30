@@ -7,6 +7,7 @@
 import { warhammerMapProjection } from './map-link-state.js';
 import { engagementPairsOf } from './map-link-feedback.js';
 import { createMapLinkProtocol } from './map-link-protocol.js';
+import { isDodgeDefenseInput } from './resolution.js';
 
 export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_MS, MOUNT_REQUEST_TIMEOUT_MS, MOUNT_NOT_ADJACENT_MESSAGE,
   splitsOf, effectsOf } from './map-link-protocol.js';
@@ -15,6 +16,48 @@ export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_
 export function formSignatureOf(participant) {
   const form = participant?.extensions?.v5?.beastForm;
   return form && typeof form === 'object' ? `${form.kind || 'beast'}:${form.name ?? form.beastProfile?.name ?? ''}` : '';
+}
+
+/**
+ * Issue d'une attaque Warhammer pour `fx.attack` (contrat §9.3), lue sur le résultat d'une résolution appliquée par le Store
+ * (`{ status: 'applied', resolution, state }`). Livre de base V4, test opposé :
+ * - critique sur la cible (touché sur un double réussi, ou double réussi malgré l'opposition perdue, qui la blesse) → `critical` ;
+ * - touché → `hit` ;
+ * - non touché, défenseur vainqueur de l'opposition à l'Esquive → `dodged`, au Corps à corps (parade, arme ou bouclier) → `parried` ;
+ * - tout autre non touché (raté simple, maladresse, tir sans défense, enrayement, attaque annulée par le Destin) → `miss`.
+ * `null` si ce n'est pas une attaque appliquée : aucun `fx.attack`.
+ */
+export function attackOutcomeOf(applied) {
+  const resolution = applied?.status === 'applied' ? applied.resolution : null;
+  if (!resolution || resolution.attack !== true) return null;
+  if (resolution.critical) return 'critical';
+  if (resolution.hit === true) return 'hit';
+  if (resolution.opposition?.winner === 'defender') {
+    if (isDodgeDefenseInput(resolution.input?.defense)) return 'dodged';
+    if (resolution.defenderTest?.kind === 'melee') return 'parried';
+  }
+  return 'miss';
+}
+
+/**
+ * Charge de `fx.attack` pour une résolution appliquée : participants, issue, et `damage` = Blessures réellement perdues par la
+ * cible principale (PV avant l'aperçu moins PV après l'application), seulement pour un coup qui porte et deux PV connus.
+ * `null` sans attaque, sans attaquant ou sans cible. Une seule cible : souffle et propagation n'en émettent pas d'autre.
+ */
+export function attackEffectOf(applied) {
+  const outcome = attackOutcomeOf(applied);
+  if (!outcome) return null;
+  const { resolution, state } = applied;
+  const attackerId = resolution.input?.actor?.id || resolution.input?.actorId || null;
+  const targetId = resolution.targetId || resolution.input?.target?.id || null;
+  if (!attackerId || !targetId) return null;
+  const effect = { attackerId, targetId, outcome };
+  if (outcome === 'hit' || outcome === 'critical') {
+    const before = resolution.input?.target?.hp;
+    const after = (state?.participants || []).find(row => row?.id === targetId)?.hp;
+    if (Number.isFinite(before) && Number.isFinite(after)) effect.damage = Math.max(0, before - after);
+  }
+  return effect;
 }
 
 /**
@@ -29,5 +72,11 @@ export function formSignatureOf(participant) {
 export function createMapLink({ channel, getParticipants, getActiveId = null, maxHpOf = () => null, imageUrlOf = () => null, formImageUrlOf = () => null, colorOf = () => null, now = () => Date.now(), onStatus = () => {},
   onRan = () => {}, onTurnReset = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) }) {
   const projection = { ...warhammerMapProjection({ maxHpOf, imageUrlOf, formImageUrlOf, colorOf }), engagementPairs: engagementPairsOf, formSignature: formSignatureOf };
-  return createMapLinkProtocol({ channel, projection, getParticipants, getActiveId, now, onStatus, onRan, onTurnReset, setTimer, clearTimer });
+  const link = createMapLinkProtocol({ channel, projection, getParticipants, getActiveId, now, onStatus, onRan, onTurnReset, setTimer, clearTimer });
+  /**
+   * À brancher sur `Bus.on('resolution:applied')` : le Store l'émet une fois par résolution réellement appliquée, juste avant
+   * `combat`, donc `fx.attack` part avant le `token.state` et le `fx.wound` du même coup (le trait, puis la blessure).
+   */
+  const onResolutionApplied = applied => { const effect = attackEffectOf(applied); if (effect) link.attack(effect); };
+  return { ...link, onResolutionApplied };
 }
