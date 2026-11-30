@@ -464,13 +464,15 @@ async function corruption(browser, origin, port) {
   await remplirZone(page, zoneE, 0.24);
   await page.locator('#exposer-corruption').click();
   assert.match(await journal(page), /subit une exposition .* à la Corruption/s);
-  // Test de seuil avec « Brûler 1 Destin : Forger son âme » (p. 220, 224).
+  // Test de seuil raté, Mutation tirée (1d10 pair), puis « Forger son âme » proposé APRÈS le tirage (p. 220, 224 ; RV3).
   await ouvrirDomaine(page, 'corruption');
-  await page.locator('#seuil-forgerame').check();
-  await remplirZone(page, page.locator('#des-test-seuil'), 0.24);
+  assert.equal(await page.locator('#seuil-forgerame').count(), 0, 'plus de case « Forger son âme » avant le jet (p. 220)');
+  await remplirZone(page, page.locator('#des-test-seuil'), 0.95);
   await page.locator('#tester-seuil').click();
+  assert.match(await journal(page), /test de seuil \d+ : échec ; Dissolution/s);
+  await expect(page.locator('.forger-ame button[data-forger-ame]')).toHaveCount(2);
+  await page.locator('button[data-forger-ame="true"]').click();
   assert.match(await journal(page), /Forger son âme/s);
-  assert.match(await journal(page), /test de seuil de Corruption/s);
   // Rite binaire (PL p. 122-125).
   await ouvrirDomaine(page, 'corruption');
   await remplirZone(page, page.locator('#des-rite-binaire'), 0.24);
