@@ -704,6 +704,7 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       perilsTech: clone(suivi?.perilsTech ?? []),
       montureId: null, sanglage: false,
       champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
+      rouleauConsacre: profil.rouleauConsacre === true, // IPG p. 95 : lu par les Périls du Warp (début de tour, p. 165-166)
       // statut psyker du profil (Seuil Warp, pouvoirs, Psyk-out, abjuration : Core p. 161-163, IPG p. 91)
       psyker: clone(profil.psyker) ?? null,
       // Tech-thralls (PL p. 112-114), familiers d'Inquisition (IPG p. 101-110), monture liée (IGG p. 173)

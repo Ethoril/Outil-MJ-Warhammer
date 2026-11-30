@@ -15,6 +15,8 @@
  * overload, actif, horsService }`, p. 142), `bouclier` (null | `{ nom, rating }`, p. 141-142),
  * `augmetiques` ([] d'ids/noms), `techThrall` (false ; Mechanicus Joueur p. 113 : un Tech-thrall de rôle
  * Troupe a des blessures critiques égales au bonus d'E).
+ * `rouleauConsacre` (false ; Rouleau consacré, IPG p. 95 : relance une fois un jet de Phénomènes ou de
+ * Périls du Warp, le rouleau est alors détruit) — champ facultatif, lu comme faux s'il est absent.
  * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source }`.
  * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`, plus au
  * choix `corruption`, `mutations`, `malignites`, `perilsTech` (passés tels quels, sans réécrire les données).
@@ -201,6 +203,7 @@ export function normaliserProfil(donnees = {}) {
     bouclier: normaliserBouclier(donnees.bouclier),
     augmetiques: Array.isArray(donnees.augmetiques) ? donnees.augmetiques.map(String) : [],
     techThrall: donnees.techThrall === true,
+    rouleauConsacre: donnees.rouleauConsacre === true, // IPG p. 95 ; absent -> false
     // Familiers d'Inquisition (IPG p. 101-110, mode distinct des Tech-thralls) et monture liée (IGG p. 173) :
     // champs facultatifs, absents lus comme vides
     modeFamilier: donnees.modeFamilier ? String(donnees.modeFamilier) : null,
@@ -261,6 +264,8 @@ export function validerProfil(profil) {
   if (!Array.isArray(augmetiques) || augmetiques.some(a => typeof a !== 'string')) erreurs.push('Les augmétiques du profil sont une liste d’ids.');
   const techThrall = profil.techThrall ?? false;
   if (typeof techThrall !== 'boolean') erreurs.push('Le champ techThrall est un booléen.');
+  const rouleauConsacre = profil.rouleauConsacre ?? false;
+  if (typeof rouleauConsacre !== 'boolean') erreurs.push('Le champ rouleauConsacre est un booléen (Rouleau consacré, IPG p. 95).');
   return erreurs;
 }
 
