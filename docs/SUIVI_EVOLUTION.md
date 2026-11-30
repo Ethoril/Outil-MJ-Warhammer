@@ -10,6 +10,22 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.3.0 — Imperium Maledictum, extension (publiée le 01/12/2026)
+
+Extension v2 du module Imperium, menée en lots I9-I32, R1-R5 et Q1-Q8 (plan de Neon, Mistral Large exécutant, vérifications par Claude), puis recettée le 30/11 par scripts dans un vrai navigateur (15 points conformes, `docs/RECETTE_IMPERIUM_V2.md`) et corrigée (lots RV1 à RV8). Règles tirées des livres, page citée dans le code et les tests. Warhammer et Cthulhu ne changent pas de données : rien n’est renommé ni migré.
+
+- **Psychique** (`imperium/psychique.js`, `ui-psychique.js`) : 91 pouvoirs, Seuil Warp, Manifestation et spécialisations par discipline, Pousser, pouvoirs soutenus, abjuration, Périls du Warp, purge, Rouleau consacré.
+- **Corruption** (`corruption.js`, `ui-corruption.js`) : exposition, test de seuil, Mutations et Malignités, « Forger son âme » (choix après le tirage, 1 Destin brûlé), Rite binaire, Possession (option).
+- **Véhicules, montures, familiers** (`vehicules.js`, `ui-vehicules-montures.js`) : attaque d’un véhicule, critiques de véhicule et de marcheur, éjection, actions du Macharian ; monter et démonter (pion monté sur la carte, refus si la monture n’est pas adjacente) ; familiers et Tech-thralls. Les véhicules n’ont pas de pion sur la carte.
+- **Rencontre** : boucliers, champs de force et de conversion (Surcharge, flash), tir en mêlée, résistance aux États, État Aveuglé, renforts à leur rang d’Initiative avec Zone d’arrivée.
+- **Préparer** : augmétiques du catalogue au formulaire (dont l’attache de données, connexion à la Noosphère), armes et protections des six livres.
+- **Campagne** (`campagne.js`, `ui-campagne.js`, `seance.js`) : Patron (Philosophie, Ordo, Avantages et Handicaps), Influence, Contacts et Érosion, Activités du livre de base et des suppléments, Subtilité, Réquisition, Débriefing, tables d’événements, crise de foi (le MJ choisit la nouvelle Philosophie et les remplaçants).
+- **Bibliothèque** (`ui-bibliotheque.js`) : 112 profils des six livres, « Ajouter à la rencontre ».
+- **Termes** : en français (noms de profils traduits, noms propres gardés), anglais du livre en infobulle.
+- **Warhammer → carte** : `fx.attack` émis à l’application d’une attaque (issue `hit`, `critical`, `dodged`, `parried` ou `miss`, dégâts), visée du point d’impact en deux temps (contrat §10.1). Un double réussi qui perd l’opposition compte comme `critical`. Ni les attaques magiques, ni Imperium, ni Cthulhu n’émettent encore `fx.attack`.
+- Tests : `tests/unit/imperium/*`, parcours `tests/imperium-extension.browser.mjs`, recette `tests/recette-imperium-v2.browser.mjs` (document `docs/RECETTE_IMPERIUM_V2.md`), `tests/unit/{chapeau,combat}/liaison-carte-attaque.test.mjs`.
+- Reste ouvert : spécialisation des cinq pouvoirs mineurs (IPG p. 68-69) ; « Forger son âme » face aux Marques du Chaos et aux Mutations subtiles.
+
 ## 4.2.0 — Imperium Maledictum (publiée le 26/11/2026)
 
 Module Imperium Maledictum du chantier multi-jeux, mené en lots I1-I8 (Neon architecte et vérificateur, Mistral Large exécutant, Claude passerelle). Règles tirées du livre de base, page citée dans le code et les tests. Recette du MJ le 26/11. Warhammer et Cthulhu ne changent pas : aucune donnée renommée ni migrée.

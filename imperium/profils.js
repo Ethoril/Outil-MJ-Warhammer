@@ -8,9 +8,18 @@
  *   carac: { CC, CT, F, E, Ag, Int, Per, FM, Soc }, competences: { [nom]: valeur },
  *   armure: nombre | { tete, brasG, brasD, corps, jambeG, jambeD }, armes: [idArme],
  *   resolution, destinMax, blessuresMaxFixe, critiquesMaxFixe, initiativeFixe,
- *   traitsTexte, notes, source, suivi }`.
+ *   traitsTexte, notes, source, suivi,
+ *   psyker, champForce, bouclier, augmetiques, techThrall }`.
+ * Champs facultatifs (lots I9 et suivants), lus comme vides s'ils manquent, jamais réécrits :
+ * `psyker` (null | `{ assermente, seuilWarpBonus, pouvoirs }`), `champForce` (null | `{ id, nom, protection,
+ * overload, actif, horsService }`, p. 142), `bouclier` (null | `{ nom, rating }`, p. 141-142),
+ * `augmetiques` ([] d'ids/noms), `techThrall` (false ; Mechanicus Joueur p. 113 : un Tech-thrall de rôle
+ * Troupe a des blessures critiques égales au bonus d'E).
+ * `rouleauConsacre` (false ; Rouleau consacré, IPG p. 95 : relance une fois un jet de Phénomènes ou de
+ * Périls du Warp, le rouleau est alors détruit) — champ facultatif, lu comme faux s'il est absent.
  * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source }`.
- * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`.
+ * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`, plus au
+ * choix `corruption`, `mutations`, `malignites`, `perilsTech` (passés tels quels, sans réécrire les données).
  *
  * Source : Imperium Maledictum Core Book, qui fait foi. Les commentaires citent la page imprimée
  * du livre (page du PDF = page imprimée). Yards = mètres, même valeur sans conversion.
@@ -119,10 +128,10 @@ export function supprimerArme(reserve, id) {
 // Profils
 // ---------------------------------------------------------------------------
 
-/** Localisations d'armure d'un profil : `{ tete, brasG, brasD, corps, jambeG, jambeD }` (p. 211, 316). */
+/** Localisations d'armure d'un profil : `{ tete, brasG, brasD, corps, jambeG, jambeD }` (p. 211, 316). Nombre = armure unique de PNJ (p. 316), objet = armure par localisation. */
 const CLES_ARMURE = Object.freeze({ tete: 'tete', 'bras-g': 'brasG', 'bras-d': 'brasD', 'jambe-g': 'jambeG', 'jambe-d': 'jambeD', corps: 'corps' });
 
-function normaliserArmureLocalisations(v) {
+export function normaliserArmureLocalisations(v) {
   if (v === null || v === undefined || typeof v === 'number') return nombreOuNull(v) ?? 0;
   const a = {};
   for (const [src, dst] of [['tete', 'tete'], ['bras', 'bras'], ['brasG', 'brasG'], ['brasD', 'brasD'], ['jambe', 'jambe'], ['jambeG', 'jambeG'], ['jambeD', 'jambeD'], ['corps', 'corps']]) {
@@ -130,6 +139,35 @@ function normaliserArmureLocalisations(v) {
     if (n !== null) a[dst] = n;
   }
   return a;
+}
+
+/** Psyker facultatif : `null | { assermente, seuilWarpBonus, pouvoirs }` (pouvoirs psychique p. 161-163). Absent → null. */
+function normaliserPsyker(v) {
+  if (v === null || v === undefined) return null;
+  return {
+    assermente: v.assermente === true,
+    seuilWarpBonus: nombreOuNull(v.seuilWarpBonus),
+    pouvoirs: Array.isArray(v.pouvoirs) ? v.pouvoirs.map(String) : []
+  };
+}
+
+/** Champ de force facultatif : `null | { id, nom, protection, overload, actif, horsService }` (p. 142 : réfracteur 1d10/10, conversion 2d10/20). Absent → null. */
+function normaliserChampForce(v) {
+  if (v === null || v === undefined) return null;
+  return {
+    id: String(v.id ?? ''),
+    nom: String(v.nom ?? ''),
+    protection: v.protection === undefined || v.protection === null ? null : String(v.protection),
+    overload: nombreOuNull(v.overload),
+    actif: v.actif === true,
+    horsService: v.horsService === true
+  };
+}
+
+/** Bouclier facultatif : `null | { nom, rating }` (trait Bouclier X, p. 141-142). Absent → null. */
+function normaliserBouclier(v) {
+  if (v === null || v === undefined) return null;
+  return { nom: String(v.nom ?? ''), rating: nombreOuNull(v.rating) ?? 0 };
 }
 
 /** Profil complet à partir de données saisies : champs facultatifs absents remplacés par leur valeur vide. */
@@ -160,6 +198,17 @@ export function normaliserProfil(donnees = {}) {
     traitsTexte: String(donnees.traitsTexte ?? ''),
     notes: String(donnees.notes ?? ''),
     source: String(donnees.source ?? ''),
+    psyker: normaliserPsyker(donnees.psyker),
+    champForce: normaliserChampForce(donnees.champForce),
+    bouclier: normaliserBouclier(donnees.bouclier),
+    augmetiques: Array.isArray(donnees.augmetiques) ? donnees.augmetiques.map(String) : [],
+    techThrall: donnees.techThrall === true,
+    rouleauConsacre: donnees.rouleauConsacre === true, // IPG p. 95 ; absent -> false
+    // Familiers d'Inquisition (IPG p. 101-110, mode distinct des Tech-thralls) et monture liée (IGG p. 173) :
+    // champs facultatifs, absents lus comme vides
+    modeFamilier: donnees.modeFamilier ? String(donnees.modeFamilier) : null,
+    categorieFamilier: donnees.categorieFamilier ? String(donnees.categorieFamilier) : null,
+    montureLiee: donnees.montureLiee === true,
     suivi: kind === 'PJ' ? copie(donnees.suivi) ?? null : null
   };
 }
@@ -190,8 +239,33 @@ export function validerProfil(profil) {
   if (!Array.isArray(profil.armes) || profil.armes.some(a => typeof a !== 'string')) erreurs.push('Les armes du profil sont une liste d’ids.');
   for (const champ of ['resolution', 'destinMax', 'blessuresMaxFixe', 'critiquesMaxFixe', 'initiativeFixe']) {
     const v = profil[champ];
-    if (v !== null && (!Number.isFinite(v) || v < 0)) erreurs.push(`Le champ ${champ} est un nombre positif ou nul, ou null.`);
+    // Absent (undefined) = vide : champ facultatif lu comme null, jamais requis (réserve v1).
+    if (v !== null && v !== undefined && (!Number.isFinite(v) || v < 0)) erreurs.push(`Le champ ${champ} est un nombre positif ou nul, ou null.`);
   }
+  // Champs facultatifs (I9+) : un champ absent (undefined) se lit comme vide — jamais requis et
+  // jamais réécrit dans les données — et n'est validé que s'il est présent et rempli (réserve v1).
+  const psyker = profil.psyker ?? null;
+  if (psyker !== null && (typeof psyker !== 'object' || Array.isArray(psyker)
+    || typeof psyker.assermente !== 'boolean' || !Array.isArray(psyker.pouvoirs)
+    || psyker.pouvoirs.some(p => typeof p !== 'string'))) {
+    erreurs.push('Le champ psyker est null ou `{ assermente, seuilWarpBonus, pouvoirs }`.');
+  }
+  const champForce = profil.champForce ?? null;
+  if (champForce !== null && (typeof champForce !== 'object' || Array.isArray(champForce)
+    || typeof champForce.actif !== 'boolean' || typeof champForce.horsService !== 'boolean')) {
+    erreurs.push('Le champ champForce est null ou `{ id, nom, protection, overload, actif, horsService }` (p. 142).');
+  }
+  const bouclier = profil.bouclier ?? null;
+  if (bouclier !== null && (typeof bouclier !== 'object' || Array.isArray(bouclier)
+    || !Number.isFinite(bouclier.rating) || bouclier.rating < 0)) {
+    erreurs.push('Le champ bouclier est null ou `{ nom, rating }` avec un rating positif ou nul (p. 141-142).');
+  }
+  const augmetiques = profil.augmetiques ?? [];
+  if (!Array.isArray(augmetiques) || augmetiques.some(a => typeof a !== 'string')) erreurs.push('Les augmétiques du profil sont une liste d’ids.');
+  const techThrall = profil.techThrall ?? false;
+  if (typeof techThrall !== 'boolean') erreurs.push('Le champ techThrall est un booléen.');
+  const rouleauConsacre = profil.rouleauConsacre ?? false;
+  if (typeof rouleauConsacre !== 'boolean') erreurs.push('Le champ rouleauConsacre est un booléen (Rouleau consacré, IPG p. 95).');
   return erreurs;
 }
 
@@ -251,7 +325,8 @@ export function valeursDerivees(profil) {
   return {
     bonus,
     blessuresMax: profil.blessuresMaxFixe ?? blessuresMax(profil.carac),
-    critiquesMax: profil.critiquesMaxFixe ?? critiquesMax(profil.carac, profil.role ?? 'pj'),
+    // Tech-thrall de rôle Troupe : blessures critiques = bonus d'E (Mechanicus Joueur p. 113).
+    critiquesMax: profil.critiquesMaxFixe ?? critiquesMax(profil.carac, profil.role ?? 'pj', { techThrall: profil.techThrall === true }),
     initiative: profil.initiativeFixe ?? initiativeDe(profil.carac),
     armure: profil.armure ?? 0
   };

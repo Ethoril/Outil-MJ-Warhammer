@@ -2244,6 +2244,8 @@ if (typeof BroadcastChannel === 'function') {
   mapLink.on('adjacency', () => refreshMapDistance());
   mapLinkPlacement = participant => mapLink.isPlaced(participant);
   mapLink.on('placement', () => workspaceView?.render());
+  // Issue d'une attaque (contrat §9.3) : émise par le Store avant `combat`, donc le trait part avant le `token.state` du coup.
+  Bus.on('resolution:applied', mapLink.onResolutionApplied);
   Bus.on('reserve', mapLink.refresh);
   Bus.on('combat', mapLink.refresh);
   Bus.on('combat:update', mapLink.refresh);

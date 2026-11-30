@@ -1051,6 +1051,29 @@
         "radiusCells": 4,
         "casterRef": "p:g"
       }
+    },
+    {
+      "v": 3,
+      "type": "fx.attack",
+      "seq": 48,
+      "from": "outil-mj",
+      "payload": {
+        "attackerRef": "p:g",
+        "targetRef": "p:h",
+        "outcome": "hit",
+        "damage": 3
+      }
+    },
+    {
+      "v": 3,
+      "type": "fx.attack",
+      "seq": 49,
+      "from": "outil-mj",
+      "payload": {
+        "attackerRef": "p:h",
+        "targetRef": "p:g",
+        "outcome": "parried"
+      }
     }
   ],
   "statuses": [
@@ -1387,6 +1410,26 @@
         "reason": "cancelled",
         "queryId": "iq-4"
       }
+    ],
+    [
+      "attack",
+      true
+    ],
+    [
+      "attack",
+      true
+    ],
+    [
+      "attack",
+      false
+    ],
+    [
+      "attack",
+      false
+    ],
+    [
+      "attack",
+      false
     ]
   ]
 }

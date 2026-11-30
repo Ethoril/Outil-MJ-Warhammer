@@ -1687,9 +1687,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   }
 
   const api = {
-    executeCommand(type, mutator, { restore = null, recordHistory = true, purgeEncounterId = null, externalBoundary = null } = {}) {
+    executeCommand(type, mutator, { restore = null, recordHistory = true, purgeEncounterId = null, externalBoundary = null, onCommitted = null } = {}) {
       if (!canMutate()) throw new Error('Store non prêt');
       if (typeof mutator !== 'function') throw new TypeError('Mutateur de commande requis');
+      // Commande validée et état en place, avant les événements `reserve`/`combat`/`log` : une erreur de l'abonné ne défait rien.
+      const committed = () => { if (typeof onCommitted === 'function') try { onCommitted(); } catch (error) { console.error(error); } };
       const run = () => {
         // Build every value from a clone.  In the persistent path this function
         // does not mutate the live Store until IDB has committed the candidate.
@@ -1812,6 +1814,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               applyDataToState(after, { includeLog: true, includeHistory: false });
               settleSandbox(type === 'reset-combat');
               for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
+              committed();
               emitBus('reserve');
               emitBus('combat');
               emitBus('log');
@@ -1852,6 +1855,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           applyDataToState(after, { includeLog: true, includeHistory: false });
           for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
           const persisted = save(true);
+          committed();
           emitBus('reserve');
           emitBus('combat');
           emitBus('log');
@@ -4793,7 +4797,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         if(fleeFreeAttack)recordFleeFreeAttack(next,draft.combat.currentActorId,actorId,'played');
         if(!reaction&&!isExplicitV5NonAction(preview,preview.input||{})&&escapeActor?.states?.some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())))recordV5EscapeVisibility(next,actorId,preview.input?.brokenEscapeFacts?.visibleToAnyEnemy,preview.resolutionId);
         return next;
-      });
+      // Résolution réellement appliquée (jamais à l'aperçu, ni en stale, manual, duplicate ou erreur) : `resolution:applied`,
+      // une fois, avant `combat` ; la liaison carte en tire `fx.attack` avant le `token.state` du même coup (contrat §9.3).
+      }, { onCommitted: () => emitBus('resolution:applied', { ...semanticResult, status: 'applied' }) });
       return Promise.resolve(commit).then(persisted => {
         if (persisted?.ok === false) return { status: 'error', reason: 'Résolution non sauvegardée' };
         return { ...semanticResult, status: 'applied', persistence: persisted };

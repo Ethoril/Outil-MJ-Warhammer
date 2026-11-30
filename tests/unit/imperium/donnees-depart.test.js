@@ -154,5 +154,8 @@ test('donnees-depart.js n’importe que ./profils.js, et aucun texte du livre n�
   const imports = [...code.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]);
   assert.deepEqual(imports, ['./profils.js']);
   assert.doesNotMatch(code, /«[^»\n]{30,}»/);
-  assert.doesNotMatch(code, /\b(Unarmed|Laspistol|Chainsword|Shock Maul|Power Sword|Great Weapon|Autogun|Stub Revolver|Stub Pistol|Hand Cannon|Bolt Pistol|Plasma Pistol|Webber|Frag Grenade|Servo Claw|Warp Claws)\b/);
+  // nomEn porte le nom anglais imprimé (champ prévu, comme dans tous les fichiers de données) ;
+  // hors nomEn, aucun nom anglais du livre n'est recopié.
+  const horsNomEn = code.replace(/nomEn:\s*'[^']*'/g, '');
+  assert.doesNotMatch(horsNomEn, /\b(Unarmed|Laspistol|Chainsword|Shock Maul|Power Sword|Great Weapon|Autogun|Stub Revolver|Stub Pistol|Hand Cannon|Bolt Pistol|Plasma Pistol|Webber|Frag Grenade|Servo Claw|Warp Claws)\b/);
 });

@@ -29,6 +29,8 @@
     <nav class="onglets" role="tablist" aria-label="Écrans">
       <button type="button" role="tab" id="onglet-preparer" data-onglet="preparer" aria-controls="panneau-preparer" aria-selected="true">Préparer</button>
       <button type="button" role="tab" id="onglet-jouer" data-onglet="jouer" aria-controls="panneau-jouer" aria-selected="false">Jouer</button>
+      <button type="button" role="tab" id="onglet-campagne" data-onglet="campagne" aria-controls="panneau-campagne" aria-selected="false">Campagne</button>
+      <button type="button" role="tab" id="onglet-bibliotheque" data-onglet="bibliotheque" aria-controls="panneau-bibliotheque" aria-selected="false">Bibliothèque</button>
     </nav>
     <span id="round" class="round"></span>
     <span id="superiorite-entete" class="superiorite" role="status" title="Supériorité du groupe de PJ (p. 196-197)">Supériorité : 0</span>
@@ -52,6 +54,8 @@
   <main id="imperium-app">
     <div id="panneau-preparer" role="tabpanel" aria-labelledby="onglet-preparer"></div>
     <div id="panneau-jouer" class="jeu" role="tabpanel" aria-labelledby="onglet-jouer" hidden></div>
+    <div id="panneau-campagne" role="tabpanel" aria-labelledby="onglet-campagne" hidden></div>
+    <div id="panneau-bibliotheque" role="tabpanel" aria-labelledby="onglet-bibliotheque" hidden></div>
   </main>
   <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
   <script type="module" src="./app.js"></script>

@@ -23,8 +23,11 @@
  *   (p. 212) quand les deux participants sont présents ; comme le protocole n'appelle `engagementPairs` qu'avec les
  *   participants, la rencontre en cours est lue par `getEngages()` (closure de `creerLiaisonCarte` sur `getEtat()`).
  * - `map.turnReset` est toléré et relayé vers `onTurnReset` si fourni ; `map.impact` reçu est toléré sans erreur.
+ * - Montures (contrat §8, lot I29) : un cavalier dont `montureId` désigne une monture en jeu porte `mounted: true`
+ *   et un `rider` (RiderOverlay) qui décrit la monture ; image et `sizeCells` viennent de la monture. La liste des
+ *   participants est passée à `etatPionDe` par `tokenStates`.
  */
-import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
+import { createMapLinkProtocol, MOUNT_NOT_ADJACENT_MESSAGE } from '../js/core/map-link-protocol.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
@@ -70,17 +73,52 @@ function marqueursDe(participant) {
 }
 
 /**
- * `token.state` d'un participant (rencontre) ou d'un pseudo-participant (PJ hors rencontre). Blessures montantes
- * converties en PV descendants : `max = max(1, blessuresMax)`, `current = max(0, max - blessures)`.
+ * PV d'un participant : blessures montantes converties en PV descendants (p. 88) ;
+ * `max = max(1, blessuresMax)`, `current = max(0, max - blessures)`.
  */
-export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
-  const pj = participant.kind === 'PJ';
+function pvDe(participant) {
   const max = Math.max(1, Number(participant.blessuresMax) || 1);
   const blessures = Number(participant.blessures) || 0;
-  const courant = Math.max(0, max - blessures);
-  // p. 214-215 : Mourant, 0 PV ou <= 1/4 des PV -> critique ; sinon, blessé ; aucune blessure -> indemne
-  const health = blessures === 0 ? 'unharmed'
-    : (courant <= 0 || courant <= max / 4 || participant.etat === 'mourant' ? 'critical' : 'wounded');
+  return { courant: Math.max(0, max - blessures), max };
+}
+
+/** Santé (p. 214-215) : aucune blessure -> indemne ; Mourant, 0 PV ou <= 1/4 des PV -> critique ; sinon blessé. */
+function santeDe(participant, courant, max) {
+  if ((Number(participant.blessures) || 0) === 0) return 'unharmed';
+  return (courant <= 0 || courant <= max / 4 || participant.etat === 'mourant') ? 'critical' : 'wounded';
+}
+
+/** `rider` (RiderOverlay, contrat §8.1) décrivant la monture : sa ref, son nom, son image, ses PV et ses marqueurs. */
+function riderOverlayDe(monture, imageUrlOf) {
+  const { courant, max } = pvDe(monture);
+  const mort = monture.etat === 'mort' || monture.etat === 'vaincu';
+  const { markers, markerLevels } = mort ? { markers: [], markerLevels: {} } : marqueursDe(monture);
+  return {
+    ref: refCarteDe(monture),
+    label: monture.nom || '',
+    imageUrl: normalizeLibraryImage(imageUrlOf(monture)) ?? null,
+    hp: { current: courant, max },
+    health: santeDe(monture, courant, max),
+    markers,
+    markerLevels
+  };
+}
+
+/**
+ * `token.state` d'un participant (rencontre) ou d'un pseudo-participant (PJ hors rencontre).
+ * `participants` (liste complète de la scène) sert aux montures (contrat §8) : si le participant
+ * a `montureId` vers une monture en jeu (ni `mort` ni `vaincu`), son pion porte `mounted: true`
+ * et son `rider` décrit la monture ; l'image et `sizeCells` viennent alors de la monture
+ * (le pion de la monture sort du plateau tant que la paire est fusionnée, côté carte).
+ * Sinon `mounted: false, rider: null` (comportement v1 préservé à l'identique).
+ */
+export function etatPionDe(participant, { imageUrlOf = p => p.image, participants = [] } = {}) {
+  const pj = participant.kind === 'PJ';
+  const monture = participant.montureId ? (participants ?? []).find(p => p.id === participant.montureId) ?? null : null;
+  const montee = monture !== null && monture.etat !== 'mort' && monture.etat !== 'vaincu';
+  const apparent = montee ? monture : participant;
+  const { courant, max } = pvDe(participant);
+  const health = santeDe(participant, courant, max);
   // p. 216, 317 : mort ou vaincu (Troupe/Élite hors combat) -> dead ; un enfui reste sur la carte, non mort
   const dead = participant.etat === 'mort' || participant.etat === 'vaincu';
   const { markers, markerLevels } = dead ? { markers: [], markerLevels: {} } : marqueursDe(participant);
@@ -91,10 +129,12 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
     camp: participantCamp({ camp: participant.camp, kind: participant.kind, extensions: { campExplicit: true } }),
     kind: pj ? 'pc' : 'npc',
     visionSource: pj,
+    // contrat §6 et §8.1 : le pion garde toujours l'image (portrait) du cavalier, affichée en médaillon ;
+    // l'image de la monture passe seulement par `rider.imageUrl`
     imageUrl: normalizeLibraryImage(imageUrlOf(participant)) ?? null,
     formImageUrl: null,
     color: null,
-    sizeCells: TAILLE_EN_CASES[participant.taille] ?? null,
+    sizeCells: TAILLE_EN_CASES[apparent.taille] ?? null,
     // Mode Zones par défaut : la Vitesse (p. 202) n'est pas envoyée comme portée.
     speedCells: null,
     runCells: null,
@@ -103,8 +143,8 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
     health,
     markers,
     markerLevels,
-    mounted: false,
-    rider: null,
+    mounted: montee,
+    rider: montee ? riderOverlayDe(monture, imageUrlOf) : null,
     dead,
     deathCause: null
   };
@@ -129,7 +169,8 @@ export function engagementPairs(participants, rencontre = null) {
 export function imperiumMapProjection({ imageUrlOf, getEngages = null } = {}) {
   return {
     tokenStates: participants => Object.fromEntries(participants.map(participant => {
-      const state = etatPionDe(participant, imageUrlOf ? { imageUrlOf } : undefined);
+      // `participants` est passé à `etatPionDe` pour résoudre les montures (contrat §8).
+      const state = etatPionDe(participant, { imageUrlOf, participants });
       return [state.ref, state];
     })),
     refOf: refCarteDe,
@@ -170,4 +211,20 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });
+}
+
+/**
+ * Remonte vérifiée par la carte (contrat §8.2, comme `Store.setMountGate` de Warhammer) : interroge `requestMount`
+ * de la liaison avant la mise en selle. Résolu `{ ok: true }` quand la carte valide ou ne peut pas vérifier (liaison
+ * absente, carte déconnectée, pion non posé : le protocole répond alors ok) ; `{ ok: false, message }` sinon, et
+ * l'appelant n'applique rien.
+ */
+export async function verifierRemonte(liaison, rencontre, { id, montureId } = {}) {
+  if (typeof liaison?.requestMount !== 'function') return { ok: true };
+  const rider = (rencontre?.participants ?? []).find(p => p.id === id);
+  const mount = (rencontre?.participants ?? []).find(p => p.id === montureId);
+  if (!rider || !mount) return { ok: true }; // le moteur refuse lui-même un participant introuvable
+  const reponse = await liaison.requestMount({ rider, mount });
+  if (reponse?.ok === false) return { ok: false, message: reponse.message || MOUNT_NOT_ADJACENT_MESSAGE };
+  return { ok: true };
 }
