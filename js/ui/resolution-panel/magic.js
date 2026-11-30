@@ -194,13 +194,14 @@ function renderZoneTargets({ contract, actor, participants, draft, handlers }) {
   radiusLine.appendChild(radiusLabel);
 
   if (model.waiting) {
-    const banner = node('span', 'workspace-magic-zone-waiting', 'Clique une case sur la carte…');
+    // Visée en deux temps (contrat §10.1, révision du 27/11/2026) : le clic pose le cercle, la validation sur la carte répond.
+    const banner = node('span', 'workspace-magic-zone-waiting', 'Pose le cercle sur la carte (les joueurs le voient), replace-le au besoin, puis valide : Entrée ou « Valider · Entrée »…');
     banner.setAttribute('role', 'status');
     banner.dataset.impactWaiting = draft.magicImpact.queryId;
     const cancel = node('button', 'workspace-ghost', 'Annuler');
     cancel.type = 'button';
     cancel.dataset.impactCancel = '';
-    cancel.title = 'Ne plus attendre le clic sur la carte';
+    cancel.title = 'Ne plus attendre la validation sur la carte';
     cancel.addEventListener('click', () => { withdrawImpact(draft); handlers.select({ magicImpact: null }); });
     banner.appendChild(cancel);
     radiusLine.appendChild(banner);
@@ -210,7 +211,7 @@ function renderZoneTargets({ contract, actor, participants, draft, handlers }) {
     ask.type = 'button';
     ask.dataset.impactQuery = '';
     ask.disabled = model.radius.meters === null || Boolean(draft.busy);
-    ask.title = 'Cliquer une case sur l’écran MJ de la carte (rayon en cases = mètres) ; sans rayon, le saisir d’abord';
+    ask.title = 'Sur l’écran MJ de la carte, un clic pose le cercle du sort, visible des joueurs ; un clic ou un glisser le replace ; Entrée ou « Valider · Entrée » envoie les cibles (rayon en cases = mètres). Sans rayon, le saisir d’abord';
     ask.addEventListener('click', () => {
       const meters = typedRadius();
       if (meters === null) return;
