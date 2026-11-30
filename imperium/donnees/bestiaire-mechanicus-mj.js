@@ -79,7 +79,7 @@ export const ARMES_BESTIAIRE_MECHANICUS_MJ = Object.freeze({
  */
 export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
   {
-    id: 'tech-spawn', nom: 'Tech-Spawn', nomEn: 'Tech-Spawn', dossier: 'Mechanicus MJ / Menaces du Secteur',
+    id: 'tech-spawn', nom: 'Rejeton technologique', nomEn: 'Tech-Spawn', dossier: 'Mechanicus MJ / Menaces du Secteur',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 181 : CC 50 CT 50 F 70 E 70 Ag 40 Int 20 Per 20 FM 40 Soc 20 ; armure « 1 + 1d5 » (1 retenu, note), blessures 25, critiques 1, initiative 6, vitesse normale, résolution 3
     carac: { CC: 50, CT: 50, F: 70, E: 70, Ag: 40, Int: 20, Per: 20, FM: 40, Soc: 20 },
@@ -131,7 +131,7 @@ export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
     source: src(190)
   },
   {
-    id: 'heretek', nom: 'Heretek', nomEn: 'Heretek', dossier: 'Mechanicus MJ / Annexe PNJ',
+    id: 'heretek', nom: 'Hérétek', nomEn: 'Heretek', dossier: 'Mechanicus MJ / Annexe PNJ',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 200 : CC 40 CT 40 F 40 E 50 Ag 40 Int 60 Per 50 FM 40 Soc 20 ; armure 2, blessures 18, critiques 1, initiative 9, vitesse normale, résolution 2
     carac: { CC: 40, CT: 40, F: 40, E: 50, Ag: 40, Int: 60, Per: 50, FM: 40, Soc: 20 },
@@ -194,7 +194,7 @@ export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
     source: src(202)
   },
   {
-    id: 'enginseer', nom: 'Enginseer', nomEn: 'Enginseer', dossier: 'Mechanicus MJ / Annexe PNJ',
+    id: 'enginseer', nom: 'Technaugure', nomEn: 'Enginseer', dossier: 'Mechanicus MJ / Annexe PNJ',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 202 : CC 35 CT 40 F 45 E 50 Ag 45 Int 60 Per 40 FM 40 Soc 25 ; armure 2, blessures 18, critiques 1, initiative 8, vitesse normale, résolution 2
     carac: { CC: 35, CT: 40, F: 45, E: 50, Ag: 45, Int: 60, Per: 40, FM: 40, Soc: 25 },
