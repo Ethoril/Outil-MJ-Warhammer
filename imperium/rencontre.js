@@ -762,6 +762,8 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
   }
   const armes = {};
   for (const p of participants) for (const a of p.armes) armes[a] = clone(reserve.armes[a]);
+  // p. 128 : l'attaque à mains nues (0 + BF, Inefficace) existe même sans arme de mêlée portée.
+  if (!armes['mains-nues'] && reserve.armes['mains-nues']) armes['mains-nues'] = clone(reserve.armes['mains-nues']);
   return {
     version: VERSION_RENCONTRE, round: 0, indexTour: 0, ordre: [], enAttente: null,
     journal: [{ round: 0, texte: 'Rencontre composée.', type: 'info' }],
@@ -1394,7 +1396,10 @@ function validerAttaquant(state, params, typeAttendu) {
   if (!enJeu(cible)) return { erreur: `${cible.nom} est hors de combat.` };
   if (cible.camp === p.camp) return { erreur: `On n'attaque pas un membre de son camp (${cible.nom}).` };
   const arme = armeDe(state, params.armeId);
-  if (!arme || !p.armes.includes(arme.id)) return { erreur: `Arme inconnue pour ${p.nom} : ${params.armeId}.` };
+  // p. 128 : un participant sans arme de mêlée peut attaquer à mains nues (« Unarmed », 0 + BF, Inefficace) ;
+  // un participant qui a une arme de mêlée ne peut pas choisir « mains-nues » (hors sa liste).
+  const mainsNues = typeAttendu === 'melee' && arme?.id === 'mains-nues' && !armeMeleeDe(state, p);
+  if (!arme || (!p.armes.includes(arme.id) && !mainsNues)) return { erreur: `Arme inconnue pour ${p.nom} : ${params.armeId}.` };
   if (arme.type !== typeAttendu) return { erreur: `« ${arme.nom} » n'est pas une arme ${typeAttendu === 'melee' ? 'de mêlée' : 'de tir'}.` };
   return { p, cible, arme };
 }

@@ -207,7 +207,7 @@ test('rendrePanneauCampagne : historique des événements tirés (table, jet, pa
   let etat = etatBase();
   etat = { ...etat, campagne: tirerEvenementEntreMissions(etat.campagne, { table: 'core' }, fournisseurStrict({ d100: [42] })) };
   const html = rendrePanneauCampagne(etat);
-  assert.match(html, /Répression \(table core, jet 42\) <small>\(p\. 230\)<\/small>/);
+  assert.match(html, /Répression \(table Livre de base, jet 42\) <small>\(p\. 230\)<\/small>/);
 });
 
 test('ui-campagne.js : module pur sans DOM, rendu en chaîne, imports dans imperium/ uniquement', () => {

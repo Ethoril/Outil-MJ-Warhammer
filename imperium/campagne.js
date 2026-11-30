@@ -302,13 +302,13 @@ export function consulterOrdo(ordoId) {
  * Aucun bénéfice mécanique (IPG p. 25) : choix narratif.
  */
 export const PHILOSOPHIES_INQUISITION = Object.freeze([
-  Object.freeze({ id: 'amalathian', nom: 'Amalathien', axe: 'puritain', jet: Object.freeze({ min: 1, max: 7 }), page: 30, resume: 'Préserver le statu quo : institutions impériales et Dieu-Emperor ne font qu\'un ; unité, tradition, résistance au changement (IPG p. 30).' }),
-  Object.freeze({ id: 'isstvanian', nom: 'Isstvanien', axe: 'radical', jet: Object.freeze({ min: 15, max: 21 }), page: 30, resume: 'Le conflit rend l\'Humanité plus forte ; fomenter la guerre et la violence expose faiblesse et corruption (IPG p. 30).' }),
-  Object.freeze({ id: 'monodominant', nom: 'Monodominant', axe: 'puritain', jet: Object.freeze({ min: 29, max: 36 }), page: 30, resume: 'L\'Humanité ne survit que si tout ce qui la menace est éradiqué sans merci ; application stricte à la lettre (IPG p. 30-31).' }),
-  Object.freeze({ id: 'oblationist', nom: 'Oblationniste', axe: 'radical', jet: Object.freeze({ min: 37, max: 43 }), page: 31, resume: 'Employer les outils de l\'ennemi est damnation, mais l\'Imperium vaut un tel sacrifice ; secret absolu (IPG p. 31).' }),
-  Object.freeze({ id: 'polypsykana', nom: 'Polypsykana', axe: 'radical', jet: Object.freeze({ min: 65, max: 71 }), page: 31, resume: 'L\'éveil psychique est un don : protéger, nourrir et explorer le potentiel psychique de l\'Humanité (IPG p. 31).' }),
-  Object.freeze({ id: 'recongregator', nom: 'Recongregateur', axe: 'radical', jet: Object.freeze({ min: 72, max: 78 }), page: 30, resume: 'Les institutions de l\'Imperium sont au-delà du salut : les abattre et les remplacer, typiquement les généraux successeurs de Macharius (IPG p. 30).' }),
-  Object.freeze({ id: 'thorian', nom: 'Thorien', axe: 'puritain', jet: Object.freeze({ min: 86, max: 93 }), page: 31, resume: 'Le Dieu-Emperor reviendra parmi nous : chercher ou façonner le vaisseau parfait de Sa Volonté divine (IPG p. 31).' })
+  Object.freeze({ id: 'amalathian', nom: 'Amalathien', nomEn: 'Amalathian', axe: 'puritain', jet: Object.freeze({ min: 1, max: 7 }), page: 30, resume: 'Préserver le statu quo : institutions impériales et Dieu-Emperor ne font qu\'un ; unité, tradition, résistance au changement (IPG p. 30).' }),
+  Object.freeze({ id: 'isstvanian', nom: 'Isstvanien', nomEn: 'Isstvanian', axe: 'radical', jet: Object.freeze({ min: 15, max: 21 }), page: 30, resume: 'Le conflit rend l\'Humanité plus forte ; fomenter la guerre et la violence expose faiblesse et corruption (IPG p. 30).' }),
+  Object.freeze({ id: 'monodominant', nom: 'Monodominant', nomEn: 'Monodominant', axe: 'puritain', jet: Object.freeze({ min: 29, max: 36 }), page: 30, resume: 'L\'Humanité ne survit que si tout ce qui la menace est éradiqué sans merci ; application stricte à la lettre (IPG p. 30-31).' }),
+  Object.freeze({ id: 'oblationist', nom: 'Oblationniste', nomEn: 'Oblationist', axe: 'radical', jet: Object.freeze({ min: 37, max: 43 }), page: 31, resume: 'Employer les outils de l\'ennemi est damnation, mais l\'Imperium vaut un tel sacrifice ; secret absolu (IPG p. 31).' }),
+  Object.freeze({ id: 'polypsykana', nom: 'Polypsykana', nomEn: 'Polypsykana', axe: 'radical', jet: Object.freeze({ min: 65, max: 71 }), page: 31, resume: 'L\'éveil psychique est un don : protéger, nourrir et explorer le potentiel psychique de l\'Humanité (IPG p. 31).' }),
+  Object.freeze({ id: 'recongregator', nom: 'Recongregateur', nomEn: 'Recongregator', axe: 'radical', jet: Object.freeze({ min: 72, max: 78 }), page: 30, resume: 'Les institutions de l\'Imperium sont au-delà du salut : les abattre et les remplacer, typiquement les généraux successeurs de Macharius (IPG p. 30).' }),
+  Object.freeze({ id: 'thorian', nom: 'Thorien', nomEn: 'Thorian', axe: 'puritain', jet: Object.freeze({ min: 86, max: 93 }), page: 31, resume: 'Le Dieu-Emperor reviendra parmi nous : chercher ou façonner le vaisseau parfait de Sa Volonté divine (IPG p. 31).' })
 ]);
 
 /**
@@ -688,13 +688,16 @@ export const TABLE_EVENEMENTS_ENTRE_MISSIONS = Object.freeze({
   ])
 });
 
+/** Noms français des tables d'événements entre missions (Core p. 230-231, PL p. 133, IPG p. 126-127). */
+export const LIBELLE_TABLE_EVENEMENTS = Object.freeze({ core: 'Livre de base', mechanicus: 'Mechanicus', inquisition: 'Inquisition' });
+
 /** Consulte la table des événements : entrée couvrant le jet, ou RangeError. */
 export function consulterEvenement(table, jet) {
   const entrees = TABLE_EVENEMENTS_ENTRE_MISSIONS[table];
   if (!entrees) throw new RangeError(`Table d'événements inconnue : ${table}`);
   const j = normaliserJet(jet);
   const trouvee = entrees.find(e => j >= e.min && j <= e.max);
-  if (!trouvee) throw new RangeError(`Aucun événement pour le jet ${j} sur la table « ${table} »`);
+  if (!trouvee) throw new RangeError(`Aucun événement pour le jet ${j} sur la table « ${LIBELLE_TABLE_EVENEMENTS[table] ?? table} »`);
   return trouvee;
 }
 
@@ -989,10 +992,12 @@ export function ajusterInfluencePersonnelle(campagne, persoId, factionId, delta,
   const optionsPersonnelles = { ...(options ?? {}) };
   delete optionsPersonnelles.factionRedirigee;
   const { apres, journal } = ajuster(campagne, courant, factionId, delta, motif, optionsPersonnelles, 'influence-personnelle');
+  // L'entrée de journal porte le personnage concerné (résolu en nom au rendu, ui-campagne.js).
+  const entree = { ...(journal.at(-1) ?? {}), persoId: perso };
   return {
     ...clone(campagne),
     influencePersonnelle: { ...(campagne.influencePersonnelle ?? {}), [perso]: { ...courant, [factionId]: apres } },
-    journal
+    journal: [...journal.slice(0, -1), entree]
   };
 }
 
@@ -2008,16 +2013,18 @@ export function resoudreRequisitionInquisition(campagne, { participant = null, f
 
 /**
  * Crise de foi (IPG p. 35) : retire la Liability `crisis-of-faith` du Patron (non
- * répétable), bascule son axe puritain <-> radical, ajoute le Boon et la Liability de
+ * répétable), remplace sa Philosophie par `nouvellePhilosophie` (obligatoire quand le
+ * Patron a une Philosophie ; elle doit appartenir à `PHILOSOPHIES_INQUISITION` et être
+ * de l'axe opposé — l'axe suit la Philosophie), ajoute le Boon et la Liability de
  * remplacement choisis (`nouveauBoon`, `nouvelleLiability`), applique -1 Influence du
  * Patron avec l'Inquisition et +1 avec `factionGain` (au choix). Renvoie un nouvel état.
  */
-export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLiability = null, factionGain = null } = {}) {
+export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLiability = null, factionGain = null, nouvellePhilosophie = null } = {}) {
   const patron = campagne.patron;
   if (!patron) throw new RangeError('La crise de foi exige un Patron défini.');
   const libs = patron.liabilities ?? [];
   if (!libs.includes('crisis-of-faith')) {
-    throw new RangeError('Crise de foi non répétable : le Handicap « Crise de foi » n\'est plus sur la fiche du Patron (IPG p. 35).');
+    throw new RangeError('Crise de foi non répétable : le Handicap « Crise de foi » n\'est pas sur la fiche du Patron (IPG p. 35).');
   }
   let etat = clone(campagne);
   etat.patron = { ...patron, liabilities: libs.filter(l => l !== 'crisis-of-faith') };
@@ -2033,17 +2040,46 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
     }
     if (!etat.patron.liabilities.includes(l)) etat.patron.liabilities = [...etat.patron.liabilities, l];
   }
-  // Bascule puritain <-> radical (IPG p. 35) : axe déduit de la Philosophie si connue.
-  const philo = PHILOSOPHIES_INQUISITION.find(p => p.id === etat.patron.philosophie);
-  const axeActuel = etat.patron.axe ?? philo?.axe ?? null;
-  if (axeActuel !== 'puritain' && axeActuel !== 'radical') {
-    throw new RangeError('Axe de la Philosophie du Patron indéterminé (ni puritain ni radical) : impossible de basculer (IPG p. 35).');
+  // p. 35 : la Philosophie passe de puritaine à radicale ou l'inverse — la nouvelle
+  // Philosophie remplace l'ancienne et l'axe en découle.
+  const philoActuelle = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === etat.patron.philosophie);
+  const axeActuel = etat.patron.axe ?? philoActuelle?.axe ?? null;
+  const philoAvant = etat.patron.philosophie ?? null;
+  if (philoAvant) {
+    if (!nouvellePhilosophie) {
+      throw new RangeError(`Crise de foi : le Patron a une Philosophie (« ${philoActuelle?.nom ?? philoAvant} ») — nouvellePhilosophie est obligatoire, une Philosophie de l'axe opposé (IPG p. 35).`);
+    }
+    const nouvelle = PHILOSOPHIES_INQUISITION.find(p => p.id === nouvellePhilosophie);
+    if (!nouvelle) {
+      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des sept Philosophies de l'Inquisition, IPG p. 29-31).`);
+    }
+    if (axeActuel === nouvelle.axe) {
+      throw new RangeError(`La nouvelle Philosophie « ${nouvelle.nom} » est de l'axe « ${nouvelle.axe} », pas de l'axe opposé « ${axeActuel === 'puritain' ? 'radical' : 'puritain'} » (IPG p. 35).`);
+    }
+    etat.patron.philosophie = nouvelle.id;
+    etat.patron.axe = nouvelle.axe;
+  } else if (nouvellePhilosophie) {
+    const nouvelle = PHILOSOPHIES_INQUISITION.find(p => p.id === nouvellePhilosophie);
+    if (!nouvelle) {
+      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des sept Philosophies de l'Inquisition, IPG p. 29-31).`);
+    }
+    if (axeActuel === nouvelle.axe) {
+      throw new RangeError(`La nouvelle Philosophie « ${nouvelle.nom} » est de l'axe « ${nouvelle.axe} », pas de l'axe opposé (IPG p. 35).`);
+    }
+    etat.patron.philosophie = nouvelle.id;
+    etat.patron.axe = nouvelle.axe;
   }
-  etat.patron.axe = axeActuel === 'puritain' ? 'radical' : 'puritain';
+  if (!philoAvant && !nouvellePhilosophie) {
+    // Sans Philosophy (ni ancienne ni nouvelle) : on bascule l'axe s'il est déterminé (IPG p. 35).
+    if (axeActuel !== 'puritain' && axeActuel !== 'radical') {
+      throw new RangeError('Axe de la Philosophie du Patron indéterminé (ni puritain ni radical) : impossible de basculer (IPG p. 35).');
+    }
+    etat.patron.axe = axeActuel === 'puritain' ? 'radical' : 'puritain';
+  }
   // -1 Influence avec l'Inquisition, +1 avec une faction au choix (IPG p. 35).
   etat = ajusterInfluencePatron(etat, 'inquisition', -1, 'crise-de-foi');
   if (factionGain) etat = ajusterInfluencePatron(etat, String(factionGain), +1, 'crise-de-foi');
-  etat = { ...etat, journal: [...etat.journal, { type: 'crise-de-foi', axeAvant: axeActuel, axeApres: etat.patron.axe, nouveauBoon: nouveauBoon ?? null, nouvelleLiability: nouvelleLiability ?? null, factionGain: factionGain ?? null }] };
+  etat = { ...etat, journal: [...etat.journal, { type: 'crise-de-foi', axeAvant: axeActuel, axeApres: etat.patron.axe, philosophieAvant: philoAvant, philosophieApres: etat.patron.philosophie ?? null, nouveauBoon: nouveauBoon ?? null, nouvelleLiability: nouvelleLiability ?? null, factionGain: factionGain ?? null }] };
   return etat;
 }
 

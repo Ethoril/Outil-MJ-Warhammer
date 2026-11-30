@@ -638,6 +638,11 @@ async function v2_13(ctx) {
     await panneau.locator('#camp-crise-boon').selectOption('beacon-of-judgement');
     await panneau.locator('#camp-crise-liability').selectOption('enemy');
     await panneau.locator('#camp-crise-faction').selectOption('mechanicus');
+    // RV8 (point 1, IPG p. 35) : la crise de foi change aussi la Philosophie — la liste ne propose que
+    // les Philosophies de l'axe opposé (Thorien est puritain -> une Philosophie radicale, ex. Isstvanien).
+    const optsCrisePhilo = await panneau.locator('#camp-crise-philosophie option').evaluateAll(os => os.map(o => o.value));
+    if (optsCrisePhilo.includes('thorian') || optsCrisePhilo.includes('amalathian') || optsCrisePhilo.includes('monodominant')) ecarts.push(`Crise de foi : la liste « Nouvelle Philosophie » propose une Philosophie du même axe puritain (${optsCrisePhilo.join(', ')}) au lieu de l'axe opposé radical (IPG p. 35).`);
+    await panneau.locator('#camp-crise-philosophie').selectOption('isstvanian');
     const nbLignesAvant = (await lignesJournalCampagne(page)).length;
     await panneau.locator('[data-action="crise-de-foi"]').click();
     await page.waitForTimeout(150);
@@ -646,13 +651,18 @@ async function v2_13(ctx) {
     remarques.push(`Crise de foi aboutie (IPG p. 35) : journal « ${ligneCrise.slice(0, 220)} ».`);
     if (lignesC.length <= nbLignesAvant) ecarts.push('Crise de foi aboutie : aucune entrée ajoutée au journal de campagne.');
     if (!/Crise de foi/.test(ligneCrise)) ecarts.push(`Crise de foi aboutie : entrée « Crise de foi » attendue au journal, constaté « ${ligneCrise} ».`);
-    for (const attendu of ['Phare de jugement', 'Ennemi', 'Adeptus Mechanicus', 'axe avant puritain', 'axe après radical']) {
+    for (const attendu of ['Phare de jugement', 'Ennemi', 'Adeptus Mechanicus', 'axe avant puritain', 'axe après radical', 'Philosophie : Thorien → Isstvanien']) {
       if (!ligneCrise.includes(attendu)) ecarts.push(`Crise de foi aboutie : « ${attendu} » attendu dans l'entrée de journal, constaté « ${ligneCrise} ».`);
     }
     if (/crisis-of-faith|beacon-of-judgement|nouveauBoon|nouvelleLiability/.test(ligneCrise)) ecarts.push(`Crise de foi aboutie : identifiant brut dans l'entrée de journal « ${ligneCrise} ».`);
     const ficheCrise = await panneau.locator('.fiche-patron').innerText();
     if (!/Phare de jugement/.test(ficheCrise) || !/Ennemi/.test(ficheCrise)) ecarts.push('Crise de foi aboutie : les remplaçants choisis par le MJ n\'apparaissent pas sur la fiche.');
     if (/crisis-of-faith/.test(ficheCrise)) ecarts.push('Crise de foi aboutie : le Handicap « Crise de foi » devrait avoir été retiré de la fiche.');
+    // RV8 (point 3) : contrôle renforcé sur la fiche — la ligne « Handicaps » ne contient plus « Crise de foi »
+    // et la fiche affiche la nouvelle Philosophie (IPG p. 35).
+    const ligneHandicaps = await panneau.locator('.fiche-patron li').filter({ hasText: 'Handicaps' }).innerText();
+    if (/Crise de foi/.test(ligneHandicaps)) ecarts.push(`Crise de foi aboutie : la ligne « Handicaps » de la fiche contient encore « Crise de foi » ; constaté « ${ligneHandicaps} ».`);
+    if (!/Philosophie : Isstvanien/.test(ficheCrise) || /Philosophie : Thorien/.test(ficheCrise)) ecarts.push(`Crise de foi aboutie : la fiche doit afficher la nouvelle Philosophie « Isstvanien » à la place de « Thorien » (IPG p. 35) ; fiche : « ${ficheCrise.replace(/\s+/g, ' ').slice(0, 300)} ».`);
     const msgApres = await page.locator('#message').innerText();
     if (/crisis-of-faith/.test(msgApres)) ecarts.push(`Crise de foi aboutie : identifiant anglais « crisis-of-faith » dans le message « ${msgApres} ».`);
     await panneau.locator('#camp-erosion-perso').selectOption('acolyte');
