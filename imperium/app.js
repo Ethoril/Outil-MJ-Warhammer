@@ -27,7 +27,11 @@ import {
 import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS } from './regles.js';
 import * as R from './rencontre.js';
 import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
-import { creerLiaisonCarte } from './projection-carte.js';
+import { creerLiaisonCarte, verifierRemonte } from './projection-carte.js';
+import { AUGMETIQUES_CORE } from './donnees/protections-core.js';
+import { AUGMETIQUES_MECHANICUS } from './donnees/protections-mechanicus.js';
+import { AUGMETIQUES_MACHARIAN } from './donnees/protections-macharian.js';
+import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { seuilWarpDe } from './psychique.js';
@@ -473,6 +477,17 @@ function lancerInterface() {
     </tr>`;
   }
 
+  /** Augmétiques du catalogue, groupées par livre (décision MJ RV7) : nom français, anglais en infobulle, page. */
+  const AUGMETIQUES_PAR_LIVRE = (() => {
+    const livres = new Map();
+    for (const a of [AUGMETIQUES_CORE, AUGMETIQUES_MECHANICUS, AUGMETIQUES_MACHARIAN, AUGMETIQUES_INQUISITION].flat()) {
+      const [, livre, page] = /^(.*?)(?:\s+p\.\s*(\d+).*)?$/.exec(String(a.source ?? 'Autre')) ?? [];
+      if (!livres.has(livre)) livres.set(livre, []);
+      livres.get(livre).push({ id: a.id, nom: a.nom, nomEn: a.nomEn ?? '', page: page ?? '' });
+    }
+    return [...livres].map(([livre, augmetiques]) => ({ livre, augmetiques }));
+  })();
+
   function formulaireProfil(reserve) {
     const p = ui.edition.id ? trouverProfil(reserve, ui.edition.id) : null;
     const nombre = (nom, valeur) => `<label>${nom} <input type="number" min="0" max="999" name="carac-${nom}" value="${valeur ?? ''}"></label>`;
@@ -501,6 +516,10 @@ function lancerInterface() {
         ${['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD'].map(locChamp).join('')}
       </fieldset>
       <fieldset><legend>Armes équipées</legend>${armesCases || '<small>Aucune arme dans la réserve.</small>'}</fieldset>
+      <fieldset id="profil-augmetiques"><legend>Augmétiques (nom anglais en infobulle)</legend>
+        ${AUGMETIQUES_PAR_LIVRE.map(g => '<div class="groupe-augmetiques"><strong>' + esc(g.livre) + '</strong> ' + g.augmetiques.map(a =>
+          '<label title="' + esc(a.nomEn) + '"><input type="checkbox" name="augmetiques" value="' + esc(a.id) + '"' + (p?.augmetiques?.includes(a.id) ? ' checked' : '') + '> ' + esc(a.nom) + (a.page ? ' (p. ' + esc(a.page) + ')' : '') + '</label>').join('') + '</div>').join('')}
+      </fieldset>
       <fieldset><legend>Psyker (p. 161-166)</legend>
         <label><input type="checkbox" name="psyker"${p?.psyker ? ' checked' : ''}> Psyker</label>
         <label><input type="checkbox" name="psyker-assermente"${p?.psyker?.assermente ? ' checked' : ''}> Assermenté (p. 161)</label>
@@ -555,6 +574,7 @@ function lancerInterface() {
       competences: lireCompetences(f.get('competences')),
       armure: lireArmure(f),
       armes: f.getAll('armes').map(String),
+      augmetiques: f.getAll('augmetiques').map(String),
       resolution: f.get('resolution'), destinMax: f.get('destinMax'),
       blessuresMaxFixe: f.get('blessuresMaxFixe'), critiquesMaxFixe: f.get('critiquesMaxFixe'), initiativeFixe: f.get('initiativeFixe'),
       image: texte('image') || null, traitsTexte: texte('traitsTexte'), notes: texte('notes'), source: texte('source'),
@@ -1650,7 +1670,14 @@ function lancerInterface() {
         maladresse: !!$('#lier-maladresse')?.checked
       }));
       case 'corruption-daemonblade': return jouer('daemonblade', s => R.corruptionDaemonblade(s, { id: b.dataset.id ?? id, depenseOuBruleDestin: b.dataset.depense !== '0' }));
-      case 'monter': return jouer('monter', s => R.monterSurCreature(s, { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked }));
+      case 'monter': {
+        // Remonte vérifiée par la carte (contrat §8.2) : rien n'est changé tant que la carte n'a pas répondu ok.
+        const params = { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked };
+        return verifierRemonte(carte, rencontre(), params).then(v => {
+          if (!v.ok) return message(v.message, 'erreur');
+          return jouer('monter', s => R.monterSurCreature(s, params));
+        });
+      }
       case 'descendre': return jouer('descendre', s => R.descendreDeMonture(s, { id: b.dataset.id ?? id }));
       case 'obeissance-familier': return jouer('obeissance-familier', s => R.evaluerObeissanceFamilier(s, {
         familierId: b.dataset.familierId ?? $('#familier-cible')?.value ?? '',

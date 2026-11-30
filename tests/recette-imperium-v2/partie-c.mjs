@@ -215,7 +215,30 @@ async function v2_10(ctx) {
     await gm.bringToFront();
     await ctx.capture(gm, 'carte-deux-pions-avant');
 
-    // Outil : Rider monte sur le Serberys (p. 203).
+    // RV7 (contrat §8.2) : monture éloignée sur la carte -> l'outil envoie mount.request, la carte refuse
+    // (« pas adjacent »), rien ne change côté outil ; puis la monture revient à côté du cavalier.
+    const glisser = (id, de, vers) => gm.evaluate(([i, d, v]) => {
+      const pi = window.__RPG_APP__.pointerInput;
+      pi.onIntention({ type: 'dragToken', tokenId: i, phase: 'start', mapPos: d, screenPos: { x: 300, y: 300 } });
+      pi.onIntention({ type: 'dragToken', tokenId: i, phase: 'end', mapPos: v, screenPos: { x: 600, y: 500 } });
+    }, [id, de, vers]);
+    await glisser(idMonture, { x: 350, y: 250 }, { x: 850, y: 650 });
+    await expect.poll(async () => (await etatCarte(gm)).plateau.find(t => t.id === idMonture)?.cell ?? null, { timeout: 5000 }).toEqual({ a: 8, b: 6 });
+    await page.bringToFront();
+    await gm.evaluate(() => { window.__RECETTE_LIAISON__.length = 0; });
+    await ouvrirDomaine(page, 'montures');
+    await page.locator('#monture-candidate').selectOption({ label: 'Cybercanidé Serberys' });
+    await page.locator('[data-action="monter"]').click();
+    await expect(page.locator('#message')).toContainText('Rapprochez le cavalier de sa monture sur la carte', { timeout: 8000 }).catch(() => {
+      ecarts.push('Remonte, monture loin du cavalier : attendu le refus « Rapprochez le cavalier de sa monture sur la carte », absent.');
+    });
+    if (/Rider monte sur/.test(await journal(page))) ecarts.push('Remonte, monture loin du cavalier : attendu aucune mise en selle, le journal annonce « Rider monte ».');
+    if (!(await gm.evaluate(() => window.__RECETTE_LIAISON__.some(m => m.type === 'mount.request')))) ecarts.push('Remonte, monture loin du cavalier : attendu « mount.request » reçu par la carte, absent.');
+    if ((await etatCarte(gm)).plateau.some(t => t.mounted)) ecarts.push('Carte, remonte refusée : attendu aucun pion monté, constaté un pion monté.');
+    await glisser(idMonture, { x: 850, y: 650 }, { x: 350, y: 250 });
+    await expect.poll(async () => (await etatCarte(gm)).plateau.find(t => t.id === idMonture)?.cell ?? null, { timeout: 5000 }).toEqual({ a: 3, b: 2 });
+
+    // Outil : Rider monte sur le Serberys (p. 203), cette fois voisin sur la carte.
     await page.bringToFront();
     await gm.evaluate(() => { window.__RECETTE_LIAISON__.length = 0; });
     await ouvrirDomaine(page, 'montures');

@@ -386,6 +386,45 @@ async function v2_2(ctx) {
     for (const l of technique) remarques.push(`Hors nouveautés v2 (même famille qu’en V2-0) : journal avec identifiant technique affiché au MJ (interface en français attendue) : « ${l.trim()} ».`);
     // « Hors service » : non provoqué ici (Surcharge = V2-5, partie B) ; libellé vérifié dans le code de rendu seulement.
     remarques.push('« Hors service » non provoqué ici (Surcharge jouée en V2-5) : seul « (actif) » est constaté.');
+    // RV7 : augmétiques au formulaire (toutes celles du catalogue, par livre) ; un PJ avec l'attache de données
+    // noosphérique (Mechanicus Joueur p. 97) se connecte à la Noosphère en Jouer (p. 131).
+    await page.keyboard.press('1');
+    await page.getByRole('button', { name: 'Nouveau profil' }).click();
+    await controle(ecarts, 'Formulaire : toutes les augmétiques du catalogue, groupées par livre, anglais en infobulle', async () => {
+      const f = page.locator('#form-profil');
+      const n = await f.locator('input[name=augmetiques]').count();
+      if (n !== 58) throw new Error(`${n} augmétiques proposées`);
+      if ((await f.locator('#profil-augmetiques .groupe-augmetiques').count()) < 4) throw new Error('moins de quatre livres');
+      const tether = f.locator('input[name=augmetiques][value="lien-de-donnees-noospherique"]');
+      await expect(tether).toHaveCount(1);
+      await expect(tether.locator('xpath=..')).toHaveAttribute('title', 'Noospheric data-tether');
+    });
+    const noo = await ouvrir(ctx, '/imperium/', erreurs);
+    try {
+      await attendrePret(noo.page);
+      await noo.page.getByRole('button', { name: 'Nouveau profil' }).click();
+      const f = noo.page.locator('#form-profil');
+      await f.locator('[name=nom]').fill('Technoprêtre');
+      for (const [c, v] of Object.entries({ CC: 30, CT: 30, F: 30, E: 40, Ag: 30, Int: 40, Per: 40, FM: 50, Soc: 40 })) await f.locator(`[name="carac-${c}"]`).fill(String(v));
+      await f.locator('[name=competences]').fill('Discipline 60');
+      await f.locator('[name=resolution]').fill('2');
+      await f.locator('input[name=augmetiques][value="lien-de-donnees-noospherique"]').check();
+      await f.getByRole('button', { name: 'Créer le profil' }).click();
+      await expect(noo.page.locator('#panneau-preparer tr[data-profil="technopretre"]')).toBeVisible();
+      await noo.page.locator('[data-compo="technopretre"]').check();
+      await noo.page.getByRole('button', { name: 'Composer la rencontre' }).click();
+      await commencerRound1(noo.page);
+      await noo.page.locator('#carte-action details.domaine[data-domaine="corruption"]').evaluate(el => { el.open = true; });
+      await controle(ecarts, 'Noosphère : PJ avec l’attache de données, plus d’avis « connexion impossible »', async () => {
+        await expect(noo.page.locator('#carte-action .action-noosphere')).not.toContainText(/la connexion est impossible/);
+      });
+      await remplirZone(noo.page, noo.page.locator('#des-connexion-noosphere'), 0.1);
+      await noo.page.locator('#connecter-noosphere').click();
+      await controle(ecarts, 'Noosphère : le PJ se connecte (journal), sans refus « data-tether absent »', async () => {
+        const j = await journal(noo.page);
+        if (/data-tether absent|attache de données absente/.test(j) || !/connexion (acceptée|rejetée)/.test(j)) throw new Error(j.slice(-200));
+      });
+    } finally { await noo.context.close(); }
   } finally {
     reporterErreurs(ecarts, erreurs);
     await context.close();
