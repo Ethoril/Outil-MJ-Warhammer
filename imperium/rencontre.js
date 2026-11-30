@@ -2625,6 +2625,9 @@ const conducteurDe = (state, vehiculeId) => {
   return occ.find(p => p.posteVehicule === 'conducteur') ?? occ[0] ?? null;
 };
 
+/** Libellé français du résultat d'un critique de véhicule (table p. 227), jamais l'identifiant brut. */
+const libelleCritiqueVehicule = entree => entree?.libelle ?? entree?.effet ?? '';
+
 /** Ajoute un véhicule à la rencontre (p. 225-226), placé dans une zone. */
 export function ajouterVehicule(state, vehicule) {
   const refus = refuserSiEnAttente(state);
@@ -2706,7 +2709,7 @@ export function attaquerVehicule(state, params, des) {
     occupants
   }, des);
   let r = remplacerVehicule(state, res.vehicule);
-  r = noter(r, `Attaque contre « ${v.nom} » (face ${res.face}) : ${res.degatsEntrants} dégâts, armure ${res.armureEffective} -> ${res.touche ? `touche, critique 1d10=${res.jetCritique} + excédent ${res.excedent} = ${res.total} : ${res.entree?.effet ?? ''}` : 'aucun dégât'} (p. 226-227).`, res.touche ? 'degats' : 'info');
+  r = noter(r, `Attaque contre « ${v.nom} » (face ${res.face}) : ${res.degatsEntrants} dégâts, armure ${res.armureEffective} -> ${res.touche ? `touche, critique 1d10=${res.jetCritique} + excédent ${res.excedent} = ${res.total} : ${libelleCritiqueVehicule(res.entree)}` : 'aucun dégât'} (p. 226-227).`, res.touche ? 'degats' : 'info');
   if (evasion > 0) {
     r = noter(r, `Manœuvre évasive (p. 226-227) : -${evasion} DR au test de tir (jet ${params.apAttaque.jet}) contre « ${v.nom} »${tirEvisé ? ' — le tir échoue' : ` — DR final ${resEvasif.drFinal >= 0 ? '+' : ''}${resEvasif.drFinal}, ${degatsEntrants} dégâts entrants`}.`, tirEvisé ? 'alerte' : 'test');
   }
@@ -2841,7 +2844,7 @@ export function eperonnerVehicule(state, params, des) {
       pilote: piloteCible, occupants: occCible
     }, des);
     r = remplacerVehicule(r, resC.vehicule);
-    r = noter(r, `« ${cibleVeh.nom} » subit ${res.degats.total} dégâts bruts (face ${res.faceCible}, armure ${resC.armureEffective}) : ${resC.touche ? `critique 1d10=${resC.jetCritique} + excédent ${resC.excedent} = ${resC.total} : ${resC.entree?.effet ?? ''}` : 'aucun dégât'} (p. 227).`, resC.touche ? 'degats' : 'info');
+    r = noter(r, `« ${cibleVeh.nom} » subit ${res.degats.total} dégâts bruts (face ${res.faceCible}, armure ${resC.armureEffective}) : ${resC.touche ? `critique 1d10=${resC.jetCritique} + excédent ${resC.excedent} = ${resC.total} : ${libelleCritiqueVehicule(resC.entree)}` : 'aucun dégât'} (p. 227).`, resC.touche ? 'degats' : 'info');
     if (res.degatsAttaquant !== null && res.degatsAttaquant >= 0) {
       const resA = moteurAttaquerVehicule({ vehicule: v, degatsEntrants: res.degats.total, face: 'avant', pilote, occupants: occupantsDe(state, v.id) }, des);
       r = remplacerVehicule(r, resA.vehicule);
@@ -2877,6 +2880,7 @@ export function reparerVehicule(state, params, des) {
   const v = vehiculeDe(state, params?.vehiculeId);
   if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
   const tech = participant(state, params?.technicienId);
+  if (!params?.technicienId) return noter(state, `Aucun technicien à bord de « ${v.nom} » : choisir le technicien (PL p. 103).`, 'erreur');
   if (!tech || !enJeu(tech)) return noter(state, `Technicien introuvable ou hors de combat : ${params?.technicienId}.`, 'erreur');
   if (tech.vehiculeId !== v.id) return noter(state, `${tech.nom} doit être à bord de « ${v.nom} » pour le réparer (PL p. 103).`, 'erreur');
   if (tech.posteVehicule === 'conducteur') return noter(state, 'Le conducteur ne peut pas réparer en conduisant (PL p. 103).', 'erreur');
@@ -2934,7 +2938,7 @@ export function critiqueVehicule(state, { vehiculeId, bonus = 0, face = 'avant',
     pilote: conducteurDe(state, v.id), conducteurTouche, armeCible, occupants: occupantsDe(state, v.id)
   }, des);
   let r = remplacerVehicule(state, res.vehicule);
-  r = noter(r, `Critique de « ${v.nom} » (1d10=${res.jetCritique} + ${bonus} = ${res.total}) : ${res.entree?.effet ?? ''} (p. ${res.page}).`, 'degats');
+  r = noter(r, `Critique de « ${v.nom} » (1d10=${res.jetCritique} + ${bonus} = ${res.total}) : ${libelleCritiqueVehicule(res.entree)} (p. ${res.page}).`, 'degats');
   return appliquerEffetsOccupantsVehicule(r, res, { params: {}, arme: armeId ? armeDe(state, armeId) : null, occupants: occupantsDe(state, v.id), des });
 }
 
@@ -2958,7 +2962,9 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
   switch (action) {
     case 'abattre-aeronef': {
       const attaquant = params.attaquantId ? participant(state, params.attaquantId) : null;
+      if (!params.attaquantId) return noter(state, 'Choisir l\'attaquant (p. 69).', 'erreur');
       if (!attaquant) return noter(state, `Attaquant introuvable : ${params.attaquantId} (p. 69).`, 'erreur');
+      if (!params.cibleVehiculeId) return noter(state, 'Choisir le véhicule cible (p. 69).', 'erreur');
       if (!cibleVeh) return noter(state, `Véhicule cible introuvable : ${params.cibleVehiculeId} (p. 69).`, 'erreur');
       const res = abattreAeronef({
         vehiculeCible: cibleVeh, attaquant, piloteCible: conducteurDe(state, cibleVeh.id),

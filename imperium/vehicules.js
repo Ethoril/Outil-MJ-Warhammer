@@ -116,7 +116,30 @@ export const DEGATS_EPERONNAGE = Object.freeze({
  *   réparation), 'equipage' (un membre d'équipage/passager touché), 'cargaison', 'arme',
  *   'armureBrisee', 'mobilite', 'detruit'.
  */
-export const TABLE_CRITIQUES_VEHICULE = Object.freeze([
+const LIBELLES_EFFET_CRITIQUE = Object.freeze({
+  aucun: ['Éraflé', 'Scratched'],
+  bossele: ['Bosselé', 'Dinged'],
+  equipage: ['Équipage/passagers touchés', 'Crew/Passengers Hit'],
+  equipageSonne: ['Équipage sonné', 'Crew Stunned'],
+  cargaison: ['Cargaison touchée', 'Cargo Hit'],
+  arme: ['Arme touchée', 'Weapon Hit'],
+  armureBrisee: ['Armure brisée', 'Armour Shattered'],
+  mobilite: ['Mobilité touchée', 'Mobility Hit'],
+  detruit: ['Détruit', 'Destroyed']
+});
+
+/**
+ * Ajoute à chaque entrée d'une table son `libelle` français et son `libelleEn` (anglais du livre,
+ * pour l'infobulle). `surcharges` : libellés propres à un type de véhicule (MRG p. 72-73).
+ */
+function avecLibelles(table, surcharges = {}) {
+  return Object.freeze(table.map(e => {
+    const [libelle, libelleEn] = surcharges[e.effet] ?? LIBELLES_EFFET_CRITIQUE[e.effet] ?? [e.effet, e.effet];
+    return Object.freeze({ ...e, libelle, libelleEn });
+  }));
+}
+
+export const TABLE_CRITIQUES_VEHICULE = avecLibelles([
   Object.freeze({ min: 2, max: 3, controle: null, effet: 'aucun', page: 227 }),
   Object.freeze({ min: 4, max: 7, controle: null, effet: 'bossele', page: 227 }),
   Object.freeze({ min: 8, max: 9, controle: null, controleSiConducteurTouche: 'intermediaire', effet: 'equipage', page: 227 }),
@@ -136,7 +159,7 @@ export const TABLE_CRITIQUES_VEHICULE = Object.freeze([
  *   de contrôle et manœuvres évasives du pilote ; sous « lente » → `sousLenteHorsDeControle` (hors de
  *   contrôle, p. 72) au lieu d'immobilisé.
  */
-const TABLE_CRITIQUES_AERONEF = Object.freeze([
+const TABLE_CRITIQUES_AERONEF = avecLibelles([
   Object.freeze({ min: 2, max: 3, controle: null, effet: 'aucun', page: 72 }),
   Object.freeze({ min: 4, max: 7, controle: null, effet: 'bossele', page: 72 }),
   Object.freeze({ min: 8, max: 9, controle: null, controleSiConducteurTouche: 'intermediaire', effet: 'equipage', chaqueOccupant: true, page: 72 }),
@@ -145,14 +168,14 @@ const TABLE_CRITIQUES_AERONEF = Object.freeze([
   Object.freeze({ min: 12, max: 13, controle: 'intermediaire', effet: 'armureBrisee', dangerMineurSiVideOuToxique: true, page: 72 }),
   Object.freeze({ min: 14, max: 15, controle: 'difficile', effet: 'mobilite', toucheMoteur: true, malusPiloteControle: -10, sousLenteHorsDeControle: true, page: 72 }),
   Object.freeze({ min: 16, max: Infinity, controle: null, effet: 'detruit', page: 72 })
-]);
+], { mobilite: ['Moteur/aile touchés', 'Engine/Wing Hit'] });
 
 /**
  * Table des coups critiques des véhicules à CHENILLES (Tracked, MRG p. 72). 14-15 `toucheMoteur`
  * (Engine/Wheels Hit) : -1 cran de vitesse, immobilisé sous « lente » ; ignoré une fois par le trait
  * `armoured-tracks` (p. 78-80).
  */
-const TABLE_CRITIQUES_CHENILLES = Object.freeze([
+const TABLE_CRITIQUES_CHENILLES = avecLibelles([
   Object.freeze({ min: 2, max: 3, controle: null, effet: 'aucun', page: 72 }),
   Object.freeze({ min: 4, max: 7, controle: null, effet: 'bossele', page: 72 }),
   Object.freeze({ min: 8, max: 9, controle: null, controleSiConducteurTouche: 'intermediaire', effet: 'equipage', page: 72 }),
@@ -161,7 +184,7 @@ const TABLE_CRITIQUES_CHENILLES = Object.freeze([
   Object.freeze({ min: 12, max: 13, controle: 'intermediaire', effet: 'armureBrisee', page: 72 }),
   Object.freeze({ min: 14, max: 15, controle: 'difficile', effet: 'mobilite', toucheMoteur: true, page: 72 }),
   Object.freeze({ min: 16, max: Infinity, controle: null, effet: 'detruit', page: 72 })
-]);
+], { mobilite: ['Moteur/roues touchés', 'Engine/Wheels Hit'] });
 
 /**
  * Table des coups critiques des MARCHEURS (Walker, MRG p. 73). 8-9 = `equipageSonne` (Crew Stunned :
@@ -169,7 +192,7 @@ const TABLE_CRITIQUES_CHENILLES = Object.freeze([
  * (Crew Hit, contrôle Routine +20) ; 14-15 = `chuteSiImmobilise` (Legs Hit : immobilisé sous « lente »
  * et le conducteur doit réussir un test de Pilotage sinon le marcheur chute).
  */
-const TABLE_CRITIQUES_MARCHEUR = Object.freeze([
+const TABLE_CRITIQUES_MARCHEUR = avecLibelles([
   Object.freeze({ min: 2, max: 3, controle: null, effet: 'aucun', page: 73 }),
   Object.freeze({ min: 4, max: 7, controle: null, effet: 'bossele', page: 73 }),
   Object.freeze({ min: 8, max: 9, controle: null, controleSiConducteurTouche: 'intermediaire', effet: 'equipageSonne', page: 73 }),
@@ -178,7 +201,7 @@ const TABLE_CRITIQUES_MARCHEUR = Object.freeze([
   Object.freeze({ min: 12, max: 13, controle: 'intermediaire', effet: 'armureBrisee', page: 73 }),
   Object.freeze({ min: 14, max: 15, controle: 'difficile', effet: 'mobilite', chuteSiImmobilise: true, page: 73 }),
   Object.freeze({ min: 16, max: Infinity, controle: null, effet: 'detruit', page: 73 })
-]);
+], { equipage: ['Équipage touché', 'Crew Hit'], mobilite: ['Jambes touchées', 'Legs Hit'] });
 
 /**
  * Les 4 tables de coups critiques par type de véhicule (MRG p. 72-73) : `roues` (Wheeled p. 73 =
@@ -377,7 +400,9 @@ export function normaliserVehicule(donnees = {}) {
     bossele: Number(donnees.bossele) || 0,
     horsDeControle: donnees.horsDeControle === true,
     detruit: donnees.detruit === true,
-    source: donnees.source ?? null
+    source: donnees.source ?? null,
+    // Zone de la rencontre : conservée à chaque action (sinon la fiche perdait sa Zone) ; absente = lue vide.
+    ...(donnees.zoneId !== undefined ? { zoneId: donnees.zoneId } : {})
   };
 }
 
