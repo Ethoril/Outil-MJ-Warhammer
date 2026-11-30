@@ -57,7 +57,7 @@ test('Noosphère : avec l’attache de données le PJ se connecte (test lancé),
   assert.equal(participant(avec, 'tech').connecteNoosphere, true);
   const sans = jouer('nu');
   assert.equal(participant(sans, 'nu').connecteNoosphere, false);
-  assert.match(sans.journal.at(-1).texte, /data-tether absent/);
+  assert.match(sans.journal.at(-1).texte, /Data-Tether noosphérique requise/);
 });
 
 function rencontreMontee() { return composerRencontre(reserve(), ['cavalier', 'destrier']); }

@@ -92,15 +92,52 @@ const armeDe = (state, id) => state.armes[id];
 const traitDe = (arme, id) => (arme?.traits ?? []).find(t => t.id === id);
 const aTrait = (arme, id) => Boolean(traitDe(arme, id));
 
+/** Élision de « de » devant une voyelle ou un h muet : de('Acolyte') -> « d'Acolyte » (recette RV5). */
+export function de(nom) {
+  const s = String(nom ?? '');
+  const n = s.trim();
+  const voyelle = 'aeiouyàâäéèêëîïôöùûüœæ';
+  const hAspire = /^h(?:ur|ors|ach|arp|all|amm|ard)/i.test(n); // h aspiré : « de Hurleur »
+  const elision = new RegExp(`^[${voyelle}]`, 'i').test(n) || (new RegExp(`^h[${voyelle}]`, 'i').test(n) && !hAspire);
+  return elision ? `d'${s}` : `de ${s}`;
+}
+
+/** Libellés français des options de règles pour le journal, avec la page propre à chaque option (p. 314 ; IGG p. 50, 79). */
+const OPTION_REGLE_JOURNAL = Object.freeze({
+  tirEnMelee: { libelle: 'Tir en mêlée', page: 'p. 314' },
+  resistanceEtats: { libelle: 'Résistance aux états', page: 'p. 314' },
+  possessionDemoniaque: { libelle: 'Possession démoniaque', page: 'IGG p. 79' },
+  marquesPhysiquesChaos: { libelle: 'Marques physiques du Chaos', page: 'IGG p. 50' }
+});
+
+/** Libellés français des niveaux d'exposition à la Corruption (Core p. 221). */
+const LIBELLE_NIVEAU_EXPOSITION = Object.freeze({ aucune: 'nulle', mineure: 'mineure', moderee: 'modérée', majeure: 'majeure' });
+
+/** Libellés français des raisons de refus des moteurs possession/noosphère (ids internes -> phrases, recette RV5). */
+const LIBELLE_RAISON = Object.freeze({
+  'brule-destin': '1 point de Destin brûlé pour refuser la possession (Core p. 220)',
+  'pariah-blank': 'gène Pariah (Blank), non possédable (IGG p. 79)',
+  'tainted-vessel-meme-demon': 'talent Vase souillé : immunisé contre ce même démon (IPG p. 67)',
+  'option-possession-desactivee': 'option « Possession démoniaque » inactive (IGG p. 79)',
+  'non-possede': 'personnage non possédé',
+  'palier-indetermine': 'palier de possession indéterminé',
+  'tentatives-epuisees': 'tentatives de résistance épuisées pour la journée (IGG p. 82)',
+  'palier-impossible': 'palier « Élu » : exorcisme impossible (IGG p. 81-82)',
+  'data-tether-noospherique-absent': 'augmétique Data-Tether noosphérique absente (PL p. 97)'
+});
+
+/** Libellé français d'un motif de table interne affiché au journal (phénomènes / périls du Warp). */
+const LIBELLE_MOTIF_TABLE = Object.freeze({ phenomenes: 'Phénomènes psychiques', perils: 'Périls du Warp' });
+
 /** En jeu : ni mort, ni vaincu, ni enfui, ni retiré du service (familier, IPG p. 101). */
 export const enJeu = p => p && !['mort', 'vaincu', 'fui', 'retire-du-service'].includes(p.etat);
 /** Seul un participant actif a un tour. */
 export const peutAgir = p => p && p.etat === 'actif';
 export const acteurCourant = state => (state.ordre.length > state.indexTour ? participant(state, state.ordre[state.indexTour]) : null);
 
-/** Garde : bloque toute action tant qu'une décision est en attente (libellés français au journal, recette RV1). */
+/** Garde : bloque toute action tant qu'une décision est en attente (libellés français au journal, recettes RV1/RV5). */
 function refuserSiEnAttente(state) {
-  return state.enAttente ? noter(state, 'Une décision est en attente : résolvez-la (inverser le jet / trancher l’égalité / résoudre l’égalité d’Initiative) avant toute autre action.', 'erreur') : null;
+  return state.enAttente ? noter(state, 'Faites d\'abord le choix en attente ci-dessus.', 'erreur') : null;
 }
 
 const CAMP_SURPRENANT = surprise => (surprise === 'pj' ? 'pj' : 'ennemi');
@@ -311,7 +348,7 @@ function appliquerEtatInterne(s, id, etatId, niveau = 'mineur', des = null) {
       const seuil = seuilDe(cible, resDef.competence, resDef.caracFallback);
       const jet = d100(des, { id, competence: resDef.competence, motif: 'resistance-etat', etat: etatId });
       const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // p. 314 : Test Intermédiaire (+0)
-      const r0 = noter(s, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à ${etatId}, option p. 314).`, 'test');
+      const r0 = noter(s, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à la condition « ${ETAT_DEFS[etatId]?.libelle ?? etatId} », option p. 314).`, 'test');
       if (ap.reussi) return r0; // p. 314 : la condition est évitée
       return appliquerEtatInterne(r0, id, etatId, niveau, null);
     }
@@ -387,7 +424,7 @@ function enregistrerCritique(s, id, localisation, severite, des = null) {
   let q = participant(r, id);
   if (q.kind === 'PJ' && !q.aSubiPremiereCritique) {
     r = maj(r, id, { aSubiPremiereCritique: true });
-    r = ajusterSuperioriteInterne(r, -1, `première blessure critique de ${q.nom} (p. 197)`); // p. 197 : -1 la première fois
+    r = ajusterSuperioriteInterne(r, -1, `première blessure critique ${de(q.nom)} (p. 197)`); // p. 197 : -1 la première fois
   }
   q = participant(r, id);
   if (entree.mortImmediate) {
@@ -441,7 +478,7 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
     degatsAAppliquer = armureEffective !== null
       ? resoudreDegats({ degatsBase: champRes.degatsApresChamp, dr: 0, armureEffective })
       : champRes.degatsApresChamp;
-    r = noter(r, `Champ de force de ${c.nom} (${c.champForce.id}) : ${champRes.reduction ?? 0} dégâts absorbés, ${champRes.degatsApresChamp} restants${champRes.surcharge ? ' — Surcharge, le champ s\'effondre (hors service, p. 142)' : ''} (p. 142).`, 'protection');
+    r = noter(r, `Champ de force ${de(c.nom)} : ${champRes.reduction ?? 0} dégâts absorbés, ${champRes.degatsApresChamp} restants${champRes.surcharge ? ' — Surcharge, le champ s\'effondre (hors service, p. 142)' : ''} (p. 142).`, 'protection');
     if (champRes.surcharge || champRes.horsService) {
       r = maj(r, cibleId, { champForce: { ...c.champForce, actif: false, horsService: true } });
     }
@@ -486,7 +523,7 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
       const nbEtatsAvant = participant(r, cibleId).etats.length;
       r = appliquerEtatInterne(r, cibleId, etatId, 'mineur', des); // durée par défaut : 1 round, p. 124
       if (participant(r, cibleId).etats.length !== nbEtatsAvant) {
-        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${etatId} (Inflict, p. 124).`, 'etat');
+        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId} (Inflict, p. 124).`, 'etat');
       }
     }
   }
@@ -569,7 +606,7 @@ function appliquerMaladresse(s, id, arme, des) {
   // p. 125 : Reliable — sur une maladresse, 1d10, sur 4+ la maladresse est ignorée
   if (aTrait(arme, 'reliable')) {
     const jetR = lancerDes(des, '1d10', { id, motif: 'reliable' });
-    if (jetR >= 4) return noter(r, `Maladresse de ${p.nom} (1d10=${jet}) annulée par Reliable (1d10=${jetR} >= 4, p. 125).`, 'resultat');
+    if (jetR >= 4) return noter(r, `Maladresse ${de(p.nom)} (1d10=${jet}) annulée par Reliable (1d10=${jetR} >= 4, p. 125).`, 'resultat');
   }
   // p. 125 : Unstable — 5+ sur la table, l'arme se détruit et inflige ses dégâts au bras qui la tient
   if (aTrait(arme, 'unstable') && jet >= 5) {
@@ -583,7 +620,7 @@ function appliquerMaladresse(s, id, arme, des) {
     return appliquerDegatsCible(r, id, { degats: deg, coupCritique: false, localisation: loc, arme: null, des }).state;
   }
   const entree = consulterMaladresse(jet); // p. 355
-  r = noter(r, `Maladresse de ${p.nom} (1d10=${jet}) : ${entree.nom} (p. 355).`, 'maladresse');
+  r = noter(r, `Maladresse ${de(p.nom)} (1d10=${jet}) : ${entree.nom} (p. 355).`, 'maladresse');
   switch (entree.effet) {
     case 'initiativeBas': // p. 355 : bas de l'ordre d'Initiative au prochain round
       r = maj(r, id, { maladresseInitBas: true });
@@ -609,7 +646,7 @@ function appliquerMaladresse(s, id, arme, des) {
       const loc = localisationDuJet(lancerDes(des, '1d10', { id, motif: 'armure-localisation' }));
       if (armureDe(p, loc) > 0) {
         r = reduireArmure(r, id, loc, 1);
-        r = noter(r, `Armure de ${p.nom} en ${loc} réduite de 1 (p. 355).`, 'alerte');
+        r = noter(r, `Armure ${de(p.nom)} en ${loc} réduite de 1 (p. 355).`, 'alerte');
       } else {
         r = appliquerDegatsCible(r, id, { degats: 1, coupCritique: false, localisation: loc, arme: null, des }).state;
       }
@@ -752,7 +789,11 @@ export function definirOptionsRegles(state, patch = {}) {
   if (refus) return refus;
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) throw new RangeError('definirOptionsRegles exige un objet de patch (ex. { tirEnMelee: true }).');
   const options = { ...(state.options ?? {}), ...clone(patch) }; // repli v1 : champ `options` absent
-  return noter({ ...state, options }, `Options de règles mises à jour : ${Object.entries(patch).map(([k, v]) => `${k}=${v}`).join(', ')} (p. 314).`, 'option');
+  const texteMaj = Object.entries(patch).map(([k, v]) => {
+    const o = OPTION_REGLE_JOURNAL[k];
+    return o ? `${o.libelle} ${v ? 'activée' : 'désactivée'} (${o.page})` : `« ${k} » ${v ? 'activée' : 'désactivée'}`;
+  }).join(', ');
+  return noter({ ...state, options }, `Options de règles mises à jour : ${texteMaj}.`, 'option');
 }
 
 /**
@@ -1001,7 +1042,7 @@ function debutTour(s, id, des) {
       // p. 95 : Rouleau consacré — choix du porteur à relayer (relancerScroll) ; le reste du début
       // de tour (Désespéré, etc.) est quand même appliqué
       r = { ...majActeur(r, id, res.acteur), enAttente: { type: 'relance-scroll', action: 'perilsWarp', params: { id, consecratedScroll: true }, jetScroll: res.jetScroll, motif: res.motif, jets: mem.vus } };
-      r = noter(r, `Périls du Warp de ${q.nom} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+      r = noter(r, `Périls du Warp ${de(q.nom)} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95).`, 'alerte');
     } else {
       r = majActeur(r, id, res.acteur); // p. 166 : dégâts/états/Corruption appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
       r = noter(r, `Périls du Warp pour ${q.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
@@ -1149,12 +1190,12 @@ function chuteCavalier(s, cavalierId, motif, des) {
     r = maj(r, cavalierId, { montureId: null, sanglage: false });
     r = maj(r, monture.id, { monteePar: null });
     r = appliquerEtatInterne(r, cavalierId, 'a-terre', 'mineur', des);
-    r = noter(r, `${cav.nom} tombe de ${monture.nom} et est À terre à portée Immédiate de la monture (p. 203).`, 'alerte');
+    r = noter(r, `${cav.nom} tombe ${de(monture.nom)} et est À terre à portée Immédiate de la monture (p. 203).`, 'alerte');
   } else if (motif === 'a-terre') {
     // p. 203 : le cavalier saute de sa monture et retombe sur ses pieds (à portée Immédiate)
     r = maj(r, cavalierId, { montureId: null, sanglage: false });
     r = maj(r, monture.id, { monteePar: null });
-    r = noter(r, `${cav.nom} saute de ${monture.nom} et retombe sur ses pieds à portée Immédiate (p. 203).`, 'action');
+    r = noter(r, `${cav.nom} saute ${de(monture.nom)} et retombe sur ses pieds à portée Immédiate (p. 203).`, 'action');
   }
   return r;
 }
@@ -1177,7 +1218,8 @@ export function definirTraitsZone(state, zoneId, traits) {
   if (refus) return refus;
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
   const s = { ...state, zones: state.zones.map(z => (z.id === zoneId ? { ...z, traits: clone(traits) } : z)) };
-  return noter(s, `Traits de la zone ${zoneId} : ${traits.map(t => t.id).join(', ') || 'aucun'} (p. 204).`, 'zone');
+  const zone = s.zones.find(z => z.id === zoneId);
+  return noter(s, `Traits de la zone ${zone?.nom ?? zoneId} : ${traits.map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}` : t.id)).join(', ') || 'aucun'} (p. 204).`, 'zone');
 }
 
 /** Engage deux participants (p. 212). */
@@ -1380,7 +1422,7 @@ export function attaquerMelee(state, params, des) {
   const v = validerAttaquant(state, params, 'melee');
   if (v.erreur) return noter(state, v.erreur, 'erreur');
   const { p, cible, arme } = v;
-  if (cible.zoneId !== p.zoneId) return noter(state, `${cible.nom} n'est pas dans la zone de ${p.nom} : mêlée impossible (portée immédiate, p. 207, 211).`, 'erreur');
+  if (cible.zoneId !== p.zoneId) return noter(state, `${cible.nom} n'est pas dans la zone ${de(p.nom)} : mêlée impossible (portée immédiate, p. 207, 211).`, 'erreur');
   if (!['opposition', 'esquive', 'aucune'].includes(params.modeDefense ?? 'opposition')) throw new RangeError(`modeDefense inconnu : ${params.modeDefense} (p. 211).`);
   const modeDefense = estCibleIncapable(cible) ? 'aucune' : (params.modeDefense ?? 'opposition'); // p. 199, 357 : la cible ne peut opposer
   const avantages = collecterAvantages(p, params.avantages ?? []);
@@ -1477,10 +1519,10 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
     const bRend = resoudreBouclier({ rating: ratingBouclier, rend: Number(rendTrait.valeur) || 0 });
     if (bRend.detruit) {
       r = maj(r, cible.id, { bouclier: { ...cible.bouclier, rating: 0 } });
-      r = noter(r, `Le bouclier de ${cible.nom} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
+      r = noter(r, `Le bouclier ${de(cible.nom)} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
     }
     annuleeParBouclier = bRend.annulee;
-    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier de ${cible.nom} (p. 142).`, 'protection');
+    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier ${de(cible.nom)} (p. 142).`, 'protection');
   }
   const degats = touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drNet, armureEffective }) : 0; // p. 211
   // p. 213 : double + DR positif = critique, même en perdant le test opposé ; p. 214-215, 357 :
@@ -1625,7 +1667,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   let bonusBouclier = 0;
   if (c.bouclier && (c.bouclier.rating ?? 0) > 0 && participant(r, p.id).zoneId !== c.zoneId && c.bouclierZoneBloquee === participant(r, p.id).zoneId) {
     bonusBouclier = resoudreBouclier({ rating: c.bouclier.rating, attaqueDistanceHorsZone: true }).bonusArmure;
-    if (bonusBouclier > 0) r = noter(r, `Bouclier de ${c.nom} parant la zone ${participant(r, p.id).zoneId} : +${bonusBouclier} armure contre ce tir (p. 142).`, 'protection');
+    if (bonusBouclier > 0) r = noter(r, `Bouclier ${de(c.nom)} parant la zone ${r.zones.find(z => z.id === participant(r, p.id).zoneId)?.nom ?? participant(r, p.id).zoneId} : +${bonusBouclier} armure contre ce tir (p. 142).`, 'protection');
   }
   const { armureEffective } = calculerArmureEffective({ armureBase: armureDe(c, loc) + bonusBouclier, couvert, traitsArme: arme.traits, ignoreCouvert });
   const degatsBase = (arme.degatsBase ?? 0) + cout.bonusDegats; // p. 212 : dégâts de l'arme (+ mode de tir)
@@ -1639,10 +1681,10 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     const bRend = resoudreBouclier({ rating: ratingBouclier, rend: Number(rendTrait.valeur) || 0 });
     if (bRend.detruit) {
       r = maj(r, cible.id, { bouclier: { ...c.bouclier, rating: 0 } });
-      r = noter(r, `Le bouclier de ${c.nom} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
+      r = noter(r, `Le bouclier ${de(c.nom)} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
     }
     annuleeParBouclier = bRend.annulee;
-    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier de ${c.nom} (p. 142).`, 'protection');
+    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier ${de(c.nom)} (p. 142).`, 'protection');
   }
   const degats = touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
   // p. 213 : double + DR positif = critique, même en ratant ; p. 214-215 : le critique automatique
@@ -1653,7 +1695,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   if (ballePerdue && !params.ballePerdueId && tirMelee.candidats.length > 1) {
     // p. 314 : plusieurs engagés éligibles pour la balle perdue -> le MJ choisit (choisirTirEnMelee)
     return noter({ ...r, enAttente: { type: 'tir-en-melee', action: 'attaquerDistance', params: clone(params), apercus: { attaque: apA, defense: apD }, candidats: [...tirMelee.candidats] } },
-      `Tir en mêlée (option p. 314) : la balle perdue peut toucher ${tirMelee.candidats.map(id => participant(r, id)?.nom ?? id).join(', ')} — choisirTirEnMelee requis.`, 'alerte');
+      `Tir en mêlée (option p. 314) : la balle perdue peut toucher ${tirMelee.candidats.map(id => participant(r, id)?.nom ?? id).join(', ')} — choisissez la victime de la balle perdue (p. 314).`, 'alerte');
   }
   // p. 314 : balle perdue — un seul engagé éligible, ou choix du MJ fait (params.ballePerdueId)
   const victime = ballePerdue ? participant(r, params.ballePerdueId ?? tirMelee.candidats[0]) : c;
@@ -1662,7 +1704,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     if (ballePerdue && victime && victime.id !== c.id) {
       armEffV = calculerArmureEffective({ armureBase: armureDe(victime, loc), couvert: 0, traitsArme: arme.traits, ignoreCouvert: true }).armureEffective;
       degatsV = resoudreDegats({ degatsBase, dr: drFinal, armureEffective: armEffV });
-      r = noter(r, `Balle perdue (option p. 314) : ${victime.nom} est touché à la place de ${c.nom}.`, 'alerte');
+      r = noter(r, `Balle perdue (option p. 314) : ${victime.nom} est touché à la place ${de(c.nom)}.`, 'alerte');
     }
     r = appliquerDegatsCible(r, (victime ?? c).id, {
       degats: degatsV, degatsBase: (touche && !annuleeParBouclier) || (ballePerdue && victime) ? degatsBase : null, dr: drFinal, armureEffective: armEffV,
@@ -1857,7 +1899,7 @@ export function seDesengager(state, { id, cibleId = null }) {
   } else {
     s = { ...s, engages: s.engages.filter(([a, b]) => a !== id && b !== id) };
   }
-  return noter(s, `${v.p.nom} se désengage${cibleId ? ` de ${participant(s, cibleId)?.nom ?? cibleId}` : ''} (p. 207).`, 'action');
+  return noter(s, `${v.p.nom} se désengage${cibleId ? ` ${de(participant(s, cibleId)?.nom ?? cibleId)}` : ''} (p. 207).`, 'action');
 }
 
 /** Prendre l'initiative (p. 209) : agit en haut de l'ordre au prochain round. */
@@ -1908,7 +1950,7 @@ export function fuir(state, { id }) {
   r = { ...r, engages: r.engages.filter(([a, b]) => a !== id && b !== id) };
   const p = participant(r, id);
   if (p.camp === 'pj') {
-    r = ajusterSuperioriteInterne(r, -1, `fuite de ${p.nom}, membre du groupe (p. 197, 208)`);
+    r = ajusterSuperioriteInterne(r, -1, `fuite ${de(p.nom)}, membre du groupe (p. 197, 208)`);
   } else {
     r = gainsDefaiteEnnemi(r, p); // p. 197 : un ennemi qui fuit compte comme vaincu
   }
@@ -1959,7 +2001,7 @@ function finaliserPremiersSoins(s, params, ap, des) {
   if (mode === 'critique') {
     const c = participant(r, cible.id).critiques.find(x => x.traitementRequis && !x.traitee);
     r = maj(r, cible.id, { critiques: participant(r, cible.id).critiques.map(x => (x === c ? { ...x, traitee: true } : x)) });
-    r = noter(r, `Blessure critique « ${c.nom} » de ${cible.nom} traitée (p. 219).`, 'soin');
+    r = noter(r, `Blessure critique « ${c.nom} » ${de(cible.nom)} traitée (p. 219).`, 'soin');
     // p. 215 : un Mourant dont les critiques non traitées repassent sous le bonus d'E est stabilisé
     const cA = participant(r, cible.id);
     if (cA.etat === 'mourant' && critiquesNonTraitees(cA) <= cA.critiquesMax) {
@@ -2129,11 +2171,11 @@ export function depenserDestin(state, id, effet, params = {}, des = null) {
       const etat = params.etat;
       const cid = params.cibleId ?? id;
       const c = participant(state, cid);
-      if (!c || !c.etats.some(x => x.id === etat)) return noter(state, `${c?.nom ?? cid} n'a pas la condition « ${etat} ».`, 'erreur');
+      if (!c || !c.etats.some(x => x.id === etat)) return noter(state, `${c?.nom ?? cid} n'a pas la condition « ${ETAT_DEFS[etat]?.libelle ?? etat} ».`, 'erreur');
       let r = debiter(state);
       r = retirerEtatInterne(r, cid, etat);
       if (etat === 'a-terre') r = maj(r, cid, { blessures: Math.max(0, (participant(r, cid).blessures ?? 0) - 1) }); // p. 220 : retirer À terre -> regagne 1 blessure
-      return noter(r, `Condition « ${etat} » retirée de ${c.nom} (Destin, p. 220).`, 'destin');
+      return noter(r, `Condition « ${ETAT_DEFS[etat]?.libelle ?? etat} » retirée ${de(c.nom)} (Destin, p. 220).`, 'destin');
     }
     default:
       throw new RangeError(`Effet de Destin inconnu : ${effet} (p. 220).`);
@@ -2253,11 +2295,11 @@ export function purgerWarp(state, params, des) {
   }
   if (res.enAttenteRelanceScroll) {
     return noter({ ...state, enAttente: { type: 'relance-scroll', action: 'purgerWarp', params: clone(params), jetScroll: res.jetScroll, motif: res.motif, jets: mem.vus } },
-      `Purgation de ${p.nom} : jet de ${res.motif} 1d100=${res.jetScroll}, relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+      `Purgation ${de(p.nom)} : jet de ${LIBELLE_MOTIF_TABLE[res.motif] ?? res.motif} 1d100=${res.jetScroll}, relance du Rouleau consacré en attente (p. 95).`, 'alerte');
   }
   let r = majActeur(state, id, res.acteur);
   if (res.test) r = noter(r, `${p.nom} — Discipline (Psychique) ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
-  else r = noter(r, `Purgation hors combat de ${p.nom} : Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
+  else r = noter(r, `Purgation hors combat ${de(p.nom)} : Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
   for (const ph of res.phenomenes ?? []) r = noter(r, `Phénomène psychique : ${ph.nom} (p. 164).`, 'alerte');
   if (res.perils) r = noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 164-166).`, 'alerte');
   if (res.blessuresFamilier) r = noter(r, `Le familier subit ${res.blessuresFamilier} blessure(s) (Purgation aidée, p. 108).`, 'alerte');
@@ -2273,7 +2315,9 @@ export function cesserPouvoirSoutenu(state, { id, pouvoirId } = {}) {
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
   const res = cesserSoutien(versActeur(p), pouvoirId);
   const r = majActeur(state, id, res.acteur);
-  return noter(r, `${p.nom} cesse de soutenir ${pouvoirId ?? 'tous ses pouvoirs'} (p. 162).`, 'action');
+  const nomPouvoir = pouvoirId == null ? 'tous ses pouvoirs'
+    : (p.pouvoirsSoutenus ?? []).find(s => s.id === pouvoirId)?.nom ?? 'ce pouvoir';
+  return noter(r, `${p.nom} cesse de soutenir ${nomPouvoir} (p. 162).`, 'action');
 }
 
 /** Applique verifierDepassementWarp (p. 166) à un participant (rejeu avec optionId, VERIF-I10). */
@@ -2301,7 +2345,7 @@ function appliquerPerilsWarp(state, params, des) {
   const res = resoudrePerilsWarp(versActeur(p), params ?? {}, mem.des);
   if (res.enAttenteRelanceScroll) {
     return noter({ ...state, enAttente: { type: 'relance-scroll', action: 'perilsWarp', params: clone(params), jetScroll: res.jetScroll, motif: res.motif, jets: mem.vus } },
-      `Périls du Warp de ${p.nom} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95) — relancerScroll.`, 'alerte');
+      `Périls du Warp ${de(p.nom)} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95).`, 'alerte');
   }
   let r = majActeur(state, p.id, res.acteur); // p. 166 : Corruption/états appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
   return noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
@@ -2334,15 +2378,15 @@ export function exposerCorruption(state, params, des) {
     ?? (p.montureId ? participant(state, p.montureId) : null);
   if (monture && (params?.origine === 'monture-liee' || params?.origine === monture.id)
       && estImmuniseCorruptionMontureLiee(p, monture)) {
-    return noter(state, `${p.nom} est immunisé à la Source de Corruption de ${monture.nom} (monture liée, au moins 2 Corruption, IGG p. 173) : aucun gain.`, 'corruption');
+    return noter(state, `${p.nom} est immunisé à la Source de Corruption ${de(monture.nom)} (monture liée, au moins 2 Corruption, IGG p. 173) : aucun gain.`, 'corruption');
   }
   const res = resoudreExpositionCorruption({ acteur: versActeur(p), ...params }, des);
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'exposerCorruption', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
   let r = maj(state, p.id, { corruption: res.corruptionApres });
-  r = noter(r, `${p.nom} subit une exposition ${res.niveauEffectif} à la Corruption : +${res.gain} = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''} (p. ${res.page}).`, 'corruption');
-  if (res.depasseSeuil) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil à lancer (testerSeuilCorruption, p. 221).`, 'alerte');
+  r = noter(r, `${p.nom} subit une exposition ${LIBELLE_NIVEAU_EXPOSITION[res.niveauEffectif] ?? res.niveauEffectif} à la Corruption : +${res.gain} = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''} (p. ${res.page}).`, 'corruption');
+  if (res.depasseSeuil) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil de Corruption à lancer (p. 221).`, 'alerte');
   return r;
 }
 
@@ -2444,7 +2488,7 @@ export function executerRiteBinaire(state, params, des) {
   }
   let r = noter(state, `${v.p.nom} — rite binaire (${params?.competence ?? 'Tech'}) ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, PL p. 125).`, 'test');
   if (res.maladresse && res.fumble) r = noter(r, `Maladresse : Tech Fumble 1d100=${res.fumble.jetRetenu} -> ${res.fumble.entree?.nom ?? ''} (PL p. 125).`, 'alerte');
-  if (res.risqueExpositionCorruption) r = noter(r, `Risque d'exposition à la Corruption (PL p. 125-126) : exposerCorruption à lancer.`, 'alerte');
+  if (res.risqueExpositionCorruption) r = noter(r, `Risque d'exposition à la Corruption (PL p. 125-126) : une exposition à la Corruption est à lancer (p. 221).`, 'alerte');
   return r;
 }
 
@@ -2466,7 +2510,7 @@ export function connecterNoosphere(state, params, des) {
   let r = maj(state, id, { connecteNoosphere: res.connecte === true });
   r = noter(r, res.ok
     ? `${v.p.nom} — Discipline (Sang-froid) ${res.test.jet} : ${res.test.reussi ? 'connexion acceptée' : 'connexion rejetée'} (PL p. 131).`
-    : `${v.p.nom} ne peut pas se connecter à la noosphère (data-tether absent, PL p. 97, 131).`, 'test');
+    : `${v.p.nom} ne peut pas se connecter à la noosphère (augmétique Data-Tether noosphérique requise, PL p. 97, 131).`, 'test');
   return r;
 }
 
@@ -2514,8 +2558,8 @@ export function initierPossession(state, { id, demon = null, bruleDestin = false
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
   const res = moteurInitierPossession({ acteur: versActeur(p), demon, options: state.options ?? null, bruleDestin }, des);
   let r = majActeur(state, id, res.acteur);
-  if (!res.actif) r = noter(r, `Possession non initiée pour ${p.nom} (option possessionDemoniaque inactive, IGG p. 79).`, 'info');
-  else if (res.refusee) r = noter(r, `Possession refusée pour ${p.nom} : ${res.raison} (IGG p. 79, IPG p. 67).`, 'alerte');
+  if (!res.actif) r = noter(r, `Possession non initiée pour ${p.nom} (option « Possession démoniaque » inactive, IGG p. 79).`, 'info');
+  else if (res.refusee) r = noter(r, `Possession refusée pour ${p.nom} : ${LIBELLE_RAISON[res.raison] ?? res.raison} (IGG p. 79, IPG p. 67).`, 'alerte');
   else r = noter(r, `${p.nom} est possédé${res.demonId ? ` par « ${res.demonId} »` : ''} : +${res.gain} Corruption = ${res.corruptionApres}, palier ${res.palier} (IGG p. 81).`, 'corruption');
   return r;
 }
@@ -2534,7 +2578,7 @@ export function resisterPossession(state, params, des) {
     return enAttenteMoteur(state, 'resisterPossession', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
   let r = majActeur(state, params.id, res.acteur);
-  if (!res.actif) r = noter(r, `Aucune résistance à opposer pour ${p.nom} : ${res.raison} (IGG p. 81).`, 'info');
+  if (!res.actif) r = noter(r, `Aucune résistance à opposer pour ${p.nom} : ${LIBELLE_RAISON[res.raison] ?? res.raison} (IGG p. 81).`, 'info');
   else if (res.impossible) r = noter(r, `${p.nom} (palier « ${res.palier} », IGG p. 82) : le démon a le contrôle total, aucun test.`, 'alerte');
   else if (res.bloque) r = noter(r, `${p.nom} : tentatives de résistance épuisées pour la journée (${res.tentativesRestantes}/${res.tentativesMax}, IGG p. 82).`, 'alerte');
   else r = noter(r, `${p.nom} résiste au démon (palier ${res.palier}) : test ${res.test.jet} -> ${res.reussi ? 'succès' : 'échec'}${res.controleDemon ? `, le démon prend le contrôle ${res.dureeControle?.valeur} ${res.dureeControle?.unite}` : ''}${res.gainCorruption ? `, +${res.gainCorruption} Corruption` : ''} (IGG p. ${res.page}).`, 'test');
@@ -2557,7 +2601,7 @@ export function dechainerDemon(state, params, des) {
     return enAttenteMoteur(state, 'dechainementDemon', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
   let r = majActeur(state, params.id, res.acteur);
-  if (!res.actif) r = noter(r, `Aucun démon à déchaîner pour ${p.nom} : ${res.raison} (IGG p. 81).`, 'info');
+  if (!res.actif) r = noter(r, `Aucun démon à déchaîner pour ${p.nom} : ${LIBELLE_RAISON[res.raison] ?? res.raison} (IGG p. 81).`, 'info');
   else r = noter(r, `${p.nom} déchaîne le démon (choix « ${res.choix} », palier ${res.palier}) : ${res.reussi ? 'succès' : 'échec'}${res.controleDemon ? `, le démon prend le contrôle ${res.dureeControle?.valeur} ${res.dureeControle?.unite}` : ''} ; +${res.gainCorruption} Corruption (IGG p. ${res.page}).`, 'corruption');
   return r;
 }
@@ -2574,9 +2618,9 @@ export function exorciserDemon(state, { id, progression = 0, drAjoute = null, co
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
   const res = resoudreExorcisme({ acteur: versActeur(p), progression, drAjoute, competence, options: state.options ?? null }, des);
   let r = majActeur(state, id, res.acteur);
-  if (!res.actif) r = noter(r, `Aucun exorcisme à mener pour ${p.nom} : ${res.raison} (IGG p. 82).`, 'info');
+  if (!res.actif) r = noter(r, `Aucun exorcisme à mener pour ${p.nom} : ${LIBELLE_RAISON[res.raison] ?? res.raison} (IGG p. 82).`, 'info');
   else if (res.impossible) r = noter(r, `Exorcisme impossible pour ${p.nom} (palier « ${res.palier} », IGG p. 81-82) : plus aucun espoir.`, 'alerte');
-  else r = noter(r, `Exorcisme de ${p.nom} (palier ${res.palier}) : progression ${res.progressionTotale}/${res.cibleCorruption} -> ${res.exorcise ? 'démon exorcisé, contrôle total retrouvé, talent Vase souillé offert (IPG p. 67)' : 'le démon résiste encore'} (IGG p. 82).`, res.exorcise ? 'corruption' : 'test');
+  else r = noter(r, `Exorcisme ${de(p.nom)} (palier ${res.palier}) : progression ${res.progressionTotale}/${res.cibleCorruption} -> ${res.exorcise ? 'démon exorcisé, contrôle total retrouvé, talent Vase souillé offert (IPG p. 67)' : 'le démon résiste encore'} (IGG p. 82).`, res.exorcise ? 'corruption' : 'test');
   return r;
 }
 
@@ -2589,7 +2633,7 @@ export function lierDemon(state, { roleDemon, progression = 0, drAjoute = 0, mal
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   const res = resoudreLienDemon({ roleDemon, progression, drAjoute, maladresse, options: state.options ?? null });
-  if (!res.actif) return noter(state, `Liaison de démon inactive (option possessionDemoniaque éteinte, IGG p. 83).`, 'info');
+  if (!res.actif) return noter(state, `Liaison de démon inactive (option « Possession démoniaque » éteinte, IGG p. 83).`, 'info');
   return noter(state, `Liaison d'un démon de rôle « ${res.roleDemon} » : progression ${res.progressionTotale}/${res.seuil} -> ${res.lie ? `lié (Corruption initiale de l’hôte de démon : ${res.corruptionInitiale})` : 'non encore lié'}${res.risquePhenomenesOuPerils ? ', maladresse : Phénomènes ou Périls possibles (p. 164-165)' : ''} (IGG p. 83).`, 'corruption');
 }
 
@@ -2638,7 +2682,7 @@ export function fortifySanctity(state, params, des) {
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'fortifySanctity', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
-  return noter(state, `${p.nom} — Fortifier la sainteté (${res.niveau}, ${res.competence}) ${res.test.jet} : ${res.reussi ? 'succès, l\'exposition est annulée' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, IPG p. 130).`, 'test');
+  return noter(state, `${p.nom} — Fortifier la sainteté (${LIBELLE_NIVEAU_EXPOSITION[res.niveau] ?? res.niveau}, ${res.competence}) ${res.test.jet} : ${res.reussi ? 'succès, l\'exposition est annulée' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, IPG p. 130).`, 'test');
 }
 
 // ---------------------------------------------------------------------------
@@ -2652,10 +2696,10 @@ export function basculerChampForce(state, { id, actif }) {
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (!p.champForce) return noter(state, `${p.nom} n'a pas de champ de force (p. 142).`, 'erreur');
-  if (p.champForce.horsService) return noter(state, `Le champ de force de ${p.nom} est hors service (Surcharge, p. 142) : réparation requise.`, 'erreur');
+  if (p.champForce.horsService) return noter(state, `Le champ de force ${de(p.nom)} est hors service (Surcharge, p. 142) : réparation requise.`, 'erreur');
   if (typeof actif !== 'boolean') throw new RangeError('basculerChampForce exige actif: true|false (p. 142).');
   const r = maj(state, id, { champForce: { ...p.champForce, actif } });
-  return noter(r, `Champ de force de ${p.nom} (${p.champForce.id}) ${actif ? 'activé' : 'désactivé'} (p. 142).`, 'action');
+  return noter(r, `Champ de force ${de(p.nom)} ${actif ? 'activé' : 'désactivé'} (p. 142).`, 'action');
 }
 
 /**
@@ -2707,7 +2751,7 @@ export function descendreDeMonture(state, { id } = {}) {
   const monture = participant(state, p.montureId);
   let r = maj(state, id, { montureId: null, sanglage: false });
   if (monture?.monteePar === id) r = maj(r, monture.id, { monteePar: null });
-  return noter(r, `${p.nom} descend de ${monture?.nom ?? p.montureId} (p. 203).`, 'action');
+  return noter(r, `${p.nom} descend ${de(monture?.nom ?? p.montureId)} (p. 203).`, 'action');
 }
 
 // ---------------------------------------------------------------------------
@@ -2737,7 +2781,7 @@ export function ajouterVehicule(state, vehicule) {
   const zoneId = vehicule.zoneId ?? state.zones[0]?.id;
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
   const v = { ...normaliserVehicule(vehicule), id: vehicule.id, zoneId };
-  return noter({ ...state, vehicules: [...(state.vehicules ?? []), v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${zoneId}, p. 225-226).`, 'vehicule');
+  return noter({ ...state, vehicules: [...(state.vehicules ?? []), v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${state.zones.find(z => z.id === zoneId)?.nom ?? zoneId}, p. 225-226).`, 'vehicule');
 }
 
 /** Embarque un participant sur un véhicule (p. 225-226) : poste 'conducteur' | 'equipage' | 'passager'. */
@@ -2887,7 +2931,7 @@ export function manoeuvreEvasiveVehicule(state, params, des) {
 function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des) {
   const victimesIds = Array.isArray(params?.victimesSpreadIds) ? params.victimesSpreadIds : [];
   if (victimesIds.length === 0) {
-    return noter(r, `Spread (p. 125) : les créatures en portée Immédiate de ${cible.nom}, autres que l'attaquant, subissent la moitié des dégâts — désigner les victimes via victimesSpreadIds.`, 'info');
+    return noter(r, `Spread (p. 125) : les créatures en portée Immédiate ${de(cible.nom)}, autres que l'attaquant, subissent la moitié des dégâts — désignez les victimes (p. 125).`, 'info');
   }
   const victimes = victimesIds.map(id => participant(r, id)).filter(Boolean);
   const sp = resoudreSpread({ degats: degatsTotal, victimes, attaquantId: pilote?.id ?? null }, des);
@@ -3132,7 +3176,7 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       }, des);
       r = remplacerVehicule(state, res.vehicule ?? v);
       if (res.vehicule?.horsDeControle) r = noter(r, `« ${v.nom} » part hors de contrôle (le conducteur a sauté, p. 70).`, 'alerte');
-      r = noter(r, `« Sauter sur un véhicule » de ${perso.nom} : Athlétisme ${res.test.jet} -> ${res.reussi ? 'succès' : `chute, ${res.degatsChute} dégâts`} (p. 70).`, 'test');
+      r = noter(r, `« Sauter sur un véhicule » ${de(perso.nom)} : Athlétisme ${res.test.jet} -> ${res.reussi ? 'succès' : `chute, ${res.degatsChute} dégâts`} (p. 70).`, 'test');
       if (res.chute && res.degatsChute > 0) {
         // p. 70 : la chute inflige des Dégâts égaux aux DR manqués à une localisation aléatoire,
         // réduits par l'armure de cette localisation (rien ne dit de l'ignorer)
@@ -3239,7 +3283,7 @@ export function resoudreInvocationDemon(state, params, des) {
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
   const { id, ...reste } = params ?? {};
   const res = moteurResoudreInvocationDemon({ acteur: versActeur(p), ...reste, options: state.options ?? null }, des);
-  if (!res.actif) return noter(state, `Invocation de démon de ${p.nom} : option possessionDemoniaque désactivée, aucun effet (p. 82).`, 'info');
+  if (!res.actif) return noter(state, `Invocation ${de(p.nom)} : option « Possession démoniaque » désactivée, aucun effet (p. 82).`, 'info');
   let r = maj(state, id, { corruption: res.corruptionApres });
   r = noter(r, `${p.nom} invoque un démon : +${res.gain} Corruption = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''}${res.manifeste ? ' — 100+ Corruption, le démon se manifeste' : ''} (p. 82).`, 'corruption');
   return r;
@@ -3301,7 +3345,7 @@ export function warpBuffer(state, { maitreId, familierId, excedent = null } = {}
   const res = moteurAppliquerWarpBuffer({ maitre: versActeur(m), familier: versActeur(f), excedent }, des);
   let r = majActeur(state, m.id, res.maitre);
   r = majActeur(r, f.id, res.familier);
-  return noter(r, `Warp Buffer : les Périls du Warp de ${m.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) frappent ${f.nom} : ${res.entree?.nom ?? ''} (p. 108, 165-166).`, 'alerte');
+  return noter(r, `Warp Buffer : les Périls du Warp ${de(m.nom)} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) frappent ${f.nom} : ${res.entree?.nom ?? ''} (p. 108, 165-166).`, 'alerte');
 }
 
 // ---------------------------------------------------------------------------
@@ -3352,7 +3396,7 @@ export function changerInstinctTechThrall(state, { technicienId, techThrallId, t
   const res = moteurChangerInstinctTechThrall({ technicien: versActeur(v.p), techThrall: versActeur(thrall), type, nouvelInstinct }, des);
   let r = majActeur(state, techThrallId, res.techThrall);
   const issue = res.reussi ? `succès, instinct « ${nouvelInstinct} »` : `échec, instinct inchangé${res.echecCritique ? ' (échec critique : le MJ choisit à la place)' : ''}`;
-  return noter(r, `${v.p.nom} change l'instinct ${type} de ${thrall.nom} : Tech (Automates) ${res.test.jet} -> ${issue} (PL p. 113).`, 'test');
+  return noter(r, `${v.p.nom} change l'instinct ${type} ${de(thrall.nom)} : Tech (Automates) ${res.test.jet} -> ${issue} (PL p. 113).`, 'test');
 }
 
 /**
@@ -3391,5 +3435,5 @@ export function verifierEntretienImpayeFamilier(state, { familierId, echecsConse
   if (res.perdu) r = appliquerChangementEtat(r, f.id, 'retire-du-service'); // p. 101 : « meurt ou est retiré du service »
   const issue = res.reussi ? 'succès, compteur remis à 0'
     : `échec ${res.echecsConsecutifsApres}/3${res.perdu ? ', le familier est retiré du service' : `, Exténué (${res.niveau})`}`;
-  return noter(r, `Entretien impayé de ${f.nom} : Endurance ${res.test.jet} -> ${issue} (p. 101).`, res.perdu ? 'alerte' : 'test');
+  return noter(r, `Entretien impayé ${de(f.nom)} : Endurance ${res.test.jet} -> ${issue} (p. 101).`, res.perdu ? 'alerte' : 'test');
 }
