@@ -1242,10 +1242,14 @@ function aveugleTestVue(ap) {
     if (!a || a.jet <= 5) return a; // p. 356 : 01-05 réussit
     const double = a.jet === 100 || a.jet % 11 === 0; // p. 213
     const combat = a.kind === 'melee' || a.kind === 'tir';
+    // Échec forcé : au mieux un échec marginal -0, comme 96-00 (p. 188) ; un DR positif ferait encore
+    // gagner un test opposé (p. 190) ou toucher en tir en mêlée (p. 314), recalculés sur le DR.
+    const dr = Math.min(Number(a.dr) || 0, 0);
     return {
       ...a,
+      dr,
       reussi: false,
-      palier: palierResultat(a.dr, false),
+      palier: palierResultat(dr, false),
       critique: false,
       maladresse: combat && (a.maladresseAuto || double)
     };

@@ -317,3 +317,43 @@ test('RV3-6 : la liste « Exécutant » du rite binaire ne propose que l’acteu
   const r = pur(s, st => R.executerRiteBinaire(st, { id: 'pj2' }, desScriptes({ d100: [50] })));
   assert.match(dernier(r).texte, /acteur courant/);
 });
+
+// Contre-vérification de RV3 (VERIF-RV3, écarts 1 et 2) : l'échec forcé par Aveuglé garde au mieux un DR -0
+// (p. 188, 356), sinon un DR positif fait encore gagner un test opposé (p. 190) ou toucher en tir en mêlée (p. 314).
+function desAveugle(d100) {
+  const j = [...d100];
+  return { d100() { const e = j.shift(); if (e === undefined) throw new RangeError('d100'); return e; }, lancer(x) { return /^\d+$/.test(x) ? Number(x) : 1; } };
+}
+const CARAC_AV = { CC: 40, CT: 50, F: 30, E: 40, Ag: 60, Int: 40, Per: 60, FM: 51, Soc: 40 };
+const profilAv = (id, extra = {}) => ({ id, nom: id, kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale', carac: { ...CARAC_AV },
+  competences: {}, armure: 0, armes: [], resolution: 3, destinMax: 3, source: 'test', ...extra });
+
+test('RV3-5c : Aveuglé + option Tir en mêlée — un jet de 30 sur Tir 80 ne touche pas (p. 314, 356)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilAv('tireur', { carac: { ...CARAC_AV, Ag: 70 }, competences: { 'Tir (Pistolet)': 80 }, armes: ['pistolet-laser'] }));
+  reserve = ajouterProfil(reserve, profilAv('cible', { kind: 'PNJ', camp: 'ennemi', carac: { ...CARAC_AV, Ag: 30, E: 60 } }));
+  reserve = ajouterProfil(reserve, profilAv('allie', { carac: { ...CARAC_AV, Ag: 20 } }));
+  let s = R.composerRencontre(reserve, ['tireur', 'cible', 'allie'], { zones: [{ id: 'zone-1', nom: 'Zone 1', traits: [] }] });
+  s = R.commencerRound(s);
+  s = R.appliquerEtat(s, { id: 'tireur', etat: 'aveugle' });
+  s = { ...s, options: { ...(s.options ?? {}), tirEnMelee: true } };
+  s = R.engager(s, 'allie', 'cible');
+  const r = R.attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-laser', modeDefense: 'aucune' }, desAveugle([30, 50, 50, 50]));
+  assert.equal(r.participants.find(p => p.id === 'cible').blessures, 0, 'la cible n’est pas touchée');
+  assert.notEqual(r.enAttente?.type, 'tir-en-melee', 'pas de balle perdue : le tir est raté, pas dévié');
+  assert.doesNotMatch(r.journal.slice(-4).map(j => j.texte).join('\n'), /échec DR \+[1-9]/, 'aucun échec affiché avec un DR positif');
+});
+
+test('RV3-5d : Aveuglé — une Vigilance (Vue) forcée en échec perd le test opposé contre une réussite (p. 190, 356)', () => {
+  let reserve = reserveDeDepart();
+  reserve = ajouterProfil(reserve, profilAv('guetteur', { carac: { ...CARAC_AV, Ag: 70 }, competences: { 'Vigilance (Vue)': 80 } }));
+  reserve = ajouterProfil(reserve, profilAv('rodeur', { kind: 'PNJ', camp: 'ennemi', carac: { ...CARAC_AV, Ag: 30 }, competences: { 'Discrétion': 50 } }));
+  let s = R.composerRencontre(reserve, ['guetteur', 'rodeur'], { zones: [{ id: 'zone-1', nom: 'Zone 1', traits: [] }] });
+  s = R.commencerRound(s);
+  s = R.appliquerEtat(s, { id: 'guetteur', etat: 'aveugle' });
+  const r = R.testOppose(s, { idA: 'guetteur', competenceA: 'Vigilance (Vue)', caracFallbackA: 'Per', idB: 'rodeur', competenceB: 'Discrétion', caracFallbackB: 'Ag' }, desAveugle([30, 30]));
+  const texte = r.journal.slice(-3).map(j => j.texte).join('\n');
+  assert.doesNotMatch(texte, /guetteur (gagne|l’emporte|l'emporte)/i, texte);
+  assert.match(texte, /rodeur/);
+  assert.doesNotMatch(texte, /échec DR \+[1-9]/, 'aucun échec affiché avec un DR positif');
+});

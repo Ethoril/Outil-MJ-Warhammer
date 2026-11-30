@@ -1000,7 +1000,7 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  * - « Forger son âme » (Brûler 1 Destin, p. 220) : le choix se fait APRÈS le tirage, et seulement
  *   quand la Dissolution tire une Mutation (pas une Malignité) :
  *   - `forgerAme: true` + dissolution `mutation` -> la mutation est refusée : `forgerAme: true`,
- *     `perteCorruption: 0`, acteur inchangé (p. 220 : « on ne mutate pas, donc on ne perd aucune
+ *     `perteCorruption: 0`, acteur inchangé (p. 220 : « la mutation est refusée, donc on ne perd aucune
  *     Corruption »), la dissolution reste tirée et rapportée ;
  *   - `forgerAme` absent (`undefined`, distinct de `false`) + dissolution `mutation` ->
  *     `{ enAttenteForgerAme: true, acteurApres }` (`acteur` = acteur inchangé) : le MJ choisit ;
@@ -1134,7 +1134,7 @@ export function resoudreTestSeuilCorruption(params, des) {
       ...resFinal,
       acteur: acteurBase,
       forgerAme: true,
-      perteCorruption: 0, // p. 220 : on ne mutate pas, donc on ne perd aucune Corruption
+      perteCorruption: 0, // p. 220 : la mutation est refusée, donc on ne perd aucune Corruption
       depasseSeuil: corruptionAvant > seuilC,
       progenitureChaos: possessionActive ? false : limiteAme(acteurBase),
       ...(possessionActive ? { palierPossession: acteurBase.possession?.palier ?? null } : {})

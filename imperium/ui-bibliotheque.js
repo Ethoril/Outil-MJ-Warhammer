@@ -38,6 +38,7 @@ import {
   filtrerBestiaire, trouverArmeCatalogue, livreDeProfil, idDossierDe
 } from './donnees/catalogue.js';
 import { MUNITIONS_CORE, MODIFICATIONS_ARMES_CORE } from './donnees/armes-core.js';
+import { seuilWarpDe } from './psychique.js';
 import { MUNITIONS_MECHANICUS } from './donnees/armes-mechanicus.js';
 import { MUNITIONS_MACHARIAN, MODIFICATIONS_ARMES_MACHARIAN } from './donnees/armes-macharian.js';
 import { MUNITIONS_INQUISITION } from './donnees/armes-inquisition.js';
@@ -227,7 +228,7 @@ function ficheProfil(profil) {
       ` (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + esc(a.note) : ''}`;
   }).join(' ; ');
   const psyker = profil.psyker
-    ? `Psyker${profil.psyker.assermente ? ' assermenté' : ''} : Seuil Warp +${profil.psyker.seuilWarpBonus ?? 0}, pouvoirs : ${(profil.psyker.pouvoirs ?? []).join(', ')}`
+    ? `Psyker${profil.psyker.assermente ? ' assermenté' : ''} : Seuil Warp ${seuilWarpDe(profil)}, pouvoirs : ${(profil.psyker.pouvoirs ?? []).join(', ')}`
     : null;
   const lignes = [
     ['Livre / dossier', `${livreDeProfil(profil)} / ${profil.dossier ?? ''}`],

@@ -31,7 +31,7 @@
  *   traits?, warpRating?, note? }` ; pour la mêlée, `degatsBase` est la partie hors bonus de F
  *   (le livre imprime « X + SL » avec le bonus de F inclus, p. 316).
  * - `psyker` : `{ assermente, seuilWarpBonus, pouvoirs }` (p. 161-163) ; le Seuil Warp imprimé
- *   (12 = 2 x bonus de FM 6, Navigator p. 201) = bonus de FM + `seuilWarpBonus` ;
+ *   (12 = 2 x bonus de FM 6, Navigator p. 201) = 2 × bonus de FM (assermenté, p. 115) + `seuilWarpBonus` ;
  *   `pouvoirs` = ids des catalogues pouvoirs-core-1.js / pouvoirs-core-2.js.
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });

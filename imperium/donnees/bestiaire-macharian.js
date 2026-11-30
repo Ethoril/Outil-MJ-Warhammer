@@ -31,8 +31,8 @@
  *   partie hors bonus de F (le livre imprime « X + différence de DR » avec le bonus de F
  *   inclus, p. 316 du Livre de base).
  * - `psyker` : `{ assermente, seuilWarpBonus, pouvoirs }` (p. 161-163 du Livre de base) ;
- *   Sanctioned Psyker p. 103 : Seuil Warp 10 = 2 x bonus de FM 5 (assermenté), soit
- *   seuilWarpBonus 5.
+ *   Sanctioned Psyker p. 103 : Seuil Warp 10 = 2 x bonus de FM 5, le doublement venant de
+ *   `assermente` (Livre de base p. 115), donc seuilWarpBonus 0.
  * - `champForce` (p. 142 du Livre de base) : Fence p. 99 porte un champ réfracteur actif,
  *   armure imprimée « 1 + 1d10 » = armure 1 + protection « 1d10 » du champ (table p. 142 :
  *   Refractor Field 1d10, Overload 10) ; `resoudreChampForce` réduit avant l’armure, donc

@@ -28,7 +28,7 @@
  *    ajouteBF, portee, traits?, warpRating? }` ; pour la mêlée, `degatsBase` est la partie hors
  *   bonus de F (le livre imprime « X + différence de DR » avec le bonus de F inclus, p. 316).
  * - `psyker` : `{ assermente, seuilWarpBonus, pouvoirs }` (p. 161-163) ; le Seuil Warp imprimé
- *   (12 = 2 x bonus de FM, psyker assermenté p. 320-321) = bonus de FM + `seuilWarpBonus` ;
+ *   (12 = 2 x bonus de FM, psyker assermenté p. 320-321) = 2 × bonus de FM (assermenté, p. 115) + `seuilWarpBonus` ;
  *   `pouvoirs` = ids des catalogues pouvoirs-core-1.js / pouvoirs-core-2.js.
  * - Gun Servitor et Medicae Servitor (p. 323) : le livre n'y imprime pas de table de
  *   caractéristiques ; la ligne du Serviteur (p. 323) est reprise, avec le rôle imprimé
