@@ -243,6 +243,15 @@ async function v25(ctx) {
     }
     remarques.push(`Tir en mêlée (jet 71, Tir 80, 2 engagés) : ${jTir.split('\n').find(l => /Tir en mêlée/.test(l)) ?? '—'} / ${jBalle.split('\n').filter(l => /Balle perdue|subit/.test(l)).join(' / ')}`);
 
+    // Parer une zone avec le bouclier (p. 142, 207) : bouton sur la ligne du porteur (RV4) — joué AVANT la destruction du bouclier.
+    const btnParer = page.locator('[data-action="parer-bouclier-zone"][data-id="porte-bouclier"]');
+    if (!await btnParer.count()) ecarts.push('Bouclier : aucun bouton « parer une zone » sur la ligne du porteur (p. 142 : +valeur d\'armure contre les tirs d\'une zone, p. 207) ; parerBouclierZone n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
+    else {
+      const jParer = await nouvelles(page, () => btnParer.click());
+      remarques.push(`Parer la zone au bouclier : ${jParer.replace(/\n/g, ' / ').slice(0, 300)}`);
+      if (!/pare la zone/i.test(jParer) || !/p\. 142/.test(jParer)) ecarts.push(`Parer une zone au bouclier : attendu « pare la zone … (+rating, p. 142, 207) » au journal ; journal : ${jParer.slice(0, 300)}`);
+    }
+
     // 2. Bouclier : attaque de mêlée à la hache (Rend 1) contre Porte-bouclier qui pare à la Mêlée (p. 142).
     await page.locator('#engager-a').selectOption('tireur-heretique');
     await page.locator('#engager-b').selectOption('porte-bouclier');
@@ -270,12 +279,18 @@ async function v25(ctx) {
       if (!/détruit/.test(jBouclier)) ecarts.push(`Bouclier : attendu « bouclier détruit » contre une attaque Rend (p. 142) ; journal : ${jBouclier.slice(0, 300)}`);
       if (/Porte-bouclier subit [1-9]/.test(jBouclier)) ecarts.push('Bouclier : Rend 1 <= valeur du bouclier, l\'attaque devait être sans effet (p. 142) ; des dégâts sont appliqués.');
     }
-    // Parer une zone avec le bouclier (p. 142, 207) : action présente dans l'interface ?
-    const parer = await page.locator('#carte-action').getByText(/parer|bouclier/i).count();
-    if (!parer) ecarts.push('Bouclier : aucune action « parer une zone » (p. 142 : +valeur d\'armure contre les tirs d\'une zone) dans l\'interface ; parerBouclierZone n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
-    // Activer/désactiver un champ de force (action gratuite, p. 142) : accès par l'interface ?
-    const basculer = await page.locator('[data-action*="champ"]').count();
-    if (!basculer) ecarts.push('Champ de force : aucun bouton pour l\'activer ou le désactiver (action gratuite, p. 142) ; basculerChampForce n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
+    // Activer/désactiver un champ de force (action gratuite, p. 142) : bouton sur la ligne du porteur (RV4).
+    const btnChamp = () => page.locator('[data-action="basculer-champ-force"][data-id="porte-refracteur"]');
+    if (!await btnChamp().count()) ecarts.push('Champ de force : aucun bouton pour l\'activer ou le désactiver sur la ligne du porteur (action gratuite, p. 142) ; basculerChampForce n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
+    else {
+      const jOff = await nouvelles(page, () => btnChamp().click()); // actif -> désactivé
+      if (!/désactivé \(p\. 142\)/.test(jOff)) ecarts.push(`Champ de force : attendu « … désactivé (p. 142) » au journal ; journal : ${jOff.slice(0, 300)}`);
+      if (!/\(inactif\)/.test(await ligneP(page, 'porte-refracteur').innerText())) ecarts.push('Champ de force : la fiche ne montre pas « (inactif) » après désactivation (p. 142).');
+      const jOn = await nouvelles(page, () => btnChamp().click()); // inactif -> réactivé
+      if (!/(^|\s)activé \(p\. 142\)/m.test(jOn)) ecarts.push(`Champ de force : attendu « … activé (p. 142) » au journal après réactivation ; journal : ${jOn.slice(0, 300)}`);
+      if (!/\(actif\)/.test(await ligneP(page, 'porte-refracteur').innerText())) ecarts.push('Champ de force : la fiche ne montre pas « (actif) » après réactivation (p. 142).');
+      remarques.push(`Champ de force activé/désactivé en action gratuite (p. 142) : ${jOff.replace(/\n/g, ' / ')} puis ${jOn.replace(/\n/g, ' / ')}`);
+    }
 
     // Déplacer le tireur dans une autre zone pour qu'il échappe au flash ? Une seule zone par défaut : on garde la zone unique.
     // 3. Champ réfracteur (1d10, Surcharge 10) : pistolet plasma, jet 51 -> DR +3, 10 + 3 = 13 >= 10 -> Surcharge (p. 142).
@@ -466,9 +481,20 @@ async function v27(ctx) {
   const { context, page, erreurs } = await ouvrir(ctx);
   try {
     await ajouterBiblio(page, 'primaris', 'primaris-psyker');
+    // RV4 : le primaris porte un Rouleau consacré (IPG p. 95) — case au formulaire de profil, recopiée sur le participant.
+    await page.keyboard.press('1');
+    await page.locator('[data-action="modifier-profil"][data-id="primaris-psyker"]').click();
+    await page.locator('#form-profil [name=rouleauConsacre]').check();
+    await page.locator('#form-profil').getByRole('button', { name: 'Enregistrer' }).click();
+    await expect(page.locator('#panneau-preparer tr[data-profil="primaris-psyker"]')).toBeVisible();
+    // le champ est relu coché à la réouverture du formulaire (persisté sur le profil)
+    await page.locator('[data-action="modifier-profil"][data-id="primaris-psyker"]').click();
+    if (!await page.locator('#form-profil [name=rouleauConsacre]').isChecked()) ecarts.push('Formulaire de profil : la case « Rouleau consacré » (IPG p. 95) n’est pas relue cochée après enregistrement.');
+    await page.locator('#form-profil').getByRole('button', { name: 'Annuler' }).click();
     // Acolyte psyker assermenté (FM 50, Maîtrise psychique 50), Init 7 < primaris 8.
     const acolyte = await creerProfil(page, { nom: 'Acolyte', carac: CARAC_ACOLYTE, competences: 'Maîtrise psychique 50\nDiscipline (Psychique) 50', psyker: true, init: 7 });
     await composerEtCommencer(page, { 'primaris-psyker': 1, [acolyte]: 1 });
+    if (!/Rouleau consacré/.test(await ligneP(page, 'primaris-psyker').innerText())) ecarts.push('Fiche du primaris en Jouer : « Rouleau consacré (IPG p. 95) » absent alors que le profil le porte (recopie à la composition).');
     if (!/primaris/i.test(await acteur(page))) throw new Error(`le primaris devait agir : ${await acteur(page)}`);
 
     // 1. Pendant le tour du primaris, l'Acolyte abjure : jet 25 sur 50 -> DR +3 (p. 163).
@@ -577,6 +603,15 @@ async function v27(ctx) {
       } else jPe += '\n' + await passerTour(page, i => i.type === 'd100' ? rD100(25) : 0.5);
     }
     await ctx.capture(page, 'perils');
+    // RV4 : Rouleau consacré (IPG p. 95) sur les Périls du début de tour — « Relancer » proposé au porteur.
+    const relancerP = page.locator('[data-relance-scroll="true"], [data-relance-scroll="1"]');
+    if (!await relancerP.count()) ecarts.push('Rouleau consacré (IPG p. 95) sur les Périls du début de tour (p. 166) : « Relancer »/« Garder » non proposés alors que le primaris porte le rouleau (case du formulaire de profil).');
+    else {
+      await remplir(page, '#des-relance-scroll-relancer', i => i.type === 'd100' ? rD100(25) : 0.5);
+      jPe += '\n' + await nouvelles(page, () => relancerP.first().click());
+      remarques.push(`Rouleau consacré sur les Périls, « Relancer » (second jet 25) : ${jPe.split('\n').filter(l => /Rouleau|Périls/.test(l)).join(' / ').slice(0, 400)}`);
+      if (!/relance du jet/.test(jPe)) ecarts.push(`Rouleau consacré sur les Périls : attendu « relance du jet » au journal (IPG p. 95) ; journal : ${jPe.slice(0, 400)}`);
+    }
     const lP = jPe.split('\n').filter(l => /Périls|Corruption|Charge/.test(l));
     remarques.push(`Périls au tour suivant : ${lP.join(' / ').slice(0, 500)}`);
     if (!/Périls du Warp/.test(jPe)) ecarts.push(`Périls du Warp non tirés au début du tour suivant (p. 166) ; journal : ${jPe.slice(0, 300)}`);
@@ -596,9 +631,8 @@ async function v27(ctx) {
       if (!/25 -> succès \(DR \+4\)/.test(jR2)) ecarts.push(`Abjuration : au round suivant, la manifestation (jet 25) devait retrouver DR +4 ; journal : ${jR2.slice(0, 200)}`);
     } else remarques.push(`Round suivant : le primaris n'est pas l'acteur (${await acteur(page)}), manifestation du round 2 non jouée.`);
     await ctx.capture(page, 'round-2');
-    // Rouleau consacré sur les Périls du début de tour : aucun moyen de l'indiquer dans l'interface.
-    remarques.push('Rouleau consacré au début du tour : le moteur lit `rouleauConsacre` du participant, que ni le formulaire ni la rencontre ne posent.');
-    ecarts.push('Rouleau consacré (IPG p. 95) sur les Périls du début de tour (p. 166) : pas d\'accès par l\'interface (le moteur lit `participant.rouleauConsacre`, jamais posé ; seule la purge a la case « Rouleau consacré »).');
+    // RV4 : le Rouleau consacré du profil reste visible sur la fiche en Jouer après les re-rendus (IPG p. 95).
+    if (!/Rouleau consacré/.test(await ligneP(page, 'primaris-psyker').innerText())) ecarts.push('Fiche du primaris en Jouer : « Rouleau consacré (IPG p. 95) » absent après les actions (le profil le porte).');
   } finally {
     erreurs.forEach(e => ecarts.push(`Erreur de page : ${e}`));
     await context.close();
@@ -771,7 +805,7 @@ async function v29(ctx) {
     if (/possessionDemoniaque=/.test(jOpt)) ecarts.push(`Journal de l'activation : « ${jOpt.trim()} » montre l'identifiant technique de l'option${/p\. 314/.test(jOpt) ? ' et cite p. 314 (options du Livre de base) au lieu d\'IGG p. 79' : ''}.`);
     await ouvrirDomaine(page, 'corruption');
     if (!/activée/.test(await dom.locator('.action-possession > legend').innerText())) ecarts.push('Possession : la légende ne passe pas à « activée » après activation.');
-    const caseJouer = page.locator('#panneau-jouer #opt-possessionDemoniaque');
+    const caseJouer = page.locator('#panneau-jouer #opt-jouer-possessionDemoniaque'); // RV4 : id distinct de celui de Préparer
     const nIds = await page.locator('[id="opt-possessionDemoniaque"]').count();
     if (await caseJouer.count() && !await caseJouer.isChecked()) ecarts.push('Domaine Corruption : la case « Possession démoniaque (IGG p. 79-83) » reste décochée après activation, alors que le bouton voisin affiche « Désactiver ».');
     if (nIds > 1) remarques.push(`Identifiant « opt-possessionDemoniaque » présent ${nIds} fois dans la page (Préparer et Jouer).`);
