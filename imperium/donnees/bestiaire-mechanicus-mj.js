@@ -153,7 +153,7 @@ export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
     competences: { 'Vigilance (Psyniscience)': 70, Discipline: 70, 'Discipline (Psychique)': 80, 'Navigation (Warp)': 75, 'Maîtrise psychique': 70, 'Maîtrise psychique (Divination)': 75 }, // p. 201
     armure: 1, champForce: { id: 'champ-refracteur', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false }, // p. 201 (Possessions), p. 142
     armes: ['pistolet-laser', 'baton-de-force'], resolution: 2,
-    psyker: { assermente: true, seuilWarpBonus: 6, pouvoirs: ['vision-des-ames', 'chatiment', 'radiesthesie', 'premonition', 'regard-de-voyance', 'beacon', 'nightshroud', 'terrifying-visions'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (p. 201, 163)
+    psyker: { assermente: true, seuilWarpBonus: 0, pouvoirs: ['vision-des-ames', 'chatiment', 'radiesthesie', 'premonition', 'regard-de-voyance', 'beacon', 'nightshroud', 'terrifying-visions'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (p. 201, 163)
     armesProfil: [
       { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 30, degatsBase: 5, ajouteBF: false, portee: 'moyenne' }, // p. 201
       { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 30, degatsBase: 1, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (1 + bonus de F 3 + Charge Warp)' }, // p. 201

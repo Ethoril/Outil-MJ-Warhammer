@@ -13,6 +13,7 @@ import { BESTIAIRE_MACHARIAN, ARMES_BESTIAIRE_MACHARIAN } from '../../../imperiu
 import { normaliserVehicule, estVehicule, attaquerVehicule, VITESSES_VEHICULE, TYPES_VEHICULE } from '../../../imperium/vehicules.js';
 import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { TAILLES, PORTEES, bonusCarac, blessuresMax, critiquesMax, initiativeDe, resoudreChampForce } from '../../../imperium/regles.js';
+import { seuilWarpDe } from '../../../imperium/psychique.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -575,7 +576,8 @@ test('Sanctioned Psyker p. 103 : psyker assermenté, Seuil Warp 10 = 2 x bonus d
   const n = normaliserProfil(p);
   assert.ok(n.psyker, 'champ psyker présent');
   assert.equal(n.psyker.assermente, true, 'psyker assermenté (p. 103)');
-  assert.equal(bonusCarac(l0(p).FM) + n.psyker.seuilWarpBonus, 10, 'Seuil Warp = bonus de FM + seuilWarpBonus = 10 (p. 103, 163 du Livre de base)');
+  // RV3 : Seuil Warp = double du bonus de FM pour un psyker assermenté (talent Psyker assermenté), p. 115 du Livre de base, rappel p. 163 ; + seuilWarpBonus
+  assert.equal(seuilWarpDe(n), 10, 'Seuil Warp calculé = 10 imprimé (p. 103)');
   assert.equal(10, 2 * bonusCarac(l0(p).FM), 'Seuil Warp = double du bonus de FM (assermenté)');
   assert.ok(n.psyker.pouvoirs.includes('chatiment'), 'Châtiment connu (p. 103)');
   function l0(pp) { return parIdB.get(pp.id).carac; }

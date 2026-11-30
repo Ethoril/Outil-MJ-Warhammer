@@ -966,12 +966,12 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  * Test de seuil de Corruption (Core p. 221, 224 ; PL p. 127) : quand la Corruption dépasse le
  * seuil, test Intermédiaire (+0) d'Endurance ou de Discipline (Core p. 221) — de Tech pour un
  * Tech-Adept submergé par la Corruption technologique (PL p. 127).
- * params : `{ acteur, competence = 'Discipline', caracFallback = 'FM', forgerAme = false,
+ * params : `{ acteur, competence = 'Discipline', caracFallback = 'FM', forgerAme?,
  * origine?, avantages = [], desavantages = [], optionId? }` ; `des` en second argument.
+ * `forgerAme` absent (`undefined`) se distingue de `false` : il signifie « proposer le choix
+ * après le tirage » (p. 220).
  *
  * - Succès -> `resiste: true` (à retester au prochain gain tant que corruption > seuil, p. 221).
- * - Échec avec `forgerAme: true` (Brûler 1 Destin « Forger son âme » p. 220) -> aucune
- *   mutation/malignité et aucune perte de Corruption.
  * - Échec (p. 224 ; PL p. 127) -> Dissolution : on retire d'abord bonusCarac(FM) points de
  *   Corruption (min 0), puis 1d10 (pair -> Mutation p. 222, impair -> Malignité p. 223 ;
  *   pour une dissolution technologique, 1d100 direct sur les Périls de la Technologie,
@@ -997,10 +997,19 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  *     malformations, elle n'ajoute pas un second tirage). La marque est ajoutée à
  *     `acteur.marquesChaos` et rapportée dans `dissolution` (`type: 'marque-chaos'`, avec
  *     l'éventuelle `noteCoquille`).
+ * - « Forger son âme » (Brûler 1 Destin, p. 220) : le choix se fait APRÈS le tirage, et seulement
+ *   quand la Dissolution tire une Mutation (pas une Malignité) :
+ *   - `forgerAme: true` + dissolution `mutation` -> la mutation est refusée : `forgerAme: true`,
+ *     `perteCorruption: 0`, acteur inchangé (p. 220 : « on ne mutate pas, donc on ne perd aucune
+ *     Corruption »), la dissolution reste tirée et rapportée ;
+ *   - `forgerAme` absent (`undefined`, distinct de `false`) + dissolution `mutation` ->
+ *     `{ enAttenteForgerAme: true, acteurApres }` (`acteur` = acteur inchangé) : le MJ choisit ;
+ *   - toute autre dissolution (malignité, péril tech, mutations subtiles, marque du Chaos) n'est
+ *     jamais proposée (p. 220 ne vise qu'« une mutation tirée »).
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
-    acteur, forgerAme = false, origine = null, avantages = [], desavantages = [], optionId,
+    acteur, forgerAme, origine = null, avantages = [], desavantages = [], optionId,
     taintedVessel = false, utiliserMutationsSubtiles = false, utiliserMarquesChaos = false,
     options = null
   } = params ?? {};
@@ -1035,11 +1044,8 @@ export function resoudreTestSeuilCorruption(params, des) {
     // p. 221 : on résiste pour l'instant, mais il faudra retester au prochain gain de Corruption
     return { ...base, resiste: true, dissolution: null, forgerAme: false };
   }
-  if (forgerAme === true) {
-    // p. 220 « Forger son âme » : on choisit de ne pas développer la mutation ; on ne perd donc aucune Corruption
-    return { ...base, resiste: false, forgerAme: true, dissolution: null };
-  }
-  // Échec -> Dissolution (p. 224 ; PL p. 127 pour la Corruption technologique)
+  // Échec -> Dissolution (p. 224 ; PL p. 127 pour la Corruption technologique) — toujours tirée,
+  // même si « Forger son âme » sera finalement refusé (p. 220 : le choix se fait APRÈS le tirage)
   const technologique = origine === 'technologique' || competence === 'Tech'; // PL p. 127 : test de Tech
   const perte = bonusCarac(acteur.carac?.FM); // p. 224 / PL p. 127 : on retire d'abord le bonus de FM
   let acteur2 = { ...acteur, corruption: Math.max(0, corruptionAvant - perte) };
@@ -1108,7 +1114,7 @@ export function resoudreTestSeuilCorruption(params, des) {
     }
   }
   const acteurFinal = possessionActive ? avecPalierPossession(acteur2) : acteur2; // IGG p. 81 : palier mis à jour
-  return {
+  const resFinal = {
     ...base,
     acteur: acteurFinal,
     resiste: false,
@@ -1121,6 +1127,24 @@ export function resoudreTestSeuilCorruption(params, des) {
     progenitureChaos: possessionActive ? false : limiteAme(acteurFinal), // p. 224 ; IGG p. 80 : limite levée sous possession
     ...(possessionActive ? { palierPossession: acteurFinal.possession?.palier ?? null } : {})
   };
+  if (dissolution?.type === 'mutation' && forgerAme === true) {
+    // p. 220 « Forger son âme » : la mutation tirée est refusée — aucune perte de Corruption,
+    // l'acteur reste inchangé (la dissolution a quand même été tirée et reste rapportée)
+    return {
+      ...resFinal,
+      acteur: acteurBase,
+      forgerAme: true,
+      perteCorruption: 0, // p. 220 : on ne mutate pas, donc on ne perd aucune Corruption
+      depasseSeuil: corruptionAvant > seuilC,
+      progenitureChaos: possessionActive ? false : limiteAme(acteurBase),
+      ...(possessionActive ? { palierPossession: acteurBase.possession?.palier ?? null } : {})
+    };
+  }
+  if (dissolution?.type === 'mutation' && forgerAme === undefined) {
+    // p. 220 : le choix se fait APRÈS le tirage — proposition au MJ (acteurApres = après dissolution)
+    return { ...resFinal, enAttenteForgerAme: true, acteur: acteurBase, acteurApres: acteurFinal, forgerAme: false };
+  }
+  return resFinal;
 }
 
 /** Limite de l'âme (p. 224) : plus de mutations que le bonus d'E, ou plus de malignités que le bonus de FM. */

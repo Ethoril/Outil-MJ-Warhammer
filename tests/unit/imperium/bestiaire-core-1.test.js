@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { BESTIAIRE_CORE_1, ARMES_BESTIAIRE_CORE_1 } from '../../../imperium/donnees/bestiaire-core-1.js';
 import { normaliserProfil, validerProfil, normaliserArme, validerArme, valeursDerivees, seuilCompetence } from '../../../imperium/profils.js';
 import { bonusCarac, blessuresMax, critiquesMax, initiativeDe } from '../../../imperium/regles.js';
+import { seuilWarpDe } from '../../../imperium/psychique.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 import { POUVOIRS_CORE_1 } from '../../../imperium/donnees/pouvoirs-core-1.js';
 import { POUVOIRS_CORE_2 } from '../../../imperium/donnees/pouvoirs-core-2.js';
@@ -307,8 +308,8 @@ test('psykers : assermenté, Seuil Warp imprimé et pouvoirs des catalogues', ()
     }
     assert.ok(p.psyker, `${l.id} : psyker attendu`);
     assert.equal(p.psyker.assermente, true, `${l.id} : psyker assermenté (p. ${l.page})`);
-    // Seuil Warp = bonus de FM + seuilWarpBonus (p. 163) ; imprimé = 2 x bonus de FM (assermenté).
-    assert.equal(bonusCarac(l.carac.FM) + p.psyker.seuilWarpBonus, l.seuilWarp, `${l.id} : Seuil Warp`);
+    // RV3 : Seuil Warp = double du bonus de FM pour un psyker assermenté (talent Psyker assermenté), p. 115, rappel p. 162 ; + seuilWarpBonus
+    assert.equal(seuilWarpDe(p), l.seuilWarp, `${l.id} : Seuil Warp`);
     assert.equal(l.seuilWarp, 2 * bonusCarac(l.carac.FM), `${l.id} : Seuil Warp = double du bonus de FM`);
     assert.ok(p.psyker.pouvoirs.length > 0, `${l.id} : pouvoirs`);
     for (const id of p.psyker.pouvoirs) assert.ok(idsPouvoirs.has(id), `${l.id} : pouvoir inconnu des catalogues : ${id}`);

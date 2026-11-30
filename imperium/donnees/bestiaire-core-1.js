@@ -79,7 +79,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     competences: { 'Vigilance (Psyniscience)': 70, Discipline: 70, 'Discipline (Psychique)': 80, Linguistique: 50, Erudition: 50, 'Maîtrise psychique': 70, 'Maîtrise psychique (Divination)': 80 }, // p. 320
     armure: 1, armes: ['pistolet-laser', 'baton-de-force'], resolution: 3,
     blessuresMaxFixe: 13, initiativeFixe: 6,
-    psyker: { assermente: true, seuilWarpBonus: 6, pouvoirs: ['chatiment', 'vision-des-ames', 'radiesthesie', 'premonition', 'prescience', 'psychometrie', 'regard-de-voyance', 'sentinelle'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (psyker assermenté, p. 320, 163)
+    psyker: { assermente: true, seuilWarpBonus: 0, pouvoirs: ['chatiment', 'vision-des-ames', 'radiesthesie', 'premonition', 'prescience', 'psychometrie', 'regard-de-voyance', 'sentinelle'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (psyker assermenté, p. 320, 163)
     armesProfil: [
       { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 25, degatsBase: 5, ajouteBF: false, portee: 'moyenne' }, // p. 320
       { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 1, ajouteBF: true, portee: 'immediate', note: '3 + DR + Charge Warp imprimés (1 + bonus de F 2 + Charge Warp)' }, // p. 320
@@ -112,7 +112,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
     carac: { CC: 25, CT: 25, F: 25, E: 40, Ag: 30, Int: 40, Per: 50, FM: 60, Soc: 25 },
     competences: { 'Vigilance (Psyniscience)': 60, 'Discipline (Psychique)': 70, 'Maîtrise psychique': 70, 'Maîtrise psychique (Télékinésie)': 80 }, // p. 321
     armure: 1, armes: ['baton-de-force-primaris'], resolution: 3,
-    psyker: { assermente: true, seuilWarpBonus: 6, pouvoirs: ['presence-angoissante', 'levitation', 'accalmie', 'chatiment', 'vision-des-ames', 'spasme', 'mains-spectrales', 'abjuration-mechanicum', 'crush', 'psychic-barrier', 'psychic-maelstrom'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (p. 321, 163)
+    psyker: { assermente: true, seuilWarpBonus: 0, pouvoirs: ['presence-angoissante', 'levitation', 'accalmie', 'chatiment', 'vision-des-ames', 'spasme', 'mains-spectrales', 'abjuration-mechanicum', 'crush', 'psychic-barrier', 'psychic-maelstrom'] }, // Seuil Warp 12 = 2 x bonus de FM 6 (p. 321, 163)
     armesProfil: [
       { id: 'baton-de-force-primaris', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp)' }, // p. 321
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 321)' }

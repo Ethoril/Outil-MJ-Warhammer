@@ -643,14 +643,19 @@ async function v28(ctx) {
     const jRes = await nouvelles(page, () => page.locator('#exposer-corruption').click());
     remarques.push(`Exposition modérée résistée (Tech-prêtre, jet 25) : ${jRes.replace(/\n/g, ' / ').slice(0, 300)}`);
 
-    // 2. Test de seuil raté (jet 99) sans Forger son âme : -5 (BFM) puis 1d10 = 4 (pair) -> Mutation (p. 224).
+    // 2. Test de seuil raté (jet 99) : -5 (BFM) puis 1d10 = 4 (pair) -> Mutation (p. 224). RV3 p. 220 : une
+    // Mutation tirée propose « Forger son âme » APRÈS le tirage (bloc .forger-ame) ; ici on la développe.
     await ouvrirDomaine(page, 'corruption');
     await page.locator('#seuil-cible').selectOption(acolyte);
     const cS = await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? (i.rang === 0 ? rD100(99) : rD100(30)) : rD10(4));
     const jS = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    const blocS = await page.locator('.forger-ame button[data-forger-ame]').count();
+    if (blocS !== 2) ecarts.push(`Test de seuil raté, mutation tirée : le choix « Forger son âme » doit être proposé après le tirage (bloc .forger-ame, 2 boutons, p. 220) ; boutons vus : ${blocS}.`);
+    const jDev = await nouvelles(page, () => page.locator('button[data-forger-ame="false"]').click());
+    if (!/développe la mutation/.test(jDev)) ecarts.push(`Test de seuil raté, mutation tirée : « Développer la mutation » (p. 224) attendu au journal ; journal : ${jDev.slice(0, 200)}`);
     await ouvrirDomaine(page, 'corruption');
     await ctx.capture(page, 'mutation');
-    remarques.push(`Test de seuil raté (cases ${cS.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jS.replace(/\n/g, ' / ').slice(0, 400)}`);
+    remarques.push(`Test de seuil raté (cases ${cS.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jS.replace(/\n/g, ' / ').slice(0, 300)} / ${jDev.replace(/\n/g, ' / ').slice(0, 200)}`);
     if (/testerSeuilCorruption/.test(jExpo)) ecarts.push('Journal de l\'exposition : « test de seuil à lancer (testerSeuilCorruption, p. 221) » affiche un nom de fonction du moteur au MJ.');
     if (/exposition moderee/.test(jRes)) ecarts.push('Journal de l\'exposition : « exposition moderee » (identifiant sans accent) au lieu de « modérée ».');
     // Mutation 26-30 « Bouche supplémentaire » (Extra Mouth, p. 222) pour un d100 de 30.
@@ -670,10 +675,13 @@ async function v28(ctx) {
     await page.locator('#seuil-cible').selectOption(acolyte);
     await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? (i.rang === 0 ? rD100(99) : rD100(30)) : rD10(3));
     const jMal = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    // RV3 p. 220 : « Forger son âme » ne refuse qu'une Mutation, pas une Malignité -> aucune attente ici.
+    if (await page.locator('.forger-ame').count() !== 0) ecarts.push('Malignité (p. 224) : un bloc .forger-ame est proposé alors que p. 220 ne permet de refuser qu\'une Mutation.');
     remarques.push(`Test de seuil raté, 1d10 impair : ${jMal.replace(/\n/g, ' / ').slice(0, 300)}`);
     if (!/Dissolution : .*\(p\. 223\)/.test(jMal)) ecarts.push(`Test de seuil raté, 1d10 impair : attendu une Malignité (p. 224) ; journal : ${jMal.slice(0, 300)}`);
 
-    // 3. Forger son âme (p. 220) : test raté avec la case cochée -> aucune mutation, aucune perte, 1 Destin brûlé.
+    // 3. Forger son âme (p. 220) : test raté, mutation tirée, puis choix « Forger son âme » (1 Destin brûlé,
+    //    mutation refusée, aucune perte de Corruption) -> aucune mutation, aucune perte, 1 Destin brûlé.
     await ouvrirDomaine(page, 'corruption');
     await page.locator('#corr-cible-expo').selectOption(acolyte);
     await page.locator('#corr-niveau').selectOption('majeure');
@@ -683,17 +691,23 @@ async function v28(ctx) {
     const corrAvant = avantF.match(/Corruption (\d+)\//)?.[1];
     await ouvrirDomaine(page, 'corruption');
     await page.locator('#seuil-cible').selectOption(acolyte);
-    await page.locator('#seuil-forgerame').check();
+    // RV3 p. 220 : plus de case « Forger son âme » avant le jet ; le choix se fait APRÈS le tirage.
+    if (await page.locator('#seuil-forgerame').count()) ecarts.push('Forger son âme : la case cochée avant le jet est encore présente (p. 220 : le choix est après le tirage).');
     const cF = await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? rD100(99) : rD10(4));
     const jF = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    // p. 220/224 : la Dissolution est d'abord tirée (1d10 + table), puis le bloc .forger-ame propose le choix.
+    if (cF.length < 2) ecarts.push('Forger son âme : la Dissolution doit être tirée avant le choix (d100 + 1d10, p. 224) ; cases demandées : ' + cF.map(c => c.libelle).join(', ') + '.');
+    const blocF = await page.locator('.forger-ame button[data-forger-ame]').count();
+    if (blocF !== 2) ecarts.push(`Forger son âme : après une mutation tirée, le bloc .forger-ame (2 boutons, p. 220) doit apparaître ; vus : ${blocF}.`);
+    const jForge = await nouvelles(page, () => page.locator('button[data-forger-ame="true"]').click());
     await ctx.capture(page, 'forger-son-ame');
+    const jFTout = jF + '\n' + jForge;
     remarques.push(`Forger son âme (cases ${cF.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jF.replace(/\n/g, ' / ').slice(0, 400)}`);
-    if (!/Forger son âme/.test(jF) || !/brûle 1 point de Destin/.test(jF)) ecarts.push(`Forger son âme : attendu « brûle 1 point de Destin » au journal (p. 220) ; journal : ${jF.slice(0, 300)}`);
-    if (/Mutation :|gagne la mutation|Mutation « /.test(jF)) ecarts.push('Forger son âme : une mutation est quand même appliquée (p. 220).');
+    if (!/Forger son âme/.test(jFTout) || !/brûle 1 point de Destin/.test(jFTout)) ecarts.push(`Forger son âme : attendu « brûle 1 point de Destin » au journal (p. 220) ; journal : ${jFTout.slice(0, 300)}`);
+    if (/développe la mutation/.test(jFTout)) ecarts.push('Forger son âme : la mutation est développée au lieu d\'être refusée (p. 220).');
     const apresF = await lA();
     if (apresF.match(/Corruption (\d+)\//)?.[1] !== corrAvant) ecarts.push(`Forger son âme : la Corruption ne doit pas baisser (« you do not lose any Corruption », p. 220) ; avant ${corrAvant}, après ${apresF.match(/Corruption (\d+)\//)?.[1]}.`);
     remarques.push(`Fiche après Forger son âme : ${apresF.replace(/\s+/g, ' ').slice(0, 300)}`);
-    if (cF.length === 1) ecarts.push('Forger son âme : la décision est prise avant le jet (case cochée, aucun 1d10 ni d100 de mutation demandé) ; le livre la place après qu\'une mutation a été tirée (« choose not to develop a rolled mutation », p. 220), et la case évite aussi une Malignité, que le livre ne couvre pas.');
     // Destin brûlé visible ?
     const destinTxt = (await page.locator(`#participants tr[data-participant="${acolyte}"] td`).allInnerTexts()).join(' | ');
     remarques.push(`Colonne Destin de l'Acolyte : ${destinTxt.replace(/\s+/g, ' ').slice(0, 200)}`);

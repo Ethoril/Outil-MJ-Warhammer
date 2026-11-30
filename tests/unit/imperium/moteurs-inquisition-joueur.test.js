@@ -610,7 +610,8 @@ test('resoudreTestSeuilCorruption : dissolution standard (p. 224), taintedVessel
   });
   // Chemin standard inchangé : échec 90, 1d10 = 4 (pair -> Mutation p. 222), 1d100 = 30
   const des = desScriptes({ d100: [90, 30], lancer: [['1d10', 4]] });
-  const r0 = resoudreTestSeuilCorruption({ acteur: acteur() }, des);
+  // RV3 : forgerAme: false explicite — la dissolution s'applique directement (choix « Forger son âme » après le tirage, p. 220)
+  const r0 = resoudreTestSeuilCorruption({ acteur: acteur(), forgerAme: false }, des);
   assert.equal(r0.resiste, false);
   assert.equal(r0.perteCorruption, 4); // BFM retiré, p. 224
   assert.equal(r0.acteur.corruption, 4);

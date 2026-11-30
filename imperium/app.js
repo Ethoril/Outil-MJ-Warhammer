@@ -33,7 +33,7 @@ import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BES
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
-import { rendrePanneauCorruption, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
+import { rendrePanneauCorruption, rendreForgerAme, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
 import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, prochainIdVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
 import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP } from './ui-campagne.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
@@ -70,7 +70,7 @@ const CHAMPS_ZONES_JOUER = Object.freeze({
   'corr-nbaugmetiques': ['des-exposition', 'nbaugmetiques'], 'corr-bonusdr': ['des-exposition', 'bonusdr'],
   'corr-avantages': ['des-exposition', 'avantages'], 'corr-desavantages': ['des-exposition', 'desavantages'], 'corr-inspireddefiance': ['des-exposition', 'inspireddefiance'],
   'seuil-cible': ['des-test-seuil', 'id'], 'seuil-origine': ['des-test-seuil', 'origine'], 'seuil-competence': ['des-test-seuil', 'competence'],
-  'seuil-forgerame': ['des-test-seuil', 'forgerame'], 'seuil-taintedvessel': ['des-test-seuil', 'taintedvessel'],
+  'seuil-taintedvessel': ['des-test-seuil', 'taintedvessel'],
   'seuil-mutationssubtiles': ['des-test-seuil', 'mutationssubtiles'], 'seuil-marqueschaos': ['des-test-seuil', 'marqueschaos'],
   'seuil-avantages': ['des-test-seuil', 'avantages'], 'seuil-desavantages': ['des-test-seuil', 'desavantages'],
   'rite-id': ['des-rite-binaire', 'id'], 'rite-competence': ['des-rite-binaire', 'competence'], 'rite-difficulte': ['des-rite-binaire', 'difficulte'],
@@ -1128,6 +1128,7 @@ function lancerInterface() {
       else if (e.type === 'egalite') html += rendreEgalite(r, e);
       else if (e.type === 'relance-scroll') html += rendreRelanceScroll(r, ui); // Rouleau consacré (IPG p. 95)
       else if (e.type === 'tir-en-melee') html += rendreTirEnMelee(r, e); // Balle perdue (option p. 314)
+      else if (e.type === 'forger-ame') html += rendreForgerAme(r, ui); // Forger son âme après le tirage (Core p. 220)
     }
     const acteur = R.acteurCourant(r);
     if (!acteur) return html || '<h3>—</h3>';
@@ -1314,7 +1315,7 @@ function lancerInterface() {
     rendreJournal();
     if (r.enAttente) {
       panneau.querySelectorAll('button').forEach(b => {
-        if (!b.closest('.inversion') && !b.closest('.egalite') && !b.closest('.relance-scroll') && !b.closest('.tir-en-melee')) b.disabled = true;
+        if (!b.closest('.inversion') && !b.closest('.egalite') && !b.closest('.relance-scroll') && !b.closest('.tir-en-melee') && !b.closest('.forger-ame')) b.disabled = true;
       });
     }
   }
@@ -1503,6 +1504,11 @@ function lancerInterface() {
       const relancer = b.dataset.relanceScroll === 'true' || b.dataset.relanceScroll === '1';
       const zone = b.parentElement?.querySelector('.saisie-des');
       return jouerSaisi('relance-scroll', (s, d) => R.relancerScroll(s, { id: zone?.dataset.id ?? '', relancer }, d), zone ? champsDeZone(zone) : []);
+    }
+    if (b.dataset.forgerAme !== undefined) {
+      // p. 220 : « Forger son âme » se choisit APRÈS le tirage (mutation déjà tirée, p. 224) — sans dé.
+      const forger = b.dataset.forgerAme === 'true' || b.dataset.forgerAme === '1';
+      return jouer('forger-ame', s => R.choisirForgerAme(s, { forger }));
     }
     if (b.dataset.tirEnMelee) {
       // Balle perdue du tir en mêlée (option p. 314) : un bouton par candidat.

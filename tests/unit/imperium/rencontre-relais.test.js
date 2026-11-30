@@ -195,13 +195,15 @@ test('psykOutGrenade : seules les créatures AVEC un Seuil Warp sont visées (IP
 
 test('nullRodSurPsyker : Rend (X) = Charge Warp, 1re fois/jour test Difficile -> Périls (IPG p. 79, 165-166)', () => {
   let s = rondePsy();
-  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 6 } : p) };
-  // jet 80 vs 40 -> échec ; Périls : excedent = 6 - 5 = 1, 1d100=50 -> total 60 (p. 79, 166)
+  // RV3 : Seuil 10 = double du BFM 5 (assermenté, p. 115) ; charge 11 -> excedent 1
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 11 } : p) };
+  // jet 80 vs 40 -> échec ; Périls : excedent = 11 - 10 = 1, 1d100=50 -> total 60 (p. 79, 166)
   const r = pur(s, st => nullRodSurPsyker(st, { cibleId: 'psy', premiereFoisDuJour: true }, desScriptes({ d100: [80, 50] })));
-  assert.match(r.journal.at(-1).texte, /Rend \(6\).*total 60.*p\. 79/);
+  // RV3 : Rend (X) = Charge Warp courante = 11 (IPG p. 79 ; charge relevée pour dépasser le Seuil 10, p. 115)
+  assert.match(r.journal.at(-1).texte, /Rend \(11\).*total 60.*p\. 79/);
   // hors première fois de la journée : aucun test, aucun dé (p. 79)
   const r2 = pur(s, st => nullRodSurPsyker(st, { cibleId: 'psy' }, desScriptes({ d100: [] })));
-  assert.match(r2.journal.at(-1).texte, /Rend \(6\)/);
+  assert.match(r2.journal.at(-1).texte, /Rend \(11\)/); // RV3 : idem, p. 79
   assert.ok(!/Maîtrise psychique/.test(r2.journal.at(-1).texte));
 });
 

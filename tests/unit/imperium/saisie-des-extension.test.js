@@ -613,7 +613,8 @@ test('sondeAction I27 : choisirInversion sur manifesterPouvoir ne redemande pas 
 test('sondeAction I27 : choisirInversion sur verifierWarp (ouverte par passerTour) ne redemande pas le contrôle (p. 166, 189)', () => {
   const mk = () => {
     const s = rencontreBase(['psy']);
-    return { ...s, participants: s.participants.map(p => (p.id === 'psy' ? { ...p, chargeWarp: 8 } : p)) };
+    // RV3 : Seuil 10 (assermenté, double du BFM 5, p. 115) -> charge 13 pour dépasser
+    return { ...s, participants: s.participants.map(p => (p.id === 'psy' ? { ...p, chargeWarp: 13 } : p)) };
   };
   const sAttente = passerTour(mk(), fournisseurStrict({ d100: [72] }), { avantages: ['avantage-test'] });
   assert.equal(sAttente.enAttente?.type, 'inversion');
