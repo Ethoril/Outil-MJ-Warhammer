@@ -15,8 +15,9 @@
  * Comportement repris de l'interface Warhammer (js/ui/v5-corruption-panel.js) sans l'importer :
  * panneau MJ explicite « Points / Seuil » (Seuil = BFM + BE, Core p. 221), déclaration
  * d'exposition (Mineure 1, Modérée 2, Majeure 4, origine ordinaire/technologique, Core p. 221 ;
- * réduction Tech-Adept PL p. 126-127), test de seuil avec case « Brûler 1 Destin : Forger son
- * âme » (p. 220, 224), listes des Mutations (p. 222) / Malignités (p. 223) / Périls de la
+ * réduction Tech-Adept PL p. 126-127), test de seuil (p. 221, 224 ; le choix « Forger son âme »,
+ * brûler 1 Destin, se fait APRÈS le tirage via le bloc .forger-ame, p. 220), listes des Mutations
+ * (p. 222) / Malignités (p. 223) / Périls de la
  * Technologie (PL p. 128) / Marques du Chaos (option, IGG p. 50), rites binaires (PL p. 125),
  * noosphère et duel (PL p. 131) et possession démoniaque (IGG p. 79-83, option éteinte par
  * défaut). Aucune règle n'est recodée ici : tout calcul passe par le moteur (rencontre.js /
@@ -75,16 +76,15 @@ export const REQUETES_ZONES = Object.freeze({
     }
   }),
   // Test de seuil de Corruption (Core p. 221, 224 ; PL p. 127) : data-id, data-origine, data-competence,
-  // data-forgerame (« Brûler 1 Destin : Forger son âme », p. 220), data-taintedvessel (IPG p. 67),
-  // data-mutationssubtiles (IPG p. 66), data-marqueschaos (option IGG p. 50),
-  // data-avantages, data-desavantages
+  // data-taintedvessel (IPG p. 67), data-mutationssubtiles (IPG p. 66), data-marqueschaos (option
+  // IGG p. 50), data-avantages, data-desavantages. « Forger son âme » (p. 220) n'est plus demandé
+  // ici : le choix se fait APRÈS le tirage, via le bloc .forger-ame (rendreForgerAme).
   'test-seuil': dataset => ({
     action: 'testerSeuilCorruption',
     params: {
       id: dataset?.id,
       origine: vide(dataset?.origine) ?? null,
       competence: vide(dataset?.competence),
-      forgerAme: bool(dataset?.forgerame),
       taintedVessel: bool(dataset?.taintedvessel),
       utiliserMutationsSubtiles: bool(dataset?.mutationssubtiles),
       utiliserMarquesChaos: bool(dataset?.marqueschaos),
@@ -275,29 +275,35 @@ function blocExposition(etat, ui, acteur) {
     '<button type="button" id="exposer-corruption" class="principal">Exposer à la Corruption</button></fieldset>';
 }
 
-/** Formulaire « Test de seuil » avec la case « Brûler 1 Destin : Forger son âme » (p. 220, 224). */
+/**
+ * Formulaire « Test de seuil » (p. 221, 224 ; PL p. 127). « Forger son âme » (p. 220) n'est plus
+ * coché ici : le choix se fait APRÈS le tirage, via le bloc .forger-ame (rendreForgerAme).
+ */
 function blocTestSeuil(etat, ui, acteur) {
   const cible = ui.cibleSeuil ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   return '<fieldset class="action-test-seuil"><legend>Test de seuil de Corruption (p. 221, 224 ; PL p. 127)</legend>' +
     '<label>Cible <select id="seuil-cible">' + optionsParticipants(etat) + '</select></label>' +
     '<label>Origine <select id="seuil-origine"><option value="">ordinaire (p. 221)</option><option value="technologique">technologique (PL p. 127)</option></select></label>' +
     '<label>Compétence <select id="seuil-competence"><option value="">défaut selon l’origine</option><option value="Discipline">Discipline (p. 221)</option><option value="Endurance">Endurance (p. 221)</option><option value="Tech">Tech (PL p. 127)</option></select></label>' +
-    '<label><input type="checkbox" id="seuil-forgerame"> Brûler 1 Destin : Forger son âme (aucune mutation, aucune perte, p. 220)</label>' +
     '<label><input type="checkbox" id="seuil-taintedvessel"> Vase souillé (immunisé aux mutations, IPG p. 67)</label>' +
     '<label><input type="checkbox" id="seuil-mutationssubtiles"> Mutations subtiles (deux 1d100, IPG p. 66)</label>' +
     '<label><input type="checkbox" id="seuil-marqueschaos"> Marques du Chaos à la place des Mutations (option, IGG p. 50)</label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="seuil-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="seuil-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-test-seuil" data-zone-des="test-seuil" data-id="' + esc(cible) +
-    '" data-origine="" data-competence="" data-forgerame="0" data-taintedvessel="0" data-mutationssubtiles="0" data-marqueschaos="0" data-avantages="0" data-desavantages="0"></span>' +
+    '" data-origine="" data-competence="" data-taintedvessel="0" data-mutationssubtiles="0" data-marqueschaos="0" data-avantages="0" data-desavantages="0"></span>' +
     '<button type="button" id="tester-seuil" class="principal">Lancer le test de seuil</button></fieldset>';
 }
 
-/** Formulaire « Rite binaire » (PL p. 122-125), avec l'origine de l'objet (xenos/Chaos, p. 125). */
+/**
+ * Formulaire « Rite binaire » (PL p. 122-125), avec l'origine de l'objet (xenos/Chaos, p. 125).
+ * PL p. 122 : l'adepte dépense SON tour à choisir le rite — la liste « Exécutant » est donc
+ * restreinte à l'acteur courant (le moteur refuse de toute façon tout autre exécutant).
+ */
 function blocRiteBinaire(etat, ui, acteur) {
   const cible = ui.cibleRite ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   return '<fieldset class="action-rite-binaire"><legend>Rite binaire (PL p. 122-125)</legend>' +
-    '<label>Exécutant <select id="rite-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Exécutant <select id="rite-id">' + optionsParticipants(etat, p => p.id === acteur?.id) + '</select></label>' +
     '<label>Compétence <input type="text" id="rite-competence" value="Tech"> (défaut Tech, PL p. 125)</label>' +
     '<label>Difficulté <select id="rite-difficulte"><option value="intermediaire">Intermédiaire (+0)</option><option value="difficile">Difficile (-10)</option><option value="ardu">Ardu (-20)</option><option value="tres-ardu">Très ardu (-30)</option></select></label>' +
     '<label>Origine de l’objet <select id="rite-origineobjet"><option value="imperium">Impérium (p. 125)</option><option value="xenos">Xenos (deux 1d100 au fumble, p. 125)</option><option value="chaos">Chaos (deux 1d100 au fumble, p. 125)</option></select></label>' +
@@ -464,4 +470,26 @@ export function rendrePanneauCorruption(etat, ui = {}) {
   html += blocLameEtSanctity(etat, ui, acteur);
 
   return html + '</fieldset>';
+}
+
+// ---------------------------------------------------------------------------
+// Attente « forger-ame » : bloc .forger-ame après le tirage (Core p. 220, 224)
+// ---------------------------------------------------------------------------
+
+/**
+ * Bloc `.forger-ame` rendu quand `etat.enAttente.type === 'forger-ame'` (p. 220) : la Dissolution
+ * (p. 224) a tiré une Mutation — le MJ choisit de la refuser en brûlant 1 point de Destin
+ * (« Forger son âme », p. 220 : aucune perte de Corruption) ou de la développer. Aucun dé :
+ * le tirage a déjà eu lieu. Boutons `data-forger-ame="true|false"`, câblés par app.js.
+ */
+export function rendreForgerAme(etat, ui = {}) {
+  const e = etat?.enAttente;
+  if (!e || e.type !== 'forger-ame') return '';
+  const nom = e.dissolution?.entree?.nom ?? e.dissolution?.type ?? '';
+  const page = e.dissolution?.page ?? 224;
+  return '<div class="forger-ame" role="alert">' +
+    '<p>Dissolution (p. ' + page + ') : mutation « ' + esc(nom) + ' » tirée — la refuser en brûlant 1 point de Destin (« Forger son âme », p. 220 : aucune perte de Corruption) ?</p>' +
+    '<button type="button" data-forger-ame="true">Forger son âme (brûler 1 Destin, p. 220)</button>' +
+    '<button type="button" data-forger-ame="false">Développer la mutation (p. 224)</button>' +
+    '</div>';
 }

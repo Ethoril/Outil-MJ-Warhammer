@@ -15,7 +15,7 @@
  */
 import {
   COUVERT, PORTEES, ETATS,
-  bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet,
+  bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet, palierResultat,
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
   verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
   competenceResistanceEtat, resoudreTirEnMelee, resoudreTirEvasif,
@@ -1226,6 +1226,33 @@ function collecterDesavantages(p, base = []) {
   return desavantages;
 }
 
+// --- Condition Aveuglé (p. 356) -------------------------------------------------
+
+/** p. 356 : Aveuglé — les tests de vue (Tir, Vigilance (Vue)) ne réussissent que sur 01-05. */
+const estAveugle = p => (p?.etats ?? []).some(e => e.id === 'aveugle');
+const estTestDeVue = c => /^Tir\b/.test(c) || c === 'Vigilance (Vue)'; // p. 356 : « Ranged Tests », Awareness (Sight)
+const estTestMeleeOuEsquive = c => /^Mêlée\b/.test(c) || c === 'Réflexes (Esquive)'; // p. 356 : Melee et Reflexes (Dodge) en Désavantage
+
+/**
+ * p. 356 : un Aveuglé ne réussit un test de vue que sur 01-05 — au-delà, échec forcé (sans
+ * critique ; la maladresse de combat p. 213 peut encore frapper). Aperçu et options corrigés.
+ */
+function aveugleTestVue(ap) {
+  const corriger = a => {
+    if (!a || a.jet <= 5) return a; // p. 356 : 01-05 réussit
+    const double = a.jet === 100 || a.jet % 11 === 0; // p. 213
+    const combat = a.kind === 'melee' || a.kind === 'tir';
+    return {
+      ...a,
+      reussi: false,
+      palier: palierResultat(a.dr, false),
+      critique: false,
+      maladresse: combat && (a.maladresseAuto || double)
+    };
+  };
+  return { ...corriger(ap), options: (ap.options ?? []).map(corriger) };
+}
+
 /** Bonus de DR de Supériorité, une fois par tour, égal à la Supériorité totale (p. 196). */
 function bonusSuperiorite(s, p, params) {
   if (params.utiliserSuperiorite && !p.superioriteUtiliseeCeTour && s.superiorite > 0) {
@@ -1353,6 +1380,7 @@ export function attaquerMelee(state, params, des) {
   const modeDefense = estCibleIncapable(cible) ? 'aucune' : (params.modeDefense ?? 'opposition'); // p. 199, 357 : la cible ne peut opposer
   const avantages = collecterAvantages(p, params.avantages ?? []);
   const desavantages = collecterDesavantages(p, params.desavantages ?? []);
+  if (estAveugle(p)) desavantages.push('aveugle'); // p. 356 : Aveuglé -> Désavantage aux tests de Mêlée
   if (params.charge) avantages.push('charge'); // p. 207 : Charge -> Avantage à l'attaque
   if (cible.etats.some(e => e.id === 'surpris')) avantages.push('surprise'); // p. 199 : le camp surprenant a Avantage aux tests de Mêlée
   if (estCibleIncapable(cible) || modeDefense === 'aucune') avantages.push('non-oppose'); // p. 211 : pas d'opposition -> Avantage
@@ -1368,6 +1396,7 @@ export function attaquerMelee(state, params, des) {
   if (modeDefense !== 'aucune') {
     const defAv = collecterAvantages(cible, []);
     const defDes = collecterDesavantages(cible, []);
+    if (estAveugle(cible)) defDes.push('aveugle'); // p. 356 : Désavantage aussi en défense (Mêlée ou Réflexes (Esquive))
     const defArme = armeMeleeDe(state, cible);
     const aBouclier = (cible.armes ?? []).map(a => state.armes[a]).some(a => a && (a.traits ?? []).some(t => t.id === 'shield'));
     // p. 142 : bouclier (équipement) — rating > 0 annule le Désavantage « sans arme de mêlée » et
@@ -1520,13 +1549,15 @@ export function attaquerDistance(state, params, des) {
   const sup = bonusSuperiorite(state, p, params); // p. 196
   const seuilA = seuilDe(p, arme.specialisation ?? 'Tir', 'CT');
   const jetA = jetActeur(state, p, des, { id: p.id, competence: arme.specialisation ?? 'Tir', motif: 'attaque-tir', cible: cible.id, arme: arme.id, mode });
-  const apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + cout.bonusDR, kind: 'tir' }); // p. 212 : Intermédiaire (+0)
+  let apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + cout.bonusDR, kind: 'tir' }); // p. 212 : Intermédiaire (+0)
+  if (estAveugle(p)) apA = aveugleTestVue(apA); // p. 356 : Aveuglé, un test de Tir est un test de vue, réussi seulement sur 01-05
   let apD = null;
   if (modeDefense === 'esquive' && (!cible.reactionUtilisee || cible.esquiveActive)) {
     // p. 212 : la cible peut tenter d'esquiver (Réaction, ou esquiveActive p. 208 sans Réaction)
     const defAv = collecterAvantages(cible, []);
     if (cible.esquiveActive) defAv.push('esquive'); // p. 208 : Avantage au prochain test d'esquive
     const defDes = collecterDesavantages(cible, []);
+    if (estAveugle(cible)) defDes.push('aveugle'); // p. 356 : Aveuglé -> Désavantage aux tests de Réflexes (Esquive)
     if (cible.chargeMalusDefense) defDes.push('charge'); // p. 207 : a chargé -> Désavantage aussi aux tests de Réflexes
     const seuilD = seuilDe(cible, 'Réflexes (Esquive)', 'Ag');
     const jetD = jetActeur(state, cible, des, { id: cible.id, competence: 'Réflexes (Esquive)', motif: 'esquive-tir', attaquant: p.id });
@@ -1963,11 +1994,14 @@ export function testLibre(state, params, des) {
   const seuil = seuilDe(p, competence, params.caracFallback ?? competence);
   const sup = bonusSuperiorite(state, p, params); // p. 196
   const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'test', difficulte: params.difficulte ?? 'intermediaire' });
-  const ap = prevoirTest({
+  const desavantages = collecterDesavantages(p, params.desavantages ?? []);
+  if (estAveugle(p) && estTestMeleeOuEsquive(competence)) desavantages.push('aveugle'); // p. 356 : Désavantage en Mêlée / Esquive
+  const ap0 = prevoirTest({
     seuil, jet, difficulte: params.difficulte ?? 'intermediaire',
-    avantages: collecterAvantages(p, params.avantages ?? []), desavantages: collecterDesavantages(p, params.desavantages ?? []),
+    avantages: collecterAvantages(p, params.avantages ?? []), desavantages,
     bonusDR: (params.bonusDR ?? 0) + sup.bonusDR, kind: params.kind ?? 'test'
   });
+  const ap = estAveugle(p) && estTestDeVue(competence) ? aveugleTestVue(ap0) : ap0; // p. 356 : test de vue réussi seulement sur 01-05
   let s = noter(state, `${p.nom} — test de ${competence} (${params.difficulte ?? 'intermediaire'}).`, 'action');
   s = consommerBonusTest(s, p.id); // p. 189, 208, 220 : un seul test
   if (ap.choixRequis) return enAttenteInversion(s, 'testLibre', params, { test: ap }, [{ cote: 'test', apercu: ap }]);
@@ -1997,7 +2031,10 @@ export function testOppose(state, params, des) {
   const mk = (p, competence, fb, bonusDR) => {
     const seuil = seuilDe(p, competence, fb ?? competence);
     const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'test-oppose' });
-    return prevoirTest({ seuil, jet, difficulte: params.difficulte ?? 'intermediaire', avantages: collecterAvantages(p, []), desavantages: collecterDesavantages(p, []), bonusDR: bonusDR ?? 0, kind: 'test' });
+    const desavantages = collecterDesavantages(p, []);
+    if (estAveugle(p) && estTestMeleeOuEsquive(competence)) desavantages.push('aveugle'); // p. 356 : Désavantage en Mêlée / Esquive
+    const ap0 = prevoirTest({ seuil, jet, difficulte: params.difficulte ?? 'intermediaire', avantages: collecterAvantages(p, []), desavantages, bonusDR: bonusDR ?? 0, kind: 'test' });
+    return estAveugle(p) && estTestDeVue(competence) ? aveugleTestVue(ap0) : ap0; // p. 356 : test de vue réussi seulement sur 01-05
   };
   const apA = mk(a, params.competenceA, params.caracFallbackA, params.bonusDRA ?? 0);
   const apB = mk(b, params.competenceB, params.caracFallbackB, params.bonusDRB ?? 0);
@@ -2141,11 +2178,18 @@ export function brulerDestin(state, id, effet, params = {}) {
 // Psychique (p. 161-166) — délégation pure à psychique.js (I27)
 // ---------------------------------------------------------------------------
 
+/** p. 163 : les abjurations du round en cours sont consommées par la manifestation visée. */
+function consommerAbjurationsDuRound(s, abjurations) {
+  if (!Array.isArray(abjurations) || abjurations.length === 0) return s;
+  return { ...s, abjurationsEnCours: (s.abjurationsEnCours ?? []).filter(a => (a?.round ?? null) !== s.round) };
+}
+
 /**
  * Manifeste un pouvoir psychique (p. 161-163). params : `{ id, pouvoir, difficulte?, avantages?,
  * desavantages?, bonusDR?, pousser?, abjurations?, optionId? }` ; `des` en second argument.
  * Si l'Avantage laisse le choix d'inverser (p. 189) sans `optionId`, ouvre une attente d'inversion
  * résolue par `choisirInversion`. La Charge Warp gagnée est portée sur le participant.
+ * Les `abjurations` ne réduisent que ce test de manifestation : elles sont consommées ici (p. 163).
  */
 export function manifesterPouvoir(state, params, des) {
   const refus = refuserSiEnAttente(state);
@@ -2160,10 +2204,13 @@ export function manifesterPouvoir(state, params, des) {
   // tel quel au moteur, qui calcule les Désavantages et le cran de difficulté (relais Warp au-delà
   // de la Longue portée, p. 108) — aucune formule ici.
   const res = moteurManifesterPouvoir({ acteur: versActeur(p), pouvoir, ...reste }, des);
+  // p. 163 : une abjuration ne vise que le test de manifestation en cours — consommée ici,
+  // à la manifestation suivante (les suivantes du round ne sont plus réduites)
+  const sConsomme = consommerAbjurationsDuRound(state, params.abjurations);
   if (res.enAttenteInversion) {
-    return enAttenteMoteur(state, 'manifesterPouvoir', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
+    return enAttenteMoteur(sConsomme, 'manifesterPouvoir', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
-  let r = majActeur(state, id, res.acteur);
+  let r = majActeur(sConsomme, id, res.acteur);
   r = noter(r, `${p.nom} manifeste « ${pouvoir.nom ?? pouvoir.id ?? ''} » : ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp +${res.gainWarp} = ${res.chargeWarp} (p. 161-163).`, 'test');
   if (res.perils) {
     // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats
@@ -2299,6 +2346,9 @@ export function exposerCorruption(state, params, des) {
  * caracFallback?, forgerAme?, origine?, avantages?, desavantages?, optionId?, taintedVessel?,
  * utiliserMutationsSubtiles?, utiliserMarquesChaos? }`. Les options de la rencontre
  * (`possessionDemoniaque`, `marquesPhysiquesChaos`) sont transmises au moteur (IGG p. 50, 79-83).
+ * p. 220 : quand l'échec tire une Mutation et que `forgerAme` n'est pas demandé d'avance, le
+ * choix « Forger son âme » (1 Destin brûlé) est proposé APRÈS le tirage via une attente
+ * `forger-ame`, résolue par `choisirForgerAme` — sauf si plus aucun Destin n'est brûlable.
  */
 export function testerSeuilCorruption(state, params, des) {
   const refus = refuserSiEnAttente(state);
@@ -2313,18 +2363,63 @@ export function testerSeuilCorruption(state, params, des) {
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'testerSeuilCorruption', params, { test: res.apercu }, [{ cote: 'test', apercu: res.apercu }]);
   }
-  let r = majActeur(state, p.id, res.acteur);
-  if (res.forgerAme === true) {
-    // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin
-    const q = participant(r, p.id);
-    const destinBrule = (q.destinBrule ?? 0) + 1;
-    r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? 3) - destinBrule) });
-    r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, aucune mutation et aucune perte de Corruption (p. 220).`, 'destin');
+  const appliquerResultatSeuil = (s, acteurRes) => {
+    let r = majActeur(s, p.id, acteurRes);
+    if (res.forgerAme === true) {
+      // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin
+      const q = participant(r, p.id);
+      const destinBrule = (q.destinBrule ?? 0) + 1;
+      r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? 3) - destinBrule) });
+      r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, aucune mutation et aucune perte de Corruption (p. 220).`, 'destin');
+    }
+    r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
+    if (res.dissolution) r = noter(r, `Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}).`, 'corruption');
+    if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
+    return r;
+  };
+  // p. 220 : choix APRÈS le tirage, seulement pour une Mutation — proposition si un Destin est brûlable
+  if (res.enAttenteForgerAme === true && (p.destinBrule ?? 0) + 1 <= (p.destinMax ?? 3)) {
+    const e = {
+      ...state,
+      enAttente: {
+        type: 'forger-ame', action: 'testerSeuilCorruption', params: clone(params),
+        test: res.test, dissolution: res.dissolution, acteurApres: res.acteurApres,
+        progenitureChaos: res.progenitureChaos === true
+      }
+    };
+    return noter(e, `${p.nom} — test de seuil ${res.test.jet} : échec ; Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}) — Forger son âme proposé : brûler 1 Destin pour refuser la mutation (p. 220).`, 'alerte');
   }
-  r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
-  if (res.dissolution) r = noter(r, `Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}).`, 'corruption');
-  if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
-  return r;
+  return appliquerResultatSeuil(state, res.enAttenteForgerAme === true ? res.acteurApres : res.acteur);
+}
+
+/**
+ * Résout l'attente « Forger son âme » (p. 220) : `forger: true` brûle 1 point de Destin et refuse
+ * la mutation tirée (acteur inchangé, aucune perte de Corruption) ; `forger: false` applique la
+ * dissolution (acteur après tirage). Aucun dé : le tirage a déjà eu lieu (p. 220, 224).
+ */
+export function choisirForgerAme(state, { forger } = {}) {
+  const e = state.enAttente;
+  if (!e || e.type !== 'forger-ame') return noter(state, 'Aucun choix « Forger son âme » en attente.', 'erreur');
+  if (typeof forger !== 'boolean') throw new RangeError('choisirForgerAme exige forger: true|false (p. 220).');
+  const p = participant(state, e.params?.id);
+  if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${e.params?.id}.`, 'erreur');
+  let s = { ...state, enAttente: null };
+  const nomMutation = e.dissolution?.entree?.nom ?? e.dissolution?.type ?? '';
+  if (forger === true) {
+    if ((p.destinBrule ?? 0) + 1 > (p.destinMax ?? 3)) {
+      return noter(state, `${p.nom} ne peut plus brûler de point de Destin pour Forger son âme (p. 220).`, 'erreur');
+    }
+    // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin ; la mutation est
+    // refusée, l'acteur reste inchangé et ne perd aucune Corruption
+    const destinBrule = (p.destinBrule ?? 0) + 1;
+    s = maj(s, p.id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? 3) - destinBrule) });
+    s = noter(s, `${p.nom} brûle 1 point de Destin : Forger son âme, la mutation « ${nomMutation} » est refusée, aucune perte de Corruption (p. 220).`, 'destin');
+  } else {
+    s = majActeur(s, p.id, e.acteurApres);
+    s = noter(s, `${p.nom} développe la mutation « ${nomMutation} » (p. 224).`, 'corruption');
+    if (e.progenitureChaos === true) s = noter(s, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
+  }
+  return s;
 }
 
 /**

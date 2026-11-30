@@ -287,21 +287,29 @@ test('resoudreTestSeuilCorruption : succes -> resiste, a retester au prochain ga
 });
 
 test('resoudreTestSeuilCorruption : echec + Forger son ame (Brûler 1 Destin, p. 220) -> ni mutation ni perte de Corruption', () => {
-  const des = desScriptes({ d100: [80], lancer: [['1d10', 4]] });
+  // RV3 : p. 220, le choix se fait APRÈS le tirage — la Dissolution (1d10 + 1d100) est tirée et rapportée
+  const des = desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] });
   const r = resoudreTestSeuilCorruption(
     { acteur: acteur({ corruption: 10 }), forgerAme: true },
     des
   );
   assert.equal(r.resiste, false);
   assert.equal(r.forgerAme, true);
-  assert.equal(r.dissolution, null);
-  assert.equal(r.acteur.corruption, 10); // p. 220 : on ne mutate pas, donc on ne perd aucune Corruption
-  assert.equal(des.restants().lancer, 1, 'aucun 1d10 consommé');
+  assert.equal(r.dissolution.type, 'mutation'); // 4 est pair, p. 224
+  assert.equal(r.dissolution.jetD10, 4);
+  assert.equal(r.dissolution.jetD100, 3);
+  assert.equal(r.dissolution.entree.id, 'marque-de-sorciere'); // 01-05, p. 222
+  assert.equal(r.perteCorruption, 0); // p. 220 : on ne mutate pas, donc on ne perd aucune Corruption
+  assert.equal(r.acteur.corruption, 10);
+  assert.deepEqual(r.acteur.mutations, []); // la mutation tirée est refusée, acteur inchangé (p. 220)
+  assert.equal(des.restants().lancer, 0, 'le 1d10 de la Dissolution est consommé avant le choix (p. 220)');
+  assert.equal(des.restants().d100, 0);
 });
 
 test('resoudreTestSeuilCorruption : echec, 1d10 pair -> Mutation (p. 224), perte de BFM puis 1d100 (p. 222)', () => {
   const des = desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] });
-  const r = resoudreTestSeuilCorruption({ acteur: acteur({ corruption: 10 }) }, des);
+  // RV3 : forgerAme: false explicite, la dissolution s'applique directement (choix « Forger son âme » après le tirage, p. 220)
+  const r = resoudreTestSeuilCorruption({ acteur: acteur({ corruption: 10 }), forgerAme: false }, des);
   assert.equal(r.resiste, false);
   assert.equal(r.perteCorruption, 3); // BFM 3 (p. 224 : on retire d'abord le bonus de FM)
   assert.equal(r.acteur.corruption, 7); // min 0
@@ -331,8 +339,9 @@ test('resoudreTestSeuilCorruption : echec, 1d10 impair -> Malignite (p. 224, tab
 
 test('resoudreTestSeuilCorruption : depasseSeuil réévalué après Dissolution (retrait du BFM, p. 224)', () => {
   // corruption 12 - BFM 3 = 9 > seuil 7 -> toujours au-delà du seuil après Dissolution
+  // RV3 : forgerAme: false explicite (choix « Forger son âme » après le tirage, p. 220)
   const r = resoudreTestSeuilCorruption(
-    { acteur: acteur({ corruption: 12 }) },
+    { acteur: acteur({ corruption: 12 }), forgerAme: false },
     desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] })
   );
   assert.equal(r.perteCorruption, 3);
@@ -340,7 +349,7 @@ test('resoudreTestSeuilCorruption : depasseSeuil réévalué après Dissolution 
   assert.equal(r.depasseSeuil, true); // 9 > 7 (p. 221)
   // corruption 10 - BFM 3 = 7 <= seuil 7 -> le seuil n'est plus dépassé
   const r2 = resoudreTestSeuilCorruption(
-    { acteur: acteur({ corruption: 10 }) },
+    { acteur: acteur({ corruption: 10 }), forgerAme: false }, // RV3 : idem, p. 220
     desScriptes({ d100: [80, 3], lancer: [['1d10', 4]] })
   );
   assert.equal(r2.acteur.corruption, 7);
@@ -349,8 +358,9 @@ test('resoudreTestSeuilCorruption : depasseSeuil réévalué après Dissolution 
 
 test('resoudreTestSeuilCorruption : relance d\'un resultat deja possede (p. 224)', () => {
   // l'acteur possède déjà la mutation 01-05 ; le premier 1d100 (4) tombe dessus -> on relance
+  // RV3 : forgerAme: false explicite (p. 220)
   const r = resoudreTestSeuilCorruption(
-    { acteur: acteur({ corruption: 8, mutations: ['marque-de-sorciere'] }) },
+    { acteur: acteur({ corruption: 8, mutations: ['marque-de-sorciere'] }), forgerAme: false },
     desScriptes({ d100: [80, 4, 50], lancer: [['1d10', 2]] })
   );
   assert.equal(r.dissolution.relances, 1);
@@ -399,8 +409,9 @@ test('resoudreTestSeuilCorruption : competence Endurance sans caracFallback -> r
 
 test('resoudreTestSeuilCorruption : Limite de l\'ame (p. 224) -> progenitureChaos (Chaos Spawn p. 345)', () => {
   // E 20 -> BE 2 : plus de 2 mutations -> l'âme sombre ; 3e mutation ajoutée par la dissolution
+  // RV3 : forgerAme: false explicite (p. 220)
   const r = resoudreTestSeuilCorruption(
-    { acteur: acteur({ carac: { FM: 20, E: 20, Int: 30 }, corruption: 8, mutations: ['m1', 'm2'] }) },
+    { acteur: acteur({ carac: { FM: 20, E: 20, Int: 30 }, corruption: 8, mutations: ['m1', 'm2'] }), forgerAme: false },
     desScriptes({ d100: [80, 30], lancer: [['1d10', 6]] })
   );
   assert.equal(r.dissolution.entree.id, 'bouche-supplementaire'); // 26-30, p. 222

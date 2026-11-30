@@ -145,10 +145,11 @@ test('consulterPerils : consulte la table p. 165, bornée au max si >= 171 et au
 // ---------------------------------------------------------------------------
 
 test('seuilWarpDe = BFM + bonus de Seuil du psyker (p. 163 : ex. talent Psyker assermenté)', () => {
-  assert.equal(seuilWarpDe(psyker()), 6); // FM 45 -> BFM 4, +2 = 6
+  // RV3 : psyker assermenté -> Seuil = double du bonus de FM (talent Psyker assermenté), p. 115, rappel p. 162
+  assert.equal(seuilWarpDe(psyker()), 10); // FM 45 -> BFM 4, doublé = 8, +2 = 10
   assert.equal(seuilWarpDe(psyker({ psyker: null })), 4); // champ absent lu comme vide
   assert.equal(seuilWarpDe(psyker({ psyker: { assermente: false, seuilWarpBonus: null, pouvoirs: [] } })), 4);
-  assert.equal(seuilWarpDe(psyker({ carac: { FM: 51 } })), 7); // FM 51 -> BFM 5, +2 = 7
+  assert.equal(seuilWarpDe(psyker({ carac: { FM: 51 } })), 12); // RV3 : assermenté, p. 115 -> BFM 5 doublé = 10, +2 = 12
 });
 
 test('plancherWarpSoutenu = somme des Warp Rating des pouvoirs soutenus (p. 162)', () => {
@@ -229,8 +230,9 @@ test('manifesterPouvoir : Poussée ajoute un Avantage et +1d10 de Charge quel qu
 });
 
 test('manifesterPouvoir : Poussée + échec + maladresse -> Périls du Warp immédiats (p. 162, 166)', () => {
-  const acteur = psyker({ chargeWarp: 0, soutenus: [{ id: 'sear', nom: 'Sear', warpRating: 1, soutenu: true }] });
-  // jet 99 (maladresse), WR 1 -> gain min(1,4)*2 = 2, +1d10 = 5 -> gain 7 ; charge 7 > seuil 6 -> excédent 1
+  // RV3 : seuil 10 (assermenté, double du BFM, p. 115) ; charge initiale 4 + gain 7 = 11 > 10 -> excédent 1
+  const acteur = psyker({ chargeWarp: 4, soutenus: [{ id: 'sear', nom: 'Sear', warpRating: 1, soutenu: true }] });
+  // jet 99 (maladresse), WR 1 -> gain min(1,4)*2 = 2, +1d10 = 5 -> gain 7 ; charge 11 > seuil 10 -> excédent 1
   // Périls : 1d100 = 50, total = 50 + 10*1 = 60 -> entrée 56-60 'backlash' (Corruption 2, Sonné), p. 165
   const des = desScriptes({ d100: [99, 50], lancer: [['1d10', 5]] });
   const r = manifesterPouvoir({ acteur, pouvoir: SEAR, pousser: true }, des);
@@ -474,7 +476,8 @@ test('purgerWarp / verifierDepassementWarp : Avantage avec choix d’inversion t
   const r = purgerWarp(psyker({ chargeWarp: 10 }), { avantages: ['cache'] }, desScriptes({ d100: [72] })); // 72 -> 27, choix requis
   assert.equal(r.enAttenteInversion, true);
   assert.equal(r.apercu.choixRequis, true);
-  const r2 = verifierDepassementWarp(psyker({ chargeWarp: 9 }), desScriptes({ d100: [72] }), { avantages: ['cache'] });
+  // RV3 : seuil 10 (p. 115) -> charge 11 pour dépasser
+  const r2 = verifierDepassementWarp(psyker({ chargeWarp: 11 }), desScriptes({ d100: [72] }), { avantages: ['cache'] });
   assert.equal(r2.depasse, true);
   assert.equal(r2.enAttenteInversion, true);
   assert.equal(r2.apercu.choixRequis, true);
@@ -494,22 +497,24 @@ test('verifierDepassementWarp : charge <= seuil -> rien (p. 166)', () => {
 
 test('verifierDepassementWarp : dépassement, échec du test de contrôle -> perilsEnAttente { excedent } (p. 166)', () => {
   const des = desScriptes({ d100: [80] }); // Maîtrise psychique 50, jet 80 -> DR -3, échec
-  const r = verifierDepassementWarp(psyker({ chargeWarp: 8 }), des);
+  // RV3 : seuil 10 (p. 115) -> charge 12, excédent 2
+  const r = verifierDepassementWarp(psyker({ chargeWarp: 12 }), des);
   assert.equal(r.depasse, true);
   assert.equal(r.reussi, false);
-  assert.deepEqual(r.perilsEnAttente, { excedent: 2 }); // 8 - 6
+  assert.deepEqual(r.perilsEnAttente, { excedent: 2 }); // 12 - 10
   assert.deepEqual(r.acteur.perilsEnAttente, { excedent: 2 });
   assert.ok(des.motifs.includes('controle-warp'));
 });
 
 test('verifierDepassementWarp : succès -> pouvoirs soutenus deviennent Overt (p. 166)', () => {
-  const acteur = psyker({ chargeWarp: 9, soutenus: [{ id: 'sear', warpRating: 1, soutenu: true }] });
+  // RV3 : seuil 10 (p. 115) -> charge 11 pour dépasser
+  const acteur = psyker({ chargeWarp: 11, soutenus: [{ id: 'sear', warpRating: 1, soutenu: true }] });
   const r = verifierDepassementWarp(acteur, desScriptes({ d100: [30] })); // DR +2, succès
   assert.equal(r.reussi, true);
   assert.equal(r.overt, true);
   assert.equal(r.acteur.soutenus[0].overt, true);
   assert.equal(r.acteur.perilsEnAttente ?? null, null);
-  assert.equal(r.acteur.chargeWarp, 9); // la Charge n'est pas retirée, p. 166
+  assert.equal(r.acteur.chargeWarp, 11); // la Charge n'est pas retirée, p. 166
 });
 
 test('resoudrePerilsWarp : 1d100 + 10 x excédent, Corruption appliquée, charge remise à 0, soutiens terminés (p. 165-166)', () => {

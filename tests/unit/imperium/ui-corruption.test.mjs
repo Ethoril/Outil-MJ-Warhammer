@@ -118,23 +118,24 @@ test('REQUETES_ZONES « exposition » : gravité 1/2/4 (p. 221), origine ordinai
   assert.equal(r2.params.bonusDR, 0);
 });
 
-test('REQUETES_ZONES « test-seuil » : case « Brûler 1 Destin : Forger son âme » (forgerAme, p. 220, 224), options talents', () => {
+test('REQUETES_ZONES « test-seuil » : options talents (p. 220, 224 ; le choix « Forger son âme » se fait APRÈS le tirage)', () => {
   const s = rencontreBase();
   const { requete } = sonder(s, 'test-seuil', {
-    id: 'pj1', origine: 'technologique', competence: 'Tech', forgerame: '1',
+    id: 'pj1', origine: 'technologique', competence: 'Tech',
     taintedvessel: '1', mutationssubtiles: '1', marqueschaos: '1', avantages: '0', desavantages: '2'
   });
   assert.equal(requete.action, 'testerSeuilCorruption');
-  assert.equal(requete.params.forgerAme, true, 'case « Forger son âme » transmise (p. 220)');
+  // RV3 : p. 220, le choix « Forger son âme » (brûler 1 Destin) se fait APRÈS le tirage, via le bloc
+  // .forger-ame (rendreForgerAme) — plus de case cochée avant le jet, donc plus de param forgerAme
+  assert.equal('forgerAme' in requete.params, false, 'plus de case « Forger son âme » avant le jet (p. 220)');
   assert.equal(requete.params.origine, 'technologique');
   assert.equal(requete.params.competence, 'Tech');
   assert.equal(requete.params.taintedVessel, true); // IPG p. 67
   assert.equal(requete.params.utiliserMutationsSubtiles, true); // IPG p. 66
   assert.equal(requete.params.utiliserMarquesChaos, true); // option IGG p. 50
   assert.deepEqual(requete.params.desavantages, ['manuel', 'manuel']);
-  // case décochée -> forgerAme false
-  const r2 = REQUETES_ZONES['test-seuil']({ id: 'pj1', forgerame: '0' }, s);
-  assert.equal(r2.params.forgerAme, false);
+  const r2 = REQUETES_ZONES['test-seuil']({ id: 'pj1' }, s);
+  assert.equal('forgerAme' in r2.params, false); // RV3 : idem, p. 220
 });
 
 test('REQUETES_ZONES « rite-binaire », « connexion-noosphere », « duel-noosphere » (PL p. 125, 131)', () => {
@@ -241,8 +242,10 @@ test('rendrePanneauCorruption : zones de dés VIDES data-zone-des (app.js rempli
     assert.ok(!m[0].includes('<input'), `la zone ${type} ne contient aucune case de dé avant sondage`);
   }
   assert.match(html, /data-zone-des="exposition" data-id="pj1" data-niveau="mineure" data-origine="ordinaire"/);
-  assert.match(html, /data-zone-des="test-seuil" data-id="pj1"[^>]*data-forgerame="0"/);
-  assert.match(html, /Brûler 1 Destin : Forger son âme/); // case du test de seuil (p. 220, 224)
+  assert.match(html, /data-zone-des="test-seuil" data-id="pj1"[^>]*data-taintedvessel="0"/);
+  // RV3 : p. 220, plus de case « Forger son âme » avant le jet (choix après le tirage, bloc .forger-ame)
+  assert.doesNotMatch(html, /seuil-forgerame/);
+  assert.doesNotMatch(html, /Brûler 1 Destin : Forger son âme/);
   assert.match(html, /data-zone-des="dechainement-demon" data-id="pj1" data-choix="bonus-competence"/);
   assert.match(html, /<button type="button" id="exposer-corruption" class="principal">Exposer à la Corruption<\/button>/);
   assert.match(html, /<button type="button" id="tester-seuil" class="principal">Lancer le test de seuil<\/button>/);

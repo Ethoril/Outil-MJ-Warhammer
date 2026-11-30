@@ -206,7 +206,7 @@ export const BESTIAIRE_MACHARIAN = Object.freeze([
     competences: { 'Vigilance (Psyniscience)': 50, 'Discipline (Psychique)': 60, 'Maîtrise psychique': 60, 'Maîtrise psychique (discipline au choix)': 60 }, // p. 103
     armure: 1, armes: ['baton-de-force-sanctionne'], resolution: 3,
     blessuresMaxFixe: 12, initiativeFixe: 6,
-    psyker: { assermente: true, seuilWarpBonus: 5, pouvoirs: ['chatiment'] }, // p. 103 : Seuil Warp 10 = 2 x bonus de FM 5 (assermenté, p. 163 du Livre de base)
+    psyker: { assermente: true, seuilWarpBonus: 0, pouvoirs: ['chatiment'] }, // p. 103 : Seuil Warp 10 = 2 x bonus de FM 5 (assermenté, p. 163 du Livre de base)
     armesProfil: [
       { id: 'baton-de-force-sanctionne', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp), Défensif, Deux mains (p. 103)' },
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 50, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, moyenne portée, ignore l’armure, Warp Rating 2 (p. 103)' }

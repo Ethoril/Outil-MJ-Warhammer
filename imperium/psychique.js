@@ -57,6 +57,12 @@ function lancerDes(des, expression, meta) {
 /** Les six disciplines psychiques (p. 160-161 : pouvoirs mineurs + cinq disciplines). */
 export const DISCIPLINES = Object.freeze(['mineur', 'biomancie', 'divination', 'pyromancie', 'telekinesis', 'telepathie']);
 
+/** Libellé de la spécialisation de Maîtrise psychique par discipline (p. 98 : Biomancy, Divination, Pyromancy, Telekinesis, Telepathy). */
+const LABEL_DISCIPLINE = Object.freeze({
+  biomancie: 'Biomancie', divination: 'Divination', pyromancie: 'Pyromancie',
+  telekinesis: 'Télékinésie', telepathie: 'Télépathie'
+});
+
 /**
  * Table des Phénomènes psychiques (p. 164). La table imprimée commence à 11 : un jet de 01-10
  * est sans effet (entrée 'aucun'). 101-125 : relancer et appliquer les deux effets ; 126+ :
@@ -133,14 +139,17 @@ function consulterPlage(table, valeur) {
 // ---------------------------------------------------------------------------
 
 /**
- * Seuil Warp = bonus de FM + bonus propre au psyker (ex. talent Psyker assermenté), p. 163,
- * + bonus de FM du Psyber-Familier lié (`acteur.familier.categorieFamilier === 'psyber-familier'`,
- * p. 107) + bonus d'objet (`acteur.psyker.bonusSeuilWarpObjet`, ex. Daemonblade « familier » +4,
- * p. 80) - `malusSeuilWarp` (malus positif retranché, ex. grenade Psyk-out +2, p. 91).
- * Chaque champ absent vaut 0.
+ * Seuil Warp = bonus de FM, DOUBLÉ pour un psyker assermenté (talent Sanctioned Psyker, p. 115 ;
+ * p. 163 : « ajusté par certains effets tels que le talent Psyker assermenté »), + bonus propre au
+ * psyker (`seuilWarpBonus`), + bonus de FM du Psyber-Familier lié
+ * (`acteur.familier.categorieFamilier === 'psyber-familier'`, p. 107) + bonus d'objet
+ * (`acteur.psyker.bonusSeuilWarpObjet`, ex. Daemonblade « familier » +4, p. 80) - `malusSeuilWarp`
+ * (malus positif retranché, ex. grenade Psyk-out +2, p. 91). Chaque champ absent vaut 0.
  */
 export function seuilWarpDe(acteur) {
-  let seuil = bonusCarac(acteur?.carac?.FM) + (acteur?.psyker?.seuilWarpBonus ?? 0); // p. 163
+  const bfm = bonusCarac(acteur?.carac?.FM);
+  let seuil = acteur?.psyker?.assermente === true ? 2 * bfm : bfm; // p. 115 : assermenté -> double du bonus de FM ; sinon base = bonus de FM, p. 163
+  seuil += Number(acteur?.psyker?.seuilWarpBonus ?? 0) || 0; // p. 163 : bonus propre au psyker
   const fam = acteur?.familier;
   if (fam && (fam?.categorieFamilier === 'psyber-familier' || fam?.type === 'psyber')) {
     seuil += bonusCarac(fam?.carac?.FM); // p. 107 : +BFM du Psyber-Familier lié
@@ -211,7 +220,12 @@ export function manifesterPouvoir(params, des) {
   const { acteur, pouvoir, difficulte, avantages = [], desavantages = [], bonusDR = 0, pousser = false, abjurations = [], optionId, antiPsy = null, modifDifficulte = 0 } = params ?? {};
   if (!acteur || !pouvoir) throw new RangeError('manifesterPouvoir exige params.acteur et params.pouvoir.');
   const desN = normaliserDes(des);
-  const competence = pouvoir.competence ?? 'Maîtrise psychique';
+  // p. 98 : la manifestation se teste à la spécialisation de la discipline du pouvoir
+  // (ex. primaris p. 321 : Maîtrise psychique (Télékinésie) 80) ; repli sur la compétence parente
+  // puis la caractéristique dans `seuilDe` (p. 92). Pouvoir mineur -> Maîtrise psychique de base.
+  const labelDiscipline = LABEL_DISCIPLINE[pouvoir.discipline];
+  const competence = pouvoir.competence
+    ?? (labelDiscipline ? `Maîtrise psychique (${labelDiscipline})` : 'Maîtrise psychique');
   const caracFallback = pouvoir.caracFallback ?? 'FM';
   const seuil = seuilDe(acteur, competence, caracFallback);
   const diff = difficulte ?? pouvoir.difficulte ?? 'intermediaire';

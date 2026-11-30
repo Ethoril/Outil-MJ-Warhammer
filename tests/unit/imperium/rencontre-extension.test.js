@@ -9,7 +9,7 @@ import {
   attaquerMelee, attaquerDistance, choisirTirEnMelee, choisirInversion, engager, desengager, relancerScroll,
   basculerChampForce, parerBouclierZone,
   manifesterPouvoir, purgerWarp, cesserPouvoirSoutenu,
-  exposerCorruption, testerSeuilCorruption, executerRiteBinaire, connecterNoosphere, duelNoospherique,
+  exposerCorruption, testerSeuilCorruption, choisirForgerAme, executerRiteBinaire, connecterNoosphere, duelNoospherique,
   monterSurCreature, descendreDeMonture, deplacerZone,
   ajouterVehicule, embarquerVehicule, deplacerVehicule, attaquerVehicule,
   manoeuvreEvasiveVehicule, eperonnerVehicule, reparerVehicule,
@@ -362,8 +362,9 @@ test('fin de tour : Charge Warp > Seuil -> test de contrôle, échec -> Périls 
   const reserve = reservePsyker();
   let s = composerRencontre(reserve, ['psy']);
   s = commencerRound(s);
-  // Charge Warp 8 > Seuil 5 (BFM 5, p. 163) : fin de tour, test de Maîtrise psychique (50) jet 90 -> échec, perilsEnAttente excedent 3 (p. 166)
-  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
+  // RV3 : Seuil 10 = double du BFM 5 (assermenté, p. 115, rappel p. 162) ; Charge 13 > 10 -> excédent 3
+  // fin de tour, test de Maîtrise psychique (50) jet 90 -> échec, perilsEnAttente excedent 3 (p. 166)
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 13 } : p) };
   const des = desScriptes({ d100: [90, 20] }); // 90 = contrôle-warp (échec) ; 20 = perils-warp -> total 20 + 30 = 50 (p. 165)
   s = pur(charge8, st => passerTour(st, des));
   const p = participant(s, 'psy');
@@ -889,8 +890,9 @@ test('verifierWarp : optionId réellement appliqué par verifierDepassementWarp 
   const reserve = reservePsyker();
   let s = composerRencontre(reserve, ['psy']);
   s = commencerRound(s);
-  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
-  // Charge 8 > Seuil 5 ; jet 72 avec Avantage (inverse 27 < 72) -> choix requis -> attente 'verifierWarp' (p. 189)
+  // RV3 : Seuil 10 (assermenté, p. 115) -> Charge 13 > 10
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 13 } : p) };
+  // jet 72 avec Avantage (inverse 27 < 72) -> choix requis -> attente 'verifierWarp' (p. 189)
   let des = desScriptes({ d100: [72] });
   let s2 = pur(charge8, st => passerTour(st, des, { avantages: ['avantage-test'] }));
   assert.equal(s2.enAttente?.type, 'inversion');
@@ -901,7 +903,7 @@ test('verifierWarp : optionId réellement appliqué par verifierDepassementWarp 
   s2 = pur(s2, st => choisirInversion(st, 'test:reverse', des));
   assert.equal(s2.enAttente, null);
   assert.equal(participant(s2, 'psy').perilsEnAttente, null);
-  // optionId 'keep' : 72 -> échec (DR -2) -> Périls en attente, excédent 8 - 5 = 3 (p. 166)
+  // optionId 'keep' : 72 -> échec (DR -2) -> Périls en attente, excédent 13 - 10 = 3 (p. 166, seuil p. 115)
   des = desScriptes({ d100: [72] });
   let s3 = pur(charge8, st => passerTour(st, des, { avantages: ['avantage-test'] }));
   des = desScriptes({ d100: [] });
@@ -1078,7 +1080,8 @@ test('verifierWarp à deux participants : l’attente n’est pas chaînée à e
   let s = composerRencontre(r, ['psy', 'lent']);
   s = commencerRound(s);
   assert.equal(s.participants[s.indexTour].id, 'psy', 'le psyker agit en premier (Initiative plus haute, p. 198)');
-  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 8 } : p) };
+  // RV3 : Seuil 10 (assermenté, p. 115) -> Charge 13 > 10
+  const charge8 = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 13 } : p) };
   let s2 = pur(charge8, st => passerTour(st, desScriptes({ d100: [72] }), { avantages: ['avantage-test'] }));
   assert.equal(s2.enAttente?.action, 'verifierWarp');
   assert.equal(s2.enAttente?.apres, undefined, 'aucun chaînage de l’attente sur elle-même');
@@ -1087,20 +1090,33 @@ test('verifierWarp à deux participants : l’attente n’est pas chaînée à e
   assert.deepEqual(participant(s2, 'psy').perilsEnAttente, { excedent: 3 });
 });
 
-test('Forger son âme : un test de seuil raté avec forgerAme brûle 1 point de Destin, sans mutation (Core p. 220, 224)', () => {
+test('Forger son âme : le choix se fait APRÈS le tirage, seulement sur une Mutation (Core p. 220, 224)', () => {
   const reserve = reservePsyker();
   let s = commencerRound(composerRencontre(reserve, ['psy']));
   s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, corruption: 12, destin: 3, destinBrule: 0, destinMax: 3 } : p) };
-  // Discipline 40, jet 90 -> échec ; Forger son âme : aucune mutation, 1 Destin brûlé (p. 220)
-  const s2 = pur(s, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM', forgerAme: true }, desScriptes({ d100: [90] })));
-  const p = participant(s2, 'psy');
+  // Discipline 40, jet 90 -> échec ; Dissolution tirée d'abord : 1d10 = 4 (pair -> Mutation p. 224), 1d100 = 3 (marque-de-sorciere, p. 222)
+  // RV3 : p. 220, le choix « Forger son âme » est proposé APRÈS le tirage -> attente 'forger-ame'
+  const des = desScriptes({ d100: [90, 3], lancer: [['1d10', 4]] });
+  const s2 = pur(s, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM' }, des));
+  assert.equal(s2.enAttente?.type, 'forger-ame');
+  // forger: true -> 1 Destin brûlé, la mutation tirée est refusée, aucune perte de Corruption (p. 220)
+  const s3 = pur(s2, st => choisirForgerAme(st, { forger: true }));
+  const p = participant(s3, 'psy');
   assert.equal(p.destinBrule, 1);
   assert.equal(p.destin, 2);
-  assert.ok(s2.journal.some(j => /Forger son âme/.test(j.texte) && /p\. 220/.test(j.texte)));
-  // plus aucun Destin à brûler : refusé
+  assert.equal(p.corruption, 12); // p. 220 : on ne mutate pas, aucune perte de Corruption
+  assert.deepEqual(p.mutations, ['mutation-x']); // la mutation tirée est refusée
+  assert.ok(s3.journal.some(j => /Forger son âme/.test(j.texte) && /p. 220/.test(j.texte)));
+  // forger: false -> la mutation tirée est appliquée (p. 224)
+  const s4 = pur(s, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM' }, desScriptes({ d100: [90, 3], lancer: [['1d10', 4]] })));
+  const s5 = pur(s4, st => choisirForgerAme(st, { forger: false }));
+  assert.deepEqual(participant(s5, 'psy').mutations, ['mutation-x', 'marque-de-sorciere']);
+  assert.equal(participant(s5, 'psy').destinBrule, 0);
+  // plus aucun Destin à brûler : plus de proposition, la dissolution s'applique directement (p. 220)
   const sans = { ...s, participants: s.participants.map(q => q.id === 'psy' ? { ...q, destinBrule: 3 } : q) };
-  const s3 = pur(sans, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM', forgerAme: true }, desScriptes({ d100: [] })));
-  assert.match(s3.journal.at(-1).texte, /ne peut plus brûler/);
+  const s6 = pur(sans, st => testerSeuilCorruption(st, { id: 'psy', competence: 'Discipline', caracFallback: 'FM' }, desScriptes({ d100: [90, 3], lancer: [['1d10', 4]] })));
+  assert.equal(s6.enAttente, null);
+  assert.deepEqual(participant(s6, 'psy').mutations, ['mutation-x', 'marque-de-sorciere']);
 });
 
 test('pouvoir Soutenu : une manifestation réussie le met en soutien (plancher de Charge Warp), Cesser le retire (p. 162)', () => {

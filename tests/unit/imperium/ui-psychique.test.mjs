@@ -232,14 +232,15 @@ test('rendrePanneauPsychique : chaîne HTML, jauge Charge Warp / Seuil, alerte s
   s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 3 } : p) };
   const html = rendrePanneauPsychique(s);
   assert.equal(typeof html, 'string');
-  assert.match(html, /Charge Warp : <strong>3 \/ Seuil 5<\/strong>/, 'seuil = bonus de FM 5 (p. 163)');
+  assert.match(html, /Charge Warp : <strong>3 \/ Seuil 10<\/strong>/, 'RV3 : seuil = double du bonus de FM 5, assermenté (p. 115, rappel p. 162)');
   assert.doesNotMatch(html, /Dépassement du Seuil/);
   // dépassement : alerte affichée (p. 166)
-  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 9 } : p) };
+  // RV3 : Seuil 10 = double du BFM 5 (assermenté, p. 115) -> charge 11 pour le dépassement
+  s = { ...s, participants: s.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 11 } : p) };
   const htmlAlerte = rendrePanneauPsychique(s);
-  assert.match(htmlAlerte, /Charge Warp : <strong>9 \/ Seuil 5<\/strong>/);
+  assert.match(htmlAlerte, /Charge Warp : <strong>11 \/ Seuil 10<\/strong>/);
   assert.match(htmlAlerte, /Dépassement du Seuil/);
-  assert.equal(seuilWarpDe(participant(s, 'psy')), 5, 'seuil lu par le moteur (psychique.js)');
+  assert.equal(seuilWarpDe(participant(s, 'psy')), 10, 'RV3 : seuil lu par le moteur = 10, assermenté (p. 115, psychique.js)');
 });
 
 test('rendrePanneauPsychique : 91 pouvoirs proposés, case Pousser, abjurations adverses, zones vides data-zone-des (p. 161-163)', () => {
