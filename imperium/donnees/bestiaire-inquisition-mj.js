@@ -88,7 +88,7 @@ export const ARMES_BESTIAIRE_INQUISITION_MJ = Object.freeze({
  */
 export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
   {
-    id: 'poxwalker', nom: 'Poxwalker', nomEn: 'Poxwalker', dossier: 'Inquisition MJ / Menaces du secteur',
+    id: 'poxwalker', nom: 'Marcheur de la Peste', nomEn: 'Poxwalker', dossier: 'Inquisition MJ / Menaces du secteur',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'lente',
     // p. 137 : CC 25 CT 25 F 35 E 40 Ag 25 Int 25 Per 20 FM 20 Soc 45 ; armure 0, blessures 13, critiques 0, initiative 4, vitesse lente, résolution 2
     carac: { CC: 25, CT: 25, F: 35, E: 40, Ag: 25, Int: 25, Per: 20, FM: 20, Soc: 45 },

@@ -213,7 +213,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
     source: src(335)
   },
   {
-    id: 'voidsman', nom: 'Voidsman', nomEn: 'Voidsman', dossier: 'Livre de base / Navis Imperialis & Libres-Marchands',
+    id: 'voidsman', nom: 'Matelot du Vide', nomEn: 'Voidsman', dossier: 'Livre de base / Navis Imperialis & Libres-Marchands',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 337 : CC 25 CT 30 F 30 E 30 Ag 40 Int 30 Per 40 FM 30 Soc 25 ; armure 3, blessures 12, critiques 0, initiative 8, vitesse normale, résolution 1
     carac: { CC: 25, CT: 30, F: 30, E: 30, Ag: 40, Int: 30, Per: 40, FM: 30, Soc: 25 },

@@ -102,7 +102,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(116)
   },
   {
-    id: 'kataphron-breacher', nom: 'Kataphron Breacher', nomEn: 'Kataphron Breacher', dossier: 'Mechanicus Joueur / Tech-thralls',
+    id: 'kataphron-breacher', nom: 'Kataphron Briseur', nomEn: 'Kataphron Breacher', dossier: 'Mechanicus Joueur / Tech-thralls',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'grande', vitesse: 'lente', techThrall: true,
     // p. 117 : CC 50 CT 50 F 60 E 70 Ag 40 Int 20 Per 50 FM 30 Soc 30 ; armure 5, blessures 23, critiques 7 (imprimées -> critiquesMaxFixe), initiative 9, vitesse lente
     carac: { CC: 50, CT: 50, F: 60, E: 70, Ag: 40, Int: 20, Per: 50, FM: 30, Soc: 30 },
@@ -118,7 +118,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(117)
   },
   {
-    id: 'kataphron-destroyer', nom: 'Kataphron Destroyer', nomEn: 'Kataphron Destroyer', dossier: 'Mechanicus Joueur / Tech-thralls',
+    id: 'kataphron-destroyer', nom: 'Kataphron Destructeur', nomEn: 'Kataphron Destroyer', dossier: 'Mechanicus Joueur / Tech-thralls',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'grande', vitesse: 'lente', techThrall: true,
     // p. 118 : CC 50 CT 60 F 50 E 70 Ag 40 Int 20 Per 50 FM 30 Soc 30 ; armure 5, blessures 22, critiques 7 (imprimées -> critiquesMaxFixe), initiative 9, vitesse lente
     carac: { CC: 50, CT: 60, F: 50, E: 70, Ag: 40, Int: 20, Per: 50, FM: 30, Soc: 30 },
@@ -210,7 +210,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(120)
   },
   {
-    id: 'skitarii-ranger-alpha', nom: 'Skitarii Ranger Alpha', nomEn: 'Skitarii Ranger Alpha', dossier: 'Mechanicus Joueur / Skitarii',
+    id: 'skitarii-ranger-alpha', nom: 'Ranger Skitarii Alpha', nomEn: 'Skitarii Ranger Alpha', dossier: 'Mechanicus Joueur / Skitarii',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 150 : CC 40 CT 40 F 40 E 40 Ag 60 Int 40 Per 60 FM 30 Soc 30 ; armure 2, blessures 15, critiques 4 (imprimées, formule Élite = 1 -> critiquesMaxFixe), initiative 17 (12 + 5 Protocoles de commandement -> initiativeFixe), vitesse normale, résolution 5
     carac: { CC: 40, CT: 40, F: 40, E: 40, Ag: 60, Int: 40, Per: 60, FM: 30, Soc: 30 },
@@ -227,7 +227,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(150)
   },
   {
-    id: 'skitarii-ranger', nom: 'Skitarii Ranger', nomEn: 'Skitarii Ranger', dossier: 'Mechanicus Joueur / Skitarii',
+    id: 'skitarii-ranger', nom: 'Ranger Skitarii', nomEn: 'Skitarii Ranger', dossier: 'Mechanicus Joueur / Skitarii',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 150 : CC 25 CT 40 F 30 E 35 Ag 30 Int 30 Per 35 FM 35 Soc 20 ; armure 2, blessures 12, critiques 0, initiative 11 (6 + 5 Protocoles de commandement -> initiativeFixe), vitesse normale, résolution 3
     carac: { CC: 25, CT: 40, F: 30, E: 35, Ag: 30, Int: 30, Per: 35, FM: 35, Soc: 20 },
@@ -243,7 +243,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(150)
   },
   {
-    id: 'skitarii-vanguard-alpha', nom: 'Skitarii Vanguard Alpha', nomEn: 'Skitarii Vanguard Alpha', dossier: 'Mechanicus Joueur / Skitarii',
+    id: 'skitarii-vanguard-alpha', nom: 'Avant-garde Skitarii Alpha', nomEn: 'Skitarii Vanguard Alpha', dossier: 'Mechanicus Joueur / Skitarii',
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 151 : CC 40 CT 50 F 40 E 40 Ag 40 Int 40 Per 50 FM 40 Soc 40 ; armure 2, blessures 16, critiques 4 (imprimées -> critiquesMaxFixe), initiative 14 (9 + 5 Protocoles -> initiativeFixe), vitesse normale, résolution 5
     carac: { CC: 40, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 50, FM: 40, Soc: 40 },
@@ -259,7 +259,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
     source: src(151)
   },
   {
-    id: 'skitarii-vanguard', nom: 'Skitarii Vanguard', nomEn: 'Skitarii Vanguard', dossier: 'Mechanicus Joueur / Skitarii',
+    id: 'skitarii-vanguard', nom: 'Avant-garde Skitarii', nomEn: 'Skitarii Vanguard', dossier: 'Mechanicus Joueur / Skitarii',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 151 : CC 30 CT 35 F 35 E 40 Ag 25 Int 35 Per 25 FM 35 Soc 20 ; armure 2, blessures 14, critiques 0, initiative 11 imprimée (formule 4 + 5 Protocoles = 9 — coquille du livre, valeur imprimée retenue -> initiativeFixe), vitesse normale, résolution 3
     carac: { CC: 30, CT: 35, F: 35, E: 40, Ag: 25, Int: 35, Per: 25, FM: 35, Soc: 20 },
