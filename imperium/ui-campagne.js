@@ -59,7 +59,8 @@
 import {
   FACTIONS_IMPERIUM, consulterFaction, BOONS_PATRON, LIABILITIES_PATRON,
   PATRONS_PREDEFINIS, TABLE_EVENEMENTS_ENTRE_MISSIONS, ACTIVITES_ENTRE_MISSIONS,
-  ORDOS_INQUISITION, PHILOSOPHIES_INQUISITION_COMPLETES,
+  ORDOS_INQUISITION, PHILOSOPHIES_INQUISITION, PHILOSOPHIES_INQUISITION_COMPLETES,
+  LIBELLE_TABLE_EVENEMENTS,
   PATRONS_INQUISITION_MJ, CONTACTS_INQUISITION_MJ,
   TARIFS_HIRELINGS, consulterTypeHireling, consulterLoyauteHireling,
   consulterNiveauSubtilite, CHECKLIST_SUBTILITE,
@@ -117,8 +118,8 @@ export const REQUETES_ZONES = Object.freeze({
   // data-participant (id d'un profil de la réserve), data-competence (vide = compétence de
   // l'activité), data-seuil (vide = seuil du participant), data-difficulte (vide = difficulté
   // de l'activité), data-bonusdr, data-avantages, data-desavantages, data-factionid et
-  // data-contactids (séparés par des virgules, ex. « contact-1,contact-2,contact-3 » pour
-  // consolider-influence, Core p. 232)
+  // data-contactids (ids des contacts choisis dans la liste multiple, séparés par des virgules
+  // en interne — jamais affichés ni saisis, ex. pour consolider-influence, Core p. 232)
   'activite': (dataset, etat) => {
     const contactIds = String(dataset?.contactids ?? '').split(',').map(s => s.trim()).filter(Boolean);
     return {
@@ -278,6 +279,21 @@ const nomOrdo = id => ORDOS_INQUISITION.find(o => o.id === id)?.nom ?? id;
 /** Nom français d'une Philosophie, résolu dans les données du moteur (IPG p. 29-31 ; IGG p. 15-29). */
 const nomPhilosophie = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
 
+/**
+ * Options « Nouvelle Philosophie » de la crise de foi (IPG p. 35) : seules les Philosophies
+ * de l'axe opposé au Patron (noms français, nom anglais `nomEn` en infobulle). Sans axe
+ * déterminé, toutes les Philosophies de l'IPG plus « aucune » (le paramètre reste facultatif).
+ */
+function optionsPhilosophiesCrise(patron) {
+  const philo = PHILOSOPHIES_INQUISITION_COMPLETES.find(x => x.id === patron?.philosophie);
+  const axe = patron?.axe ?? philo?.axe ?? null;
+  const liste = (axe === 'puritain' || axe === 'radical')
+    ? PHILOSOPHIES_INQUISITION.filter(x => x.axe !== axe)
+    : PHILOSOPHIES_INQUISITION;
+  return (axe ? '' : '<option value="">aucune</option>') +
+    liste.map(p => '<option value="' + esc(p.id) + '" title="' + esc(p.nomEn ?? '') + '">' + esc(p.nom) + '</option>').join('');
+}
+
 /** Options des 6 Patrons Inquisiteurs pré-tirés (IGG p. 62-73). */
 function optionsPatronsInquisition(selection) {
   return PATRONS_INQUISITION_MJ
@@ -392,9 +408,6 @@ const LIBELLE_CLE_JOURNAL = Object.freeze({
   axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté'
 });
 
-/** Noms français des tables d'événements entre missions (Core p. 230, PL p. 133, IPG p. 126-127). */
-const LIBELLE_TABLE_EVENEMENT = Object.freeze({ core: 'Livre de base', mechanicus: 'Mechanicus', inquisition: 'Inquisition' });
-
 /** Motifs internes du moteur (kebab-case) -> libellé français ; le texte libre saisi au formulaire est rendu tel quel. */
 const LIBELLE_MOTIF_JOURNAL = Object.freeze({
   'crise-de-foi': 'crise de foi (IPG p. 35)',
@@ -418,9 +431,35 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
   const nomPatronPredefiniJ = id => [...PATRONS_PREDEFINIS, ...PATRONS_INQUISITION_MJ].find(p => p.id === id)?.nom ?? id;
   const nomContactJ = id => (campagne?.contacts ?? []).find(c => c.id === id)?.nom ?? id;
   const nomHirelingJ = id => (campagne?.hirelings ?? []).find(h => h.id === id)?.nom ?? id;
+  const nomPhilosophieJ = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
+  const motifJ = v => {
+    const m = String(v).match(/^patron-(?:predefini|iggj):(.+)$/);
+    return m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[String(v)] ?? String(v));
+  };
   const morceaux = [];
+  // RV8 : une entrée d'Influence se lit en une phrase française (« Influence auprès de <faction> : +1 (motif) »).
+  if ((l?.type === 'influence-patron' || l?.type === 'influence-personnelle') && l.factionId) {
+    const qui = l.type === 'influence-patron' ? '' : ` de ${nomProfilJ(l.persoId ?? l.participant)}`;
+    const d = Number.isFinite(Number(l.applique)) ? Number(l.applique) : (Number(l.delta) || 0);
+    const signe = `${d >= 0 ? '+' : ''}${Math.trunc(d)}`;
+    return `Influence${qui} auprès de ${nomFactionJ(l.factionId)} : ${signe}` +
+      (l.motif ? ` (${motifJ(l.motif)})` : '') +
+      (l.factionRedirigee ? `, redirigée vers ${nomFactionJ(l.factionRedirigee)}` : '');
+  }
+  if ((l?.type === 'contact-influence' || l?.type === 'contact-inactif') && l.contactId) {
+    const d = Number.isFinite(Number(l.applique)) ? Number(l.applique) : (Number(l.delta) || 0);
+    const signe = `${d >= 0 ? '+' : ''}${Math.trunc(d)}`;
+    return `${nomContactJ(l.contactId)} : ${signe}` + (l.motif ? ` (${motifJ(l.motif)})` : '') + (l.bloque ? ' (bloquée)' : '');
+  }
+  // RV8 : crise de foi, la Philosophie changée est notée « Philosophie : <avant> → <après> ».
+  if (l?.type === 'crise-de-foi' && (l.philosophieAvant || l.philosophieApres)) {
+    const avant = l.philosophieAvant ? nomPhilosophieJ(l.philosophieAvant) : 'aucune';
+    const apres = l.philosophieApres ? nomPhilosophieJ(l.philosophieApres) : 'aucune';
+    morceaux.push(`Philosophie : ${avant} → ${apres}`);
+  }
   for (const [k, v] of Object.entries(l ?? {})) {
     if (k === 'type' || v === undefined || v === '') continue;
+    if (k === 'philosophieAvant' || k === 'philosophieApres') continue; // porté par « Philosophie : <avant> → <après> »
     if (k === 'resultat' && v === null) { morceaux.push('résultat : sans test'); continue; }
     if (v === null) continue;
     const lib = LIBELLE_CLE_JOURNAL[k] ?? k;
@@ -439,12 +478,9 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
     else if (k === 'contacts' && Array.isArray(v)) morceaux.push(`${lib} : ${v.map(nomContactJ).join(', ')}`);
     else if (k === 'nouveauBoon') morceaux.push(`${lib} : ${nomBoon(v)}`);
     else if (k === 'nouvelleLiability') morceaux.push(`${lib} : ${nomLiability(v)}`);
-    else if (k === 'motif' && typeof v === 'string') {
-      const m = v.match(/^patron-(?:predefini|iggj):(.+)$/);
-      morceaux.push(`${lib} : ${m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[v] ?? v)}`);
-    }
+    else if (k === 'motif' && typeof v === 'string') morceaux.push(`${lib} : ${motifJ(v)}`);
     else if (k === 'id' && l.nom) continue; // événement entre missions : le nom français suffit
-    else if (k === 'table') morceaux.push(`${lib} : ${LIBELLE_TABLE_EVENEMENT[v] ?? v}`);
+    else if (k === 'table') morceaux.push(`${lib} : ${LIBELLE_TABLE_EVENEMENTS[v] ?? v}`);
     else if (typeof v === 'boolean') morceaux.push(`${lib} : ${v ? 'oui' : 'non'}`);
     else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
     else if (k === 'influencePatron') continue;
@@ -500,8 +536,9 @@ function rendrePatron(campagne) {
     '<label>Notes <input type="text" id="camp-patron-notes" value="' + esc(p?.notes ?? '') + '"></label>' +
     '<button type="button" data-action="definir-patron">Définir le Patron</button></fieldset>' +
     // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix,
-    // et le MJ choisit l'Avantage et le Handicap de remplacement ("of your choice", IPG p. 35).
+    // le MJ choisit la nouvelle Philosophie (axe opposé), l'Avantage et le Handicap de remplacement (« of your choice », IPG p. 35).
     '<fieldset class="crise-de-foi"><legend>Crise de foi (IPG p. 35, sans dé)</legend>' +
+    '<label>Nouvelle Philosophie <select id="camp-crise-philosophie">' + optionsPhilosophiesCrise(p) + '</select> (IPG p. 35 : une Philosophie de l’axe opposé)</label>' +
     '<label>Faction gagnant +1 Influence du Patron <select id="camp-crise-faction">' + optionsFactions('') + '</select></label>' +
     '<label>Avantage de remplacement (au choix du MJ) <select id="camp-crise-boon">' + optionsBoonsLiabilities(BOONS_PATRON, []) + '</select> (Core p. 29-36)</label>' +
     '<label>Handicap de remplacement (au choix du MJ) <select id="camp-crise-liability">' + optionsBoonsLiabilities(LIABILITIES_PATRON.filter(l => l.id !== 'crisis-of-faith'), []) + '</select> (Core p. 37-41 ; « Crise de foi » non reprenable)</label>' +
@@ -597,7 +634,7 @@ function rendreEvenements(campagne, ui) {
     html += '<ul class="liste-evenements">';
     for (const e of evenements) {
       const entree = (TABLE_EVENEMENTS_ENTRE_MISSIONS[e.table] ?? []).find(x => x.id === e.id);
-      html += '<li>' + esc(e.nom) + ' (table ' + esc(e.table) + ', jet ' + e.jet + ')' +
+      html += '<li>' + esc(e.nom) + ' (table ' + esc(LIBELLE_TABLE_EVENEMENTS[e.table] ?? e.table) + ', jet ' + e.jet + ')' +
         (entree ? ' <small>(p. ' + entree.page + ')</small>' : '') + '</li>';
     }
     html += '</ul>';
@@ -605,6 +642,13 @@ function rendreEvenements(campagne, ui) {
     html += '<p class="avis">Aucun événement tiré pour l’instant.</p>';
   }
   return html + '</fieldset>';
+}
+
+/** Options des Contacts du personnage choisi pour une activité (liste multiple, nom seul — aucun identifiant affiché ni saisi, Core p. 193, 232). */
+function optionsContactsPerso(campagne, persoId) {
+  return (campagne?.contacts ?? []).filter(c => c.persoId === persoId)
+    .map(c => '<option value="' + esc(c.id ?? '') + '">' + esc(c.nom ?? c.id) + '</option>')
+    .join('');
 }
 
 /**
@@ -625,7 +669,7 @@ function rendreActivites(etat, campagne, ui) {
     '<label>Avantages <input type="number" id="camp-act-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" id="camp-act-desavantages" value="0"></label>' +
     '<label>Faction <select id="camp-act-faction"><option value="">aucune (ex. consolider l’Influence, Core p. 232)</option>' + optionsFactions('') + '</select></label>' +
-    '<label>Contacts choisis <input type="text" id="camp-act-contactids" value=""> <small>(ids séparés par des virgules, ex. contact-1,contact-2,contact-3)</small></label>' +
+    '<label>Contacts choisis <select id="camp-act-contactids" multiple size="3">' + optionsContactsPerso(campagne, profilId) + '</select> <small>(les contacts du personnage, Core p. 193, 232)</small></label>' +
     '<span class="saisie-des" id="des-activite" data-zone-des="activite" data-activiteid="' + esc(activiteId) +
     '" data-participant="' + esc(profilId) + '" data-competence="" data-seuil="" data-difficulte="" data-bonusdr="0"' +
     ' data-avantages="0" data-desavantages="0" data-factionid="" data-contactids=""></span>' +

@@ -168,14 +168,15 @@ const LIBELLE_TAILLE = { minuscule: 'Minuscule', petite: 'Petite', moyenne: 'Moy
 const LIBELLE_VITESSE = { lente: 'Lente', normale: 'Normale', rapide: 'Rapide' };
 const LIBELLE_TYPE_ARME = { melee: 'Mêlée', tir: 'Tir' };
 const LIBELLE_ETAT = Object.fromEntries(ETATS.map(e => [e.id, e.libelle]));
+// RV8 : la page (p. 220) est portée par le libellé « Effet » / « Brûler », pour que la liste se lise en entier.
 const LIBELLE_EFFET_DESTIN = {
-  relancer: 'Relancer le dernier test (p. 220)', avantage: 'Avantage au prochain test (p. 220)',
-  plus1DR: '+1 DR au dernier test (p. 220)', agirPremier: 'Agir en premier ce round (p. 220)',
-  ignorerCritiques: 'Ignorer les critiques (p. 220)', retirerEtat: 'Retirer une condition (p. 220)'
+  relancer: 'Relancer le dernier test', avantage: 'Avantage au prochain test',
+  plus1DR: '+1 DR au dernier test', agirPremier: 'Agir en premier ce round',
+  ignorerCritiques: 'Ignorer les critiques', retirerEtat: 'Retirer une condition'
 };
 const LIBELLE_EFFET_BRULE = {
-  survie: 'Vivre un autre jour (p. 220)', eviterDegats: 'L’Empereur vous protège (p. 220)',
-  pourEmpereur: 'Pour l’Empereur : résultat choisi (p. 220)', renverserCours: 'Renverser le cours : +1 Supériorité (p. 220)'
+  survie: 'Vivre un autre jour', eviterDegats: 'L’Empereur vous protège',
+  pourEmpereur: 'Pour l’Empereur : résultat choisi', renverserCours: 'Renverser le cours : +1 Supériorité'
 };
 const LIBELLE_COUVERT = { leger: 'Léger (+2, p. 204)', moyen: 'Moyen (+4, p. 204)', lourd: 'Lourd (+6, p. 204)' };
 const LIBELLE_DEFENSE_MELEE = { opposition: 'Opposition (Mêlée, p. 211)', esquive: 'Esquive (Réflexes, p. 211)', aucune: 'Aucune (p. 211)' };
@@ -275,6 +276,7 @@ function lancerInterface() {
     const valeurs = new Map();
     for (const el of zone.querySelectorAll('[id]')) {
       if (el.matches('input[type=checkbox]')) valeurs.set(el.id, el.checked);
+      else if (el.matches('select[multiple]')) valeurs.set(el.id, [...el.selectedOptions].map(o => o.value).join(','));
       else if (el.matches('input, select, textarea')) valeurs.set(el.id, el.value);
     }
     // Les champs `.veh-*` d'un véhicule n'ont pas d'id : gardés par (data-vehicule-id, index, classe) (POINT-9).
@@ -308,6 +310,7 @@ function lancerInterface() {
       const el = zone.querySelector(`#${CSS.escape(id)}`);
       if (!el) continue;
       if (el.matches('input[type=checkbox]')) el.checked = valeur;
+      else if (el.matches('select[multiple]')) { for (const o of el.options) o.selected = String(valeur ?? '').split(',').includes(o.value); }
       else if (el.matches('select')) { if ([...el.options].some(o => o.value === valeur || o.text === valeur)) el.value = valeur; }
       else el.value = valeur;
       recopierChampZone(el); // RV4 : l'écran et la zone de dés disent toujours la même chose (ex. data-pousser, data-scroll)
@@ -356,7 +359,10 @@ function lancerInterface() {
     if (!entry) return;
     const zone = panneau.querySelector('#' + CSS.escape(entry[0]));
     if (!zone) return;
-    zone.dataset[entry[1]] = el.matches('input[type=checkbox]') ? (el.checked ? '1' : '0') : (el.value ?? '');
+    // Liste multiple (ex. contacts choisis) : valeurs cochées jointes par des virgules en interne.
+    zone.dataset[entry[1]] = el.matches('input[type=checkbox]') ? (el.checked ? '1' : '0')
+      : el.matches('select[multiple]') ? [...el.selectedOptions].map(o => o.value).join(',')
+      : (el.value ?? '');
   }
 
   // --- Actions --------------------------------------------------------------------------------------------------------
@@ -1055,13 +1061,13 @@ function lancerInterface() {
         const effetBruleDefaut = Object.keys(LIBELLE_EFFET_BRULE)[0];
         html += '<td><span class="badge destin">Destin ' + p.destin + '/' + p.destinMax + '</span>' +
           (p.destinBrule > 0 ? ' <span class="badge destin">brûlé ' + p.destinBrule + '</span>' : '') +
-          '<br><label>Effet <select id="destin-effet-' + esc(p.id) + '" data-destin-effet="' + esc(p.id) + '">' +
+          '<br><label>Effet (p. 220) <select id="destin-effet-' + esc(p.id) + '" data-destin-effet="' + esc(p.id) + '">' +
           Object.entries(LIBELLE_EFFET_DESTIN).map(([id, lib]) => '<option value="' + esc(id) + '">' + esc(lib) + '</option>').join('') +
           '</select></label>' +
           '<select id="destin-etat-' + esc(p.id) + '" class="cachee"' + (effetDestinDefaut === 'retirerEtat' ? '' : ' hidden') + '>' + optsEtats + '</select>' +
           '<span class="saisie-des" id="des-destin-' + esc(p.id) + '" data-zone-des="destin" data-destin-pid="' + esc(p.id) + '"></span>' +
           ' <button type="button" data-action="depenser-destin" data-id="' + esc(p.id) + '">Dépenser</button>' +
-          '<br><label>Brûler <select id="destin-brule-' + esc(p.id) + '" data-destin-brule="' + esc(p.id) + '">' +
+          '<br><label>Brûler (p. 220) <select id="destin-brule-' + esc(p.id) + '" data-destin-brule="' + esc(p.id) + '">' +
           Object.entries(LIBELLE_EFFET_BRULE).map(([id, lib]) => '<option value="' + esc(id) + '">' + esc(lib) + '</option>').join('') +
           '</select></label>' +
           '<input type="number" min="1" max="100" id="destin-jet-' + esc(p.id) + '" class="cachee"' + (effetBruleDefaut === 'pourEmpereur' ? '' : ' hidden') + ' aria-label="Jet de dé pour l’Empereur">' +
@@ -1140,8 +1146,10 @@ function lancerInterface() {
   }
   function optionsArmes(r, acteur, type) {
     if (!acteur) return '';
-    return acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type)
-      .map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('');
+    const liste = acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type);
+    // p. 128 : sans arme de mêlée, l'attaque à mains nues (0 + BF, Inefficace) est proposée.
+    if (type === 'melee' && !liste.length) return '<option value="mains-nues">Mains nues (p. 128)</option>';
+    return liste.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('');
   }
 
   function rendreAction(r) {
@@ -1767,8 +1775,10 @@ function lancerInterface() {
       }) }));
       case 'ajuster-loyaute-hireling': return agir('loyaute-hireling', etat => ({ ...etat, campagne: C.ajusterLoyauteHireling(etat.campagne ?? C.creerCampagne(), b.dataset.hirelingId, Number(b.dataset.delta) || 0, $('#camp-loy-motif')?.value ?? '') }));
       // --- I32c : crise de foi, érosion des contacts, Influence d'un contact, recherche d'archives ---
-      // Crise de foi (IPG p. 35) : le MJ choisit aussi l'Avantage et le Handicap de remplacement.
+      // Crise de foi (IPG p. 35) : le MJ choisit aussi la nouvelle Philosophie (axe opposé),
+      // l'Avantage et le Handicap de remplacement.
       case 'crise-de-foi': return agir('crise-de-foi', etat => ({ ...etat, campagne: C.declencherCriseDeFoi(etat.campagne ?? C.creerCampagne(), {
+        nouvellePhilosophie: $('#camp-crise-philosophie')?.value || null,
         nouveauBoon: $('#camp-crise-boon')?.value || null,
         nouvelleLiability: $('#camp-crise-liability')?.value || null,
         factionGain: $('#camp-crise-faction')?.value || null
@@ -1870,6 +1880,10 @@ function lancerInterface() {
       const bMonter = el.closest('#panneau-jouer')?.querySelector('[data-action="monter"]');
       if (bMonter) bMonter.dataset.montureId = el.value;
       return;
+    } else if (el.id === 'camp-act-participant') {
+      // RV8 : la liste des Contacts proposés à l'activité suit le personnage choisi (Core p. 232).
+      ui.participantActivite = el.value;
+      return rendre();
     } else if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) {
       recopierChampZone(el); // recopie du champ dans le data-* de sa zone (POINT-9), puis re-sondage
       majDesZones(); return;

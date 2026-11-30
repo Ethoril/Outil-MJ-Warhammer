@@ -252,23 +252,25 @@ test('declencherCriseDeFoi : retire crisis-of-faith, bascule laxe, -1 inquisitio
     boons: ['limitless-authority'], liabilities: ['crisis-of-faith']
   });
   assert.equal(c.influencePatron.inquisition, 2);
-  const c2 = declencherCriseDeFoi(c, { nouveauBoon: 'beacon-of-judgement', nouvelleLiability: 'enemy', factionGain: 'mechanicus' });
+  const c2 = declencherCriseDeFoi(c, { nouvellePhilosophie: 'isstvanian', nouveauBoon: 'beacon-of-judgement', nouvelleLiability: 'enemy', factionGain: 'mechanicus' });
   assert.ok(!c2.patron.liabilities.includes('crisis-of-faith')); // retirée, p. 35
   assert.ok(c2.patron.liabilities.includes('enemy'));
   assert.ok(c2.patron.boons.includes('beacon-of-judgement'));
-  assert.equal(c2.patron.axe, 'radical'); // Thorian puritain -> bascule radical, p. 35
+  assert.equal(c2.patron.philosophie, 'isstvanian'); // remplace la Philosophie, p. 35
+  assert.equal(c2.patron.axe, 'radical'); // Thorien puritain -> Isstvanien radical, p. 35
   assert.equal(c2.influencePatron.inquisition, 1); // -1 Inquisition, p. 35
   assert.equal(c2.influencePatron.mechanicus, 1); // +1 faction au choix, p. 35
   const j = c2.journal.at(-1);
   assert.equal(j.type, 'crise-de-foi');
   assert.deepEqual([j.axeAvant, j.axeApres, j.factionGain], ['puritain', 'radical', 'mechanicus']);
+  assert.deepEqual([j.philosophieAvant, j.philosophieApres], ['thorian', 'isstvanian']);
   // Non répétable : seconde crise impossible (p. 35).
-  assert.throws(() => declencherCriseDeFoi(c2, {}), RangeError);
+  assert.throws(() => declencherCriseDeFoi(c2, { nouvellePhilosophie: 'thorian' }), RangeError);
   // Non reprenable : la Liability crisis-of-faith ne peut pas être réattribuée (p. 35).
-  assert.throws(() => declencherCriseDeFoi(c, { nouvelleLiability: 'crisis-of-faith' }), RangeError);
+  assert.throws(() => declencherCriseDeFoi(c, { nouvellePhilosophie: 'isstvanian', nouvelleLiability: 'crisis-of-faith' }), RangeError);
   // Bascule inverse depuis une philosophie radicale.
   const r = definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', philosophie: 'polypsykana', liabilities: ['crisis-of-faith'] });
-  assert.equal(declencherCriseDeFoi(r, {}).patron.axe, 'puritain');
+  assert.equal(declencherCriseDeFoi(r, { nouvellePhilosophie: 'thorian' }).patron.axe, 'puritain');
   // Sans Patron ou sans axe determined : RangeError.
   assert.throws(() => declencherCriseDeFoi(creerCampagne(), {}), RangeError);
   const sansAxe = definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', liabilities: ['crisis-of-faith'] });

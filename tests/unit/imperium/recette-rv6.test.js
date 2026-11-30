@@ -81,11 +81,11 @@ test('RV6 — journal de campagne : chaque type d’entrée rendu en français, 
   }
   const de = t => textes.find(x => x.type === t)?.texte ?? '';
   assert.match(de('patron'), /faction : Adeptus Administratum/);
-  assert.match(de('influence-patron'), /motif : Patron pré-tiré : Auditor Apsilon Decantus/);
-  assert.match(de('influence-personnelle'), /faction : Adeptus Mechanicus/);
+  assert.match(de('influence-patron'), /Influence auprès de Adeptus Administratum : -2 \(Patron pré-tiré : Auditor Apsilon Decantus\)/);
+  assert.match(de('influence-personnelle'), /Influence de Acolyte auprès de Adeptus Mechanicus : \+1 \(service rendu\)/);
   assert.match(de('contact'), /contact : Informateur/);
-  assert.match(de('contact-influence'), /contact : Informateur/);
-  assert.match(de('contact-inactif'), /motif : contact inactif \(IGG p\. 123\)/);
+  assert.match(de('contact-influence'), /Informateur : -1 \(maladresse lors de la consolidation d’Influence \(Core p\. 232\)\)/);
+  assert.match(de('contact-inactif'), /\(contact inactif \(IGG p\. 123\)\)/);
   assert.match(de('erosion'), /érosion : non/);
   assert.match(de('evenement'), /table : Livre de base · jet 51 · nom Faveurs rendues/);
   assert.doesNotMatch(de('evenement'), /id faveurs-rendues/);
@@ -160,12 +160,13 @@ test('RV6 — crise de foi aboutie (IPG p. 35) : remplaçant choisi par le MJ, n
     nom: 'Inquisiteur Test', faction: 'inquisition', philosophie: 'thorian',
     boons: ['limitless-authority'], liabilities: ['crisis-of-faith']
   });
-  const c2 = declencherCriseDeFoi(c, { nouveauBoon: 'beacon-of-judgement', nouvelleLiability: 'enemy', factionGain: 'mechanicus' });
-  // Fiche : Handicap retiré, Avantage et Handicap de remplacement ajoutés, axe basculé, Influence ajustée.
+  const c2 = declencherCriseDeFoi(c, { nouvellePhilosophie: 'isstvanian', nouveauBoon: 'beacon-of-judgement', nouvelleLiability: 'enemy', factionGain: 'mechanicus' });
+  // Fiche : Handicap retiré, Avantage et Handicap de remplacement ajoutés, Philosophie remplacée, axe basculé, Influence ajustée.
   assert.ok(!c2.patron.liabilities.includes('crisis-of-faith'));
   assert.ok(c2.patron.liabilities.includes('enemy'));
   assert.ok(c2.patron.boons.includes('beacon-of-judgement'));
-  assert.equal(c2.patron.axe, 'radical'); // Thorian puritain -> radical (IPG p. 35)
+  assert.equal(c2.patron.philosophie, 'isstvanian'); // Thorien -> Isstvanien, p. 35
+  assert.equal(c2.patron.axe, 'radical'); // axe opposé, il suit la Philosophie (IPG p. 35)
   assert.equal(c2.influencePatron.inquisition, 1); // -1 Inquisition
   assert.equal(c2.influencePatron.mechanicus, 1); // +1 faction au choix
   // Journal : entrée « crise-de-foi » avec les remplaçants résolus en français.
@@ -174,6 +175,7 @@ test('RV6 — crise de foi aboutie (IPG p. 35) : remplaçant choisi par le MJ, n
   const texte = texteEntreeJournalCampagne(j, OPTS(c2));
   assert.match(texte, /axe avant puritain/);
   assert.match(texte, /axe après radical/);
+  assert.match(texte, /Philosophie : Thorien → Isstvanien/);
   assert.match(texte, /Avantage ajouté : Phare de jugement/);
   assert.match(texte, /Handicap ajouté : Ennemi/);
   assert.match(texte, /faction gagnée : Adeptus Mechanicus/);
@@ -187,9 +189,9 @@ test('RV6 — crise de foi aboutie (IPG p. 35) : remplaçant choisi par le MJ, n
 
 test('RV6 — refus de crise de foi libellé en français : « le Handicap « Crise de foi » », sans identifiant anglais', () => {
   const avec = definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', philosophie: 'thorian', liabilities: ['crisis-of-faith'] });
-  const aboutie = declencherCriseDeFoi(avec, {});
-  assert.throws(() => declencherCriseDeFoi(aboutie, {}), err => {
-    assert.match(err.message, /le Handicap « Crise de foi » n'est plus sur la fiche du Patron/);
+  const aboutie = declencherCriseDeFoi(avec, { nouvellePhilosophie: 'isstvanian' });
+  assert.throws(() => declencherCriseDeFoi(aboutie, { nouvellePhilosophie: 'isstvanian' }), err => {
+    assert.match(err.message, /le Handicap « Crise de foi » n'est pas sur la fiche du Patron/);
     assert.doesNotMatch(err.message, /crisis-of-faith/);
     return true;
   });

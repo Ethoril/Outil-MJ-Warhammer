@@ -723,7 +723,9 @@ async function v28(ctx) {
     await nouvelles(page, () => page.locator('#exposer-corruption').click()); // 6 + 4 = 10 > 9
     const avantF = await lA();
     const corrAvant = avantF.match(/Corruption (\d+)\//)?.[1];
+    // RV8 : fiche du personnage relue avant le test (liste des Mutations/Malignités de l'acteur courant).
     await ouvrirDomaine(page, 'corruption');
+    const mutAvant = await page.locator('.listes-corruption ul').innerText();
     await page.locator('#seuil-cible').selectOption(acolyte);
     // RV3 p. 220 : plus de case « Forger son âme » avant le jet ; le choix se fait APRÈS le tirage.
     if (await page.locator('#seuil-forgerame').count()) ecarts.push('Forger son âme : la case cochée avant le jet est encore présente (p. 220 : le choix est après le tirage).');
@@ -741,7 +743,11 @@ async function v28(ctx) {
     if (/développe la mutation/.test(jFTout)) ecarts.push('Forger son âme : la mutation est développée au lieu d\'être refusée (p. 220).');
     const apresF = await lA();
     if (apresF.match(/Corruption (\d+)\//)?.[1] !== corrAvant) ecarts.push(`Forger son âme : la Corruption ne doit pas baisser (« you do not lose any Corruption », p. 220) ; avant ${corrAvant}, après ${apresF.match(/Corruption (\d+)\//)?.[1]}.`);
-    remarques.push(`Fiche après Forger son âme : ${apresF.replace(/\s+/g, ' ').slice(0, 300)}`);
+    // RV8 (point 4, p. 220) : la mutation tirée est refusée — la fiche relue après ne doit montrer aucune mutation ajoutée.
+    await ouvrirDomaine(page, 'corruption');
+    const mutApres = await page.locator('.listes-corruption ul').innerText();
+    if (mutApres !== mutAvant) ecarts.push(`Forger son âme : aucune mutation ne doit être ajoutée à la fiche (p. 220) ; avant : « ${mutAvant.replace(/\s+/g, ' ').slice(0, 200)} » ; après : « ${mutApres.replace(/\s+/g, ' ').slice(0, 200)} ».`);
+    remarques.push(`Fiche après Forger son âme : ${apresF.replace(/\s+/g, ' ').slice(0, 300)} ; mutations : ${mutApres.replace(/\s+/g, ' ').slice(0, 200)}`);
     // Destin brûlé visible ?
     const destinTxt = (await page.locator(`#participants tr[data-participant="${acolyte}"] td`).allInnerTexts()).join(' | ');
     remarques.push(`Colonne Destin de l'Acolyte : ${destinTxt.replace(/\s+/g, ' ').slice(0, 200)}`);
