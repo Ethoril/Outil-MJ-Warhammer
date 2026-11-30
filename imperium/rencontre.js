@@ -95,7 +95,11 @@ const aTrait = (arme, id) => Boolean(traitDe(arme, id));
 /** Élision de « de » devant une voyelle ou un h muet : de('Acolyte') -> « d'Acolyte » (recette RV5). */
 export function de(nom) {
   const s = String(nom ?? '');
-  return /^[aeiouyàâäéèêëîïôöùûüœæ][\s'’-]?/i.test(s.trim()) ? `d'${s}` : `de ${s}`;
+  const n = s.trim();
+  const voyelle = 'aeiouyàâäéèêëîïôöùûüœæ';
+  const hAspire = /^h(?:ur|ors|ach|arp|all|amm|ard)/i.test(n); // h aspiré : « de Hurleur »
+  const elision = new RegExp(`^[${voyelle}]`, 'i').test(n) || (new RegExp(`^h[${voyelle}]`, 'i').test(n) && !hAspire);
+  return elision ? `d'${s}` : `de ${s}`;
 }
 
 /** Libellés français des options de règles pour le journal, avec la page propre à chaque option (p. 314 ; IGG p. 50, 79). */
@@ -344,7 +348,7 @@ function appliquerEtatInterne(s, id, etatId, niveau = 'mineur', des = null) {
       const seuil = seuilDe(cible, resDef.competence, resDef.caracFallback);
       const jet = d100(des, { id, competence: resDef.competence, motif: 'resistance-etat', etat: etatId });
       const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // p. 314 : Test Intermédiaire (+0)
-      const r0 = noter(s, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à ${etatId}, option p. 314).`, 'test');
+      const r0 = noter(s, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à la condition « ${ETAT_DEFS[etatId]?.libelle ?? etatId} », option p. 314).`, 'test');
       if (ap.reussi) return r0; // p. 314 : la condition est évitée
       return appliquerEtatInterne(r0, id, etatId, niveau, null);
     }
@@ -519,7 +523,7 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
       const nbEtatsAvant = participant(r, cibleId).etats.length;
       r = appliquerEtatInterne(r, cibleId, etatId, 'mineur', des); // durée par défaut : 1 round, p. 124
       if (participant(r, cibleId).etats.length !== nbEtatsAvant) {
-        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${etatId} (Inflict, p. 124).`, 'etat');
+        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId} (Inflict, p. 124).`, 'etat');
       }
     }
   }
@@ -2312,7 +2316,7 @@ export function cesserPouvoirSoutenu(state, { id, pouvoirId } = {}) {
   const res = cesserSoutien(versActeur(p), pouvoirId);
   const r = majActeur(state, id, res.acteur);
   const nomPouvoir = pouvoirId == null ? 'tous ses pouvoirs'
-    : (p.pouvoirsSoutenus ?? []).find(s => s.id === pouvoirId)?.nom ?? `« ${pouvoirId} »`;
+    : (p.pouvoirsSoutenus ?? []).find(s => s.id === pouvoirId)?.nom ?? 'ce pouvoir';
   return noter(r, `${p.nom} cesse de soutenir ${nomPouvoir} (p. 162).`, 'action');
 }
 
@@ -2777,7 +2781,7 @@ export function ajouterVehicule(state, vehicule) {
   const zoneId = vehicule.zoneId ?? state.zones[0]?.id;
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
   const v = { ...normaliserVehicule(vehicule), id: vehicule.id, zoneId };
-  return noter({ ...state, vehicules: [...(state.vehicules ?? []), v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${zoneId}, p. 225-226).`, 'vehicule');
+  return noter({ ...state, vehicules: [...(state.vehicules ?? []), v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${state.zones.find(z => z.id === zoneId)?.nom ?? zoneId}, p. 225-226).`, 'vehicule');
 }
 
 /** Embarque un participant sur un véhicule (p. 225-226) : poste 'conducteur' | 'equipage' | 'passager'. */
