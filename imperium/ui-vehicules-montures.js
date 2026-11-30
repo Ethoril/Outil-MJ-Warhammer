@@ -398,7 +398,7 @@ function rendreTablesCritiques() {
     const table = TABLES_CRITIQUES_VEHICULE[type] ?? [];
     html += '<details class="table-critique" data-type="' + esc(type) + '"><summary>' + esc(LIBELLE_TYPE[type] ?? type) + '</summary><ul>';
     for (const e of table) {
-      html += '<li>' + (e.max === Infinity ? e.min + '+' : e.min + '-' + e.max) + ' : ' + esc(e.effet) + ' (p. ' + esc(e.page) + ')</li>';
+      html += '<li>' + (e.max === Infinity ? e.min + '+' : e.min + '-' + e.max) + ' : <span title="' + esc(e.libelleEn ?? '') + '">' + esc(e.libelle ?? e.effet) + '</span> (p. ' + esc(e.page) + ')</li>';
     }
     html += '</ul></details>';
   }
@@ -430,7 +430,7 @@ export function rendrePanneauVehicules(etat, ui = {}) {
   // --- Véhicules en jeu ---
   if (vehicules.length) {
     for (const v of vehicules) {
-      const zone = etat?.zones?.find(z => z.id === v.zoneId)?.nom ?? v.zoneId ?? '';
+      const zone = etat?.zones?.find(z => z.id === v.zoneId)?.nom ?? v.zoneId ?? 'zone non précisée';
       html += '<fieldset class="vehicule" data-vehicule-id="' + esc(v.id) + '"><legend>' + esc(v.nom) + ' — ' + esc(zone) + '</legend>' +
         ficheVehicule(etat, v) +
         '<div class="actions-vehicule-base">' + blocEmbarquement(etat, v) + blocAttaque(etat, v) + blocManoeuvreEvasive(v) + blocEperonner(etat, v) + '</div>' +

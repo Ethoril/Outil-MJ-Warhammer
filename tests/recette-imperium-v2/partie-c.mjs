@@ -16,7 +16,7 @@ const amorcerJet = (page, v) => page.evaluate(val => { window.__jet = val; Math.
 
 /** Contexte navigateur, réseau extérieur coupé (seule l'origine locale répond), écoute des erreurs de chaque page. */
 async function nouveauContexte(ctx, options = {}) {
-  const context = await ctx.browser.newContext({ serviceWorkers: 'block', viewport: { width: 1400, height: 900 }, acceptDownloads: true, ...options });
+  const context = await ctx.browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 }, acceptDownloads: true, ...options });
   const origine = new URL(ctx.outil).origin;
   await context.route('**/*', route => {
     const url = new URL(route.request().url());
@@ -383,13 +383,14 @@ async function v2_11(ctx) {
         while (boite && boite !== document.body && getComputedStyle(boite).overflowX === 'visible') boite = boite.parentElement;
         const droite = (boite ?? fs).getBoundingClientRect().right;
         const hors = [...fs.querySelectorAll('label, button, select')].filter(e => e.getBoundingClientRect().right > droite + 2);
-        return { deborde: hors.length > 0, largeur: Math.round(droite), contenu: hors.length };
+        const exemples = hors.slice(0, 4).map(e => `${e.tagName.toLowerCase()}.${e.className || ''}[${Math.round(e.getBoundingClientRect().left)}-${Math.round(e.getBoundingClientRect().right)}] ${(e.textContent || '').trim().slice(0, 24)}`);
+        return { deborde: hors.length > 0, largeur: Math.round(droite), contenu: hors.length, exemples, boite: boite ? `${boite.tagName.toLowerCase()}#${boite.id}.${boite.className}` : '' };
       })()
     }));
     if (/—\s*$/.test(diag.legende)) ecarts.push(`Fiche véhicule : légende « ${diag.legende.trim()} » sans nom de zone après le tiret (zone « Zone 1 » choisie à l'ajout).`);
     if (diag.undef) ecarts.push(`Fiche véhicule : message affiché avec « undefined » (« ${diag.undef} ») sous l'action MRG par défaut, avant toute saisie.`);
     if (diag.vide) ecarts.push(`Fiche véhicule : message « ${diag.vide} » affiché sans nom, alors qu'aucun technicien n'est à bord.`);
-    if (diag.deborde) ecarts.push(`Mise en page : la fiche véhicule déborde de sa colonne (${diag.contenu} champs ou boutons coupés au-delà de x=${diag.largeur} px) ; libellés et listes tronqués (capture vehicules-apres-actions).`);
+    if (diag.deborde) ecarts.push(`Mise en page : la fiche véhicule déborde de sa colonne (${diag.contenu} champs ou boutons coupés au-delà de x=${diag.largeur} px, boîte ${diag.boite} : ${diag.exemples.join(' | ')}) ; libellés et listes tronqués (capture vehicules-apres-actions).`);
 
     // Le véhicule n'a pas de pion sur la carte (voulu en v2) : rien de « cargo » sur le canal, même après un map.hello.
     await ecoute.evaluate(() => window.__c.postMessage({ v: 3, type: 'map.hello', seq: 1, at: Date.now(), from: 'map', payload: { v: 3, sessionId: 'recette' } }));
