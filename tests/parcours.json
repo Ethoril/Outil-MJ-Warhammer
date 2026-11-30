@@ -192,6 +192,7 @@
     "recette-g1-browser.mjs": {"famille":"ticket","chantier":"refonte-interface"},
     "recette-g2-browser.mjs": {"famille":"ticket","chantier":"refonte-interface"},
     "recette-g7-browser.mjs": {"famille":"ticket","chantier":"refonte-interface"},
+    "recette-imperium-v2.browser.mjs": {"famille":"ticket","chantier":"imperium-v2","note":"recette automatisée des 15 points de docs/RECETTE_IMPERIUM_V2.md ; parties dans tests/recette-imperium-v2/"},
     "refonte-preparer-browser.mjs": {"famille":"ticket","chantier":"refonte-interface"},
     "soins-hors-rencontre-browser.mjs": {"famille":"general"},
     "sw-update-fresh-cache-browser.mjs": {"famille":"general","socle":true},
