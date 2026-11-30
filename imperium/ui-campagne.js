@@ -64,7 +64,7 @@ import {
   TARIFS_HIRELINGS, consulterTypeHireling, consulterLoyauteHireling,
   consulterNiveauSubtilite, CHECKLIST_SUBTILITE,
   TABLES_MRG, TABLES_INQUISITION_MJ,
-  creerCampagne
+  creerCampagne, nomChampPatron
 } from './campagne.js';
 import { DIFFICULTES } from './regles.js';
 
@@ -350,7 +350,111 @@ function optionsContacts(campagne, selection) {
 const nomBoon = id => BOONS_PATRON.find(b => b.id === id)?.nom ?? id;
 const nomLiability = id => LIABILITIES_PATRON.find(l => l.id === id)?.nom ?? id;
 
-/** Fiche du Patron (Core p. 17-44) : champs affichés tels quels, Avantages/Handicaps (Boons/Liabilities) résolus. */
+/**
+ * Champ libre du Patron (devoir/motivation/comportement) : nom français affiché, valeur
+ * anglaise du livre en infobulle seulement ; saisie libre rendue telle quelle (Core p. 18-28).
+ */
+function champPatronHtml(champ, valeur) {
+  const brut = String(valeur ?? '');
+  if (!brut) return '—';
+  const trad = nomChampPatron(champ, brut);
+  if (!trad || trad.nom === brut) return esc(brut);
+  return '<span title="' + esc(brut + ' (' + trad.source + ')') + '">' + esc(trad.nom) + '</span>';
+}
+
+/** Options d'un sélecteur multiple d'Avantages/Handicaps du Patron (listes du moteur, Core p. 29-41). */
+function optionsBoonsLiabilities(liste, selection) {
+  const coches = new Set(selection ?? []);
+  return liste
+    .map(b => '<option value="' + esc(b.id) + '"' + (coches.has(b.id) ? ' selected' : '') + '>' +
+      esc(b.nom) + ' (' + esc(b.source ?? '') + ')</option>')
+    .join('');
+}
+
+/** Libellés français des types d’entrées du journal de campagne. */
+export const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
+  patron: 'Patron défini', 'influence-patron': 'Influence du Patron', 'influence-personnelle': 'Influence personnelle',
+  contact: 'Contact ajouté', 'contact-influence': 'Influence d’un contact', 'contact-inactif': 'Contact inactif',
+  erosion: 'Érosion des contacts', evenement: 'Événement entre missions', activite: 'Activité entre missions',
+  'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
+  'jauger-subtilite': 'Jauge de Subtilité', requisition: 'Réquisition inquisitionienne',
+  'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité'
+});
+
+const LIBELLE_CLE_JOURNAL = Object.freeze({
+  nom: 'nom', faction: 'faction', factionId: 'faction', factionRedirigee: 'faction redirigée', factionGain: 'faction gagnée',
+  persoId: 'personnage', participant: 'participant', delta: 'variation',
+  avant: 'avant', apres: 'après', motif: 'motif', jet: 'jet', table: 'table', activiteId: 'activité', competence: 'compétence',
+  seuil: 'seuil', ressource: 'ressource', nbPreuves: 'preuves', bonusDR: 'DR', contactId: 'contact', hirelingId: 'mercenaire', hireling: 'mercenaire',
+  actif: 'actif', note: 'note', contacts: 'contacts', negatifs: 'contacts négatifs', demon: 'démon', progression: 'progression',
+  erosion: 'érosion', verrou: 'verrouillée', bloque: 'bloquée', tranches: 'tranches',
+  factionAvant: 'Influence avant', factionApres: 'Influence après',
+  axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté'
+});
+
+/** Noms français des tables d'événements entre missions (Core p. 230, PL p. 133, IPG p. 126-127). */
+const LIBELLE_TABLE_EVENEMENT = Object.freeze({ core: 'Livre de base', mechanicus: 'Mechanicus', inquisition: 'Inquisition' });
+
+/** Motifs internes du moteur (kebab-case) -> libellé français ; le texte libre saisi au formulaire est rendu tel quel. */
+const LIBELLE_MOTIF_JOURNAL = Object.freeze({
+  'crise-de-foi': 'crise de foi (IPG p. 35)',
+  'contact-inactif': 'contact inactif (IGG p. 123)',
+  'maladresse-consolider-influence': 'maladresse lors de la consolidation d’Influence (Core p. 232)',
+  'checklist-subtilite': 'checklist de Subtilité (IPG p. 117)',
+  'plafond-phare-de-jugement': 'plafond du Phare de jugement (IPG p. 33)'
+});
+
+/**
+ * Ligne de journal de campagne en français : identifiants résolus en noms français depuis les
+ * données du moteur (faction, activité, Patron pré-tiré, Boon/Liability) et l'état passé en option
+ * (profils de la réserve, contacts, mercenaires), booléens en « oui/non », et résultat d'une
+ * Activité détaillé (réussite/échec, jet, DR, palier) au lieu de « voir détail ».
+ * `opts.campagne` : état de campagne (contacts, mercenaires) ; `opts.profils` : profils de la réserve.
+ */
+export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } = {}) {
+  const nomFactionJ = id => FACTIONS_IMPERIUM.find(f => f.id === id)?.nom ?? id;
+  const nomActiviteJ = id => ACTIVITES_ENTRE_MISSIONS.find(a => a.id === id)?.nom ?? id;
+  const nomProfilJ = id => profils.find(p => p.id === id)?.nom ?? id;
+  const nomPatronPredefiniJ = id => [...PATRONS_PREDEFINIS, ...PATRONS_INQUISITION_MJ].find(p => p.id === id)?.nom ?? id;
+  const nomContactJ = id => (campagne?.contacts ?? []).find(c => c.id === id)?.nom ?? id;
+  const nomHirelingJ = id => (campagne?.hirelings ?? []).find(h => h.id === id)?.nom ?? id;
+  const morceaux = [];
+  for (const [k, v] of Object.entries(l ?? {})) {
+    if (k === 'type' || v === undefined || v === '') continue;
+    if (k === 'resultat' && v === null) { morceaux.push('résultat : sans test'); continue; }
+    if (v === null) continue;
+    const lib = LIBELLE_CLE_JOURNAL[k] ?? k;
+    if (k === 'resultat' && typeof v === 'object') {
+      const r = v.reussi === true ? 'réussite' : v.reussi === false ? 'échec' : 'voir détail';
+      const jet = Number.isFinite(v.jet) ? `jet ${v.jet}` : null;
+      const dr = Number.isFinite(v.dr) ? `DR ${v.dr >= 0 ? '+' : ''}${Math.trunc(v.dr)}` : null;
+      const palier = v.palier?.libelle ?? null;
+      morceaux.push(`résultat : ${[r, jet, dr, palier].filter(Boolean).join(', ')}`);
+    }
+    else if (k === 'faction' || k === 'factionId' || k === 'factionRedirigee' || k === 'factionGain') morceaux.push(`${lib} : ${nomFactionJ(v)}`);
+    else if (k === 'activiteId') morceaux.push(`${lib} : ${nomActiviteJ(v)}`);
+    else if (k === 'participant' || k === 'persoId') morceaux.push(`${lib} : ${nomProfilJ(v)}`);
+    else if (k === 'contactId') morceaux.push(`${lib} : ${nomContactJ(v)}`);
+    else if (k === 'hirelingId') morceaux.push(`${lib} : ${nomHirelingJ(v)}`);
+    else if (k === 'contacts' && Array.isArray(v)) morceaux.push(`${lib} : ${v.map(nomContactJ).join(', ')}`);
+    else if (k === 'nouveauBoon') morceaux.push(`${lib} : ${nomBoon(v)}`);
+    else if (k === 'nouvelleLiability') morceaux.push(`${lib} : ${nomLiability(v)}`);
+    else if (k === 'motif' && typeof v === 'string') {
+      const m = v.match(/^patron-(?:predefini|iggj):(.+)$/);
+      morceaux.push(`${lib} : ${m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[v] ?? v)}`);
+    }
+    else if (k === 'id' && l.nom) continue; // événement entre missions : le nom français suffit
+    else if (k === 'table') morceaux.push(`${lib} : ${LIBELLE_TABLE_EVENEMENT[v] ?? v}`);
+    else if (typeof v === 'boolean') morceaux.push(`${lib} : ${v ? 'oui' : 'non'}`);
+    else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
+    else if (k === 'influencePatron') continue;
+    else if (typeof v === 'object') morceaux.push(`${lib} : ${JSON.stringify(v)}`);
+    else morceaux.push(`${lib} ${v}`);
+  }
+  return morceaux.join(' · ');
+}
+
+/** Fiche du Patron (Core p. 17-44) : noms français résolus dans les données du moteur, anglais en infobulle. */
 function rendrePatron(campagne) {
   const p = campagne?.patron;
   let html = '<fieldset class="fiche-patron"><legend>Patron (Core p. 17-44)</legend>';
@@ -360,12 +464,12 @@ function rendrePatron(campagne) {
     html += '<p class="patron-nom"><strong>' + esc(p.nom) + '</strong>' +
       (p.source ? ' <small>(' + esc(p.source) + ')</small>' : '') + '</p><ul>' +
       '<li>Faction : ' + esc(nomFaction(p.faction)) + '</li>' +
-      '<li>Devoir : ' + esc(p.devoir || '—') + '</li>' +
-      '<li>Motivation : ' + esc(p.motivation || '—') + ' (Core p. 27)</li>' +
-      '<li>Comportement : ' + esc(p.comportement || '—') + ' (Core p. 28)</li>' +
+      '<li>Devoir : ' + champPatronHtml('devoir', p.devoir) + '</li>' +
+      '<li>Motivation : ' + champPatronHtml('motivation', p.motivation) + ' (Core p. 27)</li>' +
+      '<li>Comportement : ' + champPatronHtml('comportement', p.comportement) + ' (Core p. 28)</li>' +
       '<li>Solde : ' + esc(p.solde || 'standard') + ' (Core p. 28)</li>' +
-      (p.ordo ? '<li>Ordo : ' + esc(p.ordo) + ' (IPG p. 26-28)</li><li class="ordo-nom">Ordo (nom français) : <strong>' + esc(nomOrdo(p.ordo)) + '</strong></li>' : '') +
-      (p.philosophie ? '<li>Philosophie : ' + esc(p.philosophie) + ' (IPG p. 29-31)</li><li class="philosophie-nom">Philosophie (nom français) : <strong>' + esc(nomPhilosophie(p.philosophie)) + '</strong></li>' : '') +
+      (p.ordo ? '<li class="ordo-nom">Ordo : <strong>' + esc(nomOrdo(p.ordo)) + '</strong> (IPG p. 26-28)</li>' : '') +
+      (p.philosophie ? '<li class="philosophie-nom">Philosophie : <strong>' + esc(nomPhilosophie(p.philosophie)) + '</strong> (IPG p. 29-31)</li>' : '') +
       (p.axe ? '<li>Axe : ' + esc(p.axe) + ' (IPG p. 29)</li>' : '') +
       '<li><span title="Boons">Avantages du Patron</span> : ' + ((p.boons ?? []).map(nomBoon).map(esc).join(', ') || '—') + ' (Core p. 29-36)</li>' +
       '<li>Handicaps : ' + ((p.liabilities ?? []).map(nomLiability).map(esc).join(', ') || '—') + ' (Core p. 37-41)</li>' +
@@ -391,11 +495,16 @@ function rendrePatron(campagne) {
     '<label>Motivation <input type="text" id="camp-patron-motivation" value="' + esc(p?.motivation ?? '') + '"> (Core p. 27)</label>' +
     '<label>Comportement <input type="text" id="camp-patron-comportement" value="' + esc(p?.comportement ?? '') + '"> (Core p. 28)</label>' +
     '<label>Solde <input type="text" id="camp-patron-solde" value="' + esc(p?.solde ?? 'standard') + '"> (Core p. 28)</label>' +
+    '<label>Avantages (Boons) <select id="camp-patron-boons" multiple size="6">' + optionsBoonsLiabilities(BOONS_PATRON, p?.boons) + '</select> (Core p. 29-36)</label>' +
+    '<label>Handicaps (Liabilities) <select id="camp-patron-liabilities" multiple size="6">' + optionsBoonsLiabilities(LIABILITIES_PATRON, p?.liabilities) + '</select> (Core p. 37-41)</label>' +
     '<label>Notes <input type="text" id="camp-patron-notes" value="' + esc(p?.notes ?? '') + '"></label>' +
     '<button type="button" data-action="definir-patron">Définir le Patron</button></fieldset>' +
-    // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix
+    // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix,
+    // et le MJ choisit l'Avantage et le Handicap de remplacement ("of your choice", IPG p. 35).
     '<fieldset class="crise-de-foi"><legend>Crise de foi (IPG p. 35, sans dé)</legend>' +
     '<label>Faction gagnant +1 Influence du Patron <select id="camp-crise-faction">' + optionsFactions('') + '</select></label>' +
+    '<label>Avantage de remplacement (au choix du MJ) <select id="camp-crise-boon">' + optionsBoonsLiabilities(BOONS_PATRON, []) + '</select> (Core p. 29-36)</label>' +
+    '<label>Handicap de remplacement (au choix du MJ) <select id="camp-crise-liability">' + optionsBoonsLiabilities(LIABILITIES_PATRON.filter(l => l.id !== 'crisis-of-faith'), []) + '</select> (Core p. 37-41 ; « Crise de foi » non reprenable)</label>' +
     '<button type="button" data-action="crise-de-foi">Déclencher la crise de foi</button></fieldset>' +
     '</fieldset>';
   return html;

@@ -246,8 +246,9 @@ test('I32c — fiche Patron : noms français de l’Ordo et de la Philosophie r�
   let etat = etatBase();
   etat = { ...etat, campagne: definirPatron(etat.campagne, { nom: 'Inq Test', faction: 'inquisition', ordo: 'ordo-malleus', philosophie: 'xanthism' }) };
   const html = rendrePanneauCampagne(etat);
-  assert.match(html, /<li>Ordo : ordo-malleus \(IPG p\. 26-28\)<\/li><li class="ordo-nom">Ordo \(nom français\) : <strong>Ordo Malleus<\/strong><\/li>/, 'nom français de l’Ordo affiché (IPG p. 27)');
-  assert.match(html, /<li>Philosophie : xanthism \(IPG p\. 29-31\)<\/li><li class="philosophie-nom">Philosophie \(nom français\) : <strong>Xanthisme<\/strong><\/li>/, 'nom français de la Philosophie affiché (IPG p. 29-31)');
+  assert.match(html, /<li class="ordo-nom">Ordo : <strong>Ordo Malleus<\/strong> \(IPG p\. 26-28\)<\/li>/, 'nom français de l’Ordo affiché, sans identifiant brut (IPG p. 27)');
+  assert.match(html, /<li class="philosophie-nom">Philosophie : <strong>Xanthisme<\/strong> \(IPG p\. 29-31\)<\/li>/, 'nom français de la Philosophie affiché, sans identifiant brut (IPG p. 29-31)');
+  assert.doesNotMatch(html, /<li>Ordo : ordo-malleus/, 'identifiant brut de l’Ordo non affiché (RV6)');
   // livre des Philosophies lu dans le champ `source` des données (absent = vide, repli sur la page)
   const p = { id: 'test-philo', nom: 'Test', axe: 'puritain', page: 30, source: 'IPG p. 30' };
   assert.ok(!('source' in p) || p.source === 'IPG p. 30');

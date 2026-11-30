@@ -592,13 +592,46 @@ async function v2_13(ctx) {
     remarques.push(`Table IGG (${tIGG[0]}) : ${(await jouerCampagne(page, ecarts, { nom: 'Table Inquisition MJ', zone: '#des-table-inquisition-mj', bouton: '#tirer-table-iggj', v: 0.5, attendu: 'journal-ou-message' })).slice(0, 220)}`);
 
     // Crise de foi (IPG p. 35), érosion des Contacts (Core p. 194), recherche d'archives (MRG p. 108).
+    // 1. Refus : le Patron pré-tiré (Decantus, MRG p. 123-124) ne porte pas le Handicap « Crise de foi ».
     await panneau.locator('#camp-crise-faction').selectOption({ index: 1 });
     await panneau.locator('[data-action="crise-de-foi"]').click();
     const msgCrise = await page.locator('#message').innerText();
     remarques.push(`Crise de foi (Patron sans le Handicap « Crise de foi ») : message « ${msgCrise} ».`);
     if (!msgCrise.trim()) ecarts.push('Crise de foi : attendu un résultat ou un refus en message, rien affiché.');
     if (/crisis-of-faith/.test(msgCrise)) ecarts.push('Crise de foi : le message cite l\'identifiant anglais « crisis-of-faith » au lieu de « Crise de foi ».');
-    ecarts.push('Crise de foi (IPG p. 35) : pas d\'accès par l\'interface à une crise de foi aboutie ; aucun Patron pré-tiré ne porte le Handicap « Crise de foi » et la fiche ne permet pas d\'en ajouter, seul le refus est jouable.');
+    if (!/le Handicap « Crise de foi »/.test(msgCrise)) ecarts.push(`Crise de foi : le refus devrait citer « le Handicap « Crise de foi » », constaté « ${msgCrise} ».`);
+    // 2. Crise aboutie : le MJ définit un Patron Inquisiteur portant le Handicap « Crise de foi » (IPG p. 35)
+    //    via le formulaire « Définir le Patron » (listes d'Avantages/Handicaps du moteur, Core p. 29-41).
+    await panneau.locator('#camp-patron-nom').fill('Inquisiteur Vane');
+    await panneau.locator('#camp-patron-faction').selectOption('inquisition');
+    await panneau.locator('#camp-patron-philosophie').selectOption('thorian');
+    await panneau.locator('#camp-patron-liabilities').selectOption(['crisis-of-faith']);
+    await panneau.locator('[data-action="definir-patron"]').click();
+    await page.waitForTimeout(150);
+    const ficheDef = await panneau.locator('.fiche-patron').innerText();
+    if (!/Crise de foi/.test(ficheDef)) ecarts.push('Définir le Patron : le Handicap « Crise de foi » sélectionné n\'apparaît pas sur la fiche.');
+    if (/crisis-of-faith/.test(ficheDef)) ecarts.push('Fiche Patron : identifiant brut « crisis-of-faith » affiché au lieu du nom français.');
+    // Le MJ choisit l'Avantage et le Handicap de remplacement (IPG p. 35 : « Boon and Liability » tous les deux).
+    await panneau.locator('#camp-crise-boon').selectOption('beacon-of-judgement');
+    await panneau.locator('#camp-crise-liability').selectOption('enemy');
+    await panneau.locator('#camp-crise-faction').selectOption('mechanicus');
+    const nbLignesAvant = (await lignesJournalCampagne(page)).length;
+    await panneau.locator('[data-action="crise-de-foi"]').click();
+    await page.waitForTimeout(150);
+    const lignesC = await lignesJournalCampagne(page);
+    const ligneCrise = lignesC.slice(nbLignesAvant).join(' | ');
+    remarques.push(`Crise de foi aboutie (IPG p. 35) : journal « ${ligneCrise.slice(0, 220)} ».`);
+    if (lignesC.length <= nbLignesAvant) ecarts.push('Crise de foi aboutie : aucune entrée ajoutée au journal de campagne.');
+    if (!/Crise de foi/.test(ligneCrise)) ecarts.push(`Crise de foi aboutie : entrée « Crise de foi » attendue au journal, constaté « ${ligneCrise} ».`);
+    for (const attendu of ['Phare de jugement', 'Ennemi', 'Adeptus Mechanicus', 'axe avant puritain', 'axe après radical']) {
+      if (!ligneCrise.includes(attendu)) ecarts.push(`Crise de foi aboutie : « ${attendu} » attendu dans l'entrée de journal, constaté « ${ligneCrise} ».`);
+    }
+    if (/crisis-of-faith|beacon-of-judgement|nouveauBoon|nouvelleLiability/.test(ligneCrise)) ecarts.push(`Crise de foi aboutie : identifiant brut dans l'entrée de journal « ${ligneCrise} ».`);
+    const ficheCrise = await panneau.locator('.fiche-patron').innerText();
+    if (!/Phare de jugement/.test(ficheCrise) || !/Ennemi/.test(ficheCrise)) ecarts.push('Crise de foi aboutie : les remplaçants choisis par le MJ n\'apparaissent pas sur la fiche.');
+    if (/crisis-of-faith/.test(ficheCrise)) ecarts.push('Crise de foi aboutie : le Handicap « Crise de foi » devrait avoir été retiré de la fiche.');
+    const msgApres = await page.locator('#message').innerText();
+    if (/crisis-of-faith/.test(msgApres)) ecarts.push(`Crise de foi aboutie : identifiant anglais « crisis-of-faith » dans le message « ${msgApres} ».`);
     await panneau.locator('#camp-erosion-perso').selectOption('acolyte');
     await panneau.locator('#camp-erosion-faction').selectOption({ index: 1 });
     const ero = await jouerCampagne(page, ecarts, { nom: 'Érosion des Contacts', bouton: '[data-action="verifier-erosion"]' });
