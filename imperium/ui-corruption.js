@@ -251,7 +251,9 @@ function rendreOptionsRegles(etat) {
   for (const cle of Object.keys(OPTIONS_INQUISITION_DEFAUT)) {
     if (!(cle in LIBELLE_OPTION)) continue;
     const actif = options?.[cle] === true;
-    html += '<div class="option-regle"><label><input type="checkbox" id="opt-' + esc(cle) + '"' + (actif ? ' checked' : '') + ' disabled> ' +
+    // RV4 : id distinct de celui de Préparer (`opt-<cle>`) — la case de Jouer reflète l'état de la
+    // rencontre, elle n'est jamais restaurée depuis l'ancien rendu (app.js exclut « opt-jouer- »).
+    html += '<div class="option-regle"><label><input type="checkbox" id="opt-jouer-' + esc(cle) + '"' + (actif ? ' checked' : '') + ' disabled> ' +
       esc(LIBELLE_OPTION[cle]) + '</label> ' +
       '<button type="button" data-action="basculer-option" data-option="' + esc(cle) + '" data-valeur="' + (actif ? '0' : '1') + '">' +
       (actif ? 'Désactiver' : 'Activer') + '</button></div>';

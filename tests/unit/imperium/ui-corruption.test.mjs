@@ -221,13 +221,13 @@ test('rendrePanneauCorruption : options de règles éteintes par défaut, bascul
   let html = rendrePanneauCorruption(s);
   for (const cle of ['tirEnMelee', 'resistanceEtats', 'possessionDemoniaque', 'marquesPhysiquesChaos']) {
     assert.match(html, new RegExp(`data-action="basculer-option" data-option="${cle}" data-valeur="1"`));
-    assert.match(html, new RegExp(`<input type="checkbox" id="opt-${cle}" disabled>`), 'case reflétant l’option, bascule par le bouton (I32)');
+    assert.match(html, new RegExp(`<input type="checkbox" id="opt-jouer-${cle}" disabled>`), 'case reflétant l’option, bascule par le bouton (I32 ; id distinct de Préparer, RV4)');
   }
   assert.match(html, />Activer</);
   // option activée en cours de rencontre -> case cochée, bouton « Désactiver »
   s = pur(s, st => definirOptionsRegles(st, { possessionDemoniaque: true }));
   html = rendrePanneauCorruption(s);
-  assert.match(html, /<input type="checkbox" id="opt-possessionDemoniaque" checked disabled>/);
+  assert.match(html, /<input type="checkbox" id="opt-jouer-possessionDemoniaque" checked disabled>/);
   assert.match(html, /data-action="basculer-option" data-option="possessionDemoniaque" data-valeur="0">Désactiver</);
   assert.match(html, /option <strong>activée<\/strong>/);
 });

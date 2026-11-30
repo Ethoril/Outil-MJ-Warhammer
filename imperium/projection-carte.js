@@ -27,7 +27,7 @@
  *   et un `rider` (RiderOverlay) qui décrit la monture ; image et `sizeCells` viennent de la monture. La liste des
  *   participants est passée à `etatPionDe` par `tokenStates`.
  */
-import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
+import { createMapLinkProtocol, MOUNT_NOT_ADJACENT_MESSAGE } from '../js/core/map-link-protocol.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
@@ -211,4 +211,20 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });
+}
+
+/**
+ * Remonte vérifiée par la carte (contrat §8.2, comme `Store.setMountGate` de Warhammer) : interroge `requestMount`
+ * de la liaison avant la mise en selle. Résolu `{ ok: true }` quand la carte valide ou ne peut pas vérifier (liaison
+ * absente, carte déconnectée, pion non posé : le protocole répond alors ok) ; `{ ok: false, message }` sinon, et
+ * l'appelant n'applique rien.
+ */
+export async function verifierRemonte(liaison, rencontre, { id, montureId } = {}) {
+  if (typeof liaison?.requestMount !== 'function') return { ok: true };
+  const rider = (rencontre?.participants ?? []).find(p => p.id === id);
+  const mount = (rencontre?.participants ?? []).find(p => p.id === montureId);
+  if (!rider || !mount) return { ok: true }; // le moteur refuse lui-même un participant introuvable
+  const reponse = await liaison.requestMount({ rider, mount });
+  if (reponse?.ok === false) return { ok: false, message: reponse.message || MOUNT_NOT_ADJACENT_MESSAGE };
+  return { ok: true };
 }

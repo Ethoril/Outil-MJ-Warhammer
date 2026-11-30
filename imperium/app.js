@@ -27,7 +27,11 @@ import {
 import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS } from './regles.js';
 import * as R from './rencontre.js';
 import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
-import { creerLiaisonCarte } from './projection-carte.js';
+import { creerLiaisonCarte, verifierRemonte } from './projection-carte.js';
+import { AUGMETIQUES_CORE } from './donnees/protections-core.js';
+import { AUGMETIQUES_MECHANICUS } from './donnees/protections-mechanicus.js';
+import { AUGMETIQUES_MACHARIAN } from './donnees/protections-macharian.js';
+import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { seuilWarpDe } from './psychique.js';
@@ -298,6 +302,7 @@ function lancerInterface() {
         const el = fs?.querySelectorAll('input, select')[Number(i)];
         if (!el || ![...el.classList].includes(cls)) continue;
         if (el.matches('input[type=checkbox]')) el.checked = valeur; else el.value = valeur;
+        recopierChampZone(el); // RV4 : la valeur restaurée est aussi recopiée dans le data-* de sa zone
         continue;
       }
       const el = zone.querySelector(`#${CSS.escape(id)}`);
@@ -305,6 +310,7 @@ function lancerInterface() {
       if (el.matches('input[type=checkbox]')) el.checked = valeur;
       else if (el.matches('select')) { if ([...el.options].some(o => o.value === valeur || o.text === valeur)) el.value = valeur; }
       else el.value = valeur;
+      recopierChampZone(el); // RV4 : l'écran et la zone de dés disent toujours la même chose (ex. data-pousser, data-scroll)
     }
   }
 
@@ -471,6 +477,17 @@ function lancerInterface() {
     </tr>`;
   }
 
+  /** Augmétiques du catalogue, groupées par livre (décision MJ RV7) : nom français, anglais en infobulle, page. */
+  const AUGMETIQUES_PAR_LIVRE = (() => {
+    const livres = new Map();
+    for (const a of [AUGMETIQUES_CORE, AUGMETIQUES_MECHANICUS, AUGMETIQUES_MACHARIAN, AUGMETIQUES_INQUISITION].flat()) {
+      const [, livre, page] = /^(.*?)(?:\s+p\.\s*(\d+).*)?$/.exec(String(a.source ?? 'Autre')) ?? [];
+      if (!livres.has(livre)) livres.set(livre, []);
+      livres.get(livre).push({ id: a.id, nom: a.nom, nomEn: a.nomEn ?? '', page: page ?? '' });
+    }
+    return [...livres].map(([livre, augmetiques]) => ({ livre, augmetiques }));
+  })();
+
   function formulaireProfil(reserve) {
     const p = ui.edition.id ? trouverProfil(reserve, ui.edition.id) : null;
     const nombre = (nom, valeur) => `<label>${nom} <input type="number" min="0" max="999" name="carac-${nom}" value="${valeur ?? ''}"></label>`;
@@ -499,6 +516,10 @@ function lancerInterface() {
         ${['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD'].map(locChamp).join('')}
       </fieldset>
       <fieldset><legend>Armes équipées</legend>${armesCases || '<small>Aucune arme dans la réserve.</small>'}</fieldset>
+      <fieldset id="profil-augmetiques"><legend>Augmétiques (nom anglais en infobulle)</legend>
+        ${AUGMETIQUES_PAR_LIVRE.map(g => '<div class="groupe-augmetiques"><strong>' + esc(g.livre) + '</strong> ' + g.augmetiques.map(a =>
+          '<label title="' + esc(a.nomEn) + '"><input type="checkbox" name="augmetiques" value="' + esc(a.id) + '"' + (p?.augmetiques?.includes(a.id) ? ' checked' : '') + '> ' + esc(a.nom) + (a.page ? ' (p. ' + esc(a.page) + ')' : '') + '</label>').join('') + '</div>').join('')}
+      </fieldset>
       <fieldset><legend>Psyker (p. 161-166)</legend>
         <label><input type="checkbox" name="psyker"${p?.psyker ? ' checked' : ''}> Psyker</label>
         <label><input type="checkbox" name="psyker-assermente"${p?.psyker?.assermente ? ' checked' : ''}> Assermenté (p. 161)</label>
@@ -512,7 +533,8 @@ function lancerInterface() {
           return '<label>Champ de force <select name="champForce"><option value="">aucun</option>' +
             champsForce.map(c => `<option value="${esc(c.id)}"${p?.champForce?.id === c.id ? ' selected' : ''}>${esc(c.nom)} (${esc(c.protection)}, surcharge ${c.overload}, ${esc(c.source ?? '')})</option>`).join('') + '</select></label>' +
             '<label>Bouclier <select name="bouclier"><option value="">aucun</option>' +
-            boucliers.map(b => `<option value="${esc(b.id)}"${p?.bouclier?.nom === b.nom ? ' selected' : ''}>${esc(b.nom)} (Bouclier ${b.bouclierRating}, p. 141-142)</option>`).join('') + '</select></label>';
+            boucliers.map(b => `<option value="${esc(b.id)}"${p?.bouclier?.nom === b.nom ? ' selected' : ''}>${esc(b.nom)} (Bouclier ${b.bouclierRating}, p. 141-142)</option>`).join('') + '</select></label>' +
+            '<label><input type="checkbox" name="rouleauConsacre"' + (p?.rouleauConsacre ? ' checked' : '') + '> Rouleau consacré (relance Phénomènes/Périls du Warp, IPG p. 95)</label>';
         })()}
       </fieldset>
       <div class="champs">
@@ -552,6 +574,7 @@ function lancerInterface() {
       competences: lireCompetences(f.get('competences')),
       armure: lireArmure(f),
       armes: f.getAll('armes').map(String),
+      augmetiques: f.getAll('augmetiques').map(String),
       resolution: f.get('resolution'), destinMax: f.get('destinMax'),
       blessuresMaxFixe: f.get('blessuresMaxFixe'), critiquesMaxFixe: f.get('critiquesMaxFixe'), initiativeFixe: f.get('initiativeFixe'),
       image: texte('image') || null, traitsTexte: texte('traitsTexte'), notes: texte('notes'), source: texte('source'),
@@ -559,7 +582,8 @@ function lancerInterface() {
         ? { assermente: f.get('psyker-assermente') === 'on', seuilWarpBonus: f.get('psyker-seuil'), pouvoirs: f.getAll('psyker-pouvoirs').map(String) }
         : null,
       champForce: (() => { const c = PROTECTIONS_CATALOGUE.find(x => x.id === texte('champForce')); return c ? { id: c.id, nom: c.nom, protection: c.protection ?? null, overload: c.overload ?? null, actif: true, horsService: false } : null; })(),
-      bouclier: (() => { const b = PROTECTIONS_CATALOGUE.find(x => x.id === texte('bouclier')); return b ? { nom: b.nom, rating: b.bouclierRating ?? 0 } : null; })()
+      bouclier: (() => { const b = PROTECTIONS_CATALOGUE.find(x => x.id === texte('bouclier')); return b ? { nom: b.nom, rating: b.bouclierRating ?? 0 } : null; })(),
+      rouleauConsacre: f.get('rouleauConsacre') === 'on' // IPG p. 95 ; case absente -> false
     };
   }
 
@@ -994,7 +1018,14 @@ function lancerInterface() {
         (p.psyker ? '<br><small>Psyker' + (p.psyker.assermente ? ' assermenté' : '') + ' · Charge Warp ' + (p.chargeWarp ?? 0) + '/Seuil ' + seuilWarpDe(p) + ' (p. 163)</small>' : '') +
         '<br><small>Corruption ' + (p.corruption ?? 0) + '/Seuil ' + seuilCorruptionDe(p) + ' (p. 221)</small>' +
         (p.champForce ? '<br><small>Champ de force ' + esc(p.champForce.nom) + (p.champForce.horsService ? ' (hors service, p. 142)' : p.champForce.actif ? ' (actif)' : ' (inactif)') + '</small>' : '') +
+        (p.champForce ? '<br><button type="button" data-action="basculer-champ-force" data-id="' + esc(p.id) + '" data-actif="' + (p.champForce.actif ? '0' : '1') + '">' +
+          (p.champForce.actif ? 'Désactiver' : 'Activer') + ' le champ de force (action gratuite, p. 142)</button>' : '') +
         (p.bouclier ? '<br><small>Bouclier ' + esc(p.bouclier.nom) + ' ' + p.bouclier.rating + ' (p. 141-142)</small>' : '') +
+        (p.bouclier && (p.bouclier.rating ?? 0) > 0
+          ? '<br><label>Zone à parer <select id="parer-zone-' + esc(p.id) + '" data-parer-zone="' + esc(p.id) + '" aria-label="Zone parée au bouclier par ' + esc(p.nom) + '">' +
+            r.zones.map(z => '<option value="' + esc(z.id) + '"' + (z.id === (r.zones.find(x => x.id !== p.zoneId)?.id ?? p.zoneId) ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') + '</select></label>' +
+            '<button type="button" data-action="parer-bouclier-zone" data-id="' + esc(p.id) + '">Parer la zone au bouclier (p. 142, 207)</button>' : '') +
+        (p.rouleauConsacre ? '<br><small>Rouleau consacré (IPG p. 95)</small>' : '') +
         (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') + '</td>';
       html += '<td><select id="zone-p-' + esc(p.id) + '" data-zone-p="' + esc(p.id) + '">' +
         r.zones.map(z => '<option value="' + esc(z.id) + '"' + (p.zoneId === z.id ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') +
@@ -1266,6 +1297,9 @@ function lancerInterface() {
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
     champsAVider.clear();
+    // RV4 : les cases « opt-jouer-* » du domaine Corruption reflètent l'état de la rencontre (champ
+    // désactivé, lecture seule) — jamais restaurées depuis l'ancien rendu, qui écraserait l'état courant.
+    for (const id of [...gardees.keys()]) if (id.startsWith('opt-jouer-')) gardees.delete(id);
 
     const optionsFiltre = ['<option value="tous"' + (ui.filtreRound === 'tous' ? ' selected' : '') + '>Tous les rounds</option>',
       '<option value="0"' + (ui.filtreRound === 0 ? ' selected' : '') + '>Avant le combat</option>'];
@@ -1575,6 +1609,12 @@ function lancerInterface() {
         return jouer('etat', s => R.appliquerEtat(s, { id, etat: $('#etat-add-' + id).value, niveau }));
       }
       case 'retirer-etat': return jouer('etat', s => R.retirerEtat(s, { id, etat: b.dataset.etat }));
+      // RV4 : champ de force activé/désactivé en action gratuite (p. 142) et parade d'une zone au bouclier (p. 142, 207).
+      case 'basculer-champ-force': return jouer('champ-force', s => R.basculerChampForce(s, { id, actif: b.dataset.actif === '1' }));
+      case 'parer-bouclier-zone': {
+        const zoneSourceId = $('#parer-zone-' + id)?.value ?? rencontre()?.zones?.[0]?.id ?? '';
+        return jouer('bouclier-zone', s => R.parerBouclierZone(s, { id, zoneSourceId }));
+      }
       case 'traiter-critique': {
         const cible = $('#soins-cible');
         if (cible) cible.value = id;
@@ -1630,7 +1670,14 @@ function lancerInterface() {
         maladresse: !!$('#lier-maladresse')?.checked
       }));
       case 'corruption-daemonblade': return jouer('daemonblade', s => R.corruptionDaemonblade(s, { id: b.dataset.id ?? id, depenseOuBruleDestin: b.dataset.depense !== '0' }));
-      case 'monter': return jouer('monter', s => R.monterSurCreature(s, { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked }));
+      case 'monter': {
+        // Remonte vérifiée par la carte (contrat §8.2) : rien n'est changé tant que la carte n'a pas répondu ok.
+        const params = { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked };
+        return verifierRemonte(carte, rencontre(), params).then(v => {
+          if (!v.ok) return message(v.message, 'erreur');
+          return jouer('monter', s => R.monterSurCreature(s, params));
+        });
+      }
       case 'descendre': return jouer('descendre', s => R.descendreDeMonture(s, { id: b.dataset.id ?? id }));
       case 'obeissance-familier': return jouer('obeissance-familier', s => R.evaluerObeissanceFamilier(s, {
         familierId: b.dataset.familierId ?? $('#familier-cible')?.value ?? '',
