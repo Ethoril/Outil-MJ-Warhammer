@@ -1307,6 +1307,48 @@ export function resoudreActiviteEntreMissions(campagne, { activiteId, participan
 }
 
 // ---------------------------------------------------------------------------
+// Traductions des champs libres du Patron (devoir, motivation, comportement)
+// ---------------------------------------------------------------------------
+
+/**
+ * Noms français des valeurs anglaises imprimées des fiches de Patron pré-tirées :
+ * devoirs (Core p. 18-26, ex. « Tithe Prefectus » p. 18), motivations (table d10 Core
+ * p. 27 ; « Materiel » sur la fiche MRG p. 124) et comportements (table d10 Core p. 28).
+ * Valeur du livre -> `{ nom, source }` ; toute autre valeur (saisie libre du formulaire)
+ * est rendue telle quelle par `nomChampPatron`.
+ */
+export const TRADUCTIONS_CHAMPS_PATRON = Object.freeze({
+  devoir: Object.freeze({
+    'Tithe Prefectus': Object.freeze({ nom: 'Préfet de la dîme', source: 'Core p. 18' })
+  }),
+  motivation: Object.freeze({
+    Conflict: Object.freeze({ nom: 'Conflit', source: 'Core p. 27' }),
+    Information: Object.freeze({ nom: 'Information', source: 'Core p. 27' }),
+    Material: Object.freeze({ nom: 'Matériel', source: 'Core p. 27' }),
+    Materiel: Object.freeze({ nom: 'Matériel', source: 'MRG p. 124' }),
+    Reputation: Object.freeze({ nom: 'Réputation', source: 'Core p. 27' }),
+    Unity: Object.freeze({ nom: 'Unité', source: 'Core p. 27' })
+  }),
+  comportement: Object.freeze({
+    Wrathful: Object.freeze({ nom: 'Impérieux', source: 'Core p. 28' }),
+    Sombre: Object.freeze({ nom: 'Sombre', source: 'Core p. 28' }),
+    Pragmatic: Object.freeze({ nom: 'Pragmatique', source: 'Core p. 28' }),
+    Zealous: Object.freeze({ nom: 'Zélé', source: 'Core p. 28' }),
+    Inscrutable: Object.freeze({ nom: 'Inscrutable', source: 'Core p. 28' })
+  })
+});
+
+/**
+ * Nom français d'un champ libre du Patron (`devoir`, `motivation`, `comportement`) :
+ * traduction du livre si la valeur est connue, sinon `null` (la valeur saisie est
+ * alors affichée telle quelle).
+ */
+export function nomChampPatron(champ, valeur) {
+  const v = String(valeur ?? '');
+  return TRADUCTIONS_CHAMPS_PATRON[champ]?.[v] ?? null;
+}
+
+// ---------------------------------------------------------------------------
 // Patron pré-tiré : Auditor Apsilon Decantus (MRG p. 123-124)
 // ---------------------------------------------------------------------------
 
@@ -1975,7 +2017,7 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
   if (!patron) throw new RangeError('La crise de foi exige un Patron défini.');
   const libs = patron.liabilities ?? [];
   if (!libs.includes('crisis-of-faith')) {
-    throw new RangeError('Crise de foi non répétable : la Liability « crisis-of-faith » n\'est plus sur la fiche du Patron (IPG p. 35).');
+    throw new RangeError('Crise de foi non répétable : le Handicap « Crise de foi » n\'est plus sur la fiche du Patron (IPG p. 35).');
   }
   let etat = clone(campagne);
   etat.patron = { ...patron, liabilities: libs.filter(l => l !== 'crisis-of-faith') };
@@ -1987,7 +2029,7 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
     const l = String(nouvelleLiability);
     // p. 35 : la Crise de foi ne peut pas être réattribuée (« cannot retake this Liability »).
     if (l === 'crisis-of-faith') {
-      throw new RangeError('Crise de foi non reprenable : la Liability « crisis-of-faith » ne peut pas être réattribuée (IPG p. 35).');
+      throw new RangeError('Crise de foi non reprenable : le Handicap « Crise de foi » ne peut pas être réattribué (IPG p. 35).');
     }
     if (!etat.patron.liabilities.includes(l)) etat.patron.liabilities = [...etat.patron.liabilities, l];
   }

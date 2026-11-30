@@ -205,9 +205,10 @@ test('rendrePanneauCampagne : Subtilité dans campagne.subtilite (jamais une opt
 test('rendrePanneauCampagne : Ordos (IPG p. 26-28), 14 Philosophies (IPG p. 29-31 ; IGG p. 15-29), Patrons IGG (p. 62-73) et Decantus (MRG p. 123-124)', () => {
   const etat = etatBase();
   const html = rendrePanneauCampagne(etat);
-  // fiche Patron : Ordo et Philosophie résolus depuis le moteur
-  assert.match(html, /<li>Ordo : ordo-malleus \(IPG p\. 26-28\)<\/li>/);
-  assert.match(html, /<li>Philosophie : xanthism \(IPG p\. 29-31\)<\/li>/);
+  // fiche Patron : Ordo et Philosophie résolus depuis le moteur, sans identifiant brut (RV6)
+  assert.match(html, /<li class="ordo-nom">Ordo : <strong>Ordo Malleus<\/strong> \(IPG p\. 26-28\)<\/li>/);
+  assert.match(html, /<li class="philosophie-nom">Philosophie : <strong>Xanthisme<\/strong> \(IPG p\. 29-31\)<\/li>/);
+  assert.doesNotMatch(html, /<li>Ordo : ordo-malleus/);
   // formulaire : sélecteurs Ordo et Philosophie
   assert.equal((html.match(/<option value="ordo-[a-z]+"/g) ?? []).length, ORDOS_INQUISITION.length, '3 Ordos (IPG p. 26-28)');
   assert.equal((html.match(/<option value="[a-z-]+"[^>]*>[A-ZÉ][^<]*\((puritain|radical), (IPG|IGG) p\. \d+\)<\/option>/g) ?? []).length, PHILOSOPHIES_INQUISITION_COMPLETES.length, '14 Philosophies');

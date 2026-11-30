@@ -35,7 +35,7 @@ import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
 import { rendrePanneauCorruption, rendreForgerAme, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
 import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, prochainIdVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
-import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP } from './ui-campagne.js';
+import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPAGNE, texteEntreeJournalCampagne } from './ui-campagne.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 
 /** Table fusionnée des 5 `REQUETES_ZONES` des sous-vues (POINT-9) : type de zone -> (dataset, etat) => requête. */
@@ -1322,36 +1322,8 @@ function lancerInterface() {
 
   // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
 
-  /** Libellés français des types d’entrées du journal de campagne. */
-  const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
-    patron: 'Patron défini', 'influence-patron': 'Influence du Patron', 'influence-personnelle': 'Influence personnelle',
-    contact: 'Contact ajouté', 'contact-influence': 'Influence d’un contact', 'contact-inactif': 'Contact inactif',
-    erosion: 'Érosion des contacts', evenement: 'Événement entre missions', activite: 'Activité entre missions',
-    'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
-    'jauger-subtilite': 'Jauge de Subtilité', requisition: 'Réquisition inquisitionienne',
-    'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité'
-  });
-  const LIBELLE_CLE_JOURNAL = Object.freeze({
-    nom: 'nom', faction: 'faction', factionId: 'faction', persoId: 'personnage', participant: 'participant', delta: 'variation',
-    avant: 'avant', apres: 'après', motif: 'motif', jet: 'jet', table: 'table', activiteId: 'activité', competence: 'compétence',
-    seuil: 'seuil', ressource: 'ressource', nbPreuves: 'preuves', bonusDR: 'DR', contactId: 'contact', hirelingId: 'mercenaire',
-    actif: 'actif', note: 'note', contacts: 'contacts', negatifs: 'contacts négatifs', demon: 'démon', progression: 'progression'
-  });
-
-  /** Ligne de journal de campagne en français (champs connus traduits, sinon JSON compact). */
-  function texteEntreeJournal(l) {
-    const morceaux = [];
-    for (const [k, v] of Object.entries(l)) {
-      if (k === 'type' || v === null || v === undefined || v === '') continue;
-      const lib = LIBELLE_CLE_JOURNAL[k] ?? k;
-      if (k === 'resultat') morceaux.push(`résultat : ${v.reussite === true ? 'réussite' : v.reussite === false ? 'échec' : 'voir détail'}`);
-      else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
-      else if (k === 'influencePatron') continue;
-      else if (typeof v === 'object') morceaux.push(`${lib} : ${JSON.stringify(v)}`);
-      else morceaux.push(`${lib} ${v}`);
-    }
-    return morceaux.join(' · ');
-  }
+  // Le libellé du type d'entrée et le texte français de chaque ligne viennent de ui-campagne.js
+  // (texteEntreeJournalCampagne : ids résolus en noms français, booléens en oui/non, résultat détaillé).
 
   function rendreCampagne() {
     const panneau = $('#panneau-campagne');
@@ -1365,7 +1337,7 @@ function lancerInterface() {
       <section class="carte" aria-labelledby="t-journal-campagne">
         <h2 id="t-journal-campagne">Journal de campagne</h2>
         ${entrees.length
-          ? '<ol id="journal-campagne">' + entrees.map(l => '<li class="j-' + esc(l.type || 'note') + '"><strong>' + esc(LIBELLE_JOURNAL_CAMPAGNE[l.type] ?? l.type ?? 'note') + '</strong> — ' + esc(texteEntreeJournal(l)) + '</li>').join('') + '</ol>'
+          ? '<ol id="journal-campagne">' + entrees.map(l => '<li class="j-' + esc(l.type || 'note') + '"><strong>' + esc(LIBELLE_JOURNAL_CAMPAGNE[l.type] ?? l.type ?? 'note') + '</strong> — ' + esc(texteEntreeJournalCampagne(l, { campagne, profils: seance.etat?.reserve?.profils ?? [] })) + '</li>').join('') + '</ol>'
           : '<p class="avis">Aucune entrée pour l’instant.</p>'}
       </section>`;
     rendreChamps(panneau, gardees);
@@ -1713,6 +1685,8 @@ function lancerInterface() {
         ordo: $('#camp-patron-ordo')?.value || undefined, philosophie: $('#camp-patron-philosophie')?.value || undefined,
         devoir: $('#camp-patron-devoir')?.value ?? '', motivation: $('#camp-patron-motivation')?.value ?? '',
         comportement: $('#camp-patron-comportement')?.value ?? '', solde: $('#camp-patron-solde')?.value ?? 'standard',
+        boons: Array.from($('#camp-patron-boons')?.selectedOptions ?? []).map(o => o.value),
+        liabilities: Array.from($('#camp-patron-liabilities')?.selectedOptions ?? []).map(o => o.value),
         notes: $('#camp-patron-notes')?.value ?? ''
       }) }));
       case 'ajuster-influence-patron': return agir('influence-patron', etat => ({ ...etat, campagne: C.ajusterInfluencePatron(etat.campagne ?? C.creerCampagne(), b.dataset.faction, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
@@ -1746,7 +1720,12 @@ function lancerInterface() {
       }) }));
       case 'ajuster-loyaute-hireling': return agir('loyaute-hireling', etat => ({ ...etat, campagne: C.ajusterLoyauteHireling(etat.campagne ?? C.creerCampagne(), b.dataset.hirelingId, Number(b.dataset.delta) || 0, $('#camp-loy-motif')?.value ?? '') }));
       // --- I32c : crise de foi, érosion des contacts, Influence d'un contact, recherche d'archives ---
-      case 'crise-de-foi': return agir('crise-de-foi', etat => ({ ...etat, campagne: C.declencherCriseDeFoi(etat.campagne ?? C.creerCampagne(), { factionGain: $('#camp-crise-faction')?.value || null }) }));
+      // Crise de foi (IPG p. 35) : le MJ choisit aussi l'Avantage et le Handicap de remplacement.
+      case 'crise-de-foi': return agir('crise-de-foi', etat => ({ ...etat, campagne: C.declencherCriseDeFoi(etat.campagne ?? C.creerCampagne(), {
+        nouveauBoon: $('#camp-crise-boon')?.value || null,
+        nouvelleLiability: $('#camp-crise-liability')?.value || null,
+        factionGain: $('#camp-crise-faction')?.value || null
+      }) }));
       case 'verifier-erosion': return agir('erosion', etat => ({ ...etat, campagne: C.verifierErosionContacts(etat.campagne ?? C.creerCampagne(), { persoId: $('#camp-erosion-perso')?.value ?? '', factionId: $('#camp-erosion-faction')?.value ?? '' }) }));
       case 'modifier-influence-contact': return agir('influence-contact', etat => ({ ...etat, campagne: C.modifierInfluenceContact(etat.campagne ?? C.creerCampagne(), b.dataset.contactId, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
       case 'delai-recherche-archive': {
