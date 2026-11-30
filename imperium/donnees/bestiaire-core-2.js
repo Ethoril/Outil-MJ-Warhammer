@@ -145,7 +145,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'grenade-krak', competence: 'Tir (Lancer)', valeur: 50, degatsBase: 12, ajouteBF: false, portee: 'moyenne' } // p. 332, 136
     ],
     traitsTexte: 'Abjurer le sorcier : en réaction quand un psyker à portée moyenne manifeste un pouvoir, test de FM de même difficulté que le pouvoir ; en cas de réussite, le DR du psyker est réduit d’autant, ce qui peut le faire échouer (p. 332). Foi sincère : 1 point de Destin (p. 332).',
-    notes: 'Possessions : armure de pouvoir sororitas, icône sainte (p. 332). Coquilles du livre : pistolet bolter imprimé avec portée courte p. 332 (moyenne dans le tableau d’armes p. 132) — arme dédiée `pistolet-bolter-soeur` ; grenades imprimées avec Tir (Lancer) 50 au lieu de Tir 60 (p. 332).',
+    notes: 'Possessions : armure de pouvoir sororitas, icône sainte (p. 332). Coquilles du livre : pistolet bolter imprimé avec portée courte p. 332 (moyenne dans le tableau d’armes p. 132) — arme dédiée « Pistolet bolter de Sœur de bataille » ; grenades imprimées avec Tir (Lancer) 50 au lieu de Tir 60 (p. 332).',
     source: src(332)
   },
   {
@@ -161,7 +161,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'epee-tronconneuse', competence: 'Mêlée (Une main)', valeur: 30, degatsBase: 3, ajouteBF: true, portee: 'immediate' } // 6 + DR imprimés = 3 + bonus de F 3, p. 332
     ],
     traitsTexte: 'Foi sincère : 1 point de Destin (p. 332). Hymne de guerre : action, test de Présence (Commandement) ; en cas de réussite, un allié de la faction Ecclésiarchie qui l’entend peut faire une seconde attaque de mêlée la prochaine fois qu’il en fait une (p. 332).',
-    notes: 'Possessions : robe de prêtre du Ministorum, icône sainte, haut-parleur laudateur, rosarius, 50 solars (p. 332). Armure imprimée « 1 + 1d10 » p. 332 : base 1 stockée dans `armure`, 1d10 dans `champForce` (p. 316, 142). Coquille du livre : le statblock imprime « 1 + 1d10 » (champ réfracteur 1d10/surcharge 10, p. 142) mais les possessions nomment un Rosarius (variante de champ de conversion 2d10/surcharge 20 avec flash aveuglant, p. 142) — les valeurs imprimées du statblock sont conservées (p. 332 vs p. 142).',
+    notes: 'Possessions : robe de prêtre du Ministorum, icône sainte, haut-parleur laudateur, rosarius, 50 solars (p. 332). Armure imprimée « 1 + 1d10 » p. 332 : armure 1, plus 1d10 du champ de force (p. 316, 142). Coquille du livre : le statblock imprime « 1 + 1d10 » (champ réfracteur 1d10/surcharge 10, p. 142) mais les possessions nomment un Rosarius (variante de champ de conversion 2d10/surcharge 20 avec flash aveuglant, p. 142) — les valeurs imprimées du statblock sont conservées (p. 332 vs p. 142).',
     source: src(332)
   },
   {
@@ -254,7 +254,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'epee', competence: 'Mêlée (Une main)', valeur: 50, degatsBase: 2, ajouteBF: true, portee: 'immediate' } // 5 + DR imprimés = 2 + bonus de F 3, p. 338
     ],
     traitsTexte: 'Maîtres des espaces exigus : lui et les Voidsmen alliés dans la même zone gagnent +1 DR aux attaques à distance contre une cible à courte portée (p. 338). Mon vaisseau, mes règles : en réaction, quand un allié de la Navis Imperialis qui peut le voir ou l’entendre échoue un test, il peut lui permettre de le relancer (p. 338). Partie du vaisseau : défend son vaisseau jusqu’à la mort, avantage aux tests de Discipline et +1 Résolution à bord (p. 338). Jambes du vide : aucun désavantage lié à l’environnement du vide (p. 338).',
-    notes: 'Possessions : uniforme de cuir lourd ornemental ou combinaison spatiale avec trait Léger, chrono, tablette de données remplie sur son vaisseau et son équipage, champ réfracteur, 300 solars (p. 338). Armure imprimée « 2 + 1d10 » p. 338 : champ de force, base 2 stockée dans `armure`, 1d10 dans `champForce` (p. 316, 142).',
+    notes: 'Possessions : uniforme de cuir lourd ornemental ou combinaison spatiale avec trait Léger, chrono, tablette de données remplie sur son vaisseau et son équipage, champ réfracteur, 300 solars (p. 338). Armure imprimée « 2 + 1d10 » p. 338 : armure 2, plus 1d10 du champ réfracteur (p. 316, 142).',
     source: src(338)
   },
   {
@@ -271,7 +271,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'epee-mono', competence: 'Mêlée (Une main)', valeur: 30, degatsBase: 2, ajouteBF: true, portee: 'immediate' } // 5 + DR imprimés = 2 + bonus de F 3, p. 338
     ],
     traitsTexte: 'Langue d’argent : les tests d’Intuition le ciblant sont à désavantage (p. 338). Mercantile inébranlable : Résolution de 3 pour un marchandage et avantage aux tests de Discipline (Sang-froid) (p. 338).',
-    notes: 'Possessions : vêtements avec le trait Ornemental, chrono, champ réfracteur, combinaison spatiale avec bottes magnétiques intégrées, 500 solars (p. 338). Armure imprimée « 1d10 » p. 338 : champ de force, base 0 stockée dans `armure`, 1d10 dans `champForce` (p. 316, 142).',
+    notes: 'Possessions : vêtements avec le trait Ornemental, chrono, champ réfracteur, combinaison spatiale avec bottes magnétiques intégrées, 500 solars (p. 338). Armure imprimée « 1d10 » p. 338 : armure 0, plus 1d10 du champ réfracteur (p. 316, 142).',
     source: src(338)
   }
 ].map(figer));

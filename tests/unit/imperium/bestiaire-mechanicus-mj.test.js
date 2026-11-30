@@ -382,7 +382,7 @@ test('champ réfracteur du Navigator impérial renseigné (Possessions p. 201, c
   assert.ok(Object.isFrozen(nav.champForce), 'champForce gelé dans les données');
   const n = normaliserProfil(nav);
   assert.deepEqual(n.champForce, { id: 'champ-refracteur', nom: 'Champ réfracteur', protection: '1d10', overload: 10, actif: true, horsService: false }, 'champForce conservé après normaliserProfil (plus de champForce: null)');
-  assert.match(nav.notes, /champForce/, 'note visible dans notes');
+  assert.match(nav.notes, /champ réfracteur/, 'note en français de table (recette RV1 : plus de nom de champ entre accents graves)');
   // Aucun autre profil du bestiaire n’a de champ de force en Possessions (p. 181, 183, 190, 200-205).
   for (const p of BESTIAIRE_MECHANICUS_MJ) {
     if (p.id === 'imperial-navigator') continue;

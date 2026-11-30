@@ -73,7 +73,7 @@ body { margin: 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.4
 .message[data-type="erreur"] { background: color-mix(in srgb, var(--alerte) 14%, var(--bg)); color: var(--alerte); border-color: var(--alerte); }
 
 main { padding: 12px 16px; }
-.jeu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(260px, .9fr); gap: 12px; }
+.jeu { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, .9fr) minmax(280px, .9fr); gap: 12px; }
 #panneau-preparer { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; min-width: 0; overflow-x: auto; }
 h2 { font-size: 14px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
@@ -90,6 +90,14 @@ tr.cachee { opacity: .65; }
 td.actions { white-space: nowrap; }
 td.compo label { display: block; margin: 0 0 2px; }
 small { color: var(--doux); }
+/* Recette RV1 : le tableau des participants tient dans son panneau à 1440 px, sans barre horizontale
+   (en-têtes et cellules sur plusieurs lignes, sélecteurs et champs resserrés, étiquettes empilées). */
+#participants th, #participants td { padding: 4px 3px; overflow-wrap: break-word; }
+#participants label { display: block; margin: 2px 0; }
+#participants select { max-width: 7em; }
+#participants input[type=number] { width: 3.4em; }
+#participants .saisie-des { display: inline-block; margin: 2px 0; padding: 2px 4px; }
+#carte-etat { overflow-x: hidden; }
 
 /* Badges : états, Critiques, Destin, Désespéré, Supériorité. */
 .badge { font-size: 11px; padding: 0 5px; border-radius: 8px; background: rgba(127, 127, 127, .2); }

@@ -187,6 +187,13 @@ function tuileDossier(folder) {
 function ligneProfil(etat, profil, plat) {
   const enReserve = (etat?.reserve?.profils ?? []).some(p => p.id === profil.id);
   const dossier = idDossierDe(profil);
+  // Rencontre en cours : liste « Zone d'arrivée » (décision MJ 30/11), première Zone par défaut.
+  const zones = etat?.rencontre?.zones ?? [];
+  const listeZones = zones.length
+    ? '<label>Zone d’arrivée <select id="biblio-zone-' + esc(profil.id) + '" data-biblio-zone-arrivee="' + esc(profil.id) + '" aria-label="Zone d’arrivée du renfort ' + esc(profil.nom) + '">' +
+      zones.map((z, i) => '<option value="' + esc(z.id) + '"' + (i === 0 ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') +
+      '</select></label>'
+    : '';
   return '<li class="biblio-profil" data-profil="' + esc(profil.id) + '">' +
     '<p class="biblio-titre"><strong title="' + esc(profil.nomEn ?? '') + '">' + esc(profil.nom) + '</strong>' +
     ' <small>· ' + esc(profil.source ?? '') + ' · ' + esc(LIBELLE_ROLE[profil.role] ?? profil.role ?? '') + (enReserve ? ' · déjà en réserve' : '') + '</small></p>' +
@@ -195,8 +202,18 @@ function ligneProfil(etat, profil, plat) {
     '<button type="button" data-action="biblio-fiche" data-profil="' + esc(profil.id) + '">Fiche</button>' +
     '<button type="button" data-action="copier-reserve" data-profil="' + esc(profil.id) + '">Copier dans la réserve</button>' +
     '<label>× <input type="number" min="1" max="20" value="1" class="biblio-n" data-biblio-n-profil="' + esc(profil.id) + '" aria-label="Nombre d’exemplaires de ' + esc(profil.nom) + '"></label>' +
+    listeZones +
     '<button type="button" data-action="ajouter-rencontre" data-profil="' + esc(profil.id) + '" data-n="1">Ajouter à la rencontre (N)</button>' +
     '</p></li>';
+}
+
+/** Nom affiché d'une attaque de profil : nom français du catalogue, sinon nom saisi, sinon le nom lu en tête de la note ; jamais l'identifiant. */
+function nomAttaqueProfil(a) {
+  const cat = trouverArmeCatalogue(a.id);
+  if (cat?.nom) return { nom: cat.nom, nomEn: cat.nomEn ?? null };
+  if (a.nom) return { nom: a.nom, nomEn: null };
+  const depuisNote = String(a.note ?? '').split(':')[0].trim();
+  return { nom: depuisNote || 'Attaque du profil', nomEn: null };
 }
 
 /** Fiche lecture seule d'un profil du bestiaire (valeurs imprimées telles quelles). */
@@ -204,14 +221,17 @@ function ficheProfil(profil) {
   const carac = Object.entries(profil.carac ?? {}).map(([c, v]) => `${c} ${v}`).join(' · ');
   const competences = Object.entries(profil.competences ?? {}).map(([n, v]) => `${n} ${v}`).join(', ');
   const armes = (profil.armes ?? []).map(id => trouverArmeCatalogue(id)?.nom ?? id).join(', ');
-  const attaques = (profil.armesProfil ?? []).map(a =>
-    `${a.id} (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + a.note : ''}`).join(' ; ');
+  const attaques = (profil.armesProfil ?? []).map(a => {
+    const { nom, nomEn } = nomAttaqueProfil(a);
+    return '<strong' + (nomEn ? ' title="' + esc(nomEn) + '"' : '') + '>' + esc(nom) + '</strong>' +
+      ` (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + esc(a.note) : ''}`;
+  }).join(' ; ');
   const psyker = profil.psyker
     ? `Psyker${profil.psyker.assermente ? ' assermenté' : ''} : Seuil Warp +${profil.psyker.seuilWarpBonus ?? 0}, pouvoirs : ${(profil.psyker.pouvoirs ?? []).join(', ')}`
     : null;
   const lignes = [
     ['Livre / dossier', `${livreDeProfil(profil)} / ${profil.dossier ?? ''}`],
-    ['Rôle / camp / kind', [LIBELLE_ROLE[profil.role] ?? profil.role, LIBELLE_CAMP[profil.camp] ?? profil.camp, LIBELLE_KIND[profil.kind] ?? profil.kind].filter(Boolean).join(' · ')],
+    ['Rôle / camp / type', [LIBELLE_ROLE[profil.role] ?? profil.role, LIBELLE_CAMP[profil.camp] ?? profil.camp, LIBELLE_KIND[profil.kind] ?? profil.kind].filter(Boolean).join(' · ')],
     ['Taille / vitesse', `${LIBELLE_TAILLE[profil.taille] ?? profil.taille} · ${LIBELLE_VITESSE[profil.vitesse] ?? profil.vitesse}`],
     ['Caractéristiques', carac],
     ['Compétences', competences || '—'],
@@ -219,14 +239,14 @@ function ficheProfil(profil) {
     ['Résolution', profil.resolution ?? '—'],
     ['Blessures / critiques / initiative imprimées', [profil.blessuresMaxFixe, profil.critiquesMaxFixe, profil.initiativeFixe].filter(v => v !== null && v !== undefined).join(' / ') || 'formule (p. 88)'],
     ['Armes', armes || '—'],
-    ['Attaques du profil', attaques || '—'],
+    ['Attaques du profil', attaques || '—', true], // ligne en HTML déjà échappé (noms + infobulle title)
     ['Psyker', psyker || '—'],
     ['Traits', profil.traitsTexte || '—'],
     ['Notes', profil.notes || '—']
   ];
   return '<fieldset class="biblio-fiche" data-profil="' + esc(profil.id) + '"><legend>Fiche de ' + esc(profil.nom) + '</legend>' +
     '<p class="biblio-source"><small>' + esc(profil.source ?? '') + '</small></p>' +
-    lignes.map(([l, v]) => '<p><strong>' + esc(l) + ' :</strong> <small>' + esc(v) + '</small></p>').join('') +
+    lignes.map(([l, v, brut]) => '<p><strong>' + esc(l) + ' :</strong> <small>' + (brut ? v : esc(v)) + '</small></p>').join('') +
     noteCoquille(profil) +
     '</fieldset>';
 }

@@ -601,6 +601,11 @@ async function v2_4(ctx) {
     await prep.locator('[data-compo="acolyte"]').check();
     await prep.locator('[data-compo="mandrake"]').check();
     await prep.locator('input[data-compo="ganger"]').fill('1');
+    // Une 2e Zone (« Abri ») pour contrôler la Zone d'arrivée des renforts (RV1).
+    await prep.getByRole('button', { name: 'Ajouter une zone' }).click();
+    const zone2 = prep.locator('[data-zone-nom="zone-2"]');
+    await zone2.fill('Abri');
+    await zone2.press('Tab');
     await prep.getByRole('button', { name: 'Composer la rencontre' }).click();
     await expect(page.locator('#panneau-jouer')).toBeVisible();
     await commencerRound1(page);
@@ -618,14 +623,28 @@ async function v2_4(ctx) {
       if (!ordre1[0]?.endsWith(':demonette')) throw new Error(ordre1.join(', '));
       await expect(page.locator('#action h3')).toHaveText(acteur0);
     });
+    await controle(ecarts, 'Renfort sans choix de zone : Zone d’arrivée par défaut = première Zone (« Zone 1 »)', async () => {
+      await expect(page.locator('#participants tr[data-participant="demonette"] select[data-zone-p] option:checked')).toHaveText('Zone 1');
+    });
     // 2b. Renfort à Initiative 3 (Serviteur, Per 10 Ag 20, p. 323 ; Init = BPer + BAg, p. 88) : agit ce round, en dernier.
     await page.keyboard.press('4');
     await chercher('Serviteur');
+    // RV1 : la liste « Zone d'arrivée » accompagne « Ajouter à la rencontre (N) » ; on choisit la 2e Zone.
+    await controle(ecarts, 'Bibliothèque en rencontre : liste « Zone d’arrivée » proposée avec les Zones de la rencontre', async () => {
+      const sel = biblio.locator('[data-biblio-zone-arrivee="servitor"]');
+      await expect(sel).toHaveCount(1);
+      await expect(sel.locator('option:checked')).toHaveText('Zone 1');
+      await expect(sel.locator('option')).toHaveText(['Zone 1', 'Abri']);
+    });
+    await biblio.locator('[data-biblio-zone-arrivee="servitor"]').selectOption('zone-2');
     await biblio.locator('[data-action="ajouter-rencontre"][data-profil="servitor"]').click();
     await page.keyboard.press('2');
     const ordre2 = await rangsAffiches(page);
     remarques.push(`Après renforts : ${ordre2.join(', ')}.`);
     await controle(ecarts, 'Serviteur (Init 3) : dernier rang de la piste', async () => { if (!ordre2.at(-1)?.endsWith(':servitor')) throw new Error(ordre2.join(', ')); });
+    await controle(ecarts, 'Renfort avec la 2e Zone choisie (« Abri ») : le Serviteur arrive dans « Abri »', async () => {
+      await expect(page.locator('#participants tr[data-participant="servitor"] select[data-zone-p] option:checked')).toHaveText('Abri');
+    });
     await ctx.capture(page, 'renforts');
     // Dérouler le round : le Serviteur joue au round 1 après les autres, la Démonette ouvre le round 2.
     const tours = [];
