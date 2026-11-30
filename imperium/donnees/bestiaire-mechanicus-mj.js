@@ -160,7 +160,7 @@ export const BESTIAIRE_MECHANICUS_MJ = Object.freeze([
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 201)' }
     ],
     traitsTexte: 'Psyker abhumain : son troisième œil lui confère des pouvoirs psychiques et un Seuil Warp égal au double de son bonus de FM (12, p. 201). Pouvoirs mineurs : Vision des âmes, Châtiment ; Divination : Radiesthésie, Prémonition, Regard de voyance ; Télépathie : Balise, Voile de nuit, Visions terrifiantes (p. 201). Regard sans paupières : en exposant son œil pinéal, il manifeste ses pouvoirs avec Avantage au prix d’un Warp Rating doublé (p. 201). Sens du Warp : en action, il détecte tout phénomène psychique ou du Warp à longue portée et sa position par rapport à l’Astronomican (p. 201). Seuil Warp 12 (p. 201).',
-    notes: 'Armure imprimée « 1+1d10 » (p. 201) : armure de base 1 retenue et champ réfracteur renseigné dans `champForce` (protection 1d10, surcharge 10, p. 142 ; le 1d10 est lancé à chaque attaque subie). Possessions : robes de maison Navis Nobilite, chrono, champ réfracteur, 500 solars (p. 201).',
+    notes: 'Armure imprimée « 1+1d10 » (p. 201) : armure de base 1 retenue et champ réfracteur actif (protection 1d10, surcharge 10, p. 142 ; le 1d10 est lancé à chaque attaque subie). Possessions : robes de maison Navis Nobilite, chrono, champ réfracteur, 500 solars (p. 201).',
     source: src(201)
   },
   {

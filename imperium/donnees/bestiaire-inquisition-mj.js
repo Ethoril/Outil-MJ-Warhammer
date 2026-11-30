@@ -118,7 +118,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     traitsNoms: ['Lesser Daemon', 'Source of Corruption'],
     traitsTexte: 'Abjurer le sorcier : en réaction quand un psyker à portée moyenne manifeste un pouvoir, test de FM de même difficulté ; en cas de réussite, le DR du psyker est réduit d’autant, pouvant faire échouer le pouvoir (p. 139). Forme éphémère : immunisé aux traits Pénétrant et Déchirant (p. 139). Énergie du Changement : une blessure critique des Flammes coruscantes impose un test Intermédiaire (+0) de FM à la cible, qui se transforme en Spawn du Chaos en cas d’échec (p. 139). Démon mineur : à chaque attaque subie, son armure est de 1d5+2 (p. 139). Psyker : connaît le pouvoir Châtiment ; en tant que démon, aucun plafond à son Seuil Warp (p. 139). Source de Corruption : voir Gaazrek = exposition mineure, test Intermédiaire (+0) de Discipline (Psychique) contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points (p. 139).',
     noteCoquille: 'Coquille IGG p. 139 : renvoie au Disc of Tzeentch p. 172 alors que le statblock est p. 173.',
-    notes: 'Armure imprimée « 1d5+2 » (p. 139) : base 2 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Possessions : aucune (p. 139). Seuil Warp : aucun plafond imprimé pour ce démon, `seuilWarpBonus` laissé vide (p. 139).',
+    notes: 'Armure imprimée « 1d5+2 » (p. 139) : armure 2, plus 1d5 lancé à chaque attaque subie. Possessions : aucune (p. 139). Seuil Warp : aucun plafond imprimé pour ce démon, aucun bonus de Seuil ajouté (p. 139).',
     source: src(139)
   },
   {
@@ -148,7 +148,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
       { id: 'lame-gladiatoriale', competence: 'Mêlée (Une main)', valeur: 70, degatsBase: 2, ajouteBF: true, portee: 'immediate' } // 8 + DR imprimés = 2 + bonus de F 6, p. 141
     ],
     traitsTexte: 'Marque de Khorne : +10 CC et +10 F (le +10 F augmente les blessures de +1, déjà inclus dans les valeurs imprimées, p. 141). Assaut déchaîné : quand un Fidèle de Mizrax subit une blessure, il a l’Avantage à sa prochaine attaque de Mêlée (p. 141).',
-    notes: 'Possessions : aucune (p. 141). Blessures imprimées 24 contre 23 selon la formule p. 88 : `blessuresMaxFixe: 24` retenu (p. 141).',
+    notes: 'Possessions : aucune (p. 141). Blessures imprimées 24 contre 23 selon la formule p. 88 : blessures 24 retenues (p. 141).',
     source: src(141)
   },
   {
@@ -176,7 +176,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     psyker: { assermente: false, seuilWarpBonus: 0, pouvoirs: ['beacon', 'convocation-de-la-vermine', 'graine-de-code', 'compel', 'dominate', 'presence-angoissante', 'erasure', 'hallucination', 'mental-interrogation', 'statique-psychique', 'vision-des-ames', 'telepathic-link'] }, // p. 145 : Seuil Warp 6 + 12 pouvoirs
     armesProfil: [], // p. 145 : aucune attaque physique imprimée
     traitsTexte: 'Télépathe puissant : pouvoirs Balise, Convocation de la vermine, Graine de code, Injonction, Domination, Présence angoissante, Effacement, Hallucination, Interrogatoire mental, Statique psychique, Vision des âmes, Lien télépathique (p. 145). Marionnettiste : tant qu’il domine une créature, il contrôle directement son corps, perçoit par ses sens et manifeste ses pouvoirs par son intermédiaire (p. 145). Corps transitoire : les valeurs marquées d’une astérisque sont celles du corps alors possédé (p. 145). Puissance amplifiée : la Machine à échos étend sa psyniscience et ses pouvoirs à tout le secteur, Avantage aux tests de manifestation (p. 145). Seuil Warp 6 : tant qu’il est branché à la Machine à échos, toute Charge Warp locale est automatiquement dissipée (p. 145).',
-    notes: 'Taille non imprimée dans le statblock (p. 145) : taille moyenne retenue par défaut, notée ici. Caractéristiques, armure, blessures, critiques, initiative et vitesse marquées « * » (p. 145) : déterminées par le corps possédé à ce moment ; les valeurs de base de Balen Kho sont retenues dans `carac`. Seuil Warp 6 = bonus de FM 6 + seuilWarpBonus 0 (p. 145, 163). Aucune possession imprimée (p. 145).',
+    notes: 'Taille non imprimée dans le statblock (p. 145) : taille moyenne retenue par défaut, notée ici. Caractéristiques, armure, blessures, critiques, initiative et vitesse marquées « * » (p. 145) : déterminées par le corps possédé à ce moment ; les valeurs de base de Balen Kho sont retenues comme caractéristiques. Seuil Warp 6 = bonus de FM 6, aucun bonus de Seuil ajouté (p. 145, 163). Aucune possession imprimée (p. 145).',
     source: src(145)
   },
   {
@@ -207,7 +207,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsNoms: ['Lesser Daemon', 'Source of Corruption'],
     traitsTexte: 'Résilience dégoûtante : quand le Faucheur subirait des blessures, test Intermédiaire (+0) d’Endurance pour réduire les blessures subies du DR (p. 149). Démon mineur : à chaque attaque subie, son armure est de 1d5+3 (p. 149). Source de Corruption : voir le Faucheur = exposition mineure, test Intermédiaire (+0) de Discipline (Psychique) contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points (p. 149).',
-    notes: 'Armure imprimée « 3 + 1d5 » (p. 149) : base 3 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable` ; le trait Démon mineur imprime « 1d5 + 3 », même total). Possessions : aucune (p. 149).',
+    notes: 'Armure imprimée « 3 + 1d5 » (p. 149) : armure 3, plus 1d5 lancé à chaque attaque subie (le trait Démon mineur imprime « 1d5 + 3 », même total). Possessions : aucune (p. 149).',
     source: src(149)
   },
   {
@@ -239,7 +239,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsNoms: ['Lesser Daemon', 'Source of Corruption'],
     traitsTexte: 'Appendices supplémentaires : à son tour, Valastra attaque deux cibles à portée immédiate, l’une avec sa grande épée, l’autre avec ses griffes dentelées (p. 155). Démon mineur : à chaque attaque subie, son armure est de 1d5+2 (p. 155). Source de Corruption : voir Valastra = exposition mineure, test Intermédiaire (+0) de Discipline contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points (p. 155). Tentation obsessionnelle : les personnages Corrompus par Valastra ont l’Avantage aux tests d’Int (Logique) et (Erudition) mais le Désavantage aux tests de FM (Discipline) et (Présence), jusqu’à guérison de leur Corruption (p. 155).',
-    notes: 'Armure imprimée « 1d5+2 » (p. 155) : base 2 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Possessions : aucune (p. 155).',
+    notes: 'Armure imprimée « 1d5+2 » (p. 155) : armure 2, plus 1d5 lancé à chaque attaque subie. Possessions : aucune (p. 155).',
     source: src(155)
   },
   {
@@ -305,7 +305,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsNoms: ['Conduit to the Warp', 'Source of Corruption'],
     traitsTexte: 'Conduit vers le Warp : à chaque blessure critique subie, 1d100 sur la table des Phénomènes psychiques (Livre de base p. 164) ; à sa mort, 1d100 sur la table des Périls du Warp (p. 165) (p. 172). Wards maléfiques : blessures critiques supplémentaires égales au bonus de FM (inclus ci-dessus) ; les alliés à longue portée dont le vrai nom est inscrit sur ses sceaux ou sa chair gagnent +1d5 armure (p. 172). Source de Corruption : voir l’Hôte = exposition mineure, test Intermédiaire (+0) de Discipline (Psychique) contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points ; les personnages dans la compagnie de l’Hôte doivent réussir ces tests au moins une fois par jour (p. 172).',
-    notes: 'Armure imprimée « 1 + 1d5 » (p. 172) : base 1 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Blessures critiques imprimées 5 contre 1 selon la formule p. 88 (élite) : `critiquesMaxFixe: 5` retenu (p. 172). Résolution imprimée « 3* » (p. 172) : le Sarcophage de chaînes (Sarcophagus of Chains) (possession) la porte à 5 quand la créature est libérée. Possessions : Sarcophage de chaînes (p. 172). Les attaques psychiques (Regard impie, Prise du Warp) peuvent être contrées par Abjurer le sorcier comme tout pouvoir psychique (Livre de base p. 163) (p. 172).',
+    notes: 'Armure imprimée « 1 + 1d5 » (p. 172) : armure 1, plus 1d5 lancé à chaque attaque subie. Blessures critiques imprimées 5 contre 1 selon la formule p. 88 (élite) : 5 retenues (p. 172). Résolution imprimée « 3* » (p. 172) : le Sarcophage de chaînes (Sarcophagus of Chains) (possession) la porte à 5 quand la créature est libérée. Possessions : Sarcophage de chaînes (p. 172). Les attaques psychiques (Regard impie, Prise du Warp) peuvent être contrées par Abjurer le sorcier comme tout pouvoir psychique (Livre de base p. 163) (p. 172).',
     source: src(172)
   },
   {
@@ -321,7 +321,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsNoms: ['Bound Mount', 'Lesser Daemon', 'Source of Corruption'],
     traitsTexte: 'Monture liée : le Disque vole et peut porter un cavalier ; les personnages liés à lui sont immunisés à sa Source de Corruption tant qu’ils ont au moins 2 Corruption (p. 173). Démon mineur : à chaque attaque subie, son armure est de 1d5+1 (p. 173). Source de Corruption : voir le Disque = exposition mineure, test Intermédiaire (+0) de Discipline (Psychique) contre 1 point, chaque DR réduit de 1 ; contact physique = exposition modérée, test Intermédiaire (+0) d’Endurance contre 2 points (p. 173).',
-    notes: 'Armure imprimée « 1d5+1 » (p. 173) : base 1 retenue dans `armure`, le 1d5 est lancé à chaque attaque subie (`armureVariable`). Vitesse imprimée « Fast, Fly » (p. 173) : vitesse rapide et vol (`vol`). Possessions : aucune (p. 173).',
+    notes: 'Armure imprimée « 1d5+1 » (p. 173) : armure 1, plus 1d5 lancé à chaque attaque subie. Vitesse imprimée « Fast, Fly » (p. 173) : vitesse rapide et vol. Possessions : aucune (p. 173).',
     source: src(173)
   },
   {
@@ -367,7 +367,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     ],
     traitsTexte: 'Construct de guerre aeldari : immunisé aux états Aveuglé, Exténué, Effrayé et Empoisonné ; équipé soit d’un canon-spectre, soit d’une faux-d, jamais les deux (p. 174).',
     noteCoquille: 'Coquille IGG p. 174 : imprimé Aeldrai (Aeldari retenu).',
-    notes: 'Possessions : pierres d’esprit aeldari (p. 174). Taille « Large » imprimée (p. 174). Faux-d : ne blesse que les créatures dotées d’une âme, sans son ni dégâts visibles ; les blessures critiques infligées débilitent définitivement les membres touchés (p. 174). Poing d’ospectre : 5 + DR imprimés, inférieur au bonus de F 6, `ajouteBF: false` retenu (p. 174).',
+    notes: 'Possessions : pierres d’esprit aeldari (p. 174). Taille « Large » imprimée (p. 174). Faux-d : ne blesse que les créatures dotées d’une âme, sans son ni dégâts visibles ; les blessures critiques infligées débilitent définitivement les membres touchés (p. 174). Poing d’ospectre : 5 + DR imprimés, inférieur au bonus de F 6, dégâts fixes sans bonus de F retenus (p. 174).',
     source: src(174)
   },
   {

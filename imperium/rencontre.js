@@ -98,9 +98,9 @@ export const enJeu = p => p && !['mort', 'vaincu', 'fui', 'retire-du-service'].i
 export const peutAgir = p => p && p.etat === 'actif';
 export const acteurCourant = state => (state.ordre.length > state.indexTour ? participant(state, state.ordre[state.indexTour]) : null);
 
-/** Garde : bloque toute action tant qu'une décision est en attente. */
+/** Garde : bloque toute action tant qu'une décision est en attente (libellés français au journal, recette RV1). */
 function refuserSiEnAttente(state) {
-  return state.enAttente ? noter(state, 'Une décision est en attente : résolvez-la (choisirInversion / trancherEgalite / resoudreEgaliteInitiative) avant toute autre action.', 'erreur') : null;
+  return state.enAttente ? noter(state, 'Une décision est en attente : résolvez-la (inverser le jet / trancher l’égalité / résoudre l’égalité d’Initiative) avant toute autre action.', 'erreur') : null;
 }
 
 const CAMP_SURPRENANT = surprise => (surprise === 'pj' ? 'pj' : 'ennemi');
@@ -220,7 +220,7 @@ function desRejouer(vus, des) {
 /** Ouvre une attente d'inversion (p. 189) pour une action de moteur déléguée (I27). */
 function enAttenteMoteur(s, action, params, apercus, inversions) {
   return noter({ ...s, enAttente: { type: 'inversion', action, params: clone(params), apercus, inversions } },
-    `Choix d'inversion des dés en attente (${inversions.map(i => i.cote).join(', ')}, p. 189) : choisirInversion.`, 'alerte');
+    `Choix d'inversion des dés en attente (${inversions.map(i => i.cote).join(', ')}, p. 189) : inverser le jet.`, 'alerte');
 }
 
 // ---------------------------------------------------------------------------
@@ -922,7 +922,7 @@ function commencerRoundInterne(state, ordreEgalites, des) {
       next = noter(next, `Égalité d'Initiative et de Réflexes entre ${participant(next, egalite.a).nom} et ${participant(next, egalite.b).nom} : ${participant(next, g).nom} passe devant (choix du MJ, p. 198).`, 'resultat');
     } else {
       next = { ...next, enAttente: { type: 'egalite-init', a: egalite.a, b: egalite.b } };
-      next = noter(next, `Égalité d'Initiative et de Réflexes entre ${participant(next, egalite.a).nom} et ${participant(next, egalite.b).nom} : en attente de resoudreEgaliteInitiative (p. 198).`, 'alerte');
+      next = noter(next, `Égalité d'Initiative et de Réflexes entre ${participant(next, egalite.a).nom} et ${participant(next, egalite.b).nom} : en attente de résoudre l’égalité d’Initiative (p. 198).`, 'alerte');
       return next;
     }
   }
@@ -1327,7 +1327,7 @@ function validerAttaquant(state, params, typeAttendu) {
 
 function enAttenteInversion(s, action, params, apercus, inversions) {
   let r = { ...s, enAttente: { type: 'inversion', action, params: clone(params), apercus, inversions } };
-  return noter(r, `Choix d'inversion des dés en attente (${inversions.map(i => i.cote).join(', ')}, p. 189) : choisirInversion.`, 'alerte');
+  return noter(r, `Choix d'inversion des dés en attente (${inversions.map(i => i.cote).join(', ')}, p. 189) : inverser le jet.`, 'alerte');
 }
 
 // ---------------------------------------------------------------------------
@@ -1415,7 +1415,7 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
     if (res.egaliteParfaite && !gagnantForce) {
       // p. 190 : égalité parfaite -> le MJ tranche via trancherEgalite
       const e = { ...r, enAttente: { type: 'egalite', action: 'attaquerMelee', params: clone(params), apercus: { attaque: apA, defense: apD }, inputs: { attaque: inputsDe(apA), defense: inputsDe(apD) } } };
-      return noter(e, `Égalité parfaite du test opposé entre ${p.nom} et ${cible.nom} : trancherEgalite requis (p. 190).`, 'alerte');
+      return noter(e, `Égalité parfaite du test opposé entre ${p.nom} et ${cible.nom} : trancher l’égalité (p. 190).`, 'alerte');
     }
     touche = res.gagnant === 'init'; // p. 211 : le vainqueur du test opposé touche (même avec un DR négatif, p. 190, 213)
     drNet = res.drNet; // p. 211 : dégâts = arme + différence de DR
@@ -1491,6 +1491,11 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
 export function attaquerDistance(state, params, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
+  // Recette RV1 : un participant sans aucune arme à distance ne tire pas (p. 212), refus propre au journal.
+  const attaquant = participant(state, params.id);
+  if (attaquant && !attaquant.armes.some(id => state.armes[id] && state.armes[id].type === 'tir')) {
+    return noter(state, `${attaquant.nom} n’a aucune arme à distance : tir impossible (p. 212).`, 'erreur');
+  }
   const v = validerAttaquant(state, params, 'tir');
   if (v.erreur) return noter(state, v.erreur, 'erreur');
   const { p, cible, arme } = v;
@@ -1645,6 +1650,10 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
  * ou 'cote:option' ('attaque:reverse', 'defense:keep', ...) si plusieurs choix sont en attente.
  * Quand tous les choix sont faits, finalise l'action avec les dés nécessaires via `des`.
  */
+/** Libellés français du journal pour une inversion choisie (recette RV1 : plus d'identifiants techniques). */
+const LIBELLE_COTE_INVERSION = Object.freeze({ attaque: 'attaque', defense: 'défense', test: 'test', a: 'a', b: 'b' });
+const LIBELLE_OPTION_INVERSION = Object.freeze({ keep: 'jet gardé', reverse: 'jet inversé' });
+
 export function choisirInversion(state, optionId, des) {
   const e = state.enAttente;
   if (!e || e.type !== 'inversion') return noter(state, 'Aucune inversion en attente.', 'erreur');
@@ -1657,10 +1666,11 @@ export function choisirInversion(state, optionId, des) {
   const resolved = selectionnerOptionTest(entry.apercu, option); // RangeError si l'option n'est pas légale
   const apercus = { ...e.apercus, [cote]: resolved };
   const inversions = e.inversions.filter(i => i.cote !== cote);
+  const libelleChoix = `Choix d’inversion (p. 189) : ${LIBELLE_COTE_INVERSION[cote] ?? cote} — ${LIBELLE_OPTION_INVERSION[option] ?? option}`;
   if (inversions.length) {
-    return noter({ ...state, enAttente: { ...e, apercus, inversions } }, `Inversion « ${cote}:${option} » choisie (p. 189) ; ${inversions.length} autre(s) en attente.`, 'resultat');
+    return noter({ ...state, enAttente: { ...e, apercus, inversions } }, `${libelleChoix} ; ${inversions.length} autre(s) en attente.`, 'resultat');
   }
-  let s = noter({ ...state, enAttente: e.apres ?? null }, `Inversion « ${cote}:${option} » choisie (p. 189).`, 'resultat');
+  let s = noter({ ...state, enAttente: e.apres ?? null }, `${libelleChoix}.`, 'resultat');
   switch (e.action) {
     case 'attaquerMelee': return finaliserAttaqueMelee(s, e.params, apercus.attaque, apercus.defense ?? null, des);
     case 'attaquerDistance': return finaliserAttaqueDistance(s, e.params, apercus.attaque, apercus.defense ?? null, des);
@@ -2006,7 +2016,7 @@ function finaliserTestOppose(s, params, apA, apB, des) {
   const a = participant(s, params.idA), b = participant(s, params.idB);
   if (res.egaliteParfaite) {
     const e = { ...s, enAttente: { type: 'egalite', action: 'testOppose', params: clone(params), apercus: { a: apA, b: apB }, inputs: { a: inputsDe(apA), b: inputsDe(apB) } } };
-    return noter(e, `Égalité parfaite entre ${a.nom} et ${b.nom} : trancherEgalite requis (p. 190).`, 'alerte');
+    return noter(e, `Égalité parfaite entre ${a.nom} et ${b.nom} : trancher l’égalité (p. 190).`, 'alerte');
   }
   let r = noter(s, `Test opposé : ${a.nom} DR ${apA.dr >= 0 ? '+' : ''}${apA.dr} vs ${b.nom} DR ${apB.dr >= 0 ? '+' : ''}${apB.dr} -> ${res.gagnant === 'init' ? a.nom : b.nom} gagne (diff. ${res.drNet >= 0 ? '+' : ''}${res.drNet}, p. 190).`, 'test');
   // on stocke le gagnant sous forme d'id de participant (comme trancherEgalite), pas 'init'/'adv'
@@ -2094,6 +2104,11 @@ export function depenserDestin(state, id, effet, params = {}, des = null) {
  * dégâts annulés), 'pourEmpereur' (« Pour l'Empereur » : params.jet = résultat choisi d'un jet),
  * 'renverserCours' (« Renverser le cours » : +1 Supériorité, +2 si elle est à 0).
  */
+/** Libellés français des effets de Destin brûlés au journal (p. 220 ; recette RV1 : plus d'identifiants techniques). */
+const LIBELLE_EFFET_BRULE_JOURNAL = Object.freeze({
+  survie: 'Vivre un autre jour', eviterDegats: 'L’Empereur vous protège', pourEmpereur: 'Pour l’Empereur', renverserCours: 'Renverser le cours'
+});
+
 export function brulerDestin(state, id, effet, params = {}) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
@@ -2119,7 +2134,7 @@ export function brulerDestin(state, id, effet, params = {}) {
       break;
   }
   const q = participant(r, id);
-  return noter(r, `${p.nom} brûle un point de Destin (${effet}, p. 220) : Destin ${q.destin}/${q.destinMax}, brûlé ${q.destinBrule}.`, 'destin');
+  return noter(r, `${p.nom} brûle un point de Destin (« ${LIBELLE_EFFET_BRULE_JOURNAL[effet] ?? effet} », p. 220) : Destin ${q.destin}/${q.destinMax}, brûlé ${q.destinBrule}.`, 'destin');
 }
 
 // ---------------------------------------------------------------------------

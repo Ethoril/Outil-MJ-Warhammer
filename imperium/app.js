@@ -510,7 +510,7 @@ function lancerInterface() {
           const champsForce = PROTECTIONS_CATALOGUE.filter(x => x.protection != null && x.overload != null);
           const boucliers = PROTECTIONS_CATALOGUE.filter(x => (x.bouclierRating ?? 0) > 0 && !(x.localisations ?? []).length);
           return '<label>Champ de force <select name="champForce"><option value="">aucun</option>' +
-            champsForce.map(c => `<option value="${esc(c.id)}"${p?.champForce?.id === c.id ? ' selected' : ''}>${esc(c.nom)} (${esc(c.protection)}, surcharge ${c.overload}, p. 142)</option>`).join('') + '</select></label>' +
+            champsForce.map(c => `<option value="${esc(c.id)}"${p?.champForce?.id === c.id ? ' selected' : ''}>${esc(c.nom)} (${esc(c.protection)}, surcharge ${c.overload}, ${esc(c.source ?? '')})</option>`).join('') + '</select></label>' +
             '<label>Bouclier <select name="bouclier"><option value="">aucun</option>' +
             boucliers.map(b => `<option value="${esc(b.id)}"${p?.bouclier?.nom === b.nom ? ' selected' : ''}>${esc(b.nom)} (Bouclier ${b.bouclierRating}, p. 141-142)</option>`).join('') + '</select></label>';
         })()}
@@ -1148,8 +1148,12 @@ function lancerInterface() {
       '<span class="saisie-des" id="des-melee" data-zone-des="melee"></span>' +
       '<button type="button" id="attaquer" class="principal">Attaquer</button></fieldset>';
 
-    html += '<fieldset class="action-tir"><legend>Attaque à distance</legend>' +
-      '<label>Arme <select id="tir-arme">' + optionsArmes(r, acteur, 'tir') + '</select></label>' +
+    // Tir (p. 212) : sans arme à distance, le tir n'est pas proposé (recette RV1), comme Warhammer.
+    const optsArmesTir = optionsArmes(r, acteur, 'tir');
+    html += '<fieldset class="action-tir"><legend>Attaque à distance</legend>';
+    if (optsArmesTir) {
+      html +=
+      '<label>Arme <select id="tir-arme">' + optsArmesTir + '</select></label>' +
       '<label>Mode <select id="tir-mode"></select></label>' +
       '<label>Cible <select id="tir-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
       '<label>Défense <select id="tir-defense"><option value="esquive">Esquive</option><option value="aucune">Aucune</option></select></label>' +
@@ -1159,7 +1163,11 @@ function lancerInterface() {
       '<label>Avantages <input type="number" min="0" max="5" id="tir-avantages" value="0"></label>' +
       '<label>Désavantages <input type="number" min="0" max="5" id="tir-desavantages" value="0"></label>' +
       '<span class="saisie-des" id="des-tir" data-zone-des="tir"></span>' +
-      '<button type="button" id="tirer" class="principal">Tirer</button></fieldset>';
+      '<button type="button" id="tirer" class="principal">Tirer</button>';
+    } else {
+      html += '<p class="avis">Aucune arme à distance pour ' + esc(acteur.nom) + '.</p>';
+    }
+    html += '</fieldset>';
 
     html += '<fieldset class="action-tactiques"><legend>Actions tactiques</legend>' +
       '<button type="button" data-action="viser">Viser</button>' +
@@ -1474,7 +1482,10 @@ function lancerInterface() {
     }
     const r = agir('renfort', etat => {
       const copie = copierProfilPourReserve(profilId, etat.reserve);
-      return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, copie.reserve, profilId, { zoneId: etat.rencontre.zones[0]?.id ?? null, n }) };
+      // Zone d'arrivée choisie dans la Bibliothèque (décision MJ 30/11), première Zone par défaut.
+      const champZone = document.querySelector(`[data-biblio-zone-arrivee="${CSS.escape(profilId)}"]`);
+      const zoneId = champZone?.value || etat.rencontre.zones[0]?.id || null;
+      return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, copie.reserve, profilId, { zoneId, n }) };
     });
     if (r.change) message(`Renfort : « ${nomProfilBiblio(profilId)} » × ${n} rejoint la rencontre (round ${r0.round}).`);
     return r;
