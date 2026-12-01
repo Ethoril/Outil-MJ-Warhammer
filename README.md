@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.3.0)
+# Outil MJ — Warhammer (v4.3.1)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.3.1 (Imperium Maledictum, correctifs).** Les 26 pouvoirs mineurs (Livre de base p. 166-171, Inquisition Joueur p. 68-69) se testent à la spécialisation de Maîtrise psychique que le livre leur donne, affichée dans la Bibliothèque. « Forger son âme » (p. 220) se propose aussi pour une Marque du Chaos (Inquisition MJ p. 49-50) et pour une paire de Mutations subtiles, refusée en entier (Inquisition Joueur p. 66). Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
 
 **Depuis la 4.3.0 (Imperium Maledictum, extension).** Imperium couvre maintenant le livre de base et ses suppléments (Guides du Joueur et du MJ de l’Adeptus Mechanicus et de l’Inquisition, Macharian Requisition Guide) : pouvoirs psychiques (Manifestation, Pousser, soutien, abjuration, Périls du Warp, Rouleau consacré), Corruption, Mutations et Malignités, « Forger son âme », Possession, véhicules (attaque, critiques, actions), montures et familiers, augmétiques et Noosphère, boucliers et champs de force, options p. 314 activables à la composition, Campagne (Patron, Influence, Contacts, Activités, Subtilité, Réquisition, Débriefing, crise de foi), Bibliothèque des six livres (112 profils, ajout à la rencontre et renforts à leur rang d’Initiative). Recette du 30/11 jouée par scripts dans un vrai navigateur (15 points conformes). Warhammer envoie aussi l’attaque à la carte (`fx.attack`, contrat §9.3), qui la dessine. Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
 

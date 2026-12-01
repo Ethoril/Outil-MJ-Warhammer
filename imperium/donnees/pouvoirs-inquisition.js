@@ -13,6 +13,8 @@
  * - `id` : slug unique sans accents ; `nom` / `nomEn` : libellés français / anglais du livre.
  * - `discipline` : 'mineur' | 'biomancie' | 'divination' | 'pyromancie' | 'telekinesis' |
  *   'telepathie'.
+ * - `specialisation` : pouvoirs mineurs uniquement — clé de discipline dont la spécialisation de
+ *   Maîtrise psychique s'applique au test de Manifestation (IPG p. 68-69).
  * - `overt` : true si le pouvoir est marqué d'un astérisque `*` dans le livre (p. 68).
  * - `warpRating` : entier >= 1, Charge Warp de base gagnée à chaque manifestation.
  * - `difficulte` : vocabulaire de regles.js (p. 188) — Easy (+40) -> 'facile',
@@ -35,7 +37,7 @@
 export const POUVOIRS_INQUISITION = Object.freeze([
   // --- Pouvoirs mineurs (p. 68-69) ---
   Object.freeze({
-    id: 'manipulation-auditive', nom: 'Manipulation auditive', nomEn: 'Auditory Manipulation', discipline: 'mineur',
+    id: 'manipulation-auditive', nom: 'Manipulation auditive', nomEn: 'Auditory Manipulation', discipline: 'mineur', specialisation: 'biomancie',
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'longue',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: Object.freeze(['assourdi']),
@@ -43,7 +45,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     source: 'Inquisition Joueur p. 68'
   }),
   Object.freeze({
-    id: 'graine-de-code', nom: 'Graine de code', nomEn: 'Cipher Seed', discipline: 'mineur',
+    id: 'graine-de-code', nom: 'Graine de code', nomEn: 'Cipher Seed', discipline: 'mineur', specialisation: 'telepathie',
     overt: false, warpRating: 1, difficulte: 'facile', portee: 'immediate',
     cible: '1 créature', duree: 'Permanente', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
@@ -51,7 +53,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     source: 'Inquisition Joueur p. 68'
   }),
   Object.freeze({
-    id: 'eclair-de-force', nom: 'Éclair de force', nomEn: 'Force Bolt', discipline: 'mineur',
+    id: 'eclair-de-force', nom: 'Éclair de force', nomEn: 'Force Bolt', discipline: 'mineur', specialisation: 'telekinesis',
     overt: false, warpRating: 2, difficulte: 'difficile', portee: 'longue',
     cible: '1 créature ou objet', duree: 'Instantanée', soutenu: false,
     degatsBase: 6, ajouteDR: true, etats: Object.freeze([]),
@@ -59,7 +61,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     source: 'Inquisition Joueur p. 69'
   }),
   Object.freeze({
-    id: 'directive-d-immolation', nom: 'Directive d’immolation', nomEn: 'Immolation Directive', discipline: 'mineur',
+    id: 'directive-d-immolation', nom: 'Directive d’immolation', nomEn: 'Immolation Directive', discipline: 'mineur', specialisation: 'pyromancie',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'special',
     cible: '1 objet', duree: 'Permanente', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),
@@ -67,7 +69,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     source: 'Inquisition Joueur p. 69'
   }),
   Object.freeze({
-    id: 'marque', nom: 'Marque', nomEn: 'Mark', discipline: 'mineur',
+    id: 'marque', nom: 'Marque', nomEn: 'Mark', discipline: 'mineur', specialisation: 'divination',
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'immediate',
     cible: '1 créature ou objet', duree: '1 jour par DR', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: Object.freeze([]),

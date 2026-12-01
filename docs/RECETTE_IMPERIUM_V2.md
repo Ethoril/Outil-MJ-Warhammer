@@ -141,7 +141,7 @@ Profils du livre utiles (onglet Bibliothèque) : Psyker primaris (Livre de base 
 - Cybercanidé Serberys imprimé de taille Moyenne (Mechanicus Joueur p. 118) : donnée gardée fidèle au livre ; la recette monte un cavalier Petit (Livre de base p. 203).
 - Noms de profils restés en anglais : 11 traduits, noms propres gardés (« Avant-garde Skitarii », « Technaugure ») ; anglais en infobulle.
 
-## Restent ouverts (relevés par la contre-vérification de RV3)
+## Points ouverts après la contre-vérification de RV3, corrigés en 4.3.1 (lot RV9)
 
-- Cinq pouvoirs mineurs (Inquisition Joueur p. 68-69) précisent la spécialisation de leur test de Manifestation ; ils testent encore la Maîtrise psychique de base (champ de données à ajouter).
-- « Forger son âme » face aux Marques du Chaos (Inquisition MJ p. 50) et aux Mutations subtiles (Inquisition Joueur p. 66) : le livre parle d'« une mutation tirée » ; aujourd'hui seule la Mutation ordinaire est proposée.
+- Pouvoirs mineurs : chacun se teste à la spécialisation que le livre lui donne (Livre de base p. 166-171, 21 pouvoirs ; Inquisition Joueur p. 68-69, 5 pouvoirs), au lieu de la Maîtrise psychique de base.
+- « Forger son âme » (p. 220) : proposé aussi pour une Marque du Chaos (Inquisition MJ p. 49-50) et pour une paire de Mutations subtiles (Inquisition Joueur p. 66), refusée en entier pour 1 Destin (décision du MJ).

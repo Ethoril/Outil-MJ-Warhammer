@@ -962,6 +962,28 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
   throw new RangeError('Table épuisée : tous les résultats sont déjà possédés (p. 224).');
 }
 
+/** Types de Dissolution qui sont une « mutation tirée » au sens de p. 220 (« Forger son âme »). */
+const TYPES_MUTATION_TIREE = Object.freeze(['mutation', 'marque-chaos', 'mutations-subtiles']);
+
+/** Nom français d'une entrée des tables, résolu par `id` (Mutations p. 222, Malignités p. 223). */
+export function nomEntreeTable(id) {
+  return TABLE_MUTATIONS.find(e => e.id === id)?.nom ?? TABLE_MALIGNITES.find(e => e.id === id)?.nom ?? id;
+}
+
+/**
+ * Nom français lisible d'une Dissolution : nom de l'entrée pour une Mutation (p. 222), une
+ * Malignité (p. 223), une Marque du Chaos (IGG p. 50) ou un Péril de la Technologie (PL p. 128) ;
+ * « <positive> et <négative> » pour les Mutations subtiles (IPG p. 66, ids résolus dans
+ * `TABLE_MUTATIONS` / `TABLE_MALIGNITES`). Renvoie `null` si `dissolution` est null.
+ */
+export function nomDissolution(dissolution) {
+  if (!dissolution) return null;
+  if (dissolution.type === 'mutations-subtiles') {
+    return `${nomEntreeTable(dissolution.positif)} et ${nomEntreeTable(dissolution.negatif)}`;
+  }
+  return dissolution.entree?.nom ?? null;
+}
+
 /**
  * Test de seuil de Corruption (Core p. 221, 224 ; PL p. 127) : quand la Corruption dépasse le
  * seuil, test Intermédiaire (+0) d'Endurance ou de Discipline (Core p. 221) — de Tech pour un
@@ -998,14 +1020,17 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
  *     `acteur.marquesChaos` et rapportée dans `dissolution` (`type: 'marque-chaos'`, avec
  *     l'éventuelle `noteCoquille`).
  * - « Forger son âme » (Brûler 1 Destin, p. 220) : le choix se fait APRÈS le tirage, et seulement
- *   quand la Dissolution tire une Mutation (pas une Malignité) :
- *   - `forgerAme: true` + dissolution `mutation` -> la mutation est refusée : `forgerAme: true`,
- *     `perteCorruption: 0`, acteur inchangé (p. 220 : « la mutation est refusée, donc on ne perd aucune
- *     Corruption »), la dissolution reste tirée et rapportée ;
- *   - `forgerAme` absent (`undefined`, distinct de `false`) + dissolution `mutation` ->
+ *   quand la Dissolution tire une « mutation tirée » au sens de p. 220 : une Mutation (p. 222),
+ *   une Marque du Chaos tirée à sa place (option IGG p. 49-50, 1d10 pair) ou la paire de
+ *   Mutations subtiles (talent IPG p. 66 — la paire est indivisible, on refuse les deux ou on
+ *   garde les deux). Jamais pour une Malignité (p. 223), un Péril de la Technologie (PL p. 128)
+ *   ou un Réceptacle souillé (Tainted Vessel, IPG p. 67) :
+ *   - `forgerAme: true` + mutation tirée -> refusée : `forgerAme: true`, `perteCorruption: 0`,
+ *     acteur inchangé (p. 220 : « la mutation est refusée, donc on ne perd aucune Corruption »),
+ *     la dissolution reste tirée et rapportée ;
+ *   - `forgerAme` absent (`undefined`, distinct de `false`) + mutation tirée ->
  *     `{ enAttenteForgerAme: true, acteurApres }` (`acteur` = acteur inchangé) : le MJ choisit ;
- *   - toute autre dissolution (malignité, péril tech, mutations subtiles, marque du Chaos) n'est
- *     jamais proposée (p. 220 ne vise qu'« une mutation tirée »).
+ *   - toute autre dissolution (malignité, péril tech) n'est jamais proposée.
  */
 export function resoudreTestSeuilCorruption(params, des) {
   const {
@@ -1127,8 +1152,9 @@ export function resoudreTestSeuilCorruption(params, des) {
     progenitureChaos: possessionActive ? false : limiteAme(acteurFinal), // p. 224 ; IGG p. 80 : limite levée sous possession
     ...(possessionActive ? { palierPossession: acteurFinal.possession?.palier ?? null } : {})
   };
-  if (dissolution?.type === 'mutation' && forgerAme === true) {
-    // p. 220 « Forger son âme » : la mutation tirée est refusée — aucune perte de Corruption,
+  if (TYPES_MUTATION_TIREE.includes(dissolution?.type) && forgerAme === true) {
+    // p. 220 « Forger son âme » : la mutation tirée (Mutation p. 222, Marque du Chaos IGG p. 50
+    // ou paire de Mutations subtiles IPG p. 66) est refusée — aucune perte de Corruption,
     // l'acteur reste inchangé (la dissolution a quand même été tirée et reste rapportée)
     return {
       ...resFinal,
@@ -1140,7 +1166,7 @@ export function resoudreTestSeuilCorruption(params, des) {
       ...(possessionActive ? { palierPossession: acteurBase.possession?.palier ?? null } : {})
     };
   }
-  if (dissolution?.type === 'mutation' && forgerAme === undefined) {
+  if (TYPES_MUTATION_TIREE.includes(dissolution?.type) && forgerAme === undefined) {
     // p. 220 : le choix se fait APRÈS le tirage — proposition au MJ (acteurApres = après dissolution)
     return { ...resFinal, enAttenteForgerAme: true, acteur: acteurBase, acteurApres: acteurFinal, forgerAme: false };
   }
