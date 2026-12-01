@@ -11,6 +11,10 @@
  * Schéma d'une entrée :
  * - `id` : slug unique sans accents ; `nom` / `nomEn` : libellés français / anglais du livre.
  * - `discipline` : 'mineur' | 'biomancie' | 'divination'.
+ * - `specialisation` : pouvoirs mineurs uniquement — clé de discipline ('biomancie' | 'divination'
+ *   | 'pyromancie' | 'telekinesis' | 'telepathie') dont la spécialisation de Maîtrise psychique
+ *   s'applique au test de Manifestation (p. 166-171 : « la spécialisation de <discipline> s'applique
+ *   au test de Manifestation »).
  * - `overt` : true si le pouvoir est marqué d'un astérisque `*` dans le livre (p. 162, 166).
  * - `warpRating` : entier >= 1, Charge Warp de base gagnée à chaque manifestation (p. 166).
  * - `difficulte` : vocabulaire de regles.js (p. 188) — Easy (+40) -> 'facile',
@@ -30,7 +34,7 @@
 export const POUVOIRS_CORE_1 = Object.freeze([
   // --- Pouvoirs mineurs (p. 166-171) ---
   Object.freeze({
-    id: 'convocation-de-la-vermine', nom: 'Convocation de la vermine', nomEn: 'Call Vermin', discipline: 'mineur',
+    id: 'convocation-de-la-vermine', nom: 'Convocation de la vermine', nomEn: 'Call Vermin', discipline: 'mineur', specialisation: 'telepathie',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: 'Spécial (essaim dans 1 zone)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -38,7 +42,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 166'
   }),
   Object.freeze({
-    id: 'combustion', nom: 'Combustion', nomEn: 'Combustion', discipline: 'mineur',
+    id: 'combustion', nom: 'Combustion', nomEn: 'Combustion', discipline: 'mineur', specialisation: 'pyromancie',
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'moyenne',
     cible: '1 objet', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: ['enflamme'],
@@ -46,7 +50,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 167'
   }),
   Object.freeze({
-    id: 'presence-angoissante', nom: 'Présence angoissante', nomEn: 'Dread Presence', discipline: 'mineur',
+    id: 'presence-angoissante', nom: 'Présence angoissante', nomEn: 'Dread Presence', discipline: 'mineur', specialisation: 'telepathie',
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Votre zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['effraye'],
@@ -54,7 +58,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 167'
   }),
   Object.freeze({
-    id: 'douleur-emoussee', nom: 'Douleur émoussée', nomEn: 'Dull Pain', discipline: 'mineur',
+    id: 'douleur-emoussee', nom: 'Douleur émoussée', nomEn: 'Dull Pain', discipline: 'mineur', specialisation: 'biomancie',
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: 'Créatures (jusqu’au DR)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -62,7 +66,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 167'
   }),
   Object.freeze({
-    id: 'levitation', nom: 'Lévitation', nomEn: 'Float', discipline: 'mineur',
+    id: 'levitation', nom: 'Lévitation', nomEn: 'Float', discipline: 'mineur', specialisation: 'telekinesis',
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'immediate',
     cible: 'Soi ou 1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -70,7 +74,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 167'
   }),
   Object.freeze({
-    id: 'ignition', nom: 'Ignition', nomEn: 'Ignite', discipline: 'mineur',
+    id: 'ignition', nom: 'Ignition', nomEn: 'Ignite', discipline: 'mineur', specialisation: 'pyromancie',
     overt: true, warpRating: 1, difficulte: 'facile', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -78,7 +82,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
-    id: 'mauvais-presage', nom: 'Mauvais présage', nomEn: 'Ill Omen', discipline: 'mineur',
+    id: 'mauvais-presage', nom: 'Mauvais présage', nomEn: 'Ill Omen', discipline: 'mineur', specialisation: 'divination',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: '1 zone', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -86,7 +90,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
-    id: 'malefice', nom: 'Maléfice', nomEn: 'Jinx', discipline: 'mineur',
+    id: 'malefice', nom: 'Maléfice', nomEn: 'Jinx', discipline: 'mineur', specialisation: 'divination',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -94,7 +98,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
-    id: 'chance', nom: 'Chance', nomEn: 'Luck', discipline: 'mineur',
+    id: 'chance', nom: 'Chance', nomEn: 'Luck', discipline: 'mineur', specialisation: 'divination',
     overt: false, warpRating: 1, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Soi', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -102,7 +106,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
-    id: 'accalmie', nom: 'Accalmie', nomEn: 'Lull', discipline: 'mineur',
+    id: 'accalmie', nom: 'Accalmie', nomEn: 'Lull', discipline: 'mineur', specialisation: 'biomancie',
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'courte',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: ['inconscient'],
@@ -110,7 +114,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 168'
   }),
   Object.freeze({
-    id: 'nova', nom: 'Nova', nomEn: 'Nova', discipline: 'mineur',
+    id: 'nova', nom: 'Nova', nomEn: 'Nova', discipline: 'mineur', specialisation: 'pyromancie',
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
     degatsBase: 4, ajouteDR: true, etats: ['a-terre'],
@@ -118,7 +122,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
-    id: 'sens-preternaturels', nom: 'Sens préternaturels', nomEn: 'Preternatural Senses', discipline: 'mineur',
+    id: 'sens-preternaturels', nom: 'Sens préternaturels', nomEn: 'Preternatural Senses', discipline: 'mineur', specialisation: 'biomancie',
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -126,7 +130,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
-    id: 'scrutation-psychique', nom: 'Scrutation psychique', nomEn: 'Psychic Scrutiny', discipline: 'mineur',
+    id: 'scrutation-psychique', nom: 'Scrutation psychique', nomEn: 'Psychic Scrutiny', discipline: 'mineur', specialisation: 'divination',
     overt: false, warpRating: 1, difficulte: 'facile', portee: 'courte',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -134,7 +138,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
-    id: 'statique-psychique', nom: 'Statique psychique', nomEn: 'Psychic Static', discipline: 'mineur',
+    id: 'statique-psychique', nom: 'Statique psychique', nomEn: 'Psychic Static', discipline: 'mineur', specialisation: 'telepathie',
     overt: false, warpRating: 1, difficulte: 'facile', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -142,7 +146,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
-    id: 'regard-brulant', nom: 'Regard brûlant', nomEn: 'Scalding Glance', discipline: 'mineur',
+    id: 'regard-brulant', nom: 'Regard brûlant', nomEn: 'Scalding Glance', discipline: 'mineur', specialisation: 'pyromancie',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: 'Spécial (liquide)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -150,7 +154,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
-    id: 'sceller-les-plaies', nom: 'Sceller les plaies', nomEn: 'Seal Wounds', discipline: 'mineur',
+    id: 'sceller-les-plaies', nom: 'Sceller les plaies', nomEn: 'Seal Wounds', discipline: 'mineur', specialisation: 'biomancie',
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'immediate',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -158,7 +162,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
-    id: 'brulure', nom: 'Brûlure', nomEn: 'Sear', discipline: 'mineur',
+    id: 'brulure', nom: 'Brûlure', nomEn: 'Sear', discipline: 'mineur', specialisation: 'pyromancie',
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -166,7 +170,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
-    id: 'chatiment', nom: 'Châtiment', nomEn: 'Smite', discipline: 'mineur',
+    id: 'chatiment', nom: 'Châtiment', nomEn: 'Smite', discipline: 'mineur', specialisation: 'telepathie',
     overt: true, warpRating: 2, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: 2, ajouteDR: true, etats: [],
@@ -174,7 +178,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
-    id: 'vision-des-ames', nom: 'Vision des âmes', nomEn: 'Soulsight', discipline: 'mineur',
+    id: 'vision-des-ames', nom: 'Vision des âmes', nomEn: 'Soulsight', discipline: 'mineur', specialisation: 'divination',
     overt: false, warpRating: 2, difficulte: 'intermediaire', portee: 'moyenne',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -182,7 +186,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
-    id: 'spasme', nom: 'Spasme', nomEn: 'Spasm', discipline: 'mineur',
+    id: 'spasme', nom: 'Spasme', nomEn: 'Spasm', discipline: 'mineur', specialisation: 'biomancie',
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
@@ -190,7 +194,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     source: 'Livre de base p. 171'
   }),
   Object.freeze({
-    id: 'mains-spectrales', nom: 'Mains spectrales', nomEn: 'Spectral Hands', discipline: 'mineur',
+    id: 'mains-spectrales', nom: 'Mains spectrales', nomEn: 'Spectral Hands', discipline: 'mineur', specialisation: 'telekinesis',
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: 'Spécial (objets)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],

@@ -635,16 +635,22 @@ test('resoudreTestSeuilCorruption : dissolution standard (p. 224), taintedVessel
   assert.equal(r2.dissolution.positif, 'brute-boursouflee');
   assert.equal(r2.dissolution.negatif, 'fascination-morbide');
   assert.ok(r2.dissolution.noteCoquille.includes('fascination-morbide'));
-  assert.deepEqual(r2.acteur.mutations, ['brute-boursouflee']);
-  assert.deepEqual(r2.acteur.malignites, ['fascination-morbide']);
   assert.equal(r2.dissolution.page, 66);
+  // RV9-B (p. 220 + IPG p. 66) : la paire est une mutation tirée -> forgerAme absent = attente,
+  // l'acteur reste inchangé, la paire est portée par acteurApres
+  assert.equal(r2.enAttenteForgerAme, true);
+  assert.deepEqual(r2.acteur.mutations, []);
+  assert.deepEqual(r2.acteur.malignites, []);
+  assert.deepEqual(r2.acteurApres.mutations, ['brute-boursouflee']);
+  assert.deepEqual(r2.acteurApres.malignites, ['fascination-morbide']);
   // Colonnes indépendantes : positif 30 (inhuman beauty) + négatif 75 (sang-ardent, coquille) -> deux ids de deux lignes différentes
   const r2b = resoudreTestSeuilCorruption({ acteur: acteur(), utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 30, 75] }));
   assert.equal(r2b.dissolution.positif, 'beaute-inhumaine'); // ligne 21-30
   assert.equal(r2b.dissolution.negatif, 'sang-ardent'); // ligne 71-80, coquille
   assert.ok(r2b.dissolution.noteCoquille.includes('sang-ardent'));
-  assert.deepEqual(r2b.acteur.mutations, ['beaute-inhumaine', 'sang-ardent']);
-  assert.deepEqual(r2b.acteur.malignites, []);
+  assert.equal(r2b.enAttenteForgerAme, true); // p. 220 + IPG p. 66 : attente, acteur inchangé
+  assert.deepEqual(r2b.acteurApres.mutations, ['beaute-inhumaine', 'sang-ardent']);
+  assert.deepEqual(r2b.acteurApres.malignites, []);
   // Relance de la SEULE colonne en doublon (p. 66 + p. 224) : 'brute-boursouflee' déjà possédée ->
   // seule la colonne positive est relancée (65 -> 30), la colonne négative 75 est conservée telle quelle
   const a3 = { ...acteur(), mutations: ['brute-boursouflee'], malignites: ['fascination-morbide'] };

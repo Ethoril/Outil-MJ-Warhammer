@@ -36,7 +36,7 @@ import {
   EXPOSITIONS_CORRUPTION, seuilCorruptionDe, palierPossessionDe,
   PALIERS_POSSESSION, SEUILS_LIEN_DEMON, OPTIONS_INQUISITION_DEFAUT,
   TABLE_MUTATIONS, TABLE_MALIGNITES, TABLE_PERILS_TECHNOLOGIE, TABLE_MARQUES_CHAOS,
-  aDataTetherNoospherique
+  nomDissolution, nomEntreeTable, aDataTetherNoospherique
 } from './corruption.js';
 import { acteurCourant, enJeu } from './rencontre.js';
 
@@ -480,18 +480,35 @@ export function rendrePanneauCorruption(etat, ui = {}) {
 
 /**
  * Bloc `.forger-ame` rendu quand `etat.enAttente.type === 'forger-ame'` (p. 220) : la Dissolution
- * (p. 224) a tiré une Mutation — le MJ choisit de la refuser en brûlant 1 point de Destin
- * (« Forger son âme », p. 220 : aucune perte de Corruption) ou de la développer. Aucun dé :
- * le tirage a déjà eu lieu. Boutons `data-forger-ame="true|false"`, câblés par app.js.
+ * (p. 224) a tiré une mutation tirée — Mutation (p. 222), Marque du Chaos (option IGG p. 50) ou
+ * paire de Mutations subtiles (IPG p. 66, indivisible) — le MJ choisit de la refuser en brûlant
+ * 1 point de Destin (« Forger son âme », p. 220 : aucune perte de Corruption) ou de la développer.
+ * Le texte nomme ce qui a été tiré avec sa page. Aucun dé : le tirage a déjà eu lieu.
+ * Boutons `data-forger-ame="true|false"`, câblés par app.js.
  */
 export function rendreForgerAme(etat, ui = {}) {
   const e = etat?.enAttente;
   if (!e || e.type !== 'forger-ame') return '';
-  const nom = e.dissolution?.entree?.nom ?? e.dissolution?.type ?? '';
-  const page = e.dissolution?.page ?? 224;
+  const d = e.dissolution;
+  const page = d?.page ?? 224;
+  // la page imprimée est citée avec son livre : Core p. 222, IGG p. 50, IPG p. 66
+  const labelPage = d?.type === 'marque-chaos' ? `IGG p. ${page}` : d?.type === 'mutations-subtiles' ? `IPG p. ${page}` : `p. ${page}`;
+  let tire, bouton;
+  if (d?.type === 'mutations-subtiles') {
+    // IPG p. 66 : on tire les deux — Mutations subtiles « X » et « Y » tirées (le verbe suit)
+    tire = `Mutations subtiles « ${esc(nomEntreeTable(d.positif))} » et « ${esc(nomEntreeTable(d.negatif))} » tirées`;
+    bouton = 'Développer les deux mutations (p. 224)';
+  } else if (d?.type === 'marque-chaos') {
+    tire = `Marque du Chaos « ${esc(nomDissolution(d))} » tirée`; // IGG p. 50
+    bouton = 'Développer la Marque du Chaos (p. 224)';
+  } else {
+    tire = `mutation « ${esc(nomDissolution(d))} » tirée`; // p. 222
+    bouton = 'Développer la mutation (p. 224)';
+  }
+  const verbe = d?.type === 'mutations-subtiles' ? 'les refuser toutes deux' : 'la refuser';
   return '<div class="forger-ame" role="alert">' +
-    '<p>Dissolution (p. ' + page + ') : mutation « ' + esc(nom) + ' » tirée — la refuser en brûlant 1 point de Destin (« Forger son âme », p. 220 : aucune perte de Corruption) ?</p>' +
+    '<p>Dissolution (' + labelPage + ') : ' + tire + ' — ' + verbe + ' en brûlant 1 point de Destin (« Forger son âme », p. 220 : aucune perte de Corruption) ?</p>' +
     '<button type="button" data-forger-ame="true">Forger son âme (brûler 1 Destin, p. 220)</button>' +
-    '<button type="button" data-forger-ame="false">Développer la mutation (p. 224)</button>' +
+    '<button type="button" data-forger-ame="false">' + bouton + '</button>' +
     '</div>';
 }
