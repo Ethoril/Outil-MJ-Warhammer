@@ -966,7 +966,7 @@ function tirerTableSansDoublon(desN, acteurId, possedes, table, motif) {
 const TYPES_MUTATION_TIREE = Object.freeze(['mutation', 'marque-chaos', 'mutations-subtiles']);
 
 /** Nom français d'une entrée des tables, résolu par `id` (Mutations p. 222, Malignités p. 223). */
-function nomEntreeTable(id) {
+export function nomEntreeTable(id) {
   return TABLE_MUTATIONS.find(e => e.id === id)?.nom ?? TABLE_MALIGNITES.find(e => e.id === id)?.nom ?? id;
 }
 

@@ -36,7 +36,7 @@ import {
   EXPOSITIONS_CORRUPTION, seuilCorruptionDe, palierPossessionDe,
   PALIERS_POSSESSION, SEUILS_LIEN_DEMON, OPTIONS_INQUISITION_DEFAUT,
   TABLE_MUTATIONS, TABLE_MALIGNITES, TABLE_PERILS_TECHNOLOGIE, TABLE_MARQUES_CHAOS,
-  nomDissolution, aDataTetherNoospherique
+  nomDissolution, nomEntreeTable, aDataTetherNoospherique
 } from './corruption.js';
 import { acteurCourant, enJeu } from './rencontre.js';
 
@@ -478,10 +478,6 @@ export function rendrePanneauCorruption(etat, ui = {}) {
 // Attente « forger-ame » : bloc .forger-ame après le tirage (Core p. 220, 224)
 // ---------------------------------------------------------------------------
 
-/** Nom français d'une entrée de Mutations subtiles, résolu par `id` (Mutations p. 222, Malignités p. 223). */
-const nomEntreeSubtile = id =>
-  TABLE_MUTATIONS.find(t => t.id === id)?.nom ?? TABLE_MALIGNITES.find(t => t.id === id)?.nom ?? id;
-
 /**
  * Bloc `.forger-ame` rendu quand `etat.enAttente.type === 'forger-ame'` (p. 220) : la Dissolution
  * (p. 224) a tiré une mutation tirée — Mutation (p. 222), Marque du Chaos (option IGG p. 50) ou
@@ -499,8 +495,8 @@ export function rendreForgerAme(etat, ui = {}) {
   const labelPage = d?.type === 'marque-chaos' ? `IGG p. ${page}` : d?.type === 'mutations-subtiles' ? `IPG p. ${page}` : `p. ${page}`;
   let tire, bouton;
   if (d?.type === 'mutations-subtiles') {
-    // IPG p. 66 : on tire les deux — « X » et « Y » tirées, les refuser toutes deux
-    tire = `« ${esc(nomEntreeSubtile(d.positif))} » et « ${esc(nomEntreeSubtile(d.negatif))} » tirées — les refuser toutes deux`;
+    // IPG p. 66 : on tire les deux — Mutations subtiles « X » et « Y » tirées (le verbe suit)
+    tire = `Mutations subtiles « ${esc(nomEntreeTable(d.positif))} » et « ${esc(nomEntreeTable(d.negatif))} » tirées`;
     bouton = 'Développer les deux mutations (p. 224)';
   } else if (d?.type === 'marque-chaos') {
     tire = `Marque du Chaos « ${esc(nomDissolution(d))} » tirée`; // IGG p. 50

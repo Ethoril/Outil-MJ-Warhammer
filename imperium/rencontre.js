@@ -2403,6 +2403,13 @@ function objetDissolution(type) {
   return 'la mutation'; // p. 222
 }
 
+/** Page d'une Dissolution avec son livre : IGG p. 50 (Marque du Chaos), IPG p. 66 (Mutations subtiles), sinon Livre de base. */
+function pageDissolution(d) {
+  if (d?.type === 'marque-chaos') return `IGG p. ${d.page}`;
+  if (d?.type === 'mutations-subtiles') return `IPG p. ${d.page}`;
+  return `p. ${d?.page}`;
+}
+
 /** Phrase de refus « Forger son âme » (p. 220) : « la mutation « X » est refusée », etc. */
 function phraseRefusee(d) {
   if (d?.type === 'mutations-subtiles') return `les deux Mutations subtiles « ${nomDissolution(d)} » sont refusées`; // paire indivisible, IPG p. 66
@@ -2443,7 +2450,7 @@ export function testerSeuilCorruption(state, params, des) {
       r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, ${phraseRefusee(res.dissolution)}, aucune perte de Corruption (p. 220).`, 'destin');
     }
     r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
-    if (res.dissolution) r = noter(r, `Dissolution : ${nomDissolution(res.dissolution)} (p. ${res.dissolution.page}).`, 'corruption');
+    if (res.dissolution) r = noter(r, `Dissolution : ${nomDissolution(res.dissolution)} (${pageDissolution(res.dissolution)}).`, 'corruption');
     if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
     return r;
   };
@@ -2457,7 +2464,7 @@ export function testerSeuilCorruption(state, params, des) {
         progenitureChaos: res.progenitureChaos === true
       }
     };
-    return noter(e, `${p.nom} — test de seuil ${res.test.jet} : échec ; Dissolution : ${nomDissolution(res.dissolution)} (p. ${res.dissolution.page}) — Forger son âme proposé : brûler 1 Destin pour refuser ${objetDissolution(res.dissolution.type)} (p. 220).`, 'alerte');
+    return noter(e, `${p.nom} — test de seuil ${res.test.jet} : échec ; Dissolution : ${nomDissolution(res.dissolution)} (${pageDissolution(res.dissolution)}) — Forger son âme proposé : brûler 1 Destin pour refuser ${objetDissolution(res.dissolution.type)} (p. 220).`, 'alerte');
   }
   return appliquerResultatSeuil(state, res.enAttenteForgerAme === true ? res.acteurApres : res.acteur);
 }

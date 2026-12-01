@@ -339,6 +339,7 @@ test('RV9-C1 : rencontre, Marque du Chaos — attente nommée, choisirForgerAme 
   assert.match(textesJournal(s2), /Sabots fendus/); // nomDissolution, plus jamais « marque-chaos » brut
   assert.match(textesJournal(s2), /la Marque du Chaos/);
   assert.doesNotMatch(textesJournal(s2), /marque-chaos/);
+  assert.match(textesJournal(s2), /Sabots fendus \(IGG p\. 50\)/); // page citée avec son livre
   // refus : 1 Destin brûlé, aucune marque, aucune perte de Corruption (p. 220)
   const s3 = pur(s2, st => R.choisirForgerAme(st, { forger: true }));
   assert.equal(s3.enAttente, null);
@@ -369,6 +370,7 @@ test('RV9-C2 : rencontre, paire de Mutations subtiles (IPG p. 66) — refus de l
   assert.match(textesJournal(s2), /Brute boursouflée et Fascination morbide/); // nomDissolution
   assert.match(textesJournal(s2), /les deux Mutations subtiles/);
   assert.doesNotMatch(textesJournal(s2), /mutations-subtiles/);
+  assert.match(textesJournal(s2), /Fascination morbide \(IPG p\. 66\)/); // page citée avec son livre
   // refus : 1 Destin brûlé, ni la positive ni la négative, aucune perte (p. 220, 66)
   const s3 = pur(s2, st => R.choisirForgerAme(st, { forger: true }));
   assert.equal(participant(s3, 'psy').destinBrule, 1);
@@ -434,8 +436,8 @@ test('RV9-D : bloc .forger-ame pour les trois types (mutation p. 222, Marque IGG
   // Mutations subtiles (IPG p. 66) : « X » et « Y » tirées — les refuser toutes deux
   const ssub = pur(s, st => R.testerSeuilCorruption(st, { id: 'psy', utiliserMutationsSubtiles: true }, desScriptes({ d100: [90, 65, 65] })));
   bloc = UIC.rendreForgerAme(ssub, {});
-  assert.match(bloc, /« Brute boursouflée » et « Fascination morbide » tirées/);
-  assert.match(bloc, /les refuser toutes deux/);
+  assert.match(bloc, /Mutations subtiles « Brute boursouflée » et « Fascination morbide » tirées — les refuser toutes deux en brûlant/);
+  assert.equal(bloc.match(/les refuser toutes deux/g).length, 1); // phrase non répétée
   assert.match(bloc, /IPG p\. 66/);
   assert.match(bloc, /Forger son âme \(brûler 1 Destin, p\. 220\)/);
   assert.match(bloc, /Développer les deux mutations/);
