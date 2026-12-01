@@ -156,8 +156,12 @@ test('seuil Corruption, option marques activée + utiliserMarquesChaos, 1d10 pai
   assert.equal(r.dissolution.relances, 1);
   assert.equal(r.dissolution.noteCoquille, TABLE_MARQUES_CHAOS[9].noteCoquille); // coquille visible (p. 50)
   assert.equal(r.dissolution.page, 50);
-  assert.deepEqual(r.acteur.mutations, []); // aucune mutation ajoutée en plus
-  assert.deepEqual(r.acteur.marquesChaos, ['bec', 'pince']);
+  // RV9-B (p. 220 + IGG p. 49-50) : la Marque est une mutation tirée -> « Forger son âme » proposé,
+  // acteur inchangé tant que le MJ n'a pas choisi ; la marque est portée par acteurApres
+  assert.equal(r.enAttenteForgerAme, true);
+  assert.deepEqual(r.acteur.marquesChaos, ['bec']);
+  assert.deepEqual(r.acteurApres.mutations, []); // aucune mutation ajoutée en plus
+  assert.deepEqual(r.acteurApres.marquesChaos, ['bec', 'pince']);
   assert.deepEqual(des.motifs, ['test-seuil-corruption', 'dissolution-type', 'table-marques-chaos', 'table-marques-chaos']);
 });
 
