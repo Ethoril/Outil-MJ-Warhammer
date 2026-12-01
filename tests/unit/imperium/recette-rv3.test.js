@@ -3,7 +3,8 @@
 //   RV3-1 : Seuil Warp d'un psyker assermenté = double du bonus de FM (Core p. 115, rappel p. 163)
 //   RV3-2 : manifestation teste la spécialisation de la discipline du pouvoir (Core p. 98, 321)
 //   RV3-3 : abjuration consommée à la manifestation suivante, pas tout le round (Core p. 163)
-//   RV3-4 : « Forger son âme » proposé APRÈS le tirage, seulement pour une Mutation (Core p. 220, 224)
+//   RV3-4 : « Forger son âme » proposé APRÈS le tirage, pour une mutation tirée (Mutation p. 222,
+//           Marque du Chaos IGG p. 50, paire de Mutations subtiles IPG p. 66 — Core p. 220, 224)
 //   RV3-5 : état Aveuglé — tests de vue réussis seulement sur 01-05, Désavantage en Mêlée/Esquive (Core p. 356)
 //   RV3-6 : rite binaire réservé à l'acteur courant (PL p. 122 : le rite se choisit à son propre tour)
 import { test } from 'node:test';
@@ -104,13 +105,21 @@ test('RV3-2 : manifestation teste la spécialisation de la discipline du pouvoir
   des = desScriptes({ d100: [50] });
   r = P.manifesterPouvoir({ acteur: { ...base, competences: { 'Maîtrise psychique': 70 } }, pouvoir: barriere }, des);
   assert.equal(r.test.seuil, 70);
-  // pouvoir mineur -> toujours la Maîtrise psychique de base
+  // pouvoir mineur : la spécialisation imprimée du pouvoir s'applique (p. 170 : Châtiment ->
+  // Télépathie), et non la Maîtrise psychique de base (RV9-A)
   const chatiment = POUVOIRS_CATALOGUE.find(p => p.id === 'chatiment');
   assert.equal(chatiment.discipline, 'mineur');
+  assert.equal(chatiment.specialisation, 'telepathie'); // p. 170
+  // base 70 + Télépathie 80 -> seuil 80, compétence « Maîtrise psychique (Télépathie) »
+  des = desScriptes({ d100: [50] });
+  r = P.manifesterPouvoir({ acteur: { ...base, competences: { 'Maîtrise psychique': 70, 'Maîtrise psychique (Télépathie)': 80 } }, pouvoir: chatiment }, des);
+  assert.equal(r.test.seuil, 80);
+  assert.equal(des.appels[0].competence, 'Maîtrise psychique (Télépathie)');
+  // base 70 + Télékinésie 80 (autre spécialisation) -> repli sur la compétence parente : 70
   des = desScriptes({ d100: [50] });
   r = P.manifesterPouvoir({ acteur: { ...base, competences: { 'Maîtrise psychique': 70, 'Maîtrise psychique (Télékinésie)': 80 } }, pouvoir: chatiment }, des);
   assert.equal(r.test.seuil, 70);
-  assert.equal(des.appels[0].competence, 'Maîtrise psychique');
+  assert.equal(des.appels[0].competence, 'Maîtrise psychique (Télépathie)');
 });
 
 // ---------------------------------------------------------------------------
@@ -140,7 +149,7 @@ test('RV3-3 : l’abjuration ne réduit que la manifestation visée — consomm�
 });
 
 // ---------------------------------------------------------------------------
-// RV3-4 : « Forger son âme » après le tirage, seulement pour une Mutation (Core p. 220, 224)
+// RV3-4 : « Forger son âme » après le tirage, pour une mutation tirée (Mutation p. 222, Marque IGG p. 50, paire IPG p. 66)
 // ---------------------------------------------------------------------------
 
 const acteurSeuil = (extra = {}) => ({
@@ -184,11 +193,13 @@ test('RV3-4c : forgerAme: true + MALIGNITÉ (1d10 impair) -> jamais proposée (p
   assert.equal(r.acteur.malignites.length, 1);
 });
 
-test('RV3-4d : marque du Chaos (option IGG p. 50) -> jamais proposée non plus (p. 220 : une mutation seulement)', () => {
+test('RV3-4d : marque du Chaos (option IGG p. 50) -> proposée aussi (p. 220 : c’est une mutation tirée, 1d10 pair)', () => {
   const des = desScriptes({ d100: [90, 30], lancer: [['1d10', 4]] });
   const r = C.resoudreTestSeuilCorruption({ acteur: acteurSeuil(), utiliserMarquesChaos: true, options: { marquesPhysiquesChaos: true } }, des);
   assert.equal(r.dissolution.type, 'marque-chaos');
-  assert.equal(r.enAttenteForgerAme, undefined);
+  assert.equal(r.enAttenteForgerAme, true); // p. 220 + IGG p. 49-50 : la Marque se substitue à la Mutation -> choix proposé
+  assert.equal(r.acteur.corruption, 12); // acteur inchangé tant que le choix n'est pas fait
+  assert.deepEqual(r.acteurApres.marquesChaos, ['sabots-fendus']); // 1d100 = 30, IGG p. 50
 });
 
 test('RV3-4e : rencontre — proposition après le tirage, résolue par choisirForgerAme (1 Destin brûlé, p. 220)', () => {

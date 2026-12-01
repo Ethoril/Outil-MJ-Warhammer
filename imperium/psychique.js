@@ -222,10 +222,14 @@ export function manifesterPouvoir(params, des) {
   const desN = normaliserDes(des);
   // p. 98 : la manifestation se teste à la spécialisation de la discipline du pouvoir
   // (ex. primaris p. 321 : Maîtrise psychique (Télékinésie) 80) ; repli sur la compétence parente
-  // puis la caractéristique dans `seuilDe` (p. 92). Pouvoir mineur -> Maîtrise psychique de base.
+  // puis la caractéristique dans `seuilDe` (p. 92). Priorité : `competence` explicite, puis
+  // `specialisation` (pouvoir mineur, p. 166-171 et IPG p. 68-69 : « la spécialisation de
+  // <discipline> s'applique au test de Manifestation »), puis la discipline, sinon la Maîtrise
+  // psychique de base.
+  const labelSpecialisation = LABEL_DISCIPLINE[pouvoir.specialisation];
   const labelDiscipline = LABEL_DISCIPLINE[pouvoir.discipline];
   const competence = pouvoir.competence
-    ?? (labelDiscipline ? `Maîtrise psychique (${labelDiscipline})` : 'Maîtrise psychique');
+    ?? (labelSpecialisation ? `Maîtrise psychique (${labelSpecialisation})` : labelDiscipline ? `Maîtrise psychique (${labelDiscipline})` : 'Maîtrise psychique');
   const caracFallback = pouvoir.caracFallback ?? 'FM';
   const seuil = seuilDe(acteur, competence, caracFallback);
   const diff = difficulte ?? pouvoir.difficulte ?? 'intermediaire';

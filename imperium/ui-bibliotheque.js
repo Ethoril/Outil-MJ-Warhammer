@@ -61,6 +61,8 @@ const LIBELLE_TYPE_VEHICULE = Object.freeze({ roues: 'Roues', chenilles: 'Chenil
 const LIBELLE_VITESSE_VEHICULE = Object.freeze({ immobilise: 'Immobilisé', lente: 'Lente', normale: 'Normale', rapide: 'Rapide', veloce: 'Véloce' });
 const LIBELLE_LOCALISATION = Object.freeze({ tete: 'Tête', bras: 'Bras', jambe: 'Jambes', corps: 'Corps', toutes: 'Toutes' });
 const LIBELLE_DISCIPLINE = Object.freeze({ mineur: 'Mineur', biomancie: 'Biomancie', divination: 'Divination', telepathie: 'Télépathie', telekinesie: 'Télékinésie', pyromancie: 'Pyromancie', technomancie: 'Technomancie', thaumaturgie: 'Thaumaturgie' });
+/** Libellé de la spécialisation de Maîtrise psychique d'un pouvoir mineur (Core p. 166-171, IPG p. 68-69). */
+const LIBELLE_SPECIALISATION = Object.freeze({ biomancie: 'Biomancie', divination: 'Divination', pyromancie: 'Pyromancie', telekinesis: 'Télékinésie', telepathie: 'Télépathie' });
 const LIBELLE_ETAT = Object.freeze(Object.fromEntries(ETATS.map(e => [e.id, e.libelle])));
 const LIBELLE_KIND = Object.freeze({ PJ: 'PJ', PNJ: 'PNJ' });
 
@@ -329,7 +331,10 @@ function rendrePouvoirs() {
   const pouvoirs = POUVOIRS_CATALOGUE;
   return '<section class="biblio-pouvoirs" data-onglet="pouvoirs"><p class="biblio-statut" role="status">' + plural(pouvoirs.length, 'pouvoir') + '.</p><ul class="biblio-liste">' +
     pouvoirs.map(p => ligneCatalogue(p,
-      ['Discipline ' + (LIBELLE_DISCIPLINE[p.discipline] ?? p.discipline), p.overt ? 'Ouvert (*)' : '',
+      ['Discipline ' + (LIBELLE_DISCIPLINE[p.discipline] ?? p.discipline),
+       // pouvoir mineur : la spécialisation de Maîtrise psychique s'applique au test de Manifestation (p. 166-171, IPG p. 68-69)
+       p.specialisation ? 'Spécialisation ' + (LIBELLE_SPECIALISATION[p.specialisation] ?? p.specialisation) + ' (test de Manifestation)' : '',
+       p.overt ? 'Ouvert (*)' : '',
        '<span title="Warp Rating">Indice Warp</span> ' + (p.warpRating ?? '—'), 'Difficulté ' + (DIFFICULTES[p.difficulte]?.libelle ?? p.difficulte),
        'Portée ' + (LIBELLE_PORTEE[p.portee] ?? p.portee), 'Cible : ' + (p.cible ?? '—'), 'Durée : ' + (p.duree ?? '—') + (p.soutenu ? ' (soutenu)' : ''),
        p.degatsBase !== null && p.degatsBase !== undefined ? `dégâts ${p.degatsBase}${p.ajouteDR ? ' +DR' : ''}` : '',

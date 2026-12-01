@@ -37,7 +37,8 @@ import {
   initierPossession as moteurInitierPossession, resisterPossession as moteurResisterPossession,
   dechainementDemon as moteurDechainementDemon, resoudreExorcisme, resoudreLienDemon,
   resoudreTirageDaemonblade, resoudreFortifySanctity, corruptionArmeTainted,
-  resoudreInvocationDemon as moteurResoudreInvocationDemon
+  resoudreInvocationDemon as moteurResoudreInvocationDemon,
+  nomDissolution
 } from './corruption.js';
 import {
   peutMonter, verifierChuteMonture, normaliserVehicule, estVehicule,
@@ -2395,12 +2396,27 @@ export function exposerCorruption(state, params, des) {
   return r;
 }
 
+/** Objet d'une Dissolution pour le journal : « la mutation », « la Marque du Chaos », « les deux Mutations subtiles ». */
+function objetDissolution(type) {
+  if (type === 'marque-chaos') return 'la Marque du Chaos'; // IGG p. 50
+  if (type === 'mutations-subtiles') return 'les deux Mutations subtiles'; // IPG p. 66
+  return 'la mutation'; // p. 222
+}
+
+/** Phrase de refus « Forger son âme » (p. 220) : « la mutation « X » est refusée », etc. */
+function phraseRefusee(d) {
+  if (d?.type === 'mutations-subtiles') return `les deux Mutations subtiles « ${nomDissolution(d)} » sont refusées`; // paire indivisible, IPG p. 66
+  if (d?.type === 'marque-chaos') return `la Marque du Chaos « ${nomDissolution(d)} » est refusée`; // IGG p. 50
+  return `la mutation « ${nomDissolution(d)} » est refusée`; // p. 222
+}
+
 /**
  * Test de seuil de Corruption (Core p. 221, 224 ; PL p. 127). params : `{ id, competence?,
  * caracFallback?, forgerAme?, origine?, avantages?, desavantages?, optionId?, taintedVessel?,
  * utiliserMutationsSubtiles?, utiliserMarquesChaos? }`. Les options de la rencontre
  * (`possessionDemoniaque`, `marquesPhysiquesChaos`) sont transmises au moteur (IGG p. 50, 79-83).
- * p. 220 : quand l'échec tire une Mutation et que `forgerAme` n'est pas demandé d'avance, le
+ * p. 220 : quand l'échec tire une mutation tirée (Mutation p. 222, Marque du Chaos IGG p. 50 ou
+ * paire de Mutations subtiles IPG p. 66) et que `forgerAme` n'est pas demandé d'avance, le
  * choix « Forger son âme » (1 Destin brûlé) est proposé APRÈS le tirage via une attente
  * `forger-ame`, résolue par `choisirForgerAme` — sauf si plus aucun Destin n'est brûlable.
  */
@@ -2424,14 +2440,14 @@ export function testerSeuilCorruption(state, params, des) {
       const q = participant(r, p.id);
       const destinBrule = (q.destinBrule ?? 0) + 1;
       r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? 3) - destinBrule) });
-      r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, aucune mutation et aucune perte de Corruption (p. 220).`, 'destin');
+      r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, ${phraseRefusee(res.dissolution)}, aucune perte de Corruption (p. 220).`, 'destin');
     }
     r = noter(r, `${p.nom} — test de seuil de Corruption ${res.test.jet} : ${res.resiste ? 'résiste' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, p. 221, 224).`, 'test');
-    if (res.dissolution) r = noter(r, `Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}).`, 'corruption');
+    if (res.dissolution) r = noter(r, `Dissolution : ${nomDissolution(res.dissolution)} (p. ${res.dissolution.page}).`, 'corruption');
     if (res.progenitureChaos) r = noter(r, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
     return r;
   };
-  // p. 220 : choix APRÈS le tirage, seulement pour une Mutation — proposition si un Destin est brûlable
+  // p. 220 : choix APRÈS le tirage, seulement pour une mutation tirée — proposition si un Destin est brûlable
   if (res.enAttenteForgerAme === true && (p.destinBrule ?? 0) + 1 <= (p.destinMax ?? 3)) {
     const e = {
       ...state,
@@ -2441,7 +2457,7 @@ export function testerSeuilCorruption(state, params, des) {
         progenitureChaos: res.progenitureChaos === true
       }
     };
-    return noter(e, `${p.nom} — test de seuil ${res.test.jet} : échec ; Dissolution : ${res.dissolution.entree?.nom ?? res.dissolution.type} (p. ${res.dissolution.page}) — Forger son âme proposé : brûler 1 Destin pour refuser la mutation (p. 220).`, 'alerte');
+    return noter(e, `${p.nom} — test de seuil ${res.test.jet} : échec ; Dissolution : ${nomDissolution(res.dissolution)} (p. ${res.dissolution.page}) — Forger son âme proposé : brûler 1 Destin pour refuser ${objetDissolution(res.dissolution.type)} (p. 220).`, 'alerte');
   }
   return appliquerResultatSeuil(state, res.enAttenteForgerAme === true ? res.acteurApres : res.acteur);
 }
@@ -2450,6 +2466,8 @@ export function testerSeuilCorruption(state, params, des) {
  * Résout l'attente « Forger son âme » (p. 220) : `forger: true` brûle 1 point de Destin et refuse
  * la mutation tirée (acteur inchangé, aucune perte de Corruption) ; `forger: false` applique la
  * dissolution (acteur après tirage). Aucun dé : le tirage a déjà eu lieu (p. 220, 224).
+ * La mutation tirée peut être une Mutation (p. 222), une Marque du Chaos (IGG p. 50) ou la paire
+ * indivisible de Mutations subtiles (IPG p. 66) — le journal nomme ce qui a été tiré.
  */
 export function choisirForgerAme(state, { forger } = {}) {
   const e = state.enAttente;
@@ -2458,19 +2476,24 @@ export function choisirForgerAme(state, { forger } = {}) {
   const p = participant(state, e.params?.id);
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${e.params?.id}.`, 'erreur');
   let s = { ...state, enAttente: null };
-  const nomMutation = e.dissolution?.entree?.nom ?? e.dissolution?.type ?? '';
+  const d = e.dissolution;
   if (forger === true) {
     if ((p.destinBrule ?? 0) + 1 > (p.destinMax ?? 3)) {
       return noter(state, `${p.nom} ne peut plus brûler de point de Destin pour Forger son âme (p. 220).`, 'erreur');
     }
-    // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin ; la mutation est
-    // refusée, l'acteur reste inchangé et ne perd aucune Corruption
+    // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin ; la mutation tirée
+    // est refusée, l'acteur reste inchangé et ne perd aucune Corruption
     const destinBrule = (p.destinBrule ?? 0) + 1;
     s = maj(s, p.id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? 3) - destinBrule) });
-    s = noter(s, `${p.nom} brûle 1 point de Destin : Forger son âme, la mutation « ${nomMutation} » est refusée, aucune perte de Corruption (p. 220).`, 'destin');
+    s = noter(s, `${p.nom} brûle 1 point de Destin : Forger son âme, ${phraseRefusee(d)}, aucune perte de Corruption (p. 220).`, 'destin');
   } else {
     s = majActeur(s, p.id, e.acteurApres);
-    s = noter(s, `${p.nom} développe la mutation « ${nomMutation} » (p. 224).`, 'corruption');
+    const developpe = d?.type === 'mutations-subtiles'
+      ? `${p.nom} développe les deux mutations « ${nomDissolution(d)} » (p. 224).`
+      : d?.type === 'marque-chaos'
+        ? `${p.nom} développe la Marque du Chaos « ${nomDissolution(d)} » (p. 224).`
+        : `${p.nom} développe la mutation « ${nomDissolution(d)} » (p. 224).`;
+    s = noter(s, developpe, 'corruption');
     if (e.progenitureChaos === true) s = noter(s, `${p.nom} dépasse la limite de l'âme : Progéniture du Chaos (p. 224, 345).`, 'alerte');
   }
   return s;
