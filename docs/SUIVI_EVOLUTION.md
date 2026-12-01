@@ -10,6 +10,14 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.3.1 — Imperium Maledictum, correctifs (publiée le 01/12/2026)
+
+Lot RV9 : les deux points restés ouverts à la recette de la 4.3.0 (Mistral Large exécutant, vérification indépendante sur le compte Team, retouches de Claude, décision du MJ par sélecteur).
+
+- **Pouvoirs mineurs** (`imperium/donnees/pouvoirs-core-1.js`, `pouvoirs-inquisition.js`, `psychique.js`) : chacun porte la spécialisation que le livre applique à son test de Manifestation (champ `specialisation`), pour les 21 du Livre de base (p. 166-171) comme pour les 5 de l’Inquisition Joueur (p. 68-69). Ordre de lecture : compétence explicite, spécialisation, discipline ; repli sur la Maîtrise psychique de base si le psyker n’a pas la spécialisation (p. 92). La Bibliothèque l’affiche.
+- **« Forger son âme »** (`corruption.js`, `rencontre.js`, `ui-corruption.js`) : proposé après le tirage pour une Mutation, une Marque du Chaos tirée à sa place (option, Inquisition MJ p. 49-50) et la paire de Mutations subtiles (Inquisition Joueur p. 66), refusée en entier pour 1 Destin, sans perte de Corruption (décision du MJ). Jamais pour une Malignité ni un Péril de la Technologie. Le journal et le bloc de choix nomment ce qui a été tiré, avec la page et le livre.
+- Tests : `tests/unit/imperium/recette-rv9.test.js` ; tests qui figeaient l’ancienne règle remplacés par celle du livre (`recette-rv3`, `moteurs-inquisition-joueur`, `moteurs-inquisition-mj`). Recette `tests/recette-imperium-v2.browser.mjs` 15/15, parcours `tests/imperium-extension.browser.mjs` 9/9.
+
 ## 4.3.0 — Imperium Maledictum, extension (publiée le 01/12/2026)
 
 Extension v2 du module Imperium, menée en lots I9-I32, R1-R5 et Q1-Q8 (plan de Neon, Mistral Large exécutant, vérifications par Claude), puis recettée le 30/11 par scripts dans un vrai navigateur (15 points conformes, `docs/RECETTE_IMPERIUM_V2.md`) et corrigée (lots RV1 à RV8). Règles tirées des livres, page citée dans le code et les tests. Warhammer et Cthulhu ne changent pas de données : rien n’est renommé ni migré.
