@@ -139,25 +139,25 @@ test('sizeCells depuis la taille (p. 201, 313) : 1 à 4 cases, défaut null', ()
   assert.equal(etatPionDe(composerRencontre(reserve(), ['abel']).participants[0]).sizeCells, 2, 'Abel est grand');
 });
 
-test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE, niveaux 1/2 (p. 356-357, 197, 199)', () => {
+test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE, niveau 2 seulement pour une condition Majeure (contrat §4 ; p. 356-357, 197, 199)', () => {
   const [helza] = composerRencontre(reserve(), ['helza']).participants;
   const avec = etats => etatPionDe({ ...helza, etats });
   assert.deepEqual(avec([{ id: 'enflamme', niveau: 'mineur' }]).markers, ['ablaze']);
-  assert.deepEqual(avec([{ id: 'enflamme', niveau: 'mineur' }]).markerLevels, { ablaze: 1 });
+  assert.deepEqual(avec([{ id: 'enflamme', niveau: 'mineur' }]).markerLevels, {}, 'Mineure : marqueur sans niveau (contrat §4 : niveau dès 2)');
   assert.deepEqual(avec([{ id: 'enflamme', niveau: 'majeur' }]).markerLevels, { ablaze: 2 });
   assert.deepEqual(avec([{ id: 'hemorragique', niveau: 'majeur' }]).markers, ['bleeding']);
   assert.deepEqual(avec([{ id: 'hemorragique', niveau: 'majeur' }]).markerLevels, { bleeding: 2 });
   assert.deepEqual(avec([{ id: 'aveugle' }]).markers, ['blinded']);
   assert.deepEqual(avec([{ id: 'assourdi' }]).markers, ['deafened']);
   assert.deepEqual(avec([{ id: 'extenue', niveau: 'mineur' }]).markers, ['fatigued']);
-  assert.deepEqual(avec([{ id: 'extenue', niveau: 'mineur' }]).markerLevels, { fatigued: 1 });
+  assert.deepEqual(avec([{ id: 'extenue', niveau: 'mineur' }]).markerLevels, {});
   assert.deepEqual(avec([{ id: 'effraye', niveau: 'mineur' }]).markers, ['fear']);
   assert.deepEqual(avec([{ id: 'effraye', niveau: 'majeur' }]).markers, ['terror']);
   assert.deepEqual(avec([{ id: 'empoisonne', niveau: 'majeur' }]).markers, ['poisoned']);
   assert.deepEqual(avec([{ id: 'empoisonne', niveau: 'majeur' }]).markerLevels, { poisoned: 2 });
   assert.deepEqual(avec([{ id: 'a-terre' }]).markers, ['prone']);
   assert.deepEqual(avec([{ id: 'entrave', niveau: 'mineur' }]).markers, ['entangled']);
-  assert.deepEqual(avec([{ id: 'entrave', niveau: 'mineur' }]).markerLevels, { entangled: 1 });
+  assert.deepEqual(avec([{ id: 'entrave', niveau: 'mineur' }]).markerLevels, {});
   assert.deepEqual(avec([{ id: 'sonne', niveau: 'majeur' }]).markers, ['stunned']);
   assert.deepEqual(avec([{ id: 'sonne', niveau: 'majeur' }]).markerLevels, { stunned: 2 });
   assert.deepEqual(avec([{ id: 'inconscient' }]).markers, ['unconscious']);
@@ -176,7 +176,7 @@ test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE,
     { id: 'desespere' }, { id: 'neutralise' }, { id: 'surcharge' }, { id: 'inconscient' }
   ]);
   assert.deepEqual(tous.markers, ['ablaze', 'bleeding', 'blinded', 'deafened', 'fatigued', 'terror', 'poisoned', 'prone', 'entangled', 'stunned', 'surprised', 'broken', 'unconscious']);
-  assert.deepEqual(tous.markerLevels, { ablaze: 2, bleeding: 1, fatigued: 2, poisoned: 1, entangled: 2, stunned: 1 });
+  assert.deepEqual(tous.markerLevels, { ablaze: 2, fatigued: 2, entangled: 2 });
   for (const marqueur of tous.markers) assert.ok(MARQUEURS_CARTE.includes(marqueur), `${marqueur} connu de la carte`);
   for (const marqueur of Object.keys(tous.markerLevels)) assert.ok(MARQUEURS_CARTE.includes(marqueur), `${marqueur} connu de la carte`);
 });
@@ -215,7 +215,7 @@ test('participants de la carte : ceux de la rencontre, plus les PJ de la réserv
   const pion = etatPionDe(abel);
   assert.deepEqual(pion.hp, { current: pion.hp.max - 6, max: pion.hp.max });
   assert.deepEqual(pion.markers, ['bleeding']);
-  assert.deepEqual(pion.markerLevels, { bleeding: 1 });
+  assert.deepEqual(pion.markerLevels, {}, 'Mineure : marqueur sans niveau (contrat §4 : niveau dès 2)');
   assert.equal(pion.dead, false);
 });
 
