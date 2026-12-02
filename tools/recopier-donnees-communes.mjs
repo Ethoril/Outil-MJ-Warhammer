@@ -4,6 +4,8 @@
 //   - js/data/donnees-communes.js (espèces, constantes de liaison) → carte et fiches ;
 //   - js/data/token-images.js (table des images de la bibliothèque de la carte) → carte seulement ;
 //   - docs/CONTRAT_LIAISON_MAP_DISPLAY.md (contrat de liaison) → carte seulement, copie « docs/CONTRAT-LIAISON-OUTIL-MJ.md » ;
+//   - tests/fixtures/liaison-carte-exemples.mjs (messages exemples du contrat et leur validation, tests de contrat) → carte
+//     seulement, copie « tests/contratLiaisonExemples.mjs » ;
 //   - js/data/montures-fiches.js (montures proposées sur la fiche, généré par tools/build-fiche-mounts.mjs) → fiches seulement.
 //
 //   node tools/recopier-donnees-communes.mjs            écrit les copies
@@ -19,6 +21,7 @@ export const SOURCE = 'js/data/donnees-communes.js';
 export const SOURCE_TOKEN_IMAGES = 'js/data/token-images.js';
 export const SOURCE_CONTRAT = 'docs/CONTRAT_LIAISON_MAP_DISPLAY.md';
 export const SOURCE_MONTURES = 'js/data/montures-fiches.js';
+export const SOURCE_EXEMPLES_LIAISON = 'tests/fixtures/liaison-carte-exemples.mjs';
 export const DEPOTS_PAR_DEFAUT = Object.freeze({
   carte: 'E:/rpg-map-display',
   fiches: 'E:/Projet Warhammer Ennemi Intérieur/ennemi-interieur-wfrp4'
@@ -33,6 +36,7 @@ export const RECOPIES = Object.freeze([
   Object.freeze({ source: SOURCE, copies: COPIES }),
   Object.freeze({ source: SOURCE_TOKEN_IMAGES, copies: Object.freeze({ carte: 'js/core/token-images.js' }) }),
   Object.freeze({ source: SOURCE_CONTRAT, copies: Object.freeze({ carte: 'docs/CONTRAT-LIAISON-OUTIL-MJ.md' }) }),
+  Object.freeze({ source: SOURCE_EXEMPLES_LIAISON, copies: Object.freeze({ carte: 'tests/contratLiaisonExemples.mjs' }) }),
   Object.freeze({ source: SOURCE_MONTURES, copies: Object.freeze({ fiches: 'js/data/montures-fiches.js' }) })
 ]);
 
@@ -76,7 +80,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { ok, lignes } = recopier({ depots: depotsCibles(argv), check: argv.includes('--check') });
   for (const ligne of lignes) console.log(ligne);
   if (!ok) {
-    console.error('Copies communes : dérive ou copie manquante (données communes, table des images ou contrat de liaison).');
+    console.error('Copies communes : dérive ou copie manquante (données communes, table des images, contrat de liaison ou ses messages exemples).');
     console.error('Après toute modification d’une source, ou une régénération de js/data/token-images.js, relancez depuis le dépôt de l’outil MJ :');
     console.error('  node tools/recopier-donnees-communes.mjs');
     process.exitCode = 1;
