@@ -46,6 +46,8 @@ const niveauDe = etat => (etat?.niveau === 'majeur' ? 2 : 1);
  * Marqueurs (contrat §5) : projection stricte des Conditions vers les 16 `MARQUEURS_CARTE`. `neutralise` et
  * `surcharge` (p. 357) n'ont pas de marqueur connu : aucun n'est envoyé. Inconscient (condition p. 357 ou état) et
  * Mourant (p. 215) partent comme `unconscious` ; Désespéré (PNJ, p. 197) part comme `broken`.
+ * `markerLevels` ne porte un niveau que dès 2 (contrat §4) : une condition Mineure part comme simple marqueur, sans
+ * niveau ; la carte refuse tout l'état d'un pion dont un niveau vaut 1 (constaté par les tests de contrat, 02/12/2026).
  */
 function marqueursDe(participant) {
   const markers = [];
@@ -69,7 +71,7 @@ function marqueursDe(participant) {
     }
   }
   if (participant.etat === 'inconscient' || participant.etat === 'mourant') markers.push('unconscious'); // p. 215, 357
-  return { markers: [...new Set(markers)], markerLevels };
+  return { markers: [...new Set(markers)], markerLevels: Object.fromEntries(Object.entries(markerLevels).filter(([, niveau]) => niveau >= 2)) };
 }
 
 /**
