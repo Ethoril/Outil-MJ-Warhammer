@@ -121,7 +121,7 @@ Les champs se calculent ainsi côté outil MJ :
 | `speedCells` / `runCells` | Marche et Course **effectives**, en cases : Marche = M×2 m, donc M cases ; Course = M×4 m, donc 2M cases. Elles tiennent compte des Traits de déplacement, des états (Enchevêtré = 0…) et du reste, via `creature-movement.js`. Un cavalier monté reçoit les portées de sa monture. Map Display n'applique **pas** son ×2 monté à un pion lié. |
 | `bondCells` | **Optionnel**, entier ≥ 0, présent seulement pour un porteur du Trait Bond : le double de la Course effective (`runCells`), en cases, portée de Charge, de Saut et de Sprint (V5 p.357). **Absent = pas de Bond.** `speedCells` et `runCells` ne changent pas (la poursuite les lit). Un cavalier monté reçoit le `bondCells` de sa monture, jamais le sien. Une carte qui ne connaît pas ce champ l'ignore. |
 | `visionDim` | 1 case par défaut ; **10 cases** avec Vision nocturne (20 m) ; **20 cases** avec Vision dans le noir ou Infravision. Les sens sont détectés par `creature-senses.js`. |
-| `null` (autres jeux) | `sizeCells`, `speedCells`, `runCells` et `visionDim` peuvent valoir `null` : la valeur n'est pas connue du jeu, et la carte **garde celle du pion** (portée saisie à la main, taille et vision de la carte). L'Appel de Cthulhu envoie les quatre à `null` (ni taille de pion, ni vision, Mouvement non converti en cases) ; Imperium Maledictum, en mode Zones, envoie `speedCells`, `runCells` et `visionDim` à `null`, et `sizeCells` d'après la Taille. Warhammer ne les envoie jamais à `null`. |
+| `null` (autres jeux) | `sizeCells`, `speedCells`, `runCells` et `visionDim` peuvent valoir `null` : la valeur n'est pas connue du jeu, et la carte **garde celle du pion** (portée saisie à la main, taille et vision de la carte). L'Appel de Cthulhu envoie les quatre à `null` (ni taille de pion, ni vision, Mouvement non converti en cases) ; Imperium Maledictum, qui se joue par Zones, envoie `speedCells`, `runCells` et `visionDim` à `null` (la Vitesse n'est pas convertie en cases), et `sizeCells` d'après la Taille, `null` si elle est inconnue. Warhammer n'envoie `null` que pour `speedCells` et `runCells`, quand le Mouvement du participant est inconnu. |
 | `hp` | `hp` et `maxHp` du participant. Si `maxHp` vaut `null` (PJ persistant), il est recalculé depuis la fiche avant l'envoi. Jamais `null` sur un pion lié. |
 | `health` | `unharmed` si PV = max ; `critical` si PV ≤ ¼ du max ou PV = 0 ; `wounded` sinon. |
 | `markers` | Table du §5. `markerLevels` porte le niveau de chaque marqueur, dès 2. |
@@ -298,8 +298,9 @@ lui donne. La frontière du §1 ne bouge pas.
   cible ou attaque annulée par un bouclier → `parried`, esquive réussie → `dodged`, sinon `miss` ; une
   balle perdue (option p. 314) part vers la victime. Cthulhu : réussite critique (01) → `critical`,
   touché → `hit`, esquive gagnante → `dodged`, sinon `miss` ; quand la cible **rend les coups** et
-  l'emporte, le trait part de la cible vers l'attaquant qu'elle touche (`hit`). `damage` = Blessures
-  subies (Imperium) ou PV perdus (Cthulhu). Les attaques magiques et psychiques n'émettent toujours rien.
+  l'emporte, le trait part de la cible vers l'attaquant qu'elle touche (`hit`, jamais `critical` : la riposte fait des dégâts ordinaires). `damage` = Blessures
+  subies (Imperium) ou PV perdus (Cthulhu). Les attaques magiques et psychiques n'émettent toujours rien, ni les
+  attaques de véhicules d'Imperium (un véhicule n'a pas de pion sur la carte).
 
 ## 10. Retours de la carte vers l'outil MJ
 

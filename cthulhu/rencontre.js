@@ -338,7 +338,7 @@ export function resoudreEnAttente(state, des) {
   // « Rendre les coups » gagné par la cible : le trait part de la cible vers l'attaquant qu'elle touche (§9.3).
   const derniereAttaque = r.touche === 'defenseur'
     ? { attaquantId: e.attaquantId, cibleId: e.cibleId, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' }
-    : { attaquantId: e.cibleId, cibleId: e.attaquantId, issue: e.defense.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' };
+    : { attaquantId: e.cibleId, cibleId: e.attaquantId, issue: 'hit' }; // la riposte inflige des dégâts ordinaires (resoudreMelee), jamais un critique
   return noterAttaque(infligerDegats(s, { auteurId: auteur.id, cibleId: victime.id, arme: armeDe(s, auteur.armeMelee), niveau: r.niveauDegats }, des), derniereAttaque);
 }
 

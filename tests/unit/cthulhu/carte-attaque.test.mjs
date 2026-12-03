@@ -74,6 +74,11 @@ test('mêlée : « Rendre les coups » gagné par la cible → le trait part de 
   assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'hale', targetId: 'goule', outcome: 'hit', damage: perdus });
 });
 
+test('mêlée : riposte gagnée sur un 01 → hit, pas critical (la riposte fait des dégâts ordinaires)', () => {
+  const { avant, apres } = melee('rendre', 35, 1);
+  assert.equal(attaqueDeLaRencontre(avant, apres).outcome, 'hit');
+});
+
 test('mêlée : personne ne touche → miss', () => {
   const { avant, apres } = melee('rendre', 90, 90);
   assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'miss' });
