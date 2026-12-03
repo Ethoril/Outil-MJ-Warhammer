@@ -10,6 +10,15 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.3.2 — Liaison carte : correctif Imperium et tests de contrat (publiée le 03/12/2026)
+
+Un rapport d’usage avait montré que les décalages de protocole entre l’outil et RPG Map Display ne se voyaient qu’à la table. Décisions du MJ par sélecteur (02/12) : jeu d’exemples en module recopié, les deux sens couverts, bug Imperium corrigé dans le même lot, validation qui suit le code là où le contrat se tait.
+
+- **Correctif Imperium** (`imperium/projection-carte.js`) : une condition Mineure partait avec `markerLevels` à 1 ; la carte, qui n’accepte que des niveaux dès 2 (contrat §4), refusait alors tout le `token.state` du pion (PV, santé, états figés sur la carte). Le marqueur part toujours, sans niveau, comme pour Warhammer.
+- **Tests de contrat** : `tests/fixtures/liaison-carte-exemples.mjs`, source unique recopiée dans la carte (`tests/contratLiaisonExemples.mjs`) par `tools/recopier-donnees-communes.mjs`, porte un message exemple conforme par type (17 de l’outil vers la carte, 11 dans l’autre sens), des exemples invalides et `validerMessage` (enveloppe, charges, champ inconnu du contrat refusé). `tests/unit/chapeau/liaison-carte-contrat.test.mjs` : ce qu’émettent Warhammer (chaque type), Imperium et Cthulhu est conforme, et le récepteur de l’outil traite chaque exemple de la carte ; le pendant côté carte est `tests/contratLiaison.test.mjs`. Vérifié par mutation dans les deux dépôts.
+- **Reste à amender au contrat** (code cohérent des deux côtés) : le §8.2 décrit encore la pose armée du cavalier démonté, que la carte pose sur la case libre adjacente depuis la recette du 06/11 ; le `null` de `sizeCells`, `speedCells`, `runCells` et `visionDim` (Cthulhu, Imperium) et `damage: 0` de `fx.attack` n’y sont pas écrits.
+- Publiés avec cette version : le §9.3 du contrat aligné sur la copie de la carte (`fx.attack` émis par Warhammer depuis la 4.3.0) et un test de liaison qui échouait au hasard (horodatage de l’export).
+
 ## 4.3.1 — Imperium Maledictum, correctifs (publiée le 01/12/2026)
 
 Lot RV9 : les deux points restés ouverts à la recette de la 4.3.0 (Mistral Large exécutant, vérification indépendante sur le compte Team, retouches de Claude, décision du MJ par sélecteur).
