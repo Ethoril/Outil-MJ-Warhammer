@@ -90,11 +90,13 @@ describe('CA28 — mj.turn suit chaque changement de tour', () => {
 
   test('toujours dans l’instantané ; le même ref réannoncé ne change rien dans l’outil', async () => {
     const t = await table({ current: 'b' });
-    const before = t.store.getFullJSON();
+    // getFullJSON horodate l'export (exportedAt) : on compare l'état sans cette date.
+    const sansDate = json => { const etat = JSON.parse(json); delete etat.exportedAt; return etat; };
+    const before = sansDate(t.store.getFullJSON());
     t.link.onMessage(map('map.hello'));
     t.link.onMessage(map('map.hello'));
     assert.deepEqual(t.turns(), ['p:b', 'p:b', 'p:b']);
-    assert.equal(t.store.getFullJSON(), before, 'aucune écriture');
+    assert.deepEqual(sansDate(t.store.getFullJSON()), before, 'aucune écriture');
     t.link.refresh();
     assert.equal(t.turns().length, 3, 'tour inchangé : rien hors instantané');
   });
