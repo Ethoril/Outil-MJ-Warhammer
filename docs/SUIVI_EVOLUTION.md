@@ -10,6 +10,15 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.3.3 — Trait d’attaque sur la carte pour Imperium et Cthulhu (publiée le 04/12/2026)
+
+Décision du MJ par sélecteur (03/12) : Imperium Maledictum et L’Appel de Cthulhu envoient `fx.attack` (contrat §9.3), comme Warhammer depuis la 4.3.0. Critères d’acceptation et tests écrits par Claude, code par Mistral Large 4 (deux lots), vérification par mutation par Claude, contre-vérification indépendante sur le compte Team (Opus), corrections de Claude.
+
+- **Moteurs** : l’attaque finalisée note son issue dans la rencontre (`derniereAttaque`, champ facultatif : absent = aucune attaque). Imperium (`finaliserAttaqueMelee`, `finaliserAttaqueDistance`) : coup critique → `critical`, touché → `hit`, test opposé de Mêlée gagné par la cible ou attaque annulée par un bouclier (p. 142) → `parried`, esquive réussie → `dodged`, sinon `miss` ; balle perdue (option p. 314) : le trait va vers la victime. Cthulhu (`resoudreEnAttente`) : 01 → `critical`, touché → `hit`, esquive gagnante → `dodged`, sinon `miss` ; « Rendre les coups » gagné par la cible : trait de la cible vers l’attaquant, toujours `hit` (dégâts ordinaires).
+- **Liaison** (`imperium/projection-carte.js`, `cthulhu/projection-carte.js`) : `attaqueDeLaRencontre(avant, apres)` et `apresAction`, appelés par `jouer` avant le rendu : le trait part avant le `token.state` du même coup. `damage` = Blessures subies (Imperium) ou PV perdus (Cthulhu). Rien pour une attaque en attente (inversion, égalité, tir en mêlée), une annulation ou ↶/↷. Pas de trait pour les pouvoirs psychiques, les sorts ni les véhicules.
+- **Contrat** (copie identique dans la carte, version 3 inchangée) : démontage sur la case libre adjacente (§8.2), `null` admis pour `sizeCells`, `speedCells`, `runCells` et `visionDim` (§4), `damage: 0` (§9.3).
+- Tests : `tests/unit/imperium/carte-attaque.test.mjs`, `tests/unit/cthulhu/carte-attaque.test.mjs`. Non couvert par un test : le branchement dans `jouer` des deux pages (vérifié à la relecture). Rien n’a encore été vu à la table.
+
 ## 4.3.2 — Liaison carte : correctif Imperium et tests de contrat (publiée le 03/12/2026)
 
 Un rapport d’usage avait montré que les décalages de protocole entre l’outil et RPG Map Display ne se voyaient qu’à la table. Décisions du MJ par sélecteur (02/12) : jeu d’exemples en module recopié, les deux sens couverts, bug Imperium corrigé dans le même lot, validation qui suit le code là où le contrat se tait.
