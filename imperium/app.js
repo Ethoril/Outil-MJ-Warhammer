@@ -381,10 +381,17 @@ function lancerInterface() {
   /** Action sur la rencontre en cours ; une ligne d'erreur ajoutée au journal par le moteur s'affiche aussi en message. */
   function jouer(type, fn, des = null, opts = {}) {
     const avant = rencontre().journal.length;
+    const rencontreAvant = rencontre(); // contrat §9.3 : l'attaque finalisée se lit en comparant avant/après l'action
     const r = agir(type, (etat, d) => {
       const suivante = fn(etat.rencontre, d);
       return suivante === etat.rencontre ? etat : { ...etat, rencontre: suivante };
-    }, { ...opts, des });
+    }, { ...opts, des,
+      avantRendre: res => {
+        opts.avantRendre?.(res);
+        // contrat §9.3 : fx.attack part ici, avant le rendre() (agir appelle avantRendre avant rendre) et son token.state
+        if (res.change) carte?.apresAction?.(rencontreAvant, rencontre());
+      }
+    });
     const derniere = rencontre().journal.at(-1);
     if (r.change && derniere?.type === 'erreur' && rencontre().journal.length > avant) message(derniere.texte, 'erreur');
     return r;
