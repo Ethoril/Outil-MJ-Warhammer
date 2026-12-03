@@ -1555,7 +1555,15 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355 (même en gagnant le test opposé, p. 213)
   if (apD && apD.maladresse && modeDefense === 'opposition') r = appliquerMaladresse(r, cible.id, armeMeleeDe(r, participant(r, cible.id)), des); // p. 213, 355
-  return r;
+  // contrat §9.3 : l'issue de l'attaque finalisée part vers la carte (fx.attack) — p. 213-214 (critique), 211 (touché),
+  // p. 142 (bouclier), 190/211 (test opposé perdu), 211-212 (esquive)
+  const issue = coupCritique ? 'critical'
+    : touche && annuleeParBouclier ? 'parried' // p. 142
+    : touche ? 'hit'
+    : apD && modeDefense === 'esquive' ? 'dodged' // p. 211-212
+    : apD && modeDefense === 'opposition' ? 'parried' // p. 190, 211
+    : 'miss';
+  return { ...r, derniereAttaque: { attaquantId: p.id, cibleId: cible.id, issue } };
 }
 
 // ---------------------------------------------------------------------------
@@ -1652,6 +1660,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   const ballePerdue = Boolean(tirMelee?.toucheAllieOuAutre);
   let touche = ballePerdue ? false : (tirMelee ? tirMelee.reussi : apA.reussi);
   let drFinal = tirMelee ? tirMelee.drFinal : apA.dr;
+  const toucheAvantEsquive = touche; // contrat §9.3 : l'esquive (p. 212) peut annuler une touche, l'issue se lit avant esquive
   if (modeDefense === 'esquive' && apD && !ballePerdue) {
     const esq = resoudreEsquiveDistance({ drAttaque: drFinal, testDefense: apD }); // p. 212 : esquive retranche le DR, <= +0 -> rate
     touche = touche && esq.touche;
@@ -1722,7 +1731,16 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   const mun = Math.max(0, (participant(r, p.id).munitionsParArme[arme.id] ?? 0) - cout.cout);
   r = maj(r, p.id, { munitionsParArme: { ...participant(r, p.id).munitionsParArme, [arme.id]: mun } });
   r = noter(r, `Munitions de « ${arme.nom} » : ${mun} (p. 123-125).`, 'info');
-  return r;
+  // contrat §9.3 : l'issue de l'attaque finalisée part vers la carte (fx.attack) — p. 213-214 (critique), 212 (touché),
+  // p. 142 (bouclier), 212 (esquive), p. 314 (balle perdue : le trait vise la victime)
+  const cibleAttaque = ballePerdue && victime ? victime : cible;
+  const issue = ballePerdue && victime ? (coupCritique ? 'critical' : 'hit') // p. 314
+    : coupCritique ? 'critical'
+    : touche && annuleeParBouclier ? 'parried' // p. 142
+    : touche ? 'hit'
+    : toucheAvantEsquive && apD && modeDefense === 'esquive' ? 'dodged' // p. 212
+    : 'miss';
+  return { ...r, derniereAttaque: { attaquantId: p.id, cibleId: cibleAttaque.id, issue } };
 }
 
 // ---------------------------------------------------------------------------

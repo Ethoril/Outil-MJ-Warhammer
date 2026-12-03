@@ -200,12 +200,34 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
 }
 
 /**
+ * Effet `fx.attack` (contrat §9.3) d'une action de rencontre : `null` sans attaque finalisée entre les deux états —
+ * `apres.derniereAttaque` absent (rien, ou attaque encore en attente) ou le même objet que `avant.derniereAttaque`
+ * (la même attaque ne repart pas). Sinon `{ attackerId, targetId, outcome }` lu sur `apres.derniereAttaque`, plus
+ * `damage` = Blessures gagnées par la cible (p. 88, avant → après, min 0) pour un coup qui porte ('hit'/'critical')
+ * quand les deux blessures sont des nombres finis.
+ */
+export function attaqueDeLaRencontre(avant, apres) {
+  const attaque = apres?.derniereAttaque;
+  if (!attaque || attaque === avant?.derniereAttaque) return null;
+  const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
+  if (attaque.issue === 'hit' || attaque.issue === 'critical') {
+    const cibleAvant = (avant?.participants ?? []).find(p => p?.id === attaque.cibleId);
+    const cibleApres = (apres?.participants ?? []).find(p => p?.id === attaque.cibleId);
+    const bAvant = cibleAvant?.blessures, bApres = cibleApres?.blessures;
+    if (Number.isFinite(bAvant) && Number.isFinite(bApres)) effet.damage = Math.max(0, bApres - bAvant);
+  }
+  return effet;
+}
+
+/**
  * Liaison d'Imperium avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance.
  * `getEtat()` rend `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`refresh`, `snapshot`,
- * `tick`, `on('placement')`, `status`…).
+ * `tick`, `on('placement')`, `status`…). `apresAction(avant, apres)` envoie en `fx.attack` (contrat §9.3) l'issue de
+ * l'attaque finalisée par l'action, à appeler avant le `refresh` qui suit : le trait part ainsi avant le
+ * `token.state` du même coup. Rend vrai si un effet a été envoyé, false sinon.
  */
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
-  return createMapLinkProtocol({
+  const link = createMapLinkProtocol({
     channel,
     projection: imperiumMapProjection({ imageUrlOf, getEngages: () => getEtat()?.rencontre ?? null }),
     getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
@@ -213,6 +235,14 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });
+  return {
+    ...link,
+    // contrat §9.3 : l'issue d'une attaque finalisée part en fx.attack avant le token.state du même coup
+    apresAction(avant, apres) {
+      const effet = attaqueDeLaRencontre(avant, apres);
+      return effet ? link.attack(effet) : false;
+    }
+  };
 }
 
 /**
