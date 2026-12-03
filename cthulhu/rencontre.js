@@ -317,18 +317,29 @@ export function resoudreEnAttente(state, des) {
   if (!e) return state;
   let s = { ...state, enAttente: null };
   const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
+  // §9.3 : l'issue de l'attaque résolue est notée dans l'état (`derniereAttaque`) pour partir en `fx.attack` sur la carte.
+  const noterAttaque = (etat, derniereAttaque) => ({ ...etat, derniereAttaque });
   if (e.type === 'tir') {
-    if (!e.attaque.reussi) return noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat');
+    if (!e.attaque.reussi) return noterAttaque(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'),
+      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue: 'miss' });
     s = noter(s, `Le tir de ${a.nom} touche ${c.nom}.`, 'resultat');
-    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme: armeDe(s, a.armeTir), niveau: e.attaque.niveau, tresLonguePortee: e.tresLonguePortee }, des);
+    const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)
+    return noterAttaque(infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme: armeDe(s, a.armeTir), niveau: e.attaque.niveau, tresLonguePortee: e.tresLonguePortee }, des),
+      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue });
   }
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
   if (!r.touche) {
-    return noter(s, r.vainqueur === 'defenseur' ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat');
+    const issue = r.vainqueur === 'defenseur' ? 'dodged' : 'miss';
+    return noterAttaque(noter(s, r.vainqueur === 'defenseur' ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat'),
+      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue });
   }
   const auteur = r.touche === 'defenseur' ? a : c, victime = r.touche === 'defenseur' ? c : a;
   s = noter(s, r.touche === 'defenseur' ? `${a.nom} touche ${c.nom}.` : `${c.nom} rend les coups et touche ${a.nom} !`, 'resultat');
-  return infligerDegats(s, { auteurId: auteur.id, cibleId: victime.id, arme: armeDe(s, auteur.armeMelee), niveau: r.niveauDegats }, des);
+  // « Rendre les coups » gagné par la cible : le trait part de la cible vers l'attaquant qu'elle touche (§9.3).
+  const derniereAttaque = r.touche === 'defenseur'
+    ? { attaquantId: e.attaquantId, cibleId: e.cibleId, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' }
+    : { attaquantId: e.cibleId, cibleId: e.attaquantId, issue: e.defense.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' };
+  return noterAttaque(infligerDegats(s, { auteurId: auteur.id, cibleId: victime.id, arme: armeDe(s, auteur.armeMelee), niveau: r.niveauDegats }, des), derniereAttaque);
 }
 
 export function annulerEnAttente(state) {

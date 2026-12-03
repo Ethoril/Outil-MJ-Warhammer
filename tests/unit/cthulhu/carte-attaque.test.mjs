@@ -35,9 +35,9 @@ function tir(jet) {
   const avant = tirer(depart(), { tireurId: 'hale', cibleId: 'goule', distance: 10 }, des(jet));
   return { avant, apres: resoudreEnAttente(avant, des()) };
 }
-function melee(mode, jetAttaque, jetDefense, { attaquantId = 'goule', cibleId = 'hale' } = {}) {
+function melee(mode, jetAttaque, jetDefense, { attaquantId = 'goule', cibleId = 'hale', resolution = [] } = {}) {
   const avant = attaquerMelee(depart(), { attaquantId, cibleId, mode }, des(jetAttaque, jetDefense));
-  return { avant, apres: resoudreEnAttente(avant, des()) };
+  return { avant, apres: resoudreEnAttente(avant, des(...resolution)) };
 }
 
 test('tir : raté → miss, sans dégâts', () => {
@@ -63,7 +63,7 @@ test('mêlée : la cible esquive mieux → dodged', () => {
 });
 
 test('mêlée : coup qui porte malgré l’esquive ratée → hit avec les PV perdus', () => {
-  const { avant, apres } = melee('esquiver', 15, 90);
+  const { avant, apres } = melee('esquiver', 15, 90, { resolution: [10] }); // blessure grave : jet de CON
   const perdus = participant(avant, 'hale').pv - participant(apres, 'hale').pv;
   assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'hit', damage: perdus });
 });

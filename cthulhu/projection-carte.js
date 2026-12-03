@@ -23,7 +23,7 @@ import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
-import { acteurCourant } from './rencontre.js';
+import { participant, acteurCourant } from './rencontre.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un investigateur, sinon `p:<id du participant>`. */
 export const refCarteDe = participant => (participant?.kind === 'PJ' ? `pj:${participant.profilId ?? participant.id}` : `p:${participant?.id}`);
@@ -97,12 +97,40 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
 }
 
 /**
+ * Issue d'une attaque résolue entre deux états de la rencontre (`fx.attack`, contrat §9.3) : `null` si `apres` ne porte pas
+ * de `derniereAttaque`, ou si c'est le même objet que celle de `avant` (même attaque, pas rejouée). Sinon
+ * `{ attackerId, targetId, outcome }`, plus `damage` = PV perdus par la cible (avant − après, min 0) pour un coup qui porte
+ * ('hit' / 'critical') quand les deux PV sont des nombres finis.
+ */
+export function attaqueDeLaRencontre(avant, apres) {
+  const attaque = apres?.derniereAttaque;
+  if (!attaque || attaque === avant?.derniereAttaque) return null;
+  const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
+  if (effet.outcome === 'hit' || effet.outcome === 'critical') {
+    const pvAvant = avant ? participant(avant, effet.targetId)?.pv : null;
+    const pvApres = participant(apres, effet.targetId)?.pv;
+    if (Number.isFinite(pvAvant) && Number.isFinite(pvApres)) effet.damage = Math.max(0, pvAvant - pvApres);
+  }
+  return effet;
+}
+
+/**
  * Liaison de Cthulhu avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance. `getEtat()` rend
  * `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`refresh`, `snapshot`, `tick`, `on('placement')`, `status`…).
+ *
+ * `apresAction(avant, apres)` compare la rencontre avant/après une action du moteur et envoie l'issue d'une attaque résolue
+ * en `fx.attack` (contrat §9.3), à appeler avant le `refresh()` du même coup : le trait part avant le `token.state`. Rend vrai
+ * si un `fx.attack` est parti, faux sinon (pas d'attaque résolue).
  */
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
-  return createMapLinkProtocol({ channel, projection: cthulhuMapProjection({ imageUrlOf }), getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
+  const link = createMapLinkProtocol({ channel, projection: cthulhuMapProjection({ imageUrlOf }), getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => { const r = getEtat()?.rencontre; return r ? (acteurCourant(r)?.id ?? null) : null; },
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {}) });
+  // §9.3 : le moteur a noté l'issue dans `derniereAttaque` ; la liaison la lit et la montre sur la carte.
+  const apresAction = (avant, apres) => {
+    const effet = attaqueDeLaRencontre(avant, apres);
+    return effet ? link.attack(effet) : false;
+  };
+  return { ...link, apresAction };
 }
