@@ -50,12 +50,24 @@ function infosPhase(phase) {
  * `participants` décrit les créatures du combat ; elles sont aussi passées à
  * `participantsAttendus` à chaque phase.
  */
+/** Nombre d'actions épiques lisible : entier ≥ 0, sinon absent (la créature joue alors un tour normal). */
+function nombreActions(v) {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? n : undefined;
+}
+
 export function nouveauRound(participants = [], options = {}) {
+  const epiques = {};
+  for (const [id, v] of Object.entries(options.actionsEpiques || {})) {
+    const n = nombreActions(v);
+    if (n !== undefined) epiques[id] = n;
+  }
+  const numero = Number(options.numero);
   return {
-    numero: Number(options.numero) || 1,
+    numero: Number.isInteger(numero) && numero >= 1 ? numero : 1,
     phase: PHASES[0], // 'rapide-pj' (p. 46)
     surpris: Array.isArray(options.surpris) ? [...new Set(options.surpris)] : [],
-    actionsEpiques: { ...(options.actionsEpiques || {}) },
+    actionsEpiques: epiques,
     toursJoues: {}, // id -> liste des types de tour déjà joués ce round
     declenchees: {} // id -> nombre d'actions déclenchées déjà utilisées ce round
   };
@@ -123,7 +135,7 @@ export function participantsAttendus(etat, participants = []) {
   const infos = infosPhase(etat.phase);
   if (!infos) return [];
   return (participants || [])
-    .filter((p) => peutChoisir(etat, p, infos.type).ok)
+    .filter((p) => p && p.id !== undefined && p.id !== null && peutChoisir(etat, p, infos.type).ok)
     .map((p) => p.id);
 }
 
@@ -149,7 +161,11 @@ export function phaseSuivante(etat) {
  * Retourne `{ ok: true, etat }` ou `{ ok: false, raison, etat }` — 'incapable' si la créature
  * ne peut pas agir (p. 41-42), 'deja-utilisee' si son quota du round est épuisé (p. 49).
  */
+/** Créature surprise au premier round : ni action ni déplacement (p. 42, p. 46). */
+const surpriseCeRound = (etat, id) => (Number(etat.numero) || 1) <= 1 && (etat.surpris || []).includes(id);
+
 export function utiliserDeclenchee(etat, creature) {
+  if (surpriseCeRound(etat, creature.id)) return { ok: false, raison: 'surpris', etat }; // p. 42
   const afflictions = creature.afflictions || [];
   if (!peutAgir(afflictions)) return { ok: false, raison: 'incapable', etat }; // p. 41-42, p. 49
   const max = creature.deuxTetes === true ? 2 : 1; // p. 49 ; deux avec Deux têtes (p. 218)
@@ -180,6 +196,10 @@ export function tirerActionsEpiques(d3) {
  * `{ ok: false, raison: 'plus-d-action', restantes: 0, etat }` quand il n'en reste plus.
  */
 export function utiliserActionEpique(etat, creature) {
+  const reste = (etat.actionsEpiques || {})[creature.id] ?? 0;
+  if (surpriseCeRound(etat, creature.id)) return { ok: false, raison: 'surpris', restantes: reste, etat }; // p. 42
+  // « au cours de n'importe quel tour » (p. 247) : la fin de round n'est pas un tour
+  if (etat.phase === 'fin-de-round') return { ok: false, raison: 'pas-sa-phase', restantes: reste, etat };
   if (!peutAgir(creature.afflictions || [])) return { ok: false, raison: 'incapable', restantes: (etat.actionsEpiques || {})[creature.id] ?? 0, etat }; // p. 41-42
   const dispo = (etat.actionsEpiques || {})[creature.id];
   if (typeof dispo !== 'number' || dispo <= 0) {
@@ -202,11 +222,12 @@ export function utiliserActionEpique(etat, creature) {
  * - autre (`'permanent'`, etc.) : pas de fin en rounds -> null.
  */
 export function finEffet({ debutRound = 0, duree = null } = {}) {
+  const entier = (n) => (Number.isInteger(Number(n)) && Number(n) >= 0 ? Number(n) : null);
   const debut = Number(debutRound) || 0;
   if (!duree || typeof duree !== 'object') return null;
   if (duree.type === 'fin-du-round') return debut; // p. 113 : « jusqu'à la fin du round »
-  if (duree.type === 'rounds') return debut + (Number(duree.n) || 0); // p. 113 : « 1 round »
-  if (duree.type === 'minutes') return debut + ROUNDS_PAR_MINUTE * (Number(duree.n) || 0); // p. 113 : « 1 min » = 6 rounds (p. 31, p. 46)
+  if (duree.type === 'rounds') return entier(duree.n) === null ? null : debut + entier(duree.n); // p. 113 : « 1 round »
+  if (duree.type === 'minutes') return entier(duree.n) === null ? null : debut + ROUNDS_PAR_MINUTE * entier(duree.n); // p. 113 : « 1 min » = 6 rounds (p. 31, p. 46)
   return null; // sans fin en rounds (p. 113 : « permanent »)
 }
 
@@ -215,7 +236,7 @@ export function finEffet({ debutRound = 0, duree = null } = {}) {
  * le round de fin calculé par `finEffet` ; faux si l'effet n'a pas de fin en rounds (null).
  */
 export function effetExpire(effet, numeroRound) {
-  const fin = finEffet(effet);
+  const fin = finEffet(effet || {});
   if (fin === null) return false;
   return (Number(numeroRound) || 0) >= fin;
 }
@@ -233,6 +254,6 @@ export function ordreFinDeRound(effets) {
   const liste = Array.isArray(effets) ? effets : [];
   return [
     ...liste.filter((e) => e && e.camp === 'pj'),
-    ...liste.filter((e) => !e || e.camp !== 'pj')
+    ...liste.filter((e) => e && e.camp !== 'pj')
   ];
 }

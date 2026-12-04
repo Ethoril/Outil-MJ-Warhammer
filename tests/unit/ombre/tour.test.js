@@ -166,6 +166,28 @@ test('Adversaire épique sans tirage pour ce round : il joue un tour normal', ()
   assert.equal(peutChoisir(e, megere, 'rapide').ok, true);
 });
 
+test('surpris au premier round : ni action déclenchée ni action épique (p. 42) ; épique refusé en fin de round', () => {
+  const meg = { id: 'meg', camp: 'mj', adversaireEpique: true };
+  const e = nouveauRound([gob, meg], { surpris: ['gob', 'meg'], actionsEpiques: { meg: 2 } });
+  assert.equal(utiliserDeclenchee(e, gob).raison, 'surpris');
+  assert.equal(utiliserActionEpique(e, meg).raison, 'surpris');
+  const f = nouveauRound([meg], { numero: 2, actionsEpiques: { meg: 2 } });
+  let fin = f; while (fin.phase !== 'fin-de-round') fin = phaseSuivante(fin);
+  assert.equal(utiliserActionEpique(fin, meg).raison, 'pas-sa-phase');
+});
+
+test('entrées mal formées : actions épiques non entières ignorées ou lues, participants sans id ignorés, numéro invalide = 1', () => {
+  const meg = { id: 'meg', camp: 'mj', adversaireEpique: true };
+  assert.equal(utiliserActionEpique(nouveauRound([meg], { actionsEpiques: { meg: NaN } }), meg).ok, false);
+  assert.equal(utiliserActionEpique(nouveauRound([meg], { actionsEpiques: { meg: '3' } }), meg).restantes, 2);
+  assert.equal(utiliserActionEpique(nouveauRound([meg], { actionsEpiques: { meg: 1.5 } }), meg).ok, false);
+  assert.deepEqual(participantsAttendus(nouveauRound([pj1]), [null, { camp: 'pj' }, pj1]), ['pj1']);
+  assert.equal(nouveauRound([], { numero: -2 }).numero, 1);
+  assert.equal(finEffet({ debutRound: 1, duree: { type: 'rounds', n: -1 } }), null);
+  assert.equal(effetExpire(null, 3), false);
+  assert.deepEqual(ordreFinDeRound([null, { id: 'a', camp: 'mj' }]).map(x => x.id), ['a']);
+});
+
 // --- Durées (p. 46, p. 113 ; arbitrage du MJ du 04/12 : 1 min = 6 rounds) --------------------
 
 test('six rounds par minute (round de 10 s, p. 31, p. 46)', () => {
