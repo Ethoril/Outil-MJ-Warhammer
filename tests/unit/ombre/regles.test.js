@@ -99,6 +99,8 @@ test('19 afflictions, chacune avec libellé et page 41 ou 42', () => {
     assert.ok([41, 42].includes(AFFLICTIONS[id].page), id);
   }
   assert.equal(AFFLICTIONS['a-terre'].libelle, 'À terre');
+  const p42 = ['malade', 'ralenti', 'saisi', 'stupefait', 'surpris', 'vulnerable'];
+  for (const id of IDS_AFFLICTIONS) assert.equal(AFFLICTIONS[id].page, p42.includes(id) ? 42 : 41, `page de ${id}`);
   assert.equal(AFFLICTIONS.vulnerable.libelle, 'Vulnérable');
 });
 
@@ -151,6 +153,8 @@ test('Défense 5 : inconscient, endormi (inconscient), vulnérable (p. 41-42)', 
 test('attaques contre une créature affligée (p. 41-42)', () => {
   assert.deepEqual(avantagesContre(['a-terre'], { aPortee: true, contre: 'defense' }), { avantages: 1, desavantages: 0 });
   assert.deepEqual(avantagesContre(['a-terre'], { aPortee: false, contre: 'defense' }), { avantages: 0, desavantages: 1 });
+  assert.deepEqual(avantagesContre(['a-terre'], { aPortee: true, contre: 'force' }), { avantages: 1, desavantages: 0 }, 'à portée : toute attaque');
+  assert.deepEqual(avantagesContre(['a-terre'], { aPortee: false, contre: 'volonte' }), { avantages: 0, desavantages: 0 }, 'hors de portée : seulement contre la Défense');
   assert.deepEqual(avantagesContre(['aveugle'], { contre: 'agilite' }), { avantages: 1, desavantages: 0 });
   assert.deepEqual(avantagesContre(['aveugle'], { contre: 'volonte' }), { avantages: 0, desavantages: 0 });
   assert.deepEqual(avantagesContre(['immobilise'], { contre: 'volonte' }), { avantages: 1, desavantages: 0 });
@@ -264,6 +268,8 @@ test('Corruption 7-8 : −1 au d6 de destinée, lu à la lettre (p. 36, arbitrag
   assert.equal(jetDestinee({ etat: 'hors-de-combat', d6: 6, corruption: 8 }).etat, 'hors-de-combat', '6 − 1 = 5 : sans effet');
   assert.equal(jetDestinee({ etat: 'agonise', d6: 2, corruption: 7 }).etat, 'mort');
   assert.equal(jetDestinee({ etat: 'hors-de-combat', d6: 2, corruption: 6 }).etat, 'hors-de-combat');
+  assert.equal(jetDestinee({ etat: 'hors-de-combat', d6: 1, corruption: 7 }).etat, 'agonise', '1 − 1 = 0');
+  assert.equal(jetDestinee({ etat: 'agonise', d6: 1, corruption: 8 }).etat, 'mort', '1 − 1 = 0');
 });
 
 // --- Corruption (p. 36) ---------------------------------------------------------------------
@@ -293,7 +299,9 @@ test('gain de Folie : effrayé autant de rounds que la nouvelle Folie (p. 35)', 
 });
 
 test('déjà effrayé : test de Volonté ou stupéfait 1 round (p. 35)', () => {
-  assert.equal(gagnerFolie({ folie: 2, volonte: 12, gain: 1, effraye: true }).testVolonteSinonStupefait, true);
+  const r = gagnerFolie({ folie: 2, volonte: 12, gain: 1, effraye: true });
+  assert.equal(r.testVolonteSinonStupefait, true);
+  assert.equal(r.effrayeRounds, 3, 'effrayé de nouveau, « également » stupéfait');
 });
 
 test('Folie plafonnée à la Volonté ; au plafond, démence et l’effrayé du gain est perdu (p. 35)', () => {
@@ -310,6 +318,7 @@ test('table des Démences sur 1d20 (p. 35)', () => {
   for (const [d20, id] of Object.entries(attendu)) assert.equal(consulterDemence(Number(d20)).id, id, d20);
   assert.equal(DEMENCES.length, 12);
   for (const d of DEMENCES) assert.equal(d.page, 35);
+  assert.equal(consulterDemence(6).libelle, 'Écœuré');
 });
 
 test('fin de démence : Folie réduite de 1d6 + modificateur de Volonté, minimum 1 (p. 35)', () => {
@@ -341,6 +350,7 @@ test('Défense : Agilité sans armure, armure qui ajoute ou remplace, bouclier, 
   assert.equal(defenseAvecArmure({ agilite: 13, armure: 'mailles' }), 15);
   assert.equal(defenseAvecArmure({ agilite: 13, armure: 'harnois', bouclier: 2 }), 20);
   assert.equal(defenseAvecArmure({ agilite: 24, armure: 'cuir-bouilli', bouclier: 2 }), 25);
+  assert.equal(defenseAvecArmure({ agilite: 16, armure: 'brigandine' }), 13, 'une valeur fixe remplace l’Agilité (p. 34)');
 });
 
 test('pénalités d’armure : lourde −2 Vitesse ; Force insuffisante : 1 désavantage Force/Agilité et −2 Vitesse de plus (p. 100)', () => {
