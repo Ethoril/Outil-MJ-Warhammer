@@ -16,17 +16,18 @@
  * page imprimée du livre (page du PDF = page imprimée + 2 pour les livres reliés).
  * Seul import autorisé : ./regles.js.
  */
-import { ATTRIBUTS, modificateur, vitesseGuerison, defenseAvecArmure } from './regles.js';
+import { ATTRIBUTS, ARMURES, modificateur, vitesseGuerison, defenseAvecArmure } from './regles.js';
 
 export const VERSION_RESERVE = 1;
 export const KINDS = Object.freeze(['PJ', 'PNJ', 'CREATURE']);
 export const CAMPS = Object.freeze(['pj', 'allie', 'ennemi', 'neutre']);
 
 /**
- * Gabarits du livre (p. 37) : de 1/8 de mètre (1/8) à 10 mètres et plus (10).
- * Sur la carte, 1 case = 1 m (décision du MJ) : une créature occupe un carré de Gabarit cases de côté.
+ * Gabarits fractionnaires relevés dans les fiches (1/8, 1/4, 1/2) ; tout entier ≥ 1 est aussi admis
+ * (le Gabarit est le côté en mètres du carré occupé, p. 37). Sur la carte, 1 case = 1 m (décision du MJ).
  */
 export const GABARITS = Object.freeze(['1/8', '1/4', '1/2', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+const gabaritValide = g => GABARITS.includes(g) || /^[1-9]\d*$/.test(String(g));
 
 /** Niveaux d'effroi d'une créature (p. 215-218). */
 const EFFROIS = Object.freeze(['effrayant', 'terrifiant']);
@@ -42,6 +43,7 @@ export const creerReserve = () => ({ version: VERSION_RESERVE, profils: [] });
 
 /** Identifiant tiré du nom : minuscules sans accents, tirets ; un suffixe `-2`, `-3`… évite les doublons. */
 export function idDepuisNom(nom, existants = []) {
+  existants = Array.isArray(existants) ? existants : [];
   const base = String(nom ?? '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'profil';
   if (!existants.includes(base)) return base;
@@ -91,6 +93,7 @@ export function allonge(gabarit) {
  * vide. Retourne un objet neuf : les données reçues ne sont jamais modifiées ni partagées.
  */
 export function normaliserProfil(donnees = {}) {
+  donnees = donnees ?? {};
   const kind = donnees.kind ?? 'PNJ';
   const attributsBruts = donnees.attributs ?? {};
   const attributs = {};
@@ -98,7 +101,7 @@ export function normaliserProfil(donnees = {}) {
   const im = donnees.immunites ?? {};
   const liste = v => copie(Array.isArray(v) ? v : []);
   return {
-    id: donnees.id ?? null,
+    id: donnees.id === '' || donnees.id === undefined ? null : donnees.id,
     nom: String(donnees.nom ?? '').trim(),
     kind,
     camp: donnees.camp ?? (kind === 'PJ' ? 'pj' : 'ennemi'),
@@ -123,13 +126,15 @@ export function normaliserProfil(donnees = {}) {
     },
     traits: liste(donnees.traits).map(t => ({ nom: String(t?.nom ?? ''), texte: String(t?.texte ?? '') })),
     attaques: liste(donnees.attaques).map(a => ({
+      ...(a ?? {}), // champs propres à l'attaque gardés (allonge +#, talent d'attaque…, p. 217)
       nom: String(a?.nom ?? ''),
       type: a?.type ?? 'melee',
       portee: a?.portee ?? null,
       bonus: nombreOuNull(a?.bonus) ?? 0,
       avantages: nombreOuNull(a?.avantages) ?? 0,
       degats: String(a?.degats ?? ''),
-      extra20: a?.extra20 ?? null
+      extra20: a?.extra20 ?? null,
+      allonge: nombreOuNull(a?.allonge) ?? 0 // « (allonge +#) » de la ligne d'attaque (p. 217)
     })),
     attaquesSpeciales: liste(donnees.attaquesSpeciales),
     actionsSpeciales: liste(donnees.actionsSpeciales),
@@ -142,7 +147,7 @@ export function normaliserProfil(donnees = {}) {
     afflictions: liste(donnees.afflictions).map(String),
     adversaireEpique: donnees.adversaireEpique === true,
     deuxTetes: donnees.deuxTetes === true,
-    aura: donnees.aura ?? null,
+    aura: donnees.aura === undefined || donnees.aura === null ? null : copie(donnees.aura),
     image: donnees.image ?? null,
     notes: String(donnees.notes ?? ''),
     source: donnees.source === null || donnees.source === undefined ? null : {
@@ -158,7 +163,7 @@ export function validerProfil(profil) {
   if (!String(profil.nom ?? '').trim()) erreurs.push('Le nom est obligatoire.');
   if (!KINDS.includes(profil.kind)) erreurs.push(`Genre de profil inconnu : ${profil.kind} (attendu : PJ, PNJ ou CREATURE).`);
   if (!CAMPS.includes(profil.camp)) erreurs.push(`Camp inconnu : ${profil.camp} (attendu : pj, allie, ennemi ou neutre).`);
-  if (!GABARITS.includes(profil.gabarit)) erreurs.push(`Gabarit inconnu : ${profil.gabarit} (p. 37).`);
+  if (!gabaritValide(profil.gabarit)) erreurs.push(`Gabarit inconnu : ${profil.gabarit} (p. 37).`);
   if (profil.effroi !== null && profil.effroi !== undefined && !EFFROIS.includes(profil.effroi)) {
     erreurs.push(`Effroi inconnu : ${profil.effroi} (attendu : effrayant ou terrifiant).`);
   }
@@ -169,8 +174,8 @@ export function validerProfil(profil) {
       erreurs.push(`L’attribut ${a} est un entier ou absent (« — », p. 217).`);
     }
   }
-  if (profil.armure !== null && profil.armure !== undefined && typeof profil.armure !== 'string') {
-    erreurs.push('L’armure est un id d’armure (p. 101) ou null.');
+  if (profil.armure !== null && profil.armure !== undefined && !ARMURES.some(a => a.id === profil.armure)) {
+    erreurs.push(`Armure inconnue : ${profil.armure} (table p. 101).`);
   }
   for (const at of profil.attaques ?? []) {
     if (!TYPES_ATTAQUE.includes(at?.type)) erreurs.push(`Type d’attaque inconnu : ${at?.type} (attendu : melee ou distance).`);
@@ -191,13 +196,16 @@ export function ajouterProfil(reserve, donnees) {
 }
 
 /** Fusionne `changements` (les attributs se fusionnent un à un). L'id ne change pas. */
-export function modifierProfil(reserve, id, changements) {
+export function modifierProfil(reserve, id, changements = {}) {
+  changements = changements ?? {};
   const ancien = trouverProfil(reserve, id);
   if (!ancien) throw new Error(`Profil introuvable : ${id}.`);
   if (changements.id !== undefined && changements.id !== id) throw new Error('L’id d’un profil ne se modifie pas.');
   const profil = normaliserProfil({
     ...ancien, ...changements, id,
     attributs: { ...ancien.attributs, ...(changements.attributs ?? {}) },
+    magie: changements.magie === undefined ? ancien.magie
+      : (changements.magie === null || ancien.magie === null ? changements.magie : { ...ancien.magie, ...changements.magie }),
     immunites: {
       degats: changements.immunites?.degats ?? ancien.immunites?.degats ?? [],
       afflictions: changements.immunites?.afflictions ?? ancien.immunites?.afflictions ?? []

@@ -140,6 +140,23 @@ test('réserve : ajouter (id tiré du nom, sans doublon), retrouver, modifier, s
   assert.equal(idDepuisNom('Mère de l’effroi'), 'mere-de-l-effroi');
 });
 
+test('contre-vérification O4 : allonge d’une attaque gardée, magie fusionnée, aura copiée, armure et id contrôlés', () => {
+  const p = normaliserProfil({ ...GOBELIN, attaques: [{ nom: 'Pique', type: 'melee', bonus: 2, degats: '2d6', allonge: 1, talent: 'Poison' }] });
+  assert.equal(p.attaques[0].allonge, 1);
+  assert.equal(p.attaques[0].talent, 'Poison');
+  const r = ajouterProfil(creerReserve(), { ...GOBELIN, id: 'm', magie: { puissance: 2, sorts: [{ id: 'a', rang: 0 }] } });
+  assert.deepEqual(trouverProfil(modifierProfil(r, 'm', { magie: { puissance: 3 } }), 'm').magie, { puissance: 3, sorts: [{ id: 'a', rang: 0 }] });
+  const aura = { rayonM: 5 };
+  const pa = normaliserProfil({ ...GOBELIN, aura });
+  aura.rayonM = 9;
+  assert.equal(pa.aura.rayonM, 5);
+  assert.ok(validerProfil(normaliserProfil({ ...GOBELIN, armure: 'cuir' })).length > 0);
+  assert.equal(ajouterProfil(creerReserve(), { ...GOBELIN, id: '' }).profils[0].id, 'gobelin');
+  assert.deepEqual(validerProfil(normaliserProfil({ ...GOBELIN, gabarit: '16' })), [], 'Gabarit entier au-delà de 10 admis');
+  assert.equal(normaliserProfil(null).nom, '');
+  assert.equal(idDepuisNom('Gobelin', null), 'gobelin');
+});
+
 test('module pur : seuls imports permis, ./regles.js et ./magie.js', () => {
   const src = readFileSync(new URL('../../../ombre/profils.js', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);

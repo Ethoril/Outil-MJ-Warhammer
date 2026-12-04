@@ -79,7 +79,7 @@ test('seuil : sort d’attaque contre la Défense ou un attribut ; utilitaire su
   assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible, { consentante: false }), { jet: true, seuil: 13 });
   assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible, { consentante: true }), { jet: false, seuil: null });
   assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible), { jet: false, seuil: null }, 'par défaut, la cible est consentante');
-  assert.deepEqual(seuilDuSort({ type: 'attaque', contre: 'volonte' }, { defense: 15 }), { jet: true, seuil: null }, 'attribut absent : vide');
+  assert.deepEqual(seuilDuSort({ type: 'attaque', contre: 'defense' }, { }), { jet: true, seuil: null }, 'Défense absente : vide');
 });
 
 test('magie noire : 1 Corruption à la découverte ; à l’apprentissage, 1 si le d6 est inférieur au total de sorts noirs appris (p. 111)', () => {
@@ -127,6 +127,19 @@ test('aura d’un sort ou d’un talent : rayon fixe, ou formule sur la Puissanc
   assert.equal(rayonAura({ rayonM: { rangPlus: 1 } }, { rang: 2 }), 3, 'rang du sort + 1 (Présence fatale)');
   assert.equal(rayonAura(null, { puissance: 3 }), null);
   assert.equal(rayonAura({ rayonM: null }, { puissance: 3 }), null, 'rayon non donné par le livre : vide');
+});
+
+test('contre-vérification O3 : immunité « — », Concentration sans plafond et perdue pour de bon, entrées invalides refusées', () => {
+  assert.deepEqual(seuilDuSort({ type: 'attaque', contre: 'intellect' }, { defense: 15, intellect: null }), { jet: false, seuil: null, immunise: true });
+  assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, { agilite: null }, { consentante: false }), { jet: false, seuil: null, immunise: true });
+  const libre = debutConcentration({ debutRound: 1 });
+  assert.equal(seConcentrer(libre, 9).finRound, 10, 'sans durée maximale, pas de plafond');
+  const perdue = perdreConcentration(libre, { volonteReussie: false });
+  assert.equal(perdreConcentration(perdue, { volonteReussie: true }).finie, true);
+  assert.equal(seConcentrer(perdue, 1).finRound, perdue.finRound);
+  assert.throws(() => corruptionApprentissage(undefined, 2), RangeError);
+  assert.throws(() => utilisationsParRang(2, ''), RangeError);
+  assert.throws(() => creerReserve([{ id: 'a' }], 2), RangeError);
 });
 
 test('module pur : seuls imports permis, ./regles.js et ./tour.js', () => {

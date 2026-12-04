@@ -86,8 +86,8 @@ const UTILISATIONS = Object.freeze([
  * (p. 112 ; Philosophie occulte p. 7) ; hors table : 0. RangeError hors de 0-10.
  */
 export function utilisationsParRang(puissance, rang) {
-  const p = Number(puissance);
-  const r = Number(rang);
+  const p = puissance === null || puissance === undefined || puissance === '' ? NaN : Number(puissance);
+  const r = rang === null || rang === undefined || rang === '' ? NaN : Number(rang);
   if (!Number.isInteger(p) || p < 0 || p > 10) throw new RangeError(`Puissance hors de 0-10 : ${puissance}`);
   if (!Number.isInteger(r) || r < 0 || r > 10) throw new RangeError(`Rang hors de 0-10 : ${rang}`);
   return UTILISATIONS[p][r] ?? 0; // '—' de la table = 0 utilisation (p. 112)
@@ -164,11 +164,15 @@ export function seuilDuSort(sort = {}, cible = {}, options = {}) {
   const c = cible || {};
   const s = sort || {};
   const valeur = (v) => (v === undefined || v === null ? null : v);
+  // p. 217 : une créature sans un attribut (« — ») est immunisée contre les effets qui le ciblent
+  const ATTR = ['force', 'agilite', 'intellect', 'volonte'];
   if (s.type === 'attaque') {
     const contre = s.contre || 'defense'; // p. 114 : Défense ou l'attribut nommé
+    if (ATTR.includes(contre) && valeur(c[contre]) === null) return { jet: false, seuil: null, immunise: true };
     return { jet: true, seuil: valeur(c[contre]) };
   }
   if (s.type === 'utilitaire' && options && options.consentante === false) {
+    if (valeur(c.agilite) === null) return { jet: false, seuil: null, immunise: true };
     return { jet: true, seuil: valeur(c.agilite) }; // p. 112 : contre l'Agilité de la cible non consentante
   }
   return { jet: false, seuil: null };
@@ -190,6 +194,8 @@ export function corruptionDecouverte(traditionId) {
  * celui qu'on vient d'apprendre compris (`totalSortsNoirsAppris`, passé par l'appelant).
  */
 export function corruptionApprentissage(d6, totalSortsNoirsAppris) {
+  const n = Number(d6);
+  if (d6 === null || d6 === undefined || d6 === '' || !Number.isInteger(n) || n < 1 || n > 6) throw new RangeError(`d6 attendu (1-6), reçu : ${d6}`);
   return (Number(d6) || 0) < (Number(totalSortsNoirsAppris) || 0) ? 1 : 0; // p. 111
 }
 
@@ -215,9 +221,10 @@ export function avantagesContreFolie(traditions) {
  * jusqu'à la fin du round suivant -> `finRound = debutRound + 1`.
  * Retourne `{ debutRound, maxRounds, finRound, finie: false }`.
  */
-export function debutConcentration({ debutRound = 0, maxRounds = 0 } = {}) {
+export function debutConcentration({ debutRound = 0, maxRounds = null } = {}) {
   const debut = Number(debutRound) || 0;
-  const max = Number(maxRounds) || 0;
+  // durée maximale en rounds ; absente : pas de plafond (null)
+  const max = maxRounds === null || maxRounds === undefined || maxRounds === '' ? null : Number(maxRounds);
   return { debutRound: debut, maxRounds: max, finRound: debut + 1, finie: false }; // p. 48, p. 113
 }
 
@@ -228,7 +235,8 @@ export function debutConcentration({ debutRound = 0, maxRounds = 0 } = {}) {
  */
 export function seConcentrer(effet, roundCourant) {
   const e = effet || {};
-  const plafond = (Number(e.debutRound) || 0) + (Number(e.maxRounds) || 0); // p. 113 : durée maximale
+  if (e.finie) return { ...e }; // une Concentration perdue ne se prolonge pas
+  const plafond = e.maxRounds === null || e.maxRounds === undefined ? Infinity : (Number(e.debutRound) || 0) + Number(e.maxRounds); // p. 113 : durée maximale
   const fin = Math.min((Number(roundCourant) || 0) + 1, plafond);
   return { ...e, finRound: Math.max(Number(e.finRound) || 0, fin) }; // se concentrer ne raccourcit jamais l'effet
 }
@@ -239,7 +247,8 @@ export function seConcentrer(effet, roundCourant) {
  * Retourne un NOUVEL effet, l'effet reçu est inchangé.
  */
 export function perdreConcentration(effet, { volonteReussie = false } = {}) {
-  return { ...(effet || {}), finie: !volonteReussie }; // p. 49
+  const e = effet || {};
+  return { ...e, finie: e.finie === true || !volonteReussie }; // p. 49 ; une Concentration perdue ne revient pas
 }
 
 // ---------------------------------------------------------------------------
