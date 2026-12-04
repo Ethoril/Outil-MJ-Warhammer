@@ -78,6 +78,7 @@ test('seuil : sort d’attaque contre la Défense ou un attribut ; utilitaire su
   assert.deepEqual(seuilDuSort({ type: 'attaque', contre: 'force' }, cible), { jet: true, seuil: 12 });
   assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible, { consentante: false }), { jet: true, seuil: 13 });
   assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible, { consentante: true }), { jet: false, seuil: null });
+  assert.deepEqual(seuilDuSort({ type: 'utilitaire' }, cible), { jet: false, seuil: null }, 'par défaut, la cible est consentante');
   assert.deepEqual(seuilDuSort({ type: 'attaque', contre: 'volonte' }, { defense: 15 }), { jet: true, seuil: null }, 'attribut absent : vide');
 });
 
@@ -100,6 +101,7 @@ test('Concentration : 1 round, prolongée jusqu’à la fin du prochain round, d
   assert.equal(loin.finRound, 8, 'plafond : debutRound + maxRounds');
   const plafond = seConcentrer({ ...e, finRound: 8 }, 8);
   assert.equal(plafond.finRound, 8);
+  assert.equal(seConcentrer({ ...e, finRound: 5 }, 3).finRound, 5, 'se concentrer ne raccourcit pas l’effet');
 });
 
 test('Concentration perdue sur un test de Volonté raté après dégâts ou Folie (p. 49)', () => {
