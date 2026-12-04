@@ -152,6 +152,14 @@ test('Adversaire épique : ses actions se jouent dans n’importe quelle phase, 
   assert.equal(fin.raison, 'plus-d-action');
 });
 
+test('Adversaire épique incapable d’agir (étourdi…) : ses actions attendent', () => {
+  const meg = { id: 'meg', camp: 'mj', adversaireEpique: true, afflictions: ['etourdi'] };
+  const r = utiliserActionEpique(nouveauRound([meg], { actionsEpiques: { meg: 2 } }), meg);
+  assert.equal(r.ok, false);
+  assert.equal(r.raison, 'incapable');
+  assert.equal(r.restantes, 2);
+});
+
 test('Adversaire épique sans tirage pour ce round : il joue un tour normal', () => {
   const megere = { id: 'meg', camp: 'mj', adversaireEpique: true };
   const e = phaseSuivante(nouveauRound([megere]));
