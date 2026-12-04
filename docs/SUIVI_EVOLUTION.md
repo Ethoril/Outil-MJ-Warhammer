@@ -10,6 +10,10 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## En cours — L’Ombre du Seigneur Démon (cadrage du 04/12/2026, rien de codé)
+
+Spec, questions au MJ et plan de lots : `docs/specs/ombre-seigneur-demon/` (branche `claude/project-thread-rllxqr`). Exploration des livres par Neon, vérifiée par Claude ; matériaux dans `tmp/ombre/` du dépôt principal. Les auras du module sont relevées dès la v1 pour le chantier G-7 de la carte.
+
 ## 4.3.3 — Trait d’attaque sur la carte pour Imperium et Cthulhu (publiée le 04/12/2026)
 
 Décision du MJ par sélecteur (03/12) : Imperium Maledictum et L’Appel de Cthulhu envoient `fx.attack` (contrat §9.3), comme Warhammer depuis la 4.3.0. Critères d’acceptation et tests écrits par Claude, code par Mistral Large 4 (deux lots), vérification par mutation par Claude, contre-vérification indépendante sur le compte Team (Opus), corrections de Claude.
