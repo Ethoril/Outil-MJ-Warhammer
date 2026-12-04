@@ -85,6 +85,16 @@ test('échec automatique imposé : total calculé mais reussi false', () => {
   assert.equal(r.jet20Plus, false);
 });
 
+test('cases de dés vides ou illisibles : jet incomplet ; d6 en trop ignorés (contre-vérification O1)', () => {
+  assert.equal(resoudreJet({ d20: '' }).complet, false);
+  assert.equal(resoudreJet({ d20: 0 }).complet, false);
+  assert.equal(resoudreJet({ d20: 21 }).complet, false);
+  assert.equal(resoudreJet({ d20: '12' }).total, 12);
+  assert.equal(resoudreJet({ d20: 10, avantages: 1, d6: ['x'] }).complet, false);
+  assert.equal(resoudreJet({ d20: 10, avantages: 1, d6: [7] }).complet, false);
+  assert.equal(resoudreJet({ d20: 10, avantages: 2, desavantages: 1, d6: [2, 6] }).total, 12, 'un seul d6 net : le premier');
+});
+
 // --- Afflictions (p. 41-42) ---------------------------------------------------------------
 
 const IDS_AFFLICTIONS = ['affaibli', 'assourdi', 'a-terre', 'aveugle', 'charme', 'contraint', 'effraye',
@@ -130,6 +140,10 @@ test('échecs automatiques : inconscient, endormi, stupéfait, surpris ; vulnér
   assert.equal(echecAutomatique(['vulnerable'], { attribut: 'perception' }), false);
   assert.equal(echecAutomatique(['affaibli'], { attribut: 'force' }), false);
   assert.equal(echecAutomatique([], { attribut: 'force' }), false);
+  assert.equal(echecAutomatique(['aveugle'], { attribut: 'perception', sens: 'vue' }), true);
+  assert.equal(echecAutomatique(['aveugle'], { attribut: 'perception', sens: 'ouie' }), false);
+  assert.equal(echecAutomatique(['assourdi'], { attribut: 'perception', sens: 'ouie' }), true);
+  assert.equal(echecAutomatique(['endormi'], { attribut: 'perception' }), true);
 });
 
 test('agir et se déplacer (p. 41-42)', () => {
@@ -160,12 +174,15 @@ test('attaques contre une créature affligée (p. 41-42)', () => {
   assert.deepEqual(avantagesContre(['immobilise'], { contre: 'volonte' }), { avantages: 1, desavantages: 0 });
   assert.deepEqual(avantagesContre(['stupefait'], { contre: 'defense' }), { avantages: 1, desavantages: 0 });
   assert.deepEqual(avantagesContre([], { contre: 'defense' }), { avantages: 0, desavantages: 0 });
+  assert.deepEqual(avantagesContre(['endormi'], { aPortee: true, contre: 'defense' }), { avantages: 1, desavantages: 0 }, 'endormi = à terre (p. 41)');
 });
 
 test('Vitesse : immobilisé 0, aveuglé 2 au plus, ralenti moitié et sans bonus (p. 41-42)', () => {
   assert.equal(vitesseEffective(10, ['immobilise'], { bonus: 4 }), 0);
   assert.equal(vitesseEffective(10, ['aveugle']), 2);
   assert.equal(vitesseEffective(1, ['aveugle']), 1, 'sauf si sa vitesse normale est inférieure');
+  assert.equal(vitesseEffective(1, ['aveugle'], { bonus: 4 }), 1, 'le bonus ne relève pas une vitesse normale inférieure à 2');
+  assert.equal(vitesseEffective(10, [], { bonus: -12 }), 0, 'jamais négative');
   assert.equal(vitesseEffective(10, ['ralenti'], { bonus: 4 }), 5);
   assert.equal(vitesseEffective(10, [], { bonus: 2 }), 12);
   assert.equal(toursLentsSeulement(['ralenti']), true);
@@ -224,6 +241,14 @@ test('neutralisé : à terre ; un PNJ meurt par défaut, un PJ est hors de comba
   assert.equal(pj.aTerre, true);
 });
 
+test('entrées hors règle : Santé absente refusée, montant négatif sans effet, appel à 0 sur un PNJ épargné', () => {
+  assert.throws(() => appliquerDegats({ montant: 3 }), RangeError);
+  assert.equal(appliquerDegats({ sante: 20, degats: 4, montant: -5 }).degats, 4);
+  const r = appliquerDegats({ sante: 20, degats: 20, montant: 0 });
+  assert.equal(r.mort, false, 'pas de seconde mort sans nouveaux dégâts');
+  assert.equal(r.neutralise, true);
+});
+
 test('dégâts reçus déjà neutralisé : mort (p. 40)', () => {
   const r = appliquerDegats({ sante: 20, degats: 20, montant: 1, pj: true });
   assert.equal(r.mort, true);
@@ -253,6 +278,14 @@ test('trois rounds hors de combat : inconscient 1d3 h, puis soigne 1 et affaibli
   assert.equal(r.inconscient1d3h, true);
   assert.equal(r.soin, 1);
   assert.equal(r.affaibli1min, true);
+});
+
+test('jet de destinée sans d6 lisible : incomplet, rien ne change ; état inconnu refusé', () => {
+  const r = jetDestinee({ etat: 'agonise' });
+  assert.equal(r.incomplet, true);
+  assert.equal(r.etat, 'agonise');
+  assert.equal(jetDestinee({}).etat, 'hors-de-combat');
+  assert.throws(() => jetDestinee({ etat: 'xx', d6: 6 }), RangeError);
 });
 
 test('jet de destinée en agonie : 1 mort, 6 hors de combat (p. 40)', () => {
@@ -309,6 +342,9 @@ test('Folie plafonnée à la Volonté ; au plafond, démence et l’effrayé du 
   assert.equal(r.folie, 11);
   assert.equal(r.fou, true);
   assert.equal(r.effrayeRounds, 0);
+  assert.equal(r.retirerEffroiFolie, true, '« vous perdez l’affliction effrayé due au cumul de Folie »');
+  assert.equal(gagnerFolie({ folie: 2, volonte: 12, gain: 0 }).effrayeRounds, 0, 'sans gain, rien');
+  assert.equal(gagnerFolie({ folie: 2, volonte: 12, gain: -3 }).folie, 2);
 });
 
 test('table des Démences sur 1d20 (p. 35)', () => {
