@@ -12,7 +12,7 @@
 
 ## En cours — L’Ombre du Seigneur Démon (cadrage du 04/12/2026, rien de codé)
 
-Spec, questions au MJ et plan de lots : `docs/specs/ombre-seigneur-demon/` (branche `claude/project-thread-rllxqr`). Exploration des livres par Neon, vérifiée par Claude ; matériaux dans `tmp/ombre/` du dépôt principal. Les auras du module sont relevées dès la v1 pour le chantier G-7 de la carte.
+Spec, décisions du MJ (04/12 : 1 case = 1 m, tout d’emblée, talents automatisés) et plan de lots : `docs/specs/ombre-seigneur-demon/` (branche `claude/project-thread-rllxqr`). Exploration des livres par Neon, vérifiée par Claude ; matériaux dans `tmp/ombre/` du dépôt principal. Les auras du module sont relevées dès la v1 pour le chantier G-7 de la carte.
 
 ## 4.3.3 — Trait d’attaque sur la carte pour Imperium et Cthulhu (publiée le 04/12/2026)
 

@@ -1,6 +1,7 @@
 # Plan — module L'Ombre du Seigneur Démon — 04/12/2026
 
-> Suit `spec.md`. Méthode des modules Cthulhu et Imperium : Claude maître d'œuvre (briefs,
+> Suit `spec.md` (décisions du MJ du 04/12/2026 au §9 : 1 case = 1 m, tout d'emblée, afflictions sur
+> la carte, talents automatisés, arbitrages par défaut, une case par d6). Méthode des modules Cthulhu et Imperium : Claude maître d'œuvre (briefs,
 > tests d'acceptation écrits **avant** le code, vérification, contre-vérification de fidélité aux
 > livres) ; code par Mistral Large 4 (jusqu'au 23/12/2026) ; vérification indépendante par le
 > compte Team ; lots mécaniques de catalogue par script déterministe. Un lot = une session neuve,
@@ -31,20 +32,24 @@ Rien de commun n'est extrait d'un autre jeu : le moteur d20 n'a pas de parent da
 
 | Lot | Contenu | Exécutant | Vérif. | Dépend de |
 |---|---|---|---|---|
-| **O0** | Si Q3 = oui : 7 marqueurs d'afflictions dans la carte **et** dans `MARQUEURS_CARTE` de `js/core/map-link-protocol.js`, deux copies du contrat amendées (version 3 inchangée) ; carte publiée avant l'outil | Mistral (deux dépôts) | Team | — |
+| **O0** | 7 marqueurs d'afflictions dans la carte **et** dans `MARQUEURS_CARTE` de `js/core/map-link-protocol.js`, deux copies du contrat amendées (version 3 inchangée) ; carte publiée avant l'outil | Mistral (deux dépôts) | Team | — |
 | **O1** | `regles.js` : CA2, CA4, CA5, CA6, équipement (pur, tests d'abord) | Mistral | Team Opus | — |
 | **O2** | `tour.js` : CA3, **et le contrat d'horloge** partagé avec la magie (transitions, file de fin de round, résolution avant le 1er round, durées « fin du round » / « 1 round ») | Mistral | Team Opus | O1 |
 | **O3** | `magie.js` : table, utilisations, Sacrifice, magie noire, Concentration, champ `aura` (CA7) | Mistral | Team Opus | O2 |
 | **O4** | `profils.js` : schéma des PJ, PNJ, créatures, sorts, armes (le format que les catalogues remplissent) | Mistral | Team Opus | O1 |
-| **O5a** | Catalogue armes, armures, équipement LDB p. 99-109 | script, Mistral | Claude (script de pages) | O4 |
+| **O5a** | Catalogue armes, armures, équipement (LDB p. 99-109, puis CMP, ARC, suppléments) | script, Mistral | Claude (script de pages) | O4 |
 | **O5b** | Bestiaire LDB p. 218-274 (~130 fiches) : script d'extraction des blocs, puis correction | script, Gemini API | Claude (script) + Team Sonnet | O4 |
 | **O5c** | Sorts LDB ch. 7 et sorts de voies, avec `aura` relevée | script, Gemini API | Claude (script) + Team Sonnet | O3, O4 |
+| **O5d** | Sorts de Philosophie occulte (762, rangs 0-10), puis SEC, CMP, ARC, VIC, AT2, avec `aura` ; découpé par tradition | script, Gemini API | Claude (script) + Team Sonnet | O5c |
+| **O5e** | Créatures et PNJ des suppléments et scénarios (SEC, CMP, PHI, ARC, AT1, AT2, ECR, EPF, AVT, ADN, QNT, MIS) ; découpé par livre | script, Gemini API | Claude (script) + Team Sonnet | O5b |
+| **O5f** | Talents des voies et ascendances (tous les livres) en données, avec leur effet chiffré quand il touche un jet, un dégât, la Défense, la Vitesse ou une action (CA11) ; découpé par livre | Mistral | Claude (fidélité) + Team | O4 |
+| **O6e** | Moteur des talents : application des effets chiffrés de O5f dans les jets et la rencontre | Mistral | Team Opus | O5f, O6b |
 | **O6a** | `rencontre.js` (1) : composer, tours, actions, attaques, dégâts | Mistral | Team Opus | O2, O4 |
 | **O6b** | `rencontre.js` (2) : sorts, Folie, Corruption, fin de round, annuler/rétablir, journal | Mistral | Team Opus | O3, O6a |
 | **O6c** | `saisie-des.js` : cases d20 et d6 + « Lancer » (Q6) | Mistral | Team | O1 |
 | **O6d** | `seance.js` : sauvegarde IndexedDB isolée (`outil-mj-ombre-v1`, `ombre.`), export / import | Mistral | Team | O6a |
 | **O7** | `projection-carte.js` (CA9), `fx.attack`, auras en rappel | Mistral | Team | O6a, O0 |
-| **O8a/b** | Interface (`index.html`, `app.js`, css) sur le modèle de Warhammer, Bibliothèque des catalogues, **branchement de la liaison carte**, registre, SW | Mistral (2 passes) | Team + captures | O5a-c, O6a-d, O7 |
+| **O8a/b** | Interface (`index.html`, `app.js`, css) sur le modèle de Warhammer, Bibliothèque des catalogues, **branchement de la liaison carte**, registre, SW | Mistral (2 passes) | Team + captures | O5a-f, O6a-e, O7 |
 | **O9** | Parcours navigateur des six PNJ de test (CA10), recette par Playwright | Team | Claude | O8 |
 | **O10** | Recette du MJ, `publie: true`, notes de version, publication | Claude | — | feu vert |
 
@@ -62,8 +67,7 @@ se coupent avant 12 min de Mistral (leçon d'Imperium).
 
 ## 4. Après la v1
 
-v2 : suppléments (PHI d'abord, pour les PNJ de scénario qui l'utilisent), talents automatisés,
-objets enchantés. Puis G-7 côté carte (lot 3 : `mj.aura`) : le module émet les auras qu'il
+Objets enchantés et reliques en données si l'usage le demande. Puis G-7 côté carte (lot 3 : `mj.aura`) : le module émet les auras qu'il
 suit déjà (spec §5), la carte publiée avant l'outil.
 
 ## 5. Reprise

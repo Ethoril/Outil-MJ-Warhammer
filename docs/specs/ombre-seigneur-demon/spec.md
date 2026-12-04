@@ -1,6 +1,7 @@
 # Spec — module L'Ombre du Seigneur Démon (4e jeu de l'outil MJ) — 04/12/2026
 
-> **Statut : cadrage, rien n'est codé.** Questions au MJ au §9, plan de lots dans `plan.md`.
+> **Statut : cadrage validé par le MJ le 04/12/2026 (décisions au §9), rien n'est codé.**
+> Plan de lots dans `plan.md`.
 > Pages : **page imprimée** du livre (la page PDF vaut page imprimée + 2 pour les livres
 > reliés, page imprimée = page PDF pour l'écran et les scénarios courts). Sigles du §0.
 > Exploration complète, citations vérifiées : `tmp/ombre/EXPLORATION.md` (non versionné,
@@ -132,13 +133,16 @@ Moyenne 20 m, Longue 100 m, Extrême 500 m ; **sur une grille, une case = 1 m** 
 
 ## 4. Périmètre
 
-**Dans le module (v1)** : registre du chapeau, page `ombre/`, profils PJ saisis à la main,
-PNJ et créatures du bestiaire LDB, rencontre complète (§2), magie LDB, armes et armures LDB,
-liaison carte, sauvegarde et export comme Imperium.
+**Dans le module (v1, décision du MJ du 04/12 : tout d'emblée)** : registre du chapeau, page
+`ombre/`, profils PJ saisis à la main, rencontre complète (§2), liaison carte, sauvegarde et
+export comme Imperium ; **catalogues de tous les livres** : sorts (LDB et suppléments, dont les
+762 de Philosophie occulte, rangs 0 à 10), créatures et PNJ (LDB, SEC, CMP, PHI, ARC, AT1, AT2,
+scénarios), armes, armures et équipement ; **talents des voies et des ascendances automatisés**
+quand ils touchent un jet, un dégât, une Défense, une Vitesse ou une action (les autres en
+texte avec leur page) ; objets enchantés et reliques en texte avec leur page.
 
-**v2 (après la recette de la v1)** : sorts et créatures des suppléments (PHI, SEC, CMP, ARC,
-AT1, AT2), talents des voies automatisés, objets enchantés et reliques, branchement des auras
-sur G-7.
+**Après la v1** : branchement des auras sur G-7 (lot 3 de la carte), `mj.impactQuery` et
+`map.ran` / `map.turnReset`.
 
 **Hors outil** : création et progression des PJ (voies, niveaux), voyage, trésors, monde.
 
@@ -193,13 +197,16 @@ Conséquences pour ce module :
 - **CA7** Magie : utilisations restantes par sort d'après (Puissance, rang), décomptées au
   lancement et rendues au repos ; jet d'attaque de sort ; durées en rounds ; Concentration et
   son test de Volonté ; aura notée et rappelée (§5).
-- **CA8** Bestiaire LDB complet (créatures p. 218-260, personnages et archétypes p. 261-268,
-  créatures du scénario p. 270-274), armes et armures p. 100-104, sorts du ch. 7 et 8 sorts de
-  voies (p. 56-96) : chaque entrée cite sa page, un champ absent du livre reste vide.
+- **CA8** Catalogues complets : bestiaire LDB (créatures p. 218-260, personnages et archétypes
+  p. 261-268, scénario p. 270-274) et créatures des suppléments et scénarios ; armes, armures et
+  équipement (LDB p. 100-104 et suppléments) ; sorts de tous les livres ; talents des voies et
+  ascendances (LDB, VIC, SEC, CMP, PHI, ARC, AT1, AT2) : chaque entrée cite sa page, un champ absent du livre reste vide.
 - **CA9** Carte : `sizeCells` = Gabarit arrondi au supérieur (1 minimum), `speedCells` = Vitesse
   effective (1 case = 1 m), `runCells` = double (Sprinter), `hp` = Santé − dégâts, `health`,
   marqueurs des afflictions qui en ont un, `fx.attack`, `fx.wound`, `fx.death`, `mj.turn`.
 - **CA10** Les six PNJ de test (§8) se jouent de bout en bout dans un parcours navigateur.
+- **CA11** Talents : chaque talent qui touche un jet, un dégât, la Défense, la Vitesse ou une
+  action s'applique dans la rencontre quand le profil l'a ; les autres s'affichent avec leur page.
 
 ## 7. Contraintes
 
@@ -218,10 +225,20 @@ Pas d'autre jeu touché que par le registre. La carte est publiée avant l'outil
 | Puzu (100) | AVT p. 6 | aura d'ombre 2 m, relève un mort en fin de round suivant, possession liée à la Folie |
 | Nymiane (50) | ECR p. 8 | charme, déplacement forcé des charmés, Adversaire épique, Puissance 5 |
 
-Abalard cite des sorts de Philosophie occulte : en v1, ses sorts hors LDB sont saisis avec le
-profil (texte et page), sans entrer au catalogue.
+Abalard cite des sorts de Philosophie occulte : ils viennent du catalogue (v1 complète).
 
-## 9. Questions au MJ (réponses par défaut = recommandation)
+## 9. Décisions du MJ (04/12/2026, par sélecteur)
+
+| Question | Décision |
+|---|---|
+| 1. Échelle | **1 case = 1 m** |
+| 2. Périmètre | **Tout d'emblée** (suppléments en v1) |
+| 3. Afflictions sur la carte | **Oui**, lot carte publié avant l'outil |
+| 4. Talents des PJ | **Automatisés dès la v1** |
+| 5. Arbitrages de texte | **Tous les défauts** ci-dessous |
+| 6. Saisie des avantages | **Une case par d6** |
+
+Texte des questions, tel que posé :
 
 1. **Échelle sur la carte.** 1 case = 1 m comme le livre (p. 193) : un humain occupe 1 case et
    avance de 10 (défaut) ; ou 2 m par case comme Warhammer (un gobelin et un humain identiques,
