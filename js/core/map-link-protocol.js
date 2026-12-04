@@ -57,7 +57,9 @@ const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
  * un marqueur inconnu. Un jeu qui en veut d'autres passe d'abord par un lot dans la carte.
  */
 export const MARQUEURS_CARTE = Object.freeze(['prone', 'stunned', 'unconscious', 'blinded', 'deafened', 'bleeding', 'surprised',
-  'entangled', 'ablaze', 'broken', 'poisoned', 'fatigued', 'tainted', 'fear', 'terror', 'frenzy']);
+  'entangled', 'ablaze', 'broken', 'poisoned', 'fatigued', 'tainted', 'fear', 'terror', 'frenzy',
+  // L'Ombre du Seigneur Démon (contrat §5, révision du 04/12/2026) : afflictions du livre de base p. 41-42
+  'weakened', 'charmed', 'compelled', 'diseased', 'slowed', 'dazed', 'defenseless']);
 const KNOWN_MARKERS = new Set(MARQUEURS_CARTE);
 
 /** Retire les marqueurs inconnus de la carte (`markers` et `markerLevels`) ; rend l'objet tel quel s'il n'y en a pas. */

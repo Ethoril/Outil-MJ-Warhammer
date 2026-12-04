@@ -33,8 +33,7 @@ test('CA6 — le protocole ne charge que les constantes partagées de la liaison
 });
 
 test('CA9 — les 16 marqueurs du contrat §5, liste figée', () => {
-  assert.deepEqual([...MARQUEURS_CARTE].sort(), ['ablaze', 'bleeding', 'blinded', 'broken', 'deafened', 'entangled', 'fatigued', 'fear', 'frenzy',
-    'poisoned', 'prone', 'stunned', 'surprised', 'tainted', 'terror', 'unconscious']);
+  assert.deepEqual([...MARQUEURS_CARTE].sort(), ['ablaze', 'bleeding', 'blinded', 'broken', 'charmed', 'compelled', 'dazed', 'deafened', 'defenseless', 'diseased', 'entangled', 'fatigued', 'fear', 'frenzy', 'poisoned', 'prone', 'slowed', 'stunned', 'surprised', 'tainted', 'terror', 'unconscious', 'weakened']);
   assert.ok(Object.isFrozen(MARQUEURS_CARTE));
 });
 

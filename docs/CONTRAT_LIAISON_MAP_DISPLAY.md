@@ -12,6 +12,7 @@ Révision du 24/11/2026 : la carte **se souvient** de la case d'un pion lié ret
 Révision du 27/11/2026 : nouveau message `fx.attack { attackerRef, targetRef, outcome, damage? }`, l'issue d'une attaque montrée sur la carte (§9.3). **Ajout compatible** : une carte qui ne le connaît pas l'ignore, un jeu qui ne le fournit pas ne l'envoie pas ; la version du protocole reste **3**. Arbitré par le mainteneur le même jour, nom et cinq issues comprises.
 Révision du 27/11/2026 : le point d'impact se vise en **deux temps** — le clic du MJ **pose** le cercle sur la table, visible des joueurs, qu'il replace autant qu'il veut, et c'est une **validation** qui envoie l'unique `map.impact` (§10.1). Demandée par le mainteneur le même jour. **Comportement de la carte seule** : aucun message ni champ ne change, l'outil MJ attend la même réponse — simplement plus tard — et la version du protocole reste **3**.
 Révision du 04/12/2026 : le texte rejoint le code des deux côtés, sans rien changer aux messages ni aux champs, la version du protocole reste **3** : démontage, le cavalier est posé par la carte sur la case libre adjacente (§8.2, décision du MJ à la recette du 06/11/2026) ; `null` admis pour `sizeCells`, `speedCells`, `runCells` et `visionDim`, émis par L'Appel de Cthulhu et Imperium Maledictum (§4) ; `damage: 0` de `fx.attack` (§9.3) ; Imperium Maledictum et L'Appel de Cthulhu émettent `fx.attack` (outil MJ 4.3.3).
+Révision du 04/12/2026 : sept marqueurs ajoutés pour L'Ombre du Seigneur Démon (§5), ajout compatible, la version reste 3.
 Copie identique dans les deux dépôts :
 - `Outil MJ Warhammer/docs/CONTRAT_LIAISON_MAP_DISPLAY.md` ;
 - `rpg-map-display/docs/CONTRAT-LIAISON-OUTIL-MJ.md`.
@@ -156,6 +157,13 @@ Les états de l'outil MJ sont reconnus par leur clé repliée (sans accents, en 
 | Peur (test raté, en cours) | `fear` |
 | Terreur (en cours) | `terror` |
 | Frénésie active | `frenzy` |
+| Affaibli (L'Ombre) | `weakened` (**nouveau**) |
+| Charmé (L'Ombre) | `charmed` (**nouveau**) |
+| Contraint (L'Ombre) | `compelled` (**nouveau**) |
+| Malade (L'Ombre) | `diseased` (**nouveau**) |
+| Ralenti (L'Ombre) | `slowed` (**nouveau**) |
+| Stupéfait (L'Ombre) | `dazed` (**nouveau**) |
+| Vulnérable (L'Ombre) | `defenseless` (**nouveau**) |
 
 Les états de talents, de sorts ou d'origine maison, ainsi que « Blessé », **ne partent pas** vers la carte : la santé couvre déjà la blessure.
 
