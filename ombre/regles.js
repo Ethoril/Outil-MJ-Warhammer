@@ -31,6 +31,13 @@ export function netAvantages(avantages = 0, desavantages = 0) {
   return { avantages: 0, desavantages: 0 };
 }
 
+/** Un d6 lisible : entier de 1 à 6 (une case vide ou illisible compte comme un dé manquant). */
+function estD6(v) {
+  if (v === null || v === undefined || v === '') return false;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 1 && n <= 6;
+}
+
 /**
  * Résout un jet de d20 (p. 31-33).
  * - test : `d20 + modificateur + bonus ≥ seuil` (seuil 10 par défaut, p. 31) ;
@@ -45,9 +52,11 @@ export function netAvantages(avantages = 0, desavantages = 0) {
 export function resoudreJet({ d20 = null, modificateur: mod = 0, bonus = 0, avantages = 0, desavantages = 0, d6 = [], seuil = 10, echecAuto = false } = {}) {
   const net = netAvantages(avantages, desavantages); // p. 32 : annulation un pour un
   const nbDes = Math.max(net.avantages, net.desavantages); // chaque dé net est un d6 (p. 32)
-  const des = Array.isArray(d6) ? d6.map(Number) : (d6 === null || d6 === undefined ? [] : [Number(d6)]);
+  const brut = Array.isArray(d6) ? d6 : (d6 === null || d6 === undefined ? [] : [d6]);
+  // seuls les d6 lisibles (1 à 6) comptent, et pas plus que de dés nets (p. 32)
+  const des = brut.filter(estD6).map(Number).slice(0, nbDes);
   const desManquants = Math.max(0, nbDes - des.length);
-  const d20Valide = d20 !== null && d20 !== undefined && Number.isFinite(Number(d20));
+  const d20Valide = d20 !== null && d20 !== undefined && d20 !== '' && Number.isInteger(Number(d20)) && Number(d20) >= 1 && Number(d20) <= 20;
   const complet = d20Valide && desManquants === 0;
   const meilleurD6 = des.length > 0 ? Math.max(...des) : null; // on garde le meilleur d6 (p. 32)
   let total = null;
@@ -109,7 +118,9 @@ export const AFFLICTIONS = Object.freeze({
 /** Normalise une liste d'afflictions : absente = vide ; une même affliction ne se cumule pas (p. 41-42). */
 function listeAfflictions(afflictions) {
   if (!Array.isArray(afflictions)) return [];
-  return [...new Set(afflictions)];
+  const l = new Set(afflictions);
+  if (l.has('endormi')) { l.add('a-terre'); l.add('inconscient'); } // endormi = à terre et inconscient (p. 41)
+  return [...l];
 }
 
 /**
@@ -129,12 +140,15 @@ export function desavantagesDesAfflictions(afflictions, { sourceEnVue = false, t
 
 /**
  * Échec automatique du test (p. 41-42) : inconscient, endormi, stupéfait, surpris ;
- * vulnérable sauf test de Perception.
+ * vulnérable sauf test de Perception ; aveuglé pour la Perception qui dépend de la vue,
+ * assourdi pour la Perception qui sert à écouter (`sens` : 'vue' ou 'ouie').
  */
-export function echecAutomatique(afflictions, { attribut = null } = {}) {
+export function echecAutomatique(afflictions, { attribut = null, sens = null } = {}) {
   const l = listeAfflictions(afflictions);
   if (l.some(id => id === 'inconscient' || id === 'endormi' || id === 'stupefait' || id === 'surpris')) return true;
   if (l.includes('vulnerable') && attribut !== 'perception') return true;
+  if (attribut === 'perception' && sens === 'vue' && l.includes('aveugle')) return true; // p. 41
+  if (attribut === 'perception' && sens === 'ouie' && l.includes('assourdi')) return true; // p. 41
   return false;
 }
 
@@ -194,8 +208,8 @@ export function vitesseEffective(vitesse, afflictions = [], { bonus = 0 } = {}) 
   if (l.includes('immobilise')) return 0; // Vitesse 0 (p. 42)
   const v = Number(vitesse) || 0;
   let res = l.includes('ralenti') ? Math.floor(v / 2) : v + (Number(bonus) || 0); // ralenti : moitié, sans bonus (p. 42)
-  if (l.includes('aveugle')) res = Math.min(res, 2); // aveuglé : 2 au plus (p. 41)
-  return res;
+  if (l.includes('aveugle')) res = Math.min(res, Math.min(2, v)); // aveuglé : 2, sauf vitesse normale inférieure (p. 41)
+  return Math.max(0, res);
 }
 
 /** Ralenti n'autorise que les tours lents (p. 42). */
@@ -241,8 +255,9 @@ export function demiDegats(montant) {
  */
 export function appliquerDegats({ sante = 0, degats = 0, montant = 0, pj = false, pnjSurvit = false, corruption = 0 } = {}) {
   const s = Number(sante) || 0;
-  const avant = Number(degats) || 0;
-  const m = Number(montant) || 0;
+  if (!(s > 0)) throw new RangeError(`Santé absente ou nulle : ${sante}`);
+  const avant = Math.max(0, Number(degats) || 0);
+  const m = Math.max(0, Number(montant) || 0); // un soin n'est pas un montant de dégâts négatif
   const nouveau = Math.min(s, avant + m); // dégâts cumulés, plafonnés à la Santé (p. 39)
   let mort = false;
   let causeMort = null;
@@ -257,14 +272,15 @@ export function appliquerDegats({ sante = 0, degats = 0, montant = 0, pj = false
   let aTerre = false;
   let horsDeCombat = false;
   let inconscient1d3h = false;
-  if (neutralise) {
+  if (neutralise && avant < s) {
+    // la neutralisation se produit maintenant (un appel sans nouveaux dégâts ne la rejoue pas)
     aTerre = true; // la créature tombe à terre (p. 40)
     if (!mort && Number(corruption) >= 9) {
       mort = true;
       causeMort = 'corruption'; // Corruption 9+ : mort dès la neutralisation (p. 36)
     } else if (!mort) {
       if (pj) horsDeCombat = true; // PJ : hors de combat (p. 40, p. 217)
-      else if (pnjSurvit) inconscient1d3h = true; // PNJ épargné : inconscient 1d3 h (p. 217)
+      else if (pnjSurvit) inconscient1d3h = true; // PNJ épargné : inconscient 1d3 h (p. 40)
       else {
         mort = true;
         causeMort = 'pnj-neutralise'; // PNJ neutralisé : mort par défaut (p. 40, p. 217)
@@ -291,8 +307,10 @@ export function appliquerDegats({ sante = 0, degats = 0, montant = 0, pj = false
  *   rounds sans résultat : inconscient 1d3 h, soigne 1 et affaibli 1 min ;
  * - agonise : 1 mort ; 6 retour hors de combat ; sinon toujours agonise.
  */
-export function jetDestinee({ etat = 'hors-de-combat', d6 = 0, roundsHorsDeCombat = 0, corruption = 0 } = {}) {
-  const eff = (Number(d6) || 0) - effetsCorruption(corruption).malusDestinee;
+export function jetDestinee({ etat = 'hors-de-combat', d6 = null, roundsHorsDeCombat = 0, corruption = 0 } = {}) {
+  if (etat !== 'hors-de-combat' && etat !== 'agonise') throw new RangeError(`Jet de destinée sans objet pour l'état « ${etat} »`);
+  if (!estD6(d6)) return { etat, incomplet: true, soin: 0, affaibli1min: false, inconscient1d3h: false, roundsHorsDeCombat: Number(roundsHorsDeCombat) || 0 };
+  const eff = Number(d6) - effetsCorruption(corruption).malusDestinee;
   const base = { soin: 0, affaibli1min: false, inconscient1d3h: false, roundsHorsDeCombat: 0 };
   if (etat === 'agonise') {
     if (eff <= 1) return { etat: 'mort', ...base }; // 1 : mort (p. 40) ; 0 avec le malus de Corruption
@@ -344,11 +362,13 @@ export function gagnerFolie({ folie = 0, volonte = 10, gain = 0, effraye = false
   const f = Number(folie) || 0;
   const v = Number(volonte) || 0;
   const g = Number(gain) || 0;
+  if (!(g > 0)) return { folie: f, effrayeRounds: 0, testVolonteSinonStupefait: false, fou: false, retirerEffroiFolie: false };
   const nouvelle = Math.min(v, f + g); // Folie plafonnée à la Volonté (p. 35)
   const fou = g > 0 && f + g >= v;
-  if (fou) return { folie: nouvelle, effrayeRounds: 0, testVolonteSinonStupefait: false, fou: true };
-  if (effraye) return { folie: nouvelle, effrayeRounds: nouvelle, testVolonteSinonStupefait: true, fou: false }; // effrayé de nouveau, et « également » stupéfait 1 round sans succès au test de Volonté (p. 35)
-  return { folie: nouvelle, effrayeRounds: nouvelle, testVolonteSinonStupefait: false, fou: false }; // effrayé autant de rounds que la nouvelle Folie (p. 35)
+  // au plafond : « vous perdez l'affliction effrayé due au cumul de Folie » (p. 35)
+  if (fou) return { folie: nouvelle, effrayeRounds: 0, testVolonteSinonStupefait: false, fou: true, retirerEffroiFolie: true };
+  if (effraye) return { folie: nouvelle, effrayeRounds: nouvelle, testVolonteSinonStupefait: true, fou: false, retirerEffroiFolie: false }; // effrayé de nouveau, et « également » stupéfait 1 round sans succès au test de Volonté (p. 35)
+  return { folie: nouvelle, effrayeRounds: nouvelle, testVolonteSinonStupefait: false, fou: false, retirerEffroiFolie: false }; // effrayé autant de rounds que la nouvelle Folie (p. 35)
 }
 
 const D = (id, libelle) => Object.freeze({ id, libelle, page: 35 });
