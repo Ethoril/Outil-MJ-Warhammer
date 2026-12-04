@@ -271,3 +271,12 @@ Texte des questions, tel que posé :
 6. **Saisie des avantages.** Une case par d6 d'avantage ou de désavantage, remplies ensemble par
    « Lancer », l'outil garde le meilleur (défaut, fidèle aux dés de la table) ; ou une seule case
    « meilleur d6 ».
+
+### Arbitrages complémentaires du MJ (04/12/2026, pendant les lots O1 à O4)
+
+- Armure lourde : −2 Vitesse en permanence (p. 100), pas seulement pour nager.
+- Ralenti : Vitesse divisée par 2, arrondie à l'inférieur (p. 42).
+- Adversaire épique : ses 1d3 + 1 actions remplacent son tour normal (p. 247).
+- Magie noire : le total de sorts noirs appris compte celui qu'on vient d'apprendre (p. 111).
+- Une utilisation de sort se dépense dès le lancement, même si l'attaque rate (p. 112).
+- Armure à valeur fixe : elle remplace la Défense, même plus basse que l'Agilité (p. 100 : « Remplace votre Défense »).
