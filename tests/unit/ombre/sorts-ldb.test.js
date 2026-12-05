@@ -14,7 +14,7 @@ const VOIES = ['exorciste', 'magicien', 'necromancien', 'sorcelieur', 'sorcier',
 test('341 sorts de tradition (11 par tradition, p. 115-150) et 8 sorts de voie (p. 56-96)', () => {
   const deTradition = SORTS_LDB.filter(s => !s.voie);
   assert.equal(deTradition.length, 341);
-  for (const t of TRADITIONS) assert.equal(deTradition.filter(s => s.tradition === t.id).length, 11, t.id);
+  for (const t of TRADITIONS.filter(x => x.livre === 'LDB')) assert.equal(deTradition.filter(s => s.tradition === t.id).length, 11, t.id);
   const deVoie = SORTS_LDB.filter(s => s.voie);
   assert.deepEqual(deVoie.map(s => s.voie).sort(), VOIES);
   for (const s of deVoie) assert.ok(s.source.page >= 56 && s.source.page <= 96, `${s.nom} p. ${s.source.page}`);

@@ -13,15 +13,17 @@ import {
 } from '../../../ombre/magie.js';
 
 test('31 traditions du livre de base avec leur attribut ; magie noire : Interdit, Malédiction, Nécromancie (p. 111)', () => {
-  assert.equal(TRADITIONS.length, 31);
-  const int = TRADITIONS.filter(t => t.attribut === 'intellect').map(t => t.id).sort();
-  const vol = TRADITIONS.filter(t => t.attribut === 'volonte').map(t => t.id).sort();
+  // les 31 traditions du livre de base ; Philosophie occulte en ajoute 11 (sorts-phi.test.js)
+  const TRADITIONS_LDB = TRADITIONS.filter(t => t.livre === 'LDB');
+  assert.equal(TRADITIONS_LDB.length, 31);
+  const int = TRADITIONS_LDB.filter(t => t.attribut === 'intellect').map(t => t.id).sort();
+  const vol = TRADITIONS_LDB.filter(t => t.attribut === 'volonte').map(t => t.id).sort();
   assert.deepEqual(int, ['arcanique', 'combat', 'divination', 'enchantement', 'illusion', 'interdit', 'invocation', 'malediction',
     'necromancie', 'ombre', 'protection', 'runique', 'technomancie', 'telepathie', 'teleportation', 'temps'].sort());
   assert.deepEqual(vol, ['air', 'alteration', 'celeste', 'chant', 'chaos', 'destruction', 'eau', 'feu', 'nature', 'primordiale',
     'tempete', 'terre', 'theurgie', 'transformation', 'vie'].sort());
-  assert.deepEqual(TRADITIONS.filter(t => t.magieNoire).map(t => t.id).sort(), ['interdit', 'malediction', 'necromancie']);
-  for (const t of TRADITIONS) assert.equal(t.page, 111, t.id);
+  assert.deepEqual(TRADITIONS_LDB.filter(t => t.magieNoire).map(t => t.id).sort(), ['interdit', 'malediction', 'necromancie']);
+  for (const t of TRADITIONS_LDB) assert.equal(t.page, 111, t.id);
   assert.equal(traditionDe('feu').libelle, 'Feu');
   assert.equal(traditionDe('teleportation').libelle, 'Téléportation');
   assert.equal(traditionDe('inconnue'), null);
