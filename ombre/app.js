@@ -27,6 +27,7 @@ import { ARMES_LDB } from './donnees/armes-ldb.js';
 import { BESTIAIRE_LDB } from './donnees/bestiaire-ldb.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
 import { ASCENDANCES_LDB } from './donnees/ascendances-ldb.js';
+import { esc, libelleSource, optionsAscendance } from './presentation.js';
 
 const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
@@ -39,8 +40,6 @@ const PHASE_LIB = {
   'lent-mj': 'tours lents du MJ',
   'fin-de-round': 'fin de round'
 };
-const LIBELLE_LIVRE = { LDB: 'Livre de base', PHI: 'Philosophie occulte', VIC: 'Victimes du Seigneur Démon', SEC: 'Secrets du Seigneur Démon', CMP: 'Compagnon du Seigneur Démon', AT2: 'Atlas du Seigneur Démon vol. 2', ARC: 'Arcanes du Seigneur Démon' };
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // --- Voies et talents des PJ (livre de base, p. 55+) -------------------------------------------------------------------
 // `VOIES_LDB` : voies de rang 'novice' (niveaux 1, 2, 5, 8), 'expert' (3, 6, 9) et 'maitre' (7, 10), avec
@@ -459,7 +458,7 @@ function lancerInterface() {
     const compo = p.kind === 'PJ'
       ? `<label><input type="checkbox" data-compo="${esc(p.id)}"${c.n ? ' checked' : ''}> dans la rencontre</label>`
       : `<label>× <input type="number" min="0" max="99" value="${c.n}" data-compo="${esc(p.id)}" aria-label="Nombre de ${esc(p.nom)} dans la rencontre"></label>`;
-    const source = p.source ? `${LIBELLE_LIVRE[p.source.livre] ?? esc(p.source.livre)} p. ${p.source.page ?? '?'}` : '';
+    const source = p.source ? `${libelleSource(p.source) || `${esc(p.source.livre)} p. ?`}` : '';
     const infos = [
       LIBELLE_KIND[p.kind] ?? esc(p.kind),
       p.difficulte !== null && p.difficulte !== undefined ? `Difficulté ${p.difficulte}` : null,
@@ -510,7 +509,7 @@ function lancerInterface() {
       <label class="large">Attaques, une par ligne, format du livre (« Épéé (mêlée) +5 (1d6 + 2) »)<textarea name="attaques" rows="4" placeholder="Épée (mêlée) +5 (1d6 + 2)">${esc(attaquesTexte)}</textarea></label>
       <fieldset id="bloc-voies"><legend>Voies et niveau (PJ, p. 55+)</legend>
         <div class="champs">
-          <label>Ascendance <select name="ascendance"><option value="">aucune</option>${ASCENDANCES_LDB.map(a => `<option value="${esc(a.id)}"${a.id === ascSel ? ' selected' : ''}>${esc(a.nom)} (p. ${a.page})</option>`).join('')}</select></label>
+          <label>Ascendance <select name="ascendance">${optionsAscendance(ASCENDANCES_LDB, ascSel)}</select></label>
           ${RANGS_VOIES.map(rang => `<label>${LIBELLE_RANG[rang]} <select name="voie-${rang}" data-rang="${rang}">${optionsVoie(rang, voieSel(rang))}</select></label>`).join('')}
           <label>Niveau <input type="number" name="niveau" min="1" max="10" value="${enEdition ? Math.max(1, Math.min(10, Number(niveau) || 1)) : 1}"></label>
         </div>
@@ -889,9 +888,9 @@ function lancerInterface() {
     const armes = ARMES_LDB.filter(a => dans(`${a.nom} ${a.categorie}`));
     zone.innerHTML = `
       <h3>Sorts (${sorts.length})</h3>
-      <ul>${sorts.map(s => `<li><strong>${esc(s.nom)}</strong> — ${esc(traditionDe(s.tradition)?.libelle ?? s.tradition ?? '—')} · ${esc(s.type ?? '')} · rang ${s.rang ?? 0}${s.source?.page ? ` · p. ${s.source.page}` : ''}</li>`).join('') || '<li>aucun</li>'}</ul>
+      <ul>${sorts.map(s => `<li><strong>${esc(s.nom)}</strong> — ${esc(traditionDe(s.tradition)?.libelle ?? s.tradition ?? '—')} · ${esc(s.type ?? '')} · rang ${s.rang ?? 0}${s.source?.page ? ` · ${libelleSource(s.source)}` : ''}</li>`).join('') || '<li>aucun</li>'}</ul>
       <h3>Créatures (${creatures.length})</h3>
-      <ul>${creatures.map(c => `<li><strong>${esc(c.nom)}</strong>${c.descripteur ? ` — ${esc(c.descripteur)}` : ''}${c.difficulte !== null && c.difficulte !== undefined ? ` · Difficulté ${c.difficulte}` : ''}${c.sante ? ` · Santé ${c.sante}` : ''}${c.source?.page ? ` · ${LIBELLE_LIVRE[c.source.livre] ?? esc(c.source.livre)} p. ${c.source.page}` : ''}</li>`).join('') || '<li>aucune</li>'}</ul>
+      <ul>${creatures.map(c => `<li><strong>${esc(c.nom)}</strong>${c.descripteur ? ` — ${esc(c.descripteur)}` : ''}${c.difficulte !== null && c.difficulte !== undefined ? ` · Difficulté ${c.difficulte}` : ''}${c.sante ? ` · Santé ${c.sante}` : ''}${c.source?.page ? ` · ${libelleSource(c.source)}` : ''}</li>`).join('') || '<li>aucune</li>'}</ul>
       <h3>Armes (${armes.length})</h3>
       <ul>${armes.map(a => `<li><strong>${esc(a.nom)}</strong> — ${esc(a.categorie)} · ${esc(a.degats)}${a.source?.page ? ` · p. ${a.source.page}` : ''}</li>`).join('') || '<li>aucune</li>'}</ul>`;
   }

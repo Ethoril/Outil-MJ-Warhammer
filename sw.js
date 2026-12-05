@@ -22,6 +22,7 @@ const ASSETS_TO_CACHE = [
   './ombre/magie.js',
   './ombre/regles.js',
   './ombre/profils.js',
+  './ombre/presentation.js',
   './ombre/saisie-des.js',
   './ombre/projection-carte.js',
   './ombre/donnees-depart.js',
