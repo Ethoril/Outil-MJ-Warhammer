@@ -150,6 +150,8 @@ export function normaliserProfil(donnees = {}) {
     aura: donnees.aura === undefined || donnees.aura === null ? null : copie(donnees.aura),
     image: donnees.image ?? null,
     notes: String(donnees.notes ?? ''),
+    // suivi d'un PJ (report de sa dernière rencontre) : gardé tel quel, absent = vide
+    suivi: kind === 'PJ' && donnees.suivi ? copie(donnees.suivi) : null,
     source: donnees.source === null || donnees.source === undefined ? null : {
       livre: String(donnees.source.livre ?? ''),
       page: nombreOuNull(donnees.source.page)

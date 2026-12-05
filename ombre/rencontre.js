@@ -124,22 +124,27 @@ export function composerRencontre(reserve, entrees = []) {
     const nombre = e.nombre ?? 1;
     if (!Number.isInteger(nombre) || nombre < 1) throw new RangeError(`Nombre de participants invalide : ${nombre}.`);
     const baseNom = e.nom ?? profil.nom;
+    // suivi d'un PJ reporté depuis sa rencontre précédente (dégâts, afflictions, Folie, Corruption, marques)
+    const suivi = profil.kind === 'PJ' && profil.suivi ? profil.suivi : null;
     for (let n = 1; n <= nombre; n++) {
       const multiple = nombre > 1;
       const id = multiple ? `${profil.id}-${n}` : profil.id;
       const nom = multiple ? `${baseNom} ${n}` : baseNom;
+      const { suivi: _suivi, ...sansSuivi } = normaliserProfil({ ...profil, nom, camp: e.camp ?? profil.camp });
       participants.push({
-        ...normaliserProfil({ ...profil, nom, camp: e.camp ?? profil.camp }),
+        ...sansSuivi,
         id,
         profilId: profil.id,
         nom,
         defense: valeursDerivees(profil).defense, // p. 34, 101, 103
-        degats: 0, // p. 34
-        afflictions: [],
-        etat: 'actif',
+        degats: suivi?.degats ?? 0, // p. 34
+        afflictions: [...(suivi?.afflictions ?? [])],
+        etat: suivi?.etat ?? 'actif',
+        folie: suivi?.folie ?? profil.folie ?? null,
+        corruption: suivi?.corruption ?? profil.corruption ?? null,
         roundsHorsDeCombat: 0, // p. 40 : trois rounds hors de combat sans résultat
         effets: [], // effets à durée : sorts (p. 113) et afflictions temporaires (p. 35)
-        marques: [], // Marques des ténèbres (p. 36)
+        marques: [...(suivi?.marques ?? [])], // Marques des ténèbres (p. 36)
         concentrationMenacee: false, // p. 49
         ...(profil.magie ? { reserveSorts: reserveDeSorts(profil.magie) } : {}) // p. 112
       });
@@ -928,4 +933,42 @@ export function gagnerCorruptionEnCombat(state, { id, gain } = {}, des) {
     }
   }
   return s;
+}
+
+// ---------------------------------------------------------------------------
+// Report de fin de rencontre sur la réserve
+// ---------------------------------------------------------------------------
+
+/**
+ * Reporte une rencontre terminée sur la réserve (fin de séance) : chaque participant de
+ * kind 'PJ' retrouve son profil (retrouvé par `profilId`) avec un `suivi` de ce qu'il a subi
+ * pendant la rencontre — `{ degats, afflictions, folie, corruption, marques, etat }`
+ * (dégâts p. 34, afflictions p. 41-42, Folie p. 35, Corruption et marques p. 36, état p. 40) —
+ * et le profil garde tout le reste. Les profils des autres kinds (PNJ, créatures) sont
+ * inchangés. Plusieurs participants issus du même profil (`nombre > 1`) sont cumulés sur ce
+ * profil (dégâts, Folie et Corruption sommés, afflictions et marques concaténées).
+ */
+export function reporterSurReserve(reserve, rencontre) {
+  if (!rencontre || !Array.isArray(rencontre.participants)) return reserve;
+  const suivis = new Map();
+  for (const p of rencontre.participants) {
+    if (p?.kind !== 'PJ' || !p.profilId) continue;
+    const cumul = suivis.get(p.profilId) ?? { degats: 0, afflictions: [], folie: 0, corruption: 0, marques: [], etat: 'actif' };
+    suivis.set(p.profilId, {
+      degats: cumul.degats + (Number(p.degats) || 0),
+      afflictions: [...cumul.afflictions, ...(p.afflictions ?? [])],
+      folie: cumul.folie + (Number(p.folie) || 0),
+      corruption: cumul.corruption + (Number(p.corruption) || 0),
+      marques: [...cumul.marques, ...(p.marques ?? [])],
+      etat: p.etat ?? cumul.etat
+    });
+  }
+  if (!suivis.size) return reserve;
+  return {
+    ...reserve,
+    profils: reserve.profils.map(profil => {
+      const suivi = suivis.get(profil.id);
+      return suivi ? { ...profil, suivi } : profil;
+    })
+  };
 }

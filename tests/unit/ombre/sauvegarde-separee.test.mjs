@@ -114,6 +114,7 @@ test('O6d : une séance complète (créer, jouer, annuler, recharger, nouvelle r
   assert.equal(trouverProfil(s2.etat.reserve, 'soeur-sora').suivi?.degats, 0, 'le suivi du PJ est reporté (dégâts, afflictions, Folie, Corruption)');
   s2.agir('composition', etat => ({ ...etat, rencontre: composer(etat.reserve, ['soeur-sora', 'orc']) }));
   assert.equal(s2.etat.rencontre.participants.length, 2);
+  assert.equal(s2.etat.rencontre.participants[0].degats, trouverProfil(s2.etat.reserve, 'soeur-sora').suivi.degats, 'la rencontre suivante repart du suivi du PJ');
 
   // Effacer : retour à la réserve de départ, l'ancienne séance reste dans les versions précédentes.
   await s2.effacer();
