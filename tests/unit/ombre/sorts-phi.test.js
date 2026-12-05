@@ -101,6 +101,25 @@ const CORPUS = process.env.OMBRE_LIVRES ? pathToFileURL(process.env.OMBRE_LIVRES
 const fichier = existsSync(CORPUS) ? readdirSync(CORPUS).find(f => f.startsWith('OSD_06')) : null;
 const norm = s => s.normalize('NFKC').replace(/[’‘]/g, "'").replace(/[­\b]/g, '').replace(/[‐‑–-]\s+/g, '').replace(/[‐‑]/g, '-').replace(/[  \s]+/g, ' ').toLowerCase();
 
+// Un champ peut être coupé dans le livre par une autre colonne ou un changement de page :
+// on le découpe en fragments (aux coupures de ligne), chacun doit figurer dans le texte, dans l'ordre.
+const MAX_FRAGMENTS = 4;
+function fragmentsManquants(champ, texte) {
+  const mots = norm(champ).split(' ');
+  let curseur = 0, i = 0, nb = 0;
+  while (i < mots.length) {
+    let j = i, pos = -1;
+    for (let k = mots.length; k > i; k--) {
+      const p = texte.indexOf(mots.slice(i, k).join(' '), curseur);
+      if (p >= 0) { j = k; pos = p; break; }
+    }
+    if (pos < 0 || ++nb > MAX_FRAGMENTS) return mots.slice(i).join(' ');
+    curseur = pos + mots.slice(i, j).join(' ').length;
+    i = j;
+  }
+  return null;
+}
+
 test('fidélité : nom, cible ou zone, durée et début de l’effet sur la page du sort (ou voisine)', { skip: !fichier && 'texte du livre absent (tmp/ombre)' }, () => {
   const parts = readFileSync(new URL(fichier, CORPUS), 'utf8').split(/=== PAGE PDF (\d+) ===\n/);
   const pages = {};
@@ -109,7 +128,7 @@ test('fidélité : nom, cible ou zone, durée et début de l’effet sur la page
   for (const s of SORTS_PHI) {
     const texte = [s.source.page - 1, s.source.page, s.source.page + 1].map(p => pages[p] ?? '').join(' ');
     for (const a of [s.nom, s.cible, s.zone, s.duree, s.effet.slice(0, 60), s.jet20?.slice(0, 60)].filter(Boolean)) {
-      if (!texte.includes(norm(a))) manques.push(`${s.nom} p. ${s.source.page} : ${a}`);
+      if (fragmentsManquants(a, texte) !== null) manques.push(`${s.nom} p. ${s.source.page} : ${a}`);
     }
   }
   assert.deepEqual(manques.slice(0, 20), []);
