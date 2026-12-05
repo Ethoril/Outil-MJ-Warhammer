@@ -15,7 +15,8 @@ const sort = (nom, tradition) => SORTS_PHI.find(s => s.nom === nom && (!traditio
 const CLES = Object.keys(SORTS_LDB[0]);
 
 test('42 traditions (PHI p. 6) : les 31 du livre de base, plus 11 nouvelles, avec leur attribut et la magie noire', () => {
-  assert.equal(TRADITIONS.length, 42);
+  const TRAD_LDB_PHI = TRADITIONS.filter(t => t.livre === 'LDB' || t.livre === 'PHI'); // Arcanes ajoute la tradition mineure du Sang
+  assert.equal(TRAD_LDB_PHI.length, 42);
   assert.equal(TRADITIONS.filter(t => t.livre === 'LDB').length, 31);
   const nouvelles = TRADITIONS.filter(t => t.livre === 'PHI');
   assert.deepEqual(nouvelles.map(t => t.id).sort(),
@@ -24,7 +25,7 @@ test('42 traditions (PHI p. 6) : les 31 du livre de base, plus 11 nouvelles, ave
   const attr = id => traditionDe(id).attribut;
   for (const id of ['alchimie', 'convocation', 'demence', 'demonologie', 'feerie']) assert.equal(attr(id), 'intellect', id);
   for (const id of ['ame', 'metal', 'mort', 'ordre', 'spiritualisme', 'telekinesie']) assert.equal(attr(id), 'volonte', id);
-  assert.deepEqual(TRADITIONS.filter(t => t.magieNoire).map(t => t.id).sort(),
+  assert.deepEqual(TRAD_LDB_PHI.filter(t => t.magieNoire).map(t => t.id).sort(),
     ['demence', 'demonologie', 'interdit', 'malediction', 'mort', 'necromancie']);
 });
 
@@ -34,7 +35,7 @@ test('763 sorts, rangs 0 à 10, un sort de rang 7, 8, 9 et 10 par tradition', ()
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map(parRang), [84, 88, 86, 85, 84, 84, 84]);
   for (const r of [7, 8, 9, 10]) {
     assert.equal(parRang(r), 42, `rang ${r}`);
-    for (const t of TRADITIONS) assert.equal(SORTS_PHI.filter(s => s.rang === r && s.tradition === t.id).length, 1, `${t.id} rang ${r}`);
+    for (const t of TRADITIONS.filter(x => x.livre === 'LDB' || x.livre === 'PHI')) assert.equal(SORTS_PHI.filter(s => s.rang === r && s.tradition === t.id).length, 1, `${t.id} rang ${r}`);
   }
 });
 
