@@ -841,16 +841,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         "texte": "Le boggart effectue une attaque avec ses poings contre chaque créature à portée de son allonge."
       }
     ],
-    "actionsSpeciales": [
-      {
-        "nom": "Bottes véloces",
-        "texte": "Le bonnet rouge utilise une action ou une action déclenchée à son tour pour se déplacer à quatre fois sa Vitesse."
-      },
-      {
-        "nom": "Poursuite sanguinaire",
-        "texte": "Quand une créature à portée d’allonge du bonnet rouge s’en éloigne, ce dernier peut utiliser une action déclenchée pour se déplacer à sa Vitesse vers cette créature. Le bonnet rouge effectue ses jets d’attaque avec 1 avantage contre cette créature pendant 1 round."
-      }
-    ],
+    "actionsSpeciales": [],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -918,7 +909,16 @@ export const BESTIAIRE_LDB = Object.freeze(
       }
     ],
     "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Bottes véloces",
+        "texte": "Le bonnet rouge utilise une action ou une action déclenchée à son tour pour se déplacer à quatre fois sa Vitesse."
+      },
+      {
+        "nom": "Poursuite sanguinaire",
+        "texte": "Quand une créature à portée d’allonge du bonnet rouge s’en éloigne, ce dernier peut utiliser une action déclenchée pour se déplacer à sa Vitesse vers cette créature. Le bonnet rouge effectue ses jets d’attaque avec 1 avantage contre cette créature pendant 1 round."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -1125,7 +1125,7 @@ export const BESTIAIRE_LDB = Object.freeze(
       },
       {
         "nom": "Dague",
-        "type": "distance",
+        "type": "melee",
         "portee": "courte",
         "bonus": 3,
         "avantages": 2,
@@ -1176,7 +1176,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         },
         {
           "tradition": "ombre",
-          "nom": "d’obscurité",
+          "nom": "fléchette d’obscurité",
           "utilisations": 1
         }
       ]
@@ -1233,7 +1233,7 @@ export const BESTIAIRE_LDB = Object.freeze(
     "attaquesSpeciales": [
       {
         "nom": "Nuage empoisonné",
-        "texte": "Le catoblépas exhale un nuage toxique dans un cône de 6 m de long qui s’étend à partir d’un point situé dans son allonge. Le nuage obscurcit partiellement la zone et reste 1 round ou jusqu’à ce que le vent le disperse. Chaque créature vivante dans la zone d’effet et qui n’est pas un catoblépas doit effectuer un test de Force avec 1 désavantage. Elle subit 6d6 dégâts en cas d’échec et la moitié en cas de succès. Une créature neutralisée par ces dégâts meurt immédiatement et elle est pétrifiée. Une fois qu’un catoblépas a utilisé son Nuage empoisonné, il ne peut plus le faire pendant 1 round"
+        "texte": "Le catoblépas exhale un nuage toxique dans un cône de 6 m de long qui s’étend à partir d’un point situé dans son allonge. Le nuage obscurcit partiellement la zone et reste 1 round ou jusqu’à ce que le vent le disperse. Chaque créature vivante dans la zone d’effet et qui n’est pas un catoblépas doit effectuer un test de Force avec 1 désavantage. Elle subit 6d6 dégâts en cas d’échec et la moitié en cas de succès. Une créature neutralisée par ces dégâts meurt immédiatement et elle est pétrifiée. Une fois qu’un catoblépas a utilisé son Nuage empoisonné, il ne peut plus le faire pendant 1 round gens doivent subir l’épreuve du fer pour prouver qu’ils sont bien ce qu’ils paraissent être. Le test est simple : il suffit de prendre et de tenir un morceau de fer. Les fées et les autres créatures de cette espèce ne supportent pas cette matière et sont affaiblies tant qu’elles sont en contact avec elle."
       }
     ],
     "actionsSpeciales": [],
@@ -2212,8 +2212,18 @@ export const BESTIAIRE_LDB = Object.freeze(
         "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Attaque frénétique",
+        "texte": "Le démon attaque deux cibles différentes avec ses armes naturelles et effectue chaque attaque avec 1 désavantage."
+      }
+    ],
+    "actionsSpeciales": [
+      {
+        "nom": "Pas du Vide",
+        "texte": "Le démon utilise une action ou une action dé- clenchée à son tour pour se téléporter vers un espace qu’il peut voir à portée moyenne. Jetez un d6. Sur un résultat de 1, le démon ne peut à nouveau utiliser Pas du Vide pendant 1 min."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -2381,8 +2391,18 @@ export const BESTIAIRE_LDB = Object.freeze(
         "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Attaque frénétique",
+        "texte": "Le démon attaque deux cibles différentes avec ses armes naturelles et effectue chaque attaque avec 1 désavantage."
+      }
+    ],
+    "actionsSpeciales": [
+      {
+        "nom": "Pas du Vide",
+        "texte": "Le démon utilise une action ou une action déclen- chée à son tour pour se téléporter vers un espace qu’il peut voir à portée moyenne. Jetez un d6. Sur un résultat de 1, le démon ne peut à nouveau utiliser Pas du Vide pendant 1 min."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -2547,7 +2567,12 @@ export const BESTIAIRE_LDB = Object.freeze(
         "texte": "Le démon attaque deux cibles différentes avec ses armes naturelles et effectue chaque attaque avec 1 désavantage."
       }
     ],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Pas du Vide",
+        "texte": "Le démon utilise une action ou une action déclenchée à son tour pour se téléporter vers un espace qu’il peut voir à portée moyenne. Jetez un d6. Sur un résultat de 1, le démon ne peut à nouveau utiliser Pas du Vide pendant 1 min."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -3167,7 +3192,18 @@ export const BESTIAIRE_LDB = Object.freeze(
         "texte": "Un esclave des charniers est affaibli tant qu’il se trouve dans une zone exposée à la lumière du soleil."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Épée",
+        "type": "melee",
+        "portee": null,
+        "bonus": 2,
+        "avantages": 1,
+        "degats": "1d6 + 2",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
@@ -3293,16 +3329,6 @@ export const BESTIAIRE_LDB = Object.freeze(
     },
     "traits": [],
     "attaques": [
-      {
-        "nom": "Épée",
-        "type": "melee",
-        "portee": null,
-        "bonus": 2,
-        "avantages": 1,
-        "degats": "1d6 + 2",
-        "extra20": null,
-        "allonge": 0
-      },
       {
         "nom": "Mandibules",
         "type": "melee",
@@ -4482,7 +4508,16 @@ export const BESTIAIRE_LDB = Object.freeze(
       }
     ],
     "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Poisse",
+        "texte": "Le gremlin utilise une action ou une action déclenchée à son tour pour cibler un objet à portée courte de lui qui n’est ni porté, ni transporté. La cible subit 1d6 dégâts."
+      },
+      {
+        "nom": "Casse",
+        "texte": "Quand une créature à portée courte d’un gremlin effectue un jet d’attaque en utilisant une arme qui n’est pas enchantée, le gremlin peut utiliser une action déclenchée pour effectuer un test d’Intellect. En cas de succès, l’arme utilisée subit autant de dégâts que sa Santé et se casse."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -4599,12 +4634,12 @@ export const BESTIAIRE_LDB = Object.freeze(
     ],
     "actionsSpeciales": [
       {
-        "nom": "Poisse",
-        "texte": "Le gremlin utilise une action ou une action déclenchée à son tour pour cibler un objet à portée courte de lui qui n’est ni porté, ni transporté. La cible subit 1d6 dégâts."
+        "nom": "Extraction oculaire",
+        "texte": "Le grouilleur ciliaire utilise une action ou une action déclenchée à son tour pour ôter un œil d’une cible vulnérable à portée de son allonge. À la fin du round, l’œil devient un nouveau grouilleur ciliaire."
       },
       {
-        "nom": "Casse",
-        "texte": "Quand une créature à portée courte d’un gremlin effectue un jet d’attaque en utilisant une arme qui n’est pas enchantée, le gremlin peut utiliser une action déclenchée pour effectuer un test d’Intellect. En cas de succès, l’arme utilisée subit autant de dégâts que sa Santé et se casse."
+        "nom": "Bondir à l’abri",
+        "texte": "Quand une créature qu’un grouilleur ciliaire peut voir obtient un échec à un jet d’attaque contre sa Défense ou son Agilité, il peut utiliser une action déclenchée pour battre en retraite."
       }
     ],
     "magie": null,
@@ -5008,7 +5043,7 @@ export const BESTIAIRE_LDB = Object.freeze(
       },
       {
         "nom": "Lance",
-        "type": "distance",
+        "type": "melee",
         "portee": "courte",
         "bonus": 3,
         "avantages": 1,
@@ -6900,7 +6935,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         },
         {
           "tradition": "illusion",
-          "nom": "rie",
+          "nom": "fantasmagorie",
           "utilisations": 1
         },
         {
@@ -7257,7 +7292,13 @@ export const BESTIAIRE_LDB = Object.freeze(
         "avantages": 3,
         "degats": "4d6 + 6",
         "extra20": "Fracassement",
-        "allonge": 0
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Fracassement",
+            "texte": "La cible est étourdie pendant 1 round."
+          }
+        ]
       },
       {
         "nom": "Longue lame",
@@ -7267,13 +7308,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         "avantages": 3,
         "degats": "3d6 + 6, plus 2d6 dégâts supplémentaires contre une cible étourdie",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Fracassement",
-            "texte": "La cible est étourdie pendant 1 round."
-          }
-        ]
+        "allonge": 0
       }
     ],
     "attaquesSpeciales": [
@@ -7438,7 +7473,7 @@ export const BESTIAIRE_LDB = Object.freeze(
       },
       {
         "nom": "Lance",
-        "type": "distance",
+        "type": "melee",
         "portee": "courte",
         "bonus": 3,
         "avantages": 1,
@@ -7496,7 +7531,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         "portee": null,
         "bonus": 6,
         "avantages": 0,
-        "degats": "2d6 + 1,",
+        "degats": "2d6 + 1",
         "extra20": "2d6 + 13",
         "allonge": 0
       }
@@ -8124,15 +8159,25 @@ export const BESTIAIRE_LDB = Object.freeze(
         "talents": [
           {
             "nom": "Préjudice durable",
-            "texte": "Une créature vivante subit un malus cumulatif à sa Santé égal aux dégâts infligés par l’attaque. Si une cible est neutralisée par l’attaque effectuée par un spectre alors qu’elle est sujette à ce malus, elle meurt. À la fin du"
+            "texte": "Une créature vivante subit un malus cumulatif à sa Santé égal aux dégâts infligés par l’attaque. Si une cible est neutralisée par l’attaque effectuée par un spectre alors qu’elle est sujette à ce malus, elle meurt. À la fin du prochain round, un nouveau spectre émerge de son corps, avec une Santé égale à la moitié de celle de son créateur, et apparaît dans l’espace libre le plus proche. Le spectre est contraint pendant 1 h par son créateur après quoi il peut agir normalement."
           }
         ]
       }
     ],
     "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Vent éthéré",
+        "texte": "Le spectre utilise une action ou une action déclenchée à son tour pour se déplacer à sa Vitesse. Ce déplacement ne déclenche pas d’attaques gratuites."
+      }
+    ],
     "magie": null,
-    "finDuRound": [],
+    "finDuRound": [
+      {
+        "nom": "Brûlé par le soleil",
+        "texte": "Le spectre subit 3d6 dégâts s’il se trouve dans une zone éclairée par la lumière du soleil."
+      }
+    ],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
@@ -8417,8 +8462,8 @@ export const BESTIAIRE_LDB = Object.freeze(
         "portee": null,
         "bonus": 8,
         "avantages": 3,
-        "degats": "4d6 plus Saisir",
-        "extra20": "mordre",
+        "degats": "4d6",
+        "extra20": "Saisir et mordre",
         "allonge": 0,
         "talents": [
           {
@@ -8966,7 +9011,7 @@ export const BESTIAIRE_LDB = Object.freeze(
         },
         {
           "tradition": "arcanique",
-          "nom": "arcanique",
+          "nom": "vision arcanique",
           "utilisations": 1
         },
         {
@@ -9608,7 +9653,7 @@ export const BESTIAIRE_LDB = Object.freeze(
       },
       {
         "nom": "Dague",
-        "type": "distance",
+        "type": "melee",
         "portee": "courte",
         "bonus": 2,
         "avantages": 0,
@@ -9676,7 +9721,7 @@ export const BESTIAIRE_LDB = Object.freeze(
       },
       {
         "nom": "Dague",
-        "type": "distance",
+        "type": "melee",
         "portee": "courte",
         "bonus": 1,
         "avantages": 0,
@@ -9802,7 +9847,12 @@ export const BESTIAIRE_LDB = Object.freeze(
       }
     ],
     "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Musique de combat",
+        "texte": "La créature utilise une action ou une action déclenchée à son tour pour jouer de la musique pendant 1 round ; si elle effectue une autre action pendant ce temps, cet effet cesse. Toutes les autres créatures alliées à portée moyenne et qui peuvent l’entendre infligent 1 dégât supplémentaire avec leurs attaques avec des armes."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
