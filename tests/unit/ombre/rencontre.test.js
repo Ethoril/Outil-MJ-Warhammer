@@ -149,6 +149,25 @@ test('PJ neutralisé : à terre, hors de combat ; en fin de round, jet de destin
   assert.equal(f.round.phase, 'rapide-pj');
 });
 
+test('agonie puis 6 au jet de destinée : de nouveau hors de combat, plus inconscient (p. 40)', () => {
+  let s = commencerCombat(base(), des());
+  const pj = s.participants[0].id;
+  s = appliquerDegatsDirects(appliquerDegatsDirects(s, { id: pj, montant: 13 }), { id: pj, montant: 1 });
+  while (s.round.phase !== 'fin-de-round') s = passerPhase(s);
+  s = finirRound(s, des({ d6: [1] }));
+  while (s.round.phase !== 'fin-de-round') s = passerPhase(s);
+  s = finirRound(s, des({ d6: [6] }));
+  assert.equal(participant(s, pj).etat, 'hors-de-combat');
+  assert.equal(participant(s, pj).afflictions.includes('inconscient'), false);
+});
+
+test('effrayé : 3 désavantages seulement quand la source de l’effroi est en vue (p. 41)', () => {
+  const s = poserAffliction(commencerCombat(base(), des()), { id: 'aldric', affliction: 'effraye' });
+  const [pj, g1] = s.participants.map(p => p.id);
+  assert.deepEqual(desavantagesAttaque(s, { attaquantId: pj, cibleId: g1, attaque: 0 }), { avantages: 0, desavantages: 1 });
+  assert.deepEqual(desavantagesAttaque(s, { attaquantId: pj, cibleId: g1, attaque: 0, sourceEffroiEnVue: true }), { avantages: 0, desavantages: 3 });
+});
+
 test('une seule source ≥ Santé tue même un PJ (p. 39)', () => {
   const s = commencerCombat(base(), des());
   const pj = s.participants[0].id;
