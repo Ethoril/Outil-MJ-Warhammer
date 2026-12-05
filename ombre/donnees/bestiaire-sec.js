@@ -1818,7 +1818,7 @@ export const BESTIAIRE_SEC = Object.freeze(
         "bonus": 3,
         "avantages": 1,
         "degats": "1d6",
-        "extra20": "Moulinet",
+        "extra20": null,
         "allonge": 0
       },
       {
@@ -1828,7 +1828,7 @@ export const BESTIAIRE_SEC = Object.freeze(
         "bonus": 3,
         "avantages": 1,
         "degats": "2d3",
-        "extra20": null,
+        "extra20": "Moulinet",
         "allonge": 0,
         "talents": [
           {

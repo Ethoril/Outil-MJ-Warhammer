@@ -39,6 +39,8 @@
  * pas exactement (nom, page) à la fixture de l'inventaire, ou si un sort de créature est inconnu du
  * catalogue des sorts. Une table CORRECTIONS par livre (ci-dessous) documente les déplacements
  * d'entrées entre fiches (pages à deux colonnes) ; chaque entrée cite la page imprimée et la raison.
+ * Une table AJUSTEMENTS par livre documente les ajustements fins post-parsing (talents fantômes d'une
+ * table imprimée au milieu d'une fiche, extra20 rattaché à la mauvaise attaque) ; idem, ligne citée.
  */
 import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -73,6 +75,25 @@ const CORRECTIONS = {
     {
       type: 'deplacer', page: 36, pageVers: 35, de: 'Ver Blanc', vers: 'Lindorm', liste: 'actionsSpeciales', listeVers: 'actionsSpeciales', nom: 'Crochets foudroyants',
       raison: 'p. 36 (OSD_08…txt l. 1672, PDF 38) : « Crochets foudroyants. Lorsqu’une créature se déplace à portée du lindorm… l’attaquer avec ses crochets » ; le ver blanc n’a pas de crochets (Morsure, l. 1667), le lindorm si (l. 1632).'
+    }
+  ]
+};
+
+// Ajustements fins appliqués après le parsing (chaque entrée cite la ligne du texte extrait) :
+//  - « ecarterTalents » retire d'une attaque les talents fantômes venus d'une table imprimée au
+//    milieu de la fiche (mise en page à deux colonnes) ;
+//  - « deplacerExtra20 » déplace le « sur un jet d'attaque 20+ » d'une attaque à une autre.
+const AJUSTEMENTS = {
+  VIC: [], SEC: [
+    {
+      page: 97, creature: 'Mâle Merrow', deplacerExtra20: { de: 'Harpon en os', vers: 'Griffes' },
+      raison: 'p. 97 (OSD_03…txt l. 4318-4319, PDF 100) : « OPTIONS D’ATTAQUE Harpon en os (mêlée ou distance) +3 avec 1 avantage (1d6 / plus Moulinet sur un jet d’attaque 20+) Griffes (mêlée) +3 avec 1 avantage (2d3) » — en deux colonnes, la ligne « plus Moulinet sur un jet d’attaque 20+) » est au niveau de la ligne Griffes : le Moulinet sur 20+ s’applique aux Griffes (2d3), pas au Harpon (1d6).'
+    }
+  ], ATL: [], CMP: [], AT2: [], EPR: [], TEM: [], NEC: [],
+  ARC: [
+    {
+      page: 33, creature: 'Glacé', attaque: 'Griffe', ecarterTalents: ['Hybride', 'Bête avec des traits humains'],
+      raison: 'p. 33 (OSD_08…txt l. 1399, 1405, 1411, 1413, PDF 35) : la table « d6 Forme » est imprimée au milieu de la fiche en deux colonnes ; ses entrées « Hybride. … » (l. 1411) et « Bête avec des traits humains. … » (l. 1413) sont lues comme des talents de la Griffe (l. 1405 « Griffe (mêlée) +3 … (2d6 plus Geler) ») — elles n’appartiennent pas à la fiche, seule « Geler » (l. 1409) est un talent.'
     }
   ]
 };
@@ -496,6 +517,30 @@ async function extraire(code) {
     nomsSansPoint: NOMS_SANS_POINT[code] ?? []
   });
   for (const a of avertissementsPrePass) avertissements.unshift(a);
+
+  // Ajustements fins documentés (table AJUSTEMENTS ci-dessus), avant l'autocontrôle.
+  for (const a of AJUSTEMENTS[code] ?? []) {
+    const cr = creatures.find(c => c.nom === a.creature && c.source?.page === a.page);
+    if (!cr) { avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : fiche introuvable — ${a.raison}`); continue; }
+    if (a.ecarterTalents) {
+      const at = cr.attaques.find(x => x.nom === a.attaque);
+      if (!at || !at.talents?.length) { avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : attaque « ${a.attaque} » ou ses talents introuvables — ${a.raison}`); continue; }
+      const retires = at.talents.filter(t => a.ecarterTalents.includes(t.nom)).map(t => t.nom);
+      at.talents = at.talents.filter(t => !a.ecarterTalents.includes(t.nom));
+      if (!retires.length) { avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : aucun talent à écarter dans « ${a.attaque} » — ${a.raison}`); continue; }
+      avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : talent(s) écarté(s) de « ${a.attaque} » : ${retires.join(', ')} — ${a.raison}`);
+    }
+    if (a.deplacerExtra20) {
+      const { de, vers } = a.deplacerExtra20;
+      const src = cr.attaques.find(x => x.nom === de);
+      const dst = cr.attaques.find(x => x.nom === vers);
+      if (!src || !dst || !src.extra20) { avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : extra20 de « ${de} » vers « ${vers} » introuvable — ${a.raison}`); continue; }
+      const val = src.extra20;
+      src.extra20 = null;
+      dst.extra20 = val;
+      avertissements.push(`ajustement p. ${a.page} « ${a.creature} » : extra20 « ${val} » déplacé de « ${de} » vers « ${vers} » — ${a.raison}`);
+    }
+  }
 
   // Autocontrôle : les fiches produites doivent correspondre exactement (nom, page) à la fixture
   // de l'inventaire (tests/unit/ombre/fixtures/creatures-supplements.json).

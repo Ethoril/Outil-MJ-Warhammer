@@ -726,14 +726,6 @@ export const BESTIAIRE_ARC = Object.freeze(
           {
             "nom": "Geler",
             "texte": "Une cible vivante doit réussir un test de Force ou"
-          },
-          {
-            "nom": "Hybride",
-            "texte": "La forme du monstre combine les carac- 2 téristiques et les traits de deux animaux, comme un hibou et un ours."
-          },
-          {
-            "nom": "Bête avec des traits humains",
-            "texte": "Le monstre a une être ralentie pendant 1 round. Tant qu’elle est ralentie de la sorte, elle effectue ses tests et ses jets d’attaque avec 1 désavantage. Une cible déjà ralentie, subit à la place 1d6 dégâts supplémentaires."
           }
         ]
       }

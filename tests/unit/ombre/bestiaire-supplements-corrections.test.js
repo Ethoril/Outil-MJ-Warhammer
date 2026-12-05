@@ -279,6 +279,18 @@ test('ARC p. 88 : Guerrier Fomore — Lance +3 et Combat en meute ; Troupe de Fo
     assert.deepEqual(noms(t.finDuRound), ['Submersion'], 'fin du round de la Troupe');
   });
 
+test('ARC p. 33 : Glacé — la Griffe garde « Geler » seul talent ; « Hybride » et « Bête avec des traits humains » viennent de la table « d6 Forme » imprimée au milieu de la fiche',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'GLACÉ', 33);
+    assert.ok(c, 'Glacé p. 33 absent');
+    // OSD_08…txt l. 1405 (PDF 35) : « Griffe (mêlée) +3 avec 1 avantage, ou 2 avantages contre une cible effrayée (2d6 plus Geler) » ;
+    // la table « d6 Forme » (l. 1399) est imprimée en deux colonnes au milieu de la fiche : ses entrées
+    // « Hybride. … » (l. 1411) et « Bête avec des traits humains. … » (l. 1413) ne sont pas des talents de la fiche
+    assert.deepEqual(attaquesDe(c), [
+      A('Griffe', 'melee', null, 3, 1, '2d6 plus Geler', { talents: ['Geler'] })
+    ], 'attaques');
+  });
+
 // ---------------------------------------------------------------------------
 // SEC — Secrets du Seigneur Démon (OSD_03)
 // ---------------------------------------------------------------------------
@@ -302,6 +314,19 @@ test('SEC p. 127 : Éfrit — traits et Épée enflammée imprimés sous le Porc
     assert.deepEqual(noms(e.traits), ['Défense contre les sorts', 'Accorder des souhaits', 'Aura enflammée', 'Vulnérabilité au fer'], 'traits de l’Éfrit');
     assert.deepEqual(attaquesDe(e), [A('Épée enflammée', 'melee', null, 7, 1, '3d6 + 1 plus 2d6 du feu')], 'attaques de l’Éfrit');
     assert.deepEqual(noms(e.attaquesSpeciales), ['Double attaque', 'Feux de l’Enfer'], 'attaques spéciales de l’Éfrit');
+  });
+
+test('SEC p. 97 : Mâle Merrow — « plus Moulinet sur un jet d’attaque 20+ » appartient aux Griffes (2d3), pas au Harpon en os (1d6)',
+  { skip: SKIP }, () => {
+    const c = fiche('SEC', 'MÂLE MERROW', 97);
+    assert.ok(c, 'Mâle Merrow p. 97 absent');
+    // OSD_03…txt l. 4318-4319 (PDF 100) : « OPTIONS D’ATTAQUE Harpon en os (mêlée ou distance) +3 avec 1 avantage (1d6
+    // plus Moulinet sur un jet d’attaque 20+) Griffes (mêlée) +3 avec 1 avantage (2d3) Moulinet. … » — mise en page
+    // à deux colonnes : la ligne « plus Moulinet sur un jet d’attaque 20+) » est au niveau de la ligne Griffes
+    assert.deepEqual(attaquesDe(c), [
+      A('Harpon en os', 'melee', null, 3, 1, '1d6'),
+      A('Griffes', 'melee', null, 3, 1, '2d3', { extra20: 'Moulinet', talents: ['Moulinet'] })
+    ], 'attaques');
   });
 
 // ---------------------------------------------------------------------------
