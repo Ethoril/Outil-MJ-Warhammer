@@ -45,6 +45,20 @@ test('Sorcier (p. 75) : Conseil et Flammes ensorcelées au niveau 3 ; Balai vola
   assert.equal(voie('Sorcier').rang, 'expert');
 });
 
+test('Roublard (p. 56) : talents collés sur une même ligne séparés ; « Niveau » avec majuscule reconnu', () => {
+  assert.deepEqual(niveau('Roublard', 1).talents.map(t => t.nom), ['Habile récupération']);
+  assert.deepEqual(niveau('Roublard', 2).talents.map(t => t.nom), ['Saisir l’opportunité', 'Talent de roublard']);
+  assert.deepEqual(niveau('Roublard', 5).talents.map(t => t.nom), ['Sales tours', 'Astuce du roublard']);
+  assert.deepEqual(niveau('Roublard', 8).talents.map(t => t.nom), ['Talent de roublard']);
+});
+
+test('Paladin (p. 72) : Éclat sanctifié au niveau 9 (source de G-7) ; tous les niveaux ont au moins un talent', () => {
+  assert.ok(niveau('Paladin', 9).talents.some(t => t.nom === 'Éclat sanctifié' && /deux fois votre Puissance en mètres/.test(t.texte)));
+  const vides = [];
+  for (const v of VOIES_LDB) for (const n of v.niveaux) if (!n.talents.length) vides.push(`${v.nom} ${n.niveau}`);
+  assert.deepEqual(vides, []);
+});
+
 test('aucun talent ne porte le nom d’une entrée fixe ; chaque talent a un texte ; aucune page hors des chapitres 3 à 5', () => {
   for (const v of VOIES_LDB) for (const n of v.niveaux) {
     assert.ok(n.page >= 53 && n.page <= 98, `${v.nom} ${n.niveau} p. ${n.page}`);
