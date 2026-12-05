@@ -46,7 +46,7 @@ test('Sorcier (p. 75) : Conseil et Flammes ensorcelées au niveau 3 ; Balai vola
 });
 
 test('Roublard (p. 56) : talents collés sur une même ligne séparés ; « Niveau » avec majuscule reconnu', () => {
-  assert.deepEqual(niveau('Roublard', 1).talents.map(t => t.nom), ['Habile récupération']);
+  assert.deepEqual(niveau('Roublard', 1).talents.map(t => t.nom), ['Habile récupération', 'Ruse']);
   assert.deepEqual(niveau('Roublard', 2).talents.map(t => t.nom), ['Saisir l’opportunité', 'Talent de roublard']);
   assert.deepEqual(niveau('Roublard', 5).talents.map(t => t.nom), ['Sales tours', 'Astuce du roublard']);
   assert.deepEqual(niveau('Roublard', 8).talents.map(t => t.nom), ['Talent de roublard']);

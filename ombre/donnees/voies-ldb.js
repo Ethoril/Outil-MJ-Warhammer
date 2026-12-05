@@ -95,7 +95,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "magicien",
@@ -194,7 +195,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "pretre",
@@ -297,7 +299,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "roublard",
@@ -325,7 +328,11 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Habile récupération",
-            "texte": "Vous pouvez utiliser une action pour soigner un nombre de dégâts égal à votre vitesse de guérison et vous déplacer à la moitié de votre Vitesse sans déclencher d’attaques gratuites. Une fois que vous avez utilisé ce talent, vous ne pouvez plus le faire tant que vous ne vous êtes pas complètement reposé. Ruse. Une fois par round, vous pouvez effectuer un jet d’attaque ou un test avec 1 avantage. Si vous attaquez avec 1 avantage grâce à ce talent, votre attaque inflige 1d6 dégâts supplémentaires."
+            "texte": "Vous pouvez utiliser une action pour soigner un nombre de dégâts égal à votre vitesse de guérison et vous déplacer à la moitié de votre Vitesse sans déclencher d’attaques gratuites. Une fois que vous avez utilisé ce talent, vous ne pouvez plus le faire tant que vous ne vous êtes pas complètement reposé."
+          },
+          {
+            "nom": "Ruse",
+            "texte": "Une fois par round, vous pouvez effectuer un jet d’attaque ou un test avec 1 avantage. Si vous attaquez avec 1 avantage grâce à ce talent, votre attaque inflige 1d6 dégâts supplémentaires."
           }
         ]
       },
@@ -385,6 +392,30 @@ export const VOIES_LDB = Object.freeze([
           {
             "nom": "Talent de roublard",
             "texte": "Choisissez un talent de roublard parmi ceux qui sont décrits ci-dessous."
+          }
+        ]
+      }
+    ],
+    "listes": [
+      {
+        "nom": "Talents de roublard",
+        "page": 58,
+        "talents": [
+          {
+            "nom": "Attaque sournoise",
+            "texte": "Une fois par round, quand vous attaquez avec une arme basique ou une arme rapide et que vous effectuez cette attaque avec au moins 1 avantage, elle inflige 1d6 dégâts supplémentaires. Si vous choisissez ce talent une seconde fois, les dégâts supplémentaires sont de 2d6."
+          },
+          {
+            "nom": "Magie",
+            "texte": "Augmentez votre Puissance de 1 point et découvrez une tradition. Puis faites deux choix. Pour chacun de ces choix, soit vous découvrez une autre tradition, soit vous apprenez un sort d’une tradition que vous avez déjà découverte. Si vous choisissez ce talent une seconde fois, augmentez votre Puissance de 1 point et découvrez une tradition ou apprenez un sort."
+          },
+          {
+            "nom": "Escarmouche",
+            "texte": "Vous pouvez utiliser une action pour vous déplacer à la moitié de votre Vitesse. Ce déplacement ne déclenche pas d’attaques gratuites. Pendant ce déplacement, vous pouvez effectuer une attaque. Vous effectuez ce jet d’attaque avec 1 désavantage mais l’attaque inflige 1d6 dégâts supplémentaires. Si vous choisissez ce talent une seconde fois vous pouvez vous déplacer à votre Vitesse normale et non la moitié."
+          },
+          {
+            "nom": "Subterfuge",
+            "texte": "Vous pouvez utiliser une action pour effectuer un jet d’attaque d’Intellect contre l’Intellect d’une créature jusqu’à portée courte tant qu’elle entend et comprend ce que vous dites. En cas de succès, la cible est charmée pendant 1 round ou jusqu’à ce que vous l’attaquiez. En cas d’échec, elle est immunisée contre votre Subterfuge jusqu’à ce qu’elle se soit reposée. Si vous choisissez ce talent une seconde fois, vous effectuez le jet d’attaque avec 1 avantage et vous pouvez affecter une créature qui ne comprend pas ce que vous dites."
           }
         ]
       }
@@ -457,7 +488,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "berserker",
@@ -481,7 +513,7 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Berserk",
-            "texte": "Si vous n’êtes pas fatigué alors que vous subissez des dégâts, vous pouvez choisir de devenir berserk. Si vous le faites, vous gagnez les atouts et les revers suivants pendant 1 min ou jusqu’à ce que vous soyez inconscient. • Vous gagnez un bonus de +10 en Santé. • Vous ne pouvez pas être charmé, contraint ou effrayé. • Vous effectuez vos jets d’attaque avec 1 désavantage. • Vos attaques avec vos armes infligent 2d6 dégâts supplémentaires. 62 • Vous devez choisir un tour rapide à chaque fois que c’est possible et utiliser une action à chacun de vos tours pour attaquer en ayant recours à une charge si nécessaire. Quand vous cessez d’être berserk, vous êtes fatigué pendant 1 min et vous devez obtenir un succès à un test de Volonté ou obtenir 1 en Folie."
+            "texte": "Si vous n’êtes pas fatigué alors que vous subissez des dégâts, vous pouvez choisir de devenir berserk. Si vous le faites, vous gagnez les atouts et les revers suivants pendant 1 min ou jusqu’à ce que vous soyez inconscient. • Vous gagnez un bonus de +10 en Santé. • Vous ne pouvez pas être charmé, contraint ou effrayé. • Vous effectuez vos jets d’attaque avec 1 désavantage. • Vos attaques avec vos armes infligent 2d6 dégâts supplémentaires. • Vous devez choisir un tour rapide à chaque fois que c’est possible et utiliser une action à chacun de vos tours pour attaquer en ayant recours à une charge si nécessaire. Quand vous cessez d’être berserk, vous êtes fatigué pendant 1 min et vous devez obtenir un succès à un test de Volonté ou obtenir 1 en Folie."
           },
           {
             "nom": "Déchaînement de fureur",
@@ -531,7 +563,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "combattant",
@@ -605,8 +638,16 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Maîtrise des armes",
-            "texte": "Quand vous effectuez un jet d’attaque avec une arme et que vous obtenez un résultat de 9 ou inférieur au d20, vous pouvez relancer le d20. Vous devez utiliser le second résultat même s’il est égal ou inférieur à 9. Talents de combattant"
-          },
+            "texte": "Quand vous effectuez un jet d’attaque avec une arme et que vous obtenez un résultat de 9 ou inférieur au d20, vous pouvez relancer le d20. Vous devez utiliser le second résultat même s’il est égal ou inférieur à 9."
+          }
+        ]
+      }
+    ],
+    "listes": [
+      {
+        "nom": "Talents de combattant",
+        "page": 63,
+        "talents": [
           {
             "nom": "Attaque d’hast",
             "texte": "Quand vous attaquez avec une arme d’hast ou un bâton, vous pouvez utiliser une action déclenchée pour attaquer avec l’autre bout de l’arme. Vous effectuez ce jet d’attaque avec 1 désavantage et l’attaque inflige 1d6 dégâts."
@@ -715,7 +756,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "ecclesiastique",
@@ -797,7 +839,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "eclaireur",
@@ -833,7 +876,11 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Réflexes rapides",
-            "texte": "Vous pouvez utiliser une action déclenchée à votre tour pour vous cacher ou battre en retraite. Sans trace. Quand vous vous déplacez sur une surface solide, vous ne laissez des traces que si vous le souhaitez."
+            "texte": "Vous pouvez utiliser une action déclenchée à votre tour pour vous cacher ou battre en retraite."
+          },
+          {
+            "nom": "Sans trace",
+            "texte": "Quand vous vous déplacez sur une surface solide, vous ne laissez des traces que si vous le souhaitez."
           }
         ]
       },
@@ -871,7 +918,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "fleaumancien",
@@ -903,7 +951,11 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Vol de sort",
-            "texte": "Quand une créature jusqu’à portée moyenne lance un sort, vous pouvez utiliser une action déclenchée pour tenter de le voler. Effectuez un jet d’attaque d’Intellect contre l’Intellect de la victime. En cas de succès, le sort lancé n’a aucun effet. Si votre Puissance est assez élevée"
+            "texte": "Quand une créature jusqu’à portée moyenne lance un sort, vous pouvez utiliser une action déclenchée pour tenter de le voler. Effectuez un jet d’attaque d’Intellect contre l’Intellect de la victime. En cas de succès, le sort lancé n’a aucun effet. Si votre Puissance est assez élevée pour le lancer, vous gagnez une utilisation de ce sort. Vous conservez cette utilisation jusqu’à ce que vous la dépensiez pour lancer le sort ou jusqu’à ce que vous vous reposiez, après quoi le sort s’efface de votre esprit. Une fois que vous avez utilisé ce talent, vous ne pouvez plus le faire tant que vous ne vous êtes pas reposé."
+          },
+          {
+            "nom": "Disparition",
+            "texte": "Quand vous subissez des dégâts, vous pouvez utiliser une action déclenchée pour devenir invisible pendant 1 round ou jusqu’à ce que vous attaquiez. Si vous disposez d’une utilisation d’un sort grâce à votre talent Vol de sort, vous pouvez dépenser cette utilisation pour rester invisible pendant 1 min."
           }
         ]
       },
@@ -957,7 +1009,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "imprecateur",
@@ -979,10 +1032,14 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Magie",
-            "texte": "Choisissez entre découvrir une nouvelle tradition ou apprendre un sort d’une tradition que vous avez déjà découverte. Imprécation. Vous apprenez les secrets de l’imprécation. Quand vous lancez un sort offensif, vous pouvez utiliser ce talent pour effectuer le jet d’attaque avec 1 avantage ou pour imposer 1 désavantage aux jets effectués pour y résister. À chaque fois que vous utilisez ce talent, vous cumulez 1 point de stress qui représente l’effort que vous devez faire pour contenir l’énergie magique dans votre corps. Quand vous vous reposez, votre niveau de stress retombe à 0."
+            "texte": "Choisissez entre découvrir une nouvelle tradition ou apprendre un sort d’une tradition que vous avez déjà découverte."
           }
         ],
         "talents": [
+          {
+            "nom": "Imprécation",
+            "texte": "Vous apprenez les secrets de l’imprécation. Quand vous lancez un sort offensif, vous pouvez utiliser ce talent pour effectuer le jet d’attaque avec 1 avantage ou pour imposer 1 désavantage aux jets effectués pour y résister. À chaque fois que vous utilisez ce talent, vous cumulez 1 point de stress qui représente l’effort que vous devez faire pour contenir l’énergie magique dans votre corps. Quand vous vous reposez, votre niveau de stress retombe à 0."
+          },
           {
             "nom": "Explosion de magie",
             "texte": "À la fin de chaque round au cours duquel vous avez obtenu au moins 1 point de stress, vous devez effectuer un test de Volonté avec un nombre de désavantages égal à votre total de stress. En cas d’échec, l’énergie magique explose à partir d’un point à portée de votre allonge et se propage en une sphère dans un rayon égal à votre total de stress en mètres. L’énergie inflige 1d6 dégâts par point de votre Puissance à tout ce qui se trouve dans la zone d’effet sauf vous. Une créature prise dans la zone d’effet qui obtient un succès à un test d’Agilité subit la moitié des dégâts. Après une Explosion de magie, votre total de stress tombe à 0."
@@ -1006,31 +1063,7 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Imprécation renforcée",
-            "texte": "Vous comprenez mieux l’imprécation."
-          },
-          {
-            "nom": "Imprécation renforcée remplace le talent Imprécation",
-            "texte": "Quand vous lancez un sort, vous pouvez choisir d’obtenir 1 point de stress et d’appliquer au sort un des effets suivants."
-          },
-          {
-            "nom": "Sort amplifié",
-            "texte": "Si vous lancez un sort offensif, ce talent vous octroie 2 avantages au jet d’attaque et impose 2 désavantages aux tests pour y résister."
-          },
-          {
-            "nom": "Sort étendu",
-            "texte": "Si un sort affecte une zone, vous doublez son étendue. Ainsi, si un sort affecte une sphère de 5 m de rayon, il affecte désormais une sphère de 10 m de rayon."
-          },
-          {
-            "nom": "Sort distant",
-            "texte": "Si le sort affecte une zone ou une cible autre que vous, vous pouvez augmenter sa portée de contact à courte, de courte à moyenne, de moyenne à longue ou de longue à extrême. Aussi, si vous deviez choisir un point d’origine à portée courte, vous pouvez utiliser ce talent pour choisir un point d’origine jusqu’à portée moyenne."
-          },
-          {
-            "nom": "Sort durable",
-            "texte": "Si le sort a une durée, vous pouvez utiliser ce talent pour l’augmenter. Une durée de 1 min passe à 10 min, 10 min deviennent 1 h, 1 h devient 8 h et 8 h deviennent 24 h."
-          },
-          {
-            "nom": "Sort puissant",
-            "texte": "Si vous lancez un sort offensif qui inflige ou soigne des dégâts, vous pouvez utiliser ce talent pour augmenter les dégâts infligés ou soignés par ce sort. Si le sort inflige ou soigne des dégâts à plus d’une cible, chacune d’elles subit ou soigne 2d6 dégâts supplémentaires. Si le sort inflige ou soigne des dégâts sur une durée, le sort inflige ou soigne 1d6 dégâts supplémentaires."
+            "texte": "Vous comprenez mieux l’imprécation. Imprécation renforcée remplace le talent Imprécation. Quand vous lancez un sort, vous pouvez choisir d’obtenir 1 point de stress et d’appliquer au sort un des effets suivants."
           }
         ]
       },
@@ -1052,6 +1085,34 @@ export const VOIES_LDB = Object.freeze([
           {
             "nom": "Déflagration de magie",
             "texte": "Vous pouvez libérer votre stress sous forme d’une déflagration d’énergie magique. Vous devez avoir au moins 1 point de stress pour utiliser ce talent. Utilisez une action pour réduire le stress de 1 point et effectuez un jet d’attaque de Volonté ou d’Intellect contre l’Agilité d’une créature ou d’un objet jusqu’à portée moyenne. En cas de succès, la décharge d’énergie touche la cible qui subit 2d6 dégâts."
+          }
+        ]
+      }
+    ],
+    "listes": [
+      {
+        "nom": "Options de Imprécation renforcée",
+        "page": 68,
+        "talents": [
+          {
+            "nom": "Sort amplifié",
+            "texte": "Si vous lancez un sort offensif, ce talent vous octroie 2 avantages au jet d’attaque et impose 2 désavantages aux tests pour y résister."
+          },
+          {
+            "nom": "Sort étendu",
+            "texte": "Si un sort affecte une zone, vous doublez son étendue. Ainsi, si un sort affecte une sphère de 5 m de rayon, il affecte désormais une sphère de 10 m de rayon."
+          },
+          {
+            "nom": "Sort distant",
+            "texte": "Si le sort affecte une zone ou une cible autre que vous, vous pouvez augmenter sa portée de contact à courte, de courte à moyenne, de moyenne à longue ou de longue à extrême. Aussi, si vous deviez choisir un point d’origine à portée courte, vous pouvez utiliser ce talent pour choisir un point d’origine jusqu’à portée moyenne."
+          },
+          {
+            "nom": "Sort durable",
+            "texte": "Si le sort a une durée, vous pouvez utiliser ce talent pour l’augmenter. Une durée de 1 min passe à 10 min, 10 min deviennent 1 h, 1 h devient 8 h et 8 h deviennent 24 h."
+          },
+          {
+            "nom": "Sort puissant",
+            "texte": "Si vous lancez un sort offensif qui inflige ou soigne des dégâts, vous pouvez utiliser ce talent pour augmenter les dégâts infligés ou soignés par ce sort. Si le sort inflige ou soigne des dégâts à plus d’une cible, chacune d’elles subit ou soigne 2d6 dégâts supplémentaires. Si le sort inflige ou soigne des dégâts sur une durée, le sort inflige ou soigne 1d6 dégâts supplémentaires."
           }
         ]
       }
@@ -1137,7 +1198,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "mecamancien",
@@ -1215,7 +1277,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "oracle",
@@ -1293,7 +1356,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "paladin",
@@ -1379,7 +1443,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "rodeur",
@@ -1461,7 +1526,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "sorcelieur",
@@ -1471,7 +1537,7 @@ export const VOIES_LDB = Object.freeze([
       {
         "niveau": 3,
         "page": 74,
-        "caracteristiques": "Santé +3,, Puissance +1",
+        "caracteristiques": "Santé +3, Puissance +1",
         "entrees": [
           {
             "nom": "Attributs",
@@ -1530,7 +1596,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "sorcier",
@@ -1612,7 +1679,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "voleur",
@@ -1686,7 +1754,47 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Talent de voleur",
-            "texte": "Choisissez un talent de voleurs parmi ceux décrits ci-après. Choisir une quête Le temps que vous soyez prêt à choisir une voie de maître, vous avez déjà terminé plusieurs aventures et validé votre objectif principal. En ayant presque atteint le paroxysme de votre puissance, vous vous choisissez un dernier objectif, une quête qui vous fera entrer dans l’Histoire. Votre quête peut être un accomplissement personnel que vous espérez atteindre ou quelque chose que vous allez partager avec un ou plusieurs de vos compagnons. Vous pouvez imaginer votre propre quête ou en choisir une qui corresponde à l’histoire de votre personnage dans la table Exemples de quêtes. Accomplir une quête La quête de votre personnage définit l’histoire que vous racontez tant que votre personnage suit cette voie. C’est pour cette raison que vous devez discuter de ce choix avec le MJ. Les autres personnages ont leur propre quête, aussi il est probable que votre groupe cherche à en accomplir plusieurs en même temps. Voies de maître Les voies de maître sont présentées par ordre alphabétique."
+            "texte": "Choisissez un talent de voleurs parmi ceux décrits ci-après."
+          }
+        ]
+      }
+    ],
+    "listes": [
+      {
+        "nom": "Talents de voleur",
+        "page": 76,
+        "talents": [
+          {
+            "nom": "Crochetage de serrures",
+            "texte": "Si vous avez des outils de crochetage, vous pouvez utiliser une action pour crocheter une serrure que vous pouvez atteindre. Si le MJ demande un test, vous l’effectuez avec 1 avantage."
+          },
+          {
+            "nom": "Déplacement silencieux",
+            "texte": "Vous effectuez vos tests pour vous déplacer discrètement avec 2 avantages."
+          },
+          {
+            "nom": "Dissimulation dans l’ombre",
+            "texte": "Vous pouvez tenter de vous cacher quand vous êtes dans une zone au moins partiellement obscurcie par des ombres même si on vous observe."
+          },
+          {
+            "nom": "Escalader des murs",
+            "texte": "Vous ignorez les effets d’un terrain difficile quand vous escaladez et vous effectuez vos tests d’escalade avec 1 avantage."
+          },
+          {
+            "nom": "Perception des pièges",
+            "texte": "Quand vous cherchez des pièges ou que vous devez résister aux effets d’un piège, vous effectuez vos tests avec 1 avantage. Quand vous êtes attaché avec des cordes ou des menottes, vous pouvez utiliser une action pour tenter d’échapper à vos liens. Vous devez vous concentrer pendant 1 min. Une fois ce temps écoulé, effectuez un test d’Agilité. En cas de succès, vous vous défaites de vos liens. En cas d’échec, vos liens sont trop serrés et vous restez attaché jusqu’à ce que vous soyez libéré."
+          },
+          {
+            "nom": "Sens aiguisés",
+            "texte": "Vous effectuez vos jets de Perception avec 1 avantage."
+          },
+          {
+            "nom": "Virtuose de l’évasion",
+            "texte": "Quand vous êtes saisi, vous pouvez utiliser une action déclenchée pour vous dégager."
+          },
+          {
+            "nom": "Vol à la tire",
+            "texte": "Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour voler un objet à une créature à portée de votre allonge. L’objet volé doit être quelque chose que vous pouvez tenir dans une main et doit être situé quelque part sur le corps de la victime mais pas tenu en main (ou avec un membre similaire). Si vous pouvez voir l’objet, vous pouvez le prendre. Si vous ne le pouvez pas, parce que vous glissez votre main dans une bourse ou un sac, le MJ détermine l’objet volé."
           }
         ]
       }
@@ -1747,7 +1855,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "acrobate",
@@ -1796,7 +1905,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "aeromancien",
@@ -1853,7 +1963,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "arcaniste",
@@ -1914,7 +2025,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "astromancien",
@@ -1979,7 +2091,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "apocalypte",
@@ -2036,7 +2149,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "augure",
@@ -2093,7 +2207,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "aumonier",
@@ -2138,11 +2253,16 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Chant de courage",
-            "texte": "Les attaques avec des armes des créa- tures bénéficiant de votre Chant de combat infligent 1d6 dégâts supplémentaires. Réconfort. Vous pouvez utiliser une action pour toucher une créature et dépenser une utilisation de votre talent Chant de combat. Si la cible est neutralisée, elle soigne 1 dégât. Si vous vous concentrez pendant 1 min tout en parlant à la créature et en vous occupant de ses blessures, à la place la cible soigne autant de dégâts que sa vitesse de guérison."
+            "texte": "Les attaques avec des armes des créa- tures bénéficiant de votre Chant de combat infligent 1d6 dégâts supplémentaires."
+          },
+          {
+            "nom": "Réconfort",
+            "texte": "Vous pouvez utiliser une action pour toucher une créature et dépenser une utilisation de votre talent Chant de combat. Si la cible est neutralisée, elle soigne 1 dégât. Si vous vous concentrez pendant 1 min tout en parlant à la créature et en vous occupant de ses blessures, à la place la cible soigne autant de dégâts que sa vitesse de guérison."
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "barde",
@@ -2203,7 +2323,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "brute",
@@ -2248,7 +2369,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "cavalier",
@@ -2301,7 +2423,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "champion",
@@ -2350,7 +2473,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "chevalier-mage",
@@ -2407,7 +2531,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "chronomancien",
@@ -2464,7 +2589,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "conquerant",
@@ -2517,7 +2643,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "cuirasse",
@@ -2570,7 +2697,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "derviche",
@@ -2623,7 +2751,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "destructeur",
@@ -2676,7 +2805,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "diplomate",
@@ -2704,7 +2834,11 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Maîtrise de la diplomatie",
-            "texte": "Dans des situations sociales, vous effectuez vos jets d’attaque de Volonté et d’Intellect avec 1 avantage. Supplique. Quand une créature obtient un succès à un jet d’attaque contre vous, vous pouvez utiliser une action déclenchée pour la supplier de vous épargner. Si la créature peut vous entendre et vous comprendre, effectuez un jet d’attaque de Volonté contre la Volonté de la créature ayant déclenché cet effet. Si vous obtenez un succès, vous transformez le succès de la créature attaquante en échec et elle devient charmée pendant 1 min ou jusqu’à ce qu’elle soit attaquée. En cas d’échec, la cible est immunisée contre votre talent jusqu’à ce qu’elle se soit reposée."
+            "texte": "Dans des situations sociales, vous effectuez vos jets d’attaque de Volonté et d’Intellect avec 1 avantage."
+          },
+          {
+            "nom": "Supplique",
+            "texte": "Quand une créature obtient un succès à un jet d’attaque contre vous, vous pouvez utiliser une action déclenchée pour la supplier de vous épargner. Si la créature peut vous entendre et vous comprendre, effectuez un jet d’attaque de Volonté contre la Volonté de la créature ayant déclenché cet effet. Si vous obtenez un succès, vous transformez le succès de la créature attaquante en échec et elle devient charmée pendant 1 min ou jusqu’à ce qu’elle soit attaquée. En cas d’échec, la cible est immunisée contre votre talent jusqu’à ce qu’elle se soit reposée."
           }
         ]
       },
@@ -2729,7 +2863,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "duelliste",
@@ -2751,10 +2886,14 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Langues et professions",
-            "texte": "Choisissez entre parler une autre langue ou gagner une profession. Défi. Vous pouvez utiliser une action ou une action déclen- chée à votre tour pour défier une créature ciblée jusqu’à portée moyenne qui peut vous voir et vous entendre. Effectuez un jet d’attaque d’Intellect contre la Volonté de la cible. En cas de succès, la cible est défiée jusqu’à ce que vous soyez inconscient ou qu’elle soit neutralisée. L’effet cesse également si vous utilisez de nouveau ce talent ou si vous attaquez une autre cible. En cas d’échec, la cible est immunisée contre votre talent jusqu’à ce qu’elle se soit reposée. Quand une cible que vous avez défiée effectue une attaque contre une créature autre que vous, elle le fait avec 1 désavantage."
+            "texte": "Choisissez entre parler une autre langue ou gagner une profession."
           }
         ],
         "talents": [
+          {
+            "nom": "Défi",
+            "texte": "Vous pouvez utiliser une action ou une action déclen- chée à votre tour pour défier une créature ciblée jusqu’à portée moyenne qui peut vous voir et vous entendre. Effectuez un jet d’attaque d’Intellect contre la Volonté de la cible. En cas de succès, la cible est défiée jusqu’à ce que vous soyez inconscient ou qu’elle soit neutralisée. L’effet cesse également si vous utilisez de nouveau ce talent ou si vous attaquez une autre cible. En cas d’échec, la cible est immunisée contre votre talent jusqu’à ce qu’elle se soit reposée. Quand une cible que vous avez défiée effectue une attaque contre une créature autre que vous, elle le fait avec 1 désavantage."
+          },
           {
             "nom": "Riposte",
             "texte": "Quand une créature ciblée que vous avez défiée effectue un jet d’attaque contre vous, vous pouvez utiliser une action déclenchée pour imposer 1 désavantage à son jet. Si la créature ayant déclenché cet effet obtient un échec, vous effectuez une riposte. Attaquez la cible avec une arme de mêlée dont vous êtes équipé. Vous effectuez cette attaque avec 1 avantage si vous êtes équipé d’une arme rapide."
@@ -2778,7 +2917,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "empoisonneur",
@@ -2827,7 +2967,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "enchanteur",
@@ -2892,7 +3033,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "ensorceleur",
@@ -2949,7 +3091,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "executeur",
@@ -2998,7 +3141,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "exorciste",
@@ -3051,7 +3195,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "explorateur",
@@ -3083,7 +3228,11 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Persévérance",
-            "texte": "Quand vous êtes malade, fatigué, affaibli ou empoisonné, vous pouvez effectuer un test de Force et vous débarrasser de cette affliction si vous obtenez un succès. En cas d’échec, vous ne pouvez plus utiliser ce talent tant que vous ne vous êtes pas reposé. Répit. Vous pouvez vous détendre pendant 1 h. Au bout de ce temps, vous, et chaque membre de votre groupe qui s’est détendu avec vous, soignez des dégâts égaux à votre vitesse de guérison. Une fois que vous avez utilisé ce talent, vous ne pouvez plus le faire tant que vous ne vous êtes pas reposé."
+            "texte": "Quand vous êtes malade, fatigué, affaibli ou empoisonné, vous pouvez effectuer un test de Force et vous débarrasser de cette affliction si vous obtenez un succès. En cas d’échec, vous ne pouvez plus utiliser ce talent tant que vous ne vous êtes pas reposé."
+          },
+          {
+            "nom": "Répit",
+            "texte": "Vous pouvez vous détendre pendant 1 h. Au bout de ce temps, vous, et chaque membre de votre groupe qui s’est détendu avec vous, soignez des dégâts égaux à votre vitesse de guérison. Une fois que vous avez utilisé ce talent, vous ne pouvez plus le faire tant que vous ne vous êtes pas reposé."
           }
         ]
       },
@@ -3104,7 +3253,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "faiseur-de-miracles",
@@ -3153,7 +3303,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "forgerunes",
@@ -3185,7 +3336,7 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Sceaux de pouvoir",
-            "texte": "Vous pouvez utiliser une action pour graver un sceau sur une armure que vous portez ou sur une arme que vous tenez. Le sceau dure 1 min ou jusqu’à ce que vous utilisiez de nouveau ce talent. Jusqu’à la fin de cet effet, à chaque fois que vous lancez un sort Runique offensif, les attaques avec l’arme dotée du sceau infligent 1d6 dégâts supplémentaires pendant 1 round. De plus, quand vous lancez des sorts Runiques utilitaires, l’armure avec la rune vous octroie un bonus de +1d3 en Défense pendant 1 round. avez 1 point dans cette réserve, quand vous subissez des dégâts, vous les appliquez d’abord à votre réserve puis vous subissez les dégâts restants. L’effet dure jusqu’à ce que la réserve tombe à 0, que vous utilisiez à nouveau ce talent ou que vous vous reposiez."
+            "texte": "Vous pouvez utiliser une action pour graver un sceau sur une armure que vous portez ou sur une arme que vous tenez. Le sceau dure 1 min ou jusqu’à ce que vous utilisiez de nouveau ce talent. Jusqu’à la fin de cet effet, à chaque fois que vous lancez un sort Runique offensif, les attaques avec l’arme dotée du sceau infligent 1d6 dégâts supplémentaires pendant 1 round. De plus, quand vous lancez des sorts Runiques utilitaires, l’armure avec la rune vous octroie un bonus de +1d3 en Défense pendant 1 round."
           }
         ]
       },
@@ -3210,7 +3361,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "geomancien",
@@ -3238,7 +3390,7 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Défense de la terre",
-            "texte": "Vous pouvez effectuer une action pour dépenser une utilisation d’un sort de la Terre de rang 1 ou supérieur. Lancez 1d6 par rang du sort et faites le total. Ce total devient votre Défense de la terre, une réserve de points utilisée pour absorber des dégâts. Tant que vous"
+            "texte": "Vous pouvez effectuer une action pour dépenser une utilisation d’un sort de la Terre de rang 1 ou supérieur. Lancez 1d6 par rang du sort et faites le total. Ce total devient votre Défense de la terre, une réserve de points utilisée pour absorber des dégâts. Tant que vous avez 1 point dans cette réserve, quand vous subissez des dégâts, vous les appliquez d’abord à votre réserve puis vous subissez les dégâts restants. L’effet dure jusqu’à ce que la réserve tombe à 0, que vous utilisiez à nouveau ce talent ou que vous vous reposiez."
           }
         ]
       },
@@ -3263,7 +3415,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "gladiateur",
@@ -3316,7 +3469,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "guerisseur",
@@ -3373,7 +3527,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "homme-des-bois",
@@ -3438,7 +3593,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "hydromancien",
@@ -3495,7 +3651,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "illusionniste",
@@ -3552,7 +3709,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "infiltrateur",
@@ -3597,11 +3755,16 @@ export const VOIES_LDB = Object.freeze([
         "talents": [
           {
             "nom": "Frappe déloyale",
-            "texte": "Vos attaques avec vos armes infligent 1d6 dégâts supplémentaires aux cibles surprises et aux cibles par rapport auxquelles vous êtes caché. Disparition. Quand vous bénéficiez de n’importe quel type d’obscurcissement ou d’abri, vous pouvez utiliser une action déclenchée pour utiliser le talent Anonyme."
+            "texte": "Vos attaques avec vos armes infligent 1d6 dégâts supplémentaires aux cibles surprises et aux cibles par rapport auxquelles vous êtes caché."
+          },
+          {
+            "nom": "Disparition",
+            "texte": "Quand vous bénéficiez de n’importe quel type d’obscurcissement ou d’abri, vous pouvez utiliser une action déclenchée pour utiliser le talent Anonyme."
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "ingenieur",
@@ -3654,7 +3817,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "inquisiteur",
@@ -3690,7 +3854,7 @@ export const VOIES_LDB = Object.freeze([
           },
           {
             "nom": "Examen minutieux",
-            "texte": "Vous pouvez utiliser une action pour examiner une créature que vous pouvez voir jusqu’à portée L'Inquisition Le Culte du Nouveau Dieu a créé l’Inquisition pour qu’elle soit un rempart contre les incursions démoniaques et contre les infiltrations dans ses rangs. Tandis que l’Ombre du Seigneur Démon se répand sur le monde, l’Inquisition traque les individus qui lui sont soumis, éradique les cultes démoniaques et recherche les reliques dangereuses qui n’existent que pour semer la destruction. L’organisation opère avec l’autorité et l’accord du culte, aussi les inquisiteurs ont toute autorité pour juger et condamner les individus. Quand ils sont en mission officielle, les inquisiteurs sont vêtus de tenues noires tissées des symboles de leur foi et couvrent leur visage d’un masque couleur ivoire pour garder leur identité secrète. moyenne. Effectuez un jet d’attaque de Perception contre l’Intellect de la cible. En cas de succès, la cible est soumise à votre Examen minutieux jusqu’à ce qu’elle se repose, jusqu’à ce que vous ne puissiez plus la voir ou jusqu’à ce que vous utilisiez de nouveau ce talent. En cas d’échec, la cible est immunisée contre votre talent jusqu’à ce qu’elle se soit reposée. Tant qu’une créature est sujette à votre Examen minutieux, vous savez si elle ment délibérément et, si vous l’attaquez, vous effectuez vos jets d’attaque avec 1 avantage."
+            "texte": "Vous pouvez utiliser une action pour examiner une créature que vous pouvez voir jusqu’à portée"
           }
         ]
       },
@@ -3711,7 +3875,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "invocateur",
@@ -3772,7 +3937,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "lame",
@@ -3821,7 +3987,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "magus",
@@ -3878,7 +4045,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "maraudeur",
@@ -3927,7 +4095,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "metamorphe",
@@ -3984,7 +4153,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "myrmidon",
@@ -4037,7 +4207,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "necromancien",
@@ -4098,7 +4269,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "protecteur",
@@ -4147,7 +4319,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "pistolero",
@@ -4200,7 +4373,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "pyromancien",
@@ -4257,7 +4431,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "savant",
@@ -4305,7 +4480,8 @@ export const VOIES_LDB = Object.freeze([
         ],
         "talents": []
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "seigneur-de-l-orage",
@@ -4362,7 +4538,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "sentinelle",
@@ -4407,7 +4584,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "semeur-de-mort",
@@ -4452,7 +4630,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "technomancien",
@@ -4509,7 +4688,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "templier",
@@ -4558,7 +4738,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "tenebriste",
@@ -4615,7 +4796,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "thaumaturge",
@@ -4672,7 +4854,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "tireur-d-elite",
@@ -4721,7 +4904,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "theurge",
@@ -4778,7 +4962,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "touche-a-tout",
@@ -4839,7 +5024,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "transmuteur",
@@ -4891,7 +5077,8 @@ export const VOIES_LDB = Object.freeze([
         ],
         "talents": []
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "vengeur",
@@ -4940,7 +5127,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "voyageur",
@@ -4997,7 +5185,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "zelote",
@@ -5050,7 +5239,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "maitre-d-armes",
@@ -5099,7 +5289,8 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   },
   {
     "id": "maitre-des-betes",
@@ -5160,6 +5351,7 @@ export const VOIES_LDB = Object.freeze([
           }
         ]
       }
-    ]
+    ],
+    "listes": []
   }
 ]);
