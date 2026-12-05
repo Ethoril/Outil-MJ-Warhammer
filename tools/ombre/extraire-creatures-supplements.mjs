@@ -64,6 +64,11 @@ const CORRECTIONS = {
 const SORTS_HORS_CATALOGUE = {
   SEC: [
     'feerie|leurrer' // OSD_03…txt l. 4057, 4292, 4373 : « Féérie leurrer (4), disparition (2), … »
+  ],
+  NEC: [
+    // OSD_11…txt l. 155 : « Invocation invocation d’un monstre très petit* (5), … » ; le catalogue PHI
+    // l'imprime « Invocationd’un monstre très petit » (espace perdue), la clé ne correspond pas
+    'invocation|invocation d’un monstre très petit'
   ]
 };
 
@@ -144,7 +149,10 @@ export function adapterLignes(lignesBrutes) {
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
       .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
       .replace(/, (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunit|Puissance \d))/g, ' '); // « Vitesse 12, Immunités… »
-    if (/^Immunit/.test(x)) x = x.replace(/\bdommages\b/g, 'dégâts'); // TEM p. 6 « Immunités dommages des maladies, poison »
+    if (/^Immunit/.test(x)) {
+      x = x.replace(/\bdommages\b/g, 'dégâts') // TEM p. 6 « Immunités dommages des maladies, poison »
+        .replace(/\bdégâts causés par\s+/g, 'dégâts '); // NEC p. 3 « Immunité dégâts causés par le froid, la maladie… »
+    }
     if (/D[ée]fense \d/.test(x)) x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 '); // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
     x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
