@@ -227,7 +227,28 @@ export const BESTIAIRE_ATL = Object.freeze(
       "afflictions": []
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Contact enracinant",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "2d6 et la cible est immobilisée pendant 1 round",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Dents",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "3d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Racines agrippantes",
@@ -515,11 +536,7 @@ export const BESTIAIRE_ATL = Object.freeze(
     "traits": [
       {
         "nom": "Intangible",
-        "texte": "Les dégâts des armes sont réduits de moitié contre le phantasme d’"
-      },
-      {
-        "nom": "Esteban",
-        "texte": "De plus, il peut traverser des objets solides et d’autres créatures et ignore les effets des terrains difficiles."
+        "texte": "Les dégâts des armes sont réduits de moitié contre le phantasme d’Esteban. De plus, il peut traverser des objets solides et d’autres créatures et ignore les effets des terrains difficiles."
       },
       {
         "nom": "Rage avinée",
@@ -740,11 +757,7 @@ export const BESTIAIRE_ATL = Object.freeze(
       },
       {
         "nom": "Terrible apparence",
-        "texte": "Quand une créature rate un test pour résister au trait terrifiant du phantasme, elle gagne 1d6 points de"
-      },
-      {
-        "nom": "Folie supplémentaires",
-        "texte": "Tant qu’elle est effrayée à cause de ce cumul de Folie, la créature est également affaiblie et ralentie. Une créature devenant folle à cause de ce cumul de Folie meurt de peur et subit des dégâts égaux à sa Santé."
+        "texte": "Quand une créature rate un test pour résister au trait terrifiant du phantasme, elle gagne 1d6 points de Folie supplémentaires. Tant qu’elle est effrayée à cause de ce cumul de Folie, la créature est également affaiblie et ralentie. Une créature devenant folle à cause de ce cumul de Folie meurt de peur et subit des dégâts égaux à sa Santé."
       }
     ],
     "attaques": [],
@@ -755,7 +768,41 @@ export const BESTIAIRE_ATL = Object.freeze(
         "texte": "Le phantasme utilise une action ou une action déclenchée à son tour pour devenir visible. Il reste visible jusqu’à ce qu’il utilise une action ou une action déclenchée à n’importe quel moment pour redevenir invisible."
       }
     ],
-    "magie": null,
+    "magie": {
+      "puissance": 5,
+      "sorts": [
+        {
+          "tradition": "telekinesie",
+          "nom": "contrôle de la matière",
+          "utilisations": 6
+        },
+        {
+          "tradition": "telekinesie",
+          "nom": "broyage",
+          "utilisations": 3
+        },
+        {
+          "tradition": "telekinesie",
+          "nom": "arme dansante",
+          "utilisations": 3
+        },
+        {
+          "tradition": "telekinesie",
+          "nom": "immobilisation",
+          "utilisations": 2
+        },
+        {
+          "tradition": "telekinesie",
+          "nom": "vague de force",
+          "utilisations": 2
+        },
+        {
+          "tradition": "telekinesie",
+          "nom": "déflagration télékinétique",
+          "utilisations": 1
+        }
+      ]
+    },
     "finDuRound": [
       {
         "nom": "Récupération épique",
@@ -1496,7 +1543,28 @@ export const BESTIAIRE_ATL = Object.freeze(
       "afflictions": []
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Épée",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "2d6 + 2",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Grand bouclier",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "1d3 plus 1d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Double attaque",
@@ -2078,7 +2146,18 @@ export const BESTIAIRE_ATL = Object.freeze(
         "texte": "Quand un être est effrayé par"
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Griffes",
+        "type": "melee",
+        "portee": null,
+        "bonus": 5,
+        "avantages": 3,
+        "degats": "4d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Double attaque",

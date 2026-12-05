@@ -72,6 +72,24 @@ const SORTS_HORS_CATALOGUE = {
   ]
 };
 
+// Sorts imprimés avec une coquille (nom gardé tel quel dans la fiche), rapprochés du catalogue
+// pour l'autocontrôle seulement ; chaque entrée cite la ligne du texte du livre.
+const VARIANTES_SORTS = {
+  AT2: {
+    'telepathie|coquille vie': 'telepathie|coquille vide', // OSD_07…txt l. 2618 : « Télépathie coquille vieC (1), … »
+    // OSD_07…txt l. 2996 : « propos convaincantsP (5) » ; le catalogue PHI imprime « Propos convainquants »
+    'enchantement|propos convaincants': 'enchantement|propos convainquants'
+  }
+};
+
+// Entrées imprimées sans point final : la prose en minuscule restée avant la fiche (récit de la
+// page) n'est pas leur suite. « Nom de la fiche|Nom de l'entrée », ligne du texte du livre citée.
+const ENTREES_SANS_POINT = {
+  AT2: [
+    'Anri, le Prince des Fléaux|Porteur de peste' // OSD_07…txt l. 5210 : « …elle devient un zombi 1d3 rounds plus tard » (fin de bloc)
+  ]
+};
+
 // ---------------------------------------------------------------------------
 // Corpus
 // ---------------------------------------------------------------------------
@@ -152,6 +170,11 @@ export function adapterLignes(lignesBrutes) {
       .replace(/([a-zà-ÿœæ])- ([a-zà-ÿœæ])/gi, '$1$2') // césure de fin de ligne
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
       .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
+      .replace(/armure d’écailles décorée/g, 'écailles') // AT2 p. 5 « Défense 16 (armure d’écailles décorée) »
+      // repères P / C / S collés aux sorts (AT2 p. 59 « anticipation des attaquesP (2) », p. 128
+      // « conflagration arcanique (2)P, coup de main (9) P, ») : pas partie du nom
+      .replace(/([a-zà-ÿœ’])[PCS](?= \(\d+\))/g, '$1')
+      .replace(/(\(\d+\))\s?[PCS](?![\wÀ-ÿ])/g, '$1')
       .replace(/, (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunit|Puissance \d))/g, ' '); // « Vitesse 12, Immunités… »
     if (/^Immunit/.test(x)) {
       x = x.replace(/\bdommages\b/g, 'dégâts') // TEM p. 6 « Immunités dommages des maladies, poison »
@@ -245,7 +268,8 @@ async function extraire(code) {
     texte, sigle: code, offset: livre.decalage, pageDebut: 1, pageFin: pageMax,
     lignes, marqueurs, corrections: CORRECTIONS[code] ?? [], garder: 'descripteur',
     descripteurAvecEffroiSiParenthese: true, traitsColles: true, rattraperFichesCoupees: true, // variantes d'impression des suppléments
-    catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? []
+    catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? [],
+    variantesSorts: VARIANTES_SORTS[code] ?? {}, entreesSansPoint: ENTREES_SANS_POINT[code] ?? []
   });
 
   // Autocontrôle : les fiches produites doivent correspondre exactement (nom, page) à la fixture

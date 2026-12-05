@@ -284,6 +284,10 @@ export function parseSorts(s, magie, etat) {
  * `opts.apresPoint` : une entrée collée commence en début de texte ou après un point
  * (« …Corruption. Tentation impie. … ») — sinon une espace avant suffit (fin de ligne Immunités).
  */
+const sujetPropre = (nom, nomCreature) => {
+  const m = nom.toLowerCase().match(/^(?:l’|l'|le |la |les |un |une )([a-zà-ÿœæ-]+)/);
+  return !!m && m[1].length >= 4 && nomCreature.toLowerCase().split(/[\s,’']+/).includes(m[1]);
+};
 export const decouperTraitsColles = (texte, opts) => {
   // `apresPoint` : début de texte ou après « . », « ! », « ? », « … » ou « ) » suivi d'une espace
   // (« …(Téléportation rang 2) Maîtrise des sorts. … », ATL p. 60)
@@ -291,7 +295,10 @@ export const decouperTraitsColles = (texte, opts) => {
   const coupures = [...texte.matchAll(re)]
     .map(m => ({ nom: m[1], i: m.index, fin: m.index + m[0].length }))
     // un nom de trait fait au plus 4 mots et ne se termine pas par un chiffre (« …sa Défense est réduite à 16. » est une phrase)
-    .filter(c => !/\d$/.test(c.nom) && c.nom.split(/\s+/).length <= 4);
+    .filter(c => !/\d$/.test(c.nom) && c.nom.split(/\s+/).length <= 4)
+    // `opts.nomCreature` : une phrase dont le sujet est la créature n'est pas un nom d'entrée
+    // (« Voleter. L’ouvrier déploie ses ailes. Il peut… », AT2 p. 48)
+    .filter(c => !opts?.nomCreature || !sujetPropre(c.nom, opts.nomCreature));
   return coupures.map((c, j) => ({
     nom: c.nom,
     texte: texte.slice(c.fin, j + 1 < coupures.length ? coupures[j + 1].i : texte.length).trim()
@@ -340,7 +347,9 @@ export function parseImmunites(l, cr, opts) {
   }
   cr.immunites = { degats, afflictions };
   if (autres.length) cr.immunites.autres = autres;
-  if (opts?.traitsColles && colles) return decouperTraitsColles(colles);
+  // après le premier, un trait collé suit une fin de phrase (« …se déplacer à sa Vitesse. De plus… »,
+  // SEC p. 124, n'est pas un trait « Vitesse »)
+  if (opts?.traitsColles && colles) return decouperTraitsColles(colles, { apresPoint: true, nomCreature: cr.nom });
   return null;
 }
 
@@ -422,7 +431,11 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     //      du Seigneur Démon). » / « Katandramus gagne… », CMP p. 136) : les deux lignes forment l'entrée.
     const entreeAvant = dernier !== undefined && /[.!?…]$/.test(dernier.l)
       && (dernier.cls === 'trait' || (dernier.cls === 'immunites' && /\. /.test(dernier.l)));
-    const condD = opts.traitsColles && cls[i] === 'prose' && entreeAvant && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && cls[i + 1] === 'section';
+    //      jusqu'à trois paragraphes (« En tant qu’objet, Hérisse… » / « Une créature qui peut… ; s’il n’est
+    //      pas redevenu un » / « objet parce que… », AT2 p. 10-11), chacun terminé ou poursuivi en minuscule
+    const avantSection = (() => { let j = i + 1; while (j < brutes.length && cls[j] === 'prose' && j - i <= 3) j++; return cls[j] === 'section'; })();
+    const condD = opts.traitsColles && cls[i] === 'prose' && entreeAvant && /^[A-ZÀ-Þ]/.test(l)
+      && (/[.!?…]$/.test(l) || /^[a-zà-ÿœæ]/.test(brutes[i + 1]?.l ?? '')) && avantSection;
     const condE = opts.traitsColles && cls[i] === 'prose' && /^[A-ZÀ-Þ][^.]{1,70}\.$/.test(l)
       && cls[i + 1] === 'prose' && /^[A-ZÀ-Þ]/.test(brutes[i + 1].l) && cls[i + 2] === 'section';
     if (condE) { const lt = l + ' ' + brutes[i + 1].l; fusionnees.push({ l: lt, cls: classer(lt, null), p }); i++; continue; }
@@ -567,7 +580,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
         if (cls2 === 'attaque') parseAttaques(reste, cr, etat);
         else if (cls2 === 'trait') {
           if (estPhrase(reste)) { etat.termine = true; stopIndex = i + 1; break; } // phrase, pas une entrée (TEM p. 6)
-          if (opts.traitsColles) { const parts = decouperTraitsColles(reste, { apresPoint: true }); if (parts.length > 1) { for (const p of parts) ajoutTrait(p); continue; } }
+          if (opts.traitsColles) { const parts = decouperTraitsColles(reste, { apresPoint: true, nomCreature: cr.nom }); if (parts.length > 1) { for (const p of parts) ajoutTrait(p); continue; } }
           ajoutTrait({ nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] });
         }
         else if (cls2 === 'puissance') {
@@ -583,7 +596,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       if (estPhrase(l)) { stopIndex = i; break; } // phrase, pas une entrée (TEM p. 6) : fin du bloc principal
       // option suppléments : plusieurs entrées « Nom. texte » collées sur la même ligne (SEC p. 126)
       if (opts.traitsColles) {
-        const parts = decouperTraitsColles(l, { apresPoint: true });
+        const parts = decouperTraitsColles(l, { apresPoint: true, nomCreature: cr.nom });
         if (parts.length > 1) { for (const p of parts) ajoutTrait(p); continue; }
       }
       ajoutTrait({ nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] });
@@ -598,6 +611,8 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   //    nomme une autre créature, le run entier est réattribué (voir reattribuerRuns).
   const continuations = [];
   let tailSec = null;
+  let tailLue = null; // section OPTIONS / MAGIE lue dans la queue (suppléments)
+  let attaquesEnQueue = false;
   for (let i = stopIndex; i < fusionnees.length; i++) {
     const f = fusionnees[i];
     if (f.l.includes('\x08')) break;
@@ -617,8 +632,21 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
         default: return null;
       } })();
       run = { liste, entries: [] };
-      if (!liste) avertissements.push(`[${sigleLivre} p. ${f.p - OFFSET}] « ${cr.nom} » : section ${tailSec} dans la queue, ignorée`);
+      // option suppléments : OPTIONS D’ATTAQUE ou MAGIE imprimées après un encadré ou un paragraphe
+      // (« Sorts issus d’autres suppléments », AT2 p. 72) sont lues si la fiche n'en a pas encore
+      //   (plusieurs OPTIONS de suite : une par tête de la Chimère, SEC p. 124-125)
+      tailLue = !liste && opts.traitsColles
+        && ((tailSec.startsWith('OPTIONS') && (!cr.attaques.length || attaquesEnQueue)) || (tailSec === 'MAGIE' && !cr.magie)) ? tailSec : null;
+      if (tailLue && tailLue.startsWith('OPTIONS')) attaquesEnQueue = true;
+      if (tailLue === 'MAGIE') cr.magie = { puissance: null, sorts: [] };
+      if (!liste && !tailLue) avertissements.push(`[${sigleLivre} p. ${f.p - OFFSET}] « ${cr.nom} » : section ${tailSec} dans la queue, ignorée`);
       const reste = l.match(RE_SECTION)[2].trim();
+      if (reste && tailLue) {
+        const cls2 = classer(reste, tailSec);
+        if (cls2 === 'attaque') parseAttaques(reste, cr, etat);
+        else if (cls2 === 'puissance') lirePuissance(reste);
+        else if (cls2 === 'sort') parseSorts(reste, cr.magie, etat);
+      }
       if (reste && liste) { // première entrée collée à l'en-tête de section (ex. « ACTIONS SPÉCIALES Pas du Vide. … »)
         const cls2 = classer(reste, tailSec);
         if (cls2 === 'trait' && !estPhrase(reste)) {
@@ -630,7 +658,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     }
     if (cls === 'trait' && tailSec && run && run.liste) {
       if (opts.traitsColles) {
-        const parts = decouperTraitsColles(l, { apresPoint: true });
+        const parts = decouperTraitsColles(l, { apresPoint: true, nomCreature: cr.nom });
         if (parts.length > 1) { for (const p of parts) { cr[run.liste].push(p); run.entries.push(p); etat.dernierEntry = p; } continue; }
       }
       const entree = { nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] };
@@ -640,6 +668,17 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       continue;
     }
     if (cls === 'attaque' && tailSec === 'ATTAQUES SPÉCIALES') { parseAttaques(l, cr, etat); continue; }
+    if (tailLue && tailLue === tailSec) {
+      if (cls === 'attaque') { parseAttaques(l, cr, etat); continue; }
+      if (cls === 'trait' && tailLue !== 'MAGIE' && cr.attaques.length) { // talent d'attaque
+        const entree = { nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] };
+        const a = cr.attaques.find(x => (`${x.degats || ''} ${x.extra20 || ''}`).includes(entree.nom)) ?? cr.attaques[cr.attaques.length - 1];
+        (a.talents = a.talents || []).push(entree); etat.dernierEntry = entree;
+        continue;
+      }
+      if (cls === 'puissance') { lirePuissance(l); continue; }
+      if (cls === 'sort') { parseSorts(l, cr.magie, etat); continue; }
+    }
     if (cls === 'prose' && /^[a-zà-ÿœæ(«“]/.test(l)) {
       // ligne en minuscule : suite de la dernière entrée restée coupée (celle-ci ou celle de la fiche suivante)
       if (run && run.entries.length && etat.dernierEntry && !/[.!?…]$/.test(etat.dernierEntry.texte)) etat.dernierEntry.texte += ' ' + l;
@@ -785,7 +824,9 @@ export function extraireFiches(opts) {
       avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : continuations ignorées (marqueur suivant non retenu) : ${f.continuations.join(' ').slice(0, 60)}…`);
       continue;
     }
-    if (next.dernierEntry && !/[.!?…]$/.test(next.dernierEntry.texte)) {
+    // `opts.entreesSansPoint` (suppléments) : « créature|entrée » imprimées sans point final, à ne pas prolonger
+    const sansPoint = next.dernierEntry && (opts.entreesSansPoint ?? []).includes(`${next.cr.nom}|${next.dernierEntry.nom}`);
+    if (next.dernierEntry && !/[.!?…]$/.test(next.dernierEntry.texte) && !sansPoint) {
       next.dernierEntry.texte += ' ' + f.continuations.join(' ');
     } else {
       avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : continuations non rattachées (« ${next.cr.nom} » a sa dernière entrée terminée) : ${f.continuations.join(' ').slice(0, 60)}…`);

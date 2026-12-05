@@ -372,7 +372,24 @@ export const BESTIAIRE_SEC = Object.freeze(
         "texte": "Chaque créature dont la valeur de"
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Branches",
+        "type": "melee",
+        "portee": null,
+        "bonus": 8,
+        "avantages": 2,
+        "degats": "3d6 plus Enchevêtrement, ou 5d6 dégâts contre une cible immobilisée",
+        "extra20": null,
+        "allonge": 5,
+        "talents": [
+          {
+            "nom": "Enchevêtrement",
+            "texte": "Si la cible est en contact avec le sol, elle doit obtenir un succès à un test d’Agilité avec 2 désavantages ou être immobilisée. Une créature immobilisée peut utiliser une action pour effectuer un test de Force avec 2 désavantages pour se débarrasser de cette affliction."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Déluge de branches",
@@ -585,11 +602,7 @@ export const BESTIAIRE_SEC = Object.freeze(
     "attaquesSpeciales": [
       {
         "nom": "Lamentation",
-        "texte": ""
-      },
-      {
-        "nom": "La banshie hurle",
-        "texte": "Chaque créature vivante à portée moyenne et capable d’entendre doit obtenir un succès sur un test de Volonté avec 2 désavantages ou subir 8d6 dégâts et gagner 1d6 points de Folie. Une fois que la banshie a utilisé Lamentation, elle doit attendre 1 min avant de pouvoir de nouveau l’utiliser."
+        "texte": "La banshie hurle. Chaque créature vivante à portée moyenne et capable d’entendre doit obtenir un succès sur un test de Volonté avec 2 désavantages ou subir 8d6 dégâts et gagner 1d6 points de Folie. Une fois que la banshie a utilisé Lamentation, elle doit attendre 1 min avant de pouvoir de nouveau l’utiliser."
       }
     ],
     "actionsSpeciales": [
@@ -666,11 +679,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Sinistre présage",
-        "texte": "Une créature qui cumule des points de Folie en voyant une bean nighe doit obtenir un succès à un test de Volonté ou être persuadée que les vêtements ensanglantés qu’elle nettoie sont les siens. La créature est affligée d’une malédiction. Elle est affaiblie et, chaque fois qu’elle prend des dégâts, elle en subit 1d6 supplémentaires. La créature maudite peut utiliser une action pour transmettre la malédiction à une créature à portée courte qui a 0 point de Corruption (aucun jet d’attaque nécessaire). La créature qui transmet la malédiction gagne 1 point de"
-      },
-      {
-        "nom": "Corruption",
-        "texte": "La malédiction persiste jusqu’à ce que la bean nighe utilise une action pour y mettre un terme."
+        "texte": "Une créature qui cumule des points de Folie en voyant une bean nighe doit obtenir un succès à un test de Volonté ou être persuadée que les vêtements ensanglantés qu’elle nettoie sont les siens. La créature est affligée d’une malédiction. Elle est affaiblie et, chaque fois qu’elle prend des dégâts, elle en subit 1d6 supplémentaires. La créature maudite peut utiliser une action pour transmettre la malédiction à une créature à portée courte qui a 0 point de Corruption (aucun jet d’attaque nécessaire). La créature qui transmet la malédiction gagne 1 point de Corruption. La malédiction persiste jusqu’à ce que la bean nighe utilise une action pour y mettre un terme."
       },
       {
         "nom": "Vulnérabilité au fer",
@@ -1151,11 +1160,7 @@ export const BESTIAIRE_SEC = Object.freeze(
     "traits": [
       {
         "nom": "Horreur mortelle",
-        "texte": "Une créature qui devient folle après avoir cumulé des points de folie en voyant un fachen subit autant de dégâts que sa"
-      },
-      {
-        "nom": "Santé",
-        "texte": ""
+        "texte": "Une créature qui devient folle après avoir cumulé des points de folie en voyant un fachen subit autant de dégâts que sa Santé."
       },
       {
         "nom": "Défense contre les sorts",
@@ -1519,7 +1524,18 @@ export const BESTIAIRE_SEC = Object.freeze(
         "texte": "Quand un lare est neutralisé, il se dissout en un nuage d’étincelles de lumière. Il se reforme dans l’Élysée 24 heures plus tard sans aucun dégât."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Massue",
+        "type": "melee",
+        "portee": null,
+        "bonus": 2,
+        "avantages": 0,
+        "degats": "1d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Félicité céleste",
@@ -1962,11 +1978,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Esclave de la beauté",
-        "texte": "Une créature rendue folle en cumulant des points de Folie à cause de la nymphe devient maudite. Une créature ainsi maudite est contrainte. À chaque fois que la créature termine une période de repos à plus de 10 m de la nymphe, elle subit un malus cumulatif et permanent de -1d6 à sa"
-      },
-      {
-        "nom": "Santé",
-        "texte": "La nymphe peut utiliser une action pour lever la malédiction."
+        "texte": "Une créature rendue folle en cumulant des points de Folie à cause de la nymphe devient maudite. Une créature ainsi maudite est contrainte. À chaque fois que la créature termine une période de repos à plus de 10 m de la nymphe, elle subit un malus cumulatif et permanent de -1d6 à sa Santé. La nymphe peut utiliser une action pour lever la malédiction."
       }
     ],
     "attaques": [
@@ -2816,14 +2828,53 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Trois têtes",
-        "texte": "Les trois têtes de la chimère effectuent chacune un tour pour contrôler leur corps commun. Une tête a une Santé de 100 et quand l’une d’elles est neutralisée, elle ne peut pas effectuer son tour, mais les deux autres le peuvent. Quand une créature attaque une chimère, elle doit choisir la tête qu’elle cible. La chimère effectue un tour par round et par tête : un pendant les tours rapides, un pendant les tours lents et le dernier à la fin du round au cours duquel elle peut utiliser une action et se déplacer à sa"
-      },
-      {
-        "nom": "Vitesse",
-        "texte": "De plus, une chimère peut utiliser une action déclenchée par tête et par round."
+        "texte": "Les trois têtes de la chimère effectuent chacune un tour pour contrôler leur corps commun. Une tête a une Santé de 100 et quand l’une d’elles est neutralisée, elle ne peut pas effectuer son tour, mais les deux autres le peuvent. Quand une créature attaque une chimère, elle doit choisir la tête qu’elle cible. La chimère effectue un tour par round et par tête : un pendant les tours rapides, un pendant les tours lents et le dernier à la fin du round au cours duquel elle peut utiliser une action et se déplacer à sa Vitesse. De plus, une chimère peut utiliser une action déclenchée par tête et par round."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Morsure",
+        "type": "melee",
+        "portee": null,
+        "bonus": 8,
+        "avantages": 2,
+        "degats": "3d6 + 10",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Corne",
+        "type": "melee",
+        "portee": null,
+        "bonus": 8,
+        "avantages": 2,
+        "degats": "5d6 et Renversement",
+        "extra20": null,
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Renversement",
+            "texte": "Une créature plus petite que la chimère doit effectuer un test de Force avec 1 désavantage. Si elle le rate, elle tombe à terre."
+          }
+        ]
+      },
+      {
+        "nom": "Crochets",
+        "type": "melee",
+        "portee": null,
+        "bonus": 8,
+        "avantages": 2,
+        "degats": "3d6 plus Poison",
+        "extra20": null,
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Poison",
+            "texte": "Une créature vivante doit obtenir un succès à un test de Force avec 2 désavantages ou subir 3d6 dégâts, être stupéfaite pendant 1 round et être empoisonnée pendant 1 min. Si la créature est déjà empoisonnée, elle subit à la place 3d6 dégâts supplémentaires."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Rugissement terrifiant",
@@ -3074,11 +3125,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Avide de Corruption",
-        "texte": "Une gargouille effectue ses jets d’attaque avec 1 avantage contre les créatures ayant au moins 1 point de"
-      },
-      {
-        "nom": "Corruption",
-        "texte": ""
+        "texte": "Une gargouille effectue ses jets d’attaque avec 1 avantage contre les créatures ayant au moins 1 point de Corruption."
       },
       {
         "nom": "Défense contre les sorts",
@@ -3452,11 +3499,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Souffrance de la passion",
-        "texte": "Une créature qui a un rapport sexuel avec un incube/succube subit 1d3 points de Folie, 1 point de Corruption et devient malade. À chaque fois que la créature termine une période de repos, elle doit faire un test de"
-      },
-      {
-        "nom": "Force avec 1d3 désavantages",
-        "texte": "En cas d’échec, elle subit 1 point de Corruption et un malus cumulatif de -1d6 en Santé. Après un troisième succès à ce test, la créature se débarrasse de cette affliction et des malus qui lui sont associés."
+        "texte": "Une créature qui a un rapport sexuel avec un incube/succube subit 1d3 points de Folie, 1 point de Corruption et devient malade. À chaque fois que la créature termine une période de repos, elle doit faire un test de Force avec 1d3 désavantages. En cas d’échec, elle subit 1 point de Corruption et un malus cumulatif de -1d6 en Santé. Après un troisième succès à ce test, la créature se débarrasse de cette affliction et des malus qui lui sont associés."
       },
       {
         "nom": "Esclave de la luxure",
@@ -3872,11 +3915,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Discret",
-        "texte": "Un shedim qui tente de se cacher ou de se déplacer silencieusement effectue son test d’"
-      },
-      {
-        "nom": "Agilité avec 1 avantage",
-        "texte": ""
+        "texte": "Un shedim qui tente de se cacher ou de se déplacer silencieusement effectue son test d’Agilité avec 1 avantage."
       },
       {
         "nom": "Vulnérabilité au fer",
@@ -4842,7 +4881,46 @@ export const BESTIAIRE_SEC = Object.freeze(
         "texte": "La faucheuse peut utiliser une action pour se déplacer depuis le Royaume des morts jusqu’à un espace dégagé de son choix situé à portée courte d’une créature vivante du monde de la surface, ou bien utiliser une action pour se déplacer depuis ce monde jusqu’à n’importe quel espace dégagé du Royaume des morts."
       }
     ],
-    "magie": null,
+    "magie": {
+      "puissance": 5,
+      "sorts": [
+        {
+          "tradition": "mort",
+          "nom": "toucher mortel",
+          "utilisations": 6
+        },
+        {
+          "tradition": "mort",
+          "nom": "blessure",
+          "utilisations": 3
+        },
+        {
+          "tradition": "mort",
+          "nom": "drain de vie",
+          "utilisations": 2
+        },
+        {
+          "tradition": "mort",
+          "nom": "décomposition",
+          "utilisations": 2
+        },
+        {
+          "tradition": "mort",
+          "nom": "festin des âmes",
+          "utilisations": 2
+        },
+        {
+          "tradition": "mort",
+          "nom": "brume mortelle",
+          "utilisations": 1
+        },
+        {
+          "tradition": "mort",
+          "nom": "arrêt du cœur",
+          "utilisations": 1
+        }
+      ]
+    },
     "finDuRound": [
       {
         "nom": "Se débarrasser des afflictions",
