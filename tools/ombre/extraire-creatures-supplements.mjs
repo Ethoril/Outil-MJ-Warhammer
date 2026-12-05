@@ -180,6 +180,9 @@ const STATS_CLASSES = new Set(['diff', 'descripteur', 'perception', 'defense', '
 // suit une ligne de statistiques et précède une section ou un nouveau nom de fiche.
 const RE_TRAIT_SANS_POINT = /^([A-ZÀ-Þ«“][^.;]{1,59}?) ((?:Un|Une|Il|Elle|On|Cela|Quand|Si|Lorsqu|Le|La|Les|De|Des|Du|Son|Sa|Ses|L’|L')\s+\S.*)$/;
 
+/** Début d'une ligne d'attaque (« Nom (mêlée…) +n », éventuellement après « OPTIONS D’ATTAQUE »). */
+const RE_ATTAQUE_DEBUT = /^(?:OPTIONS D[’']ATTAQUE )?[A-ZÀ-Þ][^()]{1,40} \((?:mêlée|courte|moyenne|longue|extrême|portée)[^)]*\) [+\-–]?\d/;
+
 export function adapterLignes(lignesBrutes) {
   // suites collées au \b des lignes de nom (ex. « NOM\bDIFFICULTÉ 100 », ATL p. 73), avant retrait du \b
   const suites = new Map();
@@ -263,7 +266,12 @@ export function adapterLignes(lignesBrutes) {
         const attrSuite = /[,;]$/.test(dernier.l.trim()) && /^(?:Volonté|Agilité|Intellect|Force) (?:\d|—)/.test(m)
           || /[,;]$/.test(dernier.l.trim()) && /^(?:Corruption|Folie) /.test(m); // ATL p. 60 « …Folie 1d6 – 1 ; / Corruption 1d3 – 1 Force 10… »
         const cesureTiret = /[a-zà-ÿœæ]-$/.test(dernier.l.trim()) && /^[a-zà-ÿœæ]/.test(m);
-        if (cesure || attrSuite) {
+        //  - attaque coupée dans ses dégâts : « OPTIONS D’ATTAQUE Épée enflammée (mêlée) +7 avec 1 avantage
+        //    (3d6 + 1 plus / 2d6 du feu) » (SEC p. 127, OSD_03…txt l. 5849-5850) : parenthèse ouverte, suite qui la ferme
+        const ouvertes = s => (s.match(/\(/g) ?? []).length - (s.match(/\)/g) ?? []).length;
+        const attaqueCoupee = RE_ATTAQUE_DEBUT.test(dernier.l) && ouvertes(dernier.l) > 0
+          && /^[a-zà-ÿœæ0-9]/.test(m) && ouvertes(dernier.l + ' ' + m) === 0 && m.length < 60;
+        if (cesure || attrSuite || attaqueCoupee) {
           dernier.l = `${dernier.l} ${m}`.replace(/\s+/g, ' ').trim();
           prevCls = classer(dernier.l, null);
           return;
@@ -303,6 +311,8 @@ const motsSignificatifs = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, ''
   .split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOPWORDS_NOM.has(w));
 const ensembleMots = s => new Set(motsSignificatifs(s));
 
+const RE_OPT = /^OPTIONS D[’']ATTAQUE/;
+
 export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) {
   const blocDe = k => [marqueurs[k].i + 1, k + 1 < marqueurs.length ? marqueurs[k + 1].i : lignes.length];
   // run maximal de lignes d'entrées (hors prose, stats et marqueurs) commençant à l'index j
@@ -318,6 +328,9 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
       let c = classer(l, sec);
       if (c === 'section') { sec = l.match(RE_SECTION)[1]; aSection = true; }
       else if (c === 'prose' && sec === null && RE_ATTAQUE.test(l)) c = 'attaque';
+      // ligne de suite (minuscule ou chiffre) d'une ligne du run non terminée : « 2d6 du feu) » après
+      // « OPTIONS D’ATTAQUE Épée enflammée (mêlée) +7 avec 1 avantage (3d6 + 1 plus », SEC p. 127 (OSD_03…txt l. 5849-5850)
+      if (c === 'prose' && run.length && /^[a-zà-ÿœæ0-9]/.test(l) && !/[.!?…]$/.test(lignes[run[run.length - 1]].l)) { run.push(i); continue; }
       if (c === 'prose' || c === 'marqueur' || STATS_CLASSES.has(c)) break;
       run.push(i);
     }
@@ -335,11 +348,26 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
       if (hautDePage || apresProse) candidats.push({ j, hautDePage });
     }
     for (const { j, hautDePage } of candidats) {
-      const { run, aSection } = runDepuis(j, fin);
+      const { run, aSection: aSectionRun } = runDepuis(j, fin);
       // une seule ligne isolée après prose n'est jamais déplacée (p. ex. « OPTIONS D’ATTAQUE Crochets
       // (mêlée) +3 (1d3) » en bas de page, CMP p. 49, ou « OPTIONS D’ATTAQUE Poing… », CMP p. 51) :
       // après prose il faut un run d’au moins 2 lignes ; en haut de page, un en-tête de section ou
       // 2 lignes minimum (une phrase de description qui matche un trait n’est pas déplacée non plus)
+      //
+      // Options d'attaque en tête du run : elles restent au propriétaire du bloc s'il n'en a pas d'autres
+      // (SEC p. 127, OSD_03…txt l. 5843 : « OPTIONS D’ATTAQUE Lance (mêlée) +1 (1d6) » du Porcéen, suivie des
+      // traits de l'Éfrit) ; sinon elles partent avec le run (Centaure sous la Brute visqueuse, CMP p. 51)
+      let aSection = aSectionRun;
+      if (run.length && RE_OPT.test(lignes[run[0]].l)) {
+        let n = 1;
+        while (n < run.length && RE_ATTAQUE.test(lignes[run[n]].l) && !RE_OPT.test(lignes[run[n]].l)) n++;
+        const dansRun = new Set(run); // options du bloc hors de ce run
+        const autres = lignes.slice(debut, fin).some((x, o) => !dansRun.has(debut + o) && RE_OPT.test(x.l));
+        if (!autres && (n > 1 || RE_ATTAQUE.test(lignes[run[0]].l))) {
+          run.splice(0, n);
+          aSection = run.some(i => classer(lignes[i].l, null) === 'section');
+        }
+      }
       if (!run.length) continue;
       if (hautDePage ? !(aSection || run.length >= 2) : run.length < 2) continue;
       // un run déplacé porte une section ou une attaque : les listes et tables de la prose des
@@ -377,7 +405,6 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
       // déjà ses options d'attaque, alors que le voisin n'en a pas : elle part avec le run (ARC p. 38,
       // OSD_08…txt l. 1807 : « OPTIONS D’ATTAQUE Hache de bataille (mêlée) +4… Grand bouclier… » du Jotun,
       // imprimée sous l'Enfant de l'hiver avec « ACTIONS SPÉCIALES / Reprendre votre souffle. Le jotun… »)
-      const RE_OPT = /^OPTIONS D[’']ATTAQUE/;
       const aOptions = (d, f) => lignes.slice(d, f).some(x => RE_OPT.test(x.l));
       const orphelines = [];
       if (!run.some(i => RE_OPT.test(lignes[i].l)) && !aOptions(...blocDe(v))) {

@@ -278,3 +278,28 @@ test('ARC p. 88 : Guerrier Fomore — Lance +3 et Combat en meute ; Troupe de Fo
     assert.deepEqual(attaquesDe(t), [A('Lance', 'melee', null, 2, 3, '3d6 ou 1d6 si le fomore est blessé')], 'attaques de la Troupe');
     assert.deepEqual(noms(t.finDuRound), ['Submersion'], 'fin du round de la Troupe');
   });
+
+// ---------------------------------------------------------------------------
+// SEC — Secrets du Seigneur Démon (OSD_03)
+// ---------------------------------------------------------------------------
+
+test('SEC p. 175 : Faucheuse — « Faux (mêlée) +10 (Force) avec 1 avantage (3d6 + 6 plus Dévastation de l’âme) »', { skip: SKIP }, () => {
+  const c = fiche('SEC', 'FAUCHEUSE', 175);
+  assert.ok(c, 'Faucheuse p. 175 absente');
+  // OSD_03…txt l. 8226-8227
+  assert.deepEqual(attaquesDe(c), [A('Faux', 'melee', null, 10, 1, '3d6 + 6 plus Dévastation de l’âme', { talents: ['Dévastation de l’âme'] })], 'attaques');
+});
+
+test('SEC p. 127 : Éfrit — traits et Épée enflammée imprimés sous le Porcéen ; le Porcéen garde sa Lance sans les traits de l’Éfrit',
+  { skip: SKIP }, () => {
+    const e = fiche('SEC', 'ÉFRIT', 127);
+    const p = fiche('SEC', 'PORCÉEN', 127);
+    assert.ok(e && p, 'fiche absente');
+    // OSD_03…txt l. 5843 : « OPTIONS D’ATTAQUE Lance (mêlée) +1 (1d6) » (Porcéen)
+    assert.deepEqual(attaquesDe(p), [A('Lance', 'melee', null, 1, 0, '1d6')], 'attaques du Porcéen');
+    // l. 5846-5852 : « Accorder des souhaits. … / Aura enflammée. … / Vulnérabilité au fer. … / OPTIONS D’ATTAQUE Épée enflammée
+    // (mêlée) +7 avec 1 avantage (3d6 + 1 plus / 2d6 du feu) / ATTAQUES SPÉCIALES Double attaque. … Feux de l’Enfer. … » ; l. 5869 : Défense contre les sorts
+    assert.deepEqual(noms(e.traits), ['Défense contre les sorts', 'Accorder des souhaits', 'Aura enflammée', 'Vulnérabilité au fer'], 'traits de l’Éfrit');
+    assert.deepEqual(attaquesDe(e), [A('Épée enflammée', 'melee', null, 7, 1, '3d6 + 1 plus 2d6 du feu')], 'attaques de l’Éfrit');
+    assert.deepEqual(noms(e.attaquesSpeciales), ['Double attaque', 'Feux de l’Enfer'], 'attaques spéciales de l’Éfrit');
+  });

@@ -374,7 +374,7 @@ export const BESTIAIRE_CMP = Object.freeze(
         "talents": [
           {
             "nom": "Démembrement",
-            "texte": "Le bestia attaque deux fois avec ses"
+            "texte": "Le bestia attaque deux fois avec ses griffes. Une cible qui subit des dégâts à cause des deux attaques subit 2d6 dégâts supplémentaires."
           }
         ]
       }

@@ -1819,10 +1819,20 @@ export const BESTIAIRE_SEC = Object.freeze(
         "avantages": 1,
         "degats": "1d6",
         "extra20": "Moulinet",
+        "allonge": 0
+      },
+      {
+        "nom": "Griffes",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "2d3",
+        "extra20": null,
         "allonge": 0,
         "talents": [
           {
-            "nom": "Griffes (mêlée) +3 avec 1 avantage (2d3) Moulinet",
+            "nom": "Moulinet",
             "texte": "La cible doit obtenir un succès à un test de Force ou êtredéplacée de 1d6 m vers le merrow qui l’a attaquée."
           }
         ]
@@ -2158,8 +2168,8 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Arc",
-        "type": "melee",
-        "portee": null,
+        "type": "distance",
+        "portee": "moyenne",
         "bonus": 3,
         "avantages": 0,
         "degats": "1d3",
@@ -3293,21 +3303,7 @@ export const BESTIAIRE_SEC = Object.freeze(
         "avantages": 0,
         "degats": "1d6",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Accorder des souhaits",
-            "texte": "Un éfrit peut accorder jusqu’à 3 souhaits à un mortel (voir page 118). Une fois qu’il a accordé le dernier vœu, il perd ce trait pendant 13 ans et ne peut pas quitter l’Enfer pendant ce temps."
-          },
-          {
-            "nom": "Aura enflammée",
-            "texte": "Un éfrit brûle d’un vif éclat et illumine une zone de 10 m autour de lui."
-          },
-          {
-            "nom": "Vulnérabilité au fer",
-            "texte": "Un éfrit est affaibli quand il est en contactavec du fer."
-          }
-        ]
+        "allonge": 0
       }
     ],
     "attaquesSpeciales": [],
@@ -3370,14 +3366,41 @@ export const BESTIAIRE_SEC = Object.freeze(
     "traits": [
       {
         "nom": "Défense contre les sorts",
-        "texte": "Les sorts infligent moitié moins de dégâts à un éfrit et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage. Tant qu’il est sous forme d’un enfant, il perd ses traits effrayant, Aura enflammée et Chaleur infernale. Sa forme d’enfant a toujours des défauts qui peuvent trahir la nature diabolique de l’éfrit comme des dents noircies et pointues, des yeux brillants ou une longue queue."
+        "texte": "Les sorts infligent moitié moins de dégâts à un éfrit et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage."
+      },
+      {
+        "nom": "Accorder des souhaits",
+        "texte": "Un éfrit peut accorder jusqu’à 3 souhaits à un mortel (voir page 118). Une fois qu’il a accordé le dernier vœu, il perd ce trait pendant 13 ans et ne peut pas quitter l’Enfer pendant ce temps."
+      },
+      {
+        "nom": "Aura enflammée",
+        "texte": "Un éfrit brûle d’un vif éclat et illumine une zone de 10 m autour de lui."
+      },
+      {
+        "nom": "Vulnérabilité au fer",
+        "texte": "Un éfrit est affaibli quand il est en contactavec du fer."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Épée enflammée",
+        "type": "melee",
+        "portee": null,
+        "bonus": 7,
+        "avantages": 1,
+        "degats": "3d6 + 1 plus 2d6 du feu",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Double attaque",
-        "texte": "L’éfrit effectue deux attaques. Feux de l’Enfer. L’éfrit projette une boule de feu noir vers un point à portée moyenne. Quand la boule atteint ce point ou se heurte en chemin à une créature ou à un objet solide, elle explose dans un rayon de 5 m en infligeant 4d6 dégâts à tout ce qui se trouve dans la zone d’effet. Une créature ne subit que la moitié des dégâts si elle réussit un test d’Agilité avec 1 désavantage. Une fois qu’un éfrit a utilisé cette action, il ne peut plus le faire pendant 1 round."
+        "texte": "L’éfrit effectue deux attaques."
+      },
+      {
+        "nom": "Feux de l’Enfer",
+        "texte": "L’éfrit projette une boule de feu noir vers un point à portée moyenne. Quand la boule atteint ce point ou se heurte en chemin à une créature ou à un objet solide, elle explose dans un rayon de 5 m en infligeant 4d6 dégâts à tout ce qui se trouve dans la zone d’effet. Une créature ne subit que la moitié des dégâts si elle réussit un test d’Agilité avec 1 désavantage. Une fois qu’un éfrit a utilisé cette action, il ne peut plus le faire pendant 1 round."
       }
     ],
     "actionsSpeciales": [
@@ -4860,10 +4883,17 @@ export const BESTIAIRE_SEC = Object.freeze(
         "type": "melee",
         "portee": null,
         "bonus": 10,
-        "avantages": 0,
-        "degats": "Force",
+        "avantages": 1,
+        "degats": "3d6 + 6 plus Dévastation de l’âme",
         "extra20": null,
-        "allonge": 0
+        "allonge": 0,
+        "notes": "Force",
+        "talents": [
+          {
+            "nom": "Dévastation de l’âme",
+            "texte": "Une cible vivante doit réussir un test de Volonté ou être affaiblie pendant 1 min. Tant qu’elle est affaiblie ainsi, elle est vulnérable aussi longtemps que dure l’affaiblissement."
+          }
+        ]
       }
     ],
     "attaquesSpeciales": [],
