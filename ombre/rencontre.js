@@ -26,7 +26,8 @@ import {
 } from './regles.js';
 import {
   nouveauRound, choisirTour as choisirTourDeRound, phaseSuivante, tirerActionsEpiques,
-  finEffet, effetExpire, ROUNDS_PAR_MINUTE
+  finEffet, effetExpire, ROUNDS_PAR_MINUTE,
+  participantsAttendus as participantsAttendusDeTour
 } from './tour.js';
 import {
   traditionDe, creerReserve, lancerSort, seuilDuSort, avantagesContreFolie, appliquerSortSurCible,
@@ -35,6 +36,36 @@ import {
 import { trouverProfil, valeursDerivees, normaliserProfil, idDepuisNom } from './profils.js';
 
 export const VERSION_RENCONTRE = 1;
+
+/**
+ * États qui empêchent d'attaquer ou de lancer un sort (p. 40) : 'mort', 'inconscient',
+ * 'agonise' et 'hors-de-combat' ne peuvent ni porter une attaque ni lancer un sort.
+ */
+const ETATS_HORS_JEU = Object.freeze(['mort', 'inconscient', 'agonise', 'hors-de-combat']);
+
+/**
+ * Découpe une ligne de dégâts de créature (p. 217) en `{ expression, reste }` :
+ * - `expression` : le terme de tête, normalisé — « NdM », « NdM + K », « NdM - K » (espaces
+ *   autour du signe, « 2d6+3 » → « 2d6 + 3 ») ou une constante « K » ; chaîne vide si la ligne
+ *   ne commence ni par un dé ni par un nombre ;
+ * - `reste` : la suite de la ligne, débarrassée d'une virgule, d'un point-virgule et des
+ *   espaces de tête, puis rognée — « ou 2d6 contre une cible surprise », « et Préjudice
+ *   durable », « plus Poison »… : un effet spécial, noté au journal, jamais lancé (p. 217).
+ */
+export function expressionDeDegats(texte) {
+  const t = String(texte ?? '');
+  let m = t.match(/^\s*(\d+)\s*[dD]\s*(\d+)\s*(?:([+-])\s*(\d+))?/);
+  let expression;
+  if (m) {
+    expression = `${Number(m[1])}d${Number(m[2])}`;
+    if (m[3] !== undefined) expression += ` ${m[3]} ${Number(m[4])}`;
+  } else {
+    m = t.match(/^\s*(\d+)/);
+    expression = m ? String(Number(m[1])) : '';
+  }
+  const reste = t.slice(m ? m[0].length : 0).replace(/^[\s,;]+/, '').trim();
+  return { expression, reste };
+}
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -123,6 +154,7 @@ export function composerRencontre(reserve, entrees = []) {
     if (!profil) throw new RangeError(`Profil introuvable : ${e?.profilId}.`);
     const nombre = e.nombre ?? 1;
     if (!Number.isInteger(nombre) || nombre < 1) throw new RangeError(`Nombre de participants invalide : ${nombre}.`);
+    if (profil.kind === 'PJ' && nombre > 1) throw new RangeError(`Un PJ ne figure qu'en un seul exemplaire dans une rencontre (nombre demandé : ${nombre}).`);
     const baseNom = e.nom ?? profil.nom;
     // suivi d'un PJ reporté depuis sa rencontre précédente (dégâts, afflictions, Folie, Corruption, marques)
     const suivi = profil.kind === 'PJ' && profil.suivi ? profil.suivi : null;
@@ -140,13 +172,15 @@ export function composerRencontre(reserve, entrees = []) {
         degats: suivi?.degats ?? 0, // p. 34
         afflictions: [...(suivi?.afflictions ?? [])],
         etat: suivi?.etat ?? 'actif',
-        folie: suivi?.folie ?? profil.folie ?? null,
-        corruption: suivi?.corruption ?? profil.corruption ?? null,
+        // « absent = vide » : une Folie/Corruption null du suivi reste null (p. 35-36)
+        folie: suivi && suivi.folie !== undefined ? suivi.folie : (profil.folie ?? null),
+        corruption: suivi && suivi.corruption !== undefined ? suivi.corruption : (profil.corruption ?? null),
         roundsHorsDeCombat: 0, // p. 40 : trois rounds hors de combat sans résultat
         effets: [], // effets à durée : sorts (p. 113) et afflictions temporaires (p. 35)
         marques: [...(suivi?.marques ?? [])], // Marques des ténèbres (p. 36)
         concentrationMenacee: false, // p. 49
-        ...(profil.magie ? { reserveSorts: reserveDeSorts(profil.magie) } : {}) // p. 112
+        // p. 112 : utilisations de sorts ; sans repos, celles du suivi restent dépensées (report de fin de rencontre)
+        ...(profil.magie ? { reserveSorts: suivi && suivi.reserveSorts ? { ...suivi.reserveSorts } : reserveDeSorts(profil.magie) } : {})
       });
     }
   }
@@ -166,16 +200,72 @@ export function composerRencontre(reserve, entrees = []) {
 // ---------------------------------------------------------------------------
 
 /**
+ * Applique le résultat d'un jet de destinée (1d6, p. 40) d'un PJ 'hors-de-combat' ou 'agonise'
+ * (avec sa Corruption) : état, afflictions, dégâts, `roundsHorsDeCombat` et effets mis à jour.
+ * - 1 hors de combat → 'agonise' + 'inconscient' ; 6 agonise → 'hors-de-combat' (plus 'inconscient') ;
+ * - 6 hors de combat → 'retabli' : 'actif', 'vulnerable' retiré, soigne 1 dégât et 'affaibli'
+ *   posé avec un effet à durée d'1 min (6 rounds, p. 31, p. 46) à partir du round qui s'achève
+ *   (`numeroRound`), ce qui retirera l'affliction à l'expiration de l'effet (p. 42) ;
+ * - trois rounds hors de combat sans résultat → 'inconscient' + 'inconscient', SANS soin pendant
+ *   la rencontre : le soin de 1 et l'affaibli 1 min viendront au réveil, après 1d3 h (p. 40).
+ */
+function appliquerJetDestinee(s, p, valeur, numeroRound) {
+  const res = jetDestinee({ etat: p.etat, d6: valeur, roundsHorsDeCombat: p.roundsHorsDeCombat, corruption: p.corruption ?? 0 }); // p. 40
+  const afflictions = [...(p.afflictions ?? [])];
+  const effets = [...(p.effets ?? [])];
+  let etat = res.etat === 'retabli' ? 'actif' : res.etat;
+  let roundsHorsDeCombat = p.roundsHorsDeCombat;
+  if (res.etat === 'agonise') { afflictions.push('inconscient'); roundsHorsDeCombat = 0; } // agonise (p. 40)
+  if (res.etat === 'retabli') {
+    // se rétablit : vulnérable retiré, soigne 1, affaibli 1 min = 6 rounds (p. 40, p. 31, p. 46)
+    const i = afflictions.indexOf('vulnerable');
+    if (i !== -1) afflictions.splice(i, 1);
+    afflictions.push('affaibli');
+    roundsHorsDeCombat = 0;
+    effets.push({
+      affliction: 'affaibli', source: 'destinee', nom: 'Affaibli', debutRound: numeroRound,
+      finRound: numeroRound + ROUNDS_PAR_MINUTE, duree: { type: 'minutes', n: 1 } // 1 min = 6 rounds (p. 31, p. 46)
+    });
+  }
+  if (res.etat === 'inconscient') { afflictions.push('inconscient'); roundsHorsDeCombat = 0; } // trois rounds sans résultat (p. 40)
+  if (res.etat === 'hors-de-combat') {
+    roundsHorsDeCombat = res.roundsHorsDeCombat;
+    if (p.etat === 'agonise') { // revient de l'agonie : n'est plus inconscient (p. 40)
+      const i = afflictions.indexOf('inconscient');
+      if (i !== -1) afflictions.splice(i, 1);
+    }
+  }
+  // pas de soin pendant la rencontre quand le PJ tombe inconscient 1d3 h (p. 40)
+  const soin = res.inconscient1d3h ? 0 : (res.soin > 0 ? res.soin : 0);
+  const degats = soin > 0 ? Math.max(0, (p.degats ?? 0) - soin) : p.degats;
+  s = maj(s, p.id, { etat, afflictions, degats, roundsHorsDeCombat, effets });
+  s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h, pas de soin pendant la rencontre' : ''}.`, 'destinee');
+  if (res.inconscient1d3h) {
+    s = noter(s, `${p.nom} : trois rounds hors de combat sans résultat — inconscient pendant 1d3 h ; au réveil, il soignera 1 dégât et sera affaibli 1 min après 1d3 h (p. 40).`, 'destinee');
+  }
+  return s;
+}
+
+/**
  * Démarre le combat (p. 46). Avant le round 1, on résout ce qui se passe « à la fin d'un
- * round » : le tirage des actions de l'Adversaire épique (1d3 + 1, p. 247) pour chaque
- * participant `adversaireEpique`, via un d3 par participant. Puis le round 1 démarre
- * (`nouveauRound`) avec les créatures `surpris` qui ne joueront pas ce round (p. 46).
+ * round » : le jet de destinée (1d6, p. 40) de chaque PJ déjà 'hors-de-combat' ou 'agonise'
+ * (reporté de sa rencontre précédente), puis le tirage des actions de l'Adversaire épique
+ * (1d3 + 1, p. 247) pour chaque participant `adversaireEpique` vivant, via un d3 par
+ * participant. Puis le round 1 démarre (`nouveauRound`) avec les créatures `surpris` qui ne
+ * joueront pas ce round (p. 46).
  */
 export function commencerCombat(state, des, { surpris = [] } = {}) {
   let s = { ...state, actif: null };
+  // avant le round 1 : jet de destinée des PJ déjà hors de combat ou agonisants (p. 40, p. 46)
+  for (const p of s.participants) {
+    if (p.kind !== 'PJ') continue;
+    if (p.etat !== 'hors-de-combat' && p.etat !== 'agonise') continue;
+    const valeur = d6(des, { id: p.id, nom: p.nom, etape: 'jet-de-destinee', round: 1 });
+    s = appliquerJetDestinee(s, p, valeur, 1);
+  }
   const actionsEpiques = {};
   for (const p of s.participants) {
-    if (p.adversaireEpique !== true) continue;
+    if (p.adversaireEpique !== true || p.etat === 'mort') continue; // un Adversaire épique mort ne tire plus ses actions (p. 247)
     const valeur = d3(des, { id: p.id, nom: p.nom, etape: 'adversaire-epique', round: 1 });
     const n = tirerActionsEpiques(valeur); // 1d3 + 1 (p. 247)
     actionsEpiques[p.id] = n;
@@ -190,15 +280,27 @@ export function commencerCombat(state, des, { surpris = [] } = {}) {
  * Choisit un tour pour un participant (p. 46) : délègué au moteur de round (`tour.js`).
  * Retourne `{ ok: true, etat }` (le nouvel état a `actif = id`) ou
  * `{ ok: false, raison, etat }` avec l'état reçu inchangé (`raison` vient de `tour.js` :
- * 'adversaire-epique', 'pas-sa-phase', 'deja-joue', 'surpris', 'contraint', 'incapable', 'ralenti').
+ * 'adversaire-epique', 'pas-sa-phase', 'deja-joue', 'surpris', 'contraint', 'incapable', 'ralenti',
+ * ou 'mort' pour un participant d’état 'mort', qui ne joue plus (p. 40).
  */
 export function choisirTour(state, { id, type } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
   if (!state.round) return { ok: false, raison: 'pas-de-round', etat: state };
+  if (p.etat === 'mort') return { ok: false, raison: 'mort', etat: state }; // un mort ne joue plus (p. 40)
   const r = choisirTourDeRound(state.round, p, type);
   if (!r.ok) return { ok: false, raison: r.raison, etat: state };
   return { ok: true, etat: { ...state, round: r.etat, actif: id } };
+}
+
+/**
+ * Ids des participants dont on attend un tour dans la phase courante (p. 46) : comme
+ * `tour.participantsAttendus`, mais sans les morts — un participant d'état 'mort' ne joue
+ * plus (p. 40).
+ */
+export function participantsAttendus(state, participants = state.participants) {
+  if (!state || !state.round) return [];
+  return participantsAttendusDeTour(state.round, (participants ?? []).filter(p => p && p.etat !== 'mort'));
 }
 
 /** Termine le tour du participant actif (p. 46) : `actif` repasse à null. */
@@ -276,13 +378,19 @@ function appliquerConsequences(state, id, res) {
 
 /**
  * Attaque (p. 31-32) : `attaque` est un index dans les `attaques` de l'attaquant.
+ * - un attaquant d'état 'mort', 'inconscient', 'agonise' ou 'hors-de-combat' ne peut pas
+ *   attaquer : journal 'erreur', aucun dé lancé, `derniereAttaque: null` (p. 40) ;
  * - abri total : aucune attaque, aucun dé lancé, journal 'erreur' et `derniereAttaque: null` (p. 51) ;
  * - sinon, un d20 puis un d6 par avantage/désavantage net (`desavantagesAttaque`), résolu par
  *   `resoudreJet` avec `modificateur` = le `bonus` de la ligne d'attaque (la ligne de créature
  *   inclut déjà le modificateur d'attribut, p. 217) et `seuil` = la Défense effective de la
  *   cible (p. 41-42) ou l'attribut visé (`contre`) ;
  * - en cas de succès, les dégâts sont lancés (`lancer`) puis appliqués (`appliquerDegats`,
- *   `pj` = kind 'PJ') : dégâts cumulés, état et afflictions mis à jour (p. 39-40, 217) ;
+ *   `pj` = kind 'PJ') : dégâts cumulés, état et afflictions mis à jour (p. 39-40, 217). Seule
+ *   l'expression de dés de tête de la ligne est lancée (`expressionDeDegats`) ; le reste de la
+ *   ligne (« ou 2d6 contre une cible surprise », « et Préjudice durable »…) est un effet spécial
+ *   noté au journal, non simulé (p. 217). Une cible au descripteur « (nuée) » subit la moitié
+ *   des dégâts (p. 217) ;
  * - `derniereAttaque` = `{ attaquantId, cibleId, issue, degats }` avec issue 'hit', 'miss' ou
  *   'critical' (« jet d'attaque 20+ », total ≥ 20 et ≥ seuil + 5, p. 114, p. 217).
  * Le journal nomme toujours les deux participants.
@@ -298,6 +406,11 @@ export function attaquer(state, params = {}, des) {
   if (!c) throw new RangeError(`Cible introuvable : ${cibleId}.`);
   const ligne = (a.attaques ?? [])[attaque];
   if (!ligne) throw new RangeError(`Attaque inconnue : ${attaque} pour ${a.nom}.`);
+  if (ETATS_HORS_JEU.includes(a.etat)) {
+    // mort, inconscient, agonise ou hors de combat : aucune attaque, aucun dé lancé (p. 40)
+    const s = noter(state, `${a.nom} ne peut pas attaquer ${c.nom} : état « ${a.etat} » (p. 40).`, 'erreur');
+    return { ...s, derniereAttaque: null };
+  }
   if (abri === 'total') {
     // abri total : l'attaque est impossible, aucun dé lancé (p. 51)
     const s = noter(state, `${a.nom} ne peut pas attaquer ${c.nom} : abri total, aucune attaque possible (p. 51).`, 'erreur');
@@ -307,7 +420,8 @@ export function attaquer(state, params = {}, des) {
   const nbDes = Math.max(net.avantages, net.desavantages); // un d6 par dé net (p. 32)
   const jet20 = d20(des, { attaquantId, cibleId, attaque, contre, abri, obscurcissement });
   const d6s = [];
-  for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { attaquantId, cibleId, attaque, contre, numero: i + 1 }));
+  const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
+  for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { attaquantId, cibleId, attaque, contre, numero: i + 1, signe }));
   let seuil;
   if (contre === 'defense') {
     seuil = defenseEffective(c.defense, c.afflictions); // Défense effective (p. 41-42)
@@ -334,11 +448,16 @@ export function attaquer(state, params = {}, des) {
   let degats = 0;
   if (jet.reussi) {
     const texte = String(ligne.degats ?? '');
-    const parties = texte.split(/\s+plus\s+/i); // « 2d6 plus <effet> » : seule la partie dés est lancée (p. 217)
-    if (parties.length > 1) {
-      s = noter(s, `Dégâts de « ${ligne.nom} » : « ${parties[0]} » est lancé ; « ${parties.slice(1).join(' plus ')} » est un effet spécial noté au journal, non simulé (p. 217).`, 'info');
+    const { expression, reste } = expressionDeDegats(texte); // p. 217 : seule l’expression de tête est lancée
+    if (reste) {
+      s = noter(s, `Dégâts de « ${ligne.nom} » : « ${expression} » est lancé ; « ${reste} » est un effet spécial noté au journal, non simulé (p. 217).`, 'info');
     }
-    degats = lancer(des, parties[0], { attaquantId, cibleId, attaque, expression: texte });
+    degats = expression ? lancer(des, expression, { attaquantId, cibleId, attaque, expression: texte }) : 0;
+    if (/\(nuée\)/i.test(String(c.descripteur ?? ''))) {
+      // une nuée subit la moitié des dégâts d’une attaque (p. 217)
+      degats = demiDegats(degats);
+      s = noter(s, `${c.nom} est une nuée : dégâts divisés par deux (p. 217).`, 'info');
+    }
     const res = appliquerDegats({ sante: c.sante, degats: c.degats, montant: degats, pj: c.kind === 'PJ', pnjSurvit, corruption: c.corruption ?? 0 }); // p. 39-40, 217
     s = appliquerConsequences(s, c.id, res);
     s = noter(s, `${c.nom} subit ${degats} dégât(s) : ${c.degats} → ${res.degats}/${c.sante}${res.mort ? ' — mort' : res.neutralise ? ' — neutralisé' : ''}.`, 'degats');
@@ -417,12 +536,15 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
   if (valeur === null || valeur === undefined) throw new RangeError(`${p.nom} n’a pas d’attribut « ${attribut} » (p. 217).`);
   const mod = modificateur(valeur); // p. 33
   const desAff = desavantagesDesAfflictions(p.afflictions ?? [], { type: 'test', attribut, sourceEnVue: sourceEffroiEnVue === true }); // p. 41-42
-  const auto = echecAutomatique(p.afflictions ?? [], { attribut, sens }); // p. 41-42 (Perception : 'vue' ou 'ouie')
+  // p. 46 : une créature surprise échoue automatiquement ses tests au round 1 (p. 42)
+  const surprisAuRound1 = !!(state.round && Number(state.round.numero) <= 1 && (state.round.surpris ?? []).includes(id));
+  const auto = echecAutomatique(p.afflictions ?? [], { attribut, sens }) || surprisAuRound1; // p. 41-42
   const net = netAvantages(Number(avantages) || 0, (Number(desavantages) || 0) + desAff); // p. 32
   const nbDes = Math.max(net.avantages, net.desavantages);
   const jet20 = d20(des, { id, attribut });
   const d6s = [];
-  for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { id, attribut, numero: i + 1 }));
+  const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
+  for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { id, attribut, numero: i + 1, signe }));
   const jet = resoudreJet({
     d20: jet20,
     modificateur: mod,
@@ -433,7 +555,7 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
     seuil: 10, // p. 31
     echecAuto: auto
   });
-  const s = noter(state, `${p.nom} — test de ${attribut} (${valeur}) : ${jet.total ?? '—'} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${auto ? ' (échec automatique, p. 41-42)' : ''}.`, 'test');
+  const s = noter(state, `${p.nom} — test de ${attribut} (${valeur}) : ${jet.total ?? '—'} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${auto ? ` (échec automatique${surprisAuRound1 ? ', surpris au round 1 (p. 42, p. 46)' : ', p. 41-42'})` : ''}.`, 'test');
   return {
     ...s,
     dernierTest: {
@@ -451,8 +573,9 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
  * Fin de round (p. 46), réservée à la phase 'fin-de-round' (sinon l'état est renvoyé tel quel) :
  * - jets de destinée (1d6, p. 40) de chaque PJ 'hors-de-combat' ou 'agonise', avec la Corruption
  *   du participant : état mis à jour (agonise → 'agonise' + 'inconscient' ; retabli → 'actif',
- *   'vulnerable' retiré et 'affaibli' ajouté ; mort → 'mort'), soins appliqués aux dégâts et
- *   `roundsHorsDeCombat` suivi (p. 40) ;
+ *   'vulnerable' retiré, 'affaibli' ajouté avec un effet à durée d’1 min = 6 rounds ; mort →
+ *   'mort' ; trois rounds sans résultat → 'inconscient' + 'inconscient', sans soin pendant la
+ *   rencontre), soins appliqués aux dégâts et `roundsHorsDeCombat` suivi (p. 40) ;
  * - après les jets de destinée, retrait de chaque effet (sort ou affliction à durée) dont le
  *   `finRound` est non null et inférieur ou égal au round qui s’achève (`effetExpire`, p. 46,
  *   p. 113), avec une ligne de journal « prend fin » ; un effet d’affliction retire une occurrence
@@ -468,28 +591,7 @@ export function finirRound(state, des) {
     if (p.kind !== 'PJ') continue;
     if (p.etat !== 'hors-de-combat' && p.etat !== 'agonise') continue;
     const valeur = d6(des, { id: p.id, nom: p.nom, etape: 'jet-de-destinee', round: s.round.numero });
-    const res = jetDestinee({ etat: p.etat, d6: valeur, roundsHorsDeCombat: p.roundsHorsDeCombat, corruption: p.corruption ?? 0 }); // p. 40
-    const afflictions = [...(p.afflictions ?? [])];
-    let etat = res.etat === 'retabli' ? 'actif' : res.etat;
-    let roundsHorsDeCombat = p.roundsHorsDeCombat;
-    if (res.etat === 'agonise') { afflictions.push('inconscient'); roundsHorsDeCombat = 0; } // agonise (p. 40)
-    if (res.etat === 'retabli') { // se rétablit : vulnérable retiré, affaibli 1 min (p. 40)
-      const i = afflictions.indexOf('vulnerable');
-      if (i !== -1) afflictions.splice(i, 1);
-      afflictions.push('affaibli');
-      roundsHorsDeCombat = 0;
-    }
-    if (res.etat === 'inconscient') { afflictions.push('inconscient'); roundsHorsDeCombat = 0; } // trois rounds sans résultat (p. 40)
-    if (res.etat === 'hors-de-combat') {
-      roundsHorsDeCombat = res.roundsHorsDeCombat;
-      if (p.etat === 'agonise') { // revient de l'agonie : n'est plus inconscient (p. 40)
-        const i = afflictions.indexOf('inconscient');
-        if (i !== -1) afflictions.splice(i, 1);
-      }
-    }
-    const degats = res.soin > 0 ? Math.max(0, (p.degats ?? 0) - res.soin) : p.degats;
-    s = maj(s, p.id, { etat, afflictions, degats, roundsHorsDeCombat });
-    s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin ? `, soigne ${res.soin} dégât(s)` : ''}.`, 'destinee');
+    s = appliquerJetDestinee(s, p, valeur, s.round.numero); // p. 40
   }
   // effets à durée dont la fin est atteinte à la fin de ce round (p. 46, p. 113)
   const numeroTermine = s.round.numero;
@@ -516,7 +618,7 @@ export function finirRound(state, des) {
   // tirage des actions épiques pour le round suivant (p. 247)
   const actionsEpiques = {};
   for (const p of s.participants) {
-    if (p.adversaireEpique !== true) continue;
+    if (p.adversaireEpique !== true || p.etat === 'mort') continue; // un Adversaire épique mort ne tire plus ses actions (p. 247)
     const valeur = d3(des, { id: p.id, nom: p.nom, etape: 'adversaire-epique', round: s.round.numero + 1 });
     const n = tirerActionsEpiques(valeur); // 1d3 + 1 (p. 247)
     actionsEpiques[p.id] = n;
@@ -568,15 +670,17 @@ function attributDeLancement(lanceur, sort) {
 }
 
 /**
- * Traditions des sorts connus d’un participant (p. 111) : le champ `tradition` de l’entrée de
- * `magie.sorts`, sinon le préfixe de l’id du sort (« <tradition>-<slug> » dans les catalogues).
+ * Traditions des sorts connus d’un participant (p. 111) : UNE entrée par sort appris, doublons
+ * conservés — 1 avantage par sort de magie noire appris, pas par tradition (p. 111). Le champ
+ * `tradition` de l’entrée de `magie.sorts`, sinon le préfixe de l’id du sort
+ * (« <tradition>-<slug> » dans les catalogues).
  */
 function traditionsConnues(p) {
   const liste = [];
   for (const s of p.magie?.sorts ?? []) {
     if (!s) continue;
     const t = s.tradition ?? (s.id !== undefined && s.id !== null ? String(s.id).split('-')[0] : null);
-    if (t && traditionDe(t) && !liste.includes(t)) liste.push(t);
+    if (t && traditionDe(t)) liste.push(t);
   }
   return liste;
 }
@@ -624,6 +728,10 @@ function menacerConcentration(state, id) {
  * Lance un sort en combat (p. 112-115). `sort` est l’objet du catalogue (le moteur ne l’importe
  * pas). Paramètres : `{ lanceurId, sort, cibleId = null, contre = null, consentante = true,
  * avantages = 0, desavantages = 0, abri, obscurcissement }`.
+ * - un lanceur d’état 'mort', 'inconscient', 'agonise' ou 'hors-de-combat' ne peut pas lancer
+ *   de sort : journal 'erreur', aucune utilisation dépensée, aucun jet (p. 40) ;
+ * - une cible sous abri 'total' n'est pas affectée : le sort est refusé, journal 'erreur',
+ *   aucune utilisation dépensée, aucun jet (p. 115) ;
  * - aucune utilisation restante : journal 'erreur' mentionnant l’utilisation et le sort n’est
  *   pas lancé (p. 112) ;
  * - sinon UNE utilisation est dépensée, même si l’attaque rate ensuite (arbitrage du MJ) ;
@@ -654,6 +762,14 @@ export function lancerSortEnCombat(state, params = {}, des) {
   if (!sort || sort.id === undefined || sort.id === null) throw new RangeError('Sort requis : objet du catalogue attendu.');
   const cible = cibleId !== null && cibleId !== undefined ? participant(state, cibleId) : null;
   if (cibleId !== null && cibleId !== undefined && !cible) throw new RangeError(`Cible introuvable : ${cibleId}.`);
+  if (ETATS_HORS_JEU.includes(lanceur.etat)) {
+    // mort, inconscient, agonise ou hors de combat : aucun sort, aucune utilisation dépensée, aucun dé (p. 40)
+    return noter(state, `${lanceur.nom} ne peut pas lancer « ${sort.nom} » : état « ${lanceur.etat} » (p. 40).`, 'erreur');
+  }
+  if (cible && abri === 'total') {
+    // abri total : la cible n'est pas affectée par le sort — refusé, aucune utilisation dépensée, aucun jet (p. 115)
+    return noter(state, `${lanceur.nom} ne peut pas lancer « ${sort.nom} » sur ${cible.nom} : abri total, le sort est refusé (p. 115).`, 'erreur');
+  }
   // p. 112 : une utilisation est dépensée, même si l’attaque rate ensuite (arbitrage du MJ)
   const dep = lancerSort(lanceur.reserveSorts ?? {}, sort.id);
   if (!dep.ok) {
@@ -670,7 +786,8 @@ export function lancerSortEnCombat(state, params = {}, des) {
   const valeursCible = cible ? { defense: cible.defense === null || cible.defense === undefined ? null : defenseEffective(cible.defense, cible.afflictions ?? []), perception: cible.perception ?? null, ...(cible.attributs ?? {}) } : {};
   const sd = seuilDuSort({ ...sort, contre: contreAttr ?? undefined }, valeursCible, { consentante }); // p. 112, p. 114
   let issue = null;
-  if (sd.immunise === true) {
+  if (sd.immunise === true && cible) {
+    // cible immunisée (« — », p. 217) : aucun jet d’attaque (sans cible, rien à immuniser)
     s = noter(s, `${cible.nom} est immunisé contre « ${sort.nom} » (« — », p. 217) : aucun jet d’attaque.`, 'info');
   } else if (sd.jet === true && cible) {
     const attribut = attributDeLancement(lanceur, sort);
@@ -693,7 +810,8 @@ export function lancerSortEnCombat(state, params = {}, des) {
     const nbDes = Math.max(net.avantages, net.desavantages);
     const jet20 = d20(des, { lanceurId, cibleId: cible.id, sort: sort.id, contre: contreEffectif, abri, obscurcissement });
     const d6s = [];
-    for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { lanceurId, cibleId: cible.id, sort: sort.id, numero: i + 1 }));
+    const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
+    for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { lanceurId, cibleId: cible.id, sort: sort.id, numero: i + 1, signe }));
     const mod = modificateur(lanceur.attributs?.[attribut]); // p. 33
     const jet = resoudreJet({
       d20: jet20, modificateur: mod, bonus: 0,
@@ -813,14 +931,17 @@ export function testerConcentration(state, { id } = {}, des) {
 
 /**
  * Gain de Folie en combat (p. 35) : `regles.gagnerFolie` calcule la nouvelle Folie (plafonnée à
- * la Volonté). Le participant devient effrayé N rounds (N = nouvelle Folie) : affliction
- * 'effraye' plus effet à durée `{ affliction: 'effraye', source: 'folie', debutRound,
- * finRound: debutRound + N }`. Déjà effrayé : test de Volonté (d20 + modificateur, seuil 10)
+ * la Volonté). Le participant devient effrayé N rounds (N = nouvelle Folie) : sa PROPRE occurrence
+ * d’affliction 'effraye' plus un effet à durée `{ affliction: 'effraye', source: 'folie',
+ * debutRound, finRound: debutRound + N }` — un nouveau gain renouvelle la durée de ce même effet
+ * (un seul effet d’effroi de Folie au plus) ; à l’expiration de l’effet, seule son occurrence est
+ * retirée (p. 42). Déjà effrayé : test de Volonté (d20 + modificateur, seuil 10)
  * avec `avantagesContreFolie` des traditions des sorts connus (1 avantage par sort de magie
  * noire appris, p. 111 — les d6 des avantages sont lancés, p. 32), résultat dans `dernierTest`
  * comme `testAttribut` ; échec → 'stupefait' avec un effet à durée d’un round. Au plafond
- * (Folie = Volonté) : les effets et l’affliction 'effraye' dus à la Folie sont retirés, puis
- * 1d20 sur la table des Démences (`consulterDemence`) ; `demence: { id, libelle }` est noté et
+ * (Folie = Volonté, `fou`) : pas de test de Volonté, seulement 1d20 sur la table des Démences
+ * (`consulterDemence`) — seules les occurrences et les effets de l’effroi de Folie sont retirés,
+ * un effroi venu d’une autre source est conservé ; `demence: { id, libelle }` est noté et
  * la démence appliquée (mort → etat 'mort' ; catatonie → 'a-terre' + 'vulnerable' ; horrifie →
  * 'stupefait' ; ecoeure/confusion → 'etourdi' ; panique → 'effraye' ; autres : journal seul).
  * Un gain de Folie menace aussi la Concentration du participant (p. 49).
@@ -835,25 +956,36 @@ export function gagnerFolieEnCombat(state, { id, gain } = {}, des) {
   const debutRound = s.round ? s.round.numero : 0;
   s = noter(s, `${p.nom} gagne ${g} point(s) de Folie : ${p.folie ?? 0} → ${res.folie} (p. 35).`, 'test');
   if (res.effrayeRounds > 0) {
-    // effrayé autant de rounds que la nouvelle Folie (p. 35)
-    const afflictions = [...(participant(s, id).afflictions ?? [])];
-    if (!dejaEffraye) afflictions.push('effraye');
-    const effet = { affliction: 'effraye', source: 'folie', nom: 'Effrayé (Folie)', debutRound, finRound: debutRound + res.effrayeRounds, duree: { type: 'rounds', n: res.effrayeRounds } };
-    s = maj(s, id, { afflictions, effets: [...(participant(s, id).effets ?? []), effet] });
+    // effrayé autant de rounds que la nouvelle Folie (p. 35) : occurrence PROPRE de « effraye »,
+    // avec son effet à durée `source: 'folie'` — à son expiration, seule cette occurrence est
+    // retirée (p. 42) ; un nouveau gain renouvelle la durée du même effet (un seul effet au plus)
+    const q0 = participant(s, id);
+    const afflictions = [...(q0.afflictions ?? [])];
+    const effets = [...(q0.effets ?? [])];
+    const iFolie = effets.findIndex(e => e && e.affliction === 'effraye' && e.source === 'folie');
+    if (iFolie === -1) {
+      afflictions.push('effraye'); // occurrence à lui, retirée séparément des autres (p. 42)
+      effets.push({ affliction: 'effraye', source: 'folie', nom: 'Effrayé (Folie)', debutRound, finRound: debutRound + res.effrayeRounds, duree: { type: 'rounds', n: res.effrayeRounds } });
+    } else {
+      effets[iFolie] = { ...effets[iFolie], debutRound, finRound: debutRound + res.effrayeRounds, duree: { type: 'rounds', n: res.effrayeRounds } };
+    }
+    s = maj(s, id, { afflictions, effets });
     s = noter(s, `${p.nom} est effrayé pendant ${res.effrayeRounds} round(s) (p. 35).`, 'affliction');
   }
-  if (dejaEffraye && g > 0) {
-    // déjà effrayé : test de Volonté ou stupéfait 1 round (p. 35)
+  // p. 111 : 1 avantage par sort de magie noire appris pour résister au gain de Folie
+  const av = avantagesContreFolie(traditionsConnues(p)); // 1 avantage par sort de magie noire appris (p. 111)
+  // p. 35 : déjà effrayé → test de Volonté ou stupéfait 1 round ; au plafond (fou), pas de test de
+  // Volonté, seulement la table des Démences (regles.gagnerFolie : testVolonteSinonStupefait faux)
+  if (res.testVolonteSinonStupefait === true) {
     const valeur = p.attributs?.volonte;
     if (valeur === null || valeur === undefined) throw new RangeError(`${p.nom} n’a pas d’attribut « volonte » (p. 217).`);
     const mod = modificateur(valeur); // p. 33
-    // p. 111 : 1 avantage par sort de magie noire appris pour résister au gain de Folie ;
-    const av = avantagesContreFolie(traditionsConnues(p)); // 1 avantage par sort de magie noire appris (p. 111)
     const net = netAvantages(av, 0); // p. 32
     const nbDes = Math.max(net.avantages, net.desavantages);
     const jet20 = d20(des, { id, attribut: 'volonte', etape: 'resister-a-la-folie' });
     const d6s = [];
-    for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { id, attribut: 'volonte', numero: i + 1 })); // un d6 par avantage (p. 32)
+    const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
+    for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { id, attribut: 'volonte', numero: i + 1, signe })); // un d6 par avantage (p. 32)
     const jet = resoudreJet({ d20: jet20, modificateur: mod, bonus: 0, avantages: net.avantages, desavantages: net.desavantages, d6: d6s, seuil: 10, echecAuto: false });
     s = noter(s, `${p.nom} — test de Volonté contre la Folie (p. 35) : ${jet.total} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${net.avantages > 0 ? `, avec ${net.avantages} avantage(s) de magie noire (p. 111)` : ''}.`, 'test');
     s = { ...s, dernierTest: { id, attribut: 'volonte', valeur, modificateur: mod, d20: jet.d20, d6: d6s, seuil: 10, net, total: jet.total, reussi: jet.reussi } };
@@ -869,7 +1001,9 @@ export function gagnerFolieEnCombat(state, { id, gain } = {}, des) {
     const avant = q.effets ?? [];
     const gardes = avant.filter(e => !(e && e.affliction === 'effraye' && e.source === 'folie'));
     const afflictions = [...(q.afflictions ?? [])];
-    let aRetirer = Math.max(avant.length - gardes.length, 1);
+    // seules les occurrences de l’effroi de Folie (celles de ses effets `source: 'folie'`) sont
+    // retirées — un effroi venu d’une autre source est conservé (p. 35, p. 42)
+    let aRetirer = avant.length - gardes.length;
     while (aRetirer > 0) {
       const i = afflictions.indexOf('effraye');
       if (i === -1) break;
@@ -942,25 +1076,44 @@ export function gagnerCorruptionEnCombat(state, { id, gain } = {}, des) {
 /**
  * Reporte une rencontre terminée sur la réserve (fin de séance) : chaque participant de
  * kind 'PJ' retrouve son profil (retrouvé par `profilId`) avec un `suivi` de ce qu'il a subi
- * pendant la rencontre — `{ degats, afflictions, folie, corruption, marques, etat }`
- * (dégâts p. 34, afflictions p. 41-42, Folie p. 35, Corruption et marques p. 36, état p. 40) —
- * et le profil garde tout le reste. Les profils des autres kinds (PNJ, créatures) sont
- * inchangés. Plusieurs participants issus du même profil (`nombre > 1`) sont cumulés sur ce
- * profil (dégâts, Folie et Corruption sommés, afflictions et marques concaténées).
+ * pendant la rencontre — `{ degats, afflictions, folie, corruption, marques, etat, reserveSorts }`
+ * (dégâts p. 34, afflictions p. 41-42, Folie p. 35, Corruption et marques p. 36, état p. 40,
+ * utilisations de sorts p. 112) — et le profil garde tout le reste. Les profils des autres
+ * kinds (PNJ, créatures) sont inchangés. Plusieurs participants issus du même profil
+ * (`nombre > 1`) sont cumulés sur ce profil (dégâts, Folie et Corruption sommés, afflictions
+ * et marques concaténées).
+ *
+ * Report : seules les afflictions qui ne sont pas liées à un effet à durée en cours sont
+ * reportées — une affliction à durée (ex. l’effroi de Folie) tombe à la fin de son effet et ne
+ * survit pas à la rencontre (p. 42, p. 113). `reserveSorts` est reporté tel quel : sans repos,
+ * les utilisations restent dépensées (p. 112). « Absent = vide » : une Folie ou une Corruption
+ * null reste null (p. 35-36).
  */
 export function reporterSurReserve(reserve, rencontre) {
   if (!rencontre || !Array.isArray(rencontre.participants)) return reserve;
   const suivis = new Map();
   for (const p of rencontre.participants) {
     if (p?.kind !== 'PJ' || !p.profilId) continue;
-    const cumul = suivis.get(p.profilId) ?? { degats: 0, afflictions: [], folie: 0, corruption: 0, marques: [], etat: 'actif' };
+    const cumul = suivis.get(p.profilId) ?? { degats: 0, afflictions: [], folie: null, corruption: null, marques: [], etat: 'actif', reserveSorts: null };
+    // afflictions à durée (couvertes par un effet en cours) non reportées (p. 42, p. 113)
+    const aRapporter = [...(p.afflictions ?? [])];
+    for (const e of p.effets ?? []) {
+      if (!e || !e.affliction) continue;
+      const i = aRapporter.indexOf(e.affliction);
+      if (i !== -1) aRapporter.splice(i, 1);
+    }
+    // « absent = vide » : Folie/Corruption null restent null (p. 35-36)
+    const folie = p.folie === null || p.folie === undefined ? null : Number(p.folie) + (typeof cumul.folie === 'number' ? cumul.folie : 0);
+    const corruption = p.corruption === null || p.corruption === undefined ? null : Number(p.corruption) + (typeof cumul.corruption === 'number' ? cumul.corruption : 0);
     suivis.set(p.profilId, {
       degats: cumul.degats + (Number(p.degats) || 0),
-      afflictions: [...cumul.afflictions, ...(p.afflictions ?? [])],
-      folie: cumul.folie + (Number(p.folie) || 0),
-      corruption: cumul.corruption + (Number(p.corruption) || 0),
+      afflictions: [...cumul.afflictions, ...aRapporter],
+      folie,
+      corruption,
       marques: [...cumul.marques, ...(p.marques ?? [])],
-      etat: p.etat ?? cumul.etat
+      etat: p.etat ?? cumul.etat,
+      // utilisations de sorts gardées : dépensées jusqu’au repos (p. 112)
+      reserveSorts: p.reserveSorts ? { ...(cumul.reserveSorts ?? {}), ...p.reserveSorts } : cumul.reserveSorts
     });
   }
   if (!suivis.size) return reserve;

@@ -98,7 +98,7 @@ test('Folie : effrayé autant de rounds que la nouvelle Folie, effet à durée (
 test('Folie au plafond : démence tirée sur 1d20, effroi de la Folie retiré (p. 35)', () => {
   let s = rencontre();
   s = gagnerFolieEnCombat(s, { id: 'elma', gain: 12 }, des());
-  const r = gagnerFolieEnCombat(s, { id: 'elma', gain: 3 }, des({ d20: [10, 4], d6: [1] }));
+  const r = gagnerFolieEnCombat(s, { id: 'elma', gain: 3 }, des({ d20: [4] })); // au plafond : pas de test de Volonté (p. 35)
   const p = participant(r, 'elma');
   assert.equal(p.folie, 13);
   assert.equal(p.demence?.id, 'horrifie');

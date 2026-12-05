@@ -19,9 +19,11 @@
  *   'erreur' ou exception -> `pret: false` et `erreur` = son texte). Action inconnue ->
  *   `RangeError`. Ne mute jamais `rencontre`.
  *
- * Les libellés français sont construits depuis les meta envoyées par le moteur ; avantage ou
- * désavantage est lu dans `dernierTest` écrivé par le moteur, ou à défaut par comparaison de
- * deux exécutions du moteur sur copie (d6 = 6 puis d6 = 1) — aucune règle n'est relue ici.
+ * Les libellés français sont construits depuis les meta envoyées par le moteur ; le signe
+ * (avantage/désavantage) des d6 est lu dans la meta `signe` que le moteur envoie pour chaque d6
+ * de l’action sondée — jamais dans un `dernierTest` d’une action précédente —, ou à défaut par
+ * comparaison de deux exécutions du moteur sur copie (d6 = 6 puis d6 = 1). Aucune règle n'est
+ * relue ici.
  */
 import {
   participant,
@@ -216,15 +218,17 @@ function libelleDeChamp(copie, type, expr, meta = {}, signe = null) {
 }
 
 /**
- * Signe ('avantage'/'désavantage') des d6 à numéro, lu dans le résultat du moteur :
- * `dernierTest.net` quand le moteur l'a écrit, sinon comparaison de deux exécutions du moteur
- * sur copie avec d6 = 6 puis d6 = 1 (le total du jet monte avec un avantage, descend avec un
+ * Signe ('avantage'/'désavantage') des d6 à numéro de l’action sondée : lu dans la meta `signe`
+ * envoyée par le moteur pour chaque d6 de CET appel (jamais dans un `dernierTest` d’avant) ;
+ * à défaut, comparaison de deux exécutions du moteur sur copie avec d6 = 6 puis d6 = 1 (le
+ * total du jet, lu au journal de l’action rejouée, monte avec un avantage, descend avec un
  * désavantage). Aucune règle n'est recalculée ici.
  */
 function detecterSigne(copie, requete, apres, saisies) {
-  if (!saisies.some(s => s.type === 'd6' && s.meta?.numero !== undefined)) return null;
-  const net = apres?.dernierTest?.net;
-  if (net && (net.avantages > 0 || net.desavantages > 0)) return net.avantages > 0 ? 'avantage' : 'désavantage';
+  const d6Numérotés = saisies.filter(s => s.type === 'd6' && s.meta?.numero !== undefined);
+  if (!d6Numérotés.length) return null;
+  const depuisMeta = [...new Set(d6Numérotés.map(s => s.meta?.signe).filter(v => v === 'avantage' || v === 'désavantage'))];
+  if (depuisMeta.length === 1) return depuisMeta[0];
   const totalPour = (valeurD6) => {
     const c = JSON.parse(JSON.stringify(copie));
     try {
@@ -232,11 +236,9 @@ function detecterSigne(copie, requete, apres, saisies) {
         d20: () => 10, d6: () => valeurD6, d3: () => 1,
         lancer: (e) => minimumExpression(e)
       });
-      const t = r?.dernierTest?.total;
-      if (Number.isFinite(t)) return t;
-      const journal = r?.journal ?? [];
-      for (let i = journal.length - 1; i >= 0; i--) {
-        const m = String(journal[i].texte ?? '').match(/: (\d+) contre /);
+      const ajoutes = (r?.journal ?? []).slice(copie.journal.length); // lignes de l’action rejouée seule
+      for (let i = ajoutes.length - 1; i >= 0; i--) {
+        const m = String(ajoutes[i].texte ?? '').match(/: (\d+) contre /);
         if (m) return Number(m[1]);
       }
       return null;
@@ -308,13 +310,19 @@ export function sondeAction(rencontre, requete, { d20 = [], d6 = [], d3 = [], la
     }
   };
 
-  const construireChamps = (signe) => saisies.map(s => ({
-    cle: s.cle,
-    type: s.type,
-    des: s.expr,
-    libelle: libelleDeChamp(copie, s.type, s.expr, s.meta, signe),
-    ...(s.valeurSaisie !== undefined ? { valeurSaisie: s.valeurSaisie } : {})
-  }));
+  const construireChamps = (signeGlobal) => saisies.map(s => {
+    // le signe d'un d6 vient de la meta de CET appel (signe envoyé par le moteur), pas d'avant
+    const signe = s.type === 'd6' && (s.meta?.signe === 'avantage' || s.meta?.signe === 'désavantage')
+      ? s.meta.signe
+      : signeGlobal;
+    return {
+      cle: s.cle,
+      type: s.type,
+      des: s.expr,
+      libelle: libelleDeChamp(copie, s.type, s.expr, s.meta, signe),
+      ...(s.valeurSaisie !== undefined ? { valeurSaisie: s.valeurSaisie } : {})
+    };
+  });
 
   let apres;
   try {
