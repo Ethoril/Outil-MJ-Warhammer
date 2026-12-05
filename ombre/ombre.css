@@ -114,6 +114,22 @@ input.dice-inline { width: 64px; }
 .bouton-lancer { padding: 2px 8px; }
 input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var(--alerte); }
 
+/* Talents (voies du livre de base, p. 55+) : cases à cocher d'une action et liste du profil. */
+fieldset.talents { margin: 6px 0 8px; padding: 4px 8px 6px; background: rgba(127, 127, 127, .06); }
+fieldset.talents legend { font-size: 12px; color: var(--doux); }
+fieldset.talents p { margin: 4px 0; }
+[data-talents-zone] label.talent { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0; font-size: 13px; }
+input.rang-sort { width: 52px; padding: 1px 4px; }
+.rappels-talents { margin: 0 0 10px; }
+.rappels-talents ul { margin: 0; padding-left: 18px; }
+.rappels-talents li { padding: 1px 0; font-size: 13px; }
+.talents-profil { margin-top: 6px; max-height: 40vh; overflow: auto; font-size: 13px; }
+.talents-profil h4 { margin: 8px 0 2px; font-size: 13px; color: var(--heading-color); }
+.talents-profil ul { margin: 0; padding-left: 18px; }
+.talents-profil li { padding: 1px 0; }
+.talents-profil .liste-talents ul { list-style: none; padding-left: 12px; }
+
+
 #biblio-listes h3 { margin-top: 12px; }
 #biblio-listes ul { margin: 0 0 8px; padding-left: 18px; }
 #biblio-listes li { padding: 2px 0; }

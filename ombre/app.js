@@ -18,13 +18,14 @@ import { renderMapLinkIndicator, renderMapLinkPending } from '../js/ui/map-link-
 import { creerSeance } from './seance.js';
 import * as R from './rencontre.js';
 import { sondeAction, fournisseurStrict, tirerCase, validerEntier } from './saisie-des.js';
-import { ajouterProfil, supprimerProfil, normaliserProfil, valeursDerivees, KINDS } from './profils.js';
+import { ajouterProfil, supprimerProfil, modifierProfil, trouverProfil, normaliserProfil, valeursDerivees, KINDS } from './profils.js';
 import { AFFLICTIONS, ARMURES, ATTRIBUTS } from './regles.js';
 import { traditionDe } from './magie.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { SORTS_LDB } from './donnees/sorts-ldb.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
 import { BESTIAIRE_LDB } from './donnees/bestiaire-ldb.js';
+import { VOIES_LDB } from './donnees/voies-ldb.js';
 
 const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
@@ -39,6 +40,54 @@ const PHASE_LIB = {
 };
 const LIBELLE_LIVRE = { LDB: 'Livre de base' };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// --- Voies et talents des PJ (livre de base, p. 55+) -------------------------------------------------------------------
+// `VOIES_LDB` : voies de rang 'novice' (niveaux 1, 2, 5, 8), 'expert' (3, 6, 9) et 'maitre' (7, 10), avec
+// pour chaque niveau ses talents et, facultativement, des `listes` de talents au choix (« Talent de <voie> »).
+// Clé d'un talent de niveau : « <voieId>/<niveau>/<nom> » ; d'une liste : « <voieId>/liste/<nom> » (contrat du
+// moteur, `donnees/effets-talents-ldb.js`).
+
+const RANGS_VOIES = ['novice', 'expert', 'maitre'];
+const LIBELLE_RANG = { novice: 'Voie novice', expert: 'Voie expert', maitre: 'Voie maître' };
+
+/** Voie d'un rang donné à partir de son id, null si inconnue. */
+const voieDe = id => VOIES_LDB.find(v => v.id === id) ?? null;
+
+/** Vrai quand un talent de niveau est un choix dans les `listes` de la voie (« Talent de roublard »…). */
+const estTalentDeListe = nom => /^Talents?\s+de\s+/i.test(String(nom ?? ''));
+
+/**
+ * Talents d'une voie pour un niveau donné : `[{ cle, nom, page, liste }]` — `liste` vaut la voie quand le
+ * niveau donne un talent au choix dans ses `listes` (clé posée par les cases à cocher, pas ici).
+ */
+function talentsDeVoie(voieId, niveau) {
+  const voie = voieDe(voieId);
+  if (!voie) return [];
+  const liste = [];
+  for (const n of voie.niveaux ?? []) {
+    if (!Number.isInteger(niveau) || n.niveau > niveau) continue;
+    for (const t of n.talents ?? []) {
+      if (estTalentDeListe(t.nom)) liste.push({ nom: t.nom, page: n.page, liste: voie });
+      else liste.push({ cle: `${voieId}/${n.niveau}/${t.nom}`, nom: t.nom, page: n.page });
+    }
+  }
+  return liste;
+}
+
+/** Voies et niveau d'un profil lus depuis ses talents (édition du formulaire). */
+function voiesDepuisTalents(talents) {
+  const voies = { novice: null, expert: null, maitre: null };
+  let niveau = 1;
+  for (const cle of Array.isArray(talents) ? talents : []) {
+    const m = String(cle).match(/^([^/]+)\/(\d+)\//);
+    const voieId = m ? m[1] : String(cle).match(/^([^/]+)\/liste\//)?.[1];
+    const voie = voieDe(voieId);
+    if (!voie) continue;
+    voies[voie.rang] = voie.id;
+    if (m) niveau = Math.max(niveau, Number(m[2]));
+  }
+  return { voies, niveau };
+}
 
 function lancerInterface() {
   const $ = sel => document.querySelector(sel);
@@ -183,6 +232,19 @@ function lancerInterface() {
 
   // --- Zones de dés -----------------------------------------------------------------------------------------------------
 
+  /** Effets de talents cochés d'un formulaire d'action : `[{ cle, index, rangSort? }]`, dans l'ordre des cases. */
+  function talentsCoches(fs) {
+    const coches = [];
+    for (const el of fs?.querySelectorAll('input[type=checkbox][data-talent]:checked') ?? []) {
+      const t = { cle: el.dataset.talent, index: Number(el.dataset.index) };
+      const rang = fs.querySelector(`input[data-rang-sort="${t.cle}#${t.index}"]`);
+      const vr = String(rang?.value ?? '').trim();
+      if (vr !== '') t.rangSort = Number(vr);
+      coches.push(t);
+    }
+    return coches;
+  }
+
   /** Requête sondée d'un formulaire d'action (`data-form`) du panneau « Action » ou de la section « Round ». */
   function requeteDeForm(fs) {
     const r = rencontre();
@@ -196,24 +258,25 @@ function lancerInterface() {
         if (!a) return null;
         const cibleId = val(fs, '#attaque-cible');
         if (!cibleId) return null;
-        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0) } };
+        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0), talents: talentsCoches(fs) } };
       }
       case 'test':
         if (!a) return null;
-        return { action: 'testAttribut', params: { id: a.id, attribut: val(fs, '#test-attribut') ?? 'force' } };
+        return { action: 'testAttribut', params: { id: a.id, attribut: val(fs, '#test-attribut') ?? 'force', talents: talentsCoches(fs) } };
       case 'sort': {
         if (!a) return null;
         const sid = val(fs, '#sort-id');
         const sort = SORTS_LDB.find(s => s.id === sid);
         if (!sort) return null;
         const cibleId = val(fs, '#sort-cible') || null;
-        return { action: 'lancerSortEnCombat', params: { lanceurId: a.id, sort, cibleId } };
+        return { action: 'lancerSortEnCombat', params: { lanceurId: a.id, sort, cibleId, talents: talentsCoches(fs) } };
       }
       case 'degats': {
         const cibleId = val(fs, '#degats-cible');
         const expression = String(val(fs, '#degats-expression') ?? '').trim();
         if (!cibleId || !expression) return null;
-        return { action: 'lancerDegats', params: { cibleId, expression } };
+        const source = String(val(fs, '#degats-source') ?? '').trim() || null;
+        return { action: 'lancerDegats', params: { cibleId, expression, source, talents: talentsCoches(fs) } };
       }
       case 'folie': {
         const id = val(fs, '#folie-cible') ?? a?.id;
@@ -236,24 +299,37 @@ function lancerInterface() {
   }
 
   /**
+   * Vrai pendant le remplacement d'une zone (innerHTML) : un `focusin` déclenché par la suppression de
+   * l'élément focalisé (les talents ajoutent des cases à cocher dans le formulaire) ne doit pas relancer un
+   * rendu sur la même zone, sinon le remplacement en cours échoue (« node to be removed is no longer a
+   * child of this node »).
+   */
+  let renduZoneEnCours = false;
+
+  /**
    * (Re)dessine la zone de dés d'un formulaire : sonde du moteur sur copie avec les saisies courantes,
    * une case par dé demandé (libellé français de la sonde, « Avantage »/« Désavantage » pour les d6),
    * valeurs déjà saisies conservées, bouton « Lancer » à côté de chaque case.
    */
   function rendreZoneDes(zone, requete, prefix) {
-    if (!zone) return;
-    const r = rencontre();
-    if (!r || !requete) { zone.innerHTML = ''; return; }
-    let sonde;
-    try { sonde = sondeAction(r, requete, lireSaisiesZone(zone)); } catch (erreur) {
-      zone.innerHTML = `<p><small>${esc(erreur.message)}</small></p>`;
-      return;
+    if (!zone || renduZoneEnCours) return;
+    renduZoneEnCours = true;
+    try {
+      const r = rencontre();
+      if (!r || !requete) { zone.innerHTML = ''; return; }
+      let sonde;
+      try { sonde = sondeAction(r, requete, lireSaisiesZone(zone)); } catch (erreur) {
+        zone.innerHTML = `<p><small>${esc(erreur.message)}</small></p>`;
+        return;
+      }
+      const valeurs = new Map([...zone.querySelectorAll('input[data-champ-des]')].map(el => [el.dataset.cle, el.value]));
+      zone.innerHTML = sonde.champs.length
+        ? sonde.champs.map((c, i) => `<label>${esc(c.libelle)} <input type="number" class="dice-inline" id="${prefix}-${i}" data-champ-des="${esc(c.type)}" data-des="${esc(c.des)}" data-cle="${esc(c.cle)}" value="${esc(valeurs.get(c.cle) ?? '')}" inputmode="numeric" aria-label="${esc(c.libelle)}"></label>`).join('')
+        : '<p><small>Aucun dé à saisir pour cette action.</small></p>';
+      ajouterBoutonsLancer(zone);
+    } finally {
+      renduZoneEnCours = false;
     }
-    const valeurs = new Map([...zone.querySelectorAll('input[data-champ-des]')].map(el => [el.dataset.cle, el.value]));
-    zone.innerHTML = sonde.champs.length
-      ? sonde.champs.map((c, i) => `<label>${esc(c.libelle)} <input type="number" class="dice-inline" id="${prefix}-${i}" data-champ-des="${esc(c.type)}" data-des="${esc(c.des)}" data-cle="${esc(c.cle)}" value="${esc(valeurs.get(c.cle) ?? '')}" inputmode="numeric" aria-label="${esc(c.libelle)}"></label>`).join('')
-      : '<p><small>Aucun dé à saisir pour cette action.</small></p>';
-    ajouterBoutonsLancer(zone);
   }
 
   /** Sonde la zone de dés d'un formulaire (attaque, test, sort, round…). */
@@ -261,6 +337,70 @@ function lancerInterface() {
     const zone = fs?.querySelector('[data-des-zone]');
     if (!zone) return;
     rendreZoneDes(zone, requeteDeForm(fs), fs.dataset.form);
+  }
+
+  /**
+   * Contexte d'action pour `talentsApplicables` d'un formulaire : attaque (ligne visée), test (attribut),
+   * sort (sort choisi) ou dégâts (cible et source visées — les talents de la cible comptent ici).
+   */
+  function contexteTalents(fs) {
+    const r = rencontre();
+    const a = r?.actif ? R.participant(r, r.actif) : null;
+    if (!r || !a) return null;
+    const val = sel => fs.querySelector(sel)?.value;
+    switch (fs.dataset.form) {
+      case 'attaque': return { id: a.id, action: 'attaque', attaque: Number(val('#attaque-num') ?? 0) };
+      case 'test': return { id: a.id, action: 'test', attribut: val('#test-attribut') ?? 'force' };
+      case 'sort': {
+        const sort = SORTS_LDB.find(s => s.id === val('#sort-id'));
+        return sort ? { id: a.id, action: 'sort', sort } : null;
+      }
+      case 'degats': {
+        const cibleId = val('#degats-cible') || r.participants.find(p => p.id !== a.id)?.id || null;
+        if (!cibleId) return null;
+        return { id: cibleId, action: 'degats', source: String(val('#degats-source') ?? '').trim() || null };
+      }
+      default: return null;
+    }
+  }
+
+  /**
+   * (Re)dessine la zone « Talents » d'un formulaire d'action : une case par effet applicable
+   * (`talentsApplicables`), cochée d'office quand l'effet est sans condition (`coche`), avec sa condition
+   * et, pour un facteur « rang-sort », une petite case de rang. L'état des cases est conservé d'un rendu
+   * à l'autre (`avant` lu dans la zone, sinon `gardees` du rendu complet, sinon `coche`).
+   */
+  function majTalentsForm(fs, gardees = null) {
+    const zone = fs?.querySelector('[data-talents-zone]');
+    if (!zone || renduZoneEnCours) return;
+    renduZoneEnCours = true;
+    try {
+      const r = rencontre();
+      const ctx = r ? contexteTalents(fs) : null;
+      let liste = [];
+      if (ctx) { try { liste = R.talentsApplicables(r, ctx); } catch { liste = []; } }
+      const avant = new Map([...zone.querySelectorAll('input[data-talent]')].map(el => [el.id, el.checked]));
+      const rangsAvant = new Map([...zone.querySelectorAll('input[data-rang-sort]')].map(el => [el.dataset.rangSort, el.value]));
+      const form = fs.dataset.form;
+      const idTalent = (cle, index) => `tal-${form}-${cle}-${index}`.replace(/\s+/g, '_');
+      zone.innerHTML = liste.length ? liste.map(e => {
+        const id = idTalent(e.cle, e.index);
+        const checked = avant.has(id) ? avant.get(id) : (gardees?.has(id) ? gardees.get(id) : e.coche);
+        const cond = e.condition ? ` — ${esc(e.condition)}` : '';
+        const rang = e.effet?.par === 'rang-sort'
+          ? ` <input type="number" min="0" class="rang-sort" id="rang-${esc(id)}" data-rang-sort="${esc(e.cle)}#${e.index}" value="${esc(rangsAvant.get(`${e.cle}#${e.index}`) ?? gardees?.get(`rang-${id}`) ?? '1')}" aria-label="Rang du sort pour ${esc(e.nom)}">`
+          : '';
+        return `<label class="talent"><input type="checkbox" id="${esc(id)}" data-talent="${esc(e.cle)}" data-index="${e.index}"${e.choix ? ` data-choix="${esc(e.choix)}"` : ''}${checked ? ' checked' : ''}> ${esc(e.nom)} (p. ${e.page})${cond}${rang}</label>`;
+      }).join('') : '<p><small>Aucun talent applicable à cette action.</small></p>';
+    } finally {
+      renduZoneEnCours = false;
+    }
+  }
+
+  /** Re-sonde un formulaire d'action : ses talents (repliés) et sa zone de dés. */
+  function majForm(fs, gardees = null) {
+    majTalentsForm(fs, gardees);
+    majZoneForm(fs);
   }
 
   // --- Rendu : préparer -----------------------------------------------------------------------------------------------
@@ -308,28 +448,46 @@ function lancerInterface() {
       <td class="compo">${compo}</td>
       <td><strong>${esc(p.nom)}</strong>${p.descripteur ? ` <small>(${esc(p.descripteur)})</small>` : ''}<br><small>${infos}</small></td>
       <td><small>${attaques || '—'}</small></td>
-      <td class="actions"><button type="button" data-action="supprimer-profil" data-id="${esc(p.id)}">Supprimer</button></td>
+      <td class="actions"><button type="button" data-action="modifier-profil" data-id="${esc(p.id)}">Modifier</button> <button type="button" data-action="supprimer-profil" data-id="${esc(p.id)}">Supprimer</button></td>
     </tr>`;
   }
 
-  function formulaireProfil() {
-    return `<form id="form-profil" class="formulaire" aria-label="Nouveau profil">
-      <h3>Nouveau profil</h3>
+  /** Options d'un select de voie : les voies de ce rang, « aucune voie » en tête, `choisie` présélectionnée. */
+  const optionsVoie = (rang, choisie = '') =>
+    `<option value="">aucune voie</option>${VOIES_LDB.filter(v => v.rang === rang).map(v => `<option value="${esc(v.id)}"${v.id === choisie ? ' selected' : ''}>${esc(v.nom)}</option>`).join('')}`;
+
+  /** Formulaire de profil (création, ou modification de `profil` : mêmes contrôles pré-remplis). */
+  function formulaireProfil(profil = null) {
+    const enEdition = profil !== null;
+    const { voies, niveau } = enEdition ? voiesDepuisTalents(profil.talents) : { voies: { novice: null, expert: null, maitre: null }, niveau: 1 };
+    const val = (cle, def = '') => enEdition && profil[cle] !== undefined && profil[cle] !== null ? String(profil[cle]) : def;
+    const attrVal = a => enEdition && profil.attributs?.[a] !== null && profil.attributs?.[a] !== undefined ? String(profil.attributs[a]) : '';
+    const attaquesTexte = enEdition ? (profil.attaques ?? []).map(a => `${a.nom} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${a.degats})`).join('\n') : '';
+    const voieSel = rang => enEdition ? (voies[rang] ?? '') : '';
+    return `<form id="form-profil" class="formulaire" aria-label="${enEdition ? 'Modifier le profil' : 'Nouveau profil'}">
+      <h3>${enEdition ? 'Modifier le profil' : 'Nouveau profil'}</h3>
       <div class="champs">
-        <label>Nom <input type="text" name="nom" required></label>
-        <label>Genre <select name="kind">${KINDS.map(k => `<option value="${k}">${LIBELLE_KIND[k]}</option>`).join('')}</select></label>
+        <label>Nom <input type="text" name="nom" required value="${esc(val('nom'))}"></label>
+        <label>Genre <select name="kind">${KINDS.map(k => `<option value="${k}"${enEdition && profil.kind === k ? ' selected' : ''}>${LIBELLE_KIND[k]}</option>`).join('')}</select></label>
       </div>
       <fieldset><legend>Attributs</legend>
-        ${ATTRIBUTS.map(a => `<label>${LIBELLE_ATTR[a]} <input type="number" name="${a}" min="1" max="30"></label>`).join('')}
+        ${ATTRIBUTS.map(a => `<label>${LIBELLE_ATTR[a]} <input type="number" name="${a}" min="1" max="30" value="${esc(attrVal(a))}"></label>`).join('')}
       </fieldset>
       <div class="champs">
-        <label>Santé <input type="number" name="sante" min="1" max="999" required></label>
-        <label>Vitesse <input type="number" name="vitesse" min="0" max="99"></label>
-        <label>Armure <select name="armure"><option value="">aucune</option>${ARMURES.map(a => `<option value="${esc(a.id)}">${esc(a.libelle ?? a.id)}</option>`).join('')}</select></label>
+        <label>Santé <input type="number" name="sante" min="1" max="999" required value="${esc(val('sante'))}"></label>
+        <label>Vitesse <input type="number" name="vitesse" min="0" max="99" value="${esc(val('vitesse'))}"></label>
+        <label>Armure <select name="armure"><option value="">aucune</option>${ARMURES.map(a => `<option value="${esc(a.id)}"${enEdition && profil.armure === a.id ? ' selected' : ''}>${esc(a.libelle ?? a.id)}</option>`).join('')}</select></label>
       </div>
-      <label class="large">Attaques, une par ligne, format du livre (« Épéé (mêlée) +5 (1d6 + 2) »)<textarea name="attaques" rows="4" placeholder="Épée (mêlée) +5 (1d6 + 2)"></textarea></label>
+      <label class="large">Attaques, une par ligne, format du livre (« Épéé (mêlée) +5 (1d6 + 2) »)<textarea name="attaques" rows="4" placeholder="Épée (mêlée) +5 (1d6 + 2)">${esc(attaquesTexte)}</textarea></label>
+      <fieldset id="bloc-voies"><legend>Voies et niveau (PJ, p. 55+)</legend>
+        <div class="champs">
+          ${RANGS_VOIES.map(rang => `<label>${LIBELLE_RANG[rang]} <select name="voie-${rang}" data-rang="${rang}">${optionsVoie(rang, voieSel(rang))}</select></label>`).join('')}
+          <label>Niveau <input type="number" name="niveau" min="1" max="10" value="${enEdition ? Math.max(1, Math.min(10, Number(niveau) || 1)) : 1}"></label>
+        </div>
+        <div id="talents-profil" class="talents-profil" aria-live="polite"></div>
+      </fieldset>
       <p id="derives" class="derives" aria-live="polite"></p>
-      <p><button type="submit" class="principal">Créer le profil</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
+      <p><button type="submit" class="principal">${enEdition ? 'Enregistrer les modifications' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
 
@@ -350,15 +508,30 @@ function lancerInterface() {
           <button type="button" class="principal" data-action="composer"${enCours ? ' disabled' : ''}>Composer la rencontre</button>
           <button type="button" data-action="nouveau-profil">Nouveau profil</button>
         </p>
-        ${ui.edition === 'profil' ? formulaireProfil() : ''}
+        ${ui.edition ? formulaireProfil(ui.edition.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null) : ''}
       </section>`;
-    majDerives();
+    majFormProfil();
   }
 
   function lireFormulaireProfil(form) {
     const f = new FormData(form);
     const texte = k => String(f.get(k) ?? '').trim();
     const num = k => { const t = texte(k); return t === '' ? null : Number(t); };
+    // voies et niveau du PJ (p. 55+) : talents des niveaux atteints, plus les talents de listes cochés
+    const voies = Object.fromEntries(RANGS_VOIES.map(rang => [rang, texte(`voie-${rang}`) || null]));
+    const niveauBrut = num('niveau');
+    const niveau = Number.isInteger(niveauBrut) ? Math.max(1, Math.min(10, niveauBrut)) : 1;
+    const talents = [];
+    if (texte('kind') === 'PJ') {
+      for (const rang of RANGS_VOIES) {
+        if (!voies[rang]) continue;
+        for (const t of talentsDeVoie(voies[rang], niveau)) if (t.cle && !talents.includes(t.cle)) talents.push(t.cle);
+      }
+      for (const cle of f.getAll('talent-liste').map(String)) {
+        const voieId = cle.match(/^([^/]+)\/liste\//)?.[1];
+        if (RANGS_VOIES.some(rang => voies[rang] === voieId) && !talents.includes(cle)) talents.push(cle);
+      }
+    }
     return {
       nom: texte('nom'),
       kind: texte('kind') || 'PJ',
@@ -366,7 +539,10 @@ function lancerInterface() {
       sante: num('sante'),
       vitesse: num('vitesse'),
       armure: texte('armure') || null,
-      attaques: lireAttaques(f.get('attaques'))
+      attaques: lireAttaques(f.get('attaques')),
+      voies,
+      niveau,
+      talents
     };
   }
 
@@ -382,12 +558,61 @@ function lancerInterface() {
     } catch (erreur) { cible.textContent = erreur.message; }
   }
 
+  /**
+   * Liste en direct des talents du profil en cours de saisie (PJ) : pour chaque voie choisie, les talents
+   * des niveaux ≤ niveau, chacun avec sa page ; un niveau « Talent de <voie> » propose les talents des
+   * `listes` de la voie en cases à cocher (clé « <voieId>/liste/<nom> »). Le bloc n'apparaît que pour un PJ.
+   */
+  function majFormProfil() {
+    majDerives();
+    const form = $('#form-profil');
+    const zone = form?.querySelector('#talents-profil');
+    const bloc = form?.querySelector('#bloc-voies');
+    if (!form || !zone) return;
+    const f = new FormData(form);
+    const estPJ = String(f.get('kind') ?? '') === 'PJ';
+    if (bloc) bloc.hidden = !estPJ;
+    if (!estPJ) { zone.innerHTML = ''; return; }
+    const voies = Object.fromEntries(RANGS_VOIES.map(rang => [rang, String(f.get(`voie-${rang}`) ?? '') || null]));
+    const niveauBrut = Number(String(f.get('niveau') ?? '').trim());
+    const niveau = Number.isInteger(niveauBrut) ? Math.max(1, Math.min(10, niveauBrut)) : 1;
+    const coches = new Set(f.getAll('talent-liste').map(String));
+    const parties = [];
+    for (const rang of RANGS_VOIES) {
+      const voieId = voies[rang];
+      if (!voieId) continue;
+      const voie = voieDe(voieId);
+      const talents = talentsDeVoie(voieId, niveau);
+      if (!voie || !talents.length) continue;
+      const lignes = [];
+      for (const t of talents) {
+        if (t.liste) {
+          const choix = (t.liste.listes ?? []).map(liste =>
+            `<li class="liste-talents"><strong>${esc(liste.nom)} (p. ${liste.page})</strong><ul>${(liste.talents ?? []).map(lt => {
+              const cle = `${voieId}/liste/${lt.nom}`;
+              return `<li><label><input type="checkbox" name="talent-liste" value="${esc(cle)}"${coches.has(cle) ? ' checked' : ''}> ${esc(lt.nom)}</label></li>`;
+            }).join('')}</ul></li>`).join('');
+          lignes.push(`<li>${esc(t.nom)} (p. ${t.page}) :<ul>${choix || '<li>aucun talent au choix</li>'}</ul></li>`);
+        } else {
+          lignes.push(`<li>${esc(t.nom)} — p. ${t.page}</li>`);
+        }
+      }
+      parties.push(`<h4>${esc(voie.nom)} — ${LIBELLE_RANG[rang]}, niveau ${niveau}</h4><ul>${lignes.join('')}</ul>`);
+    }
+    zone.innerHTML = parties.length
+      ? parties.join('')
+      : '<p><small>Aucune voie choisie : choisissez une voie et un niveau pour voir les talents du personnage (p. 55+).</small></p>';
+  }
+
   function enregistrerProfil(form) {
     let donnees;
     try { donnees = lireFormulaireProfil(form); } catch (erreur) { return message(erreur.message, 'erreur'); }
     if (!donnees.nom) return message('Le nom est obligatoire.', 'erreur');
-    const r = agir('profil-cree', etat => ({ ...etat, reserve: ajouterProfil(etat.reserve, donnees) }), null);
-    if (r.change) { ui.edition = null; rendre(); message('Profil créé.'); }
+    const enEdition = ui.edition?.profilId ?? null;
+    const r = enEdition
+      ? agir('profil-modifie', etat => ({ ...etat, reserve: modifierProfil(etat.reserve, enEdition, donnees) }), null)
+      : agir('profil-cree', etat => ({ ...etat, reserve: ajouterProfil(etat.reserve, donnees) }), null);
+    if (r.change) { ui.edition = null; rendre(); message(enEdition ? 'Profil modifié.' : 'Profil créé.'); }
   }
 
   function composer() {
@@ -441,28 +666,38 @@ function lancerInterface() {
     const attaques = a.attaques ?? [];
     const sortsConnus = Object.keys(a.reserveSorts ?? {});
     const avecEffroi = r.participants.filter(p => p.effroi && p.id !== a.id);
+    // actions de talents du participant actif, rappelées sur son panneau (leur usage n'est pas automatisé)
+    let actionsTalents = [];
+    try { actionsTalents = R.actionsDeTalents(r, { id: a.id }); } catch { actionsTalents = []; }
+    const zoneTalents = '<fieldset class="talents"><legend>Talents</legend><div data-talents-zone></div></fieldset>';
     return `<h3>${esc(a.nom)}</h3>
+      ${actionsTalents.length ? `<fieldset class="rappels-talents"><legend>Actions de talents de ${esc(a.nom)} (rappel, p. 55+)</legend><ul>${actionsTalents.map(x => `<li>${esc(x.nom)} — p. ${x.page}${x.condition ? ` <small>(${esc(x.condition)})</small>` : ''}</li>`).join('')}</ul></fieldset>` : ''}
       <fieldset data-form="attaque"><legend>Attaque</legend>
         <label>Cible <select id="attaque-cible">${options(cibles)}</select></label>
         <label>Attaque <select id="attaque-num">${attaques.map((at, i) => `<option value="${i}">${esc(at.nom)} (${at.type === 'melee' ? 'mêlée' : 'portée'}) +${at.bonus ?? 0} (${esc(at.degats)})</option>`).join('') || '<option value="0">aucune</option>'}</select></label>
         <div class="saisie-des" data-des-zone></div>
+        ${zoneTalents}
         <button type="button" data-jouer="attaque" id="attaquer">Attaquer</button>
       </fieldset>
       <fieldset data-form="test"><legend>Test d’attribut</legend>
         <label>Attribut <select id="test-attribut">${ATTRIBUTS_TEST.map(x => `<option value="${x}">${x === 'perception' ? 'Perception' : LIBELLE_ATTR[x]}</option>`).join('')}</select></label>
         <div class="saisie-des" data-des-zone></div>
+        ${zoneTalents}
         <button type="button" data-jouer="test">Tester</button>
       </fieldset>
       <fieldset data-form="sort"><legend>Sort</legend>
         <label>Sort <select id="sort-id">${sortsConnus.length ? sortsConnus.map(id => `<option value="${esc(id)}">${esc(SORTS_LDB.find(s => s.id === id)?.nom ?? id)}</option>`).join('') : '<option value="">aucun sort connu</option>'}</select></label>
         <label>Cible <select id="sort-cible"><option value="">aucune</option>${options(cibles)}</select></label>
         <div class="saisie-des" data-des-zone></div>
+        ${zoneTalents}
         <button type="button" data-jouer="sort">Lancer le sort</button>
       </fieldset>
       <fieldset data-form="degats"><legend>Dégâts lancés</legend>
         <label>Cible <select id="degats-cible">${options(cibles)}</select></label>
         <label>Expression <input type="text" id="degats-expression" size="8" value="1d6"></label>
+        <label>Type <input type="text" id="degats-source" size="8" placeholder="feu, froid… (p. 217)"></label>
         <div class="saisie-des" data-des-zone></div>
+        ${zoneTalents}
         <button type="button" data-jouer="degats">Lancer les dégâts</button>
       </fieldset>
       <fieldset data-form="direct"><legend>Dégâts directs</legend>
@@ -544,6 +779,7 @@ function lancerInterface() {
       <section class="carte"><h2>Journal</h2>
         <ol id="journal">${r.journal.map(l => `<li class="j-${esc(l.type)}">${l.round ? `<span class="r">R${l.round}</span> ` : ''}${esc(l.texte)}</li>`).join('')}</ol></section>`;
     rendreChamps(panneau, gardees);
+    for (const fs of panneau.querySelectorAll('[data-form]')) majTalentsForm(fs, gardees);
     majZoneForm(panneau.querySelector('[data-form="phase"]'));
     majZoneForm(panneau.querySelector('[data-form="attaque"]'));
     ajouterBoutonsLancer(panneau);
@@ -662,7 +898,8 @@ function lancerInterface() {
     }
     switch (b.dataset.action ?? b.id) {
       case 'composer': return composer();
-      case 'nouveau-profil': ui.edition = 'profil'; return rendre();
+      case 'nouveau-profil': ui.edition = { type: 'profil' }; return rendre();
+      case 'modifier-profil': ui.edition = { type: 'profil', profilId: id }; return rendre();
       case 'fermer-formulaire': ui.edition = null; return rendre();
       case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => ({ ...etat, reserve: supprimerProfil(etat.reserve, id) }), null));
       case 'commencer-combat': return jouerActionSondee('commencer', requeteDeForm(document.querySelector('[data-form="phase"]')), $('#des-phase'));
@@ -736,16 +973,22 @@ function lancerInterface() {
       return;
     }
     if (el.id === 'fichier-import') return importerFichier(el);
-    if (el.closest?.('#form-profil')) return majDerives();
+    if (el.closest?.('#form-profil')) return majFormProfil();
     const fs = el.closest?.('[data-form]');
-    if (fs) majZoneForm(fs);
+    if (fs) {
+      // talents à choix exclusif (« soit… soit ») : cocher l'un décoche les autres du même groupe
+      if (el.matches?.('input[data-talent][data-choix]') && el.checked) {
+        for (const autre of fs.querySelectorAll(`input[data-talent][data-choix="${el.dataset.choix}"]`)) if (autre !== el) autre.checked = false;
+      }
+      return majForm(fs);
+    }
   });
   document.addEventListener('input', ev => {
     const el = ev.target;
-    if (el.closest?.('#form-profil')) return majDerives();
+    if (el.closest?.('#form-profil')) return majFormProfil();
     if (el.id === 'biblio-recherche') return rendreBiblio();
     const fs = el.closest?.('[data-form]');
-    if (fs) return majZoneForm(fs);
+    if (fs) return majForm(fs);
   });
   document.addEventListener('focusin', ev => {
     if (ev.target.closest?.('button')) return;
