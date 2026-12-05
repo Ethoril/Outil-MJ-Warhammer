@@ -18,7 +18,7 @@ const MAGE = { id: 'elma', nom: 'Elma', kind: 'PJ', camp: 'pj', sante: 10, vites
   attributs: { force: 9, agilite: 10, intellect: 14, volonte: 13 },
   magie: { puissance: 2, sorts: [
     { id: 'feu-projectile-de-feu', rang: 0 }, { id: 'feu-souffle-de-feu', rang: 1 }, { id: 'air-brise', rang: 0 },
-    { id: 'feu-voile-enflamme', rang: 2 }, { id: 'necromancie-crane-hurlant', rang: 1 }
+    { id: 'feu-voile-enflamme', rang: 2 }, { id: 'necromancie-crane-hurlant', rang: 2 }
   ] } };
 
 function des({ d20 = [], d6 = [], d3 = [], lancer = [] } = {}) {
@@ -37,7 +37,7 @@ function rencontre() {
 test('réserve de sorts du lanceur à la composition : utilisations par Puissance et rang (p. 112)', () => {
   const s = rencontre();
   assert.deepEqual(participant(s, 'elma').reserveSorts, {
-    'feu-projectile-de-feu': 3, 'feu-souffle-de-feu': 2, 'air-brise': 3, 'feu-voile-enflamme': 1, 'necromancie-crane-hurlant': 2 });
+    'feu-projectile-de-feu': 3, 'feu-souffle-de-feu': 2, 'air-brise': 3, 'feu-voile-enflamme': 1, 'necromancie-crane-hurlant': 1 });
 });
 
 test('sort d’attaque : jet de l’attribut de la tradition contre la cible, utilisation dépensée même si l’attaque rate (p. 112, arbitrage du MJ)', () => {
@@ -98,7 +98,7 @@ test('Folie : effrayé autant de rounds que la nouvelle Folie, effet à durée (
 test('Folie au plafond : démence tirée sur 1d20, effroi de la Folie retiré (p. 35)', () => {
   let s = rencontre();
   s = gagnerFolieEnCombat(s, { id: 'elma', gain: 12 }, des());
-  const r = gagnerFolieEnCombat(s, { id: 'elma', gain: 3 }, des({ d20: [10, 4], d6: [1] }));
+  const r = gagnerFolieEnCombat(s, { id: 'elma', gain: 3 }, des({ d20: [4] })); // au plafond : pas de test de Volonté (p. 35)
   const p = participant(r, 'elma');
   assert.equal(p.folie, 13);
   assert.equal(p.demence?.id, 'horrifie');
