@@ -123,6 +123,46 @@ async function parcours(browser, origin, port) {
   await context.close();
 }
 
+// Talents (lot O8c) : un PJ guerrier niveau 2 ; ses talents sont listés au profil ; dans l'attaque, Prouesse martiale
+// (sans condition) est cochée d'office et ajoute sa case « 1d6 » ; un talent à condition se coche à la main.
+async function talents(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  await page.goto(`${origin}/ombre/`);
+  await attendrePret(page);
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  const form = page.locator('#form-profil');
+  await form.locator('[name=nom]').fill('Bertrand');
+  await form.locator('[name=kind]').selectOption('PJ');
+  for (const [k, v] of Object.entries({ force: 13, agilite: 11, intellect: 10, volonte: 10, sante: 18, vitesse: 10 })) await form.locator(`[name=${k}]`).fill(String(v));
+  await form.locator('[name=attaques]').fill('Épée (mêlée) +3 (1d6 + 1)');
+  await form.locator('[name=voie-novice]').selectOption('guerrier');
+  await form.locator('[name=niveau]').fill('2');
+  await expect(form.locator('#talents-profil')).toContainText('Prouesse martiale');
+  await expect(form.locator('#talents-profil')).toContainText('Frappe puissante');
+  await form.getByRole('button', { name: 'Créer le profil' }).click();
+  const reserve = page.locator('#panneau-preparer');
+  await reserve.locator('[data-compo="bertrand"]').check();
+  await reserve.locator('input[data-compo="gobelin"]').fill('1');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await page.getByRole('button', { name: 'Commencer le combat' }).click();
+  await page.locator('#participants tr', { hasText: 'Bertrand' }).getByRole('button', { name: 'Tour rapide' }).click();
+  await page.locator('#attaque-cible').selectOption({ label: 'Gobelin' });
+  const prouesse = page.locator('#action input[type=checkbox][data-talent="guerrier/2/Prouesse martiale"]');
+  await expect(prouesse).toBeChecked();
+  await page.locator('#action input[data-des="d20"]').first().fill('15');
+  await expect(page.locator('#action input[data-des="1d6"]')).toBeVisible();
+  await page.locator('#action input[data-des="1d6 + 1"]').fill('3');
+  await page.locator('#action input[data-des="1d6"]').fill('2');
+  await page.locator('#attaquer').click();
+  assert.match(await journal(page), /Prouesse martiale/);
+  assert.deepEqual(erreurs, []);
+  await context.close();
+}
+
 async function main() {
   const { server, origin, port } = await startStaticServer({ root });
   const browser = await launchBrowser();
@@ -130,6 +170,8 @@ async function main() {
   try {
     try { await parcours(browser, origin, port); resultats.push('PASS — rencontre de L’Ombre de bout en bout'); }
     catch (erreur) { resultats.push(`FAIL — rencontre de L’Ombre : ${erreur.stack ?? erreur.message}`); }
+    try { await talents(browser, origin, port); resultats.push('PASS — talents du guerrier dans l’attaque'); }
+    catch (erreur) { resultats.push(`FAIL — talents : ${erreur.stack ?? erreur.message}`); }
   } finally {
     await browser.close();
     server.close();
