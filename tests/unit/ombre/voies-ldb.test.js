@@ -52,11 +52,15 @@ test('Roublard (p. 56) : talents collés sur une même ligne séparés ; « Nive
   assert.deepEqual(niveau('Roublard', 8).talents.map(t => t.nom), ['Talent de roublard']);
 });
 
-test('Paladin (p. 72) : Éclat sanctifié au niveau 9 (source de G-7) ; tous les niveaux ont au moins un talent', () => {
+test('Paladin (p. 72) : Éclat sanctifié au niveau 9 (source de G-7) ; un niveau sans talent ne donne que Caractéristiques et Magie', () => {
   assert.ok(niveau('Paladin', 9).talents.some(t => t.nom === 'Éclat sanctifié' && /deux fois votre Puissance en mètres/.test(t.texte)));
   const vides = [];
-  for (const v of VOIES_LDB) for (const n of v.niveaux) if (!n.talents.length) vides.push(`${v.nom} ${n.niveau}`);
+  for (const v of VOIES_LDB) for (const n of v.niveaux) if (!n.talents.length && !n.entrees.some(e => e.nom === 'Magie')) vides.push(`${v.nom} ${n.niveau}`);
   assert.deepEqual(vides, []);
+  assert.deepEqual(niveau('Sorcelieur', 3).talents, [], 'Sorcelieur 3 : Caractéristiques et Magie seulement (p. 74)');
+  assert.deepEqual(niveau('Assassin', 9).talents.map(t => t.nom), ['Œil du tueur']);
+  assert.ok(niveau('Magicien', 8).talents.some(t => t.nom === 'Récupération de sort supérieure'));
+  for (const v of VOIES_LDB) for (const n of v.niveaux) for (const x of n.talents) assert.equal(/[+−]\s*\d/.test(x.nom), false, `${v.nom} ${n.niveau} : ${x.nom}`);
 });
 
 test('aucun talent ne porte le nom d’une entrée fixe ; chaque talent a un texte ; aucune page hors des chapitres 3 à 5', () => {
@@ -82,7 +86,9 @@ test('fidélité : nom et début du texte de chaque talent sur la page du niveau
   const manques = [];
   for (const v of VOIES_LDB) for (const n of v.niveaux) {
     const texte = [n.page - 1, n.page, n.page + 1].map(p => pages[p] ?? '').join(' ');
-    for (const t of n.talents) if (!texte.includes(norm(`${t.nom}. ${t.texte}`.slice(0, 70)))) manques.push(`${v.nom} ${n.niveau} : ${t.nom}`);
+    // un point collé au mot suivant (« supérieure.Quand », p. 56) se lit comme un point suivi d'une espace
+    const recolle = x => x.replace(/\.(?=\S)/g, '. ');
+    for (const t of n.talents) if (!recolle(texte).includes(recolle(norm(`${t.nom}. ${t.texte}`.slice(0, 70))))) manques.push(`${v.nom} ${n.niveau} : ${t.nom}`);
   }
   assert.deepEqual(manques, []);
 });
