@@ -28,7 +28,8 @@
 import {
   participant,
   attaquer, testAttribut, lancerSortEnCombat, gagnerFolieEnCombat, gagnerCorruptionEnCombat,
-  testerConcentration, finirRound, commencerCombat
+  testerConcentration, finirRound, commencerCombat,
+  lancerDegats, premiereVue, stabiliser
 } from './rencontre.js';
 
 // ---------------------------------------------------------------------------
@@ -156,7 +157,8 @@ export function fournisseurStrict({ d20 = [], d6 = [], d3 = [], lancers = [] } =
 /** Actions du moteur de rencontre couvertes par la sonde. */
 const ACTIONS_SONDE = new Set([
   'attaquer', 'testAttribut', 'lancerSortEnCombat', 'gagnerFolieEnCombat', 'gagnerCorruptionEnCombat',
-  'testerConcentration', 'finirRound', 'commencerCombat'
+  'testerConcentration', 'finirRound', 'commencerCombat',
+  'lancerDegats', 'premiereVue', 'stabiliser'
 ]);
 
 /** Plafond de champs listés (borne anti-boucle) ; au-delà, le dé est compté manquant sans être listé. */
@@ -174,6 +176,9 @@ function executerActionSurCopie(copie, requete, des) {
     case 'testerConcentration': return testerConcentration(copie, params, des);
     case 'finirRound': return finirRound(copie, des);
     case 'commencerCombat': return commencerCombat(copie, des);
+    case 'lancerDegats': return lancerDegats(copie, params, des);
+    case 'premiereVue': return premiereVue(copie, params, des);
+    case 'stabiliser': return stabiliser(copie, params, des);
     default: throw new RangeError(`Action inconnue pour le sondage : ${action}.`);
   }
 }
@@ -199,6 +204,9 @@ function libelleDeChamp(copie, type, expr, meta = {}, signe = null) {
     case 'marque-des-tenebres': return `Test de Marque des ténèbres${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'numero-marque': return `Numéro de la Marque des ténèbres${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'marque-en-double': return `Folie de la marque en double${nom ? ` — ${nom}` : ''} (${expr})`;
+    case 'premiere-vue': return `Première vue d’un effroi (p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;
+    case 'duree-effroi': return `Durée de l’effroi (1d3 + Folie, p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;
+    case 'effroi-terrifiant': return `Folie de l’effroi terrifiant (1d3, p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;
     default: break;
   }
   if (type === 'd20' && meta.attaquantId) {

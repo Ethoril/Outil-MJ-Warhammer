@@ -50,6 +50,9 @@ export function reconstruireReserve(brute) {
 /**
  * Rencontre relue telle quelle : `{ version, participants, round, actif, journal,
  * derniereAttaque, dernierTest }` (`round` vaut null avant le début du combat).
+ * Chaque participant doit avoir un `id` et un `nom` textuels et une `sante` entière
+ * strictement positive (p. 34, p. 46) : sinon la rencontre importée est refusée comme
+ * « illisible ».
  */
 export function verifierRencontre(rencontre) {
   if (rencontre === null || rencontre === undefined) return null;
@@ -57,6 +60,14 @@ export function verifierRencontre(rencontre) {
     || !Array.isArray(rencontre.participants) || !Array.isArray(rencontre.journal)
     || !('round' in rencontre) || !('actif' in rencontre) || !('derniereAttaque' in rencontre) || !('dernierTest' in rencontre)) {
     throw new RangeError('La rencontre de ce fichier est illisible.');
+  }
+  for (const p of rencontre.participants) {
+    if (!p || typeof p !== 'object' || Array.isArray(p)
+      || typeof p.id !== 'string' || !p.id
+      || typeof p.nom !== 'string' || !p.nom
+      || !Number.isInteger(p.sante) || !(p.sante > 0)) {
+      throw new RangeError('La rencontre de ce fichier est illisible : un participant n’a pas d’id, de nom ou de Santé valide (p. 34, p. 46).');
+    }
   }
   return rencontre;
 }

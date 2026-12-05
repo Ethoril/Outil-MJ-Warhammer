@@ -56,7 +56,7 @@ test('première vue d’une créature terrifiante : échec = 1 Folie, ou 1d3 si 
   const s = rencontre([ALDRIC, m], des({ d3: [1] }));
   const r = R.premiereVue(s, { id: 'aldric', sourceIds: ['megere'] }, des({ d20: [5] }));
   assert.equal(R.participant(r, 'aldric').folie, 3);
-  const e = R.premiereVue(R.poserAffliction(s, { id: 'aldric', affliction: 'effraye' }), { id: 'aldric', sourceIds: ['megere'] }, des({ d20: [5, 15], d3: [3] }));
+  const e = R.premiereVue(R.poserAffliction(s, { id: 'aldric', affliction: 'effraye' }), { id: 'aldric', sourceIds: ['megere'] }, des({ d20: [5, 15], d6: [1, 1], d3: [3] }));
   assert.equal(R.participant(e, 'aldric').folie, 5, '1d3 = 3 de Folie quand il est déjà effrayé');
   const quatre = R.premiereVue(s, { id: 'aldric', sourceIds: ['megere'], nombreVu: 4 }, des({ d20: [12], d6: [4] }));
   assert.equal(quatre.dernierTest.net.desavantages, 1);
