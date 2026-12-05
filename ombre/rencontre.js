@@ -36,6 +36,9 @@ import {
   rayonAura, debutConcentration, seConcentrer, perdreConcentration
 } from './magie.js';
 import { trouverProfil, valeursDerivees, normaliserProfil, idDepuisNom } from './profils.js';
+// Catalogue des effets de talents (voies du LDB, p. 55+) chargé dynamiquement : le contrat de
+// pureté du module limite les imports statiques aux modules du jeu (regles, tour, magie, profils).
+const { EFFETS_TALENTS_LDB } = await import('./donnees/effets-talents-ldb.js');
 
 export const VERSION_RENCONTRE = 1;
 
@@ -115,6 +118,265 @@ const noter = (state, texte, type = 'info') => ({
 });
 
 // ---------------------------------------------------------------------------
+// Talents des PJ (voies du livre de base, p. 55+) : effets chiffrables de `donnees/effets-talents-ldb.js`
+// ---------------------------------------------------------------------------
+// Un profil de PJ porte `talents: [cle…]` (clés de EFFETS_TALENTS_LDB, ex. « guerrier/2/Prouesse
+// martiale »). Le moteur applique seuls les effets SANS `condition` ; ceux qui en ont une sont
+// cochés par le MJ via le paramètre `talents: [{ cle, index, rangSort?, puissance? }]` des actions
+// de combat (`index` = rang de l'effet dans le talent). Deux effets cochés d'un même groupe
+// `choix` (alternatives « soit… soit ») lèvent un RangeError.
+
+/** Entrée de EFFETS_TALENTS_LDB pour une clé de talent, null si inconnue. */
+const talentDepuisCle = (cle) => EFFETS_TALENTS_LDB.find(x => x.cle === cle) ?? null;
+
+/** Vrai si la `source` de dégâts figure dans `sources` (comparaison normalisée, p. 217). */
+const sourceDans = (sources, source) =>
+  (Array.isArray(sources) ? sources : []).some(s => normaliserTypeDegats(s) === normaliserTypeDegats(source));
+
+/** Ligne d'attaque d'un participant à l'index `attaque`, null si absente. */
+const ligneAttaque = (p, attaque) =>
+  (attaque !== null && attaque !== undefined ? (p.attaques ?? [])[attaque] : null) ?? null;
+
+/**
+ * Pertinence du `sur` d'un effet de talent pour un contexte d'action
+ * `{ action: 'attaque'|'test'|'sort'|'degats', ligne?, attribut?, sort?, source? }` :
+ * - 'attaque' : 'attaque' et 'attaque-arme' (toutes les lignes d'attaque), plus
+ *   'attaque-melee'/'attaque-distance' selon le type de la ligne d'attaque visée ;
+ * - 'sort' : 'attaque-sort' pour un sort d'attaque ;
+ * - 'test' : 'test', restreint à l'attribut visé quand l'effet en précise un ;
+ * - 'degats' : les effets 'demi-degats' dont les `sources` correspondent à la source visée.
+ */
+function surApplicable(effet, { action, ligne = null, attribut = null, sort = null, source = null } = {}) {
+  if (!effet) return false;
+  if (action === 'degats') return effet.type === 'demi-degats' && sourceDans(effet.sources, source);
+  if (!effet.sur) return false;
+  if (action === 'attaque') {
+    if (effet.sur === 'attaque' || effet.sur === 'attaque-arme') return true; // toute ligne d'attaque
+    if (ligne && ligne.type === 'melee' && effet.sur === 'attaque-melee') return true;
+    if (ligne && ligne.type === 'distance' && effet.sur === 'attaque-distance') return true;
+    return false;
+  }
+  if (action === 'sort') return effet.sur === 'attaque-sort' && (!sort || sort.type === undefined || sort.type === 'attaque');
+  if (action === 'test') {
+    if (effet.sur !== 'test') return false;
+    if (effet.attribut != null && attribut != null && effet.attribut !== attribut) return false;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Effets des talents d'un participant applicables à une action :
+ * `talentsApplicables(state, { id, action: 'attaque'|'test'|'sort'|'degats', attaque?, attribut?, sort?, source? })`
+ * → `[{ cle, nom, index, effet, condition, choix, coche, page }]` (`index` = rang de l'effet dans le
+ * talent ; `coche` = vrai quand l'effet n'a pas de `condition`, donc appliqué sans coche du MJ).
+ */
+export function talentsApplicables(state, { id, action, attaque = null, attribut = null, sort = null, source = null } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const ligne = ligneAttaque(p, attaque);
+  const contexte = { action, ligne, attribut, sort, source };
+  const liste = [];
+  for (const cle of p.talents ?? []) {
+    const entry = talentDepuisCle(cle);
+    if (!entry) continue;
+    (entry.effets ?? []).forEach((effet, index) => {
+      if (!surApplicable(effet, contexte)) return;
+      liste.push({
+        cle: entry.cle, nom: entry.nom, index, effet,
+        condition: effet.condition ?? null, choix: effet.choix ?? null,
+        coche: effet.condition === undefined || effet.condition === null,
+        page: entry.page
+      });
+    });
+  }
+  return liste;
+}
+
+/**
+ * Effets de talents actifs pour une action de combat. `talents` absent → les effets SANS
+ * condition applicables (cochés d'office) ; sinon la liste cochée par le MJ
+ * `[{ cle, index, rangSort?, puissance? }]`. Deux effets cochés d'un même groupe `choix`
+ * (alternatives exclusives) lèvent un RangeError.
+ */
+function effetsTalentsActifs(state, id, contexte, talents) {
+  if (talents === undefined || talents === null) {
+    return talentsApplicables(state, {
+      id, action: contexte.action, attaque: contexte.attaque ?? null,
+      attribut: contexte.attribut ?? null, sort: contexte.sort ?? null, source: contexte.source ?? null
+    }).filter(e => e.coche).map(e => ({ ...e, rangSort: undefined, puissance: undefined }));
+  }
+  if (!Array.isArray(talents)) throw new RangeError(`talents doit être une liste d’effets cochés : ${JSON.stringify(talents)}.`);
+  const groupes = new Map();
+  const liste = [];
+  for (const t of talents) {
+    const entry = talentDepuisCle(t?.cle);
+    if (!entry) throw new RangeError(`Talent inconnu : ${t?.cle}.`);
+    const effet = (entry.effets ?? [])[t?.index];
+    if (!effet) throw new RangeError(`Effet n° ${t?.index} introuvable pour le talent « ${entry.nom} » (${entry.cle}).`);
+    if (effet.choix !== undefined && effet.choix !== null) groupes.set(effet.choix, (groupes.get(effet.choix) ?? 0) + 1);
+    liste.push({
+      cle: entry.cle, nom: entry.nom, index: t.index, effet,
+      condition: effet.condition ?? null, choix: effet.choix ?? null, coche: true, page: entry.page,
+      rangSort: t.rangSort, puissance: t.puissance
+    });
+  }
+  for (const [groupe, n] of groupes) {
+    if (n > 1) throw new RangeError(`Deux effets du groupe exclusif « ${groupe} » sont cochés ensemble : un seul choix est possible (talents).`);
+  }
+  return liste;
+}
+
+/** Rang d'un sort pour `par: 'rang-sort'` : celui de l'entrée du lanceur, sinon celui du catalogue. */
+function rangDuSort(lanceur, sort) {
+  if (!sort) return null;
+  const entry = (lanceur?.magie?.sorts ?? []).find(s => s && s.id === sort.id);
+  return entry?.rang ?? sort.rang ?? null;
+}
+
+/**
+ * Facteur `par` d'un effet de talent : 'rang-sort' → le `rangSort` coché (ou le rang du sort) ;
+ * 'puissance' → la Puissance du participant (ou celle cochée) ; 'mod-force' → modificateur de
+ * Force (Force − 10, p. 33).
+ */
+function facteurPar(p, effet, tick = null, sort = null) {
+  if (!effet?.par) return 1;
+  if (effet.par === 'rang-sort') return Number(tick?.rangSort ?? rangDuSort(p, sort)) || 1;
+  if (effet.par === 'puissance') return Math.max(0, Number(tick?.puissance ?? p?.magie?.puissance ?? 0) || 0);
+  if (effet.par === 'mod-force') return modificateur(Number(p?.attributs?.force ?? 10));
+  return 1;
+}
+
+/** Bonus d'un effet 'avantage' : `n × par + plus` (`n` peut être négatif). */
+function valeurAvantage(p, effet, tick = null, sort = null) {
+  return (Number(effet.n) || 0) * facteurPar(p, effet, tick, sort) + (Number(effet.plus) || 0);
+}
+
+/**
+ * Expression de dégâts d'un effet de talent, multipliée par `k` (`par`) puis augmentée de
+ * `plus` : « NdM » × k → « (N·k)dM », une constante × k ; chaque terme est multiplié.
+ */
+function expressionAvecFacteur(expression, k, plus = 0) {
+  const texte = String(expression ?? '').trim();
+  const termes = [];
+  let consomme = '';
+  const re = /([+-]?)\s*(?:(\d+)\s*[dD]\s*(\d+)|(\d+))/g;
+  let m;
+  while ((m = re.exec(texte)) !== null) {
+    consomme += m[0];
+    const signe = m[1] === '-' ? -1 : 1;
+    if (m[3]) termes.push(`${signe * Number(m[2]) * k}d${m[3]}`);
+    else termes.push(String(signe * Number(m[4]) * k));
+  }
+  if (!termes.length || consomme !== texte) throw new RangeError(`Expression de dégâts invalide : « ${expression} ».`);
+  let expr = termes.join(' + ');
+  if (plus > 0) expr += ` + ${plus}`;
+  else if (plus < 0) expr += ` - ${-plus}`;
+  return expr;
+}
+
+/**
+ * Répartit les effets de talents actifs d'une action en modificateurs de jet et dégâts :
+ * `{ tAv, reduction, degats, degats20, lignes }` — `tAv` = bonus net d'avantages (négatif =
+ * désavantages), `reduction` = désavantages retirés AVANT l'annulation un pour un (p. 32,
+ * ne crée jamais d'avantage), `degats`/`degats20` = effets à lancer après un succès (20+ pour
+ * 'degats-20'), `lignes` = lignes de journal nommant chaque talent appliqué au jet.
+ */
+function repartirEffetsTalents(p, effets, contexte, sort = null) {
+  const ligne = ligneAttaque(p, contexte.attaque);
+  let tAv = 0;
+  let reduction = 0;
+  const degats = [];
+  const degats20 = [];
+  const lignes = [];
+  for (const e of effets) {
+    if (!surApplicable(e.effet, { action: contexte.action, ligne, attribut: contexte.attribut ?? null, sort: contexte.sort ?? sort, source: contexte.source ?? null })) continue;
+    const f = e.effet;
+    if (f.type === 'avantage') {
+      const n = valeurAvantage(p, f, e, sort);
+      if (n !== 0) {
+        tAv += n;
+        lignes.push(`${p.nom} — ${e.nom} (p. ${e.page}) : ${n > 0 ? '+' : ''}${n} ${n > 0 ? 'avantage(s)' : 'désavantage(s)'} sur le jet${e.condition ? ` (${e.condition})` : ''}.`);
+      }
+    } else if (f.type === 'reduction-desavantages') {
+      reduction += Number(f.n) || 0;
+      lignes.push(`${p.nom} — ${e.nom} (p. ${e.page}) : retire jusqu’à ${f.n} désavantage(s) avant l’annulation (p. 32)${e.condition ? ` (${e.condition})` : ''}.`);
+    } else if (f.type === 'degats') degats.push(e);
+    else if (f.type === 'degats-20') degats20.push(e);
+  }
+  return { tAv, reduction, degats, degats20, lignes };
+}
+
+/** Lance les dégâts supplémentaires d'un effet de talent (après un succès) et les ajoute. */
+function lancerDegatsTalent(s, des, p, e, meta, sort = null) {
+  const expr = expressionAvecFacteur(e.effet.expression, facteurPar(p, e.effet, e, sort), Number(e.effet.plus) || 0);
+  const val = lancer(des, expr, { ...meta, expression: expr, talent: e.nom, cle: e.cle, index: e.index });
+  const s2 = noter(s, `${p.nom} — ${e.nom} (p. ${e.page}) : « ${expr} » = ${val} dégât(s) supplémentaire(s)${e.condition ? ` (${e.condition})` : ''}.`, 'degats');
+  return { total: val, etat: s2, expression: expr };
+}
+
+/**
+ * Actions et effets spéciaux des talents d'un participant, exposés pour l'interface (leur usage
+ * n'est PAS automatisé) : effets 'action', 'attaque-propre' et 'relance' de ses talents →
+ * `[{ cle, index, page, ...effet, condition, choix }]`.
+ */
+export function actionsDeTalents(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const liste = [];
+  for (const cle of p.talents ?? []) {
+    const entry = talentDepuisCle(cle);
+    if (!entry) continue;
+    (entry.effets ?? []).forEach((effet, index) => {
+      if (effet.type === 'action' || effet.type === 'attaque-propre' || effet.type === 'relance') {
+        liste.push({ cle: entry.cle, index, page: entry.page, ...effet, condition: effet.condition ?? null, choix: effet.choix ?? null });
+      }
+    });
+  }
+  return liste;
+}
+
+/**
+ * Ajustements de composition d'un PJ par ses talents (voies, p. 55+) : les effets SANS condition
+ * sont fusionnés au profil — 'immunite' rejoint `immunites` (afflictions et sources de dégâts,
+ * p. 217), 'caracteristique' ajuste defense, sante, vitesse et perception. Retourne null sans
+ * talent à fusionner.
+ */
+function ajustementsTalentsComposition(profil) {
+  const talents = Array.isArray(profil.talents) ? profil.talents : [];
+  if (profil.kind !== 'PJ' || !talents.length) return null;
+  let defense = valeursDerivees(profil).defense; // p. 34, 101, 103
+  let sante = profil.sante ?? null;
+  let vitesse = profil.vitesse ?? null;
+  let perception = profil.perception ?? null;
+  const immunites = {
+    degats: [...(profil.immunites?.degats ?? [])],
+    afflictions: [...(profil.immunites?.afflictions ?? [])]
+  };
+  let change = false;
+  for (const cle of talents) {
+    const entry = talentDepuisCle(cle);
+    if (!entry) continue;
+    for (const effet of entry.effets ?? []) {
+      if (effet.condition !== undefined && effet.condition !== null) continue; // sans condition seulement
+      if (effet.type === 'immunite') {
+        change = true;
+        for (const a of effet.afflictions ?? []) if (!immunites.afflictions.includes(a)) immunites.afflictions.push(a);
+        for (const d of effet.degats ?? []) if (!immunites.degats.includes(d)) immunites.degats.push(d);
+      } else if (effet.type === 'caracteristique') {
+        const v = (Number(effet.valeur) || 0) * facteurPar(profil, effet) + (Number(effet.plus) || 0);
+        if (effet.carac === 'defense' && defense !== null && defense !== undefined) { defense = Number(defense) + v; change = true; }
+        else if (effet.carac === 'sante' && sante !== null) { sante = Number(sante) + v; change = true; }
+        else if (effet.carac === 'vitesse' && vitesse !== null) { vitesse = Number(vitesse) + v; change = true; }
+        else if (effet.carac === 'perception' && perception !== null) { perception = Number(perception) + v; change = true; }
+      }
+    }
+  }
+  if (!change) return null;
+  return { defense, sante, vitesse, perception, immunites };
+}
+
+// ---------------------------------------------------------------------------
 // Composition de la rencontre depuis la réserve (p. 46)
 // ---------------------------------------------------------------------------
 
@@ -144,7 +406,10 @@ function reserveDeSorts(magie) {
  * `defense` (valeurs dérivées, p. 34), `degats: 0`, `afflictions: []`, `etat: 'actif'`,
  * `roundsHorsDeCombat: 0`, `effets: []` (effets à durée : sorts p. 113, afflictions temporaires
  * p. 35), `marques: []` (Marques des ténèbres, p. 36), `concentrationMenacee: false` (p. 49) et,
- * s'il a de la magie, `reserveSorts` (utilisations de sorts, p. 112). Aucun round n'est créé :
+ * s'il a de la magie, `reserveSorts` (utilisations de sorts, p. 112). Pour un PJ, les effets SANS
+ * condition de ses `talents` (voies, p. 55+) sont fusionnés à la composition : `immunite` rejoint
+ * `immunites` (afflictions et sources de dégâts, p. 217) et `caracteristique` ajuste defense,
+ * sante, vitesse et perception. Aucun round n'est créé :
  * `round` vaut null avant `commencerCombat`.
  */
 export function composerRencontre(reserve, entrees = []) {
@@ -165,7 +430,9 @@ export function composerRencontre(reserve, entrees = []) {
       const id = multiple ? `${profil.id}-${n}` : profil.id;
       const nom = multiple ? `${baseNom} ${n}` : baseNom;
       const { suivi: _suivi, ...sansSuivi } = normaliserProfil({ ...profil, nom, camp: e.camp ?? profil.camp });
-      participants.push({
+      // talents du PJ (p. 55+) : immunités et caractéristiques SANS condition fusionnées à la composition
+      const ajustements = ajustementsTalentsComposition(profil);
+      const nouveau = {
         ...sansSuivi,
         id,
         profilId: profil.id,
@@ -183,7 +450,9 @@ export function composerRencontre(reserve, entrees = []) {
         concentrationMenacee: false, // p. 49
         // p. 112 : utilisations de sorts ; sans repos, celles du suivi restent dépensées (report de fin de rencontre)
         ...(profil.magie ? { reserveSorts: suivi && suivi.reserveSorts ? { ...suivi.reserveSorts } : reserveDeSorts(profil.magie) } : {})
-      });
+      };
+      if (ajustements) Object.assign(nouveau, ajustements); // immunites / defense / sante / vitesse / perception des talents (p. 55+)
+      participants.push(nouveau);
     }
   }
   return {
@@ -384,9 +653,10 @@ export function utiliserActionEpique(state, { id } = {}) {
  *   'terrifiant' (p. 216) ;
  * - les `avantages`/`desavantages` passés en plus.
  * `attaque` est un index dans les `attaques` de l'attaquant ; `contre` vaut 'defense' ou un
- * attribut de la cible.
+ * attribut de la cible. `reductionDesavantages` (talents, p. 55+) retire jusqu'à ce nombre de
+ * désavantages AVANT l'annulation un pour un — jamais de création d'avantage.
  */
-export function desavantagesAttaque(state, { attaquantId, cibleId, attaque, contre = 'defense', aPortee = true, abri = 'aucun', obscurcissement = 'aucun', avantages = 0, desavantages = 0, sourceEffroiEnVue = false } = {}) {
+export function desavantagesAttaque(state, { attaquantId, cibleId, attaque, contre = 'defense', aPortee = true, abri = 'aucun', obscurcissement = 'aucun', avantages = 0, desavantages = 0, sourceEffroiEnVue = false, reductionDesavantages = 0 } = {}) {
   const a = participant(state, attaquantId);
   const c = participant(state, cibleId);
   if (!a) throw new RangeError(`Attaquant introuvable : ${attaquantId}.`);
@@ -409,7 +679,8 @@ export function desavantagesAttaque(state, { attaquantId, cibleId, attaque, cont
     else if (obscurcissement === 'total') des += 3; // p. 52
   }
   if (c.effroi === 'terrifiant' && a.effroi !== 'effrayant' && a.effroi !== 'terrifiant') des += 1; // p. 216
-  return netAvantages(av, des); // annulation un pour un (p. 32)
+  // réduction de désavantages (talents) avant l'annulation : jamais de création d'avantage
+  return netAvantages(av, Math.max(0, des - (Number(reductionDesavantages) || 0))); // annulation un pour un (p. 32)
 }
 
 /** Conséquences d'un `appliquerDegats` sur le participant : état et afflictions (p. 39-40, 217). */
@@ -440,13 +711,19 @@ function appliquerConsequences(state, id, res) {
  *   noté au journal, non simulé (p. 217). Une cible au descripteur « (nuée) » subit la moitié
  *   des dégâts (p. 217) ;
  * - `derniereAttaque` = `{ attaquantId, cibleId, issue, degats }` avec issue 'hit', 'miss' ou
- *   'critical' (« jet d'attaque 20+ », total ≥ 20 et ≥ seuil + 5, p. 114, p. 217).
+ *   'critical' (« jet d'attaque 20+ », total ≥ 20 et ≥ seuil + 5, p. 114, p. 217) ;
+ * - `talents` (effets cochés par le MJ, `[{ cle, index, rangSort?, puissance? }]`) : sans le
+ *   paramètre, les effets SANS condition des talents de l'attaquant s'appliquent seuls (voies,
+ *   p. 55+). 'avantage' → bonus au jet (n × `par` + `plus`, négatif = désavantage) ;
+ *   'reduction-desavantages' → retire des désavantages avant l'annulation, jamais d'avantage ;
+ *   'degats' → lancés à part après un succès et ajoutés aux dégâts ; 'degats-20' → idem, seulement
+ *   sur un jet d'attaque 20+ (p. 114). Le journal nomme chaque talent appliqué.
  * Le journal nomme toujours les deux participants.
  */
 export function attaquer(state, params = {}, des) {
   const {
     attaquantId, cibleId, attaque, contre = 'defense', aPortee = true,
-    abri = 'aucun', obscurcissement = 'aucun', avantages = 0, desavantages = 0, pnjSurvit = false, sourceEffroiEnVue = false
+    abri = 'aucun', obscurcissement = 'aucun', avantages = 0, desavantages = 0, pnjSurvit = false, sourceEffroiEnVue = false, talents
   } = params;
   const a = participant(state, attaquantId);
   const c = participant(state, cibleId);
@@ -464,7 +741,13 @@ export function attaquer(state, params = {}, des) {
     const s = noter(state, `${a.nom} ne peut pas attaquer ${c.nom} : abri total, aucune attaque possible (p. 51).`, 'erreur');
     return { ...s, derniereAttaque: null };
   }
-  const net = desavantagesAttaque(state, { attaquantId, cibleId, attaque, contre, aPortee, abri, obscurcissement, avantages, desavantages, sourceEffroiEnVue });
+  // talents de l'attaquant (voies, p. 55+) : cochés par le MJ, ou sans condition appliqués seuls
+  const effets = effetsTalentsActifs(state, attaquantId, { action: 'attaque', attaque }, talents);
+  const repart = repartirEffetsTalents(a, effets, { action: 'attaque', attaque });
+  let avParam = Number(avantages) || 0;
+  let desParam = Number(desavantages) || 0;
+  if (repart.tAv >= 0) avParam += repart.tAv; else desParam += -repart.tAv;
+  const net = desavantagesAttaque(state, { attaquantId, cibleId, attaque, contre, aPortee, abri, obscurcissement, avantages: avParam, desavantages: desParam, sourceEffroiEnVue, reductionDesavantages: repart.reduction });
   const nbDes = Math.max(net.avantages, net.desavantages); // un d6 par dé net (p. 32)
   const jet20 = d20(des, { attaquantId, cibleId, attaque, contre, abri, obscurcissement });
   const d6s = [];
@@ -493,6 +776,7 @@ export function attaquer(state, params = {}, des) {
   if (jet.reussi && jet.jet20Plus) {
     s = noter(s, `Jet d’attaque 20+ de ${a.nom} contre ${c.nom} : effet supplémentaire au choix du MJ (p. 114, p. 217).`, 'critique');
   }
+  for (const ligneTalent of repart.lignes) s = noter(s, ligneTalent, 'info'); // chaque talent appliqué au jet est nommé
   let degats = 0;
   if (jet.reussi) {
     const texte = String(ligne.degats ?? '');
@@ -501,6 +785,20 @@ export function attaquer(state, params = {}, des) {
       s = noter(s, `Dégâts de « ${ligne.nom} » : « ${expression} » est lancé ; « ${reste} » est un effet spécial noté au journal, non simulé (p. 217).`, 'info');
     }
     degats = expression ? lancer(des, expression, { attaquantId, cibleId, attaque, expression: texte }) : 0;
+    // dégâts supplémentaires des talents (p. 55+) : chaque expression est lancée à part, puis ajoutée
+    const metaDegats = { attaquantId, cibleId, attaque };
+    for (const e of repart.degats) {
+      const r = lancerDegatsTalent(s, des, a, e, metaDegats);
+      degats += r.total;
+      s = r.etat;
+    }
+    if (jet.jet20Plus) {
+      for (const e of repart.degats20) { // 'degats-20' : seulement sur un jet d’attaque 20+ (p. 114, p. 217)
+        const r = lancerDegatsTalent(s, des, a, e, metaDegats);
+        degats += r.total;
+        s = r.etat;
+      }
+    }
     if (/\(nuée\)/i.test(String(c.descripteur ?? ''))) {
       // une nuée subit la moitié des dégâts d’une attaque (p. 217)
       degats = demiDegats(degats);
@@ -557,14 +855,26 @@ export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, p
  * `lancer`, réduite de moitié si `demi` (`demiDegats`, p. 39), puis appliquée à la cible par
  * le même chemin que `appliquerDegatsDirects` (`source` = type de dégâts pour l'immunité,
  * p. 217).
+ * `talents` (effets cochés par le MJ, `[{ cle, index, … }]`) : sans le paramètre, les effets
+ * 'demi-degats' SANS condition dont les sources correspondent à `source` s'appliquent seuls
+ * (p. 55+, ex. Résistance aux éléments, p. 64) : la moitié des dégâts de ces sources est
+ * retirée (`demiDegats`). Le journal nomme chaque talent appliqué.
  */
-export function lancerDegats(state, { cibleId, expression, demi = false, source = null } = {}, des) {
+export function lancerDegats(state, { cibleId, expression, demi = false, source = null, talents } = {}, des) {
   const cible = participant(state, cibleId);
   if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
   if (typeof expression !== 'string' || !expression.trim()) throw new RangeError(`Expression de dégâts requise : « ${expression} » (p. 217).`);
+  // talents de la cible (p. 55+) : 'demi-degats' cochés par le MJ, ou sans condition appliqués seuls
+  const effets = effetsTalentsActifs(state, cibleId, { action: 'degats', source }, talents);
+  const demiTalents = effets.filter(e => surApplicable(e.effet, { action: 'degats', source }));
   const valeur = lancer(des, expression, { cibleId, expression, source }); // p. 217
   let s = noter(state, `Dégâts lancés « ${expression} » = ${valeur} sur ${cible.nom}${demi ? ' (moitié, p. 39)' : ''}${source ? `, source « ${source} »` : ''}.`, 'degats');
-  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi, source });
+  let demiFinal = demi === true;
+  for (const e of demiTalents) {
+    demiFinal = true; // moitié des dégâts de cette source (p. 39)
+    s = noter(s, `${cible.nom} — ${e.nom} (p. ${e.page}) : moitié des dégâts de « ${source} »${e.condition ? ` (${e.condition})` : ''}.`, 'info');
+  }
+  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi: demiFinal, source });
 }
 
 // ---------------------------------------------------------------------------
@@ -732,9 +1042,12 @@ export function retirerAffliction(state, { id, affliction } = {}) {
  * Test d'attribut (p. 31) : d20 + modificateur d'attribut (valeur − 10, p. 33) + `bonus`,
  * seuil 10, un d6 par avantage/désavantage net. Les afflictions ajoutent des désavantages
  * (type 'test' avec l'attribut, p. 41-42) et peuvent causer un échec automatique (p. 41-42).
+ * `talents` (effets cochés par le MJ, `[{ cle, index, rangSort?, puissance? }]`) : sans le
+ * paramètre, les effets 'avantage'/'reduction-desavantages' SANS condition des talents du PJ
+ * s'appliquent seuls (voies, p. 55+) ; le journal nomme chaque talent appliqué.
  * Le résultat est noté dans `dernierTest` (`{ id, attribut, total, reussi, … }`) et au journal.
  */
-export function testAttribut(state, { id, attribut, avantages = 0, desavantages = 0, bonus = 0, sens = null, sourceEffroiEnVue = false } = {}, des) {
+export function testAttribut(state, { id, attribut, avantages = 0, desavantages = 0, bonus = 0, sens = null, sourceEffroiEnVue = false, talents } = {}, des) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
   const valeur = attribut === 'perception' ? (p.perception ?? p.attributs?.intellect) : p.attributs?.[attribut];
@@ -744,7 +1057,11 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
   // p. 46 : une créature surprise échoue automatiquement ses tests au round 1 (p. 42)
   const surprisAuRound1 = !!(state.round && Number(state.round.numero) <= 1 && (state.round.surpris ?? []).includes(id));
   const auto = echecAutomatique(p.afflictions ?? [], { attribut, sens }) || surprisAuRound1; // p. 41-42
-  const net = netAvantages(Number(avantages) || 0, (Number(desavantages) || 0) + desAff); // p. 32
+  // talents du PJ (voies, p. 55+) : cochés par le MJ, ou sans condition appliqués seuls
+  const effets = effetsTalentsActifs(state, id, { action: 'test', attribut }, talents);
+  const repart = repartirEffetsTalents(p, effets, { action: 'test', attribut });
+  // réduction de désavantages avant l'annulation un pour un (p. 32), jamais de création d'avantage
+  const net = netAvantages((Number(avantages) || 0) + repart.tAv, Math.max(0, (Number(desavantages) || 0) + desAff - repart.reduction)); // p. 32
   const nbDes = Math.max(net.avantages, net.desavantages);
   const jet20 = d20(des, { id, attribut });
   const d6s = [];
@@ -760,7 +1077,8 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
     seuil: 10, // p. 31
     echecAuto: auto
   });
-  const s = noter(state, `${p.nom} — test de ${attribut} (${valeur}) : ${jet.total ?? '—'} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${auto ? ` (échec automatique${surprisAuRound1 ? ', surpris au round 1 (p. 42, p. 46)' : ', p. 41-42'})` : ''}.`, 'test');
+  let s = noter(state, `${p.nom} — test de ${attribut} (${valeur}) : ${jet.total ?? '—'} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${auto ? ` (échec automatique${surprisAuRound1 ? ', surpris au round 1 (p. 42, p. 46)' : ', p. 41-42'})` : ''}.`, 'test');
+  for (const ligneTalent of repart.lignes) s = noter(s, ligneTalent, 'info'); // chaque talent appliqué au jet est nommé
   return {
     ...s,
     dernierTest: {
@@ -1073,6 +1391,12 @@ function menacerConcentration(state, id) {
  *   `derniereAttaque` = `{ attaquantId, cibleId, issue, degats: 0 }` pour les sorts à jet ;
  * - les dégâts NE sont PAS lancés automatiquement : le texte de l’effet et celui du 20+ sont
  *   écrits au journal pour le MJ (p. 112-114) ;
+ * - `talents` (effets cochés par le MJ, `[{ cle, index, rangSort?, puissance? }]`) : sans le
+ *   paramètre, les effets SANS condition des talents du lanceur sur 'attaque-sort' s’appliquent
+ *   seuls (voies, p. 55+) : 'avantage'/'reduction-desavantages' sur le jet d'attaque du sort,
+ *   'degats'/'degats-20' lancés à part après un succès (20+ pour 'degats-20') et appliqués à la
+ *   cible ; `rangSort` coché = rang du sort dépensé pour `par: 'rang-sort'`. Le journal nomme
+ *   chaque talent appliqué ;
  * - si le sort a une durée (p. 113) et n’a pas raté : effet `{ sortId, nom, lanceurId,
  *   debutRound, finRound, concentration, aura }` posé sur la cible (ou sur le lanceur sans
  *   cible) via `appliquerSortSurCible` (le même sort remplace l’ancien, p. 115). `finRound`
@@ -1084,7 +1408,7 @@ function menacerConcentration(state, id) {
 export function lancerSortEnCombat(state, params = {}, des) {
   const {
     lanceurId, sort, cibleId = null, contre = null, consentante = true,
-    avantages = 0, desavantages = 0, abri = 'aucun', obscurcissement = 'aucun'
+    avantages = 0, desavantages = 0, abri = 'aucun', obscurcissement = 'aucun', talents
   } = params;
   const lanceur = participant(state, lanceurId);
   if (!lanceur) throw new RangeError(`Lanceur introuvable : ${lanceurId}.`);
@@ -1121,8 +1445,12 @@ export function lancerSortEnCombat(state, params = {}, des) {
   } else if (sd.jet === true && cible) {
     const attribut = attributDeLancement(lanceur, sort);
     const contreEffectif = sort.type === 'attaque' ? (contreAttr ?? 'defense') : 'agilite'; // p. 112 : utilitaire non consentant → Agilité
+    // talents du lanceur (voies, p. 55+) : cochés par le MJ, ou sans condition appliqués seuls
+    const effets = effetsTalentsActifs(state, lanceurId, { action: 'sort', sort }, talents);
+    const repart = repartirEffetsTalents(lanceur, effets, { action: 'sort', sort }, sort);
     let av = Number(avantages) || 0;
     let dz = Number(desavantages) || 0;
+    if (repart.tAv >= 0) av += repart.tAv; else dz += -repart.tAv;
     dz += desavantagesDesAfflictions(lanceur.afflictions ?? [], { type: 'attaque' }); // p. 41-42
     const cc = avantagesContre(cible.afflictions ?? [], { aPortee: true, contre: contreEffectif }); // p. 41-42
     av += cc.avantages;
@@ -1135,6 +1463,7 @@ export function lancerSortEnCombat(state, params = {}, des) {
       else if (obscurcissement === 'total') dz += 3; // p. 52
     }
     if (cible.effroi === 'terrifiant' && lanceur.effroi !== 'effrayant' && lanceur.effroi !== 'terrifiant') dz += 1; // p. 216
+    dz = Math.max(0, dz - repart.reduction); // réduction de désavantages (talents) avant l'annulation, jamais d'avantage créé
     const net = netAvantages(av, dz); // p. 32
     const nbDes = Math.max(net.avantages, net.desavantages);
     const jet20 = d20(des, { lanceurId, cibleId: cible.id, sort: sort.id, contre: contreEffectif, abri, obscurcissement });
@@ -1150,10 +1479,25 @@ export function lancerSortEnCombat(state, params = {}, des) {
     issue = !jet.reussi ? 'miss' : (jet.jet20Plus ? 'critical' : 'hit');
     const cibleTxt = contreEffectif === 'defense' ? `Défense ${sd.seuil}` : `${contreEffectif} ${sd.seuil}`;
     s = noter(s, `${lanceur.nom} — jet d’attaque de ${attribut} (« ${sort.nom} ») contre ${cible.nom} : ${jet.total} contre ${cibleTxt} → ${jet.reussi ? 'touche' : 'manque'}${jet.jet20Plus ? ' — jet d’attaque 20+ (p. 114)' : ''}.`, 'action');
+    for (const ligneTalent of repart.lignes) s = noter(s, ligneTalent, 'info'); // chaque talent appliqué au jet est nommé
     if (jet.reussi) {
       // dégâts non lancés automatiquement : le MJ lit l’effet et lance les dégâts (p. 112-114)
       s = noter(s, `Effet de « ${sort.nom} » sur ${cible.nom} (dégâts à lancer par le MJ) : ${sort.effet}`, 'info');
       if (sort.jet20) s = noter(s, `« ${sort.nom} », jet d’attaque 20+ : ${sort.jet20}`, 'info');
+      // dégâts supplémentaires des talents sur 'attaque-sort' (p. 55+) : lancés à part après un succès, puis appliqués
+      const metaDegats = { lanceurId, cibleId: cible.id, sort: sort.id };
+      for (const e of repart.degats) {
+        const r = lancerDegatsTalent(s, des, lanceur, e, metaDegats, sort);
+        s = r.etat;
+        s = appliquerDegatsDirects(s, { id: cible.id, montant: r.total });
+      }
+      if (jet.jet20Plus) {
+        for (const e of repart.degats20) { // 'degats-20' : seulement sur un jet d’attaque 20+ (p. 114)
+          const r = lancerDegatsTalent(s, des, lanceur, e, metaDegats, sort);
+          s = r.etat;
+          s = appliquerDegatsDirects(s, { id: cible.id, montant: r.total });
+        }
+      }
     }
     s = { ...s, derniereAttaque: { attaquantId: lanceurId, cibleId: cible.id, issue, degats: 0 }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 }; // compteur d'attaques (contrat §9.3)
   }
