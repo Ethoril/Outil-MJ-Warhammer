@@ -26,6 +26,7 @@ import { SORTS_LDB } from './donnees/sorts-ldb.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
 import { BESTIAIRE_LDB } from './donnees/bestiaire-ldb.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
+import { ASCENDANCES_LDB } from './donnees/ascendances-ldb.js';
 
 const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
@@ -52,6 +53,9 @@ const LIBELLE_RANG = { novice: 'Voie novice', expert: 'Voie expert', maitre: 'Vo
 
 /** Voie d'un rang donné à partir de son id, null si inconnue. */
 const voieDe = id => VOIES_LDB.find(v => v.id === id) ?? null;
+
+/** Ascendance d'un profil à partir de son id, null si absente ou inconnue. */
+const ascendanceDe = id => ASCENDANCES_LDB.find(a => a.id === id) ?? null;
 
 /** Vrai quand un talent de niveau est un choix dans les `listes` de la voie (« Talent de roublard »…). */
 const estTalentDeListe = nom => /^Talents?\s+de\s+/i.test(String(nom ?? ''));
@@ -488,6 +492,7 @@ function lancerInterface() {
     const attrVal = a => enEdition && profil.attributs?.[a] !== null && profil.attributs?.[a] !== undefined ? String(profil.attributs[a]) : '';
     const attaquesTexte = enEdition ? (profil.attaques ?? []).map(a => `${a.nom} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${a.degats})`).join('\n') : '';
     const voieSel = rang => enEdition ? (voies[rang] ?? '') : '';
+    const ascSel = enEdition ? (profil.ascendance ?? '') : '';
     return `<form id="form-profil" class="formulaire" aria-label="${enEdition ? 'Modifier le profil' : 'Nouveau profil'}">
       <h3>${enEdition ? 'Modifier le profil' : 'Nouveau profil'}</h3>
       <div class="champs">
@@ -505,6 +510,7 @@ function lancerInterface() {
       <label class="large">Attaques, une par ligne, format du livre (« Épéé (mêlée) +5 (1d6 + 2) »)<textarea name="attaques" rows="4" placeholder="Épée (mêlée) +5 (1d6 + 2)">${esc(attaquesTexte)}</textarea></label>
       <fieldset id="bloc-voies"><legend>Voies et niveau (PJ, p. 55+)</legend>
         <div class="champs">
+          <label>Ascendance <select name="ascendance"><option value="">aucune</option>${ASCENDANCES_LDB.map(a => `<option value="${esc(a.id)}"${a.id === ascSel ? ' selected' : ''}>${esc(a.nom)} (p. ${a.page})</option>`).join('')}</select></label>
           ${RANGS_VOIES.map(rang => `<label>${LIBELLE_RANG[rang]} <select name="voie-${rang}" data-rang="${rang}">${optionsVoie(rang, voieSel(rang))}</select></label>`).join('')}
           <label>Niveau <input type="number" name="niveau" min="1" max="10" value="${enEdition ? Math.max(1, Math.min(10, Number(niveau) || 1)) : 1}"></label>
         </div>
@@ -547,8 +553,13 @@ function lancerInterface() {
     const voies = Object.fromEntries(RANGS_VOIES.map(rang => [rang, texte(`voie-${rang}`) || null]));
     const niveauBrut = num('niveau');
     const niveau = Number.isInteger(niveauBrut) ? Math.max(1, Math.min(10, niveauBrut)) : 1;
+    const estPJ = texte('kind') === 'PJ';
+    // ascendance du PJ (p. 11-22) : gardée telle quelle, absente = null ; au niveau 4, un sort peut
+    // remplacer le talent d'expert (case « ascendance-sort »)
+    const ascendanceId = estPJ ? (texte('ascendance') || null) : null;
+    const ascendanceSort = estPJ && f.get('ascendance-sort') === 'on';
     const talents = [];
-    if (texte('kind') === 'PJ') {
+    if (estPJ) {
       for (const rang of RANGS_VOIES) {
         if (!voies[rang]) continue;
         for (const t of talentsDeVoie(voies[rang], niveau)) if (t.cle && !talents.includes(t.cle)) talents.push(t.cle);
@@ -564,6 +575,18 @@ function lancerInterface() {
         const reste = quotas.get(voieId) ?? 0;
         if (reste > 0 && !talents.includes(cle)) { talents.push(cle); quotas.set(voieId, reste - 1); }
       }
+      // talents de l'ascendance (p. 11-22) : tous les traits, et au niveau 4 le talent d'expert (sauf sort choisi)
+      const asc = ascendanceDe(ascendanceId);
+      if (asc) {
+        for (const t of asc.traits) {
+          const cle = `ascendance/${asc.id}/${t.nom}`;
+          if (!talents.includes(cle)) talents.push(cle);
+        }
+        if (niveau >= 4 && !ascendanceSort) {
+          const cle = `ascendance/${asc.id}/${asc.niveau4.talent.nom}`;
+          if (!talents.includes(cle)) talents.push(cle);
+        }
+      }
     }
     return {
       nom: texte('nom'),
@@ -575,7 +598,13 @@ function lancerInterface() {
       attaques: lireAttaques(f.get('attaques')),
       voies,
       niveau,
-      talents
+      talents,
+      ascendance: ascendanceId,
+      ascendanceSort,
+      // automate (p. 13) : « Défense 13 » au lieu de l'Agilité ; avec une armure, le livre ne dit rien : calcul habituel
+      ...(estPJ && ascendanceDe(ascendanceId)?.defenseFixe != null
+        ? { defense: texte('armure') ? null : ascendanceDe(ascendanceId).defenseFixe }
+        : {})
     };
   }
 
@@ -594,7 +623,9 @@ function lancerInterface() {
   /**
    * Liste en direct des talents du profil en cours de saisie (PJ) : pour chaque voie choisie, les talents
    * des niveaux ≤ niveau, chacun avec sa page ; un niveau « Talent de <voie> » propose les talents des
-   * `listes` de la voie en cases à cocher (clé « <voieId>/liste/<nom> »). Le bloc n'apparaît que pour un PJ.
+   * `listes` de la voie en cases à cocher (clé « <voieId>/liste/<nom> »). L'ascendance choisie (p. 11-22)
+   * liste ses traits et, au niveau 4, son talent d'expert avec une case « un sort au lieu de … ».
+   * Le bloc n'apparaît que pour un PJ.
    */
   function majFormProfil(cochesInitiales = null) {
     majDerives();
@@ -637,9 +668,21 @@ function lancerInterface() {
       }
       parties.push(`<h4>${esc(voie.nom)} — ${LIBELLE_RANG[rang]}, niveau ${niveau}</h4><ul>${lignes.join('')}</ul>`);
     }
+    // ascendance (p. 11-22) : ses traits ; au niveau 4, son talent d’expert ou un sort à la place (case à cocher)
+    const asc = ascendanceDe(String(f.get('ascendance') ?? ''));
+    if (asc) {
+      const profilEdition = ui.edition?.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null;
+      const lignes = asc.traits.map(t => `<li>${esc(t.nom)} — p. ${asc.page}</li>`);
+      if (niveau >= 4) {
+        // à l'ouverture (cochesInitiales fournies) le choix vient du profil édité, ensuite de la case elle-même
+        const sortCoche = cochesInitiales !== null ? profilEdition?.ascendanceSort === true : f.get('ascendance-sort') === 'on';
+        lignes.push(`<li>${esc(asc.niveau4.talent.nom)} — p. ${asc.niveau4.page} <label><input type="checkbox" name="ascendance-sort"${sortCoche ? ' checked' : ''}> un sort au lieu de ${esc(asc.niveau4.talent.nom)} (p. ${asc.niveau4.page})</label></li>`);
+      }
+      parties.push(`<h4>${esc(asc.nom)} — ascendance (p. ${asc.page})</h4><ul>${lignes.join('')}</ul>`);
+    }
     zone.innerHTML = parties.length
       ? parties.join('')
-      : '<p><small>Aucune voie choisie : choisissez une voie et un niveau pour voir les talents du personnage (p. 55+).</small></p>';
+      : '<p><small>Aucune voie ou ascendance choisie : choisissez une ascendance, une voie et un niveau pour voir les talents du personnage (p. 11-22, 55+).</small></p>';
   }
 
   function enregistrerProfil(form) {

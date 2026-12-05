@@ -38,8 +38,10 @@ test('une entrée par talent des voies (niveaux et listes de choix), avec la pag
     assert.ok(x, `${v.nom} ${niv.niveau} ${t.nom}`);
     assert.equal(x.page, niv.page);
   }
-  assert.equal(EFFETS_TALENTS_LDB.length, n);
-  assert.equal(new Set(EFFETS_TALENTS_LDB.map(x => x.cle)).size, n);
+  // les talents d'ascendance (« ascendance/… », lot O5g) ont leur propre test : ascendances-ldb.test.js
+  const desVoies = EFFETS_TALENTS_LDB.filter(x => !x.cle.startsWith('ascendance/'));
+  assert.equal(desVoies.length, n);
+  assert.equal(new Set(EFFETS_TALENTS_LDB.map(x => x.cle)).size, EFFETS_TALENTS_LDB.length);
 });
 
 test('chaque effet suit le langage ; un talent non automatisé garde son texte en rappel', () => {
