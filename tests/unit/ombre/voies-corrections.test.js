@@ -2,6 +2,7 @@
 // Tests écrits avant le code (Claude). Le langage d'effets est étendu (voir tests/unit/ombre/effets-talents.test.js) :
 //   champ `choix` (groupe exclusif : le MJ ne coche qu'un effet du groupe) ;
 //   champ `par` ('rang-sort' | 'puissance' | 'mod-force') : la valeur ou l'expression est multipliée par ce facteur ;
+//   champ `plus` (entier) : ajouté après la multiplication (« 1 + rang du sort » : valeur 1, par 'rang-sort', plus 1) ;
 //   type 'attaque-propre' { expression, desavantages } : une attaque spéciale du talent avec ses propres dégâts ;
 //   type 'reduction-desavantages' { n, sur } : retire jusqu'à n désavantages, ne crée jamais d'avantage ;
 //   type 'demi-degats' { sources } : moitié des dégâts de ces sources ;
@@ -64,6 +65,7 @@ test('valeurs variables avec leur facteur ; attaque propre ; réduction de désa
   assert.equal(cd.expression, '1d6');
   assert.equal(cd.par, 'rang-sort');
   assert.equal(eff('Abjurateur', 7, 'Incantation défensive').effets.find(x => x.type === 'caracteristique')?.par, 'rang-sort');
+  assert.equal(eff('Abjurateur', 7, 'Incantation défensive').effets.find(x => x.type === 'caracteristique')?.plus, 1, '1 + rang du sort (p. 79)');
   const hast = voie('Combattant').listes.find(l => /combattant/i.test(l.nom)).talents.find(t => t.nom === 'Attaque d’hast');
   assert.ok(hast, 'Attaque d’hast dans la liste du Combattant');
   const deux = EFFETS_TALENTS_LDB.find(x => x.nom === 'Combat à deux armes');
