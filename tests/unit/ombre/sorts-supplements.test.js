@@ -91,7 +91,8 @@ test('fidélité : nom, cible ou zone, durée et début de l’effet sur la page
     for (let i = 1; i < parts.length; i += 2) pages[Number(parts[i]) - 2] = norm(parts[i + 1]);
     for (const s of liste) {
       const texte = [s.source.page - 1, s.source.page, s.source.page + 1].map(p => pages[p] ?? '').join(' ');
-      for (const a of [s.nom, s.cible, s.zone, s.duree, s.effet.slice(0, 60), s.jet20?.slice(0, 60)].filter(Boolean)) {
+      // la fin de l'effet aussi doit être sur la page du sort ou sa voisine : un effet qui déborde sur la suite du livre est faux
+      for (const a of [s.nom, s.cible, s.zone, s.duree, s.effet.slice(0, 60), s.effet.slice(-60), s.jet20?.slice(0, 60)].filter(Boolean)) {
         if (!texte.includes(norm(a))) manques.push(`${s.id} p. ${s.source.page} : ${a}`);
       }
     }

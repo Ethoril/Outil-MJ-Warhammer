@@ -58,7 +58,8 @@ test('chaque sort : même forme que le livre de base, id unique dans le catalogu
     assert.equal(/[‐‑]/.test(JSON.stringify(s)), false, `${s.nom} : césure non recollée ou tiret « ‑ » non converti`);
     assert.equal(Object.values(s).some(v => typeof v === 'string' && /\n/.test(v)), false, `${s.nom} : retour à la ligne dans un champ`);
   }
-  assert.equal(SORTS.length, SORTS_LDB.length + SORTS_PHI.length);
+  const idsCommuns = new Set(SORTS.map(s => s.id)); // le catalogue commun contient aussi les autres suppléments
+  assert.ok([...SORTS_LDB, ...SORTS_PHI].every(s => idsCommuns.has(s.id)));
 });
 
 test('Coussin d’air (Air, utilitaire 0, p. 13) et Expiration explosive (Air, attaque 2, p. 13)', () => {

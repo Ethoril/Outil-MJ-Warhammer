@@ -1455,17 +1455,18 @@ function contreDuSort(sort, contre) {
 
 /**
  * Attribut de lancement d’un sort (p. 111) : celui de sa tradition ; pour un sort de voie
- * (`tradition` absent), le plus élevé d’Intellect et de Volonté — choix du moteur à confirmer.
+ * (`tradition` absent) ou une tradition sans attribut fixe (Sang, ARC p. 132 : Intellect ou
+ * Volonté au choix), le plus élevé d’Intellect et de Volonté.
  */
 function attributDeLancement(lanceur, sort) {
   const trad = traditionDe(sort?.tradition ?? null);
-  if (trad) return trad.attribut; // p. 111
+  if (trad?.attribut) return trad.attribut; // p. 111
   const i = lanceur.attributs?.intellect;
   const v = lanceur.attributs?.volonte;
   if ((i === null || i === undefined) && (v === null || v === undefined)) {
     throw new RangeError(`${lanceur.nom} n’a ni Intellect ni Volonté pour lancer « ${sort?.nom} » (p. 217).`);
   }
-  return (Number(v ?? -Infinity) > Number(i ?? -Infinity)) ? 'volonte' : 'intellect'; // sort de voie : max(Intellect, Volonté)
+  return (Number(v ?? -Infinity) > Number(i ?? -Infinity)) ? 'volonte' : 'intellect'; // sort de voie ou Sang (ARC p. 132) : max(Intellect, Volonté)
 }
 
 /**

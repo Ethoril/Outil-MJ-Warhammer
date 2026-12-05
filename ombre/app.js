@@ -39,7 +39,7 @@ const PHASE_LIB = {
   'lent-mj': 'tours lents du MJ',
   'fin-de-round': 'fin de round'
 };
-const LIBELLE_LIVRE = { LDB: 'Livre de base', PHI: 'Philosophie occulte' };
+const LIBELLE_LIVRE = { LDB: 'Livre de base', PHI: 'Philosophie occulte', VIC: 'Victimes du Seigneur Démon', SEC: 'Secrets du Seigneur Démon', CMP: 'Compagnon du Seigneur Démon', AT2: 'Atlas du Seigneur Démon vol. 2', ARC: 'Arcanes du Seigneur Démon' };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // --- Voies et talents des PJ (livre de base, p. 55+) -------------------------------------------------------------------
