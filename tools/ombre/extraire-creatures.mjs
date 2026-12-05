@@ -243,7 +243,15 @@ export function parseAttaques(s, cr, etat) {
     if (etat.suppl && /^\.\s+[A-ZÀ-Þ].*[.!?…]$/.test(reste)) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
     const t = reste.match(RE_TRAIT); // talent d'attaque collé après l'attaque
     if (t) {
-      (attaque.talents = attaque.talents || []).push({ nom: t[1].trim(), texte: t[2] });
+      // option suppléments : le talent est rattaché à l'attaque dont les dégâts citent son nom, pas
+      // à celle qui le précède (ARC p. 141 : « Épée à deux mains … (5d6+3 plus Frappe puissante) » puis
+      // « Rocher … (5d6+3) Frappe puissante. Si la cible… » ; la citation sur un 20+ reste sur l'attaque
+      // suivante, SEC p. 128 : « …(2d6 plus Raillerie cinglante sur un jet d’attaque 20+) » puis
+      // « Coup de bouclier … (1d6 plus 1d3) Raillerie cinglante. … »)
+      const nomT = t[1].trim();
+      const cite = etat.suppl ? cr.attaques.find(x => x !== attaque && (x.degats || '').includes(nomT)) : null;
+      const cible = cite ?? attaque;
+      (cible.talents = cible.talents || []).push({ nom: nomT, texte: t[2] });
       reste = '';
     }
   }

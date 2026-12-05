@@ -56,7 +56,13 @@ const REPO = fileURLToPath(new URL('../../', import.meta.url));
 // ---------------------------------------------------------------------------
 
 const CORRECTIONS = {
-  VIC: [], SEC: [], ATL: [], CMP: [], AT2: [], ARC: [], EPR: [], TEM: [], NEC: []
+  VIC: [], SEC: [], ATL: [], CMP: [], AT2: [], EPR: [], TEM: [], NEC: [],
+  ARC: [
+    {
+      type: 'ecarter', page: 145, creature: 'Revenant', liste: 'actionsSpeciales', nom: 'Représailles brûlantes',
+      raison: 'p. 145-146 (OSD_08…txt l. 7915, PDF 148) : « Représailles brûlantes. Quand la salamandre est blessée… » est imprimée dans la colonne du Revenant (p. 145) mais décrit la salamandre (fiche p. 146, même page PDF 148) ; la réattribution par sujet la déplacerait chez la Salamandre, où le test d’acceptation ne la veut pas — l’entrée n’est pas retenue.'
+    }
+  ]
 };
 
 // Sorts cités par les fiches de créatures des suppléments mais absents des catalogues de sorts
@@ -75,6 +81,11 @@ const SORTS_HORS_CATALOGUE = {
 // Sorts imprimés avec une coquille (nom gardé tel quel dans la fiche), rapprochés du catalogue
 // pour l'autocontrôle seulement ; chaque entrée cite la ligne du texte du livre.
 const VARIANTES_SORTS = {
+  ARC: {
+    // OSD_08…txt l. 5644 : « Démonologie† ombre hurlantes (2), … » (fiche du Prince Démon, p. 109) ;
+    // le catalogue ARC imprime le sort « Ombres hurlantes » sous la tradition Ombre (l. 3680)
+    'demonologie|ombre hurlantes': 'ombre|ombres hurlantes'
+  },
   AT2: {
     'telepathie|coquille vie': 'telepathie|coquille vide', // OSD_07…txt l. 2618 : « Télépathie coquille vieC (1), … »
     // OSD_07…txt l. 2996 : « propos convaincantsP (5) » ; le catalogue PHI imprime « Propos convainquants »
@@ -154,7 +165,7 @@ export function adapterLignes(lignesBrutes) {
   const suites = new Map();
   lignesBrutes.forEach(({ l }, i) => {
     if (!l.includes('\x08')) return;
-    const sansLettine = l.replace(/^([A-ZÀ-Þ])\x08(?=[A-ZÀ-Þ])/, '$1'); // lettrine « G\bRAND » (ARC p. 143)
+    const sansLettine = l.replace(/^([A-ZÀ-Þ])\x08\s*(?=[A-ZÀ-Þ])/, '$1'); // lettrine « G\bRAND » / « G\b RAND » (ARC p. 143)
     const bs = sansLettine.indexOf('\x08');
     if (bs >= 0) suites.set(i, sansLettine.slice(bs + 1).trim());
   });
@@ -162,12 +173,14 @@ export function adapterLignes(lignesBrutes) {
   let prevCls = null;
   for (let i = 0; i < lignesBrutes.length; i++) {
     const { p, l } = lignesBrutes[i];
-    let x = l.replace(/\x08/g, ''); // le \b n'est plus un marqueur : les marqueurs viennent de l'inventaire
+    let x = l.replace(/^([A-ZÀ-Þ])\x08\s*(?=[A-ZÀ-Þ])/, '$1').replace(/\x08/g, ''); // le \b n'est plus un marqueur : les marqueurs viennent de l'inventaire ; lettrine recollée (ARC p. 143)
+    if (/^DIFFICULTÉ$/.test(x.trim())) continue; // « DIFFICULTÉ » sans chiffre, valeur seule sur la ligne suivante (ARC p. 143, OSD_08…txt l. 7644-7646 « DIFFICULTÉ / 100 ») : la ligne est un en-tête sans valeur
     x = x
       .replace(/Defense (?=\d)/g, 'Défense ') // ATL p. 60
       .replace(/Intelligence (?=\d|—)/g, 'Intellect ') // NEC p. 8
       .replace(/(Force|Agilité|Intellect|Volonté)(?=\d)/g, '$1 ') // SEC p. 95 « Force10 »
       .replace(/([a-zà-ÿœæ])- ([a-zà-ÿœæ])/gi, '$1$2') // césure de fin de ligne
+      .replace(/([A-ZÀ-Þ][^\s(;.,)\u2020]*)\u2020+/g, '$1') // renvoi « traité dans le Compagnon » collé au nom de tradition (ARC p. 69 « Démonologie† soutien démoniaque (3) »)
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
       .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
       .replace(/armure d’écailles décorée/g, 'écailles') // AT2 p. 5 « Défense 16 (armure d’écailles décorée) »
@@ -183,7 +196,14 @@ export function adapterLignes(lignesBrutes) {
     if (/D[ée]fense \d/.test(x)) {
       x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 ') // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
         // ordre inversé (CMP p. 136, AT2 p. 15-16 « Santé 66 ; Corruption 10 ; Folie 6 ») → ordre du livre de base
-        .replace(/; Corruption ([^;]+?) ; Folie ([^;\s]+(?: [–-] \d+)?)/g, '; Folie $2 ; Corruption $1');
+        .replace(/; Corruption ([^;]+?) ; Folie ([^;\s]+(?: [–-] \d+)?)/g, '; Folie $2 ; Corruption $1')
+        // renvoi à un trait après la Santé (ARC p. 145 « Santé 44 ; retour surprenant ») → note
+        .replace(/(Santé \d+) ; ([a-zà-ÿ][^;()\d]*?)\s*$/, '$1 ($2)');
+    }
+    // « Folie 5 » seule sur sa ligne après la Vitesse (ARC p. 145) : rattachée à la ligne Défense de la fiche
+    if (/^(?:Folie|Corruption) (?:\d+|—)$/.test(x.trim())) {
+      const def = out.slice(-4).reverse().find((o) => /^D[ée]fense \d/.test(o.l));
+      if (def && !new RegExp(`; ${x.trim().split(' ')[0]} `).test(def.l)) { def.l = `${def.l} ; ${x.trim()}`; continue; }
     }
     x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
