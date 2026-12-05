@@ -163,6 +163,92 @@ async function talents(browser, origin, port) {
   await context.close();
 }
 
+// Corrections O6h (05/12/2026) : un profil rouvert puis enregistré sans changement garde son niveau et ses talents de
+// liste ; une saisie de dé ne passe pas à un autre dé quand une coche change ; une coche manuelle repart à son état
+// par défaut après l'attaque ; un talent durable à condition (Peau de fer) s'active sur la ligne du participant.
+async function edition(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  await page.goto(`${origin}/ombre/`);
+  await attendrePret(page);
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  let form = page.locator('#form-profil');
+  await form.locator('[name=nom]').fill('Sylvie');
+  await form.locator('[name=kind]').selectOption('PJ');
+  for (const [k, v] of Object.entries({ force: 10, agilite: 13, intellect: 11, volonte: 10, sante: 14, vitesse: 10 })) await form.locator(`[name=${k}]`).fill(String(v));
+  await form.locator('[name=attaques]').fill('Dague (mêlée) +3 (1d6)');
+  await form.locator('[name=voie-novice]').selectOption('roublard');
+  await form.locator('[name=niveau]').fill('4');
+  await form.locator('input[name=talent-liste][value="roublard/liste/Attaque sournoise"]').check();
+  await form.getByRole('button', { name: 'Créer le profil' }).click();
+  const reserve = page.locator('#panneau-preparer');
+  await reserve.locator('tr[data-profil="sylvie"]').getByRole('button', { name: 'Modifier' }).click();
+  form = page.locator('#form-profil');
+  await expect(form.locator('[name=niveau]')).toHaveValue('4');
+  await expect(form.locator('input[name=talent-liste][value="roublard/liste/Attaque sournoise"]')).toBeChecked();
+  await form.getByRole('button', { name: 'Enregistrer les modifications' }).click();
+  await reserve.locator('tr[data-profil="sylvie"]').getByRole('button', { name: 'Modifier' }).click();
+  form = page.locator('#form-profil');
+  await expect(form.locator('[name=niveau]')).toHaveValue('4');
+  await expect(form.locator('input[name=talent-liste][value="roublard/liste/Attaque sournoise"]')).toBeChecked();
+  await form.getByRole('button', { name: 'Annuler' }).click();
+
+  // Guerrier niveau 3 avec Peau de fer (berserker 3) : bascule d'état sur la ligne du participant.
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  form = page.locator('#form-profil');
+  await form.locator('[name=nom]').fill('Bertrand');
+  await form.locator('[name=kind]').selectOption('PJ');
+  for (const [k, v] of Object.entries({ force: 13, agilite: 11, intellect: 10, volonte: 10, sante: 18, vitesse: 10 })) await form.locator(`[name=${k}]`).fill(String(v));
+  await form.locator('[name=attaques]').fill('Épée (mêlée) +3 (1d6 + 1)');
+  await form.locator('[name=voie-novice]').selectOption('guerrier');
+  await form.locator('[name=voie-expert]').selectOption('berserker');
+  await form.locator('[name=niveau]').fill('3');
+  await form.getByRole('button', { name: 'Créer le profil' }).click();
+  await reserve.locator('[data-compo="bertrand"]').check();
+  await reserve.locator('input[data-compo="gobelin"]').fill('2');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await page.getByRole('button', { name: 'Commencer le combat' }).click();
+  const ligne = page.locator('#participants tr', { hasText: 'Bertrand' });
+  const defAvant = Number((await ligne.innerText()).match(/Défense (\d+)/)?.[1]);
+  assert.ok(defAvant > 0, 'la ligne du participant affiche sa Défense');
+  const peau = ligne.locator('input[type=checkbox][data-talent-etat="berserker/3/Peau de fer"]');
+  await peau.check();
+  await expect(page.locator('#participants tr', { hasText: 'Bertrand' }).locator('input[data-talent-etat="berserker/3/Peau de fer"]')).toBeChecked();
+  assert.equal(Number((await page.locator('#participants tr', { hasText: 'Bertrand' }).innerText()).match(/Défense (\d+)/)?.[1]), defAvant + 1, 'Peau de fer : Défense +1');
+  assert.match(await journal(page), /Peau de fer/);
+
+  // Saisies collées à leur dé : 20+ avec Prouesse martiale et Frappe puissante, puis Prouesse décochée.
+  await page.locator('#participants tr', { hasText: 'Bertrand' }).getByRole('button', { name: 'Tour rapide' }).click();
+  await page.locator('#attaque-cible').selectOption({ label: 'Gobelin 1' });
+  await page.locator('#action input[data-des="d20"]').first().fill('20');
+  const casesD6 = page.locator('#action input[data-des="1d6"]');
+  await expect(casesD6).toHaveCount(2);
+  await casesD6.nth(0).fill('4');
+  await casesD6.nth(1).fill('5');
+  const prouesse = page.locator('#action input[type=checkbox][data-talent="guerrier/2/Prouesse martiale"]');
+  await prouesse.uncheck();
+  await expect(casesD6).toHaveCount(1);
+  await expect(casesD6.first()).toHaveValue('5');
+  // Une coche manuelle (Entraînement aux armes) repart à son état par défaut après l'attaque.
+  const entr = page.locator('#action input[type=checkbox][data-talent="guerrier/1/Entraînement aux armes"]');
+  await entr.check();
+  await page.locator('#action input[data-des="1d6 + 1"]').fill('3');
+  for (const el of await page.locator('#action input[data-des="d6"]').all()) await el.fill('1');
+  await page.locator('#attaquer').click();
+  assert.match(await journal(page), /Frappe puissante/);
+  await page.getByRole('button', { name: 'Phase suivante' }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Phase suivante' }).click();
+  await page.getByRole('button', { name: 'Finir le round' }).click();
+  await page.locator('#participants tr', { hasText: 'Bertrand' }).getByRole('button', { name: 'Tour rapide' }).click();
+  await page.locator('#attaque-cible').selectOption({ label: 'Gobelin 2' });
+  await expect(page.locator('#action input[type=checkbox][data-talent="guerrier/1/Entraînement aux armes"]')).not.toBeChecked();
+  assert.deepEqual(erreurs, []);
+  await context.close();
+}
+
 async function main() {
   const { server, origin, port } = await startStaticServer({ root });
   const browser = await launchBrowser();
@@ -172,6 +258,8 @@ async function main() {
     catch (erreur) { resultats.push(`FAIL — rencontre de L’Ombre : ${erreur.stack ?? erreur.message}`); }
     try { await talents(browser, origin, port); resultats.push('PASS — talents du guerrier dans l’attaque'); }
     catch (erreur) { resultats.push(`FAIL — talents : ${erreur.stack ?? erreur.message}`); }
+    try { await edition(browser, origin, port); resultats.push('PASS — édition du profil, saisies et talents d’état'); }
+    catch (erreur) { resultats.push(`FAIL — édition : ${erreur.stack ?? erreur.message}`); }
   } finally {
     await browser.close();
     server.close();
