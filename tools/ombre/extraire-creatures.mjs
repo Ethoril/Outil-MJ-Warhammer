@@ -112,8 +112,14 @@ export const RE_SECTION = /^(OPTIONS D.ATTAQUE|ATTAQUES SPÉCIALES|ACTIONS SPÉC
 // Nom d'entrée en capitales : une ligne commençant par une minuscule est une continuation, pas une entrée.
 export const RE_TRAIT = /^([A-ZÀ-Þ«“][^.;]{1,59})\. (.+)$/;
 // Attaque : « Nom (mêlée) +3 (1d6) », « Nom (portée longue) +3 avec 2 avantages (2d6) », « Nom +5 (1d3) »…
-// Variante suppléments : « avec 1 avantage ou 2 avantages contre une cible effrayée » (TEM p. 2).
-export const RE_ATTAQUE = /^([^()]+?)\s*(?:\(([^)]*)\)\s*)?([+-]?\d+)\s*(?:avec\s+(\d+|un|une|deux|trois|quatre|cinq|six)\s+(avantages?|désavantages?)(?:\s+ou\s+\d+\s+avantages?\s+contre\s+[^()]+)?\s*)?\(([^)]*)\)(.*)$/;
+// Variantes suppléments : « avec 1 avantage ou 2 avantages contre une cible effrayée » (TEM p. 2),
+// « avec 2 avantages contre l’Agilité de la cible » (CMP p. 49), « avec 1 avantage, ou 2 avantages contre
+// une cible saisie » (ARC p. 35), « avec 1 avantage plus 2 avantages si la cible est saisie » (CMP p. 52),
+// « +5 plus 1 avantage » (CMP p. 171) ; plusieurs parenthèses avant le bonus (CMP p. 49 « Crochets (forme
+// d’araignée uniquement) (mêlée) +3 … ») ; parenthèse de note sans chiffre entre le bonus et les dégâts
+// (« Rapière (mêlée) +3 (Agilité) (1d6 + 1 plus Poison) », AT2 p. 28) ; portée imprimée sans « portée »
+// (« Arc long (longue) +2 (1d6 + 1) », CMP p. 51).
+export const RE_ATTAQUE = /^([^()]+?)\s*((?:\([^)]*\)\s*)*)([+-]?\d+)\s*((?:(?:avec\s+(?:\d+|un|une|deux|trois|quatre|cinq|six)\s+(?:avantages?|désavantages?)(?:[\s,]*(?:ou|plus)\s+\d+\s+avantages?(?:\s+(?:contre|si)\s+[^()]+)?|\s+contre\s+[^()]+)?|plus\s+(?:\d+|un|une|deux|trois|quatre|cinq|six)\s+(?:avantages?|désavantages?)|\((?![^)]*\d)[^)]*\))\s*)*)\(([^)]*)\)(.*)$/;
 export const RE_DESCRIPTEUR = /^(.+?)\s*(?:(effrayante|terrifiante|effrayant|terrifiant)\s+)?(\([^)]+\)\s+)?de Gabarit (.+)$/;
 export const RE_PERCEPTION = /^Perception (\d+) \(([^)]*)\)\s*(?:;\s*(.*))?$/;
 // « Defense » sans accent (ATL p. 60) ; Santé non chiffrée (« — », « spécial », « égale à… ») tolérée
@@ -144,8 +150,9 @@ export function classer(l, section) {
   return 'prose';
 }
 
-/** Découpe une ligne dont plusieurs lignes de stats ont été collées par l'extraction. */
-export const decouperStats = l => l.split(/ (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunités? |Puissance \d))/);
+/** Découpe une ligne dont plusieurs lignes de stats ont été collées par l'extraction. « Force — » :
+ * attribut non chiffré collé après la Santé (CMP p. 49 « Santé 100 Force —, Agilité 16… », ATL p. 21, 22, 59). */
+export const decouperStats = l => l.split(/ (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force (?:\d|—)|(?:Vitesse|Speed) \d|Immunités? |Puissance \d))/);
 
 // ---------------------------------------------------------------------------
 // Tables de correspondance
@@ -193,23 +200,44 @@ export function parseAttaques(s, cr, etat) {
   while (reste) {
     const m = reste.match(RE_ATTAQUE);
     if (!m) break;
-    const [, nom, parenthese, bonus, compte, nature, degatsBruts, apres] = m;
+    const [, nom, parensBrutes, bonus, tail, degatsBruts, apres] = m;
     const attaque = { nom: nom.trim(), type: 'melee', portee: null, bonus: Number(bonus), avantages: 0, degats: '', extra20: null, allonge: 0 };
-    const portee = (parenthese || '').match(/portée (courte|moyenne|longue|extrême)/);
-    if (portee) {
-      // « mêlée ou portée courte » : l’arme se maniée au corps à corps ET peut être lancée à portée courte
-      if (/mêlée/.test(parenthese || '')) attaque.portee = portee[1];
-      else { attaque.type = 'distance'; attaque.portee = portee[1]; }
+    const note = txt => { attaque.notes = attaque.notes ? `${attaque.notes} ; ${txt}` : txt; };
+    // parenthèses avant le bonus : celle de type (mêlée, distance, portée…) en tête, les autres en note
+    // (« Crochets (forme d’araignée uniquement) (mêlée) +3 … », CMP p. 49)
+    const parens = [...(parensBrutes || '').matchAll(/\(([^)]*)\)/g)].map(x => x[1].trim()).filter(Boolean);
+    const iType = parens.findIndex(p => /mêlée|distance|portée|courte|moyenne|longue|extrême/.test(p));
+    const typePart = iType >= 0 ? parens.splice(iType, 1)[0] : '';
+    for (const p of parens) note(p);
+    if (typePart) {
+      const portee = typePart.match(/(?:portée\s+)?(courte|moyenne|longue|extrême)/);
+      if (portee) {
+        // « mêlée ou portée courte » : l’arme se maniée au corps à corps ET peut être lancée à portée courte ;
+        // « (longue) » seul : portée imprimée sans « portée » (CMP p. 51 « Arc long (longue) +2 … »)
+        if (/mêlée/.test(typePart)) attaque.portee = portee[1];
+        else { attaque.type = 'distance'; attaque.portee = portee[1]; }
+      }
+      // « (mêlée, allonge +2) » : virgule et non « ; » (CMP p. 171)
+      for (const part of typePart.split(/[;,]/).map(x => x.trim()).filter(Boolean).slice(1)) {
+        const al = part.match(/allonge \+(\d+)/);
+        if (al) attaque.allonge = Number(al[1]);
+        else note(part);
+      }
     }
-    for (const part of (parenthese || '').split(';').map(x => x.trim()).filter(Boolean).slice(1)) {
-      const al = part.match(/allonge \+(\d+)/);
-      if (al) attaque.allonge = Number(al[1]);
-      else attaque.notes = (attaque.notes ? attaque.notes + ' ; ' : '') + part;
+    // entre le bonus et les dégâts : « avec N avantages » (compte), « plus N avantages » sans « avec »
+    // (CMP p. 171), parenthèses de note sans chiffre (« (Agilité) », AT2 p. 28 ; « (Force) », SEC p. 175)
+    // et clauses conditionnelles (« ou 2 avantages contre… », « plus 2 avantages si… », « contre l’Agilité… »)
+    let tailReste = (tail || '').trim();
+    const mAvec = tailReste.match(/avec\s+(\d+|un|une|deux|trois|quatre|cinq|six)\s+(avantages?|désavantages?)/);
+    const mCompte = mAvec || tailReste.match(/plus\s+(\d+|un|une|deux|trois|quatre|cinq|six)\s+(avantages?|désavantages?)/);
+    if (mCompte) {
+      const n = NB_MOTS[mCompte[1]] ?? Number(mCompte[1]);
+      attaque.avantages = /désavantage/.test(mCompte[2]) ? -n : n;
+      tailReste = (tailReste.slice(0, mCompte.index) + ' ' + tailReste.slice(mCompte.index + mCompte[0].length)).trim();
     }
-    if (compte) {
-      const n = NB_MOTS[compte] ?? Number(compte);
-      attaque.avantages = /désavantage/.test(nature) ? -n : n;
-    }
+    for (const p of tailReste.matchAll(/\(([^)]*)\)/g)) if (!/\d/.test(p[1])) note(p[1].trim());
+    const cond = tailReste.replace(/\([^)]*\)/g, ' ').replace(/[\s,]+/g, ' ').trim();
+    if (cond) note(cond);
     let degats = degatsBruts.trim();
     const m20 = degats.match(/^(.*?) sur un jet d.attaque (?:de )?20\+(.*)$/); // « de 20+ » : NEC p. 3
     if (m20) { // « plus X sur un jet d'attaque 20+ » → extra20, le reste dans degats
@@ -237,10 +265,23 @@ export function parseAttaques(s, cr, etat) {
     attaque.degats = degats.replace(/,\s*$/, ''); // « 2d6 + 1, ou 2d6 + 13 sur un jet d’attaque 20+ »
     cr.attaques.push(attaque);
     reste = apres.trim();
+    if (!reste || /^[.!?…\s]*$/.test(reste)) { reste = ''; continue; } // point final de la ligne d'attaque (CMP p. 171 « (2d6 + 2). »)
     if (reste.startsWith(';')) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
     // option suppléments : effet de l'attaque en phrase après les dégâts (« …(1d6 …, plus Répandre la
     // maladie). La cible doit réussir un test de Force… », CMP p. 171)
     if (etat.suppl && /^\.\s+[A-ZÀ-Þ].*[.!?…]$/.test(reste)) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
+    // option suppléments : « plus X sur un jet d’attaque de 20+ » après les dégâts, hors parenthèses
+    // (« …(1d6 + 2) plus Saisie déchirante sur un jet d’attaque de 20+ », CMP p. 171) → extra20
+    const m20a = reste.match(/^plus\s+(.+?)\s+sur un jet d.attaque (?:de )?20\+(.*)$/);
+    if (m20a) {
+      attaque.extra20 = (m20a[1].trim() + (m20a[2].trim() ? ' ' + m20a[2].trim() : '')).trim();
+      reste = '';
+      continue;
+    }
+    // option suppléments : attaque suivante collée sur la même ligne, avant tout talent
+    // (« … Morsure (mêlée) +5 avec 1 avantage (3d6) Pierre (courte) +5 (1d6 + 3) Démembrement. … », CMP p. 50)
+    const m2 = reste.match(RE_ATTAQUE);
+    if (m2 && !/\./.test(m2[1])) continue;
     const t = reste.match(RE_TRAIT); // talent d'attaque collé après l'attaque
     if (t) {
       // option suppléments : le talent est rattaché à l'attaque dont les dégâts citent son nom, pas
@@ -261,7 +302,7 @@ export function parseAttaques(s, cr, etat) {
 export function parseSorts(s, magie, etat) {
   let reste = s.trim();
   while (reste) {
-    reste = reste.replace(/^[,\s]+/, '');
+    reste = reste.replace(/^[\s,*]+/, ''); // « *, » : note de bas de page après un sort (ATL p. 118 « langue de serpent (2) *, visage effroyable (1) *… »)
     if (!reste) break;
     // tradition suivie d'un nom de sort ; condition éventuelle entre parenthèses gardée en note
     // (« Feu (avec l’Œil du Seigneur Démon) souffle de feu (3) », CMP p. 136)
@@ -274,13 +315,13 @@ export function parseSorts(s, magie, etat) {
     const sm = reste.match(/^([a-zà-ÿœæ’'\-][^()]*?)\s*\((\d+)\)/); // « nom du sort (utilisations) »
     if (sm) {
       magie.sorts.push({ tradition: etat.tradition, nom: sm[1].trim().replace(/\*+$/, ''), utilisations: Number(sm[2]) }); // « tentation* » : note de bas de page (SEC p. 128)
-      reste = reste.slice(sm[0].length).replace(/^[,\s]+/, '');
+      reste = reste.slice(sm[0].length).replace(/^[\s,*]+/, '');
       continue;
     }
     const cm = reste.match(/^([A-ZÀ-Þ][^\s(]*)\s*\((\d+)\)/); // sort en capitales sous la tradition courante
     if (cm) {
       magie.sorts.push({ tradition: etat.tradition, nom: cm[1], utilisations: Number(cm[2]) });
-      reste = reste.slice(cm[0].length).replace(/^[,\s]+/, '');
+      reste = reste.slice(cm[0].length).replace(/^[\s,*]+/, '');
       continue;
     }
     break;
@@ -306,7 +347,10 @@ export const decouperTraitsColles = (texte, opts) => {
     .filter(c => !/\d$/.test(c.nom) && c.nom.split(/\s+/).length <= 4)
     // `opts.nomCreature` : une phrase dont le sujet est la créature n'est pas un nom d'entrée
     // (« Voleter. L’ouvrier déploie ses ailes. Il peut… », AT2 p. 48)
-    .filter(c => !opts?.nomCreature || !sujetPropre(c.nom, opts.nomCreature));
+    .filter(c => !opts?.nomCreature || !sujetPropre(c.nom, opts.nomCreature))
+    // option suppléments : une phrase dont le sujet est un nom générique (« La cible est saisie. »,
+    // CMP p. 171) n'est pas un nom d'entrée
+    .filter(c => !opts?.nomCreature || !/^(?:l[ae]s?|l['’]|un|une)\s+(?:cible|créature|proie|victime|personne|animal|ennemi|adversaire|attaquant)\b/i.test(c.nom));
   return coupures.map((c, j) => ({
     nom: c.nom,
     texte: texte.slice(c.fin, j + 1 < coupures.length ? coupures[j + 1].i : texte.length).trim()
@@ -468,11 +512,17 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   let run = null; // entrées consécutives sous un même en-tête de section (owner décidé par le sujet)
   const fermeRun = () => { if (run && run.entries.length) etat.runs.push(run); run = null; };
   // option suppléments : « Nom. texte » dont le nom se termine par un chiffre est une phrase
-  // (« Le Cœur de glace a une Défense de 5 et une Santé de 20. … », TEM p. 6), pas une entrée
+  // (« Le Cœur de glace a une Défense de 5 et une Santé de 20. … », TEM p. 6), pas une entrée ;
+  // idem pour une prose descriptive commençant par le nom de la créature
+  // (« Croc-Sombre mesure presque 2,7 m et pèse 300 kg. … », CMP p. 131)
   const estPhrase = l => {
     if (!opts.traitsColles) return false;
     const m = l.match(RE_TRAIT);
-    return !!m && /\d$/.test(m[1].trim());
+    if (!m) return false;
+    const nom = m[1].trim();
+    if (/\d$/.test(nom)) return true;
+    const sansAccents = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    return sansAccents(nom).startsWith(sansAccents(cr.nom));
   };
   const ajoutTrait = entree => {
     // talent rattaché à l'attaque dont les dégâts ou le 20+ citent son nom (et non à la dernière lue)

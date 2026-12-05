@@ -69,9 +69,9 @@ export const BESTIAIRE_CMP = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 16,
+      "intellect": 12,
+      "volonte": 15
     },
     "vitesse": 18,
     "deplacements": [
@@ -112,7 +112,25 @@ export const BESTIAIRE_CMP = Object.freeze(
         "texte": "Une âme en peine est invisible pour toutes les créatures autres que les esprits, les animaux et les enfants. Tant qu’elle est invisible, une âme en peine est dépourvue du trait terrifiant et ne peut utiliser ses options d’attaque."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Toucher",
+        "type": "melee",
+        "portee": null,
+        "bonus": 6,
+        "avantages": 2,
+        "degats": "5d6 et Flagellation mentale",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "contre l’Agilité de la cible",
+        "talents": [
+          {
+            "nom": "Flagellation mentale",
+            "texte": "La créature gagne 1 point de Folie. Si la créature est effrayée, à la place, elle gagne 1d6 points de Folie et tombe à terre."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [
       {
@@ -136,8 +154,7 @@ export const BESTIAIRE_CMP = Object.freeze(
     "source": {
       "livre": "CMP",
       "page": 49
-    },
-    "notes": "Force —, Agilité 16 (+6), Intellect 12 (+2), Volonté 15 (+5)"
+    }
   },
   {
     "nom": "Arachné",
@@ -181,7 +198,24 @@ export const BESTIAIRE_CMP = Object.freeze(
         "avantages": 1,
         "degats": "1d6 plus Poison",
         "extra20": null,
-        "allonge": 0
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Poison",
+            "texte": "La cible doit effectuer un test de Force. En cas d’échec, elle subit 1d6 dégâts et devient empoisonnée pendant 1 min. Une créature empoisonnée de cette manière doit obtenir un succès à un test de Force à la fin de chaque round ou subir 1d6 dégâts."
+          }
+        ]
+      },
+      {
+        "nom": "Crochets",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "1d6 plus Poison",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "forme d’araignée uniquement"
       }
     ],
     "attaquesSpeciales": [],
@@ -261,32 +295,6 @@ export const BESTIAIRE_CMP = Object.freeze(
         "degats": "1d3",
         "extra20": null,
         "allonge": 0
-      },
-      {
-        "nom": "Griffes",
-        "type": "melee",
-        "portee": null,
-        "bonus": 5,
-        "avantages": 1,
-        "degats": "1d6",
-        "extra20": null,
-        "allonge": 0
-      },
-      {
-        "nom": "Morsure",
-        "type": "melee",
-        "portee": null,
-        "bonus": 5,
-        "avantages": 1,
-        "degats": "3d6",
-        "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Pierre (courte) +5 (1d6 + 3) Démembrement",
-            "texte": "Le bestia attaque deux fois avec ses griffes. Une cible qui subit des dégâts à cause des deux attaques subit 2d6 dégâts supplémentaires."
-          }
-        ]
       }
     ],
     "attaquesSpeciales": [],
@@ -333,7 +341,44 @@ export const BESTIAIRE_CMP = Object.freeze(
       "afflictions": []
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Griffes",
+        "type": "melee",
+        "portee": null,
+        "bonus": 5,
+        "avantages": 1,
+        "degats": "1d6",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Morsure",
+        "type": "melee",
+        "portee": null,
+        "bonus": 5,
+        "avantages": 1,
+        "degats": "3d6",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Pierre",
+        "type": "distance",
+        "portee": "courte",
+        "bonus": 5,
+        "avantages": 0,
+        "degats": "1d6 + 3",
+        "extra20": null,
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Démembrement",
+            "texte": "Le bestia attaque deux fois avec ses"
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [
       {
@@ -457,7 +502,38 @@ export const BESTIAIRE_CMP = Object.freeze(
       "afflictions": []
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Lance",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 0,
+        "degats": "1d6",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Sabots",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 0,
+        "degats": "1d6",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Arc long",
+        "type": "distance",
+        "portee": "longue",
+        "bonus": 2,
+        "avantages": 0,
+        "degats": "1d6 + 1",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Frappe et coups de sabot",
@@ -537,36 +613,6 @@ export const BESTIAIRE_CMP = Object.freeze(
         "bonus": 8,
         "avantages": 1,
         "degats": "3d6",
-        "extra20": null,
-        "allonge": 0
-      },
-      {
-        "nom": "Lance",
-        "type": "melee",
-        "portee": null,
-        "bonus": 3,
-        "avantages": 0,
-        "degats": "1d6",
-        "extra20": null,
-        "allonge": 0
-      },
-      {
-        "nom": "Sabots",
-        "type": "melee",
-        "portee": null,
-        "bonus": 3,
-        "avantages": 0,
-        "degats": "1d6",
-        "extra20": null,
-        "allonge": 0
-      },
-      {
-        "nom": "Arc long",
-        "type": "melee",
-        "portee": null,
-        "bonus": 2,
-        "avantages": 0,
-        "degats": "1d6 + 1",
         "extra20": null,
         "allonge": 0
       }
@@ -709,6 +755,17 @@ export const BESTIAIRE_CMP = Object.freeze(
         "degats": "4d6",
         "extra20": "la cible est saisie",
         "allonge": 0
+      },
+      {
+        "nom": "Bec",
+        "type": "melee",
+        "portee": null,
+        "bonus": 9,
+        "avantages": 1,
+        "degats": "6d6",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "plus 2 avantages si la cible est saisie"
       }
     ],
     "attaquesSpeciales": [
@@ -1222,10 +1279,6 @@ export const BESTIAIRE_CMP = Object.freeze(
       {
         "nom": "Reprendre votre souffle",
         "texte": "Croc-Sombre peut utiliser une action ou une action déclenchée à son tour pour soigner 12 dégâts. Une fois qu’il a utilisé cette action, il ne peut plus le faire tant qu’il ne s’est pas reposé."
-      },
-      {
-        "nom": "Croc-Sombre mesure presque 2,7 m et pèse 300 kg",
-        "texte": "Deux défenses sortent de son énorme mâchoire et des coutures grossières maintiennent le côté gauche de son visage. Il déteste les humains qu’il blâme des malheurs de son peuple et attaque les personnages humains sans provocation."
       }
     ],
     "magie": null,
@@ -2273,13 +2326,18 @@ export const BESTIAIRE_CMP = Object.freeze(
         "avantages": 0,
         "degats": "3d6",
         "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Canon de bras",
+        "type": "distance",
+        "portee": "longue",
+        "bonus": 0,
+        "avantages": 2,
+        "degats": "3d6",
+        "extra20": null,
         "allonge": 0,
-        "talents": [
-          {
-            "nom": "Canon de bras (portée longue) +0 avec 2 avantages (3d6)",
-            "texte": "Si le total du jet d’attaque est de 0 ou moins, le canon de bras s’enraie jusqu’à ce que le titan de fer utilise une action pour le réactiver."
-          }
-        ]
+        "texte": "Si le total du jet d’attaque est de 0 ou moins, le canon de bras s’enraie jusqu’à ce que le titan de fer utilise une action pour le réactiver."
       }
     ],
     "attaquesSpeciales": [
@@ -2771,15 +2829,33 @@ export const BESTIAIRE_CMP = Object.freeze(
       ]
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Bec",
+        "type": "melee",
+        "portee": null,
+        "bonus": 5,
+        "avantages": 1,
+        "degats": "2d6 + 2",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "seulement contre une cible saisie"
+      },
+      {
+        "nom": "Tentacule crochu",
+        "type": "melee",
+        "portee": null,
+        "bonus": 5,
+        "avantages": 1,
+        "degats": "1d6 + 2",
+        "extra20": "Saisie déchirante",
+        "allonge": 2
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Saisie déchirante",
-        "texte": ""
-      },
-      {
-        "nom": "La cible est saisie",
-        "texte": "Si elle est déjà ainsi saisie, elle subit 1d6 + 2 dégâts supplémentaires."
+        "texte": "La cible est saisie. Si elle est déjà ainsi saisie, elle subit 1d6 + 2 dégâts supplémentaires."
       }
     ],
     "actionsSpeciales": [

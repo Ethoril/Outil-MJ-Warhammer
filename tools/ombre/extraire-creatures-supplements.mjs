@@ -44,7 +44,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from '
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import {
-  extraireFiches, serialiserBestiaire, construireLignes, decouperPages, classer, normaliserLigne, RE_SECTION
+  extraireFiches, serialiserBestiaire, construireLignes, decouperPages, classer, normaliserLigne, RE_SECTION, RE_ATTAQUE
 } from './extraire-creatures.mjs';
 import { inventorier, LIVRES } from './inventaire-creatures-supplements.mjs';
 
@@ -176,6 +176,7 @@ export function adapterLignes(lignesBrutes) {
     let x = l.replace(/^([A-ZÀ-Þ])\x08\s*(?=[A-ZÀ-Þ])/, '$1').replace(/\x08/g, ''); // le \b n'est plus un marqueur : les marqueurs viennent de l'inventaire ; lettrine recollée (ARC p. 143)
     if (/^DIFFICULTÉ$/.test(x.trim())) continue; // « DIFFICULTÉ » sans chiffre, valeur seule sur la ligne suivante (ARC p. 143, OSD_08…txt l. 7644-7646 « DIFFICULTÉ / 100 ») : la ligne est un en-tête sans valeur
     x = x
+      .replace(/(\d) (?=\d)/g, '$1') // espace entre chiffres imprimée (ARC p. 30, 34, 35, 109 : « DIFFICULTÉ 1 000 », « Santé 1 000 ») → 1000
       .replace(/Defense (?=\d)/g, 'Défense ') // ATL p. 60
       .replace(/Intelligence (?=\d|—)/g, 'Intellect ') // NEC p. 8
       .replace(/(Force|Agilité|Intellect|Volonté)(?=\d)/g, '$1 ') // SEC p. 95 « Force10 »
@@ -255,6 +256,116 @@ export function adapterLignes(lignesBrutes) {
 }
 
 // ---------------------------------------------------------------------------
+// Pré-pass « fiche voisine » : un run d'entrées (sections, traits, attaques) imprimé en haut de page
+// ou juste après la prose appartient à la créature nommée dans son texte (marqueur voisin k−1 ou
+// k+1), pas au propriétaire du bloc où l'extraction l'a laissé.
+//   CMP p. 49-50 : OPTIONS D’ATTAQUE + ACTIONS SPÉCIALES du bestia en haut de la PDF 52 (bloc de
+//     l'Assassin arachnoïde, marqueur suivant) ; CMP p. 51 : OPTIONS/ATTAQUES SPÉCIALES/ACTIONS du
+//     centaure en haut de la PDF 54 (bloc de la Brute visqueuse, marqueur précédent).
+// Le run est déplacé : chez le marqueur k−1 en fin de son bloc (avant le marqueur k), chez le
+// marqueur k+1 après ses dernières lignes de statistiques. Les lignes de statistiques en haut de
+// page ne sont pas touchées (fiche coupée par la page : géré par rattraperFichesCoupees).
+// ---------------------------------------------------------------------------
+
+const STOPWORDS_NOM = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'à', 'au', 'aux', 'dans', 'en', 'sur', 'sous', 'par']);
+/** Mots significatifs d'un nom de fiche (minuscules sans accents, ≥ 4 lettres, hors mots de liaison). */
+const motsSignificatifs = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  .split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOPWORDS_NOM.has(w));
+const ensembleMots = s => new Set(motsSignificatifs(s));
+
+export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) {
+  const blocDe = k => [marqueurs[k].i + 1, k + 1 < marqueurs.length ? marqueurs[k + 1].i : lignes.length];
+  // run maximal de lignes d'entrées (hors prose, stats et marqueurs) commençant à l'index j
+  const runDepuis = (j, fin) => {
+    const run = [];
+    let sec = null;
+    let aSection = false;
+    const p0 = lignes[j].p;
+    for (let i = j; i < fin; i++) {
+      const l = lignes[i].l;
+      if (l.includes('\x08')) break;
+      if (lignes[i].p !== p0) break; // un run ne traverse pas une frontière de page
+      let c = classer(l, sec);
+      if (c === 'section') { sec = l.match(RE_SECTION)[1]; aSection = true; }
+      else if (c === 'prose' && sec === null && RE_ATTAQUE.test(l)) c = 'attaque';
+      if (c === 'prose' || c === 'marqueur' || STATS_CLASSES.has(c)) break;
+      run.push(i);
+    }
+    return { run, aSection };
+  };
+  const moves = [];
+  for (let k = 0; k < marqueurs.length; k++) {
+    const [debut, fin] = blocDe(k);
+    const candidats = [];
+    for (let j = debut; j < fin; j++) {
+      const hautDePage = j === 0 || lignes[j].p !== lignes[j - 1].p; // première ligne retenue de la page
+      const apresProse = !hautDePage && j > 0 && classer(lignes[j - 1].l, null) === 'prose';
+      if (hautDePage || apresProse) candidats.push({ j, hautDePage });
+    }
+    for (const { j, hautDePage } of candidats) {
+      const { run, aSection } = runDepuis(j, fin);
+      // une seule ligne isolée après prose n'est jamais déplacée (p. ex. « OPTIONS D’ATTAQUE Crochets
+      // (mêlée) +3 (1d3) » en bas de page, CMP p. 49, ou « OPTIONS D’ATTAQUE Poing… », CMP p. 51) :
+      // après prose il faut un run d’au moins 2 lignes ; en haut de page, un en-tête de section ou
+      // 2 lignes minimum (une phrase de description qui matche un trait n’est pas déplacée non plus)
+      if (!run.length) continue;
+      if (hautDePage ? !(aSection || run.length >= 2) : run.length < 2) continue;
+      const texte = run.map(i => lignes[i].l).join(' ');
+      const mots = ensembleMots(texte);
+      const score = nom => motsSignificatifs(nom).filter(w => mots.has(w)).reduce((m, w) => Math.max(m, w.length), 0);
+      const proprio = score(marqueurs[k].nom);
+      if (proprio > 0) continue; // le run parle du propriétaire du bloc : il lui appartient
+      const voisins = [[k - 1, 'k-1'], [k + 1, 'k+1']].filter(([v]) => v >= 0 && v < marqueurs.length)
+        .map(([v]) => ({ v, s: score(marqueurs[v].nom) })).filter(x => x.s > 0);
+      if (voisins.length !== 1) continue; // aucun voisin nommé, ou ambiguïté : on ne touche à rien
+      const { v } = voisins[0];
+      let insertAt;
+      if (v === k - 1) insertAt = marqueurs[k].i; // fin du bloc du voisin (avant le marqueur du bloc courant)
+      else {
+        const [d2, f2] = blocDe(v);
+        let dernierStats = -1;
+        for (let j2 = d2; j2 < f2; j2++) if (STATS_CLASSES.has(classer(lignes[j2].l, null))) dernierStats = j2;
+        insertAt = (dernierStats >= 0 ? dernierStats + 1 : marqueurs[v].i + 1); // après les stats du voisin
+      }
+      moves.push({ run, insertAt, de: marqueurs[k].nom, vers: marqueurs[v].nom });
+    }
+  }
+  // runs chevauchants (candidats successifs à l'intérieur d'un même run) : on ne garde que les
+  // runs maximaux, triés par début, en rejetant ceux qui intersectent un run déjà retenu
+  moves.sort((a, b) => a.run[0] - b.run[0]);
+  const gardes = [];
+  let finMax = -1;
+  for (const mv of moves) {
+    if (mv.run[0] <= finMax) continue;
+    gardes.push(mv);
+    finMax = Math.max(finMax, mv.run[mv.run.length - 1]);
+  }
+  moves.length = 0;
+  moves.push(...gardes);
+  if (!moves.length) return { lignes, marqueurs };
+  const supprimes = new Set(moves.flatMap(mv => mv.run));
+  const insertions = new Map();
+  for (const mv of moves) {
+    const l = insertions.get(mv.insertAt) ?? [];
+    l.push(...mv.run.map(i => lignes[i]));
+    insertions.set(mv.insertAt, l);
+  }
+  const marqueurAt = new Map(marqueurs.map(m => [m.i, m]));
+  const lignes2 = [];
+  for (let j = 0; j <= lignes.length; j++) {
+    for (const l of insertions.get(j) ?? []) lignes2.push(l);
+    if (j < lignes.length && !supprimes.has(j)) {
+      if (marqueurAt.has(j)) marqueurAt.get(j).i = lignes2.length; // marqueurs mis à jour en place (tableau neuf à chaque appel)
+      lignes2.push(lignes[j]);
+    }
+  }
+  for (const mv of moves) {
+    avertissements.push(`[pré-pass] « ${mv.de} » : ${mv.run.length} ligne(s) déplacée(s) chez « ${mv.vers} » (run nommé, haut de page / après prose)`);
+  }
+  return { lignes: lignes2, marqueurs };
+}
+
+// ---------------------------------------------------------------------------
 // Extraction d'un livre
 // ---------------------------------------------------------------------------
 
@@ -270,11 +381,11 @@ async function extraire(code) {
   const entetes = enTetesCourants(pages);
 
   const lignesBrutes = construireLignes(pages, 1, pageMax, (p, l) => entetes.has(l));
-  const lignes = adapterLignes(lignesBrutes);
+  let lignes = adapterLignes(lignesBrutes);
 
   // Blocs de statistiques de l'inventaire → marqueurs pour l'extracteur (nom en capitales, page du nom).
   const { blocs } = inventorier(texte, lignes);
-  const marqueurs = blocs.map((b) => {
+  let marqueurs = blocs.map((b) => {
     const dernierNom = b.nomLignes[b.nomLignes.length - 1];
     return {
       i: dernierNom.i,
@@ -284,6 +395,11 @@ async function extraire(code) {
     };
   });
 
+  // Pré-pass « fiche voisine » : runs d'entrées imprimés en haut de page ou après prose et nommant
+  // une créature voisine déplacés dans le bloc de celle-ci (voir deplacerEntreesVoisines).
+  const avertissementsPrePass = [];
+  ({ lignes, marqueurs } = deplacerEntreesVoisines(lignes, marqueurs, avertissementsPrePass));
+
   const { creatures, avertissements } = extraireFiches({
     texte, sigle: code, offset: livre.decalage, pageDebut: 1, pageFin: pageMax,
     lignes, marqueurs, corrections: CORRECTIONS[code] ?? [], garder: 'descripteur',
@@ -291,6 +407,7 @@ async function extraire(code) {
     catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? [],
     variantesSorts: VARIANTES_SORTS[code] ?? {}, entreesSansPoint: ENTREES_SANS_POINT[code] ?? []
   });
+  for (const a of avertissementsPrePass) avertissements.unshift(a);
 
   // Autocontrôle : les fiches produites doivent correspondre exactement (nom, page) à la fixture
   // de l'inventaire (tests/unit/ombre/fixtures/creatures-supplements.json).

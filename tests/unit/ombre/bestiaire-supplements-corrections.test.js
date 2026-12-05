@@ -1,0 +1,132 @@
+// Corrections du bestiaire des suppléments de L'Ombre du Seigneur Démon après contre-vérification
+// des fiches contre le texte des livres (VERDICT de ombre-o5e-verif-a/-b) : un cas par écart
+// confirmé, la valeur attendue a été lue dans le livre (page imprimée en commentaire du cas).
+// Le livre fait foi. Tests écrits avant le code (Claude).
+//
+// Comme bestiaire-supplements.test.js : en attente si le texte des livres est absent
+// (variable OMBRE_LIVRES, sinon tmp/ombre/livres-brut du dépôt).
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { existsSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+const CORPUS = process.env.OMBRE_LIVRES ? pathToFileURL(process.env.OMBRE_LIVRES.replace(/[\\/]?$/, '/'))
+  : new URL('../../../tmp/ombre/livres-brut/', import.meta.url);
+const SKIP = !existsSync(CORPUS) && 'texte des livres absent (tmp/ombre)';
+
+const CODES = ['CMP', 'AT2', 'ARC', 'SEC', 'ATL'];
+const DONNEES = {};
+for (const code of CODES) {
+  DONNEES[code] = (await import(`../../../ombre/donnees/bestiaire-${code.toLowerCase()}.js`))[`BESTIAIRE_${code}`];
+}
+
+/** Nom comparé à l'inventaire : capitales, apostrophe typographique, tirets normalisés en « - »
+ *  (convention de l'extracteur), espaces simples. */
+const cle = s => String(s).normalize('NFC').replace(/['‘]/g, '’').replace(/[‐‑–—]/g, '-').replace(/\s+/g, ' ').trim().toUpperCase();
+const fiche = (code, nomCapitales, page) =>
+  DONNEES[code].find(c => cle(c.nom) === cle(nomCapitales) && (page === undefined || c.source?.page === page));
+const noms = l => (l ?? []).map(x => x.nom);
+/** Attaque attendue : [nom, type, portee, bonus, avantages, degats, extra20, allonge, talents]. */
+const A = (nom, type, portee, bonus, avantages, degats, { extra20 = null, allonge = 0, talents = [] } = {}) =>
+  [nom, type, portee, bonus, avantages, degats, extra20, allonge, talents];
+const attaquesDe = c => c.attaques.map(a => A(a.nom, a.type, a.portee, a.bonus, a.avantages, a.degats,
+  { extra20: a.extra20 ?? null, allonge: a.allonge ?? 0, talents: (a.talents ?? []).map(t => t.nom) }));
+
+// ---------------------------------------------------------------------------
+// CMP — Compagnon du Seigneur Démon (OSD_05)
+// ---------------------------------------------------------------------------
+
+test('CMP p. 49 : Âme en Peine — stats collées « Santé 100 Force —, Agilité 16… », attaque « avec 2 avantages contre l’Agilité de la cible » + talent Flagellation mentale',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'ÂME EN PEINE', 49);
+    assert.ok(c, 'Âme en Peine p. 49 absente');
+    // OSD_05…txt l. 3049 (PDF 51) : « Défense 20 ; Santé 100 Force —, Agilité 16 (+6), Intellect 12 (+2), Volonté 15 (+5) Vitesse 18 »
+    assert.deepEqual(c.attributs, { force: null, agilite: 16, intellect: 12, volonte: 15 }, 'attributs');
+    // OSD_05…txt l. 3059-3060 (PDF 51) : « Toucher (mêlée) +6 avec 2 avantages contre l’Agilité de la cible (5d6 et Flagellation mentale) » + « Flagellation mentale. … »
+    assert.deepEqual(attaquesDe(c), [
+      A('Toucher', 'melee', null, 6, 2, '5d6 et Flagellation mentale', { talents: ['Flagellation mentale'] })
+    ], 'attaques');
+  });
+
+test('CMP p. 49 : Arachné — attaque « Crochets (forme d’araignée uniquement) (mêlée) +3 avec 1 avantage (1d6 plus Poison) » (deux parenthèses avant le bonus)',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'ARACHNÉ', 49);
+    assert.ok(c, 'Arachné p. 49 absente');
+    // OSD_05…txt l. 3085 (PDF 51)
+    assert.deepEqual(attaquesDe(c).map(a => a.slice(0, 6)), [
+      ['Lance empoisonnée', 'melee', null, 3, 1, '1d6 plus Poison'],
+      ['Crochets', 'melee', null, 3, 1, '1d6 plus Poison']
+    ], 'attaques');
+    assert.ok(c.attaques.some(a => (a.talents ?? []).some(t => t.nom === 'Poison')), 'talent Poison rattaché à une attaque qui le cite');
+  });
+
+test('CMP p. 49-50 : Assassin arachnoïde / Bestia — OPTIONS D’ATTAQUE et ACTIONS SPÉCIALES du bestia imprimées en haut de la page suivante (PDF 52)',
+  { skip: SKIP }, () => {
+    const assassin = fiche('CMP', 'ASSASSIN ARACHNOÏDE', 49);
+    const bestia = fiche('CMP', 'BESTIA', 50);
+    assert.ok(assassin && bestia, 'fiches absentes');
+    // OSD_05…txt l. 3114 (PDF 51) : « OPTIONS D’ATTAQUE Crochets (mêlée) +3 (1d3) »
+    assert.deepEqual(attaquesDe(assassin), [A('Crochets', 'melee', null, 3, 0, '1d3')], 'attaques de l’assassin');
+    assert.deepEqual(noms(assassin.actionsSpeciales), [], 'actions spéciales de l’assassin');
+    // OSD_05…txt l. 3122-3127 (PDF 52) : « Griffes (mêlée) +5 avec 1 avantage (1d6) Morsure (mêlée) +5 avec 1 avantage (3d6) Pierre (courte) +5 (1d6 + 3) Démembrement. Le bestia attaque deux fois… » + « Saut prodigieux. … »
+    assert.deepEqual(attaquesDe(bestia), [
+      A('Griffes', 'melee', null, 5, 1, '1d6'),
+      A('Morsure', 'melee', null, 5, 1, '3d6'),
+      A('Pierre', 'distance', 'courte', 5, 0, '1d6 + 3', { talents: ['Démembrement'] })
+    ], 'attaques du bestia');
+    assert.deepEqual(noms(bestia.actionsSpeciales), ['Saut prodigieux'], 'actions spéciales du bestia');
+  });
+
+test('CMP p. 51 : Centaure / Brute visqueuse — options du centaure imprimées en haut de la page suivante (PDF 54), « Arc long (longue) »',
+  { skip: SKIP }, () => {
+    const centaure = fiche('CMP', 'CENTAURE', 51);
+    const brute = fiche('CMP', 'BRUTE VISQUEUSE', 51);
+    assert.ok(centaure && brute, 'fiches absentes');
+    // OSD_05…txt l. 3205-3213 (PDF 54) : « Lance (mêlée) +3 (1d6) Sabots (mêlée) +3 (1d6) Arc long (longue) +2 (1d6 + 1) », « Frappe et coups de sabot. Le centaure… », « Piétiner. Le centaure… », « Galop. Le centaure… »
+    assert.deepEqual(attaquesDe(centaure), [
+      A('Lance', 'melee', null, 3, 0, '1d6'),
+      A('Sabots', 'melee', null, 3, 0, '1d6'),
+      A('Arc long', 'distance', 'longue', 2, 0, '1d6 + 1')
+    ], 'attaques du centaure');
+    assert.deepEqual(noms(centaure.attaquesSpeciales), ['Frappe et coups de sabot', 'Piétiner'], 'attaques spéciales du centaure');
+    assert.deepEqual(noms(centaure.actionsSpeciales), ['Galop'], 'actions spéciales du centaure');
+    // OSD_05…txt l. 3201 (PDF 53) : « OPTIONS D’ATTAQUE Poing (mêlée) +8 avec 1 avantage (3d6) »
+    assert.deepEqual(attaquesDe(brute), [A('Poing', 'melee', null, 8, 1, '3d6')], 'attaques de la brute visqueuse');
+    assert.deepEqual(noms(brute.attaquesSpeciales), ['Attaque frénétique'], 'attaques spéciales de la brute visqueuse');
+    assert.deepEqual(noms(brute.actionsSpeciales), [], 'actions spéciales de la brute visqueuse');
+    assert.deepEqual(noms(brute.finDuRound), ['Projection de pollen'], 'fin du round de la brute visqueuse');
+  });
+
+test('CMP p. 52 : Roc — attaque « Bec (mêlée) +9 avec 1 avantage plus 2 avantages si la cible est saisie (6d6) »',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'ROC', 52);
+    assert.ok(c, 'Roc p. 52 absent');
+    // OSD_05…txt l. 3255-3256 (PDF 54)
+    assert.deepEqual(attaquesDe(c), [
+      A('Serres', 'melee', null, 9, 3, '4d6', { extra20: 'la cible est saisie' }),
+      A('Bec', 'melee', null, 9, 1, '6d6')
+    ], 'attaques');
+  });
+
+test('CMP p. 131 : Croc-sombre — la prose descriptive (« Croc-Sombre mesure presque 2,7 m et pèse 300 kg. … ») n’est pas une action spéciale',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'CROC‑SOMBRE', 131);
+    assert.ok(c, 'Croc-sombre p. 131 absent');
+    // OSD_05…txt l. 6560-6561 (PDF 133) : prose après « Reprendre votre souffle. … »
+    assert.deepEqual(noms(c.actionsSpeciales), ['Reprendre votre souffle'], 'actions spéciales');
+  });
+
+test('CMP p. 171 : Calamar cracheur — « plus 1 avantage », « (mêlée, allonge +2) », « plus Saisie déchirante sur un jet d’attaque de 20+ », entrée « Saisie déchirante » non scindée',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'CALAMAR CRACHEUR', 171);
+    assert.ok(c, 'Calamar cracheur p. 171 absent');
+    // OSD_05…txt l. 7741-7746 (PDF 173)
+    assert.deepEqual(attaquesDe(c), [
+      A('Bec', 'melee', null, 5, 1, '2d6 + 2'),
+      A('Tentacule crochu', 'melee', null, 5, 1, '1d6 + 2', { allonge: 2, extra20: 'Saisie déchirante' })
+    ], 'attaques');
+    assert.deepEqual(noms(c.attaquesSpeciales), ['Saisie déchirante'], 'attaques spéciales');
+    assert.equal(c.attaquesSpeciales[0].texte,
+      'La cible est saisie. Si elle est déjà ainsi saisie, elle subit 1d6 + 2 dégâts supplémentaires.',
+      'texte de Saisie déchirante');
+  });
