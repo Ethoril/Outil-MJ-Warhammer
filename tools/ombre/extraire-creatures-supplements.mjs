@@ -111,11 +111,15 @@ async function catalogueSorts() {
 
 export function enTetesCourants(pages) {
   const compte = new Map();
+  const premieres = new Map(); // première ligne de page seule : en-tête d'un chapitre court
   for (const texte of Object.values(pages)) {
     const nonVides = texte.split('\n').map(normaliserLigne).filter(Boolean);
     for (const l of nonVides.slice(0, 2)) compte.set(l, (compte.get(l) || 0) + 1);
+    if (nonVides[0]) premieres.set(nonVides[0], (premieres.get(nonVides[0]) || 0) + 1);
   }
-  return new Set([...compte.entries()].filter(([, n]) => n >= 5).map(([l]) => l));
+  // « Commencer » en tête de 4 pages seulement (CMP p. 167-175) coupait la fiche du Vol de goélands souillés
+  return new Set([...[...compte.entries()].filter(([, n]) => n >= 5).map(([l]) => l),
+    ...[...premieres.entries()].filter(([l, n]) => n >= 3 && !RE_SECTION.test(l)).map(([l]) => l)]);
 }
 
 // ---------------------------------------------------------------------------
@@ -153,7 +157,11 @@ export function adapterLignes(lignesBrutes) {
       x = x.replace(/\bdommages\b/g, 'dégâts') // TEM p. 6 « Immunités dommages des maladies, poison »
         .replace(/\bdégâts causés par\s+/g, 'dégâts '); // NEC p. 3 « Immunité dégâts causés par le froid, la maladie… »
     }
-    if (/D[ée]fense \d/.test(x)) x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 '); // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
+    if (/D[ée]fense \d/.test(x)) {
+      x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 ') // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
+        // ordre inversé (CMP p. 136, AT2 p. 15-16 « Santé 66 ; Corruption 10 ; Folie 6 ») → ordre du livre de base
+        .replace(/; Corruption ([^;]+?) ; Folie ([^;\s]+(?: [–-] \d+)?)/g, '; Folie $2 ; Corruption $1');
+    }
     x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
     if (prevCls && STATS_CLASSES.has(prevCls)) {

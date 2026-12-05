@@ -238,6 +238,9 @@ export function parseAttaques(s, cr, etat) {
     cr.attaques.push(attaque);
     reste = apres.trim();
     if (reste.startsWith(';')) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
+    // option suppléments : effet de l'attaque en phrase après les dégâts (« …(1d6 …, plus Répandre la
+    // maladie). La cible doit réussir un test de Force… », CMP p. 171)
+    if (etat.suppl && /^\.\s+[A-ZÀ-Þ].*[.!?…]$/.test(reste)) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
     const t = reste.match(RE_TRAIT); // talent d'attaque collé après l'attaque
     if (t) {
       (attaque.talents = attaque.talents || []).push({ nom: t[1].trim(), texte: t[2] });
@@ -252,8 +255,14 @@ export function parseSorts(s, magie, etat) {
   while (reste) {
     reste = reste.replace(/^[,\s]+/, '');
     if (!reste) break;
-    const tm = reste.match(/^([A-ZÀ-Þ][^\s(]*)\s+(?=[a-zà-ÿœæ’'])/); // tradition suivie d'un nom de sort
-    if (tm) { etat.tradition = idTradition(tm[1].replace(/\*+$/, '')); reste = reste.slice(tm[0].length); continue; } // « Télépathie** » : note de bas de page (SEC p. 128)
+    // tradition suivie d'un nom de sort ; condition éventuelle entre parenthèses gardée en note
+    // (« Feu (avec l’Œil du Seigneur Démon) souffle de feu (3) », CMP p. 136)
+    const tm = reste.match(/^([A-ZÀ-Þ][^\s(]*)(?:\s*\(([^()]*[^()\d][^()]*)\))?\s+(?=[a-zà-ÿœæ’'])/);
+    if (tm) {
+      etat.tradition = idTradition(tm[1].replace(/\*+$/, '')); // « Télépathie** » : note de bas de page (SEC p. 128)
+      if (tm[2]) etat.notes.push(`Magie : ${tm[1]} ${tm[2]}`);
+      reste = reste.slice(tm[0].length); continue;
+    }
     const sm = reste.match(/^([a-zà-ÿœæ’'\-][^()]*?)\s*\((\d+)\)/); // « nom du sort (utilisations) »
     if (sm) {
       magie.sorts.push({ tradition: etat.tradition, nom: sm[1].trim().replace(/\*+$/, ''), utilisations: Number(sm[2]) }); // « tentation* » : note de bas de page (SEC p. 128)
@@ -301,6 +310,9 @@ export function parseImmunites(l, cr, opts) {
   for (const seg of reste.split(';')) {
     let s = seg.trim();
     if (!s) continue;
+    // après le premier trait collé, un « ; » appartient au texte du trait (« …remonter sa clef ; s’il
+    // n’est pas neutralisé… », CMP p. 132) : la suite n'est plus une immunité
+    if (opts?.traitsColles && colles) { colles += ' ; ' + s; continue; }
     if (opts?.traitsColles) {
       const mt = s.match(/ ([A-ZÀ-Þ«“][^.;]{1,59})\. /); // trait collé en fin de segment
       if (mt) { colles += (colles ? ' ' : '') + s.slice(mt.index + 1); s = s.slice(0, mt.index).trim(); }
@@ -375,7 +387,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     deuxTetes: false,
     source: { livre: sigleLivre, page: marqueur.p - OFFSET }
   };
-  const etat = { section: null, tradition: null, termine: false, notes: [], dernierCls: null, dernierEntry: null, runs: [], aDescripteur: false };
+  const etat = { section: null, tradition: null, termine: false, notes: [], dernierCls: null, dernierEntry: null, runs: [], aDescripteur: false, suppl: !!opts.traitsColles };
 
   // 1) lignes de stats collées découpées ; suite collée au \b du marqueur (« …\bDIFFICULTÉ 5 »)
   //    chaque morceau garde sa page PDF (utilisée par les corrections « reprendre »)
@@ -403,7 +415,18 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     const condB = cls[i] === 'prose' && dernier !== undefined && dernier.cls === 'attaque'
       && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && sectionPlusTard[i];
     const condC = cls[i] === 'sort' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ’'\-]/.test(l);
-    if (condA || condB) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
+    // option suppléments, juste avant une section :
+    //  (d) second paragraphe d'une entrée (« Tant qu’il est un objet, l’automate… », CMP p. 132 ;
+    //      « Une fois que le vol a utilisé Crépissage… », CMP p. 171) recollé à l'entrée ;
+    //  (e) nom d'entrée seul sur sa ligne, texte à la ligne suivante (« Détenteur de l’Œil (avec l’Œil
+    //      du Seigneur Démon). » / « Katandramus gagne… », CMP p. 136) : les deux lignes forment l'entrée.
+    const entreeAvant = dernier !== undefined && /[.!?…]$/.test(dernier.l)
+      && (dernier.cls === 'trait' || (dernier.cls === 'immunites' && /\. /.test(dernier.l)));
+    const condD = opts.traitsColles && cls[i] === 'prose' && entreeAvant && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && cls[i + 1] === 'section';
+    const condE = opts.traitsColles && cls[i] === 'prose' && /^[A-ZÀ-Þ][^.]{1,70}\.$/.test(l)
+      && cls[i + 1] === 'prose' && /^[A-ZÀ-Þ]/.test(brutes[i + 1].l) && cls[i + 2] === 'section';
+    if (condE) { const lt = l + ' ' + brutes[i + 1].l; fusionnees.push({ l: lt, cls: classer(lt, null), p }); i++; continue; }
+    if (condA || condB || condD) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
     else if (condC) fusionnees[fusionnees.length - 1] = /-$/.test(dernier.l)
       ? { l: dernier.l.slice(0, -1) + l, cls: dernier.cls, p: dernier.p }
       : { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
@@ -442,6 +465,17 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     const liste = conteneur();
     if (liste) { cr[liste].push(entree); if (run && run.liste === liste) run.entries.push(entree); }
     etat.dernierEntry = entree;
+  };
+
+  // « Puissance n sorts… » ; une variante entre parenthèses est gardée en note
+  // (« Puissance 5 (6 avec l’Œil du Seigneur Démon) », CMP p. 136)
+  const lirePuissance = texte => {
+    const m = texte.match(RE_PUISSANCE);
+    cr.magie = { puissance: Number(m[1]), sorts: cr.magie ? cr.magie.sorts : [] };
+    let reste = m[2];
+    const variante = reste.match(/^\(([^()]*)\)\s*/);
+    if (variante) { etat.notes.push(`Puissance ${variante[1]}`); reste = reste.slice(variante[0].length); }
+    if (reste.trim()) parseSorts(reste, cr.magie, etat);
   };
 
   let stopIndex = fusionnees.length;
@@ -537,19 +571,12 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
           ajoutTrait({ nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] });
         }
         else if (cls2 === 'puissance') {
-          const pm = reste.match(RE_PUISSANCE);
-          cr.magie = { puissance: Number(pm[1]), sorts: cr.magie ? cr.magie.sorts : [] };
-          if (pm[2].trim()) parseSorts(pm[2], cr.magie, etat);
+          lirePuissance(reste);
         } else if (cls2 === 'sort') parseSorts(reste, cr.magie, etat);
       }
       continue;
     }
-    if (cls === 'puissance') {
-      const m = l.match(RE_PUISSANCE);
-      cr.magie = { puissance: Number(m[1]), sorts: cr.magie ? cr.magie.sorts : [] };
-      if (m[2].trim()) parseSorts(m[2], cr.magie, etat);
-      continue;
-    }
+    if (cls === 'puissance') { lirePuissance(l); continue; }
     if (cls === 'sort') { if (cr.magie) parseSorts(l, cr.magie, etat); continue; }
     if (cls === 'attaque') { parseAttaques(l, cr, etat); continue; }
     if (cls === 'trait') {
@@ -849,8 +876,11 @@ export function extraireFiches(opts) {
   const RE_SUJET = /^(?:l[ea]s? |l’|un |une )([a-zàâçéèêëîïôûùœ’ -]+?)(?= (?:utilise|effectue|peut|subit|est|se |a |mange|attaque|devient|choisit|gagne))/;
 
   /** Sujet étranger à la fiche si le texte commence par « le/la/les/l’/un/une + nom d’une autre créature ». */
+  // option suppléments : sujet précédé d'une conjonction ou suivi d'une négation
+  // (« Si la brute visqueuse n’a pas subi de dégât de feu… », CMP p. 51)
+  const RE_SUJET_SUPPL = /^(?:(?:si|quand|lorsque) |lorsqu’)?(?:l[ea]s? |l’|un |une )([a-zàâçéèêëîïôûùœ’ -]+?)(?= (?:utilise|effectue|peut|subit|est|se |a |mange|attaque|devient|choisit|gagne|n’|ne ))/;
   function sujetEtranger(texte, propre, noms) {
-    const m = String(texte || '').toLowerCase().match(RE_SUJET);
+    const m = String(texte || '').toLowerCase().match(opts.traitsColles ? RE_SUJET_SUPPL : RE_SUJET);
     if (!m) return null;
     const s = m[1].trim();
     if (!noms.has(s)) return null;

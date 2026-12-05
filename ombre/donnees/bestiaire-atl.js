@@ -3155,9 +3155,7 @@ export const BESTIAIRE_ATL = Object.freeze(
         "ralenti"
       ],
       "autres": [
-        "cumul de Folie",
-        "ses traits se déforment alors pour lui conférer une apparence monstrueuse. Il conserve cette apparence jusqu’à ce qu’il utilise une action pour reprendre sa forme humaine. Tant qu’il a une apparence humaine",
-        "il perd le trait terrifiant"
+        "cumul de Folie"
       ]
     },
     "traits": [
@@ -3167,7 +3165,7 @@ export const BESTIAIRE_ATL = Object.freeze(
       },
       {
         "nom": "Apparence humaine",
-        "texte": "Lucian a une apparence humaine jusqu’à ce qu’il subisse des dégâts ou effectue un jet d’attaque"
+        "texte": "Lucian a une apparence humaine jusqu’à ce qu’il subisse des dégâts ou effectue un jet d’attaque ; ses traits se déforment alors pour lui conférer une apparence monstrueuse. Il conserve cette apparence jusqu’à ce qu’il utilise une action pour reprendre sa forme humaine. Tant qu’il a une apparence humaine, il perd le trait terrifiant."
       },
       {
         "nom": "Vulnérabilité céleste",

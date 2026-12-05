@@ -3323,7 +3323,7 @@ export const BESTIAIRE_SEC = Object.freeze(
     "traits": [
       {
         "nom": "Défense contre les sorts",
-        "texte": "Les sorts infligent moitié moins de dégâts à un éfrit et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage."
+        "texte": "Les sorts infligent moitié moins de dégâts à un éfrit et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage. Tant qu’il est sous forme d’un enfant, il perd ses traits effrayant, Aura enflammée et Chaleur infernale. Sa forme d’enfant a toujours des défauts qui peuvent trahir la nature diabolique de l’éfrit comme des dents noircies et pointues, des yeux brillants ou une longue queue."
       }
     ],
     "attaques": [],
@@ -3339,7 +3339,51 @@ export const BESTIAIRE_SEC = Object.freeze(
         "texte": "L’éfrit peut utiliser une action, ou une action déclenchée au cours de son tour, pour prendre l’apparence d’un enfant humain. Il conserve cette forme jusqu’à ce qu’il utilise une action déclenchée à son tour pour reprendre son apparence réelle ou jusqu’à ce qu’il subisse des dégâts."
       }
     ],
-    "magie": null,
+    "magie": {
+      "puissance": 4,
+      "sorts": [
+        {
+          "tradition": "feu",
+          "nom": "projectile de feu",
+          "utilisations": 5
+        },
+        {
+          "tradition": "feu",
+          "nom": "trait de feu infernal",
+          "utilisations": 2
+        },
+        {
+          "tradition": "feu",
+          "nom": "boule de feu",
+          "utilisations": 1
+        },
+        {
+          "tradition": "feu",
+          "nom": "mur de feu",
+          "utilisations": 1
+        },
+        {
+          "tradition": "illusion",
+          "nom": "clameur",
+          "utilisations": 5
+        },
+        {
+          "tradition": "illusion",
+          "nom": "bonneteau",
+          "utilisations": 2
+        },
+        {
+          "tradition": "illusion",
+          "nom": "invisibilité",
+          "utilisations": 2
+        },
+        {
+          "tradition": "illusion",
+          "nom": "fantasme",
+          "utilisations": 1
+        }
+      ]
+    },
     "finDuRound": [
       {
         "nom": "Chaleur infernale",
@@ -4613,10 +4657,25 @@ export const BESTIAIRE_SEC = Object.freeze(
     "traits": [
       {
         "nom": "Troupe",
-        "texte": "Une troupe subit la moitié des dégâts infligés par des attaques visant des cibles individuelles et le double des dégâts des attaques affectant une zone. La troupe agit comme une seule créature, mais compte comme dix créatures pour choisir ses cibles. Une troupe effectue ses tests de Force, d’Intellect et de Volonté avec 1 avantage."
+        "texte": "Une troupe subit la moitié des dégâts infligés par des attaques visant des cibles individuelles et le double des dégâts des attaques affectant une zone. La troupe agit comme une seule créature, mais compte comme dix créatures pour choisir ses cibles. Une troupe effectue ses tests de Force, d’Intellect et de Volonté avec 1 avantage. Les créatures peuvent traverser l’espace occupé par une troupe, mais elles le considèrent comme un terrain difficile. La troupe peut franchir des ouvertures suffisamment larges pour permettre à l’une des créatures qui la constituent de passer et peut traverser des espaces occupés par d’autres créatures de n’importe quel Gabarit."
+      },
+      {
+        "nom": "Dispersion",
+        "texte": "Lorsque la troupe est neutralisée, elle se disperse et 1d6 roturiers apparaissent dans les espaces libres qu’elle occupait auparavant. Ces roturiers peuvent alors agir au prochain tour disponible."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Massues",
+        "type": "melee",
+        "portee": null,
+        "bonus": 2,
+        "avantages": 2,
+        "degats": "3d6 ou 1d6 si la troupe est blessée",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
