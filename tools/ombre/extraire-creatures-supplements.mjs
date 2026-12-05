@@ -101,6 +101,14 @@ const ENTREES_SANS_POINT = {
   ]
 };
 
+/** Noms d'entrées imprimés sans le point qui les sépare de leur texte (ligne du livre citée). */
+const NOMS_SANS_POINT = {
+  AT2: [
+    'Double Attaque', // OSD_07…txt l. 3309 : « Double Attaque La Matrone effectue une attaque de fil et aiguille… »
+    'Brûlée par le soleil' // OSD_07…txt l. 5317 : « Brûlée par le soleil Rose Noire subit 2d6 dégâts… »
+  ]
+};
+
 // ---------------------------------------------------------------------------
 // Corpus
 // ---------------------------------------------------------------------------
@@ -218,6 +226,15 @@ export function adapterLignes(lignesBrutes) {
     // trait collé après « Vitesse n » sans « ; » (ATL p. 60 « Vitesse 10 Brisé. … », SEC p. 96
     // « Vitesse 12 Décalage. … ») → morceau séparé (séparateur \u0001, retiré au push)
     x = x.replace(/((?:Vitesse|Speed) \d+) (?=(?!Immunit)[^;(\s])/g, '$1\u0001');
+    // liste numérotée qui poursuit l'entrée précédente (« 1. La cible est assourdie. », AT2 p. 79) :
+    // rattachée au texte de cette entrée, pas une ligne à part. Élément court terminé par un point :
+    // les titres de zones numérotés des aventures (« 3. Foyer pour enfants égarés », « 4. La ville
+    // des tentes », AT2 l. 3270 et 3313) n'en ont pas et restent hors de la fiche
+    if ((prevCls === 'trait' || prevCls === 'attaque') && /^\d+[.)]\s.{3,100}[.!]$/.test(x.trim()) && out.length) {
+      out[out.length - 1].l = `${out[out.length - 1].l} ${x.trim()}`.replace(/\s+/g, ' ').trim();
+      prevCls = classer(out[out.length - 1].l, null);
+      continue;
+    }
     const morceaux = x.split('\u0001');
     morceaux.forEach((m, j) => {
       // fusions de lignes coupées par l'extraction (vérifiées sur le texte des livres) :
@@ -269,7 +286,8 @@ export function adapterLignes(lignesBrutes) {
 
 const STOPWORDS_NOM = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'à', 'au', 'aux', 'dans', 'en', 'sur', 'sous', 'par']);
 /** Mots significatifs d'un nom de fiche (minuscules sans accents, ≥ 4 lettres, hors mots de liaison). */
-const motsSignificatifs = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+// noms composés à trait d'union (« LE NON-NÉ », « Non‑Né » à trait insécable, AT2 p. 132) lus comme un seul mot (« nonne »)
+const motsSignificatifs = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/([a-zA-Z])[-‐‑](?=[a-zA-Z])/g, '$1').toLowerCase()
   .split(/[^a-z0-9]+/).filter(w => w.length >= 4 && !STOPWORDS_NOM.has(w));
 const ensembleMots = s => new Set(motsSignificatifs(s));
 
@@ -299,7 +317,9 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
     const candidats = [];
     for (let j = debut; j < fin; j++) {
       const hautDePage = j === 0 || lignes[j].p !== lignes[j - 1].p; // première ligne retenue de la page
-      const apresProse = !hautDePage && j > 0 && classer(lignes[j - 1].l, null) === 'prose';
+      // une ligne d'attaque hors section (classée « prose » sans section) n'est pas de la prose (AT2 l. 5253 :
+      // « Épée de la flamme noire (mêlée)… plus Flamme corruptrice) » suivie de « Flamme corruptrice. … »)
+      const apresProse = !hautDePage && j > 0 && classer(lignes[j - 1].l, null) === 'prose' && !RE_ATTAQUE.test(lignes[j - 1].l);
       if (hautDePage || apresProse) candidats.push({ j, hautDePage });
     }
     for (const { j, hautDePage } of candidats) {
@@ -405,7 +425,8 @@ async function extraire(code) {
     lignes, marqueurs, corrections: CORRECTIONS[code] ?? [], garder: 'descripteur',
     descripteurAvecEffroiSiParenthese: true, traitsColles: true, rattraperFichesCoupees: true, // variantes d'impression des suppléments
     catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? [],
-    variantesSorts: VARIANTES_SORTS[code] ?? {}, entreesSansPoint: ENTREES_SANS_POINT[code] ?? []
+    variantesSorts: VARIANTES_SORTS[code] ?? {}, entreesSansPoint: ENTREES_SANS_POINT[code] ?? [],
+    nomsSansPoint: NOMS_SANS_POINT[code] ?? []
   });
   for (const a of avertissementsPrePass) avertissements.unshift(a);
 

@@ -130,3 +130,66 @@ test('CMP p. 171 : Calamar cracheur — « plus 1 avantage », « (mêlée, allo
       'La cible est saisie. Si elle est déjà ainsi saisie, elle subit 1d6 + 2 dégâts supplémentaires.',
       'texte de Saisie déchirante');
   });
+
+// ---------------------------------------------------------------------------
+// AT2 — Atlas du Seigneur Démon vol. 2 (OSD_07)
+// ---------------------------------------------------------------------------
+
+test('AT2 p. 128 : Sombre Dame — « DIFFICULTÉ 1 000 » lue 1000 (espace entre chiffres imprimée)',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'SOMBRE DAME', 128);
+    assert.ok(c, 'Sombre Dame p. 128 absente');
+    // OSD_07…txt l. 5074 (PDF 130) : « DIFFICULTÉ 1 000 »
+    assert.equal(c.difficulte, 1000, 'difficulté');
+  });
+
+test('AT2 p. 128 : Sombre Dame — fin du round « Éminence froide » (point collé « froide.Tant ») et « Récupération épique » imprimées en haut de la page suivante (PDF 131)',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'SOMBRE DAME', 128);
+    assert.ok(c, 'Sombre Dame p. 128 absente');
+    // OSD_07…txt l. 5115-5117 (PDF 131) : « FIN DU ROUND / Éminence froide.Tant que… / Récupération épique. … »
+    assert.deepEqual(noms(c.finDuRound), ['Éminence froide', 'Récupération épique'], 'fin du round');
+    assert.equal(c.finDuRound[1].texte, 'La Sombre Dame se débarrasse d’une affliction l’affectant.', 'texte de Récupération épique');
+  });
+
+test('AT2 p. 28 : Doigt de la Main Noire — « Rapière (mêlée) +3 (Agilité) (1d6 + 1 plus Poison) », Long couteau, Arbalète (portée longue) + talent Poison',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'DOIGT DE LA MAIN NOIRE', 28);
+    assert.ok(c, 'Doigt de la Main Noire p. 28 absent');
+    // OSD_07…txt l. 1274-1277 (PDF 30) : « Rapière (mêlée) +3 (Agilité) (1d6 + 1 plus Poison) / Long couteau (mêlée) +3 (Agilité) (1d6 plus Poison) / Arbalète (portée longue) +3 (Agilité) (2d6 plus Poison) / Poison. … »
+    assert.deepEqual(attaquesDe(c), [
+      A('Rapière', 'melee', null, 3, 0, '1d6 + 1 plus Poison', { talents: ['Poison'] }),
+      A('Long couteau', 'melee', null, 3, 0, '1d6 plus Poison'),
+      A('Arbalète', 'distance', 'longue', 3, 0, '2d6 plus Poison')
+    ], 'attaques');
+  });
+
+test('AT2 p. 79 : La Matrone — attaque Scalpel après la liste numérotée de Suture, « Double Attaque La Matrone effectue… » (point oublié après le nom) + Extraction d’organe',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'LA MATRONE', 79);
+    assert.ok(c, 'La Matrone p. 79 absente');
+    // OSD_07…txt l. 3300-3310 (PDF 81) : « Fil et aiguille (mêlée) +4 avec 2 avantages (1d6 plus Suture) », « Suture. … 1. La cible est assourdie. 2. … 1. … », « Scalpel (mêlée) +4 avec 2 avantages (3d6) », « Double Attaque La Matrone effectue… », « Extraction d’organe. … »
+    assert.deepEqual(attaquesDe(c), [
+      A('Fil et aiguille', 'melee', null, 4, 2, '1d6 plus Suture', { talents: ['Suture'] }),
+      A('Scalpel', 'melee', null, 4, 2, '3d6')
+    ], 'attaques');
+    assert.deepEqual(noms(c.attaquesSpeciales), ['Double Attaque', 'Extraction d’organe'], 'attaques spéciales');
+  });
+
+test('AT2 p. 133 : Rose Noire — fin du round « Brûlée par le soleil Rose Noire subit… » (point oublié après le nom)',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'ROSE NOIRE', 133);
+    assert.ok(c, 'Rose Noire p. 133 absente');
+    // OSD_07…txt l. 5316-5317 (PDF 135) : « FIN DU ROUND / Brûlée par le soleil Rose Noire subit 2d6 dégâts… »
+    assert.deepEqual(noms(c.finDuRound), ['Brûlée par le soleil'], 'fin du round');
+    assert.deepEqual(noms(c.traits), ['Apparence humaine', 'Peur des divinités', 'Résistance', 'Vulnérabilité céleste'], 'traits');
+  });
+
+test('AT2 p. 132 : Le Non-Né garde ses entrées (« Flamme corruptrice » après l’attaque, rien déplacé chez Rose Noire)',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'LE NON-NÉ', 132);
+    assert.ok(c, 'Le Non-Né p. 132 absent');
+    // OSD_07…txt l. 5253-5260 (PDF 134)
+    assert.deepEqual(noms(c.attaquesSpeciales), ['Double attaque'], 'attaques spéciales');
+    assert.deepEqual(noms(c.actionsSpeciales), ['Défense arcanique'], 'actions spéciales');
+  });

@@ -552,9 +552,20 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   let stopIndex = fusionnees.length;
   for (let i = 0; i < fusionnees.length; i++) {
     const f = fusionnees[i];
-    const l = f.l;
+    let l = f.l;
     if (etat.termine) { stopIndex = i; break; }
     if (opts.pageMax !== undefined && f.p > opts.pageMax) { stopIndex = i; break; } // correction « reprendre » : rester sur la page PDF de la fiche
+    // entrée dont le « . » séparant le nom du texte est imprimé collé (« Éminence froide.Tant que… »,
+    // AT2 p. 128 ; « Récupération épique.Dame… », AT2 p. 100) : la correction rend la ligne « trait ».
+    // Point oublié : seulement pour les noms de `opts.nomsSansPoint` (liste explicite par livre).
+    if (opts.traitsColles && etat.section && classer(l, etat.section) === 'prose') {
+      const l2 = l.replace(/^([^.]{2,40}?[a-zà-ÿœæ])\.([A-ZÀ-ÞŒ])/, '$1. $2'); // point collé après le nom
+      if (l2 !== l && classer(l2, etat.section) === 'trait' && !estPhrase(l2)) l = l2;
+      else {
+        const nom = (opts.nomsSansPoint ?? []).find(n => l.startsWith(n + ' ') && /^[A-ZÀ-ÞŒ]/.test(l.slice(n.length + 1)));
+        if (nom) l = `${nom}. ${l.slice(nom.length + 1)}`;
+      }
+    }
     const cls = classer(l, etat.section);
     if (cls === 'prose' || cls === 'marqueur') {
       // correction « reprendre » : sauter la prose pour récupérer les entrées imprimées après (même page PDF)
@@ -854,7 +865,8 @@ export function extraireFiches(opts) {
   // options transmises à chaque fiche (suppléments : descripteur avec effroi si parenthèse, traits collés aux Immunités)
   const ctxOpts = {
     descripteurAvecEffroiSiParenthese: opts.descripteurAvecEffroiSiParenthese,
-    traitsColles: opts.traitsColles
+    traitsColles: opts.traitsColles,
+    nomsSansPoint: opts.nomsSansPoint
   };
   for (let k = 0; k < marqueurs.length; k++) {
     const debut = marqueurs[k].i + 1;

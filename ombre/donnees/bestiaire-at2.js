@@ -556,7 +556,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
         "avantages": 2,
         "degats": "2d6 plus Expert du combat",
         "extra20": null,
-        "allonge": 0
+        "allonge": 0,
+        "notes": "portée courte"
       }
     ],
     "attaquesSpeciales": [
@@ -823,9 +824,38 @@ export const BESTIAIRE_AT2 = Object.freeze(
         "portee": null,
         "bonus": 3,
         "avantages": 0,
-        "degats": "Agilité",
+        "degats": "1d6 + 1 plus Poison",
         "extra20": null,
-        "allonge": 0
+        "allonge": 0,
+        "notes": "Agilité",
+        "talents": [
+          {
+            "nom": "Poison",
+            "texte": "Une créature doit obtenir un succès à un test de Force ou être empoisonnée pendant 1 min. Si elle est déjà empoisonnée, la cible subit à la place 1d6 dégâts supplémentaires. À la fin de chaque round, une cible empoisonnée de cette manière doit effectuer un test de Force. En cas d'échec, elle subit 1d6 points de dégâts. Si elle réussit trois fois ce test, elle se débarrasse de l'affliction empoisonné."
+          }
+        ]
+      },
+      {
+        "nom": "Long couteau",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 0,
+        "degats": "1d6 plus Poison",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "Agilité"
+      },
+      {
+        "nom": "Arbalète",
+        "type": "distance",
+        "portee": "longue",
+        "bonus": 3,
+        "avantages": 0,
+        "degats": "2d6 plus Poison",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "Agilité"
       }
     ],
     "attaquesSpeciales": [],
@@ -2169,12 +2199,31 @@ export const BESTIAIRE_AT2 = Object.freeze(
         "talents": [
           {
             "nom": "Suture",
-            "texte": "Si la cible est une créature avec un corps physique, la Matrone suture une partie de son anatomie. Lancez 1d3 pour déterminer l’effet. Les afflictions infligées par Suture persistent jusqu’à ce qu’une créature qui peut atteindre la cible utilise une action pour couper le fil."
+            "texte": "Si la cible est une créature avec un corps physique, la Matrone suture une partie de son anatomie. Lancez 1d3 pour déterminer l’effet. Les afflictions infligées par Suture persistent jusqu’à ce qu’une créature qui peut atteindre la cible utilise une action pour couper le fil. 1. La cible est assourdie. 2. La cible est immobilisée. 1. La cible est aveuglée."
           }
         ]
+      },
+      {
+        "nom": "Scalpel",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 2,
+        "degats": "3d6",
+        "extra20": null,
+        "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Double Attaque",
+        "texte": "La Matrone effectue une attaque de fil et aiguille et une attaque de scalpel."
+      },
+      {
+        "nom": "Extraction d’organe",
+        "texte": "La Matrone vole un organe d’une cible vivante neutralisée ou vulnérable qu’elle peut atteindre. La créature ciblée meurt et la Matrone gagne un bonus de +2d6 à sa Santé qui dure jusqu’à ce qu’elle termine une période de repos."
+      }
+    ],
     "actionsSpeciales": [
       {
         "nom": "Danse effrénée",
@@ -2551,7 +2600,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "nom": "Sombre Dame",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 1000,
     "descripteur": "Humain",
     "effroi": null,
     "gabarit": "1",
@@ -2832,7 +2881,16 @@ export const BESTIAIRE_AT2 = Object.freeze(
         }
       ]
     },
-    "finDuRound": [],
+    "finDuRound": [
+      {
+        "nom": "Éminence froide",
+        "texte": "Tant que la Sombre Dame n’est pas neutralisée, il émane d’elle une froide éminence dans un rayon de 5 m centrée sur un point de son espace. Chaque créature au choix de la Sombre Dame dans la zone doit obtenir un succès à un test de Force avec 3 désavantages ou être affaiblie pendant 1 round. Tant que la créature est ainsi affaiblie, elle est aussi ralentie et ne peut utiliser de réactions."
+      },
+      {
+        "nom": "Récupération épique",
+        "texte": "La Sombre Dame se débarrasse d’une affliction l’affectant."
+      }
+    ],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
@@ -3563,7 +3621,12 @@ export const BESTIAIRE_AT2 = Object.freeze(
         }
       ]
     },
-    "finDuRound": [],
+    "finDuRound": [
+      {
+        "nom": "Brûlée par le soleil",
+        "texte": "Rose Noire subit 2d6 dégâts si elle se trouve dans une zone éclairée par la lumière du soleil."
+      }
+    ],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
