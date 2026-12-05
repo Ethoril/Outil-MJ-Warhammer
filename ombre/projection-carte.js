@@ -24,12 +24,12 @@
  * - `mj.turn` est servi via `getActiveId` (`rencontre.actif`, p. 46) pour le halo du participant actif ;
  * - pas d'engagements dans ce jeu : `mj.engagements` part toujours avec des paires vides (contrat §10) ;
  * - `fx.attack` (contrat §9.3) : à chaque `refresh()`, l'issue d'une attaque finalisée depuis la lecture précédente
- *   (`derniereAttaque` changée) part avant le `token.state` du même coup.
+ *   (`nbAttaques` incrémenté) part avant le `token.state` du même coup.
  */
 import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
-import { etatSante, penalitesArmure, vitesseEffective } from './regles.js';
+import { etatSante, penalitesArmure, vitesseEffective, peutSeDeplacer, ARMURES } from './regles.js';
 import { tailleEnCases } from './profils.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un PJ, sinon `p:<id du participant>`. */
@@ -65,15 +65,27 @@ export const MARQUEUR_DE_L_AFFLICTION = Object.freeze({
 });
 
 /**
- * Vitesse en cases de 1 m (p. 41-42, 100) : `vitesseEffective(vitesse − malus d'armure, afflictions)` ;
- * `null` quand la Vitesse est inconnue (la carte garde la portée saisie à la main, contrat §4).
+ * Vitesse en cases de 1 m (p. 41-42, 100) :
+ * - 0 quand la créature ne peut pas se déplacer (`peutSeDeplacer` faux : inconscient, endormi,
+ *   stupéfait, surpris, contraint, immobilisé, p. 41-42) — la Course vaut 0 aussi ;
+ * - `null` quand la Vitesse est inconnue (`vitesse` null) : la carte garde la portée saisie à
+ *   la main (contrat §4) ;
+ * - sinon `vitesseEffective(vitesse − malus d'armure, afflictions)` (p. 41-42). Le malus
+ *   d'armure (p. 100) ne s'applique qu'aux PJ (kind 'PJ') : la Vitesse imprimée d'une créature
+ *   est déjà nette ; une armure d'id inconnu ne donne aucun malus et ne lève rien.
  */
 function vitesseEnCasesDe(participant) {
+  const afflictions = Array.isArray(participant?.afflictions) ? participant.afflictions : [];
+  if (!peutSeDeplacer(afflictions)) return 0; // ne peut pas se déplacer : Vitesse 0, Course 0 (p. 41-42)
+  if (participant?.vitesse === null || participant?.vitesse === undefined) return null; // Vitesse inconnue (contrat §4)
   const vitesse = Number(participant?.vitesse);
   if (!Number.isFinite(vitesse)) return null;
-  // malus d'armure (p. 100) : armure lourde −2, et −2 de plus si la Force est sous le minimum requis
-  const { malusVitesse } = penalitesArmure({ force: participant?.attributs?.force ?? 10, armure: participant?.armure ?? null });
-  return vitesseEffective(vitesse - malusVitesse, Array.isArray(participant?.afflictions) ? participant.afflictions : []); // p. 41-42
+  // malus d'armure (p. 100) : PJ seulement, et seulement pour un id d'armure connu (p. 101)
+  let malusVitesse = 0;
+  if (participant?.kind === 'PJ' && ARMURES.some(a => a.id === participant?.armure)) {
+    malusVitesse = penalitesArmure({ force: participant?.attributs?.force ?? 10, armure: participant?.armure ?? null }).malusVitesse;
+  }
+  return vitesseEffective(vitesse - malusVitesse, afflictions); // p. 41-42
 }
 
 /** `visionDim` en cases de 1 m (p. 217) : 20 avec « vision des ténèbres », 100 avec « aveugle », sinon `null`. */
@@ -178,13 +190,17 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
 
 /**
  * Effet `fx.attack` (contrat §9.3) d'une attaque finalisée entre deux états de la rencontre : `null` sans attaque
- * nouvelle — `apres.derniereAttaque` absent ou le même objet que `avant.derniereAttaque` (la même attaque ne repart
- * pas). Sinon `{ attackerId, targetId, outcome }`, plus `damage` = dégâts subis par la cible (avant → après, min 0,
+ * nouvelle — `apres.derniereAttaque` absent ou même attaque que `avant.derniereAttaque`. Une attaque nouvelle est
+ * détectée par le compteur d'attaques de la rencontre (`nbAttaques`, incrémenté à chaque attaque finalisée) et non
+ * par l'identité de l'objet : une copie JSON du même état ne la fait pas rejouer. Sinon
+ * `{ attackerId, targetId, outcome }`, plus `damage` = dégâts subis par la cible (avant → après, min 0,
  * p. 39-40) pour un coup qui porte ('hit'/'critical') quand les deux dégâts sont des nombres finis.
  */
 export function attaqueDeLaRencontre(avant, apres) {
   const attaque = apres?.derniereAttaque;
-  if (!attaque || attaque === avant?.derniereAttaque) return null;
+  if (!attaque) return null;
+  // même compteur d'attaques : rien de nouveau (même attaque, ou copie JSON de la rencontre)
+  if ((Number(apres?.nbAttaques) || 0) === (Number(avant?.nbAttaques) || 0)) return null;
   const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
   if (attaque.issue === 'hit' || attaque.issue === 'critical') {
     const cibleAvant = (avant?.participants ?? []).find(p => p?.id === attaque.cibleId);
@@ -199,7 +215,8 @@ export function attaqueDeLaRencontre(avant, apres) {
  * Liaison d'Ombre avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance.
  * `getEtat()` rend `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`tick`,
  * `on('placement')`, `status`…). `refresh()` détecte une attaque finalisée depuis la lecture précédente
- * (`derniereAttaque` changée) et envoie son issue en `fx.attack` (contrat §9.3) avant le `token.state` du même coup.
+ * (`nbAttaques` incrémenté, `derniereAttaque` changée) et envoie son issue en `fx.attack` (contrat §9.3) avant le
+ * `token.state` du même coup.
  * `apresAction(avant, apres)` envoie la même issue quand l'appelant compare lui-même deux états (avant le `refresh`
  * qui suit) ; rend vrai si un effet est parti, faux sinon.
  */
