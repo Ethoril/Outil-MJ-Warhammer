@@ -290,9 +290,9 @@ export const BESTIAIRE_ATL = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 13,
+      "intellect": 11,
+      "volonte": 13
     },
     "vitesse": 10,
     "deplacements": [],
@@ -387,9 +387,9 @@ export const BESTIAIRE_ATL = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 11,
+      "intellect": 10,
+      "volonte": 12
     },
     "vitesse": 10,
     "deplacements": [],
@@ -509,9 +509,9 @@ export const BESTIAIRE_ATL = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 13,
+      "intellect": 8,
+      "volonte": 11
     },
     "vitesse": 10,
     "deplacements": [],
@@ -627,7 +627,18 @@ export const BESTIAIRE_ATL = Object.freeze(
         "texte": "Quand Corvée utilise une action pour attaquer avec une arme, il peut choisir entre infliger 2d6 dégâts supplémentaires, infliger 1d6 dégâts supplémentaires et effectuer une autre attaque contre une cible différente ou effectuer des attaques supplémentaires contre deux cibles différentes."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Épée à deux mains",
+        "type": "melee",
+        "portee": null,
+        "bonus": 6,
+        "avantages": 1,
+        "degats": "5d6",
+        "extra20": "1d6",
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Ordre d’attaque",
@@ -717,9 +728,9 @@ export const BESTIAIRE_ATL = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 16,
+      "intellect": 13,
+      "volonte": 13
     },
     "vitesse": 8,
     "deplacements": [
@@ -760,7 +771,35 @@ export const BESTIAIRE_ATL = Object.freeze(
         "texte": "Quand une créature rate un test pour résister au trait terrifiant du phantasme, elle gagne 1d6 points de Folie supplémentaires. Tant qu’elle est effrayée à cause de ce cumul de Folie, la créature est également affaiblie et ralentie. Une créature devenant folle à cause de ce cumul de Folie meurt de peur et subit des dégâts égaux à sa Santé."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Toucher l’âme",
+        "type": "melee",
+        "portee": null,
+        "bonus": 6,
+        "avantages": 1,
+        "degats": "6d6 plus Possession",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "contre l’Agilité de la cible",
+        "talents": [
+          {
+            "nom": "Possession",
+            "texte": "Le phantasme peut tenter de posséder la cible au cours de la même attaque. Il effectue un jet d’attaque de Volonté contre la Volonté de la cible. En cas de succès, le phantasme envahit le corps de sa cible et y reste jusqu’à ce qu’il soit chassé de l’espace de la victime ou chassé de la cible (voir ci-dessous) ou à cause d’un effet qui met un terme à la possession. Une cible possédée devient contrainte par le phantasme et ce dernier a accès à ses souvenirs, ses connaissances et ses sorts. À chaque fois que la créature possédée subit des dégâts, elle peut effectuer un test de Volonté avec 1 désavantage. En cas de succès, elle chasse le phantasme de son corps dans un espace au choix de ce dernier dans un rayon de 1 m. Si le phantasme obtient un échec à son jet d’attaque ou s’il est chassé du corps de la cible, il ne peut plus utiliser à nouveau Possession sur la même cible jusqu’à ce qu’il se soit reposé."
+          }
+        ]
+      },
+      {
+        "nom": "Assaut télékinétique",
+        "type": "distance",
+        "portee": "courte",
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "4d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [
       {
@@ -2143,7 +2182,19 @@ export const BESTIAIRE_ATL = Object.freeze(
     "traits": [
       {
         "nom": "Horreur inconcevable",
-        "texte": "Quand un être est effrayé par"
+        "texte": "Quand un être est effrayé par Druselle à cause du trait terrifiant ou du talent Déchirure spirituelle, il est également contraint jusqu’à ce qu’il ne soit plus effrayé par la mégère."
+      },
+      {
+        "nom": "Voir la magie",
+        "texte": "Druselle voit des auras autour des créatures, des objets et des espaces créés par magie ou affectés par la magie."
+      },
+      {
+        "nom": "Défense contre les sorts",
+        "texte": "Druselle ne subit que la moitié des dégâts des sorts. Elle effectue ses tests pour résister aux sorts avec 1 avantage et impose 1 désavantage aux jets d’attaque effectués contre elle avec des sorts."
+      },
+      {
+        "nom": "Vulnérabilité au fer",
+        "texte": "Druselle est affaiblie tant qu’elle est en contact avec un objet en fer."
       }
     ],
     "attaques": [
@@ -2419,11 +2470,7 @@ export const BESTIAIRE_ATL = Object.freeze(
       },
       {
         "nom": "Charge du taureau",
-        "texte": "Ugran se déplace jusqu’à deux fois sa"
-      },
-      {
-        "nom": "Vitesse",
-        "texte": "À n’importe quel moment de ce déplacement, il peut attaquer une fois avec ses cornes. Si l’attaque réussit, la cible subit 2d6 dégâts supplémentaires et tombe à terre."
+        "texte": "Ugran se déplace jusqu’à deux fois sa Vitesse. À n’importe quel moment de ce déplacement, il peut attaquer une fois avec ses cornes. Si l’attaque réussit, la cible subit 2d6 dégâts supplémentaires et tombe à terre."
       }
     ],
     "actionsSpeciales": [
@@ -2443,6 +2490,36 @@ export const BESTIAIRE_ATL = Object.freeze(
           "tradition": "interdit",
           "nom": "sculpter la chair",
           "utilisations": 4
+        },
+        {
+          "tradition": "interdit",
+          "nom": "soumission",
+          "utilisations": 2
+        },
+        {
+          "tradition": "interdit",
+          "nom": "langue de serpent",
+          "utilisations": 2
+        },
+        {
+          "tradition": "interdit",
+          "nom": "visage effroyable",
+          "utilisations": 1
+        },
+        {
+          "tradition": "interdit",
+          "nom": "occultation de la vision",
+          "utilisations": 1
+        },
+        {
+          "tradition": "interdit",
+          "nom": "désossage",
+          "utilisations": 1
+        },
+        {
+          "tradition": "interdit",
+          "nom": "vivisection",
+          "utilisations": 1
         }
       ]
     },
@@ -2572,10 +2649,20 @@ export const BESTIAIRE_ATL = Object.freeze(
         "allonge": 0,
         "talents": [
           {
-            "nom": "Pistolet (portée courte) +1 avec 2 avantages (3d6) Enflammer",
+            "nom": "Enflammer",
             "texte": "Une cible inflammable prend feu (voir L’Ombre du seigneur Démon, page 203)"
           }
         ]
+      },
+      {
+        "nom": "Pistolet",
+        "type": "distance",
+        "portee": "courte",
+        "bonus": 1,
+        "avantages": 2,
+        "degats": "3d6",
+        "extra20": null,
+        "allonge": 0
       }
     ],
     "attaquesSpeciales": [
@@ -3009,7 +3096,8 @@ export const BESTIAIRE_ATL = Object.freeze(
         "avantages": 0,
         "degats": "3d6",
         "extra20": null,
-        "allonge": 0
+        "allonge": 0,
+        "notes": "melee"
       }
     ],
     "attaquesSpeciales": [],
@@ -3269,7 +3357,7 @@ export const BESTIAIRE_ATL = Object.freeze(
         "bonus": 6,
         "avantages": 3,
         "degats": "2d6",
-        "extra20": "la cible est saisie",
+        "extra20": "la cible est sai- sie",
         "allonge": 0
       }
     ],
@@ -3363,10 +3451,6 @@ export const BESTIAIRE_ATL = Object.freeze(
       {
         "nom": "Brûlé par le soleil",
         "texte": "Lucian subit 2d6 dégâts s’il se trouve dans une zone éclairée par la lumière du soleil."
-      },
-      {
-        "nom": "Certaines des rumeurs concernant Lucian sont vraies",
-        "texte": "Il réunit effectivement une armée de soldats esclaves et de mercenaires grâce à la vaste fortune amassée par sa famille au cours des siècles. Il cherche à disposer de suffisamment de troupes pour conquérir le Vieil Édène et l’occuper. Cependant, il n’est pas un descendant de Lucian ; il est le premier Lucian. Peu de temps après son arrivée à Dis, il a rencontré un seigneur vampire qui l’a convaincu de lui remettre sa femme et ses enfants contre le don de la vie éternelle. Désormais lui-même un vampire, il a passé les cinq cents dernières années depuis la guerre civile à bâtir discrètement un empire marchand dont il pourrait utiliser les ressources pour se venger. Caécras sombrant dans le chaos, il pense que plus rien ni personne ne peut l’empêcher de reprendre non seulement Heiropha, mais aussi le Vieil Édène... et peut-être d’autres régions."
       }
     ],
     "adversaireEpique": false,

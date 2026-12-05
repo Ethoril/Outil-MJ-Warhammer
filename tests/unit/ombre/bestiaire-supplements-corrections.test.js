@@ -303,3 +303,64 @@ test('SEC p. 127 : Éfrit — traits et Épée enflammée imprimés sous le Porc
     assert.deepEqual(attaquesDe(e), [A('Épée enflammée', 'melee', null, 7, 1, '3d6 + 1 plus 2d6 du feu')], 'attaques de l’Éfrit');
     assert.deepEqual(noms(e.attaquesSpeciales), ['Double attaque', 'Feux de l’Enfer'], 'attaques spéciales de l’Éfrit');
   });
+
+// ---------------------------------------------------------------------------
+// ATL — Atlas du Seigneur Démon (OSD_04)
+// ---------------------------------------------------------------------------
+
+test('ATL p. 75 : Druselle — Horreur inconcevable complète, Voir la magie, Défense contre les sorts, Vulnérabilité au fer',
+  { skip: SKIP }, () => {
+    const c = fiche('ATL', 'DRUSELLE, LA SORCIÈRE DES MERS', 75);
+    assert.ok(c, 'Druselle p. 75 absente');
+    // OSD_04…txt l. 2392-2393 : « …stupéfait Horreur inconcevable. Quand un être est effrayé par / Druselle à cause du trait… »
+    assert.deepEqual(noms(c.traits), ['Horreur inconcevable', 'Voir la magie', 'Défense contre les sorts', 'Vulnérabilité au fer'], 'traits');
+    assert.ok(c.traits[0].texte.endsWith('il est également contraint jusqu’à ce qu’il ne soit plus effrayé par la mégère.'), 'texte d’Horreur inconcevable');
+  });
+
+test('ATL p. 21, 22, 59 : Bulgue, Dokke, Phantasme — « Force —, Agilité n… » : Force vide, autres attributs lus', { skip: SKIP }, () => {
+  // OSD_04…txt l. 676 (Bulgue), 711 (Dokke), 1705 (Phantasme)
+  for (const [nom, page, attendu] of [
+    ['BULGUE', 21, { force: null, agilite: 13, intellect: 11, volonte: 13 }],
+    ['DOKKE', 22, { force: null, agilite: 11, intellect: 10, volonte: 12 }],
+    ['PHANTASME', 59, { force: null, agilite: 16, intellect: 13, volonte: 13 }]
+  ]) {
+    const c = fiche('ATL', nom, page);
+    assert.ok(c, `${nom} p. ${page} absent`);
+    assert.deepEqual(c.attributs, attendu, `attributs de ${nom}`);
+  }
+});
+
+test('ATL p. 59 : Phantasme — Toucher l’âme (Possession) et Assaut télékinétique', { skip: SKIP }, () => {
+  const c = fiche('ATL', 'PHANTASME', 59);
+  assert.ok(c, 'Phantasme p. 59 absent');
+  // OSD_04…txt l. 1709-1711 : « Toucher l’âme (mêlée) +6 avec 1 avantage contre l’Agilité de la cible (6d6 plus Possession) » …
+  // « Assaut télékinétique (portée courte) +3 avec 1 avantage (4d6) »
+  assert.deepEqual(attaquesDe(c), [
+    A('Toucher l’âme', 'melee', null, 6, 1, '6d6 plus Possession', { talents: ['Possession'] }),
+    A('Assaut télékinétique', 'distance', 'courte', 3, 1, '4d6')
+  ], 'attaques');
+});
+
+test('ATL p. 52 : Roi Corvée — « Épée à deux mains (mêlée) +6 avec 1 avantage (5d6 plus 1d6 sur un jet d’attaque de 20+) »', { skip: SKIP }, () => {
+  const c = fiche('ATL', 'ROI CORVÉE', 52);
+  assert.ok(c, 'Roi Corvée p. 52 absent');
+  // OSD_04…txt l. 1559-1560 (attaque coupée sur deux lignes)
+  assert.deepEqual(attaquesDe(c), [A('Épée à deux mains', 'melee', null, 6, 1, '5d6', { extra20: '1d6' })], 'attaques');
+});
+
+test('ATL p. 118 : Ugran — « Charge du taureau » d’un seul tenant (pas d’entrée « Vitesse »), 7 sorts', { skip: SKIP }, () => {
+  const c = fiche('ATL', 'UGRAN LE MANGEUR D’ENFANTS', 118);
+  assert.ok(c, 'Ugran p. 118 absent');
+  // OSD_04…txt l. 3399-3400 : « Charge du taureau. Ugran se déplace jusqu’à deux fois sa / Vitesse. À n’importe quel moment… »
+  assert.deepEqual(noms(c.attaquesSpeciales), ['Balayage mortel', 'Charge du taureau'], 'attaques spéciales');
+  assert.ok(c.attaquesSpeciales[1].texte.startsWith('Ugran se déplace jusqu’à deux fois sa Vitesse. À n’importe quel moment'), 'texte de Charge du taureau');
+  // l. 3405-3406 : « Interdit sculpter la chair (4), soumission (2), langue de serpent (2), visage effroyable (1), occultation de la vision (1), désossage (1), vivisection (1) »
+  assert.deepEqual(c.magie.sorts.map(s => s.nom), ['sculpter la chair', 'soumission', 'langue de serpent', 'visage effroyable', 'occultation de la vision', 'désossage', 'vivisection'], 'sorts');
+});
+
+test('ATL p. 165 : Lucian — la prose « Certaines des rumeurs concernant Lucian sont vraies. … » n’est pas une fin du round', { skip: SKIP }, () => {
+  const c = fiche('ATL', 'LUCIAN', 165);
+  assert.ok(c, 'Lucian p. 165 absent');
+  // OSD_04…txt l. 4874-4876
+  assert.deepEqual(noms(c.finDuRound), ['Brûlé par le soleil'], 'fin du round');
+});

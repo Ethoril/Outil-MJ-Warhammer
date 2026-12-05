@@ -491,7 +491,17 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     const condE = opts.traitsColles && cls[i] === 'prose' && /^[A-ZÀ-Þ][^.]{1,70}\.$/.test(l)
       && cls[i + 1] === 'prose' && /^[A-ZÀ-Þ]/.test(brutes[i + 1].l) && cls[i + 2] === 'section';
     if (condE) { const lt = l + ' ' + brutes[i + 1].l; fusionnees.push({ l: lt, cls: classer(lt, null), p }); i++; continue; }
-    if (condA || condB || condD) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
+    //  (f) suite d'une ligne non terminée commençant par le nom de la créature (« …malade, stupéfait Horreur
+    //      inconcevable. Quand un être est effrayé par » / « Druselle à cause du trait terrifiant… », ATL p. 75,
+    //      OSD_04…txt l. 2392-2393) : la ligne est recollée, les traits collés sont découpés ensuite
+    const premierMot = cr.nom.split(/[ ,]/)[0];
+    const condF = opts.traitsColles && cls[i] === 'prose' && apres && !/[.!?…;,]$/.test(dernier.l)
+      && premierMot.length >= 4 && l.startsWith(premierMot + ' ') && /^[a-zà-ÿœæ]/.test(l.slice(premierMot.length + 1));
+    //  (g) mot de statistique pris pour un nom d'entrée après une ligne non terminée (« Charge du taureau. Ugran
+    //      se déplace jusqu’à deux fois sa » / « Vitesse. À n’importe quel moment… », ATL p. 118, OSD_04…txt l. 3399-3400)
+    const condG = opts.traitsColles && cls[i] === 'trait' && apres && dernier.cls === 'trait' && !/[.!?…;,]$/.test(dernier.l)
+      && /^(?:Vitesse|Santé|Défense|Force|Agilité|Intellect|Volonté|Perception)\. /.test(l);
+    if (condA || condB || condD || condF || condG) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
     else if (condC) fusionnees[fusionnees.length - 1] = /-$/.test(dernier.l)
       ? { l: dernier.l.slice(0, -1) + l, cls: dernier.cls, p: dernier.p }
       : { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
@@ -523,7 +533,13 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     if (/\d$/.test(nom)) return true;
     const sansAccents = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     // nom de la créature suivi d'un autre mot : « Dessécher. Le desséché… » (ARC p. 141) reste une entrée
-    return sansAccents(nom).startsWith(sansAccents(cr.nom) + ' ');
+    if (sansAccents(nom).startsWith(sansAccents(cr.nom) + ' ')) return true;
+    // phrase d'au moins 5 mots qui nomme la créature au milieu (« Certaines des rumeurs concernant Lucian sont
+    // vraies. Il réunit… », prose d'aventure après la FIN DU ROUND, ATL p. 165, OSD_04…txt l. 4876) ; un nom
+    // d'entrée qui finit par la créature reste une entrée (« Souffle bleu de la Dame », Dame Béatra, AT2)
+    const mots = nom.split(/\s+/);
+    const premier = cr.nom.split(/[ ,]/)[0];
+    return mots.length >= 5 && premier.length >= 4 && mots.slice(1, -1).includes(premier);
   };
   const ajoutTrait = entree => {
     // talent rattaché à l'attaque dont les dégâts ou le 20+ citent son nom (et non à la dernière lue)
