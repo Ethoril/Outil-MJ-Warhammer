@@ -400,7 +400,7 @@ function controler() {
   }
   for (const r of [7, 8, 9, 10]) {
     if (parRang(r) !== 42) erreurs.push(`rang ${r} : ${parRang(r)} sorts au lieu de 42`);
-    for (const t of TRADITIONS) {
+    for (const t of TRADITIONS.filter((x) => x.livre === 'LDB' || x.livre === 'PHI')) { // le Sang (ARC) n'a pas de sort dans PHI
       if (sorts.filter((s) => s.rang === r && s.tradition === t.id).length !== 1) {
         erreurs.push(`tradition ${t.id} : ${sorts.filter((s) => s.rang === r && s.tradition === t.id).length} sort de rang ${r} au lieu de 1`);
       }

@@ -10,17 +10,19 @@
  */
 
 // ---------------------------------------------------------------------------
-// Traditions (LDB p. 111 ; Philosophie occulte p. 6)
+// Traditions (LDB p. 111 ; Philosophie occulte p. 6 ; Arcanes p. 132)
 // ---------------------------------------------------------------------------
 
 const T = (id, libelle, attribut, magieNoire = false, livre = 'LDB', page = 111) =>
   Object.freeze({ id, libelle, attribut, magieNoire, livre, page });
 
 /**
- * Les 42 traditions de la magie, chacune avec son attribut de lancement ('intellect' ou
- * 'volonte') et son livre d'origine : les 31 du livre de base (LDB, p. 111) et les 11
- * ajoutées par Philosophie occulte (PHI, p. 6). La magie noire (`magieNoire: true`) :
- * Interdit, Malédiction, Nécromancie (LDB p. 111) ; Démence, Démonologie, Mort (PHI p. 6).
+ * Les 43 traditions de la magie, chacune avec son attribut de lancement ('intellect' ou
+ * 'volonte') et son livre d'origine : les 31 du livre de base (LDB, p. 111), les 11
+ * ajoutées par Philosophie occulte (PHI, p. 6) et la tradition mineure du Sang (ARC,
+ * p. 132 ; attribut au choix du lanceur : Intellect ou Volonté, d’où `attribut: null`).
+ * La magie noire (`magieNoire: true`) : Interdit, Malédiction, Nécromancie (LDB p. 111) ;
+ * Démence, Démonologie, Mort (PHI p. 6).
  */
 export const TRADITIONS = Object.freeze([
   T('arcanique', 'Arcanique', 'intellect'),
@@ -65,10 +67,12 @@ export const TRADITIONS = Object.freeze([
   T('mort', 'Mort', 'volonte', true, 'PHI', 6),
   T('ordre', 'Ordre', 'volonte', false, 'PHI', 6),
   T('spiritualisme', 'Spiritualisme', 'volonte', false, 'PHI', 6),
-  T('telekinesie', 'Télékinésie', 'volonte', false, 'PHI', 6)
+  T('telekinesie', 'Télékinésie', 'volonte', false, 'PHI', 6),
+  // Tradition mineure de Sang (ARC p. 132) : lancée avec l’Intellect ou la Volonté au choix
+  T('sang', 'Sang', null, false, 'ARC', 132)
 ]);
 
-/** Retrouve une tradition par son id ; null si l'id est inconnu (LDB p. 111 ; PHI p. 6). */
+/** Retrouve une tradition par son id ; null si l'id est inconnu (LDB p. 111 ; PHI p. 6 ; ARC p. 132). */
 export function traditionDe(id) {
   return TRADITIONS.find((t) => t.id === id) || null;
 }
