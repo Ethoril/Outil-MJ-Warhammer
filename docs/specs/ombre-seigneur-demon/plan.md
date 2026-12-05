@@ -87,3 +87,11 @@ Texte des livres : `pdftotext` 4.00 (Git) sans `-layout` pour la vérification (
 | Spec et plan | Claude | ce dossier |
 | Relecture du cadrage | **Neon** (Gemini 4 Neon High, 7 min) | 16 constats, contrôlés dans le livre et intégrés (Adversaire épique, Deux têtes, Contraint, armures, Terrifiant, à terre, Nuée, bornes du bestiaire, lots `seance.js`, découpe de la rencontre, dépendances, trois questions) |
 | Contre-vérification de fidélité | Claude, script | 50 renvois de pages de la spec relus dans le texte du livre, 50 justes (3 faux négatifs du script contrôlés à la main) |
+
+## 7. Qui a fait quoi pendant les lots, talents (04-05/12/2026)
+
+| Lot | Tests d'acceptation | Code | Contre-vérification | Corrections |
+|---|---|---|---|---|
+| O5f voies et talents | Claude | Mistral Large 4 (extracteur et classement) | Team Opus : extraction ~9 %, classement ~15 % d'erreurs | Claude (tests), Mistral (code) |
+| O6e moteur des talents | Claude | Mistral Large 4 | Team Opus : 7 bugs, 3 écarts au livre | lot O6h : Claude (10 tests unitaires et un parcours navigateur, rouges d'abord), Mistral Large 4 (3 sessions), Claude (relecture, fusion) |
+| O8c interface des talents | Claude (parcours navigateur) | Mistral Large 4 | Team Opus : 3 défauts d'interface | lot O6h |
