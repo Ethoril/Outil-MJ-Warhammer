@@ -8,7 +8,7 @@ const RACINE = 'https://ethoril.github.io/WFRP-Outil-MJ/';
 
 test('CA12 — chaque jeu a un id, un nom, une page, une base et un préfixe ; le tout est figé', () => {
   assert.ok(Object.isFrozen(JEUX));
-  assert.deepEqual(JEUX.map(jeu => jeu.id), ['warhammer', 'cthulhu', 'imperium']);
+  assert.deepEqual(JEUX.map(jeu => jeu.id), ['warhammer', 'cthulhu', 'imperium', 'ombre']);
   for (const jeu of JEUX) {
     assert.ok(Object.isFrozen(jeu), `${jeu.id} figé`);
     for (const champ of ['id', 'nom', 'page', 'base', 'prefixe']) assert.equal(typeof jeu[champ], 'string', `${jeu.id}.${champ}`);
