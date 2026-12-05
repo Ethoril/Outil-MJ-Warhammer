@@ -63,14 +63,31 @@ const estTalentDeListe = nom => /^Talents?\s+de\s+/i.test(String(nom ?? ''));
 function talentsDeVoie(voieId, niveau) {
   const voie = voieDe(voieId);
   if (!voie) return [];
-  const liste = [];
+  const atteints = [];
   for (const n of voie.niveaux ?? []) {
     if (!Number.isInteger(niveau) || n.niveau > niveau) continue;
-    for (const t of n.talents ?? []) {
-      if (estTalentDeListe(t.nom)) liste.push({ nom: t.nom, page: n.page, liste: voie });
-      else liste.push({ cle: `${voieId}/${n.niveau}/${t.nom}`, nom: t.nom, page: n.page });
+    for (const t of n.talents ?? []) atteints.push({ t, n });
+  }
+  // « X remplace le talent Y » (Imprécation renforcée, p. 68) : Y n'est plus listé
+  const remplaces = new Set(atteints.map(({ t }) => String(t.texte ?? '').match(/remplace le talent ([^.]+?)\./)?.[1]).filter(Boolean));
+  const liste = [];
+  let choix = null;
+  for (const { t, n } of atteints) {
+    if (estTalentDeListe(t.nom)) {
+      // un « Talent de <voie> » = 1 choix ; « Choisissez deux » (Talents de voleur, p. 76) = 2
+      const nombre = /Choisissez deux/i.test(String(t.texte ?? '')) ? 2 : 1;
+      if (choix) choix.quota += nombre;
+      else choix = { nom: t.nom, page: n.page, liste: voie, quota: nombre };
+      continue;
+    }
+    if (remplaces.has(t.nom)) continue;
+    liste.push({ cle: `${voieId}/${n.niveau}/${t.nom}`, nom: t.nom, page: n.page });
+    // « un des effets suivants » : toutes les options de la liste sont acquises (Imprécation renforcée, p. 68)
+    if (/un des effets suivants/.test(String(t.texte ?? ''))) {
+      for (const l of voie.listes ?? []) for (const lt of l.talents ?? []) liste.push({ cle: `${voieId}/liste/${lt.nom}`, nom: lt.nom, page: l.page });
     }
   }
+  if (choix) liste.push(choix);
   return liste;
 }
 
@@ -536,9 +553,16 @@ function lancerInterface() {
         if (!voies[rang]) continue;
         for (const t of talentsDeVoie(voies[rang], niveau)) if (t.cle && !talents.includes(t.cle)) talents.push(t.cle);
       }
+      // talents au choix, dans la limite du nombre de choix que donnent les niveaux atteints
+      const quotas = new Map();
+      for (const rang of RANGS_VOIES) {
+        const c = voies[rang] ? talentsDeVoie(voies[rang], niveau).find(t => t.quota) : null;
+        if (c) quotas.set(voies[rang], c.quota);
+      }
       for (const cle of f.getAll('talent-liste').map(String)) {
         const voieId = cle.match(/^([^/]+)\/liste\//)?.[1];
-        if (RANGS_VOIES.some(rang => voies[rang] === voieId) && !talents.includes(cle)) talents.push(cle);
+        const reste = quotas.get(voieId) ?? 0;
+        if (reste > 0 && !talents.includes(cle)) { talents.push(cle); quotas.set(voieId, reste - 1); }
       }
     }
     return {
@@ -596,12 +620,17 @@ function lancerInterface() {
       const lignes = [];
       for (const t of talents) {
         if (t.liste) {
+          // plafond : au-delà de `quota` cases cochées, les autres sont désactivées
+          const cles = (t.liste.listes ?? []).flatMap(l => (l.talents ?? []).map(lt => `${voieId}/liste/${lt.nom}`));
+          const retenues = cles.filter(c => coches.has(c)).slice(0, t.quota);
+          const plein = retenues.length >= t.quota;
           const choix = (t.liste.listes ?? []).map(liste =>
             `<li class="liste-talents"><strong>${esc(liste.nom)} (p. ${liste.page})</strong><ul>${(liste.talents ?? []).map(lt => {
               const cle = `${voieId}/liste/${lt.nom}`;
-              return `<li><label><input type="checkbox" name="talent-liste" value="${esc(cle)}"${coches.has(cle) ? ' checked' : ''}> ${esc(lt.nom)}</label></li>`;
+              const coche = retenues.includes(cle);
+              return `<li><label><input type="checkbox" name="talent-liste" value="${esc(cle)}"${coche ? ' checked' : ''}${plein && !coche ? ' disabled' : ''}> ${esc(lt.nom)}</label></li>`;
             }).join('')}</ul></li>`).join('');
-          lignes.push(`<li>${esc(t.nom)} (p. ${t.page}) :<ul>${choix || '<li>aucun talent au choix</li>'}</ul></li>`);
+          lignes.push(`<li>${esc(t.nom)} (p. ${t.page}) : ${retenues.length} sur ${t.quota} au choix<ul>${choix || '<li>aucun talent au choix</li>'}</ul></li>`);
         } else {
           lignes.push(`<li>${esc(t.nom)} — p. ${t.page}</li>`);
         }

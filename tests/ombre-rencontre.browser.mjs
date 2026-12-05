@@ -196,6 +196,33 @@ async function edition(browser, origin, port) {
   await expect(form.locator('input[name=talent-liste][value="roublard/liste/Attaque sournoise"]')).toBeChecked();
   await form.getByRole('button', { name: 'Annuler' }).click();
 
+  // Plafond des talents au choix : roublard 2 donne 1 talent de roublard ; voleur 3 donne deux talents de voleur
+  // (« Choisissez deux », p. 76) ; une fois le plafond atteint, les autres cases sont désactivées. Imprécateur 6 :
+  // Imprécation renforcée donne toutes ses options et remplace Imprécation (p. 68).
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  form = page.locator('#form-profil');
+  await form.locator('[name=kind]').selectOption('PJ');
+  await form.locator('[name=voie-novice]').selectOption('roublard');
+  await form.locator('[name=voie-expert]').selectOption('voleur');
+  await form.locator('[name=niveau]').fill('3');
+  const roub = form.locator('input[name=talent-liste][value^="roublard/liste/"]');
+  await expect(roub).toHaveCount(4);
+  await roub.nth(0).check();
+  for (let i = 1; i < 4; i++) await expect(roub.nth(i)).toBeDisabled();
+  const vol = form.locator('input[name=talent-liste][value^="voleur/liste/"]');
+  await expect(vol).toHaveCount(8);
+  await vol.nth(0).check();
+  await vol.nth(1).check();
+  await expect(vol.nth(2)).toBeDisabled();
+  await vol.nth(1).uncheck();
+  await expect(vol.nth(2)).toBeEnabled();
+  await form.locator('[name=voie-expert]').selectOption('imprecateur');
+  await form.locator('[name=niveau]').fill('6');
+  await expect(form.locator('#talents-profil')).toContainText('Sort amplifié');
+  await expect(form.locator('input[name=talent-liste][value^="imprecateur/liste/"]')).toHaveCount(0);
+  await expect(form.locator('#talents-profil')).not.toContainText(/Imprécation —/);
+  await form.getByRole('button', { name: 'Annuler' }).click();
+
   // Guerrier niveau 3 avec Peau de fer (berserker 3) : bascule d'état sur la ligne du participant.
   await page.getByRole('button', { name: 'Nouveau profil' }).click();
   form = page.locator('#form-profil');
