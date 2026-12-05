@@ -348,6 +348,27 @@ function reparerEffetsDeplaces() {
 }
 reparerEffetsDeplaces();
 
+/**
+ * Textes absents de l'extraction (`pdftotext` ne rend pas le haut de la colonne droite de la page PDF 77),
+ * relevés à la main par Claude sur l'image de la page (pdftoppm, 05/12/2026). Seul cas connu.
+ */
+const COMPLEMENTS_IMAGE = Object.freeze({
+  'sorcier-flammes-ensorcelees': Object.freeze({
+    page: 75,
+    effetSuite: 'pouvez la déplacer de 10 m et attaquer une créature située à 1 m d’elle. Effectuez un jet d’attaque d’Intellect ou de Volonté contre l’Agilité de la cible. En cas de succès, elle subit 2d6 dégâts.',
+    jet20: 'La cible subit 1d6 dégâts supplémentaires.'
+  })
+});
+
+/**
+ * « Jet d’attaque 20+ » imprimé hors de son bloc : sur la page PDF 132 (p. 130), celui d'Odieuse défécation
+ * (bas de la colonne gauche) est lu après le 20+ d'Occultation de la vision (bas de la colonne droite) ;
+ * l'extracteur ne garde que le premier 20+ d'un bloc. Vérifié par Claude sur l'image de la page.
+ */
+const JET20_DEPLACES = Object.freeze({
+  'interdit-odieuse-defecation': 'La cible subit 1d6 dégâts supplémentaires.'
+});
+
 const sorts = blocs.map((s) => {
   const nom = nomPropre(s.nomCaps);
   const id = `${s.tradition || s.voie}-${slug(nom)}`;
@@ -371,6 +392,25 @@ const sorts = blocs.map((s) => {
     aura: calculerAura(s.zone, s.effet),
     source: { livre: 'LDB', page: s.page }
   };
+}).map((sort) => {
+  // Une entrée (Déclenché, Sacrifice, Permanence) coupée par un trait d'union en fin de colonne : sa suite,
+  // en minuscule, a été lue comme un paragraphe de l'effet (Poignard mental, p. 142). On la recolle.
+  for (const champ of ['declenche', 'sacrifice', 'permanence']) {
+    const v = sort[champ];
+    const coupe = /[-\u2010\u2011\u00ad]\s*$/;
+    if (!v || !coupe.test(v) || !sort.effet) continue;
+    const paras = sort.effet.split('\n');
+    const k = paras.findIndex(x => /^\p{Ll}/u.test(x));
+    if (k < 0) continue;
+    sort[champ] = v.replace(coupe, '') + paras[k];
+    paras.splice(k, 1);
+    sort.effet = paras.join('\n');
+  }
+  return sort;
+}).map((sort) => (JET20_DEPLACES[sort.id] && !sort.jet20 ? { ...sort, jet20: JET20_DEPLACES[sort.id] } : sort)).map((sort) => {
+  const c = COMPLEMENTS_IMAGE[sort.id];
+  if (!c) return sort;
+  return { ...sort, effet: `${sort.effet} ${c.effetSuite}`, jet20: sort.jet20 ?? c.jet20, source: { ...sort.source, complementImage: true } };
 });
 
 // ---------------------------------------------------------------------------

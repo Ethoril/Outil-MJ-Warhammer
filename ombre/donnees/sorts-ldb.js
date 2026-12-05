@@ -63,15 +63,16 @@ export const SORTS_LDB = Object.freeze([
       "type": "concentration",
       "max": "jusqu’à 1 min"
     },
-    "effet": "Pendant toute la durée de ce sort, vous devenez invisible et une sphère de flammes vertes apparaît centrée sur un point à portée de votre allonge. Quand l’effet se termine, vous vous téléportez sur un espace libre de votre choix dans un rayon de 1 m autour de la boule de flammes. Quand vous lancez ce sort, et à chaque fois que vous utilisez une action pour vous concentrer dessus, vous",
+    "effet": "Pendant toute la durée de ce sort, vous devenez invisible et une sphère de flammes vertes apparaît centrée sur un point à portée de votre allonge. Quand l’effet se termine, vous vous téléportez sur un espace libre de votre choix dans un rayon de 1 m autour de la boule de flammes. Quand vous lancez ce sort, et à chaque fois que vous utilisez une action pour vous concentrer dessus, vous pouvez la déplacer de 10 m et attaquer une créature située à 1 m d’elle. Effectuez un jet d’attaque d’Intellect ou de Volonté contre l’Agilité de la cible. En cas de succès, elle subit 2d6 dégâts.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
-    "jet20": null,
+    "jet20": "La cible subit 1d6 dégâts supplémentaires.",
     "aura": null,
     "source": {
       "livre": "LDB",
-      "page": 75
+      "page": 75,
+      "complementImage": true
     }
   },
   {
@@ -3789,7 +3790,7 @@ export const SORTS_LDB = Object.freeze([
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
-    "jet20": null,
+    "jet20": "La cible subit 1d6 dégâts supplémentaires.",
     "aura": null,
     "source": {
       "livre": "LDB",
@@ -6613,8 +6614,8 @@ export const SORTS_LDB = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Faites un jet d’attaque d’Intellect contre l’Intellect de la cible. Sur un succès, elle subit 1d6 + 6 dégâts.\nclenchée pour lancer ce sort, mais en cas de succès, la cible reçoit seulement la moitié des dégâts.",
-    "declenche": "À votre tour, vous pouvez utiliser une action dé-",
+    "effet": "Faites un jet d’attaque d’Intellect contre l’Intellect de la cible. Sur un succès, elle subit 1d6 + 6 dégâts.",
+    "declenche": "À votre tour, vous pouvez utiliser une action déclenchée pour lancer ce sort, mais en cas de succès, la cible reçoit seulement la moitié des dégâts.",
     "sacrifice": null,
     "permanence": null,
     "jet20": "La cible subit 1d6 dégâts supplémentaires.",

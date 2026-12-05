@@ -25,6 +25,7 @@
  * le parse normal a laissées de côté. Aucun texte n'est réécrit.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { SORTS_LDB } from '../../ombre/donnees/sorts-ldb.js';
 
 // ---------------------------------------------------------------------------
 // Arguments
@@ -181,7 +182,11 @@ function parseAttaques(s, cr, etat) {
     const [, nom, parenthese, bonus, compte, nature, degatsBruts, apres] = m;
     const attaque = { nom: nom.trim(), type: 'melee', portee: null, bonus: Number(bonus), avantages: 0, degats: '', extra20: null, allonge: 0 };
     const portee = (parenthese || '').match(/portée (courte|moyenne|longue|extrême)/);
-    if (portee) { attaque.type = 'distance'; attaque.portee = portee[1]; }
+    if (portee) {
+      // « mêlée ou portée courte » : l’arme se maniée au corps à corps ET peut être lancée à portée courte
+      if (/mêlée/.test(parenthese || '')) attaque.portee = portee[1];
+      else { attaque.type = 'distance'; attaque.portee = portee[1]; }
+    }
     for (const part of (parenthese || '').split(';').map(x => x.trim()).filter(Boolean).slice(1)) {
       const al = part.match(/allonge \+(\d+)/);
       if (al) attaque.allonge = Number(al[1]);
@@ -196,10 +201,16 @@ function parseAttaques(s, cr, etat) {
     if (m20) { // « plus X sur un jet d'attaque 20+ » → extra20, le reste dans degats
       const clause = m20[1].trim();
       const suite = m20[2].trim();
+      // « X sur un jet d’attaque 20+ » garde « et » à l’intérieur de X (« Saisir et mordre ») :
+      // on coupe d’abord sur « plus » / « ou », et sur « et » seulement s’il n’y en a pas.
       let idx = -1, sep = '';
-      for (const s2 of [' plus ', ' et ', ' ou ', ', ou ']) {
+      for (const s2 of [' plus ', ', ou ', ' ou ']) {
         const j = clause.lastIndexOf(s2);
         if (j > idx) { idx = j; sep = s2; }
+      }
+      if (idx < 0) {
+        const j = clause.lastIndexOf(' et ');
+        if (j >= 0) { idx = j; sep = ' et '; }
       }
       if (idx >= 0) {
         attaque.extra20 = clause.slice(idx + sep.length).trim() + (suite ? ' ' + suite : '');
@@ -209,7 +220,7 @@ function parseAttaques(s, cr, etat) {
         degats = '';
       }
     }
-    attaque.degats = degats;
+    attaque.degats = degats.replace(/,\s*$/, ''); // « 2d6 + 1, ou 2d6 + 13 sur un jet d’attaque 20+ »
     cr.attaques.push(attaque);
     reste = apres.trim();
     if (reste.startsWith(';')) { attaque.texte = reste.slice(1).trim(); reste = ''; continue; }
@@ -309,7 +320,7 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     deuxTetes: false,
     source: { livre: sigleLivre, page: marqueur.p - OFFSET }
   };
-  const etat = { section: null, tradition: null, termine: false, notes: [], dernierCls: null };
+  const etat = { section: null, tradition: null, termine: false, notes: [], dernierCls: null, dernierEntry: null, runs: [] };
 
   // 1) lignes de stats collées découpées ; suite collée au \b du marqueur (« …\bDIFFICULTÉ 5 »)
   //    chaque morceau garde sa page PDF (utilisée par les corrections « reprendre »)
@@ -325,7 +336,9 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
   // 3) recollage des lignes coupées en cours de phrase :
   //    (a) ligne commençant par une minuscule après une ligne non terminée ;
   //    (b) phrase commençant par une capitale et terminée, continuant une ligne d'attaque, lorsqu'une
-  //        section suit plus loin dans la fiche (ex. « En cas d’échec, elle obtient 1 point de Folie. » avant MAGIE).
+  //        section suit plus loin dans la fiche (ex. « En cas d’échec, elle obtient 1 point de Folie. » avant MAGIE) ;
+  //    (c) nom de sort repris en début de ligne suivante dans une liste MAGIE (« vision / arcanique »,
+  //        « fantasmago- / rie ») : on recolle à la ligne précédente, sans le trait d’union.
   const fusionnees = [];
   for (let i = 0; i < brutes.length; i++) {
     const { l, p } = brutes[i];
@@ -334,11 +347,15 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     const condA = cls[i] === 'prose' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ(«“]/.test(l);
     const condB = cls[i] === 'prose' && dernier !== undefined && dernier.cls === 'attaque'
       && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && sectionPlusTard[i];
+    const condC = cls[i] === 'sort' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ’'\-]/.test(l);
     if (condA || condB) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
+    else if (condC) fusionnees[fusionnees.length - 1] = /-$/.test(dernier.l)
+      ? { l: dernier.l.slice(0, -1) + l, cls: dernier.cls, p: dernier.p }
+      : { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
     else fusionnees.push({ l, cls: cls[i], p });
   }
 
-  // 3) parsing ligne à ligne ; la fiche s'arrête à la prose de la créature suivante
+  // 4) parsing ligne à ligne ; la fiche s'arrête à la prose de la créature suivante
   const conteneur = () => {
     switch (etat.section) {
       case 'ATTAQUES SPÉCIALES': return 'attaquesSpeciales';
@@ -349,29 +366,37 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     }
   };
   let clsPrecedente = null;
+  let run = null; // entrées consécutives sous un même en-tête de section (owner décidé par le sujet)
+  const fermeRun = () => { if (run && run.entries.length) etat.runs.push(run); run = null; };
   const ajoutTrait = entree => {
-    // talent rattaché à l'attaque précédente (dans OPTIONS D'ATTAQUE, ou juste après une attaque d'ATTAQUES SPÉCIALES)
+    // talent rattaché à l'attaque dont les dégâts ou le 20+ citent son nom (et non à la dernière lue)
     const apresAttaque = etat.section && (etat.section.startsWith('OPTIONS')
       || (etat.section === 'ATTAQUES SPÉCIALES' && clsPrecedente === 'attaque'));
     if (apresAttaque) {
-      const a = cr.attaques[cr.attaques.length - 1];
-      if (a) (a.talents = a.talents || []).push(entree);
-      else cr[conteneur()].push(entree);
-    } else cr[conteneur()].push(entree);
+      const a = cr.attaques.find(x => (`${x.degats || ''} ${x.extra20 || ''}`).includes(entree.nom))
+        ?? cr.attaques[cr.attaques.length - 1];
+      if (a) { (a.talents = a.talents || []).push(entree); etat.dernierEntry = entree; return; }
+    }
+    const liste = conteneur();
+    if (liste) { cr[liste].push(entree); if (run && run.liste === liste) run.entries.push(entree); }
+    etat.dernierEntry = entree;
   };
 
-  for (const f of fusionnees) {
+  let stopIndex = fusionnees.length;
+  for (let i = 0; i < fusionnees.length; i++) {
+    const f = fusionnees[i];
     const l = f.l;
-    if (etat.termine) break;
-    if (opts.pageMax !== undefined && f.p > opts.pageMax) break; // correction « reprendre » : rester sur la page PDF de la fiche
+    if (etat.termine) { stopIndex = i; break; }
+    if (opts.pageMax !== undefined && f.p > opts.pageMax) { stopIndex = i; break; } // correction « reprendre » : rester sur la page PDF de la fiche
     const cls = classer(l, etat.section);
     if (cls === 'prose' || cls === 'marqueur') {
       // correction « reprendre » : sauter la prose pour récupérer les entrées imprimées après (même page PDF)
       if (cls === 'prose' && opts.reprendreApresProse) continue;
+      stopIndex = i;
       break;
     }
     // descripteur attendu en tête de fiche (avant ou après la DIFFICULTÉ, ex. Oculus) ; ailleurs c'est de la prose
-    if (cls === 'descripteur' && !(etat.dernierCls === null || etat.dernierCls === 'diff')) break;
+    if (cls === 'descripteur' && !(etat.dernierCls === null || etat.dernierCls === 'diff')) { stopIndex = i; break; }
     clsPrecedente = etat.dernierCls;
     etat.dernierCls = cls;
     if (cls === 'diff') { cr.difficulte = Number(l.replace(/^DIFFICULTÉ /, '')); continue; }
@@ -417,13 +442,15 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     }
     if (cls === 'immunites') { parseImmunites(l, cr); continue; }
     if (cls === 'section') {
+      fermeRun();
       const m = l.match(RE_SECTION);
       etat.section = m[1];
       if (etat.section === 'MAGIE' && !cr.magie) cr.magie = { puissance: null, sorts: [] };
+      run = { liste: conteneur(), entries: [] };
       const reste = m[2].trim();
       if (reste) { // première entrée collée à l'en-tête de section
         const cls2 = classer(reste, etat.section);
-        if (cls2 === 'prose' || cls2 === 'marqueur') { etat.termine = true; break; }
+        if (cls2 === 'prose' || cls2 === 'marqueur') { etat.termine = true; stopIndex = i + 1; break; }
         if (cls2 === 'attaque') parseAttaques(reste, cr, etat);
         else if (cls2 === 'trait') ajoutTrait({ nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] });
         else if (cls2 === 'puissance') {
@@ -444,6 +471,58 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     if (cls === 'attaque') { parseAttaques(l, cr, etat); continue; }
     if (cls === 'trait') { ajoutTrait({ nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] }); continue; }
   }
+  fermeRun();
+
+  // 5) queue de la fiche (après l'arrêt à la prose, avant le marqueur suivant) : une section
+  //    ATTAQUES SPÉCIALES / ACTIONS SPÉCIALES / FIN DU ROUND imprimée en haut de colonne ou de
+  //    page continue la fiche encore incomplète. Ses entrées sont récupérées ici ; si leur sujet
+  //    nomme une autre créature, le run entier est réattribué (voir reattribuerRuns).
+  const continuations = [];
+  let tailSec = null;
+  for (let i = stopIndex; i < fusionnees.length; i++) {
+    const f = fusionnees[i];
+    if (f.l.includes('\x08')) break;
+    if (opts.pageMax !== undefined && f.p > opts.pageMax) break;
+    const l = f.l;
+    const cls = classer(l, tailSec);
+    if (cls === 'section') {
+      fermeRun();
+      tailSec = l.match(RE_SECTION)[1];
+      const liste = (() => { switch (tailSec) {
+        case 'ATTAQUES SPÉCIALES': return 'attaquesSpeciales';
+        case 'ACTIONS SPÉCIALES': return 'actionsSpeciales';
+        case 'FIN DU ROUND': return 'finDuRound';
+        default: return null;
+      } })();
+      run = { liste, entries: [] };
+      if (!liste) avertissements.push(`[${sigleLivre} p. ${f.p - OFFSET}] « ${cr.nom} » : section ${tailSec} dans la queue, ignorée`);
+      const reste = l.match(RE_SECTION)[2].trim();
+      if (reste && liste) { // première entrée collée à l'en-tête de section (ex. « ACTIONS SPÉCIALES Pas du Vide. … »)
+        const cls2 = classer(reste, tailSec);
+        if (cls2 === 'trait') {
+          const entree = { nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] };
+          cr[liste].push(entree); run.entries.push(entree); etat.dernierEntry = entree;
+        } else if (cls2 === 'attaque' && liste === 'attaquesSpeciales') parseAttaques(reste, cr, etat);
+      }
+      continue;
+    }
+    if (cls === 'trait' && tailSec && run && run.liste) {
+      const entree = { nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] };
+      cr[run.liste].push(entree);
+      run.entries.push(entree);
+      etat.dernierEntry = entree;
+      continue;
+    }
+    if (cls === 'attaque' && tailSec === 'ATTAQUES SPÉCIALES') { parseAttaques(l, cr, etat); continue; }
+    if (cls === 'prose' && /^[a-zà-ÿœæ(«“]/.test(l)) {
+      // ligne en minuscule : suite de la dernière entrée restée coupée (celle-ci ou celle de la fiche suivante)
+      if (run && run.entries.length && etat.dernierEntry && !/[.!?…]$/.test(etat.dernierEntry.texte)) etat.dernierEntry.texte += ' ' + l;
+      else continuations.push(l);
+      continue;
+    }
+    if (cls === 'prose') { fermeRun(); tailSec = null; continue; } // prose ordinaire : ferme le run courant
+  }
+  fermeRun();
 
   for (const liste of [cr.traits, cr.attaquesSpeciales, cr.actionsSpeciales, cr.finDuRound]) {
     for (const e of liste) {
@@ -452,7 +531,7 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
     }
   }
   if (etat.notes.length) cr.notes = etat.notes.join(' ; ');
-  return cr;
+  return { cr, continuations, dernierEntry: etat.dernierEntry, runs: etat.runs };
 }
 
 // ---------------------------------------------------------------------------
@@ -461,15 +540,36 @@ function extraireFiche(marqueur, lignesBlock, sigleLivre, opts = {}) {
 
 const creatures = [];
 const avertissements = [];
+const fiches = []; // fiches retenues, dans l’ordre des marqueurs : { k, cr, continuations, dernierEntry, runs }
 for (let k = 0; k < marqueurs.length; k++) {
   const debut = marqueurs[k].i + 1;
   const fin = k + 1 < marqueurs.length ? marqueurs[k + 1].i : lignes.length;
-  const cr = extraireFiche(marqueurs[k], lignes.slice(debut, fin), sigle);
+  const { cr, continuations, dernierEntry, runs } = extraireFiche(marqueurs[k], lignes.slice(debut, fin), sigle);
   if (cr.difficulte === null) { // rôles et archétypes (« AUGMENTEZ SA DIFFICULTÉ… ») : pas des fiches de créatures
     avertissements.push(`[${sigle} p. ${cr.source.page}] « ${cr.nom} » sans DIFFICULTÉ : ignorée`);
     continue;
   }
+  fiches.push({ k, cr, continuations, dernierEntry, runs });
   creatures.push(cr);
+}
+
+// Règle « suite de fiche après une coupure » : une ligne de prose commençant par une minuscule,
+// restée dans la queue d’une fiche (haut de colonne ou de page suivante), est la suite de la
+// dernière entrée restée coupée de la fiche suivante (ex. « …À la fin du » + « prochain round, un
+// nouveau spectre émerge… », p. 257).
+for (let i = 0; i < fiches.length; i++) {
+  const f = fiches[i];
+  if (!f.continuations.length) continue;
+  const next = fiches[i + 1];
+  if (!next || next.k !== f.k + 1) {
+    avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : continuations ignorées (marqueur suivant non retenu) : ${f.continuations.join(' ').slice(0, 60)}…`);
+    continue;
+  }
+  if (next.dernierEntry && !/[.!?…]$/.test(next.dernierEntry.texte)) {
+    next.dernierEntry.texte += ' ' + f.continuations.join(' ');
+  } else {
+    avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : continuations non rattachées (« ${next.cr.nom} » a sa dernière entrée terminée) : ${f.continuations.join(' ').slice(0, 60)}…`);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -482,6 +582,11 @@ for (let k = 0; k < marqueurs.length; k++) {
 // ---------------------------------------------------------------------------
 
 const CORRECTIONS = [
+  {
+    type: 'ecarter',
+    page: 266, creature: 'Vétéran', liste: 'actionsSpeciales', nom: 'Musique de combat',
+    raison: 'p. 266 (PDF 268) : « Musique de combat » appartient au musicien de la section « Personnaliser des créatures » (p. 264-268), imprimée après la fiche du Vétéran ; ce n’est pas une action du Vétéran (vérifié par Claude dans le texte du livre).'
+  },
   {
     type: 'reprendre',
     page: 233, creature: 'Fulgure d’émeraude',
@@ -545,6 +650,24 @@ const CORRECTIONS = [
     vers: 'Ettin', pageVers: 252, listeVers: 'actionsSpeciales',
     raison: 'p. 252 (PDF 254) : « Régurgitation. Quand un ettin subit des dégâts… » (zone de 5 m de rayon, « avec ses deux bouches ») est celle de l\'Ettin, pas de l\'Ogre Cornu (cône de 8 m).'
   },
+  {
+    type: 'deplacer',
+    page: 227, de: 'Petite Créature Artificielle', liste: 'attaquesSpeciales', nom: 'Attaque frénétique',
+    vers: 'Démon Énorme', pageVers: 228, listeVers: 'attaquesSpeciales',
+    raison: 'p. 228 (PDF 230, deux colonnes) : « ATTAQUES SPÉCIALES Attaque frénétique » est imprimé en haut de la colonne 2, avant le bloc du DÉMON ÉNORME ; l\'extraction le place dans le bloc de la Petite Créature Artificielle (p. 227). Le sujet est « le démon » (générique) : la section appartient au démon énorme.'
+  },
+  {
+    type: 'deplacer',
+    page: 227, de: 'Petite Créature Artificielle', liste: 'actionsSpeciales', nom: 'Pas du Vide',
+    vers: 'Démon Énorme', pageVers: 228, listeVers: 'actionsSpeciales',
+    raison: 'p. 228 (PDF 230, deux colonnes) : « ACTIONS SPÉCIALES Pas du Vide » est imprimé en haut de la colonne 2, avec Attaque frénétique, avant le bloc du DÉMON ÉNORME ; l\'extraction le place dans le bloc de la Petite Créature Artificielle (p. 227).'
+  },
+  {
+    type: 'deplacer',
+    page: 233, de: 'Fulgure d’émeraude', liste: 'attaques', nom: 'Épée',
+    vers: 'Esclave des Charniers', pageVers: 233, listeVers: 'attaques',
+    raison: 'p. 233 (PDF 235, deux colonnes) : « OPTIONS D’ATTAQUE Épée (mêlée) +2 avec un avantage (1d6 + 2) » est imprimé en bas de la colonne 1, dans le bloc de l\'Esclave des charniers (qui n\'a pas d\'autre attaque) ; l\'extraction le met dans le bloc du Fulgure d\'émeraude (qui a ses propres Mandibules).'
+  },
 ];
 
 /** Découpe un texte où plusieurs entrées « Nom. texte » sont collées ; les textes sont repris tels quels. */
@@ -568,7 +691,7 @@ function appliquerCorrections() {
     const debut = marqueurs[k].i + 1;
     const fin = k + 1 < marqueurs.length ? marqueurs[k + 1].i : lignes.length;
     const original = creatures[i];
-    const reparse = extraireFiche(marqueurs[k], lignes.slice(debut, fin), sigle, { reprendreApresProse: true, pageMax: c.page + OFFSET });
+    const reparse = extraireFiche(marqueurs[k], lignes.slice(debut, fin), sigle, { reprendreApresProse: true, pageMax: c.page + OFFSET }).cr;
     for (const spec of c.recuperer) {
       for (const e of reparse[spec.liste]) {
         if (e.nom !== spec.nom || (spec.texteContient && !(e.texte || '').includes(spec.texteContient))) continue;
@@ -595,6 +718,13 @@ function appliquerCorrections() {
       dst[c.listeVers].push(src[c.liste].splice(i, 1)[0]);
       continue;
     }
+    if (c.type === 'ecarter') {
+      const cr = trouver(c.creature, c.page);
+      const i = cr ? cr[c.liste].findIndex(e => e.nom === c.nom) : -1;
+      if (i < 0) { avertissements.push(`correction p. ${c.page} : « ${c.nom} » introuvable dans ${c.creature}.${c.liste} (ecarter)`); continue; }
+      cr[c.liste].splice(i, 1);
+      continue;
+    }
     if (c.type === 'traits-colles') {
       const cr = trouver(c.creature, c.page);
       const autres = cr && cr.immunites.autres;
@@ -613,6 +743,80 @@ function appliquerCorrections() {
   }
 }
 appliquerCorrections();
+
+// ---------------------------------------------------------------------------
+// Réattribution par le sujet : un run (entrées consécutives sous un même en-tête
+// de section) dont le texte nomme une autre créature (« le bonnet rouge » dans
+// le Boggart, « le gremlin » dans le Grouilleur ciliaire, « le spectre » dans la
+// Sentinelle macabre) est déplacé en entier chez cette créature.
+// ---------------------------------------------------------------------------
+
+const RE_SUJET = /^(?:l[ea]s? |l’|un |une )([a-zàâçéèêëîïôûùœ’ -]+?)(?= (?:utilise|effectue|peut|subit|est|se |a |mange|attaque|devient|choisit|gagne))/;
+
+/** Sujet étranger à la fiche si le texte commence par « le/la/les/l’/un/une + nom d’une autre créature ». */
+function sujetEtranger(texte, propre, noms) {
+  const m = String(texte || '').toLowerCase().match(RE_SUJET);
+  if (!m) return null;
+  const s = m[1].trim();
+  if (!noms.has(s)) return null;
+  if (propre.includes(s)) return null;
+  if (s.split(' ').some(w => propre.includes(w))) return null;
+  return s;
+}
+
+function reattribuerRuns() {
+  const noms = new Set(creatures.map(c => c.nom.toLowerCase()));
+  for (const f of fiches) {
+    const propre = f.cr.nom.toLowerCase();
+    for (const run of f.runs) {
+      if (!run.liste || !['traits', 'attaquesSpeciales', 'actionsSpeciales', 'finDuRound'].includes(run.liste)) continue;
+      const encoreLa = run.entries.filter(e => f.cr[run.liste].includes(e)); // entrées non déjà déplacées par CORRECTIONS
+      if (!encoreLa.length) continue;
+      let cible = null;
+      for (const e of encoreLa) { cible = sujetEtranger(e.texte, propre, noms); if (cible) break; }
+      if (!cible) continue;
+      const dst = creatures.find(c => c.nom.toLowerCase() === cible);
+      if (!dst) continue;
+      for (const e of encoreLa) {
+        const i = f.cr[run.liste].indexOf(e);
+        if (i >= 0) f.cr[run.liste].splice(i, 1);
+        dst[run.liste].push(e);
+      }
+      avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : entrées « ${run.entries.map(e => e.nom).join(', ')} » déplacées chez « ${dst.nom} » (sujet « ${cible} »)`);
+    }
+  }
+}
+reattribuerRuns();
+
+// ---------------------------------------------------------------------------
+// Autocontrôles : l'extracteur échoue bruyamment si une entrée d'une fiche
+// commence par le nom d'une autre créature, ou si un sort de créature est
+// inconnu du catalogue des sorts.
+// ---------------------------------------------------------------------------
+
+function autocontroles() {
+  const erreurs = [];
+  const noms = new Set(creatures.map(c => c.nom.toLowerCase()));
+  for (const cr of creatures) {
+    const propre = cr.nom.toLowerCase();
+    for (const liste of ['traits', 'attaquesSpeciales', 'actionsSpeciales', 'finDuRound']) {
+      for (const e of cr[liste]) {
+        const s = sujetEtranger(e.texte, propre, noms);
+        if (s) erreurs.push(`sujet étranger : ${cr.nom} (p. ${cr.source.page}), ${liste} « ${e.nom} » commence par « ${s} »`);
+      }
+    }
+  }
+  const connus = new Set(SORTS_LDB.map(x => `${x.tradition}|${x.nom.toLowerCase()}`));
+  const variantes = { 'enchantement|contraindre': 'enchantement|contrainte' }; // mot imprimé chez la Mégère (p. 247), le sort s'appelle « Contrainte »
+  for (const cr of creatures) {
+    for (const x of cr.magie?.sorts ?? []) {
+      const k = `${x.tradition}|${x.nom.toLowerCase()}`;
+      if (!connus.has(variantes[k] ?? k)) erreurs.push(`sort inconnu du catalogue : ${cr.nom} (p. ${cr.source.page}) : ${k}`);
+    }
+  }
+  if (erreurs.length) throw new Error('Extracteur : autocontrôles en échec\n  - ' + erreurs.join('\n  - '));
+}
+autocontroles();
 
 // ---------------------------------------------------------------------------
 // Sérialisation

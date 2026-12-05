@@ -94,7 +94,9 @@ test('fidélité : nom, cible ou zone, durée et début de l’effet se retrouve
   const manques = [];
   for (const s of SORTS_LDB) {
     const texte = (pages[s.source.page - 1] ?? '') + ' ' + (pages[s.source.page] ?? '') + ' ' + (pages[s.source.page + 1] ?? '');
-    for (const a of [s.nom, s.cible, s.zone, s.duree, s.effet.slice(0, 60), s.jet20?.slice(0, 60)].filter(Boolean)) {
+    // complementImage : texte relevé sur l'image de la page, absent de l'extraction (Flammes ensorcelées, p. 75)
+    const jet20 = s.source.complementImage ? null : s.jet20?.slice(0, 60);
+    for (const a of [s.nom, s.cible, s.zone, s.duree, s.effet.slice(0, 60), jet20].filter(Boolean)) {
       if (!texte.includes(norm(a))) manques.push(`${s.nom} p. ${s.source.page} : ${a}`);
     }
   }

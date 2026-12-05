@@ -101,13 +101,14 @@ const CORPUS = process.env.OMBRE_LIVRES ? pathToFileURL(process.env.OMBRE_LIVRES
 const fichierLdb = existsSync(CORPUS) ? readdirSync(CORPUS).find(f => f.startsWith('1173')) : null;
 const norm = s => s.normalize('NFKC').replace(/[’‘]/g, "'").replace(/[  \s]+/g, ' ').replace(/[‑–]/g, '-').toLowerCase();
 
-test('fidélité : nom, Difficulté, Défense, Santé et textes des traits se retrouvent sur la page de la fiche (ou la suivante)', { skip: !fichierLdb && 'texte du livre absent (tmp/ombre)' }, () => {
+test('fidélité : nom, Difficulté, Défense, Santé et textes des traits se retrouvent sur la page de la fiche (ou les deux suivantes)', { skip: !fichierLdb && 'texte du livre absent (tmp/ombre)' }, () => {
   const parts = readFileSync(new URL(fichierLdb, CORPUS), 'utf8').split(/=== PAGE PDF (\d+) ===\n/);
   const pages = {};
   for (let i = 1; i < parts.length; i += 2) pages[Number(parts[i]) - 2] = norm(parts[i + 1]);
   const manques = [];
   for (const c of BESTIAIRE_LDB) {
-    const texte = (pages[c.source.page] ?? '') + ' ' + (pages[c.source.page + 1] ?? '');
+    // une fiche peut se poursuivre en haut de la colonne ou de la page suivante, jusqu'à deux pages plus loin (Démon moyen p. 228-230)
+    const texte = (pages[c.source.page] ?? '') + ' ' + (pages[c.source.page + 1] ?? '') + ' ' + (pages[c.source.page + 2] ?? '');
     const attendus = [c.nom, `difficulté ${c.difficulte}`, `santé ${c.sante}`];
     if (c.defense !== null) attendus.push(`défense ${c.defense}`);
     for (const t of [...c.traits, ...c.attaquesSpeciales, ...c.actionsSpeciales, ...c.finDuRound]) attendus.push(`${t.nom}. ${t.texte}`.slice(0, 80));
