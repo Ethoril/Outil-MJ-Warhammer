@@ -23,13 +23,15 @@ import { VOIES_LDB } from '../../../ombre/donnees/voies-ldb.js';
 import { AFFLICTIONS } from '../../../ombre/regles.js';
 
 const e = (voie, niveau, nom) => EFFETS_TALENTS_LDB.find(x => x.nom === nom && x.niveau === niveau && x.voieId === VOIES_LDB.find(v => v.nom === voie).id);
-const TYPES = ['avantage', 'degats', 'degats-20', 'caracteristique', 'immunite', 'action'];
+const TYPES = ['avantage', 'degats', 'degats-20', 'caracteristique', 'immunite', 'action', 'attaque-propre', 'reduction-desavantages', 'demi-degats', 'relance'];
+const PAR = ['rang-sort', 'puissance', 'mod-force'];
 const SUR = ['attaque', 'attaque-arme', 'attaque-melee', 'attaque-distance', 'attaque-sort', 'test'];
 const CARACS = ['defense', 'sante', 'vitesse', 'perception', 'puissance', 'folie', 'corruption'];
 const EXPR = /^\d+(d\d+)?( [+-] \d+)?$/;
 
-test('une entrée par talent des voies, avec la page de son niveau', () => {
+test('une entrée par talent des voies (niveaux et listes de choix), avec la page de son niveau', () => {
   let n = 0;
+  for (const v of VOIES_LDB) for (const l of v.listes ?? []) n += l.talents.length;
   for (const v of VOIES_LDB) for (const niv of v.niveaux) for (const t of niv.talents) {
     n++;
     const x = e(v.nom, niv.niveau, t.nom);
@@ -51,6 +53,11 @@ test('chaque effet suit le langage ; un talent non automatisé garde son texte e
       if (f.type === 'caracteristique') { assert.ok(CARACS.includes(f.carac), `${x.cle} : ${f.carac}`); assert.ok(Number.isInteger(f.valeur), x.cle); }
       if (f.type === 'immunite') for (const a of f.afflictions ?? []) assert.ok(AFFLICTIONS[a], `${x.cle} : ${a}`);
       if (f.type === 'action') assert.ok(f.nom, x.cle);
+      if (f.par !== undefined) assert.ok(PAR.includes(f.par), `${x.cle} : par ${f.par}`);
+      if (f.choix !== undefined) assert.equal(typeof f.choix, 'string', x.cle);
+      if (f.etend !== undefined) assert.ok(EFFETS_TALENTS_LDB.some(y => y.cle === f.etend), `${x.cle} : étend ${f.etend}`);
+      if (f.type === 'attaque-propre') assert.match(f.expression, EXPR, x.cle);
+      if (f.type === 'reduction-desavantages') assert.ok(Number.isInteger(f.n) && f.n > 0, x.cle);
       if (f.attribut) assert.ok(['force', 'agilite', 'intellect', 'volonte', 'perception'].includes(f.attribut), x.cle);
     }
   }
