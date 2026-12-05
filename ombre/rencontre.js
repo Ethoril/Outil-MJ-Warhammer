@@ -2,7 +2,8 @@
  * Rencontre de L'Ombre du Seigneur Démon (moteur pur).
  *
  * État sérialisable en JSON, fonctions pures `état → nouvel état` (l'état reçu n'est jamais
- * modifié) : `{ version, participants, round, actif, journal, derniereAttaque, dernierTest }`.
+ * modifié) : `{ version, participants, round, actif, journal, derniereAttaque, dernierTest, nbAttaques }`
+ * (`nbAttaques` = compteur d'attaques finalisées, incrémenté par chaque attaque, contrat §9.3).
  * Le journal est en français : chaque ligne est `{ round, texte, type }` avec `type` parmi
  * 'info', 'action', 'degats', 'test', 'destinee', 'round', 'erreur', …
  *
@@ -22,7 +23,7 @@
 import {
   AFFLICTIONS, appliquerDegats, avantagesContre, declencheMarque, defenseEffective, demiDegats,
   desavantagesDesAfflictions, echecAutomatique, gagnerFolie, consulterDemence, jetDestinee,
-  modificateur, netAvantages, resoudreJet
+  modificateur, netAvantages, peutAgir, resoudreJet
 } from './regles.js';
 import {
   nouveauRound, choisirTour as choisirTourDeRound, phaseSuivante, tirerActionsEpiques,
@@ -192,7 +193,8 @@ export function composerRencontre(reserve, entrees = []) {
     actif: null,
     journal: [],
     derniereAttaque: null,
-    dernierTest: null
+    dernierTest: null,
+    nbAttaques: 0 // compteur d'attaques de la rencontre : chaque attaque finalisée l'incrémente (contrat §9.3)
   };
 }
 
@@ -510,7 +512,9 @@ export function attaquer(state, params = {}, des) {
     if (degats > 0) s = menacerConcentration(s, c.id); // p. 49 : dégâts subis pendant une Concentration
   }
   const issue = !jet.reussi ? 'miss' : (jet.jet20Plus ? 'critical' : 'hit');
-  return { ...s, derniereAttaque: { attaquantId, cibleId, issue, degats } };
+  // `nbAttaques` est incrémenté à chaque attaque finalisée : la liaison carte détecte une attaque
+  // nouvelle à ce compteur (et non à l'identité de l'objet), pour ne pas la rejouer sur une copie (contrat §9.3)
+  return { ...s, derniereAttaque: { attaquantId, cibleId, issue, degats }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 };
 }
 
 /**
@@ -569,20 +573,35 @@ export function lancerDegats(state, { cibleId, expression, demi = false, source 
 
 /**
  * Soigne `montant` de dégâts (p. 40) : les dégâts diminuent, sans passer sous 0. Un
- * participant qui n'est plus neutralisé (dégâts < Santé) alors qu'il était 'hors-de-combat'
- * ou 'agonise' redevient 'actif' et perd les afflictions 'vulnerable' et 'inconscient'
- * ajoutées par ces états (« à terre » est conservé, p. 40-41).
+ * participant mort n'est pas soigné (journal 'erreur', aucun changement, p. 39-40). Le compteur
+ * `roundsHorsDeCombat` repart à zéro (p. 40). Un participant qui n'est plus neutralisé
+ * (dégâts < Santé) alors qu'il était 'hors-de-combat' ou 'agonise' redevient 'actif' et perd UNE
+ * occurrence de 'vulnerable' (celle du hors de combat) et, seulement s'il agonisait, UNE
+ * occurrence d'« inconscient » (celle de l'agonie, la dernière posée) — jamais plus d'une (p. 42) ;
+ * « à terre » est conservé (p. 40-41).
  */
 export function soigner(state, { id, montant = 0 } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  if (p.etat === 'mort') {
+    // un mort ne se soigne pas (p. 39-40)
+    return noter(state, `${p.nom} ne peut pas être soigné : il est mort (p. 39-40).`, 'erreur');
+  }
   const m = Math.max(0, Number(montant) || 0);
   const degats = Math.max(0, (p.degats ?? 0) - m);
-  let s = maj(state, id, { degats });
+  let s = maj(state, id, { degats, roundsHorsDeCombat: 0 }); // p. 40 : le compteur hors de combat repart à zéro
   s = noter(s, `${p.nom} soigne ${m} dégât(s) : ${p.degats ?? 0} → ${degats}/${p.sante} (p. 40).`, 'info');
   if (degats < p.sante && (p.etat === 'hors-de-combat' || p.etat === 'agonise')) {
-    // plus neutralisé : retour à l'état actif, sans les afflictions de la neutralisation (p. 40)
-    const afflictions = (participant(s, id).afflictions ?? []).filter(a => a !== 'vulnerable' && a !== 'inconscient');
+    // plus neutralisé : retour à l'état actif (p. 40) ; une seule occurrence de chaque affliction
+    // de la neutralisation est retirée (p. 42) : la dernière 'vulnerable' (hors de combat) et,
+    // si elle agonisait, la dernière 'inconscient' (ajoutée par l'agonie)
+    const afflictions = [...(participant(s, id).afflictions ?? [])];
+    const iv = afflictions.lastIndexOf('vulnerable');
+    if (iv !== -1) afflictions.splice(iv, 1);
+    if (p.etat === 'agonise') {
+      const ii = afflictions.lastIndexOf('inconscient');
+      if (ii !== -1) afflictions.splice(ii, 1);
+    }
     s = maj(s, id, { etat: 'actif', afflictions });
     s = noter(s, `${p.nom} n’est plus neutralisé : il redevient « actif » (p. 40).`, 'info');
   }
@@ -593,14 +612,19 @@ export function soigner(state, { id, montant = 0 } = {}) {
  * Action « Stabiliser » (p. 49) : la cible doit être neutralisée (dégâts ≥ Santé, p. 40) et
  * vivante ; le soigneur fait un test d'Intellect (d20 + modificateur, seuil 10, comme
  * `testAttribut`) avec 1 désavantage si la cible 'agonise' (p. 49). Succès : la cible
- * soigne 1 dégât (`soigner`). Échec : rien. Refus (journal 'erreur', aucun dé) quand la
- * cible n'est pas neutralisée. Le résultat du test est dans `dernierTest`.
+ * soigne 1 dégât (`soigner`). Échec : rien. Refus (journal 'erreur', aucun dé) quand le
+ * soigneur est mort ou ne peut pas agir (`peutAgir`, p. 40-42), ou quand la cible n'est pas
+ * neutralisée. Le résultat du test est dans `dernierTest`.
  */
 export function stabiliser(state, { id, cibleId } = {}, des) {
   const soigneur = participant(state, id);
   if (!soigneur) throw new RangeError(`Participant introuvable : ${id}.`);
   const cible = participant(state, cibleId);
   if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
+  if (soigneur.etat === 'mort' || !peutAgir(soigneur.afflictions ?? [])) {
+    // un soigneur mort ou incapable d'agir ne stabilise pas : refus, aucun dé (p. 40, p. 49)
+    return noter(state, `${soigneur.nom} ne peut pas stabiliser ${cible.nom} : il ne peut pas agir (état « ${soigneur.etat} », p. 40, p. 49).`, 'erreur');
+  }
   const neutralisee = (Number(cible.sante) || 0) > 0 && (cible.degats ?? 0) >= cible.sante; // p. 40
   if (cible.etat === 'mort' || !neutralisee) {
     return noter(state, `${soigneur.nom} ne peut pas stabiliser ${cible.nom} : elle n’est pas neutralisée (p. 49).`, 'erreur');
@@ -616,15 +640,28 @@ export function stabiliser(state, { id, cibleId } = {}, des) {
 }
 
 /**
- * Révoque un effet (p. 49) : retire PARTOUT (tous les participants) les effets du sort
- * `sortId` lancés par `lanceurId`.
+ * Révoque un effet (p. 49) : retire les effets du sort `sortId` lancés par `lanceurId`. `sortId`
+ * est requis (« choisissez un effet », p. 49) : sans lui, refus (journal 'erreur', rien n'est
+ * retiré). Avec `cibleId`, seul l'effet posé sur ce participant est retiré ; sans `cibleId`,
+ * l'effet est retiré partout (tous les participants). Les effets des autres lanceurs et des
+ * autres sorts restent.
  */
-export function revoquerEffet(state, { lanceurId, sortId } = {}) {
+export function revoquerEffet(state, { lanceurId, sortId, cibleId = null } = {}) {
   const lanceur = participant(state, lanceurId);
   if (!lanceur) throw new RangeError(`Lanceur introuvable : ${lanceurId}.`);
+  if (sortId === null || sortId === undefined || sortId === '') {
+    // p. 49 : on révoque UN effet choisi — le sort à révoquer doit être précisé
+    return noter(state, `${lanceur.nom} ne peut révoquer aucun effet : le sort à révoquer n’est pas précisé (p. 49).`, 'erreur');
+  }
+  if (cibleId !== null && cibleId !== undefined && !participant(state, cibleId)) {
+    throw new RangeError(`Cible introuvable : ${cibleId}.`);
+  }
+  const cibles = cibleId !== null && cibleId !== undefined
+    ? state.participants.filter(p => p.id === cibleId)
+    : state.participants;
   let s = state;
   let retires = 0;
-  for (const p of state.participants) {
+  for (const p of cibles) {
     const effets = p.effets ?? [];
     const gardes = effets.filter(e => !(e && e.lanceurId === lanceurId && e.sortId === sortId));
     if (gardes.length !== effets.length) {
@@ -632,10 +669,11 @@ export function revoquerEffet(state, { lanceurId, sortId } = {}) {
       s = maj(s, p.id, { effets: gardes });
     }
   }
+  const ou = cibleId !== null && cibleId !== undefined ? ` sur ${participant(state, cibleId).nom}` : ' partout';
   if (retires > 0) {
-    return noter(s, `L’effet du sort « ${sortId} » lancé par ${lanceur.nom} est révoqué partout (${retires} effet(s) retiré(s), p. 49).`, 'action');
+    return noter(s, `L’effet du sort « ${sortId} » lancé par ${lanceur.nom}${ou} est révoqué (${retires} effet(s) retiré(s), p. 49).`, 'action');
   }
-  return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${sortId} » à révoquer (p. 49).`, 'info');
+  return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${sortId} » à révoquer${ou} (p. 49).`, 'info');
 }
 
 // ---------------------------------------------------------------------------
@@ -742,19 +780,24 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
  * 'effrayant' si l'une d'elles est 'effrayant'.
  * - le témoin (`id`) teste une fois par source jusqu'à un repos : `vusPremiereVue: [sourceId…]`
  *   est gardé sur le participant et, quand toutes les sources ont déjà été vues, l'état est
- *   renvoyé inchangé (aucun dé, `dernierTest` inchangé) ;
+ *   renvoyé inchangé (aucun dé, `dernierTest` inchangé) ; une source déjà vue ne compte plus,
+ *   ni pour le test ni pour le niveau d'effroi du groupe (p. 216) ;
+ * - un témoin hors de combat (mort, inconscient, agonise, hors de combat) ne teste pas :
+ *   aucun dé, `dernierTest` inchangé (p. 40) ;
  * - un témoin qui a le trait lui-même ne teste pas (pour 'effrayant' : effrayant ou terrifiant ;
- *   pour 'terrifiant' : terrifiant, p. 216) — `dernierTest` inchangé ;
+ *   pour 'terrifiant' : terrifiant, p. 216) — avant tout dé, `dernierTest` inchangé ;
  * - sinon test de Volonté (d20 + modificateur de Volonté, seuil 10) avec 1 désavantage quand
- *   `nombreVu` ≥ 4 (p. 216) et les désavantages des afflictions comme dans `testAttribut`
- *   (l'affliction 'effraye' elle-même ne compte pas : la source de l'effroi est l'objet du
- *   test) ; le résultat est dans `dernierTest` ;
+ *   `nombreVu` ≥ 4 (p. 216 ; par défaut `nombreVu` = nombre de sources vues à l'instant) et les
+ *   désavantages des afflictions comme dans `testAttribut` (l'affliction 'effraye' elle-même ne
+ *   compte pas : la source de l'effroi est l'objet du test), avec l'échec automatique de
+ *   `testAttribut` (afflictions p. 41-42, surpris au round 1 p. 42, p. 46) ; le résultat est dans
+ *   `dernierTest` ;
  * - échec : 'effrayant' → si le témoin est déjà effrayé, 1 point de Folie
  *   (`gagnerFolieEnCombat`), sinon affliction 'effraye' pour 1d3 + sa Folie totale actuelle
  *   en rounds (effet à durée `source: 'duree'`) ; 'terrifiant' → 1 point de Folie, ou 1d3
  *   points de Folie s'il est déjà effrayé (via `gagnerFolieEnCombat`, p. 216).
  */
-export function premiereVue(state, { id, sourceIds = [], nombreVu = 1 } = {}, des) {
+export function premiereVue(state, { id, sourceIds = [], nombreVu = null } = {}, des) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
   const liste = Array.isArray(sourceIds) ? sourceIds : [sourceIds];
@@ -764,12 +807,18 @@ export function premiereVue(state, { id, sourceIds = [], nombreVu = 1 } = {}, de
     return q;
   });
   const vus = [...(p.vusPremiereVue ?? [])];
-  if (sources.every(q => vus.includes(q.id))) return state; // déjà vues : pas de second test (une fois par repos, p. 216)
+  // une créature déjà vue ne compte plus, ni pour le test ni pour le groupe (p. 216)
+  const nouvelles = sources.filter(q => !vus.includes(q.id));
+  if (!nouvelles.length) return state; // déjà vues : pas de second test (une fois par repos, p. 216)
+  // un témoin mort, inconscient, agonisant ou hors de combat ne teste pas : aucun dé (p. 40)
+  if (ETATS_HORS_JEU.includes(p.etat)) {
+    return noter(state, `${p.nom} ne teste pas la première vue de ${nouvelles.map(q => q.nom).join(', ')} : état « ${p.etat} » (p. 40).`, 'info');
+  }
   // niveau d'effroi du groupe vu (p. 216) : 'terrifiant' prime sur 'effrayant' (groupe mixte)
-  const effroiGroupe = sources.some(q => q.effroi === 'terrifiant') ? 'terrifiant'
-    : sources.some(q => q.effroi === 'effrayant') ? 'effrayant' : null;
-  const nomsSources = sources.map(q => q.nom).join(', ');
-  let s = maj(state, id, { vusPremiereVue: [...vus, ...sources.map(q => q.id)] });
+  const effroiGroupe = nouvelles.some(q => q.effroi === 'terrifiant') ? 'terrifiant'
+    : nouvelles.some(q => q.effroi === 'effrayant') ? 'effrayant' : null;
+  const nomsSources = nouvelles.map(q => q.nom).join(', ');
+  let s = maj(state, id, { vusPremiereVue: [...vus, ...nouvelles.map(q => q.id)] });
   if (!effroiGroupe) {
     return noter(s, `${p.nom} voit pour la première fois ${nomsSources} : aucun effroi (p. 216).`, 'info');
   }
@@ -785,10 +834,15 @@ export function premiereVue(state, { id, sourceIds = [], nombreVu = 1 } = {}, de
   if (valeur === null || valeur === undefined) throw new RangeError(`${p.nom} n’a pas d’attribut « volonte » (p. 217).`);
   const mod = modificateur(valeur); // p. 33
   const desAff = desavantagesDesAfflictions(p.afflictions ?? [], { type: 'test', attribut: 'volonte' }); // p. 41-42
-  const desTotal = desAff + (Number(nombreVu) >= 4 ? 1 : 0); // p. 216 : 1 désavantage dès quatre créatures vues
+  // p. 216 : 1 désavantage dès quatre créatures vues ; par défaut, les sources vues à l'instant
+  const nbVu = (nombreVu === null || nombreVu === undefined) ? nouvelles.length : Number(nombreVu);
+  const desTotal = desAff + (nbVu >= 4 ? 1 : 0); // p. 216 : 1 désavantage dès quatre créatures vues
   const net = netAvantages(0, desTotal); // p. 32
   const nbDes = Math.max(net.avantages, net.desavantages);
-  const meta = { id, attribut: 'volonte', etape: 'premiere-vue', sourceIds: sources.map(q => q.id), nombreVu: Number(nombreVu) || 1, effroi: effroiGroupe };
+  // échec automatique comme dans testAttribut : afflictions (p. 41-42) et surpris au round 1 (p. 42, p. 46)
+  const surprisAuRound1 = !!(state.round && Number(state.round.numero) <= 1 && (state.round.surpris ?? []).includes(id));
+  const auto = echecAutomatique(p.afflictions ?? [], { attribut: 'volonte' }) || surprisAuRound1; // p. 41-42, 46
+  const meta = { id, attribut: 'volonte', etape: 'premiere-vue', sourceIds: nouvelles.map(q => q.id), nombreVu: nbVu, effroi: effroiGroupe };
   const jet20 = d20(des, meta);
   const d6s = [];
   const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
@@ -797,15 +851,15 @@ export function premiereVue(state, { id, sourceIds = [], nombreVu = 1 } = {}, de
     d20: jet20, modificateur: mod, bonus: 0,
     avantages: net.avantages, desavantages: net.desavantages, d6: d6s,
     seuil: 10, // p. 31
-    echecAuto: false
+    echecAuto: auto
   });
-  s = noter(s, `${p.nom} voit pour la première fois ${nomsSources} (${effroiGroupe}, p. 216) — test de Volonté (${valeur}) : ${jet.total} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${net.desavantages > 0 ? `, ${net.desavantages} désavantage(s)` : ''}.`, 'test');
+  s = noter(s, `${p.nom} voit pour la première fois ${nomsSources} (${effroiGroupe}, p. 216) — test de Volonté (${valeur}) : ${jet.total} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${auto ? ` (échec automatique${surprisAuRound1 ? ', surpris au round 1 (p. 42, p. 46)' : ', p. 41-42'})` : ''}${net.desavantages > 0 ? `, ${net.desavantages} désavantage(s)` : ''}.`, 'test');
   s = {
     ...s,
     dernierTest: {
       id, attribut: 'volonte', valeur, modificateur: mod, bonus: 0,
-      d20: jet.d20, d6: d6s, seuil: 10, net, total: jet.total, reussi: jet.reussi, echecAutomatique: false,
-      etape: 'premiere-vue', sourceIds: sources.map(q => q.id), effroi: effroiGroupe
+      d20: jet.d20, d6: d6s, seuil: 10, net, total: jet.total, reussi: jet.reussi, echecAutomatique: auto,
+      etape: 'premiere-vue', sourceIds: nouvelles.map(q => q.id), effroi: effroiGroupe
     }
   };
   if (jet.reussi === true) {
@@ -1101,7 +1155,7 @@ export function lancerSortEnCombat(state, params = {}, des) {
       s = noter(s, `Effet de « ${sort.nom} » sur ${cible.nom} (dégâts à lancer par le MJ) : ${sort.effet}`, 'info');
       if (sort.jet20) s = noter(s, `« ${sort.nom} », jet d’attaque 20+ : ${sort.jet20}`, 'info');
     }
-    s = { ...s, derniereAttaque: { attaquantId: lanceurId, cibleId: cible.id, issue, degats: 0 } };
+    s = { ...s, derniereAttaque: { attaquantId: lanceurId, cibleId: cible.id, issue, degats: 0 }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 }; // compteur d'attaques (contrat §9.3)
   }
   // effet à durée (p. 113), sauf si l’attaque a raté
   if (sort.dureeNorm && issue !== 'miss') {

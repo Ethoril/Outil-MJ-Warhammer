@@ -14,6 +14,7 @@ import { createCompactStateCommand, applyStateChanges } from '../js/core/command
 import { createHistory, recordCommand, undo, redo, canUndo, canRedo } from '../js/core/history.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerReserve, ajouterProfil } from './profils.js';
+import { ARMURES } from './regles.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
 
@@ -52,7 +53,8 @@ export function reconstruireReserve(brute) {
  * derniereAttaque, dernierTest }` (`round` vaut null avant le début du combat).
  * Chaque participant doit avoir un `id` et un `nom` textuels et une `sante` entière
  * strictement positive (p. 34, p. 46) : sinon la rencontre importée est refusée comme
- * « illisible ».
+ * « illisible ». L'`armure` d'un participant, quand elle est renseignée, doit être un id
+ * d'armure connu (p. 101) : sinon la rencontre est refusée comme « illisible ».
  */
 export function verifierRencontre(rencontre) {
   if (rencontre === null || rencontre === undefined) return null;
@@ -67,6 +69,10 @@ export function verifierRencontre(rencontre) {
       || typeof p.nom !== 'string' || !p.nom
       || !Number.isInteger(p.sante) || !(p.sante > 0)) {
       throw new RangeError('La rencontre de ce fichier est illisible : un participant n’a pas d’id, de nom ou de Santé valide (p. 34, p. 46).');
+    }
+    if (p.armure !== null && p.armure !== undefined && p.armure !== '' && !ARMURES.some(a => a.id === p.armure)) {
+      // une armure inconnue ferait planter la projection (malus d'armure, p. 100) : refus (p. 101)
+      throw new RangeError(`La rencontre de ce fichier est illisible : l’armure « ${p.armure} » de ${p.nom} est inconnue (p. 101).`);
     }
   }
   return rencontre;
