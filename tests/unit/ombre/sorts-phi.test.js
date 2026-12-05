@@ -54,7 +54,8 @@ test('chaque sort : même forme que le livre de base, id unique dans le catalogu
     assert.notEqual(s.nom, s.nom.toUpperCase(), s.nom);
     assert.equal(/[\u0000-\u001f]/.test(JSON.stringify(s).replace(/\\[nt"\\]/g, '')), false, `${s.nom} : caractère de contrôle`);
     assert.equal(/Barritaud|@/.test(JSON.stringify(s)), false, `${s.nom} : filigrane recopié`);
-    assert.equal(/\w‑ \w/.test(s.effet), false, `${s.nom} : césure « ‑ » non recollée`);
+    assert.equal(/[‐‑]/.test(JSON.stringify(s)), false, `${s.nom} : césure non recollée ou tiret « ‑ » non converti`);
+    assert.equal(Object.values(s).some(v => typeof v === 'string' && /\n/.test(v)), false, `${s.nom} : retour à la ligne dans un champ`);
   }
   assert.equal(SORTS.length, SORTS_LDB.length + SORTS_PHI.length);
 });
@@ -96,7 +97,7 @@ test('Primordiale (« PRIMORDIAL ») et Féérie (« FÉE ») rattachées à leu
 const CORPUS = process.env.OMBRE_LIVRES ? pathToFileURL(process.env.OMBRE_LIVRES.replace(/[\\/]?$/, '/'))
   : new URL('../../../tmp/ombre/livres-brut/', import.meta.url);
 const fichier = existsSync(CORPUS) ? readdirSync(CORPUS).find(f => f.startsWith('OSD_06')) : null;
-const norm = s => s.normalize('NFKC').replace(/[’‘]/g, "'").replace(/[\u00ad\b]/g, '').replace(/[‑–-]\s+/g, '').replace(/[  \s]+/g, ' ').toLowerCase();
+const norm = s => s.normalize('NFKC').replace(/[’‘]/g, "'").replace(/[­\b]/g, '').replace(/[‐‑–-]\s+/g, '').replace(/[‐‑]/g, '-').replace(/[  \s]+/g, ' ').toLowerCase();
 
 test('fidélité : nom, cible ou zone, durée et début de l’effet sur la page du sort (ou voisine)', { skip: !fichier && 'texte du livre absent (tmp/ombre)' }, () => {
   const parts = readFileSync(new URL(fichier, CORPUS), 'utf8').split(/=== PAGE PDF (\d+) ===\n/);

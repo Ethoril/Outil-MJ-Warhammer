@@ -10,15 +10,17 @@
  */
 
 // ---------------------------------------------------------------------------
-// Traditions (p. 111)
+// Traditions (LDB p. 111 ; Philosophie occulte p. 6)
 // ---------------------------------------------------------------------------
 
-const T = (id, libelle, attribut, magieNoire = false) => Object.freeze({ id, libelle, attribut, magieNoire, page: 111 });
+const T = (id, libelle, attribut, magieNoire = false, livre = 'LDB', page = 111) =>
+  Object.freeze({ id, libelle, attribut, magieNoire, livre, page });
 
 /**
- * Les 31 traditions de la magie (p. 111), chacune avec son attribut de lancement
- * ('intellect' ou 'volonte'). La magie noire (`magieNoire: true`) : Interdit, Malédiction,
- * Nécromancie (p. 111).
+ * Les 42 traditions de la magie, chacune avec son attribut de lancement ('intellect' ou
+ * 'volonte') et son livre d'origine : les 31 du livre de base (LDB, p. 111) et les 11
+ * ajoutées par Philosophie occulte (PHI, p. 6). La magie noire (`magieNoire: true`) :
+ * Interdit, Malédiction, Nécromancie (LDB p. 111) ; Démence, Démonologie, Mort (PHI p. 6).
  */
 export const TRADITIONS = Object.freeze([
   T('arcanique', 'Arcanique', 'intellect'),
@@ -51,10 +53,22 @@ export const TRADITIONS = Object.freeze([
   T('terre', 'Terre', 'volonte'),
   T('theurgie', 'Théurgie', 'volonte'),
   T('transformation', 'Transformation', 'volonte'),
-  T('vie', 'Vie', 'volonte')
+  T('vie', 'Vie', 'volonte'),
+  // Nouvelles traditions de Philosophie occulte (PHI p. 6)
+  T('alchimie', 'Alchimie', 'intellect', false, 'PHI', 6),
+  T('convocation', 'Convocation', 'intellect', false, 'PHI', 6),
+  T('demence', 'Démence', 'intellect', true, 'PHI', 6),
+  T('demonologie', 'Démonologie', 'intellect', true, 'PHI', 6),
+  T('feerie', 'Féérie', 'intellect', false, 'PHI', 6),
+  T('ame', 'Âme', 'volonte', false, 'PHI', 6),
+  T('metal', 'Métal', 'volonte', false, 'PHI', 6),
+  T('mort', 'Mort', 'volonte', true, 'PHI', 6),
+  T('ordre', 'Ordre', 'volonte', false, 'PHI', 6),
+  T('spiritualisme', 'Spiritualisme', 'volonte', false, 'PHI', 6),
+  T('telekinesie', 'Télékinésie', 'volonte', false, 'PHI', 6)
 ]);
 
-/** Retrouve une tradition par son id ; null si l'id est inconnu (p. 111). */
+/** Retrouve une tradition par son id ; null si l'id est inconnu (LDB p. 111 ; PHI p. 6). */
 export function traditionDe(id) {
   return TRADITIONS.find((t) => t.id === id) || null;
 }

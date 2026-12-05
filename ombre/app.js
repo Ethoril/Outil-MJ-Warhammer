@@ -22,7 +22,7 @@ import { ajouterProfil, supprimerProfil, modifierProfil, trouverProfil, normalis
 import { AFFLICTIONS, ARMURES, ATTRIBUTS } from './regles.js';
 import { traditionDe } from './magie.js';
 import { creerLiaisonCarte } from './projection-carte.js';
-import { SORTS_LDB } from './donnees/sorts-ldb.js';
+import { SORTS } from './donnees/sorts.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
 import { BESTIAIRE_LDB } from './donnees/bestiaire-ldb.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
@@ -38,7 +38,7 @@ const PHASE_LIB = {
   'lent-mj': 'tours lents du MJ',
   'fin-de-round': 'fin de round'
 };
-const LIBELLE_LIVRE = { LDB: 'Livre de base' };
+const LIBELLE_LIVRE = { LDB: 'Livre de base', PHI: 'Philosophie occulte' };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 // --- Voies et talents des PJ (livre de base, p. 55+) -------------------------------------------------------------------
@@ -283,7 +283,7 @@ function lancerInterface() {
       case 'sort': {
         if (!a) return null;
         const sid = val(fs, '#sort-id');
-        const sort = SORTS_LDB.find(s => s.id === sid);
+        const sort = SORTS.find(s => s.id === sid);
         if (!sort) return null;
         const cibleId = val(fs, '#sort-cible') || null;
         return { action: 'lancerSortEnCombat', params: { lanceurId: a.id, sort, cibleId, talents: talentsCoches(fs) } };
@@ -369,7 +369,7 @@ function lancerInterface() {
       case 'attaque': return { id: a.id, action: 'attaque', attaque: Number(val('#attaque-num') ?? 0) };
       case 'test': return { id: a.id, action: 'test', attribut: val('#test-attribut') ?? 'force' };
       case 'sort': {
-        const sort = SORTS_LDB.find(s => s.id === val('#sort-id'));
+        const sort = SORTS.find(s => s.id === val('#sort-id'));
         return sort ? { id: a.id, action: 'sort', sort } : null;
       }
       case 'degats': {
@@ -732,7 +732,7 @@ function lancerInterface() {
         <button type="button" data-jouer="test">Tester</button>
       </fieldset>
       <fieldset data-form="sort"><legend>Sort</legend>
-        <label>Sort <select id="sort-id">${sortsConnus.length ? sortsConnus.map(id => `<option value="${esc(id)}">${esc(SORTS_LDB.find(s => s.id === id)?.nom ?? id)}</option>`).join('') : '<option value="">aucun sort connu</option>'}</select></label>
+        <label>Sort <select id="sort-id">${sortsConnus.length ? sortsConnus.map(id => `<option value="${esc(id)}">${esc(SORTS.find(s => s.id === id)?.nom ?? id)}</option>`).join('') : '<option value="">aucun sort connu</option>'}</select></label>
         <label>Cible <select id="sort-cible"><option value="">aucune</option>${options(cibles)}</select></label>
         <div class="saisie-des" data-des-zone></div>
         ${zoneTalents}
@@ -841,7 +841,7 @@ function lancerInterface() {
     if (!zone) return;
     const q = String($('#biblio-recherche')?.value ?? '').trim().toLowerCase();
     const dans = texte => !q || texte.toLowerCase().includes(q);
-    const sorts = SORTS_LDB.filter(s => dans(`${s.nom} ${traditionDe(s.tradition)?.libelle ?? s.tradition ?? ''} ${s.effet ?? ''} ${s.type ?? ''}`));
+    const sorts = SORTS.filter(s => dans(`${s.nom} ${traditionDe(s.tradition)?.libelle ?? s.tradition ?? ''} ${s.effet ?? ''} ${s.type ?? ''}`));
     const creatures = BESTIAIRE_LDB.filter(c => dans(`${c.nom} ${c.descripteur ?? ''}`));
     const armes = ARMES_LDB.filter(a => dans(`${a.nom} ${a.categorie}`));
     zone.innerHTML = `
