@@ -14,7 +14,8 @@
  * Page imprimée = page PDF - 2.
  *
  * Même format de fiche que le livre de base et que Philosophie occulte (voir
- * `tools/ombre/extraire-sorts-phi.mjs`, dont les helpers sont repris ici) : ligne du nom en
+ * `tools/ombre/extraire-sorts-phi.mjs` ; règles communes de nom, id, coupures, durée et
+ * aura dans `tools/ombre/sorts-communs.mjs`) : ligne du nom en
  * capitales, en-tête « TRADITION ATTAQUE|UTILITAIRE rang », lignes « Condition. … »,
  * « Cible. … », « Zone d’effet. … », « Durée. … », paragraphes d’effet, « Jet d’attaque 20+. … ».
  *
@@ -41,6 +42,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, statSy
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { TRADITIONS } from '../../ombre/magie.js';
+import { marquerCoupures, recollerCoupures, sansAccents, slug, dureeNorm, nomDuSort, calculerAura } from './sorts-communs.mjs';
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -50,6 +52,25 @@ const LIVRES = {
   CMP: { prefix: 'OSD_05', titre: 'Compagnon du Seigneur Démon', attendu: 112 },
   AT2: { prefix: 'OSD_07', titre: 'Atlas du Seigneur Démon vol. 2', attendu: 1 },
   ARC: { prefix: 'OSD_08', titre: 'Arcanes du Seigneur Démon', attendu: 62 }
+};
+
+// Onglets de chapitre intercalés au milieu de l'effet d'un sort (page PDF, texte de la ligne).
+const ONGLETS_INTERCALES = {
+  CMP: [
+    // OSD_05…txt l. 974 : « Voies d’expert » entre « … à la place des vôtres pendant 1 round. »
+    // et « Si votre esprit est neutralisé… » (Esprit lié, p. 15).
+    { pdf: 17, l: 'Voies d’expert' },
+    // OSD_05…txt l. 2865 : « Incantations » entre « Prononcez à voix haute le nom d’une
+    // créature morte en touchant le corps. » et « Si l’âme de la créature nommée… »
+    // (Rappel de l’âme, p. 45).
+    { pdf: 47, l: 'Incantations' }
+  ]
+};
+
+// Noms propres absents du texte des sorts qui les portent (voir nomDuSort, sorts-communs.mjs).
+const NOMS_PROPRES = {
+  SEC: ['Thanatos'], // OSD_03…txt l. 310 « … Thanatos, le dieu qu’ils nomment Père Trépas… »
+  CMP: ['Seigneur Démon'] // OSD_05…txt l. 230 « Urth tremble devant la menace du Seigneur Démon… »
 };
 
 const code = process.argv[2] || 'ALL';
@@ -91,9 +112,10 @@ function trouverLivre(prefix) {
 // Les espaces insécables fines (U+202F) et insécables (U+00A0) deviennent des espaces.
 // Les autres caractères de contrôle (hors retour arrière traité ci-dessus) et le tiret
 // conditionnel (U+00AD) sont supprimés.
+// Un « ‑ » en toute fin de ligne est une coupure dont la suite est sur une autre ligne
+// (marquerCoupures, sorts-communs.mjs) : recollée à l’assemblage des champs (uneLigne).
 function nettoyerPage(t) {
-  return t
-    .replace(/\u0008/g, '\n')
+  return marquerCoupures(t.replace(/\u0008/g, '\n'))
     .replace(/‑ /g, '') // césure de fin de ligne : recollée
     .replace(/‑/g, '-') // vrai trait d'union : « - »
     .replace(/[\u0000-\u0007\u000b-\u001f\u007f\u00ad]/g, '')
@@ -107,7 +129,6 @@ const estFiligrane = (l) => /@/.test(l) || /Barritaud/.test(l);
 // Traditions et voies (en-têtes en capitales accentuées dans le livre)
 // ---------------------------------------------------------------------------
 
-const sansAccents = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const cleMin = (s) => sansAccents(s).toLowerCase();
 
 const ID_TRADITION = new Map();
@@ -246,6 +267,11 @@ function extraire(codeLivre) {
     while (j < stream.length && (stream[j].l === '' || stream[j].furniture)) j++;
     nextNonVide[k] = j < stream.length ? j : -1;
   }
+  // Onglets de chapitre repris au milieu d'un sort par l'extraction, indiscernables d'un vrai
+  // titre de section (« Métal », CMP p. 91, ouvre bien une section) : liste explicite, par
+  // page PDF et texte de la ligne.
+  const ongletsIntercales = new Set((ONGLETS_INTERCALES[codeLivre] || []).map((o) => `${o.pdf}|${o.l}`));
+
   // Première ligne de la page de chaque indice (borne de page).
   const debutPage = new Map();
   for (const s of stream) if (!debutPage.has(s.pdf)) debutPage.set(s.pdf, s.k);
@@ -271,6 +297,15 @@ function extraire(codeLivre) {
     // Un titre commence par une majuscule ; en tête de page, une minuscule est admise
     // (titre de encadré comme « pour l’or et la gloire »).
     if (!teteDePage && !/^\p{Lu}/u.test(l)) return null;
+    if (!teteDePage) {
+      // Onglet de chapitre repris en milieu de sort (liste ONGLETS_INTERCALES) : on le saute.
+      if (ongletsIntercales.has(`${s.pdf}|${l}`)) return 'saut';
+      // En-tête de tableau annoncé par le sort (« … consultez le tableau suivant : » puis
+      // « Jet Effet », CMP p. 41 ; « … consulter la table suivante. » puis « Effets
+      // d'égarement », SEC p. 71) : le tableau fait partie de l'effet.
+      const prev = prevNonVide[k] >= 0 ? stream[prevNonVide[k]] : null;
+      if (prev && (/:$/.test(prev.l) || /\b(?:table|tableau) suivante?\s*[.:]?$/.test(prev.l))) return 'saut';
+    }
     if (teteDePage) {
       // Tête de page : si la suite commence par une minuscule, le paragraphe du sort
       // précédent continue de l'autre côté de la page (titre intercalé) : on saute.
@@ -337,6 +372,18 @@ function extraire(codeLivre) {
         if (estCaps(s.l)) { nom = s; break; }
         break;
       }
+      // Nom sur deux lignes (« TROU VERS LE ROYAUME » / « DES MORTS », SEC p. 140) : une
+      // autre ligne en capitales juste au-dessus (vides et furniture sautés), qui n'est ni un
+      // en-tête ni un mot de tradition seul, est le début du nom.
+      if (nom) {
+        let j = nom.k - 1;
+        while (j >= 0 && (stream[j].l === '' || stream[j].furniture)) j--;
+        const dessus = j >= 0 ? stream[j] : null;
+        if (dessus && dessus.pdf === nom.pdf && estCaps(dessus.l) && !estEntete(dessus.l) &&
+          !ID_TRADITION.has(cleMin(dessus.l)) && !ID_VOIE.has(cleMin(dessus.l))) {
+          nom = { ...dessus, l: `${dessus.l} ${nom.l}`, k: dessus.k, kFin: nom.k };
+        }
+      }
     }
     if (!nom) throw new Error(`Nom introuvable pour l'en-tête p. ${h.page} : ${h.l}`);
     let tradition = null, voie = null;
@@ -389,18 +436,55 @@ function extraire(codeLivre) {
     // Suite de l'en-tête sur la même ligne (ex. « … ATTAQUE 6 Jet d’attaque 20+. … »).
     if (suite) traiteSegs(segmenter(suite));
 
+    // Effet déjà lu : un paragraphe d'effet, ou un effet soudé à la valeur d'une étiquette
+    // (voir plus bas) ; tant qu'il n'y en a pas, le sort n'est pas fini.
+    const SOUDE = /^(.+?) ([A-ZÀ-ÞŒ]\S.{18,})$/u;
+    const effetLu = () => (paras.effet && paras.effet.length) || buf.length && champ === 'effet' ||
+      ['duree', 'cible', 'zone', 'conditions', 'sacrifice', 'declenche', 'permanence', 'jet20']
+        .some((c) => [...(paras[c] || []), ...(champ === c ? buf : [])].some((v) => SOUDE.test(v)));
+    let dernierContenu = -1; // dernière ligne de contenu recopiée (borne de page)
     for (let k = nom.k; k < fin; k++) {
       const s = stream[k];
       const l = s.l;
-      if (k === nom.k) continue; // ligne du nom
+      if (k === nom.k || k === nom.kFin) continue; // ligne(s) du nom
       if (k === h.k || k === tradLine) continue; // lignes d'en-tête
       if (l === '') { flush(); dansEtiquettes = false; continue; }
       if (s.furniture) continue; // les sorts traversent les pages
       if (estEntete(l)) continue; // ligne d'en-tête
+      // Ligne en capitales après l'effet : nom d'un profil de créature (« ESPRIT LIÉ » suivi
+      // de « Esprit de Gabarit 1 … », CMP p. 15) ou titre : le sort est fini.
+      if (estCaps(l) && effetLu()) break;
+      // Changement de page : une page sans en-tête de sort, après une page dont le dernier
+      // contenu du sort finit une phrase, appartient à une autre section du livre (SEC p. 73 :
+      // « Appel de destriers » puis « Les terres des fées sont partout… » p. 74).
+      if (dernierContenu >= 0 && stream[dernierContenu].pdf !== s.pdf && !pagesAvecAncre.has(s.pdf) &&
+        /[.!?»)]$/.test(stream[dernierContenu].l) && effetLu()) break;
       const mode = modeRupture(k);
-      if (mode === 'rupture') break; // titre de section/encadré, bloc de créature : on arrête le sort
+      if (mode === 'rupture') {
+        // Phrase de l'effet inachevée (« … doit effectuer un tour lent à », SEC p. 71) : le
+        // titre ouvre un encadré posé au milieu du sort, la phrase reprend après lui.
+        const phraseOuverte = dernierContenu >= 0 && !/[.!?:»)]$/.test(stream[dernierContenu].l) && champ === 'effet';
+        // titre de section/encadré, bloc de créature : on arrête le sort
+        if (effetLu() && !phraseOuverte) break;
+        // Pas encore d'effet, ou phrase ouverte : le titre est intercalé (titre courant « La
+        // magie des dieux », SEC p. 46 et 50 ; encadré « L’ordre secret des alchimistes »,
+        // CMP p. 39 ; encadré « Musique féérique », SEC p. 71). On saute les titres et, s'il
+        // suit sans ligne vide, le paragraphe de l'encadré ; l'effet reprend après.
+        while (k + 1 < fin && stream[k + 1].l !== '' && !stream[k + 1].furniture && modeRupture(k + 1) === 'rupture') k++;
+        if (k + 1 < fin && stream[k + 1].l !== '') {
+          while (k + 1 < fin && stream[k + 1].l !== '') k++;
+        }
+        if (effetLu()) {
+          // Phrase ouverte : la suite de l'effet reprend en minuscule ; sinon le sort est fini.
+          let j = k + 1;
+          while (j < fin && (stream[j].l === '' || stream[j].furniture)) j++;
+          if (j >= fin || !/^\p{Ll}/u.test(stream[j].l)) break;
+        }
+        continue;
+      }
       if (mode === 'saut') continue; // titre intercalé par l'extraction deux colonnes
       traiteSegs(segmenter(l));
+      dernierContenu = k;
     }
     flush();
 
@@ -455,53 +539,7 @@ function extraire(codeLivre) {
   // Mise en forme des champs dérivés (mêmes règles que le livre de base et PHI)
   // -------------------------------------------------------------------------
 
-  /** « APPEL D’UN PETIT ANIMAL » -> « Appel d’un petit animal » (première lettre en capitale). */
-  const nomPropre = (caps) => {
-    const min = caps.toLowerCase();
-    return min.charAt(0).toUpperCase() + min.slice(1);
-  };
-
-  /** « Appel d’un petit animal » -> « appel-d-un-petit-animal » (minuscules, sans accents). */
-  const slug = (nom) => sansAccents(nom).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-
-  /** Durée normalisée (LDB p. 113 ; même table dans les suppléments). */
-  function dureeNorm(duree) {
-    if (!duree) return null;
-    let m = duree.match(/^([0-9]+) rounds?$/i);
-    if (m) return { type: 'rounds', n: Number(m[1]) };
-    m = duree.match(/^([0-9]+) min$/i);
-    if (m) return { type: 'minutes', n: Number(m[1]) };
-    m = duree.match(/^([0-9]+) h$/i) || duree.match(/^([0-9]+) heures?$/i);
-    if (m) return { type: 'heures', n: Number(m[1]) };
-    if (/^fin du round$/i.test(duree)) return { type: 'fin-du-round' };
-    if (/^concentration/i.test(duree)) {
-      const max = duree.replace(/^concentration\s*,?\s*/i, '').replace(/\.+$/, '');
-      return { type: 'concentration', max };
-    }
-    return { type: 'autre', texte: duree };
-  }
-
-  /**
-   * Aura (donnée pour la carte) : seulement si la zone ou la lumière se déplace avec le
-   * lanceur (« se déplace avec vous ») ou si le lanceur émet de la lumière autour de lui
-   * (« dans un rayon de N m autour de vous »). Rayon lu dans le texte, jamais inventé.
-   */
-  function calculerAura(zone, effet) {
-    const texte = [zone, effet].filter(Boolean).join(' ');
-    const suit = /se déplace avec vous|se déplacent avec vous/.test(texte);
-    const autour = /autour de vous/.test(texte) && /rayon de [0-9]+ m/.test(texte);
-    if (!suit && !autour) return null;
-    let rayonM = null;
-    const mRayon =
-      (zone || '').match(/de ([0-9]+) m de rayon/) ||
-      (zone || '').match(/rayon de ([0-9]+) m/) ||
-      texte.match(/dans un rayon de ([0-9]+) m/) ||
-      (zone || '').match(/([0-9]+) m de rayon/);
-    if (mRayon) rayonM = Number(mRayon[1]);
-    const familles = /obscur|ténèbres/i.test(texte) ? ['tenebres']
-      : (/lumière|lumineux|irradie|brille|émet de la lumière/i.test(texte) ? ['lumiere'] : ['zone']);
-    return { rayonM, familles, suit: true };
-  }
+  // Nom, id, durée normalisée et aura : sorts-communs.mjs.
 
   // -------------------------------------------------------------------------
   // Construction des objets sorts
@@ -516,11 +554,13 @@ function extraire(codeLivre) {
   }
 
   // texte d'un champ : les retours à la ligne du PDF (colonnes, pages) deviennent des espaces, comme dans sorts-ldb.js
-  const uneLigne = (v) => (typeof v === 'string' ? v.replace(/\s*\n\s*/g, ' ') : v);
+  // ; une coupure de fin de ligne suivie d'une minuscule est recollée (« stupé‑ » / « fait »).
+  const uneLigne = (v) => (typeof v === 'string' ? recollerCoupures(v.replace(/\s*\n\s*/g, ' ')) : v);
 
+  const CHAMPS_TEXTE = ['conditions', 'cible', 'zone', 'duree', 'effet', 'declenche', 'sacrifice', 'permanence', 'jet20'];
   const sorts = blocs.map((b) => {
     const s = Object.fromEntries(Object.entries(b).map(([k, v]) => [k, uneLigne(v)]));
-    const nom = nomPropre(s.nomCaps);
+    const nom = nomDuSort(s.nomCaps, CHAMPS_TEXTE.map((c) => s[c]).filter(Boolean), NOMS_PROPRES[codeLivre] || []);
     const id = `${codeLivre.toLowerCase()}-${s.tradition ?? s.voie}-${slug(nom)}`;
     return {
       id,

@@ -464,7 +464,7 @@ export const SORTS_ARC = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Vous touchez la cible et faites apparaître à cet endroit une rune scintillante. Pendant toute la durée du sort, chaque fois que la cible est blessée, à la fin du round, elle soigne autant de dégâts que la moitié de sa valeur de guérison. Au sud de la Mosaïque et du Royaume des Crânes s’étend une bande de terre connue sous le nom des terres Gelées. Soumises à un hiver éternel, l’environnement y est aussi hostile envers les voyageurs et les natifs que les étranges et monstrueuses créatures qui y vivent. En journée, le soleil réchauffe à peine les cœurs et ne fait guère monter la température au-dessus de zéro. Sa lumière, quand elle parvient à traverser l’épaisse couche de nuages, est froide et aveuglante. La nuit, la température s’effondre, et dans l’obscurité des choses sortent de leur sommeil pour se remettre en quête de sang chaud et de chair fraîche. Ce sont les terres Gelées : une étendue de plaines rocailleuses balayées par des vents hurlants, dominées par d’immenses falaises et couvertes de glace et de neige. Cette région n’a jamais suscité l’intérêt des peuples du nord. Elle est trop désolée, trop froide et trop dangereuse pour que cela vaille la peine de tenter de s’y installer. Même les barons brigands et les rois autoproclamés qui se disputent et se forgent des nations dans la Mosaïque considèrent que ce domaine situé au-delà de leur territoire déchiré par la guerre n’a aucune valeur. Quant à la Sombre Dame, isolée dans sa tour d’ossements et entourée de ses armées de morts, personne ne sait vraiment ce qu’elle veut. Même le Roi-Sorcier n’a jamais songé à annexer ces terres et à les rallier à son sinistre royaume. La seule fois où un effort a été entrepris pour conquérir les terres Gelées, c’est au cours du premier siècle de l’Empire, lorsque l’empereur a déchaîné toute la colère de sa nation contre les haïssables jotuns. Et même alors, le souverain aurait pu continuer à tolérer les raids si un guerrier jotun audacieux, Varg Vileson, n’avait pas remonté la rivière Rouge avec un petit groupe de navires pour mener une attaque dans le Bas-Pays, loin à l’intérieur des terres, avant de battre en retraite. Il avait laissé sur son passage les sinistres vestiges de villages incendiés et de corps mutilés. Mais les milliers de victimes dont il était responsable n’étaient rien comparé à la mort du fils de l’Empereur. L’héritier de trône parcourait la campagne et a été massacré alors qu’il tentait de rassembler des troupes contre les envahisseurs. Cette manœuvre audacieuse a eu pour effet de soulever l’Empire tout entier contre les jotuns et leur morne nation. Toutes les forces de la nation ont été mobilisées, et un millier de navires ont fait voile vers le sud pour se venger du Blötland et mettre un terme au fléau des jotuns. L’empereur savait qu’il ne pourrait pas tenir ces terres et, en l’espace d’une génération, les dernières forces impériales se sont retirées, abandonnant les Jotuns au sort que leurs dieux leur avaient réservé.",
+    "effet": "Vous touchez la cible et faites apparaître à cet endroit une rune scintillante. Pendant toute la durée du sort, chaque fois que la cible est blessée, à la fin du round, elle soigne autant de dégâts que la moitié de sa valeur de guérison.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -477,7 +477,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-celeste-invoquer-l-etoile-errante",
-    "nom": "Invoquer l’étoile errante",
+    "nom": "Invoquer l’Étoile Errante",
     "tradition": "celeste",
     "voie": null,
     "type": "attaque",
@@ -572,7 +572,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-combat-invoquer-le-roi-squelette",
-    "nom": "Invoquer le roi squelette",
+    "nom": "Invoquer le Roi Squelette",
     "tradition": "combat",
     "voie": null,
     "type": "attaque",
@@ -716,7 +716,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-interdit-invocation-du-prince-etincelant",
-    "nom": "Invocation du prince étincelant",
+    "nom": "Invocation du Prince étincelant",
     "tradition": "interdit",
     "voie": null,
     "type": "utilitaire",
@@ -742,7 +742,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-interdit-invocation-de-la-mere-des-monstres",
-    "nom": "Invocation de la mère des monstres",
+    "nom": "Invocation de la Mère des monstres",
     "tradition": "interdit",
     "voie": null,
     "type": "utilitaire",
@@ -765,7 +765,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-demonologie-breche-du-vide",
-    "nom": "Brèche du vide",
+    "nom": "Brèche du Vide",
     "tradition": "demonologie",
     "voie": null,
     "type": "utilitaire",
@@ -788,7 +788,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-ombre-invocation-de-l-ombre-eternelle",
-    "nom": "Invocation de l’ombre éternelle",
+    "nom": "Invocation de l’Ombre éternelle",
     "tradition": "ombre",
     "voie": null,
     "type": "utilitaire",
@@ -978,7 +978,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-teleportation-foulee-du-vide",
-    "nom": "Foulée du vide",
+    "nom": "Foulée du Vide",
     "tradition": "teleportation",
     "voie": null,
     "type": "utilitaire",
@@ -1004,7 +1004,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-demonologie-portail-du-vide",
-    "nom": "Portail du vide",
+    "nom": "Portail du Vide",
     "tradition": "demonologie",
     "voie": null,
     "type": "utilitaire",
@@ -1056,13 +1056,13 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-chaos-creation-d-une-breche-du-vide",
-    "nom": "Création d’une brèche du vide",
+    "nom": "Création d’une brèche du Vide",
     "tradition": "chaos",
     "voie": null,
     "type": "attaque",
     "rang": 7,
     "conditions": "Vous devez avoir au moins 1 Corruption",
-    "cible": "Un point situé dans votre champ de vision et au maxi- mum à portée longue.",
+    "cible": "Un point situé dans votre champ de vision et au maximum à portée longue.",
     "zone": null,
     "duree": "spéciale",
     "dureeNorm": {
@@ -1082,7 +1082,7 @@ export const SORTS_ARC = Object.freeze([
   },
   {
     "id": "arc-feu-invocation-du-seul-vrai-dieu",
-    "nom": "Invocation du seul vrai dieu",
+    "nom": "Invocation du Seul Vrai Dieu",
     "tradition": "feu",
     "voie": null,
     "type": "attaque",
@@ -1095,7 +1095,7 @@ export const SORTS_ARC = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Des flammes jaillissent de votre corps et infligent 1d6 dégâts à toutes les créatures et objets dans un rayon de 1 m. Chaque créature dans la zone d’effet doit effectuer un test d’Agilité et ne subit que la moitié des dégâts en cas de réussite. Pendant toute la durée du sort, une boule de flammes brûle au-dessus de votre tête, illuminant la zone dans un rayon de 2 m. Vous pouvez utiliser une action pour attaquer avec la boule de feu en la projetant sur une créature à portée courte. Faites un jet d’attaque de Volonté contre l’Agilité de la cible. S’il réussit, la cible subit 1d6 dégâts. À la fin du round durant lequel vous avez lancé la boule de feu, si le sort n’est pas terminé, elle se reforme au-dessus de votre tête. Le folklore attribue la création des hommes-bêtes au Roi Cornu, un dieu primitif de la Vieille Foi qui revendique la domination des bêtes de la terre, de la mer et du ciel. Bien que ce récit rassure ceux qui voudraient nier l’existence de l’obscurité qui hurle et qui griffe aux abords de la réalité, il s’agit, bien sûr, d’une invention des ignorants. La vérité est beaucoup plus étrange et perturbante. Les hommes-bêtes sont apparus après les guerres entre les trolls et les fées. Les trolls, en ayant recours à une terrifiante magie destructrice dans l’espoir d’éradiquer les fées haïes, ont attiré l’ombre du Seigneur Démon sur le monde. L’influence démoniaque n’a pas été assez forte pour altérer ou corrompre les fées ou les trolls, mais elle a infecté les tribus humaines disséminées sur le continent, des peuples qui vivaient là bien avant les migrations des Premiers et dont on ne sait pas grand-chose. L’influence démoniaque les a transformés en monstres voraces, jusqu’à ce que leurs têtes et leurs corps prennent les caractéristiques de chèvres, d’ours, de loups, de rats et de taureaux. Bien que certaines transformations aient provoqué l’apparition d’une fourrure sur le corps des victimes, d’une queue à l’extrémité de leur colonne vertébrale, de griffes sur leurs doigts, et bien d’autres choses encore, il était encore possible de discerner les traits de leur humanité, derniers vestiges d’un peuple innocent soumis à l’influence redoutable du Seigneur Démon. Les hommes-bêtes se sont attaqués aussi bien aux fées qu’aux trolls, compliquant considérablement la guerre entre ces deux peuples. Malgré les efforts des deux camps pour éradiquer la menace, la seule chose à laquelle ils sont parvenus, c’est à repousser les hommes-bêtes dans les endroits les plus désolés, des terres dont personne ne voulait et où les hommes-bêtes pouvaient vivre, prospérer et devenir de plus en plus nombreux. Et c’est ainsi qu’ils ont survécu pendant des milliers d’années, véritable fléau et une terrible menace pour tous. Ce chapitre complète les informations concernant les hommes-bêtes de L’Ombre du Seigneur Démon, proposant des variantes de créatures dotées de capacités et de pouvoirs supérieurs. De plus, vous trouverez des règles pour créer des personnages hommes-bêtes uniques à partir de toutes les espèces à l’exception du minotaure. Si vous voulez aborder le jeu d’une manière totalement différente, les joueurs peuvent utiliser ces règles pour créer leurs propres personnages hommes-bêtes.",
+    "effet": "Des flammes jaillissent de votre corps et infligent 1d6 dégâts à toutes les créatures et objets dans un rayon de 1 m. Chaque créature dans la zone d’effet doit effectuer un test d’Agilité et ne subit que la moitié des dégâts en cas de réussite. Pendant toute la durée du sort, une boule de flammes brûle au-dessus de votre tête, illuminant la zone dans un rayon de 2 m. Vous pouvez utiliser une action pour attaquer avec la boule de feu en la projetant sur une créature à portée courte. Faites un jet d’attaque de Volonté contre l’Agilité de la cible. S’il réussit, la cible subit 1d6 dégâts. À la fin du round durant lequel vous avez lancé la boule de feu, si le sort n’est pas terminé, elle se reforme au-dessus de votre tête.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1481,7 +1481,7 @@ export const SORTS_ARC = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Le poison devient mortel pendant la durée du sort. Si vous le buvez avant la fin de la durée, vous subissez un montant de dégâts égal à votre Santé et mourez instantanément. Votre âme est piégée à l’intérieur du phylactère jusqu’à ce que cet objet soit détruit, auquel cas votre âme part vers l’au-delà et le destin, quel qu’il soit, qui l’attend. Huit heures après avoir bu le poison, vous devenez un mort-vivant jusqu’à ce que vous soyez détruit. Votre statut de mort-vivant n’empêche pas votre décomposition. Ainsi, à moins que vous ne preniez des mesures pour préserver votre corps, votre chair pourrit jusqu’à ce qu’il ne reste que votre squelette. En raison de votre transformation, vous acquérez les traits suivants : Valeurs des attributs Force +1, Volonté +1 Caractéristiques. Défense +1, Santé +20, Perception +2, Corruption +1d3 Immunités dégâts du froid, des maladies et du poison ; en- dormi, malade, fatigué, immobilisé, empoisonné, ralenti Vision des ténèbres. À portée moyenne, vous voyez dans des zones d’ombres ou de ténèbres comme si elles étaient éclairées. Au-delà de cette distance, vous considérez les ténèbres comme des ombres et les ombres comme étant éclairées. Phylactère. Tant que votre phylactère est intact, vous soignez les dégâts à la fin d’un repos comme d’habitude. Si vous êtes neutralisé, votre corps se transforme en poussière et se reforme dans un espace dégagé à portée courte de votre phylactère 1d20 heures plus tard. Vous revenez à la vie avec des dégâts égaux à votre Santé 1. Si votre phylactère est détruit, vous subissez immédiatement des dégâts équivalents à votre Santé et mourez instantanément. Un pied dans la tombe. Vous guérissez seulement de la moitié du montant de dégâts habituel lorsque vous bénéficiez de magie ou de potions. Contact sépulcral. Votre toucher provoque une révulsion paralysante chez les créatures vivantes. Vous pouvez utiliser une action pour attaquer une créature à votre portée. Effectuez un jet d’attaque d’Intellect ou de Volonté avec 1 avantage contre la Défense de la cible. En cas de succès, la cible subit 4d6+3 dégâts et doit réussir un test de Force ou être effrayée pendant 1 min. Tant qu’elle est effrayée ainsi, elle est aussi ralentie. Si la cible est déjà ralentie, elle devient immobilisée à la place. Si elle est déjà immobilisée, elle devient vulnérable à la place.",
+    "effet": "Le poison devient mortel pendant la durée du sort. Si vous le buvez avant la fin de la durée, vous subissez un montant de dégâts égal à votre Santé et mourez instantanément. Votre âme est piégée à l’intérieur du phylactère jusqu’à ce que cet objet soit détruit, auquel cas votre âme part vers l’au-delà et le destin, quel qu’il soit, qui l’attend. Huit heures après avoir bu le poison, vous devenez un mort-vivant jusqu’à ce que vous soyez détruit. Votre statut de mort-vivant n’empêche pas votre décomposition. Ainsi, à moins que vous ne preniez des mesures pour préserver votre corps, votre chair pourrit jusqu’à ce qu’il ne reste que votre squelette. En raison de votre transformation, vous acquérez les traits suivants : Valeurs des attributs Force +1, Volonté +1 Caractéristiques. Défense +1, Santé +20, Perception +2, Corruption +1d3 Immunités dégâts du froid, des maladies et du poison ; endormi, malade, fatigué, immobilisé, empoisonné, ralenti Vision des ténèbres. À portée moyenne, vous voyez dans des zones d’ombres ou de ténèbres comme si elles étaient éclairées. Au-delà de cette distance, vous considérez les ténèbres comme des ombres et les ombres comme étant éclairées. Phylactère. Tant que votre phylactère est intact, vous soignez les dégâts à la fin d’un repos comme d’habitude. Si vous êtes neutralisé, votre corps se transforme en poussière et se reforme dans un espace dégagé à portée courte de votre phylactère 1d20 heures plus tard. Vous revenez à la vie avec des dégâts égaux à votre Santé 1. Si votre phylactère est détruit, vous subissez immédiatement des dégâts équivalents à votre Santé et mourez instantanément. Un pied dans la tombe. Vous guérissez seulement de la moitié du montant de dégâts habituel lorsque vous bénéficiez de magie ou de potions. Contact sépulcral. Votre toucher provoque une révulsion paralysante chez les créatures vivantes. Vous pouvez utiliser une action pour attaquer une créature à votre portée. Effectuez un jet d’attaque d’Intellect ou de Volonté avec 1 avantage contre la Défense de la cible. En cas de succès, la cible subit 4d6+3 dégâts et doit réussir un test de Force ou être effrayée pendant 1 min. Tant qu’elle est effrayée ainsi, elle est aussi ralentie. Si la cible est déjà ralentie, elle devient immobilisée à la place. Si elle est déjà immobilisée, elle devient vulnérable à la place.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1507,7 +1507,7 @@ export const SORTS_ARC = Object.freeze([
       "type": "heures",
       "n": 2
     },
-    "effet": "Vous touchez chaque cible. Pendant la durée du sort, chaque cible est immunisée contre les effets de privation et d’exposition. Les sanglantes et détestables guerres des Trolls ont contribué à la transformation de la région au nord des Confins en désert dévasté. Les trolls, alors maîtres de la magie élémentaire, retournèrent la terre contre les fées qui répondirent avec leur propre sorcellerie. L’excès de sang, de mort et de magie imprudente des deux camps a transformé une grande jungle luxuriante en un paysage tourmenté de montagnes fracassées, de plaines poussiéreuses et de bois torturés et hantés par des choses cruelles et malveillantes. Fuie par les fées et délaissée par les trolls, la région était vouée à subir les souffrances occasionnées par le mal que les combats avaient engendré. Elle aurait pu retrouver sa vitalité alors que le souvenir des horreurs perpétrées s’estompait, mais l’humanité scella son destin. Au fil des ans, des tribus migratrices d’humains vagabondèrent jusque dans les Terres de l’Automne. Beaucoup firent la paix avec les fées qui y vivaient mais les plus belliqueux et sauvages d’entre eux refusèrent de fléchir le genou devant les êtres féériques. Au lieu de s’incliner, ils poursuivirent vers le nord et s’installèrent dans les terres brisées où ils allaient devenir les Hommes de Gog. Les tendances violentes des colons s’intensifièrent dans cet endroit maudit. Là où les Premiers vivaient aux côtés des fées et montraient un grand respect pour la nature, les Hommes de Gog se réjouissaient de la destruction. Ils bâtirent de grandes villes dans ces terres à l’agonie, et complétèrent leurs maigres récoltes en pillant le sud et en se nourrissant de la chair des créatures mutées et difformes. Tout cela leur fit perdre une partie de leur humanité, et ils devinrent aussi monstrueux que la région dans laquelle ils vivaient. Des siècles plus tard, les Hommes de Gog rassemblèrent leurs armées sous la bannière du Roi-Sorcier et marchèrent vers le sud, accompagnés de démons, de morts-vivants et d’autres monstres. La horde détruisit Édène, et asservit les terres civilisées en précipitant la période la plus sombre de l’histoire du Rûl. Les Kalasiens mirent fin à l’hégémonie du Roi-Sorcier en renversant le tyran, et en chassant ses serviteurs dans les profondeurs de la terre ou vers les bordures de l’Empire. Lentement, la corruption transformait les survivants en ces humanoïdes monstrueux qui arpentent aujourd’hui le monde : hommes-bêtes, troglodytes, arachnés, profonds et autres. Mais ceux qui fuyaient vers leur foyer ancestral disparurent dans les dunes, probablement dévorés par cette même terre qu’ils avaient contribué à détruire. Mais ces Hommes de Gog ne s’étaient pas volatilisés. Ils s’étaient affranchis de la fatalité en devenant des morts-vivants, ce qui leur laissa suffisamment de temps pour assouvir leur vengeance contre les Kalasiens et leur descendance, eux qui mirent fin leur règne. Il y a un siècle déjà, les premiers Hommes de Gog revinrent avec des lambeaux de chair parcheminés accrochés obstinément à leurs os bruns et cassants, vêtus d’armures pourries et désuètes. Ils n’étaient au départ que quelques-uns, mais ce compte-gouttes se transforma rapidement en un déluge d’horreurs non mortes dont le nombre ne cessait de croître alors que leurs victimes se relevaient d’entre les morts. Des rapports inquiétants sur l’invasion atteignirent rapidement Sixton, la capitale des Confins du nord. Le gouverneur provincial rassembla à la hâte une armée d’humains et d’orcs prêtés par l’Empire pour endiguer ce déferlement. Au même moment, la matriarche du Culte du Nouveau Dieu lança un appel à la croisade contre la menace des morts-vivants, exhortant les hommes et les femmes de tout l’Empire à protéger les innocents. Des milliers répondirent à l’appel et voyagèrent vers le nord, apportant avec eux les idées et progrès du sud. En gonflant les rangs assiégés des défenseurs, les croisés surpassèrent rapidement en nombre l’armée des Confins et finirent par prendre en main la protection de l’Empire contre les armées des morts. Aujourd’hui, des décennies plus tard, une ligne de puissantes forteresses occupées par des défenseurs dévoués de l’Empire, du Nouveau Dieu et de toutes les créatures vivantes, tiennent bon contre les morts-vivants. Ces croisés vigilants surveillent le désert à l’affût des hordes émergeant des nuages de poussière, et donnent leur vie pour renvoyer ces monstres vers l’enfer qui les a engendrés.",
+    "effet": "Vous touchez chaque cible. Pendant la durée du sort, chaque cible est immunisée contre les effets de privation et d’exposition.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,

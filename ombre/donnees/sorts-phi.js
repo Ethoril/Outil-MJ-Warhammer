@@ -632,9 +632,9 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "Voir l’effet"
     },
-    "effet": "Lorsque vous lancez ce sort, vous devez vous concentrer pendant 5 min. Pour chaque minute passée concentré, vous façonnez une très petite créature artificielle contrainte (voir p. 136) à partir de la cible La créature artificielle demeure jusqu’à ce que vous lanciez à nouveau ce sort ou que le mannequin soit détruit. Tant qu’il reste au moins une créature artificielle, vous pouvez utiliser une action pour percevoir le monde au travers des sens de toute créature artificielle active qui se trouve à portée longue. Lorsque vous percevez les choses ainsi, vous êtes aveuglé et assourdi vis-à-vis de l’espace que vous occupez, mais vous voyez et entendez normalement depuis l’espace de la créature artificielle. Vous pouvez utiliser une action déclenchée à tout moment pour mettre fin à cet effet. Santé, ce qui le détruit, et tout ce qui se trouve dans la zone subit 1d6 + 1 dégâts dus aux débris volants. Chaque créature dans la zone doit effectuer un test d’Agilité. Elle ne subit que la moitié des dégâts sur un succès.",
+    "effet": "Lorsque vous lancez ce sort, vous devez vous concentrer pendant 5 min. Pour chaque minute passée concentré, vous façonnez une très petite créature artificielle contrainte (voir p. 136) à partir de la cible La créature artificielle demeure jusqu’à ce que vous lanciez à nouveau ce sort ou que le mannequin soit détruit. Tant qu’il reste au moins une créature artificielle, vous pouvez utiliser une action pour percevoir le monde au travers des sens de toute créature artificielle active qui se trouve à portée longue. Lorsque vous percevez les choses ainsi, vous êtes aveuglé et assourdi vis-à-vis de l’espace que vous occupez, mais vous voyez et entendez normalement depuis l’espace de la créature artificielle. Vous pouvez utiliser une action déclenchée à tout moment pour mettre fin à cet effet.",
     "declenche": null,
-    "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour faire exploser chaque mannequin créé par ce sort dans un rayon de 1 m centré sur un point de l’espace du mannequin. Il subit des dégâts égaux à sa",
+    "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour faire exploser chaque mannequin créé par ce sort dans un rayon de 1 m centré sur un point de l’espace du mannequin. Il subit des dégâts égaux à sa Santé, ce qui le détruit, et tout ce qui se trouve dans la zone subit 1d6 + 1 dégâts dus aux débris volants. Chaque créature dans la zone doit effectuer un test d’Agilité. Elle ne subit que la moitié des dégâts sur un succès.",
     "permanence": null,
     "jet20": null,
     "aura": null,
@@ -826,12 +826,12 @@ export const SORTS_PHI = Object.freeze([
     "voie": null,
     "type": "utilitaire",
     "rang": 7,
-    "conditions": "Vous devez avoir une trousse d’alchimiste et des ingrédients exotiques d’une valeur de 1 000 co",
+    "conditions": "Vous devez avoir au moins 3 Corruption",
     "cible": "Un monceau de bouts de corps humanoïdes",
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Condition Vous devez avoir au moins 3 Corruption Lorsque vous lancez ce sort, choisissez entre créer un prométhéen ou commander un prométhéen. CRÉER UN PROMÉTHÉEN Lorsque vous lancez ce sort, vous devez vous concentrer pendant 24 h, au cours desquelles vous travaillez avec votre trousse d’alchimiste, dépensant les ingrédients exotiques et assemblant le corps du prométhéen à partir des morceaux de cadavre. À la fin de cette période, vous créez un nouveau prométhéen (L’Ombre, p. 255), que vous contraignez pendant 24 h. Ensuite, il se montre hostile envers vous. Après avoir créé un prométhéen, vous devez faire un test de Force avec 3 désavantages. En cas d’échec, vous gagnez 2d6 Folie et vous réduisez votre Volonté de 1 en permanence. Pour chaque prométhéen que vous créez après le premier, vous faites le jet avec 1 désavantage supplémentaire. COMMANDER UN PROMÉTHÉEN Cible. Un prométhéen à portée courte Effectuez un jet d’attaque d’Intellect contre la Volonté de la cible. Sur un succès, le prométhéen est contraint jusqu’à ce que vous vous reposiez. En cas d’échec, le prométhéen devient hostile à votre égard et vous attaque au prochain tour disponible",
+    "effet": "Lorsque vous lancez ce sort, choisissez entre créer un prométhéen ou commander un prométhéen. CRÉER UN PROMÉTHÉEN Condition. Vous devez avoir une trousse d’alchimiste et des ingrédients exotiques d’une valeur de 1 000 co Lorsque vous lancez ce sort, vous devez vous concentrer pendant 24 h, au cours desquelles vous travaillez avec votre trousse d’alchimiste, dépensant les ingrédients exotiques et assemblant le corps du prométhéen à partir des morceaux de cadavre. À la fin de cette période, vous créez un nouveau prométhéen (L’Ombre, p. 255), que vous contraignez pendant 24 h. Ensuite, il se montre hostile envers vous. Après avoir créé un prométhéen, vous devez faire un test de Force avec 3 désavantages. En cas d’échec, vous gagnez 2d6 Folie et vous réduisez votre Volonté de 1 en permanence. Pour chaque prométhéen que vous créez après le premier, vous faites le jet avec 1 désavantage supplémentaire. COMMANDER UN PROMÉTHÉEN Cible. Un prométhéen à portée courte Effectuez un jet d’attaque d’Intellect contre la Volonté de la cible. Sur un succès, le prométhéen est contraint jusqu’à ce que vous vous reposiez. En cas d’échec, le prométhéen devient hostile à votre égard et vous attaque au prochain tour disponible",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1834,13 +1834,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 5,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 25
@@ -2034,8 +2028,8 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "pour lancer ce sort. Vous changez la cible du sort d’attaque : ce n’est plus vous, mais la créature qui a déclenché votre sort.",
-    "declenche": "Lorsqu’une créature vous prend pour cible avec un sort offensif, vous pouvez utiliser une action déclenchée",
+    "effet": "Lorsqu’une créature vous prend pour cible avec un sort offensif, vous pouvez utiliser une action déclenchée pour lancer ce sort. Vous changez la cible du sort d’attaque : ce n’est plus vous, mais la créature qui a déclenché votre sort.",
+    "declenche": "Lorsqu’une créature vous prend pour cible avec un sort offensif, vous pouvez utiliser une action déclenchée pour lancer ce sort. Vous changez la cible du sort d’attaque : ce n’est plus vous, mais la créature qui a déclenché votre sort.",
     "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour lancer le sort destruction de la magie (L’Ombre, p. 118).",
     "permanence": null,
     "jet20": null,
@@ -2166,13 +2160,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": null,
-      "familles": [
-        "tenebres"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 26
@@ -2311,12 +2299,18 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 2
     },
-    "effet": "Un faisceau de lumière de la couleur de votre choix, d’un diamètre de 2,5 cm, s’étend de votre main dans la direction de votre choix jusqu’à un maximum de 20 m. Le rayon transforme en ombres les ténèbres situées à moins de 1 m de lui. Il ne peut pas traverser une créature ou un objet solide et non transparent qu’il touche ; ainsi, de tels obstacles offrent un abri total à tout ce qui se trouve derrière eux. Tout objet touché par le rayon subit 2d6 + 1 dégâts. Lorsque vous lancez le sort, chaque créature se trouvant sur la trajectoire du rayon peut effectuer un test d’Agilité. Une créature esquive le rayon sur un succès mais subit 2d6 + 1 dégâts en cas d’échec. Pendant la durée du sort, chaque fois que vous utilisez une action pour vous concentrer sur le sort, vous pouvez changer la direction du rayon. La première créature ou le premier objet qui se trouve sur le chemin de la lumière est soumis à l’effet du sort comme si vous veniez de le lancer.",
+    "effet": "Vous exploitez la puissance du soleil, l’attirant à l’intérieur de vous afin de briller pendant toute la durée du sort. Vous émettez de la lumière dans un rayon de 2 m et chaque fois que vous marchez sur une surface, vous laissez derrière vous des traces de pas luminescentes qui émettent de la lumière dans un rayon de 1 m pendant 1 min avant de disparaître. Si vous touchez une créature ou un objet, vous lui faites émettre de la lumière dans un rayon de 1 m pendant 1 min. Vous pouvez utiliser une action déclenchée à votre tour pour supprimer l’effet de ce sort sur vous-même ou pour le réactiver. Le temps passé désactivé est décompté de la durée du sort.",
     "declenche": "Vous pouvez utiliser une action déclenchée pour lancer ce sort lorsque vous lancez un sort offensif Céleste ou que vous attaquez avec une arme. Si l’attaque déclencheur réussit, sa cible émet de la lumière dans un rayon de 2 m et, lorsqu’elle marche sur une surface, elle laisse derrière elle une traînée d’empreintes luminescentes qui émettent de la lumière dans un rayon de 1 m pendant 1 min avant de disparaître.",
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": null,
+    "aura": {
+      "rayonM": 2,
+      "familles": [
+        "lumiere"
+      ],
+      "suit": true
+    },
     "source": {
       "livre": "PHI",
       "page": 27
@@ -2386,7 +2380,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "concentration",
       "max": "jusqu’à 1 min"
     },
-    "effet": "Vous exploitez la puissance du soleil, l’attirant à l’intérieur de vous afin de briller pendant toute la durée du sort. Vous émettez de la lumière dans un rayon de 2 m et chaque fois que vous marchez sur une surface, vous laissez derrière vous des traces de pas luminescentes qui émettent de la lumière dans un rayon de 1 m pendant 1 min avant de disparaître. Si vous touchez une créature ou un objet, vous lui faites émettre de la lumière dans un rayon de 1 m pendant 1 min. Vous pouvez utiliser une action déclenchée à votre tour pour supprimer l’effet de ce sort sur vous-même ou pour le réactiver. Le temps passé désactivé est décompté de la durée du sort.",
+    "effet": "Un faisceau de lumière de la couleur de votre choix, d’un diamètre de 2,5 cm, s’étend de votre main dans la direction de votre choix jusqu’à un maximum de 20 m. Le rayon transforme en ombres les ténèbres situées à moins de 1 m de lui. Il ne peut pas traverser une créature ou un objet solide et non transparent qu’il touche ; ainsi, de tels obstacles offrent un abri total à tout ce qui se trouve derrière eux. Tout objet touché par le rayon subit 2d6 + 1 dégâts. Lorsque vous lancez le sort, chaque créature se trouvant sur la trajectoire du rayon peut effectuer un test d’Agilité. Une créature esquive le rayon sur un succès mais subit 2d6 + 1 dégâts en cas d’échec. Pendant la durée du sort, chaque fois que vous utilisez une action pour vous concentrer sur le sort, vous pouvez changer la direction du rayon. La première créature ou le premier objet qui se trouve sur le chemin de la lumière est soumis à l’effet du sort comme si vous veniez de le lancer.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -3102,7 +3096,7 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-chant-ch-ur-celeste",
+    "id": "phi-chant-choeur-celeste",
     "nom": "Chœur céleste",
     "tradition": "chant",
     "voie": null,
@@ -3121,7 +3115,13 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": null,
+    "aura": {
+      "rayonM": 20,
+      "familles": [
+        "lumiere"
+      ],
+      "suit": true
+    },
     "source": {
       "livre": "PHI",
       "page": 31
@@ -3381,7 +3381,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": "Cube de 5 m d’arête au maximum, partant d’un point situé à portée courte",
     "duree": null,
     "dureeNorm": null,
-    "effet": "Le chaos s’abat sur tout ce qui se trouve dans la zone d’effet. Chaque objet qui n’est pas équipé ou transporté par une créature se déforme, se tord et change de couleur. Cela n’affecte cependant pas sa fonctionnalité. Chaque créature présente dans la zone d’effet doit faire un test de Volonté avec 1 désavantage. Une créature gagne 1 Folie en cas d’échec. Sur un succès, elle est affectée par un changement aléatoire. Lancez un d6 pour chaque créature qui obtient un succès et consultez le tableau suivant. d6 Effet La créature devient un monstre (L’Ombre, p. 248) de son Gabarit et utilise les statistiques de sa nouvelle 1 forme à la place des siennes. L’effet dure jusqu’à ce que la cible soit blessée ou neutralisée ou jusqu’à ce que vous terminiez un repos. 2 La créature gagne le trait terrifiant pendant 1 min. Le Gabarit de la créature augmente de 1d6 pen- 3 dant 1 min. S’il n’y a pas assez de place pour une créature de ce nouveau Gabarit, la cible subit 5d6 dégâts et l’effet prend fin immédiatement. 4 Le Gabarit de la créature, mais rien de ce qu’elle porte ou transporte, devient de 1/2 pendant 1 min. La créature se téléporte dans un espace dégagé de 5 votre choix situé dans un rayon de 1,5 km autour de vous. La créature bénéficie d’un bonus de +20 à la Santé et 6 effectue tous ses tests et jets d’attaque avec 1 avan- tage. Cet effet dure 1 min.",
+    "effet": "Le chaos s’abat sur tout ce qui se trouve dans la zone d’effet. Chaque objet qui n’est pas équipé ou transporté par une créature se déforme, se tord et change de couleur. Cela n’affecte cependant pas sa fonctionnalité. Chaque créature présente dans la zone d’effet doit faire un test de Volonté avec 1 désavantage. Une créature gagne 1 Folie en cas d’échec. Sur un succès, elle est affectée par un changement aléatoire. Lancez un d6 pour chaque créature qui obtient un succès et consultez le tableau suivant. d6 Effet La créature devient un monstre (L’Ombre, p. 248) de son Gabarit et utilise les statistiques de sa nouvelle 1 forme à la place des siennes. L’effet dure jusqu’à ce que la cible soit blessée ou neutralisée ou jusqu’à ce que vous terminiez un repos. 2 La créature gagne le trait terrifiant pendant 1 min. Le Gabarit de la créature augmente de 1d6 pen- 3 dant 1 min. S’il n’y a pas assez de place pour une créature de ce nouveau Gabarit, la cible subit 5d6 dégâts et l’effet prend fin immédiatement. 4 Le Gabarit de la créature, mais rien de ce qu’elle porte ou transporte, devient de 1/2 pendant 1 min. La créature se téléporte dans un espace dégagé de 5 votre choix situé dans un rayon de 1,5 km autour de vous. La créature bénéficie d’un bonus de +20 à la Santé et 6 effectue tous ses tests et jets d’attaque avec 1 avantage. Cet effet dure 1 min.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -3482,7 +3482,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Vous inondez votre corps d’énergie magique brute, devenant un réceptacle vivant pour sa puissance pour la durée du sort. Ce dernier a plusieurs effets. Lumière intérieure. De la lumière émane de vos yeux, de vos narines et de votre bouche, illuminant la zone située dans un cône de 20 m de long. Magie amplifiée. Jusqu’à la fin du sort, lorsque vous lancez un sort offensif, vous effectuez le jet d’attaque avec 2 avantages tandis que les créatures qui effectuent le test pour résister à l’attaque subissent 2 désavantages. De plus, vos sorts offensifs infligent 2d6 dégâts supplémentaires. Chaos dévastateur. Lorsque vous lancez un sort, lancez un d6 pour voir ce qui se passe. Sur un 1, 1d6 petits démons apparaissent dans des espaces dégagés autour de vous et attaquent la créature la plus proche d’eux au prochain tour disponible. De 2 à 5, il ne se produit rien de spécial. Sur un 6, l’énergie magique brute se répand d’un point de votre espace dans un rayon égal au rang du sort que vous lancez (en mètres). L’énergie inflige 3d6 dégâts à tout ce qui se trouve dans la zone, vous excepté. Toute créature dans cette zone doit effectuer un test d’Agilité. Elle ne subit que la moitié des dégâts sur un succès. d6 Effet 1 Il ne se passe rien. La créature doit faire un test de Perception avec 1 2 désavantage. En cas d’échec, elle se téléporte dans un espace dégagé de votre choix à moins de 2d6 m du mur et se trouve étourdie pendant 1 round. 3 La créature doit réussir un test de Volonté avec 2 désavantages, sinon vous la contraignez jusqu’à la fin du sort. La créature doit réussir un test d’Intellect avec 3 désa4 vantages ou être immobilisée pendant 1 round et subir à nouveau l’effet du mur à son prochain tour. La créature doit faire un test d’Agilité avec 4 désavan- tages. Sur un échec, la créature subit 5d6 dégâts, est 5 projetée à 2d6 m du mur et atterrit à terre où elle reste stupéfaite pendant 1 round. Sur un succès, elle se télé- porte dans un espace de votre choix à moins de 2d6 m du mur. La créature doit faire un test de Force avec 5 désa- vantages. Elle subit des dégâts égaux à sa Santé et 6 disparaît à jamais en cas d’échec. Sur un succès, elle subit des dégâts égaux à la moitié de sa Santé et se téléporte à 1d6 x 1,5 km dans un espace dégagé au choix du MJ.",
+    "effet": "Vous inondez votre corps d’énergie magique brute, devenant un réceptacle vivant pour sa puissance pour la durée du sort. Ce dernier a plusieurs effets. Lumière intérieure. De la lumière émane de vos yeux, de vos narines et de votre bouche, illuminant la zone située dans un cône de 20 m de long. Magie amplifiée. Jusqu’à la fin du sort, lorsque vous lancez un sort offensif, vous effectuez le jet d’attaque avec 2 avantages tandis que les créatures qui effectuent le test pour résister à l’attaque subissent 2 désavantages. De plus, vos sorts offensifs infligent 2d6 dégâts supplémentaires. Chaos dévastateur. Lorsque vous lancez un sort, lancez un d6 pour voir ce qui se passe. Sur un 1, 1d6 petits démons apparaissent dans des espaces dégagés autour de vous et attaquent la créature la plus proche d’eux au prochain tour disponible. De 2 à 5, il ne se produit rien de spécial. Sur un 6, l’énergie magique brute se répand d’un point de votre espace dans un rayon égal au rang du sort que vous lancez (en mètres). L’énergie inflige 3d6 dégâts à tout ce qui se trouve dans la zone, vous excepté. Toute créature dans cette zone doit effectuer un test d’Agilité. Elle ne subit que la moitié des dégâts sur un succès. d6 Effet 1 Il ne se passe rien. La créature doit faire un test de Perception avec 1 2 désavantage. En cas d’échec, elle se téléporte dans un espace dégagé de votre choix à moins de 2d6 m du mur et se trouve étourdie pendant 1 round. 3 La créature doit réussir un test de Volonté avec 2 désavantages, sinon vous la contraignez jusqu’à la fin du sort. La créature doit réussir un test d’Intellect avec 3 désa4 vantages ou être immobilisée pendant 1 round et subir à nouveau l’effet du mur à son prochain tour. La créature doit faire un test d’Agilité avec 4 désavantages. Sur un échec, la créature subit 5d6 dégâts, est 5 projetée à 2d6 m du mur et atterrit à terre où elle reste stupéfaite pendant 1 round. Sur un succès, elle se téléporte dans un espace de votre choix à moins de 2d6 m du mur. La créature doit faire un test de Force avec 5 désavantages. Elle subit des dégâts égaux à sa Santé et 6 disparaît à jamais en cas d’échec. Sur un succès, elle subit des dégâts égaux à la moitié de sa Santé et se téléporte à 1d6 x 1,5 km dans un espace dégagé au choix du MJ.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -3977,7 +3977,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Vous balayez les airs de votre arme en un arc mortel. Chaque créature effectue un test d’Agilité avec 1 désavantage. Une créature subit 6d6 dégâts en cas d’échec, la moitié sur un succès. Vous volez ensuite au maximum à votre Vitesse. Vous devez atterrir après ce déplacement ou tomber. Si vous atterrissez, vous faites de nouveau tournoyer votre arme, et chaque créature que vous choisissez et qui se trouve à votre portée doit faire un test d’Agilité avec 1 désavantage. Une créature subit 6d6 dégâts en cas d’échec, la moitié sur un succès. Lorsque le sort prend fin, vous devez réussir un test de Force avec 3 désavantages ou être fatigué pendant 1 min. Avancée éclair. À votre tour, vous pouvez utiliser une action déclenchée et dépenser une utilisation de n’importe quel sort utilitaire de rang 0 pour vous déplacer jusqu’à trois fois votre Vitesse. Ce déplacement ne déclenche pas d’attaques gratuites. Parade éclair. Lorsqu’une créature dans votre champ de vision vous attaque avec une arme, vous pouvez utiliser une action déclenchée et dépenser une utilisation d’un sort offensif de rang 0 pour imposer 3 désavantages au jet d’attaque déclencheur. Esquive éclair. Lorsque vous devriez faire un test pour résister à une attaque qui affecte une zone, vous pouvez utiliser une action déclenchée et dépenser une utilisation d’un sort offensif de rang 0 pour faire le test avec 3 avantages. Si le sort inflige des dégâts, vous n’en subissez aucun sur un succès et la moitié seulement sur un échec. Attaque éclair. À votre tour, vous pouvez utiliser une action déclenchée et dépenser l’utilisation d’un sort offensif de rang 0. Jusqu’à la fin du round, lorsque vous attaquez avec une arme, vous faites le jet d’attaque avec 3 avantages.",
+    "effet": "Vous balayez les airs de votre arme en un arc mortel. Chaque créature effectue un test d’Agilité avec 1 désavantage. Une créature subit 6d6 dégâts en cas d’échec, la moitié sur un succès. Vous volez ensuite au maximum à votre Vitesse. Vous devez atterrir après ce déplacement ou tomber. Si vous atterrissez, vous faites de nouveau tournoyer votre arme, et chaque créature que vous choisissez et qui se trouve à votre portée doit faire un test d’Agilité avec 1 désavantage. Une créature subit 6d6 dégâts en cas d’échec, la moitié sur un succès. Lorsque le sort prend fin, vous devez réussir un test de Force avec 3 désavantages ou être fatigué pendant 1 min.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4026,7 +4026,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 8
     },
-    "effet": "Un pouvoir magique coule en vous, vous transformant en dieu de la guerre. Vous devenez plus grand, plus fort et beaucoup plus menaçant. Vos yeux luisent de malfaisance et votre corps est couvert de sang. Toute créature qui peut vous voir lorsque vous vous transformez doit réussir un test de Volonté avec 3 désavantages ou gagner 1d3 Folie. Jusqu’à la fin du sort, vous bénéficiez des avantages suivants : • Vous gagnez un bonus de +50 à la Santé. • Vous ne pouvez pas cumuler de Folie. • Vous effectuez vos jets d’attaque avec 3 avantages. • Vos attaques avec des armes infligent 5d6 dégâts sup- plémentaires. • Vous imposez 3 désavantages aux jets d’attaque que les créatures effectuent contre vous. • À la fin de chaque round, chaque créature que vous choi- sissez et qui se trouve à votre portée subit 3d6 dégâts. Effet secondaire. Vous devez faire un test de Volonté avec 5 désavantages. En cas d’échec, vous gagnez 3d6 Folie et subissez un malus de –1d6 à la Puissance qui dure 1 semaine et 1 jour. Si vous devenez dément à la suite de ce gain de Folie, vous subissez la démence du combat (L’Ombre, p. 121) comme d’habitude, mais la folie ne prend fin que sur un jet de 6 et vous subissez 2d6 dégâts à la fin de chaque round jusqu’à ce que la folie prenne fin.",
+    "effet": "Un pouvoir magique coule en vous, vous transformant en dieu de la guerre. Vous devenez plus grand, plus fort et beaucoup plus menaçant. Vos yeux luisent de malfaisance et votre corps est couvert de sang. Toute créature qui peut vous voir lorsque vous vous transformez doit réussir un test de Volonté avec 3 désavantages ou gagner 1d3 Folie. Jusqu’à la fin du sort, vous bénéficiez des avantages suivants : • Vous gagnez un bonus de +50 à la Santé. • Vous ne pouvez pas cumuler de Folie. • Vous effectuez vos jets d’attaque avec 3 avantages. • Vos attaques avec des armes infligent 5d6 dégâts supplémentaires. • Vous imposez 3 désavantages aux jets d’attaque que les créatures effectuent contre vous. • À la fin de chaque round, chaque créature que vous choisissez et qui se trouve à votre portée subit 3d6 dégâts. Effet secondaire. Vous devez faire un test de Volonté avec 5 désavantages. En cas d’échec, vous gagnez 3d6 Folie et subissez un malus de –1d6 à la Puissance qui dure 1 semaine et 1 jour. Si vous devenez dément à la suite de ce gain de Folie, vous subissez la démence du combat (L’Ombre, p. 121) comme d’habitude, mais la folie ne prend fin que sur un jet de 6 et vous subissez 2d6 dégâts à la fin de chaque round jusqu’à ce que la folie prenne fin.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4052,7 +4052,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Vous améliorez vos techniques de combat pour la durée du sort. Tant qu’il fait effet, vous pouvez utiliser les actions spéciales suivantes.",
+    "effet": "Vous améliorez vos techniques de combat pour la durée du sort. Tant qu’il fait effet, vous pouvez utiliser les actions spéciales suivantes. Avancée éclair. À votre tour, vous pouvez utiliser une action déclenchée et dépenser une utilisation de n’importe quel sort utilitaire de rang 0 pour vous déplacer jusqu’à trois fois votre Vitesse. Ce déplacement ne déclenche pas d’attaques gratuites. Parade éclair. Lorsqu’une créature dans votre champ de vision vous attaque avec une arme, vous pouvez utiliser une action déclenchée et dépenser une utilisation d’un sort offensif de rang 0 pour imposer 3 désavantages au jet d’attaque déclencheur. Esquive éclair. Lorsque vous devriez faire un test pour résister à une attaque qui affecte une zone, vous pouvez utiliser une action déclenchée et dépenser une utilisation d’un sort offensif de rang 0 pour faire le test avec 3 avantages. Si le sort inflige des dégâts, vous n’en subissez aucun sur un succès et la moitié seulement sur un échec. Attaque éclair. À votre tour, vous pouvez utiliser une action déclenchée et dépenser l’utilisation d’un sort offensif de rang 0. Jusqu’à la fin du round, lorsque vous attaquez avec une arme, vous faites le jet d’attaque avec 3 avantages.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4065,7 +4065,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-guetteur",
-    "nom": "Investiture du guetteur",
+    "nom": "Investiture du Guetteur",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4091,7 +4091,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-messager",
-    "nom": "Investiture du messager",
+    "nom": "Investiture du Messager",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4117,7 +4117,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-la-reine-des-tempetes",
-    "nom": "Investiture de la reine des tempêtes",
+    "nom": "Investiture de la Reine des tempêtes",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4143,7 +4143,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-roi-gobelin",
-    "nom": "Investiture du roi gobelin",
+    "nom": "Investiture du Roi Gobelin",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4156,7 +4156,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "minutes",
       "n": 10
     },
-    "effet": "Vous devenez saisissant, magnifique, avec du rouge sur les joues et des paillettes sur la peau. Des étincelles dansent dans l’air autour de vous, et lorsque vous souriez, vos dents brillent comme des perles. Le daémon du Roi Gobelin récompense votre lien en faisant apparaître deux monstres très petits (L’Ombre, p. 249) contraints aux allures de minuscules gobelins dans des espaces dégagés à portée courte. Ces monstres restent en place jusqu’à la fin du sort ou jusqu’à ce qu’ils soient détruits. De plus, le Roi Gobelin vous accorde les avantages suivants pour la durée du sort : • Vous faites les jets d’attaque pour duper dans les si- tuations sociales et pour voler quelque chose avec 3 avantages. • Vous faites les tests pour vous cacher, ouvrir des serrures ou vous déplacer discrètement avec 3 avantages. • Vous pouvez utiliser une action pour prendre la forme d’un hibou (comme un animal très petit, L’Ombre p. 219, avec le trait volant) comme si vous aviez lancé le sort de Transformation forme animale. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d3 Folie.",
+    "effet": "Vous devenez saisissant, magnifique, avec du rouge sur les joues et des paillettes sur la peau. Des étincelles dansent dans l’air autour de vous, et lorsque vous souriez, vos dents brillent comme des perles. Le daémon du Roi Gobelin récompense votre lien en faisant apparaître deux monstres très petits (L’Ombre, p. 249) contraints aux allures de minuscules gobelins dans des espaces dégagés à portée courte. Ces monstres restent en place jusqu’à la fin du sort ou jusqu’à ce qu’ils soient détruits. De plus, le Roi Gobelin vous accorde les avantages suivants pour la durée du sort : • Vous faites les jets d’attaque pour duper dans les situations sociales et pour voler quelque chose avec 3 avantages. • Vous faites les tests pour vous cacher, ouvrir des serrures ou vous déplacer discrètement avec 3 avantages. • Vous pouvez utiliser une action pour prendre la forme d’un hibou (comme un animal très petit, L’Ombre p. 219, avec le trait volant) comme si vous aviez lancé le sort de Transformation forme animale. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d3 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4169,7 +4169,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-seigneur-nain",
-    "nom": "Investiture du seigneur nain",
+    "nom": "Investiture du Seigneur nain",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4195,7 +4195,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-grand-druide",
-    "nom": "Investiture du grand druide",
+    "nom": "Investiture du Grand Druide",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4208,18 +4208,12 @@ export const SORTS_PHI = Object.freeze([
       "type": "minutes",
       "n": 10
     },
-    "effet": "Votre silhouette se déforme et se modifie jusqu’à ressembler à un hybride de cerf cornu fait de lianes torsadées. Vous restez sous cette forme pendant toute la durée du sort. Le Grand Druide vous accorde les avantages suivants : • Vous avez un bonus de +2 à la Défense. • Vous pouvez utiliser une action, ou une action déclen- chée à votre tour, pour faire jaillir des lianes et des herbes du sol dans un rayon de 5 m autour de vous. Les nouvelles pousses sont considérées comme un terrain difficile et restent en place jusqu’à ce que le sort prenne fin. • Vous ignorez les effets dus au déplacement en terrain difficile. • Vous pouvez utiliser une action pour faire pousser des plantes qui piègent une créature au sol à portée courte. Effectuez un jet d’attaque d’Intellect contre l’Agilité de la créature. Sur un succès, la cible subit 1d6 dégâts et est immobilisée. La cible ou une créature qui peut l’atteindre peut utiliser une action pour couper la végétation et se débarrasser de l’affliction immobilisé. Alternativement, la cible peut utiliser une action pour faire un test de Force et se débarrasser de l’affliction en cas de succès. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible subit 1d6 dégâts supplémentaires. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 Folie.",
+    "effet": "Votre silhouette se déforme et se modifie jusqu’à ressembler à un hybride de cerf cornu fait de lianes torsadées. Vous restez sous cette forme pendant toute la durée du sort. Le Grand Druide vous accorde les avantages suivants : • Vous avez un bonus de +2 à la Défense. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour faire jaillir des lianes et des herbes du sol dans un rayon de 5 m autour de vous. Les nouvelles pousses sont considérées comme un terrain difficile et restent en place jusqu’à ce que le sort prenne fin. • Vous ignorez les effets dus au déplacement en terrain difficile. • Vous pouvez utiliser une action pour faire pousser des plantes qui piègent une créature au sol à portée courte. Effectuez un jet d’attaque d’Intellect contre l’Agilité de la créature. Sur un succès, la cible subit 1d6 dégâts et est immobilisée. La cible ou une créature qui peut l’atteindre peut utiliser une action pour couper la végétation et se débarrasser de l’affliction immobilisé. Alternativement, la cible peut utiliser une action pour faire un test de Force et se débarrasser de l’affliction en cas de succès. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible subit 1d6 dégâts supplémentaires. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 5,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 39
@@ -4227,7 +4221,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-prince-rouge-gorge",
-    "nom": "Investiture du prince rouge-gorge",
+    "nom": "Investiture du prince Rouge-Gorge",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4240,7 +4234,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "minutes",
       "n": 10
     },
-    "effet": "Le daémon du prince Rouge-Gorge fusionne avec votre corps, vous donnant l’apparence d’un elfe aux traits aviaires. Lorsque vous lancez ce sort, vous pouvez vous téléporter dans un espace dégagé dans votre champ de vision à portée courte et effectuer une attaque avec une arme. Vous pouvez utiliser l’Intellect à la place de l’attribut que vous utilisez normalement pour effectuer l’attaque. Sur un succès, l’attaque inflige 1d6 dégâts supplémentaires. Pour la durée du sort, le prince Rouge-Gorge vous accorde les avantages suivants : • Vous gagnez le trait vision des ombres, ce qui vous per- met de voir dans des zones obscurcies par les ombres comme si elles étaient éclairées. • Vous gagnez un bonus de +4 à la Vitesse. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour vous téléporter dans un espace dégagé de votre champ de vision à portée moyenne. Une fois que vous avez utilisé cet avantage, vous devez attendre 1 round avant de pouvoir l’utiliser à nouveau. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 Folie.",
+    "effet": "Le daémon du prince Rouge-Gorge fusionne avec votre corps, vous donnant l’apparence d’un elfe aux traits aviaires. Lorsque vous lancez ce sort, vous pouvez vous téléporter dans un espace dégagé dans votre champ de vision à portée courte et effectuer une attaque avec une arme. Vous pouvez utiliser l’Intellect à la place de l’attribut que vous utilisez normalement pour effectuer l’attaque. Sur un succès, l’attaque inflige 1d6 dégâts supplémentaires. Pour la durée du sort, le prince Rouge-Gorge vous accorde les avantages suivants : • Vous gagnez le trait vision des ombres, ce qui vous permet de voir dans des zones obscurcies par les ombres comme si elles étaient éclairées. • Vous gagnez un bonus de +4 à la Vitesse. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour vous téléporter dans un espace dégagé de votre champ de vision à portée moyenne. Une fois que vous avez utilisé cet avantage, vous devez attendre 1 round avant de pouvoir l’utiliser à nouveau. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4253,7 +4247,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-la-canaille-rieuse",
-    "nom": "Investiture de la canaille rieuse",
+    "nom": "Investiture de la Canaille rieuse",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4266,7 +4260,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Votre visage se fend d’un sourire inquiétant et le daémon vous force à hurler de rire pendant toute la durée du sort. La Canaille rieuse vous accorde les avantages suivants : • À la fin de chaque round, chaque créature que vous choi- sissez, qui se trouve à portée courte et qui entend votre rire doit faire un test de Volonté avec 1 désavantage. En cas d’échec, une créature gagne 1 Folie. Sur un succès, elle est immunisée contre cet effet jusqu’à ce qu’elle termine un repos. • Vous ne pouvez pas cumuler de Folie et vous êtes immunisé contre les afflictions contraint et effrayé. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour interrompre votre rire et raconter une horrible blague à une créature à portée courte qui peut vous voir et vous entendre. Effectuez un jet d’attaque d’Intellect contre sa Volonté. Sur un succès, la cible gagne 1 Folie et s’inflige 1d6 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible est également affaiblie pendant 1 round. Vous recommencez alors à rire. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 + 1 Folie.",
+    "effet": "Votre visage se fend d’un sourire inquiétant et le daémon vous force à hurler de rire pendant toute la durée du sort. La Canaille rieuse vous accorde les avantages suivants : • À la fin de chaque round, chaque créature que vous choisissez, qui se trouve à portée courte et qui entend votre rire doit faire un test de Volonté avec 1 désavantage. En cas d’échec, une créature gagne 1 Folie. Sur un succès, elle est immunisée contre cet effet jusqu’à ce qu’elle termine un repos. • Vous ne pouvez pas cumuler de Folie et vous êtes immunisé contre les afflictions contraint et effrayé. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour interrompre votre rire et raconter une horrible blague à une créature à portée courte qui peut vous voir et vous entendre. Effectuez un jet d’attaque d’Intellect contre sa Volonté. Sur un succès, la cible gagne 1 Folie et s’inflige 1d6 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible est également affaiblie pendant 1 round. Vous recommencez alors à rire. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 + 1 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4279,7 +4273,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-dieu-borgne",
-    "nom": "Investiture du dieu borgne",
+    "nom": "Investiture du Dieu borgne",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4305,7 +4299,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-la-reine-de-l-ete",
-    "nom": "Investiture de la reine de l’été",
+    "nom": "Investiture de la Reine de l’Été",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4318,7 +4312,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Vous prenez la forme d’une jeune femme séduisante, aux cheveux roux et aux yeux ardents. Jusqu’à la fin du sort, des fleurs de cerisier tourbillonnent et tombent autour de vous. Lorsque vous lancez ce sort, chaque créature que vous choisissez et qui peut vous voir doit réussir un test de Volonté avec 1 désavantage ou être étourdie pendant 1 min. Si une créature ainsi étourdie subit des dégâts, elle peut répéter le test et se débarrasser de l’affliction en cas de succès. La Reine de l’Été vous accorde les avantages suivants : • Vous êtes immunisé contre les dégâts causés par les ma- ladies. Vous ne pouvez pas être charmé, malade, effrayé ni contraint. • Vous effectuez vos jets d’attaque en situations sociales avec 3 avantages. Si le total de votre jet d’attaque est supérieur ou égal à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible est également charmée jusqu’à la fin du sort. • Vous pouvez utiliser une action pour projeter du feu sur une créature ou un objet à portée moyenne. Faites un jet d’attaque d’Intellect avec 1 avantage contre l’Agilité de la créature ou de l’objet. Sur un succès, la flamme touche et inflige 2d6 + 2 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible s’enflamme. Une créature enflammée subit 1d6 dégâts à cause du feu à la fin de chaque round jusqu’à ce qu’il soit éteint. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 + 2 Folie.",
+    "effet": "Vous prenez la forme d’une jeune femme séduisante, aux cheveux roux et aux yeux ardents. Jusqu’à la fin du sort, des fleurs de cerisier tourbillonnent et tombent autour de vous. Lorsque vous lancez ce sort, chaque créature que vous choisissez et qui peut vous voir doit réussir un test de Volonté avec 1 désavantage ou être étourdie pendant 1 min. Si une créature ainsi étourdie subit des dégâts, elle peut répéter le test et se débarrasser de l’affliction en cas de succès. La Reine de l’Été vous accorde les avantages suivants : • Vous êtes immunisé contre les dégâts causés par les maladies. Vous ne pouvez pas être charmé, malade, effrayé ni contraint. • Vous effectuez vos jets d’attaque en situations sociales avec 3 avantages. Si le total de votre jet d’attaque est supérieur ou égal à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible est également charmée jusqu’à la fin du sort. • Vous pouvez utiliser une action pour projeter du feu sur une créature ou un objet à portée moyenne. Faites un jet d’attaque d’Intellect avec 1 avantage contre l’Agilité de la créature ou de l’objet. Sur un succès, la flamme touche et inflige 2d6 + 2 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible s’enflamme. Une créature enflammée subit 1d6 dégâts à cause du feu à la fin de chaque round jusqu’à ce qu’il soit éteint. Effet secondaire. Vous devez réussir un test d’Intellect ou vous gagnez 1d6 + 2 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4331,7 +4325,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-roi-de-l-hiver",
-    "nom": "Investiture du roi de l’hiver",
+    "nom": "Investiture du Roi de l’Hiver",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4357,7 +4351,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-l-ange-de-la-mort",
-    "nom": "Investiture de l’ange de la mort",
+    "nom": "Investiture de l’Ange de la mort",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4370,7 +4364,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "L’Ange de la mort fait pourrir votre chair jusqu’à ce qu’il ne reste plus que des os. Vos yeux deviennent des émeraudes flamboyantes et une faux apparaît dans votre main. Chaque créature à portée courte qui assiste à cette transformation doit réussir un test de Volonté ou gagner 1 Folie. L’Ange de la mort vous accorde les avantages suivants : • Vous êtes immunisé contre les dégâts causés par le froid, les maladies et le poison. • Vous êtes immunisé contre les afflictions endormi, ma- lade, fatigué et empoisonné. • À la fin de chaque round, chaque créature vivante de votre choix dans un rayon de 3 m doit réussir un test de Force ou subir 1d6 + 2 dégâts à cause de votre présence mortelle. • Vous pouvez utiliser une action et votre faux pour attaquer une créature vivante située à votre portée. Effectuez un jet d’attaque d’Intellect contre l’Agilité de la créature. Sur un succès, la cible subit 3d6 + 2 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible subit 2d6 dégâts supplémentaires. Si elle est neutralisée par ces dégâts, elle meurt et vous soignez 2d6 dégâts. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 2d6 Folie.",
+    "effet": "L’Ange de la mort fait pourrir votre chair jusqu’à ce qu’il ne reste plus que des os. Vos yeux deviennent des émeraudes flamboyantes et une faux apparaît dans votre main. Chaque créature à portée courte qui assiste à cette transformation doit réussir un test de Volonté ou gagner 1 Folie. L’Ange de la mort vous accorde les avantages suivants : • Vous êtes immunisé contre les dégâts causés par le froid, les maladies et le poison. • Vous êtes immunisé contre les afflictions endormi, malade, fatigué et empoisonné. • À la fin de chaque round, chaque créature vivante de votre choix dans un rayon de 3 m doit réussir un test de Force ou subir 1d6 + 2 dégâts à cause de votre présence mortelle. • Vous pouvez utiliser une action et votre faux pour attaquer une créature vivante située à votre portée. Effectuez un jet d’attaque d’Intellect contre l’Agilité de la créature. Sur un succès, la cible subit 3d6 + 2 dégâts. Si le total de votre jet d’attaque est égal ou supérieur à 20 et dépasse d’au moins 5 le seuil de difficulté, la cible subit 2d6 dégâts supplémentaires. Si elle est neutralisée par ces dégâts, elle meurt et vous soignez 2d6 dégâts. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 2d6 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4383,7 +4377,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-devin",
-    "nom": "Investiture du devin",
+    "nom": "Investiture du Devin",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -4409,7 +4403,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-la-sombre-dame",
-    "nom": "Investiture de la sombre dame",
+    "nom": "Investiture de la Sombre Dame",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4435,7 +4429,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-roi-sorcier",
-    "nom": "Investiture du roi-sorcier",
+    "nom": "Investiture du Roi-Sorcier",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4453,13 +4447,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 5,
-      "familles": [
-        "tenebres"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 41
@@ -4467,7 +4455,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-l-archimage",
-    "nom": "Investiture de l’archimage",
+    "nom": "Investiture de l’Archimage",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4493,7 +4481,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-grand-dragon",
-    "nom": "Investiture du grand dragon",
+    "nom": "Investiture du Grand Dragon",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4506,7 +4494,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 4
     },
-    "effet": "L’essence du Grand Dragon coule en vous, vous transformant en un terrible dragon. Chaque créature vivante qui peut vous voir doit réussir un test de Volonté avec 1 désavantage ou gagner 1 Folie. Jusqu’à la fin du sort, le Grand Dragon vous accorde les avantages suivants : • Augmentez votre Gabarit de 3, en arrondissant à l’entier le plus proche. • Vous gagnez vision des ténèbres, qui vous permet de voir dans les zones obscurcies par les ombres ou les ténèbres à portée moyenne comme si elles étaient éclairées, et de voir dans les zones obscurcies par les ténèbres au-delà de cette portée comme si elles étaient obscurcies par les ombres. • Votre Défense devient de 21 si elle n’était pas supérieure. • Vous bénéficiez d’un bonus de +10 à la Vitesse et du trait volant, qui vous permet de vous déplacer en volant. • Vous êtes immunisé contre les dégâts du feu. • Vous avez des griffes et des crocs. Vos coups à mains nues infligent 2d6 dégâts. • Vous pouvez utiliser une action, ou une action déclen- chée à votre tour, pour cracher des flammes dans un cône de 10 m de long partant d’un point de votre espace. Elles infligent 8d6 dégâts à tout ce qui se trouve dans la zone d’effet. Une créature dans la zone subit seulement la moitié des dégâts si elle réussit un test d’Agilité. Une fois que vous avez utilisé cet avantage, vous devez attendre au moins 1 min avant de pouvoir l’utiliser à nouveau. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 2d6 + 3 Folie.",
+    "effet": "L’essence du Grand Dragon coule en vous, vous transformant en un terrible dragon. Chaque créature vivante qui peut vous voir doit réussir un test de Volonté avec 1 désavantage ou gagner 1 Folie. Jusqu’à la fin du sort, le Grand Dragon vous accorde les avantages suivants : • Augmentez votre Gabarit de 3, en arrondissant à l’entier le plus proche. • Vous gagnez vision des ténèbres, qui vous permet de voir dans les zones obscurcies par les ombres ou les ténèbres à portée moyenne comme si elles étaient éclairées, et de voir dans les zones obscurcies par les ténèbres au-delà de cette portée comme si elles étaient obscurcies par les ombres. • Votre Défense devient de 21 si elle n’était pas supérieure. • Vous bénéficiez d’un bonus de +10 à la Vitesse et du trait volant, qui vous permet de vous déplacer en volant. • Vous êtes immunisé contre les dégâts du feu. • Vous avez des griffes et des crocs. Vos coups à mains nues infligent 2d6 dégâts. • Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour cracher des flammes dans un cône de 10 m de long partant d’un point de votre espace. Elles infligent 8d6 dégâts à tout ce qui se trouve dans la zone d’effet. Une créature dans la zone subit seulement la moitié des dégâts si elle réussit un test d’Agilité. Une fois que vous avez utilisé cet avantage, vous devez attendre au moins 1 min avant de pouvoir l’utiliser à nouveau. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 2d6 + 3 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4519,7 +4507,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-de-l-exalte",
-    "nom": "Investiture de l’exalté",
+    "nom": "Investiture de l’Exalté",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4532,7 +4520,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 4
     },
-    "effet": "Le daémon de l’Exalté pénètre dans votre corps et le transforme en une colonne de lumière aveuglante. Chaque créature qui assiste à votre transformation doit réussir un test de Volonté avec 1 désavantage ou être aveuglée jusqu’à ce qu’elle termine un repos. L’Exalté vous accorde les avantages suivants pendant la durée du sort : • Vous émettez de la lumière à partir d’un point de votre espace dans un rayon de 100 m. • Les créatures qui vous voient effectuent leurs jets d’at- taque contre vous avec 3 désavantages. • Les dégâts que vous subissez, quelle que soit leur source, sont réduits de moitié. • Vous êtes immunisé contre les afflictions endormi, aveuglé, charmé, contraint, étourdi, assourdi, malade, fatigué, saisi, immobilisé, empoisonné, à terre, ralenti, stupéfait, surpris. • Vous pouvez utiliser une action pour envoyer un faisceau de lumière radieuse sur une créature ou un objet à portée extrême. Effectuez un jet d’attaque d’Intellect avec 3 avantages contre l’Agilité de la créature ou de l’objet. Sur un succès, la lumière le frappe et lui inflige 5d6 dégâts. • Vous pouvez utiliser une action pour intensifier la lumière que vous émettez. Chaque créature douée de la vue à portée courte doit réussir un test de Force avec 1 désavantage ou être aveuglée pendant 1 min. À la fin de chaque round, vous défaites la chair de tout démon à portée longue, lui infligeant 3d6 dégâts. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 3d6 + 1 Folie.",
+    "effet": "Le daémon de l’Exalté pénètre dans votre corps et le transforme en une colonne de lumière aveuglante. Chaque créature qui assiste à votre transformation doit réussir un test de Volonté avec 1 désavantage ou être aveuglée jusqu’à ce qu’elle termine un repos. L’Exalté vous accorde les avantages suivants pendant la durée du sort : • Vous émettez de la lumière à partir d’un point de votre espace dans un rayon de 100 m. • Les créatures qui vous voient effectuent leurs jets d’attaque contre vous avec 3 désavantages. • Les dégâts que vous subissez, quelle que soit leur source, sont réduits de moitié. • Vous êtes immunisé contre les afflictions endormi, aveuglé, charmé, contraint, étourdi, assourdi, malade, fatigué, saisi, immobilisé, empoisonné, à terre, ralenti, stupéfait, surpris. • Vous pouvez utiliser une action pour envoyer un faisceau de lumière radieuse sur une créature ou un objet à portée extrême. Effectuez un jet d’attaque d’Intellect avec 3 avantages contre l’Agilité de la créature ou de l’objet. Sur un succès, la lumière le frappe et lui inflige 5d6 dégâts. • Vous pouvez utiliser une action pour intensifier la lumière que vous émettez. Chaque créature douée de la vue à portée courte doit réussir un test de Force avec 1 désavantage ou être aveuglée pendant 1 min. À la fin de chaque round, vous défaites la chair de tout démon à portée longue, lui infligeant 3d6 dégâts. Effet secondaire. Vous devez réussir un test d’Intellect ou gagner 3d6 + 1 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -4545,7 +4533,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-convocation-investiture-du-diable",
-    "nom": "Investiture du diable",
+    "nom": "Investiture du Diable",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -4847,7 +4835,7 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-demence-il-du-dieu-exterieur",
+    "id": "phi-demence-oeil-du-dieu-exterieur",
     "nom": "Œil du dieu extérieur",
     "tradition": "demence",
     "voie": null,
@@ -4988,7 +4976,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "concentration",
       "max": "jusqu’à 1 min"
     },
-    "effet": "Vous psalmodiez les mots d’une langue venue d’ailleurs, remplissant la zone d’un vacarme démentiel qui se déplace avec vous et reste centré sur un point de votre espace. Lorsque vous lancez le sort et à nouveau lorsque vous utilisez une action pour vous concentrer dessus, chaque créature dans la zone qui peut vous entendre, vous excepté, doit réussir un test de Volonté avec 1 désavantage ou gagner 1d3 Folie et subir 2d6 dégâts. Si les dégâts neutralisent une créature, sa tête explose, la tuant instantanément. Effet secondaire. Vous devez réussir un test de Volonté avec 1 désavantage ou gagner 1d3 Folie. Effet secondaire. Vous devez réussir un test de Force avec 1 désavantage ou devenir malade comme si vous aviez été affecté par ce sort. Si vous ne pouvez pas être malade, vous gagnez à la place 3d6 Folie.",
+    "effet": "Vous psalmodiez les mots d’une langue venue d’ailleurs, remplissant la zone d’un vacarme démentiel qui se déplace avec vous et reste centré sur un point de votre espace. Lorsque vous lancez le sort et à nouveau lorsque vous utilisez une action pour vous concentrer dessus, chaque créature dans la zone qui peut vous entendre, vous excepté, doit réussir un test de Volonté avec 1 désavantage ou gagner 1d3 Folie et subir 2d6 dégâts. Si les dégâts neutralisent une créature, sa tête explose, la tuant instantanément. Effet secondaire. Vous devez réussir un test de Volonté avec 1 désavantage ou gagner 1d3 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -5040,7 +5028,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Lorsque vous lancez ce sort, vous devez brûler le bien ou le matériau requis dans un feu de bouse et dissiper sa fumée dans les airs, ce qui prend 1 min. Lorsque vous terminez, faites un jet d’attaque d’Intellect contre la Volonté de la cible. Sur un succès, la cible s’endort pendant 8 h et ne peut être réveillée par aucun moyen, à l’exception de ceux décrits ci-dessous. Lorsqu’elle est ainsi endormie, des entités extra-dimensionnelles à la forme monstrueuse et aux intentions sinistres tourmentent ses rêves. À la fin de chaque heure de sommeil de la cible, lancez un d6. Si le chiffre est pair, elle gagne 1d6 Folie. Chaque fois qu’elle cumule de la Folie ainsi, elle peut faire un test de Volonté avec 3 désavantages. Sur un succès, elle se réveille et l’effet prend fin. Si la cible est endormie et devient démente suite au gain de Folie, elle meurt.",
+    "effet": "Lorsque vous lancez ce sort, vous devez brûler le bien ou le matériau requis dans un feu de bouse et dissiper sa fumée dans les airs, ce qui prend 1 min. Lorsque vous terminez, faites un jet d’attaque d’Intellect contre la Volonté de la cible. Sur un succès, la cible s’endort pendant 8 h et ne peut être réveillée par aucun moyen, à l’exception de ceux décrits ci-dessous. Lorsqu’elle est ainsi endormie, des entités extra-dimensionnelles à la forme monstrueuse et aux intentions sinistres tourmentent ses rêves. À la fin de chaque heure de sommeil de la cible, lancez un d6. Si le chiffre est pair, elle gagne 1d6 Folie. Chaque fois qu’elle cumule de la Folie ainsi, elle peut faire un test de Volonté avec 3 désavantages. Sur un succès, elle se réveille et l’effet prend fin. Si la cible est endormie et devient démente suite au gain de Folie, elle meurt. Effet secondaire. Vous devez réussir un test de Volonté avec 3 désavantages ou être incapable de dormir pendant un nombre de jours égal à votre total de Folie. Si vous ne pouvez pas dormir, vous ne tirez aucun bénéfice du repos et vous pouvez devenir sujet aux effets de la privation si vous n’êtes pas immunisé contre l’affliction endormi.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -5060,10 +5048,13 @@ export const SORTS_PHI = Object.freeze([
     "rang": 7,
     "conditions": "Vous devez avoir au moins 3 Folie et être en mesure de voir le ciel",
     "cible": null,
-    "zone": null,
-    "duree": null,
-    "dureeNorm": null,
-    "effet": "Effet secondaire. Vous devez réussir un test de Volonté avec 3 désavantages ou être incapable de dormir pendant un nombre de jours égal à votre total de Folie. Si vous ne pouvez pas dormir, vous ne tirez aucun bénéfice du repos et vous pouvez devenir sujet aux effets de la privation si vous n’êtes pas immunisé contre l’affliction endormi.",
+    "zone": "Cylindre de 10 m de rayon centré sur un point au sol et s’étendant vers le haut jusqu’à ce qu’il quitte l’atmosphère",
+    "duree": "1 min",
+    "dureeNorm": {
+      "type": "minutes",
+      "n": 1
+    },
+    "effet": "Une fine poudre blanche tombe sur toute la zone, l’obscurcissant fortement pour la durée du sort. Toutes les plantes et tous les animaux normaux de la zone subissent des dégâts égaux à leur Santé et meurent en se desséchant. Toutes les autres créatures de la zone doivent faire un test de Force avec 1 désavantage lorsque vous lancez le sort et à nouveau à la fin de chaque round où elles se trouvent dans la zone jusqu’à ce que le sort prenne fin. En cas d’échec, une créature gagne 1d6 Folie et tombe malade. Tant qu’une créature est malade à cause de cet effet, elle subit un malus de –1d6 à la Santé, ou son malus à la Santé s’aggrave de 1d6 à chaque fois qu’elle gagne de la Folie, de quelque source que ce soit. Le malus demeure jusqu’à ce que la créature ne soit plus malade à cause de cet effet. Si le malus réduit la Santé d’une créature à 0, elle meurt et un monstre terrifiant de son Gabarit s’extrait de son cadavre et joue au prochain tour disponible. Lorsqu’une créature malade à cause de ce sort termine un repos, elle peut faire un test de Force avec 1 désavantage. Elle gagne 1 Folie sur un échec. Après avoir obtenu trois succès sur ce jet, elle se débarrasse de l’affliction malade. Effet secondaire. Vous devez réussir un test de Force avec 1 désavantage ou devenir malade comme si vous aviez été affecté par ce sort. Si vous ne pouvez pas être malade, vous gagnez à la place 3d6 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -5112,7 +5103,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "Voir l’effet"
     },
-    "effet": "Zone d’effet. Cylindre de 10 m de rayon centré sur un point au Le ciel de la région s’assombrit jusqu’à ressembler à une sol et s’étendant vers le haut jusqu’à ce qu’il quitte l’atmosphère ecchymose et des horreurs qui dépassent l’imagination Durée. 1 min grouillent et se tortillent dans cette étendue lugubre. Le pay- Une fine poudre blanche tombe sur toute la zone, l’obscurcissant fortement pour la durée du sort. Toutes les plantes et tous les animaux normaux de la zone subissent des dégâts égaux à leur Santé et meurent en se desséchant. Toutes les autres créatures de la zone doivent faire un test de Force avec 1 désavantage lorsque vous lancez le sort et à nouveau à la fin de chaque round où elles se trouvent dans la zone jusqu’à ce que le sort prenne fin. En cas d’échec, une créature gagne 1d6 Folie et tombe malade. Tant qu’une créature est malade à cause de cet effet, elle subit un malus de –1d6 à la Santé, ou son malus à la Santé s’aggrave de 1d6 à chaque fois qu’elle gagne de la Folie, de quelque source que ce soit. Le malus demeure jusqu’à ce que la créature ne soit plus malade à cause de cet effet. Si le malus réduit la Santé d’une créature à 0, elle meurt et un monstre terrifiant de son Gabarit s’extrait de son cadavre et joue au prochain tour disponible. Lorsqu’une créature malade à cause de ce sort termine un repos, elle peut faire un test de Force avec 1 désavantage. Elle gagne 1 Folie sur un échec. Après avoir obtenu trois succès sur ce jet, elle se débarrasse de l’affliction malade. sage et les structures de la zone fondent et se déforment, prenant des formes étranges et inquiétantes. Enfin, un bourdonnement profond et sonore emplit l’air. Lorsque vous lancez ce sort, chaque créature de la zone doit réussir un test de Volonté avec 1 désavantage plus un nombre de désavantages supplémentaires égal à la moitié de sa valeur de Folie. Sur un échec, une créature gagne un montant de Folie égal à sa valeur de Volonté et les effets de la démence qui s’en suivent sont permanents. Lorsqu’une créature entre dans la zone et à la fin de chaque heure qu’elle passe à l’intérieur, elle doit répéter le test avec les mêmes effets que ceux décrits ci-dessus. À la fin de chaque heure, lancez 1d6. Sur un 1, le rayon de la zone rétrécit de 1d6 x 1,5 km. Le sort prend fin si le rayon tombe à 0 km. Sur un 6, le rayon augmente de 1d6 x 1,5 km. Effet secondaire. Vous gagnez 1d6 Folie. Si vous n’êtes pas dément, faites un test de Force avec un nombre de désavanatges égal à votre valeur de folie. Sur un succès, vous gagnez 2d6 Folie. Sur un échec, les dieux venus d’ailleurs vous emportent dans leur dimension, où vous resterez leur jouet jusqu’à la fin des temps.",
+    "effet": "Le ciel de la région s’assombrit jusqu’à ressembler à une ecchymose et des horreurs qui dépassent l’imagination grouillent et se tortillent dans cette étendue lugubre. Le paysage et les structures de la zone fondent et se déforment, prenant des formes étranges et inquiétantes. Enfin, un bourdonnement profond et sonore emplit l’air. Lorsque vous lancez ce sort, chaque créature de la zone doit réussir un test de Volonté avec 1 désavantage plus un nombre de désavantages supplémentaires égal à la moitié de sa valeur de Folie. Sur un échec, une créature gagne un montant de Folie égal à sa valeur de Volonté et les effets de la démence qui s’en suivent sont permanents. Lorsqu’une créature entre dans la zone et à la fin de chaque heure qu’elle passe à l’intérieur, elle doit répéter le test avec les mêmes effets que ceux décrits ci-dessus. À la fin de chaque heure, lancez 1d6. Sur un 1, le rayon de la zone rétrécit de 1d6 x 1,5 km. Le sort prend fin si le rayon tombe à 0 km. Sur un 6, le rayon augmente de 1d6 x 1,5 km. Effet secondaire. Vous gagnez 1d6 Folie. Si vous n’êtes pas dément, faites un test de Force avec un nombre de désavanatges égal à votre valeur de folie. Sur un succès, vous gagnez 2d6 Folie. Sur un échec, les dieux venus d’ailleurs vous emportent dans leur dimension, où vous resterez leur jouet jusqu’à la fin des temps.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -5363,7 +5354,7 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-demonologie-ch-ur-impie",
+    "id": "phi-demonologie-choeur-impie",
     "nom": "Chœur impie",
     "tradition": "demonologie",
     "voie": null,
@@ -5446,7 +5437,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Vous subissez 4d6 dégâts. Des filaments d’énergie noire jaillissent de votre bouche béante en direction de la cible. Si cette dernière n’est pas consentante, faites un jet d’attaque de Volonté avec 1 avantage contre sa Force. Si elle a une valeur Santé de 40 ou moins, vous effectuez le jet d’attaque avec 3 avantages. Sur un succès, la cible devient un rejeton du démon pendant 1 h. Contre une cible consentante, vous obtenez automatiquement un succès. Le rejeton du démon est amical envers vous et peut obéir à vos ordres oraux. Jusqu’à la fin du sort, la cible bénéficie des avantages et inconvénients suivants. • Elle gagne le trait terrifiant et son descripteur de- vient monstre. • Elle bénéficie d’un bonus de +2 à la Perception • Elle gagne vision des ténèbres (elle voit dans les zones à portée moyenne obscurcies par les ombres et les ténèbres comme si elles étaient éclairées et dans les zones obscurcies par les ténèbres au-delà de cette distance comme si elles étaient seulement obscurcies par les ombres). • Elle gagne un bonus de +2 à la Défense • Elle gagne un bonus à la Santé égal à la moitié de sa valeur de Santé initiale. • Elle gagne un bonus de +1 à la Force et à l’Agilité • Elle subit un malus de –3 à l’Intellect et à la Volonté • Elle gagne un bonus de +2 à la Vitesse • Elle ne peut pas cumuler de Folie • Elle subit la moitié des dégâts émanant des sorts, impose 1 désavantage aux jets d’attaque contre elle issus d’un sort et elle effectue ses tests pour résister aux sorts offensifs avec 1 avantage. • Elle effectue ses jets d’attaque avec des armes naturelles avec 1 avantage et inflige 1d6 dégâts supplémentaires avec ces attaques. Si la cible n’a pas d’arme naturelle, elle en gagne une dotée de la propriété finesse qui inflige 1d6 dégâts si la cible est de Gabarit 1/4 ou moins, 2d6 si elle est de Gabarit 1/2, 3d6 si elle est de Gabarit 1, 4d6 si elle est de Gabarit 2 ou 5d6 si elle est de Gabarit 3 ou plus.",
+    "effet": "Vous subissez 4d6 dégâts. Des filaments d’énergie noire jaillissent de votre bouche béante en direction de la cible. Si cette dernière n’est pas consentante, faites un jet d’attaque de Volonté avec 1 avantage contre sa Force. Si elle a une valeur Santé de 40 ou moins, vous effectuez le jet d’attaque avec 3 avantages. Sur un succès, la cible devient un rejeton du démon pendant 1 h. Contre une cible consentante, vous obtenez automatiquement un succès. Le rejeton du démon est amical envers vous et peut obéir à vos ordres oraux. Jusqu’à la fin du sort, la cible bénéficie des avantages et inconvénients suivants. • Elle gagne le trait terrifiant et son descripteur devient monstre. • Elle bénéficie d’un bonus de +2 à la Perception • Elle gagne vision des ténèbres (elle voit dans les zones à portée moyenne obscurcies par les ombres et les ténèbres comme si elles étaient éclairées et dans les zones obscurcies par les ténèbres au-delà de cette distance comme si elles étaient seulement obscurcies par les ombres). • Elle gagne un bonus de +2 à la Défense • Elle gagne un bonus à la Santé égal à la moitié de sa valeur de Santé initiale. • Elle gagne un bonus de +1 à la Force et à l’Agilité • Elle subit un malus de –3 à l’Intellect et à la Volonté • Elle gagne un bonus de +2 à la Vitesse • Elle ne peut pas cumuler de Folie • Elle subit la moitié des dégâts émanant des sorts, impose 1 désavantage aux jets d’attaque contre elle issus d’un sort et elle effectue ses tests pour résister aux sorts offensifs avec 1 avantage. • Elle effectue ses jets d’attaque avec des armes naturelles avec 1 avantage et inflige 1d6 dégâts supplémentaires avec ces attaques. Si la cible n’a pas d’arme naturelle, elle en gagne une dotée de la propriété finesse qui inflige 1d6 dégâts si la cible est de Gabarit 1/4 ou moins, 2d6 si elle est de Gabarit 1/2, 3d6 si elle est de Gabarit 1, 4d6 si elle est de Gabarit 2 ou 5d6 si elle est de Gabarit 3 ou plus.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -5482,7 +5473,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-demonologie-dans-le-vide",
-    "nom": "Dans le vide",
+    "nom": "Dans le Vide",
     "tradition": "demonologie",
     "voie": null,
     "type": "attaque",
@@ -5492,11 +5483,11 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Vous subissez 8d6 dégâts. Effectuez un jet d’attaque d’Intellect contre la Force de la cible. Sur un succès, vous forez un trou dans la réalité, qui aspire alors la cible dans le Vide. Il y a peu de chance de revoir une cible ainsi emportée. Vous gagnez alors 1 Corruption. Effectuez un test de Volonté avec 4 désavantages. En cas d’échec, vous gagnez 1d3 Corruption de plus et 3d6 Folie. d6 Effet 1 1 démon titanesque 2 1 démon énorme 3 1d3 grands démons 4 1d6 démons moyens 5 2d6 petits démons 6 3d6 démons très petits Un démon qui émerge du trou agit selon sa nature, dès le prochain tour disponible, et demeure jusqu’à ce qu’il soit détruit.",
+    "effet": "Vous subissez 8d6 dégâts. Effectuez un jet d’attaque d’Intellect contre la Force de la cible. Sur un succès, vous forez un trou dans la réalité, qui aspire alors la cible dans le Vide. Il y a peu de chance de revoir une cible ainsi emportée. Vous gagnez alors 1 Corruption. Effectuez un test de Volonté avec 4 désavantages. En cas d’échec, vous gagnez 1d3 Corruption de plus et 3d6 Folie. Un démon qui émerge du trou agit selon sa nature, dès le prochain tour disponible, et demeure jusqu’à ce qu’il soit détruit.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
-    "jet20": "Un ou plusieurs démons sortent du trou avant qu’il ne se referme. Le MJ peut effectuer un jet dans le tableau suivant pour déterminer le nombre et le type des démons. (Le démon titanesque est présenté au chapitre 2 ; tous les autres se trouvent dans L’Ombre, p. 227).",
+    "jet20": "Un ou plusieurs démons sortent du trou avant qu’il ne se referme. Le MJ peut effectuer un jet dans le tableau suivant pour déterminer le nombre et le type des démons. (Le démon titanesque est présenté au chapitre 2 ; tous les autres se trouvent dans L’Ombre, p. 227). d6 Effet 1 1 démon titanesque 2 1 démon énorme 3 1d3 grands démons 4 1d6 démons moyens 5 2d6 petits démons 6 3d6 démons très petits",
     "aura": null,
     "source": {
       "livre": "PHI",
@@ -5528,7 +5519,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-demonologie-heraut-du-seigneur-demon",
-    "nom": "Héraut du seigneur démon",
+    "nom": "Héraut du Seigneur Démon",
     "tradition": "demonologie",
     "voie": null,
     "type": "utilitaire",
@@ -6181,7 +6172,7 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-divination-troisieme-il",
+    "id": "phi-divination-troisieme-oeil",
     "nom": "Troisième œil",
     "tradition": "divination",
     "voie": null,
@@ -6417,7 +6408,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "24 h ou jusqu’à ce que vous lanciez à nouveau ce sort"
     },
-    "effet": "Votre esprit s’ouvre à tous les mystères de l’univers. Pendant la durée du sort, vous bénéficiez de tous les avantages suivants : • Vous ne pouvez pas être surpris. • Vos déplacements ne déclenchent pas d’attaques gratuites. • Vous imposez 5 désavantages à tout jet d’attaque effec- tué contre vous. • Vous recevez 5 avantages sur chaque test effectué pour résister à une attaque ou à un autre effet néfaste. • Une fois par round, lorsque vous faites un jet d’at- taque ou un test, vous pouvez choisir de le faire avec 5 avantages. • Les créatures et les objets situés à portée longue ne peuvent pas vous être cachés. • Vous voyez dans les zones obscurcies par les ombres ou les ténèbres comme si elles étaient éclairées. • Vous voyez les créatures et les objets invisibles. • Vous discernez automatiquement toute illusion. • Vous percez n’importe quel déguisement à jour et vous discernez ce que sont vraiment les créatures qui ont changé de forme. Effet secondaire. Vous devez réussir un test d’Intellect avec 5 désavantages ou gagner 3d6 Folie.",
+    "effet": "Votre esprit s’ouvre à tous les mystères de l’univers. Pendant la durée du sort, vous bénéficiez de tous les avantages suivants : • Vous ne pouvez pas être surpris. • Vos déplacements ne déclenchent pas d’attaques gratuites. • Vous imposez 5 désavantages à tout jet d’attaque effectué contre vous. • Vous recevez 5 avantages sur chaque test effectué pour résister à une attaque ou à un autre effet néfaste. • Une fois par round, lorsque vous faites un jet d’attaque ou un test, vous pouvez choisir de le faire avec 5 avantages. • Les créatures et les objets situés à portée longue ne peuvent pas vous être cachés. • Vous voyez dans les zones obscurcies par les ombres ou les ténèbres comme si elles étaient éclairées. • Vous voyez les créatures et les objets invisibles. • Vous discernez automatiquement toute illusion. • Vous percez n’importe quel déguisement à jour et vous discernez ce que sont vraiment les créatures qui ont changé de forme. Effet secondaire. Vous devez réussir un test d’Intellect avec 5 désavantages ou gagner 3d6 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -6823,13 +6814,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 3,
-      "familles": [
-        "tenebres"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 55
@@ -7131,11 +7116,11 @@ export const SORTS_PHI = Object.freeze([
     "type": "attaque",
     "rang": 5,
     "conditions": null,
-    "cible": "Jusqu’à dix créatures dans votre champ de vision et à",
+    "cible": "Jusqu’à dix créatures dans votre champ de vision et à portée moyenne",
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "portée moyenne Chaque cible gagne 1 Folie. Une cible doit alors réussir un test d’Intellect ou effectuer tous ses jets d’attaque avec 1 désavantage pendant 1 h. De plus, tant qu’elle est ainsi affectée, elle effectue ses tests pour résister aux effets des traits effrayant et terrifiant avec 3 désavantages.",
+    "effet": "Chaque cible gagne 1 Folie. Une cible doit alors réussir un test d’Intellect ou effectuer tous ses jets d’attaque avec 1 désavantage pendant 1 h. De plus, tant qu’elle est ainsi affectée, elle effectue ses tests pour résister aux effets des traits effrayant et terrifiant avec 3 désavantages.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -7501,7 +7486,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "4 h ; voir l’effet"
     },
-    "effet": "Vous modifiez l’apparence de vos vêtements et de votre armure afin de paraître vêtu d’une parure exquise. Une couronne de points lumineux ceint votre front. Le sort persiste pendant toute sa durée ou jusqu’à ce que vous enleviez vos vêtements. Jusqu’à ce qu’il prenne fin, vous bénéficiez des avantages suivants : Présence envoûtante. Vous pouvez utiliser une action pour forcer chaque créature à portée courte qui peut vous voir à faire un test de Volonté. Sur un succès, une créature est immunisée contre votre utilisation de Présence envoûtante jusqu’à ce qu’elle termine un repos. En cas d’échec, elle est charmée pendant 1 h ou jusqu’à ce qu’elle ne soit plus à portée courte. Épaississement des ombres. Vous êtes invisible lorsque vous vous trouvez dans des zones obscurcies par les ombres ou les ténèbres. Porte dérobée. Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour vous téléporter dans un espace dégagé situé dans votre champ de vision et à portée longue. Une fois que vous avez utilisé cet effet, le sort prend fin. LA VENGEANCE DES MINUSCULES",
+    "effet": "Vous modifiez l’apparence de vos vêtements et de votre armure afin de paraître vêtu d’une parure exquise. Une couronne de points lumineux ceint votre front. Le sort persiste pendant toute sa durée ou jusqu’à ce que vous enleviez vos vêtements. Jusqu’à ce qu’il prenne fin, vous bénéficiez des avantages suivants : Présence envoûtante. Vous pouvez utiliser une action pour forcer chaque créature à portée courte qui peut vous voir à faire un test de Volonté. Sur un succès, une créature est immunisée contre votre utilisation de Présence envoûtante jusqu’à ce qu’elle termine un repos. En cas d’échec, elle est charmée pendant 1 h ou jusqu’à ce qu’elle ne soit plus à portée courte. Épaississement des ombres. Vous êtes invisible lorsque vous vous trouvez dans des zones obscurcies par les ombres ou les ténèbres. Porte dérobée. Vous pouvez utiliser une action, ou une action déclenchée à votre tour, pour vous téléporter dans un espace dégagé situé dans votre champ de vision et à portée longue. Une fois que vous avez utilisé cet effet, le sort prend fin.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -7513,8 +7498,8 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-feerie-hommes-libres",
-    "nom": "Hommes libres",
+    "id": "phi-feerie-la-vengeance-des-minuscules-hommes-libres",
+    "nom": "La vengeance des minuscules hommes libres",
     "tradition": "feerie",
     "voie": null,
     "type": "attaque",
@@ -7739,7 +7724,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-feerie-imaginer-un-royaume-cache",
-    "nom": "Imaginer un royaume caché",
+    "nom": "Imaginer un Royaume Caché",
     "tradition": "feerie",
     "voie": null,
     "type": "utilitaire",
@@ -8948,13 +8933,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": "La cible gagne 1d6 Folie supplémentaire.",
-    "aura": {
-      "rayonM": 20,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 68
@@ -9449,7 +9428,7 @@ export const SORTS_PHI = Object.freeze([
     "voie": null,
     "type": "utilitaire",
     "rang": 6,
-    "conditions": null,
+    "conditions": "Vous devez avoir un miroir en argent d’une valeur de 1 co",
     "cible": null,
     "zone": "Un cube suffisamment grand pour accueillir une créature de votre Gabarit, partant d’un point à votre portée",
     "duree": "Voir l’effet",
@@ -9457,7 +9436,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "Voir l’effet"
     },
-    "effet": "Condition Vous devez avoir un miroir en argent d’une valeur de 1 co Le miroir disparaît et une copie nue de vous-même apparaît dans la zone d’effet. Votre conscience se déplace dans cette copie de vous, où elle reste jusqu’à ce que le corps créé soit neutralisé, ce qui met fin au sort et fait disparaître la copie dans une gerbe d’étincelles. La copie utilise tous vos attributs et caractéristiques, à l’exception de la Santé, qui est égale à la moitié de votre valeur de Santé normale. En revanche, à sa formation, elle n’a aucun des dégâts que votre corps réel a éventuellement subis. La copie peut utiliser tous vos talents et traits et a accès à tous les sorts que vous avez appris. Au final, vous créez un deuxième vous (sans, bien sûr, vos vêtements et autres possessions). Tant que votre conscience occupe la copie, votre corps d’origine est inconscient. Si vous vous trouvez à moins de 1,5 km de votre corps d’origine, vous pouvez utiliser une action pour déplacer votre conscience de la copie à votre corps d’origine et vice versa. Le corps que votre conscience quitte devient inconscient jusqu’à ce que vous y reveniez. Lorsque votre conscience se déplace de cette façon, vous devenez vulnérable pendant 1 min. Lorsque vous transférez votre conscience, vous laissez derrière vous les dégâts subis et les marques des ténèbres gagnées par le corps, mais vous emportez avec vous Folie, Corruption et utilisations de sorts restantes. Si votre conscience occupe votre copie et que cette dernière meurt, votre conscience retourne infailliblement dans votre corps d’origine ou dans la copie la plus proche. Votre conscience désincarnée se déplace à une vitesse de 15 km/h. Elle ne peut pas utiliser d’actions, ne perçoit pas son environnement, est immunisée contre tous les dégâts et effets et peut se déplacer à travers des objets solides. Vous gagnez 1 Folie par heure pendant laquelle votre conscience reste à l’extérieur d’un corps. Si cela vous rend dément, votre conscience vole en éclats et ne revient jamais dans votre corps abandonné. Si votre corps d’origine meurt, la copie occupée par votre conscience devient votre nouveau corps permanent. Vous êtes affaibli lorsque votre conscience occupe une copie de votre corps et se trouve à portée courte d’une autre de vos copies. Lorsque vous avez fini de lancer le sort, vous devez réussir un test de Volonté avec 3 désavantages ou recevoir 1d3 Folie.",
+    "effet": "Le miroir disparaît et une copie nue de vous-même apparaît dans la zone d’effet. Votre conscience se déplace dans cette copie de vous, où elle reste jusqu’à ce que le corps créé soit neutralisé, ce qui met fin au sort et fait disparaître la copie dans une gerbe d’étincelles. La copie utilise tous vos attributs et caractéristiques, à l’exception de la Santé, qui est égale à la moitié de votre valeur de Santé normale. En revanche, à sa formation, elle n’a aucun des dégâts que votre corps réel a éventuellement subis. La copie peut utiliser tous vos talents et traits et a accès à tous les sorts que vous avez appris. Au final, vous créez un deuxième vous (sans, bien sûr, vos vêtements et autres possessions). Tant que votre conscience occupe la copie, votre corps d’origine est inconscient. Si vous vous trouvez à moins de 1,5 km de votre corps d’origine, vous pouvez utiliser une action pour déplacer votre conscience de la copie à votre corps d’origine et vice versa. Le corps que votre conscience quitte devient inconscient jusqu’à ce que vous y reveniez. Lorsque votre conscience se déplace de cette façon, vous devenez vulnérable pendant 1 min. Lorsque vous transférez votre conscience, vous laissez derrière vous les dégâts subis et les marques des ténèbres gagnées par le corps, mais vous emportez avec vous Folie, Corruption et utilisations de sorts restantes. Si votre conscience occupe votre copie et que cette dernière meurt, votre conscience retourne infailliblement dans votre corps d’origine ou dans la copie la plus proche. Votre conscience désincarnée se déplace à une vitesse de 15 km/h. Elle ne peut pas utiliser d’actions, ne perçoit pas son environnement, est immunisée contre tous les dégâts et effets et peut se déplacer à travers des objets solides. Vous gagnez 1 Folie par heure pendant laquelle votre conscience reste à l’extérieur d’un corps. Si cela vous rend dément, votre conscience vole en éclats et ne revient jamais dans votre corps abandonné. Si votre corps d’origine meurt, la copie occupée par votre conscience devient votre nouveau corps permanent. Vous êtes affaibli lorsque votre conscience occupe une copie de votre corps et se trouve à portée courte d’une autre de vos copies. Lorsque vous avez fini de lancer le sort, vous devez réussir un test de Volonté avec 3 désavantages ou recevoir 1d3 Folie.",
     "declenche": null,
     "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour permettre à votre copie de soigner tous ses dégâts.",
     "permanence": null,
@@ -10536,7 +10515,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-mort-manteau-de-thanatos",
-    "nom": "Manteau de thanatos",
+    "nom": "Manteau de Thanatos",
     "tradition": "mort",
     "voie": null,
     "type": "utilitaire",
@@ -10611,7 +10590,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-mort-hurlements-du-royaume-des-morts",
-    "nom": "Hurlements du royaume des morts",
+    "nom": "Hurlements du Royaume des morts",
     "tradition": "mort",
     "voie": null,
     "type": "utilitaire",
@@ -10660,7 +10639,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-mort-gardien-du-royaume-des-morts",
-    "nom": "Gardien du royaume des morts",
+    "nom": "Gardien du Royaume des morts",
     "tradition": "mort",
     "voie": null,
     "type": "utilitaire",
@@ -10699,7 +10678,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 4
     },
-    "effet": "La magie de la Mort circule dans votre corps et vous place entre les vivants et les morts. Pendant la durée du sort, vous bénéficiez de tous les avantages suivants : • Vous ne comptez pas comme une créature vivante vis-à-vis des sorts et autres effets. • Vous ne subissez aucun dégât dus à la maladie ou au poison. • Vous êtes immunisé contre les afflictions suivantes : en- dormi, charmé, étourdi, malade, fatigué, effrayé, empoisonné et stupéfait. • Vous êtes invisible aux yeux des esprits et des créatures mortes-vivantes jusqu’à ce que vous les attaquiez. • Lorsque vous effectuez une attaque à mains nues, vous effectuez le jet d’attaque avec 2 avantages. Sur un succès contre une cible vivante, l’attaque inflige 2d6 dégâts supplémentaires. • Lorsque vous lancez un sort offensif de la Mort, vous faites le jet d’attaque avec 1 avantage et les créatures font leurs tests pour résister avec 1 désavantage. Effet secondaire. Vous devez effectuer un test de Force avec 2 désavantages. En cas d’échec, vous gagnez 1d3 Folie.",
+    "effet": "La magie de la Mort circule dans votre corps et vous place entre les vivants et les morts. Pendant la durée du sort, vous bénéficiez de tous les avantages suivants : • Vous ne comptez pas comme une créature vivante vis-à-vis des sorts et autres effets. • Vous ne subissez aucun dégât dus à la maladie ou au poison. • Vous êtes immunisé contre les afflictions suivantes : endormi, charmé, étourdi, malade, fatigué, effrayé, empoisonné et stupéfait. • Vous êtes invisible aux yeux des esprits et des créatures mortes-vivantes jusqu’à ce que vous les attaquiez. • Lorsque vous effectuez une attaque à mains nues, vous effectuez le jet d’attaque avec 2 avantages. Sur un succès contre une cible vivante, l’attaque inflige 2d6 dégâts supplémentaires. • Lorsque vous lancez un sort offensif de la Mort, vous faites le jet d’attaque avec 1 avantage et les créatures font leurs tests pour résister avec 1 désavantage. Effet secondaire. Vous devez effectuer un test de Force avec 2 désavantages. En cas d’échec, vous gagnez 1d3 Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -10794,7 +10773,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Votre corps s’écroule et se retrouve inconscient, tandis que votre âme s’envole, telle une sombre copie de votre personne physique. Elle est semi-solide et difficile à repérer dans les ombres et les ténèbres. Elle n’est plus assujettie à votre corps pendant toute la durée du sort. Si votre corps est encore en vie lorsque le sort prend fin, votre âme le rejoint instantanément et il n’est plus inconscient. • Lorsque votre conscience se trouve dans votre âme sé- parée de votre corps, vous bénéficiez des avantages et des inconvénients suivants : • Vous disposez de vision des ténèbres si ce n’était pas déjà le cas. Cela vous permet de voir dans les zones obscurcies par les ombres et les ténèbres situées à portée moyenne comme si elles étaient éclairées et dans les zones obscurcies par les ténèbres situées au-delà de cette distance comme si elles étaient seulement obscurcies par les ombres. • Vous êtes immunisé contre les dégâts causés par le froid, la maladie, le feu et le poison. Vous ne pouvez pas cumuler de Folie. Vous êtes immunisé contre les afflictions endormi, aveuglé, assourdi, malade, fatigué, immobilisé, empoisonné et ralenti. • Les armes vous infligent seulement la moitié dégâts. • Vous pouvez vous déplacer à travers des obstacles solides et dans des espaces occupés par d’autres créatures. Vous ignorez les effets dus au déplacement en terrain difficile. • Vous devenez invisible lorsque vous êtes obscurci par les ombres ou les ténèbres. • Vous n’avez pas de valeur de Force. Vous ne pouvez pas faire de jet d’attaque ni de test de Force et vous êtes immunisé contre tout effet qui vise la Force ou nécessite un jet basé sur la Force. • Vous pouvez utiliser une action pour toucher une créature située à votre portée. Faites un jet d’attaque de Volonté contre l’Agilité de la cible. Sur un succès, la cible subit 3d6 dégâts et subit un malus cumulatif de –6 à sa valeur de Santé. Tant qu’elle subit ce malus, elle est affaiblie. Il persiste jusqu’à ce qu’elle termine un repos. Si la cible est neutralisée alors qu’elle souffre de ce malus, elle périt. • Votre âme et votre corps partagent les mêmes statistiques, mais les dommages subis s’appliquent séparément. Ainsi, si votre âme subit 6 dégâts, votre corps ne les subira pas. Si votre âme est neutralisée, votre corps doit faire un test de Force avec 3 désavantages. En cas d’échec, il meurt et votre âme est totalement détruite. • Si votre corps est neutralisé, vous devez faire un test de Volonté avec 3 désavantages. En cas d’échec, votre âme revient immédiatement dans votre corps, quelle que soit la distance. Si votre corps périt, votre âme devient une ombre sous le contrôle du MJ et ne conserve aucune de ses statistiques d’origine.",
+    "effet": "Votre corps s’écroule et se retrouve inconscient, tandis que votre âme s’envole, telle une sombre copie de votre personne physique. Elle est semi-solide et difficile à repérer dans les ombres et les ténèbres. Elle n’est plus assujettie à votre corps pendant toute la durée du sort. Si votre corps est encore en vie lorsque le sort prend fin, votre âme le rejoint instantanément et il n’est plus inconscient. • Lorsque votre conscience se trouve dans votre âme séparée de votre corps, vous bénéficiez des avantages et des inconvénients suivants : • Vous disposez de vision des ténèbres si ce n’était pas déjà le cas. Cela vous permet de voir dans les zones obscurcies par les ombres et les ténèbres situées à portée moyenne comme si elles étaient éclairées et dans les zones obscurcies par les ténèbres situées au-delà de cette distance comme si elles étaient seulement obscurcies par les ombres. • Vous êtes immunisé contre les dégâts causés par le froid, la maladie, le feu et le poison. Vous ne pouvez pas cumuler de Folie. Vous êtes immunisé contre les afflictions endormi, aveuglé, assourdi, malade, fatigué, immobilisé, empoisonné et ralenti. • Les armes vous infligent seulement la moitié dégâts. • Vous pouvez vous déplacer à travers des obstacles solides et dans des espaces occupés par d’autres créatures. Vous ignorez les effets dus au déplacement en terrain difficile. • Vous devenez invisible lorsque vous êtes obscurci par les ombres ou les ténèbres. • Vous n’avez pas de valeur de Force. Vous ne pouvez pas faire de jet d’attaque ni de test de Force et vous êtes immunisé contre tout effet qui vise la Force ou nécessite un jet basé sur la Force. • Vous pouvez utiliser une action pour toucher une créature située à votre portée. Faites un jet d’attaque de Volonté contre l’Agilité de la cible. Sur un succès, la cible subit 3d6 dégâts et subit un malus cumulatif de –6 à sa valeur de Santé. Tant qu’elle subit ce malus, elle est affaiblie. Il persiste jusqu’à ce qu’elle termine un repos. Si la cible est neutralisée alors qu’elle souffre de ce malus, elle périt. • Votre âme et votre corps partagent les mêmes statistiques, mais les dommages subis s’appliquent séparément. Ainsi, si votre âme subit 6 dégâts, votre corps ne les subira pas. Si votre âme est neutralisée, votre corps doit faire un test de Force avec 3 désavantages. En cas d’échec, il meurt et votre âme est totalement détruite. • Si votre corps est neutralisé, vous devez faire un test de Volonté avec 3 désavantages. En cas d’échec, votre âme revient immédiatement dans votre corps, quelle que soit la distance. Si votre corps périt, votre âme devient une ombre sous le contrôle du MJ et ne conserve aucune de ses statistiques d’origine.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -10863,7 +10842,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": "Sphère d’un rayon de 8 km centrée sur un point situé à moins de 15 km",
     "duree": null,
     "dureeNorm": null,
-    "effet": "Lorsque vous lancez ce sort, vous devez vous concentrer pendant 1 min, durant laquelle vous murmurez des paroles abjectes. Lorsque vous terminez, toutes les créatures de la zone ressentent de vives douleurs. Elles subissent 20 dégâts chacune tandis que leur visage devient gris et cireux. Une créature neutralisée par ce sort périt. Effet secondaire. Vous devez réussir un test de Force avec 5 désavantages ou subir un malus permanent de –10 à votre Santé. Si le total de votre jet est inférieur ou égal à 0, Père Trépas apparaît dans un espace dégagé situé à votre por- tée, arrache votre âme et l’emporte au Royaume des morts. Vous mourez.",
+    "effet": "Lorsque vous lancez ce sort, vous devez vous concentrer pendant 1 min, durant laquelle vous murmurez des paroles abjectes. Lorsque vous terminez, toutes les créatures de la zone ressentent de vives douleurs. Elles subissent 20 dégâts chacune tandis que leur visage devient gris et cireux. Une créature neutralisée par ce sort périt. Effet secondaire. Vous devez réussir un test de Force avec 5 désavantages ou subir un malus permanent de –10 à votre Santé. Si le total de votre jet est inférieur ou égal à 0, Père Trépas apparaît dans un espace dégagé situé à votre portée, arrache votre âme et l’emporte au Royaume des morts. Vous mourez.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -11013,7 +10992,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Une profusion de vilaines épines et de plantes grimpantes tordues jaillit de votre peau et recouvre votre corps pendant toute la durée du sort. Cette végétation vous offre les avantages suivants : • Vous gagnez un bonus de +2 en Défense. • Vous ne pouvez pas être déplacé contre votre volonté ou mis à terre lorsque vous êtes debout sur le sol. • Vous effectuez vos jets d’attaque avec des armes de mêlée avec 1 avantage. • Vos attaques en mêlée infligent 1d6 dégâts supplémen- taires grâce aux épines qui sortent de votre corps. • Lorsque vous subissez des dégâts venant d’une créature située à moins d’un mètre de vous ou qu’une créature réussit un jet d’attaque pour vous saisir, l’assaillant doit réussir un test d’Agilité avec 3 désavantages ou subir 2d6 dégâts. Si une créature qui vous a saisi subit ces dégâts, vous vous débarrassez de l’affliction saisi. Spécial. Si vous êtes sous l’effet du sort peau de chêne (L’Ombre, p. 134) en plus de celui-ci, augmentez le bonus total à votre Défense accordé par chaque sort de +5.",
+    "effet": "Une profusion de vilaines épines et de plantes grimpantes tordues jaillit de votre peau et recouvre votre corps pendant toute la durée du sort. Cette végétation vous offre les avantages suivants : • Vous gagnez un bonus de +2 en Défense. • Vous ne pouvez pas être déplacé contre votre volonté ou mis à terre lorsque vous êtes debout sur le sol. • Vous effectuez vos jets d’attaque avec des armes de mêlée avec 1 avantage. • Vos attaques en mêlée infligent 1d6 dégâts supplémentaires grâce aux épines qui sortent de votre corps. • Lorsque vous subissez des dégâts venant d’une créature située à moins d’un mètre de vous ou qu’une créature réussit un jet d’attaque pour vous saisir, l’assaillant doit réussir un test d’Agilité avec 3 désavantages ou subir 2d6 dégâts. Si une créature qui vous a saisi subit ces dégâts, vous vous débarrassez de l’affliction saisi. Spécial. Si vous êtes sous l’effet du sort peau de chêne (L’Ombre, p. 134) en plus de celui-ci, augmentez le bonus total à votre Défense accordé par chaque sort de +5.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -11065,7 +11044,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "1 min ; voir l’effet"
     },
-    "effet": "Une vesse-de-loup géante apparaît à l’intérieur de chaque zone d’effet et y reste pendant toute la durée du sort ou jusqu’à ce qu’elle soit détruite. Une vesse est un objet de Gabarit 1 avec une Défense de 5 et une Santé de 20. Chaque fois qu’une créature se déplace à moins de 3 m d’une vesse-de-loup ou qu’un objet solide en frappe une, elle libère un nuage de spores dans un rayon de 3 m centré sur un point de son espace. Ce nuage obscurcit fortement sa zone et reste en place pendant 1 round ou jusqu’à ce qu’il soit dispersé par le vent. Chaque créature vivante qui respire dans la zone où le nuage apparaît ou qui y pénètre doit réussir un test de Force avec 1 désavantage ou subir 2d6 dégâts et être empoisonnée pendant 1 min. Si une créature est déjà empoisonnée par ce sort, elle subit 2d6 dégâts supplémentaires à la place. la haie ou 2d6 dégâts si elle grimpe à sa surface. Une créature ne subit ces dégâts qu’une fois par round pour chaque cube avec lequel elle entre en contact. Lorsque le sort prend fin, la haie se dessèche et laisse derrière elle un amas de feuilles et de brindilles sèches.",
+    "effet": "Une vesse-de-loup géante apparaît à l’intérieur de chaque zone d’effet et y reste pendant toute la durée du sort ou jusqu’à ce qu’elle soit détruite. Une vesse est un objet de Gabarit 1 avec une Défense de 5 et une Santé de 20. Chaque fois qu’une créature se déplace à moins de 3 m d’une vesse-de-loup ou qu’un objet solide en frappe une, elle libère un nuage de spores dans un rayon de 3 m centré sur un point de son espace. Ce nuage obscurcit fortement sa zone et reste en place pendant 1 round ou jusqu’à ce qu’il soit dispersé par le vent. Chaque créature vivante qui respire dans la zone où le nuage apparaît ou qui y pénètre doit réussir un test de Force avec 1 désavantage ou subir 2d6 dégâts et être empoisonnée pendant 1 min. Si une créature est déjà empoisonnée par ce sort, elle subit 2d6 dégâts supplémentaires à la place.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -11143,7 +11122,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Une haie d’épineux remplit la zone, offrant un abri à tout ce qui se trouve derrière elle pendant toute la durée du sort. Chaque cube de haie a une Défense de 5, une Santé de 15 et subit le double des dégâts dus au feu. Lorsqu’une créature effectue une attaque en mêlée contre la haie, elle doit réussir un test d’Agilité ou subir 1d6 dégâts. Une créature peut pénétrer dans la haie, mais elle doit faire un test de Force avec 1 désavantage. Sur un succès, elle peut continuer à se déplacer, mais considère la zone comme un terrain difficile. Sur un échec, elle ne progresse pas et ne peut plus se déplacer jusqu’à la fin du round. Lorsqu’une créature entre dans un cube de haie ou grimpe sur une haie, elle doit effectuer un test d’Agilité. En cas d’échec, elle subit 3d6 dégâts si elle se trouve à l’intérieur de",
+    "effet": "Une haie d’épineux remplit la zone, offrant un abri à tout ce qui se trouve derrière elle pendant toute la durée du sort. Chaque cube de haie a une Défense de 5, une Santé de 15 et subit le double des dégâts dus au feu. Lorsqu’une créature effectue une attaque en mêlée contre la haie, elle doit réussir un test d’Agilité ou subir 1d6 dégâts. Une créature peut pénétrer dans la haie, mais elle doit faire un test de Force avec 1 désavantage. Sur un succès, elle peut continuer à se déplacer, mais considère la zone comme un terrain difficile. Sur un échec, elle ne progresse pas et ne peut plus se déplacer jusqu’à la fin du round. Lorsqu’une créature entre dans un cube de haie ou grimpe sur une haie, elle doit effectuer un test d’Agilité. En cas d’échec, elle subit 3d6 dégâts si elle se trouve à l’intérieur de la haie ou 2d6 dégâts si elle grimpe à sa surface. Une créature ne subit ces dégâts qu’une fois par round pour chaque cube avec lequel elle entre en contact. Lorsque le sort prend fin, la haie se dessèche et laisse derrière elle un amas de feuilles et de brindilles sèches.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -11448,13 +11427,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 3,
-      "familles": [
-        "tenebres"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 85
@@ -11740,10 +11713,10 @@ export const SORTS_PHI = Object.freeze([
     "rang": 9,
     "conditions": "Vous devez vous trouver dans un cimetière, un champ de bataille ou un site similaire contenant une quantité importante de cadavres",
     "cible": null,
-    "zone": "Un carré sur le sol, de 100 m de côté, partant",
+    "zone": "Un carré sur le sol, de 100 m de côté, partant d’un point situé à votre portée",
     "duree": null,
     "dureeNorm": null,
-    "effet": "d’un point situé à votre portée Lorsque vous lancez ce sort, vous devez vous concentrer pendant 12 h. Le sol de la zone tremble et s’agite tandis que des cadavres s’en extraient. Ce sort crée une armée de 1d6 x 100 cadavres animés contraints (L’Ombre, p. 223). L’armée compte comme une seule créature morte-vivante pour déterminer le nombre de morts-vivants que vous pouvez contraindre. Effet secondaire. Vous devez réussir un test de Volonté avec 4 désavantages ou gagner 4d6 Folie. De plus, vous ne pouvez pas relancer ce sort tant que chaque créature créée par ce sort n’a pas été détruite.",
+    "effet": "Lorsque vous lancez ce sort, vous devez vous concentrer pendant 12 h. Le sol de la zone tremble et s’agite tandis que des cadavres s’en extraient. Ce sort crée une armée de 1d6 x 100 cadavres animés contraints (L’Ombre, p. 223). L’armée compte comme une seule créature morte-vivante pour déterminer le nombre de morts-vivants que vous pouvez contraindre. Effet secondaire. Vous devez réussir un test de Volonté avec 4 désavantages ou gagner 4d6 Folie. De plus, vous ne pouvez pas relancer ce sort tant que chaque créature créée par ce sort n’a pas été détruite.",
     "declenche": null,
     "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour soigner tous les dégâts subis par vous-même et chaque mort-vivant créé par ce sort.",
     "permanence": null,
@@ -12004,7 +11977,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-ombre-tentacules-du-vide",
-    "nom": "Tentacules du vide",
+    "nom": "Tentacules du Vide",
     "tradition": "ombre",
     "voie": null,
     "type": "attaque",
@@ -12199,9 +12172,9 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "Voir l’effet"
     },
-    "effet": "Un disque d’ombre cache la cible tant qu’elle reste dans le ciel et que vous voyez sa position. Chaque créature qui peut voir l’effet gagne 1 Folie. Si la cible était le soleil, il apparaît maintenant comme un disque noir avec une couronne ardente. Si la cible était la lune, elle apparaît maintenant comme un disque gris, presque invisible dans le ciel nocturne. Toutes les zones qui seraient éclairées par le soleil sont maintenant partiellement obscurcies par des ombres, tandis que toutes les zones éclairées par la lune sont maintenant fortement obscurcies par des ombres épaisses. Le sort prend fin lorsque le soleil ou la lune n’est plus dans le ciel. Jusqu’à la fin du sort, les créatures qui lancent des sorts Célestes ou d’autres sorts qui créeraient des zones de lumière constatent que les sorts n’ont aucun effet, même si leurs utilisations sont dépensées normalement. action et dépenser une utilisation de ce sort pour lancer le sort pénombre.",
+    "effet": "Un disque d’ombre cache la cible tant qu’elle reste dans le ciel et que vous voyez sa position. Chaque créature qui peut voir l’effet gagne 1 Folie. Si la cible était le soleil, il apparaît maintenant comme un disque noir avec une couronne ardente. Si la cible était la lune, elle apparaît maintenant comme un disque gris, presque invisible dans le ciel nocturne. Toutes les zones qui seraient éclairées par le soleil sont maintenant partiellement obscurcies par des ombres, tandis que toutes les zones éclairées par la lune sont maintenant fortement obscurcies par des ombres épaisses. Le sort prend fin lorsque le soleil ou la lune n’est plus dans le ciel. Jusqu’à la fin du sort, les créatures qui lancent des sorts Célestes ou d’autres sorts qui créeraient des zones de lumière constatent que les sorts n’ont aucun effet, même si leurs utilisations sont dépensées normalement.",
     "declenche": null,
-    "sacrifice": "Vous pouvez utiliser une",
+    "sacrifice": "Vous pouvez utiliser une action et dépenser une utilisation de ce sort pour lancer le sort pénombre.",
     "permanence": null,
     "jet20": null,
     "aura": null,
@@ -13089,7 +13062,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-primordiale-faveur-du-seigneur-cornu",
-    "nom": "Faveur du seigneur cornu",
+    "nom": "Faveur du Seigneur Cornu",
     "tradition": "primordiale",
     "voie": null,
     "type": "utilitaire",
@@ -13335,13 +13308,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 2,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 97
@@ -13367,13 +13334,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": null,
-      "familles": [
-        "lumiere"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 97
@@ -13596,7 +13557,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "1 mois"
     },
-    "effet": "Vous touchez la cible et l’imprégnez d’une magie protectrice qui persiste toute la durée du sort. Ce dernier lui confère les avantages suivants : • Elle subit la moitié des dégâts. • Elle ne peut pas mourir. Si elle est neutralisée, elle de- vient inconsciente pendant 1 min, puis soigne 1 dégât. Tant qu’elle est ainsi inconsciente, elle est immunisée contre les dégâts. • Elle est immunisée contre les effets de la privation et n’a pas besoin de boire, de manger ni de dormir. • Elle ne peut pas gagner de Folie ou de Corruption. • Chaque fois qu’elle devrait subir une affliction, lancez un d6. Sur un chiffre pair, elle s’en débarrasse. Si elle souffre déjà d’une affliction, elle peut lancer un d6 à la fin de chaque round et s’en débarrasse sur un chiffre pair. Effet secondaire. Effectuez un test de Volonté avec 5 désavantages. En cas d’échec, vous ne pouvez plus lancer ce sort tant qu’il n’a pas pris fin.",
+    "effet": "Vous touchez la cible et l’imprégnez d’une magie protectrice qui persiste toute la durée du sort. Ce dernier lui confère les avantages suivants : • Elle subit la moitié des dégâts. • Elle ne peut pas mourir. Si elle est neutralisée, elle devient inconsciente pendant 1 min, puis soigne 1 dégât. Tant qu’elle est ainsi inconsciente, elle est immunisée contre les dégâts. • Elle est immunisée contre les effets de la privation et n’a pas besoin de boire, de manger ni de dormir. • Elle ne peut pas gagner de Folie ou de Corruption. • Chaque fois qu’elle devrait subir une affliction, lancez un d6. Sur un chiffre pair, elle s’en débarrasse. Si elle souffre déjà d’une affliction, elle peut lancer un d6 à la fin de chaque round et s’en débarrasse sur un chiffre pair. Effet secondaire. Effectuez un test de Volonté avec 5 désavantages. En cas d’échec, vous ne pouvez plus lancer ce sort tant qu’il n’a pas pris fin.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -13720,7 +13681,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Une rune étincelante apparaît quelque part sur l’arme et reste en place pendant toute la durée du sort. Chaque fois qu’une",
+    "effet": "Une rune étincelante apparaît quelque part sur l’arme et reste en place pendant toute la durée du sort. Chaque fois qu’une créature réussit un jet d’attaque avec l’arme, la cible de l’attaque subit 1d3 dégâts supplémentaires et se fait repousser de 1d3 m en ligne droite loin du porteur de l’arme. Si le total du jet d’attaque est égal ou supérieur à 20 et dépasse le seuil de difficulté d’au moins 5, la cible de l’attaque tombe également à terre",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -13876,7 +13837,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Vous touchez la cible et laissez derrière vous une rune brillante qui reste pendant la durée du sort et permet à la cible de se déplacer à une vitesse stupéfiante. La rune confère tous les avantages suivants : • La cible gagne un bonus de +4 en Vitesse. • Elle effectue ses jets d’attaque avec 1 avantage. • Elle effectue ses tests d’Agilité pour résister aux attaques avec 2 avantages. • Si elle effectue un tour rapide, elle peut utiliser une ac- tion et se déplacer de sa Vitesse au maximum. Si elle effectue un tour lent, elle peut utiliser une action et se déplacer de deux fois sa Vitesse au maximum. • Lorsque le sort prend fin, elle peut immédiatement se déplacer de sa Vitesse au maximum et utiliser une action.",
+    "effet": "Vous touchez la cible et laissez derrière vous une rune brillante qui reste pendant la durée du sort et permet à la cible de se déplacer à une vitesse stupéfiante. La rune confère tous les avantages suivants : • La cible gagne un bonus de +4 en Vitesse. • Elle effectue ses jets d’attaque avec 1 avantage. • Elle effectue ses tests d’Agilité pour résister aux attaques avec 2 avantages. • Si elle effectue un tour rapide, elle peut utiliser une action et se déplacer de sa Vitesse au maximum. Si elle effectue un tour lent, elle peut utiliser une action et se déplacer de deux fois sa Vitesse au maximum. • Lorsque le sort prend fin, elle peut immédiatement se déplacer de sa Vitesse au maximum et utiliser une action.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -13982,13 +13943,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 5,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 102
@@ -14190,13 +14145,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": null,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 103
@@ -14390,7 +14339,7 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Un esprit du Royaume des morts répond à votre appel et tente d’envahir le corps de la cible. Faites un jet d’attaque de Volonté contre la Volonté de la cible. Celle-ci est charmée en cas de succès. Tant qu’elle est charmée ainsi, l’esprit que vous avez appelé domine son âme avec les effets indiqués plus loin. En cas d’échec, l’esprit devient une âme en peine (voir p. 133) qui apparaît dans un espace dégagé à moins de 2 m de la cible. Elle agit conformément à sa nature et demeure jusqu’à ce qu’elle soit détruite. Une cible charmée devient possédée par l’esprit. Il exerce un contrôle total sur le corps de son hôte et décide du moment où il agit, des actions qu’il entreprend et de la manière dont il se déplace. Il peut puiser dans les souvenirs et les expériences du corps de l’hôte, de sorte qu’il peut utiliser n’importe quel talent ou trait de caractère de cet hôte. Apportez les modifications suivantes aux statistiques de l’hôte : • Lancez 2d6 + 3 deux fois ; remplacez l’Intellect de la cible par un résultat et sa Volonté par l’autre. • Donner à la cible deux professions aléatoires. Une fois que l’esprit possède la cible, celle-ci devient ami- cale envers vous. Elle peut jouer au prochain tour disponible, se bat à vos côtés et tente de vous aider. À la fin de chaque round, la cible peut effectuer un test de Volonté, en utilisant son modificateur de Volonté d’origine. Sur un succès, l’effet du sort est supprimé pendant 1 round. Après le troisième succès, le sort prend fin et l’esprit retourne au Royaume des morts. Si la cible obtient trois échecs, son âme d’origine est chassée de son corps et envoyée au Royaume des morts, ce qui rend l’effet du sort permanent.",
+    "effet": "Un esprit du Royaume des morts répond à votre appel et tente d’envahir le corps de la cible. Faites un jet d’attaque de Volonté contre la Volonté de la cible. Celle-ci est charmée en cas de succès. Tant qu’elle est charmée ainsi, l’esprit que vous avez appelé domine son âme avec les effets indiqués plus loin. En cas d’échec, l’esprit devient une âme en peine (voir p. 133) qui apparaît dans un espace dégagé à moins de 2 m de la cible. Elle agit conformément à sa nature et demeure jusqu’à ce qu’elle soit détruite. Une cible charmée devient possédée par l’esprit. Il exerce un contrôle total sur le corps de son hôte et décide du moment où il agit, des actions qu’il entreprend et de la manière dont il se déplace. Il peut puiser dans les souvenirs et les expériences du corps de l’hôte, de sorte qu’il peut utiliser n’importe quel talent ou trait de caractère de cet hôte. Apportez les modifications suivantes aux statistiques de l’hôte : • Lancez 2d6 + 3 deux fois ; remplacez l’Intellect de la cible par un résultat et sa Volonté par l’autre. • Donner à la cible deux professions aléatoires. Une fois que l’esprit possède la cible, celle-ci devient amicale envers vous. Elle peut jouer au prochain tour disponible, se bat à vos côtés et tente de vous aider. À la fin de chaque round, la cible peut effectuer un test de Volonté, en utilisant son modificateur de Volonté d’origine. Sur un succès, l’effet du sort est supprimé pendant 1 round. Après le troisième succès, le sort prend fin et l’esprit retourne au Royaume des morts. Si la cible obtient trois échecs, son âme d’origine est chassée de son corps et envoyée au Royaume des morts, ce qui rend l’effet du sort permanent.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -14455,7 +14404,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-spiritualisme-vision-du-royaume-des-morts",
-    "nom": "Vision du royaume des morts",
+    "nom": "Vision du Royaume des morts",
     "tradition": "spiritualisme",
     "voie": null,
     "type": "attaque",
@@ -14507,7 +14456,7 @@ export const SORTS_PHI = Object.freeze([
   },
   {
     "id": "phi-spiritualisme-ouvrez-les-portes-du-royaume-des-morts",
-    "nom": "Ouvrez les portes du royaume des morts",
+    "nom": "Ouvrez les portes du Royaume des morts",
     "tradition": "spiritualisme",
     "voie": null,
     "type": "attaque",
@@ -16689,7 +16638,7 @@ export const SORTS_PHI = Object.freeze([
     }
   },
   {
-    "id": "phi-tempete-au-c-ur-de-l-hiver",
+    "id": "phi-tempete-au-coeur-de-l-hiver",
     "nom": "Au cœur de l’hiver",
     "tradition": "tempete",
     "voie": null,
@@ -16703,7 +16652,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "3d6 jours"
     },
-    "effet": "Lorsque vous avez fini de vous concentrer, la température de l’air descend bien en dessous du point de congélation. Des nuages sombres s’amoncellent, masquant le soleil, et déversent une neige abondante qui tombe sur le sol de la zone et s’y amoncelle, provoquant l’accumulation de 1d3 x 0,5 m de neige chaque jour jusqu’à ce que le sort prenne fin. Le blizzard obscurcit totalement la zone et toutes les surfaces couvertes de neige sont des terrains difficiles. Les vents violents empêchent de voler et d’attaquer avec des armes à distance qui n’utilisent pas de balles. Les créatures exposées dans la zone qui ne portent pas de vêtements de protection subissent 1d6 dégâts à la fin de chaque round. Les créatures exposées portant des vêtements de protection doivent effectuer un test de Force à la fin de chaque minute passée dehors. En cas d’échec, elles subissent 1d3 dégâts. Effet secondaire. Vous devez faire un jet de Volonté avec 4 désavantages. En cas d’échec, vous subissez 6d6 dégâts et vous ne pouvez plus lancer ce sort pendant 1 mois et 1 jour. Vous prononcez le nom secret des tempêtes. Pendant la durée du sort, vous pouvez lancer les sorts de Tempête de rang 3 ou inférieur que vous avez appris sans dépenser d’utilisation. De plus, vous pouvez lancer n’importe quel sort de Tempête de rang 0, que vous l’ayez appris ou non.",
+    "effet": "Lorsque vous avez fini de vous concentrer, la température de l’air descend bien en dessous du point de congélation. Des nuages sombres s’amoncellent, masquant le soleil, et déversent une neige abondante qui tombe sur le sol de la zone et s’y amoncelle, provoquant l’accumulation de 1d3 x 0,5 m de neige chaque jour jusqu’à ce que le sort prenne fin. Le blizzard obscurcit totalement la zone et toutes les surfaces couvertes de neige sont des terrains difficiles. Les vents violents empêchent de voler et d’attaquer avec des armes à distance qui n’utilisent pas de balles. Les créatures exposées dans la zone qui ne portent pas de vêtements de protection subissent 1d6 dégâts à la fin de chaque round. Les créatures exposées portant des vêtements de protection doivent effectuer un test de Force à la fin de chaque minute passée dehors. En cas d’échec, elles subissent 1d3 dégâts. Effet secondaire. Vous devez faire un jet de Volonté avec 4 désavantages. En cas d’échec, vous subissez 6d6 dégâts et vous ne pouvez plus lancer ce sort pendant 1 mois et 1 jour.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -16729,7 +16678,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "autre",
       "texte": "3d6 heures"
     },
-    "effet": "Lorsque vous avez fini de vous concentrer, une masse tournoyante de nuages noirs et menaçants se répand à partir de la cible jusqu’à ce qu’elle atteigne un rayon de 300 km. Les nuées se muent alors en ouragan. La tempête se déplace à 75 km/h dans la direction de votre choix. De fortes pluies (ou de la neige, en fonction de la température de l’air) tombent au sol sous les nuages pendant toute la durée du sort. Les précipitations obscurcissent fortement la zone située sous l’ouragan. Des vents violents soufflant jusqu’à 260 km/h s’abattent sur la zone située sous les nuages. Les jets d’attaque effectués avec des armes de jet ou à distance se soldent automatiquement par des échecs. Les jets d’attaque effectués avec des armes de siège sont effectués avec 5 désavantages. Les créatures volantes et les véhicules sont emportés et retombent plus loin. Compte tenu de l’ampleur des effets de ce sort, le MJ doit en décrire une grande partie : l’ouragan abat les structures, provoque des inondations généralisées, déracine les arbres, projette les objets non sécurisés et fait généralement des ravages jusqu’à ce qu’il s’apaise. La violence de la tempête signifie également des pertes humaines importantes : des personnes pourraient se noyer, être ensevelies sous des bâtiments effondrés ou être frappées par des débris volants. Là encore, c’est au MJ de décider de ce qui se passe exactement en fonction de l’endroit où l’ouragan s’abat. Les créatures dans la tempête doivent faire face aux vents. À la fin de chaque round, une créature non protégée se trouvant dans la zone doit effectuer un test de Force. Une créature de Gabarit 1 ou inférieur effectue le jet avec 3 désavantages. Sur un échec, une créature ne peut pas se déplacer contre le vent ; de plus, les créatures de Gabarit 1 ou moins tombent à terre et sont déplacées de 3d6 m dans la direction où souffle le vent. De plus, à la fin du round, les débris volants peuvent frapper les créatures qui se trouvent à proximité de vous. Partez du principe que 1d6 débris frappent des créatures déterminées au hasard dans la zone. Une créature menacée par des débris volants doit réussir un test d’Agilité ou subir 4d6 dégâts et tomber à terre.",
+    "effet": "Lorsque vous avez fini de vous concentrer, une masse tournoyante de nuages noirs et menaçants se répand à partir de la cible jusqu’à ce qu’elle atteigne un rayon de 300 km. Les nuées se muent alors en ouragan. La tempête se déplace à 75 km/h dans la direction de votre choix. De fortes pluies (ou de la neige, en fonction de la température de l’air) tombent au sol sous les nuages pendant toute la durée du sort. Les précipitations obscurcissent fortement la zone située sous l’ouragan. Des vents violents soufflant jusqu’à 260 km/h s’abattent sur la zone située sous les nuages. Les jets d’attaque effectués avec des armes de jet ou à distance se soldent automatiquement par des échecs. Les jets d’attaque effectués avec des armes de siège sont effectués avec 5 désavantages. Les créatures volantes et les véhicules sont emportés et retombent plus loin. Compte tenu de l’ampleur des effets de ce sort, le MJ doit en décrire une grande partie : l’ouragan abat les structures, provoque des inondations généralisées, déracine les arbres, projette les objets non sécurisés et fait généralement des ravages jusqu’à ce qu’il s’apaise. La violence de la tempête signifie également des pertes humaines importantes : des personnes pourraient se noyer, être ensevelies sous des bâtiments effondrés ou être frappées par des débris volants. Là encore, c’est au MJ de décider de ce qui se passe exactement en fonction de l’endroit où l’ouragan s’abat. Les créatures dans la tempête doivent faire face aux vents. À la fin de chaque round, une créature non protégée se trouvant dans la zone doit effectuer un test de Force. Une créature de Gabarit 1 ou inférieur effectue le jet avec 3 désavantages. Sur un échec, une créature ne peut pas se déplacer contre le vent ; de plus, les créatures de Gabarit 1 ou moins tombent à terre et sont déplacées de 3d6 m dans la direction où souffle le vent. De plus, à la fin du round, les débris volants peuvent frapper les créatures qui se trouvent à proximité de vous. Partez du principe que 1d6 débris frappent des créatures déterminées au hasard dans la zone. Une créature menacée par des débris volants doit réussir un test d’Agilité ou subir 4d6 dégâts et tomber à terre. Effet secondaire. Vous devez réussir un test de Volonté avec 5 désavantages ou vous gagnez 3d6 Folie et subissez 10d6 dégâts. Si ces dégâts vous neutralisent, vous explosez et mourez. Vous devez attendre au moins 1 an et 1 jour avant de pouvoir lancer à nouveau ce sort.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -16755,7 +16704,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Effet secondaire. Vous devez réussir un test de Volonté avec 5 désavantages ou vous gagnez 3d6 Folie et subissez 10d6 dégâts. Si ces dégâts vous neutralisent, vous explosez et mourez. Vous devez attendre au moins 1 an et 1 jour avant de pouvoir lancer à nouveau ce sort.",
+    "effet": "Vous prononcez le nom secret des tempêtes. Pendant la durée du sort, vous pouvez lancer les sorts de Tempête de rang 3 ou inférieur que vous avez appris sans dépenser d’utilisation. De plus, vous pouvez lancer n’importe quel sort de Tempête de rang 0, que vous l’ayez appris ou non.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -16847,8 +16796,8 @@ export const SORTS_PHI = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "augmentez de 1 le nombre d’actions que vous pouvez utiliser à votre tour et vous bénéficiez d’un bonus à la Vitesse égal à votre valeur de Vitesse. À la fin de chaque round jusqu’à ce que l’effet prenne fin, vous devez réussir un test de Volonté ou être stupéfait pendant 1 round. Vous ne pouvez pas mettre fin volontairement à cet effet une fois que vous avez lancé le sort.",
-    "declenche": "Lors de votre tour, vous pouvez utiliser une action déclenchée pour lancer ce sort. Pendant 1 min, vous",
+    "effet": "Lors de votre tour, vous pouvez utiliser une action déclenchée pour lancer ce sort. Pendant 1 min, vous augmentez de 1 le nombre d’actions que vous pouvez utiliser à votre tour et vous bénéficiez d’un bonus à la Vitesse égal à votre valeur de Vitesse. À la fin de chaque round jusqu’à ce que l’effet prenne fin, vous devez réussir un test de Volonté ou être stupéfait pendant 1 round. Vous ne pouvez pas mettre fin volontairement à cet effet une fois que vous avez lancé le sort.",
+    "declenche": "Lors de votre tour, vous pouvez utiliser une action déclenchée pour lancer ce sort. Pendant 1 min, vous augmentez de 1 le nombre d’actions que vous pouvez utiliser à votre tour et vous bénéficiez d’un bonus à la Vitesse égal à votre valeur de Vitesse. À la fin de chaque round jusqu’à ce que l’effet prenne fin, vous devez réussir un test de Volonté ou être stupéfait pendant 1 round. Vous ne pouvez pas mettre fin volontairement à cet effet une fois que vous avez lancé le sort.",
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
@@ -16973,13 +16922,7 @@ export const SORTS_PHI = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 10,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "PHI",
       "page": 120
@@ -18196,7 +18139,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Vous prenez une apparence bestiale et sauvage, devenant une version plus primitive de votre espèce et restez sous cette forme pendant toute la durée du sort. Votre nouvelle forme présente les avantages et les inconvénients suivants. • Vous effectuez vos jets d’attaque et vos tests d’Agilité et de Force avec 1 avantage. • Vous ignorez les effets du déplacement en terrain diffi- cile lorsque vous grimpez ou nagez. • Vous faites vos jets d’attaque et vos tests d’Intellect et de Volonté avec 2 désavantages. • Vous ne pouvez pas parler.",
+    "effet": "Vous prenez une apparence bestiale et sauvage, devenant une version plus primitive de votre espèce et restez sous cette forme pendant toute la durée du sort. Votre nouvelle forme présente les avantages et les inconvénients suivants. • Vous effectuez vos jets d’attaque et vos tests d’Agilité et de Force avec 1 avantage. • Vous ignorez les effets du déplacement en terrain difficile lorsque vous grimpez ou nagez. • Vous faites vos jets d’attaque et vos tests d’Intellect et de Volonté avec 2 désavantages. • Vous ne pouvez pas parler.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -18378,7 +18321,7 @@ export const SORTS_PHI = Object.freeze([
       "type": "heures",
       "n": 1
     },
-    "effet": "Condition requise. Vous devez vous trouver dans un espace suffisamment grand pour accueillir une créature de votre Gabarit + 1 (maximum 4). Vous devenez une énorme monstruosité pour la durée du sort. Sous cette forme, vous bénéficiez des avantages et des inconvénients suivants : • Votre Gabarit augmente de 1 (maximum Gabarit 4). • Vous bénéficiez d’un bonus de +40 à la Santé. • Vous effectuez vos jets d’attaque et vos tests de force avec 2 avantages. • Vous effectuez vos jets d’attaque et vos tests d’Agilité avec 1 désavantage. • Vos attaques avec une arme infligent 2d6 dégâts sup- plémentaires. • Lorsque vous attaquez une créature, celle-ci doit effec- tuer un test de Volonté. Elle est effrayée pendant 1 min en cas d’échec, ou immunisée contre cet effet de cette utilisation du sort sur un succès.",
+    "effet": "Condition requise. Vous devez vous trouver dans un espace suffisamment grand pour accueillir une créature de votre Gabarit + 1 (maximum 4). Vous devenez une énorme monstruosité pour la durée du sort. Sous cette forme, vous bénéficiez des avantages et des inconvénients suivants : • Votre Gabarit augmente de 1 (maximum Gabarit 4). • Vous bénéficiez d’un bonus de +40 à la Santé. • Vous effectuez vos jets d’attaque et vos tests de force avec 2 avantages. • Vous effectuez vos jets d’attaque et vos tests d’Agilité avec 1 désavantage. • Vos attaques avec une arme infligent 2d6 dégâts supplémentaires. • Lorsque vous attaquez une créature, celle-ci doit effectuer un test de Volonté. Elle est effrayée pendant 1 min en cas d’échec, ou immunisée contre cet effet de cette utilisation du sort sur un succès.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,

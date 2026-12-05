@@ -82,7 +82,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-celeste-invoquer-la-vierge-de-la-lune",
-    "nom": "Invoquer la vierge de la lune",
+    "nom": "Invoquer la Vierge de la Lune",
     "tradition": "celeste",
     "voie": null,
     "type": "utilitaire",
@@ -186,7 +186,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-combat-invoquer-les-dieux-sombres",
-    "nom": "Invoquer les dieux sombres",
+    "nom": "Invoquer les Dieux Sombres",
     "tradition": "combat",
     "voie": null,
     "type": "utilitaire",
@@ -212,7 +212,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-divination-priere-du-voyant",
-    "nom": "Prière du voyant",
+    "nom": "Prière du Voyant",
     "tradition": "divination",
     "voie": null,
     "type": "utilitaire",
@@ -345,7 +345,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-nature-invoquer-la-vieille-foi",
-    "nom": "Invoquer la vieille foi",
+    "nom": "Invoquer la Vieille Foi",
     "tradition": "nature",
     "voie": null,
     "type": "utilitaire",
@@ -472,7 +472,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-vie-invoquer-la-mere-de-tout",
-    "nom": "Invoquer la mère de tout",
+    "nom": "Invoquer la Mère de Tout",
     "tradition": "vie",
     "voie": null,
     "type": "utilitaire",
@@ -547,7 +547,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-eau-invoquer-le-vieil-homme-de-l-hiver",
-    "nom": "Invoquer le vieil homme de l’hiver",
+    "nom": "Invoquer le Vieil Homme de l’Hiver",
     "tradition": "eau",
     "voie": null,
     "type": "attaque",
@@ -625,7 +625,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-ombre-portail-vers-le-royaume-des-morts",
-    "nom": "Portail vers le royaume des morts",
+    "nom": "Portail vers le Royaume des morts",
     "tradition": "ombre",
     "voie": null,
     "type": "utilitaire",
@@ -674,7 +674,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-mort-invoquer-pere-trepas",
-    "nom": "Invoquer père trépas",
+    "nom": "Invoquer Père Trépas",
     "tradition": "mort",
     "voie": null,
     "type": "utilitaire",
@@ -700,7 +700,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-mort-courroux-de-thanatos",
-    "nom": "Courroux de thanatos",
+    "nom": "Courroux de Thanatos",
     "tradition": "mort",
     "voie": null,
     "type": "attaque",
@@ -723,7 +723,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-enchantement-invoquer-festivite",
-    "nom": "Invoquer festivité",
+    "nom": "Invoquer Festivité",
     "tradition": "enchantement",
     "voie": null,
     "type": "utilitaire",
@@ -749,7 +749,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-enchantement-invoquer-la-reine-de-l-ete",
-    "nom": "Invoquer la reine de l’été",
+    "nom": "Invoquer la Reine de l’Été",
     "tradition": "enchantement",
     "voie": null,
     "type": "utilitaire",
@@ -847,7 +847,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-spiritualisme-esprit-du-roi-cornu",
-    "nom": "Esprit du roi cornu",
+    "nom": "Esprit du Roi Cornu",
     "tradition": "spiritualisme",
     "voie": null,
     "type": "utilitaire",
@@ -872,7 +872,7 @@ export const SORTS_SEC = Object.freeze([
     }
   },
   {
-    "id": "sec-primordiale-il-du-chasseur",
+    "id": "sec-primordiale-oeil-du-chasseur",
     "nom": "Œil du chasseur",
     "tradition": "primordiale",
     "voie": null,
@@ -899,7 +899,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-primordiale-invoquer-le-roi-cornu",
-    "nom": "Invoquer le roi cornu",
+    "nom": "Invoquer le Roi Cornu",
     "tradition": "primordiale",
     "voie": null,
     "type": "utilitaire",
@@ -951,7 +951,7 @@ export const SORTS_SEC = Object.freeze([
   },
   {
     "id": "sec-theurgie-invoquer-le-nouveau-dieu",
-    "nom": "Invoquer le nouveau dieu",
+    "nom": "Invoquer le Nouveau Dieu",
     "tradition": "theurgie",
     "voie": null,
     "type": "utilitaire",
@@ -990,7 +990,7 @@ export const SORTS_SEC = Object.freeze([
       "type": "autre",
       "texte": "1 h ; voir l’effet"
     },
-    "effet": "Vous faites apparaître une boule de feu à l’extrémité d’un objet ou dans la paume de votre main. La flamme est chaude, mais elle n’affecte ni vous ni ce que vous portez. Elle émet de la lumière dans un rayon de 3 m autour d’elle. Vous pouvez utiliser une action pour attaquer avec la flamme, ce qui met un terme au sort. Effectuez un jet d’attaque d’Agilité avec 1 avantage contre l’Agilité d’une créature à portée courte. En cas de succès, la flamme touche la cible qui subit 1d6+1 dégâts. Caractéristiques Santé +2 Magie. Vous apprenez un sort. Regain ardent. Vous pouvez utiliser une action pour plonger votre main dans une flamme et regagner une utilisation d’un sort de Feu de rang 2 ou inférieur. Vous pouvez utiliser ce talent un nombre de fois égal à votre Puissance. Vous récupérez l’ensemble de vos utilisations possibles après un repos. Contrôle des flammes. Vous pouvez utiliser une action pour prendre le contrôle d’une flamme de Gabarit 2 ou plus petite que vous pouvez voir à portée moyenne. La flamme ciblée peut faire partie d’un feu plus grand. La flamme contrôlée devient une créature contrainte avec la forme de votre choix tant que vous vous concentrez, avec une durée maximale de 1 min. Quand l’effet se termine ou si la flamme contrôlée est neutralisée, elle disparaît. FLAMME CONTRÔLÉE Créature artificielle de Gabarit 1/2 ou inférieur Perception 5 (-5) ; vision véritable Défense 10 ; Santé 20 Force10 (+0), Agilité 14 (+4), Intellect 5 (-5), Volonté 5 (-5) Vitesse 12 Immunités dégâts des maladies, du feu ou du poison ; cumul de Folie ; endormi, aveuglé, étourdi, assourdi, malade, fatigué, effrayé, immobilisé, empoisonné, à terre, ralenti, stupéfait Forme ardente. Les armes infligent moitié moins de dégâts à une flamme contrôlée. De plus, elle flamboie légèrement et illumine une zone de 10 m autour d’elle. OPTIONS D’ATTAQUE Embrasement. La créature doit obtenir un succès à un test d’Agilité avec 1 désavantage ou prendre feu. Les gardiens éternels forment un ordre de guerriers féériques d’élite, ordre établi il y a bien longtemps pour protéger les magi- ciens dans leurs guerres contre les trolls détestés. Ils reçoivent un entraînement aussi bien martial que magique, ce qui les rend assez efficaces pour éviter que leurs protégés ne soient blessés. Bien que les guerres contre les trolls soient terminées depuis longtemps, cet ordre existe toujours et, aujourd’hui, ses membres protègent les grandes fées et les membres de leurs cours.",
+    "effet": "Vous faites apparaître une boule de feu à l’extrémité d’un objet ou dans la paume de votre main. La flamme est chaude, mais elle n’affecte ni vous ni ce que vous portez. Elle émet de la lumière dans un rayon de 3 m autour d’elle. Vous pouvez utiliser une action pour attaquer avec la flamme, ce qui met un terme au sort. Effectuez un jet d’attaque d’Agilité avec 1 avantage contre l’Agilité d’une créature à portée courte. En cas de succès, la flamme touche la cible qui subit 1d6+1 dégâts.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1281,7 +1281,7 @@ export const SORTS_SEC = Object.freeze([
       "type": "autre",
       "texte": "1d6 + 1 jours ; voir texte"
     },
-    "effet": "Vous transformez la cible en changelin qui a l’apparence d’une créature vivante que vous pouvez voir à portée moyenne. Tous les attributs du changelin sont à 1. Toutes les heures, la valeur de chacun de ses attributs augmente de 1 jusqu’à ce qu’il ait les attributs suivants : Force 9, Agilité 10, Intellect 10 et Volonté 10. Quand le sort doit se terminer, lancez 1d20. Si vous obtenez un 1, l’effet est permanent. Tout autre résultat indique que le sort se termine et que le changelin se désagrège en une pile de terre, de brindilles, de feuilles et de cailloux. En plus de la magie de la tradition de la Féérie, les fées ont conçu de nombreux autres sorts que des personnages de n’importe quelle ascendance peuvent trouver utiles.",
+    "effet": "Vous transformez la cible en changelin qui a l’apparence d’une créature vivante que vous pouvez voir à portée moyenne. Tous les attributs du changelin sont à 1. Toutes les heures, la valeur de chacun de ses attributs augmente de 1 jusqu’à ce qu’il ait les attributs suivants : Force 9, Agilité 10, Intellect 10 et Volonté 10. Quand le sort doit se terminer, lancez 1d20. Si vous obtenez un 1, l’effet est permanent. Tout autre résultat indique que le sort se termine et que le changelin se désagrège en une pile de terre, de brindilles, de feuilles et de cailloux.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1333,7 +1333,7 @@ export const SORTS_SEC = Object.freeze([
       "type": "concentration",
       "max": "jusqu’à 1 min"
     },
-    "effet": "Quand vous lancez ce sort et quand vous utilisez une action pour vous concentrer dessus, choisissez une créature à portée courte de vous qui peut vous entendre. La cible doit réussir un test de Volonté ou être affaiblie pendant 1 min. Tant qu’elle est affaiblie, la cible doit effectuer un tour lent à Les fées aiment la musique et insufflent souvent dans leurs chansons et leurs mélodies de la magie qui peut envoûter les mortels afin qu’ils se joignent à elles pour danser. Elles préfèrent les vielles, les harpes, les cymbales, les tambourins et les guimbardes qui leur permettent de composer la musique entraînante que les mortels trouvent enchanteresse. De nombreux chants populaires des fées sont à la base des sorts de la tradition du Chant. chaque round et, si vous pouvez la voir, vous décidez de la manière dont elle se déplace au cours de ce tour. Une créature affectée peut utiliser une action pour effectuer un test de Volonté. Si elle réussit, elle se débarrasse de cette affliction ; si elle échoue, elle gagne 1 point de Folie.",
+    "effet": "Quand vous lancez ce sort et quand vous utilisez une action pour vous concentrer dessus, choisissez une créature à portée courte de vous qui peut vous entendre. La cible doit réussir un test de Volonté ou être affaiblie pendant 1 min. Tant qu’elle est affaiblie, la cible doit effectuer un tour lent à chaque round et, si vous pouvez la voir, vous décidez de la manière dont elle se déplace au cours de ce tour. Une créature affectée peut utiliser une action pour effectuer un test de Volonté. Si elle réussit, elle se débarrasse de cette affliction ; si elle échoue, elle gagne 1 point de Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1647,7 +1647,7 @@ export const SORTS_SEC = Object.freeze([
       "type": "autre",
       "texte": "8 h ; voir l’effet"
     },
-    "effet": "À la fin du round, six chevaux apparaissent dans la zone. Ils y restent pendant la durée du sort ou jusqu’à ce qu’ils soient neutralisés, puis ils disparaissent. Les chevaux sont contraints par quiconque les monte tant qu’ils sont chevauchés. Les terres des fées sont partout et nulle part, toujours en contact avec le monde et n’en faisant pourtant pas partie. Ce sont des fantasmes et des cauchemars devenus réels. Elles sont cachées à la vue de tous, mais se révèlent aux honorables et aux impies, offrant aux mortels qui les découvrent la félicité, la souffrance, l’émerveillement, la folie ou la mort. Et bien que ces terres occupent un espace et soient sujettes au temps, elles changent et se modifient en fonction des caprices de leurs créateurs. Les royaumes des fées peuvent parfois être aperçus par quelqu’un qui se trouve au bon endroit au bon moment. Des tours étincelantes peuvent apparaître à travers la pluie qui tombe sur une ancienne forêt ou une légère brume peut s’écarter à la lumière de la pleine lune pour révéler une piste à travers les collines. L’aspect insaisissable de ces royaumes est dû à leur nature surnaturelle. Chacun d’eux existe dans une bulle qui flotte à la surface de la réalité et fait saillie comme un renflement dans le Vide. Leur proximité avec les Ténèbres infinies rend les royaumes des fées extrêmement instables, les lois de la nature y sont donc distordues ou même inexistantes. Bon nombre de ces « bulles » sont anciennes et ont été engendrées par la force de création à l’origine d’Urth et du reste de l’univers. D’autres sont plus récentes et ont été créées par de puissants sorts (que ce soit intentionnellement ou non). Les Royaumes Cachés les plus sûrs sont ceux qui ont été créés par les fées et incluent Alfheim, Tír na nÓg, Niflheim, l’île des Rêves, le labyrinthe du Roi Gobelin et de nombreux autres. Les grandes fées ont imaginé ces royaumes pour échapper aux horreurs du monde des mortels, des horreurs dues aux humains de Gog, à la vilenie des trolls et à l’hostilité des autres races plus jeunes. En s’isolant dans ces Royaumes Cachés, les fées ont cédé le monde des mortels à ses nouveaux héritiers moins dignes. Elles ont alors pu se préoccuper de leurs propres intérêts tout en étant séparées des myriades d’ennemis rôdant au-delà des orées de leurs nouvelles demeures magiques. Dispersés un peu partout sur les terres de Rûl et au-delà, on trouve des sites étroitement liés aux fées, parce qu’elles les ont créés ou parce qu’ils sont imprégnés de leur magie. La barrière de la réalité est assez fine dans la plupart de ces lieux et il y est souvent possible de passer du royaume des mortels vers les Royaumes Cachés et inversement. Les fées aiment la musique et la danse et leurs festivités se déroulent souvent aux mêmes endroits, nuit après nuit. Ces sites sont clairement identifiés par des anneaux de champignons que les mortels ont tout intérêt à éviter pour ne pas être envoûtés. Un rond des fées peut avoir un diamètre compris entre 1 et 10 m. Quand une créature y pénètre, elle entend une musique entraînante interprétée par des fées invisibles et doit effectuer un test de Volonté avec 1 désavantage. En cas de succès, cette créature n’entend plus la musique et elle peut quitter le cercle. En cas d’échec, la créature devient invisible à toutes celles qui se trouvent hors du rond. Elle semble avoir disparu alors qu’elle est en fait forcée à danser par cette musique surnaturelle. Après chaque minute de danse, elle doit obtenir un succès à un test de Force ou être fatiguée. Si elle l’était déjà, elle subit un malus cumulatif de −1d6 à la Santé. Quand la créature a obtenu trois succès, la musique cesse et la victime peut quitter le cercle. Elle découvre alors que pour chaque minute passée à l’intérieur du rond, il s’est écoulé une journée de temps réel. Les malus de Santé provoqués par la danse disparaissent quand la créature se repose. Une créature peut neutraliser le pouvoir d’un rond des fées en jetant un gant retourné au centre de l’anneau. Cela fait fuir les fées et libère tous les mortels piégés dans le rond. Creuser la terre dans un rond des fées permet généralement de découvrir des ossements, un ou deux objets intéressants et, généralement, un objet enchanté. Les collines creuses, ou tumulus des fées et collines des elfes, sont fréquentes dans les arrière-pays proches d’Alfheim et des autres Royaumes Cachés. Ce sont d’énormes monticules ronds couverts uniquement d’herbes et sur lesquels règne un calme absolu. Généralement, plus on approche du sommet, moins les bruits environnementaux sont perceptibles. Les animaux et même les insectes évitent ces endroits. Quand la nuit tombe, on peut parfois apercevoir des points lumineux s’élever des herbes et danser dans les airs. Sur les flancs de certaines collines s’ouvrent des portes en bois massif à travers lesquelles on peut entendre des rires, de la musique et le bruit de festivités se déroulant à l’intérieur du tumulus. Bon nombre des collines creuses sont des portails vers les Royaumes Cachés, des sites où les mortels peuvent passer de leur monde à celui des fées. Dans les collines, les elfes et d’autres fées se rassemblent pour passer la nuit à jouer et à se distraire et la journée à dormir pour se remettre de leurs excès. Les mortels peuvent accéder aux Royaumes Cachés en tournant neuf fois autour de la colline alors que Tartère est pleine dans le ciel nocturne ou en frappant sept fois à une porte s’ouvrant sur l’un des monticules. Dans de rares cas, on peut y accéder quand la colline se soulève, son sommet soutenu par des piliers en bois, afin que quiconque en approche puisse y pénétrer. Toutes les collines ne sont pas des portails. Certaines sont les tombeaux de grands guerriers et magiciens morts depuis très longtemps. D’autres sont des caveaux renfermant des trésors dans lesquels les fées entreposent des reliques dangereuses. Dans tous les cas, que ce soient des portails ou non, les collines sont magiquement protégées contre les trolls, les voleurs ou d’autres invités indésirables. Les îles, surtout celles des mers et des lacs éloignés de la civilisation, abritent parfois des fées qui refusent d’abandonner leur foyer et qui se pensent à l’abri à cause de leur isolement. De nombreuses îles des fées apparaissent par intermittence dans le monde. Une telle apparition peut être due aux mouvements des corps célestes ou une île peut aussi jaillir des profondeurs à intervalles réguliers, souvent de quelques années. Les îles des fées sont un refuge pour les amis de leur espèce, mais elles sont funestes pour leurs ennemis. Selon la légende, une île des fées pourrait demeurer dans le monde des mortels en allumant un grand feu en son centre ou en plongeant une tige en fer dans le sol au même endroit. La plupart de ces îles sont des endroits paisibles et joyeux, des refuges pour échapper aux horreurs et à la rudesse du monde. Les mortels qui s’y rendent ressentent de la joie et de la plénitude. La température y est toujours douce et agréable et ceux qui y vivent ne vieillissent pas et ne sont jamais malades. En raison de l’abondance d’eau et de nourriture, il est inutile d’y travailler. Si les habitants de l’île acceptent la présence de certaines âmes, elles y découvriront certainement l’un des lieux les plus paradisiaques que l’on puisse imaginer. Urth est parcouru par un réseau de passages invisibles qui permettent de se rendre instantanément d’un lieu à un autre. Les fées utilisent ces routes pour se déplacer librement à travers les terres des mortels. Bien que ces routes secrètes soient difficiles à détecter avec des sens ordinaires, les gens peuvent sentir leur présence par des picotements sur leur peau ou quand leurs poils se dressent sur leur nuque. Une maison construite sur une route secrète peut sembler hantée, ses occupants, la nuit, entendant des coups frappés sur les murs ou entrevoyant des apparitions dans ou aux alentours de leur demeure. À chaque extrémité d’une route secrète se dresse un portail. Bien que ces portails puissent avoir n’importe quel aspect, la plupart ressemblent à des auras de chaleur circulaires de 1 ou 2 m de diamètre. D’autres sont des bassins de couleur, des rideaux de brouillard ou ressemblent à des objets normaux comme une porte s’ouvrant sur le flanc d’un rocher. Dans la plupart des circonstances, une créature ou un objet qui franchit un portail ressort par l’autre. Certains portails n’autorisent un déplacement que dans un sens, tandis que d’autres peuvent nécessiter des conditions particulières, comme ne laisser passer que des choses vivantes, que des fées ou tout ce qui n’est pas en fer. Un portail peut ne fonctionner qu’à des moments donnés, comme à minuit ou au crépuscule. D’autres apparaissent une fois tous les deux ou trois ans ou à intervalles irréguliers. Des fragments de statues presque envahis de végétation aux monolithes gravés de runes en passant par des cercles de pierres levées, les terres de Rûl sont jonchées des débris d’anciennes civilisations. Bon nombre des plus anciens rochers et formations rocheuses y ont été abandonnés par les fées quand elles ont quitté le monde et la plupart ont été revendiqués par les prêtres de la Vielle Foi en tant que sites d’une grande importance religieuse. D’autres ont des liens évidents avec le peuple féérique et ont des portes ou des fenêtres sur leurs surfaces qui ne peuvent être ouvertes qu’à certains moments de l’année ou en prononçant des paroles mystiques. Parmi ces monuments, les plus significatifs sont les dolmens. Il n’en reste que très peu sur les terres de Rûl, principalement aux frontières de l’Empire. Chaque dolmen est constitué de deux mégalithes verticaux qui soutiennent une pierre installée horizontalement. Pour honorer leurs divinités, de nombreux fidèles de la Vieille Foi effectuent des cérémonies sur ces sites, bien que la plupart aient depuis longtemps perdu leur énergie magique. Quelques-uns, cependant, peuvent être ranimés en prononçant la bonne phrase, ce qui peut révéler un passage vers l’un des Royaumes Cachés qu’il est possible d’emprunter dans un sens ou dans l’autre en passant sous la pierre horizontale. Les escaliers infinis : à Brumebois, un escalier en pierre s’élève au milieu d’une clairière de rochers et de rocaille. Pour quiconque le voit, l’escalier semble grimper de trente-trois marches avant de s’arrêter. Grimper ou descendre ces marches révèle la nature magique de l’escalier. Quelle que soit la hauteur à laquelle on monte, il y a toujours une nouvelle marche à franchir et une créature peut ainsi aller de plus en plus haut. Mais si on retourne pour redescendre, on atteint le sol après seulement trente-trois marches, quelle que soit l’altitude atteinte par une créature. L’escalier mènerait au palais de la Vierge de la Lune et la déesse désorienterait ceux qui empruntent ces marches pour les empêcher d’atteindre son fabuleux royaume. Certains pensent qu’interpréter une chanson qui en fait l’éloge tout en grimpant cet escalier pendant trente-trois jours et nuits peut attirer son attention. Et si la voix du chanteur révèle une grande douceur et un cœur pur, elle lui ouvrira la porte de son royaume. Les fées ont laissé peu de monuments témoignant de leur présence sur le monde des mortels. Les spires pâles qui s’élancent vers le ciel dans les Confins du nord sont des traces de leur passage. Leur fonction est un mystère pour les mortels ; en vérité, les spires canalisent l’énergie magique du monde des mortels pour permettre l’existence d’Alfheim. Sans ces tours, la magie se détériorerait et le Royaume Caché d’Alfheim serait précipité sur Urth avec des conséquences désastreuses. L’énergie transmise à partir du monde des mortels est sans limites, ce qui permet à Alfheim et aux autres Royaumes Cachés d’exister à tout jamais. Mis à part les quelques dolmens occasionnels, ou les portes s’ouvrant à flanc de rocher, la plupart des fées préféraient vivre en harmonie avec la nature plutôt qu’à ses dépens et n’utilisaient leur talent pour façonner la pierre que quand cela était nécessaire. Aussi la plupart d’entre elles vivaient dans des forêts et parcouraient les collines en savourant la beauté du monde. Dans certains lieux, notamment ceux qui n’ont jamais connu la moindre morsure d’une hache en fer ou de la lame d’une charrue, les fées sont restées sur le monde, vivant comme elles le faisaient avant le grand exode vers les Royaumes Cachés. Sur ces terres, très éloignées de la puanteur de la civilisation, elles ont établi leurs demeures, de préférence au cœur des forêts, où elles vivaient dans les troncs et sur les branches des chênes, des aulnes, des sureaux, des sorbiers, des prunelliers, des noisetiers et des saules. Bien que les fées qui les ont revendiqués les protègent, leur nature magique peut parfois être apparente dans la manière dont les arbres se développent. L’écorce de ceux qui sont infestés par les fées peut être déformée par d’étranges visages humains, leurs troncs peuvent se tordre pour s’éloigner du soleil ou ils peuvent se rassembler avec plusieurs arbres, se retrouvant mêlés les uns aux autres. Le folklore avertit les gens de faire preuve de révérence envers de tels arbres. Aussi, la plupart des bûcherons y réfléchissent à deux fois avant d’abattre un arbre qui a une forme étrange. Les habitants des campagnes qui cherchent à apaiser les fées ou attirer leur attention peuvent accrocher des rubans dans les branches ou laisser des petits présents à la base d’un tronc. Arbres mobiles : l’énergie magique qui suinte des Royaumes Cachés dans le monde des mortels peut éveiller des arbres ordinaires en leur octroyant une conscience et la possibilité de se mouvoir. Cette énergie est issue de la même puissance qui a été utilisée pour façonner les Royaumes Cachés, une puissance qui, parfois, altère les régions limitrophes du monde des mortels. Les arbres affectés par les fées de cette manière peuvent devenir des liéchis, de sages protecteurs et bergers des forêts ou, pour les plus jeunes, des êtres moins évolués. Ces arbres utilisent les caractéristiques des liéchis, mais ils ont une Défense de 15 et une Santé de 50 et ils ne disposent pas de l’action spéciale Éveil de la forêt. À chaque fois que la magie des fées a éveillé des arbres de cette manière, ces êtres protègent les bois et repoussent ou détruisent tous ceux qui veulent nuire à leur domaine. Parfois, quand les grandes fées foulent le monde des mortels, elles laissent sur leur passage un peu de leur magie, ce qui peut faire s’épanouir une fleur ou faire de l’herbe une fidèle servante. L’herbe enchantée, par exemple, qui ressemble à une touffe d’herbes déracinées, peut enchevêtrer les mortels qui la foulent. Toute créature qui marche dessus doit faire un test d’Agilité avec 1 désavantage. Sur un échec, la créature est maudite. Une créature ainsi maudite est immobilisée. Elle peut lever la malédiction en offrant un présent aux herbes qui l’ont piégée, un peu de vin suffisant généralement à les amadouer. Les régions entre les Royaumes Cachés et le monde des mortels sont baignées de la puissante magie des domaines des fées. Chacune de ces orées exhibe certains traits du royaume féérique auquel elle est reliée, ce qui produit souvent des phénomènes environnementaux imprévisibles. La taille d’une orée correspond généralement à la taille du lieu à laquelle elle donne accès. Une orée qui est reliée à un lieu de la taille d’une salle cachée peut n’être rien de plus qu’une porte suspendue dans les airs, tandis que la bordure avec Alfheim, un vaste domaine, est une vaste forêt de plusieurs kilomètres plongée dans un épais brouillard argenté. De nombreux périls attendent les voyageurs qui osent explorer ces régions. Les distorsions du champ magique de ces zones embrouillent les sens, transformant un court trajet en une longue errance, perturbant les compas et poussant les explorateurs à tourner en rond et à se perdre. La perception du temps peut aussi être altérée et quelques minutes à errer dans un bois enchanté peut prendre des heures, des jours, des années ou même aucun temps du point de vue de ceux qui se trouvent dans les royaumes adjacents. Les fées considèrent les mortels qui bravent les orées comme des cibles légitimes de leurs farces et de leurs mauvais tours, qui ne sont pas toujours inoffensifs. Le plus grand danger qui menace les voyageurs dans les orées, cependant, est la présence des démons. Certaines de ces zones distordent tellement la réalité que des fissures donnant sur le Vide apparaissent, crachant des démons qui se retrouvent à leur tour pris au piège de ces sombres endroits. Un être féérique sait comment s’y retrouver dans les orées reliées au Royaume Caché d’où il vient et il n’est jamais soumis aux dangers environnementaux que doivent surmonter les autres créatures. S’il entre dans l’orée bordant un autre Royaume Caché que le sien, il effectue ses tests avec 1 avantage pour éviter ses dangers et ses périls. Les orées n’abritent pas que des fées et des démons. Les plus grands royaumes féériques se servent de spriggans pour garder ses passages cachés afin de se prémunir des intrus. Les spriggans étaient autrefois des fées qui se délectaient du mal qu’elles faisaient. Elles volaient les mortels et enlevaient leurs enfants. À cause de leur infamie, elles ont provoqué le courroux d’une grande fée qui les a transformées en créatures faites de bois et de vignes, des plantes animées massives qui sont contraintes de protéger les domaines de leur peuple. Les Royaumes Cachés des fées sont apparus après des siècles de violence qui ont débuté avec les génies, se sont poursuivis avec les trolls et se sont achevés avec les peuples mortels, plus particulièrement les nains. Chaque vie immortelle perdue a réduit le nombre des fées et quand leurs pertes ont été trop élevées, elles ont fui Urth. Les grandes fées ont fait appel à une magie issue des origines de la création. Elles s’en sont servie pour modeler de nouveaux mondes issus de leur imagination, des lieux cachés et sécurisés, des royaumes dans lesquels les fées pouvaient faire ce qu’elles désiraient. Puisque les fées ont créé les Royaumes Cachés pour en faire des refuges pour tous les êtres de leur espèce, elles protègent les accès à leurs domaines pour s’assurer que leurs ennemis ancestraux ne puissent plus leur poser de problèmes. C’est pour cette raison que trouver des points d’entrée vers les royaumes des fées est au-delà des capacités des gens ordinaires, même si les routes sont souvent parfaitement visibles. Accéder à un royaume féérique nécessite de traverser une orée. Une orée est aussi bien un lieu physique, tel qu’un domaine brumeux entre un Royaume Caché et le monde des mortels, qu’un objet qui permet le passage entre deux endroits. Il peut sembler étrange qu’une vieille botte puisse constituer une orée, mais puisque frotter la semelle trois fois dans le sens inverse des aiguilles d’une montre pourrait transporter quelqu’un du confort de sa chaise vers une sombre forêt, cette chausse est aussi significative que le mirage aperçu dans les profondeurs de la Désolation, qui dévoile une cité merveilleuse, mais hors d’atteinte. Quand une orée prend la forme d’un objet, ce dernier semble toujours des plus ordinaires, peut-être même un peu miteux, afin de s’assurer que le mortel qui le découvre ne se doute pas de son importance. Les objets qui servent d’orées ont tendance à être plus dangereux pour les fées puisqu’ils peuvent être déplacés d’un endroit à un autre. Une clef tordue, par exemple, peut être découverte coincée dans une serrure sur le flanc d’une mystérieuse tour blanche et quand on la tourne, elle peut ouvrir une porte menant à Alfheim. Mais cette clef peut être retirée et transportée ailleurs, à l’autre bout du monde, et tout de même permettre d’accéder à Alfheim. Heureusement pour les fées, les objets qui fonctionnent comme des orées sont rares et souvent protégés. Les orées les plus répandues sont des lieux qui occupent un espace sur le monde et qui ont été créés par la tension exercée par les Royaumes Cachés sur la réalité. Ces lieux sont facilement identifiables : des brumes enveloppant les arbres d’une ancienne forêt sylvestre, de la pluie tombant d’un ciel sans nuage ou une piste de montagne qui semble ne mener nulle part. La plupart des accès vers les Royaumes Cachés sont généralement soit fermés, soit restreints. Les accès fermés s’ouvrent dans certaines circonstances comme en prononçant des paroles mystiques, en présentant le symbole approprié ou en attendant la bonne heure de la journée ou le bon jour de l’année. Une fois ouvert, un accès le reste pendant 1d6 min avant de se refermer. Les accès restreints peuvent être empruntés par un groupe particulier de créatures ou certains objets. Par exemple, un accès peut ne laisser passer que des fées ou des créatures voyageant avec des fées. Un accès restreint bloque généralement les créatures ayant du fer sur elles ou au moins détruit le métal honni, qui disparaît tout simplement quand il traverse une orée vers un des Royaumes Cachés. Les Royaumes Cachés altèrent et déforment les lois de la nature en fonction des intentions de leurs créateurs et ils peuvent aussi être affectés par leur proximité avec le Vide. Un Royaume Caché peut avoir certaines caractéristiques communes avec des royaumes semblables du monde des mortels, mais ce vernis de normalité dissimule un environnement aussi imprévisible qu’étrange. Les Royaumes Cachés ont une taille variable, allant d’un petit espace, à peine plus grand qu’un placard à balai, jusqu’à un énorme domaine aussi grand qu’un continent. Dans un de ces royaumes, les lois qui gouvernent la réalité du monde des mortels ne s’appliquent pas forcément. Le ciel nocturne peut être constellé d’étoiles et de corps célestes différents, il peut s’agir d’un monde où l’été règne pour l’éternité, où les saisons ne changent jamais, ou il peut être peuplé d’animaux qui parlent comme les humains. Ou les trois à la fois ! Tout ce que l’on peut imaginer peut exister dans le domaine des fées. Certains Royaumes Cachés affectent certains objets ou phénomènes qui y sont introduits : la poudre noire ne brûle Les mortels sont confrontés à de nombreux dangers quand ils se rendent dans les royaumes des fées. L’un des plus insidieux est la maladie du dépérissement. Une créature peut l’attraper en buvant ou goûtant de la nourriture, en étant embrassée par une fée ou simplement en restant un peu trop longtemps dans cet univers féérique. La probabilité qu’un voyageur soit exposé à la maladie dépend de ses intentions et de la disposition des grandes fées à son égard. Ceux dont les objectifs s’opposent aux intérêts des fées peuvent y être confrontés constamment, tandis que ceux qui s’aventurent dans un Royaume Caché pour les aider peuvent ne jamais courir un tel danger. Quand une créature est exposée à la maladie du dépérissement, elle doit effectuer un test de Force avec 1 désavantage. Sur un succès, la créature est immunisée contre la maladie du dépérissement jusqu’à ce qu’elle termine un repos. En cas d’échec, elle est malade. Une créature ainsi malade est sujette aux effets d’une maladie mortelle (L’Ombre du Seigneur Démon, page 202), mais la maladie impose 1 désavantage supplémentaire aux tests de Force effectués pour s’en remettre. De plus, chaque échec impose 1 point de Folie à la victime en plus du malus de Santé. pas, les machines et les merveilles d’ingénierie ne fonctionnent pas ou les sorts peuvent avoir des effets imprévisibles et même dangereux. Dans les Royaumes Cachés les plus bizarres, des créatures dotées de pouvoirs magiques incroyablement puissants peuvent transformer leur environnement d’un simple effort de volonté. Elles peuvent faire en sorte que les arbres et la végétation s’écartent de leur passage, soulever ou abaisser la terre, modifier le cours d’un fleuve et refaçonner leur environnement comme elles le souhaitent en réussissant un test d’Intellect ou de Volonté. La créature effectue son jet avec un nombre de désavantages égal à 5 sa valeur de Puissance. En cas de succès, elle modifie son environnement jusqu’à portée moyenne. En cas d’échec, elle encaisse 1d3 points de Folie et ne peut plus tenter cette action tant qu’elle ne s’est pas reposée. Le MJ décide de toutes les conséquences liées à ces modifications et peut, si cela est nécessaire, demander des tests pour éviter un terrain dangereux tout en gérant les éventuels dégâts avec le tableau Dégâts de référence (L’Ombre du Seigneur Démon, page 181). Même le passage du temps, ou tout du moins la perception qu’en a un individu, est sujet aux caprices des créateurs des Royaumes Cachés. Une distorsion dans le flux du temps peut être remarquée par une créature à chaque fois qu’elle passe un peu de temps dans un de ces royaumes et qu’elle retourne d’où elle venait (généralement le monde des mortels). Dans certains Royaumes Cachés, cet effet est trop limité pour être perçu, la différence de temps passé dans le royaume féérique étant d’à peine quelques secondes par rapport à celui qui s’est écoulé sur le monde des mortels. Dans d’autres royaumes, la distorsion temporelle est significative. Par exemple, pour chaque heure passée dans le royaume, un mois s’est écoulé dans le monde des mortels, ou bien chaque heure passée dans le premier correspond à une minute dans le second. Les distorsions temporelles de cette nature peuvent poser un gros problème pour la gestion d’une campagne. C’est pour cette raison que ces effets ne doivent être pris en compte en jeu que si tout le monde est d’accord et tant que cela est cohérent avec le récit que veut raconter le MJ. ANIMAL PARLANT Intellect +1d6 Langue. Si l’animal à une valeur d’Intellect d’au moins 8, il peut parler l’elfique. S’il a une valeur d’Intellect d’au moins 10, il peut parler une langue supplémentaire de son choix. Les animaux des Royaumes Cachés sont souvent plus intelligents que ceux du monde des mortels et certains sont même capables de parler. Appliquez les modifications suivantes aux animaux rencontrés dans ces lieux. Les animaux parlants ont une personnalité correspondant à leur nature. Un lapin qui parle, par exemple, a tendance à agir nerveusement et furtivement, tandis qu’un chat parlant peut être arrogant ou cruel.",
+    "effet": "À la fin du round, six chevaux apparaissent dans la zone. Ils y restent pendant la durée du sort ou jusqu’à ce qu’ils soient neutralisés, puis ils disparaissent. Les chevaux sont contraints par quiconque les monte tant qu’ils sont chevauchés.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1670,18 +1670,12 @@ export const SORTS_SEC = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Vous prenez la forme d’un nuage de fumée noire, puis vous déplacez d’un nombre de mètres égal à deux fois votre Vitesse. Sous forme de nuage, vous êtes immunisé aux dégâts, quelles que soient leurs sources, vos déplacements ne déclenchent aucune attaque gratuite et vous pouvez traverser les espaces occupés par d’autres créatures et franchir les ouvertures par lesquelles l’air peut passer. Quand vous arrêtez de vous déplacer, vous reprenez votre forme normale dans l’espace que vous occupez et les espaces dégagés dans un rayon de 1 m autour de vous deviennent partiellement obscurcis pendant un round ou jusqu’à dispersion par le vent. Aucune tradition n’appartient à l’Enfer. Le potentiel de nuisance à l’encontre de l’âme réside dans toute magie, les sorts décrits ici s’ajoutent donc aux traditions existantes. Plusieurs décrivent des effets magiques provenant de l’Enfer ou représentent certaines formes de magie que des mortels ont pu acquérir en négociant avec des diables ou en étudiant des grimoires blasphématoires.",
+    "effet": "Vous prenez la forme d’un nuage de fumée noire, puis vous déplacez d’un nombre de mètres égal à deux fois votre Vitesse. Sous forme de nuage, vous êtes immunisé aux dégâts, quelles que soient leurs sources, vos déplacements ne déclenchent aucune attaque gratuite et vous pouvez traverser les espaces occupés par d’autres créatures et franchir les ouvertures par lesquelles l’air peut passer. Quand vous arrêtez de vous déplacer, vous reprenez votre forme normale dans l’espace que vous occupez et les espaces dégagés dans un rayon de 1 m autour de vous deviennent partiellement obscurcis pendant un round ou jusqu’à dispersion par le vent.",
     "declenche": "Vous pouvez utiliser une action déclenchée à votre tour pour lancer ce sort. Le cas échéant, vous vous déplacez à la place vers un espace dégagé dans votre champ de vision à une distance maximale en mètres égale à votre Vitesse.",
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 1,
-      "familles": [
-        "tenebres"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "SEC",
       "page": 138
@@ -1840,7 +1834,7 @@ export const SORTS_SEC = Object.freeze([
       "type": "autre",
       "texte": "4 h ; voir l’effet"
     },
-    "effet": "Vous injectez de la puissance magique dans le cercle qui dure jusqu’à la fin du sort ou jusqu’à ce que quelqu’un le brise en posant quelque chose dessus pour le recouvrir ou en l’effaçant, même partiellement. Le diagramme empêche toute créature située à l’intérieur de sortir de la zone qu’il couvre, d’attaquer des créatures à l’extérieur de la zone ou d’utiliser la magie sur quoi que ce soit à l’extérieur de la zone. TROU VERS LE ROYAUME",
+    "effet": "Vous injectez de la puissance magique dans le cercle qui dure jusqu’à la fin du sort ou jusqu’à ce que quelqu’un le brise en posant quelque chose dessus pour le recouvrir ou en l’effaçant, même partiellement. Le diagramme empêche toute créature située à l’intérieur de sortir de la zone qu’il couvre, d’attaquer des créatures à l’extérieur de la zone ou d’utiliser la magie sur quoi que ce soit à l’extérieur de la zone.",
     "declenche": null,
     "sacrifice": "Vous pouvez dépenser une utilisation de ce sort pour prolonger de 4 h la durée d’une précédente incantation du sort diagramme.",
     "permanence": null,
@@ -1852,8 +1846,8 @@ export const SORTS_SEC = Object.freeze([
     }
   },
   {
-    "id": "sec-spiritualisme-des-morts",
-    "nom": "Des morts",
+    "id": "sec-spiritualisme-trou-vers-le-royaume-des-morts",
+    "nom": "Trou vers le Royaume des morts",
     "tradition": "spiritualisme",
     "voie": null,
     "type": "utilitaire",
@@ -1875,7 +1869,7 @@ export const SORTS_SEC = Object.freeze([
     }
   },
   {
-    "id": "sec-illusion-desir-du-c-ur",
+    "id": "sec-illusion-desir-du-coeur",
     "nom": "Désir du cœur",
     "tradition": "illusion",
     "voie": null,

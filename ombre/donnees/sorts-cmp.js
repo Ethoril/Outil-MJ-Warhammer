@@ -17,7 +17,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "autre",
       "texte": "1 min, jusqu’à ce que vous ou l’esprit soyez neutralisé ou jusqu’à ce que vous lanciez à nouveau ce sort."
     },
-    "effet": "Des vapeurs ectoplasmiques se rassemblent dans la zone pour former l’esprit auquel vous êtes lié. L’esprit y demeure pendant toute la durée. Tant que l’esprit est présent, chaque fois que vous effectuez un tour, vous pouvez le déplacer jusqu’à sa Vitesse. À chaque fois que vous lancez un sort, vous pouvez le faire à partir de votre espace ou à partir de celui occupé par votre esprit. Quand c’est votre tour, vous pouvez utiliser une action déclenchée pour utiliser les sens de l’esprit à la place des vôtres pendant 1 round. Si votre esprit est neutralisé, vous devez effectuer un test de Force. Sur un échec, vous subissez des dégâts égaux à votre vitesse de guérison. ESPRIT LIÉ Esprit de Gabarit 1 Perception 10 (+0) ; vision des ténèbres Défense votre valeur de Volonté ; Santé votre vitesse de guérison Force —, Agilité 10 (+0), Intellect 10 (+0), Volonté10 (+0) Vitesse 10 Immunités dégâts des maladies, du feu, du froid et du poi- son ; cumul de Folie ; assourdi, aveuglé, empoisonné, endormi, fatigué, immobilisé, malade, ralenti Intangible. Les dégâts des armes sont réduits de moitié contre les esprits liés. De plus, ils peuvent traverser des objets solides et d’autres créatures et ignorent les effets des terrains difficiles. Lien renforcé. Tant que l’esprit est au maximum à portée moyenne de vous, il ne peut être charmé, contraint ou effrayé.",
+    "effet": "Des vapeurs ectoplasmiques se rassemblent dans la zone pour former l’esprit auquel vous êtes lié. L’esprit y demeure pendant toute la durée. Tant que l’esprit est présent, chaque fois que vous effectuez un tour, vous pouvez le déplacer jusqu’à sa Vitesse. À chaque fois que vous lancez un sort, vous pouvez le faire à partir de votre espace ou à partir de celui occupé par votre esprit. Quand c’est votre tour, vous pouvez utiliser une action déclenchée pour utiliser les sens de l’esprit à la place des vôtres pendant 1 round. Si votre esprit est neutralisé, vous devez effectuer un test de Force. Sur un échec, vous subissez des dégâts égaux à votre vitesse de guérison.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -66,7 +66,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Vous êtes immobilisé, enraciné sur place pour la durée du sort. Tant que vous êtes ainsi immobilisé, vous bénéficiez d’un bonus de +1 à votre Défense et, contre les créatures dans cette zone d’effet, vous effectuez vos jets d’attaque avec 2 avantages. De plus, une épaisse végétation se répand dans toute la zone et la transforme en terrain difficile. Caractéristiques. Santé +4 Magie. Vous découvrez une tradition ou vous appre- nez un sort. Magie du gardien renforcée. Vos attaques avec une arme infligent 1d6 dégâts supplémentaires aux cibles que vous avez immobilisées avec frappe d’immobilisation. De plus, augmentez la zone d’effet de protection des terres à 5 m de rayon. Caractéristiques. Santé +4, Puissance +1 Magie du gardien supérieure. Vous apprenez le sort gardien de la nature.",
+    "effet": "Vous êtes immobilisé, enraciné sur place pour la durée du sort. Tant que vous êtes ainsi immobilisé, vous bénéficiez d’un bonus de +1 à votre Défense et, contre les créatures dans cette zone d’effet, vous effectuez vos jets d’attaque avec 2 avantages. De plus, une épaisse végétation se répand dans toute la zone et la transforme en terrain difficile.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -92,7 +92,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Vous vous transformez en gardien de la nature, un être immense doté d’une force et d’un pouvoir redoutables. Des bois de cerf poussent sur votre front, vos yeux s’embrasent d’une lumière émeraude et vos jambes se couvrent d’une épaisse fourrure verte. Chaque créature, autre que vous et les membres de votre groupe, qui voit votre transformation doit obtenir un succès à un test de Volonté ou être effrayée pendant 1 round. Vous conservez cette forme pendant la durée du sort. Tant que vous êtes transformé, vous gagnez les avantages suivants : • Votre Gabarit augmente de 1, pour un minimum de 2. • Vous gagnez un bonus de +2 en Défense. • Vous gagnez un bonus de +10 en Santé. • Vous gagnez un bonus de +2 en Vitesse. • Vos attaques avec une arme infligent 1d6 dégâts supplémentaires. Qu’ils le réalisent ou non, tous les mystiques suivent la voie de l’illumination, une transcendance du physique vers les royaumes spirituels. Ils découvrent en eux une source de puissance, une énergie qui provient de la région de l’âme appelée le Qi. En canalisant cette énergie, les mystiques repoussent leurs limites, se déplacent plus vite, soignent leurs propres blessures et combattent avec une force et une rapidité surnaturelles. Pendant des milliers d’années, des individus ont recherché l’éveil promis par la voie du mystique. Pour la plupart, c’est un voyage solitaire de découverte de soi avec de longues heures de méditation et d’entraînement. Certains parviennent à trouver des maîtres mystiques qui ont renoncé au confort de la civilisation afin d’accéder à une plus grande illumination dans l’isolement. Dans des temples retirés, des mystiques se rassemblent pour préserver les traditions transmises de génération en génération. On peut convaincre les occupants de ces temples d’enseigner ce qu’ils savent à d’autres. N’importe quel type de personnage peut devenir mystique. Les guerriers ont l’endurance et l’entraînement requis pour les champs de bataille, une solide fondation sur laquelle ils peuvent s’appuyer pour maîtriser les arts martiaux. Les prêtres désabusés par les divinités peuvent chercher des réponses au-delà de la foi et découvrir que la magie peut provenir d’eux-mêmes et non pas d’une divinité distante. Les roublards peuvent vouloir améliorer leurs compétences de combat, tandis que les magiciens qui deviennent mystiques parviennent à tisser leurs sorts avec des coups de pied et des frappes. d6 Développement de l’histoire Vous avez subi de grandes pertes ou de grandes souffrances et vous vous êtes réfugié dans un 1 monastère isolé. Après avoir terminé votre entraînement, vous êtes de nouveau prêt à affronter le monde. 2 Vous avez cherché et trouvé un maître mystique afin d’améliorer vos compétences de combat. Vous avez appris à mêler votre entraînement ma3 gique aux arts martiaux afin de développer votre propre style de combat. 4 vrir qu’en vous se trouvait une source de puissance magique. Vos talents sont le reflet de votre maîtrise grandissante de vos capacités cachées. Vous cherchez à transcender les limites de votre 5 corps et de votre esprit afin d’atteindre la véritable illumination. 6 d’assassins. Dans le cadre de votre initiation dans l’organisation, vous avez appris à maîtriser vos talents.",
+    "effet": "Vous vous transformez en gardien de la nature, un être immense doté d’une force et d’un pouvoir redoutables. Des bois de cerf poussent sur votre front, vos yeux s’embrasent d’une lumière émeraude et vos jambes se couvrent d’une épaisse fourrure verte. Chaque créature, autre que vous et les membres de votre groupe, qui voit votre transformation doit obtenir un succès à un test de Volonté ou être effrayée pendant 1 round. Vous conservez cette forme pendant la durée du sort. Tant que vous êtes transformé, vous gagnez les avantages suivants : • Votre Gabarit augmente de 1, pour un minimum de 2. • Vous gagnez un bonus de +2 en Défense. • Vous gagnez un bonus de +10 en Santé. • Vous gagnez un bonus de +2 en Vitesse. • Vos attaques avec une arme infligent 1d6 dégâts supplémentaires.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -314,7 +314,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "autre",
       "texte": "8 heures ou jusqu’à utilisation"
     },
-    "effet": "Constituant une société secrète basée à Lij, ces alchimistes ont créé cette organisation pour découvrir les secrets de la transmutation afin de transformer les métaux de base en or. Ils ont choisi le secret puisqu’ils pensent que leur travail pourrait provoquer la colère du Coffre qui contrôle la bourse et l’économie. L’or alchimique pourrait provoquer la dévaluation de la monnaie et plonger les marchés dans le chaos. Malgré tous les efforts pour s’assurer que les sorts d’Alchimie restent cachés, les secrets de cette tradition sont désormais connus d’individus qui sont beaucoup moins soucieux de maintenir le statu quo. Concentrez-vous pendant 1 min en travaillant avec votre trousse d’alchimiste. Une fois ce délai écoulé, vous remplissez le récipient d’un liquide magique qui conserve son pouvoir pendant toute la durée du sort. La concoction est une potion. Toute créature qui l’ingère soigne autant de dégâts que sa vitesse de guérison. De plus, pendant 1 min, celui qui l’a ingérée gagne un bonus de +2 en Vitesse et effectue ses jets d’attaque et ses tests avec 2 avantages.",
+    "effet": "Concentrez-vous pendant 1 min en travaillant avec votre trousse d’alchimiste. Une fois ce délai écoulé, vous remplissez le récipient d’un liquide magique qui conserve son pouvoir pendant toute la durée du sort. La concoction est une potion. Toute créature qui l’ingère soigne autant de dégâts que sa vitesse de guérison. De plus, pendant 1 min, celui qui l’a ingérée gagne un bonus de +2 en Vitesse et effectue ses jets d’attaque et ses tests avec 2 avantages.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -425,7 +425,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-demonologie-faveur-du-seigneur-demon",
-    "nom": "Faveur du seigneur démon",
+    "nom": "Faveur du Seigneur Démon",
     "tradition": "demonologie",
     "voie": null,
     "type": "utilitaire",
@@ -523,7 +523,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-demonologie-murmures-du-vide",
-    "nom": "Murmures du vide",
+    "nom": "Murmures du Vide",
     "tradition": "demonologie",
     "voie": null,
     "type": "utilitaire",
@@ -621,7 +621,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-demonologie-ombre-du-seigneur-demon",
-    "nom": "Ombre du seigneur démon",
+    "nom": "Ombre du Seigneur Démon",
     "tradition": "demonologie",
     "voie": null,
     "type": "attaque",
@@ -888,7 +888,7 @@ export const SORTS_CMP = Object.freeze([
     }
   },
   {
-    "id": "cmp-mort-arret-du-c-ur",
+    "id": "cmp-mort-arret-du-coeur",
     "nom": "Arrêt du cœur",
     "tradition": "mort",
     "voie": null,
@@ -1672,7 +1672,7 @@ export const SORTS_CMP = Object.freeze([
     "zone": null,
     "duree": null,
     "dureeNorm": null,
-    "effet": "Vous touchez la cible. Si vous maintenez le contact et que vous vous concentrez pendant 1 min, la cible doit effectuer un test de Volonté. En cas de succès, elle réduit sa Corruption de 1d3. En cas d’échec, vous et la cible subissez 1d6 points de dégâts par point de Corruption qu’elle possède. Ce chapitre pour les maîtres de jeu contient des ressources supplémentaires pour créer des aventures pour L’Ombre du Seigneur Démon. La magie imprègne le monde, un champ invisible d’énergie qui permet de lancer des sorts, d’effectuer des incantations ou de bénéficier d’autres capacités surnaturelles. Certains lieux sont plus imprégnés de magie que d’autres, comme les sites regorgeant d’une ancienne puissance, des endroits où se sont produites de terribles destructions ou des localités sous l’influence de forces surnaturelles et étranges. Un site magique peut être limité à quelques mètres ou aussi vaste qu’un château. Vous pouvez ajouter les éléments suivants à certains sites pour les rendre magiques. Un tel lieu est hanté par la mort, généralement après avoir été le théâtre de terribles crimes sanglants. Les actes qui y ont été perpétrés sont si horribles que les esprits des morts y sont confinés, condamnés à revivre encore et encore leurs derniers instants jusqu’à la fin du monde. Dans un site hanté, chaque fois que le total d’un jet d’attaque ou d’un test est égal à 0 ou moins, lancez 1d6 et consultez le tableau Hantises pour voir ce qui se passe. La hantise provient d’un point de votre choix à portée courte de la créature qui la déclenche. 1 Une apparition se manifeste pendant 1d6 rounds. 2 trouve à portée courte et qui peut l’entendre doit réussir un test de Volonté ou être effrayée pendant 1 round. 3 5 m de rayon et perdure pendant 1 round. Les créatures dans la zone d’effet effectuent leurs tests de Perception avec 1 désavantage. 4 chute pendant 1 min. Les liquides dans la zone d’effet, y compris les potions, gèlent. Ils décongèlent 1 min après avoir été retirés de la zone d’effet. 5 Une zone de 1d3 m de rayon se couvre de sang, d’excréments ou d’autres matériaux organiques. Des esprits tentent de posséder les vivants. Chaque créature à portée courte de la hantise doit réussir un test de Volonté ou être contrainte pendant 1 round. 6 Une créature contrainte utilise ses actions pour attaquer ses alliés. À la fin de chaque round, une créature contrainte peut effectuer un jet de Volonté. Si elle réussit, elle se débarrasse de cette affliction.",
+    "effet": "Vous touchez la cible. Si vous maintenez le contact et que vous vous concentrez pendant 1 min, la cible doit effectuer un test de Volonté. En cas de succès, elle réduit sa Corruption de 1d3. En cas d’échec, vous et la cible subissez 1d6 points de dégâts par point de Corruption qu’elle possède.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -1756,7 +1756,7 @@ export const SORTS_CMP = Object.freeze([
     }
   },
   {
-    "id": "cmp-ame-ouvrir-le-troisieme-il",
+    "id": "cmp-ame-ouvrir-le-troisieme-oeil",
     "nom": "Ouvrir le troisième œil",
     "tradition": "ame",
     "voie": null,
@@ -1956,7 +1956,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-de-la-brute",
-    "nom": "Investiture de la brute",
+    "nom": "Investiture de la Brute",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -1982,7 +1982,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-robuste",
-    "nom": "Investiture du robuste",
+    "nom": "Investiture du Robuste",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -2008,7 +2008,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-champion-radieux",
-    "nom": "Investiture du champion radieux",
+    "nom": "Investiture du Champion radieux",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -2034,7 +2034,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-prince-de-feu",
-    "nom": "Investiture du prince de feu",
+    "nom": "Investiture du Prince de Feu",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -2060,7 +2060,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-traitre",
-    "nom": "Investiture du traître",
+    "nom": "Investiture du Traître",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -2086,7 +2086,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-de-l-imposteur",
-    "nom": "Investiture de l’imposteur",
+    "nom": "Investiture de l’Imposteur",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -2104,13 +2104,7 @@ export const SORTS_CMP = Object.freeze([
     "sacrifice": null,
     "permanence": null,
     "jet20": null,
-    "aura": {
-      "rayonM": 2,
-      "familles": [
-        "zone"
-      ],
-      "suit": true
-    },
+    "aura": null,
     "source": {
       "livre": "CMP",
       "page": 90
@@ -2118,7 +2112,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-seigneur-de-guerre",
-    "nom": "Investiture du seigneur de guerre",
+    "nom": "Investiture du Seigneur de guerre",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -2150,7 +2144,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-de-la-vierge-de-la-lune",
-    "nom": "Investiture de la vierge de la lune",
+    "nom": "Investiture de la Vierge de la Lune",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -2176,7 +2170,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-desir-incarne",
-    "nom": "Investiture du désir incarné",
+    "nom": "Investiture du Désir incarné",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -2202,7 +2196,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-du-cornu",
-    "nom": "Investiture du cornu",
+    "nom": "Investiture du Cornu",
     "tradition": "convocation",
     "voie": null,
     "type": "attaque",
@@ -2228,7 +2222,7 @@ export const SORTS_CMP = Object.freeze([
   },
   {
     "id": "cmp-convocation-investiture-de-la-mere-de-tout",
-    "nom": "Investiture de la mère de tout",
+    "nom": "Investiture de la Mère de Tout",
     "tradition": "convocation",
     "voie": null,
     "type": "utilitaire",
@@ -2241,7 +2235,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "minutes",
       "n": 10
     },
-    "effet": "Vous assujettissez le daémon appelé la Mère de Tout, ce qui vous donne l’aspect d’une femme massive, nue et dotée d’une douzaine de seins. Quand vous lancez le sort, une vague d’énergie revigorante jaillit de vous. Chaque créature vivante dans un rayon de 5 m autour de vous gagne un bonus de +10 à sa Santé jusqu’à la fin du sort. En outre, une créature ne peut pas être fatiguée tant qu’elle bénéficie de ce bonus. Jusqu’à la fin du sort, vous bénéficiez des avantages suivants : • Vous gagnez un bonus de +10 en Santé. • Vous pouvez utiliser une action à votre tour pour sup- primer l’une des afflictions suivantes sur une créature à portée courte dans votre champ de vision : aveuglé, charmé, contraint, étourdi, assourdi, malade, fatigué, effrayé, affaibli, empoisonné ou stupéfait. • À la fin de chaque round, vous pouvez désigner jusqu’à trois créatures blessées à portée courte. Chaque créature désignée soigne un nombre de dégâts égal à sa vitesse de guérison. Effet secondaire. Vous devez réussir un test d’Intellect ou vous cumulez 2d6 points de Folie. Les origines de la tradition du Métal remontent aux premiers pratiquants de la magie de la Terre, quand les sorts du Métal étaient considérés comme une spécialité au sein de cette antique tradition. Pratiquée par les nains, les taupéens et les gnomes, la magie du Métal s’est avérée utile pour fabriquer rapidement des objets métalliques et pour renforcer les défenses. Quand certains utilisateurs de magie comprirent que la découverte de cette tradition ne les obligeait pas à négocier avec un génie pour obtenir les noms secrets du fer et d’autres métaux, le Métal commença à être traité comme une tradition à part entière et clairement distincte des traditions élémentaires. L’utilisation de la magie du Métal a peu à peu disparu de la surface du monde après les terribles pertes subies par les nains contre les monstres souterrains et l’abandon de cette tradition par les gnomes, qui préféraient approfondir leur compréhension de la magie de la Terre. Seuls les taupéens ont conservé les secrets et ont rétabli la tradition, d’une certaine façon, lors de leur émergence à la surface. Ceux qui étudient la magie du Métal constatent que leur savoir les change au fur et à mesure qu’il grandit. Au début, ils perçoivent une forte odeur de métal flotter dans l’air et sentent même parfois son goût sur le bout de leur langue. Les utilisateurs les plus avertis voient également leur chair changer en prenant la teinte du fer ou de la rouille. D’anciennes légendes affirment que les véritables maîtres ont abandonné chair et sang pour approfondir leur compréhension de cette magie et sont devenus des créatures de fer compact. Personne, cependant, n’a jamais pu confirmer la véracité de ces légendes.",
+    "effet": "Vous assujettissez le daémon appelé la Mère de Tout, ce qui vous donne l’aspect d’une femme massive, nue et dotée d’une douzaine de seins. Quand vous lancez le sort, une vague d’énergie revigorante jaillit de vous. Chaque créature vivante dans un rayon de 5 m autour de vous gagne un bonus de +10 à sa Santé jusqu’à la fin du sort. En outre, une créature ne peut pas être fatiguée tant qu’elle bénéficie de ce bonus. Jusqu’à la fin du sort, vous bénéficiez des avantages suivants : • Vous gagnez un bonus de +10 en Santé. • Vous pouvez utiliser une action à votre tour pour supprimer l’une des afflictions suivantes sur une créature à portée courte dans votre champ de vision : aveuglé, charmé, contraint, étourdi, assourdi, malade, fatigué, effrayé, affaibli, empoisonné ou stupéfait. • À la fin de chaque round, vous pouvez désigner jusqu’à trois créatures blessées à portée courte. Chaque créature désignée soigne un nombre de dégâts égal à sa vitesse de guérison. Effet secondaire. Vous devez réussir un test d’Intellect ou vous cumulez 2d6 points de Folie.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
@@ -2524,7 +2518,7 @@ export const SORTS_CMP = Object.freeze([
       "type": "minutes",
       "n": 1
     },
-    "effet": "Votre chair prend une teinte grise et se solidifie jusqu’à devenir aussi dur que du fer, même si vous pouvez toujours bouger normalement. La transformation reste effective pendant toute la durée du sort. Jusqu’à la fin du sort, vous obtenez les avantages et désavantages suivants : • Vous gagnez un bonus de +3 à la Défense (maximum 25). • Votre Vitesse devient 4. • Vos jets d’attaque et vos tests d’Agilité et de Force su- bissent 1 désavantage. • Les dégâts que vous subissez, quelles que soient leurs sources, sont réduits de moitié. • Il est impossible de vous déplacer contre votre volonté. • Vos attaques à mains nues infligent 2d6 dégâts supplémentaires. La magie de l’Ordre est née des lois appliquées à la réalité par les génies lorsqu’ils ont donné forme à la matière. Les sorts de l’Ordre éliminent l’aléatoire, s’opposent à l’avancée du Chaos et empêchent autrui de modifier l’environnement. L’Ordre est une ancienne tradition tombée en désuétude il y a fort longtemps. Mais aujourd’hui, la démence et l’incertitude qui affectent le monde ont poussé certains individus à s’intéresser de nouveau à cette magie. Les savants de la tradition de l’Ordre sont souvent sévères, concentrés et intolérants.",
+    "effet": "Votre chair prend une teinte grise et se solidifie jusqu’à devenir aussi dur que du fer, même si vous pouvez toujours bouger normalement. La transformation reste effective pendant toute la durée du sort. Jusqu’à la fin du sort, vous obtenez les avantages et désavantages suivants : • Vous gagnez un bonus de +3 à la Défense (maximum 25). • Votre Vitesse devient 4. • Vos jets d’attaque et vos tests d’Agilité et de Force subissent 1 désavantage. • Les dégâts que vous subissez, quelles que soient leurs sources, sont réduits de moitié. • Il est impossible de vous déplacer contre votre volonté. • Vos attaques à mains nues infligent 2d6 dégâts supplémentaires.",
     "declenche": null,
     "sacrifice": null,
     "permanence": null,
