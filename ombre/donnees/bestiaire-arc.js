@@ -207,8 +207,40 @@ export const BESTIAIRE_ARC = Object.freeze(
         "cumul de Folie"
       ]
     },
-    "traits": [],
-    "attaques": [],
+    "traits": [
+      {
+        "nom": "Éternel",
+        "texte": "Quand un einherjar est neutralisé, il tombe à terre et semble mort. Il revient à la vie 24 h plus tard sans le moindre dégât."
+      }
+    ],
+    "attaques": [
+      {
+        "nom": "Hache de bataille",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 2,
+        "degats": "2d6 + 2 plus 1d6 dégâts supplémentaires sur un résultat de 20+",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Grand bouclier",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 2,
+        "degats": "1d6 plus 1d3 plus 1d6 dégâts supplémentaires sur un résultat de 20+",
+        "extra20": null,
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Expert du combat",
+            "texte": "Quand un einherjar utilise une action pour attaquer avec une arme, soit il inflige 1d6 dégâts supplémentaires avec cette attaque, soit il effectue une autre attaque contre une cible différente à n’importe quel moment avant la fin de son tour."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
@@ -370,7 +402,19 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Un fossergrim est affaibli quand il est en contact avec du fer."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Épée en os",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "2d6 + 2",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "ou 5 avantages si le fossergrim est partiellement ou totalement dans l’eau"
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Double attaque",
@@ -425,7 +469,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       },
       {
         "nom": "Lien de la cascade",
-        "texte": "Si un fossergrim est éloigné d’au moins 1 500 m d’une chute d’eau, il subit 1d6 dégâts et devient affaibli pendant 1 round."
+        "texte": "Si un fossergrim est éloigné d’au moins 1500 m d’une chute d’eau, il subit 1d6 dégâts et devient affaibli pendant 1 round."
       }
     ],
     "adversaireEpique": false,
@@ -439,7 +483,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "nom": "Géant des Montagnes",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 1000,
     "descripteur": "Géant",
     "effroi": "effrayant",
     "gabarit": "20",
@@ -519,12 +563,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     ],
     "actionsSpeciales": [],
     "magie": null,
-    "finDuRound": [
-      {
-        "nom": "Présence réfrigérante",
-        "texte": "Des ondes de froid mortel irradient du corps du génie, gelant tous les liquides à portée courte. Chaque créature à portée courte doit obtenir un succès à un test de Force ou subir 3d6 dégâts."
-      }
-    ],
+    "finDuRound": [],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
@@ -588,13 +627,42 @@ export const BESTIAIRE_ARC = Object.freeze(
       {
         "nom": "Glace résistance",
         "texte": "Les armes infligent moitié dégâts aux génies des glaces. Quand il subit des dégâts de feu, il gagne un bonus de +2 en Vitesse et est affaibli pendant 1 round."
+      },
+      {
+        "nom": "Puissance de l’eau",
+        "texte": "Lorsqu’un génie des glaces devrait subir les dégâts d’un sort de l’Eau, à la place, le montant de ces dégâts est ajouté à sa Santé et perdure pendant 1 min. Tant que le génie à une Santé d’au moins 60, il gagne un bonus de +1 à son Gabarit. Tant que le génie à une Santé d’au moins 120, son bonus à son Gabarit augmente de 1."
+      },
+      {
+        "nom": "Arpenteur des glaces",
+        "texte": "Un génie des glaces ignore les effets des terrains difficiles constitués de glace et de neige."
+      },
+      {
+        "nom": "Vulnérabilité au feu",
+        "texte": "Un génie des glaces effectue ses tests pour résister aux sorts du Feu avec 1 désavantage, et ces sorts lui infligent doubles dégâts."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Poing",
+        "type": "melee",
+        "portee": null,
+        "bonus": 7,
+        "avantages": 0,
+        "degats": "6d6",
+        "extra20": null,
+        "allonge": 0,
+        "texte": "le génie effectue son jet d’attaque avec 1 avantage si la cible est en contact avec de la neige ou de la glace."
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
-    "finDuRound": [],
+    "finDuRound": [
+      {
+        "nom": "Présence réfrigérante",
+        "texte": "Des ondes de froid mortel irradient du corps du génie, gelant tous les liquides à portée courte. Chaque créature à portée courte doit obtenir un succès à un test de Force ou subir 3d6 dégâts."
+      }
+    ],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
@@ -643,7 +711,33 @@ export const BESTIAIRE_ARC = Object.freeze(
       ]
     },
     "traits": [],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Griffe",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 1,
+        "degats": "2d6 plus Geler",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "ou 2 avantages contre une cible effrayée",
+        "talents": [
+          {
+            "nom": "Geler",
+            "texte": "Une cible vivante doit réussir un test de Force ou"
+          },
+          {
+            "nom": "Hybride",
+            "texte": "La forme du monstre combine les carac- 2 téristiques et les traits de deux animaux, comme un hibou et un ours."
+          },
+          {
+            "nom": "Bête avec des traits humains",
+            "texte": "Le monstre a une être ralentie pendant 1 round. Tant qu’elle est ralentie de la sorte, elle effectue ses tests et ses jets d’attaque avec 1 désavantage. Une cible déjà ralentie, subit à la place 1d6 dégâts supplémentaires."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
@@ -659,7 +753,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "nom": "Dragon Ancestral",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 1000,
     "descripteur": "Monstre",
     "effroi": "effrayant",
     "gabarit": "8",
@@ -855,7 +949,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "nom": "Kraken",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 1000,
     "descripteur": "Monstre",
     "effroi": "terrifiant",
     "gabarit": "15",
@@ -1050,14 +1144,41 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Les écailles d’un lindorm imposent 1 désavantage aux jets d’attaque effectués contre sa Défense."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Crochets",
+        "type": "melee",
+        "portee": null,
+        "bonus": 8,
+        "avantages": 1,
+        "degats": "4d6 plus Eitr",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "ou 2 avantages contre une cible saisie",
+        "talents": [
+          {
+            "nom": "Eitr",
+            "texte": "Le lindorm injecte à sa proie de l’Eitr, la substance toxique qui serait à l’origine de toute vie, l’obligeant à faire un test de Force avec 3 désavantages. En cas d’échec, elle subit autant de dégâts que la moitié de sa Santé. En cas de succès, elle subit autant de dégâts que le quart de sa Santé."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [
       {
         "nom": "Étreinte écrasante",
         "texte": "Le lindorm enserre une proie à sa portée et utilise son corps pour la saisir. Il effectue un jet d’attaque de Force avec 1 avantage contre l’Agilité de la cible. En cas de succès, la cible subit 3d6 dégâts et est saisie pendant 1 round. Si la cible est déjà ainsi saisie, à la place elle subit 4d6 dégâts supplémentaires et le lindorm maintient son emprise. Une créature saisie effectue avec 2 désavantages ses jets d’attaque de Force et d’Agilité pour se débarrasser de l’affliction saisi."
       }
     ],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Évasion sinueuse",
+        "texte": "Lorsqu’une créature obtient un échec au cours d’un jet d’attaque contre le lindorm, ce dernier peut utiliser une action déclenchée pour se déplacer jusqu’à la moitié de sa Vitesse. Il déplace avec lui une éventuelle créature qu’il a saisie."
+      },
+      {
+        "nom": "Crochets foudroyants",
+        "texte": "Lorsqu’une créature se déplace à portée du lindorm, il peut utiliser une action déclenchée pour l’attaquer avec ses crochets."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -1145,16 +1266,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Le ver blanc exhale un souffle de froid mortel dans un cône de 12 m de long à partir d’un point à sa portée. Le froid inflige 7d6 + 10 dégâts à tout ce qui se trouve dans la zone. Une créature qui obtient un succès à un test de Force subit la moitié des dégâts. Une fois qu’il a utilisé cette capacité, le ver blanc doit attendre 1 round avant de pouvoir de nouveau l’utiliser."
       }
     ],
-    "actionsSpeciales": [
-      {
-        "nom": "Évasion sinueuse",
-        "texte": "Lorsqu’une créature obtient un échec au cours d’un jet d’attaque contre le lindorm, ce dernier peut utiliser une action déclenchée pour se déplacer jusqu’à la moitié de sa Vitesse. Il déplace avec lui une éventuelle créature qu’il a saisie."
-      },
-      {
-        "nom": "Crochets foudroyants",
-        "texte": "Lorsqu’une créature se déplace à portée du lindorm, il peut utiliser une action déclenchée pour l’attaquer avec ses crochets."
-      }
-    ],
+    "actionsSpeciales": [],
     "magie": null,
     "finDuRound": [
       {
@@ -1360,7 +1472,28 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Un jotun ne subit que la moitié des dégâts du froid, et n’est jamais soumis aux effets de l’exposition au froid."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Hache de bataille",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 1,
+        "degats": "2d6 + 2",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Grand bouclier",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 1,
+        "degats": "1d6",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [
       {
@@ -2292,7 +2425,24 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Un fomore est effrayé s’il est à portée d’allonge d’au moins deux créatures hostiles."
       }
     ],
-    "attaques": [],
+    "attaques": [
+      {
+        "nom": "Lance",
+        "type": "melee",
+        "portee": null,
+        "bonus": 3,
+        "avantages": 2,
+        "degats": "1d6+2",
+        "extra20": null,
+        "allonge": 0,
+        "talents": [
+          {
+            "nom": "Combat en meute",
+            "texte": "Quand un fomore attaque une cible située à portée d’allonge d’une autre créature alliée avec Combat en meute, il effectue son attaque avec 1 avantage. Sinon, le fomore effectue son jet d’attaque avec 1 désavantage."
+          }
+        ]
+      }
+    ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
@@ -2334,29 +2484,37 @@ export const BESTIAIRE_ARC = Object.freeze(
       "degats": [],
       "afflictions": []
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Troupe",
+        "texte": "Une troupe de fomores subit la moitié des dégâts infligés par des attaques visant des cibles individuelles et le double des dégâts contre des attaques affectant une zone. La troupe agit comme une seule créature, mais compte comme dix créatures pour choisir des cibles. Une troupe effectue ses tests de Force, d’Intellect et de Volonté avec 1 avantage. Les créatures peuvent traverser l’espace occupé par une troupe, mais elles le considèrent comme un terrain difficile. Une troupe peut franchir des ouvertures suffisamment larges pour permettre à une créature de Gabarit 1 de passer et peut traverser des espaces occupés par d’autres créatures."
+      },
+      {
+        "nom": "Dispersion",
+        "texte": "Quand une troupe est neutralisée, elle se disperse et 1d6 fomores apparaissent dans des espaces dégagés dans la zone qu’elle occupait précédemment. Les fomores peuvent agir dès le prochain tour."
+      }
+    ],
     "attaques": [
       {
         "nom": "Lance",
         "type": "melee",
         "portee": null,
-        "bonus": 3,
-        "avantages": 2,
-        "degats": "1d6+2",
+        "bonus": 2,
+        "avantages": 3,
+        "degats": "3d6 ou 1d6 si le fomore est blessé",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Combat en meute",
-            "texte": "Quand un fomore attaque une cible située à portée d’allonge d’une autre créature alliée avec Combat en meute, il effectue son attaque avec 1 avantage. Sinon, le fomore effectue son jet d’attaque avec 1 désavantage."
-          }
-        ]
+        "allonge": 0
       }
     ],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
     "magie": null,
-    "finDuRound": [],
+    "finDuRound": [
+      {
+        "nom": "Submersion",
+        "texte": "Si la troupe n’est pas blessée, chaque créature, qui n’est pas une nuée ou une troupe, qui se trouve dans l’espace de la troupe ou à 1 m d’elle, doit réussir un jet d’Agilité ou subir 2d6 dégâts."
+      }
+    ],
     "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
@@ -2531,6 +2689,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         "degats": "4d6 + 2",
         "extra20": "saisie ; une cible saisie subit 2d6 dégâts supplémentaires",
         "allonge": 0,
+        "notes": "ou 3 avantages contre une cible saisie",
         "talents": [
           {
             "nom": "Saisie",
@@ -2601,6 +2760,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         "degats": "3d6 + 2",
         "extra20": "Saisie",
         "allonge": 0,
+        "notes": "ou 2 avantages contre une cible saisie",
         "talents": [
           {
             "nom": "Saisie",
@@ -2883,7 +3043,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "nom": "Prince Démon",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 1000,
     "descripteur": "Démon",
     "effroi": "terrifiant",
     "gabarit": "10+",
@@ -2894,7 +3054,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "defense": 25,
     "armure": null,
     "bouclier": 0,
-    "sante": 1,
+    "sante": 1000,
     "folie": null,
     "corruption": null,
     "attributs": {
@@ -3037,8 +3197,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 109
-    },
-    "notes": "000"
+    }
   },
   {
     "nom": "Ombre",
@@ -3481,8 +3640,38 @@ export const BESTIAIRE_ARC = Object.freeze(
       ]
     },
     "traits": [],
-    "attaques": [],
-    "attaquesSpeciales": [],
+    "attaques": [
+      {
+        "nom": "Bâton",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 1,
+        "degats": "2d6+1",
+        "extra20": null,
+        "allonge": 0
+      },
+      {
+        "nom": "Griffes",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 1,
+        "degats": "1d6+1",
+        "extra20": null,
+        "allonge": 0
+      }
+    ],
+    "attaquesSpeciales": [
+      {
+        "nom": "Sceau de mort",
+        "texte": "L’esseulé frappe son bâton sur le sol, faisant apparaître un sceau noir frémissant sur un point à sa portée. L’énergie sombre se propage sur le sol à partir de ce point dans un rayon de 2 m et reste pendant 1 min ou jusqu’à ce que l’esseulé utilise à nouveau cette action. Chaque fois qu’une créature vivante au sol dans la zone d’effet subit des dégâts, elle subit 1d6 dégâts supplémentaires."
+      },
+      {
+        "nom": "Lamentation",
+        "texte": "L’esseulé hurle. Chaque créature dans un cône de 3 m qui s’étend à partir d’un point dans l’espace de l’esseulé doit effectuer un test de Force avec 1 désavantage. En cas d’échec, la créature subit 1d6 de dégâts et est immobilisée pendant 1 round et assourdie pendant 1 min. Après avoir utilisé Lamentation, l’esseulé ne peut plus le faire pendant 1 min."
+      }
+    ],
     "actionsSpeciales": [],
     "magie": null,
     "finDuRound": [],
@@ -3570,20 +3759,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         ]
       }
     ],
-    "attaquesSpeciales": [
-      {
-        "nom": "Sceau de mort",
-        "texte": "L’esseulé frappe son bâton sur le sol, faisant apparaître un sceau noir frémissant sur un point à sa portée. L’énergie sombre se propage sur le sol à partir de ce point dans un rayon de 2 m et reste pendant 1 min ou jusqu’à ce que l’esseulé utilise à nouveau cette action. Chaque fois qu’une créature vivante au sol dans la zone d’effet subit des dégâts, elle subit 1d6 dégâts supplémentaires."
-      },
-      {
-        "nom": "Lamentation",
-        "texte": ""
-      },
-      {
-        "nom": "L’esseulé hurle",
-        "texte": "Chaque créature dans un cône de 3 m qui s’étend à partir d’un point dans l’espace de l’esseulé doit effectuer un test de Force avec 1 désavantage. En cas d’échec, la créature subit 1d6 de dégâts et est immobilisée pendant 1 round et assourdie pendant 1 min. Après avoir utilisé Lamentation, l’esseulé ne peut plus le faire pendant 1 min."
-      }
-    ],
+    "attaquesSpeciales": [],
     "actionsSpeciales": [
       {
         "nom": "Mouvements erratiques",
@@ -4514,6 +4690,23 @@ export const BESTIAIRE_ARC = Object.freeze(
         "degats": "1d6+2",
         "extra20": "la cible est saisie",
         "allonge": 0
+      },
+      {
+        "nom": "Dard",
+        "type": "melee",
+        "portee": null,
+        "bonus": 4,
+        "avantages": 2,
+        "degats": "1d6 plus Poison",
+        "extra20": null,
+        "allonge": 0,
+        "notes": "contre une cible saisie",
+        "talents": [
+          {
+            "nom": "Poison",
+            "texte": "Une créature vivante doit réussir un test de Force avec 3 désavantages ou subir 3d6 dégâts supplémentaires et être empoisonnée pendant 1 min. Si elle est déjà empoisonnée, elle subit à la place 3d6 dégâts supplémentaires. À la fin de chaque round, une cible empoisonnée de cette manière doit effectuer un test de Force. En cas d’échec, elle subit 1d6 dégâts."
+          }
+        ]
       }
     ],
     "attaquesSpeciales": [

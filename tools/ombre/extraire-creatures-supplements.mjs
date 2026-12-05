@@ -61,6 +61,18 @@ const CORRECTIONS = {
     {
       type: 'ecarter', page: 145, creature: 'Revenant', liste: 'actionsSpeciales', nom: 'Représailles brûlantes',
       raison: 'p. 145-146 (OSD_08…txt l. 7915, PDF 148) : « Représailles brûlantes. Quand la salamandre est blessée… » est imprimée dans la colonne du Revenant (p. 145) mais décrit la salamandre (fiche p. 146, même page PDF 148) ; la réattribution par sujet la déplacerait chez la Salamandre, où le test d’acceptation ne la veut pas — l’entrée n’est pas retenue.'
+    },
+    {
+      type: 'deplacer', page: 88, de: 'Troupe de Fomores', vers: 'Guerrier Fomore', liste: 'attaques', listeVers: 'attaques', nom: 'Lance', bonus: 3,
+      raison: 'p. 88 (OSD_08…txt l. 3908-3910, PDF 90) : « Lance (mêlée) +3 avec 2 avantages (1d6+2) Combat en meute. Quand un fomore attaque… » est imprimée sous les stats de la Troupe, mais les options de la Troupe (« Lance (mêlée) +2 avec 3 avantages (3d6 ou 1d6 si le fomore est blessé) », l. 3870) sont en haut de la page ; le Guerrier fomore (l. 3874-3888) n’a pas d’autres options d’attaque.'
+    },
+    {
+      type: 'deplacer', page: 36, pageVers: 35, de: 'Ver Blanc', vers: 'Lindorm', liste: 'actionsSpeciales', listeVers: 'actionsSpeciales', nom: 'Évasion sinueuse',
+      raison: 'p. 36 (OSD_08…txt l. 1671, PDF 38) : « Évasion sinueuse. Lorsqu’une créature obtient un échec au cours d’un jet d’attaque contre le lindorm… » imprimée sous le Ver blanc, décrit le lindorm (fiche p. 35).'
+    },
+    {
+      type: 'deplacer', page: 36, pageVers: 35, de: 'Ver Blanc', vers: 'Lindorm', liste: 'actionsSpeciales', listeVers: 'actionsSpeciales', nom: 'Crochets foudroyants',
+      raison: 'p. 36 (OSD_08…txt l. 1672, PDF 38) : « Crochets foudroyants. Lorsqu’une créature se déplace à portée du lindorm… l’attaquer avec ses crochets » ; le ver blanc n’a pas de crochets (Morsure, l. 1667), le lindorm si (l. 1632).'
     }
   ]
 };
@@ -330,15 +342,26 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
       // 2 lignes minimum (une phrase de description qui matche un trait n’est pas déplacée non plus)
       if (!run.length) continue;
       if (hautDePage ? !(aSection || run.length >= 2) : run.length < 2) continue;
+      // un run déplacé porte une section ou une attaque : les listes et tables de la prose des
+      // aventures (ingrédients, ARC p. 173 ; table des traits de prince démon, ARC p. 110) restent en place
+      if (!aSection && !run.some(i => RE_ATTAQUE.test(lignes[i].l))) continue;
       const texte = run.map(i => lignes[i].l).join(' ');
       const mots = ensembleMots(texte);
       const score = nom => motsSignificatifs(nom).filter(w => mots.has(w)).reduce((m, w) => Math.max(m, w.length), 0);
       const proprio = score(marqueurs[k].nom);
       if (proprio > 0) continue; // le run parle du propriétaire du bloc : il lui appartient
-      const voisins = [[k - 1, 'k-1'], [k + 1, 'k+1']].filter(([v]) => v >= 0 && v < marqueurs.length)
-        .map(([v]) => ({ v, s: score(marqueurs[v].nom) })).filter(x => x.s > 0);
-      if (voisins.length !== 1) continue; // aucun voisin nommé, ou ambiguïté : on ne touche à rien
-      const { v } = voisins[0];
+      // voisins : la fiche précédente, les deux suivantes (ARC p. 88 : les entrées de la Troupe de
+      // fomores sont imprimées en haut de page, avant le Guerrier fomore) ; le mot nommé le plus long
+      // départage (« fomores » de la Troupe contre « fomore » du Guerrier), égalité = ambiguïté
+      // voisin imprimé sur la même page PDF que le run ou sur la page voisine : les règles de création
+      // de démons (ARC p. 90-108, « Réduit. … ») ne vont pas au Prince Démon de la p. 109
+      const voisins = [k - 1, k + 1, k + 2].filter(v => v >= 0 && v < marqueurs.length && Math.abs(marqueurs[v].p - lignes[j].p) <= 1)
+        .map(v => ({ v, s: score(marqueurs[v].nom) })).filter(x => x.s > 0);
+      if (!voisins.length) continue; // aucun voisin nommé : on ne touche à rien
+      const sMax = Math.max(...voisins.map(x => x.s));
+      const meilleurs = voisins.filter(x => x.s === sMax);
+      if (meilleurs.length !== 1) continue; // ambiguïté
+      const { v } = meilleurs[0];
       let insertAt;
       if (v === k - 1) insertAt = marqueurs[k].i; // fin du bloc du voisin (avant le marqueur du bloc courant)
       else {
@@ -346,8 +369,25 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
         let dernierStats = -1;
         for (let j2 = d2; j2 < f2; j2++) if (STATS_CLASSES.has(classer(lignes[j2].l, null))) dernierStats = j2;
         insertAt = (dernierStats >= 0 ? dernierStats + 1 : marqueurs[v].i + 1); // après les stats du voisin
+        // … et après les traits qui les suivent et leurs lignes de suite en minuscule (« Glace résistance. … »,
+        // ARC p. 31 ; « une brute visqueuse. », suite du trait collé aux stats, CMP p. 51), avant toute section
+        while (insertAt < f2 && (classer(lignes[insertAt].l, null) === 'trait' || /^[a-zà-ÿœæ]/.test(lignes[insertAt].l))) insertAt++;
       }
-      moves.push({ run, insertAt, de: marqueurs[k].nom, vers: marqueurs[v].nom });
+      // ligne « OPTIONS D’ATTAQUE <attaque> » isolée après prose, sur la page du run, dans un bloc qui a
+      // déjà ses options d'attaque, alors que le voisin n'en a pas : elle part avec le run (ARC p. 38,
+      // OSD_08…txt l. 1807 : « OPTIONS D’ATTAQUE Hache de bataille (mêlée) +4… Grand bouclier… » du Jotun,
+      // imprimée sous l'Enfant de l'hiver avec « ACTIONS SPÉCIALES / Reprendre votre souffle. Le jotun… »)
+      const RE_OPT = /^OPTIONS D[’']ATTAQUE/;
+      const aOptions = (d, f) => lignes.slice(d, f).some(x => RE_OPT.test(x.l));
+      const orphelines = [];
+      if (!run.some(i => RE_OPT.test(lignes[i].l)) && !aOptions(...blocDe(v))) {
+        for (let i = debut + 1; i < run[0]; i++) {
+          if (lignes[i].p !== lignes[run[0]].p || !RE_OPT.test(lignes[i].l) || !RE_ATTAQUE.test(lignes[i].l)) continue;
+          if (classer(lignes[i - 1].l, null) !== 'prose' || !aOptions(debut, i)) continue;
+          orphelines.push(i);
+        }
+      }
+      moves.push({ run: [...orphelines, ...run], insertAt, de: marqueurs[k].nom, vers: marqueurs[v].nom });
     }
   }
   // runs chevauchants (candidats successifs à l'intérieur d'un même run) : on ne garde que les
@@ -380,7 +420,7 @@ export function deplacerEntreesVoisines(lignes, marqueurs, avertissements = []) 
     }
   }
   for (const mv of moves) {
-    avertissements.push(`[pré-pass] « ${mv.de} » : ${mv.run.length} ligne(s) déplacée(s) chez « ${mv.vers} » (run nommé, haut de page / après prose)`);
+    avertissements.push(`[pré-pass] « ${mv.de} » : ${mv.run.length} ligne(s) déplacée(s) chez « ${mv.vers} » (run nommé, haut de page / après prose) : « ${lignes[mv.run[0]].l.slice(0, 50)} »`);
   }
   return { lignes: lignes2, marqueurs };
 }

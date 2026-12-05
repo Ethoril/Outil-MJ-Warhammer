@@ -522,7 +522,8 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     const nom = m[1].trim();
     if (/\d$/.test(nom)) return true;
     const sansAccents = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-    return sansAccents(nom).startsWith(sansAccents(cr.nom));
+    // nom de la créature suivi d'un autre mot : « Dessécher. Le desséché… » (ARC p. 141) reste une entrée
+    return sansAccents(nom).startsWith(sansAccents(cr.nom) + ' ');
   };
   const ajoutTrait = entree => {
     // talent rattaché à l'attaque dont les dégâts ou le 20+ citent son nom (et non à la dernière lue)
@@ -945,7 +946,8 @@ export function extraireFiches(opts) {
         const src = trouver(c.de, c.page);
         const dst = trouver(c.vers, c.pageVers ?? c.page);
         const i = src && dst
-          ? src[c.liste].findIndex(e => e.nom === c.nom && (!c.texteContient || (e.texte || '').includes(c.texteContient)))
+          ? src[c.liste].findIndex(e => e.nom === c.nom && (!c.texteContient || (e.texte || '').includes(c.texteContient))
+            && (c.bonus === undefined || e.bonus === c.bonus)) // `bonus` : départage deux attaques de même nom
           : -1;
         if (i < 0) { avertissements.push(`correction p. ${c.page} : « ${c.nom} » introuvable dans ${c.de}.${c.liste} (deplacer)`); continue; }
         dst[c.listeVers].push(src[c.liste].splice(i, 1)[0]);

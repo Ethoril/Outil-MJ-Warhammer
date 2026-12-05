@@ -193,3 +193,88 @@ test('AT2 p. 132 : Le Non-Né garde ses entrées (« Flamme corruptrice » aprè
     assert.deepEqual(noms(c.attaquesSpeciales), ['Double attaque'], 'attaques spéciales');
     assert.deepEqual(noms(c.actionsSpeciales), ['Défense arcanique'], 'actions spéciales');
   });
+
+// ---------------------------------------------------------------------------
+// ARC — Arcanes du Seigneur Démon (OSD_08)
+// ---------------------------------------------------------------------------
+
+test('ARC p. 109 : Prince Démon — « DIFFICULTÉ 1 000 » et « Santé 1 000 » lues 1000', { skip: SKIP }, () => {
+  const c = fiche('ARC', 'PRINCE DÉMON', 109);
+  assert.ok(c, 'Prince Démon p. 109 absent');
+  // OSD_08…txt l. 5601 et 5607 (PDF 112)
+  assert.equal(c.difficulte, 1000, 'difficulté');
+  assert.equal(c.sante, 1000, 'santé');
+});
+
+test('ARC p. 30, 34, 35 : Géant des Montagnes, Dragon Ancestral, Kraken — « DIFFICULTÉ 1 000 » lue 1000', { skip: SKIP }, () => {
+  // OSD_08…txt l. 1276 (Géant, PDF 33), Dragon ancestral et Kraken (PDF 37-38) : « DIFFICULTÉ 1 000 »
+  for (const [nom, page] of [['GÉANT DES MONTAGNES', 30], ['DRAGON ANCESTRAL', 34], ['KRAKEN', 35]]) {
+    const c = fiche('ARC', nom, page);
+    assert.ok(c, `${nom} p. ${page} absent`);
+    assert.equal(c.difficulte, 1000, `difficulté de ${nom}`);
+  }
+});
+
+test('ARC p. 30-31 : Génie des Glaces — traits, Poing et Présence réfrigérante imprimés en haut de la page suivante, pas chez le Géant',
+  { skip: SKIP }, () => {
+    const g = fiche('ARC', 'GÉANT DES MONTAGNES', 30);
+    const c = fiche('ARC', 'GÉNIE DES GLACES', 31);
+    assert.ok(g && c, 'Géant p. 30 ou Génie p. 31 absent');
+    // OSD_08…txt l. 1314-1320 (PDF 33) : « Puissance de l’eau. … / Arpenteur des glaces. … / Vulnérabilité au feu. … /
+    // OPTIONS D’ATTAQUE / Poing (mêlée) +7 (6d6) ; … / FIN DU ROUND Présence réfrigérante. … » ; l. 1346 : « Glace résistance. … »
+    assert.deepEqual(noms(g.finDuRound), [], 'fin du round du Géant');
+    assert.deepEqual(noms(c.traits), ['Glace résistance', 'Puissance de l’eau', 'Arpenteur des glaces', 'Vulnérabilité au feu'], 'traits du Génie');
+    assert.deepEqual(attaquesDe(c).map(a => a.slice(0, 6)), [['Poing', 'melee', null, 7, 0, '6d6']], 'attaques du Génie');
+    assert.deepEqual(noms(c.finDuRound), ['Présence réfrigérante'], 'fin du round du Génie');
+  });
+
+test('ARC p. 35-36 : Lindorm — Crochets + Eitr ; Évasion sinueuse et Crochets foudroyants (imprimées sous le Ver blanc, elles nomment le lindorm)',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'LINDORM', 35);
+    const v = fiche('ARC', 'VER BLANC', 36);
+    assert.ok(c && v, 'Lindorm p. 35 ou Ver blanc p. 36 absent');
+    // OSD_08…txt l. 1632-1633 (PDF 37) : « Crochets (mêlée) +8 avec 1 avantage, ou 2 avantages contre une cible saisie (4d6 plus Eitr) »
+    assert.deepEqual(attaquesDe(c).map(a => a.slice(0, 6).concat([a[8]])), [['Crochets', 'melee', null, 8, 1, '4d6 plus Eitr', ['Eitr']]], 'attaques');
+    // l. 1671-1672 (PDF 38)
+    assert.deepEqual(noms(c.actionsSpeciales), ['Évasion sinueuse', 'Crochets foudroyants'], 'actions spéciales du Lindorm');
+    assert.deepEqual(noms(v.actionsSpeciales), [], 'actions spéciales du Ver blanc');
+  });
+
+test('ARC p. 141-142 : Desséché garde Dessécher (nom commençant par celui de la créature) ; Esseulé reçoit ses attaques, Diable de poussière les perd',
+  { skip: SKIP }, () => {
+    const d = fiche('ARC', 'DESSÉCHÉ', 141);
+    const e = fiche('ARC', 'ESSEULÉ', 142);
+    const p = fiche('ARC', 'DIABLE DE POUSSIÈRE', 142);
+    assert.ok(d && e && p, 'fiche absente');
+    // OSD_08…txt l. 7542-7543 (PDF 144) : « ATTAQUES SPÉCIALES / Dessécher. Le desséché fait… »
+    assert.deepEqual(noms(d.attaquesSpeciales), ['Dessécher'], 'attaques spéciales du Desséché');
+    // l. 7595-7600 : « Bâton (mêlée) +4 avec 1 avantage (2d6+1) / Griffes (mêlée) +4 avec 1 avantage (1d6+1) / ATTAQUES SPÉCIALES / Sceau de mort. … / Lamentation. … »
+    assert.deepEqual(attaquesDe(e), [A('Bâton', 'melee', null, 4, 1, '2d6+1'), A('Griffes', 'melee', null, 4, 1, '1d6+1')], 'attaques de l’Esseulé');
+    assert.deepEqual(noms(e.attaquesSpeciales), ['Sceau de mort', 'Lamentation'], 'attaques spéciales de l’Esseulé');
+    assert.ok(e.attaquesSpeciales[1].texte.startsWith('L’esseulé hurle.'), 'texte de Lamentation');
+    assert.deepEqual(noms(p.attaquesSpeciales), [], 'attaques spéciales du Diable de poussière');
+  });
+
+test('ARC p. 38 : Jotun — « OPTIONS D’ATTAQUE Hache de bataille… Grand bouclier… » imprimée sous l’Enfant de l’hiver',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'JOTUN', 38);
+    assert.ok(c, 'Jotun p. 38 absent');
+    // OSD_08…txt l. 1807 (PDF 40) : « OPTIONS D’ATTAQUE Hache de bataille (mêlée) +4 avec 1 avantage (2d6 + 2) Grand bouclier (mêlée) +4 avec 1 avantage (1d6) »
+    assert.deepEqual(attaquesDe(c), [A('Hache de bataille', 'melee', null, 4, 1, '2d6 + 2'), A('Grand bouclier', 'melee', null, 4, 1, '1d6')], 'attaques');
+    assert.deepEqual(noms(c.actionsSpeciales), ['Reprendre votre souffle'], 'actions spéciales');
+    const e = fiche('ARC', 'ENFANT DE L’HIVER', 38);
+    assert.deepEqual(noms(e.attaques), ['Lance', 'Chat à neuf queues'], 'attaques de l’Enfant de l’hiver');
+  });
+
+test('ARC p. 88 : Guerrier Fomore — Lance +3 et Combat en meute ; Troupe de Fomores — Troupe, Dispersion, Lance +2, Submersion',
+  { skip: SKIP }, () => {
+    const g = fiche('ARC', 'GUERRIER FOMORE', 88);
+    const t = fiche('ARC', 'TROUPE DE FOMORES', 88);
+    assert.ok(g && t, 'fiche absente');
+    // OSD_08…txt l. 3909-3910 (PDF 90) : « Lance (mêlée) +3 avec 2 avantages (1d6+2) Combat en meute. Quand un fomore… »
+    assert.deepEqual(attaquesDe(g), [A('Lance', 'melee', null, 3, 2, '1d6+2', { talents: ['Combat en meute'] })], 'attaques du Guerrier');
+    // l. 3867-3872 : « Troupe. … / Dispersion. … / OPTIONS D’ATTAQUE / Lance (mêlée) +2 avec 3 avantages (3d6 ou 1d6 si le fomore est blessé) / FIN DU ROUND / Submersion. … »
+    assert.deepEqual(noms(t.traits), ['Troupe', 'Dispersion'], 'traits de la Troupe');
+    assert.deepEqual(attaquesDe(t), [A('Lance', 'melee', null, 2, 3, '3d6 ou 1d6 si le fomore est blessé')], 'attaques de la Troupe');
+    assert.deepEqual(noms(t.finDuRound), ['Submersion'], 'fin du round de la Troupe');
+  });
