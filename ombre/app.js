@@ -382,7 +382,9 @@ function lancerInterface() {
       const avant = new Map([...zone.querySelectorAll('input[data-talent]')].map(el => [el.id, el.checked]));
       const rangsAvant = new Map([...zone.querySelectorAll('input[data-rang-sort]')].map(el => [el.dataset.rangSort, el.value]));
       const form = fs.dataset.form;
-      const idTalent = (cle, index) => `tal-${form}-${cle}-${index}`.replace(/\s+/g, '_');
+      // l'id d'une case de talent reprend le participant actif : deux participants n'ont pas les mêmes cases
+      const idP = ctx?.id ?? r?.actif ?? '';
+      const idTalent = (cle, index) => `tal-${idP}-${form}-${cle}-${index}`.replace(/\s+/g, '_');
       zone.innerHTML = liste.length ? liste.map(e => {
         const id = idTalent(e.cle, e.index);
         const checked = avant.has(id) ? avant.get(id) : (gardees?.has(id) ? gardees.get(id) : e.coche);
@@ -459,7 +461,12 @@ function lancerInterface() {
   /** Formulaire de profil (création, ou modification de `profil` : mêmes contrôles pré-remplis). */
   function formulaireProfil(profil = null) {
     const enEdition = profil !== null;
-    const { voies, niveau } = enEdition ? voiesDepuisTalents(profil.talents) : { voies: { novice: null, expert: null, maitre: null }, niveau: 1 };
+    // voies et niveau du profil gardés tels quels à l'enregistrement (p. 55+) ; absent = déduits des talents
+    const deduit = enEdition ? voiesDepuisTalents(profil.talents) : { voies: { novice: null, expert: null, maitre: null }, niveau: 1 };
+    const voies = enEdition && profil.voies
+      ? { novice: profil.voies.novice ?? null, expert: profil.voies.expert ?? null, maitre: profil.voies.maitre ?? null }
+      : deduit.voies;
+    const niveau = enEdition && profil.niveau !== null && profil.niveau !== undefined ? Number(profil.niveau) : deduit.niveau;
     const val = (cle, def = '') => enEdition && profil[cle] !== undefined && profil[cle] !== null ? String(profil[cle]) : def;
     const attrVal = a => enEdition && profil.attributs?.[a] !== null && profil.attributs?.[a] !== undefined ? String(profil.attributs[a]) : '';
     const attaquesTexte = enEdition ? (profil.attaques ?? []).map(a => `${a.nom} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${a.degats})`).join('\n') : '';
@@ -510,7 +517,9 @@ function lancerInterface() {
         </p>
         ${ui.edition ? formulaireProfil(ui.edition.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null) : ''}
       </section>`;
-    majFormProfil();
+    // à l'ouverture du formulaire, les talents de liste cochés viennent du profil édité (le formulaire est encore vide)
+    const profilEdition = ui.edition?.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null;
+    majFormProfil(profilEdition ? (profilEdition.talents ?? []).filter(cle => /\/liste\//.test(String(cle))) : null);
   }
 
   function lireFormulaireProfil(form) {
@@ -563,7 +572,7 @@ function lancerInterface() {
    * des niveaux ≤ niveau, chacun avec sa page ; un niveau « Talent de <voie> » propose les talents des
    * `listes` de la voie en cases à cocher (clé « <voieId>/liste/<nom> »). Le bloc n'apparaît que pour un PJ.
    */
-  function majFormProfil() {
+  function majFormProfil(cochesInitiales = null) {
     majDerives();
     const form = $('#form-profil');
     const zone = form?.querySelector('#talents-profil');
@@ -576,7 +585,7 @@ function lancerInterface() {
     const voies = Object.fromEntries(RANGS_VOIES.map(rang => [rang, String(f.get(`voie-${rang}`) ?? '') || null]));
     const niveauBrut = Number(String(f.get('niveau') ?? '').trim());
     const niveau = Number.isInteger(niveauBrut) ? Math.max(1, Math.min(10, niveauBrut)) : 1;
-    const coches = new Set(f.getAll('talent-liste').map(String));
+    const coches = new Set([...(cochesInitiales ?? []), ...f.getAll('talent-liste').map(String)]);
     const parties = [];
     for (const rang of RANGS_VOIES) {
       const voieId = voies[rang];
@@ -639,14 +648,22 @@ function lancerInterface() {
     const lignes = r.participants.map(p => {
       const aff = (p.afflictions ?? []).map(a => `<span class="badge affliction">${esc(AFFLICTIONS[a]?.libelle ?? a)}</span>`).join(' ');
       const effets = (p.effets ?? []).map(e => `<small>${esc(e.nom ?? e.sortId ?? e.affliction ?? '')}</small>`).join('<br>');
+      // talents durables à condition du participant (p. 55+) : une case par effet, basculée par le MJ (`basculerTalent`)
+      let talentsEtat = [];
+      try { talentsEtat = R.talentsApplicables(r, { id: p.id, action: 'etat' }); } catch { talentsEtat = []; }
+      const etats = talentsEtat.length
+        ? talentsEtat.map(e => `<label class="talent-etat"><input type="checkbox" data-talent-etat="${esc(e.cle)}" data-index="${e.index}"${e.coche ? ' checked' : ''}> ${esc(e.nom)} (p. ${e.page})</label>`).join(' ')
+        : '—';
       const folie = p.folie !== null && p.folie !== undefined ? ` <span class="badge folie">Folie ${p.folie}</span>` : '';
       const corruption = p.corruption !== null && p.corruption !== undefined ? ` <span class="badge corruption">Corruption ${p.corruption}</span>` : '';
       return `<tr data-participant="${esc(p.id)}" class="camp-${participantCamp(p)} ${r.actif === p.id ? 'courant' : ''} etat-${esc(p.etat)}">
         <td><strong>${esc(p.nom)}</strong><br><small>${LIBELLE_KIND[p.kind] ?? esc(p.kind)}${p.profilId && p.profilId !== p.id ? ` (${esc(p.profilId)})` : ''}${folie}${corruption}</small></td>
+        <td class="defense">Défense ${p.defense ?? '—'}</td>
         <td>Santé ${p.degats}/${p.sante}</td>
         <td>${ETAT_LIB[p.etat] ?? esc(p.etat)}</td>
         <td>${aff || '—'}</td>
         <td>${effets || '—'}</td>
+        <td class="talents-etat">${etats}</td>
         <td class="actions">
           ${typePhase === 'rapide' && attendus.has(p.id) ? `<button type="button" data-action="tour" data-id="${esc(p.id)}" data-tour="rapide">Tour rapide</button>` : ''}
           ${typePhase === 'lent' && attendus.has(p.id) ? `<button type="button" data-action="tour" data-id="${esc(p.id)}" data-tour="lent">Tour lent</button>` : ''}
@@ -655,7 +672,7 @@ function lancerInterface() {
         </td>
       </tr>`;
     }).join('');
-    return `<table id="participants"><thead><tr><th>Participant</th><th>Santé</th><th>État</th><th>Afflictions</th><th>Effets</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${lignes}</tbody></table>`;
+    return `<table id="participants"><thead><tr><th>Participant</th><th>Défense</th><th>Santé</th><th>État</th><th>Afflictions</th><th>Effets</th><th>Talents d’état</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${lignes}</tbody></table>`;
   }
 
   function rendreAction(r) {
@@ -759,6 +776,7 @@ function lancerInterface() {
     const gardees = new Map();
     for (const el of panneau.querySelectorAll('[id]')) {
       if (el.hasAttribute('data-champ-des')) continue; // les cases de dés repartent à vide à chaque rendu
+      if (el.matches('input[data-talent]')) continue; // une coche manuelle de talent repart à son état par défaut (case d'office) après l'action
       if (el.matches('input[type=checkbox]')) gardees.set(el.id, el.checked);
       else if (el.matches('input, select, textarea')) gardees.set(el.id, el.value);
     }
@@ -973,6 +991,12 @@ function lancerInterface() {
       return;
     }
     if (el.id === 'fichier-import') return importerFichier(el);
+    // case d'un talent durable à condition sur la ligne d'un participant : bascule par le MJ (annulable comme les autres actions)
+    if (el.dataset?.talentEtat) {
+      const pid = el.closest('tr[data-participant]')?.dataset.participant;
+      if (!pid) return;
+      return surRencontre('talent-etat', s => R.basculerTalent(s, { id: pid, cle: el.dataset.talentEtat, index: Number(el.dataset.index), actif: el.checked }));
+    }
     if (el.closest?.('#form-profil')) return majFormProfil();
     const fs = el.closest?.('[data-form]');
     if (fs) {

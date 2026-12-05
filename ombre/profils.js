@@ -144,6 +144,15 @@ export function normaliserProfil(donnees = {}) {
     },
     finDuRound: liste(donnees.finDuRound),
     talents: liste(donnees.talents),
+    // voies et niveau du PJ (p. 55+) : gardés tels quels, absent = null (déduits des talents à l'affichage)
+    voies: donnees.voies === null || donnees.voies === undefined ? null : {
+      novice: donnees.voies.novice ?? null,
+      expert: donnees.voies.expert ?? null,
+      maitre: donnees.voies.maitre ?? null
+    },
+    niveau: donnees.niveau === null || donnees.niveau === undefined || donnees.niveau === ''
+      ? null
+      : (Number.isInteger(Number(donnees.niveau)) ? Number(donnees.niveau) : null),
     afflictions: liste(donnees.afflictions).map(String),
     adversaireEpique: donnees.adversaireEpique === true,
     deuxTetes: donnees.deuxTetes === true,

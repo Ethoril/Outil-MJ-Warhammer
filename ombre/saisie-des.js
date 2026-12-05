@@ -288,7 +288,10 @@ export function sondeAction(rencontre, requete, { d20 = [], d6 = [], d3 = [], la
     const base = [
       type, meta.etape ?? '',
       meta.id ?? meta.attaquantId ?? meta.lanceurId ?? '',
-      meta.cibleId ?? '', meta.sort ?? '', meta.numero ?? ''
+      meta.cibleId ?? '', meta.sort ?? '', meta.numero ?? '',
+      // dé de dégâts d'un talent : la clé contient le talent et le rang de l'effet (meta.cle/meta.index
+      // envoyés par le moteur), pour qu'une valeur saisie reste sur son dé quand une autre coche change
+      meta.cle ?? '', meta.index ?? ''
     ].filter(Boolean).join(':');
     const n = (clesVues.get(base) ?? 0) + 1;
     clesVues.set(base, n);
