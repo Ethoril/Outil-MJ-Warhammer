@@ -27,7 +27,8 @@ import {
 import {
   nouveauRound, choisirTour as choisirTourDeRound, phaseSuivante, tirerActionsEpiques,
   finEffet, effetExpire, ROUNDS_PAR_MINUTE,
-  participantsAttendus as participantsAttendusDeTour
+  participantsAttendus as participantsAttendusDeTour,
+  utiliserDeclenchee as utiliserDeclencheeDeTour, utiliserActionEpique as utiliserActionEpiqueDeTour
 } from './tour.js';
 import {
   traditionDe, creerReserve, lancerSort, seuilDuSort, avantagesContreFolie, appliquerSortSurCible,
@@ -320,6 +321,51 @@ export function passerPhase(state) {
 }
 
 // ---------------------------------------------------------------------------
+// Actions déclenchées et actions épiques (p. 49, p. 247)
+// ---------------------------------------------------------------------------
+
+/**
+ * Utilise une action déclenchée (p. 49) : enveloppe `tour.utiliserDeclenchee` avec le
+ * participant. Retourne `{ ok: true, etat }` (le nouveau round est dans `etat.round`) ou
+ * `{ ok: false, raison, etat }` — 'mort' pour un participant d'état 'mort' (p. 40), sinon
+ * la raison de `tour.js` ('surpris', 'incapable', 'deja-utilisee'). Journal dans les deux cas.
+ */
+export function utiliserActionDeclenchee(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  if (!state.round) return { ok: false, raison: 'pas-de-round', etat: state };
+  if (p.etat === 'mort') {
+    return { ok: false, raison: 'mort', etat: noter(state, `${p.nom} ne peut pas utiliser d’action déclenchée : il est mort (p. 40).`, 'erreur') };
+  }
+  const r = utiliserDeclencheeDeTour(state.round, p); // p. 49
+  if (!r.ok) {
+    return { ok: false, raison: r.raison, etat: noter(state, `${p.nom} ne peut pas utiliser d’action déclenchée : ${r.raison} (p. 49).`, 'erreur') };
+  }
+  return { ok: true, etat: noter({ ...state, round: r.etat }, `${p.nom} utilise une action déclenchée (p. 49).`, 'action') };
+}
+
+/**
+ * Dépense une action épique (p. 247) : enveloppe `tour.utiliserActionEpique` avec le
+ * participant. Retourne `{ ok: true, etat }` (actions restantes dans `etat.round.actionsEpiques`)
+ * ou `{ ok: false, raison, etat }` — 'mort' pour un participant d'état 'mort' (p. 40), sinon
+ * la raison de `tour.js` ('surpris', 'pas-sa-phase', 'incapable', 'plus-d-action'). Journal
+ * dans les deux cas.
+ */
+export function utiliserActionEpique(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  if (!state.round) return { ok: false, raison: 'pas-de-round', etat: state };
+  if (p.etat === 'mort') {
+    return { ok: false, raison: 'mort', etat: noter(state, `${p.nom} ne peut pas dépenser d’action épique : il est mort (p. 40, p. 247).`, 'erreur') };
+  }
+  const r = utiliserActionEpiqueDeTour(state.round, p); // p. 247
+  if (!r.ok) {
+    return { ok: false, raison: r.raison, etat: noter(state, `${p.nom} ne peut pas dépenser d’action épique : ${r.raison} (p. 247).`, 'erreur') };
+  }
+  return { ok: true, etat: noter({ ...state, round: r.etat }, `${p.nom} dépense une action épique (p. 247) : il lui en reste ${r.restantes}.`, 'action') };
+}
+
+// ---------------------------------------------------------------------------
 // Attaques (p. 31-32, 51-52, 114, 216-217)
 // ---------------------------------------------------------------------------
 
@@ -468,20 +514,128 @@ export function attaquer(state, params = {}, des) {
 }
 
 /**
+ * Normalise un type de dégâts pour la comparaison d'immunité (p. 217) : minuscules, espaces
+ * retirés, « -s »/« -x » final retiré — « Poisons » → « poison », « Maladies » → « maladie »,
+ * « Froid » → « froid » (singulier/pluriel tolérants, insensible à la casse).
+ */
+const normaliserTypeDegats = (v) => String(v ?? '').trim().toLowerCase().replace(/[sx]$/, '');
+
+/** Vrai si `immunites.degats` du participant contient la `source` (p. 217). */
+const estImmuniseContreDegats = (p, source) =>
+  (p.immunites?.degats ?? []).some(i => normaliserTypeDegats(i) === normaliserTypeDegats(source));
+
+/**
  * Dégâts directs (hors attaque) : `montant` de dégâts (moitié arrondie à l'inférieure si
  * `demi`, p. 39), appliqués par `appliquerDegats` avec les mêmes conséquences
  * (état, afflictions : p. 39-40, 217). `pnjSurvit` : PNJ neutralisé laissé inconscient
  * au lieu de mort (décision du MJ, p. 40, p. 217).
+ * `source` (p. 217) : type des dégâts (« poison », « maladie », « froid »…) ; si la cible y
+ * est immunisée (`immunites.degats`, p. 217), aucun dégât n'est appliqué et le journal le
+ * signale (« immunisé »).
  */
-export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, pnjSurvit = false } = {}) {
+export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, pnjSurvit = false, source = null } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
   const m = demi ? demiDegats(montant) : montant; // p. 39
+  if (source !== null && source !== undefined && source !== '' && estImmuniseContreDegats(p, source)) {
+    // immunité aux dégâts de cette source (p. 217) : aucun dégât, signalé au journal
+    return noter(state, `${p.nom} est immunisé contre les dégâts de « ${source} » (p. 217) : aucun dégât.`, 'info');
+  }
   const res = appliquerDegats({ sante: p.sante, degats: p.degats, montant: m, pj: p.kind === 'PJ', pnjSurvit, corruption: p.corruption ?? 0 }); // p. 39-40, 217
   let s = appliquerConsequences(state, id, res);
   s = noter(s, `${p.nom} subit ${m} dégât(s) direct(s)${demi ? ' (moitié, p. 39)' : ''} : ${p.degats} → ${res.degats}/${p.sante}${res.mort ? ' — mort' : res.neutralise ? ' — neutralisé' : ''}.`, 'degats');
   if (m > 0) s = menacerConcentration(s, id); // p. 49 : dégâts subis pendant une Concentration
   return s;
+}
+
+/**
+ * Dégâts d'un sort ou d'un effet (p. 39, 217) : `expression` (« 2d6 + 3 ») est lancée avec
+ * `lancer`, réduite de moitié si `demi` (`demiDegats`, p. 39), puis appliquée à la cible par
+ * le même chemin que `appliquerDegatsDirects` (`source` = type de dégâts pour l'immunité,
+ * p. 217).
+ */
+export function lancerDegats(state, { cibleId, expression, demi = false, source = null } = {}, des) {
+  const cible = participant(state, cibleId);
+  if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
+  if (typeof expression !== 'string' || !expression.trim()) throw new RangeError(`Expression de dégâts requise : « ${expression} » (p. 217).`);
+  const valeur = lancer(des, expression, { cibleId, expression, source }); // p. 217
+  let s = noter(state, `Dégâts lancés « ${expression} » = ${valeur} sur ${cible.nom}${demi ? ' (moitié, p. 39)' : ''}${source ? `, source « ${source} »` : ''}.`, 'degats');
+  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi, source });
+}
+
+// ---------------------------------------------------------------------------
+// Soins, Stabiliser, révocation d'un effet (p. 40, 49)
+// ---------------------------------------------------------------------------
+
+/**
+ * Soigne `montant` de dégâts (p. 40) : les dégâts diminuent, sans passer sous 0. Un
+ * participant qui n'est plus neutralisé (dégâts < Santé) alors qu'il était 'hors-de-combat'
+ * ou 'agonise' redevient 'actif' et perd les afflictions 'vulnerable' et 'inconscient'
+ * ajoutées par ces états (« à terre » est conservé, p. 40-41).
+ */
+export function soigner(state, { id, montant = 0 } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const m = Math.max(0, Number(montant) || 0);
+  const degats = Math.max(0, (p.degats ?? 0) - m);
+  let s = maj(state, id, { degats });
+  s = noter(s, `${p.nom} soigne ${m} dégât(s) : ${p.degats ?? 0} → ${degats}/${p.sante} (p. 40).`, 'info');
+  if (degats < p.sante && (p.etat === 'hors-de-combat' || p.etat === 'agonise')) {
+    // plus neutralisé : retour à l'état actif, sans les afflictions de la neutralisation (p. 40)
+    const afflictions = (participant(s, id).afflictions ?? []).filter(a => a !== 'vulnerable' && a !== 'inconscient');
+    s = maj(s, id, { etat: 'actif', afflictions });
+    s = noter(s, `${p.nom} n’est plus neutralisé : il redevient « actif » (p. 40).`, 'info');
+  }
+  return s;
+}
+
+/**
+ * Action « Stabiliser » (p. 49) : la cible doit être neutralisée (dégâts ≥ Santé, p. 40) et
+ * vivante ; le soigneur fait un test d'Intellect (d20 + modificateur, seuil 10, comme
+ * `testAttribut`) avec 1 désavantage si la cible 'agonise' (p. 49). Succès : la cible
+ * soigne 1 dégât (`soigner`). Échec : rien. Refus (journal 'erreur', aucun dé) quand la
+ * cible n'est pas neutralisée. Le résultat du test est dans `dernierTest`.
+ */
+export function stabiliser(state, { id, cibleId } = {}, des) {
+  const soigneur = participant(state, id);
+  if (!soigneur) throw new RangeError(`Participant introuvable : ${id}.`);
+  const cible = participant(state, cibleId);
+  if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
+  const neutralisee = (Number(cible.sante) || 0) > 0 && (cible.degats ?? 0) >= cible.sante; // p. 40
+  if (cible.etat === 'mort' || !neutralisee) {
+    return noter(state, `${soigneur.nom} ne peut pas stabiliser ${cible.nom} : elle n’est pas neutralisée (p. 49).`, 'erreur');
+  }
+  let s = testAttribut(state, { id, attribut: 'intellect', desavantages: cible.etat === 'agonise' ? 1 : 0 }, des); // p. 49 : 1 désavantage si elle agonise
+  if (s.dernierTest.reussi === true) {
+    s = soigner(s, { id: cibleId, montant: 1 }); // p. 49 : succès → soigne 1 dégât
+    s = noter(s, `${soigneur.nom} stabilise ${cible.nom} : 1 dégât soigné (p. 49).`, 'action');
+  } else {
+    s = noter(s, `${soigneur.nom} échoue à stabiliser ${cible.nom} (p. 49).`, 'test');
+  }
+  return s;
+}
+
+/**
+ * Révoque un effet (p. 49) : retire PARTOUT (tous les participants) les effets du sort
+ * `sortId` lancés par `lanceurId`.
+ */
+export function revoquerEffet(state, { lanceurId, sortId } = {}) {
+  const lanceur = participant(state, lanceurId);
+  if (!lanceur) throw new RangeError(`Lanceur introuvable : ${lanceurId}.`);
+  let s = state;
+  let retires = 0;
+  for (const p of state.participants) {
+    const effets = p.effets ?? [];
+    const gardes = effets.filter(e => !(e && e.lanceurId === lanceurId && e.sortId === sortId));
+    if (gardes.length !== effets.length) {
+      retires += effets.length - gardes.length;
+      s = maj(s, p.id, { effets: gardes });
+    }
+  }
+  if (retires > 0) {
+    return noter(s, `L’effet du sort « ${sortId} » lancé par ${lanceur.nom} est révoqué partout (${retires} effet(s) retiré(s), p. 49).`, 'action');
+  }
+  return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${sortId} » à révoquer (p. 49).`, 'info');
 }
 
 // ---------------------------------------------------------------------------
@@ -493,8 +647,12 @@ export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, p
  * retirée séparément (p. 42), l'effet ne se cumule pas. Une affliction inconnue lève un
  * RangeError ; une affliction dont le participant est immunisé (`immunites.afflictions`, p. 217)
  * n'est pas posée et le journal le signale (« immunisé »).
+ * `duree` optionnelle (`{ type: 'rounds'|'minutes', n }`, p. 41, p. 113) : l'affliction est alors
+ * aussi posée comme effet à durée `{ affliction, source: 'duree', debutRound, finRound }`
+ * (`finEffet`, p. 113), retiré à la fin de sa durée par `finirRound` — une seule occurrence de
+ * l'affliction est retirée avec lui (p. 42).
  */
-export function poserAffliction(state, { id, affliction } = {}) {
+export function poserAffliction(state, { id, affliction, duree = null } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
   const ref = AFFLICTIONS[affliction];
@@ -502,8 +660,17 @@ export function poserAffliction(state, { id, affliction } = {}) {
   if ((p.immunites?.afflictions ?? []).includes(affliction)) {
     return noter(state, `${p.nom} est immunisé contre « ${ref.libelle} » (p. 217) : l’affliction n’est pas posée.`, 'info');
   }
-  const s = maj(state, id, { afflictions: [...(p.afflictions ?? []), affliction] });
-  return noter(s, `${p.nom} subit l’affliction « ${ref.libelle} » (p. ${ref.page}).`, 'affliction');
+  let s = maj(state, id, { afflictions: [...(p.afflictions ?? []), affliction] });
+  s = noter(s, `${p.nom} subit l’affliction « ${ref.libelle} » (p. ${ref.page}).`, 'affliction');
+  if (duree !== null && duree !== undefined && typeof duree === 'object') {
+    // affliction à durée (p. 41, p. 113) : effet à durée, retiré par `finirRound` à sa fin (p. 42, p. 46)
+    const debutRound = state.round ? state.round.numero : 0;
+    const finRound = finEffet({ debutRound, duree }); // p. 113
+    const effet = { affliction, source: 'duree', nom: ref.libelle, debutRound, finRound, duree };
+    s = maj(s, id, { effets: [...(participant(s, id).effets ?? []), effet] });
+    s = noter(s, `« ${ref.libelle} » dure jusqu’à la fin du round ${finRound} (p. 41, p. 113).`, 'info');
+  }
+  return s;
 }
 
 /** Retire UNE occurrence de l'affliction (p. 42) ; sans occurrence, rien ne change. */
@@ -563,6 +730,114 @@ export function testAttribut(state, { id, attribut, avantages = 0, desavantages 
       d20: jet.d20, d6: d6s, seuil: 10, net, total: jet.total, reussi: jet.reussi, echecAutomatique: auto
     }
   };
+}
+
+// ---------------------------------------------------------------------------
+// Première vue d'une créature effrayante ou terrifiante (p. 216)
+// ---------------------------------------------------------------------------
+
+/**
+ * Première vue (p. 216) : `sourceIds` sont des participants (les créatures vues) ; si l'une
+ * d'elles est 'terrifiant', le groupe compte comme terrifiant (groupe mixte, p. 216), sinon
+ * 'effrayant' si l'une d'elles est 'effrayant'.
+ * - le témoin (`id`) teste une fois par source jusqu'à un repos : `vusPremiereVue: [sourceId…]`
+ *   est gardé sur le participant et, quand toutes les sources ont déjà été vues, l'état est
+ *   renvoyé inchangé (aucun dé, `dernierTest` inchangé) ;
+ * - un témoin qui a le trait lui-même ne teste pas (pour 'effrayant' : effrayant ou terrifiant ;
+ *   pour 'terrifiant' : terrifiant, p. 216) — `dernierTest` inchangé ;
+ * - sinon test de Volonté (d20 + modificateur de Volonté, seuil 10) avec 1 désavantage quand
+ *   `nombreVu` ≥ 4 (p. 216) et les désavantages des afflictions comme dans `testAttribut`
+ *   (l'affliction 'effraye' elle-même ne compte pas : la source de l'effroi est l'objet du
+ *   test) ; le résultat est dans `dernierTest` ;
+ * - échec : 'effrayant' → si le témoin est déjà effrayé, 1 point de Folie
+ *   (`gagnerFolieEnCombat`), sinon affliction 'effraye' pour 1d3 + sa Folie totale actuelle
+ *   en rounds (effet à durée `source: 'duree'`) ; 'terrifiant' → 1 point de Folie, ou 1d3
+ *   points de Folie s'il est déjà effrayé (via `gagnerFolieEnCombat`, p. 216).
+ */
+export function premiereVue(state, { id, sourceIds = [], nombreVu = 1 } = {}, des) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const liste = Array.isArray(sourceIds) ? sourceIds : [sourceIds];
+  const sources = liste.map(sid => {
+    const q = participant(state, sid);
+    if (!q) throw new RangeError(`Source introuvable : ${sid}.`);
+    return q;
+  });
+  const vus = [...(p.vusPremiereVue ?? [])];
+  if (sources.every(q => vus.includes(q.id))) return state; // déjà vues : pas de second test (une fois par repos, p. 216)
+  // niveau d'effroi du groupe vu (p. 216) : 'terrifiant' prime sur 'effrayant' (groupe mixte)
+  const effroiGroupe = sources.some(q => q.effroi === 'terrifiant') ? 'terrifiant'
+    : sources.some(q => q.effroi === 'effrayant') ? 'effrayant' : null;
+  const nomsSources = sources.map(q => q.nom).join(', ');
+  let s = maj(state, id, { vusPremiereVue: [...vus, ...sources.map(q => q.id)] });
+  if (!effroiGroupe) {
+    return noter(s, `${p.nom} voit pour la première fois ${nomsSources} : aucun effroi (p. 216).`, 'info');
+  }
+  // un témoin qui a le trait lui-même ne teste pas (p. 216)
+  const aLeTrait = effroiGroupe === 'terrifiant'
+    ? p.effroi === 'terrifiant'
+    : (p.effroi === 'effrayant' || p.effroi === 'terrifiant');
+  if (aLeTrait) {
+    return noter(s, `${p.nom} voit pour la première fois ${nomsSources} (${effroiGroupe}) : il a lui-même ce trait, pas de test (p. 216).`, 'info');
+  }
+  // test de Volonté (p. 216) : d20 + modificateur de Volonté, seuil 10, 1 désavantage dès 4 créatures vues
+  const valeur = p.attributs?.volonte;
+  if (valeur === null || valeur === undefined) throw new RangeError(`${p.nom} n’a pas d’attribut « volonte » (p. 217).`);
+  const mod = modificateur(valeur); // p. 33
+  const desAff = desavantagesDesAfflictions(p.afflictions ?? [], { type: 'test', attribut: 'volonte' }); // p. 41-42
+  const desTotal = desAff + (Number(nombreVu) >= 4 ? 1 : 0); // p. 216 : 1 désavantage dès quatre créatures vues
+  const net = netAvantages(0, desTotal); // p. 32
+  const nbDes = Math.max(net.avantages, net.desavantages);
+  const meta = { id, attribut: 'volonte', etape: 'premiere-vue', sourceIds: sources.map(q => q.id), nombreVu: Number(nombreVu) || 1, effroi: effroiGroupe };
+  const jet20 = d20(des, meta);
+  const d6s = [];
+  const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
+  for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { ...meta, numero: i + 1, signe }));
+  const jet = resoudreJet({
+    d20: jet20, modificateur: mod, bonus: 0,
+    avantages: net.avantages, desavantages: net.desavantages, d6: d6s,
+    seuil: 10, // p. 31
+    echecAuto: false
+  });
+  s = noter(s, `${p.nom} voit pour la première fois ${nomsSources} (${effroiGroupe}, p. 216) — test de Volonté (${valeur}) : ${jet.total} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}${net.desavantages > 0 ? `, ${net.desavantages} désavantage(s)` : ''}.`, 'test');
+  s = {
+    ...s,
+    dernierTest: {
+      id, attribut: 'volonte', valeur, modificateur: mod, bonus: 0,
+      d20: jet.d20, d6: d6s, seuil: 10, net, total: jet.total, reussi: jet.reussi, echecAutomatique: false,
+      etape: 'premiere-vue', sourceIds: sources.map(q => q.id), effroi: effroiGroupe
+    }
+  };
+  if (jet.reussi === true) {
+    return noter(s, `${p.nom} résiste à l’effroi de ${nomsSources} (p. 216).`, 'info');
+  }
+  // échec (p. 216)
+  const dejaEffraye = (p.afflictions ?? []).includes('effraye');
+  if (effroiGroupe === 'terrifiant') {
+    // terrifiant : 1 Folie, ou 1d3 Folie si déjà effrayé (p. 216)
+    const gain = dejaEffraye ? d3(des, { id, etape: 'effroi-terrifiant' }) : 1;
+    return gagnerFolieEnCombat(s, { id, gain }, des); // p. 35, p. 216
+  }
+  if (dejaEffraye) {
+    // effrayant et déjà effrayé : 1 Folie (p. 216)
+    return gagnerFolieEnCombat(s, { id, gain: 1 }, des); // p. 35, p. 216
+  }
+  // effrayant : 'effraye' pour 1d3 + la Folie totale actuelle en rounds (p. 216), effet à durée
+  const valeur3 = d3(des, { id, etape: 'duree-effroi' });
+  const folieTotale = participant(s, id).folie ?? 0;
+  const n = valeur3 + folieTotale;
+  const ref = AFFLICTIONS.effraye;
+  if ((p.immunites?.afflictions ?? []).includes('effraye')) {
+    return noter(s, `${p.nom} est immunisé contre « ${ref.libelle} » (p. 217) : l’effroi n’est pas posée.`, 'info');
+  }
+  const debutRound = s.round ? s.round.numero : 0;
+  const finRound = finEffet({ debutRound, duree: { type: 'rounds', n } }); // p. 113
+  const effet = { affliction: 'effraye', source: 'duree', nom: ref.libelle, debutRound, finRound, duree: { type: 'rounds', n } };
+  s = maj(s, id, {
+    afflictions: [...(participant(s, id).afflictions ?? []), 'effraye'],
+    effets: [...(participant(s, id).effets ?? []), effet]
+  });
+  return noter(s, `${p.nom} est effrayé pendant ${n} round(s) (1d3 + Folie, p. 216).`, 'affliction');
 }
 
 // ---------------------------------------------------------------------------
