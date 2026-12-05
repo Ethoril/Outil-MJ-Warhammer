@@ -600,7 +600,11 @@ function lancerInterface() {
       niveau,
       talents,
       ascendance: ascendanceId,
-      ascendanceSort
+      ascendanceSort,
+      // automate (p. 13) : « Défense 13 » au lieu de l'Agilité ; avec une armure, le livre ne dit rien : calcul habituel
+      ...(estPJ && ascendanceDe(ascendanceId)?.defenseFixe != null
+        ? { defense: texte('armure') ? null : ascendanceDe(ascendanceId).defenseFixe }
+        : {})
     };
   }
 

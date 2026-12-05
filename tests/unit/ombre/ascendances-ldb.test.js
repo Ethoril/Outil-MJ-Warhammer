@@ -37,6 +37,8 @@ test('valeurs de départ des attributs et caractéristiques (p. 12-22)', () => {
   assert.deepEqual(ASCENDANCES_LDB.map(a => a.perceptionBonus), [0, 0, 1, 1, 1, 1]);
   assert.deepEqual(ASCENDANCES_LDB.map(a => a.santeBonus), [0, 0, 0, 0, 4, 0]);
   assert.deepEqual(ASCENDANCES_LDB.map(a => a.defenseFixe), [null, 13, null, null, null, null]);
+  // humain : « Choisissez un attribut et augmentez-le de 1 point » (p. 12), contre-vérification du 05/12
+  assert.deepEqual(ASCENDANCES_LDB.map(a => a.attributAuChoix), [1, 0, 0, 0, 0, 0]);
 });
 
 test('traits de chaque ascendance, texte du livre', () => {
