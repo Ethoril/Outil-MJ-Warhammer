@@ -144,6 +144,7 @@ export function adapterLignes(lignesBrutes) {
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
       .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
       .replace(/, (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunit|Puissance \d))/g, ' '); // « Vitesse 12, Immunités… »
+    if (/^Immunit/.test(x)) x = x.replace(/\bdommages\b/g, 'dégâts'); // TEM p. 6 « Immunités dommages des maladies, poison »
     if (/D[ée]fense \d/.test(x)) x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 '); // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
     x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
@@ -184,7 +185,10 @@ export function adapterLignes(lignesBrutes) {
           return;
         }
       }
-      out.push({ p, l: m, suite: j === 0 ? (suites.get(i) ?? '') : '' });
+      // titre de bloc imprimé avec \b sans rien après (« DONS DU DÉMON\b », TEM p. 6) : la queue d'une
+      // fiche s'y arrête (les noms de fiche retenus viennent de l'inventaire, pas de ce drapeau)
+      const titreBloc = j === 0 && /\x08\s*$/.test(l) && /^[A-ZÀ-ÞŒ’' ,()-]{3,}$/.test(m.trim());
+      out.push(titreBloc ? { p, l: m, suite: '', titreBloc } : { p, l: m, suite: j === 0 ? (suites.get(i) ?? '') : '' });
       prevCls = classer(m, null);
     });
   }

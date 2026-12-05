@@ -381,7 +381,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   //    chaque morceau garde sa page PDF (utilisée par les corrections « reprendre »)
   const brutes = [];
   if (marqueur.suite) for (const part of decouperStats(marqueur.suite)) if (part) brutes.push({ l: part, p: marqueur.p });
-  for (const { p, l } of lignesBlock) for (const part of decouperStats(l)) if (part) brutes.push({ l: part, p });
+  for (const { p, l, titreBloc } of lignesBlock) for (const part of decouperStats(l)) if (part) brutes.push(titreBloc ? { l: part, p, titreBloc } : { l: part, p });
 
   // 2) classification avec suivi de la section courante (comme pendant le parsing)
   let sec = null;
@@ -407,7 +407,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     else if (condC) fusionnees[fusionnees.length - 1] = /-$/.test(dernier.l)
       ? { l: dernier.l.slice(0, -1) + l, cls: dernier.cls, p: dernier.p }
       : { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
-    else fusionnees.push({ l, cls: cls[i], p });
+    else fusionnees.push(brutes[i].titreBloc ? { l, cls: cls[i], p, titreBloc: true } : { l, cls: cls[i], p });
   }
 
   // 4) parsing ligne à ligne ; la fiche s'arrête à la prose de la créature suivante
@@ -423,6 +423,13 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   let clsPrecedente = null;
   let run = null; // entrées consécutives sous un même en-tête de section (owner décidé par le sujet)
   const fermeRun = () => { if (run && run.entries.length) etat.runs.push(run); run = null; };
+  // option suppléments : « Nom. texte » dont le nom se termine par un chiffre est une phrase
+  // (« Le Cœur de glace a une Défense de 5 et une Santé de 20. … », TEM p. 6), pas une entrée
+  const estPhrase = l => {
+    if (!opts.traitsColles) return false;
+    const m = l.match(RE_TRAIT);
+    return !!m && /\d$/.test(m[1].trim());
+  };
   const ajoutTrait = entree => {
     // talent rattaché à l'attaque dont les dégâts ou le 20+ citent son nom (et non à la dernière lue)
     const apresAttaque = etat.section && (etat.section.startsWith('OPTIONS')
@@ -525,6 +532,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
         if (cls2 === 'prose' || cls2 === 'marqueur') { etat.termine = true; stopIndex = i + 1; break; }
         if (cls2 === 'attaque') parseAttaques(reste, cr, etat);
         else if (cls2 === 'trait') {
+          if (estPhrase(reste)) { etat.termine = true; stopIndex = i + 1; break; } // phrase, pas une entrée (TEM p. 6)
           if (opts.traitsColles) { const parts = decouperTraitsColles(reste, { apresPoint: true }); if (parts.length > 1) { for (const p of parts) ajoutTrait(p); continue; } }
           ajoutTrait({ nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] });
         }
@@ -545,6 +553,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     if (cls === 'sort') { if (cr.magie) parseSorts(l, cr.magie, etat); continue; }
     if (cls === 'attaque') { parseAttaques(l, cr, etat); continue; }
     if (cls === 'trait') {
+      if (estPhrase(l)) { stopIndex = i; break; } // phrase, pas une entrée (TEM p. 6) : fin du bloc principal
       // option suppléments : plusieurs entrées « Nom. texte » collées sur la même ligne (SEC p. 126)
       if (opts.traitsColles) {
         const parts = decouperTraitsColles(l, { apresPoint: true });
@@ -568,6 +577,9 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     if (opts.pageMax !== undefined && f.p > opts.pageMax) break;
     const l = f.l;
     const cls = classer(l, tailSec);
+    // option suppléments (\b retiré des lignes, signalé par `titreBloc`) : un titre de bloc ferme la
+    // queue (« DONS DU DÉMON\b », TEM p. 6, n'appartient pas à la fiche de Qui)
+    if (f.titreBloc) break;
     if (cls === 'section') {
       fermeRun();
       tailSec = l.match(RE_SECTION)[1];
@@ -582,7 +594,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       const reste = l.match(RE_SECTION)[2].trim();
       if (reste && liste) { // première entrée collée à l'en-tête de section (ex. « ACTIONS SPÉCIALES Pas du Vide. … »)
         const cls2 = classer(reste, tailSec);
-        if (cls2 === 'trait') {
+        if (cls2 === 'trait' && !estPhrase(reste)) {
           const entree = { nom: reste.match(RE_TRAIT)[1].trim(), texte: reste.match(RE_TRAIT)[2] };
           cr[liste].push(entree); run.entries.push(entree); etat.dernierEntry = entree;
         } else if (cls2 === 'attaque' && liste === 'attaquesSpeciales') parseAttaques(reste, cr, etat);
