@@ -1,0 +1,1227 @@
+[
+  {
+    "livre": "SEC",
+    "nom": "SEIGNEUR LOUP",
+    "page": 48
+  },
+  {
+    "livre": "SEC",
+    "nom": "CHEVAL BLAFARD",
+    "page": 52
+  },
+  {
+    "livre": "SEC",
+    "nom": "CHAT NOIR",
+    "page": 66
+  },
+  {
+    "livre": "SEC",
+    "nom": "FLAMME CONTRÔLÉE",
+    "page": 67
+  },
+  {
+    "livre": "SEC",
+    "nom": "LE GUNYAIN",
+    "page": 82
+  },
+  {
+    "livre": "SEC",
+    "nom": "ASRAÏ",
+    "page": 90
+  },
+  {
+    "livre": "SEC",
+    "nom": "BANSHIE",
+    "page": 91
+  },
+  {
+    "livre": "SEC",
+    "nom": "BEAN NIGHE",
+    "page": 92
+  },
+  {
+    "livre": "SEC",
+    "nom": "CÙ-SÌTH",
+    "page": 92
+  },
+  {
+    "livre": "SEC",
+    "nom": "ELFE NOBLE",
+    "page": 93
+  },
+  {
+    "livre": "SEC",
+    "nom": "ELFE CHEVALIER ERRANT",
+    "page": 93
+  },
+  {
+    "livre": "SEC",
+    "nom": "ELFE FESTOYEUR",
+    "page": 93
+  },
+  {
+    "livre": "SEC",
+    "nom": "FACHEN",
+    "page": 94
+  },
+  {
+    "livre": "SEC",
+    "nom": "FAUNE",
+    "page": 94
+  },
+  {
+    "livre": "SEC",
+    "nom": "JABBERWOCK",
+    "page": 95
+  },
+  {
+    "livre": "SEC",
+    "nom": "KOBOLD",
+    "page": 95
+  },
+  {
+    "livre": "SEC",
+    "nom": "LARE",
+    "page": 96
+  },
+  {
+    "livre": "SEC",
+    "nom": "LICORNE",
+    "page": 96
+  },
+  {
+    "livre": "SEC",
+    "nom": "LUTIN",
+    "page": 97
+  },
+  {
+    "livre": "SEC",
+    "nom": "MÂLE MERROW",
+    "page": 97
+  },
+  {
+    "livre": "SEC",
+    "nom": "FEMELLE MERROW",
+    "page": 98
+  },
+  {
+    "livre": "SEC",
+    "nom": "NYMPHE",
+    "page": 99
+  },
+  {
+    "livre": "SEC",
+    "nom": "PIXIE",
+    "page": 100
+  },
+  {
+    "livre": "SEC",
+    "nom": "SATYRE",
+    "page": 100
+  },
+  {
+    "livre": "SEC",
+    "nom": "ANGE",
+    "page": 122
+  },
+  {
+    "livre": "SEC",
+    "nom": "BÉHÉMOTH",
+    "page": 122
+  },
+  {
+    "livre": "SEC",
+    "nom": "BOGIE",
+    "page": 123
+  },
+  {
+    "livre": "SEC",
+    "nom": "BOUCHER",
+    "page": 123
+  },
+  {
+    "livre": "SEC",
+    "nom": "CAMBION",
+    "page": 124
+  },
+  {
+    "livre": "SEC",
+    "nom": "CHIMÈRE",
+    "page": 124
+  },
+  {
+    "livre": "SEC",
+    "nom": "DIABLOTIN",
+    "page": 125
+  },
+  {
+    "livre": "SEC",
+    "nom": "FAMILIER",
+    "page": 125
+  },
+  {
+    "livre": "SEC",
+    "nom": "GARGOUILLE",
+    "page": 126
+  },
+  {
+    "livre": "SEC",
+    "nom": "DÉCHARNÉ",
+    "page": 126
+  },
+  {
+    "livre": "SEC",
+    "nom": "PORCÉEN",
+    "page": 127
+  },
+  {
+    "livre": "SEC",
+    "nom": "ÉFRIT",
+    "page": 127
+  },
+  {
+    "livre": "SEC",
+    "nom": "INCUBE/SUCCUBE",
+    "page": 128
+  },
+  {
+    "livre": "SEC",
+    "nom": "LÉMURE",
+    "page": 129
+  },
+  {
+    "livre": "SEC",
+    "nom": "MALEBRANCHE",
+    "page": 130
+  },
+  {
+    "livre": "SEC",
+    "nom": "SÉRAPHIN",
+    "page": 130
+  },
+  {
+    "livre": "SEC",
+    "nom": "SHEDIM",
+    "page": 130
+  },
+  {
+    "livre": "SEC",
+    "nom": "TERMAGANT",
+    "page": 131
+  },
+  {
+    "livre": "SEC",
+    "nom": "TOURMENTEUR",
+    "page": 132
+  },
+  {
+    "livre": "SEC",
+    "nom": "ZÉBOUL",
+    "page": 132
+  },
+  {
+    "livre": "SEC",
+    "nom": "LE PÈRE VERNUS",
+    "page": 144
+  },
+  {
+    "livre": "SEC",
+    "nom": "ANSELM L’ACOLYTE",
+    "page": 146
+  },
+  {
+    "livre": "SEC",
+    "nom": "SAUL",
+    "page": 146
+  },
+  {
+    "livre": "SEC",
+    "nom": "MARGARET",
+    "page": 146
+  },
+  {
+    "livre": "SEC",
+    "nom": "PAETER",
+    "page": 146
+  },
+  {
+    "livre": "SEC",
+    "nom": "EDWARD",
+    "page": 146
+  },
+  {
+    "livre": "SEC",
+    "nom": "RUELLA, MATILDA ET FRANCESCA",
+    "page": 147
+  },
+  {
+    "livre": "SEC",
+    "nom": "TROUPE DE ROTURIERS",
+    "page": 153
+  },
+  {
+    "livre": "SEC",
+    "nom": "TYNA PLEEN",
+    "page": 159
+  },
+  {
+    "livre": "SEC",
+    "nom": "FAUCHEUSE",
+    "page": 175
+  },
+  {
+    "livre": "SEC",
+    "nom": "LAMENTATION",
+    "page": 176
+  },
+  {
+    "livre": "ATL",
+    "nom": "ELFE NOIR",
+    "page": 19
+  },
+  {
+    "livre": "ATL",
+    "nom": "MANDRAGORE",
+    "page": 20
+  },
+  {
+    "livre": "ATL",
+    "nom": "VIEILLE DE LA FORÊT",
+    "page": 20
+  },
+  {
+    "livre": "ATL",
+    "nom": "BULGUE",
+    "page": 21
+  },
+  {
+    "livre": "ATL",
+    "nom": "DOKKE",
+    "page": 22
+  },
+  {
+    "livre": "ATL",
+    "nom": "LE PHANTASME D’ESTEBAN",
+    "page": 23
+  },
+  {
+    "livre": "ATL",
+    "nom": "ROI CORVÉE",
+    "page": 52
+  },
+  {
+    "livre": "ATL",
+    "nom": "APPARITION",
+    "page": 58
+  },
+  {
+    "livre": "ATL",
+    "nom": "PHANTASME",
+    "page": 59
+  },
+  {
+    "livre": "ATL",
+    "nom": "CALIBAN",
+    "page": 59
+  },
+  {
+    "livre": "ATL",
+    "nom": "TROUPE DE CALIBANS",
+    "page": 59
+  },
+  {
+    "livre": "ATL",
+    "nom": "ESCLAVE",
+    "page": 60
+  },
+  {
+    "livre": "ATL",
+    "nom": "MAGE DE LA TOUR",
+    "page": 60
+  },
+  {
+    "livre": "ATL",
+    "nom": "MANTEAU GRIS",
+    "page": 60
+  },
+  {
+    "livre": "ATL",
+    "nom": "GARDE MACABRE ORC",
+    "page": 61
+  },
+  {
+    "livre": "ATL",
+    "nom": "GODI ORC",
+    "page": 61
+  },
+  {
+    "livre": "ATL",
+    "nom": "RENÉGAT ORC",
+    "page": 61
+  },
+  {
+    "livre": "ATL",
+    "nom": "SERGENT ORC",
+    "page": 61
+  },
+  {
+    "livre": "ATL",
+    "nom": "SOLDAT DE CHOC ORC",
+    "page": 61
+  },
+  {
+    "livre": "ATL",
+    "nom": "SUPERVISEUR ORC",
+    "page": 62
+  },
+  {
+    "livre": "ATL",
+    "nom": "PARTISAN",
+    "page": 62
+  },
+  {
+    "livre": "ATL",
+    "nom": "PILLARD",
+    "page": 62
+  },
+  {
+    "livre": "ATL",
+    "nom": "HALFELIN MEMBRE DE LA MILICE",
+    "page": 70
+  },
+  {
+    "livre": "ATL",
+    "nom": "ÉPOUVANTAIL",
+    "page": 70
+  },
+  {
+    "livre": "ATL",
+    "nom": "GRAAKEN, VARG HOMME-BÊTE",
+    "page": 73
+  },
+  {
+    "livre": "ATL",
+    "nom": "DRUSELLE, LA SORCIÈRE DES MERS",
+    "page": 75
+  },
+  {
+    "livre": "ATL",
+    "nom": "TITIA LA SANGUINAIRE",
+    "page": 80
+  },
+  {
+    "livre": "ATL",
+    "nom": "SLAID",
+    "page": 116
+  },
+  {
+    "livre": "ATL",
+    "nom": "UGRAN LE MANGEUR D’ENFANTS",
+    "page": 118
+  },
+  {
+    "livre": "ATL",
+    "nom": "SOLDAT",
+    "page": 121
+  },
+  {
+    "livre": "ATL",
+    "nom": "CHASSEUR DE SORCIERS",
+    "page": 139
+  },
+  {
+    "livre": "ATL",
+    "nom": "CHEVALIER DU TEMPLE",
+    "page": 139
+  },
+  {
+    "livre": "ATL",
+    "nom": "ÉMISSAIRES DE LA FOI",
+    "page": 139
+  },
+  {
+    "livre": "ATL",
+    "nom": "ÉPÉE D’ASTRID",
+    "page": 140
+  },
+  {
+    "livre": "ATL",
+    "nom": "FRÈRE PAUVRE",
+    "page": 140
+  },
+  {
+    "livre": "ATL",
+    "nom": "GARDIEN DU SAVOIR",
+    "page": 140
+  },
+  {
+    "livre": "ATL",
+    "nom": "MARTEAU DE LA JUSTICE",
+    "page": 140
+  },
+  {
+    "livre": "ATL",
+    "nom": "SŒUR DE LA PAIX",
+    "page": 141
+  },
+  {
+    "livre": "ATL",
+    "nom": "TEMPLIER NOIR",
+    "page": 141
+  },
+  {
+    "livre": "ATL",
+    "nom": "LUCIAN",
+    "page": 165
+  },
+  {
+    "livre": "ATL",
+    "nom": "JEUNE REINE PROGÉNITRICE",
+    "page": 176
+  },
+  {
+    "livre": "CMP",
+    "nom": "AZEEN",
+    "page": 29
+  },
+  {
+    "livre": "CMP",
+    "nom": "ÂME EN PEINE",
+    "page": 49
+  },
+  {
+    "livre": "CMP",
+    "nom": "ARACHNÉ",
+    "page": 49
+  },
+  {
+    "livre": "CMP",
+    "nom": "ASSASSIN ARACHNOÏDE",
+    "page": 49
+  },
+  {
+    "livre": "CMP",
+    "nom": "BESTIA",
+    "page": 50
+  },
+  {
+    "livre": "CMP",
+    "nom": "BROWNIE",
+    "page": 51
+  },
+  {
+    "livre": "CMP",
+    "nom": "CENTAURE",
+    "page": 51
+  },
+  {
+    "livre": "CMP",
+    "nom": "BRUTE VISQUEUSE",
+    "page": 51
+  },
+  {
+    "livre": "CMP",
+    "nom": "MOG",
+    "page": 52
+  },
+  {
+    "livre": "CMP",
+    "nom": "ROC",
+    "page": 52
+  },
+  {
+    "livre": "CMP",
+    "nom": "FOBB L’ANCIEN",
+    "page": 99
+  },
+  {
+    "livre": "CMP",
+    "nom": "INQUISITEUR RANDOLFUS",
+    "page": 100
+  },
+  {
+    "livre": "CMP",
+    "nom": "CANDICE POSSÉDÉE",
+    "page": 106
+  },
+  {
+    "livre": "CMP",
+    "nom": "POING-DE-PUS",
+    "page": 128
+  },
+  {
+    "livre": "CMP",
+    "nom": "PORC ET GROIN",
+    "page": 131
+  },
+  {
+    "livre": "CMP",
+    "nom": "CROC-SOMBRE",
+    "page": 131
+  },
+  {
+    "livre": "CMP",
+    "nom": "SUNIONIUS ROO",
+    "page": 132
+  },
+  {
+    "livre": "CMP",
+    "nom": "AGONIE DE LA PUTRÉFACTION",
+    "page": 135
+  },
+  {
+    "livre": "CMP",
+    "nom": "KATANDRAMUS",
+    "page": 136
+  },
+  {
+    "livre": "CMP",
+    "nom": "FRÈRE SOMBRE",
+    "page": 137
+  },
+  {
+    "livre": "CMP",
+    "nom": "LUCRÈCE",
+    "page": 137
+  },
+  {
+    "livre": "CMP",
+    "nom": "OUVRIER CARTUL",
+    "page": 141
+  },
+  {
+    "livre": "CMP",
+    "nom": "INCANTATEUR CARTUL",
+    "page": 141
+  },
+  {
+    "livre": "CMP",
+    "nom": "SOLDAT CARTUL",
+    "page": 141
+  },
+  {
+    "livre": "CMP",
+    "nom": "REINE CARTULE",
+    "page": 142
+  },
+  {
+    "livre": "CMP",
+    "nom": "TITAN DE FER",
+    "page": 142
+  },
+  {
+    "livre": "CMP",
+    "nom": "TROUPE DE CADAVRES ANIMÉS",
+    "page": 142
+  },
+  {
+    "livre": "CMP",
+    "nom": "DÉCHU",
+    "page": 161
+  },
+  {
+    "livre": "CMP",
+    "nom": "ESTREN CARABANDIUS",
+    "page": 163
+  },
+  {
+    "livre": "CMP",
+    "nom": "MAKRA",
+    "page": 165
+  },
+  {
+    "livre": "CMP",
+    "nom": "VOL DE GOÉLANDS SOUILLÉS",
+    "page": 170
+  },
+  {
+    "livre": "CMP",
+    "nom": "CALAMAR CRACHEUR",
+    "page": 171
+  },
+  {
+    "livre": "CMP",
+    "nom": "TAILLEUR DE CHAIRS",
+    "page": 173
+  },
+  {
+    "livre": "AT2",
+    "nom": "QUINTA",
+    "page": 5
+  },
+  {
+    "livre": "AT2",
+    "nom": "BÊTE DE LA FOSSE",
+    "page": 10
+  },
+  {
+    "livre": "AT2",
+    "nom": "HÂBLEUR",
+    "page": 10
+  },
+  {
+    "livre": "AT2",
+    "nom": "COGNEUR ORC",
+    "page": 10
+  },
+  {
+    "livre": "AT2",
+    "nom": "HÉRISSE",
+    "page": 10
+  },
+  {
+    "livre": "AT2",
+    "nom": "FER",
+    "page": 15
+  },
+  {
+    "livre": "AT2",
+    "nom": "CAPITAINE BÂTARD",
+    "page": 15
+  },
+  {
+    "livre": "AT2",
+    "nom": "CHAÎNE",
+    "page": 15
+  },
+  {
+    "livre": "AT2",
+    "nom": "ÉLITE DE BRONZE",
+    "page": 16
+  },
+  {
+    "livre": "AT2",
+    "nom": "HONORABLE CAPE",
+    "page": 27
+  },
+  {
+    "livre": "AT2",
+    "nom": "DOIGT DE LA MAIN NOIRE",
+    "page": 28
+  },
+  {
+    "livre": "AT2",
+    "nom": "CLASTA",
+    "page": 37
+  },
+  {
+    "livre": "AT2",
+    "nom": "VÉRITÉ FLENT",
+    "page": 38
+  },
+  {
+    "livre": "AT2",
+    "nom": "GARDE DES RUINES",
+    "page": 40
+  },
+  {
+    "livre": "AT2",
+    "nom": "DISCIPLE RADIEUX",
+    "page": 41
+  },
+  {
+    "livre": "AT2",
+    "nom": "APPARITION",
+    "page": 45
+  },
+  {
+    "livre": "AT2",
+    "nom": "REINE DES OS",
+    "page": 46
+  },
+  {
+    "livre": "AT2",
+    "nom": "CONSORT YERATH",
+    "page": 47
+  },
+  {
+    "livre": "AT2",
+    "nom": "ÉCLAIREUR YERATH",
+    "page": 47
+  },
+  {
+    "livre": "AT2",
+    "nom": "OUVRIER YERATH",
+    "page": 48
+  },
+  {
+    "livre": "AT2",
+    "nom": "SOLDAT YERATH",
+    "page": 48
+  },
+  {
+    "livre": "AT2",
+    "nom": "DAME ERYN BÉATRA",
+    "page": 59
+  },
+  {
+    "livre": "AT2",
+    "nom": "PÈRE JUSTIN",
+    "page": 72
+  },
+  {
+    "livre": "AT2",
+    "nom": "COMPAGNIE DES CULTES",
+    "page": 75
+  },
+  {
+    "livre": "AT2",
+    "nom": "CHOYÉ",
+    "page": 78
+  },
+  {
+    "livre": "AT2",
+    "nom": "LA MATRONE",
+    "page": 79
+  },
+  {
+    "livre": "AT2",
+    "nom": "DENIER",
+    "page": 91
+  },
+  {
+    "livre": "AT2",
+    "nom": "CAPITAINE MOROSE",
+    "page": 91
+  },
+  {
+    "livre": "AT2",
+    "nom": "DAME CHAT",
+    "page": 100
+  },
+  {
+    "livre": "AT2",
+    "nom": "HAZIDEL",
+    "page": 120
+  },
+  {
+    "livre": "AT2",
+    "nom": "SOMBRE DAME",
+    "page": 128
+  },
+  {
+    "livre": "AT2",
+    "nom": "AMRA, PRINCE DE LA GUERRE",
+    "page": 129
+  },
+  {
+    "livre": "AT2",
+    "nom": "ANRI, LE PRINCE DES FLÉAUX",
+    "page": 131
+  },
+  {
+    "livre": "AT2",
+    "nom": "LE NON-NÉ",
+    "page": 132
+  },
+  {
+    "livre": "AT2",
+    "nom": "ROSE NOIRE",
+    "page": 133
+  },
+  {
+    "livre": "AT2",
+    "nom": "XOX",
+    "page": 133
+  },
+  {
+    "livre": "AT2",
+    "nom": "GORGOL",
+    "page": 134
+  },
+  {
+    "livre": "AT2",
+    "nom": "CHEVALIER MACABRE",
+    "page": 135
+  },
+  {
+    "livre": "AT2",
+    "nom": "HÉRAUT FUNESTE",
+    "page": 135
+  },
+  {
+    "livre": "AT2",
+    "nom": "VANCE SWIET",
+    "page": 172
+  },
+  {
+    "livre": "AT2",
+    "nom": "KEYANE CORVENCE",
+    "page": 173
+  },
+  {
+    "livre": "AT2",
+    "nom": "HOMME DE MAIN DU CULTE",
+    "page": 173
+  },
+  {
+    "livre": "ARC",
+    "nom": "CHEVAL AILÉ",
+    "page": 26
+  },
+  {
+    "livre": "ARC",
+    "nom": "DRAUGR",
+    "page": 27
+  },
+  {
+    "livre": "ARC",
+    "nom": "EINHERJAR",
+    "page": 28
+  },
+  {
+    "livre": "ARC",
+    "nom": "VALKYRIE",
+    "page": 28
+  },
+  {
+    "livre": "ARC",
+    "nom": "FOSSERGRIM",
+    "page": 29
+  },
+  {
+    "livre": "ARC",
+    "nom": "GÉANT DES MONTAGNES",
+    "page": 30
+  },
+  {
+    "livre": "ARC",
+    "nom": "GÉNIE DES GLACES",
+    "page": 31
+  },
+  {
+    "livre": "ARC",
+    "nom": "GLACÉ",
+    "page": 33
+  },
+  {
+    "livre": "ARC",
+    "nom": "DRAGON ANCESTRAL",
+    "page": 34
+  },
+  {
+    "livre": "ARC",
+    "nom": "FENRIR",
+    "page": 34
+  },
+  {
+    "livre": "ARC",
+    "nom": "KRAKEN",
+    "page": 35
+  },
+  {
+    "livre": "ARC",
+    "nom": "TENTACULE DE KRAKEN",
+    "page": 35
+  },
+  {
+    "livre": "ARC",
+    "nom": "LINDORM",
+    "page": 35
+  },
+  {
+    "livre": "ARC",
+    "nom": "VER BLANC",
+    "page": 36
+  },
+  {
+    "livre": "ARC",
+    "nom": "VOUIVRE",
+    "page": 36
+  },
+  {
+    "livre": "ARC",
+    "nom": "TROW",
+    "page": 38
+  },
+  {
+    "livre": "ARC",
+    "nom": "JOTUN",
+    "page": 38
+  },
+  {
+    "livre": "ARC",
+    "nom": "ENFANT DE L’HIVER",
+    "page": 38
+  },
+  {
+    "livre": "ARC",
+    "nom": "TROUPES DE LARVES DU VIDE",
+    "page": 50
+  },
+  {
+    "livre": "ARC",
+    "nom": "FRÈRE/SŒUR DE L’OMBRE",
+    "page": 69
+  },
+  {
+    "livre": "ARC",
+    "nom": "PÈRE/MÈRE DE L’OMBRE",
+    "page": 69
+  },
+  {
+    "livre": "ARC",
+    "nom": "CHEVALIER DU SEUL VRAI DIEU",
+    "page": 70
+  },
+  {
+    "livre": "ARC",
+    "nom": "ENFANT BÉNI",
+    "page": 72
+  },
+  {
+    "livre": "ARC",
+    "nom": "INNOMMABLES",
+    "page": 73
+  },
+  {
+    "livre": "ARC",
+    "nom": "PHILOSOPHE DU PRINCE ÉTINCELANT",
+    "page": 75
+  },
+  {
+    "livre": "ARC",
+    "nom": "RAVAGEUR DU ROI SQUELETTE",
+    "page": 76
+  },
+  {
+    "livre": "ARC",
+    "nom": "CHERCHEUR DE L’ÉTOILE ERRANTE",
+    "page": 78
+  },
+  {
+    "livre": "ARC",
+    "nom": "GRAND PLANÉTAIRE",
+    "page": 78
+  },
+  {
+    "livre": "ARC",
+    "nom": "SŒUR DE LA MAIN BLEUE",
+    "page": 80
+  },
+  {
+    "livre": "ARC",
+    "nom": "GUERRIER FOMORE",
+    "page": 88
+  },
+  {
+    "livre": "ARC",
+    "nom": "TROUPE DE FOMORES",
+    "page": 88
+  },
+  {
+    "livre": "ARC",
+    "nom": "ORATEUR DU VIDE FOMORE",
+    "page": 88
+  },
+  {
+    "livre": "ARC",
+    "nom": "CHASSEUR DE TÊTES HOMOURS",
+    "page": 90
+  },
+  {
+    "livre": "ARC",
+    "nom": "HOMOURS",
+    "page": 90
+  },
+  {
+    "livre": "ARC",
+    "nom": "TAUREAU DU VIDE",
+    "page": 91
+  },
+  {
+    "livre": "ARC",
+    "nom": "VARG BERSERK",
+    "page": 92
+  },
+  {
+    "livre": "ARC",
+    "nom": "VARG CHASSEUR",
+    "page": 92
+  },
+  {
+    "livre": "ARC",
+    "nom": "PRINCE DÉMON",
+    "page": 109
+  },
+  {
+    "livre": "ARC",
+    "nom": "OMBRE",
+    "page": 113
+  },
+  {
+    "livre": "ARC",
+    "nom": "AMPUTÉ",
+    "page": 140
+  },
+  {
+    "livre": "ARC",
+    "nom": "CACTUS CHUCHOTANT",
+    "page": 141
+  },
+  {
+    "livre": "ARC",
+    "nom": "CYCLOPE",
+    "page": 141
+  },
+  {
+    "livre": "ARC",
+    "nom": "DESSÉCHÉ",
+    "page": 141
+  },
+  {
+    "livre": "ARC",
+    "nom": "ESSEULÉ",
+    "page": 142
+  },
+  {
+    "livre": "ARC",
+    "nom": "DIABLE DE POUSSIÈRE",
+    "page": 142
+  },
+  {
+    "livre": "ARC",
+    "nom": "FANGEUX",
+    "page": 142
+  },
+  {
+    "livre": "ARC",
+    "nom": "GRAND SCARABÉE CERF-VOLANT",
+    "page": 143
+  },
+  {
+    "livre": "ARC",
+    "nom": "ANUBIN",
+    "page": 143
+  },
+  {
+    "livre": "ARC",
+    "nom": "LAMIE",
+    "page": 144
+  },
+  {
+    "livre": "ARC",
+    "nom": "MOMIE",
+    "page": 144
+  },
+  {
+    "livre": "ARC",
+    "nom": "MONTURE SQUELETTIQUE",
+    "page": 144
+  },
+  {
+    "livre": "ARC",
+    "nom": "NUÉE DE MITES DES SABLES",
+    "page": 145
+  },
+  {
+    "livre": "ARC",
+    "nom": "REJETON VAMPIRE",
+    "page": 145
+  },
+  {
+    "livre": "ARC",
+    "nom": "REVENANT",
+    "page": 145
+  },
+  {
+    "livre": "ARC",
+    "nom": "SALAMANDRE",
+    "page": 146
+  },
+  {
+    "livre": "ARC",
+    "nom": "SCORPION GÉANT",
+    "page": 146
+  },
+  {
+    "livre": "ARC",
+    "nom": "SEIGNEUR DE LA MORT",
+    "page": 147
+  },
+  {
+    "livre": "ARC",
+    "nom": "DESSÉCHÉ ÉPOUVANTABLE",
+    "page": 159
+  },
+  {
+    "livre": "ARC",
+    "nom": "MATTHIAS REEMS",
+    "page": 162
+  },
+  {
+    "livre": "ARC",
+    "nom": "DOCTEUR COTCHERY",
+    "page": 173
+  },
+  {
+    "livre": "ARC",
+    "nom": "XERRAS LE NOCTIVORE",
+    "page": 175
+  },
+  {
+    "livre": "TEM",
+    "nom": "GLACÉ",
+    "page": 2
+  },
+  {
+    "livre": "TEM",
+    "nom": "QUI (DÉMON AMÉLIORÉ)",
+    "page": 5
+  },
+  {
+    "livre": "TEM",
+    "nom": "PUZU",
+    "page": 6
+  },
+  {
+    "livre": "NEC",
+    "nom": "BOUCHER AVEUGLE",
+    "page": 3
+  },
+  {
+    "livre": "NEC",
+    "nom": "ABALARD HENRY",
+    "page": 4
+  },
+  {
+    "livre": "NEC",
+    "nom": "HUIT",
+    "page": 8
+  },
+  {
+    "livre": "NEC",
+    "nom": "SEPT",
+    "page": 8
+  },
+  {
+    "livre": "NEC",
+    "nom": "CINQUANTE-CINQ",
+    "page": 8
+  },
+  {
+    "livre": "NEC",
+    "nom": "MENHYADE",
+    "page": 9
+  },
+  {
+    "livre": "NEC",
+    "nom": "LUNE-DANS-LA-ROSÉE",
+    "page": 10
+  },
+  {
+    "livre": "NEC",
+    "nom": "FENODEREE",
+    "page": 10
+  },
+  {
+    "livre": "NEC",
+    "nom": "CHEVALIER ELFIQUE",
+    "page": 11
+  },
+  {
+    "livre": "NEC",
+    "nom": "DESTRIERS FÉÉRIQUES",
+    "page": 11
+  }
+]
