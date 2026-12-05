@@ -221,7 +221,11 @@ function libelleDeChamp(copie, type, expr, meta = {}, signe = null) {
     const mot = signe === 'avantage' ? 'Avantage' : 'Désavantage';
     return `${mot} n° ${meta.numero}${nom ? ` — ${nom}` : ''} (${expr})`;
   }
-  if (type === 'lancer') return `Dégâts (${expr})`;
+  if (type === 'lancer') {
+    // dégâts supplémentaires d'un talent (meta `talent` envoyée par le moteur, p. 55+) : le libellé nomme le talent
+    if (meta.talent) return `Dégâts de « ${meta.talent} » (${expr})`;
+    return `Dégâts (${expr})`;
+  }
   return `${expr}${nom ? ` — ${nom}` : ''}`;
 }
 
