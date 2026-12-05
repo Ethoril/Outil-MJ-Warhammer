@@ -39,6 +39,10 @@ import { trouverProfil, valeursDerivees, normaliserProfil, idDepuisNom } from '.
 // Catalogue des effets de talents (voies du LDB, p. 55+) chargé dynamiquement : le contrat de
 // pureté du module limite les imports statiques aux modules du jeu (regles, tour, magie, profils).
 const { EFFETS_TALENTS_LDB } = await import('./donnees/effets-talents-ldb.js');
+// Catalogue commun des sorts (livre de base et suppléments) : la tradition d'un sort appris se lit ici, l'id d'un sort
+// de supplément commençant par le code du livre (« phi-demence-… »).
+const { SORTS } = await import('./donnees/sorts.js');
+const traditionDuCatalogue = id => SORTS.find(x => x.id === id)?.tradition ?? null;
 
 export const VERSION_RENCONTRE = 1;
 
@@ -1467,14 +1471,14 @@ function attributDeLancement(lanceur, sort) {
 /**
  * Traditions des sorts connus d’un participant (p. 111) : UNE entrée par sort appris, doublons
  * conservés — 1 avantage par sort de magie noire appris, pas par tradition (p. 111). Le champ
- * `tradition` de l’entrée de `magie.sorts`, sinon le préfixe de l’id du sort
- * (« <tradition>-<slug> » dans les catalogues).
+ * `tradition` de l’entrée de `magie.sorts`, sinon celle du catalogue commun (`donnees/sorts.js`), sinon le
+ * préfixe de l’id du sort (« <tradition>-<slug> » du livre de base).
  */
 function traditionsConnues(p) {
   const liste = [];
   for (const s of p.magie?.sorts ?? []) {
     if (!s) continue;
-    const t = s.tradition ?? (s.id !== undefined && s.id !== null ? String(s.id).split('-')[0] : null);
+    const t = s.tradition ?? (s.id !== undefined && s.id !== null ? (traditionDuCatalogue(String(s.id)) ?? String(s.id).split('-')[0]) : null);
     if (t && traditionDe(t)) liste.push(t);
   }
   return liste;
