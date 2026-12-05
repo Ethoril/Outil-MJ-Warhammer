@@ -144,33 +144,8 @@ export function adapterLignes(lignesBrutes) {
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
       .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
       .replace(/, (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunit|Puissance \d))/g, ' '); // « Vitesse 12, Immunités… »
-    // trait collé après « Vitesse n » sans « ; » (ATL p. 60 « Vitesse 10 Brisé. … », SEC p. 96
-    // « Vitesse 12 Décalage. … ») → morceau séparé (séparateur \u0001, retiré au push)
-    x = x.replace(/((?:Vitesse|Speed) \d+) (?=(?!Immunit)[^;(\s])/g, '$1\u0001');
-    // fusions de lignes coupées par l'extraction (vérifiées sur le texte des livres) :
-    //  - césure après un mot de liaison : « … ; cumul de / Folie ; charmé, malade Se tortiller. … »
-    //    (SEC p. 95-96, 125-126) → la ligne suivante commence par une capitale et contient « ; » avant «. »
-    //  - attribut en début de ligne après une ligne de stats terminée par une virgule :
-    //    « … Intellect 12 (+2), / Volonté 13 (+3) Vitesse 12 » (SEC p. 48)
-    const dernier = out[out.length - 1];
-    if (dernier) {
-      const finPrev = (dernier.l.trim().split(/\s+/).pop() ?? '');
-      const cesure = /^(de|du|des|la|le|les|et|ou|à|au|aux|un|une|en|par|sur|sous|d’|l’)$/i.test(finPrev)
-        && /^[A-ZÀ-Þ]/.test(x) && (() => { const pnt = x.indexOf('.'); const ptv = x.indexOf(';'); return ptv >= 0 && (pnt < 0 || ptv < pnt); })();
-      const attrSuite = /,$/.test(dernier.l.trim()) && /^(?:Volonté|Agilité|Intellect|Force) (?:\d|—)/.test(x);
-      // césure avec tiret en fin de ligne : « …le familier régé- / nère 1 dégât. » (SEC p. 126)
-      const cesureTiret = /[a-zà-ÿœæ]-$/.test(dernier.l.trim()) && /^[a-zà-ÿœæ]/.test(x);
-      if (cesure || attrSuite) {
-        dernier.l = `${dernier.l} ${x}`.replace(/\s+/g, ' ').trim();
-        prevCls = classer(dernier.l, null);
-        continue;
-      }
-      if (cesureTiret) {
-        dernier.l = (dernier.l.trim().slice(0, -1) + x).replace(/\s+/g, ' ').trim();
-        prevCls = classer(dernier.l, null);
-        continue;
-      }
-    }
+    if (/D[ée]fense \d/.test(x)) x = x.replace(/(\d)\s+(Folie|Corruption)\s+/g, '$1 ; $2 '); // ATL p. 73 « Santé 100 Folie 5 Corruption 8 »
+    x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
     if (prevCls && STATS_CLASSES.has(prevCls)) {
       const next = lignesBrutes.slice(i + 1).find((y) => y.l);
@@ -179,9 +154,39 @@ export function adapterLignes(lignesBrutes) {
         if (mt) x = `${mt[1]}. ${mt[2]}`;
       }
     }
+    // trait collé après « Vitesse n » sans « ; » (ATL p. 60 « Vitesse 10 Brisé. … », SEC p. 96
+    // « Vitesse 12 Décalage. … ») → morceau séparé (séparateur \u0001, retiré au push)
+    x = x.replace(/((?:Vitesse|Speed) \d+) (?=(?!Immunit)[^;(\s])/g, '$1\u0001');
     const morceaux = x.split('\u0001');
-    morceaux.forEach((m, j) => out.push({ p, l: m, suite: j === 0 ? (suites.get(i) ?? '') : '' }));
-    prevCls = classer(morceaux[morceaux.length - 1], null);
+    morceaux.forEach((m, j) => {
+      // fusions de lignes coupées par l'extraction (vérifiées sur le texte des livres) :
+      //  - césure après un mot de liaison : « … ; cumul de / Folie ; charmé, malade Se tortiller. … »
+      //    (SEC p. 95-96, 125-126) → le morceau suivant commence par une capitale et contient « ; » avant «. »
+      //  - attribut en début de ligne après une ligne de stats terminée par une virgule :
+      //    « … Intellect 12 (+2), / Volonté 13 (+3) Vitesse 12 » (SEC p. 48)
+      //  - césure avec tiret en fin de ligne : « …le familier régé- / nère 1 dégât. » (SEC p. 126)
+      const dernier = out[out.length - 1];
+      if (dernier) {
+        const finPrev = (dernier.l.trim().split(/\s+/).pop() ?? '');
+        const cesure = /^(de|du|des|la|le|les|et|ou|à|au|aux|un|une|en|par|sur|sous|d’|l’)$/i.test(finPrev)
+          && /^[A-ZÀ-Þ]/.test(m) && (() => { const pnt = m.indexOf('.'); const ptv = m.indexOf(';'); return ptv >= 0 && (pnt < 0 || ptv < pnt); })();
+        const attrSuite = /[,;]$/.test(dernier.l.trim()) && /^(?:Volonté|Agilité|Intellect|Force) (?:\d|—)/.test(m)
+          || /[,;]$/.test(dernier.l.trim()) && /^(?:Corruption|Folie) /.test(m); // ATL p. 60 « …Folie 1d6 – 1 ; / Corruption 1d3 – 1 Force 10… »
+        const cesureTiret = /[a-zà-ÿœæ]-$/.test(dernier.l.trim()) && /^[a-zà-ÿœæ]/.test(m);
+        if (cesure || attrSuite) {
+          dernier.l = `${dernier.l} ${m}`.replace(/\s+/g, ' ').trim();
+          prevCls = classer(dernier.l, null);
+          return;
+        }
+        if (cesureTiret) {
+          dernier.l = (dernier.l.trim().slice(0, -1) + m).replace(/\s+/g, ' ').trim();
+          prevCls = classer(dernier.l, null);
+          return;
+        }
+      }
+      out.push({ p, l: m, suite: j === 0 ? (suites.get(i) ?? '') : '' });
+      prevCls = classer(m, null);
+    });
   }
   return out;
 }

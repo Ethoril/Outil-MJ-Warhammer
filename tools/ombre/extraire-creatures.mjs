@@ -276,7 +276,9 @@ export function parseSorts(s, magie, etat) {
  * (« …Corruption. Tentation impie. … ») — sinon une espace avant suffit (fin de ligne Immunités).
  */
 export const decouperTraitsColles = (texte, opts) => {
-  const re = opts?.apresPoint ? /(?:^|(?<=[.!?…] ))([A-ZÀ-Þ«“][^.;]{1,59})\. /g : /([A-ZÀ-Þ«“][^.;]{1,59})\. /g;
+  // `apresPoint` : début de texte ou après « . », « ! », « ? », « … » ou « ) » suivi d'une espace
+  // (« …(Téléportation rang 2) Maîtrise des sorts. … », ATL p. 60)
+  const re = opts?.apresPoint ? /(?:^|(?<=[.!?…)] ))([A-ZÀ-Þ«“][^.;]{1,59})\. /g : /([A-ZÀ-Þ«“][^.;]{1,59})\. /g;
   const coupures = [...texte.matchAll(re)]
     .map(m => ({ nom: m[1], i: m.index, fin: m.index + m[0].length }))
     // un nom de trait fait au plus 4 mots et ne se termine pas par un chiffre (« …sa Défense est réduite à 16. » est une phrase)
@@ -888,7 +890,12 @@ export function extraireFiches(opts) {
         }
       }
     }
-    const connus = new Set([...catalogueSorts.map(x => `${x.tradition}|${x.nom.toLowerCase()}`), ...sortsHorsCatalogue]);
+    // un sort de voie a `tradition: null` et `voie` renseignée (LDB) : indexé aussi sous sa voie
+    // (« Magicien perception de la magie (8) », ATL p. 60) — purement additif, ne peut pas faire échouer un contrôle passant
+    const connus = new Set([...catalogueSorts.flatMap(x => [
+      `${x.tradition}|${x.nom.toLowerCase()}`,
+      ...(x.tradition == null && x.voie ? [`${idTradition(x.voie)}|${x.nom.toLowerCase()}`] : [])
+    ]), ...sortsHorsCatalogue]);
     for (const cr of creatures) {
       for (const x of cr.magie?.sorts ?? []) {
         const k = `${x.tradition}|${x.nom.toLowerCase()}`;
