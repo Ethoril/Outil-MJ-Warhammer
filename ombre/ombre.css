@@ -1,0 +1,130 @@
+/* Page de L'Ombre du Seigneur Démon (outil MJ). Jetons neutres du chapeau (chapeau-theme.css) et identité propre au jeu : rien de Warhammer ni de Cthulhu n'est chargé. */
+:root {
+  --fond: var(--bg);
+  --carte: var(--panel);
+  --texte: var(--text);
+  --doux: var(--muted);
+  --bord: var(--border);
+  --entete: var(--topbar-bg);
+  --entete-texte: var(--text);
+  --bouton: var(--panel-2);
+  --alerte: var(--danger);
+  --ennemi: var(--camp-ennemi);
+}
+
+:root,
+:root[data-theme="dark"] {
+  --accent: #8a5fb8;
+  --accent-texte: #160b20;
+  --pj: #b394d6;
+  --ligne-courante: #241a2e;
+  --avis: #2e2438;
+  --folie: #c9a0e0;
+  --corruption: #b87a7a;
+}
+
+:root[data-theme="light"] {
+  --accent: #5d3a86;
+  --accent-texte: #ffffff;
+  --pj: #5d3a86;
+  --ligne-courante: #e7def2;
+  --avis: #e9dfd0;
+  --folie: #6d3f96;
+  --corruption: #8f3f3f;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --accent: #5d3a86;
+    --accent-texte: #ffffff;
+    --pj: #5d3a86;
+    --ligne-courante: #e7def2;
+    --avis: #e9dfd0;
+    --folie: #6d3f96;
+    --corruption: #8f3f3f;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.4; background: var(--fond); color: var(--texte); }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.entete { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; background: var(--entete); color: var(--entete-texte); border-bottom: 1px solid var(--bord); }
+.entete h1 { font-size: 17px; margin: 0 8px 0 0; color: var(--heading-color); }
+.entete .statut, .entete .round { font-size: 12px; opacity: .9; }
+.entete .round { font-weight: 600; }
+.menu-jeux { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; }
+.liste-jeux { display: inline-flex; gap: 4px; }
+.onglets { display: inline-flex; gap: 2px; }
+.onglets button[aria-selected="true"] { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+.fichiers { position: relative; margin-left: auto; }
+.fichiers summary { cursor: pointer; padding: 4px 10px; border: 1px solid var(--bord); background: var(--bouton); border-radius: 4px; list-style: none; }
+.fichiers .menu { position: absolute; right: 0; z-index: 5; display: grid; gap: 4px; min-width: 260px; padding: 8px; background: var(--carte); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.fichiers .menu ul { margin: 0; padding-left: 18px; font-size: 12px; }
+.fichiers .menu .danger { background: var(--carte); color: var(--alerte); }
+
+.message { margin: 8px 16px 0; padding: 8px 12px; border-radius: 4px; background: var(--avis); border: 1px solid var(--bord); }
+.message[data-type="erreur"] { background: color-mix(in srgb, var(--alerte) 14%, var(--bg)); color: var(--alerte); border-color: var(--alerte); }
+
+main { padding: 12px 16px; }
+.jeu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(260px, .9fr); gap: 12px; align-items: start; }
+#panneau-preparer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; min-width: 0; overflow-x: auto; }
+h2 { font-size: 14px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--doux); }
+h3 { font-size: 15px; margin: 0 0 8px; color: var(--heading-color); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+th { font-size: 12px; color: var(--doux); font-weight: 600; }
+tr.groupe th { background: rgba(127, 127, 127, .12); text-transform: uppercase; letter-spacing: .04em; }
+tr.courant { background: var(--ligne-courante); outline: 2px solid var(--accent); }
+tr.camp-ennemi strong { color: var(--ennemi); }
+tr.camp-pj strong { color: var(--pj); }
+tr.etat-mort { opacity: .55; text-decoration: line-through; }
+td.actions { white-space: nowrap; }
+td.compo label { display: block; margin: 0 0 2px; }
+small { color: var(--doux); }
+
+.badge { font-size: 11px; padding: 0 5px; border-radius: 8px; background: rgba(127, 127, 127, .2); }
+.badge.folie { background: color-mix(in srgb, var(--folie) 16%, var(--bg)); color: var(--folie); }
+.badge.corruption { background: color-mix(in srgb, var(--corruption) 16%, var(--bg)); color: var(--corruption); }
+.badge.affliction { background: color-mix(in srgb, var(--folie) 10%, var(--bg)); color: var(--folie); }
+
+fieldset { border: 1px solid var(--bord); border-radius: 4px; margin: 0 0 10px; padding: 6px 8px 8px; }
+legend { font-weight: 600; font-size: 13px; }
+label { display: inline-flex; gap: 4px; align-items: center; margin: 3px 10px 3px 0; }
+label.large { display: flex; flex-direction: column; align-items: stretch; }
+input[type=number] { width: 70px; }
+input[type=text], input[type=search], textarea, select { font: inherit; color: inherit; background: var(--bouton); border: 1px solid var(--bord); border-radius: 3px; padding: 2px 4px; max-width: 100%; }
+textarea { width: 100%; }
+button { font: inherit; padding: 4px 10px; border: 1px solid var(--bord); background: var(--bouton); color: inherit; border-radius: 4px; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button.principal { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #e3a008; outline-offset: 1px; }
+.barre { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
+.avis { padding: 6px 8px; background: var(--avis); border-radius: 4px; }
+.formulaire { margin-top: 12px; padding-top: 8px; border-top: 2px solid var(--accent); }
+.champs { display: flex; flex-wrap: wrap; }
+.derives { margin: 0 0 8px; color: var(--doux); }
+
+.saisie-des { margin: 6px 0; padding: 6px 8px; background: rgba(127, 127, 127, .08); border-radius: 4px; }
+.saisie-des p { margin: 4px 0; }
+input.dice-inline { width: 64px; }
+/* Bouton « Lancer » à côté d'une case de dé : bouton secondaire compact, sur la même ligne que la case. */
+.bouton-lancer { padding: 2px 8px; }
+input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var(--alerte); }
+
+#biblio-listes h3 { margin-top: 12px; }
+#biblio-listes ul { margin: 0 0 8px; padding-left: 18px; }
+#biblio-listes li { padding: 2px 0; }
+#journal { list-style: none; margin: 0; padding: 0; max-height: 70vh; overflow: auto; font-size: 13px; }
+#journal li { padding: 3px 0; border-bottom: 1px dotted var(--bord); }
+#journal .r { color: var(--doux); font-size: 11px; }
+.j-round { font-weight: 600; background: rgba(127, 127, 127, .12); }
+.j-erreur { color: var(--alerte); font-style: italic; }
+.j-action { font-weight: 600; }
+.j-affliction { color: var(--folie); }
+.j-degats { color: var(--corruption); }
+
+@media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
