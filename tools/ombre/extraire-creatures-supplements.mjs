@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+/**
+ * Extracteur déterministe des fiches de créatures et PNJ des suppléments de
+ * « L'Ombre du Seigneur Démon » (lot O5e).
+ *
+ *   node tools/ombre/extraire-creatures-supplements.mjs <CODE>
+ *   node tools/ombre/extraire-creatures-supplements.mjs ALL     # les neuf livres
+ *   OMBRE_LIVRES=/chemin/vers/livres-brut node tools/ombre/extraire-creatures-supplements.mjs SEC
+ *
+ * Codes : VIC, SEC, ATL, CMP, AT2, ARC, EPR, TEM, NEC. Produit `ombre/donnees/bestiaire-<code>.js`
+ * (export `BESTIAIRE_<CODE>`), au même format que le livre de base (`bestiaire-ldb.js`, produit par
+ * `tools/ombre/extraire-creatures.mjs` dont ce script réutilise les fonctions de parsing).
+ *
+ * Le texte extrait du PDF du livre est lu dans le dossier pointé par OMBRE_LIVRES, sinon
+ * `tmp/ombre/livres-brut` du dépôt. Page imprimée = page PDF − décalage du livre (2 pour les livres
+ * reliés, 0 pour les trois aventures courtes EPR, TEM, NEC dont le pied de page imprime la page PDF).
+ *
+ * Un bloc de statistiques est repéré comme dans l'inventaire
+ * (`tools/ombre/inventaire-creatures-supplements.mjs`, qui produit la fixture de référence
+ * `tests/unit/ombre/fixtures/creatures-supplements.json`) : ligne de descripteur « … de Gabarit n »
+ * suivie d'une Défense et d'une Santé, nom en capitales au-dessus. Les véhicules (« (véhicule) »),
+ * la forme d'objet d'automate (VIC p. 22) et la Brume mémorielle (AT2 p. 145) n'ont pas de bloc de
+ * statistiques et ne figurent pas dans l'inventaire : ils ne sont pas extraits. VIC et EPR n'ont
+ * aucun bloc : leur fichier existe, la liste est vide.
+ *
+ * Variantes d'impression des suppléments, normalisées sur les lignes avant le parsing (chaque règle
+ * cite le livre et la page où elle a été constatée) :
+ *  - « Defense » sans accent (ATL p. 60) → « Défense » ; « Intelligence » pour Intellect (NEC p. 8)
+ *    → « Intellect » ; « Force10 » collé (SEC p. 95) → « Force 10 » ;
+ *  - césure de fin de ligne recollée (« poi- son » → « poison ») ;
+ *  - allonge « (mêlée + 1) » (NEC p. 8) → « (mêlée ; allonge +1) » ;
+ *  - armure « écaille de bronze » (NEC p. 11) → id de la table « ecailles » ;
+ *  - « Vitesse 10 Brisé. … » : trait collé après la Vitesse sans « ; » (ATL p. 60) → ligne à part ;
+ *  - en-têtes courants (titre du livre en tête de chaque page, ex. « Avis de tempête ») ignorés ;
+ *  - le caractère \b des lignes de nom est retiré (les marqueurs viennent de l'inventaire, pas du \b).
+ *
+ * Rien n'est inventé : ce que la fiche ne dit pas (ou ne chiffre pas, ex. Folie « 1d6 ») reste null
+ * ou vide. Autocontrôle : l'extracteur échoue bruyamment si les fiches produites ne correspondent
+ * pas exactement (nom, page) à la fixture de l'inventaire, ou si un sort de créature est inconnu du
+ * catalogue des sorts. Une table CORRECTIONS par livre (ci-dessous) documente les déplacements
+ * d'entrées entre fiches (pages à deux colonnes) ; chaque entrée cite la page imprimée et la raison.
+ */
+import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import path from 'node:path';
+import {
+  extraireFiches, serialiserBestiaire, construireLignes, decouperPages, classer, normaliserLigne, RE_SECTION
+} from './extraire-creatures.mjs';
+import { inventorier, LIVRES } from './inventaire-creatures-supplements.mjs';
+
+const REPO = fileURLToPath(new URL('../../', import.meta.url));
+
+// ---------------------------------------------------------------------------
+// Corrections par livre — pages à deux colonnes, lignes extraites hors ordre.
+// Chaque entrée cite la page imprimée et la raison (vérifiée sur le texte extrait).
+// ---------------------------------------------------------------------------
+
+const CORRECTIONS = {
+  VIC: [], SEC: [], ATL: [], CMP: [], AT2: [], ARC: [], EPR: [], TEM: [], NEC: []
+};
+
+// Sorts cités par les fiches de créatures des suppléments mais absents des catalogues de sorts
+// extraits (chaque entrée cite la ligne du texte du livre) : acceptés tels quels.
+const SORTS_HORS_CATALOGUE = {
+  SEC: [
+    'feerie|leurrer' // OSD_03…txt l. 4057, 4292, 4373 : « Féérie leurrer (4), disparition (2), … »
+  ]
+};
+
+// ---------------------------------------------------------------------------
+// Corpus
+// ---------------------------------------------------------------------------
+
+function trouverLivre(prefix) {
+  const env = process.env.OMBRE_LIVRES;
+  const candidats = [];
+  if (env) candidats.push(env);
+  candidats.push(path.join(REPO, 'tmp/ombre/livres-brut'));
+  for (const c of candidats) {
+    if (!existsSync(c)) continue;
+    if (statSync(c).isDirectory()) {
+      const f = readdirSync(c).find((n) => n.startsWith(prefix) && n.endsWith('.txt'));
+      if (f) return path.join(c, f);
+      continue;
+    }
+    if (path.basename(c).startsWith(prefix)) return c;
+  }
+  throw new Error(`Livre ${prefix}* introuvable — ni dans OMBRE_LIVRES ni dans ${path.join(REPO, 'tmp/ombre/livres-brut')}`);
+}
+
+/** Union des catalogues de sorts disponibles (livres de base et suppléments), pour l'autocontrôle. */
+async function catalogueSorts() {
+  const dir = fileURLToPath(new URL('../../ombre/donnees/', import.meta.url));
+  const out = [];
+  for (const f of readdirSync(dir).filter((n) => /^sorts-.*\.js$/.test(n)).sort()) {
+    const mod = await import(pathToFileURL(path.join(dir, f)).href);
+    for (const v of Object.values(mod)) if (Array.isArray(v) && v.length && v[0] && 'tradition' in v[0] && 'nom' in v[0]) out.push(...v);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// En-têtes courants (titre du livre en tête de chaque page) : premières lignes non vides
+// répétées sur au moins 5 pages, jamais recopiées.
+// ---------------------------------------------------------------------------
+
+export function enTetesCourants(pages) {
+  const compte = new Map();
+  for (const texte of Object.values(pages)) {
+    const nonVides = texte.split('\n').map(normaliserLigne).filter(Boolean);
+    for (const l of nonVides.slice(0, 2)) compte.set(l, (compte.get(l) || 0) + 1);
+  }
+  return new Set([...compte.entries()].filter(([, n]) => n >= 5).map(([l]) => l));
+}
+
+// ---------------------------------------------------------------------------
+// Adaptation des lignes des suppléments (variantes d'impression, voir l'en-tête du fichier)
+// ---------------------------------------------------------------------------
+
+const STATS_CLASSES = new Set(['diff', 'descripteur', 'perception', 'defense', 'attributs', 'vitesse', 'immunites']);
+// « Vulnérabilité au fer Un hobgobelin est… » : trait sans point (NEC p. 8), reconnu quand la ligne
+// suit une ligne de statistiques et précède une section ou un nouveau nom de fiche.
+const RE_TRAIT_SANS_POINT = /^([A-ZÀ-Þ«“][^.;]{1,59}?) ((?:Un|Une|Il|Elle|On|Cela|Quand|Si|Lorsqu|Le|La|Les|De|Des|Du|Son|Sa|Ses|L’|L')\s+\S.*)$/;
+
+export function adapterLignes(lignesBrutes) {
+  // suites collées au \b des lignes de nom (ex. « NOM\bDIFFICULTÉ 100 », ATL p. 73), avant retrait du \b
+  const suites = new Map();
+  lignesBrutes.forEach(({ l }, i) => {
+    if (!l.includes('\x08')) return;
+    const sansLettine = l.replace(/^([A-ZÀ-Þ])\x08(?=[A-ZÀ-Þ])/, '$1'); // lettrine « G\bRAND » (ARC p. 143)
+    const bs = sansLettine.indexOf('\x08');
+    if (bs >= 0) suites.set(i, sansLettine.slice(bs + 1).trim());
+  });
+  const out = [];
+  let prevCls = null;
+  for (let i = 0; i < lignesBrutes.length; i++) {
+    const { p, l } = lignesBrutes[i];
+    let x = l.replace(/\x08/g, ''); // le \b n'est plus un marqueur : les marqueurs viennent de l'inventaire
+    x = x
+      .replace(/Defense (?=\d)/g, 'Défense ') // ATL p. 60
+      .replace(/Intelligence (?=\d|—)/g, 'Intellect ') // NEC p. 8
+      .replace(/(Force|Agilité|Intellect|Volonté)(?=\d)/g, '$1 ') // SEC p. 95 « Force10 »
+      .replace(/([a-zà-ÿœæ])- ([a-zà-ÿœæ])/gi, '$1$2') // césure de fin de ligne
+      .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
+      .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
+      .replace(/, (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force \d|(?:Vitesse|Speed) \d|Immunit|Puissance \d))/g, ' '); // « Vitesse 12, Immunités… »
+    // trait collé après « Vitesse n » sans « ; » (ATL p. 60 « Vitesse 10 Brisé. … », SEC p. 96
+    // « Vitesse 12 Décalage. … ») → morceau séparé (séparateur \u0001, retiré au push)
+    x = x.replace(/((?:Vitesse|Speed) \d+) (?=(?!Immunit)[^;(\s])/g, '$1\u0001');
+    // fusions de lignes coupées par l'extraction (vérifiées sur le texte des livres) :
+    //  - césure après un mot de liaison : « … ; cumul de / Folie ; charmé, malade Se tortiller. … »
+    //    (SEC p. 95-96, 125-126) → la ligne suivante commence par une capitale et contient « ; » avant «. »
+    //  - attribut en début de ligne après une ligne de stats terminée par une virgule :
+    //    « … Intellect 12 (+2), / Volonté 13 (+3) Vitesse 12 » (SEC p. 48)
+    const dernier = out[out.length - 1];
+    if (dernier) {
+      const finPrev = (dernier.l.trim().split(/\s+/).pop() ?? '');
+      const cesure = /^(de|du|des|la|le|les|et|ou|à|au|aux|un|une|en|par|sur|sous|d’|l’)$/i.test(finPrev)
+        && /^[A-ZÀ-Þ]/.test(x) && (() => { const pnt = x.indexOf('.'); const ptv = x.indexOf(';'); return ptv >= 0 && (pnt < 0 || ptv < pnt); })();
+      const attrSuite = /,$/.test(dernier.l.trim()) && /^(?:Volonté|Agilité|Intellect|Force) (?:\d|—)/.test(x);
+      // césure avec tiret en fin de ligne : « …le familier régé- / nère 1 dégât. » (SEC p. 126)
+      const cesureTiret = /[a-zà-ÿœæ]-$/.test(dernier.l.trim()) && /^[a-zà-ÿœæ]/.test(x);
+      if (cesure || attrSuite) {
+        dernier.l = `${dernier.l} ${x}`.replace(/\s+/g, ' ').trim();
+        prevCls = classer(dernier.l, null);
+        continue;
+      }
+      if (cesureTiret) {
+        dernier.l = (dernier.l.trim().slice(0, -1) + x).replace(/\s+/g, ' ').trim();
+        prevCls = classer(dernier.l, null);
+        continue;
+      }
+    }
+    // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
+    if (prevCls && STATS_CLASSES.has(prevCls)) {
+      const next = lignesBrutes.slice(i + 1).find((y) => y.l);
+      if (next && (RE_SECTION.test(normaliserLigne(next.l.replace(/\x08/g, ''))) || next.l.includes('\x08'))) {
+        const mt = x.match(RE_TRAIT_SANS_POINT);
+        if (mt) x = `${mt[1]}. ${mt[2]}`;
+      }
+    }
+    const morceaux = x.split('\u0001');
+    morceaux.forEach((m, j) => out.push({ p, l: m, suite: j === 0 ? (suites.get(i) ?? '') : '' }));
+    prevCls = classer(morceaux[morceaux.length - 1], null);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Extraction d'un livre
+// ---------------------------------------------------------------------------
+
+/** Nom comparé à l'inventaire : capitales, apostrophe typographique, espaces simples (comme le test). */
+const cle = (s) => String(s).normalize('NFC').replace(/['‘]/g, '’').replace(/\s+/g, ' ').trim().toUpperCase();
+
+async function extraire(code) {
+  const livre = LIVRES[code];
+  const FICHIER = trouverLivre(livre.prefixe);
+  const texte = readFileSync(FICHIER, 'utf8');
+  const pages = decouperPages(texte);
+  const pageMax = Math.max(...Object.keys(pages).map(Number));
+  const entetes = enTetesCourants(pages);
+
+  const lignesBrutes = construireLignes(pages, 1, pageMax, (p, l) => entetes.has(l));
+  const lignes = adapterLignes(lignesBrutes);
+
+  // Blocs de statistiques de l'inventaire → marqueurs pour l'extracteur (nom en capitales, page du nom).
+  const { blocs } = inventorier(texte, lignes);
+  const marqueurs = blocs.map((b) => {
+    const dernierNom = b.nomLignes[b.nomLignes.length - 1];
+    return {
+      i: dernierNom.i,
+      p: b.nomLignes[0].p,
+      nom: b.nomCapitales,
+      suite: lignes[dernierNom.i]?.suite ?? ''
+    };
+  });
+
+  const { creatures, avertissements } = extraireFiches({
+    texte, sigle: code, offset: livre.decalage, pageDebut: 1, pageFin: pageMax,
+    lignes, marqueurs, corrections: CORRECTIONS[code] ?? [], garder: 'descripteur',
+    descripteurAvecEffroiSiParenthese: true, traitsColles: true, rattraperFichesCoupees: true, // variantes d'impression des suppléments
+    catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? []
+  });
+
+  // Autocontrôle : les fiches produites doivent correspondre exactement (nom, page) à la fixture
+  // de l'inventaire (tests/unit/ombre/fixtures/creatures-supplements.json).
+  const fixture = JSON.parse(readFileSync(new URL('../../tests/unit/ombre/fixtures/creatures-supplements.json', import.meta.url), 'utf8'));
+  const attendu = fixture.filter((e) => e.livre === code).map((e) => `${cle(e.nom)} @ p. ${e.page}`).sort();
+  const obtenu = creatures.map((c) => `${cle(c.nom)} @ p. ${c.source?.page}`).sort();
+  if (JSON.stringify(obtenu) !== JSON.stringify(attendu)) {
+    const manquants = attendu.filter((x) => !obtenu.includes(x));
+    const enTrop = obtenu.filter((x) => !attendu.includes(x));
+    throw new Error(`Extracteur ${code} : fiches différentes de l'inventaire\n  manquants : ${manquants.join(' ; ')}\n  en trop : ${enTrop.join(' ; ')}`);
+  }
+
+  const OUT = fileURLToPath(new URL(`../../ombre/donnees/bestiaire-${code.toLowerCase()}.js`, import.meta.url));
+  const contenu = serialiserBestiaire(creatures, {
+    commande: `node tools/ombre/extraire-creatures-supplements.mjs ${code}`,
+    sigle: code,
+    description: `Fiches de créatures et PNJ de ${livre.titre} (${code}), texte extrait de ${path.basename(FICHIER)}\n// (${creatures.length} fiches ; page imprimée = page PDF - ${livre.decalage}).`
+  });
+  writeFileSync(OUT, contenu, 'utf8');
+  console.log(`${code} : ${creatures.length} fiches -> ${OUT}`);
+  for (const a of avertissements) console.log('  ' + a);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+  const code = process.argv[2] || 'ALL';
+  if (code !== 'ALL' && !LIVRES[code]) {
+    console.error(`Livre inconnu : ${code} (attendu : ${Object.keys(LIVRES).join(', ')} ou ALL)`);
+    process.exit(1);
+  }
+  const codes = code === 'ALL' ? Object.keys(LIVRES) : [code];
+  for (const c of codes) await extraire(c);
+}

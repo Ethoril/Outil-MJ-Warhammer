@@ -39,17 +39,27 @@ export const LIVRES = {
 const norm = s => s.replace(/[   ]/g, ' ').replace(/[‑–]/g, '-').replace(/\s+/g, ' ').trim();
 const estCapitales = l => /[A-ZÀ-Þ]/.test(l) && !/[a-zà-ÿ]/.test(l.replace(/\bd[’']|\bl[’']/g, '')) && l.length <= 60;
 
-export function inventorier(texte) {
-  const morceaux = texte.split(/=== PAGE PDF (\d+) ===\n/);
-  const lignes = [];
-  for (let i = 1; i < morceaux.length; i += 2) {
-    const p = Number(morceaux[i]);
-    for (const brut of morceaux[i + 1].split('\n')) {
-      const l = norm(brut.replace(/\x08/g, ' \x08 ').replace(/\s*\x08\s*/g, '\x08'));
-      if (!l || l.includes('@') || /^\d+$/.test(l)) continue;
-      lignes.push({ p, l });
+/**
+ * Inventaire des blocs de statistiques d'un texte de livre.
+ * `lignesPredefinies` : lignes déjà normalisées [{ p, l }] ( construites par extraire-creatures.mjs,
+ * éventuellement adaptées) — sinon elles sont construites ici. Chaque bloc porte `nomLignes`
+ * (lignes du nom en capitales, avec leur index `i` dans `lignes`) : sert à fabriquer les marqueurs
+ * de l'extracteur de créatures des suppléments.
+ */
+export function inventorier(texte, lignesPredefinies = null) {
+  const lignes = lignesPredefinies ?? (() => {
+    const morceaux = texte.split(/=== PAGE PDF (\d+) ===\n/);
+    const out = [];
+    for (let i = 1; i < morceaux.length; i += 2) {
+      const p = Number(morceaux[i]);
+      for (const brut of morceaux[i + 1].split('\n')) {
+        const l = norm(brut.replace(/\x08/g, ' \x08 ').replace(/\s*\x08\s*/g, '\x08'));
+        if (!l || l.includes('@') || /^\d+$/.test(l)) continue;
+        out.push({ p, l });
+      }
     }
-  }
+    return out;
+  })();
   const blocs = [];
   for (let i = 0; i < lignes.length; i++) {
     const l = lignes[i].l.replace(/^.*\x08/, '');
@@ -64,22 +74,22 @@ export function inventorier(texte) {
     // nom : lignes en capitales au-dessus, en sautant DIFFICULTÉ, PRIX et les \b isolés
     const nomLignes = [];
     const avantBs = lignes[i].l.includes('\x08') ? nettoyerNom(lignes[i].l.split('\x08')[0]) : '';
-    if (avantBs && estCapitales(avantBs)) nomLignes.push({ p: lignes[i].p, l: avantBs });
+    if (avantBs && estCapitales(avantBs)) nomLignes.push({ p: lignes[i].p, l: avantBs, i });
     for (let j = i - 1; !nomLignes.length && j >= 0 && i - j <= 8; j--) {
       const c = nettoyerNom(lignes[j].l);
       if (!c) continue; // « DIFFICULTÉ 25 », « \b »… seuls
       if (!estCapitales(c)) break;
-      nomLignes.unshift({ p: lignes[j].p, l: c });
+      nomLignes.unshift({ p: lignes[j].p, l: c, i: j });
       // nom sur plusieurs lignes en capitales (« G\bRAND / SCARABÉE / CERF-VOLANT », ARC p. 143)
       for (let k = j - 1; k >= 0 && j - k < 3; k--) {
         const ck = nettoyerNom(lignes[k].l);
         if (!ck || !estCapitales(ck)) break;
-        nomLignes.unshift({ p: lignes[k].p, l: ck });
+        nomLignes.unshift({ p: lignes[k].p, l: ck, i: k });
       }
     }
     const nom = nomLignes.map(x => x.l).join(' ').trim();
     const pageNom = (nomLignes[0] ?? lignes[i]).p;
-    blocs.push({ nomCapitales: nom, pagePdf: pageNom, i, ligne: lignes[i].l });
+    blocs.push({ nomCapitales: nom, nomLignes, pagePdf: pageNom, i, ligne: lignes[i].l });
   }
   return { blocs, lignes };
 }
