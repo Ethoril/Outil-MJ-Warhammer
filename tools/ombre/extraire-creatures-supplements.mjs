@@ -37,6 +37,10 @@
  *  - lignes recollées avant le découpage : « DIFFICULTÉ » / « 100 » (ARC p. 143), « Folie 1d3 – » / « 1 ; … » (ATL p. 61) ;
  *  - attribut « Force – » (tiret demi-cadratin, SEC p. 91) → « Force — » ; « ACTION SPÉCIALE » au singulier (ARC p. 73) ;
  *    « Perception — » (ATL p. 58) et « Vitesse se déplace avec le kraken » (ARC p. 35) : valeur vide, phrase en note ;
+ *    « Perception — » seule sur sa ligne après une ligne de statistiques (AT2 p. 45, OSD_07…txt l. 1906) :
+ *    supprimée, la fiche continue (valeur vide) ;
+ *  - table imprimée au milieu d'une fiche en deux colonnes (« d6 Forme », Glacé, ARC p. 33, OSD_08…txt
+ *    l. 1399-1423) : gardée en une note, les lignes de la fiche rendues adjacentes (talent « Geler » lu entier) ;
  *  - point collé entre un nom d'entrée et son texte (« Transformation supérieure.Quand… », AT2 p. 100) ;
  *  - le caractère \b des lignes de nom est retiré (les marqueurs viennent de l'inventaire, pas du \b).
  *
@@ -58,7 +62,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, statSync } from '
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import {
-  extraireFiches, serialiserBestiaire, construireLignes, decouperPages, classer, normaliserLigne, RE_SECTION, RE_ATTAQUE
+  extraireFiches, serialiserBestiaire, construireLignes, decouperPages, classer, normaliserLigne, RE_SECTION, RE_ATTAQUE, RE_TRAIT
 } from './extraire-creatures.mjs';
 import { inventorier, LIVRES } from './inventaire-creatures-supplements.mjs';
 
@@ -102,12 +106,7 @@ const AJUSTEMENTS = {
       raison: 'p. 97 (OSD_03…txt l. 4318-4319, PDF 100) : « OPTIONS D’ATTAQUE Harpon en os (mêlée ou distance) +3 avec 1 avantage (1d6 / plus Moulinet sur un jet d’attaque 20+) Griffes (mêlée) +3 avec 1 avantage (2d3) » — en deux colonnes, la ligne « plus Moulinet sur un jet d’attaque 20+) » est au niveau de la ligne Griffes : le Moulinet sur 20+ s’applique aux Griffes (2d3), pas au Harpon (1d6).'
     }
   ], ATL: [], CMP: [], AT2: [], EPR: [], TEM: [], NEC: [],
-  ARC: [
-    {
-      page: 33, creature: 'Glacé', attaque: 'Griffe', ecarterTalents: ['Hybride', 'Bête avec des traits humains'],
-      raison: 'p. 33 (OSD_08…txt l. 1399, 1405, 1411, 1413, PDF 35) : la table « d6 Forme » est imprimée au milieu de la fiche en deux colonnes ; ses entrées « Hybride. … » (l. 1411) et « Bête avec des traits humains. … » (l. 1413) sont lues comme des talents de la Griffe (l. 1405 « Griffe (mêlée) +3 … (2d6 plus Geler) ») — elles n’appartiennent pas à la fiche, seule « Geler » (l. 1409) est un talent.'
-    }
-  ]
+  ARC: []
 };
 
 // Sorts cités par les fiches de créatures des suppléments mais absents des catalogues de sorts
@@ -254,7 +253,81 @@ const RE_TRAIT_SANS_POINT = /^([A-ZÀ-Þ«“][^.;]{1,59}?) ((?:Un|Une|Il|Elle|O
 /** Début d'une ligne d'attaque (« Nom (mêlée…) +n », éventuellement après « OPTIONS D’ATTAQUE »). */
 const RE_ATTAQUE_DEBUT = /^(?:OPTIONS D[’']ATTAQUE )?[A-ZÀ-Þ][^()]{1,40} \((?:mêlée|courte|moyenne|longue|extrême|portée)[^)]*\) [+\-–]?\d/;
 
-export function adapterLignes(lignesBrutes) {
+// ---------------------------------------------------------------------------
+// Table imprimée au milieu d'une fiche (mise en page à deux colonnes) : compactée en une note.
+// ---------------------------------------------------------------------------
+
+// « d6 Forme » : seule occurrence dans les livres des suppléments. La table est imprimée en deux
+// colonnes au milieu de la fiche du Glacé (ARC p. 33, OSD_08…txt l. 1399-1423, PDF 35) : ses entrées
+// (colonne de droite) sont intercalées entre les lignes de la fiche (colonne de gauche). Le livre la
+// présente comme une table : elle est gardée en une note (marqueur \u0003 en tête de ligne) et les lignes
+// de la fiche redeviennent adjacentes — le talent « Geler. … test de Force ou » (l. 1409) est recollé
+// à sa suite « être ralentie pendant 1 round… » (l. 1415) et lu entier.
+const RE_SUITE_VERBE = /^(?:être|avoir|subir|effectuer|pouvoir|devoir|aller|venir|faire) /i;
+const RE_CONJONCTION_FIN = /\s(?:ou|et|si|que)$/i;
+const estFini = t => /[.!?…]$/.test(t.trim())
+  || (/\)$/.test(t.trim()) && (t.match(/\(/g) ?? []).length <= (t.match(/\)/g) ?? []).length);
+
+/** Remplace la fenêtre de la table « d6 Forme » par la note suivie des seules lignes de la fiche. */
+function compacterTableMilieuDeFiche(lignes) {
+  const i0 = lignes.findIndex(x => x.l.trim() === 'd6 Forme');
+  if (i0 < 0) return lignes;
+  // délimite la fenêtre : jusqu'à la prose de la page (ligne en capitales, longue ou terminée), au
+  // marqueur suivant, à une ligne de statistiques, ou 30 lignes au plus (« Dragons », l. 1421, est un
+  // titre intercalé ; « Le plus grand exploit… », l. 1425, termine la fenêtre)
+  let j = i0 + 1;
+  const fenetre = [];
+  while (j < lignes.length && fenetre.length < 30) {
+    const l = lignes[j].l;
+    if (l.includes('\x08') || RE_LIGNE_STAT.test(l)) break;
+    // une ligne d'attaque est classée « prose » hors section (classer sans section) : ne pas confondre
+    // avec la prose de la page (« Griffe (mêlée) +3 … », l. 1405, est dans la fenêtre)
+    if (classer(l, null) === 'prose' && !RE_ATTAQUE_DEBUT.test(l) && /^[A-ZÀ-Þ]/.test(l) && (l.length > 20 || /[.!?…]$/.test(l))) break;
+    fenetre.push({ p: lignes[j].p, l });
+    j++;
+  }
+  if (!fenetre.length) return lignes;
+  // un trait cité par une attaque de la fenêtre appartient à la fiche (« Geler » cité par
+  // « Griffe (mêlée) … (2d6 plus Geler) », l. 1405 → l. 1409) ; les autres entrées sont la table
+  const attaques = fenetre.filter(w => RE_ATTAQUE_DEBUT.test(w.l)).map(w => w.l).join(' ');
+  const fiche = [], note = [];
+  let entreeTable = null;   // entrée de la table en cours de lecture
+  let ficheOuverte = null;  // dernière ligne de la fiche non terminée
+  for (const w of fenetre) {
+    const c = classer(w.l, null);
+    if (RE_SECTION.test(w.l) || RE_ATTAQUE_DEBUT.test(w.l)) { fiche.push(w); ficheOuverte = null; continue; }
+    if (c === 'trait') {
+      if (attaques.includes(w.l.match(RE_TRAIT)[1].trim())) {
+        fiche.push(w);
+        ficheOuverte = estFini(w.l) ? null : w;
+      } else {
+        entreeTable = w.l;
+        if (estFini(w.l)) { note.push(entreeTable); entreeTable = null; }
+      }
+      continue;
+    }
+    if (/^[a-zà-ÿœæ(«“]/.test(w.l)) { // suite en minuscule
+      // suite d'une ligne de la fiche ouverte se terminant par une conjonction, commençant par un verbe :
+      // « Geler. … test de Force ou » / « être ralentie pendant 1 round… » (l. 1409 → 1415) — et pas
+      // « Hybride. … comme un » / « hibou et un ours. » (l. 1411 → 1412, « hibou » n'est pas un verbe)
+      if (ficheOuverte && RE_CONJONCTION_FIN.test(ficheOuverte.l.trim()) && RE_SUITE_VERBE.test(w.l)) {
+        fiche.push(w);
+        ficheOuverte = estFini(w.l) ? null : w;
+        continue;
+      }
+      entreeTable = entreeTable ? `${entreeTable} ${w.l}` : w.l;
+      if (estFini(w.l)) { note.push(entreeTable); entreeTable = null; }
+      continue;
+    }
+    // titre intercalé entre les lignes de la table (ex. « Dragons », l. 1421) : ignoré
+  }
+  if (entreeTable) note.push(entreeTable);
+  const noteLigne = { p: lignes[i0].p, l: `\u0003d6 Forme : ${note.join(' ')}` };
+  return [...lignes.slice(0, i0), noteLigne, ...fiche, ...lignes.slice(j)];
+}
+
+export function adapterLignes(lignesBrutes0) {
+  const lignesBrutes = compacterTableMilieuDeFiche(lignesBrutes0); // table au milieu d'une fiche → note (ARC p. 33)
   // suites collées au \b des lignes de nom (ex. « NOM\bDIFFICULTÉ 100 », ATL p. 73), avant retrait du \b
   const suites = new Map();
   lignesBrutes.forEach(({ l }, i) => {
@@ -269,6 +342,10 @@ export function adapterLignes(lignesBrutes) {
     const { p, l } = lignesBrutes[i];
     let x = l.replace(/^([A-ZÀ-Þ])\x08\s*(?=[A-ZÀ-Þ])/, '$1').replace(/\x08/g, ''); // le \b n'est plus un marqueur : les marqueurs viennent de l'inventaire ; lettrine recollée (ARC p. 143)
     if (/^DIFFICULTÉ$/.test(x.trim())) continue; // « DIFFICULTÉ » sans chiffre, valeur seule sur la ligne suivante (ARC p. 143, OSD_08…txt l. 7644-7646 « DIFFICULTÉ / 100 ») : la ligne est un en-tête sans valeur
+    // « Perception — » seule sur sa ligne après une ligne de statistiques (AT2 p. 45, OSD_07…txt l. 1906,
+    // après le descripteur l. 1904) : valeur vide (perception reste null) ; la ligne ne doit pas couper
+    // la fiche (la règle « Perception — » en début de ligne suivie de la Défense, ATL p. 58, existe déjà)
+    if (prevCls && STATS_CLASSES.has(prevCls) && /^Perception —$/.test(x.trim())) continue;
     x = x
       .replace(/(\d) (?=\d)/g, '$1') // espace entre chiffres imprimée (ARC p. 30, 34, 35, 109 : « DIFFICULTÉ 1 000 », « Santé 1 000 ») → 1000
       .replace(/Defense (?=\d)/g, 'Défense ') // ATL p. 60

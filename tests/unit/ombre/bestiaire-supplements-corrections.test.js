@@ -516,3 +516,85 @@ test('ATL p. 165 : Lucian — la prose « Certaines des rumeurs concernant Lucia
   // OSD_04…txt l. 4874-4876
   assert.deepEqual(noms(c.finDuRound), ['Brûlé par le soleil'], 'fin du round');
 });
+
+test('AT2 p. 45 : Apparition — « Perception — » seule sur sa ligne (l. 1906) ne coupe pas la fiche : Défense, Vitesse, immunités et traits lus',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'APPARITION', 45);
+    assert.ok(c, 'Apparition p. 45 absente');
+    // OSD_07…txt l. 1906 « Perception — » (valeur vide), l. 1908 « Défense 10 ; Santé — ; Folie — ; Corruption — »,
+    // l. 1910 « Force —, Agilité —, Intellect —, Volonté — », l. 1912 « Vitesse 10 », l. 1914 « Immunités dégâts ; Folie ; afflictions »,
+    // l. 1916 « Insubstantiel. … », l. 1918 « Répétition du passé. … »
+    assert.equal(c.perception, null, 'perception');
+    assert.equal(c.defense, 10, 'défense');
+    assert.equal(c.sante, null, 'santé');
+    assert.equal(c.folie, null, 'folie');
+    assert.equal(c.corruption, null, 'corruption');
+    assert.deepEqual(c.attributs, { force: null, agilite: null, intellect: null, volonte: null }, 'attributs');
+    assert.equal(c.vitesse, 10, 'vitesse');
+    assert.deepEqual(c.immunites, { degats: ['dégâts'], afflictions: [], autres: ['Folie', 'afflictions'] }, 'immunités');
+    assert.deepEqual(noms(c.traits), ['Insubstantiel', 'Répétition du passé'], 'traits');
+    assert.ok(c.traits[0].texte.endsWith('en ce qui concerne le déplacement.'), `texte Insubstantiel : …${c.traits[0].texte.slice(-50)}`);
+    assert.ok(c.traits[1].texte.endsWith('dans son environnement.'), `texte Répétition du passé : …${c.traits[1].texte.slice(-50)}`);
+    assert.deepEqual(noms(c.finDuRound), ['Lien nocturne'], 'fin du round');
+  });
+
+test('ARC p. 78 : Grand Planétaire — « Espace 5x5 » (l. 3317) en note ne coupe pas la fiche : attributs, immunités, traits « Activation » et « Lumière démoniaque » (suite imprimée page suivante)',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'GRAND PLANÉTAIRE', 78);
+    assert.ok(c, 'Grand Planétaire p. 78 absent');
+    // OSD_08…txt l. 3317 « Espace 5x5 », l. 3318 « Force 0 (–10), Agilité 0 (–10), Intellect —, Volonté — »,
+    // l. 3319 « Immunités afflictions ; jets d’attaque contre l’Intellect, la Volonté et la Perception ; effets permettant des tests d’Intellect, de Volonté et de Perception »,
+    // l. 3320 « Activation. … », l. 3321 « Lumière démoniaque. … » + l. 3329 (PDF 81) « de rang 5 ou supérieur… »
+    assert.equal(c.defense, 5, 'défense');
+    assert.equal(c.sante, 100, 'santé');
+    assert.deepEqual(c.attributs, { force: 0, agilite: 0, intellect: null, volonte: null }, 'attributs');
+    assert.deepEqual(c.immunites, {
+      degats: [],
+      afflictions: [],
+      autres: ['afflictions', 'jets d’attaque contre l’Intellect', 'la Volonté', 'la Perception',
+        'effets permettant des tests d’Intellect', 'de Volonté', 'de Perception']
+    }, 'immunités');
+    assert.match(c.notes ?? '', /Espace 5x5/, '« Espace 5x5 » en note');
+    assert.deepEqual(noms(c.traits), ['Activation', 'Lumière démoniaque'], 'traits');
+    assert.ok(c.traits[0].texte.endsWith('stupéfaite pendant 1 min.'), `texte Activation : …${c.traits[0].texte.slice(-50)}`);
+    assert.ok(c.traits[1].texte.includes('de rang 5 ou supérieur'), 'suite de « Lumière démoniaque » recollée (page suivante)');
+    assert.ok(c.traits[1].texte.endsWith('aucune autre créature à attaquer.'), `texte Lumière démoniaque : …${c.traits[1].texte.slice(-60)}`);
+  });
+
+test('ARC p. 33 : Glacé — « Forme monstrueuse » en note, traits lus, table « d6 Forme » imprimée au milieu de la fiche gardée en note, talent « Geler » lu entier',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'GLACÉ', 33);
+    assert.ok(c, 'Glacé p. 33 absent');
+    // OSD_08…txt l. 1393 « Forme monstrueuse », l. 1395-1397 traits, l. 1399-1423 table « d6 Forme » imprimée en deux
+    // colonnes au milieu de la fiche, l. 1405 « Griffe (mêlée) +3 … (2d6 plus Geler) », l. 1409 « Geler. … test de
+    // Force ou » + l. 1415 « être ralentie pendant 1 round… » (intercalées avec la table)
+    assert.deepEqual(noms(c.traits), ['Arpenteur des glaces', 'Vulnérabilité au feu', 'Nés de la neige, retour à la neige'], 'traits');
+    assert.equal(c.traits[0].texte, 'Un glacé ignore les effets des terrains difficiles constitués de glace et de neige.', 'texte Arpenteur des glaces');
+    assert.match(c.notes ?? '', /Forme monstrueuse/, '« Forme monstrueuse » en note');
+    assert.match(c.notes ?? '', /d6 Forme : /, 'table « d6 Forme » en note');
+    assert.match(c.notes ?? '', /Bête plausible\./, 'entrée de la table en note');
+    assert.deepEqual(attaquesDe(c), [
+      A('Griffe', 'melee', null, 3, 1, '2d6 plus Geler', { talents: ['Geler'] })
+    ], 'attaque Griffe');
+    const geler = c.attaques[0].talents[0];
+    assert.ok(geler.texte.includes('test de Force ou être ralentie pendant 1 round.'), `suite de « Geler » recollée : …${geler.texte.slice(-80)}`);
+    assert.ok(geler.texte.endsWith('1d6 dégâts supplémentaires.'), `texte Geler complet : …${geler.texte.slice(-60)}`);
+  });
+
+test('ARC p. 113 : Ombre — la prose de la page suivante (« dans une bulle de force magique… », l. 5766) n’est pas collée aux immunités, « ralenti » lu, traits « Intangible » et « Se fondre avec la nuit » récupérés',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'OMBRE', 113);
+    assert.ok(c, 'Ombre p. 113 absente');
+    // OSD_08…txt l. 5756 « Immunités dégâts du froid, des maladies, du feu et du poison ; cumul de Folie ; endormi, … ralenti »
+    // (dernière ligne de la PDF 115), l. 5766 « dans une bulle de force magique… » (prose, PDF 116),
+    // l. 5772 « Intangible. … », l. 5773 « Se fondre avec la nuit. … »
+    assert.deepEqual(c.immunites, {
+      degats: ['froid', 'maladies', 'feu', 'poison'],
+      afflictions: ['endormi', 'aveugle', 'assourdi', 'malade', 'fatigue', 'immobilise', 'empoisonne', 'ralenti'],
+      autres: ['cumul de Folie']
+    }, 'immunités');
+    assert.deepEqual(noms(c.traits), ['Intangible', 'Se fondre avec la nuit'], 'traits');
+    assert.ok(c.traits[0].texte.endsWith('ignorent les effets des terrains difficiles.'), `texte Intangible : …${c.traits[0].texte.slice(-50)}`);
+    assert.ok(c.traits[1].texte.endsWith('par les ombres ou les ténèbres.'), `texte Se fondre avec la nuit : …${c.traits[1].texte.slice(-50)}`);
+    assert.deepEqual(noms(c.finDuRound), ['Brûlé par le soleil'], 'fin du round');
+  });

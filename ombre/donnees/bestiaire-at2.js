@@ -579,7 +579,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 15
-    }
+    },
+    "notes": "Les 300 Chaînes"
   },
   {
     "nom": "Chaîne",
@@ -1154,7 +1155,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 40
     },
-    "notes": "Folie : 1d3-1"
+    "notes": "Folie : 1d3-1 ; L’abbaye du Soleil couchant"
   },
   {
     "nom": "Disciple Radieux",
@@ -1234,7 +1235,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "gabarit": "1",
     "perception": null,
     "sens": [],
-    "defense": null,
+    "defense": 10,
     "armure": null,
     "bouclier": 0,
     "sante": null,
@@ -1246,13 +1247,28 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "intellect": null,
       "volonte": null
     },
-    "vitesse": null,
+    "vitesse": 10,
     "deplacements": [],
     "immunites": {
-      "degats": [],
-      "afflictions": []
+      "degats": [
+        "dégâts"
+      ],
+      "afflictions": [],
+      "autres": [
+        "Folie",
+        "afflictions"
+      ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Insubstantiel",
+        "texte": "Une apparition peut traverser des créatures et des objets solides. Elle ignore les effets des terrains difficiles en ce qui concerne le déplacement."
+      },
+      {
+        "nom": "Répétition du passé",
+        "texte": "Une apparition répète les mêmes tâches qu’elle accomplissait de son vivant. Elle ne peut pas détecter la présence des créatures autres que des esprits ni remarquer des changements dans son environnement."
+      }
+    ],
     "attaques": [],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
@@ -1448,7 +1464,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 46
     },
-    "notes": "Magie : Mort voir le Compagnon du Seigneur Démon"
+    "notes": "Magie : Mort voir le Compagnon du Seigneur Démon ; VÊTEMENT DU NÉCROMANCIEN"
   },
   {
     "nom": "Consort Yerath",
@@ -2034,7 +2050,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 72
-    }
+    },
+    "notes": "Sorts issus d’autres suppléments"
   },
   {
     "nom": "Compagnie des Cultes",
@@ -3028,7 +3045,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 129
     },
-    "notes": "Défense : plate"
+    "notes": "Défense : plate ; Reliques"
   },
   {
     "nom": "Anri, le Prince des Fléaux",
@@ -3297,7 +3314,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 131
-    }
+    },
+    "notes": "Reliques"
   },
   {
     "nom": "Le Non-né",

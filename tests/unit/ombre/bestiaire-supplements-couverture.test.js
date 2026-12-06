@@ -8,8 +8,16 @@
 // de la ligne du nom en capitales (blocs repérés par l'inventaire, `tools/ombre/inventaire-creatures-
 // supplements.mjs`) jusqu'à la première ligne qui n'est ni une statistique, ni un en-tête de section, ni une
 // entrée « Nom. texte », ni une attaque, ni un sort, ni une suite en minuscule — ou jusqu'au nom du bloc
-// suivant. Pieds de page (numéro, filigrane) et titres courants (première ligne répétée en tête de page)
-// sont sautés : un bloc continue par-dessus un saut de page.
+// suivant. Une ligne de statistique à valeur non chiffrée (« Perception — », Apparition AT2 p. 45) compte.
+// Un titre court sans ponctuation ne termine le bloc que si la fiche ne continue pas juste après (« Espace
+// 5x5 » avant les attributs, ARC p. 78 ; « Forme monstrueuse » avant les traits, ARC p. 33), et le bloc se
+// rouvre sur toute ligne qui lui appartient encore imprimée plus loin (statistique, section, attaque, ou
+// entrée nommant la créature : traits de l'Ombre imprimés après la prose, ARC p. 113). Pieds de page (numéro,
+// filigrane) et titres courants (première ligne répétée en tête de page) sont sautés : un bloc continue
+// par-dessus un saut de page, et une suite en minuscule en tête de page suivante continue une entrée dont la
+// dernière ligne imprimée n’est pas terminée (Gunyain, SEC p. 82). Les textes d’aventure qui nomment la
+// créature après la fin de sa fiche (conclusion d’aventure, encadré d’artefact, table de rencontres) ne font
+// pas partie du bloc : ils sont déclarés dans EXCLUSIONS.
 //
 // Comparaison : lettres et chiffres seuls (minuscules, sans accents ; espaces, ponctuation et césures
 // ignorées). Chaque champ de la fiche (textes, noms, valeurs chiffrées précédées de leur libellé) est
@@ -36,7 +44,8 @@ for (const code of CODES) {
 
 // ---------------------------------------------------------------------------
 // Exclusions : lignes d'un bloc qui n'appartiennent pas à sa fiche. Clé « CODE l. <ligne du fichier
-// texte> » ; `debut` = début de la ligne imprimée (garde-fou si le texte change) ; `raison` justifiée.
+// texte> », ou « CODE l. <début>-<fin> » pour une plage ; `debut` = début de la première ligne imprimée
+// (garde-fou si le texte change) ; `raison` justifiée.
 // ---------------------------------------------------------------------------
 const EXCLUSIONS = [
   { cle: 'ARC l. 7915', debut: 'Représailles brûlantes.',
@@ -48,7 +57,21 @@ const EXCLUSIONS = [
   { cle: 'SEC l. 5730', debut: 'TÊTE DE SERPENT',
     raison: 'p. 124 : sous-titre de l’encadré de la Chimère ; les options d’attaque de la tête qui suivent sont lues dans la fiche' },
   { cle: 'AT2 l. 7016', debut: 'Puissance 2',
-    raison: 'p. 172 : « Puissance 2 » imprimée seule après la Vitesse puis répétée en tête de la MAGIE (l. 7032 « Puissance 2 Télépathie… ») ; la fiche la porte une fois' }
+    raison: 'p. 172 : « Puissance 2 » imprimée seule après la Vitesse puis répétée en tête de la MAGIE (l. 7032 « Puissance 2 Télépathie… ») ; la fiche la porte une fois' },
+  { cle: 'CMP l. 7528-7529', debut: 'Le dieu du lac.',
+    raison: 'PDF 168 : « Le dieu du lac. Makra n’est pas à prendre à la légère… » et « Deuilcreux. Les événements de cette aventure… » : conclusion de l’aventure (p. 166), prose et non la fiche du Makra' },
+  { cle: 'ARC l. 3247-3257', debut: 'Malédiction du Roi Squelette.',
+    raison: 'PDF 78-79 : « Malédiction du Roi Squelette. Quand vous vous coiffez du casque… », « Faveur… », « Vision des ténèbres… », « Fureur… » : encadré de l’artefact Casque du crâne (adresse au porteur), pas la fiche du Ravageur' },
+  { cle: 'ARC l. 8608-8624', debut: 'Croisés.',
+    raison: 'PDF 165-166 : table des rencontres du « jour trois » (« Croisés. Un groupe de 1d3 croisés, Matthias Reems y compris… », « Morts-vivants… », « Bûcher funéraire… », « Quarantaine… », « Pillage… », « La disparition de père Mayhew… ») : texte d’aventure, pas la fiche' },
+  { cle: 'ARC l. 1677-1678', debut: 'Vitesse 10 ; nageur',
+    raison: 'PDF 38 : « Vitesse 10 ; nageur Résistance au froid. Un serpent de mer subit la moitié des dégâts du froid. » : variante du Serpent de mer imprimée dans la colonne du Ver blanc, hors inventaire (pas une fiche)' },
+  { cle: 'ARC l. 7665-7692', debut: 'Un grand scarabée',
+    raison: 'PDF 145 : second bloc « SCARABÉE CERF-VOLANT MORT-VIVANT (véhicule) » (« Défense 18 ; Santé 100 », « Force 16… », « OPTIONS D’ATTAQUE Cornes… », « Double attaque. Le conducteur… ») : véhicule hors inventaire, pas une fiche de créature' },
+  { cle: 'TEM l. 231-232', debut: 'Régénération.',
+    raison: 'PDF 6 : « Régénération. La créature charmée guérit de 1d6 dégâts… », « Accès de violence… » : dons accordés par l’artefact Cœur de glace (p. 6) ; la fiche retient le texte de la p. 5 (« Qui guérit… »)' },
+  { cle: 'ARC l. 4021', debut: 'Caractéristique Santé +7',
+    raison: 'PDF 92 : colonne de gauche de l’encadré « Expert homours de niveau 4 » (règles pour PJ) ; la colonne de droite (« Prise de fer. Un homours peut… ») est, elle, dans la fiche' }
 ];
 
 // Rattachements : pages à deux colonnes, lignes imprimées dans le bloc d'une fiche mais qui décrivent une
@@ -74,7 +97,19 @@ const RATTACHEMENTS = [
   { cle: 'ARC l. 4126-4128', vers: 'VARG CHASSEUR', page: 92,
     raison: 'PDF 94 : « au maximum. La cible est marquée par le varg… », « Folle poursuite. … », « Morsure vicieuse. … » : fin des ACTIONS SPÉCIALES du varg chasseur (« Marque du chasseur. … à portée moyenne », l. 4145) imprimée avant elles, après le trait du bloc' },
   { cle: 'ARC l. 7795-7801', vers: 'LAMIE', page: 144,
-    raison: 'PDF 146 : MAGIE (Enchantement, Illusion) puis « Récupération épique. La lamie… » et « Adversaire épique. … de la lamie » imprimés après la Momie, deuxième colonne de la Lamie' }
+    raison: 'PDF 146 : MAGIE (Enchantement, Illusion) puis « Récupération épique. La lamie… » et « Adversaire épique. … de la lamie » imprimés après la Momie, deuxième colonne de la Lamie' },
+  { cle: 'CMP l. 3166-3168', vers: 'BRUTE VISQUEUSE', page: 51,
+    raison: 'PDF 53 : « Attaque frénétique. La brute visqueuse attaque deux cibles… » et « Projection de pollen. Si la brute visqueuse n’a pas subi de dégât de feu… » imprimées dans la colonne du Brownie, deuxième colonne de la Brute visqueuse' },
+  { cle: 'ARC l. 1147-1149', vers: 'EINHERJAR', page: 28,
+    raison: 'PDF 30 : « Hache de bataille (mêlée) +4 avec 2 avantages (2d6 + 2 plus 1d6… sur 20+) », « Grand bouclier (mêlée) +4… », « Expert du combat. Quand un einherjar utilise une action pour attaquer… » imprimés dans la colonne du Draugr, bloc de l’Einherjar' },
+  { cle: 'ARC l. 1318-1320', vers: 'GÉNIE DES GLACES', page: 31,
+    raison: 'PDF 33 : « Poing (mêlée) +7 (6d6) ; le génie effectue son jet d’attaque avec 1 avantage si la cible est en contact avec de la neige ou de la glace », « FIN DU ROUND Présence réfrigérante. Des ondes de froid mortel irradient… » imprimés dans la colonne du Géant des montagnes, bloc du Génie des glaces' },
+  { cle: 'ARC l. 1807', vers: 'JOTUN', page: 38,
+    raison: 'PDF 40 : « OPTIONS D’ATTAQUE Hache de bataille (mêlée) +4 avec 1 avantage (2d6 + 2) Grand bouclier (mêlée) +4 avec 1 avantage (1d6) » imprimé dans la colonne de l’Enfant de l’hiver, bloc du Jotun (l. 1809-1814 sont l’encadré du PNJ Trow, hors bloc)' },
+  { cle: 'ARC l. 1816-1817', vers: 'JOTUN', page: 38,
+    raison: 'PDF 40 : « ACTIONS SPÉCIALES » et « Reprendre votre souffle. Le jotun peut utiliser une action ou une action déclenchée à son tour pour soigner 5 dégâts… » imprimés dans la colonne de l’Enfant de l’hiver, bloc du Jotun' },
+  { cle: 'ARC l. 7596-7600', vers: 'ESSEULÉ', page: 142,
+    raison: 'PDF 144 : « Bâton (mêlée) +4 avec 1 avantage (2d6+1) », « Griffes (mêlée) +4 avec 1 avantage (1d6+1) », « Sceau de mort. L’esseulé frappe son bâton sur le sol… », « Lamentation. L’esseulé hurle… » imprimés dans la colonne du Diable de poussière, bloc de l’Esseulé' }
 ];
 
 // ---------------------------------------------------------------------------
@@ -127,13 +162,33 @@ function lireLivre(code) {
 }
 
 const RE_SECTION = /^(OPTIONS D.ATTAQUE|ATTAQUES SPÉCIALES|ACTIONS SPÉCIALES|MAGIE|FIN DU ROUND)\b/;
-const RE_STAT = /^(?:DIFFICULTÉ|Perception \d|D[ée]fense \d|Santé|Folie|Corruption|Force|Agilité|Intellect|Intelligence|Volonté|Vitesse|Speed|Immunit|Puissance \d|Gabarit \d)/;
+// valeur « — » (non chiffrée) acceptée : « Perception — » seul sur sa ligne (Apparition, AT2 p. 45)
+const RE_STAT = /^(?:DIFFICULTÉ|Perception (?:\d|—)|D[ée]fense (?:\d|—)|Santé|Folie|Corruption|Force|Agilité|Intellect|Intelligence|Volonté|Vitesse|Speed|Immunit|Puissance (?:\d|—)|Gabarit (?:\d|—))/;
+// stat « stricte » (libellé chiffré ou « — ») : seule une telle ligne rouvre un bloc fermé —
+// attributs et immunités compris (« Espace 5x5 » puis « Force 0 (–10), Agilité 0 (–10)… » et
+// « Immunités afflictions ; … », Grand Planétaire, ARC p. 78, OSD_08…txt l. 3317-3319)
+const RE_STAT_STRICT = /^(?:Perception|D[ée]fense|(?:Vitesse|Speed)|Puissance|Gabarit|Force|Agilité|Intellect|Intelligence|Volonté|Immunit) (?:\d|—)/;
 // entrée « Nom. texte » : nom de six mots au plus (« Certaines des rumeurs concernant Lucian sont vraies. »
 // est une phrase de l'aventure, ATL p. 165)
 const RE_ENTREE = /^(?=[A-ZÀ-Þ«“])(?:[^.;\s]+ ){0,5}[^.;\s]+\.\s?\S/;
 const RE_ATTAQUE = /^[^()]{1,60}(?:\([^)]*\)\s*)+[+\-–]\s?\d/;
 
-/** Lignes du bloc de statistiques de chaque bloc de l'inventaire (index dans `lignes`). */
+/** Lignes du bloc de statistiques de chaque bloc de l'inventaire (index dans `lignes`). Le bloc est « actif »
+ * de la ligne du nom jusqu'à la prose qui le termine ; il se rouvre ensuite sur toute ligne qui lui appartient
+ * encore, imprimée plus loin dans la page (deux colonnes) : une statistique, une section, une attaque, ou une
+ * entrée « Nom. texte » qui nomme la créature (traits imprimés après la prose de la page : « Intangible. …
+ * contre les ombres… », Ombre, ARC p. 113). */
+const STOPWORDS_NOM = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'à', 'au', 'aux', 'dans', 'en', 'sur', 'sous', 'par']);
+const motsSignificatifs = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/([a-zA-Z])[-‐‑](?=[a-zA-Z])/g, '$1').toLowerCase()
+  .replace(/œ/g, 'oe').replace(/æ/g, 'ae')
+  .split(/[^a-z0-9]+/).filter(w => w.length >= 5 && !STOPWORDS_NOM.has(w));
+/** Une ligne nomme la créature si un de ses mots commence par son plus long mot significatif. */
+const nommeCreature = (l, nom) => {
+  const cle = motsSignificatifs(nom).sort((a, b) => b.length - a.length)[0];
+  if (!cle) return false;
+  return String(l).split(/\s+/).some(w => serrer(w).startsWith(cle));
+};
+
 function lignesDesBlocs({ lignes, blocs, courants }) {
   const estCourant = x => courants.has(x.p + '|' + x.l);
   return blocs.map((b, k) => {
@@ -155,23 +210,50 @@ function lignesDesBlocs({ lignes, blocs, courants }) {
     const ouvertes = t => (t.match(/\(/g) ?? []).length - (t.match(/\)/g) ?? []).length;
     const fini = i => /[.!?…]$/.test(lignes[i].l) || (/\)$/.test(lignes[i].l) && ouvertes(lignes[i].l) <= 0);
     let enListe = false; // liste à puces après « … suivants : » (Transformation supérieure, AT2 p. 100)
+    let actif = true; // bloc ouvert ; la prose le ferme, une ligne de la fiche le rouvre
+    let pCoupe = lignes[debut]?.p ?? 0; // page de la dernière coupure (la réouverture reste dans la page suivante)
     for (let i = debut; i < finMax; i++) {
       if (estCourant(lignes[i])) continue;
       const l = lignes[i].l.replace(/\x08/g, ' ').trim();
       if (i <= b.i) { out.push(i); continue; } // nom, DIFFICULTÉ, descripteur
       let g = genre(l);
+      if (!actif) {
+        // hors du bloc : on ne rouvre que sur une ligne qui appartient à la fiche, imprimée dans la page
+        // de la coupure ou la suivante (deux colonnes) : section, attaque, statistique stricte, ou entrée
+        // qui nomme la créature (« Intangible. … contre les ombres… », Ombre, ARC p. 113)
+        if (lignes[i].p <= pCoupe + 1
+          && (g === 'section' || g === 'attaque' || RE_STAT_STRICT.test(l) || (g === 'entree' && nommeCreature(l, b.nomCapitales)))) actif = true;
+        else continue;
+      }
       if (g === 'section') section = l.match(RE_SECTION)[1];
       // suite en minuscule après une ligne terminée : prose de la page (le bloc est fini), sauf dans une liste
       if (out.length && /:$/.test(lignes[out[out.length - 1]].l)) enListe = true;
       else if (g !== 'suite') enListe = false;
+      // une suite imprimée en tête de la page suivante est la prose de la page précédente, pas du bloc —
+      // sauf si la dernière ligne gardée du bloc n’est pas terminée : la suite en est alors la continuation
+      // (« Dévorer les damnés. … ou devient / folle en raison de points de Folie cumulés… », Gunyain, SEC p. 82,
+      // OSD_03…txt l. 3544 → 3550). Une ligne de statistiques sans entrée « Nom. » ouverte ne se poursuit pas
+      // en tête de page suivante : la suite est alors la prose de la page (« dans une bulle de force magique… »
+      // après la ligne Immunités de l’Ombre, ARC p. 113, OSD_08…txt l. 5756 → 5766, PDF 116)
+      const statSansEntree = out.length && genre(lignes[out[out.length - 1]].l) === 'stat'
+        && !/[A-ZÀ-Þ«“][^.;]{1,59}\. /.test(lignes[out[out.length - 1]].l);
+      if (g === 'suite' && lignes[i].p !== lignes[i - 1]?.p
+        && (!out.length || fini(out[out.length - 1]) || statSansEntree)) g = 'prose';
       if (g === 'suite' && !enListe && out.length && fini(out[out.length - 1]) && !/^\(/.test(l)) g = 'prose';
       if (g === 'prose') {
         // sous-titre en capitales dans le bloc (« TÊTE DE LION », Chimère, SEC p. 124) : gardé
         // s'il est suivi de statistiques ou d'une section (« VÊTEMENT DU NÉCROMANCIEN », AT2 p. 46, suivi de prose, finit le bloc)
         const suivante = lignes.slice(i + 1, finMax).find(x => !estCourant(x));
         if (/^[A-ZÀ-ÞŒ’' ,\-]{3,}$/.test(l) && suivante && genre(suivante.l) !== 'prose') { out.push(i); continue; }
-        // titre (ligne courte sans ponctuation finale : « Fées mineures », « Trolls ») : fin du bloc
-        if (l.length < 60 && !/[.!?…:;,)]$/.test(l)) break;
+        // titre (ligne courte sans ponctuation finale : « Fées mineures », « Trolls ») : fin du bloc —
+        // sauf si la fiche continue juste après, sur la même page (« Espace 5x5 » avant les attributs,
+        // ARC p. 78 ; « Forme monstrueuse » avant les traits, ARC p. 33) : le titre est gardé
+        if (l.length < 60 && !/[.!?…:;,)]$/.test(l)) {
+          const gS = suivante ? genre(suivante.l) : null;
+          if (suivante && suivante.p === lignes[i].p
+            && (gS === 'section' || RE_STAT_STRICT.test(suivante.l) || (gS === 'entree' && nommeCreature(suivante.l, b.nomCapitales)))) { out.push(i); continue; }
+          pCoupe = lignes[i].p; actif = false; continue;
+        }
         // paragraphe d'une entrée commençant par une capitale : gardé s'il précède une section (autres paragraphes
         // ou suites en minuscule entre les deux, quatre lignes au plus, sans titre : « En tant qu’objet, Hérisse… »,
         // AT2 p. 10 ; « Sur un résultat de 1 à 3… », ARC p. 72)
@@ -184,7 +266,7 @@ function lignesDesBlocs({ lignes, blocs, courants }) {
           j++; vu++;
         }
         if (/^[A-ZÀ-Þ]/.test(l) && j < finMax && genre(lignes[j].l) === 'section') { out.push(i); continue; }
-        break;
+        pCoupe = lignes[i].p; actif = false; continue;
       }
       out.push(i);
     }
@@ -399,7 +481,13 @@ function analyser() {
       for (const [i, morceaux] of restes(f)) {
         const x = livre.lignes[i];
         const id = `${code} l. ${x.n}`;
-        const ex = EXCLUSIONS.find(e => e.cle === id && x.l.replace(/\x08/g, ' ').startsWith(e.debut));
+        const ex = EXCLUSIONS.find(e => {
+          const m = e.cle.match(/^(\S+) l\. (\d+)(?:-(\d+))?$/);
+          if (!m || m[1] !== code) return false;
+          const de = Number(m[2]), a = Number(m[3] ?? m[2]);
+          if (x.n < de || x.n > a) return false;
+          return x.n > de || x.l.replace(/\x08/g, ' ').startsWith(e.debut);
+        });
         if (ex) { exclusionsUtilisees.add(ex.cle); continue; }
         nonCouvertes.push(`${code} ${c.nom} p. ${c.source.page} — ${id} (PDF ${x.p}) : « ${x.l.slice(0, 90)} » — reste : ${morceaux.join(' | ').slice(0, 120)}`);
       }

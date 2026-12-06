@@ -710,7 +710,20 @@ export const BESTIAIRE_ARC = Object.freeze(
         "cumul de Folie"
       ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Arpenteur des glaces",
+        "texte": "Un glacé ignore les effets des terrains difficiles constitués de glace et de neige."
+      },
+      {
+        "nom": "Vulnérabilité au feu",
+        "texte": "Un glacé subit le double des dégâts du feu et de la chaleur."
+      },
+      {
+        "nom": "Nés de la neige, retour à la neige",
+        "texte": "Quand un glacé est neutralisé, il se désagrège en un tas de neige qui recouvre l’espace qu’il occupait."
+      }
+    ],
     "attaques": [
       {
         "nom": "Griffe",
@@ -721,13 +734,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         "degats": "2d6 plus Geler",
         "extra20": null,
         "allonge": 0,
-        "notes": "ou 2 avantages contre une cible effrayée",
-        "talents": [
-          {
-            "nom": "Geler",
-            "texte": "Une cible vivante doit réussir un test de Force ou"
-          }
-        ]
+        "notes": "ou 2 avantages contre une cible effrayée"
       }
     ],
     "attaquesSpeciales": [],
@@ -739,7 +746,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 33
-    }
+    },
+    "notes": "Forme monstrueuse ; d6 Forme : Bête plausible. La forme du monstre pourrait exis- 1 ter naturellement dans le monde, même si ce n’est"
   },
   {
     "nom": "Dragon Ancestral",
@@ -1881,7 +1889,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 70
     },
-    "notes": "Folie : 1d6 ; Corruption : 1d3"
+    "notes": "Folie : 1d6 ; Corruption : 1d3 ; Garde-serment"
   },
   {
     "nom": "Enfant Béni",
@@ -2172,7 +2180,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 76
     },
-    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6"
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6 ; Casque du crâne"
   },
   {
     "nom": "Chercheur de l’étoile Errante",
@@ -2298,8 +2306,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "folie": null,
     "corruption": null,
     "attributs": {
-      "force": null,
-      "agilite": null,
+      "force": 0,
+      "agilite": 0,
       "intellect": null,
       "volonte": null
     },
@@ -2307,9 +2315,27 @@ export const BESTIAIRE_ARC = Object.freeze(
     "deplacements": [],
     "immunites": {
       "degats": [],
-      "afflictions": []
+      "afflictions": [],
+      "autres": [
+        "afflictions",
+        "jets d’attaque contre l’Intellect",
+        "la Volonté",
+        "la Perception",
+        "effets permettant des tests d’Intellect",
+        "de Volonté",
+        "de Perception"
+      ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Activation",
+        "texte": "Une créature qui peut toucher le Grand Planétaire peut utiliser une action pour l’activer, provoquant le déplacement de ses éléments, les sphères tournant autour d’une sphère centrale qui représente le soleil. Une fois activé, le Grand Planétaire continue à bouger jusqu’à ce qu’une créature qui peut le toucher utilise une action pour le désactiver. Si le trait Lumière démoniaque est actif, une créature qui peut toucher le dispositif peut tenter de le désactiver en utilisant une action afin d’effectuer un test d’Intellect avec 3 désavantages. En cas de succès, le Grand Planétaire est désactivé. En cas d’échec, la créature subit 10d6 points de dégâts, est projetée à 2d6 mètres de la relique, se retrouve à terre et est stupéfaite pendant 1 min."
+      },
+      {
+        "nom": "Lumière démoniaque",
+        "texte": "Tant que le Grand Planétaire est activé, une créature à portée courte peut utiliser une action pour dépenser l’incantation d’un sort Céleste ou de Démonologie de rang 5 ou supérieur, infusant la machine d’un effroyable pouvoir qui la fait crépiter d’éclairs rouges. Toutes les lumières à portée moyenne de la relique deviennent des ombres. De plus, quand la lumière démoniaque apparaît, puis toutes les minutes jusqu’à ce que la machine soit désactivée, lancez 3d6 et consultez le tableau suivant pour savoir ce qui se produit. Les démons libérés par le Grand Planétaire ne s’en prennent pas aux Chercheurs qu’ils peuvent voir à moins qu’il n’y ait aucune autre créature à attaquer."
+      }
+    ],
     "attaques": [],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
@@ -2320,7 +2346,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 78
-    }
+    },
+    "notes": "Espace 5x5"
   },
   {
     "nom": "Sœur de la Main Bleue",
@@ -3235,7 +3262,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 109
     },
-    "notes": "Corruption : 6d6"
+    "notes": "Corruption : 6d6 ; Princes démons notables"
   },
   {
     "nom": "Ombre",
@@ -3277,11 +3304,11 @@ export const BESTIAIRE_ARC = Object.freeze(
         "malade",
         "fatigue",
         "immobilise",
-        "empoisonne"
+        "empoisonne",
+        "ralenti"
       ],
       "autres": [
-        "cumul de Folie",
-        "ralenti dans une bulle de force magique ou d’un essaim de reens à la recherche d’une nouvelle réalité à envahir"
+        "cumul de Folie"
       ]
     },
     "traits": [],
@@ -4966,7 +4993,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 147
     },
-    "notes": "Renvoi : *Vous trouverez la description de la tradition de la Mort dans le Compagnon du Seigneur Démon™. Si vous ne disposez pas de ce supplément, remplacez cette tradition et ses sorts par ceux d’une source que vous possédez."
+    "notes": "Renvoi : *Vous trouverez la description de la tradition de la Mort dans le Compagnon du Seigneur Démon™. Si vous ne disposez pas de ce supplément, remplacez cette tradition et ses sorts par ceux d’une source que vous possédez. ; Autres créatures"
   },
   {
     "nom": "Desséché Épouvantable",
