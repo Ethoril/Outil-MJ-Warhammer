@@ -10,6 +10,15 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.4.0 — Frise d’initiative sur la tablette (publiée le 06/12/2026)
+
+Cadrage dans le dépôt de la carte (`docs/CADRAGE-FRISE-INITIATIVE-2026-12-06.md`), décisions D1 à D7 du MJ du 06/12/2026. Code écrit sur le compte Team, vérification par mutation et contre-vérification par Claude.
+
+- **Liaison** : `mj.turn` porte en plus `order` (les `ref` des pions dans l’ordre du tour) et `round`, pour Warhammer, Imperium et Cthulhu (`js/core/map-link-protocol.js`, `imperium/projection-carte.js`, `cthulhu/projection-carte.js`). Champs facultatifs : une carte ancienne les ignore.
+- **Carte** (publiée avant l’outil) : filtre masqué, réserve et hors vision des PJ, puis affiche sur la tablette un bandeau en lecture seule, « Tour de X », cartouches dans l’ordre, « ? » à son rang pour un pion non montrable, séparateur « Round N ».
+- **Contrat** (copie identique dans la carte, version 3 inchangée).
+- Tests : `tests/unit/combat/liaison-carte-tour-actif.test.mjs`, `tests/unit/chapeau/liaison-carte-tour-de-jeu.test.mjs`, projections d’Imperium et de Cthulhu. Rien n’a encore été vu à la table.
+
 ## 4.3.3 — Trait d’attaque sur la carte pour Imperium et Cthulhu (publiée le 04/12/2026)
 
 Décision du MJ par sélecteur (03/12) : Imperium Maledictum et L’Appel de Cthulhu envoient `fx.attack` (contrat §9.3), comme Warhammer depuis la 4.3.0. Critères d’acceptation et tests écrits par Claude, code par Mistral Large 4 (deux lots), vérification par mutation par Claude, contre-vérification indépendante sur le compte Team (Opus), corrections de Claude.
