@@ -734,7 +734,13 @@ export const BESTIAIRE_ARC = Object.freeze(
         "degats": "2d6 plus Geler",
         "extra20": null,
         "allonge": 0,
-        "notes": "ou 2 avantages contre une cible effrayée"
+        "notes": "ou 2 avantages contre une cible effrayée",
+        "talents": [
+          {
+            "nom": "Geler",
+            "texte": "Une cible vivante doit réussir un test de Force ou être ralentie pendant 1 round. Tant qu’elle est ralentie de la sorte, elle effectue ses tests et ses jets d’attaque avec 1 désavantage. Une cible déjà ralentie, subit à la place 1d6 dégâts supplémentaires."
+          }
+        ]
       }
     ],
     "attaquesSpeciales": [],
@@ -747,7 +753,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 33
     },
-    "notes": "Forme monstrueuse ; d6 Forme : Bête plausible. La forme du monstre pourrait exis- 1 ter naturellement dans le monde, même si ce n’est"
+    "notes": "Forme monstrueuse ; d6 Forme — Bête plausible. La forme du monstre pourrait exis- 1 ter naturellement dans le monde, même si ce n’est pas le cas. Hybride. La forme du monstre combine les carac- 2 téristiques et les traits de deux animaux, comme un hibou et un ours. Bête avec des traits humains. Le monstre a une forme animale avec au moins un trait humain. Il celle d’un humain."
   },
   {
     "nom": "Dragon Ancestral",
@@ -1889,7 +1895,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 70
     },
-    "notes": "Folie : 1d6 ; Corruption : 1d3 ; Garde-serment"
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Enfant Béni",
@@ -2180,7 +2186,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 76
     },
-    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6 ; Casque du crâne"
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6"
   },
   {
     "nom": "Chercheur de l’étoile Errante",
@@ -3262,7 +3268,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 109
     },
-    "notes": "Corruption : 6d6 ; Princes démons notables"
+    "notes": "Corruption : 6d6"
   },
   {
     "nom": "Ombre",
@@ -3311,7 +3317,16 @@ export const BESTIAIRE_ARC = Object.freeze(
         "cumul de Folie"
       ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Intangible",
+        "texte": "Les dégâts des armes sont réduits de moitié contre les ombres. De plus, elles peuvent traverser des objets solides et d’autres créatures et ignorent les effets des terrains difficiles."
+      },
+      {
+        "nom": "Se fondre avec la nuit",
+        "texte": "Une ombre est invisible tant qu’elle se trouve dans une zone obscurcie par les ombres ou les ténèbres."
+      }
+    ],
     "attaques": [
       {
         "nom": "Absorption par contact",
@@ -4993,7 +5008,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 147
     },
-    "notes": "Renvoi : *Vous trouverez la description de la tradition de la Mort dans le Compagnon du Seigneur Démon™. Si vous ne disposez pas de ce supplément, remplacez cette tradition et ses sorts par ceux d’une source que vous possédez. ; Autres créatures"
+    "notes": "Renvoi : *Vous trouverez la description de la tradition de la Mort dans le Compagnon du Seigneur Démon™. Si vous ne disposez pas de ce supplément, remplacez cette tradition et ses sorts par ceux d’une source que vous possédez."
   },
   {
     "nom": "Desséché Épouvantable",

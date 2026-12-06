@@ -579,8 +579,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 15
-    },
-    "notes": "Les 300 Chaînes"
+    }
   },
   {
     "nom": "Chaîne",
@@ -1155,7 +1154,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 40
     },
-    "notes": "Folie : 1d3-1 ; L’abbaye du Soleil couchant"
+    "notes": "Folie : 1d3-1"
   },
   {
     "nom": "Disciple Radieux",
@@ -1464,7 +1463,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 46
     },
-    "notes": "Magie : Mort voir le Compagnon du Seigneur Démon ; VÊTEMENT DU NÉCROMANCIEN"
+    "notes": "Magie : Mort voir le Compagnon du Seigneur Démon"
   },
   {
     "nom": "Consort Yerath",
@@ -2050,8 +2049,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 72
-    },
-    "notes": "Sorts issus d’autres suppléments"
+    }
   },
   {
     "nom": "Compagnie des Cultes",
@@ -3045,7 +3043,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "livre": "AT2",
       "page": 129
     },
-    "notes": "Défense : plate ; Reliques"
+    "notes": "Défense : plate"
   },
   {
     "nom": "Anri, le Prince des Fléaux",
@@ -3314,8 +3312,7 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 131
-    },
-    "notes": "Reliques"
+    }
   },
   {
     "nom": "Le Non-né",

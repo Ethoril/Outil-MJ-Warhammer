@@ -322,7 +322,8 @@ function compacterTableMilieuDeFiche(lignes) {
     // titre intercalé entre les lignes de la table (ex. « Dragons », l. 1421) : ignoré
   }
   if (entreeTable) note.push(entreeTable);
-  const noteLigne = { p: lignes[i0].p, l: `\u0003d6 Forme : ${note.join(' ')}` };
+  // « d6 Forme » est l'en-tête imprimé de la table, pas un libellé de note : séparé par un tiret, pas par « : »
+  const noteLigne = { p: lignes[i0].p, l: `\u0003d6 Forme — ${note.join(' ')}` };
   return [...lignes.slice(0, i0), noteLigne, ...fiche, ...lignes.slice(j)];
 }
 

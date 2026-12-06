@@ -360,6 +360,22 @@ const sujetPropre = (nom, nomCreature) => {
   const m = nom.toLowerCase().match(/^(?:l’|l'|le |la |les |un |une )([a-zà-ÿœæ-]+)/);
   return !!m && m[1].length >= 4 && nomCreature.toLowerCase().split(/[\s,’']+/).includes(m[1]);
 };
+
+// ---------------------------------------------------------------------------
+// Option suppléments : repérage d'une ligne qui nomme la créature de la fiche
+// ---------------------------------------------------------------------------
+
+const STOPWORDS_NOM = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'un', 'une', 'et', 'ou', 'à', 'au', 'aux', 'dans', 'en', 'sur', 'sous', 'par']);
+const serrerMot = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/([a-zA-Z])[-‐‑](?=[a-zA-Z])/g, '$1').toLowerCase()
+  .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z0-9]/g, '');
+/** Une ligne nomme la créature si un de ses mots commence par son plus long mot significatif (≥ 5 lettres). */
+const nommeCreature = (l, nom) => {
+  const cle = String(nom).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/([a-zA-Z])[-‐‑](?=[a-zA-Z])/g, '$1').toLowerCase()
+    .replace(/œ/g, 'oe').replace(/æ/g, 'ae').split(/[^a-z0-9]+/)
+    .filter(w => w.length >= 5 && !STOPWORDS_NOM.has(w)).sort((a, b) => b.length - a.length)[0];
+  if (!cle) return false;
+  return String(l).split(/\s+/).some(w => serrerMot(w).startsWith(cle));
+};
 export const decouperTraitsColles = (texte, opts) => {
   // `apresPoint` : début de texte ou après « . », « ! », « ? », « … » ou « ) » suivi d'une espace
   // (« …(Téléportation rang 2) Maîtrise des sorts. … », ATL p. 60)
@@ -491,7 +507,11 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   //    chaque morceau garde sa page PDF (utilisée par les corrections « reprendre »)
   const brutes = [];
   if (marqueur.suite) for (const part of decouperStats(marqueur.suite)) if (part) brutes.push({ l: part, p: marqueur.p });
-  for (const { p, l, titreBloc } of lignesBlock) for (const part of decouperStats(l)) if (part) brutes.push(titreBloc ? { l: part, p, titreBloc } : { l: part, p });
+  // note de l'adaptateur des suppléments (\u0003 en tête de ligne, ex. table « d6 Forme » imprimée au
+  // milieu de la fiche, ARC p. 33) : jamais découpée, jamais fusionnée
+  for (const { p, l, titreBloc } of lignesBlock) {
+    for (const part of (l.startsWith('\u0003') ? [l] : decouperStats(l))) if (part) brutes.push(titreBloc ? { l: part, p, titreBloc } : { l: part, p });
+  }
 
   // 2) classification avec suivi de la section courante (comme pendant le parsing)
   let sec = null;
@@ -507,9 +527,18 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   const fusionnees = [];
   for (let i = 0; i < brutes.length; i++) {
     const { l, p } = brutes[i];
+    // note de l'adaptateur des suppléments (\u0003) : ligne à part, aucune fusion
+    if (opts.traitsColles && l.startsWith('\u0003')) { fusionnees.push({ l, cls: 'note', p }); continue; }
     const dernier = fusionnees[fusionnees.length - 1];
-    const apres = dernier !== undefined && dernier.cls !== 'prose';
-    const condA = cls[i] === 'prose' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ(«“]/.test(l);
+    const apres = dernier !== undefined && dernier.cls !== 'prose' && dernier.cls !== 'note';
+    // suite en tête de page suivante : elle ne continue la ligne précédente que si celle-ci est une entrée
+    // « Nom. texte » (ou une ligne à entrée ouverte, ex. Immunités suivie d'un trait collé) — après une
+    // simple ligne de statistiques, c'est la prose de la page (Ombre, ARC p. 113, OSD_08…txt l. 5756 →
+    // 5766 « dans une bulle de force magique… » ; à l'inverse Gunyain, SEC p. 82, l. 3544 → 3550, dont la
+    // ligne se termine au milieu du trait « Dévorer les damnés. … ou devient », continue bien)
+    const entreeOuverte = dernier !== undefined && /[A-ZÀ-Þ«“][^.;]{1,59}\. /.test(dernier.l) && !/[.!?…]$/.test(dernier.l.trim());
+    const pageOuEntreOuverte = !opts.traitsColles || !dernier || p === dernier.p || dernier.cls === 'trait' || entreeOuverte;
+    const condA = cls[i] === 'prose' && apres && pageOuEntreOuverte && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ(«“]/.test(l);
     const condB = cls[i] === 'prose' && dernier !== undefined && dernier.cls === 'attaque'
       && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && sectionPlusTard[i];
     // option suppléments : nombre d'utilisations seul en début de ligne (« …pensées partagées » / « (4), poignard
@@ -651,7 +680,26 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     // option suppléments : renvoi de bas de page sur sa propre ligne dans la MAGIE (« * voir Compagnon du Seigneur
     // Démon », ARC p. 175, OSD_08…txt l. 9027) : en note
     if (opts.traitsColles && etat.section === 'MAGIE' && /^\*/.test(l)) { etat.notes.push(`Renvoi : ${l}`); continue; }
+    // note de l'adaptateur des suppléments (\u0003 en tête de ligne, ex. table « d6 Forme » imprimée au
+    // milieu de la fiche, ARC p. 33) : gardée en note
+    if (opts.traitsColles && l.startsWith('\u0003')) { etat.notes.push(l.slice(1).trim()); continue; }
     const cls = classer(l, etat.section);
+    // option suppléments : titre court sans ponctuation qui ne termine pas la fiche quand elle continue
+    // juste après, sur la même page (« Espace 5x5 » avant les attributs, ARC p. 78, OSD_08…txt l. 3317-3318 ;
+    // « Forme monstrueuse » avant les traits, ARC p. 33, l. 1393-1395) : gardé en note
+    // (pas un sous-titre tout en capitales : « TÊTE DE LION », Chimère, SEC p. 124)
+    if (opts.traitsColles && cls === 'prose' && /^[A-ZÀ-Þ]/.test(l) && /[a-zà-ÿ]/.test(l) && l.length < 60 && !/[.!?…:;,)]$/.test(l)) {
+      const suiv = fusionnees[i + 1];
+      if (suiv && suiv.p === f.p && !suiv.l.startsWith('\u0003')) {
+        const c2 = classer(suiv.l, etat.section);
+        const stat = c2 === 'section' || c2 === 'perception' || c2 === 'defense' || c2 === 'attributs'
+          || c2 === 'vitesse' || c2 === 'immunites';
+        if (stat || (c2 === 'trait' && !estPhrase(suiv.l) && nommeCreature(suiv.l, cr.nom))) {
+          etat.notes.push(l.trim());
+          continue;
+        }
+      }
+    }
     if (cls === 'prose' || cls === 'marqueur') {
       // correction « reprendre » : sauter la prose pour récupérer les entrées imprimées après (même page PDF)
       if (cls === 'prose' && opts.reprendreApresProse) continue;
@@ -799,6 +847,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   // l. 4144-4145 « ACTIONS SPÉCIALES / Marque du chasseur. … à portée moyenne » en bas de page) : la ligne orpheline en
   // minuscule et les entrées qui la suivent sont gardées, puis rattachées à la seule entrée restée inachevée
   let orphelin = null, enCapture = false;
+  let proseVue = false; // prose vue dans la queue : une entrée qui nomme la créature n'est plus sa suite (prose d'aventure)
   for (let i = stopIndex; i < fusionnees.length; i++) {
     const f = fusionnees[i];
     if (f.l.includes('\x08')) break;
@@ -807,6 +856,8 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     pPrec = f.p;
     const l = f.l;
     const cls = classer(l, tailSec);
+    // note de l'adaptateur des suppléments (\u0003 en tête de ligne) : gardée en note
+    if (opts.traitsColles && l.startsWith('\u0003')) { etat.notes.push(l.slice(1).trim()); continue; }
     // option suppléments (\b retiré des lignes, signalé par `titreBloc`) : un titre de bloc ferme la
     // queue (« DONS DU DÉMON\b », TEM p. 6, n'appartient pas à la fiche de Qui)
     if (f.titreBloc) break;
@@ -850,6 +901,20 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       }
       continue;
     }
+    // option suppléments : trait imprimé après la prose de la page (deux colonnes) et nommant la
+    // créature (« Intangible. … contre les ombres… », « Se fondre avec la nuit. … », Ombre, ARC p. 113,
+    // OSD_08…txt l. 5772-5773, PDF 116, page suivant la dernière stat lue) : il appartient à la fiche.
+    // Après de la prose, seulement si les entrées sont suivies d'une section (« OPTIONS D’ATTAQUE », l. 5774) :
+    // sinon c'est un texte d'aventure qui nomme la créature (« Malédiction du Roi Squelette. … », ARC p. 76 ;
+    // « Le dieu du lac. Makra… », CMP p. 166)
+    const suiviDeSection = () => { let j = i; while (j < fusionnees.length && classer(fusionnees[j].l, null) === 'trait') j++; return j < fusionnees.length && classer(fusionnees[j].l, null) === 'section'; };
+    if (opts.traitsColles && cls === 'trait' && !tailSec && f.p <= pageEntree + 1 && nommeCreature(l, cr.nom) && !estPhrase(l)
+      && (!proseVue || suiviDeSection())) {
+      const entree = { nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] };
+      cr.traits.push(entree);
+      etat.dernierEntry = entree;
+      continue;
+    }
     if (cls === 'trait' && tailSec && run && run.liste) {
       if (opts.traitsColles) {
         const parts = decouperTraitsColles(l, { apresPoint: true, nomCreature: cr.nom });
@@ -885,7 +950,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       else continuations.push(l);
       continue;
     }
-    if (cls === 'prose') { fermeRun(); tailSec = null; continue; } // prose ordinaire : ferme le run courant
+    if (cls === 'prose') { fermeRun(); tailSec = null; proseVue = true; continue; } // prose ordinaire : ferme le run courant
   }
   fermeRun();
   if (orphelin) {
