@@ -16,6 +16,8 @@
  *
  * Posture v3 du protocole (`js/core/map-link-protocol.js`) :
  * - `mj.turn` est servi via `getActiveId` (`acteurCourant(rencontre)?.id ?? null`) pour le halo du participant actif sur `gm.html`.
+ * - `mj.turn` porte aussi `order` et `round` (révision du 06/12/2026) via `getTurnOrder` : l'ordre DEX affiché au MJ
+ *   (`rencontre.ordre`, « Ordre du round » de l'interface), sans recalculer aucune règle, et le numéro du round.
  * - `map.turnReset` est toléré sans effet par défaut (Q6 = non : Cthulhu n'envoie ni portée ni Course, `onTurnReset` optionnel).
  * - `mj.impactQuery` / `map.impact` ne sont jamais émis (pas de magie de zone) et un `map.impact` reçu est toléré sans erreur.
  */
@@ -125,6 +127,12 @@ export function attaqueDeLaRencontre(avant, apres) {
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
   const link = createMapLinkProtocol({ channel, projection: cthulhuMapProjection({ imageUrlOf }), getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => { const r = getEtat()?.rencontre; return r ? (acteurCourant(r)?.id ?? null) : null; },
+    // Ordre du tour affiché au MJ (révision du 06/12/2026) : `rencontre.ordre` tel quel, `null` sans ordre (round 0).
+    getTurnOrder: () => {
+      const r = getEtat()?.rencontre;
+      if (!r || !Array.isArray(r.ordre) || !r.ordre.length) return null;
+      return { ids: r.ordre.map(o => o?.id).filter(id => typeof id === 'string' && id), round: Number.isInteger(r.round) && r.round >= 1 ? r.round : null };
+    },
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {}) });
   // §9.3 : le moteur a noté l'issue dans `derniereAttaque` ; la liaison la lit et la montre sur la carte.

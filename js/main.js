@@ -2220,6 +2220,16 @@ if (typeof BroadcastChannel === 'function') {
     getParticipants: () => { const scene = Store.listParticipants(); return [...scene, ...offScenePjParticipants(Store.listPersistentCharacters(), scene, id => Store.getProfile(id))]; },
     // Tour de jeu (§10, révision du 21/11/2026) : la carte cerne le pion du participant actif, sur l'écran MJ seulement.
     getActiveId: () => Store.getCombat()?.currentActorId ?? null,
+    // Ordre du tour et round (§10, révision du 06/12/2026) : l'ordre affiché au MJ pour le round courant
+    // (`Store.getEffectiveOrder()`, celui de la frise du bandeau — pas le champ brut `combat.order`, qui diffère en mode
+    // manuel), sans recalculer aucune règle d'initiative. `null` sans ordre : la carte n'affiche alors aucune frise.
+    getTurnOrder: () => {
+      const combat = Store.getCombat();
+      if (!combat) return null;
+      const order = Store.getEffectiveOrder?.() || combat.order || [];
+      if (!Array.isArray(order) || !order.length) return null;
+      return { ids: order, round: Number.isInteger(combat.round) && combat.round >= 1 ? combat.round : null };
+    },
     // Image importée, sinon choisie dans la bibliothèque, sinon automatique du bestiaire (docs/specs/images-pions), y compris pour
     // une monture (profil `monture-<id>`) et un participant ajouté depuis le bestiaire sans profil. Un PJ n'envoie rien (map-link-state).
     imageUrlOf: participant => participantTokenImageUrl(participant, id => Store.getProfile(id)),

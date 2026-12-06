@@ -19,6 +19,8 @@
  *
  * Posture v3 du protocole (`js/core/map-link-protocol.js`) :
  * - `mj.turn` est servi via `getActiveId` (`acteurCourant(rencontre)?.id ?? null`) pour le halo du participant actif.
+ * - `mj.turn` porte aussi `order` et `round` (révision du 06/12/2026) via `getTurnOrder` : l'ordre d'Initiative affiché
+ *   au MJ (`rencontre.ordre`, la piste de l'interface), sans recalculer aucune règle, et le numéro du round.
  * - `mj.engagements` est servi via `engagementPairs(participants, rencontre)`, construit depuis `rencontre.engages`
  *   (p. 212) quand les deux participants sont présents ; comme le protocole n'appelle `engagementPairs` qu'avec les
  *   participants, la rencontre en cours est lue par `getEngages()` (closure de `creerLiaisonCarte` sur `getEtat()`).
@@ -232,6 +234,12 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     projection: imperiumMapProjection({ imageUrlOf, getEngages: () => getEtat()?.rencontre ?? null }),
     getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => { const r = getEtat()?.rencontre; return r ? (acteurCourant(r)?.id ?? null) : null; },
+    // Ordre du tour affiché au MJ (révision du 06/12/2026) : `rencontre.ordre` tel quel, `null` sans ordre (round 0).
+    getTurnOrder: () => {
+      const r = getEtat()?.rencontre;
+      if (!r || !Array.isArray(r.ordre) || !r.ordre.length) return null;
+      return { ids: r.ordre.filter(id => typeof id === 'string' && id), round: Number.isInteger(r.round) && r.round >= 1 ? r.round : null };
+    },
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });

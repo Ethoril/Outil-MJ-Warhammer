@@ -10,9 +10,13 @@
  * - `formSignature(participant)` → texte ; `''` par défaut. Un changement entre deux lectures (forme prise ou quittée) n'est
  *   pas une blessure : pas de `fx.wound`.
  *
- * Tour de jeu (`mj.turn`, contrat §10, révision du 21/11/2026) : `getActiveId()` rend l'identifiant du participant actif
- * ou `null`. Un jeu qui ne le fournit pas n'envoie jamais `mj.turn` ; sinon le message part à chaque changement et toujours
- * dans l'instantané, `ref: null` hors tour.
+ * Tour de jeu (`mj.turn`, contrat §10, révisions du 21/11/2026 et du 06/12/2026) : `getActiveId()` rend l'identifiant du
+ * participant actif ou `null`. Un jeu qui ne le fournit pas n'envoie jamais `mj.turn` ; sinon le message part à chaque
+ * changement et toujours dans l'instantané, `ref: null` hors tour. `getTurnOrder()` (facultatif, même chemin d'injection)
+ * rend `{ ids: string[], round: number|null }` — l'ordre du tour affiché au MJ pour le round courant — ou `null` quand le
+ * jeu ne fournit pas l'ordre : `mj.turn` gagne alors `order` (les `ids` traduits en `ref`, filtrés sur la scène, sans
+ * doublon) et `round` (entier ≥ 1 seulement), dans le même message que `ref` et à chaque changement de l'un des trois.
+ * Sans `getTurnOrder`, le message reste exactement `{ ref }`.
  *
  * Annulation du mouvement du tour sur la carte (`map.turnReset { ref }`, contrat §10, version 2 du 22/11/2026) : transmise
  * telle quelle à `onTurnReset(ref)`, comme `map.ran` à `onRan(ref)` ; le jeu décide de ce qu'elle rend.
@@ -139,13 +143,14 @@ export function effectsOf(prev, next, { formChanged = false } = {}) {
 
 /**
  * `getParticipants()` rend la liste des participants de la scène (vide hors combat) ; `projection` les traduit en pions
- * (voir en tête) ; `onStatus(status)` reçoit 'connected' | 'disconnected' | 'version-mismatch' ; `onRan(ref)` reçoit
+ * (voir en tête) ; `getActiveId()` rend l'identifiant du participant actif (`mj.turn`, §10) ; `getTurnOrder()` rend
+ * `{ ids, round }`, l'ordre du tour affiché au MJ (`order`/`round` de `mj.turn`, §10) ; `onStatus(status)` reçoit 'connected' | 'disconnected' | 'version-mismatch' ; `onRan(ref)` reçoit
  * `map.ran` (palier Course franchi sur la carte, L6) ; `onTurnReset(ref)` reçoit `map.turnReset` (mouvement du tour annulé
  * sur la carte, version 2) ; `setTimer`/`clearTimer` servent aux délais de `mount.request` et
  * `mj.distanceQuery`. Retours de la carte (§10, L5) : `on('placement', fn)` reçoit `{ connected, placed, pending }` à
  * chaque changement, `on('adjacency', fn)` les paires de `map.adjacency` ; `queryDistance(de, vers)` interroge la carte.
  */
-export function createMapLinkProtocol({ channel, projection, getParticipants, getActiveId = null, now = () => Date.now(), onStatus = () => {},
+export function createMapLinkProtocol({ channel, projection, getParticipants, getActiveId = null, getTurnOrder = null, now = () => Date.now(), onStatus = () => {},
   onRan = () => {}, onTurnReset = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) }) {
   if (typeof projection?.tokenStates !== 'function' || typeof projection?.refOf !== 'function') {
     throw new Error('Liaison carte : la projection du jeu doit fournir tokenStates et refOf.');
@@ -212,17 +217,41 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   };
 
   /**
-   * Participant actif (`mj.turn`, §10) : `ref` de son pion, `null` hors tour ou s'il n'est pas dans la scène. Émis quand il
-   * change ; l'instantané le renvoie toujours. Rien sans `getActiveId`.
+   * Tour de jeu (`mj.turn`, §10, révisions du 21/11/2026 et du 06/12/2026) : `ref` du pion du participant actif, `null` hors
+   * tour ou s'il n'est pas dans la scène. Avec `getTurnOrder()`, le même message porte `order` — les `ids` de l'ordre du
+   * tour traduits en `ref`, en ne gardant que les participants de la scène, sans doublon — et `round` (entier ≥ 1 seulement).
+   * Émis quand `ref`, `order` ou `round` change (comparaison par contenu) ; l'instantané le renvoie toujours. Sans
+   * `getActiveId`, rien n'est émis ; sans `getTurnOrder`, le message reste exactement `{ ref }`.
    */
   const sendTurn = (force = false) => {
     if (typeof getActiveId !== 'function') return;
+    const participants = getParticipants() || [];
     const id = getActiveId();
-    const actor = id ? (getParticipants() || []).find(participant => participant?.id === id) : null;
+    const actor = id ? participants.find(participant => participant?.id === id) : null;
     const ref = actor ? refOf(actor) : null;
-    if (!force && ref === turn) return;
-    turn = ref;
-    send('mj.turn', { ref });
+    let order = null;
+    let round = null;
+    if (typeof getTurnOrder === 'function') {
+      const turnOrder = getTurnOrder();
+      if (turnOrder && typeof turnOrder === 'object') {
+        const byId = new Map(participants.filter(participant => participant?.id).map(participant => [participant.id, participant]));
+        order = [];
+        for (const participantId of Array.isArray(turnOrder.ids) ? turnOrder.ids : []) {
+          const participant = typeof participantId === 'string' ? byId.get(participantId) : null;
+          if (!participant) continue;
+          const participantRef = refOf(participant);
+          if (!order.includes(participantRef)) order.push(participantRef);
+        }
+        if (Number.isInteger(turnOrder.round) && turnOrder.round >= 1) round = turnOrder.round;
+      }
+    }
+    const signature = JSON.stringify({ ref, order, round });
+    if (!force && signature === turn) return;
+    turn = signature;
+    const payload = { ref };
+    if (order !== null) payload.order = order;
+    if (round !== null) payload.round = round;
+    send('mj.turn', payload);
   };
 
   /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */

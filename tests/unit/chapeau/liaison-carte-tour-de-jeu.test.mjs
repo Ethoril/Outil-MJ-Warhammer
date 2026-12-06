@@ -37,6 +37,14 @@ async function table({ current = 'a', round = 1 } = {}) {
   const sent = [], toasts = [], resets = [], ran = [];
   const link = createMapLink({ channel: { postMessage: message => sent.push(clone(message)), onmessage: null },
     getParticipants: () => store.listParticipants(), getActiveId: () => store.getCombat()?.currentActorId ?? null,
+    // Ordre du tour (révision du 06/12/2026), branché comme dans js/main.js : l'ordre affiché au MJ (`getEffectiveOrder`).
+    getTurnOrder: () => {
+      const combat = store.getCombat();
+      if (!combat) return null;
+      const order = store.getEffectiveOrder?.() || combat.order || [];
+      if (!Array.isArray(order) || !order.length) return null;
+      return { ids: order, round: Number.isInteger(combat.round) && combat.round >= 1 ? combat.round : null };
+    },
     now: () => 0, setTimer: () => 0, clearTimer: () => {}, onRan: ref => ran.push(ref), onTurnReset: ref => resets.push(ref) });
   for (const event of ['reserve', 'combat', 'combat:update']) events.on(event, link.refresh);
   const flow = createMapTurnFlow({ store, showToast: (message, type, action) => toasts.push({ message, type, action }) });
@@ -99,6 +107,34 @@ describe('CA28 — mj.turn suit chaque changement de tour', () => {
     assert.deepEqual(sansDate(t.store.getFullJSON()), before, 'aucune écriture');
     t.link.refresh();
     assert.equal(t.turns().length, 3, 'tour inchangé : rien hors instantané');
+  });
+});
+
+// Révision du 06/12/2026 : `mj.turn` porte `order` (ordre affiché au MJ pour le round courant) et `round`.
+describe('06/12/2026 — mj.turn { ref, order, round } sur la rencontre fabriquée', () => {
+  const payloads = t => t.sent.filter(message => message.type === 'mj.turn').map(message => message.payload);
+
+  test('instantané, tour suivant et changement de round suivent l’ordre du Store', async () => {
+    const t = await table();
+    assert.deepEqual(payloads(t), [{ ref: 'p:a', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 1 }], 'instantané');
+    await next(t.engine);
+    assert.deepEqual(payloads(t).at(-1), { ref: 'p:b', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 1 }, 'tour suivant, même ordre');
+    await next(t.engine); await next(t.engine); await next(t.engine);
+    assert.equal(t.store.getCombat().round, 2);
+    assert.deepEqual(payloads(t).at(-1), { ref: 'p:a', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 2 }, 'changement de round seul');
+    await t.store.endEncounter();
+    assert.deepEqual(payloads(t).at(-1), { ref: null }, 'fin de combat : plus d’ordre, plus de round');
+  });
+
+  test('toujours dans l’instantané, même sans changement', async () => {
+    const t = await table({ current: 'b' });
+    t.link.onMessage(map('map.hello'));
+    t.link.onMessage(map('map.hello'));
+    assert.deepEqual(payloads(t), [
+      { ref: 'p:b', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 1 },
+      { ref: 'p:b', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 1 },
+      { ref: 'p:b', order: ['p:a', 'p:b', 'p:c', 'p:d'], round: 1 }
+    ]);
   });
 });
 

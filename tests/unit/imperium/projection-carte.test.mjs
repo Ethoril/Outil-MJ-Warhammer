@@ -333,22 +333,42 @@ test('v3 — mj.turn : null hors rencontre et au round 0, ref du participant act
   const r1 = commencerRound(r0);
   assert.equal(acteurCourant(r1).id, 'helza');
   t.poser({ reserve: res, rencontre: r1 });
-  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'pj:helza' });
+  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'pj:helza', order: ['pj:helza', 'p:ganger'], round: 1 });
 
-  // Un instantané pendant le tour de Sœur Helza émet aussi mj.turn { ref: 'pj:helza' }.
+  // Un instantané pendant le tour de Sœur Helza émet aussi mj.turn { ref, order, round }.
   const tSnapshot = liaison({ reserve: res, rencontre: r1 });
   tSnapshot.lien.onMessage(tSnapshot.carte('map.hello'));
-  assert.deepEqual(tSnapshot.de('mj.turn').map(m => m.payload), [{ ref: 'pj:helza' }]);
+  assert.deepEqual(tSnapshot.de('mj.turn').map(m => m.payload), [{ ref: 'pj:helza', order: ['pj:helza', 'p:ganger'], round: 1 }]);
 
   const r2 = passerTour(r1);
   assert.equal(acteurCourant(r2).id, 'ganger');
   t.poser({ reserve: res, rencontre: r2 });
-  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'p:ganger' });
+  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'p:ganger', order: ['pj:helza', 'p:ganger'], round: 1 });
 
   // Fin de rencontre : retour à null.
   t.poser({ reserve: res, rencontre: null });
   assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: null });
   for (const message of t.envoyes) assert.equal(message.v, 3);
+});
+
+test('v3 — mj.turn order et round (06/12/2026) : la piste d’Initiative affichée au MJ, et le changement de round seul', () => {
+  const res = reserve();
+  const r0 = composerRencontre(res, ['helza', 'ganger']);
+  const t = liaison({ reserve: res, rencontre: r0 });
+  t.lien.onMessage(t.carte('map.hello'));
+  assert.deepEqual(t.de('mj.turn').map(m => m.payload), [{ ref: null }], 'round 0 : pas d’ordre envoyé');
+
+  const r1 = commencerRound(r0);
+  t.poser({ reserve: res, rencontre: r1 });
+  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'pj:helza', order: ['pj:helza', 'p:ganger'], round: 1 });
+
+  // Round 2 (fin de piste) : même acteur courant, seul le round change → le message repart.
+  const r2 = passerTour(passerTour(r1));
+  assert.equal(r2.round, 2);
+  assert.equal(acteurCourant(r2).id, 'helza');
+  t.poser({ reserve: res, rencontre: r2 });
+  assert.deepEqual(t.de('mj.turn').at(-1).payload, { ref: 'pj:helza', order: ['pj:helza', 'p:ganger'], round: 2 }, 'changement de round seul');
+  assert.equal(t.de('mj.turn').length, 3, 'instantané + un message par changement, aucun de trop');
 });
 
 test('v3 — tolérance : map.turnReset sans puis avec espion onTurnReset, et map.impact inattendu ignoré sans erreur', () => {
