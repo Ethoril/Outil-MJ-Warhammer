@@ -234,10 +234,12 @@ function lignesDesBlocs({ lignes, blocs, courants }) {
       // (« Dévorer les damnés. … ou devient / folle en raison de points de Folie cumulés… », Gunyain, SEC p. 82,
       // OSD_03…txt l. 3544 → 3550). Une ligne de statistiques sans entrée « Nom. » ouverte ne se poursuit pas
       // en tête de page suivante : la suite est alors la prose de la page (« dans une bulle de force magique… »
-      // après la ligne Immunités de l’Ombre, ARC p. 113, OSD_08…txt l. 5756 → 5766, PDF 116)
+      // après la ligne Immunités de l’Ombre, ARC p. 113, OSD_08…txt l. 5756 → 5766, PDF 116). La page se
+      // compare à celle de la dernière ligne gardée, pas à la ligne précédente du fichier : le titre courant
+      // (« II Le vide dévorant », l. 5764) est imprimé sur la même page que la suite
       const statSansEntree = out.length && genre(lignes[out[out.length - 1]].l) === 'stat'
         && !/[A-ZÀ-Þ«“][^.;]{1,59}\. /.test(lignes[out[out.length - 1]].l);
-      if (g === 'suite' && lignes[i].p !== lignes[i - 1]?.p
+      if (g === 'suite' && out.length && lignes[i].p !== lignes[out[out.length - 1]].p
         && (!out.length || fini(out[out.length - 1]) || statSansEntree)) g = 'prose';
       if (g === 'suite' && !enListe && out.length && fini(out[out.length - 1]) && !/^\(/.test(l)) g = 'prose';
       if (g === 'prose') {

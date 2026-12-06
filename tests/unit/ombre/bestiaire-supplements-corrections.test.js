@@ -571,7 +571,7 @@ test('ARC p. 33 : Glacé — « Forme monstrueuse » en note, traits lus, table 
     assert.deepEqual(noms(c.traits), ['Arpenteur des glaces', 'Vulnérabilité au feu', 'Nés de la neige, retour à la neige'], 'traits');
     assert.equal(c.traits[0].texte, 'Un glacé ignore les effets des terrains difficiles constitués de glace et de neige.', 'texte Arpenteur des glaces');
     assert.match(c.notes ?? '', /Forme monstrueuse/, '« Forme monstrueuse » en note');
-    assert.match(c.notes ?? '', /d6 Forme : /, 'table « d6 Forme » en note');
+    assert.match(c.notes ?? '', /d6 Forme — /, 'table « d6 Forme » en note');
     assert.match(c.notes ?? '', /Bête plausible\./, 'entrée de la table en note');
     assert.deepEqual(attaquesDe(c), [
       A('Griffe', 'melee', null, 3, 1, '2d6 plus Geler', { talents: ['Geler'] })
