@@ -41,6 +41,12 @@ for (const code of CODES) {
 const EXCLUSIONS = [
   { cle: 'ARC l. 7915', debut: 'Représailles brûlantes.',
     raison: 'p. 145-146 : imprimée dans la colonne du Revenant, décrit la salamandre ; le test d’acceptation de la Salamandre (bestiaire-supplements.test.js) ne la retient pas — entrée écartée par l’extracteur (CORRECTIONS ARC, type « ecarter »)' },
+  { cle: 'SEC l. 5714', debut: 'TÊTE DE LION',
+    raison: 'p. 124 : sous-titre de l’encadré de la Chimère ; les options d’attaque de la tête qui suivent sont lues dans la fiche' },
+  { cle: 'SEC l. 5725', debut: 'TÊTE DE CHÈVRE',
+    raison: 'p. 124 : sous-titre de l’encadré de la Chimère ; les options d’attaque de la tête qui suivent sont lues dans la fiche' },
+  { cle: 'SEC l. 5730', debut: 'TÊTE DE SERPENT',
+    raison: 'p. 124 : sous-titre de l’encadré de la Chimère ; les options d’attaque de la tête qui suivent sont lues dans la fiche' },
   { cle: 'AT2 l. 7016', debut: 'Puissance 2',
     raison: 'p. 172 : « Puissance 2 » imprimée seule après la Vitesse puis répétée en tête de la MAGIE (l. 7032 « Puissance 2 Télépathie… ») ; la fiche la porte une fois' }
 ];
@@ -53,6 +59,8 @@ const RATTACHEMENTS = [
     raison: 'PDF 96 : « Vitesse 8 Immunités… Horreur mortelle. Une créature… en voyant un fachen… », options et « Saut et lacération. Le fachen vole… » : fin du bloc du fachen imprimée en haut de page, avant son nom' },
   { cle: 'SEC l. 5846-5854', vers: 'ÉFRIT', page: 127,
     raison: 'PDF 129 : « Accorder des souhaits. Un éfrit peut… » jusqu’à « Forme d’enfant. L’éfrit peut… » imprimés sous les statistiques du Porcéen, ils nomment l’éfrit' },
+  { cle: 'ATL l. 753', vers: 'LE PHANTASME D’ESTEBAN', page: 23,
+    raison: 'PDF 25 : « est également vulnérable et immobilisée… immunisée contre la Puanteur atroce de ce phantasme. » imprimée après la prose de la colonne (l. 749-752), suite de « Puanteur atroce » (l. 747)' },
   { cle: 'CMP l. 3112-3116', vers: 'BESTIA', page: 50,
     raison: 'PDF 52 : « Griffes… Démembrement. Le bestia attaque… » et « Saut prodigieux. Le bestia peut… » imprimés en haut de page dans le bloc de l’Assassin arachnoïde' },
   { cle: 'CMP l. 3204-3210', vers: 'CENTAURE', page: 51,
@@ -63,6 +71,8 @@ const RATTACHEMENTS = [
     raison: 'PDF 38 : « Évasion sinueuse. … contre le lindorm » et « Crochets foudroyants. … à portée du lindorm » imprimées sous le Ver blanc' },
   { cle: 'ARC l. 3908-3910', vers: 'GUERRIER FOMORE', page: 88,
     raison: 'PDF 90 : « Lance (mêlée) +3 avec 2 avantages (1d6+2) Combat en meute. Quand un fomore… » sous la Troupe, dont les options (Lance +2) sont en haut de page (l. 3870)' },
+  { cle: 'ARC l. 4126-4128', vers: 'VARG CHASSEUR', page: 92,
+    raison: 'PDF 94 : « au maximum. La cible est marquée par le varg… », « Folle poursuite. … », « Morsure vicieuse. … » : fin des ACTIONS SPÉCIALES du varg chasseur (« Marque du chasseur. … à portée moyenne », l. 4145) imprimée avant elles, après le trait du bloc' },
   { cle: 'ARC l. 7795-7801', vers: 'LAMIE', page: 144,
     raison: 'PDF 146 : MAGIE (Enchantement, Illusion) puis « Récupération épique. La lamie… » et « Adversaire épique. … de la lamie » imprimés après la Momie, deuxième colonne de la Lamie' }
 ];
@@ -90,22 +100,27 @@ function lireLivre(code) {
     if (mp) { p = Number(mp[1]); return; }
     if (!p) return;
     const l = norm(brut.replace(/\x08/g, ' \x08 ').replace(/\s*\x08\s*/g, '\x08'));
+    // valeur seule sous « DIFFICULTÉ » (ARC p. 143, l. 7644-7646 « DIFFICULTÉ / 100 ») : pas un numéro de page
+    if (/^\d[\d ]*$/.test(l) && lignes.length && lignes[lignes.length - 1].l === 'DIFFICULTÉ') { lignes[lignes.length - 1].l += ` ${l}`; return; }
     if (!l || l.includes('@') || /^\d+$/.test(l)) return;
     lignes.push({ p, l, n: n + 1 });
   });
-  // titres courants : première ligne de page en forme de titre (courte, capitale initiale puis minuscules,
-  // sans ponctuation finale : « Esprits et monstres », ATL PDF 23, n'est en tête que de deux pages)
-  // ; et, partout, la première ligne d'au moins trois pages (« Créatures de l'Enfer », SEC PDF 129, en milieu de page)
+  // titres courants : première ligne de page en forme de titre (courte, capitale initiale puis minuscules, sans
+  // ponctuation finale) en tête d'au moins deux pages (« Esprits et monstres », ATL PDF 23 ; un titre d'encadré en
+  // haut d'une seule page, « Ombre du Seigneur Démon », ATL PDF 55, n'en est pas un) ; et, partout, la première ligne
+  // d'au moins trois pages (« Créatures de l'Enfer », SEC PDF 129, en milieu de page)
   const courants = new Set();
   const compte = new Map();
+  const tetes = [];
   let pagePrec = null;
   for (const x of lignes) {
     if (x.p === pagePrec) continue;
     pagePrec = x.p;
     compte.set(x.l, (compte.get(x.l) ?? 0) + 1);
     if (x.l.length <= 50 && /^[A-ZÀ-Þ]/.test(x.l) && /[a-zà-ÿ]/.test(x.l) && !/[.!?…:;,)]$/.test(x.l) && !RE_SECTION.test(x.l)
-      && !RE_STAT.test(x.l) && !x.l.includes('\x08')) courants.add(`${x.p}|${x.l}`);
+      && !RE_STAT.test(x.l) && !x.l.includes('\x08')) tetes.push(x);
   }
+  for (const x of tetes) if (compte.get(x.l) >= 2) courants.add(`${x.p}|${x.l}`);
   for (const x of lignes) if ((compte.get(x.l) ?? 0) >= 3 && !RE_SECTION.test(x.l)) courants.add(`${x.p}|${x.l}`);
   const { blocs } = inventorier(texte, lignes);
   return { lignes, blocs, courants };
@@ -157,12 +172,15 @@ function lignesDesBlocs({ lignes, blocs, courants }) {
         if (/^[A-ZÀ-ÞŒ’' ,\-]{3,}$/.test(l) && suivante && genre(suivante.l) !== 'prose') { out.push(i); continue; }
         // titre (ligne courte sans ponctuation finale : « Fées mineures », « Trolls ») : fin du bloc
         if (l.length < 60 && !/[.!?…:;,)]$/.test(l)) break;
-        // paragraphe d'une entrée commençant par une capitale : gardé s'il précède une section (suites en
-        // minuscule seulement entre les deux, trois lignes au plus)
+        // paragraphe d'une entrée commençant par une capitale : gardé s'il précède une section (autres paragraphes
+        // ou suites en minuscule entre les deux, quatre lignes au plus, sans titre : « En tant qu’objet, Hérisse… »,
+        // AT2 p. 10 ; « Sur un résultat de 1 à 3… », ARC p. 72)
+        const titre = t => t.length < 60 && !/[.!?…:;,)]$/.test(t);
         let j = i + 1, vu = 0;
-        while (j < finMax && vu < 3) {
+        while (j < finMax && vu < 4) {
           if (estCourant(lignes[j])) { j++; continue; }
-          if (genre(lignes[j].l) !== 'suite') break;
+          const gj = genre(lignes[j].l);
+          if (gj !== 'suite' && !(gj === 'prose' && !titre(lignes[j].l))) break;
           j++; vu++;
         }
         if (/^[A-ZÀ-Þ]/.test(l) && j < finMax && genre(lignes[j].l) === 'section') { out.push(i); continue; }
@@ -182,12 +200,17 @@ function lignesDesBlocs({ lignes, blocs, courants }) {
 function flux(lignes, idx) {
   let s = '';
   const ligneDe = [];
+  const couvert = [];
   for (const i of idx) {
-    const t = serrer(lignes[i].l.replace(/\(\s*[+\-–]+\s*\d+\s*\)/g, ' ')); // modificateurs « (+3) » : déduits des valeurs
+    const brut = lignes[i].l.replace(/\(\s*[+\-–]+\s*\d+\s*\)/g, ' '); // modificateurs « (+3) » : déduits des valeurs
+    const t = serrer(brut);
+    // en-tête de section en tête de ligne : couvert d'office (structure de la fiche, pas une valeur)
+    const entete = brut.match(/^(?:OPTIONS D.ATTAQUE|ATTAQUES? SPÉCIALES?|ACTIONS? SPÉCIALES?|MAGIE|FIN DU ROUND)\b/);
+    const nEntete = entete ? serrer(entete[0]).length : 0;
     s += t;
-    for (let k = 0; k < t.length; k++) ligneDe.push(i);
+    for (let k = 0; k < t.length; k++) { ligneDe.push(i); couvert.push(k < nEntete); }
   }
-  return { s, ligneDe, couvert: new Array(s.length).fill(false) };
+  return { s, ligneDe, couvert };
 }
 
 /** Marque la première occurrence de `motif` (chaîne serrée ou RegExp) non encore couverte. */
@@ -206,14 +229,43 @@ function couvrir(f, motif) {
   return true;
 }
 
-/** Texte d'un champ : entier, sinon phrase par phrase (texte recollé à de la prose voisine). */
+/**
+ * Fragments d'un texte retrouvés dans le flux, dans l'ordre (chacun le plus long possible, 4 caractères au moins) :
+ * [{ pos, len }] et mots introuvables. Un texte coupé par une autre colonne ou un saut de page se retrouve en
+ * plusieurs morceaux.
+ */
+function fragments(s, texte) {
+  const mots = String(texte).split(/\s+/).map(serrer);
+  const trouves = [], manquants = [];
+  let i = 0, curseur = 0;
+  while (i < mots.length) {
+    if (!mots[i]) { i++; continue; }
+    // plus long j tel que mots[i..j] figure après le curseur (monotone : recherche dichotomique)
+    let bas = i, haut = mots.length - 1, meilleur = -1, pos = -1;
+    while (bas <= haut) {
+      const mil = (bas + haut) >> 1;
+      const p = s.indexOf(mots.slice(i, mil + 1).join(''), curseur);
+      if (p >= 0) { meilleur = mil; pos = p; bas = mil + 1; } else haut = mil - 1;
+    }
+    const morceau = meilleur >= 0 ? mots.slice(i, meilleur + 1).join('') : '';
+    if (morceau.length >= 4 || (morceau && meilleur === mots.length - 1 && trouves.length)) {
+      pos = s.indexOf(morceau, curseur);
+      trouves.push({ pos, len: morceau.length });
+      curseur = pos + morceau.length;
+      i = meilleur + 1;
+    } else { manquants.push(mots[i]); i++; }
+  }
+  return { trouves, manquants };
+}
+
+/** Texte d'un champ : entier, sinon par fragments dans l'ordre (texte coupé par une colonne ou un saut de page). */
 function couvrirTexte(f, texte) {
   const s = serrer(texte);
   if (s.length < 2) return true;
   if (couvrir(f, s)) return true;
-  let ok = false;
-  for (const ph of String(texte).split(/(?<=[.!?;:,)])\s+/)) if (serrer(ph).length >= 6) ok = couvrir(f, serrer(ph)) || ok;
-  return ok;
+  const { trouves } = fragments(f.s, texte);
+  for (const { pos, len } of trouves) for (let k = pos; k < pos + len; k++) f.couvert[k] = true;
+  return trouves.length > 0;
 }
 
 const chaines = v => typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(chaines) : v && typeof v === 'object' ? Object.values(v).flatMap(chaines) : [];
@@ -231,7 +283,7 @@ function textesDe(c) {
   return out.filter(x => typeof x === 'string' && x.trim());
 }
 
-const OUTILS = /^(?:sur|jet|dattaque|allonge|distance|dommages|causes|par|des|les|aux|avec|plus|et|ou|de|du|la|le|l|d|un|une|en|a|au|melee|portee|avantages?|desavantages?|immunites?|degats|optionsdattaque|attaquesspeciales|actionsspeciales|magie|finduround|sens|\d)+$/;
+const OUTILS = /^(?:sur|jet|dattaque|allonge|distance|dommages|causes|par|des|les|aux|avec|plus|et|ou|de|du|la|le|l|d|un|une|en|a|au|melee|portee|avantages?|desavantages?|immunites?|degats|optionsdattaque|attaquesspeciales|actionsspeciales|actionspeciale|attaquespeciale|magie|finduround|sens|\d)+$/;
 const LIBELLES = { force: 'force', agilite: 'agilite', intellect: '(?:intellect|intelligence)', volonte: 'volonte' };
 
 function couvrirFiche(f, c) {
@@ -242,11 +294,14 @@ function couvrirFiche(f, c) {
   for (const e of entrees) couvrir(f, serrer(`${e.nom} ${e.texte}`));
   const sorts = c.magie ? c.magie.sorts.map(s => `${s.nom} ${s.utilisations}`) : [];
   const textes = [...textesDe(c), ...sorts].sort((a, b) => serrer(b).length - serrer(a).length);
+  // note « Libellé : texte imprimé » (« Folie : 1d6 + 1 », « Marque du chasseur (suite) : au maximum… ») : le texte sans
+  // son libellé est cherché d'un seul tenant avant tout découpage en fragments
   const couvrirUnTexte = t => {
-    if (couvrirTexte(f, t)) return;
     const sansPrefixe = t.replace(/^[^:]{2,30} : /, '');
-    if (sansPrefixe !== t && couvrirTexte(f, sansPrefixe)) return;
-    if (/^Puissance /.test(t)) couvrirTexte(f, t.replace(/^Puissance /, '')); // « Puissance 5 (6 avec l’Œil…) » → note « Puissance 6 avec… »
+    if (couvrir(f, serrer(t))) return;
+    if (sansPrefixe !== t && couvrir(f, serrer(sansPrefixe))) return;
+    if (/^Puissance /.test(t) && couvrirTexte(f, t.replace(/^Puissance /, ''))) return; // « Puissance 5 (6 avec l’Œil…) » → note « Puissance 6 avec… »
+    couvrirTexte(f, sansPrefixe);
   };
   for (const t of textes.filter(t => serrer(t).length >= 12)) couvrirUnTexte(t);
   couvrirValeurs(f, c);
@@ -314,6 +369,7 @@ function analyser() {
   const exclusionsUtilisees = new Set();
   const fichesSansBloc = [];
   const rattachementsMorts = [];
+  const textesHorsBloc = [];
   for (const code of CODES) {
     if (!DONNEES[code].length) continue;
     const livre = lireLivre(code);
@@ -322,13 +378,12 @@ function analyser() {
     for (const r of RATTACHEMENTS.filter(x => x.cle.startsWith(`${code} `))) {
       const [, de, a] = r.cle.match(/l\. (\d+)(?:-(\d+))?$/).map(Number);
       const vers = livre.blocs.findIndex(b => cle(b.nomCapitales) === cle(r.vers) && b.pagePdf - LIVRES[code].decalage === r.page);
-      const deplacees = [];
-      idxBlocs.forEach((idx, k) => {
-        const garde = idx.filter(i => { const n = livre.lignes[i].n; return !(n >= de && n <= (a || de)); });
-        if (garde.length !== idx.length) { deplacees.push(...idx.filter(i => !garde.includes(i))); idxBlocs[k] = garde; }
-      });
+      const dansPlage = i => livre.lignes[i].n >= de && livre.lignes[i].n <= (a || de);
+      idxBlocs.forEach((idx, k) => { idxBlocs[k] = idx.filter(i => !dansPlage(i)); });
+      // lignes de la plage (dans un bloc ou hors de tout bloc, après la prose d'une colonne), titres courants exclus
+      const deplacees = livre.lignes.map((x, i) => i).filter(i => dansPlage(i) && !livre.courants.has(`${livre.lignes[i].p}|${livre.lignes[i].l}`));
       if (vers < 0 || !deplacees.length) { rattachementsMorts.push(r.cle); continue; }
-      idxBlocs[vers] = [...idxBlocs[vers], ...deplacees];
+      idxBlocs[vers] = [...new Set([...idxBlocs[vers], ...deplacees])].sort((x, y) => x - y); // ordre de lecture du livre
     }
     const fluxBlocs = idxBlocs.map(idx => flux(livre.lignes, idx));
     const decalage = LIVRES[code].decalage;
@@ -348,6 +403,13 @@ function analyser() {
         if (ex) { exclusionsUtilisees.add(ex.cle); continue; }
         nonCouvertes.push(`${code} ${c.nom} p. ${c.source.page} — ${id} (PDF ${x.p}) : « ${x.l.slice(0, 90)} » — reste : ${morceaux.join(' | ').slice(0, 120)}`);
       }
+      // texte en trop : une entrée commencée dans son bloc doit s'y retrouver entière (au besoin en fragments) ; une
+      // entrée imprimée tout entière ailleurs (deux colonnes, rattachée par l'extracteur) relève du contrôle suivant
+      for (const e of [c.traits, c.attaquesSpeciales, c.actionsSpeciales, c.finDuRound, ...c.attaques.map(a => a.talents ?? [])].flat()) {
+        const debutDansBloc = f.s.includes(serrer(`${e.nom} ${String(e.texte).split(/\s+/).slice(0, 5).join(' ')}`));
+        const { manquants } = fragments(f.s, `${e.nom} ${e.texte}`);
+        if (debutDansBloc && manquants.join('').length >= 6) textesHorsBloc.push(`${code} ${c.nom} p. ${c.source.page} : « ${e.nom} » — hors du bloc : ${manquants.join(' ').slice(0, 120)}`);
+      }
       // textes de la fiche absents de son bloc mais présents dans le bloc d'une autre fiche
       for (const t of textesDe(c)) {
         const s = serrer(t);
@@ -358,11 +420,11 @@ function analyser() {
       }
     });
   }
-  return { nonCouvertes, venuesDAilleurs, exclusionsUtilisees, fichesSansBloc, rattachementsMorts };
+  return { nonCouvertes, venuesDAilleurs, textesHorsBloc, exclusionsUtilisees, fichesSansBloc, rattachementsMorts };
 }
 
 const R = SKIP ? null : analyser();
-if (R && process.env.COUV_SORTIE) writeFileSync(process.env.COUV_SORTIE, [...R.nonCouvertes, '', ...R.venuesDAilleurs].join('\n'), 'utf8'); // diagnostic
+if (R && process.env.COUV_SORTIE) writeFileSync(process.env.COUV_SORTIE, [...R.nonCouvertes, '', ...R.venuesDAilleurs, '', ...R.textesHorsBloc].join('\n'), 'utf8'); // diagnostic
 
 test('chaque fiche des suppléments a son bloc de statistiques dans le livre', { skip: SKIP }, () => {
   assert.deepEqual(R.fichesSansBloc, []);
@@ -370,6 +432,10 @@ test('chaque fiche des suppléments a son bloc de statistiques dans le livre', {
 
 test('chaque ligne du bloc de statistiques du livre se retrouve dans un champ de sa fiche (ou est exclue, raison citée)', { skip: SKIP }, () => {
   assert.deepEqual(R.nonCouvertes, [], `${R.nonCouvertes.length} ligne(s) non couverte(s)`);
+});
+
+test('chaque entrée d’une fiche (nom et texte) se retrouve dans son bloc : pas de texte en trop', { skip: SKIP }, () => {
+  assert.deepEqual(R.textesHorsBloc, [], `${R.textesHorsBloc.length} entrée(s) avec du texte hors de leur bloc`);
 });
 
 test('aucun texte d’une fiche ne vient du bloc d’une autre fiche', { skip: SKIP }, () => {
