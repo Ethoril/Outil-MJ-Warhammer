@@ -1,5 +1,5 @@
 // Corrections du bestiaire des suppléments de L'Ombre du Seigneur Démon après contre-vérification
-// des fiches contre le texte des livres (VERDICT de ombre-o5e-verif-a/-b) : un cas par écart
+// des fiches contre le texte des livres (VERDICT de ombre-o5e-verif-a/-b, puis verif-o5e-c) : un cas par écart
 // confirmé, la valeur attendue a été lue dans le livre (page imprimée en commentaire du cas).
 // Le livre fait foi. Tests écrits avant le code (Claude).
 //
@@ -382,6 +382,128 @@ test('ATL p. 118 : Ugran — « Charge du taureau » d’un seul tenant (pas d�
   // l. 3405-3406 : « Interdit sculpter la chair (4), soumission (2), langue de serpent (2), visage effroyable (1), occultation de la vision (1), désossage (1), vivisection (1) »
   assert.deepEqual(c.magie.sorts.map(s => s.nom), ['sculpter la chair', 'soumission', 'langue de serpent', 'visage effroyable', 'occultation de la vision', 'désossage', 'vivisection'], 'sorts');
 });
+
+// ---------------------------------------------------------------------------
+// Contre-vérification C (VERDICT de verif-o5e-c) : un cas par écart, valeur lue dans le livre.
+// ---------------------------------------------------------------------------
+
+test('CMP p. 165 : Makra — immunité « cumul de Folie » entière, trait « Démence du hurlement » (pas « Folie Démence du hurlement »)',
+  { skip: SKIP }, () => {
+    const c = fiche('CMP', 'MAKRA', 165);
+    assert.ok(c, 'Makra p. 165 absent');
+    // OSD_05…txt l. 7497 (PDF 167) : « … Vitesse 12 ; nageur Immunité cumul de Folie Démence du hurlement. Quand Makra subit des dégâts »
+    assert.deepEqual(c.immunites.autres, ['cumul de Folie'], 'immunités (autres)');
+    assert.deepEqual(noms(c.traits), ['Démence du hurlement'], 'traits');
+    assert.ok(c.traits[0].texte.endsWith('doit obtenir un succès à un test de Volonté ou recevoir 1 Folie.'), 'texte de Démence du hurlement');
+  });
+
+test('CMP p. 52 : Roc — « Vitesse 20 ; volant Lent à terre. … » : déplacement « volant », trait « Lent à terre »', { skip: SKIP }, () => {
+  const c = fiche('CMP', 'ROC', 52);
+  assert.ok(c, 'Roc p. 52 absent');
+  // OSD_05…txt l. 3246-3247 (PDF 54) : « Volonté 13 (+3) Vitesse 20 ; volant Lent à terre. La Vitesse du roc est réduite de moitié quand il / ne vole pas. »
+  assert.deepEqual(c.deplacements, ['volant'], 'déplacements');
+  assert.deepEqual(c.traits, [{ nom: 'Lent à terre', texte: 'La Vitesse du roc est réduite de moitié quand il ne vole pas.' }], 'traits');
+});
+
+test('AT2 p. 100 : Dame Chat — traits « Transformation supérieure » (point collé, liste des avantages) et fin du round « Récupération épique »',
+  { skip: SKIP }, () => {
+    const c = fiche('AT2', 'DAME CHAT', 100);
+    assert.ok(c, 'Dame Chat p. 100 absente');
+    // OSD_07…txt l. 4147-4155 (PDF 102) : « Transformation supérieure.Quand Dame Chat lance un sort… sa véritable forme : » puis
+    // « bonus de +1 en Défense. », « bonus de +2 en Vitesse. », « bonus de +4 en Perception. », « bonus de +5 en Santé. »
+    const t = c.traits.find(x => x.nom === 'Transformation supérieure');
+    assert.ok(t, 'trait Transformation supérieure absent');
+    assert.ok(t.texte.startsWith('Quand Dame Chat lance un sort de Transformation'), 'début du texte');
+    assert.ok(t.texte.endsWith('bonus de +5 en Santé.'), 'liste des avantages dans le texte');
+    // l. 4179-4180 (PDF 103) : « Adversaire épique. … » puis « Récupération épique.Dame Chat se débarrasse d’une afflic‑ tion l’affectant. »
+    assert.deepEqual(noms(c.finDuRound), ['Adversaire épique', 'Récupération épique'], 'fin du round');
+    assert.equal(c.finDuRound[1].texte, 'Dame Chat se débarrasse d’une affliction l’affectant.', 'texte de Récupération épique');
+  });
+
+test('AT2 p. 129 : Amra — « Défense 20 (plate et grand bouclier) » : armure plate, grand bouclier', { skip: SKIP }, () => {
+  const c = fiche('AT2', 'AMRA, PRINCE DE LA GUERRE', 129);
+  assert.ok(c, 'Amra p. 129 absent');
+  // OSD_07…txt l. 5129 (PDF 131)
+  assert.equal(c.armure, 'plate', 'armure');
+  assert.equal(c.bouclier, 2, 'bouclier');
+});
+
+test('ARC p. 144 : Lamie — MAGIE (Puissance 3, Enchantement et Illusion) imprimée après la Momie ; la Momie n’a ni MAGIE ni Adversaire épique',
+  { skip: SKIP }, () => {
+    const l = fiche('ARC', 'LAMIE', 144);
+    const m = fiche('ARC', 'MOMIE', 144);
+    assert.ok(l && m, 'Lamie ou Momie p. 144 absente');
+    // OSD_08…txt l. 7795-7798 (PDF 146) : « MAGIE / Puissance 3 Enchantement présence (4), charme (2), domination (2), / question (2),
+    // contraindre (1) Illusion déguisement (4), chimère (2), vertige (2), invisibilité / (1), fantasme (1) » ; l. 7800-7801 : « … la lamie … »
+    assert.equal(l.magie?.puissance, 3, 'puissance de la Lamie');
+    assert.deepEqual(l.magie.sorts.map(s => `${s.tradition}|${s.nom}|${s.utilisations}`), [
+      'enchantement|présence|4', 'enchantement|charme|2', 'enchantement|domination|2', 'enchantement|question|2', 'enchantement|contraindre|1',
+      'illusion|déguisement|4', 'illusion|chimère|2', 'illusion|vertige|2', 'illusion|invisibilité|1', 'illusion|fantasme|1'
+    ], 'sorts de la Lamie');
+    assert.equal(l.adversaireEpique, true, 'Lamie adversaire épique');
+    assert.equal(m.magie, null, 'magie de la Momie');
+    assert.equal(m.adversaireEpique, false, 'Momie adversaire épique');
+  });
+
+test('ARC p. 173 : Docteur Cotchery — « Vie Perception de la vie (4) Technomancie rafistolage (4) » + renvoi « *Consulter… » en note',
+  { skip: SKIP }, () => {
+    const c = fiche('ARC', 'DOCTEUR COTCHERY', 173);
+    assert.ok(c, 'Docteur Cotchery p. 173 absent');
+    // OSD_08…txt l. 8911-8912 (PDF 175) : « … concoction de potions merveilleuses (1) Vie Perception de la vie (4) Technomancie rafistolage (4) *Consulter Compagnon du Seigneur Démon™ »
+    const sorts = c.magie.sorts.map(s => `${s.tradition}|${s.nom}|${s.utilisations}`);
+    assert.ok(sorts.includes('vie|Perception de la vie|4'), `Perception de la vie absente : ${sorts.join(', ')}`);
+    assert.ok(sorts.includes('technomancie|rafistolage|4'), `rafistolage absent : ${sorts.join(', ')}`);
+    assert.match(c.notes ?? '', /\*Consulter Compagnon du Seigneur Démon™/, 'renvoi en note');
+  });
+
+test('SEC p. 91 : Banshie — « Force –, Agilité 17… » (tiret demi-cadratin) : Force vide, autres attributs lus', { skip: SKIP }, () => {
+  const c = fiche('SEC', 'BANSHIE', 91);
+  assert.ok(c, 'Banshie p. 91 absente');
+  // OSD_03…txt l. 3960 (PDF 93) : « … Santé 80 Force –, Agilité 17 (+7), Intellect 12 (+2), Volonté 15 (+5) Vitesse 12 ; volant Immunités »
+  assert.deepEqual(c.attributs, { force: null, agilite: 17, intellect: 12, volonte: 15 }, 'attributs');
+  assert.equal(c.vitesse, 12, 'vitesse');
+});
+
+test('ATL p. 20 : Vieille de la Forêt — immunités et traits imprimés après le saut de page (titre courant « Esprits et monstres »)',
+  { skip: SKIP }, () => {
+    const c = fiche('ATL', 'VIEILLE DE LA FORÊT', 20);
+    assert.ok(c, 'Vieille de la Forêt p. 20 absente');
+    // OSD_04…txt l. 651-652 (PDF 23) : « Immunités dégâts des maladies ; charmé, malade D’arbre en arbre. Lorsque la vieille… Défense contre
+    // les sorts. … Liée à un arbre. … Visage hideux. … Vulnérabilité au fer. … »
+    assert.deepEqual(c.immunites, { degats: ['maladies'], afflictions: ['charme', 'malade'] }, 'immunités');
+    assert.deepEqual(c.deplacements, [], 'déplacements');
+    assert.deepEqual(noms(c.traits), ['D’arbre en arbre', 'Défense contre les sorts', 'Liée à un arbre', 'Visage hideux', 'Vulnérabilité au fer'], 'traits');
+  });
+
+test('ATL p. 23 : Le Phantasme d’Esteban — « Puanteur atroce » complète (suite imprimée après la prose de la colonne)', { skip: SKIP }, () => {
+  const c = fiche('ATL', 'LE PHANTASME D’ESTEBAN', 23);
+  assert.ok(c, 'Phantasme d’Esteban p. 23 absent');
+  // OSD_04…txt l. 747 et 753 (PDF 25) : « … Si le total du jet est de 0 ou moins, elle » … « est également vulnérable et immobilisée aussi
+  // longtemps qu’elle est affaiblie. Sur un succès, elle est immunisée contre la Puanteur atroce de ce phantasme. »
+  assert.deepEqual(noms(c.finDuRound), ['Puanteur atroce'], 'fin du round');
+  assert.ok(c.finDuRound[0].texte.endsWith('elle est immunisée contre la Puanteur atroce de ce phantasme.'), `texte : …${c.finDuRound[0].texte.slice(-60)}`);
+});
+
+test('ATL p. 80 : Titia la Sanguinaire — « Guerrière sanguinaire » complète (liste 1 à 5 sur deux pages) et « Cognez-les, les gars »',
+  { skip: SKIP }, () => {
+    const c = fiche('ATL', 'TITIA LA SANGUINAIRE', 80);
+    assert.ok(c, 'Titia p. 80 absente');
+    // OSD_04…txt l. 2519, 2527-2528 (PDF 82-83) : « Guerrière sanguinaire. … 1. La cible tombe à terre… » / « 2. La cible subit 1d6 dégâts
+    // supplémentaires. 3. … » / « … sous peine de la perdre. Cognez-les, les gars. Par une action déclenchée quand un allié… »
+    assert.deepEqual(noms(c.actionsSpeciales), ['Guerrière sanguinaire', 'Cognez-les, les gars'], 'actions spéciales');
+    assert.ok(c.actionsSpeciales[0].texte.includes('2. La cible subit 1d6 dégâts supplémentaires.'), 'suite numérotée de Guerrière sanguinaire');
+    assert.ok(c.actionsSpeciales[0].texte.endsWith('qu’elle doit utiliser immédiatement sous peine de la perdre.'), 'fin de Guerrière sanguinaire');
+    assert.ok(c.actionsSpeciales[1].texte.endsWith('qu’après la fin de son prochain tour.'), 'texte de Cognez-les, les gars');
+  });
+
+test('ATL p. 19 : Elfe Noir — « ATTAQUES SPÉCIALES Danse mortelle. … Tir rapide. … » : attaques spéciales, pas des talents du Long couteau',
+  { skip: SKIP }, () => {
+    const c = fiche('ATL', 'ELFE NOIR', 19);
+    assert.ok(c, 'Elfe Noir p. 19 absent');
+    // OSD_04…txt l. 605-607 (PDF 22)
+    assert.deepEqual(noms(c.attaquesSpeciales), ['Danse mortelle', 'Tir rapide'], 'attaques spéciales');
+    assert.deepEqual(attaquesDe(c).map(a => [a[0], a[8]]), [['Arc', []], ['Cimeterre en os', []], ['Long couteau en os', []]], 'attaques sans talents');
+  });
 
 test('ATL p. 165 : Lucian — la prose « Certaines des rumeurs concernant Lucian sont vraies. … » n’est pas une fin du round', { skip: SKIP }, () => {
   const c = fiche('ATL', 'LUCIAN', 165);
