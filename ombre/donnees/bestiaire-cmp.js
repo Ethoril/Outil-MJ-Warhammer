@@ -738,13 +738,18 @@ export const BESTIAIRE_CMP = Object.freeze(
     },
     "vitesse": 20,
     "deplacements": [
-      "volant Lent à terre. La Vitesse du roc est réduite de moitié quand il ne vole pas."
+      "volant"
     ],
     "immunites": {
       "degats": [],
       "afflictions": []
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Lent à terre",
+        "texte": "La Vitesse du roc est réduite de moitié quand il ne vole pas."
+      }
+    ],
     "attaques": [
       {
         "nom": "Serres",
@@ -2643,12 +2648,12 @@ export const BESTIAIRE_CMP = Object.freeze(
       "degats": [],
       "afflictions": [],
       "autres": [
-        "cumul de"
+        "cumul de Folie"
       ]
     },
     "traits": [
       {
-        "nom": "Folie Démence du hurlement",
+        "nom": "Démence du hurlement",
         "texte": "Quand Makra subit des dégâts pour la première fois au cours d’un round, un cri horrifiant s’échappe de ses nombreuses bouches. Chaque créature à portée moyenne doit obtenir un succès à un test de Volonté ou recevoir 1 Folie."
       }
     ],
@@ -2947,7 +2952,8 @@ export const BESTIAIRE_CMP = Object.freeze(
     "source": {
       "livre": "CMP",
       "page": 173
-    }
+    },
+    "notes": "Corruption : 1d3"
   }
 ]
 );

@@ -220,7 +220,7 @@ export const BESTIAIRE_SEC = Object.freeze(
       },
       {
         "nom": "Attaque bondissante",
-        "texte": "Vous vous déplacez jusqu’à votre"
+        "texte": "Vous vous déplacez jusqu’à votre Vitesse et vous attaquez deux fois avec vos griffes en infligeant 1d6 dégâts supplémentaires pour chaque attaque réussie."
       }
     ],
     "actionsSpeciales": [
@@ -369,7 +369,15 @@ export const BESTIAIRE_SEC = Object.freeze(
     "traits": [
       {
         "nom": "Fatalité de la corruption",
-        "texte": "Chaque créature dont la valeur de"
+        "texte": "Chaque créature dont la valeur de Corruption est d’au moins 1 et qui se trouve jusqu’à portée extrême du Gunyain est affaiblie."
+      },
+      {
+        "nom": "Dévorer les damnés",
+        "texte": "Quand une créature est neutralisée à cause d’une attaque effectuée par le Gunyain ou devient folle en raison de points de Folie cumulés à cause de l’arbre, le sol s’ouvre sous ses pieds et elle est avalée par la terre. Après quoi, le sol se referme et la créature est tuée instantanément. Un round plus tard, ce qui ressemble au visage de la créature apparaît quelque part sur l’écorce du Gunyain et ce dernier augmente sa Santé d’une valeur égale à la valeur de Corruption de la créature."
+      },
+      {
+        "nom": "Vulnérabilité au feu",
+        "texte": "Le feuinflige le double des dégâts au Gunyain."
       }
     ],
     "attaques": [
@@ -530,9 +538,9 @@ export const BESTIAIRE_SEC = Object.freeze(
     "corruption": null,
     "attributs": {
       "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "agilite": 17,
+      "intellect": 12,
+      "volonte": 15
     },
     "vitesse": 12,
     "deplacements": [
@@ -631,8 +639,7 @@ export const BESTIAIRE_SEC = Object.freeze(
     "source": {
       "livre": "SEC",
       "page": 91
-    },
-    "notes": "Force -, Agilité 17 (+7), Intellect 12 (+2), Volonté 15 (+5)"
+    }
   },
   {
     "nom": "Bean Nighe",
@@ -1589,15 +1596,19 @@ export const BESTIAIRE_SEC = Object.freeze(
         "poison"
       ],
       "afflictions": [
-        "charme"
+        "charme",
+        "malade"
       ],
       "autres": [
         "cumul de Folie",
-        "malade : sorts des traditions de la Malédiction",
-        "de la"
+        "sorts des traditions de la Malédiction, de la Mort et de l’Interdit"
       ]
     },
     "traits": [
+      {
+        "nom": "Perception augmentée",
+        "texte": "Les créatures à portée moyenne d’une licorne ne peuvent se cacher d’elle."
+      },
       {
         "nom": "Défense contre les sorts",
         "texte": "Les sorts infligent moitié moins de dégâts à une licorne et cette dernière effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage."
@@ -1626,16 +1637,15 @@ export const BESTIAIRE_SEC = Object.freeze(
         "avantages": 0,
         "degats": "3d6",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Sabots et corne",
-            "texte": "La licorne attaque avec ses sabots et sa corne."
-          }
-        ]
+        "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Sabots et corne",
+        "texte": "La licorne attaque avec ses sabots et sa corne."
+      }
+    ],
     "actionsSpeciales": [
       {
         "nom": "Éclipse",
@@ -2200,7 +2210,8 @@ export const BESTIAIRE_SEC = Object.freeze(
     "source": {
       "livre": "SEC",
       "page": 100
-    }
+    },
+    "notes": "Sort sans utilisations : feu follet"
   },
   {
     "nom": "Satyre",
@@ -3242,6 +3253,22 @@ export const BESTIAIRE_SEC = Object.freeze(
         "degats": "1d6",
         "extra20": null,
         "allonge": 0
+      },
+      {
+        "nom": "Aiguillon",
+        "type": "melee",
+        "portee": null,
+        "bonus": 2,
+        "avantages": 1,
+        "degats": "1 plus Lait noir de l’Enfer",
+        "extra20": null,
+        "allonge": 2,
+        "talents": [
+          {
+            "nom": "Lait noir de l’Enfer",
+            "texte": "Une créature doit obtenir un succès à un test de Forceou subir 1d6 dégâts, gagner 1 point de Corruption et effectuer ses tests et ses jets d’attaque avec 1 avantage pendant 1 minute."
+          }
+        ]
       }
     ],
     "attaquesSpeciales": [
@@ -3406,7 +3433,7 @@ export const BESTIAIRE_SEC = Object.freeze(
     "actionsSpeciales": [
       {
         "nom": "Forme d’enfant",
-        "texte": "L’éfrit peut utiliser une action, ou une action déclenchée au cours de son tour, pour prendre l’apparence d’un enfant humain. Il conserve cette forme jusqu’à ce qu’il utilise une action déclenchée à son tour pour reprendre son apparence réelle ou jusqu’à ce qu’il subisse des dégâts."
+        "texte": "L’éfrit peut utiliser une action, ou une action déclenchée au cours de son tour, pour prendre l’apparence d’un enfant humain. Il conserve cette forme jusqu’à ce qu’il utilise une action déclenchée à son tour pour reprendre son apparence réelle ou jusqu’à ce qu’il subisse des dégâts. Tant qu’il est sous forme d’un enfant, il perd ses traits effrayant, Aura enflammée et Chaleur infernale. Sa forme d’enfant a toujours des défauts qui peuvent trahir la nature diabolique de l’éfrit comme des dents noircies et pointues, des yeux brillants ou une longue queue."
       }
     ],
     "magie": {
@@ -3465,7 +3492,8 @@ export const BESTIAIRE_SEC = Object.freeze(
     "source": {
       "livre": "SEC",
       "page": 127
-    }
+    },
+    "notes": "Renvoi : *Nouveau sort décrit dans ce supplément"
   },
   {
     "nom": "Incube/succube",
@@ -3626,7 +3654,8 @@ export const BESTIAIRE_SEC = Object.freeze(
     "source": {
       "livre": "SEC",
       "page": 128
-    }
+    },
+    "notes": "Renvoi : *Nouveau sort de ce supplément. **Décrit dans Compagnon du Seigneur Démon."
   },
   {
     "nom": "Lémure",

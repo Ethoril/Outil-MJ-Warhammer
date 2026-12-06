@@ -60,6 +60,7 @@ export const BESTIAIRE_TEM = Object.freeze(
         "degats": "2d6 plus Geler",
         "extra20": null,
         "allonge": 0,
+        "notes": "ou 2 avantages contre une cible effrayée",
         "talents": [
           {
             "nom": "Geler",

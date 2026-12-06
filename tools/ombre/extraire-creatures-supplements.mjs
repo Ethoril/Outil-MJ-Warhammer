@@ -28,11 +28,23 @@
  *  - « Defense » sans accent (ATL p. 60) → « Défense » ; « Intelligence » pour Intellect (NEC p. 8)
  *    → « Intellect » ; « Force10 » collé (SEC p. 95) → « Force 10 » ;
  *  - césure de fin de ligne recollée (« poi- son » → « poison ») ;
- *  - allonge « (mêlée + 1) » (NEC p. 8) → « (mêlée ; allonge +1) » ;
- *  - armure « écaille de bronze » (NEC p. 11) → id de la table « ecailles » ;
+ *  - allonge « (mêlée + 1) » (NEC p. 8) → « (mêlée ; allonge +1) » ; « allonge + 2 » (SEC p. 126) → « allonge +2 » ;
+ *  - armures imprimées sous un autre nom (« écaille de bronze », NEC p. 11) : id de la table, texte en note
+ *    (table ARMURES_VARIANTES) ;
  *  - « Vitesse 10 Brisé. … » : trait collé après la Vitesse sans « ; » (ATL p. 60) → ligne à part ;
- *  - en-têtes courants (titre du livre en tête de chaque page, ex. « Avis de tempête ») ignorés ;
+ *  - en-têtes courants (titre du livre en tête de chaque page, ex. « Avis de tempête », ou titre de chapitre en
+ *    tête d'au moins deux pages, ex. « Esprits et monstres ») ignorés : un bloc continue par-dessus le saut de page ;
+ *  - lignes recollées avant le découpage : « DIFFICULTÉ » / « 100 » (ARC p. 143), « Folie 1d3 – » / « 1 ; … » (ATL p. 61) ;
+ *  - attribut « Force – » (tiret demi-cadratin, SEC p. 91) → « Force — » ; « ACTION SPÉCIALE » au singulier (ARC p. 73) ;
+ *    « Perception — » (ATL p. 58) et « Vitesse se déplace avec le kraken » (ARC p. 35) : valeur vide, phrase en note ;
+ *  - point collé entre un nom d'entrée et son texte (« Transformation supérieure.Quand… », AT2 p. 100) ;
  *  - le caractère \b des lignes de nom est retiré (les marqueurs viennent de l'inventaire, pas du \b).
+ *
+ * Ce que le livre imprime sans valeur exploitable reste en note de la fiche, jamais inventé : Folie ou Corruption en dés
+ * (« Folie : 1d6 + 1 »), armure hors table (« Défense : plate »), renvois de bas de page des sorts (« Renvoi : *… »),
+ * sort sans nombre d'utilisations, suite d'une entrée imprimée hors de l'ordre du livre (« <entrée> (suite) : … »).
+ * Le test `tests/unit/ombre/bestiaire-supplements-couverture.test.js` vérifie que chaque ligne de chaque bloc de
+ * statistiques du livre se retrouve dans un champ de sa fiche.
  *
  * Rien n'est inventé : ce que la fiche ne dit pas (ou ne chiffre pas, ex. Folie « 1d6 ») reste null
  * ou vide. Autocontrôle : l'extracteur échoue bruyamment si les fiches produites ne correspondent
@@ -134,9 +146,19 @@ const ENTREES_SANS_POINT = {
   ]
 };
 
+/**
+ * Armures imprimées sous un autre nom que celui de la table (p. 37) : id de la table, texte imprimé gardé
+ * en note (« Défense : écaille de bronze »). Ligne du livre citée.
+ */
+const ARMURES_VARIANTES = {
+  'écaille de bronze': 'ecailles', // NEC p. 11, OSD_11…txt l. 519 et 560 « Défense 18 (écaille de bronze, grand bouclier) »
+  'armure d’écailles décorée': 'ecailles' // AT2 p. 5, OSD_07…txt l. 134 « Défense 16 (armure d’écailles décorée) »
+};
+
 /** Noms d'entrées imprimés sans le point qui les sépare de leur texte (ligne du livre citée). */
 const NOMS_SANS_POINT = {
   AT2: [
+    'Présence imposante', // OSD_07…txt l. 4838 : « Présence imposante Hazidel accorde 1 avantage aux jets d’attaque… »
     'Double Attaque', // OSD_07…txt l. 3309 : « Double Attaque La Matrone effectue une attaque de fil et aiguille… »
     'Brûlée par le soleil' // OSD_07…txt l. 5317 : « Brûlée par le soleil Rose Noire subit 2d6 dégâts… »
   ]
@@ -179,17 +201,45 @@ async function catalogueSorts() {
 // répétées sur au moins 5 pages, jamais recopiées.
 // ---------------------------------------------------------------------------
 
+const RE_LIGNE_STAT = /^(?:DIFFICULTÉ|Perception|D[ée]fense|Santé|Folie|Corruption|Force|Agilité|Intellect|Intelligence|Volonté|Vitesse|Speed|Immunit|Puissance|Gabarit)\b/;
+
+/**
+ * En-têtes courants : chaînes ignorées partout (`ligne`) et, clé « page|ligne », première ligne d'une
+ * page en forme de titre (courte, capitale initiale, minuscules, sans ponctuation finale) et en tête d'au
+ * moins deux pages, ignorée là seulement : « Esprits et monstres » n'est en tête que de deux pages (ATL PDF 23) et coupait
+ * la Vieille de la forêt au saut de page ; « III les Tombeaux de la désolation » (ARC PDF 148), « Les
+ * Contrées du nord » (ATL PDF 83, Titia la Sanguinaire), « La Cité des Voleurs » (AT2 PDF 103, Dame Chat).
+ */
 export function enTetesCourants(pages) {
   const compte = new Map();
   const premieres = new Map(); // première ligne de page seule : en-tête d'un chapitre court
-  for (const texte of Object.values(pages)) {
-    const nonVides = texte.split('\n').map(normaliserLigne).filter(Boolean);
+  const tetes = [];
+  for (const [p, texte] of Object.entries(pages)) {
+    const nonVides = texte.split('\n').map(normaliserLigne).filter(l => l && !l.includes('@') && !/^\d+$/.test(l));
     for (const l of nonVides.slice(0, 2)) compte.set(l, (compte.get(l) || 0) + 1);
     if (nonVides[0]) premieres.set(nonVides[0], (premieres.get(nonVides[0]) || 0) + 1);
+    const t = nonVides[0];
+    if (t && t.length <= 50 && /^[A-ZÀ-Þ]/.test(t) && /[a-zà-ÿ]/.test(t) && !/[.!?…:;,)]$/.test(t) && !t.includes('\x08')
+      && !RE_SECTION.test(t) && !RE_LIGNE_STAT.test(t) && !RE_ATTAQUE.test(t)) tetes.push([p, t]);
   }
+  // en tête d'au moins deux pages : un titre d'encadré en haut d'une seule page (« Ombre du Seigneur Démon », ATL PDF 55,
+  // OSD_04…txt l. 1557, suivi de sa prose) n'est pas un titre courant
+  const parPage = tetes.filter(([, t]) => premieres.get(t) >= 2).map(([p, t]) => `${p}|${t}`);
   // « Commencer » en tête de 4 pages seulement (CMP p. 167-175) coupait la fiche du Vol de goélands souillés
   return new Set([...[...compte.entries()].filter(([, n]) => n >= 5).map(([l]) => l),
-    ...[...premieres.entries()].filter(([l, n]) => n >= 3 && !RE_SECTION.test(l)).map(([l]) => l)]);
+    ...[...premieres.entries()].filter(([l, n]) => n >= 3 && !RE_SECTION.test(l)).map(([l]) => l), ...parPage]);
+}
+
+/**
+ * Texte brut d'une page recollé avant le découpage en lignes (sinon la ligne est perdue : un nombre seul
+ * est lu comme un numéro de page, une ligne « 1 ; … » comme un en-tête) :
+ *  - « DIFFICULTÉ » / « 100 » (ARC p. 143, OSD_08…txt l. 7644-7646) → « DIFFICULTÉ 100 » ;
+ *  - « … Folie 1d3 – » / « 1 ; Corruption 1 Force 13… » (ATL p. 61, OSD_04…txt l. 1905-1906) → une ligne.
+ */
+export function recollerPage(texte) {
+  return texte
+    .replace(/^(DIFFICULTÉ)[ \t]*\n(?:[ \t]*\n)*(\d[\d   ]*)[ \t]*$/gm, '$1 $2')
+    .replace(/([–-])[ \t]*\n(?:[ \t]*\n)*(\d+[   ];)/g, '$1 $2'); // « 1 ; » : espace fine insécable
 }
 
 // ---------------------------------------------------------------------------
@@ -224,11 +274,21 @@ export function adapterLignes(lignesBrutes) {
       .replace(/Defense (?=\d)/g, 'Défense ') // ATL p. 60
       .replace(/Intelligence (?=\d|—)/g, 'Intellect ') // NEC p. 8
       .replace(/(Force|Agilité|Intellect|Volonté)(?=\d)/g, '$1 ') // SEC p. 95 « Force10 »
+      // attribut non chiffré imprimé avec un tiret demi-cadratin, ramené à « - » par la normalisation
+      // (SEC p. 91, OSD_03…txt l. 3960 « Santé 80 Force –, Agilité 17 ») → « — » comme ailleurs
+      .replace(/\b(Force|Agilité|Intellect|Intelligence|Volonté) -(?=,|\s|$)/g, '$1 —')
+      // section au singulier (ARC p. 73, OSD_08…txt l. 3146 « ACTION SPÉCIALE » / « Conviction haineuse. … »)
+      .replace(/^ACTION SPÉCIALE\b/, 'ACTIONS SPÉCIALES').replace(/^ATTAQUE SPÉCIALE\b/, 'ATTAQUES SPÉCIALES')
+      // Perception non chiffrée (ATL p. 58, OSD_04…txt l. 1682 « Perception — Défense 10 ; Santé — … ») : la
+      // valeur reste vide, la suite de la ligne est lue
+      .replace(/^Perception —\s+(?=D[ée]fense)/, '')
+      // Vitesse non chiffrée suivie d'une phrase (ARC p. 35, OSD_08…txt l. 1598 « Volonté — Vitesse se déplace avec
+      // le kraken Immunité… ») → « Vitesse — (se déplace avec le kraken) », la phrase en note
+      .replace(/(Volonté (?:\d+(?: \([^)]*\))?|—)) Vitesse ([a-zà-ÿ][^;()]*?) (?=Immunit)/, '$1 Vitesse — ($2) ')
       .replace(/([a-zà-ÿœæ])- ([a-zà-ÿœæ])/gi, '$1$2') // césure de fin de ligne
       .replace(/([A-ZÀ-Þ][^\s(;.,)\u2020]*)\u2020+/g, '$1') // renvoi « traité dans le Compagnon » collé au nom de tradition (ARC p. 69 « Démonologie† soutien démoniaque (3) »)
       .replace(/\((mêlée|distance)\s*\+\s*(\d+)\)/g, '($1 ; allonge +$2)') // NEC p. 8 « mêlée + 1 »
-      .replace(/écaille(s)? de bronze/gi, 'écailles') // NEC p. 11
-      .replace(/armure d’écailles décorée/g, 'écailles') // AT2 p. 5 « Défense 16 (armure d’écailles décorée) »
+      .replace(/allonge \+ (\d)/g, 'allonge +$1') // SEC p. 126, OSD_03…txt l. 5815 « (mêlée ; allonge + 2) »
       // repères P / C / S collés aux sorts (AT2 p. 59 « anticipation des attaquesP (2) », p. 128
       // « conflagration arcanique (2)P, coup de main (9) P, ») : pas partie du nom
       .replace(/([a-zà-ÿœ’])[PCS](?= \(\d+\))/g, '$1')
@@ -251,6 +311,9 @@ export function adapterLignes(lignesBrutes) {
       if (def && !new RegExp(`; ${x.trim().split(' ')[0]} `).test(def.l)) { def.l = `${def.l} ; ${x.trim()}`; continue; }
     }
     x = x.replace(/;\s*Sens\s+/g, '; '); // ATL p. 73 « ; Sens vision des ombres »
+    // point collé entre le nom d'une entrée (quatre mots au plus) et son texte, en début de ligne (AT2 p. 100,
+    // OSD_07…txt l. 4147 « Transformation supérieure.Quand Dame Chat… », l. 4180 « Récupération épique.Dame Chat… »)
+    x = x.replace(/^((?:[A-ZÀ-Þ][^\s.;]*)(?: [^\s.;]+){0,3}[a-zà-ÿœæ])\.(?=[A-ZÀ-ÞŒ][a-zà-ÿ])/, '$1. ');
     // trait sans point (NEC p. 8), uniquement après une ligne de stats et avant une section / un nom de fiche
     if (prevCls && STATS_CLASSES.has(prevCls)) {
       const next = lignesBrutes.slice(i + 1).find((y) => y.l);
@@ -290,8 +353,12 @@ export function adapterLignes(lignesBrutes) {
         //  - attaque coupée dans ses dégâts : « OPTIONS D’ATTAQUE Épée enflammée (mêlée) +7 avec 1 avantage
         //    (3d6 + 1 plus / 2d6 du feu) » (SEC p. 127, OSD_03…txt l. 5849-5850) : parenthèse ouverte, suite qui la ferme
         const ouvertes = s => (s.match(/\(/g) ?? []).length - (s.match(/\)/g) ?? []).length;
+        //    suite commençant par une capitale quand la parenthèse se ferme tôt (« Aiguillon (mêlée ; allonge + 2) +2 avec
+        //    1 avantage (1 plus » / « Lait noir de l’Enfer) Lait noir de l’Enfer. Une créature… », SEC p. 126, l. 5815-5816)
+        const iFerme = m.indexOf(')');
         const attaqueCoupee = RE_ATTAQUE_DEBUT.test(dernier.l) && ouvertes(dernier.l) > 0
-          && /^[a-zà-ÿœæ0-9]/.test(m) && ouvertes(dernier.l + ' ' + m) === 0 && m.length < 60;
+          && ((/^[a-zà-ÿœæ0-9]/.test(m) && ouvertes(dernier.l + ' ' + m) === 0 && m.length < 60)
+            || (/^[A-ZÀ-Þ]/.test(m) && iFerme >= 0 && iFerme < 60 && ouvertes(dernier.l + ' ' + m.slice(0, iFerme + 1)) === 0));
         if (cesure || attrSuite || attaqueCoupee) {
           dernier.l = `${dernier.l} ${m}`.replace(/\s+/g, ' ').trim();
           prevCls = classer(dernier.l, null);
@@ -484,11 +551,11 @@ async function extraire(code) {
   const livre = LIVRES[code];
   const FICHIER = trouverLivre(livre.prefixe);
   const texte = readFileSync(FICHIER, 'utf8');
-  const pages = decouperPages(texte);
+  const pages = Object.fromEntries(Object.entries(decouperPages(texte)).map(([p, t]) => [p, recollerPage(t)]));
   const pageMax = Math.max(...Object.keys(pages).map(Number));
   const entetes = enTetesCourants(pages);
 
-  const lignesBrutes = construireLignes(pages, 1, pageMax, (p, l) => entetes.has(l));
+  const lignesBrutes = construireLignes(pages, 1, pageMax, (p, l) => entetes.has(l) || entetes.has(`${p}|${l}`));
   let lignes = adapterLignes(lignesBrutes);
 
   // Blocs de statistiques de l'inventaire → marqueurs pour l'extracteur (nom en capitales, page du nom).
@@ -509,12 +576,12 @@ async function extraire(code) {
   ({ lignes, marqueurs } = deplacerEntreesVoisines(lignes, marqueurs, avertissementsPrePass));
 
   const { creatures, avertissements } = extraireFiches({
-    texte, sigle: code, offset: livre.decalage, pageDebut: 1, pageFin: pageMax,
+    texte, pages, sigle: code, offset: livre.decalage, pageDebut: 1, pageFin: pageMax,
     lignes, marqueurs, corrections: CORRECTIONS[code] ?? [], garder: 'descripteur',
     descripteurAvecEffroiSiParenthese: true, traitsColles: true, rattraperFichesCoupees: true, // variantes d'impression des suppléments
     catalogueSorts: await catalogueSorts(), sortsHorsCatalogue: SORTS_HORS_CATALOGUE[code] ?? [],
     variantesSorts: VARIANTES_SORTS[code] ?? {}, entreesSansPoint: ENTREES_SANS_POINT[code] ?? [],
-    nomsSansPoint: NOMS_SANS_POINT[code] ?? []
+    nomsSansPoint: NOMS_SANS_POINT[code] ?? [], armuresVariantes: ARMURES_VARIANTES
   });
   for (const a of avertissementsPrePass) avertissements.unshift(a);
 

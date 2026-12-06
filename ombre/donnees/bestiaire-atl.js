@@ -82,20 +82,19 @@ export const BESTIAIRE_ATL = Object.freeze(
         "avantages": 1,
         "degats": "3d6",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Danse mortelle",
-            "texte": "L’elfe noir se déplace de sa Vitesse au maximum et, pendant son déplacement, peut effectuer une attaque avec son cimeterre en os et une avec son long couteau en os. Ce déplacement ne déclenche pas d’attaques gratuites."
-          },
-          {
-            "nom": "Tir rapide",
-            "texte": "Lorsque l’elfe noir attaque à l’arc, il peut utiliser une action déclenchée pour faire une autre attaque à l’arc."
-          }
-        ]
+        "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Danse mortelle",
+        "texte": "L’elfe noir se déplace de sa Vitesse au maximum et, pendant son déplacement, peut effectuer une attaque avec son cimeterre en os et une avec son long couteau en os. Ce déplacement ne déclenche pas d’attaques gratuites."
+      },
+      {
+        "nom": "Tir rapide",
+        "texte": "Lorsque l’elfe noir attaque à l’arc, il peut utiliser une action déclenchée pour faire une autre attaque à l’arc."
+      }
+    ],
     "actionsSpeciales": [
       {
         "nom": "Pas des ombres",
@@ -109,7 +108,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 19
-    }
+    },
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6 + 3"
   },
   {
     "nom": "Mandragore",
@@ -192,7 +192,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 20
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3"
   },
   {
     "nom": "Vieille de la Forêt",
@@ -223,10 +224,36 @@ export const BESTIAIRE_ATL = Object.freeze(
       "D’arbre en arbre"
     ],
     "immunites": {
-      "degats": [],
-      "afflictions": []
+      "degats": [
+        "maladies"
+      ],
+      "afflictions": [
+        "charme",
+        "malade"
+      ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "D’arbre en arbre",
+        "texte": "Lorsque la vieille de la forêt se déplace, elle peut entrer dans un espace occupé par un arbre et ressortir instantanément de cet espace ou d’un autre également occupé par un arbre et situé à portée moyenne de celui dans lequel elle est entrée."
+      },
+      {
+        "nom": "Défense contre les sorts",
+        "texte": "Une vieille de la forêt ne subit que la moitié des dégâts des sorts. Lorsqu’une créature l’attaque avec un sort, cette créature fait son jet d’attaque avec un désavantage, tandis que la vieille effectue son test pour y résister avec 1 avantage."
+      },
+      {
+        "nom": "Liée à un arbre",
+        "texte": "Une vieille de la forêt est liée à un arbre précis. Elle est affaiblie si elle s’en éloigne d’une distance supérieure à une portée longue."
+      },
+      {
+        "nom": "Visage hideux",
+        "texte": "Une créature fait son test pour résister au trait terrifiant de la vieille de la forêt avec un désavantage. Si elle obtient un échec, elle reçoit 1d3 points de Folie de plus et reste effrayée jusqu’à ce que la vieille soit neutralisée ou que la créature termine un repos."
+      },
+      {
+        "nom": "Vulnérabilité au fer",
+        "texte": "Une vieille de la forêt est affaiblie quand elle est en contact avec du fer."
+      }
+    ],
     "attaques": [
       {
         "nom": "Contact enracinant",
@@ -268,7 +295,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 20
-    }
+    },
+    "notes": "Folie : 1d6 + 6 ; Corruption : 1d6 + 1"
   },
   {
     "nom": "Bulgue",
@@ -365,7 +393,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 21
-    }
+    },
+    "notes": "Corruption : 1d3 - 1"
   },
   {
     "nom": "Dokke",
@@ -487,7 +516,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 22
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3 - 1"
   },
   {
     "nom": "Le Phantasme d’esteban",
@@ -565,7 +595,7 @@ export const BESTIAIRE_ATL = Object.freeze(
     "finDuRound": [
       {
         "nom": "Puanteur atroce",
-        "texte": "Chaque créature vivante qui respire à portée courte du phantasme doit effectuer un test de Force avec 1 désavantage. Sur un échec, la créature est affaiblie pendant 1 round. Si le total du jet est de 0 ou moins, elle"
+        "texte": "Chaque créature vivante qui respire à portée courte du phantasme doit effectuer un test de Force avec 1 désavantage. Sur un échec, la créature est affaiblie pendant 1 round. Si le total du jet est de 0 ou moins, elle est également vulnérable et immobilisée aussi longtemps qu’elle est affaiblie. Sur un succès, elle est immunisée contre la Puanteur atroce de ce phantasme."
       }
     ],
     "adversaireEpique": false,
@@ -573,7 +603,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 23
-    }
+    },
+    "notes": "Corruption : 1d6"
   },
   {
     "nom": "Roi Corvée",
@@ -671,7 +702,7 @@ export const BESTIAIRE_ATL = Object.freeze(
     "gabarit": "1",
     "perception": null,
     "sens": [],
-    "defense": null,
+    "defense": 10,
     "armure": null,
     "bouclier": 0,
     "sante": null,
@@ -683,13 +714,28 @@ export const BESTIAIRE_ATL = Object.freeze(
       "intellect": null,
       "volonte": null
     },
-    "vitesse": null,
+    "vitesse": 10,
     "deplacements": [],
     "immunites": {
-      "degats": [],
-      "afflictions": []
+      "degats": [
+        "tous les dégâts"
+      ],
+      "afflictions": [],
+      "autres": [
+        "cumul de Folie",
+        "toutes les afflictions"
+      ]
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Insubstantiel",
+        "texte": "Une apparition peut traverser des créatures et des objets solides. Elle ignore les effets des terrains difficiles."
+      },
+      {
+        "nom": "Répétition du passé",
+        "texte": "Une apparition répète les mêmes tâches qu’elle accomplissait de son vivant. Elle ne peut pas détecter la présence des créatures autres que des apparitions ou remarquer des changements dans son environnement."
+      }
+    ],
     "attaques": [],
     "attaquesSpeciales": [],
     "actionsSpeciales": [],
@@ -861,7 +907,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 59
-    }
+    },
+    "notes": "Corruption : 1d6 + 3"
   },
   {
     "nom": "Caliban",
@@ -920,7 +967,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 59
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Troupe de Calibans",
@@ -992,7 +1040,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 59
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Esclave",
@@ -1049,7 +1098,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 60
-    }
+    },
+    "notes": "Folie : 1d6"
   },
   {
     "nom": "Mage de la Tour",
@@ -1227,7 +1277,7 @@ export const BESTIAIRE_ATL = Object.freeze(
       "livre": "ATL",
       "page": 60
     },
-    "notes": "Défense : bâton de magie"
+    "notes": "Défense : bâton de magie ; Folie : 1d6 - 1 ; Corruption : 1d3 - 1"
   },
   {
     "nom": "Manteau Gris",
@@ -1495,7 +1545,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 61
-    }
+    },
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d3 + 1"
   },
   {
     "nom": "Renégat Orc",
@@ -1549,7 +1600,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 61
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3 + 2"
   },
   {
     "nom": "Sergent Orc",
@@ -1568,20 +1620,25 @@ export const BESTIAIRE_ATL = Object.freeze(
     "bouclier": 2,
     "sante": 33,
     "folie": null,
-    "corruption": null,
+    "corruption": 1,
     "attributs": {
-      "force": null,
-      "agilite": null,
-      "intellect": null,
-      "volonte": null
+      "force": 13,
+      "agilite": 10,
+      "intellect": 10,
+      "volonte": 10
     },
-    "vitesse": null,
+    "vitesse": 12,
     "deplacements": [],
     "immunites": {
       "degats": [],
       "afflictions": []
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Accès de fureur",
+        "texte": "Quand un orc subit des dégâts, il peut effectuer son prochain jet d’attaque avant la fin du prochain round avec 1 avantage."
+      }
+    ],
     "attaques": [
       {
         "nom": "Épée",
@@ -1623,7 +1680,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 61
-    }
+    },
+    "notes": "Folie : 1d3 - 1"
   },
   {
     "nom": "Soldat de Choc Orc",
@@ -1766,7 +1824,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 62
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3 + 1"
   },
   {
     "nom": "Partisan",
@@ -1828,7 +1887,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 62
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3 - 1"
   },
   {
     "nom": "Pillard",
@@ -1895,7 +1955,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 62
-    }
+    },
+    "notes": "Folie : 1d3 - 1 ; Corruption : 1d3 - 1"
   },
   {
     "nom": "Halfelin Membre de la Milice",
@@ -2302,6 +2363,10 @@ export const BESTIAIRE_ATL = Object.freeze(
       {
         "nom": "Guerrière sanguinaire",
         "texte": "Par une action déclenchée quand le résultat du jet d’attaque de Titia la Sanguinaire s’élève à 20 ou plus et aboutit à un succès, elle oblige la cible de son attaque à faire un test d’Agilité avec 1 désavantage. En cas d’échec, lancez 1d6 pour déterminer ce qui se produit : 1. La cible tombe à terre et ne peut pas se relever jusqu’à la fin du prochain round."
+      },
+      {
+        "nom": "Cognez-les, les gars",
+        "texte": "Par une action déclenchée quand un allié à portée courte obtient un échec sur un jet d’attaque, Titia transforme l’échec en succès. Une fois ce talent utilisé, elle ne peut le réutiliser qu’après la fin de son prochain tour."
       }
     ],
     "magie": null,
@@ -2311,7 +2376,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 80
-    }
+    },
+    "notes": "Guerrière sanguinaire (suite) : 2. La cible subit 1d6 dégâts supplémentaires. 3. La cible subit une horrible blessure qui lui inflige 1d6 dégâts à la fin de chaque round. Ces dégâts s’arrêtent si elle guérit d’au moins 1 dégât ou si une créature utilise une action pour étancher le sang.4. La cible subit 2d6 dégâts supplémentaires et devient vulnérable jusqu’à la fin du prochain tour de Titia la Sanguinaire. 4. La cible subit 3d6 dégâts supplémentaires. 5. La cible subit 4d6 dégâts supplémentaires et Titia la Sanguinaire récupère l’utilisation de son action qu’elle doit utiliser immédiatement sous peine de la perdre."
   },
   {
     "nom": "Slaid",
@@ -2529,7 +2595,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 118
-    }
+    },
+    "notes": "Renvoi : * *Ces sorts sont décrits dans Phylosophie occulte (à paraître)."
   },
   {
     "nom": "Soldat",
@@ -3256,16 +3323,15 @@ export const BESTIAIRE_ATL = Object.freeze(
         "avantages": 2,
         "degats": "1d3 plus 1d6",
         "extra20": null,
-        "allonge": 0,
-        "talents": [
-          {
-            "nom": "Double attaque",
-            "texte": "Le templier noir attaque deux fois."
-          }
-        ]
+        "allonge": 0
       }
     ],
-    "attaquesSpeciales": [],
+    "attaquesSpeciales": [
+      {
+        "nom": "Double attaque",
+        "texte": "Le templier noir attaque deux fois."
+      }
+    ],
     "actionsSpeciales": [
       {
         "nom": "Défense du temple",
@@ -3279,7 +3345,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 141
-    }
+    },
+    "notes": "Défense : plate"
   },
   {
     "nom": "Lucian",
@@ -3458,7 +3525,8 @@ export const BESTIAIRE_ATL = Object.freeze(
     "source": {
       "livre": "ATL",
       "page": 165
-    }
+    },
+    "notes": "Renvoi : * voir Compagnon du Seigneur Démon Si vous n’avez pas ce supplément, remplacez cette tradition par celle de la Nécromancie et remplacez les sorts avec des sorts appropriés du même rang."
   },
   {
     "nom": "Jeune Reine Progénitrice",

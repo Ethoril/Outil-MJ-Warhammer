@@ -119,7 +119,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 5
-    }
+    },
+    "notes": "Défense : armure d’écailles décorée"
   },
   {
     "nom": "Bête de la Fosse",
@@ -203,7 +204,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 10
-    }
+    },
+    "notes": "Corruption : 1d3"
   },
   {
     "nom": "Hâbleur",
@@ -265,7 +267,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 10
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3 - 1"
   },
   {
     "nom": "Cogneur Orc",
@@ -344,7 +347,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 10
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3"
   },
   {
     "nom": "Hérisse",
@@ -493,7 +497,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 15
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3"
   },
   {
     "nom": "Capitaine Bâtard",
@@ -713,7 +718,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 16
-    }
+    },
+    "notes": "Folie : 1d3"
   },
   {
     "nom": "Honorable Cape",
@@ -1147,7 +1153,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 40
-    }
+    },
+    "notes": "Folie : 1d3-1"
   },
   {
     "nom": "Disciple Radieux",
@@ -1214,7 +1221,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 41
-    }
+    },
+    "notes": "Folie : d6+1 ; Corruption : d3-1"
   },
   {
     "nom": "Apparition",
@@ -2083,7 +2091,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 75
-    }
+    },
+    "notes": "Folie : d3 - 1"
   },
   {
     "nom": "Choyé",
@@ -2148,7 +2157,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 78
-    }
+    },
+    "notes": "Folie : d6 + 1 ; Corruption : d3 + 1"
   },
   {
     "nom": "La Matrone",
@@ -2412,6 +2422,10 @@ export const BESTIAIRE_AT2 = Object.freeze(
       {
         "nom": "Sens aiguisés",
         "texte": "Elle effectue ses jets de Perception avec 1 avantage."
+      },
+      {
+        "nom": "Transformation supérieure",
+        "texte": "Quand Dame Chat lance un sort de Transformation pour prendre une forme différente, elle gagne un des avantages suivants jusqu’à ce qu’elle reprenne sa véritable forme : bonus de +1 en Défense. bonus de +2 en Vitesse. bonus de +4 en Perception. bonus de +5 en Santé."
       }
     ],
     "attaques": [
@@ -2494,6 +2508,10 @@ export const BESTIAIRE_AT2 = Object.freeze(
       {
         "nom": "Adversaire épique",
         "texte": "Lancez 1d3+1 pour déterminer le nombre d’actions de Dame Chat au prochain round. Elle peut les utiliser au cours de n’importe quel tour et peut le faire avant que ses ennemis agissent. À chaque fois qu’elle utilise une action, elle peut se déplacer jusqu’à sa Vitesse maximale, avant ou après cette action."
+      },
+      {
+        "nom": "Récupération épique",
+        "texte": "Dame Chat se débarrasse d’une affliction l’affectant."
       }
     ],
     "adversaireEpique": true,
@@ -2533,7 +2551,12 @@ export const BESTIAIRE_AT2 = Object.freeze(
       "degats": [],
       "afflictions": []
     },
-    "traits": [],
+    "traits": [
+      {
+        "nom": "Présence imposante",
+        "texte": "Hazidel accorde 1 avantage aux jets d’attaque effectués par les centaures alliés situés jusqu’à une portée moyenne."
+      }
+    ],
     "attaques": [
       {
         "nom": "Lance",
@@ -3004,7 +3027,8 @@ export const BESTIAIRE_AT2 = Object.freeze(
     "source": {
       "livre": "AT2",
       "page": 129
-    }
+    },
+    "notes": "Défense : plate"
   },
   {
     "nom": "Anri, le Prince des Fléaux",

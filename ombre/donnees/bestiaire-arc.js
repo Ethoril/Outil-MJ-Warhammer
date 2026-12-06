@@ -1092,7 +1092,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 35
-    }
+    },
+    "notes": "se déplace avec le kraken"
   },
   {
     "nom": "Lindorm",
@@ -1707,7 +1708,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 69
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Père/mère de l’ombre",
@@ -1798,7 +1800,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 69
-    }
+    },
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6 + 1"
   },
   {
     "nom": "Chevalier du Seul Vrai Dieu",
@@ -1877,7 +1880,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 70
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Enfant Béni",
@@ -1934,7 +1938,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 72
-    }
+    },
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d3 + 1"
   },
   {
     "nom": "Innommables",
@@ -1998,7 +2003,12 @@ export const BESTIAIRE_ARC = Object.freeze(
       }
     ],
     "attaquesSpeciales": [],
-    "actionsSpeciales": [],
+    "actionsSpeciales": [
+      {
+        "nom": "Conviction haineuse",
+        "texte": "Un Innommable peut utiliser une action pour soigner 5 dégâts et effectuer une attaque avec une arme. Une fois qu’il a utilisé cette capacité, il ne peut plus le faire avant de s’être reposé."
+      }
+    ],
     "magie": null,
     "finDuRound": [],
     "adversaireEpique": false,
@@ -2006,7 +2016,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 73
-    }
+    },
+    "notes": "Folie : 1d6 ; Corruption : 1d3"
   },
   {
     "nom": "Philosophe du Prince Étincelant",
@@ -2091,7 +2102,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 75
-    }
+    },
+    "notes": "Folie : 1d3 + 3 ; Corruption : 1d6"
   },
   {
     "nom": "Ravageur du Roi Squelette",
@@ -2159,7 +2171,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 76
-    }
+    },
+    "notes": "Folie : 1d6 + 1 ; Corruption : 1d6"
   },
   {
     "nom": "Chercheur de l’étoile Errante",
@@ -2265,7 +2278,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 78
-    }
+    },
+    "notes": "Folie : 1d6+1 ; Corruption : 1d3"
   },
   {
     "nom": "Grand Planétaire",
@@ -2370,6 +2384,26 @@ export const BESTIAIRE_ARC = Object.freeze(
           "tradition": "telepathie",
           "nom": "perception des pensées",
           "utilisations": 4
+        },
+        {
+          "tradition": "telepathie",
+          "nom": "pensées partagées",
+          "utilisations": 4
+        },
+        {
+          "tradition": "telepathie",
+          "nom": "poignard mental",
+          "utilisations": 2
+        },
+        {
+          "tradition": "telepathie",
+          "nom": "lire les pensées",
+          "utilisations": 1
+        },
+        {
+          "tradition": "telepathie",
+          "nom": "assaut émotionnel",
+          "utilisations": 1
         }
       ]
     },
@@ -2444,7 +2478,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 88
-    }
+    },
+    "notes": "Folie : 1d3 + 1 ; Corruption : 1d3"
   },
   {
     "nom": "Troupe de Fomores",
@@ -2633,7 +2668,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 88
-    }
+    },
+    "notes": "Folie : 1d3 ; Corruption : 1d3"
   },
   {
     "nom": "Chasseur de Têtes Homours",
@@ -2949,7 +2985,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 92
-    }
+    },
+    "notes": "Folie : 1d3 + 3 ; Corruption : 1d3 + 1"
   },
   {
     "nom": "Varg Chasseur",
@@ -3019,6 +3056,14 @@ export const BESTIAIRE_ARC = Object.freeze(
       {
         "nom": "Marque du chasseur",
         "texte": "Le varg peut utiliser une action ou une action déclenchée à son tour pour choisir une créature située dans son champ de vision et à portée moyenne"
+      },
+      {
+        "nom": "Folle poursuite",
+        "texte": "Lorsqu’une créature marquée par le varg se déplace, ce dernier peut utiliser une action déclenchée pour se déplacer jusqu’à la moitié de sa Vitesse."
+      },
+      {
+        "nom": "Morsure vicieuse",
+        "texte": "Quand un varg subit des dégâts à cause d’une créature à portée de son allonge, il peut utiliser une action déclenchée pour la mordre. Le varg effectue un jet d’attaque de Force avec 1 avantage contre la Défense de la créature et inflige 1d6 dégâts en cas de succès."
       }
     ],
     "magie": null,
@@ -3029,7 +3074,7 @@ export const BESTIAIRE_ARC = Object.freeze(
       "livre": "ARC",
       "page": 92
     },
-    "notes": "Défense : maille"
+    "notes": "Défense : maille ; Folie : 1d3 + 1 ; Corruption : 1d3 ; Marque du chasseur (suite) : au maximum. La cible est marquée par le varg jusqu’à ce que ce dernier termine une période de repos ou utilise de nouveau Marque du chasseur. Le varg effectue ses jets d’attaque contre la proie marquée avec 1 avantage et ses attaques avec des armes infligent 1d6 points de dégâts supplémentaires."
   },
   {
     "nom": "Prince Démon",
@@ -3189,7 +3234,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 109
-    }
+    },
+    "notes": "Corruption : 6d6"
   },
   {
     "nom": "Ombre",
@@ -3846,7 +3892,7 @@ export const BESTIAIRE_ARC = Object.freeze(
     "nom": "Grand Scarabée Cerf-volant",
     "kind": "CREATURE",
     "camp": "ennemi",
-    "difficulte": null,
+    "difficulte": 100,
     "descripteur": "Animal",
     "effroi": null,
     "gabarit": "5",
@@ -4068,7 +4114,61 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Quand une créature se déplace à portée d’allonge de la lamie, cette dernière peut utiliser une action déclenchée pour l’attaquer avec sa queue."
       }
     ],
-    "magie": null,
+    "magie": {
+      "puissance": 3,
+      "sorts": [
+        {
+          "tradition": "enchantement",
+          "nom": "présence",
+          "utilisations": 4
+        },
+        {
+          "tradition": "enchantement",
+          "nom": "charme",
+          "utilisations": 2
+        },
+        {
+          "tradition": "enchantement",
+          "nom": "domination",
+          "utilisations": 2
+        },
+        {
+          "tradition": "enchantement",
+          "nom": "question",
+          "utilisations": 2
+        },
+        {
+          "tradition": "enchantement",
+          "nom": "contraindre",
+          "utilisations": 1
+        },
+        {
+          "tradition": "illusion",
+          "nom": "déguisement",
+          "utilisations": 4
+        },
+        {
+          "tradition": "illusion",
+          "nom": "chimère",
+          "utilisations": 2
+        },
+        {
+          "tradition": "illusion",
+          "nom": "vertige",
+          "utilisations": 2
+        },
+        {
+          "tradition": "illusion",
+          "nom": "invisibilité",
+          "utilisations": 1
+        },
+        {
+          "tradition": "illusion",
+          "nom": "fantasme",
+          "utilisations": 1
+        }
+      ]
+    },
     "finDuRound": [
       {
         "nom": "Récupération épique",
@@ -4079,7 +4179,7 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Lancez 1d3+1 pour déterminer le nombre d’actions de la lamie au prochain round. Elle peut utiliser ces actions au cours de n’importe quel tour et peut le faire avant que ses ennemis aient agi. Chaque fois que la lamie utilise une action, elle peut se déplacer de sa Vitesse avant ou après cette action."
       }
     ],
-    "adversaireEpique": false,
+    "adversaireEpique": true,
     "deuxTetes": false,
     "source": {
       "livre": "ARC",
@@ -4166,53 +4266,9 @@ export const BESTIAIRE_ARC = Object.freeze(
         "texte": "Quand la momie subit des dégâts de feu, elle peut utiliser une action déclenchée pour attaquer avec ses poings."
       }
     ],
-    "magie": {
-      "puissance": 3,
-      "sorts": [
-        {
-          "tradition": "enchantement",
-          "nom": "présence",
-          "utilisations": 4
-        },
-        {
-          "tradition": "enchantement",
-          "nom": "charme",
-          "utilisations": 2
-        },
-        {
-          "tradition": "enchantement",
-          "nom": "domination",
-          "utilisations": 2
-        },
-        {
-          "tradition": "enchantement",
-          "nom": "question",
-          "utilisations": 2
-        },
-        {
-          "tradition": "enchantement",
-          "nom": "contraindre",
-          "utilisations": 1
-        },
-        {
-          "tradition": "illusion",
-          "nom": "déguisement",
-          "utilisations": 4
-        },
-        {
-          "tradition": "illusion",
-          "nom": "chimère",
-          "utilisations": 2
-        },
-        {
-          "tradition": "illusion",
-          "nom": "vertige",
-          "utilisations": 2
-        }
-      ]
-    },
+    "magie": null,
     "finDuRound": [],
-    "adversaireEpique": true,
+    "adversaireEpique": false,
     "deuxTetes": false,
     "source": {
       "livre": "ARC",
@@ -4909,7 +4965,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 147
-    }
+    },
+    "notes": "Renvoi : *Vous trouverez la description de la tradition de la Mort dans le Compagnon du Seigneur Démon™. Si vous ne disposez pas de ce supplément, remplacez cette tradition et ses sorts par ceux d’une source que vous possédez."
   },
   {
     "nom": "Desséché Épouvantable",
@@ -5139,6 +5196,16 @@ export const BESTIAIRE_ARC = Object.freeze(
           "tradition": "alchimie",
           "nom": "concoction de potions merveilleuses",
           "utilisations": 1
+        },
+        {
+          "tradition": "vie",
+          "nom": "Perception de la vie",
+          "utilisations": 4
+        },
+        {
+          "tradition": "technomancie",
+          "nom": "rafistolage",
+          "utilisations": 4
         }
       ]
     },
@@ -5157,7 +5224,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 173
-    }
+    },
+    "notes": "Renvoi : *Consulter Compagnon du Seigneur Démon™"
   },
   {
     "nom": "Xerras le Noctivore",
@@ -5338,7 +5406,8 @@ export const BESTIAIRE_ARC = Object.freeze(
     "source": {
       "livre": "ARC",
       "page": 175
-    }
+    },
+    "notes": "Renvoi : * voir Compagnon du Seigneur Démon"
   }
 ]
 );

@@ -675,6 +675,31 @@ export const BESTIAIRE_NEC = Object.freeze(
           "tradition": "feerie",
           "nom": "maladresse",
           "utilisations": 2
+        },
+        {
+          "tradition": "feerie",
+          "nom": "repousser le fer",
+          "utilisations": 1
+        },
+        {
+          "tradition": "feerie",
+          "nom": "habits d’étoiles",
+          "utilisations": 1
+        },
+        {
+          "tradition": "teleportation",
+          "nom": "récupération",
+          "utilisations": 4
+        },
+        {
+          "tradition": "teleportation",
+          "nom": "permutation",
+          "utilisations": 2
+        },
+        {
+          "tradition": "teleportation",
+          "nom": "expulsion",
+          "utilisations": 1
         }
       ]
     },
@@ -849,7 +874,8 @@ export const BESTIAIRE_NEC = Object.freeze(
     "source": {
       "livre": "NEC",
       "page": 11
-    }
+    },
+    "notes": "Défense : écaille de bronze"
   },
   {
     "nom": "Destriers Féériques",
@@ -910,7 +936,8 @@ export const BESTIAIRE_NEC = Object.freeze(
     "source": {
       "livre": "NEC",
       "page": 11
-    }
+    },
+    "notes": "Défense : écaille de bronze"
   }
 ]
 );

@@ -126,7 +126,8 @@ export const RE_PERCEPTION = /^Perception (\d+) \(([^)]*)\)\s*(?:;\s*(.*))?$/;
 // (suppléments) ; une note peut suivre la Santé (« 20 + votre valeur de Santé »).
 export const RE_DEFENSE = /^D[ée]fense (\d+)\s*(?:\(([^)]*)\))?\s*;?\s*Santé\s+(?:(\d+)([^;]*)|([^;]*?))\s*(?:;\s*Folie\s+([^;]+?))?\s*(?:;\s*Corruption\s+([^;]+?))?\s*;?\s*$/;
 // « Speed » : artefact anglais de l'extraction (p. 235) ; « Vitesse 8 (en armure) » : note entre parenthèses (ARC).
-export const RE_VITESSE = /^(?:Vitesse|Speed) (\d+)\s*,?\s*(?:;\s*(.*)|\(\s*([^)]*?)\s*\))?\s*$/;
+// « Vitesse — (se déplace avec le kraken) » : valeur non chiffrée (ARC p. 35, suppléments).
+export const RE_VITESSE = /^(?:Vitesse|Speed) (\d+|—)\s*,?\s*(?:;\s*(.*)|\(\s*([^)]*?)\s*\))?\s*$/;
 export const RE_PUISSANCE = /^Puissance (\d+)\s*(.*)$/;
 
 export function classer(l, section) {
@@ -139,7 +140,7 @@ export function classer(l, section) {
   if (/^Perception \d/.test(l)) return 'perception';
   if (/^D[ée]fense \d/.test(l)) return 'defense';
   if (/^Force (?:\d|—)/.test(l)) return 'attributs';
-  if (/^(?:Vitesse|Speed) \d/.test(l)) return 'vitesse';
+  if (/^(?:Vitesse|Speed) (?:\d|—)/.test(l)) return 'vitesse';
   if (/^Immunit/.test(l)) return 'immunites';
   if (RE_SECTION.test(l)) return 'section';
   if (/^Puissance \d/.test(l)) return 'puissance';
@@ -152,7 +153,7 @@ export function classer(l, section) {
 
 /** Découpe une ligne dont plusieurs lignes de stats ont été collées par l'extraction. « Force — » :
  * attribut non chiffré collé après la Santé (CMP p. 49 « Santé 100 Force —, Agilité 16… », ATL p. 21, 22, 59). */
-export const decouperStats = l => l.split(/ (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force (?:\d|—)|(?:Vitesse|Speed) \d|Immunités? |Puissance \d))/);
+export const decouperStats = l => l.split(/ (?=(?:DIFFICULTÉ \d|Perception \d|D[ée]fense \d|Force (?:\d|—)|(?:Vitesse|Speed) (?:\d|— \()|Immunités? |Puissance \d))/);
 
 // ---------------------------------------------------------------------------
 // Tables de correspondance
@@ -206,8 +207,9 @@ export function parseAttaques(s, cr, etat) {
     // parenthèses avant le bonus : celle de type (mêlée, distance, portée…) en tête, les autres en note
     // (« Crochets (forme d’araignée uniquement) (mêlée) +3 … », CMP p. 49)
     const parens = [...(parensBrutes || '').matchAll(/\(([^)]*)\)/g)].map(x => x[1].trim()).filter(Boolean);
-    const iType = parens.findIndex(p => /mêlée|distance|portée|courte|moyenne|longue|extrême/.test(p));
-    const typePart = iType >= 0 ? parens.splice(iType, 1)[0] : '';
+    // option suppléments : « (Mêlée) » avec une capitale (NEC p. 11, OSD_11…txt l. 534)
+    const iType = parens.findIndex(p => (etat.suppl ? /mêlée|distance|portée|courte|moyenne|longue|extrême/i : /mêlée|distance|portée|courte|moyenne|longue|extrême/).test(p));
+    const typePart = iType >= 0 ? (etat.suppl ? parens.splice(iType, 1)[0].replace(/^Mêlée/, 'mêlée') : parens.splice(iType, 1)[0]) : '';
     for (const p of parens) note(p);
     if (typePart) {
       const portee = typePart.match(/(?:portée\s+)?(courte|moyenne|longue|extrême)/);
@@ -301,9 +303,26 @@ export function parseAttaques(s, cr, etat) {
 
 export function parseSorts(s, magie, etat) {
   let reste = s.trim();
+  // après un sort : virgules, espaces et astérisques de renvoi collés (« (2) *, ») ; option suppléments : un astérisque
+  // suivi d'un texte de renvoi (« (4) *Consulter Compagnon… », ARC p. 173) reste pour la note
+  const apresSort = r => etat.suppl ? r.replace(/^(?:[\s,]|\*(?![\s*]*(?:[A-ZÀ-Þ]|voir\b)))+/, '') : r.replace(/^[\s,*]+/, '');
   while (reste) {
+    // option suppléments : renvoi de bas de page après les sorts, gardé en note (« … fantasme (1) *Nouveau sort décrit
+    // dans ce supplément », SEC p. 127 ; « (2) * voir Compagnon du Seigneur Démon Si vous n’avez pas… », ATL p. 165 ;
+    // « vivisection (1) * *Ces sorts sont décrits… », ATL p. 118)
+    const renvoi = etat.suppl && reste.match(/^\s*(\*[\s*]*(?:[A-ZÀ-Þ]|voir\b).*)$/);
+    if (renvoi) { etat.notes.push(`Renvoi : ${renvoi[1].trim()}`); reste = ''; break; }
     reste = reste.replace(/^[\s,*]+/, ''); // « *, » : note de bas de page après un sort (ATL p. 118 « langue de serpent (2) *, visage effroyable (1) *… »)
     if (!reste) break;
+    // option suppléments : tradition suivie d'un sort imprimé avec une capitale (ARC p. 173, OSD_08…txt l. 8912
+    // « Vie Perception de la vie (4) Technomancie rafistolage (4) »)
+    const tc = etat.suppl && reste.match(/^([A-ZÀ-Þ][a-zà-ÿœæ]+)\s+([A-ZÀ-Þ][a-zà-ÿœæ’']*(?:\s+[a-zà-ÿœæ’'][^()]*?)?)\s*\((\d+)\)/);
+    if (tc && !/^(?:Puissance)$/.test(tc[1])) {
+      etat.tradition = idTradition(tc[1]);
+      magie.sorts.push({ tradition: etat.tradition, nom: tc[2].trim(), utilisations: Number(tc[3]) });
+      reste = apresSort(reste.slice(tc[0].length));
+      continue;
+    }
     // tradition suivie d'un nom de sort ; condition éventuelle entre parenthèses gardée en note
     // (« Feu (avec l’Œil du Seigneur Démon) souffle de feu (3) », CMP p. 136)
     const tm = reste.match(/^([A-ZÀ-Þ][^\s(]*)(?:\s*\(([^()]*[^()\d][^()]*)\))?\s+(?=[a-zà-ÿœæ’'])/);
@@ -315,17 +334,21 @@ export function parseSorts(s, magie, etat) {
     const sm = reste.match(/^([a-zà-ÿœæ’'\-][^()]*?)\s*\((\d+)\)/); // « nom du sort (utilisations) »
     if (sm) {
       magie.sorts.push({ tradition: etat.tradition, nom: sm[1].trim().replace(/\*+$/, ''), utilisations: Number(sm[2]) }); // « tentation* » : note de bas de page (SEC p. 128)
-      reste = reste.slice(sm[0].length).replace(/^[\s,*]+/, '');
+      reste = apresSort(reste.slice(sm[0].length));
       continue;
     }
     const cm = reste.match(/^([A-ZÀ-Þ][^\s(]*)\s*\((\d+)\)/); // sort en capitales sous la tradition courante
     if (cm) {
       magie.sorts.push({ tradition: etat.tradition, nom: cm[1], utilisations: Number(cm[2]) });
-      reste = reste.slice(cm[0].length).replace(/^[\s,*]+/, '');
+      reste = apresSort(reste.slice(cm[0].length));
       continue;
     }
     break;
   }
+  // option suppléments : nom de sort en fin de bloc sans nombre d'utilisations imprimé (SEC p. 100, OSD_03…txt l. 4408
+  // « Puissance 1 Féérie rétrécissement d’objet (2), feu follet ») : gardé en note, aucun nombre inventé
+  // (nom court sans ponctuation : une phrase de prose recollée à la liste n'en est pas un, CMP p. 106 « doit être déposée. … »)
+  if (etat.suppl && reste && /^[a-zà-ÿœæ’'][^().!?;:]*$/.test(reste.trim()) && reste.trim().split(/\s+/).length <= 5) etat.notes.push(`Sort sans utilisations : ${reste.trim()}`);
 }
 
 /**
@@ -364,7 +387,7 @@ export const decouperTraitsColles = (texte, opts) => {
  */
 export function parseImmunites(l, cr, opts) {
   const reste = l.replace(/^Immunit(é|e)s?\s+/, '');
-  const degats = [], afflictions = [], autres = [];
+  const degats = [], afflictions = [], autres = [], autresEntiers = [];
   let colles = '';
   for (const seg of reste.split(';')) {
     let s = seg.trim();
@@ -373,8 +396,21 @@ export function parseImmunites(l, cr, opts) {
     // n’est pas neutralisé… », CMP p. 132) : la suite n'est plus une immunité
     if (opts?.traitsColles && colles) { colles += ' ; ' + s; continue; }
     if (opts?.traitsColles) {
-      const mt = s.match(/ ([A-ZÀ-Þ«“][^.;]{1,59})\. /); // trait collé en fin de segment
+      // trait collé en fin de segment ; « cumul de Folie » est une immunité, pas le début d'un nom (CMP p. 165,
+      // OSD_05…txt l. 7497 « Immunité cumul de Folie Démence du hurlement. Quand… ») ; nom de cinq mots au plus,
+      // le plus proche du point (SEC p. 96, l. 4248 « …de la Mort et de l’Interdit Perception augmentée. Les… »)
+      const masque = s.replace(/cumul de Folie/g, m => m.replace(/F/, 'f'));
+      const mt = [...masque.matchAll(/ (?=([A-ZÀ-Þ«“][^.;]{1,59})\. )/g)].find(x => x[1].split(/\s+/).length <= 5)
+        ?? masque.match(/ ([A-ZÀ-Þ«“][^.;]{1,59})\. /);
       if (mt) { colles += (colles ? ' ' : '') + s.slice(mt.index + 1); s = s.slice(0, mt.index).trim(); }
+      // « charmé, malade : sorts des traditions de la Malédiction, de la Mort et de l’Interdit » (SEC p. 96) :
+      // ce qui suit « : » est une seule immunité
+      const iDeuxPoints = s.indexOf(' : ');
+      if (iDeuxPoints >= 0 && !/dégâts/.test(s)) {
+        const apres = s.slice(iDeuxPoints + 3).trim();
+        s = s.slice(0, iDeuxPoints).trim();
+        if (apres) autresEntiers.push(apres);
+      }
     }
     if (/dégâts/.test(s)) { // sources de dégâts avant le premier « ; » ou « dégâts des X ou du Y »
       const d = s.replace(/^.*?dégâts\s+/, '');
@@ -397,6 +433,7 @@ export function parseImmunites(l, cr, opts) {
       }
     }
   }
+  for (const a of autresEntiers) if (!autres.includes(a)) autres.push(a);
   cr.immunites = { degats, afflictions };
   if (autres.length) cr.immunites.autres = autres;
   // après le premier, un trait collé suit une fin de phrase (« …se déplacer à sa Vitesse. De plus… »,
@@ -475,14 +512,20 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     const condA = cls[i] === 'prose' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ(«“]/.test(l);
     const condB = cls[i] === 'prose' && dernier !== undefined && dernier.cls === 'attaque'
       && /^[A-ZÀ-Þ]/.test(l) && /[.!?…]$/.test(l) && sectionPlusTard[i];
-    const condC = cls[i] === 'sort' && apres && !/[.!?…]$/.test(dernier.l) && /^[a-zà-ÿœæ’'\-]/.test(l);
+    // option suppléments : nombre d'utilisations seul en début de ligne (« …pensées partagées » / « (4), poignard
+    // mental (2)… », ARC p. 80 ; « repousser le fer* » / « (1), habits d’étoiles* (1)… », NEC p. 10)
+    const condC = cls[i] === 'sort' && apres && !/[.!?…]$/.test(dernier.l)
+      && (/^[a-zà-ÿœæ’'\-]/.test(l) || (opts.traitsColles && /^\(\d+\)/.test(l)));
     // option suppléments, juste avant une section :
     //  (d) second paragraphe d'une entrée (« Tant qu’il est un objet, l’automate… », CMP p. 132 ;
     //      « Une fois que le vol a utilisé Crépissage… », CMP p. 171) recollé à l'entrée ;
     //  (e) nom d'entrée seul sur sa ligne, texte à la ligne suivante (« Détenteur de l’Œil (avec l’Œil
     //      du Seigneur Démon). » / « Katandramus gagne… », CMP p. 136) : les deux lignes forment l'entrée.
+    //      (y compris une entrée collée à l'en-tête de section : « ACTIONS SPÉCIALES Forme d’enfant. … » puis « Tant
+    //      qu’il est sous forme d’un enfant… » avant la MAGIE, SEC p. 127, OSD_03…txt l. 5853-5879)
     const entreeAvant = dernier !== undefined && /[.!?…]$/.test(dernier.l)
-      && (dernier.cls === 'trait' || (dernier.cls === 'immunites' && /\. /.test(dernier.l)));
+      && (dernier.cls === 'trait' || (dernier.cls === 'immunites' && /\. /.test(dernier.l))
+        || (opts.traitsColles && dernier.cls === 'section' && RE_TRAIT.test(dernier.l.match(RE_SECTION)?.[2] ?? '')));
     //      jusqu'à trois paragraphes (« En tant qu’objet, Hérisse… » / « Une créature qui peut… ; s’il n’est
     //      pas redevenu un » / « objet parce que… », AT2 p. 10-11), chacun terminé ou poursuivi en minuscule
     const avantSection = (() => { let j = i + 1; while (j < brutes.length && cls[j] === 'prose' && j - i <= 3) j++; return cls[j] === 'section'; })();
@@ -501,7 +544,24 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     //      se déplace jusqu’à deux fois sa » / « Vitesse. À n’importe quel moment… », ATL p. 118, OSD_04…txt l. 3399-3400)
     const condG = opts.traitsColles && cls[i] === 'trait' && apres && dernier.cls === 'trait' && !/[.!?…;,]$/.test(dernier.l)
       && /^(?:Vitesse|Santé|Défense|Force|Agilité|Intellect|Volonté|Perception)\. /.test(l);
-    if (condA || condB || condD || condF || condG) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
+    //  (h) ligne coupée après un mot de liaison, suite commençant par une capitale (« …Vous vous déplacez jusqu’à
+    //      votre » / « Vitesse et vous attaquez… », SEC p. 66, OSD_03…txt l. 2823-2824 ; « …dont la valeur de » /
+    //      « Corruption est d’au moins 1… », SEC p. 82, l. 3543-3544)
+    //      (pas une ligne en forme d'entrée : « Geler. … test de Force ou » / « Hybride. La forme… » est une table imprimée
+    //      au milieu de la fiche, ARC p. 33)
+    const condH = opts.traitsColles && cls[i] === 'prose' && apres && /^[A-ZÀ-Þ]/.test(l)
+      && /\s(?:sa|son|ses|votre|vos|notre|leur|leurs|la|le|les|de|du|des|d’|l’|à|au|aux|dont|un|une|en|par|sur|et|ou)$/i.test(dernier.l);
+    //  (i) liste numérotée poursuivie à la ligne suivante (« …1. La cible tombe à terre… » / « 2. La cible subit 1d6 dégâts
+    //      supplémentaires. 3. … », ATL p. 80, OSD_04…txt l. 2519 et 2527)
+    const condI = opts.traitsColles && cls[i] === 'prose' && apres && /^\d+\.\s+[A-ZÀ-Þ]/.test(l) && /(?:^|\s)1\.\s/.test(dernier.l);
+    //  (j) liste à puces après « : » (« …jusqu’à ce qu’elle reprenne sa véritable forme : » / « bonus de +1 en Défense. » /
+    //      « bonus de +2 en Vitesse. »…, AT2 p. 100, OSD_07…txt l. 4147-4155)
+    const condJ = opts.traitsColles && cls[i] === 'prose' && apres && /^[a-zà-ÿœæ]/.test(l) && l.length < 80
+      && /[.!?…]$/.test(dernier.l) && /:\s[^:]*$/.test(dernier.l);
+    //      Quand la suite numérotée commence une nouvelle page, un repère \u0002 la sépare : elle est gardée entière en
+    //      note après le parsing (voir plus bas, « suite après un saut de page »)
+    if (condI && brutes[i - 1] && brutes[i - 1].p !== p) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' \u0002 ' + l, cls: dernier.cls, p: dernier.p };
+    else if (condA || condB || condD || condF || condG || condH || condI || condJ) fusionnees[fusionnees.length - 1] = { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
     else if (condC) fusionnees[fusionnees.length - 1] = /-$/.test(dernier.l)
       ? { l: dernier.l.slice(0, -1) + l, cls: dernier.cls, p: dernier.p }
       : { l: dernier.l + ' ' + l, cls: dernier.cls, p: dernier.p };
@@ -582,7 +642,15 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
         const nom = (opts.nomsSansPoint ?? []).find(n => l.startsWith(n + ' ') && /^[A-ZÀ-ÞŒ]/.test(l.slice(n.length + 1)));
         if (nom) l = `${nom}. ${l.slice(nom.length + 1)}`;
       }
+    } else if (opts.traitsColles && classer(l, etat.section) === 'prose') {
+      // nom imprimé sans point avant toute section, parmi les traits (« Présence imposante Hazidel accorde… »,
+      // AT2 p. 120, OSD_07…txt l. 4838) : liste explicite `opts.nomsSansPoint` seulement
+      const nom = (opts.nomsSansPoint ?? []).find(n => l.startsWith(n + ' ') && /^[A-ZÀ-ÞŒ]/.test(l.slice(n.length + 1)));
+      if (nom) l = `${nom}. ${l.slice(nom.length + 1)}`;
     }
+    // option suppléments : renvoi de bas de page sur sa propre ligne dans la MAGIE (« * voir Compagnon du Seigneur
+    // Démon », ARC p. 175, OSD_08…txt l. 9027) : en note
+    if (opts.traitsColles && etat.section === 'MAGIE' && /^\*/.test(l)) { etat.notes.push(`Renvoi : ${l}`); continue; }
     const cls = classer(l, etat.section);
     if (cls === 'prose' || cls === 'marqueur') {
       // correction « reprendre » : sauter la prose pour récupérer les entrées imprimées après (même page PDF)
@@ -620,12 +688,17 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     if (cls === 'defense') {
       const m = l.match(RE_DEFENSE);
       cr.defense = Number(m[1]);
-      for (const item of (m[2] || '').split(',').map(s => s.trim()).filter(Boolean)) {
+      // option suppléments : « plate et grand bouclier » (AT2 p. 129, ATL p. 141) — le bouclier est séparé de
+      // l'armure par « et » (« plate et mailles » reste entier)
+      const items = (m[2] || '').split(',').flatMap(s => opts.traitsColles ? s.split(/ et (?=(?:petit |grand )?bouclier)/) : [s]);
+      for (const item of items.map(s => s.trim()).filter(Boolean)) {
         if (/bouclier/i.test(item)) cr.bouclier = /grand/i.test(item) ? 2 : 1;
         else {
           const id = cleMinuscule(item);
+          const variante = opts.armuresVariantes?.[item]; // option suppléments : armure imprimée sous un autre nom, texte en note
           if (ARMURES.some(a => a.id === id)) cr.armure = id;
-          else etat.notes.push(`Défense : ${item}`); // hors table des armures (ex. « bâton de magie », ATL p. 60)
+          else if (variante) { cr.armure = variante; etat.notes.push(`Défense : ${item}`); }
+          else etat.notes.push(`Défense : ${item}`); // hors table des armures (ex. « bâton de magie », ATL p. 60 ; « plate », AT2 p. 129)
         }
       }
       cr.sante = m[3] !== undefined ? Number(m[3]) : nombreOuNull(m[5]); // « Santé — » / « spécial » / « égale à… » → null
@@ -633,6 +706,12 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       if (m[5] && m[5].trim() !== '—') etat.notes.push(`Santé : ${m[5].trim()}`);
       cr.folie = nombreOuNull(m[6]);
       cr.corruption = nombreOuNull(m[7]);
+      // option suppléments : Folie ou Corruption non chiffrée (« Folie 1d6 + 1 », ATL p. 19 ; « Corruption 6d6 », ARC p. 109)
+      // gardée en note, la valeur reste vide
+      if (opts.traitsColles) {
+        if (m[6] && cr.folie === null && m[6].trim() !== '—') etat.notes.push(`Folie : ${m[6].trim()}`);
+        if (m[7] && cr.corruption === null && m[7].trim() !== '—') etat.notes.push(`Corruption : ${m[7].trim()}`);
+      }
       continue;
     }
     if (cls === 'attributs') {
@@ -643,9 +722,18 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     }
     if (cls === 'vitesse') {
       const m = l.match(RE_VITESSE);
-      cr.vitesse = Number(m[1]);
-      cr.deplacements = m[2] ? m[2].split(',').map(s => s.trim()).filter(Boolean) : [];
+      cr.vitesse = nombreOuNull(m[1]); // « Vitesse — (se déplace avec le kraken) » (ARC p. 35) → vide, phrase en note
+      let depl = m[2] ?? '';
+      // option suppléments : trait collé après les déplacements (« Vitesse 20 ; volant Lent à terre. La Vitesse du roc… »,
+      // CMP p. 52, OSD_05…txt l. 3246)
+      let colles = null;
+      if (opts.traitsColles && depl) {
+        const mt = depl.match(/(?:^|\s)([A-ZÀ-Þ«“][^.;]{1,59})\. /);
+        if (mt) { colles = depl.slice(mt.index).trim(); depl = depl.slice(0, mt.index); }
+      }
+      cr.deplacements = depl ? depl.split(',').map(s => s.trim()).filter(Boolean) : [];
       if (m[3]) etat.notes.push(m[3].trim()); // ex. « en armure » (ARC)
+      if (colles) for (const t of decouperTraitsColles(colles, { apresPoint: true, nomCreature: cr.nom })) ajoutTrait(t);
       continue;
     }
     if (cls === 'immunites') {
@@ -656,10 +744,15 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
     if (cls === 'section') {
       fermeRun();
       const m = l.match(RE_SECTION);
+      const precedente = etat.section;
       etat.section = m[1];
       if (etat.section === 'MAGIE' && !cr.magie) cr.magie = { puissance: null, sorts: [] };
-      run = { liste: conteneur(), entries: [] };
+      // `apresMagie` : le run suit la MAGIE de la fiche (réattribution par le sujet : la MAGIE suit le run, ARC p. 144)
+      run = { liste: conteneur(), entries: [], apresMagie: precedente === 'MAGIE' && !!cr.magie?.sorts.length };
       const reste = m[2].trim();
+      // option suppléments : une entrée collée à l'en-tête suit la section, pas l'attaque d'avant (« ATTAQUES SPÉCIALES
+      // Danse mortelle. … » après les options d'attaque, ATL p. 19, OSD_04…txt l. 606) : ce n'est pas un talent
+      if (reste && opts.traitsColles) clsPrecedente = 'section';
       if (reste) { // première entrée collée à l'en-tête de section
         const cls2 = classer(reste, etat.section);
         if (cls2 === 'prose' || cls2 === 'marqueur') { etat.termine = true; stopIndex = i + 1; break; }
@@ -699,17 +792,32 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
   let tailSec = null;
   let tailLue = null; // section OPTIONS / MAGIE lue dans la queue (suppléments)
   let attaquesEnQueue = false;
+  // option suppléments : page de la dernière entrée lue (une suite en minuscule hors recollage doit être sur la même page)
+  let vuEntree = etat.dernierEntry, pageEntree = fusionnees[Math.max(0, stopIndex - 1)]?.p, pPrec = pageEntree;
+  // option suppléments : fin de section imprimée avant son début (ARC p. 92, OSD_08…txt l. 4126-4128 : « au maximum. La
+  // cible est marquée par le varg… », « Folle poursuite. … », « Morsure vicieuse. … » juste après le trait du bloc, puis
+  // l. 4144-4145 « ACTIONS SPÉCIALES / Marque du chasseur. … à portée moyenne » en bas de page) : la ligne orpheline en
+  // minuscule et les entrées qui la suivent sont gardées, puis rattachées à la seule entrée restée inachevée
+  let orphelin = null, enCapture = false;
   for (let i = stopIndex; i < fusionnees.length; i++) {
     const f = fusionnees[i];
     if (f.l.includes('\x08')) break;
     if (opts.pageMax !== undefined && f.p > opts.pageMax) break;
+    if (etat.dernierEntry !== vuEntree) { vuEntree = etat.dernierEntry; pageEntree = pPrec; }
+    pPrec = f.p;
     const l = f.l;
     const cls = classer(l, tailSec);
     // option suppléments (\b retiré des lignes, signalé par `titreBloc`) : un titre de bloc ferme la
     // queue (« DONS DU DÉMON\b », TEM p. 6, n'appartient pas à la fiche de Qui)
     if (f.titreBloc) break;
+    if (opts.traitsColles && i === stopIndex && !tailSec && cls === 'prose' && /^[a-zà-ÿœæ]/.test(l)
+      && (!etat.dernierEntry || /[.!?…]$/.test(etat.dernierEntry.texte))) { orphelin = { texte: l, suivants: [] }; enCapture = true; continue; }
+    if (enCapture && cls === 'trait' && !tailSec) { orphelin.suivants.push({ nom: l.match(RE_TRAIT)[1].trim(), texte: l.match(RE_TRAIT)[2] }); continue; }
+    enCapture = false;
+    if (opts.traitsColles && tailSec === 'MAGIE' && /^\*/.test(l)) { etat.notes.push(`Renvoi : ${l}`); continue; } // renvoi (ARC p. 175)
     if (cls === 'section') {
       fermeRun();
+      const tailPrec = tailSec;
       tailSec = l.match(RE_SECTION)[1];
       const liste = (() => { switch (tailSec) {
         case 'ATTAQUES SPÉCIALES': return 'attaquesSpeciales';
@@ -717,7 +825,7 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
         case 'FIN DU ROUND': return 'finDuRound';
         default: return null;
       } })();
-      run = { liste, entries: [] };
+      run = { liste, entries: [], apresMagie: tailPrec === 'MAGIE' && !!cr.magie?.sorts.length };
       // option suppléments : OPTIONS D’ATTAQUE ou MAGIE imprimées après un encadré ou un paragraphe
       // (« Sorts issus d’autres suppléments », AT2 p. 72) sont lues si la fiche n'en a pas encore
       //   (plusieurs OPTIONS de suite : une par tête de la Chimère, SEC p. 124-125)
@@ -766,20 +874,50 @@ export function extraireFiche(marqueur, lignesBlock, ctx) {
       if (cls === 'sort') { parseSorts(l, cr.magie, etat); continue; }
     }
     if (cls === 'prose' && /^[a-zà-ÿœæ(«“]/.test(l)) {
-      // ligne en minuscule : suite de la dernière entrée restée coupée (celle-ci ou celle de la fiche suivante)
-      if (run && run.entries.length && etat.dernierEntry && !/[.!?…]$/.test(etat.dernierEntry.texte)) etat.dernierEntry.texte += ' ' + l;
+      // ligne en minuscule : suite de la dernière entrée restée coupée (celle-ci ou celle de la fiche suivante) ;
+      // option suppléments : même après la prose de la colonne voisine (« Puanteur atroce. … Si le total du jet est de 0
+      // ou moins, elle » / prose / « est également vulnérable… », ATL p. 23, OSD_04…txt l. 747-753)
+      // (sauf entrée imprimée sans point final, `opts.entreesSansPoint` : « Porteur de peste », AT2 p. 131)
+      const sansPoint = etat.dernierEntry && (opts.entreesSansPoint ?? []).includes(`${cr.nom}|${etat.dernierEntry.nom}`);
+      // (option suppléments : sur la même page que l'entrée — la prose d'une autre page n'en est pas la suite, ARC p. 92)
+      const suiteAdmise = opts.traitsColles ? f.p === pageEntree : run?.entries.length;
+      if (suiteAdmise && etat.dernierEntry && !sansPoint && !/[.!?…]$/.test(etat.dernierEntry.texte)) etat.dernierEntry.texte += ' ' + l;
       else continuations.push(l);
       continue;
     }
     if (cls === 'prose') { fermeRun(); tailSec = null; continue; } // prose ordinaire : ferme le run courant
   }
   fermeRun();
+  if (orphelin) {
+    const inachevees = [cr.traits, cr.attaquesSpeciales, cr.actionsSpeciales, cr.finDuRound]
+      .map(liste => [liste, liste[liste.length - 1]]).filter(([, e]) => e && !/[.!?…]$/.test(e.texte));
+    if (inachevees.length === 1) {
+      // la suite est gardée entière en note « <entrée> (suite) : … » : imprimée avant le début de l'entrée, elle n'est
+      // pas dans l'ordre du livre que suit le contrôle de fidélité (bestiaire-supplements.test.js)
+      const [liste, e] = inachevees[0];
+      etat.notes.push(`${e.nom} (suite) : ${orphelin.texte}`);
+      liste.push(...orphelin.suivants);
+      avertissements.push(`[${sigleLivre} p. ${cr.source.page}] « ${cr.nom} » : suite « ${orphelin.texte.slice(0, 30)}… » et ${orphelin.suivants.length} entrée(s) imprimées avant « ${e.nom} » rattachées`);
+    } else continuations.unshift(orphelin.texte);
+  }
 
   for (const liste of [cr.traits, cr.attaquesSpeciales, cr.actionsSpeciales, cr.finDuRound]) {
     for (const e of liste) {
       if (e.nom === 'Adversaire épique') cr.adversaireEpique = true;
       if (e.nom === 'Deux têtes') cr.deuxTetes = true;
     }
+  }
+  // option suppléments, suite après un saut de page : la suite numérotée d'une entrée imprimée en tête de la page
+  // suivante (« … 1. La cible tombe à terre… round. » / « 2. La cible subit 1d6 dégâts supplémentaires. 3. … »,
+  // ATL p. 80, OSD_04…txt l. 2519 et 2527) est gardée entière en note « <entrée> (suite) : … ». Dans le texte de
+  // l'entrée, le contrôle de fidélité (bestiaire-supplements.test.js) ne la retrouve pas : sa normalisation colle
+  // « round. 2. » en un seul mot que le livre, coupé par le pied de page, n'imprime pas d'un tenant.
+  for (const e of [cr.traits, cr.attaquesSpeciales, cr.actionsSpeciales, cr.finDuRound, ...cr.attaques.map(a => a.talents ?? [])].flat()) {
+    const iRepere = (e.texte ?? '').indexOf('\u0002');
+    if (iRepere < 0) continue;
+    const suiteTexte = e.texte.slice(iRepere + 1).trim();
+    e.texte = e.texte.slice(0, iRepere).trim();
+    if (suiteTexte) etat.notes.push(`${e.nom} (suite) : ${suiteTexte}`);
   }
   if (etat.notes.length) cr.notes = etat.notes.join(' ; ');
   return { cr, continuations, dernierEntry: etat.dernierEntry, runs: etat.runs, aDescripteur: etat.aDescripteur };
@@ -883,7 +1021,9 @@ export function extraireFiches(opts) {
   const ctxOpts = {
     descripteurAvecEffroiSiParenthese: opts.descripteurAvecEffroiSiParenthese,
     traitsColles: opts.traitsColles,
-    nomsSansPoint: opts.nomsSansPoint
+    nomsSansPoint: opts.nomsSansPoint,
+    entreesSansPoint: opts.entreesSansPoint,
+    armuresVariantes: opts.armuresVariantes
   };
   for (let k = 0; k < marqueurs.length; k++) {
     const debut = marqueurs[k].i + 1;
@@ -1037,6 +1177,21 @@ export function extraireFiches(opts) {
           dst[run.liste].push(e);
         }
         avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : entrées « ${run.entries.map(e => e.nom).join(', ')} » déplacées chez « ${dst.nom} » (sujet « ${cible} »)`);
+        // option suppléments : la MAGIE imprimée juste avant le run part avec lui si la fiche d'arrivée n'en a pas
+        // (ARC p. 144, OSD_08…txt l. 7795-7801 : MAGIE puis « Récupération épique. La lamie… » après la Momie)
+        if (opts.traitsColles && run.apresMagie && f.cr.magie && !dst.magie) {
+          dst.magie = f.cr.magie;
+          f.cr.magie = null;
+          avertissements.push(`[${sigle} p. ${f.cr.source.page}] « ${f.cr.nom} » : MAGIE déplacée chez « ${dst.nom} » avec le run qui la suit`);
+        }
+      }
+    }
+    // indicateurs recalculés après les déplacements (option suppléments : la Momie, ARC p. 144, n'est plus adversaire épique)
+    if (opts.traitsColles) {
+      for (const cr of creatures) {
+        const entrees = [cr.traits, cr.attaquesSpeciales, cr.actionsSpeciales, cr.finDuRound].flat();
+        cr.adversaireEpique = entrees.some(e => e.nom === 'Adversaire épique');
+        cr.deuxTetes = entrees.some(e => e.nom === 'Deux têtes');
       }
     }
   }
