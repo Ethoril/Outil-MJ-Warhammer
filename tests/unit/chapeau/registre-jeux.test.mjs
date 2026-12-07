@@ -36,10 +36,10 @@ test('CA5 — Warhammer reste à son adresse ; son entrée reprend sa base et so
   assert.equal(warhammer.publie, true);
 });
 
-test('CA13 — jeuxPublies() ne rend que les jeux publiés : Warhammer, Cthulhu et Imperium, donc le sélecteur s’affiche', () => {
+test('CA13 — jeuxPublies() ne rend que les jeux publiés : Warhammer, Cthulhu, Imperium et L’Ombre, donc le sélecteur s’affiche', () => {
   const cthulhu = JEUX.find(jeu => jeu.id === 'cthulhu');
   assert.equal(cthulhu.publie, true);
-  assert.deepEqual(jeuxPublies().map(jeu => jeu.id), ['warhammer', 'cthulhu', 'imperium']);
+  assert.deepEqual(jeuxPublies().map(jeu => jeu.id), ['warhammer', 'cthulhu', 'imperium', 'ombre']);
   assert.deepEqual(jeuxPublies(), JEUX.filter(jeu => jeu.publie));
 });
 
@@ -70,7 +70,7 @@ test('CA13 — avec deux jeux publiés, le sélecteur s’affiche et marque le j
   const res = initSelecteurJeu({ doc, adresse: `${RACINE}index.html`, aller: () => {} });
   assert.deepEqual(res, { visible: true });
   assert.equal(groupe.hidden, false);
-  assert.deepEqual(liste.children.map(b => b.textContent), ['Warhammer ✓', 'L’Appel de Cthulhu', 'Imperium Maledictum']);
+  assert.deepEqual(liste.children.map(b => b.textContent), ['Warhammer ✓', 'L’Appel de Cthulhu', 'Imperium Maledictum', 'L’Ombre du Seigneur Démon']);
 });
 
 test('jeuDeLaPage — reconnaît le jeu d’après l’adresse de la page, null si l’adresse est inutilisable', () => {

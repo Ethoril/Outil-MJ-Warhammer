@@ -205,7 +205,7 @@ test('jeuDuFichier : reconnaît L’Ombre, Imperium, Cthulhu, Warhammer (avec ou
   assert.equal(jeuDuFichier({ format: FORMAT_FICHIER, jeu: 'cthulhu' }).id, 'cthulhu');
   assert.equal(jeuDuFichier({ schemaVersion: 4, reserve: [], combat: {} }).id, 'warhammer');
   for (const v of [null, [], 'texte', 12, {}, { reserve: [] }]) assert.equal(jeuDuFichier(v), null);
-  assert.ok(JEUX.some(j => j.id === 'ombre' && j.base === JEU.base && j.prefixe === 'ombre.' && j.publie === false && j.page === './ombre/'));
+  assert.ok(JEUX.some(j => j.id === 'ombre' && j.base === JEU.base && j.prefixe === 'ombre.' && j.publie === true && j.page === './ombre/'));
 });
 
 test('sauvegarde illisible : gardée en version précédente, la séance repart de la réserve de départ', async () => {
