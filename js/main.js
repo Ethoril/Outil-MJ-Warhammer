@@ -98,12 +98,18 @@ function updateSyncStatus(status) {
 }
 
 let appPersistence = null;
+// Certains navigateurs (cookies bloqués, profil restreint) lèvent une SecurityError dès la LECTURE de
+// `indexedDB` : la disponibilité se lit une seule fois, sous garde, et l'outil démarre en mode local sans
+// persistance plutôt que d'échouer (recette globale du 06/12/2026, MJ-02.1).
+let indexedDbDisponible = false;
 const persistenceFactory = contextId => createPersistence({ contextId });
 try {
-  if (typeof indexedDB !== 'undefined') {
+  indexedDbDisponible = typeof indexedDB !== 'undefined';
+  if (indexedDbDisponible) {
     appPersistence = persistenceFactory('guest');
   }
 } catch (error) {
+  indexedDbDisponible = false;
   console.warn('⚠️ Persistance IndexedDB indisponible:', error);
 }
 
@@ -112,7 +118,7 @@ export const Store = createStore({
   storage: safeLocalStorage(),
   sync: null, // Sera injecté lors de la connexion Firebase
   persistence: appPersistence,
-  persistenceFactory: typeof indexedDB !== 'undefined' ? persistenceFactory : null,
+  persistenceFactory: indexedDbDisponible ? persistenceFactory : null,
   contextId: 'guest',
   appVersion: APP_VERSION,
   bus: Bus,
