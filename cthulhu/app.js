@@ -10,7 +10,7 @@
  * tests/unit/chapeau/modules-communs.test.mjs). Rien de Warhammer. Le nom de la base et le préfixe des clés viennent du
  * registre `js/core/jeux.js` : aucune base ni clé `wfrp` n'est lue, écrite ni supprimée.
  */
-import { createPersistence } from '../js/core/persistence.js';
+import { createPersistence, lireIndexedDb } from '../js/core/persistence.js';
 import { safeLocalStorage } from '../js/core/safe-storage.js';
 import { createCompactStateCommand, applyStateChanges } from '../js/core/commands.js';
 import { createHistory, recordCommand, undo, redo, canUndo, canRedo } from '../js/core/history.js';
@@ -106,7 +106,7 @@ export const ecrireCompetences = competences => Object.entries(competences ?? {}
  * `indexedDB` et `stockage` sont injectables (tests). `surSauvegarde(erreur | null)` est appelé après chaque écriture.
  * L'état est `{ reserve, rencontre }` ; chaque changement passe par `agir` et se retrouve dans l'historique.
  */
-export function creerSeance({ indexedDB = globalThis.indexedDB, stockage = safeLocalStorage(), maintenant = () => Date.now(), surSauvegarde = () => {} } = {}) {
+export function creerSeance({ indexedDB = lireIndexedDb(), stockage = safeLocalStorage(), maintenant = () => Date.now(), surSauvegarde = () => {} } = {}) {
   let etat = etatDeDepart();
   let historique = createHistory();
   let persistance = null;

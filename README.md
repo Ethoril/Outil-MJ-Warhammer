@@ -15,6 +15,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
+**Depuis la 4.5.1 (démarrage sans IndexedDB, tous les jeux).** Cthulhu, Imperium et L’Ombre démarrent eux aussi quand le navigateur bloque IndexedDB, en « Sans sauvegarde ». Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
+
 **Depuis la 4.5.0 (L’Ombre du Seigneur Démon).** Quatrième jeu, ouvert par le sélecteur de jeu (page `ombre/`) : rencontre en cinq phases avec une case par dé et bouton « Lancer », magie, afflictions, Folie et Corruption, talents des voies appliqués par le moteur, 375 créatures et les sorts du livre de base et des suppléments, page citée ; sept marqueurs d’afflictions sur la carte. Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
 
 **Depuis la 4.4.1 (démarrage sans IndexedDB).** L’outil démarre en mode local quand le navigateur bloque son stockage (cookies bloqués, profil restreint), au lieu d’afficher « L’outil n’a pas pu démarrer ». Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).

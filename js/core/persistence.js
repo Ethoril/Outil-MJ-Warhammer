@@ -62,8 +62,18 @@ function requireId(operation) {
   return id;
 }
 
+// Le navigateur lève une SecurityError dès la lecture de globalThis.indexedDB
+// quand les cookies sont bloqués : on rend null, le contrôle plus bas signale l'indisponibilité.
+export function lireIndexedDb() {
+  try {
+    return globalThis.indexedDB;
+  } catch {
+    return null;
+  }
+}
+
 export function createPersistence({
-  indexedDB = globalThis.indexedDB,
+  indexedDB = lireIndexedDb(),
   dbName = DEFAULT_PERSISTENCE_DB,
   contextId = 'guest',
   now = () => Date.now(),

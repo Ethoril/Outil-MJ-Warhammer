@@ -10,6 +10,13 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.5.1 — Les quatre jeux démarrent quand le navigateur bloque IndexedDB (à publier)
+
+Suite de 4.4.1 (recette globale du 06/12/2026, MJ-02.1).
+
+- **Démarrage** : Cthulhu 7e, Imperium Maledictum et L’Ombre du Seigneur Démon lisaient `indexedDB` en paramètre par défaut de `creerSeance` et plantaient au chargement quand cette lecture lève une `SecurityError`. La lecture passe par `lireIndexedDb()` (`js/core/persistence.js`, aussi valeur par défaut de `createPersistence`), qui rend `null` sous garde : la page démarre en « Sans sauvegarde : IndexedDB indisponible » et la séance reste jouable en mémoire.
+- Tests : `tests/unit/chapeau/seance-sans-indexeddb.test.mjs` et `tests/boot-sans-indexeddb-browser.mjs` (étendu aux trois pages), rouges avant la correction, chaque jeu muté vu rouge. Correctif délégué (compte Team) et contre-vérifié.
+
 ## 4.5.0 — L’Ombre du Seigneur Démon (publiée le 07/12/2026)
 
 Quatrième jeu, page `ombre/`. Cadrage du 04/12/2026 (`docs/specs/ombre-seigneur-demon/`, décisions du MJ : 1 case = 1 m, tout d’emblée, talents automatisés), lots O0 à O8 puis suppléments et talents, code délégué (Mistral Large 4, compte Team) et contre-vérifié, données tirées des livres page citée.
