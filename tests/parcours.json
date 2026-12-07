@@ -10,6 +10,7 @@
     "accessibilite-browser.mjs": {"famille":"general","socle":true},
     "auth-errors-browser.mjs": {"famille":"general"},
     "boot-client-block-browser.mjs": {"famille":"ticket","chantier":"correctif"},
+    "boot-sans-indexeddb-browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "brise-engage-fuite-browser.mjs": {"famille":"ticket","chantier":"restes-15-11"},
     "browser-amputation-followup.mjs": {"famille":"ticket","chantier":"correctif"},
     "browser-bestiary-library.mjs": {"famille":"general"},

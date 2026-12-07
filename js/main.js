@@ -98,12 +98,18 @@ function updateSyncStatus(status) {
 }
 
 let appPersistence = null;
+// Certains navigateurs (cookies bloqués, profil restreint) lèvent une SecurityError dès la LECTURE de
+// `indexedDB` : la disponibilité se lit une seule fois, sous garde, et l'outil démarre en mode local sans
+// persistance plutôt que d'échouer (recette globale du 06/12/2026, MJ-02.1).
+let indexedDbDisponible = false;
 const persistenceFactory = contextId => createPersistence({ contextId });
 try {
-  if (typeof indexedDB !== 'undefined') {
+  indexedDbDisponible = typeof indexedDB !== 'undefined';
+  if (indexedDbDisponible) {
     appPersistence = persistenceFactory('guest');
   }
 } catch (error) {
+  indexedDbDisponible = false;
   console.warn('⚠️ Persistance IndexedDB indisponible:', error);
 }
 
@@ -112,7 +118,7 @@ export const Store = createStore({
   storage: safeLocalStorage(),
   sync: null, // Sera injecté lors de la connexion Firebase
   persistence: appPersistence,
-  persistenceFactory: typeof indexedDB !== 'undefined' ? persistenceFactory : null,
+  persistenceFactory: indexedDbDisponible ? persistenceFactory : null,
   contextId: 'guest',
   appVersion: APP_VERSION,
   bus: Bus,
@@ -2220,6 +2226,16 @@ if (typeof BroadcastChannel === 'function') {
     getParticipants: () => { const scene = Store.listParticipants(); return [...scene, ...offScenePjParticipants(Store.listPersistentCharacters(), scene, id => Store.getProfile(id))]; },
     // Tour de jeu (§10, révision du 21/11/2026) : la carte cerne le pion du participant actif, sur l'écran MJ seulement.
     getActiveId: () => Store.getCombat()?.currentActorId ?? null,
+    // Ordre du tour et round (§10, révision du 06/12/2026) : l'ordre affiché au MJ pour le round courant
+    // (`Store.getEffectiveOrder()`, celui de la frise du bandeau — pas le champ brut `combat.order`, qui diffère en mode
+    // manuel), sans recalculer aucune règle d'initiative. `null` sans ordre : la carte n'affiche alors aucune frise.
+    getTurnOrder: () => {
+      const combat = Store.getCombat();
+      if (!combat) return null;
+      const order = Store.getEffectiveOrder?.() || combat.order || [];
+      if (!Array.isArray(order) || !order.length) return null;
+      return { ids: order, round: Number.isInteger(combat.round) && combat.round >= 1 ? combat.round : null };
+    },
     // Image importée, sinon choisie dans la bibliothèque, sinon automatique du bestiaire (docs/specs/images-pions), y compris pour
     // une monture (profil `monture-<id>`) et un participant ajouté depuis le bestiaire sans profil. Un PJ n'envoie rien (map-link-state).
     imageUrlOf: participant => participantTokenImageUrl(participant, id => Store.getProfile(id)),

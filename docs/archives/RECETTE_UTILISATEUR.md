@@ -1,4 +1,6 @@
-# Recette utilisateur locale
+# Recette utilisateur locale (archivée)
+
+> **Archivée le 07/12/2026 sur décision du MJ.** Les parcours restés à `[ ]` (anciennes interfaces 3.17 à 3.39) ne sont plus rejoués ; la recette globale du 06/12/2026 (`docs/RECETTE_GLOBALE_2026-12-06.md` et son rapport) fait foi.
 
 Cette recette vérifie l’application locale en mode invité. Elle ne déploie rien et n’écrit pas dans Firebase de production.
 

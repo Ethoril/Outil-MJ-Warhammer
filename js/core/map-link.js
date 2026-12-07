@@ -62,17 +62,18 @@ export function attackEffectOf(applied) {
 
 /**
  * `getParticipants()` rend la liste des participants de la scène (vide hors combat) ; `getActiveId()` l'identifiant du
- * participant actif ou `null` (`mj.turn`, §10) ; `maxHpOf(participant)` résout
+ * participant actif ou `null` (`mj.turn`, §10) ; `getTurnOrder()` rend `{ ids: string[], round: number|null }`, l'ordre du
+ * tour affiché au MJ pour le round courant, ou `null` (`order`/`round` de `mj.turn`, §10) ; `maxHpOf(participant)` résout
  * le maximum d'un PJ persistant ; `colorOf(participant)` rend la couleur du pion d'un PJ (`tokenColor` du profil, §4) ;
  * `formImageUrlOf(participant)` rend l'image de Forme bestiale (`formImageUrl`, §4) ou `null` ; `onStatus(status)` reçoit 'connected' | 'disconnected' | 'version-mismatch' ; `onRan(ref)` reçoit `map.ran` (palier Course
  * franchi sur la carte, L6) ; `onTurnReset(ref)` reçoit `map.turnReset` (mouvement du tour annulé sur la carte, version 2) ; `setTimer`/`clearTimer` servent aux délais de `mount.request` et `mj.distanceQuery`.
  * Retours de la carte (§10, L5) : `on('placement', fn)` reçoit `{ connected, placed, pending }` à chaque changement,
  * `on('adjacency', fn)` les paires de `map.adjacency` ; `queryDistance(de, vers)` interroge la carte.
  */
-export function createMapLink({ channel, getParticipants, getActiveId = null, maxHpOf = () => null, imageUrlOf = () => null, formImageUrlOf = () => null, colorOf = () => null, now = () => Date.now(), onStatus = () => {},
+export function createMapLink({ channel, getParticipants, getActiveId = null, getTurnOrder = null, maxHpOf = () => null, imageUrlOf = () => null, formImageUrlOf = () => null, colorOf = () => null, now = () => Date.now(), onStatus = () => {},
   onRan = () => {}, onTurnReset = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) }) {
   const projection = { ...warhammerMapProjection({ maxHpOf, imageUrlOf, formImageUrlOf, colorOf }), engagementPairs: engagementPairsOf, formSignature: formSignatureOf };
-  const link = createMapLinkProtocol({ channel, projection, getParticipants, getActiveId, now, onStatus, onRan, onTurnReset, setTimer, clearTimer });
+  const link = createMapLinkProtocol({ channel, projection, getParticipants, getActiveId, getTurnOrder, now, onStatus, onRan, onTurnReset, setTimer, clearTimer });
   /**
    * À brancher sur `Bus.on('resolution:applied')` : le Store l'émet une fois par résolution réellement appliquée, juste avant
    * `combat`, donc `fx.attack` part avant le `token.state` et le `fx.wound` du même coup (le trait, puis la blessure).

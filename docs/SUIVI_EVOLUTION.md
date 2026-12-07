@@ -10,9 +10,32 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## En cours — L’Ombre du Seigneur Démon (cadrage du 04/12/2026, rien de codé)
+## 4.5.0 — L’Ombre du Seigneur Démon (publiée le 07/12/2026)
 
-Spec, décisions du MJ (04/12 : 1 case = 1 m, tout d’emblée, talents automatisés) et plan de lots : `docs/specs/ombre-seigneur-demon/` (branche `claude/project-thread-rllxqr`). Exploration des livres par Neon, vérifiée par Claude ; matériaux dans `tmp/ombre/` du dépôt principal. Les auras du module sont relevées dès la v1 pour le chantier G-7 de la carte.
+Quatrième jeu, page `ombre/`. Cadrage du 04/12/2026 (`docs/specs/ombre-seigneur-demon/`, décisions du MJ : 1 case = 1 m, tout d’emblée, talents automatisés), lots O0 à O8 puis suppléments et talents, code délégué (Mistral Large 4, compte Team) et contre-vérifié, données tirées des livres page citée.
+
+- **Rencontre** : réserve de profils, PJ créés au formulaire (ascendances, armures, voies, plafonds de talents), round en cinq phases (tours rapides et lents), une case par dé avec bouton « Lancer », afflictions, magie, Folie et Corruption, Première vue, actions épiques, jet de destinée, annuler et rétablir, export et versions précédentes.
+- **Catalogues** : 375 créatures (130 du livre de base, 245 de neuf suppléments ; sept fiches incomplètes pour le moteur restent en Bibliothèque seulement), sorts du livre de base et des suppléments, armes, 84 voies et leurs talents appliqués par le moteur.
+- **Carte** (publiée avant l’outil) : sept marqueurs d’afflictions de L’Ombre ; contrat §5 révisé, version 3 inchangée.
+- **Recette globale du 06/12** : Terminer et Abandonner la rencontre dans Jouer, focus sur la case de dé vide refusée, recherche insensible à l’apostrophe, créatures des suppléments branchées (`tests/ombre-recette-06-12.browser.mjs`, `tests/unit/ombre/donnees-depart.test.js`).
+- Reste à éprouver à la table : la liaison avec la tablette castée.
+
+## 4.4.1 — Démarrage quand le navigateur bloque IndexedDB (publiée le 07/12/2026)
+
+Écart MJ-02.1 de la recette globale du 06/12/2026 (rapport GPT).
+
+- **Démarrage** : certains navigateurs (cookies bloqués, profil restreint) lèvent une `SecurityError` dès la lecture de `window.indexedDB`. `js/main.js` lisait cette propriété une seconde fois hors de toute garde et l’outil affichait « L’outil n’a pas pu démarrer ». La disponibilité se lit désormais une seule fois, sous garde : l’outil démarre en mode local, sans persistance.
+- Test : `tests/boot-sans-indexeddb-browser.mjs`, rouge avant la correction. Limite connue : les pages Cthulhu, Imperium et L’Ombre ont le même défaut (lecture d’`indexedDB` en paramètre par défaut de `creerSeance`), non traité.
+- Recette : `docs/RECETTE_UTILISATEUR.md` archivée dans `docs/archives/` (décision du MJ du 07/12/2026) ; la recette globale du 06/12 fait foi.
+
+## 4.4.0 — Frise d’initiative sur la tablette (publiée le 06/12/2026)
+
+Cadrage dans le dépôt de la carte (`docs/CADRAGE-FRISE-INITIATIVE-2026-12-06.md`), décisions D1 à D7 du MJ du 06/12/2026. Code écrit sur le compte Team, vérification par mutation et contre-vérification par Claude.
+
+- **Liaison** : `mj.turn` porte en plus `order` (les `ref` des pions dans l’ordre du tour) et `round`, pour Warhammer, Imperium et Cthulhu (`js/core/map-link-protocol.js`, `imperium/projection-carte.js`, `cthulhu/projection-carte.js`). Champs facultatifs : une carte ancienne les ignore.
+- **Carte** (publiée avant l’outil) : filtre masqué, réserve et hors vision des PJ, puis affiche sur la tablette un bandeau en lecture seule, « Tour de X », cartouches dans l’ordre, « ? » à son rang pour un pion non montrable, séparateur « Round N ».
+- **Contrat** (copie identique dans la carte, version 3 inchangée).
+- Tests : `tests/unit/combat/liaison-carte-tour-actif.test.mjs`, `tests/unit/chapeau/liaison-carte-tour-de-jeu.test.mjs`, projections d’Imperium et de Cthulhu. Rien n’a encore été vu à la table.
 
 ## 4.3.3 — Trait d’attaque sur la carte pour Imperium et Cthulhu (publiée le 04/12/2026)
 
