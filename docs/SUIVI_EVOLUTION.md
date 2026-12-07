@@ -10,7 +10,7 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## 4.5.1 — Les quatre jeux démarrent quand le navigateur bloque IndexedDB (à publier)
+## 4.5.1 — Les quatre jeux démarrent quand le navigateur bloque IndexedDB (publiée le 07/12/2026)
 
 Suite de 4.4.1 (recette globale du 06/12/2026, MJ-02.1).
 
