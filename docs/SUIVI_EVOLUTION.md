@@ -10,6 +10,14 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.4.1 — Démarrage quand le navigateur bloque IndexedDB (publiée le 07/12/2026)
+
+Écart MJ-02.1 de la recette globale du 06/12/2026 (rapport GPT).
+
+- **Démarrage** : certains navigateurs (cookies bloqués, profil restreint) lèvent une `SecurityError` dès la lecture de `window.indexedDB`. `js/main.js` lisait cette propriété une seconde fois hors de toute garde et l’outil affichait « L’outil n’a pas pu démarrer ». La disponibilité se lit désormais une seule fois, sous garde : l’outil démarre en mode local, sans persistance.
+- Test : `tests/boot-sans-indexeddb-browser.mjs`, rouge avant la correction. Limite connue : les pages Cthulhu, Imperium et L’Ombre ont le même défaut (lecture d’`indexedDB` en paramètre par défaut de `creerSeance`), non traité.
+- Recette : `docs/RECETTE_UTILISATEUR.md` archivée dans `docs/archives/` (décision du MJ du 07/12/2026) ; la recette globale du 06/12 fait foi.
+
 ## 4.4.0 — Frise d’initiative sur la tablette (publiée le 06/12/2026)
 
 Cadrage dans le dépôt de la carte (`docs/CADRAGE-FRISE-INITIATIVE-2026-12-06.md`), décisions D1 à D7 du MJ du 06/12/2026. Code écrit sur le compte Team, vérification par mutation et contre-vérification par Claude.
