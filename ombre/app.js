@@ -24,10 +24,10 @@ import { traditionDe } from './magie.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { SORTS } from './donnees/sorts.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
-import { BESTIAIRE_LDB } from './donnees/bestiaire-ldb.js';
+import { BESTIAIRE } from './donnees/bestiaire.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
 import { ASCENDANCES_LDB } from './donnees/ascendances-ldb.js';
-import { esc, libelleSource, optionsAscendance } from './presentation.js';
+import { esc, libelleSource, optionsAscendance, LIBELLE_LIVRE } from './presentation.js';
 
 const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
@@ -244,7 +244,7 @@ function lancerInterface() {
       const res = el
         ? validerEntier(el.value, { min, max, libelle })
         : { ok: false, el: null, message: `${libelle} : case de dé introuvable.` };
-      if (!res.ok) { bloquerSaisie(res.el, res.message); return { change: false, erreur: null }; }
+      if (!res.ok) { bloquerSaisie(res.el ?? el, res.message); return { change: false, erreur: null }; }
       files[c.type === 'lancer' ? 'lancers' : c.type].push(res.valeur);
     }
     return surRencontre(type, (s, d) => executerMoteur(s, requete, d), fournisseurStrict(files));
@@ -862,6 +862,10 @@ function lancerInterface() {
           </p>
           <div id="des-phase" class="saisie-des" data-des-zone></div>
         </div>
+        <p class="barre">
+          <button type="button" data-action="terminer-rencontre">Terminer la rencontre</button>
+          <button type="button" data-action="abandonner-rencontre">Abandonner la rencontre</button>
+        </p>
       </section>
       <section class="carte"><h2>Participants</h2><div id="zone-participants">${rendreParticipants(r)}</div></section>
       <section class="carte"><h2>Action</h2><div id="action">${rendreAction(r)}</div></section>
@@ -881,10 +885,12 @@ function lancerInterface() {
   function rendreBiblio() {
     const zone = $('#biblio-listes');
     if (!zone) return;
-    const q = String($('#biblio-recherche')?.value ?? '').trim().toLowerCase();
-    const dans = texte => !q || texte.toLowerCase().includes(q);
+    // apostrophe droite ou typographique indifférente : « Coussin d'air » trouve « Coussin d’air » (recette du 06/12)
+    const plier = t => String(t ?? '').toLowerCase().replace(/[’‘ʼ]/g, "'");
+    const q = plier($('#biblio-recherche')?.value).trim();
+    const dans = texte => !q || plier(texte).includes(q);
     const sorts = SORTS.filter(s => dans(`${s.nom} ${traditionDe(s.tradition)?.libelle ?? s.tradition ?? ''} ${s.effet ?? ''} ${s.type ?? ''}`));
-    const creatures = BESTIAIRE_LDB.filter(c => dans(`${c.nom} ${c.descripteur ?? ''}`));
+    const creatures = BESTIAIRE.filter(c => dans(`${c.nom} ${c.descripteur ?? ''} ${LIBELLE_LIVRE[c.source?.livre] ?? ''}`));
     const armes = ARMES_LDB.filter(a => dans(`${a.nom} ${a.categorie}`));
     zone.innerHTML = `
       <h3>Sorts (${sorts.length})</h3>

@@ -28,6 +28,7 @@ const ASSETS_TO_CACHE = [
   './ombre/donnees-depart.js',
   './ombre/donnees/sorts-ldb.js',
   './ombre/donnees/armes-ldb.js',
+  './ombre/donnees/bestiaire.js',
   './ombre/donnees/bestiaire-ldb.js',
   './ombre/donnees/bestiaire-vic.js',
   './ombre/donnees/bestiaire-sec.js',
