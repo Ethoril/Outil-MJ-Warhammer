@@ -157,6 +157,7 @@ const ASSETS_TO_CACHE = [
   './js/data/fiche-keyword-types.js',
   './js/core/token-image.js',
   './js/core/token-library-path.js',
+  './js/core/token-library-remote.js',
   './js/ui/token-image-picker.js',
   './js/data/creature-abilities.js',
   './js/data/creature-trait-catalogue.js',
@@ -472,8 +473,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Pour Firebase, gstatic, Google Sheets, Firestore/App Check (googleapis) et reCAPTCHA, network-first avec fallback
-  if (url.hostname.includes('firebase') || url.hostname.includes('gstatic') || url.hostname.includes('docs.google.com') || url.hostname.includes('googleapis') || url.hostname.endsWith('www.google.com')) {
+  // Pour Firebase, gstatic, Google Sheets, Firestore/App Check (googleapis) et reCAPTCHA, network-first avec fallback.
+  // Même règle pour le registre des packs de la carte (pack de pions sur R2, I-7) et les vignettes du bucket : un registre figé
+  // dans le cache garderait l'ancien dossier, et une adresse porteuse d'un jeton n'a rien à faire dans le cache.
+  if (url.pathname.endsWith('/maps/catalog-sources.json') || url.hostname === 'cartes.ethoril.party' || url.hostname.includes('firebase') || url.hostname.includes('gstatic') || url.hostname.includes('docs.google.com') || url.hostname.includes('googleapis') || url.hostname.endsWith('www.google.com')) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     );

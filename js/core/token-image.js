@@ -8,6 +8,7 @@
 import { TOKEN_IMAGES } from '../data/token-images.js';
 import { REIKLAND_BEASTS, KADON_MONSTERS } from '../data/v5-transformation-bestiary.js';
 import { normalizeLibraryImage } from './token-library-path.js';
+import { remoteLibrarySrc } from './token-library-remote.js';
 
 // Règle unique du chemin de bibliothèque, partagée avec le générateur de la table.
 export { normalizeLibraryImage };
@@ -60,10 +61,13 @@ export function participantTokenImageUrl(participant, profileOf = () => null, ta
   return shownTokenImageOf(participant?.kind === 'PJ' ? { ...(profile || participant), kind: 'PJ' } : profile || participant, table).url;
 }
 
-/** Adresse d'une image de la bibliothèque pour les vignettes de l'outil ; `null` hors bibliothèque. */
+/**
+ * Adresse d'une image de la bibliothèque pour les vignettes de l'outil ; `null` hors bibliothèque. La vignette légère sur R2
+ * quand le pack de pions et le jeton sont connus (I-7 de la carte), sinon le fichier local de la carte.
+ */
 export function libraryImageSrc(path) {
   const valid = normalizeLibraryImage(path);
-  return valid ? MAP_DISPLAY_ROOT + valid : null;
+  return valid ? remoteLibrarySrc(valid) ?? MAP_DISPLAY_ROOT + valid : null;
 }
 
 /** Libellé d'une image de la bibliothèque : celui de la table, sinon le nom du fichier. */

@@ -3,12 +3,14 @@
 // reste nécessaire uniquement pour l’authentification et la base distante.
 import { initializeApp } from '../../vendor/firebase/firebase-app.js';
 import { getDatabase, ref, get, runTransaction, onValue, set, update } from '../../vendor/firebase/firebase-database.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from '../../vendor/firebase/firebase-auth.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, onIdTokenChanged, signOut } from '../../vendor/firebase/firebase-auth.js';
 import { transactionUpdate } from './sync-protocol.js';
 import { createSyncSession, normalizeRemoteDocument } from './sync-session.js';
 import { migrateV2SyncDocument, initializeV3Root } from './sync-migration.js';
 import { googleAuthErrorCode, googleAuthErrorMessage } from './auth-errors.js';
 import { showToast } from '../ui/toast.js';
+import { prepareRemoteLibrary, setRemoteLibraryToken } from './token-library-remote.js';
+import { TOKEN_IMAGES } from '../data/token-images.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyD5f_ngBZ3OCXJCjT5M45BqbhkzI_QObLc",
@@ -163,6 +165,13 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
     try {
       const registration = onAuthStateChanged(auth, handleAuthState);
       initialized = true;
+      // Vignettes de la bibliothèque de pions sur R2 (I-7 de la carte) : le registre de la carte donne le pack, le jeton du
+      // compte connecté ouvre le Worker ; il suit chaque renouvellement. Un échec laisse les adresses locales.
+      void prepareRemoteLibrary({ registryUrl: '../rpg-map-display/maps/catalog-sources.json', paths: TOKEN_IMAGES.map(row => row.path) });
+      onIdTokenChanged(auth, user => {
+        if (!user) { setRemoteLibraryToken(null); return; }
+        user.getIdToken().then(setRemoteLibraryToken, () => setRemoteLibraryToken(null));
+      });
       if (registration && typeof registration.catch === 'function') {
         registration.catch((error) => {
           initialized = false;
