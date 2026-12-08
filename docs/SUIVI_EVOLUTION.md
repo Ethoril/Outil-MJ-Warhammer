@@ -10,6 +10,12 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.5.2 — Vignettes de la bibliothèque de pions servies depuis R2 (publiée le 08/12/2026)
+
+- Les images de la bibliothèque de pions ont quitté le dépôt de la carte (I-7 de Map Display) : elles vivent dans un bucket R2 derrière le Worker `cartes.ethoril.party`, qui exige le jeton Firebase d'un compte inscrit. L'outil MJ affiche désormais les **vignettes légères** (128 px, environ 5 Ko) avec le jeton de son propre compte (`js/core/token-library-remote.js`) : le pack vient du registre publié par la carte (`maps/catalog-sources.json`, champ `pions`), le chemin opaque se recalcule par la règle de la carte.
+- Rien ne change dans les profils ni dans la liaison : le chemin clair `maps/tokens/…` part toujours vers la carte (contrat révisé le 08/12/2026, version 3 inchangée). Sans connexion ou sans jeton, l'outil garde l'adresse locale de la carte.
+- Le service worker ne met plus en cache le registre de la carte ni les fichiers du bucket.
+
 ## 4.5.1 — Les quatre jeux démarrent quand le navigateur bloque IndexedDB (publiée le 07/12/2026)
 
 Suite de 4.4.1 (recette globale du 06/12/2026, MJ-02.1).
