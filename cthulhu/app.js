@@ -29,6 +29,7 @@ import {
 } from './profils.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart, CREATURES_DEPART } from './donnees-depart.js';
+import { exigerConnexion } from '../js/core/connexion-requise.js';
 
 export const JEU = JEUX.find(jeu => jeu.id === 'cthulhu');
 export const FORMAT_FICHIER = 'outil-mj-sauvegarde';
@@ -1208,4 +1209,5 @@ function lancerInterface() {
   demarrer();
 }
 
-if (typeof document !== 'undefined' && document.getElementById('cthulhu-app')) lancerInterface();
+// Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
+if (typeof document !== 'undefined' && document.getElementById('cthulhu-app')) exigerConnexion().then(lancerInterface);

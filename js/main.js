@@ -21,6 +21,7 @@ import { runDiceLine } from './ui/dice-line.js';
 import { renderReferenceTables } from './ui/rules-view.js';
 import { renderLog, initLogViewUI } from './ui/journal-view.js';
 import { showToast } from './ui/toast.js';
+import { createPorteConnexion } from './ui/porte-connexion.js';
 import { SUPPLEMENT_ERRORS } from './core/supplement-loader.js';
 import { mountSupplementErrors } from './ui/supplement-errors-banner.js';
 import { initKeyboardShortcuts } from './ui/keyboard.js';
@@ -139,12 +140,23 @@ refreshHistoryButtons();
 btnUndo?.addEventListener('click', async () => { await Store.undo(); refreshHistoryButtons(); });
 btnRedo?.addEventListener('click', async () => { await Store.redo?.(); refreshHistoryButtons(); });
 
-// L’espace de travail local est disponible immédiatement. L’adaptateur distant
-// est chargé ensuite afin qu’un SDK lent ou indisponible ne bloque pas l’interface.
+// Plus de mode invité (10/12/2026) : l'outil reste derrière l'écran de connexion tant qu'aucun compte n'est ouvert et lu.
+// La liaison carte ne démarre qu'à cette ouverture : aucun pion du contexte de démarrage n'est envoyé à la carte.
 const loginScreen = document.getElementById('login-screen');
 const appContent = document.getElementById('app-content');
-if (loginScreen) loginScreen.style.display = 'none';
-if (appContent) appContent.style.display = 'block';
+let demarrerLiaisonCarte = null;
+const porteConnexion = createPorteConnexion({
+  loginScreen, appContent,
+  statusEl: document.getElementById('startup-status'),
+  loginButton: document.getElementById('btn-google-login-screen'),
+  retryButton: document.getElementById('btn-startup-retry'),
+  onOpen: () => demarrerLiaisonCarte?.(),
+  // Un compte ouvert qui se ferme : la page repart de zéro sur l'écran de connexion, sans montrer un autre contexte.
+  onClose: () => location.reload()
+});
+Bus.on('context:ready', ({ contextId } = {}) => {
+  if (typeof contextId === 'string' && contextId.startsWith('account:')) porteConnexion.ouvrir();
+});
 if (!appPersistence) updateLocalStatus('unavailable');
 if (storeReady?.ok === false) {
   if (appContent) appContent.dataset.recovery = 'true';
@@ -225,19 +237,27 @@ function startRemoteAdapter() {
   updateSyncStatus('connecting');
   import(`./core/sync.js${retryQuery}`).then(({ initFirebaseSync, firebaseReady }) => {
     initFirebaseSync(
-      syncHandle => Store.attachSync(syncHandle),
+      syncHandle => {
+        Store.attachSync(syncHandle);
+        // Sans stockage local (ou adaptateur sans session v3), aucun changement de contexte n'aura lieu : le compte s'ouvre tout de suite.
+        if (!appPersistence || typeof syncHandle?.createSession !== 'function') porteConnexion.ouvrir();
+      },
       // BOOT-02 : sans stockage local, le Store refuse la synchronisation ; « Connecté » ne doit pas masquer ce refus.
-      status => updateSyncStatus(status === 'connected' && !appPersistence ? 'noLocalStore' : status),
+      status => {
+        updateSyncStatus(status === 'connected' && !appPersistence ? 'noLocalStore' : status);
+        if (status === 'sdkFailed') porteConnexion.indisponible();
+      },
       () => {
         Store.detachSync();
-        if (Store.switchContext) Store.switchContext('guest').catch(error => console.warn('Retour au contexte invité impossible:', error));
+        porteConnexion.deconnecte();
       }
     );
     // BOOT-09 : si le SDK n'a pas démarré, l'adaptateur reste relançable (retour en ligne ou bouton « Réessayer la connexion »).
     remoteAdapterLoaded = firebaseReady();
   }).catch(error => {
-    console.warn('⚠️ Adaptateur Firebase indisponible — mode local conservé:', error);
+    console.warn('⚠️ Adaptateur Firebase indisponible :', error);
     updateSyncStatus('offline');
+    porteConnexion.indisponible();
   }).finally(() => { remoteAdapterStarting = false; });
 }
 if (typeof window !== 'undefined') window.addEventListener('online', startRemoteAdapter);
@@ -2215,7 +2235,9 @@ on(DOM.combat.btnD100, 'click', () => {
 });
 
 // Liaison RPG Map Display (docs/CONTRAT_LIAISON_MAP_DISPLAY.md) : onglet gm.html du même navigateur, même origine.
-if (typeof BroadcastChannel === 'function') {
+demarrerLiaisonCarte = () => {
+  demarrerLiaisonCarte = null;
+  if (typeof BroadcastChannel !== 'function') return;
   const showMapLinkStatus = status => {
     if (!renderMapLinkIndicator(qs('#map-link-indicator'), status)) return;
     if (status === 'disconnected') showToast('🗺️ Carte déconnectée', 'info');
@@ -2276,7 +2298,8 @@ if (typeof BroadcastChannel === 'function') {
     cancel: queryId => mapLink.cancelImpact(queryId)
   }));
   setInterval(mapLink.tick, MAP_LINK_PING_MS);
-}
+};
+if (porteConnexion.estOuvert()) demarrerLiaisonCarte();
 
 // Abonnements Bus
 Bus.on('reserve', reserveUI.renderReserve);
@@ -2352,8 +2375,34 @@ Bus.on('sync:conflict', () => {
     ]
   }, 0);
 });
+// Données de l'ancien mode invité à côté d'un compte déjà rempli : jamais effacées ni importées d'office ; proposées une
+// fois en fichier (rechargeable par « Charger un fichier »). L'empreinte retient ce qui a déjà été exporté sur ce poste.
+const CLE_EXPORT_INVITE = 'wfrp-export-invite-fait';
+Bus.on('sync:guest-export-available', ({ snapshot } = {}) => {
+  if (!snapshot) return;
+  const json = JSON.stringify(snapshot);
+  const empreinte = `${json.length}:${snapshot.reserve?.length ?? 0}:${snapshot.combat?.participants?.length ?? 0}:${snapshot.log?.length ?? 0}`;
+  const stockage = safeLocalStorage();
+  if (stockage?.getItem(CLE_EXPORT_INVITE) === empreinte) return;
+  showToast('Des données de l’ancien mode invité restent sur ce poste (non importées, non effacées).', 'info', {
+    label: 'Exporter dans un fichier',
+    onClick: () => {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wfrp-ancien-mode-invite-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      stockage?.setItem(CLE_EXPORT_INVITE, empreinte);
+      showToast('💾 Données de l’ancien mode invité exportées', 'success');
+    }
+  }, 0);
+});
 Bus.on('sync:guest-import-available', ({ snapshot, contextId, kind } = {}) => {
-  const source = kind === 'legacy' ? 'Ancienne sauvegarde distante' : 'Données invitées';
+  const source = kind === 'legacy' ? 'Ancienne sauvegarde distante' : 'Données de l’ancien mode invité';
   showToast(`${source} disponible pour ${contextId || 'ce compte'} (non importée automatiquement).`, 'info', {
     label: 'Importer explicitement',
     onClick: () => Promise.resolve(Store.importGuestSnapshot(snapshot))

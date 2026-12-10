@@ -35,7 +35,8 @@ try {
     await context.addInitScript(()=>{ if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }); // index.html n'enregistre plus le service worker sur localhost/127.0.0.1 (d17639e) : le test le fait à sa place
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await blockExternalNetwork(page, origin);
+    // Contexte (et non page) : le service worker charge lui-même les modules, dont le bouchon du compte factice.
+    await blockExternalNetwork(context, origin);
     await page.goto(origin + base);
     await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block');
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);

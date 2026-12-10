@@ -6177,6 +6177,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         bus.emit('combat');
         bus.emit('log');
       }
+      // Le contexte demandé est lu (ou sa lecture a échoué) : main.js n'ouvre l'outil et la liaison carte qu'à ce moment,
+      // jamais sur le contexte « guest » du démarrage (plus de mode invité, 10/12/2026).
+      if (bus && bus.emit) bus.emit('context:ready', { contextId: nextContextId, ok: result?.ok !== false });
       return result;
     });
   };
@@ -6418,6 +6421,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
                 // it replaces the account state with this older snapshot.
                 if (guestImportEligible && bus?.emit) {
                   bus.emit('sync:guest-import-available', { snapshot: guestImportCandidate, contextId: requestedContext });
+                } else if (bus?.emit) {
+                  // Compte déjà rempli : l'ancien brouillon invité n'est ni importé ni effacé ; il est proposé en fichier.
+                  bus.emit('sync:guest-export-available', { snapshot: guestImportCandidate, contextId: requestedContext });
                 }
                 guestImportCandidate = null;
               }

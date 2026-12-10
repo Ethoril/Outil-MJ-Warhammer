@@ -18,8 +18,24 @@
       });
     }
   </script>
+  <style>
+    /* Porte de connexion (10/12/2026) : rien de la page n'est visible sans compte connecté. */
+    #ecran-connexion { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: #17130f; color: #eee; font-family: system-ui, sans-serif; }
+    #ecran-connexion[hidden] { display: none; }
+    #ecran-connexion .boite { text-align: center; padding: 40px; border-radius: 12px; background: rgba(255,255,255,0.05); max-width: 32rem; }
+    #ecran-connexion button { padding: 12px 24px; font-size: 16px; background: #4285f4; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    #ecran-connexion button[hidden] { display: none; }
+  </style>
 </head>
 <body>
+  <div id="ecran-connexion">
+    <div class="boite">
+      <p data-connexion-statut role="status" aria-live="polite">Vérification du compte…</p>
+      <button type="button" data-connexion-google hidden>Connexion Google</button>
+      <button type="button" data-connexion-reessayer hidden>Réessayer</button>
+      <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
+    </div>
+  </div>
   <header class="entete">
     <h1>L’Appel de Cthulhu <small>7e édition</small></h1>
     <div id="app-menu-jeux" class="menu-jeux" role="group" aria-labelledby="app-menu-h-jeux" hidden>

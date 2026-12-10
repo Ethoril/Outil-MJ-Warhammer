@@ -96,7 +96,8 @@ export async function startStaticServer({ port = 0, ...options } = {}) {
 
 /** Coupe tout le réseau sauf le serveur local : `target` est une page ou un contexte Playwright ; `allowed` le serveur,
  * son port, son origine (ou une URL qui en dérive), ou une fonction qui renvoie l'un des trois (lue à chaque requête).
- * Les routes posées après celle-ci (bouchons de modules, etc.) gardent la priorité, comme avec page.route. */
+ * Les routes posées après celle-ci (bouchons de modules, etc.) gardent la priorité, comme avec page.route ; une requête
+ * locale passe aux routes posées avant (`fallback`), dont le compte factice de `helpers/browser.mjs`. */
 export function blockExternalNetwork(target, allowed) {
   const originOf = value => {
     if (typeof value === 'function') return originOf(value());
@@ -108,7 +109,7 @@ export function blockExternalNetwork(target, allowed) {
   if (typeof allowed !== 'function' && !(allowed && typeof allowed.address === 'function')) originOf(allowed);
   return target.route('**/*', route => {
     const url = new URL(route.request().url());
-    if (!/^https?:$/.test(url.protocol) || url.origin === originOf(allowed)) return route.continue();
+    if (!/^https?:$/.test(url.protocol) || url.origin === originOf(allowed)) return route.fallback();
     return route.abort();
   });
 }

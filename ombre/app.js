@@ -28,6 +28,7 @@ import { BESTIAIRE } from './donnees/bestiaire.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
 import { ASCENDANCES_LDB } from './donnees/ascendances-ldb.js';
 import { esc, libelleSource, optionsAscendance, LIBELLE_LIVRE } from './presentation.js';
+import { exigerConnexion } from '../js/core/connexion-requise.js';
 
 const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
@@ -1152,4 +1153,5 @@ function lancerInterface() {
   demarrer();
 }
 
-if (typeof document !== 'undefined' && document.getElementById('ombre-app')) lancerInterface();
+// Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
+if (typeof document !== 'undefined' && document.getElementById('ombre-app')) exigerConnexion().then(lancerInterface);

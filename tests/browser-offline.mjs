@@ -36,6 +36,12 @@ async function configureNetwork(context, port) {
   }));
 }
 
+async function waitForLoginScreen(page) {
+  await expect(page.locator('#login-screen')).toBeVisible();
+  await expect(page.locator('#app-content')).toBeHidden();
+  await expect(page.locator('#btn-google-login-screen')).toBeVisible();
+}
+
 async function waitForApp(page) {
   await expect(page.locator('#app-content')).toBeVisible();
   await expect(page.locator('#login-screen')).toBeHidden();
@@ -115,16 +121,29 @@ async function main() {
   const results = [];
 
   try {
-    await runScenario('réseau distant indisponible : démarrage invité et reload local', async () => {
+    await runScenario('réseau distant indisponible, aucun compte : écran de connexion seul, même après reload', async () => {
+      const context = await browser.newContext({ serviceWorkers: 'block', compteFactice: false });
+      try {
+        await configureNetwork(context, port);
+        const page = await context.newPage();
+        await page.goto(`${origin}/index.html`);
+        // Firebase est embarqué : un réseau bloqué n'empêche pas le démarrage, mais sans compte rien de l'outil n'apparaît.
+        await waitForLoginScreen(page);
+        await expect(page.locator('#sync-status')).toHaveAttribute('data-status', 'signedOut');
+        await page.reload();
+        await waitForLoginScreen(page);
+      } finally {
+        await context.close();
+      }
+    }, results);
+
+    await runScenario('compte ouvert, réseau distant indisponible : profil local relu après reload', async () => {
       const context = await browser.newContext({ serviceWorkers: 'block' });
       try {
         await configureNetwork(context, port);
         const page = await context.newPage();
         await page.goto(`${origin}/index.html`);
         await waitForApp(page);
-        // Firebase is bundled locally; a blocked network affects authentication,
-        // not application bootstrap. The user remains an explicit guest.
-        await expect(page.locator('#sync-status')).toHaveAttribute('data-status', 'signedOut');
         await fillLocalProfile(page, 'Profil local SDK absent');
         await page.reload();
         await waitForApp(page);
@@ -227,15 +246,15 @@ async function main() {
       }
     }, results);
 
-    await runScenario('réseau rétabli : adaptateur local reste invité sans reload', async () => {
-      const context = await browser.newContext({ serviceWorkers: 'block' });
+    await runScenario('réseau rétabli sans compte : l’écran de connexion reste, sans reload', async () => {
+      const context = await browser.newContext({ serviceWorkers: 'block', compteFactice: false });
       try {
         await configureNetwork(context, port);
         const page = await context.newPage();
         let loadCount = 0;
         page.on('load', () => { loadCount++; });
         await page.goto(`${origin}/index.html`);
-        await waitForApp(page);
+        await waitForLoginScreen(page);
         await expect(page.locator('#sync-status')).toHaveAttribute('data-status', 'signedOut');
 
         await context.setOffline(true);
@@ -244,7 +263,7 @@ async function main() {
           () => page.locator('#sync-status').getAttribute('data-status'),
           { timeout: 15000 }
         ).toBe('signedOut');
-        await expect(page.locator('#app-content')).toBeVisible();
+        await waitForLoginScreen(page);
         assert.equal(loadCount, 1, 'le rétablissement ne doit pas recharger la page');
       } finally {
         await context.close();

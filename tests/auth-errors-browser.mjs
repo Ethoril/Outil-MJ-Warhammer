@@ -21,7 +21,7 @@ try {
     { code: 'unsafe-email@example.test', displayedCode: 'auth/unknown', expected: 'connexion Google a échoué' }
   ];
   for (const scenario of scenarios) {
-    const context = await browser.newContext({ serviceWorkers: 'block' });
+    const context = await browser.newContext({ serviceWorkers: 'block', compteFactice: false });
     await blockExternalNetwork(context, origin);
     await context.route('**/vendor/firebase/firebase-app.js', route => route.fulfill({ contentType: 'text/javascript', body: `export const initializeApp=()=>{${scenario.uninitialized ? "throw Error('SDK initialization fixture');" : 'return {};'}};` }));
     await context.route('**/vendor/firebase/firebase-database.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const getDatabase=()=>({}),ref=()=>({}),get=()=>{},runTransaction=()=>{},onValue=()=>{},set=()=>{},update=()=>{};' }));

@@ -1,6 +1,6 @@
 // Firebase est embarqué avec la même version que celle auditée. Le graphe local
-// permet au mode invité de démarrer même si le CDN est indisponible ; le réseau
-// reste nécessaire uniquement pour l’authentification et la base distante.
+// permet à un compte déjà connecté de rouvrir l’outil même si le CDN est indisponible ;
+// le réseau reste nécessaire pour une nouvelle connexion et la base distante.
 import { initializeApp } from '../../vendor/firebase/firebase-app.js';
 import { getDatabase, ref, get, runTransaction, onValue, set, update } from '../../vendor/firebase/firebase-database.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, onIdTokenChanged, signOut } from '../../vendor/firebase/firebase-auth.js';
@@ -11,16 +11,9 @@ import { googleAuthErrorCode, googleAuthErrorMessage } from './auth-errors.js';
 import { showToast } from '../ui/toast.js';
 import { prepareRemoteLibrary, setRemoteLibraryToken } from './token-library-remote.js';
 import { TOKEN_IMAGES } from '../data/token-images.js';
+import { FIREBASE_CONFIG } from './firebase-config.js';
 
-const firebaseConfig = {
-  apiKey: "AIzaSyD5f_ngBZ3OCXJCjT5M45BqbhkzI_QObLc",
-  authDomain: "outil-mj-warhammer.firebaseapp.com",
-  databaseURL: "https://outil-mj-warhammer-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "outil-mj-warhammer",
-  storageBucket: "outil-mj-warhammer.firebasestorage.app",
-  messagingSenderId: "830494961787",
-  appId: "1:830494961787:web:99a9da41da23dd32dc72de"
-};
+const firebaseConfig = FIREBASE_CONFIG;
 
 let app = null;
 let db = null;
@@ -47,10 +40,6 @@ export async function loginWithGoogle() {
     // Keep the SDK call in the click gesture, before the first await.
     const result = await signInWithPopup(auth, provider);
     console.log('✅ Connecté:', result.user.displayName);
-    const loginScreen = document.getElementById('login-screen');
-    const appContent = document.getElementById('app-content');
-    if (loginScreen) loginScreen.style.display = 'none';
-    if (appContent) appContent.style.display = 'block';
   } catch (error) {
     console.error('❌ Erreur connexion:', googleAuthErrorCode(error));
     // Pas de boîte native (décision du MJ du 06/11) : le message s'affiche en toast, plus longtemps qu'un toast ordinaire pour rester lisible.
@@ -95,14 +84,11 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
     });
 
     const handleAuthState = (user) => {
-    const loginScreen = document.getElementById('login-screen');
-    const appContent = document.getElementById('app-content');
     const userInfo = document.getElementById('user-info');
 
     if (user) {
       console.log('👤 Utilisateur:', user.displayName, '(' + user.uid + ')');
-      if (loginScreen) loginScreen.style.display = 'none';
-      if (appContent) appContent.style.display = 'block';
+      // L'outil ne s'affiche qu'une fois le compte lu : main.js l'ouvre (porte de connexion), pas l'authentification.
       onStatus(navigator.onLine ? 'connected' : 'offline');
 
       if (userInfo) {
@@ -154,10 +140,9 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
       if (onUserConnected) onUserConnected(syncHandle);
     } else {
       console.log('❌ Non connecté');
-      if (loginScreen) loginScreen.style.display = 'none';
-      if (appContent) appContent.style.display = 'block';
+      // Plus de mode invité : l'écran de connexion reste devant l'outil (onUserDisconnected le montre).
       onStatus('signedOut');
-      if (userInfo) userInfo.textContent = '👤 Invité';
+      if (userInfo) userInfo.textContent = '';
       syncHandle = null;
       onUserDisconnected();
     }

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
+import { routeComptesConnectes } from '../helpers/compte-connecte.mjs';
 
 const racine = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -23,6 +24,7 @@ async function nouveauContexte(ctx, options = {}) {
     if (!/^https?:$/.test(url.protocol) || url.origin === origine) return route.continue();
     return route.abort();
   });
+  await routeComptesConnectes(context);
   const erreurs = [];
   const ecouter = (page, nom) => {
     page.on('pageerror', e => erreurs.push(`${nom} pageerror : ${e.message}`));

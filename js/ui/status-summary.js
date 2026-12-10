@@ -18,7 +18,7 @@ export const SYNC_STATUS_LABELS = Object.freeze({
   ready: 'Session prête',
   transition: 'Migration de la file…',
   conflict: 'Conflit à résoudre',
-  signedOut: 'Mode invité — local uniquement',
+  signedOut: 'Non connecté',
   offline: 'Hors ligne — synchronisation suspendue',
   error: 'Erreur distante — nouvelle tentative',
   // BOOT-02 : compte connecté, mais ce navigateur n'offre pas de stockage local (IndexedDB) : rien n'est envoyé.
@@ -42,6 +42,6 @@ export function statusSummary(local, sync) {
   if (SYNC_BUSY.includes(sync)) return { label: 'Synchronisation…', tone: 'neutral' };
   if (local === 'saving') return { label: 'Enregistrement…', tone: 'neutral' };
   if (SYNC_OK.includes(sync)) return { label: 'Synchronisé', tone: 'ok' };
-  if (sync === 'signedOut' && local === 'saved') return { label: 'Enregistré sur cet appareil', tone: 'ok' };
+  if (sync === 'signedOut') return { label: 'Non connecté', tone: 'warn' };
   return { label: 'Vérification…', tone: 'neutral' };
 }

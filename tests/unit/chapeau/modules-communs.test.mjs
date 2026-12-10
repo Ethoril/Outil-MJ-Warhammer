@@ -16,7 +16,9 @@ const MODULES_COMMUNS = Object.freeze([
   'js/ui/bus.js', 'js/ui/dom.js', 'js/ui/toast.js', 'js/ui/messages.js', 'js/ui/status-summary.js', 'js/ui/map-link-indicator.js',
   'js/ui/theme.js', 'js/ui/side-panel.js',
   'js/data/donnees-communes.js',
-  'js/core/map-link-protocol.js', 'js/core/jeux.js', 'js/ui/selecteur-jeu.js'
+  'js/core/map-link-protocol.js', 'js/core/jeux.js', 'js/ui/selecteur-jeu.js',
+  // Porte de connexion des jeux (10/12/2026) : le même compte Google que Warhammer, SDK embarqué.
+  'js/core/connexion-requise.js', 'js/core/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js'
 ]);
 
 function fermeture(entree) {

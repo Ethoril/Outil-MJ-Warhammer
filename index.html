@@ -26,6 +26,7 @@
   <div style="text-align:center; background:rgba(255,255,255,0.05); padding:40px; border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.4);">
     <h1 style="color:var(--info-fg); margin-bottom:20px;">⚔️ Outil MJ Warhammer</h1>
     <p id="startup-status" role="status" aria-live="polite" style="color:#ccc; margin-bottom:30px;">Chargement de votre espace…</p>
+    <button id="btn-google-login-screen" type="button" data-google-login hidden style="padding:12px 24px; font-size:16px; background:#4285f4; color:white; border:none; border-radius:6px; cursor:pointer; margin:0 auto 12px;">Connexion Google</button>
     <button id="btn-startup-retry" type="button" hidden style="padding:12px 24px; font-size:16px; background:#4285f4; color:white; border:none; border-radius:6px; cursor:pointer; margin:0 auto;">Réessayer le chargement</button>
     <noscript><p style="color:#ccc;">JavaScript doit être activé pour ouvrir l’outil.</p></noscript>
   </div>
@@ -52,7 +53,7 @@
       </div>
       <span id="map-link-indicator" class="map-link-indicator" data-state="disconnected" role="status" aria-live="polite" title="Liaison avec RPG Map Display"><span class="status-dot" aria-hidden="true"></span><span class="map-link-label">Carte déconnectée</span></span>
       <span id="map-link-pending" class="map-link-pending" hidden></span>
-      <span id="status-indicator" class="status-indicator" data-tone="neutral" aria-live="polite" title="Local : vérification… · Distant : invité"><span class="status-dot" aria-hidden="true"></span><span class="status-label">Vérification…</span></span>
+      <span id="status-indicator" class="status-indicator" data-tone="neutral" aria-live="polite" title="Local : vérification… · Distant : non connecté"><span class="status-dot" aria-hidden="true"></span><span class="status-label">Vérification…</span></span>
       <button id="btn-undo" type="button" class="ghost topbar-icon" aria-label="Annuler" aria-keyshortcuts="Control+Z Meta+Z" title="Annuler (Ctrl+Z / ⌘Z)" disabled>↶</button>
       <button id="btn-menu" type="button" class="ghost topbar-icon" popovertarget="app-menu" aria-label="Menu" aria-haspopup="dialog" aria-controls="app-menu" aria-expanded="false">⋯</button>
     </div>
@@ -88,7 +89,7 @@
       <div class="app-menu-group" role="group" aria-labelledby="app-menu-h-state">
         <div id="app-menu-h-state" class="app-menu-heading">État</div>
         <span id="local-status" class="app-menu-text" data-status="loading">Local : vérification…</span>
-        <span id="sync-status" class="app-menu-text">Distant : invité</span>
+        <span id="sync-status" class="app-menu-text">Distant : non connecté</span>
         <button id="btn-sync-retry" type="button" hidden>Réessayer la connexion</button>
       </div>
       <div class="app-menu-group" role="group" aria-labelledby="app-menu-h-about">

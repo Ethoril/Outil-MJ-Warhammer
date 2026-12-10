@@ -41,6 +41,7 @@ import { rendrePanneauCorruption, rendreForgerAme, REQUETES_ZONES as RZ_COR } fr
 import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, prochainIdVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
 import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPAGNE, texteEntreeJournalCampagne } from './ui-campagne.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
+import { exigerConnexion } from '../js/core/connexion-requise.js';
 
 /** Table fusionnée des 5 `REQUETES_ZONES` des sous-vues (POINT-9) : type de zone -> (dataset, etat) => requête. */
 const REQUETES_ZONES = Object.freeze({ ...RZ_PSY, ...RZ_COR, ...RZ_VEH, ...RZ_BIBLIO, ...RZ_CAMP });
@@ -1970,4 +1971,5 @@ function lancerInterface() {
   demarrer();
 }
 
-if (typeof document !== 'undefined' && document.getElementById('imperium-app')) lancerInterface();
+// Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
+if (typeof document !== 'undefined' && document.getElementById('imperium-app')) exigerConnexion().then(lancerInterface);
