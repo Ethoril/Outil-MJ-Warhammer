@@ -527,6 +527,30 @@ export function careForDisease(stateValue, {
   }));
 }
 
+/**
+ * « Elle est soignée » : décision du MJ, sans Test. Le registre clôt les suivis de Blessures perdues hors critique
+ * encore ouverts pour ce personnage ; les critiques gardent leur propre clôture (États, séquelles, chirurgie).
+ * Les PV sont remis au maximum par l'appelant (`afterApply`).
+ */
+export function healAftermathFully(stateValue, { operationId, expectedRevision, participantId, hp, maxHp } = {}) {
+  const state = assertState(stateValue);
+  const prior = priorReceipt(state, operationId);
+  if (prior) return { state: clone(state), receipt: prior };
+  const refusal = reason => result(state, receipt(state, operationId, 'full-heal', 'refused', reason, { participantId }));
+  if (expectedRevision !== state.revision) return refusal('revision-conflict');
+  if (!ID(participantId)) return refusal('unknown-subject');
+  if (!(Number(hp) < Number(maxHp))) return refusal('no-wounds-lost');
+  const next = clone(state);
+  const closedIncidentIds = [];
+  for (const incident of next.incidents) {
+    if (incident.participantId !== participantId || incident.status !== 'open' || incident.source.kind === 'critical') continue;
+    incident.status = 'closed';
+    incident.closedDay = state.calendar.currentDay;
+    closedIncidentIds.push(incident.id);
+  }
+  return commit(next, receipt(state, operationId, 'full-heal', 'applied', 'fully-healed', { participantId, closedIncidentIds }));
+}
+
 /** Archive the incident of a patient who left the combat: the history stays, no Test is expected any more. */
 export function archiveAftermathIncident(stateValue, { operationId, expectedRevision, incidentId } = {}) {
   const state = assertState(stateValue);

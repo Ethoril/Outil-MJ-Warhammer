@@ -78,7 +78,7 @@ const receiptText = receipt => {
   if (!receipt) return '';
   const head = receipt.status === 'applied' ? 'Enregistré' : 'Refus';
   const DONE = {
-    'sequelae-opened': 'suivi des séquelles ouvert', 'sequela-facts-set': 'faits enregistrés', 'fracture-bound': 'fracture immobilisée', 'immobilization-failed': 'immobilisation ratée',
+    'fully-healed': 'personnage soigné entièrement', 'sequelae-opened': 'suivi des séquelles ouvert', 'sequela-facts-set': 'faits enregistrés', 'fracture-bound': 'fracture immobilisée', 'immobilization-failed': 'immobilisation ratée',
     'binding-removed': 'bandage retiré', 'fracture-healed': 'fracture guérie', 'fracture-healed-bound': 'fracture guérie sans Test (restée attachée)', 'fracture-badly-healed': 'fracture mal soignée : séquelle permanente',
     'tear-shortened': 'déchirure raccourcie', 'tear-heal-failed': 'soin sans effet', 'limb-reset-confirmed': 'membre remis en place', 'post-encounter-passed': 'Test réussi', 'post-encounter-failed': 'Test raté : la perte suit le choc d’amputation',
     'foot-lost-confirmed': 'perte du pied confirmée', 'foot-loss-waived': 'perte du pied écartée', 'hand-relearned': 'pénalité réduite', 'scars-agreed': 'cicatrices accordées', 'scars-declined': 'cicatrices refusées', 'characteristic-loss-recorded': 'perte de caractéristique enregistrée'
@@ -673,6 +673,10 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     // 5. Quick action: Lost wounds follow-up if participant is hurt
     const person = participants.find(row => row.id === participantId);
     if (person && Number(person.hp) < Number(person.maxHp)) {
+      // « Elle est soignée » : décision du MJ, sans Test ; les critiques gardent leur propre clôture.
+      const full = button(`Soigner entièrement (${person.hp} → ${person.maxHp} PV, décision du MJ)`, () => void run(`full-heal-${participantId}`, () => Store.healAftermathFully({ operationId: opId(), expectedRevision: state.revision, participantId })), 'btn-aftermath-full-heal');
+      full.title = 'Remet les PV au maximum et clôt les suivis de Blessures perdues hors critique (annulable par ↶).';
+      container.appendChild(full);
       container.appendChild(renderLostWounds(state, participants, participantId));
     }
 

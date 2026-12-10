@@ -1,4 +1,4 @@
-import { createAftermathState, validateAftermathState, previewAftermathAdvance, aftermathEnduranceScore, registerWoundIncident, advanceAftermathCalendar, archiveAftermathIncident, treatWoundIncident, treatInfection, treatSurgicalIncident, closeAftermathIncident, registerDisease, careForDisease } from '../v5-aftermath.js';
+import { createAftermathState, validateAftermathState, previewAftermathAdvance, aftermathEnduranceScore, registerWoundIncident, advanceAftermathCalendar, archiveAftermathIncident, treatWoundIncident, treatInfection, treatSurgicalIncident, closeAftermathIncident, healAftermathFully, registerDisease, careForDisease } from '../v5-aftermath.js';
 import { previewSequelaeAdvance, sequelaeOutstanding, planSequelae, sequelaWarnings, pendingSequelaDecisions, openSequelae, setSequelaFacts, immobilizeFracture, unbindFracture, resolveFractureHealing, treatTornMuscle, confirmResetLimb, recordPostEncounterTest, decideSurgeryDeadline, recordRelearning, decideImpressiveScars, recordCharacteristicLoss } from '../v5-sequelae.js';
 import { previewFamiliarHealing } from '../familiars.js';
 import { healV5Wounds } from '../v5-effects.js';
@@ -126,6 +126,27 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         const incident = state.incidents.find(row => row.id === input.incidentId);
         if (incident && subjectIn(draft, incident.participantId)) return { status: 'refused', reason: 'subject-still-present', receipt: { id: input.operationId ?? null, kind: 'archive-incident', status: 'refused', reason: 'subject-still-present', incidentId: input.incidentId } };
         return archiveAftermathIncident(state, { operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, incidentId: input.incidentId });
+      });
+    },
+    /** « Elle est soignée » (décision du MJ, sans Test) : PV au maximum, Hémorragiques retirés, suivis de Blessures perdues clos. Annulable. */
+    healAftermathFully(input = {}) {
+      return runAftermathCommand('heal-aftermath-fully', (state, draft) => {
+        const patient = subjectIn(draft, input.participantId);
+        if (!patient) return { status: 'refused', reason: 'unknown-subject', receipt: { id: input.operationId ?? null, kind: 'full-heal', status: 'refused', reason: 'unknown-subject', participantId: input.participantId } };
+        const outcome = healAftermathFully(state, { operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, participantId: patient.id, hp: patient.hp, maxHp: patient.maxHp });
+        if (outcome.receipt.status === 'applied') {
+          const receipt = outcome.receipt;
+          outcome.afterApply = next => writePatient(next, patient.id, target => {
+            const healing = healV5Wounds(target, Math.max(0, Number(target.maxHp) - Number(target.hp)));
+            target.hp = healing.participant.hp;
+            target.states = healing.participant.states;
+            target.extensions = healing.participant.extensions;
+            receipt.healed = healing.hpDelta;
+            receipt.currentWoundsAfter = target.hp;
+            if (healing.reminders?.length) receipt.reminders = healing.reminders;
+          });
+        }
+        return outcome;
       });
     },
     treatAftermathWound(input = {}) {
