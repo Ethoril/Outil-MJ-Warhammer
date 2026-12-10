@@ -1935,7 +1935,9 @@
 /* Input confirmation is a modal with the height of its contents, including on a phone. */
 dialog.v5-effect-dialog::backdrop { background:rgba(0,0,0,.4); }
 
-dialog.v5-effect-dialog { inset:auto; top:50%; left:50%; right:auto; bottom:auto; margin:0; transform:translate(-50%,-50%); width:min(640px,calc(100vw - 32px)); max-width:calc(100vw - 32px); height:auto; max-height:calc(100dvh - 32px); padding:0; display:block; overflow:auto; border:1px solid var(--border); border-radius:var(--radius); }
+/* `.tool-sheet` en plus : MJ.css (chargé après) a la règle `dialog.tool-sheet` de même spécificité, qui reprenait inset,
+   largeur et hauteur ; avec la translation, le formulaire sortait par le haut de l'écran (correctif du 10/12/2026). */
+dialog.tool-sheet.v5-effect-dialog { inset:auto; top:50%; left:50%; right:auto; bottom:auto; margin:0; transform:translate(-50%,-50%); width:min(640px,calc(100vw - 32px)); max-width:calc(100vw - 32px); height:auto; max-height:calc(100dvh - 32px); padding:0; display:block; overflow:auto; border:1px solid var(--border); border-radius:var(--radius); }
 .workspace-sheet-states { grid-column:1 / -1; }
 .workspace-state-form > .workspace-type { display:grid; gap:4px; flex:1 1 180px; }
 .workspace-state-expiration > .workspace-type { display:grid; gap:4px; flex:1 1 150px; }
