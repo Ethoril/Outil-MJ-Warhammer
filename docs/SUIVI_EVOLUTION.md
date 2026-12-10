@@ -10,6 +10,16 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.0 — Plus de mode invité, les quatre jeux derrière la connexion (publiée le 10/12/2026)
+
+Demande du MJ du 10/12/2026 : le mode invité ne sert à rien et cause des soucis (pions envoyés à la carte depuis un poste en mode invité). Choix du MJ : tous les jeux derrière la connexion.
+
+- **Warhammer** : sans compte, seul l'écran « Connexion Google » s'affiche (`js/ui/porte-connexion.js`). L'outil s'ouvre une fois le compte lu (`context:ready` émis par `Store.switchContext`) ; hors ligne, l'identité Firebase gardée sur le poste rouvre le compte comme avant. Une déconnexion recharge la page sur l'écran de connexion.
+- **Carte** : la liaison ne démarre qu'à l'ouverture du compte ; aucun pion du contexte de démarrage n'est plus envoyé à la carte.
+- **Données de l'ancien mode invité** : jamais effacées. À la connexion, import proposé si le compte est vide (comme avant), sinon export en fichier proposé une fois (`sync:guest-export-available`), rechargeable par « Charger un fichier ».
+- **Cthulhu, Imperium, L'Ombre** : même porte (`js/core/connexion-requise.js`, même compte Google, configuration commune `js/core/firebase-config.js`) ; leurs séances restent enregistrées sur le poste, sans synchronisation.
+- Tests : `tests/unit/stockage/sans-mode-invite.test.mjs`, `tests/sans-mode-invite-browser.mjs` (socle) ; 8 mutations vues rouges. Les tests navigateur reçoivent un compte factice par défaut (`tests/helpers/browser.mjs`, `browser.newContext({ compteFactice: false })` pour les vrais modules de connexion).
+
 ## 4.5.3 — Correctif : la fenêtre des effets V5 sortait de l'écran (publiée le 10/12/2026)
 
 - Symptôme (onglet Jouer, en combat) : un grand cadre noir vide en haut à droite, par-dessus l'interface, qui bloque les clics ; « Terminer le tour : effets V5 » reste dans « À décider ».
