@@ -10,6 +10,13 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.2 — « Retirer du suivi » dans la fiche Campagne (publiée le 10/12/2026)
+
+Demande du MJ du 10/12/2026 : sortir du suivi un personnage soigné. Choix du MJ : le retirer des personnages suivis.
+
+- Fiche Campagne d'un personnage suivi hors rencontre : bouton « Retirer du suivi », même commande que la suppression depuis Préparer. Le personnage quitte la liste et n'entre plus d'office en rencontre ; s'il a des suivis ouverts, un second clic confirme et les archive. Annulable par ↶.
+- Test : `tests/campaign-workspace-browser.mjs` (3 mutations de l'effet, toutes rouges).
+
 ## 4.6.1 — « Soigner entièrement » dans la fiche Campagne (publiée le 10/12/2026)
 
 Demande du MJ du 10/12/2026 : dire simplement « c'est bon, elle est soignée » pour un personnage suivi hors rencontre. Choix du MJ : un bouton, décision du MJ sans Test.
