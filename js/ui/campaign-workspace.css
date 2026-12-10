@@ -873,3 +873,6 @@
   #workspace-campaign .campaign-global-details > summary { font-size: 14px; }
   #workspace-campaign .campaign-context { margin: 10px 0 0; padding: 8px 0 0; }
 }
+
+/* « Retirer du suivi » : sous l'accordéon, discret. */
+.campaign-detail > .campaign-release { flex: none; margin-top: 10px; align-self: flex-start; }

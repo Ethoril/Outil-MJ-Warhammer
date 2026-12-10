@@ -87,8 +87,28 @@ try {
   await expect(mount).toContainText('Aucun participant ni personnage suivi');
   await expect(mount).toContainText('Aucun personnage sélectionné');
   await expect(mount).not.toContainText('Campagne indisponible');
+
+  // « Retirer du suivi » : personnage suivi hors rencontre, soigné ; avec un suivi ouvert, il faut un second clic.
+  await page.evaluate(async ({ origin }) => {
+    const { createAftermathState } = await import(`${origin}/js/core/v5-aftermath.js`);
+    const { mountCampaignWorkspace } = await import(`${origin}/js/ui/campaign-workspace.js`);
+    window.campaignTest.empty.destroy();
+    const data = { subjects: [{ id: 'suivi:pc1', name: 'Bhelgi', hp: 17, maxHp: 17, offEncounter: true }, { id: 'p9', name: 'Gunnar', hp: 8, maxHp: 8 }], deleted: [] };
+    const Store = { getCampaignSeconds: () => null, getAftermathState: () => createAftermathState(), listAftermathSubjects: () => structuredClone(data.subjects), listFollowedCharacterConflicts: () => [], getAftermathRowLabel: () => '', getAftermathSubjectPlace: () => 'aucun', listAftermathSequelae: () => ({ sequelae: [], pending: [] }), listAftermathProposals: () => [],
+      previewFollowedCharacterRemoval: id => ({ archived: id === 'pc1' ? 1 : 0 }),
+      deletePersistentCharacter: async id => { data.deleted.push(id); data.subjects = data.subjects.filter(row => row.id !== `suivi:${id}`); } };
+    window.campaignTest.release = { data, view: mountCampaignWorkspace({ root: document.querySelector('#mount'), Store }) };
+  }, { origin });
+  await mount.getByRole('button', { name: /Gunnar/ }).click();
+  await expect(mount.getByRole('button', { name: 'Retirer du suivi' }), 'un participant de la rencontre ne se retire pas d’ici').toHaveCount(0);
+  await mount.getByRole('button', { name: /Bhelgi/ }).click();
+  await mount.getByRole('button', { name: 'Retirer du suivi' }).click();
+  assert.deepEqual(await page.evaluate(() => window.campaignTest.release.data.deleted), [], 'un suivi ouvert : pas de retrait au premier clic');
+  await mount.getByRole('button', { name: /Confirmer : retirer et archiver 1 suivi ouvert/ }).click();
+  assert.deepEqual(await page.evaluate(() => window.campaignTest.release.data.deleted), ['pc1']);
+  await expect(mount.getByRole('button', { name: /Bhelgi/ })).toHaveCount(0);
   assert.deepEqual(errors, []);
-  console.log('Campagne : données, sélection, filtre, focus, temps et état vide : OK.');
+  console.log('Campagne : données, sélection, filtre, focus, temps, état vide et retrait du suivi : OK.');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

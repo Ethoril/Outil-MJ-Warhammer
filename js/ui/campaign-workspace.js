@@ -46,6 +46,7 @@ export function mountCampaignWorkspace({ root, Store, onAdvanceTime = () => {}, 
   if (!root || !Store) throw new TypeError('Conteneur et Store requis pour Campagne.');
   let selected = null;
   let filter = 'all';
+  let releasePending = null; // « Retirer du suivi » d'un personnage qui a des suivis ouverts : second clic de confirmation
   let globalDetailsOpen = false;
   let openFold = null; // pli ouvert du détail (un seul à la fois : le détail ne défile pas)
   let disposed = false;
@@ -365,6 +366,22 @@ export function mountCampaignWorkspace({ root, Store, onAdvanceTime = () => {}, 
           accordion.append(section);
         }
         detail.append(accordion);
+        // « Sortir du suivi » : le personnage soigné quitte les personnages suivis (même commande que la suppression
+        // depuis Préparer ; ses suivis ouverts sont archivés, après une seconde confirmation). Annulable par ↶.
+        if (chosen.off && String(chosen.id).startsWith('suivi:') && typeof Store.deletePersistentCharacter === 'function') {
+          const characterId = String(chosen.id).slice('suivi:'.length);
+          const open = typeof Store.previewFollowedCharacterRemoval === 'function' ? Store.previewFollowedCharacterRemoval(characterId).archived : 0;
+          const confirming = releasePending === chosen.id;
+          const text = confirming ? `Confirmer : retirer et archiver ${countText(open, 'suivi ouvert', 'suivis ouverts')}` : 'Retirer du suivi';
+          const release = btn(text, 'campaign-secondary campaign-release', async () => {
+            if (open && !confirming) { releasePending = chosen.id; render(); root.querySelector('[data-campaign-focus="release"]')?.focus(); return; }
+            release.disabled = true; releasePending = null;
+            try { await Store.deletePersistentCharacter(characterId); } finally { render(); }
+          });
+          release.dataset.campaignFocus = 'release';
+          release.title = 'Le personnage quitte la liste des personnages suivis et n’entre plus d’office en rencontre. Annulable par ↶.';
+          detail.append(release);
+        }
       }
       layout.append(detail);
       page.append(layout);
