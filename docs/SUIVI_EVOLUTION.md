@@ -10,6 +10,13 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.1 — « Soigner entièrement » dans la fiche Campagne (publiée le 10/12/2026)
+
+Demande du MJ du 10/12/2026 : dire simplement « c'est bon, elle est soignée » pour un personnage suivi hors rencontre. Choix du MJ : un bouton, décision du MJ sans Test.
+
+- Fiche Campagne, « Soins et décisions disponibles » : bouton « Soigner entièrement » (visible si le personnage a perdu des Blessures). PV au maximum, Hémorragiques retirés, suivis « Blessures perdues hors critique » clos. Les suivis de critique gardent leur propre clôture. Annulable par ↶.
+- Tests : `tests/unit/sequelles/soigner-entierement.test.js` (5 mutations de l'effet, toutes rouges).
+
 ## 4.6.0 — Plus de mode invité, les quatre jeux derrière la connexion (publiée le 10/12/2026)
 
 Demande du MJ du 10/12/2026 : le mode invité ne sert à rien et cause des soucis (pions envoyés à la carte depuis un poste en mode invité). Choix du MJ : tous les jeux derrière la connexion.
