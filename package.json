@@ -1,6 +1,6 @@
 {
   "name": "outil-mj-warhammer",
-  "version": "4.5.2",
+  "version": "4.5.3",
   "type": "module",
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/unit/**/*.test.mjs\"",

@@ -10,6 +10,12 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.5.3 — Correctif : la fenêtre des effets V5 sortait de l'écran (publiée le 10/12/2026)
+
+- Symptôme (onglet Jouer, en combat) : un grand cadre noir vide en haut à droite, par-dessus l'interface, qui bloque les clics ; « Terminer le tour : effets V5 » reste dans « À décider ».
+- Cause : la règle `dialog.tool-sheet` de `MJ.css`, chargée après `js/ui/workspace.css` et de même spécificité, reprenait la position, la largeur et la hauteur des fenêtres `v5-effect-dialog` ; avec leur translation (−50 %, −50 %), le contenu partait au-dessus de l'écran. Touchait aussi la fenêtre de récupération d'un état et le choix de mots-clés.
+- Correctif : règle `dialog.tool-sheet.v5-effect-dialog` dans `workspace.css`. Test navigateur `tests/v5-effect-dialog-position-browser.mjs`, rouge avant le correctif.
+
 ## 4.5.2 — Vignettes de la bibliothèque de pions servies depuis R2 (publiée le 08/12/2026)
 
 - Les images de la bibliothèque de pions ont quitté le dépôt de la carte (I-7 de Map Display) : elles vivent dans un bucket R2 derrière le Worker `cartes.ethoril.party`, qui exige le jeton Firebase d'un compte inscrit. L'outil MJ affiche désormais les **vignettes légères** (128 px, environ 5 Ko) avec le jeton de son propre compte (`js/core/token-library-remote.js`) : le pack vient du registre publié par la carte (`maps/catalog-sources.json`, champ `pions`), le chemin opaque se recalcule par la règle de la carte.

@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.5.2)
+# Outil MJ — Warhammer (v4.5.3)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -15,7 +15,7 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
-**Depuis la 4.5.2 (vignettes des pions depuis R2).** Les vignettes de la bibliothèque de pions viennent du bucket R2 de la carte, avec le jeton du compte connecté. Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
+**Depuis la 4.5.3 (correctif de l'écran Jouer).** La fenêtre « Terminer le tour : effets V5 » (et les fenêtres de saisie V5 voisines) s'affiche de nouveau entière au centre de l'écran, au lieu d'un grand cadre noir vide en haut à droite. Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
 
 **Depuis la 4.5.1 (démarrage sans IndexedDB, tous les jeux).** Cthulhu, Imperium et L’Ombre démarrent eux aussi quand le navigateur bloque IndexedDB, en « Sans sauvegarde ». Détail : [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
 
