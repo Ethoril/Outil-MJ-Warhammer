@@ -8,6 +8,7 @@ import { getBurnoutStatus, consumeCadaiRune, prepareCadaiRerolls } from './v5-ma
 import { applyPrayerSLCaps,getPrayerSLModifiers } from './v5-divine-prayer-caps.js';
 import { mishapSeverity, groundCastModifier, slannAboard } from './slann.js';
 import { resolveV5TestModifiers, finalizeV5TestModifiers, conditionLevels, previewV5SecondaryTest } from './v5-test-modifiers.js';
+import { castsWithStrength } from './creature-abilities.js';
 
 const ruleError=message=>Object.assign(new Error(message),{userFacing:true});
 /** Test de chaque Action magique (Q6 T1) : compétence au catalogue et Caractéristique ; la Dissipation est un Test de Langue (Magick). */
@@ -74,7 +75,9 @@ export function prepareMagicOptions(actor, kind, options={}, spell = null) {
   // (involvesMovement, runningOrHiding, reliesOnSight, requiresSight, usesFellowship, conditionPenaltyMode) et le contexte des
   // talents ; une réponse manquante reste une question (`next.conditionNeeds`). Dissipation : Test de Langue (Magick) qui lit aussi
   // la clé `Dissipation` des couches (et sa variante du mode, `options.dispelMode`).
-  const test=MAGIC_TESTS[kind]||MAGIC_TESTS.channelling;
+  const test = kind === 'dispel' && castsWithStrength(actor)
+    ? { ...MAGIC_TESTS.dispel, characteristic: 'F' }
+    : MAGIC_TESTS[kind] || MAGIC_TESTS.channelling;
   const conditionContext=options.conditionContext||{};
   // Œil de la tempête (rang 2) : Exténué sans pénalité à l'incantation, à la Focalisation et à sa pause.
   const ignoreFatigue=['casting','channelling','pause'].includes(kind) && Number(activeMagicTalent(actor,'eye-of-the-storm')?.magicTalentRank)>=2;

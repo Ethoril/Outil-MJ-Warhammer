@@ -92,7 +92,7 @@ import { advanceCampaignSnapshot } from './v5-campaign-time.js';
 import { proposeNewKeyword, referentialFromExtensions, setActiveReferential } from './creature-keywords.js';
 import { attacksAreMagical } from './creature-natures.js';
 import { validateFamiliarLink, buildFamiliarLink, familiarBackLink, familiarLinksOf, planFamiliarCreation, familiarLinkLabel, previewFamiliarCondition, previewFamiliarHealing, planFamiliarDeath, familiarDeathDamage, linkDeclaredFamiliars } from './familiars.js';
-import { hasRegeneration, planRegeneration } from './creature-regeneration.js';
+import { hasRegeneration, healRegeneratedCritical, planRegeneration } from './creature-regeneration.js';
 import { hasManyHeads, headRegistryOf, applyHeadCritical, restoreHead, HEAD_STATES } from './creature-heads.js';
 import { planPsychology, psychologyTraits } from './creature-psychology.js';
 import { planSwarm, planStateOnWound } from './creature-states.js';
@@ -4165,14 +4165,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         if (!target) throw new TypeError('Participant introuvable');
         const receipt = healV5Wounds(target, amount);
         healed = receipt.hpDelta ?? 0;
-        const records = receipt.participant.extensions?.v5?.criticalWounds || [];
-        let next = plan.criticalHeal ? withV5(receipt.participant, v5 => ({ ...v5, criticalWounds: records.filter(row => row.id !== plan.criticalHeal.id) })) : receipt.participant;
-        // Un 10 régénère le critique et ses États (E0-T-044), comme le soin divin des critiques.
-        const healedRecord = plan.criticalHeal ? records.find(row => row.id === plan.criticalHeal.id) : null;
-        for (const stateId of new Set(healedRecord?.stateIds || [])) {
-          if (!(next.states || []).some(row => row.id === stateId)) continue;
-          next = recoverV5Condition(next, stateId, { method: 'divine-removal', amount: Number.MAX_SAFE_INTEGER }).participant;
-        }
+        const next = plan.criticalHeal
+          ? healRegeneratedCritical(receipt.participant, plan.criticalHeal.id)
+          : receipt.participant;
         return { ...draft,
           combat: { ...draft.combat, participants: draft.combat.participants.map(item => (item.id === participantId ? next : item)) },
           log: [{ id: uid(), kind: 'effect', actorId: participantId, targetId: participantId,
