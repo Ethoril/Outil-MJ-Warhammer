@@ -60,6 +60,9 @@
         <button type="button" data-action="versions">Versions précédentes</button>
         <div id="versions" hidden></div>
         <button type="button" class="danger" data-action="effacer">Tout effacer</button>
+        <button type="button" id="btn-maj-recherche">Rechercher une mise à jour</button>
+        <p id="maj-statut" role="status" aria-live="polite" hidden></p>
+        <button type="button" id="btn-maj-appliquer" hidden>Actualiser</button>
       </div>
     </details>
   </header>
@@ -70,5 +73,6 @@
   </main>
   <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
   <script type="module" src="./app.js"></script>
+  <script type="module">import { brancherMiseAJourJeu } from '../js/ui/recherche-mise-a-jour.js'; brancherMiseAJourJeu(document);</script>
 </body>
 </html>

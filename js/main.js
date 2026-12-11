@@ -21,6 +21,7 @@ import { runDiceLine } from './ui/dice-line.js';
 import { renderReferenceTables } from './ui/rules-view.js';
 import { renderLog, initLogViewUI } from './ui/journal-view.js';
 import { showToast } from './ui/toast.js';
+import { brancherBoutonMiseAJour } from './ui/recherche-mise-a-jour.js';
 import { createPorteConnexion } from './ui/porte-connexion.js';
 import { SUPPLEMENT_ERRORS } from './core/supplement-loader.js';
 import { mountSupplementErrors } from './ui/supplement-errors-banner.js';
@@ -182,28 +183,31 @@ if (storeReady?.ok === false) {
 }
 updateSyncStatus('signedOut');
 
-if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
-  let updateToastShown = false;
-  const notifyUpdateAvailable = () => {
-    if (updateToastShown) return;
-    updateToastShown = true;
-    // Cette notification doit rester visible jusqu'à une décision explicite.
-    showToast('Une mise à jour est prête.', 'info', {
-      label: 'Actualiser',
-      onClick: () => {
-        if (qs('#local-status')?.dataset.status !== 'saved') {
-          updateToastShown = false;
-          showToast('Mise à jour reportée : la sauvegarde locale n’est pas confirmée.', 'warning');
-          notifyUpdateAvailable();
-          return;
-        }
-        navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-        navigator.serviceWorker.ready.then(registration => {
-          registration.waiting?.postMessage({ type: 'wfrp-activate-update' });
-        });
+// Toast « Une mise à jour est prête. » : défini hors du bloc service worker pour que le bouton
+// « Rechercher une mise à jour » puisse l'atteindre même sans navigator.serviceWorker.
+let updateToastShown = false;
+const notifyUpdateAvailable = () => {
+  if (updateToastShown) return;
+  updateToastShown = true;
+  // Cette notification doit rester visible jusqu'à une décision explicite.
+  showToast('Une mise à jour est prête.', 'info', {
+    label: 'Actualiser',
+    onClick: () => {
+      if (qs('#local-status')?.dataset.status !== 'saved') {
+        updateToastShown = false;
+        showToast('Mise à jour reportée : la sauvegarde locale n’est pas confirmée.', 'warning');
+        notifyUpdateAvailable();
+        return;
       }
-    }, 0);
-  };
+      if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
+      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+      navigator.serviceWorker.ready.then(registration => {
+        registration.waiting?.postMessage({ type: 'wfrp-activate-update' });
+      });
+    }
+  }, 0);
+};
+if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
   navigator.serviceWorker.addEventListener('message', event => {
     if (event.data?.type !== 'wfrp-update-ready') return;
     notifyUpdateAvailable();
@@ -278,6 +282,17 @@ if (DOM.btnVersion) {
   DOM.btnVersion.addEventListener('click', () => {
     Store.log(`ℹ️ Application en version ${APP_VERSION}`);
     showToast(`Version ${APP_VERSION} active`, 'info');
+  });
+}
+
+// Bouton « Rechercher une mise à jour » (menu À propos) : une mise à jour trouvée déclenche aussi la toast.
+const btnMajRecherche = qs('#btn-maj-recherche');
+const majStatut = qs('#maj-statut');
+if (btnMajRecherche && majStatut) {
+  brancherBoutonMiseAJour({
+    bouton: btnMajRecherche,
+    statut: majStatut,
+    surDisponible: () => notifyUpdateAvailable()
   });
 }
 

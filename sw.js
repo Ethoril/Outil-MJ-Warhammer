@@ -402,6 +402,7 @@ const ASSETS_TO_CACHE = [
   './js/core/connexion-requise.js',
   './js/core/firebase-config.js',
   './js/ui/toast.js',
+  './js/ui/recherche-mise-a-jour.js',
   './js/ui/workspace-view.js',
   './js/ui/import-text-view.js',
   './js/ui/fiche-sync-view.js',
