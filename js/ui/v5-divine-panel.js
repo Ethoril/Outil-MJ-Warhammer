@@ -283,11 +283,15 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
    input.addEventListener('change',()=>{const ids=new Set(state[key]||[]);if(input.checked)ids.add(skill.id);else ids.delete(skill.id);state[key]=[...ids];if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,state[key]);});wrap.append(input,document.createTextNode(name+(skill.status!=='resolved'?' · à résoudre':'')));container.append(wrap);
   }
   // Créature Béni/Miracles sans compétence résolue : sa Prière (base Sociabilité+10) reste sanctionnable (une case cochable).
-  if(!(actor.skills||[]).some(skill=>skill.status==='resolved'&&skill.id)&&creaturePrayerBase(actor)!==null){
+  // PNJ avec dérogation DIV-02 active (décision MJ 11/12/2026) : même base Sociabilité+10, même case.
+  const derogationActive=(Store.getDivineAccessGrants(actor.id)||[]).some(row=>row.status==='active');
+  const prayerBase=creaturePrayerBase(actor,{derogation:derogationActive});
+  if(!(actor.skills||[]).some(skill=>skill.status==='resolved'&&skill.id)&&prayerBase!==null){
    const wrap=node('label','workspace-type workspace-recipient-check'),input=node('input');input.type='checkbox';input.checked=(state[key]||[]).includes('skill-50_72_69_e8_72_65-base');
    input.setAttribute('aria-label','Sanctionner Prière');input.dataset.focusKey='divine-'+key+'-skill-50_72_69_e8_72_65-base';
    input.addEventListener('change',()=>{const ids=new Set(state[key]||[]);if(input.checked)ids.add('skill-50_72_69_e8_72_65-base');else ids.delete('skill-50_72_69_e8_72_65-base');state[key]=[...ids];if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,state[key]);});
-   wrap.append(input,document.createTextNode('Prière · base Sociabilité+10 (Béni/Miracles)'));container.append(wrap);
+   const label=creaturePrayerBase(actor)!==null?'Prière · base Sociabilité+10 (Béni/Miracles)':'Prière · base Sociabilité+10 (dérogation DIV-02)';
+   wrap.append(input,document.createTextNode(label));container.append(wrap);
   }
   field(container,'Jet de durée du malus (d10)',duration,{min:1,max:10});
   if(preview.value)container.append(node('p','workspace-muted','−1 DR : '+preview.skills.map(row=>row.name).join(', ')+' · '+preview.value+(preview.unit==='hours'?' heure(s)':' jour(s)')+' à partir de l’application. Source L06 p.218.'));

@@ -205,9 +205,11 @@ export function creatureCastingBases(participant, { baseline = false } = {}) {
 /**
  * Base de Prière d'un porteur de Béni ou de Miracles : Sociabilité+10 (livre de base V5 pp.356 et 359), seulement s'il n'a pas de compétence
  * Prière sur sa fiche (la compétence de la fiche fait foi). `null` sans le Trait, sans compétence à remplacer ou sans Sociabilité.
+ * `derogation: true` (décision MJ 11/12/2026) : un PNJ autorisé par une dérogation DIV-02 active prie à la même base Sociabilité+10,
+ * sans le Trait — même calcul, pas de règle dupliquée.
  */
-export function creaturePrayerBase(participant) {
-  if (!traitsOf(participant).some(trait => trait.key === 'blessed' || trait.key === 'miracles')) return null;
+export function creaturePrayerBase(participant, { derogation = false } = {}) {
+  if (!derogation && !traitsOf(participant).some(trait => trait.key === 'blessed' || trait.key === 'miracles')) return null;
   if ((Array.isArray(participant?.skills) ? participant.skills : []).some(skill => ['pray', 'priere'].includes(fold(skill?.name ?? skill?.nom)))) return null;
   const social = carac(participant, 'Soc');
   return social === null ? null : social + 10;

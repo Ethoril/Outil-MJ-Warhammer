@@ -8,6 +8,8 @@ import { BATTLE } from '../../helpers/divin-b5-fixture.mjs';
 // Audit 1.17 : une créature du bestiaire portant Béni/Miracles prie à Sociabilité+10 (V5 pp.356/359, `creaturePrayerBase`)
 // même sans compétence Prière résolue sur sa fiche. Le pipeline du Courroux (récupération, rejet 146-150/151+, malus de
 // compétence 26-30/56-60) doit réutiliser cette base au lieu d'exiger une compétence Prière résolue.
+// Décision MJ 11/12/2026 : un PNJ autorisé par une dérogation DIV-02 active, sans trait Béni/Miracles ni compétence Prière
+// résolue, prie à la même base Sociabilité+10 (même calcul `creaturePrayerBase`, règle non dupliquée).
 
 const clone = v => structuredClone(v);
 const snap = store => { const v = JSON.parse(store.getFullJSON()); delete v.exportedAt; return v; };
@@ -41,11 +43,12 @@ const inputPriere = (wrathRoll, extra = {}) => ({ actorId: 'beast', targetIds: [
   executionId: 'c17:' + (n++) + ':' + wrathRoll, facts: { targets: { ally: { withinRange: true, ally: true } } },
   wrathDurationRoll: 2, wrathRoundPolicy: 'current', wrathActionDecision: 'count-trigger', ...extra });
 
-/** Impose wrath:76-80 (Prière forcée) sur la créature, puis passe au Tour suivant de la créature (Action libre). */
-async function storeAvecCourouxForce(sin, wrathRoll) {
-  const store = await fixtureDivin(creature(sin), sin);
-  const p = store.previewDivineExecution(BATTLE, inputPriere(wrathRoll));
-  assert.equal(p.ready, true, `prière de la créature: ${p.error} ${JSON.stringify(p.needsInput)}`);
+/** Impose wrath:76-80 (Prière forcée) sur l'acteur, puis passe au Tour suivant de l'acteur (Action libre). */
+async function storeAvecCourouxForce(sin, wrathRoll, acteur) {
+  const qui = acteur || creature(sin);
+  const store = await fixtureDivin(qui, sin);
+  const p = store.previewDivineExecution(BATTLE, inputPriere(wrathRoll, { actorId: qui.id }));
+  assert.equal(p.ready, true, `prière de ${qui.id}: ${p.error} ${JSON.stringify(p.needsInput)}`);
   const r = await store.applyDivineExecution(BATTLE, { preview: p });
   assert.ok(r.ok !== false, r.error || 'application refusée');
   const engine = createCombatEngine(store);
@@ -106,12 +109,38 @@ describe('1.17 — créature Béni/Miracles sans compétence Prière résolue', 
   });
 });
 
-describe('1.17 — PNJ avec dérogation DIV-02 mais sans trait Béni/Miracles ni compétence Prière', () => {
-  test('DÉCISION : avec quel score de Prière un tel PNJ teste-t-il ? (règle du livre non tranchée ici)', async () => {
+describe('1.17 — PNJ avec dérogation DIV-02 mais sans trait Béni/Miracles ni compétence Prière (décision MJ 11/12/2026 : base Sociabilité+10)', () => {
+  test('le PNJ autorisé par DIV-02 prie à Sociabilité+10, comme une créature Béni/Miracles', async () => {
     const store = await fixtureDivin(pnj(1), 1);
-    const p = store.previewDivineExecution(BATTLE, { ...inputPriere(66), actorId: 'pnj' });
-    // Tant que la règle n'est pas décidée, aucun score de repli n'est inventé : la prière doit rester refusée avec un message clair.
-    assert.equal(p.ready, false);
-    assert.match(p.error || JSON.stringify(p.needsInput), /Pri[eè]re|Pray/i);
+    const p = store.previewDivineExecution(BATTLE, { ...inputPriere(66), actorId: 'pnj' }); // 66 + 10 = 76 -> Prière forcée
+    assert.equal(p.ready, true, `la prière du PNJ sous dérogation DIV-02 doit être calculable (Soc+10) : ${p.error} ${JSON.stringify(p.needsInput)}`);
+    assert.equal(p.preview?.skillScore, 50, 'score de Prière = Sociabilité 40 + 10 (base de la dérogation DIV-02)');
+    assert.ok(p.preview?.prayer, 'un Test de Prière est calculé');
+  });
+
+  test('récupération du Courroux (Prière forcée) calculable à Sociabilité+10 pour le PNJ sous dérogation', async () => {
+    const store = await storeAvecCourouxForce(1, 66, pnj(1));
+    const rec = store.previewDivineWrathRecovery({ actorId: 'pnj', forcedPrayer: true, roll: 51, canSpeak: true, executionId: 'rec-pnj-1' });
+    assert.equal(rec.ready, true, `récupération bloquée: ${rec.error} ${JSON.stringify(rec.needsInput)}`);
+    assert.ok(rec.test, 'le Test de récupération est calculé sur la base Soc+10 de la dérogation');
+  });
+
+  test('Courroux wrath:26-30 (malus de compétence) : la Prière du PNJ sous dérogation est sanctionnable', async () => {
+    const store = await storeAvecCourouxForce(2, 56, pnj(2)); // 56 + 20 = 76 forcé ; sin 1 restante
+    const rec = store.previewDivineWrathRecovery({ actorId: 'pnj', forcedPrayer: true, roll: 100, canSpeak: true, executionId: 'rec-pnj-26',
+      wrathRoll: 20, wrathSkillIds: ['skill-50_72_69_e8_72_65-base'], wrathDurationRoll: 3 }); // 20 + 10 = 30 -> wrath:26-30
+    assert.equal(rec.wrath?.resultId, 'wrath:26-30');
+    assert.equal(rec.ready, true, `malus de compétence bloqué: ${rec.error} ${JSON.stringify(rec.needsInput)}`);
+    assert.deepEqual(rec.wrathSkillPreview?.skills?.map(s => s.name), ['Prière']);
+  });
+
+  test('Courroux wrath:146-150 (rejet définitif) applicable au PNJ sous dérogation sans compétence Prière', async () => {
+    const store = await storeAvecCourouxForce(6, 16, pnj(6)); // 16 + 60 = 76 forcé ; sin 5 restantes
+    const rec = store.previewDivineWrathRecovery({ actorId: 'pnj', forcedPrayer: true, roll: 100, canSpeak: true, executionId: 'rec-pnj-146',
+      wrathRoll: 100, wrathRejectionConfirmed: true, wrathPrayAdvances: 0 }); // 100 + 50 = 150 -> wrath:146-150
+    assert.equal(rec.wrath?.resultId, 'wrath:146-150');
+    assert.equal(rec.ready, true, `rejet définitif bloqué: ${rec.error} ${JSON.stringify(rec.needsInput)}`);
+    assert.equal(rec.receipt?.wrathDetails?.rejection?.kind, 'permanent', 'l’aperçu de rejet définitif est produit');
+    assert.equal(rec.receipt?.wrathDetails?.rejection?.prayLoss?.skillId, 'creature-prayer-base');
   });
 });
