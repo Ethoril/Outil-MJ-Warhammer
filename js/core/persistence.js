@@ -211,8 +211,20 @@ export function createPersistence({
           state: clone(state),
           savedAt: now()
         };
-        if (session !== undefined) contextRecord.session = clone(session);
-        transaction.objectStore('contexts').put(contextRecord);
+        const contexts = transaction.objectStore('contexts');
+        if (session !== undefined) {
+          contextRecord.session = clone(session);
+          contexts.put(contextRecord);
+        } else {
+          // Un enregistrement local sans session (journal, commande pendant l'ouverture) garde le curseur de synchro
+          // déjà écrit : l'effacer faisait prendre tout distant pour concurrent au rechargement suivant (11/12/2026).
+          const previous = contexts.get(contextId);
+          previous.onsuccess = () => {
+            if (previous.result?.session) contextRecord.session = previous.result.session;
+            contexts.put(contextRecord);
+          };
+          previous.onerror = () => { try { tx.abort(); } catch { /* transaction reports the error */ } };
+        }
       }
       const outbox = transaction.objectStore('outbox');
       if (resetOutbox) {

@@ -1969,7 +1969,7 @@ function cloud() {
   // Chaque appareil a son propre interrupteur : l’ordre de publication reste déterministe.
   const net = { root: null, down: new Set(), transactions: [], up: name => net.down.delete(name) };
   net.transportFor = name => ({
-    async read() { if (net.down.has(name)) throw new Error('offline'); return structuredClone(net.root); },
+    async read() { if (net.down.has(name)) throw new Error('offline'); if (net.readDelay) await tick(net.readDelay); return structuredClone(net.root); },
     async transaction(operation) {
       if (net.down.has(name)) throw new Error('offline');
       const result = applyOperation(net.root, operation);
@@ -2128,6 +2128,114 @@ test('C8 deux Store — A publie d’abord ; B en conflit choisit LOCAL : le par
     assert.equal(net.root.state.combat.participants.find(p => p.id === 'ally').hp, 7);
   } finally { A.close(); B.close(); }
 });
+
+test('C8 persistance — un enregistrement local sans session garde le curseur de synchro déjà écrit', async () => {
+  const dbName = `p4c-session-kept-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const persistence = createPersistence({ indexedDB, dbName, contextId: 'account:test' });
+  try {
+    const session = { protocolVersion: 3, deviceId: 'poste', sequence: 4, baseRevision: 12 };
+    await persistence.saveAtomic({ state: combatState(), session });
+    await persistence.saveAtomic({ state: { ...combatState(), syncPending: true } });
+    assert.deepEqual(await persistence.readSession(), session);
+    assert.equal((await persistence.load()).syncPending, true);
+  } finally { persistence.close(); }
+});
+
+// Boucle de conflit au rechargement (11/12/2026) : un état local marqué « à envoyer » (syncPending) face à un distant
+// non vide ouvre un conflit dès la réconciliation initiale. Une fois tranché, les modifications suivantes doivent
+// repartir vers le distant, sans redemander au rechargement suivant.
+async function conflitAuRechargement(net, { distantModifie = true, lectureLente = 0 } = {}) {
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const dbName = `p4c-sync-reload-${stamp}`;
+  const A = await device(net, 'a', dbName);
+  A.attach();
+  await until(() => A.statuses.includes('pending') || A.statuses.includes('ready') || A.statuses.includes('synced'), 'A ouvre sa session');
+  await A.store.loadFromJSON(combatState([priest(), base('ally', { initiative: 20 })]));
+  await until(() => net.root && net.root.revision >= 1, 'A publie la base');
+  await A.store.whenIdle();
+  A.close();
+  if (distantModifie) {
+    // Un autre poste a publié depuis : le distant a bougé, le conflit est réel.
+    const autre = structuredClone(net.root.state);
+    autre.combat.participants.find(p => p.id === 'ally').hp = 9;
+    net.root = applyOperation(net.root, createOperation({ deviceId: 'autre-poste', sequence: 1, baseRevision: net.root.revision, state: autre })).document;
+  }
+  // Rechargement : l'état local porte le marqueur d'une commande passée pendant l'ouverture de la session.
+  const raw = createPersistence({ indexedDB, dbName, contextId: 'account:test' });
+  const saved = await raw.load();
+  await raw.saveAtomic({ state: { ...saved, syncPending: true } });
+  raw.close();
+  const A2 = await device(net, 'a', dbName);
+  net.readDelay = lectureLente;
+  A2.attach();
+  if (distantModifie) await until(() => A2.conflicts.length > 0, 'conflit au rechargement');
+  return { A2, dbName };
+}
+
+test('C8 rechargement — marqueur « à envoyer » face à un distant inchangé depuis la dernière synchro : publié sans conflit', async () => {
+  const net = cloud();
+  const { A2 } = await conflitAuRechargement(net, { distantModifie: false });
+  try {
+    const revision = net.root.revision;
+    await until(() => A2.statuses.includes('synced') || A2.conflicts.length > 0, 'A2 réconcilie');
+    assert.equal(A2.conflicts.length, 0);
+    await A2.store.updateParticipant('ally', { hp: 4 });
+    await A2.store.whenIdle();
+    await until(() => net.root.revision > revision && net.root.state.combat.participants.find(p => p.id === 'ally').hp === 4, 'la modification remonte');
+    assert.equal(A2.conflicts.length, 0);
+  } finally { A2.close(); }
+});
+
+test('C8 rechargement — conflit non tranché puis nouveau rechargement : le conflit revient, rien n’est publié en douce', async () => {
+  const net = cloud();
+  const { A2, dbName } = await conflitAuRechargement(net);
+  A2.close();
+  const revision = net.root.revision;
+  const A3 = await device(net, 'a', dbName);
+  try {
+    A3.attach();
+    await until(() => A3.conflicts.length > 0 || A3.statuses.includes('synced'), 'A3 réconcilie');
+    assert.equal(A3.conflicts.length, 1, 'le même conflit est redemandé');
+    assert.equal(net.root.revision, revision);
+    assert.equal(net.root.state.combat.participants.find(p => p.id === 'ally').hp, 9, 'la version de l’autre poste reste en place');
+  } finally { A3.close(); }
+});
+
+test('C8 rechargement — conflit tranché avant la fin de la réconciliation : la session reste en service', async () => {
+  const net = cloud();
+  // Lectures lentes : le choix du MJ arrive pendant la relecture qui suit l'ouverture.
+  const { A2 } = await conflitAuRechargement(net, { lectureLente: 60 });
+  try {
+    await A2.store.resolveSyncLocal();
+    await tick(150);
+    await A2.store.whenIdle();
+    const revision = net.root.revision;
+    await A2.store.updateParticipant('ally', { hp: 2 });
+    await A2.store.whenIdle();
+    await until(() => net.root.revision > revision && net.root.state.combat.participants.find(p => p.id === 'ally').hp === 2, 'la modification remonte');
+  } finally { A2.close(); net.readDelay = 0; }
+});
+
+for (const choix of ['local', 'distant']) {
+  test(`C8 rechargement — conflit initial tranché (${choix}) : les modifications suivantes remontent, plus de conflit au rechargement`, async () => {
+    const net = cloud();
+    const { A2, dbName } = await conflitAuRechargement(net);
+    try {
+      if (choix === 'local') await A2.store.resolveSyncLocal(); else await A2.store.resolveSyncRemote();
+      await A2.store.whenIdle();
+      const revision = net.root.revision;
+      await A2.store.updateParticipant('ally', { hp: 3 });
+      await A2.store.whenIdle();
+      await until(() => net.root.revision > revision && net.root.state.combat.participants.find(p => p.id === 'ally').hp === 3, 'la modification suivante remonte');
+    } finally { A2.close(); }
+    const A3 = await device(net, 'a', dbName);
+    try {
+      A3.attach();
+      await until(() => A3.statuses.includes('synced') || A3.conflicts.length > 0, 'A3 réconcilie');
+      assert.equal(A3.conflicts.length, 0, 'aucun conflit au rechargement suivant');
+    } finally { A3.close(); }
+  });
+}
 
 test('C8 deux Store — réexécution d’une opération déjà appliquée : doublon, un seul exemplaire, révision inchangée', async () => {
   const { net, A } = await diverge();

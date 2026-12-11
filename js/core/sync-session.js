@@ -282,6 +282,8 @@ export function createSyncSession({
   let remoteAvailable = false;
   let localState = null;
   let conflictState = null;
+  // Vrai quand session.baseRevision désigne une révision distante réellement synchronisée (curseur relu ou synchro faite).
+  let baseKnown = false;
   let stopped = false;
   let epoch = 0;
   let unsubscribe = null;
@@ -316,6 +318,7 @@ export function createSyncSession({
       if (localState.schemaVersion === 2) localState = migrateSnapshot(localState).data;
       const storedSession = typeof persistence.readSession === 'function' ? await persistence.readSession() : null;
       session = makeSession(storedSession, localDeviceId);
+      baseKnown = Number.isInteger(storedSession?.baseRevision) && storedSession.baseRevision > 0;
       const oldOutbox = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
       const incompatibleOutbox = oldOutbox.some(operation => !validCurrentOperation(operation));
       if (incompatibleOutbox) {
@@ -351,9 +354,14 @@ export function createSyncSession({
         // A command committed while the account session was opening leaves a
         // durable marker. Keep its shared state until Store publishes the
         // replay operation; adopting the remote root here would lose it.
-        session.baseRevision = remote.revision;
+        // Un distant resté à la révision de notre dernière synchro n'a rien de concurrent : l'état local en descend,
+        // il est publié sans demander (sinon chaque clic pendant l'ouverture rouvrait un conflit, 11/12/2026).
+        // En conflit, le curseur n'avance pas : un rechargement avant le choix doit retrouver le même conflit.
+        const remoteMoved = !baseKnown || remote.revision !== session.baseRevision;
+        const conflict = remoteMoved && hasSharedData(remote.state);
+        if (!conflict) session.baseRevision = remote.revision;
         await persistence.saveAtomic({ state: localState, session });
-        if (hasSharedData(remote.state)) {
+        if (conflict) {
           conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
           onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
           onStatus('conflict');
@@ -365,7 +373,7 @@ export function createSyncSession({
       } else if (incompatibleOutbox && remoteAvailable) {
         // The old queue was deliberately not replayed. Keep its local state
         // for an explicit user choice instead of silently adopting remote.
-        session.baseRevision = remote.revision;
+        // Le curseur n'avance pas tant que le choix n'est pas fait (11/12/2026).
         await persistence.saveAtomic({ state: localState, session });
         conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
         onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
@@ -434,11 +442,13 @@ export function createSyncSession({
         restore
       });
       localState = clone(prepared.state);
+      baseKnown = true;
       await Promise.resolve(prepared.commit?.());
       return;
     }
     localState = mergeRemoteState(remoteState, localState);
     await persistence.saveAtomic({ state: localState, session: { ...session }, resetOutbox, restore });
+    baseKnown = true;
   }
 
   async function reconcile({ localState: nextLocalState = localState } = {}) {
@@ -476,13 +486,14 @@ export function createSyncSession({
         return { status: 'synced', remote: clone(remote), remoteAvailable };
       }
       if (outbox.length === 0 && preservePendingLocal) {
-        session.baseRevision = remote.revision;
-        if (hasSharedData(remote.state)) {
+        const remoteMoved = !baseKnown || remote.revision !== session.baseRevision;
+        if (remoteMoved && hasSharedData(remote.state)) {
           conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
           onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
           onStatus('conflict');
           return { status: 'conflict', remote: clone(remote), remoteAvailable, outbox: [] };
         }
+        session.baseRevision = remote.revision;
         onStatus('pending');
         return { status: 'pending', remote: clone(remote), remoteAvailable, outbox: [] };
       }
@@ -530,6 +541,7 @@ export function createSyncSession({
       const root = normalizeRemoteDocument(result?.root ?? result?.document ?? result);
       remote = root;
       session.baseRevision = root.revision;
+      baseKnown = true;
       const operationId = operation.operationId || `${operation.deviceId}:${operation.sequence}`;
       if (typeof persistence.acknowledgeSession === 'function') {
         await persistence.acknowledgeSession(operationId, { ...session });

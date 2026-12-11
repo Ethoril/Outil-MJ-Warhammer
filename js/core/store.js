@@ -6212,14 +6212,26 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     sync = null;
     syncSessionStarting = false;
   };
+  // Un conflit tranché remet la session en service : sans cela, un conflit ouvert dès la réconciliation initiale
+  // laissait syncSessionReady à faux pour toute la séance, chaque commande restait marquée « à envoyer » sans partir,
+  // et le rechargement suivant rouvrait le même conflit face à un distant de plus en plus ancien (11/12/2026).
+  const sessionRetablie = (session, epoch) => result => {
+    if (epoch === syncAttachEpoch && syncSession === session) {
+      syncSessionReady = true;
+      pendingProtocolState = false;
+    }
+    return result;
+  };
   api.resolveSyncRemote = options => {
     if (!syncSession) return Promise.reject(new Error('Session distante indisponible'));
-    return syncSession.resolveRemote({ ...(options || {}), localState: options?.localState ?? currentEnvelope() });
+    return syncSession.resolveRemote({ ...(options || {}), localState: options?.localState ?? currentEnvelope() })
+      .then(sessionRetablie(syncSession, syncAttachEpoch));
   };
   api.resolveSyncLocal = options => {
     if (!syncSession) return Promise.reject(new Error('Session distante indisponible'));
     const local = options?.localState ?? currentEnvelope();
-    return syncSession.resolveLocal({ ...(options || {}), state: options?.state ?? local, localState: local });
+    return syncSession.resolveLocal({ ...(options || {}), state: options?.state ?? local, localState: local })
+      .then(sessionRetablie(syncSession, syncAttachEpoch));
   };
   api.exportSyncConflict = () => syncSession?.exportConflict() || null;
   api.importGuestSnapshot = snapshot => {
