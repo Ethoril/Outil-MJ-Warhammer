@@ -185,6 +185,8 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   if (!Number.isFinite(a.competences[compAttaque])) return noter(state, `${a.nom} n’a pas de valeur pour « ${compAttaque} ».`, 'erreur');
   const competenceDefense = mode === 'esquiver' ? 'Esquive' : 'Corps à corps';
   if (mode !== 'aucune' && !Number.isFinite(c.competences[competenceDefense])) return noter(state, `${c.nom} n’a pas de valeur pour « ${competenceDefense} ».`, 'erreur');
+  // La riposte inflige les dégâts de l'arme de mêlée de la cible : sans arme, la résolution n'aurait rien à lancer.
+  if (mode === 'rendre' && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver ou Aucune.`, 'erreur');
   const surnombre = desBonusSurnombre({ defensesFaites: c.defensesRound, defensesParRound: c.attaquesParRound ?? 1 });
   const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre, malus }), competence: compAttaque };
   let defense = null;
