@@ -6,6 +6,7 @@ import { normalizeCamp } from './encounters.js';
 import { reverseV5Roll } from './v5-roll.js';
 import { attackNature, previewMagicProtection, wardDiceCount,natureTagLabel } from './v5-magic-combat.js';
 import { acquireV5Conditions } from './v5-effects.js';
+import { criticalWoundFireOrigin, healRegeneratedCritical } from './creature-regeneration.js';
 import { previewV5Test, selectV5Test } from './v5-roll.js';
 import { hasArcaneMagicLore, hasLivingMagicNature, hasTargetNatureOrTrait } from './v5-magic-attributes.js';
 import { magicTalentRank,effectiveSkillScore } from './v5-magic-talents.js';
@@ -42,9 +43,14 @@ export const turnEndAutoFailure = person => (conditionLevels(person).get('incons
  * avec son motif comme `turnEndAutoFailure`, au lieu de bloquer la fenêtre sur une saisie manuelle
  * impossible. Seules les questions d’États (CA8) restent des demandes à saisir.
  */
-const turnSpellTest = (person, args) => {
-  const result = spellTurnTest(person, args);
+const turnSpellTest = (person, { inputs, field, performedTests, ...args }) => {
+  const context = spellTestContext(inputs, field);
+  const result = spellTurnTest(person, { ...args, context });
   if (result.pending && result.blocked) return { success: false, sl: 0, autoFailure: (result.needsInput || []).map(row => row.label).join(' ; ') || 'Restriction' };
+  // Le dialogue garde le choix pour un Test qui attend encore une précision du MJ.
+  if (context.preRollTalent === 'strong-minded') {
+    performedTests.push({ participantId: person.id, testKey: field(''), preRollTalent: 'strong-minded' });
+  }
   return result;
 };
 /** Mention d’échec d’office ajoutée aux lignes de journal des Tests de fin de Tour/Round. */
@@ -67,12 +73,6 @@ export const spellTestContext = (data, field) => ({ ...Object.fromEntries(CONDIT
     const prefix = field(''), name = key.startsWith(prefix) ? key.slice(prefix.length) : '';
     return /^sequela/.test(name) && typeof value === 'boolean' ? [[name, value]] : [];
   })) });
-// Enregistrer seulement les Tests effectivement atteints, pas les réponses devenues périmées dans le dialogue.
-const trackedSpellTestContext = (performed, person, data, field) => {
-  const context = spellTestContext(data, field);
-  if (context.preRollTalent === 'strong-minded') performed.push({ participantId: person.id, testKey: field(''), preRollTalent: 'strong-minded' });
-  return context;
-};
 /** Questions d'États (CA8) en demandes booléennes ; une restriction (CA14) en demande manuelle, qui bloque la commande. */
 export const spellTestRequests = (pending, field, label) => pending.needsInput.map((row, index) => row.field && !row.restriction
   ? { field: field(row.field), kind: 'boolean', label: `${label} : ${row.label}${row.field === 'conditionPenaltyMode' ? ' (Oui : DR ; Non : Désavantage)' : ''}` }
@@ -371,7 +371,7 @@ export function randomVortexStep(participants,caster,effect,{inputs={},initial=n
    const calmDie=data[field('ProtectionCalm')] ?? data.protectionCalmRoll,calmSkill=(target.skills || []).find(s=>/calme|cool/i.test(s.name || ''));
    const needsCalm=/Calme/.test(previewMagicProtection(target,raw.finalDamage,{wardRoll:wards,nature}).error || '');
    if(needsCalm)applicable('ProtectionCalm');
-   const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? target.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>field('ProtectionCalm:'+name))}):null;
+   const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? target.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,inputs:data,field:name=>field('ProtectionCalm:'+name),performedTests}):null;
    if(calm)applicableQuestions.push(...(calm.questions||[]).map(row=>({...row,field:field('ProtectionCalm:'+row.field),participantId:id,answerAt:`targetTests.${id}`})));
    if(calm?.pending){for(const row of spellTestRequests(calm,name=>'ProtectionCalm:'+name,'Calme pour la réduction de dégâts'))request(row.field,row.kind,row.label);continue;}
    const protectedHit=previewMagicProtection(target,raw.finalDamage,{wardRoll:wards,nature,calm});
@@ -390,7 +390,7 @@ export function randomVortexStep(participants,caster,effect,{inputs={},initial=n
     applicable('SunTouched');
     const touched=data[field('SunTouched')] ?? data.sunTouched;
     if(typeof touched!=='boolean'){request('SunTouched','boolean','touché par le Soleil Violet ?');continue;}
-    if(touched){applicable('Calm');const die=data[field('Calm')] ?? data.calmRoll;if(!Number.isInteger(die)||die<1||die>100){request('Calm','d100','Calme +0 contre la mort');continue;}const skill=(target.skills || []).find(s=>/calme|cool/i.test(s.name));sun=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? target.caracs.FM,'FM'),roll:die,stat:'FM',skill:'Calme',passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>field('Calm:'+name))});applicableQuestions.push(...(sun.questions||[]).map(row=>({...row,field:field('Calm:'+row.field),participantId:id,answerAt:`targetTests.${id}`})));if(sun.pending){for(const row of spellTestRequests(sun,name=>'Calm:'+name,'Calme +0 contre la mort'))request(row.field,row.kind,row.label);continue;}}
+    if(touched){applicable('Calm');const die=data[field('Calm')] ?? data.calmRoll;if(!Number.isInteger(die)||die<1||die>100){request('Calm','d100','Calme +0 contre la mort');continue;}const skill=(target.skills || []).find(s=>/calme|cool/i.test(s.name));sun=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? target.caracs.FM,'FM'),roll:die,stat:'FM',skill:'Calme',passive:true,inputs:data,field:name=>field('Calm:'+name),performedTests});applicableQuestions.push(...(sun.questions||[]).map(row=>({...row,field:field('Calm:'+row.field),participantId:id,answerAt:`targetTests.${id}`})));if(sun.pending){for(const row of spellTestRequests(sun,name=>'Calm:'+name,'Calme +0 contre la mort'))request(row.field,row.kind,row.label);continue;}}
    }
    if(stage.profile.suffocation)applicable('Inside');
    if(stage.profile.suffocation && typeof (data[field('Inside')] ?? data.inside)!=='boolean'){request('Inside','boolean','encore dans le nuage après déplacement ?');continue;}
@@ -403,7 +403,7 @@ export function randomVortexStep(participants,caster,effect,{inputs={},initial=n
     const requiresCalm=/Calme/.test(previewMagicProtection(target,collided.finalDamage,{wardRoll:collisionWard,nature:collisionNature}).error || '');
     const collisionDie=data[field('CollisionProtectionCalm')];
     if(requiresCalm)applicable('CollisionProtectionCalm');
-    const collisionCalm=requiresCalm&&Number.isInteger(collisionDie)&&collisionDie>=1&&collisionDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? target.caracs.FM,'FM'),roll:collisionDie,stat:'FM',skill:'Calme',passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>field('CollisionProtectionCalm:'+name))}):null;
+    const collisionCalm=requiresCalm&&Number.isInteger(collisionDie)&&collisionDie>=1&&collisionDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? target.caracs.FM,'FM'),roll:collisionDie,stat:'FM',skill:'Calme',passive:true,inputs:data,field:name=>field('CollisionProtectionCalm:'+name),performedTests}):null;
     if(collisionCalm)applicableQuestions.push(...(collisionCalm.questions || []).map(row=>({...row,field:field('CollisionProtectionCalm:'+row.field),participantId:id,answerAt:`targetTests.${id}`})));
     if(collisionCalm?.pending){for(const row of spellTestRequests(collisionCalm,name=>'CollisionProtectionCalm:'+name,'Calme pour la collision'))request(row.field,row.kind,row.label);continue;}
     const p=previewMagicProtection(target,collided.finalDamage,{wardRoll:collisionWard,nature:collisionNature,calm:collisionCalm});
@@ -494,7 +494,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       if (!Number.isInteger(guide[rollKey]) || guide[rollKey]<1 || guide[rollKey]>100) { requests.push({participantId:caster.id,field:rollKey,kind:'d100',label:'Comète : jet du Test de guidage (d100)',testTalentField:guideKey('guidance:preRollTalent')}); continue; }
       const astronomy = (caster.skills || []).find(s => /astronom/i.test(s.name || ''));
       if (guide[kindKey] && !astronomy) { requests.push({participantId:caster.id,field:guideKey('skill'),kind:'manual',label:'Savoir (Astronomie) absent : choisir CT ou renseigner la compétence sur le profil.'}); continue; }
-      const test = turnSpellTest(caster,{score:guide[kindKey]?Number(astronomy.total):Number(caster.caracs.CT),roll:guide[rollKey],stat:guide[kindKey]?'Int':'CT',skill:guide[kindKey]?astronomy.name:'',slModifiers:[{id:'comet',amount:guide[kindKey]?2:-3}],context:trackedSpellTestContext(performedTests,caster,guide,name=>guideKey('guidance:'+name))});
+      const test = turnSpellTest(caster,{score:guide[kindKey]?Number(astronomy.total):Number(caster.caracs.CT),roll:guide[rollKey],stat:guide[kindKey]?'Int':'CT',skill:guide[kindKey]?astronomy.name:'',slModifiers:[{id:'comet',amount:guide[kindKey]?2:-3}],inputs:guide,field:name=>guideKey('guidance:'+name),performedTests});
       if (test.pending) { for(const row of spellTestRequests(test,name=>guideKey('guidance:'+name),'Comète : Test de guidage'))requests.push({participantId:caster.id,participantName:caster.name,...row}); continue; }
       if (!test.success) {
         const scatterKey=guideKey('scatter');
@@ -514,7 +514,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       const skillLabel=skillKey==='resistance'?'Résistance':testSpec.skill;
       if(!Number.isInteger(die)||die<1||die>100){ask('roundTest','d100',skillLabel+' ('+testSpec.modifierSl+' DR)');continue;}
       const skill=(target.skills || []).find(s=>canonicalTurnSkill(s.name || s.nom || s.sourceName)===skillKey || skillKey==='resistance' && s.id==='skill-52_e9_73_69_73_74_61_6e_63_65-base');
-      const test=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? skill?.value ?? target.caracs[testSpec.stat],testSpec.stat),roll:die,stat:testSpec.stat,skill:skillLabel,slModifiers:[{id:'spell-round',amount:testSpec.modifierSl}],passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>key('roundTest:'+name))});
+      const test=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? skill?.value ?? target.caracs[testSpec.stat],testSpec.stat),roll:die,stat:testSpec.stat,skill:skillLabel,slModifiers:[{id:'spell-round',amount:testSpec.modifierSl}],passive:true,inputs:data,field:name=>key('roundTest:'+name),performedTests});
       if(test.pending){for(const row of spellTestRequests(test,name=>'roundTest:'+name,skillLabel))ask(row.field,row.kind,row.label);continue;}
       secondaryFailed=!test.success;
       logs.push({kind:'effect',actorId:caster.id,text:effect.spellName+' — '+target.name+' : '+skillLabel+' '+test.sl+' DR, '+(test.success?'réussi':'raté')+'.'+autoFailureNote(test)+(spec.testReminder || '')});
@@ -534,7 +534,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
           if(typeof flying!=='boolean'){ask('flying','boolean','actuellement en vol ?');continue;}
           if(!Number.isInteger(athletics)||athletics<1||athletics>100){ask('athletics','d100','Athlétisme '+(flying?'+1':'+2')+' DR');continue;}
           const skill=(target.skills || []).find(s=>/athlet/i.test((s.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'')));
-          const test=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? skill?.value ?? target.caracs.Ag,'Ag'),roll:athletics,stat:'Ag',skill:'Athlétisme',slModifiers:[{id:'tempest-athletics',amount:flying?spec.athleticsFlyingSl:spec.athleticsGroundSl}],passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>key('athletics:'+name))});
+          const test=turnSpellTest(target,{score:effectiveSkillScore(target,skill?.total ?? skill?.value ?? target.caracs.Ag,'Ag'),roll:athletics,stat:'Ag',skill:'Athlétisme',slModifiers:[{id:'tempest-athletics',amount:flying?spec.athleticsFlyingSl:spec.athleticsGroundSl}],passive:true,inputs:data,field:name=>key('athletics:'+name),performedTests});
           if(test.pending){for(const row of spellTestRequests(test,name=>'athletics:'+name,'Athlétisme'))ask(row.field,row.kind,row.label);continue;}tempestFailed=!test.success;base=flying?spec.missileFlying:spec.missileGround;
           logs.push({kind:'effect',actorId:caster.id,text:effect.spellName+' — '+target.name+' : Athlétisme '+test.sl+' DR ; '+autoFailureNote(test).trim()+(tempestFailed?'−20 CC/CT jusqu’à la fin du sort':'caractéristiques préservées')+(spec.moveTest?' ; déplacement soumis à Calme +0, chute 50 m/Round si volant raté et CT −3 DR.':'')});
         }
@@ -560,12 +560,12 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       const roll = data[key('location')];
       if (needsLocation && (!Number.isInteger(roll) || roll<1 || roll>100)) { ask('location','d100','localisation (d100)'); continue; }
       const damage = resolveSpellDamage({caster,target,formula:String(formula),spell:{...damageSpec,location:damageSpec.location},roll:needsLocation?reverseV5Roll(roll):undefined,extraDamage:(damageSpec.magicMissile?Number(spec.damageBonus)||0:0)+(spec.damageEscalation?Math.max(0,round-effect.appliedAtRound)*spec.damageEscalation:0),ignoreAp:damageSpec.ignoreAp,ignoreMetalAp:effect.domain==='heavens',sl:spec.castingSl});
-      const wardCount=wardDiceCount(target), wardRolls=Array.from({length:wardCount},(_,i)=>data[key('ward'+i)]);
       const declared={...spec.attackNature,...damageSpec.attackNature,...Object.fromEntries(Object.entries(data).filter(([name,value])=>name.startsWith(key('nature:'))&&typeof value==='boolean').map(([name,value])=>[name.slice(key('nature:').length),value]))};
       const calmDie=data[key('protectionCalm')],calmSkill=(target.skills || []).find(s=>/calme|cool/i.test(s.name || ''));
       const nature=attackNature({magical:true,spell:true,ranged:true,fire:effect.domain==='fire',declared});
+      const wardCount=wardDiceCount(target,nature), wardRolls=Array.from({length:wardCount},(_,i)=>data[key('ward'+i)]);
       const needsCalm=/Calme/.test(previewMagicProtection(target,damage.finalDamage,{wardRoll:wardCount>1?wardRolls:wardRolls[0],nature}).error || '');
-      const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? calmSkill?.value ?? target.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,context:trackedSpellTestContext(performedTests,target,data,name=>key('protectionCalm:'+name))}):null;
+      const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(target,{score:effectiveSkillScore(target,calmSkill?.total ?? calmSkill?.value ?? target.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,inputs:data,field:name=>key('protectionCalm:'+name),performedTests}):null;
       if(calm?.pending){for(const row of spellTestRequests(calm,name=>'protectionCalm:'+name,'Calme pour la réduction de dégâts'))ask(row.field,row.kind,row.label);continue;}
       const protection=previewMagicProtection(target,damage.finalDamage,{wardRoll:wardCount>1?wardRolls:wardRolls[0],nature,calm});
       if (!protection.ready) {
@@ -587,14 +587,27 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       if (!Number.isInteger(maximum) || maximum<0 || maximum>Number(target.maxHp)-Number(target.hp)) { ask('regenerable','integer','Blessures récupérables, hors feu'); continue; }
       healed=Math.min(maximum,target.hp>0?die:die>=8?1:0);
       if (die===10 && target.extensions.v5.criticalWounds?.length) {
+        const eligible = [];
+        let fireOriginPending = false;
+        for (const critical of target.extensions.v5.criticalWounds) {
+          if (!critical?.id) continue;
+          const field = 'criticalFire:' + critical.id;
+          const fromFire = criticalWoundFireOrigin(target, critical) ?? data[key(field)];
+          if (typeof fromFire !== 'boolean') {
+            ask(field, 'boolean', `Critique causé par le feu ? ${critical.name || critical.id}${critical.location ? ' — ' + critical.location : ''}`);
+            fireOriginPending = true;
+          } else if (!fromFire) {
+            eligible.push(critical);
+          }
+        }
+        if (fireOriginPending) continue;
         const id=data[key('critical')];
-        // Le Critique hors feu se choisit dans une liste (Blessures Critiques du participant + « Aucun »), pas en saisie libre.
-        if (id!=='none' && !target.extensions.v5.criticalWounds.some(c=>c.id===id)) {
+        if (eligible.length && id!=='none' && !eligible.some(c=>c.id===id)) {
           ask('critical','critical','Critique hors feu à régénérer',
-            [['none','Aucun Critique hors feu'],...target.extensions.v5.criticalWounds.map(c=>[c.id,`${c.name || c.id}${c.location ? ' — '+c.location : ''}`])]);
+            [['none','Aucun Critique hors feu'],...eligible.map(c=>[c.id,`${c.name || c.id}${c.location ? ' — '+c.location : ''}`])]);
           continue;
         }
-        if (id && id!=='none') target.extensions.v5.criticalWounds=target.extensions.v5.criticalWounds.filter(c=>c.id!==id);
+        if (eligible.length && id!=='none') Object.assign(target, healRegeneratedCritical(target, id));
       }
     }
     if(effect.specialState?.deathBurst && target.hp>0 && lost>=target.hp)effect.spellDamageAtZero=true;
@@ -654,14 +667,14 @@ export function recurringSpellHits(participants, currentActorId, inputs = {}) {
       rolls.forEach((roll, i) => {
         const damage = resolveSpellDamage({ caster, target: current, formula: hits.formula, spell: { name: effect.spellName }, roll: reverseV5Roll(roll) }).finalDamage;
         const field = `recurringWard:${effect.id}:${i + 1}`;
-        // Bénédiction de Lileath : un d10 par Protection admise (champs `…:2`, `…:3`), une seule réussite annule le coup.
-        const wardFields = Array.from({ length: Math.max(1, wardDiceCount(current)) }, (_, k) => k ? `${field}:${k + 1}` : field);
-        const wardDice = wardFields.map(name => Number.isInteger(data[name]) ? data[name] : null);
         const naturePrefix='recurringNature:'+effect.id+':'+(i+1)+':',declared=Object.fromEntries(Object.entries(data).filter(([name,value])=>name.startsWith(naturePrefix)&&typeof value==='boolean').map(([name,value])=>[name.slice(naturePrefix.length),value]));
         const calmField='recurringCalm:'+effect.id+':'+(i+1),calmDie=data[calmField],skill=(current.skills || []).find(s=>/calme|cool/i.test(s.name || ''));
         const hitNature=attackNature({ranged:false,magical:true,spell:true,declared});
+        // Bénédiction de Lileath : un d10 par Protection admise (champs `…:2`, `…:3`), une seule réussite annule le coup.
+        const wardFields = Array.from({ length: Math.max(1, wardDiceCount(current, hitNature)) }, (_, k) => k ? `${field}:${k + 1}` : field);
+        const wardDice = wardFields.map(name => Number.isInteger(data[name]) ? data[name] : null);
         const needsCalm=/Calme/.test(previewMagicProtection(current,damage,{wardRoll:wardFields.length>1?wardDice:wardDice[0],nature:hitNature}).error || '');
-        const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(current,{score:effectiveSkillScore(current,skill?.total ?? current.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,context:trackedSpellTestContext(performedTests,current,data,name=>calmField+':'+name)}):null;
+        const calm=needsCalm&&Number.isInteger(calmDie)&&calmDie>=1&&calmDie<=100?turnSpellTest(current,{score:effectiveSkillScore(current,skill?.total ?? current.caracs.FM,'FM'),roll:calmDie,stat:'FM',skill:'Calme',passive:true,inputs:data,field:name=>calmField+':'+name,performedTests}):null;
         if(calm?.pending){for(const row of spellTestRequests(calm,name=>calmField+':'+name,effect.spellName+' : Calme contre coup '+(i+1)))wardRequests.push({participantId:target.id,participantName:target.name,...row});return;}
         const protection = previewMagicProtection(current, damage, { wardRoll: wardFields.length > 1 ? wardDice : wardDice[0], nature:hitNature,calm });
         if(protection.unknown?.length){for(const tag of protection.unknown)wardRequests.push({participantId:target.id,participantName:target.name,field:naturePrefix+tag,kind:'boolean',label:effect.spellName+' : nature du coup '+(i+1)+' — '+natureTagLabel(tag)+' ?'});return;}

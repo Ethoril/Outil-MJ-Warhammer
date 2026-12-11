@@ -44,6 +44,35 @@ const byTag = (root, tag) => all(root, el => el.tagName === tag);
 const buttonNamed = (root, pattern) => all(root, el => el.tagName === 'button' && pattern.test(el.textContent))[0];
 
 describe('Audit 1.9 — restriction CA14 sur un Test secondaire de fin de Round', () => {
+  test('une Esquive interdite échoue d’office sans consommer Obstiné', () => {
+    const target = person('t', { talents: [{ id: 'talent-strong-minded', status: 'resolved', rank: 1 }] });
+    const runWithTalent = actor => roundSpellEffects([person('c'), actor], 'endOfRound', 2, {
+      t: { 'spell:e1:roundTest': 35, 'spell:e1:roundTest:preRollTalent': 'strong-minded' }
+    });
+    const blocked = runWithTalent(withLegSequela(target));
+    assert.deepEqual(blocked.requests, []);
+    assert.match(blocked.logs.map(row => row.text).join(' '), /Échec d’office/);
+    assert.deepEqual(blocked.performedTests, []);
+    const allowed = runWithTalent({ ...target, extensions: { v5: { spellEffects: [dodgeLayer] } } });
+    assert.deepEqual(allowed.requests, []);
+    assert.equal(allowed.performedTests[0]?.preRollTalent, 'strong-minded');
+  });
+
+  test('le choix Obstiné reste associé à un Test qui attend une précision du MJ', () => {
+    const target = person('t', {
+      states: [{ id: 'prone', key: 'a-terre', level: 1 }],
+      talents: [{ id: 'talent-strong-minded', status: 'resolved', rank: 1 }],
+      extensions: { v5: { spellEffects: [dodgeLayer] } }
+    });
+    const out = roundSpellEffects([person('c'), target], 'endOfRound', 2, {
+      t: { 'spell:e1:roundTest': 35, 'spell:e1:roundTest:preRollTalent': 'strong-minded' }
+    });
+    assert.ok(out.requests.some(row => row.field === 'spell:e1:roundTest:involvesMovement'));
+    assert.deepEqual(out.performedTests, [
+      { participantId: 't', testKey: 'spell:e1:roundTest:', preRollTalent: 'strong-minded' }
+    ]);
+  });
+
   test('la restriction ne produit aucune demande `manual` bloquante : le Test est résolu', () => {
     const out = run(withLegSequela(person('t')));
     assert.equal(out.requests.some(row => row.kind === 'manual'), false,

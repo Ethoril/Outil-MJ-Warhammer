@@ -12,9 +12,9 @@ const person = (id, extra = {}) => ({ id, name: id === 'c' ? 'Lanceur' : 'Cible'
 const regenLayer = { id: 'e1', spellId: 'sp', spellName: 'Régénération', casterId: 'c', appliedAtRound: 1, expiresAtRound: 9,
   roundEffect: { phase: 'startOfRound', regeneration: true } };
 const withRegen = target => ({ ...target, extensions: { v5: { spellEffects: [regenLayer],
-  criticalWounds: [{ id: 'cw1', name: 'Blessure critique au bras', location: 'Bras', effectRoll: 42 }] } } });
-const run = (target, critical) => roundSpellEffects([person('c'), target], 'startOfRound', 2,
-  { t: { 'spell:e1:regeneration': 10, 'spell:e1:regenerable': 3, ...(critical ? { 'spell:e1:critical': critical } : {}) } });
+  criticalWounds: [{ id: 'cw1', name: 'Blessure critique au bras', location: 'Bras', effectRoll: 42, source: 'fall' }] } } });
+const run = (target, critical, answers = {}) => roundSpellEffects([person('c'), target], 'startOfRound', 2,
+  { t: { 'spell:e1:regeneration': 10, 'spell:e1:regenerable': 3, ...(critical ? { 'spell:e1:critical': critical } : {}), ...answers } });
 
 // --- Harnais DOM minimal (même faux arbre que tests/unit/ui/traits-calculs-interface.test.js) ---
 class El {
@@ -44,6 +44,42 @@ const byTag = (root, tag) => all(root, el => el.tagName === tag);
 const buttonNamed = (root, pattern) => all(root, el => el.tagName === 'button' && pattern.test(el.textContent))[0];
 
 describe('Audit 1.8 — Régénération : un 10 avec Critique actif propose un choix, pas un blocage manuel', () => {
+  test('la régénération du Critique retire seulement les États qui lui sont rattachés', () => {
+    const target = withRegen(person('t', { states: [
+      { id: 'bleed-critical', key: 'hemorragique', level: 1 },
+      { id: 'bleed-other', key: 'hemorragique', level: 1 }
+    ] }));
+    target.extensions.v5.criticalWounds[0].stateIds = ['bleed-critical'];
+    const done = run(target, 'cw1');
+    assert.deepEqual(done.requests, []);
+    const healed = done.participants.find(row => row.id === 't');
+    assert.deepEqual(healed.extensions.v5.criticalWounds, []);
+    assert.deepEqual(healed.states.map(row => row.id), ['bleed-other']);
+  });
+
+  test('un Critique de feu est exclu des choix et sa saisie directe ne peut pas le guérir', () => {
+    const target = withRegen(person('t'));
+    const fire = { id: 'fire-critical', name: 'Brûlure critique', source: 'fire' };
+    target.extensions.v5.criticalWounds.push(fire);
+    for (const id of [undefined, fire.id]) {
+      const out = run(target, id);
+      const request = out.requests.find(row => row.field === 'spell:e1:critical');
+      assert.deepEqual(request?.options.map(([value]) => value), ['none', 'cw1']);
+      assert.ok(out.participants.find(row => row.id === 't').extensions.v5.criticalWounds.some(row => row.id === fire.id));
+    }
+  });
+
+  test('un ancien Critique sans cause explicite attend la confirmation hors feu du MJ', () => {
+    const target = withRegen(person('t'));
+    target.extensions.v5.criticalWounds[0].source = 'attack';
+    const field = 'spell:e1:criticalFire:cw1';
+    assert.deepEqual(run(target).requests.map(row => [row.field, row.kind]), [[field, 'boolean']]);
+    assert.deepEqual(run(target, undefined, { [field]: false }).requests[0]?.options.map(([id]) => id), ['none', 'cw1']);
+    const fire = run(target, 'cw1', { [field]: true });
+    assert.deepEqual(fire.requests, []);
+    assert.equal(fire.participants.find(row => row.id === 't').extensions.v5.criticalWounds.length, 1);
+  });
+
   test('le noyau émet pour le Critique une demande avec options (Critiques du participant + « Aucun »), pas un kind manual', () => {
     const out = run(withRegen(person('t')));
     const request = out.requests.find(row => row.field === 'spell:e1:critical');
