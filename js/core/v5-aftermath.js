@@ -2,6 +2,7 @@ import { previewV5Test } from './v5-roll.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from './v5-test-modifiers.js';
 import { effectiveSkillScore } from './v5-magic-talents.js';
 import { hasV5Talent } from './v5-talents.js';
+import { isPrintedFinalSkill } from './v5-combat-rules.js';
 
 const clone = value => structuredClone(value);
 const ID = value => typeof value === 'string' && value.trim().length > 0;
@@ -192,7 +193,9 @@ export function aftermathSkills(participant, purpose) {
     const total = Number(skill.total ?? skill.score ?? skill.value);
     if (!Number.isFinite(total) || total < 0) return [];
     const score = effectiveSkillScore(participant, total, skill.carac || SKILL_DEFAULT_CARAC[purpose]);
-    return [{ id: skill.id ?? skill.name, name: skill.name || skill.nom, score: Math.floor(score), advances: Number(skill.advances) || 0 }];
+    // Compétence imprimée d'un profil (PNJ, bestiaire) : valeur finale, elle vaut 1 avancement (même règle qu'en combat).
+    const advances = isPrintedFinalSkill(participant, skill) ? 1 : (Number(skill.advances) || 0);
+    return [{ id: skill.id ?? skill.name, name: skill.name || skill.nom, score: Math.floor(score), advances }];
   });
 }
 
@@ -566,6 +569,42 @@ export function archiveAftermathIncident(stateValue, { operationId, expectedRevi
   target.status = 'archived';
   target.archivedDay = state.calendar.currentDay;
   return commit(next, receipt(state, operationId, 'archive-incident', 'applied', 'incident-archived', { incidentId }));
+}
+
+/** Archive une maladie dont le sujet n'est plus soignable ici : l'historique reste, plus aucun soin n'est attendu. */
+export function archiveAftermathDisease(stateValue, { operationId, expectedRevision, diseaseId } = {}) {
+  const state = assertState(stateValue);
+  const prior = priorReceipt(state, operationId);
+  if (prior) return { state: clone(state), receipt: prior };
+  const refusal = reason => result(state, receipt(state, operationId, 'archive-disease', 'refused', reason, { diseaseId }));
+  if (expectedRevision !== state.revision) return refusal('revision-conflict');
+  const disease = (state.diseases || []).find(item => item.id === diseaseId);
+  if (!disease) return refusal('unknown-disease');
+  if (disease.status !== 'active') return refusal('disease-ended');
+  const next = clone(state);
+  const target = next.diseases.find(item => item.id === diseaseId);
+  target.status = 'archived';
+  target.archivedDay = state.calendar.currentDay;
+  target.archivedFrom = 'active';
+  return commit(next, receipt(state, operationId, 'archive-disease', 'applied', 'disease-archived', { diseaseId }));
+}
+
+/** Archive une séquelle orpheline (sujet parti sans scène à reprendre) : l'historique reste. */
+export function archiveAftermathSequela(stateValue, { operationId, expectedRevision, sequelaId } = {}) {
+  const state = assertState(stateValue);
+  const prior = priorReceipt(state, operationId);
+  if (prior) return { state: clone(state), receipt: prior };
+  const refusal = reason => result(state, receipt(state, operationId, 'archive-sequela', 'refused', reason, { sequelaId }));
+  if (expectedRevision !== state.revision) return refusal('revision-conflict');
+  const sequela = (state.sequelae || []).find(item => item.id === sequelaId);
+  if (!sequela) return refusal('unknown-sequela');
+  if (['archived', 'healed', 'waived', 'not-applicable', 'resolved', 'closed'].includes(sequela.status)) return refusal('sequela-already-resolved');
+  const next = clone(state);
+  const target = next.sequelae.find(item => item.id === sequelaId);
+  target.status = 'archived';
+  target.archivedDay = state.calendar.currentDay;
+  target.archivedFrom = sequela.status;
+  return commit(next, receipt(state, operationId, 'archive-sequela', 'applied', 'sequela-archived', { sequelaId }));
 }
 
 /** Primitives partagées avec le suivi des séquelles durables (J2) : mêmes reçus, révisions, Tests et soigneurs que J1. */

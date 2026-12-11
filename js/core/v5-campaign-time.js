@@ -78,7 +78,7 @@ function inspectParticipant(participant, path, referenceRound, clock, needsInput
     if (!['talent-pending', 'talent-active'].includes(state?.kind)) continue;
     if (state.remainingMinutes !== undefined && (!Number.isFinite(state.remainingMinutes) || state.remainingMinutes < 0)) {
       needsInput.push(needs(`${path}.states[${index}].remainingMinutes`, 'Temps restant du talent invalide.'));
-    } else if (Number.isFinite(state.remainingMinutes) && referenceRound > 1) {
+    } else if (Number.isFinite(state.remainingMinutes) && referenceRound > 1 && !Number.isSafeInteger(state?.v5Timing?.acquiredRound)) {
       needsInput.push(needs(`${path}.states[${index}].v5Timing.acquiredRound`, 'Round de pose du talent absent : sa durée ne peut pas être réconciliée avec les Tours déjà joués.'));
     }
   }
@@ -94,18 +94,6 @@ function inspectParticipant(participant, path, referenceRound, clock, needsInput
   } else if (v5.burnout?.active && !v5.burnout.permanent && v5.burnout.days < 0) {
     needsInput.push(needs(`${path}.extensions.v5.burnout.days`, 'Durée d’épuisement magique négative.'));
   }
-}
-
-function temporalProjection(participant) {
-  const v5 = participant?.extensions?.v5 || {};
-  return {
-    spellEffects: v5.spellEffects || [],
-    miscastEffects: v5.miscastEffects || [],
-    divineEffects: v5.divineEffects || [],
-    beastForm: v5.beastForm ?? null,
-    burnout: v5.burnout ?? null,
-    timedTalentStates: (participant?.states || []).filter(state => ['talent-pending', 'talent-active'].includes(state?.kind))
-  };
 }
 
 function advanceParticipant(participant, { seconds, referenceRound, clock, path, needsInput }) {
@@ -207,23 +195,12 @@ export function advanceCampaignSnapshot(snapshot, { seconds, clock } = {}) {
   }
   const linkedCombatRound = row => typeof row?.persistentCharacterId === 'string'
     ? (activeRoundByPersistentId.get(row.persistentCharacterId) ?? null) : null;
-  const sceneRound = scene => Number.isSafeInteger(scene?.round) && scene.round > 0 ? scene.round : null;
 
-  const persistentById = new Map((next.persistentCharacters || []).filter(row => row?.id).map(row => [row.id, row]));
-  const checkLinkedCopies = (rows, path) => {
-    for (const [index, row] of (rows || []).entries()) {
-      if (typeof row?.persistentCharacterId !== 'string' || !row.persistentCharacterId) continue;
-      const persistent = persistentById.get(row.persistentCharacterId);
-      if (persistent && JSON.stringify(temporalProjection(row)) !== JSON.stringify(temporalProjection(persistent))) {
-        needsInput.push(needs(`${path}[${index}].persistentCharacterId`, 'Les couches temporelles du sujet et de sa fiche persistante divergent.'));
-      }
-    }
-  };
-  checkLinkedCopies(next.combat?.participants, 'combat.participants');
-  checkLinkedCopies(next.reserve, 'reserve');
-  if (next.activeScene?.status !== 'active') checkLinkedCopies(next.activeScene?.participants, 'activeScene.participants');
-  (next.suspendedScenes || []).forEach((scene, index) => checkLinkedCopies(scene?.participants, `suspendedScenes[${index}].participants`));
-
+  // Les couches temporelles d'un sujet de scène (sort, incident, forme bestiale, talent daté)
+  // ne sont jamais recopiées sur la fiche persistante liée — seules PV, États et blessures
+  // critiques sont reportées (reportOnCharacter). Comparer ces couches entre la scène et la
+  // fiche bloquerait donc toute avance dès qu'un PJ suivi porte un effet en combat : chaque
+  // copie avance indépendamment, aucune couche n'est perdue.
   if (next.combat && Array.isArray(next.combat.participants)) {
     next.combat = { ...next.combat, participants: advanceRows(next.combat.participants, {
       seconds, referenceRound, clock, path: 'combat.participants', needsInput, processedSubjects
@@ -234,16 +211,18 @@ export function advanceCampaignSnapshot(snapshot, { seconds, clock } = {}) {
     seconds, referenceRound: row => activeRoundByPersistentId.get(row?.id) ?? null,
     clock, path: 'persistentCharacters', needsInput, processedSubjects
   });
+  // Scène suspendue ou non active : ses Rounds sont gelés, aucun repère de Round à réconcilier —
+  // seules les minutes de campagne avancent (referenceRound null, aucune horloge à attester).
   if (next.activeScene?.status !== 'active') {
     if (next.activeScene?.participants) next.activeScene = { ...next.activeScene,
       participants: advanceRows(next.activeScene.participants, {
-        seconds, referenceRound: sceneRound(next.activeScene),
+        seconds, referenceRound: null,
         clock: null, path: 'activeScene.participants', needsInput, processedSubjects
       }) };
   }
   next.suspendedScenes = (next.suspendedScenes || []).map((scene, sceneIndex) => ({
     ...scene,
-    participants: advanceRows(scene?.participants, { seconds, referenceRound: sceneRound(scene), clock: null, path: `suspendedScenes[${sceneIndex}].participants`, needsInput, processedSubjects })
+    participants: advanceRows(scene?.participants, { seconds, referenceRound: null, clock: null, path: `suspendedScenes[${sceneIndex}].participants`, needsInput, processedSubjects })
   }));
   if (needsInput.length) return { ok: false, status: 'requires-input', snapshot: null, needsInput, processedSubjects: [] };
   return { ok: true, status: 'applied', snapshot: next, needsInput: [], processedSubjects };
