@@ -1041,15 +1041,17 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
     if(field.requiredIfOvercast && !Number(options.overcastSpecific?.[field.requiredIfOvercast]))continue;
     if(field.optionalFromWeaponSkill && conjuredWeaponSkillScore(actor,effects.conjureWeaponKey||domainFacts.weaponKey)!==null)continue;
     const value = target ? options.targetTests?.[target.id]?.[field.key] : domainFacts[field.key];
+    // Désignation libre de l’arbitre (préfixe « mj: ») : valide pour object/spell/effect quand la fiche ne fournit aucune entrée.
+    const mjDesignated = typeof value === 'string' && value.trim().startsWith('mj:') ? value.trim().slice(3).trim() : '';
     const valid = field.type === 'targets' ? Array.isArray(value) && value.every(id=>typeof id==='string') : field.type === 'boolean' ? typeof value === 'boolean' && (field.expected === undefined || value === field.expected)
       : field.type === 'number' ? (field.integer===false?Number.isFinite(value):Number.isInteger(value)) && value >= (field.min ?? 0) && value <= (field.max ?? Infinity)
       : field.type === 'select' ? field.options.some(([key]) => key === value)
-      : field.type === 'object' ? spellObjectChoices(target || targets[0],field).some(item=>item.id===value)
+      : field.type === 'object' ? (mjDesignated.length > 0 || spellObjectChoices(target || targets[0],field).some(item=>item.id===value))
       : field.type === 'contractSpell' ? typeof value === 'string' && Boolean(getSpellContract(value))
       : typeof value === 'string' && value.trim().length > 0;
     if (!valid) return { ready: false, valid: false, status: 'mj-fact-required', missing: ['domainFacts.' + field.key], error: field.label + ' : saisie MJ requise ou fait incompatible avec le sort.', contract };
-    if(field.type==='effect' && !target?.extensions?.v5?.spellEffects?.some(e=>e.id===value))return {ready:false,valid:false,status:'mj-fact-required',error:'Couche active réellement présente requise.',contract};
-    if(field.type==='spell' && !(target?.spells || []).some(s=>(getSpellContract(typeof s==='string'?s:s.id) || getSpellContract(s.name || s.nom))?.id===value))return {ready:false,valid:false,status:'mj-fact-required',error:'Un sort réellement connu de la cible est requis.',contract};
+    if(!mjDesignated && field.type==='effect' && !target?.extensions?.v5?.spellEffects?.some(e=>e.id===value))return {ready:false,valid:false,status:'mj-fact-required',error:'Couche active réellement présente requise.',contract};
+    if(!mjDesignated && field.type==='spell' && !(target?.spells || []).some(s=>(getSpellContract(typeof s==='string'?s:s.id) || getSpellContract(s.name || s.nom))?.id===value))return {ready:false,valid:false,status:'mj-fact-required',error:'Un sort réellement connu de la cible est requis.',contract};
     }
   }
   if(effects.factModes){const chosen=effects.factModes.values[domainFacts[effects.factModes.fact]];if(chosen)Object.assign(effects,structuredClone(chosen));}

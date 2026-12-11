@@ -167,6 +167,14 @@ function keptTraitLocation(resolutionId, key) {
   return rolls.get(key);
 }
 
+// Victime secondaire (Explosion, Dispersion) : la protection de la cible principale ne se transmet pas —
+// bouclier, pavois et PA manuels sont propres à chaque victime. Un arbitrage par victime
+// reste possible via `override` (ex. `explosionProtection[victimId].manualAp` saisi par le MJ).
+const secondaryVictimProtection = (protectionContext, override) => {
+  const { shieldId, shieldAttached, nonDominantArmSide, paviseId, attackDirection, paviseDistanceYards, paviseMeleeFirstTurn, shieldAvailable, opposedWithShield, lineOfSight, manualAp, ...rest } = protectionContext || {};
+  return { ...rest, ...(override || {}) };
+};
+
 /** `options.rollLocation` : d100 de localisation du Sang corrosif, injectable pour les tests (tiré par l'outil sinon). */
 export function previewResolution(input, { rollLocation = null } = {}) {
   const previous = traitLocationRoller;
@@ -1076,7 +1084,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     const details = criticalDetails(defenderRolls, critLocation, divineCriticalSeverityBonus(target), normalized.defense.qualities.some(q => isQuality(q, 'inoffensive')));
     const guard = critLocation ? locationProtection(actor, { location: critLocation, attackRoll: defenderTest.roll,
       hitLocationRoll: critLocation.roll, critical: true, ranged: false, qualities: normalized.defense.qualities,
-      nature: defenderNature() }) : null;
+      nature: defenderNature(), manualAp: (normalized.defense?.v5?.context || {}).actorManualAp }) : null;
     if (guard) protectionReceipts.push(guard);
     if (!guard?.criticalIgnored) {
       if (guard) {
@@ -1124,7 +1132,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     if(!knownHp(actor)||normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula)unresolved.push('Riposte : Blessures de l’attaquant et dégâts de l’arme utilisée en défense requis.');
     else {
       const loc=creatureLocationOf(reverseV5Roll(defenderTest.roll),actor,normalized.defense?.v5?.context||{});
-      let guard=locationProtection(actor,{location:loc,attackRoll:defenderTest.roll,critical:defenderTest.critical,ranged:false,qualities:normalized.defense.qualities,nature:defenderNature()});
+      let guard=locationProtection(actor,{location:loc,attackRoll:defenderTest.roll,critical:defenderTest.critical,ranged:false,qualities:normalized.defense.qualities,nature:defenderNature(),manualAp:(normalized.defense?.v5?.context||{}).actorManualAp});
       guard=applyAlliedShield(defenseSupport,applyForgeProtection(defenseSupport,guard));
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(x=>'Riposte : '+x));
@@ -1673,7 +1681,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
         unresolved.push(`Explosion : choisir un jet de localisation d100 (1–100) pour ${victim.name||victim.id}.`);
         continue;
       }
-      const guard=locationProtection(victim,{...normalized.protectionContext,location:blastLocation,attackRoll:roll,hitLocationRoll:blastLocationRoll,
+      const guard=locationProtection(victim,{...secondaryVictimProtection(normalized.protectionContext,context.explosionProtection?.[victim.id]),location:blastLocation,attackRoll:roll,hitLocationRoll:blastLocationRoll,
         critical:false,ranged:nature.ranged,defenseProvided:false,qualities:action.qualities,nature});
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(message=>`${victim.name||victim.id} : ${message}`));
@@ -1757,7 +1765,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
         unresolved.push(`Dispersion : choisir un jet de localisation d100 (1–100) pour ${victim.name||victim.id}.`);
         continue;
       }
-      const guard=locationProtection(victim,{...normalized.protectionContext,location:spreadLocation,attackRoll:roll,hitLocationRoll:spreadLocationRoll,
+      const guard=locationProtection(victim,{...secondaryVictimProtection(normalized.protectionContext,context.spreadProtection?.[victim.id]),location:spreadLocation,attackRoll:roll,hitLocationRoll:spreadLocationRoll,
         critical:false,ranged:true,defenseProvided:false,qualities:action.qualities,nature});
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(message=>`${victim.name||victim.id} : ${message}`));
