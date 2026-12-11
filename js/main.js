@@ -2367,8 +2367,8 @@ Bus.on('sync:conflict', () => {
     actions: [
       { label: 'Garder local', onClick: () => resolve(() => Store.resolveSyncLocal(), 'Version locale conservée et renvoyée') },
       { label: 'Prendre distant', onClick: () => resolve(() => Store.resolveSyncRemote(), 'Version distante appliquée') },
-      { label: 'Aperçu / exporter', onClick: preview },
-      { label: 'Sauvegarder les deux', onClick: exportBoth }
+      { label: 'Aperçu / exporter', keepOpen: true, onClick: preview },
+      { label: 'Sauvegarder les deux', keepOpen: true, onClick: exportBoth }
     ]
   }, 0);
 });

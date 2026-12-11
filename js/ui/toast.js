@@ -27,7 +27,7 @@ function ensureContainer() {
  * Affiche un toast informatif, de succès, d'avertissement ou d'erreur.
  * @param {string} message - Contenu du message
  * @param {'info'|'success'|'warning'|'error'} [type='info'] - Type de notification
- * @param {{ label: string, onClick: Function, actions?: Array }} [action=null] - Action optionnelle (ex: Annuler)
+ * @param {{ label: string, onClick: Function, keepOpen?: boolean, actions?: Array }} [action=null] - Action optionnelle (ex: Annuler) ; `keepOpen: true` laisse le toast affiché après le clic (ex: « Aperçu / exporter » d'un conflit de synchro)
  * @param {number} [duration=5000] - Durée d'affichage en ms
  */
 export function showToast(message, type = 'info', action = null, duration = 5000) {
@@ -39,6 +39,7 @@ export function showToast(message, type = 'info', action = null, duration = 5000
   toast.style.padding = '10px 14px';
   toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.4)';
   toast.style.display = 'flex';
+  toast.style.flexWrap = 'wrap';
   toast.style.alignItems = 'center';
   toast.style.gap = '10px';
   toast.style.fontSize = '0.9em';
@@ -73,7 +74,7 @@ export function showToast(message, type = 'info', action = null, duration = 5000
     btn.style.borderColor = '#e6c887';
     btn.addEventListener('click', () => {
       item.onClick();
-      toast.remove();
+      if (!item.keepOpen) toast.remove();
     });
     toast.appendChild(btn);
   });

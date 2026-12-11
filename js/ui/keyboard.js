@@ -46,7 +46,9 @@ export function initKeyboardShortcuts(Store, CombatEngine, goToSpace, { advanceT
       }
       document.querySelectorAll('.color-palette').forEach(p => p.classList.add('hidden'));
       // Une saisie en cours hors de la fenêtre (jet, recherche…) ne la ferme pas.
-      const dlg = document.querySelector('dialog[open]');
+      // La fenêtre visée est la plus récente : le DERNIER dialog[open], pas le premier.
+      const openDialogs = document.querySelectorAll('dialog[open]');
+      const dlg = openDialogs[openDialogs.length - 1] || null;
       // Une fenêtre non modale (refonte E2b, CA10) garde son refus de fermeture (« cancel » annulé pendant un envoi).
       if (dlg && (dlg.contains(e.target) || !isInput)) {
         const cancel = new Event('cancel', { cancelable: true });

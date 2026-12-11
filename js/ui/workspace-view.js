@@ -3890,6 +3890,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         callbacks.removeProfile?.(target.dataset.profileId);
         break;
       case 'edit-participant':
+        // La fiche complète (fond .workspace-fullsheet-backdrop, z-index 68) masquerait la fenêtre « Modifier… »
+        // (dialog.tool-sheet, z-index 40) : on ferme la fiche complète avant d'ouvrir le dialogue.
+        closeFullSheet();
         callbacks.editParticipant(participantId);
         break;
       case 'remove-participant':
