@@ -10,6 +10,14 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.7 — « Commencer le combat » et initiative héritée (publiée le 11/12/2026)
+
+Signalement du MJ du 11/12/2026 (4.6.6) : combat lancé sans initiative, puis bouton « Commencer le combat » sans effet. Séance du MJ rejouée telle quelle dans le navigateur.
+
+- Cause : une scène nouvellement lancée gardait la preuve d'initiative d'un combat précédent (round 0, aucun combattant tiré). Avant la 4.6.4, « Commencer » démarrait sans d10 ; depuis le filet de la 4.6.4, il ouvrait le plateau, que la zone de jeu refermait au même rendu.
+- Lancer une rencontre efface la preuve d'initiative précédente ; le plateau reste ouvert tant qu'un combattant actif n'a pas son initiative (même règle que « Commencer »).
+- Tests : `tests/unit/combat/initiative-reprise-scene.test.mjs` (lancement, rouge avant), `tests/initiative-commencer.browser.mjs` (bouton cliqué ; rouge sans la correction de la zone de jeu). Séance du MJ : plateau affiché, d10 d'Elysia et choix du Combat instinctif demandés, puis round 1.
+
 ## 4.6.6 — Synchro après conflit, premiers blocages de l'audit (à publier)
 
 Demande du MJ du 11/12/2026 : publier le correctif de synchro, les trois correctifs des autres jeux et le premier jeu de corrections de l'audit des blocages Warhammer, validé par GPT.
