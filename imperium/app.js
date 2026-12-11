@@ -1048,7 +1048,7 @@ function lancerInterface() {
       const nonTraitees = (p.critiques || []).filter(c => c.traitementRequis && !c.traitee).length;
       html += '<td>' + (p.critiques || []).map(c => '<span class="badge critique" title="' + esc(c.nom + (c.page ? ' (p. ' + c.page + ')' : '')) + '">' + esc(LIBELLE_TOUCHE[c.localisation] || c.localisation) + '</span>').join('') +
         ' <small>' + (p.critiques || []).length + '/' + p.critiquesMax + (nonTraitees > 0 ? ' — ' + nonTraitees + ' à traiter' : '') + '</small>' +
-        (nonTraitees > 0 ? ' <button type="button" data-action="traiter-critique" data-id="' + esc(p.id) + '">Traiter</button>' : '') + '</td>';
+        (nonTraitees > 0 ? (r.ordre.length && R.acteurCourant(r) ? ' <button type="button" data-action="traiter-critique" data-id="' + esc(p.id) + '">Traiter</button>' : ' <small>(à traiter au round 1 : le soin est l’action d’un participant)</small>') : '') + '</td>';
       let etats = (p.etats || []).map(e => {
         const def = ETATS.find(x => x.id === e.id);
         const lib = def ? def.libelle : e.id;

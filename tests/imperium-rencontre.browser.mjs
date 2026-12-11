@@ -427,6 +427,20 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#message')).toContainText(/pas de Imperium Maledictum/);
   await expect(page.locator('#round')).toHaveText('Round 4');
 
+  // Audit des blocages (11/12/2026) : une critique à traiter avant le round 1 (reportée d'une rencontre précédente) ne
+  // proposait qu'un bouton « Traiter » sans effet (« Participant introuvable : null » au journal, aucune case de dé).
+  const avantRound1 = structuredClone(fichier);
+  const r0 = avantRound1.contenu.rencontre;
+  Object.assign(r0, { round: 0, indexTour: 0, ordre: [], enAttente: null });
+  const acolyte = r0.participants.find(p => p.profilId === 'acolyte');
+  acolyte.critiques = [{ nom: 'Entaille', localisation: 'brasDroit', traitementRequis: true, traitee: false }];
+  await page.locator('#fichier-import').setInputFiles({ name: 'imperium.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(avantRound1)) });
+  await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
+  const ligneAcolyteR0 = page.locator('#participants tr', { hasText: ACOLYTE.nom });
+  await expect(ligneAcolyteR0).toContainText('1 à traiter');
+  await expect(ligneAcolyteR0.getByRole('button', { name: 'Traiter' })).toHaveCount(0);
+  await expect(ligneAcolyteR0).toContainText('à traiter au round 1');
+
   assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
   await context.close();
 }
