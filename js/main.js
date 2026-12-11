@@ -21,7 +21,7 @@ import { runDiceLine } from './ui/dice-line.js';
 import { renderReferenceTables } from './ui/rules-view.js';
 import { renderLog, initLogViewUI } from './ui/journal-view.js';
 import { showToast } from './ui/toast.js';
-import { createPorteConnexion } from './ui/porte-connexion.js';
+import { createPorteConnexion, decisionPorteContextReady } from './ui/porte-connexion.js';
 import { SUPPLEMENT_ERRORS } from './core/supplement-loader.js';
 import { mountSupplementErrors } from './ui/supplement-errors-banner.js';
 import { initKeyboardShortcuts } from './ui/keyboard.js';
@@ -154,8 +154,26 @@ const porteConnexion = createPorteConnexion({
   // Un compte ouvert qui se ferme : la page repart de zéro sur l'écran de connexion, sans montrer un autre contexte.
   onClose: () => location.reload()
 });
-Bus.on('context:ready', ({ contextId } = {}) => {
-  if (typeof contextId === 'string' && contextId.startsWith('account:')) porteConnexion.ouvrir();
+Bus.on('context:ready', (payload = {}) => {
+  const decision = decisionPorteContextReady(payload);
+  if (decision === 'hydratation-echouee') {
+    // Audit 2.1 : lecture du compte échouée — l'outil ne s'ouvre pas en lecture seule ; une nouvelle lecture est proposée.
+    porteConnexion.hydratationEchouee();
+    showToast('La sauvegarde locale du compte n’a pas pu être lue : rien n’est ouvert en lecture seule.', 'error', {
+      label: 'Réessayer',
+      onClick: async () => {
+        const retry = await Store.retryHydration();
+        if (retry?.ok) {
+          Bus.emit('reserve'); Bus.emit('combat'); Bus.emit('log');
+          porteConnexion.ouvrir();
+        } else {
+          showToast('La lecture du compte échoue encore : réessayez dans un instant.', 'error');
+        }
+      }
+    }, 0);
+    return;
+  }
+  if (decision === 'ouvrir' && typeof payload.contextId === 'string' && payload.contextId.startsWith('account:')) porteConnexion.ouvrir();
 });
 if (!appPersistence) updateLocalStatus('unavailable');
 if (storeReady?.ok === false) {
@@ -1467,7 +1485,8 @@ async function openFicheWritebackView() {
       api: {
         plan: () => requireStoreApi('planFicheWriteback')(),
         applySuccess: (charId, response, rows, options) => awaitStore(requireStoreApi('applyFicheWritebackSuccess')(charId, response, rows, options), 'Envoi aux fiches'),
-        applyChoice: (charId, key, choice, value) => awaitStore(requireStoreApi('applyFicheWritebackConflictChoice')(charId, key, choice, value), 'Conflit de fiche')
+        applyChoice: (charId, key, choice, value) => awaitStore(requireStoreApi('applyFicheWritebackConflictChoice')(charId, key, choice, value), 'Conflit de fiche'),
+        applyUndoDismissed: (charId, undoOf) => awaitStore(requireStoreApi('applyFicheWritebackUndoDismissed')(charId, undoOf), 'Annulation de fiche')
       },
       callbacks: { onClose: () => dialog.close() }
     });

@@ -7,7 +7,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, onIdT
 import { transactionUpdate } from './sync-protocol.js';
 import { createSyncSession, normalizeRemoteDocument } from './sync-session.js';
 import { migrateV2SyncDocument, initializeV3Root } from './sync-migration.js';
-import { googleAuthErrorCode, googleAuthErrorMessage } from './auth-errors.js';
+import { googleAuthErrorCode, googleAuthErrorMessage, statutEchecEcouteAuth } from './auth-errors.js';
 import { showToast } from '../ui/toast.js';
 import { prepareRemoteLibrary, setRemoteLibraryToken } from './token-library-remote.js';
 import { TOKEN_IMAGES } from '../data/token-images.js';
@@ -161,15 +161,18 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
         registration.catch((error) => {
           initialized = false;
           console.warn('⚠️ Initialisation Firebase Auth échouée:', error);
-          onStatus('offline');
-          showOfflineBanner();
+          // Audit 2.1 : réseau présent mais écoute inutilisable → « sdkFailed » (bouton « Réessayer » de l’écran de connexion).
+          const horsLigne = navigator.onLine === false;
+          onStatus(statutEchecEcouteAuth(!horsLigne));
+          if (horsLigne) showOfflineBanner();
         });
       }
     } catch (error) {
       initialized = false;
       console.warn('⚠️ Initialisation Firebase Auth échouée:', error);
-      onStatus('offline');
-      showOfflineBanner();
+      const horsLigne = navigator.onLine === false;
+      onStatus(statutEchecEcouteAuth(!horsLigne));
+      if (horsLigne) showOfflineBanner();
     }
   }
 

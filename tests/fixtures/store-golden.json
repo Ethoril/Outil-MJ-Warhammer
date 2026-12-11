@@ -10,6 +10,7 @@
    "planFicheWriteback/0",
    "applyFicheWritebackSuccess/3",
    "applyFicheWritebackConflictChoice/4",
+   "applyFicheWritebackUndoDismissed/2",
    "removeProfile/1",
    "clearReserve/0",
    "duplicateProfile/1",
@@ -1120,6 +1121,11 @@
    {
     "label": "sweep applyFicheWritebackConflictChoice",
     "error": "TypeError: Choix « fiche » ou « outil » attendu.",
+    "state": "ecbee803cf11a619"
+   },
+   {
+    "label": "sweep applyFicheWritebackUndoDismissed",
+    "error": "TypeError: Opération d’annulation introuvable.",
     "state": "ecbee803cf11a619"
    },
    {
@@ -2740,6 +2746,7 @@
    "planFicheWriteback/0",
    "applyFicheWritebackSuccess/3",
    "applyFicheWritebackConflictChoice/4",
+   "applyFicheWritebackUndoDismissed/2",
    "removeProfile/1",
    "clearReserve/0",
    "duplicateProfile/1",
@@ -3850,6 +3857,11 @@
    {
     "label": "sweep applyFicheWritebackConflictChoice",
     "error": "TypeError: Choix « fiche » ou « outil » attendu.",
+    "state": "88b82f7ee0735fb8"
+   },
+   {
+    "label": "sweep applyFicheWritebackUndoDismissed",
+    "error": "TypeError: Opération d’annulation introuvable.",
     "state": "88b82f7ee0735fb8"
    },
    {
