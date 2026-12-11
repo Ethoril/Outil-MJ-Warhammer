@@ -1476,9 +1476,16 @@ export function finalizeDivineState(before,next){
  if(!oldRoundCheck.ok||!newRoundCheck.ok)throw ruleError('Sanction du Courroux en Rounds invalide ou divergente.');
  let roundPhases=[];
  const fromClock=before.extensions?.v5?.gameClock,toClock=next.extensions?.v5?.gameClock;
- const sceneChanged=readCombatPosition(before).sceneId!==readCombatPosition(next).sceneId;
- if([...oldRoundCheck.groups.values()].some(rows=>rows[0].layers.length)){
-  if(!sceneChanged&&stableJSON(readCombatPosition(next))!==stableJSON(toClock?.combat))throw ruleError('Courroux : Round et horloge doivent rester concordants.');
+ const posBefore=readCombatPosition(before),posNext=readCombatPosition(next);
+ const sceneChanged=posBefore.sceneId!==posNext.sceneId;
+ // Une sanction en Rounds ne lie que le flux de Rounds de sa scène d'ancrage : hors de ce flux
+ // (fin ou reprise du combat, autre scène, nouvelle rencontre), elle est ignorée au lieu de
+ // bloquer la commande. Hors flux, seul le repère scène/Round/turnIndex compte, pas l'acteur courant.
+ const flowKey=position=>stableJSON({sceneId:position.sceneId,round:position.round,turnIndex:position.turnIndex});
+ const liveLayers=[...oldRoundCheck.groups.values()].flatMap(rows=>rows[0].layers).filter(layer=>(posBefore.sceneId??'')===layer.roundAnchor.sceneId&&posBefore.round>=1);
+ const flowOngoing=!sceneChanged&&posBefore.round>=1&&posNext.round>=1;
+ if(liveLayers.length&&flowOngoing){
+  if(flowKey(posNext)!==flowKey(toClock?.combat))throw ruleError('Courroux : Round et horloge doivent rester concordants.');
   if(stableJSON(fromClock)!==stableJSON(toClock)){
    let replay;try{replay=advanceGameClock(fromClock,JSON.parse(toClock.lastEvent.payloadFingerprint));}catch{}
    if(!replay?.ok||replay.status!=='applied'||stableJSON(replay.clock)!==stableJSON(toClock))throw ruleError('Courroux : transition temporelle non attestée.');
@@ -1488,6 +1495,7 @@ export function finalizeDivineState(before,next){
  for(const [key,rows]of oldRoundCheck.groups){
   const candidates=newRoundCheck.groups.get(key);if(!candidates)continue;
   for(const layer of rows[0].layers){
+   if(!liveLayers.some(row=>row.id===layer.id)||!flowOngoing)continue;
    const current=candidates[0].layers.find(row=>row.id===layer.id);
    const expired=roundPhases.some(p=>p.phase==='endOfRound'&&p.moment==='afterEffects'&&(p.sceneId??'')===layer.roundAnchor.sceneId&&p.round===layer.roundDeadline);
    if(current?stableJSON(current)!==stableJSON(layer):!expired)throw ruleError('Courroux : la sanction exige une vraie expiration de Rounds.');

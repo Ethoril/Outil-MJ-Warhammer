@@ -165,8 +165,12 @@ export function getPrayerSLModifiers(actor,{sceneId,round}={}) {
   for(const [index,layer] of layers.entries()){
     if(layer?.type!=='prayer-sl-modifier')continue;
     if(!validLessonsModifier(layer,actor))return {ok:false,status:'requires-input',modifiers:[],needsInput:[needs(`extensions.v5.divineEffects[${index}]`,'Malus de Prière du Courroux invalide ou non sourcé.')]};
-    if(sceneId!==undefined&&(layer.roundAnchor.sceneId!==sceneId||!Number.isSafeInteger(round)||round<layer.roundAnchor.round||round>layer.expiry.round))
-      return {ok:false,status:'requires-input',modifiers:[],needsInput:[needs(`extensions.v5.divineEffects[${index}].roundAnchor`,'Repère de scène ou Round incompatible avec la durée du malus; résolution explicite requise.')]};
+    if(sceneId!==undefined){
+      // Hors de la scène d'ancrage, la sanction « Leçons divines » est ignorée : elle n'y expire pas et ne bloque aucune résolution.
+      if(layer.roundAnchor.sceneId!==sceneId)continue;
+      if(!Number.isSafeInteger(round)||round<layer.roundAnchor.round||round>layer.expiry.round)
+        return {ok:false,status:'requires-input',modifiers:[],needsInput:[needs(`extensions.v5.divineEffects[${index}].roundAnchor`,'Repère de scène ou Round incompatible avec la durée du malus; résolution explicite requise.')]};
+    }
     modifiers.push({id:layer.id,label:'Courroux « Leçons divines » : malus à Prière',amount:layer.amount,ruleId:layer.ruleId,effectId:layer.id});
   }
   if(modifiers.length>1)return {ok:false,status:'requires-input',modifiers:[],needsInput:[needs('extensions.v5.divineEffects','Plusieurs sanctions « Leçons divines » actives : cumul non défini par la source.')]};
