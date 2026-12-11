@@ -17,6 +17,9 @@ const METHODS = {
 export function recoveryMethodsFor(condition) {
   const key = String(condition.key || condition.name || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[ -]+/g,'-');
   const silk = key === 'enchevetre' && condition.source?.ability === 'cliff-spider-lasso' ? [['cut-silk','Soie coupée (frappe tranchante de plus de 5 dégâts)']] : [];
+  // Filet d’Amyntok (lockConditions 'until-recovery', recoveryStat 'Int') : pour ce Sonné, le noyau exige la méthode
+  // « intelligence » ; le menu doit la proposer, sinon aucune méthode offerte ne passe.
+  if (key === 'sonne' && condition.recoveryStat === 'Int') return [['intelligence','Test d’Intelligence'], ...silk, ['fortune','Dépense d’un point de Chance']];
   return METHODS[key] ? [...METHODS[key], ...silk, ['fortune','Dépense d’un point de Chance']] : [];
 }
 

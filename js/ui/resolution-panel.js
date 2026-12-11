@@ -342,11 +342,15 @@ export function dodgeOptionValue(options = []) {
     || options.find(option => option.value === 'Ag')?.value || null;
 }
 
-/** Défense proposée d'office : le premier jet de type défense, sinon la CC. Contre un défenseur Bestial (`dodgeOnly`), l'Esquive si la cible l'a. */
-export function defaultDefenseValue(options, { dodgeOnly = false } = {}) {
+/** Défense proposée d'office : le premier jet de type défense, sinon la CC. Contre un défenseur Bestial (`dodgeOnly`), l'Esquive si la cible l'a. Avec `preferMeleeWeapon` (Riposte/Champion : la riposte inflige les dégâts de l'arme utilisée en défense), une arme de mêlée prioritaire sur la CC. */
+export function defaultDefenseValue(options, { dodgeOnly = false, preferMeleeWeapon = false } = {}) {
   if (dodgeOnly) {
     const dodge = options.find(option => option.extensions?.fiche?.skillId === DODGE_SKILL_ID);
     if (dodge) return dodge.value;
+  }
+  if (preferMeleeWeapon) {
+    const meleeWeapon = options.find(option => option.group === 'jets' && option.v5?.kind === 'melee' && (option.damage !== undefined || option.damageFormula !== undefined));
+    if (meleeWeapon) return meleeWeapon.value;
   }
   return options.find(option => option.group === 'jets' && option.type === 'defense')?.value || 'CC';
 }
@@ -1014,6 +1018,10 @@ export function renderResolutionPanel(options) {
           const defenseSocial=renderDivineSocialFacts(target,draft,handlers,{defending:true});
           if(defenseSocial)v5.append(defenseSocial);
         }
+      }else if(target&&defense?.option?.attr==='Soc'){
+        // En attaque, le défenseur peut défendre sur une compétence sociale (Soc) : les faits divins du défenseur restent exigibles.
+        const defenseSocial=renderDivineSocialFacts(target,draft,handlers,{defending:true});
+        if(defenseSocial)v5.append(defenseSocial);
       }
       if((actor?.extensions?.v5?.spellEffects || []).some(e=>e.magicTalentId==='talent-mind-over-body')){
         const label=node('label','workspace-type','Pénalité de Blessures Critiques (DR négatifs, hors autre modificateur)');

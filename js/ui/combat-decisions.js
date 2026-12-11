@@ -123,7 +123,8 @@ export const pendingDecisionCount = () => lastCount;
 
 /** Les décisions en attente, dans l'ordre du relevé puis de l'ordre du round. */
 export function collectDecisions(context = {}, store = {}) {
-  const people = (Array.isArray(context.participants) ? context.participants : []).filter(isActive);
+  // Les combattants du banc gardent leurs décisions visibles : partis de la case « À décider », elles n'auraient plus aucun accès.
+  const people = (Array.isArray(context.participants) ? context.participants : []).filter(row => !row?.zone || row.zone === 'active' || row.zone === 'bench');
   const entries = [];
   const push = entry => { if (entry && KNOWN.has(entry.kind) && !entries.some(row => row.id === entry.id) && !context.dismissed?.has?.(entry.id)) entries.push({ participantId: null, ...entry }); };
   const suddenDeathEnabled = safe(() => store.isSuddenDeathEnabled?.() === true, false);

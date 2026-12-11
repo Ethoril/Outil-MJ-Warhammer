@@ -3,6 +3,8 @@ import {createV5CorruptionPanel} from './v5-corruption-panel.js';
 import {createV5BrokenEscapePanel,isBrokenActor} from './v5-broken-escape-panel.js';
 import {beastFormRestriction} from '../core/v5-magic-arbitrations.js';
 import { magicActionsFor } from '../core/creature-magic.js';
+import { creatureMagicTraits } from '../core/creature-magic-traits.js';
+import { hasV5Talent } from '../core/v5-talent-registry.js';
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { familiarOfOf, FAMILIAR_HEALING_SOURCES } from '../core/familiars.js';
 import { canRide, linkedMountOf, mountCandidates, mountLabel, mountOfOf, declaredMountOf, mountAbsentOf } from '../core/mounts.js';
@@ -393,7 +395,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   function defenseChoice(target, type) {
     const options = defenseOptions(target, actorActions(target), { includeEndurance: type === 'opposition' });
     const wanted = state.resolution.defenseStat;
-    const option = options.find(item => item.value === wanted) || options.find(item => item.value === defaultDefenseValue(options, { dodgeOnly: psychologyTraits(target).some(trait => trait.key === 'bestial') }));
+    const option = options.find(item => item.value === wanted) || options.find(item => item.value === defaultDefenseValue(options, { dodgeOnly: psychologyTraits(target).some(trait => trait.key === 'bestial'), preferMeleeWeapon: hasV5Talent(target, 'talent-riposte') || creatureMagicTraits(target).some(trait => trait.key === 'champion') }));
     return { options, value: option.value, option };
   }
 
@@ -3484,6 +3486,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   }
   function revealDecision(entry) {
     const root = refs.play;
+    // Un panneau central (Prière/Corruption) ou le formulaire de désengagement masque la zone de résolution :
+    // on le referme pour que la décision soit atteignable (audit 3.10).
+    if (state.centerPanel || state.disengage) { state.centerPanel = null; state.disengage = null; render(); }
     const target = decisionRevealTarget(entry);
     if (target.via === 'initiative') {
       const board = root.querySelector(target.selector);

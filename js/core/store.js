@@ -1334,6 +1334,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     const scene = draft.activeScene || {}, v5 = { ...(scene.extensions?.v5 || {}) };
     const resolution = draft.extensions?.v5?.combatInitiativeInitialized === true ? draft.extensions.v5.combatInitiativeResolution : null;
     if (resolution) v5.combatInitiativeResolution = cloneValue(resolution); else delete v5.combatInitiativeResolution;
+    // Le tour avancé est rangé dans la scène : il ne doit pas décaler une autre scène au même Round.
+    const advancedTurn = draft.extensions?.v5?.advancedTurn;
+    if (advancedTurn) v5.advancedTurn = cloneValue(advancedTurn); else delete v5.advancedTurn;
     return { ...(scene.extensions || {}), v5 };
   }
 
@@ -2167,7 +2170,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           const draft = initial;
           let participants = (draft.combat?.participants || []).map(item => item.id === id ? momentumAfterChange(item, assertMiscastConditionsKept(item, { ...item, ...capturedPatch, ...pickBaseLayers(item, capturedPatch) })) : item);
           if (capturedPatch.zone === 'bench') participants = withoutEngagements({ participants: dismountLinkedRiders(participants.map(item => item.id === id ? clearMountedRelation(item) : item), id) }, id).participants;
-          return { ...draft, combat: { ...draft.combat, participants } };
+          // L’acteur courant envoyé au banc rend la main à l’actif suivant.
+          let currentActorId = draft.combat?.currentActorId;
+          if (capturedPatch.zone === 'bench' && currentActorId === id) currentActorId = removeFromCombat({ participants, order: draft.combat?.order || [], currentActorId, participantId: id }).currentActorId;
+          return { ...draft, combat: { ...draft.combat, participants, currentActorId } };
         });
       }
       assertEditRevision(expectedLocalRevision, localRevision);
@@ -2182,6 +2188,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           markDirty(`combat/participants/${key}`, linkedRider);
         });
         unlinkEngagementsInMap(combat.participants, id, markDirty, p);
+      }
+      // L’acteur courant envoyé au banc rend la main à l’actif suivant.
+      if (patch.zone === 'bench' && combat.currentActorId === id) {
+        combat.currentActorId = removeFromCombat({ participants: Array.from(combat.participants.values()), order: combat.order, currentActorId: combat.currentActorId, participantId: id }).currentActorId;
       }
       markDirty(`combat/participants/${id}`, p);
       save();
@@ -2927,7 +2937,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         const position = beforeId && target.includes(beforeId) ? target.indexOf(beforeId)
           : (zone === 'active' && beforeId === null && automatic ? initiativeIndex(target, id, participants) : target.length);
         target.splice(position, 0, id);
-        const next={ ...draft, combat: { ...draft.combat, participants, order: [...active, ...bench], orderMode: zone === 'active' && beforeId !== null ? ORDER_MODES.MANUAL : orderMode } };
+        // L’acteur courant envoyé au banc rend la main à l’actif suivant (calcul sur l’ordre d’origine, comme au retrait).
+        let currentActorId = draft.combat?.currentActorId;
+        if (zone === 'bench' && currentActorId === id) currentActorId = removeFromCombat({ participants, order: draft.combat?.order || [], currentActorId, participantId: id }).currentActorId;
+        const next={ ...draft, combat: { ...draft.combat, participants, order: [...active, ...bench], orderMode: zone === 'active' && beforeId !== null ? ORDER_MODES.MANUAL : orderMode, currentActorId } };
         if(zone==='active'&&draft.extensions?.v5?.combatInitiativeInitialized)registerNewV5Participants(draft,next);
         return next;
       });
@@ -2950,6 +2963,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if (beforeId && targetArr.includes(beforeId)) targetArr.splice(targetArr.indexOf(beforeId), 0, id);
       else if (zone === 'active' && beforeId === null && orderMode !== ORDER_MODES.MANUAL) targetArr.splice(initiativeIndex(targetArr, id, Array.from(combat.participants.values())), 0, id);
       else targetArr.push(id);
+      // L’acteur courant envoyé au banc rend la main à l’actif suivant (calcul sur l’ordre d’origine, comme au retrait).
+      if (zone === 'bench' && combat.currentActorId === id) {
+        combat.currentActorId = removeFromCombat({ participants: Array.from(combat.participants.values()), order: combat.order, currentActorId: combat.currentActorId, participantId: id }).currentActorId;
+      }
       combat.order = [...activeOrder, ...benchOrder];
       markDirty(`combat/participants/${id}`, p);
       markDirty('combat/meta', { round: combat.round, currentActorId: combat.currentActorId, order: combat.order, orderMode });
@@ -4419,13 +4436,21 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     },
     suspendActiveScene() {
       if (!activeScene) throw new Error('Aucune scène active');
-      return api.executeCommand('suspend-scene', draft => ({
-        ...closeV5ReactionOpportunities(draft), activeScene: null,
-        extensions: withoutCombatInitiativeResolution(draft.extensions),
-        suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)), extensions: sceneInitiativeProof(draft) })],
-        combat: { ...draft.combat, round: 0, currentActorId: null, order: [], participants: [] },
-        encounters: (draft.encounters || []).map(item => item.id === draft.activeScene.encounterId ? { ...item, status: 'suspended' } : item)
-      }));
+      return api.executeCommand('suspend-scene', draft => {
+        // Les opportunités de réaction fermées et le tour avancé rangé dans la scène priment sur l'enveloppe d'origine.
+        const closed = closeV5ReactionOpportunities(draft);
+        const extensions = withoutCombatInitiativeResolution(closed.extensions);
+        if (extensions.v5 && 'advancedTurn' in extensions.v5) {
+          const { advancedTurn, ...v5SansTourAvance } = extensions.v5;
+          extensions.v5 = v5SansTourAvance;
+        }
+        return {
+          ...closed, activeScene: null, extensions,
+          suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)), extensions: sceneInitiativeProof(draft) })],
+          combat: { ...draft.combat, round: 0, currentActorId: null, order: [], participants: [] },
+          encounters: (draft.encounters || []).map(item => item.id === draft.activeScene.encounterId ? { ...item, status: 'suspended' } : item)
+        };
+      });
     },
     /**
      * Ferme une scène dont la rencontre n'existe plus — le seul chemin qui relâche une scène sans
@@ -4466,9 +4491,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const scene = suspendedScenes.find(item => item.id === id);
       if (!scene) throw new Error('Scène suspendue introuvable');
       return api.executeCommand('resume-scene', draft => {
-        const v5={...(draft.extensions?.v5||{})},proof=scene.extensions?.v5?.combatInitiativeResolution;
+        const v5={...(draft.extensions?.v5||{})},proof=scene.extensions?.v5?.combatInitiativeResolution,sceneAdvancedTurn=scene.extensions?.v5?.advancedTurn;
         if(scene.extensions?.v5?.combatScopeId)v5.combatScopeId=scene.extensions.v5.combatScopeId;
         else delete v5.combatScopeId;
+        if(sceneAdvancedTurn)v5.advancedTurn=cloneValue(sceneAdvancedTurn);
+        else delete v5.advancedTurn;
         if(proof){
           v5.combatInitiativeInitialized=true;
           v5.combatInitiativeResolution=proof;
