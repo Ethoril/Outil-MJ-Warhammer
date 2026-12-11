@@ -10,6 +10,15 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.5 — Bouton « Rechercher une mise à jour » (publiée le 11/12/2026)
+
+Demande du MJ du 11/12/2026 : un bouton pour chercher les mises à jour, comme dans la version mobile des fiches (`js/mobile/pwa.js` du dépôt ennemi-interieur-wfrp4). Carte publiée avant l'outil, même bouton au pied du panneau MJ.
+
+- `js/ui/recherche-mise-a-jour.js` : `registration.update()` du service worker partagé, attente de la fin du téléchargement (60 s au plus), puis « Aucune mise à jour disponible », « Mise à jour disponible », téléchargement en cours ou interrompu, ou « impossible hors connexion » ; en local, sans service worker, « indisponible ».
+- Warhammer : bouton dans le groupe « À propos » du menu ; une mise à jour trouvée affiche la toast « Actualiser » existante, avec sa garde de sauvegarde locale.
+- Cthulhu, Imperium et L'Ombre : bouton dans le menu « Fichiers », avec « Actualiser » ; refusé quand la séance est « Sans sauvegarde » ou en « Sauvegarde impossible » ; un téléchargement fini plus tard est proposé à l'annonce `wfrp-update-ready`.
+- Tests : `tests/unit/ui/recherche-mise-a-jour.test.mjs` (15), 6 mutations vues rouges ; délégué à Mistral Large 4, contre-vérifié.
+
 ## 4.6.4 — Initiative gardée après reprise de scène (publiée le 11/12/2026)
 
 Signalement du MJ du 11/12/2026 : Elysia ajoutée à un combat, combat lancé sans qu'on demande son initiative. Choix du MJ : corriger et ajouter un filet au démarrage.
