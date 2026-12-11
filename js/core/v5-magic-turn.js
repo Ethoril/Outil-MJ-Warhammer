@@ -547,7 +547,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       const roll = data[key('location')];
       if (needsLocation && (!Number.isInteger(roll) || roll<1 || roll>100)) { ask('location','d100','localisation (d100)'); continue; }
       const damage = resolveSpellDamage({caster,target,formula:String(formula),spell:{...damageSpec,location:damageSpec.location},roll:needsLocation?reverseV5Roll(roll):undefined,extraDamage:(damageSpec.magicMissile?Number(spec.damageBonus)||0:0)+(spec.damageEscalation?Math.max(0,round-effect.appliedAtRound)*spec.damageEscalation:0),ignoreAp:damageSpec.ignoreAp,ignoreMetalAp:effect.domain==='heavens',sl:spec.castingSl});
-      const wardCount=wardDiceCount(target.extensions?.v5 || {}), wardRolls=Array.from({length:wardCount},(_,i)=>data[key('ward'+i)]);
+      const wardCount=wardDiceCount(target), wardRolls=Array.from({length:wardCount},(_,i)=>data[key('ward'+i)]);
       const declared={...spec.attackNature,...damageSpec.attackNature,...Object.fromEntries(Object.entries(data).filter(([name,value])=>name.startsWith(key('nature:'))&&typeof value==='boolean').map(([name,value])=>[name.slice(key('nature:').length),value]))};
       const calmDie=data[key('protectionCalm')],calmSkill=(target.skills || []).find(s=>/calme|cool/i.test(s.name || ''));
       const nature=attackNature({magical:true,spell:true,ranged:true,fire:effect.domain==='fire',declared});

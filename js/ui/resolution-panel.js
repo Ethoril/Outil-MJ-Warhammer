@@ -1010,7 +1010,7 @@ export function renderResolutionPanel(options) {
         v5.append(label);
       }
       {
-        const dice=wardDiceCount(target?.extensions?.v5,{...attackBase,...draft.v5Context?.attackNature});
+        const dice=wardDiceCount(target,{...attackBase,...draft.v5Context?.attackNature});
         for(let k=0;k<dice;k++){
           const text=dice>1?`Protection magique ${k+1}/${dice} (Bénédiction de Lileath) : résultat du d10`:'Protection magique : résultat du d10';
           const label=node('label','workspace-type',text);
