@@ -157,6 +157,13 @@ export function openV5EffectInputDialog({ pending, submit, getCurrentRevision, g
           wrapper.append(select);readers.push(()=>{const values=[...select.selectedOptions].map(o=>o.value);if(!values.length || values.includes('none')&&values.length>1)throw userError('Sélectionnez les destinataires ou « Aucune cible traversée ».');setValue(request,values.includes('none')?[]:values);});
         } else if(kind==='wards'){
           const input=document.createElement('input');input.type='text';input.setAttribute('aria-label',request.label);input.value=getValue(request) ?? '';wrapper.append(input);readers.push(()=>{if(!/^\s*(?:10|[1-9])(?:\s+(?:10|[1-9]))*\s*$/.test(input.value))throw userError('Un d10 par Protection, séparé par des espaces.');const dice=input.value.trim().split(/\s+/).map(Number);setValue(request,dice.length===1?dice[0]:dice);});
+        } else if(kind==='critical') {
+          // Critique hors feu à régénérer (Régénération sur un 10) : liste des Blessures Critiques du participant, plus « Aucun ».
+          const select=el('select');select.id=id;select.setAttribute('aria-label',request.label);
+          select.append(new Option('Choisir…',''));
+          for(const [optionValue,optionText] of request.options || [])select.append(new Option(optionText,optionValue));
+          select.value=value ?? '';wrapper.append(select);
+          readers.push(()=>{if(!select.value)throw userError(`Choisissez le Critique hors feu : ${request.label}.`);setValue(request,select.value);});
         } else if(kind==='manual') {
           manual=true;wrapper.append(el('p','Corrigez cette donnée dans la fiche, puis recalculez. Aucun effet n’a encore été enregistré.','workspace-muted'));
         } else if(kind==='boolean'||kind==='moment') {
