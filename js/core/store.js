@@ -158,7 +158,7 @@ import { deriveReminders, pendingReminders, resolveReminder } from './reminders.
 import { createScene, createIntention, createSceneEvent, createSceneClock, proposeSceneEvent, newlyProposedSceneEvents, resolveSceneEvent, applySceneEvent, advanceSceneClock } from './scene-events.js';
 import { sharedState, sameSharedState } from './sync-protocol.js';
 import { applyFicheSync as applyFicheSyncToDraft, planMountSync } from './fiche-sync.js';
-import { planFicheWriteback, applyWritebackSuccess, applyConflictChoice, rememberAftermathOwners } from './fiche-writeback.js';
+import { planFicheWriteback, applyWritebackSuccess, applyConflictChoice, applyUndoDismissed, rememberAftermathOwners } from './fiche-writeback.js';
 import { convertLegacyV4Profile } from './v5-legacy-conversion.js';
 import { planMountedFall, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { declaredMountOf, linkDeclaredMounts, mountProfileId, buildMountProfile, planMountToggle, applyMountToggle, mountAbsentOf, linkedMountOf } from './mounts.js';
@@ -2017,6 +2017,15 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         next.log = [{ id: uid(), ts: Date.now(), kind: 'management', text: `Conflit sur la fiche ${charId} (${key}) : ${choice === 'fiche' ? 'valeur de la fiche gardée' : 'valeur de l’outil imposée'}.` }, ...(next.log || [])].slice(0, 300);
         return next;
       }, { externalBoundary: { reason: 'fiche-writeback-conflict', charId } });
+    },
+    /** Annulation clôturée sans envoi par le MJ (« Garder la fiche » sur tous les champs en conflit, audit 2.7). */
+    applyFicheWritebackUndoDismissed(charId, undoOf) {
+      if (!canMutate()) return false;
+      return api.executeCommand('fiche-writeback-undo-dismissed', draft => {
+        const next = applyUndoDismissed(draft, charId, undoOf);
+        next.log = [{ id: uid(), ts: Date.now(), kind: 'management', text: `Annulation de la fiche ${charId} clôturée sans envoi : la fiche garde ses valeurs (opération ${undoOf}).` }, ...(next.log || [])].slice(0, 300);
+        return next;
+      }, { externalBoundary: { reason: 'fiche-writeback-undo-dismissed', charId } });
     },
     removeProfile(id) {
       if (!canMutate()) return false;
