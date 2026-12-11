@@ -256,9 +256,15 @@ export function buildDivineForm(contract, { actor, targets = [], participants = 
   }
   if (descr.weapon) {
     const { weaponClass, owner, options } = descr.weapon;
-    effectFields.push({ id: 'weapon', anchor: 'weapon', scope: 'global', kind: 'select', path: ['weaponId'], label: owner === 'target' ? 'Arme maniée par la cible' : 'Arme maniée par le prêtre',
-      options: [['', options.length ? 'Choisir une arme' : 'Aucune arme dans la fiche'], ...options.map(row => [row.id, row.label])], empty: !options.length,
-      help: withSource(`Arme de l’équipement de la fiche qui reçoit le bonus${weaponClass ? ` (attendu : ${weaponClass})` : ''}.`, contract) });
+    // Cas 1.22 : aucune arme dans la fiche -> saisie libre de l’arbitre (le noyau accepte tout texte
+    // comme facts.weapon.equipmentId) au lieu d’un select désactivé « Aucune arme dans la fiche ».
+    const noWeaponListed = !options.length;
+    effectFields.push({ id: 'weapon', anchor: 'weapon', scope: 'global', kind: noWeaponListed ? 'text' : 'select', path: ['weaponId'],
+      label: (owner === 'target' ? 'Arme maniée par la cible' : 'Arme maniée par le prêtre') + (noWeaponListed ? ' (aucune arme dans la fiche : désignation libre du MJ)' : ''),
+      ...(noWeaponListed ? {} : { options: [['', 'Choisir une arme'], ...options.map(row => [row.id, row.label])], empty: false }),
+      help: withSource(noWeaponListed
+        ? 'Aucune arme déclarée dans la fiche : désignez librement l’arme concernée (MJ).'
+        : `Arme de l’équipement de la fiche qui reçoit le bonus${weaponClass ? ` (attendu : ${weaponClass})` : ''}.`, contract) });
     effectFields.push({ id: 'weaponClass', anchor: 'weaponClass', scope: 'global', kind: 'check', path: ['weaponClassConfirmed'],
       label: `L’arme est bien de la classe attendue${weaponClass ? ` (${weaponClass})` : ''}`,
       help: withSource('Confirmation du MJ ; elle n’est jamais bloquante et est conservée dans le reçu.', contract) });
