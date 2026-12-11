@@ -18,7 +18,7 @@ export function refreshMapDistance() { if (mapDistanceRefresh) mapDistanceRefres
 // Paire tireur→cible déjà préremplie dans ce round : si le MJ efface la bande, on ne la remet pas.
 const mapRangePrefilled = new Set();
 const SHOT_RANGE_LABELS = { 'point-blank': 'Bout portant', short: 'Courte', medium: 'Moyenne', long: 'Longue', extreme: 'Extrême' };
-import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic } from '../core/v5-combat-rules.js';
+import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic, isPrintedFinalSkill } from '../core/v5-combat-rules.js';
 import { naturalCombatTraits, naturalAttackNeedsSize } from '../core/creature-combat.js';
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { planBestiaryProfileAbilities } from '../core/creature-abilities.js';
@@ -782,7 +782,7 @@ export function renderResolutionPanel(options) {
       const skillId=action.extensions?.fiche?.skillId||draft.v5Context?.skillId;
       const referenceSkill=getReferenceCatalogue().skills.find(row=>row.id===skillId);
       const fichaSkill=(actor?.skills||actor?.ficheSnapshot?.skills||[]).find(row=>row.id===skillId);
-      if(referenceSkill?.basic===false&&(!fichaSkill||fichaSkill.advances==null)){
+      if(referenceSkill?.basic===false&&!isPrintedFinalSkill(actor,fichaSkill)&&(!fichaSkill||fichaSkill.advances==null)){
         const current=draft.v5Context||{},label=node('label','workspace-type','Augmentations de cette compétence avancée (MJ, si la fiche ne les fournit pas)'),input=document.createElement('input');
         input.type='number';
         input.min='0';

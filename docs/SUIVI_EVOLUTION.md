@@ -10,6 +10,13 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.3 — Compétences avancées des PNJ sans augmentations (prête, à publier)
+
+Signalement du MJ du 11/12/2026 : défense de Dieter Schmiedehammer (L28 p.116) en Corps à corps (Deux mains) 93 bloquée par « Les augmentations de cette compétence avancée ne sont pas renseignées », sans case pour les saisir (elle n'existe que pour l'attaquant). Règle du MJ : un profil de PNJ affiche les valeurs finales.
+
+- Une compétence d'un profil imprimé (pas de fiche importée, valeur finale, aucune augmentation) est tenue pour possédée : ni blocage ni case de saisie. Les PJ (fiche Firebase) gardent le contrôle « au moins une augmentation ».
+- Test : `tests/unit/combat/pnj-augmentations.test.mjs` (défense et Test de Dieter, rouges avant la correction).
+
 ## 4.6.2 — « Retirer du suivi » dans la fiche Campagne (publiée le 10/12/2026)
 
 Demande du MJ du 10/12/2026 : sortir du suivi un personnage soigné. Choix du MJ : le retirer des personnages suivis.

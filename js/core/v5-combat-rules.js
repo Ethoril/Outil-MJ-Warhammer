@@ -40,6 +40,14 @@ export const V5_COMBAT_RULE_VERSION = 'v5-combat-2026-10-09.24.6';
 export const isFrightened = actor => !(actor.states||[]).some(s=>s.key==='frenzy'&&sourceActive(s))&&(actor.states||[]).some(s=>s.restriction==='cannotGainMomentum'&&sourceActive(s));
 export const loseMomentumUnderFear = actor => hasMomentum(actor)&&isFrightened(actor)?withMomentum(actor,false):actor;
 /** Only a new instance counts: Prone, Surprised and Unconscious do not stack. */
+/**
+ * Compétence d'un profil imprimé (PNJ, bestiaire) : valeur finale sans augmentations ni fiche.
+ * Sa présence sur le profil prouve qu'elle est possédée ; on ne demande jamais ses augmentations au MJ.
+ */
+export function isPrintedFinalSkill(actor,row){
+  return Boolean(row)&&!actor?.ficheSnapshot&&(row.advances===undefined||row.advances===null)&&Number.isFinite(Number(row.total))&&row.total!==null&&row.total!=='';
+}
+
 export function acquiredConditionInstances(actor, proposed = []) {
   const existing = conditionLevels(actor);
   const unique = new Set(['aterre', 'souille', 'surpris', 'inconscient']);
@@ -221,7 +229,7 @@ export function buildCombatTest(normalized, role = 'actor') {
   const referenceSkill=skill||fichaSkill;
   const advancedAdvances=settings.context?.advancedSkillAdvances??fichaSkill?.advances;
   const importedSkillAction=action.extensions?.fiche?.bindingVersion===1&&Boolean(actor?.ficheSnapshot);
-  const hasSkillProgressContract=Boolean(fichaSkill||importedSkillAction||Object.hasOwn(settings.context||{},'advancedSkillAdvances'));
+  const hasSkillProgressContract=Boolean((fichaSkill&&!isPrintedFinalSkill(actor,fichaSkill))||importedSkillAction||Object.hasOwn(settings.context||{},'advancedSkillAdvances'));
   if(!['attack','attaque'].includes(String(action.type||'').toLowerCase())&&referenceSkill?.basic===false&&hasSkillProgressContract&&(advancedAdvances===undefined||advancedAdvances===null||advancedAdvances===''||!Number.isFinite(Number(advancedAdvances))||Number(advancedAdvances)<1))
     unresolved.push(advancedAdvances===0||Number(advancedAdvances)===0?'Cette compétence avancée ne peut pas être testée sans au moins une augmentation.':'Les augmentations de cette compétence avancée ne sont pas renseignées : le MJ doit les confirmer avant le Test.');
   const familiar=(normalized.v5State?.participants || []).find(p=>p.id===settings.context?.magicAssistantId);
