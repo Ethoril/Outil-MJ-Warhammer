@@ -10,6 +10,17 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.6 — Synchro après conflit, premiers blocages de l'audit (à publier)
+
+Demande du MJ du 11/12/2026 : publier le correctif de synchro, les trois correctifs des autres jeux et le premier jeu de corrections de l'audit des blocages Warhammer, validé par GPT.
+
+- Synchro : un conflit tranché (« Garder local » ou « Prendre distant ») remet la session prête ; plus de faux conflit au rechargement.
+- Cthulhu : « Rendre les coups » refusé avec un message quand la cible n'a pas d'arme de mêlée (le panneau ne plante plus).
+- L'Ombre : bouton « Retirer » sur chaque affliction de la ligne du participant.
+- Imperium : avant le round 1, une critique à traiter affiche « à traiter au round 1 » au lieu d'un bouton sans effet.
+- Warhammer, audit des blocages (cas 1.1, 1.8, 1.9, 1.15, 1.16 de `AUDIT_BLOCAGES_WARHAMMER_BROUILLON.md`) : d10 de Protection demandé pour une Protection de Trait (Protection X+, Démoniaque), seule ou cumulée à un sort, sans boucle en fin de tour ; champ d10 pour Souffle et Inscription (acide) ; une créature « Lanceur de sorts » dissipe comme elle incante, avec ses modificateurs sur la Force, et la question de séquelle est posée ; un 10 de Régénération propose les Critiques hors feu et guérit le Critique choisi avec ses États ; un Test secondaire interdit en fin de tour devient un échec d'office journalisé, sans consommer Obstiné.
+- Tests : `tests/unit/audit-blocages/` (1-1, 1-8, 1-9, 1-15, 1-16), chacun rouge sur 4.6.4 ; tests et correctifs par Mistral Large 4, contre-vérification et corrections par GPT, vérification par Claude.
+
 ## 4.6.5 — Bouton « Rechercher une mise à jour » (publiée le 11/12/2026)
 
 Demande du MJ du 11/12/2026 : un bouton pour chercher les mises à jour, comme dans la version mobile des fiches (`js/mobile/pwa.js` du dépôt ennemi-interieur-wfrp4). Carte publiée avant l'outil, même bouton au pied du panneau MJ.
