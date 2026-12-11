@@ -4,6 +4,7 @@ import { renderObstinateChoice, renderSourceDetail } from './test-questions.js';
 import {spellObjectChoices} from '../core/equipment.js';
 import {CAMP_LABELS,participantCamp} from '../core/encounters.js';
 import {getAllDivineContracts} from '../core/v5-divine-store.js';
+import {creaturePrayerBase} from '../core/creature-magic-traits.js';
 import {divineSinPolicy,actorDivineCults} from '../core/v5-divine-engine.js';
 import {prayerChoices} from '../core/magic-lists.js';
 import {defaultFirstMorningAt} from '../core/v5-game-time.js';
@@ -150,6 +151,17 @@ export function wrathDecisionOf(actor,preview){
  const sin=Number(preview.wrath.sinAtTest);
  return {id:'courroux:'+actor.id,kind:'courroux',participantId:actor.id,titre:actor.name+' · Courroux divin déclenché'+(sin>0?' (+'+(10*sin)+' au résultat)':'')+' : jet à saisir',options:[{key:'open',label:'Saisir le Courroux'}]};
 }
+/**
+ * Ancres de Rounds valides pour un Courroux déclenché hors combat : uniquement les vraies scènes du Store (active puis
+ * suspendues), identifiées par leur `scene.id` — jamais de texte libre, sinon la sanction ancrée ne correspond à aucune
+ * scène réelle et bloque le Tour quand le combat démarre ailleurs.
+ */
+export function wrathAnchorSceneOptions(Store){
+ const scenes=[Store.getActiveScene?.(),...(Store.listSuspendedScenes?.()||[])].filter(scene=>scene&&typeof scene.id==='string'&&scene.id);
+ const seen=new Set(),rows=[['','Choisir une scène…']];
+ for(const scene of scenes){if(seen.has(scene.id))continue;seen.add(scene.id);rows.push([scene.id,scene.title||scene.name||scene.id]);}
+ return rows;
+}
 export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
  const forcedActors=new Set();
  let state={actorId:null,open:false,cult:'',targetIds:[],form:emptyDivineForm(),lastReceipt:null,choices:{range:0,targets:0,duration:0,effect:0}};
@@ -270,6 +282,13 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
    const name=skill.name||skill.nom||skill.id,wrap=node('label','workspace-type workspace-recipient-check'),input=node('input');input.type='checkbox';input.checked=(state[key]||[]).includes(skill.id);input.disabled=skill.status!=='resolved'||!skill.id;input.setAttribute('aria-label','Sanctionner '+name);input.dataset.focusKey='divine-'+key+'-'+skill.id;
    input.addEventListener('change',()=>{const ids=new Set(state[key]||[]);if(input.checked)ids.add(skill.id);else ids.delete(skill.id);state[key]=[...ids];if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,state[key]);});wrap.append(input,document.createTextNode(name+(skill.status!=='resolved'?' · à résoudre':'')));container.append(wrap);
   }
+  // Créature Béni/Miracles sans compétence résolue : sa Prière (base Sociabilité+10) reste sanctionnable (une case cochable).
+  if(!(actor.skills||[]).some(skill=>skill.status==='resolved'&&skill.id)&&creaturePrayerBase(actor)!==null){
+   const wrap=node('label','workspace-type workspace-recipient-check'),input=node('input');input.type='checkbox';input.checked=(state[key]||[]).includes('skill-50_72_69_e8_72_65-base');
+   input.setAttribute('aria-label','Sanctionner Prière');input.dataset.focusKey='divine-'+key+'-skill-50_72_69_e8_72_65-base';
+   input.addEventListener('change',()=>{const ids=new Set(state[key]||[]);if(input.checked)ids.add('skill-50_72_69_e8_72_65-base');else ids.delete('skill-50_72_69_e8_72_65-base');state[key]=[...ids];if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,state[key]);});
+   wrap.append(input,document.createTextNode('Prière · base Sociabilité+10 (Béni/Miracles)'));container.append(wrap);
+  }
   field(container,'Jet de durée du malus (d10)',duration,{min:1,max:10});
   if(preview.value)container.append(node('p','workspace-muted','−1 DR : '+preview.skills.map(row=>row.name).join(', ')+' · '+preview.value+(preview.unit==='hours'?' heure(s)':' jour(s)')+' à partir de l’application. Source L06 p.218.'));
  }
@@ -280,7 +299,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
   const changed=(key,value)=>{state[key]=value;if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,value);};
   field(container,'Jet de durée du Courroux ('+(preview.dice||1)+'d10)',duration,{min:preview.dice||1,max:10*(preview.dice||1)});
   container.append(node('p','workspace-muted','Le Round en cours compte comme le premier de la sanction.'));
-  if(!Store.getCombat().round){field(container,'Scène d’ancrage de la sanction',scene,{type:'text'});field(container,'Round d’ancrage de la sanction',round,{min:1});}
+  if(!Store.getCombat().round){select(container,'Scène d’ancrage de la sanction',state[scene]||'',wrathAnchorSceneOptions(Store),value=>changed(scene,value),scene);field(container,'Round d’ancrage de la sanction',round,{min:1});}
   if(preview.mode==='forced')container.append(node('p','workspace-muted','La Prière due occupe l’Action du Tour : la Prière déclencheuse compte si l’Action du Tour était libre, sinon l’obligation commence au Tour suivant.'));
   if(preview.rounds)container.append(node('p','workspace-muted',preview.rounds+' Round(s) ; expiration après les effets du Round '+preview.roundDeadline+'.'));
  }
