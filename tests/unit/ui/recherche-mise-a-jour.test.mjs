@@ -219,3 +219,23 @@ test('jeux : « Actualiser » est refusé quand la séance n’est pas sauvegard
     Object.defineProperty(globalThis, 'navigator', { value: avant, configurable: true });
   }
 });
+
+test('jeux : une mise à jour finie après l’attente est proposée à l’annonce « wfrp-update-ready »', async () => {
+  const { brancherMiseAJourJeu } = await import('../../../js/ui/recherche-mise-a-jour.js');
+  const els = { 'btn-maj-recherche': element(), 'maj-statut': element(), 'btn-maj-appliquer': element() };
+  const avant = globalThis.navigator;
+  const nav = navigateur({ registration: { waiting: null } });
+  Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true });
+  try {
+    brancherMiseAJourJeu({ getElementById: id => els[id] ?? null });
+    const ecoute = nav.ecouteurs.find(e => e.type === 'message');
+    assert.ok(ecoute, 'écoute les messages du service worker');
+    ecoute.fn({ data: { type: 'autre' } });
+    assert.equal(els['btn-maj-appliquer'].hidden, true);
+    ecoute.fn({ data: { type: 'wfrp-update-ready' } });
+    assert.equal(els['btn-maj-appliquer'].hidden, false);
+    assert.equal(els['maj-statut'].textContent, 'Mise à jour disponible.');
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', { value: avant, configurable: true });
+  }
+});

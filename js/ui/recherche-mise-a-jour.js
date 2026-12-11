@@ -150,6 +150,13 @@ export function brancherMiseAJourJeu(documentRef = globalThis.document) {
     statut,
     surDisponible: () => { boutonAppliquer.hidden = false; }
   });
+  // Un téléchargement plus long que l'attente se termine plus tard : sw.js l'annonce par « wfrp-update-ready ».
+  globalThis.navigator?.serviceWorker?.addEventListener?.('message', event => {
+    if (event.data?.type !== 'wfrp-update-ready') return;
+    boutonAppliquer.hidden = false;
+    statut.textContent = 'Mise à jour disponible.';
+    statut.hidden = false;
+  });
   boutonAppliquer.addEventListener('click', async () => {
     // Le rechargement perdrait une séance que le navigateur ne sauvegarde pas (même garde que Warhammer).
     if (/^(Sans sauvegarde|Sauvegarde impossible)/.test(documentRef.getElementById('statut-sauvegarde')?.textContent || '')) {
