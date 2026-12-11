@@ -1129,7 +1129,7 @@
    {
     "label": "sweep applyFicheWritebackUndoDismissed",
     "error": "TypeError: Opération d’annulation introuvable.",
-    "state": "ecbee803cf11a619"
+    "state": "02424bba9d8a82cb"
    },
    {
     "label": "sweep removeProfile",
@@ -1884,7 +1884,7 @@
    {
     "label": "sweep confirmBrokenMidturnDecision",
     "result": "0ac8edec5351f689",
-    "state": "68c8ab7d431c0e71"
+    "state": "d31ada7fdfa99d93"
    },
    {
     "label": "sweep previewV5ProjectileExtraction",
@@ -2574,12 +2574,12 @@
    {
     "label": "sweep archiveAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "9903be3c3b8c1a6d"
+    "state": "4c341c963b3400df"
    },
    {
     "label": "sweep archiveAftermathSequela",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "9903be3c3b8c1a6d"
+    "state": "4c341c963b3400df"
    },
    {
     "label": "sweep healAftermathFully",
@@ -3883,7 +3883,7 @@
    {
     "label": "sweep applyFicheWritebackUndoDismissed",
     "error": "TypeError: Opération d’annulation introuvable.",
-    "state": "88b82f7ee0735fb8"
+    "state": "2d8ac8a13f513565"
    },
    {
     "label": "sweep removeProfile",
@@ -4638,7 +4638,7 @@
    {
     "label": "sweep confirmBrokenMidturnDecision",
     "result": "0ac8edec5351f689",
-    "state": "4bd34c4c9a63fc31"
+    "state": "43f7839045f35313"
    },
    {
     "label": "sweep previewV5ProjectileExtraction",
@@ -5328,12 +5328,12 @@
    {
     "label": "sweep archiveAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "153521694ee4f1e5"
+    "state": "837ef69ca9319504"
    },
    {
     "label": "sweep archiveAftermathSequela",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "153521694ee4f1e5"
+    "state": "837ef69ca9319504"
    },
    {
     "label": "sweep healAftermathFully",
