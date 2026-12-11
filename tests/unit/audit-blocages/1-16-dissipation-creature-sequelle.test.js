@@ -29,6 +29,23 @@ async function persistent(store, owner = 'a') {
 }
 
 describe('Audit 1.16 — Dissipation', () => {
+  test('les deux Dissipations de l’Élémentaire de mer appliquent la séquelle de Force', () => {
+    const elemental = { ...beast('sea'), profileId: 'E0-P-909', traits: [], extensions: { v5: {
+      sequelaEffects: { rows: [
+        { id: 'lost-strength', type: 'char', carac: 'F', amount: -10 },
+        { id: 'lost-intelligence', type: 'char', carac: 'Int', amount: -20 }
+      ] }
+    } } };
+    const effect = { id: 'layer-a', spellId: 'test-spell', spellName: 'Sort de test', casterId: 'c', cn: 8,
+      castExecutionId: 'cast-1', duration: '10 Rounds', expiresAtRound: 11 };
+    const reaction = previewDispelCasting(elemental, casting, facts('sea'));
+    const persistent = previewDispelPersistent(elemental, effect, facts('sea'));
+    for (const preview of [reaction, persistent]) {
+      assert.equal(preview.allowed, true, preview.reason);
+      assert.equal(preview.score, 60, 'Force 60 + 10 de base − 10 de séquelle de Force');
+    }
+  });
+
   test('créature « Lanceur de sorts » : la dissipation n’est pas refusée faute de compétence Langue imprimée', async () => {
     const store = await combat([beast('b'), wizard('a'), wizard('c')]);
     const effect = await persistent(store);

@@ -1,6 +1,7 @@
 // Régénération des créatures (lot T8) : Trait Regeneration (E0-T-044) et sort Regenerate, qui donne le même Trait.
 // Module pur : lit le Trait et le registre des Blessures Critiques du participant, et rend un plan (soin, critique à guérir, points non
 // résolus, rappels, reçu) à partir du d10 saisi. Il n'écrit rien : le MJ applique le soin et la guérison du critique.
+import { recoverV5Condition } from './v5-effects.js';
 
 const fold = value => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
@@ -25,6 +26,30 @@ const traitsOf = participant => [
 export const hasRegeneration = participant => traitsOf(participant).length > 0;
 
 const isCount = value => Number.isInteger(value) && value >= 0;
+const isFireSource = source => source === 'fire' || source === 'fire-critical';
+
+/** Un ancien Critique d'attaque ne distingue pas un coup ordinaire d'un coup de feu. */
+export function criticalWoundFireOrigin(participant, critical) {
+  if (isFireSource(critical.source) || (participant.states || []).some(state =>
+    critical.stateIds?.includes(state.id) && isFireSource(state.source?.kind))) return true;
+  if (critical.source === 'fall') return false;
+  return null;
+}
+
+/** Retire le Critique régénéré et les États enregistrés avec lui. */
+export function healRegeneratedCritical(participant, criticalId) {
+  const { extensions } = participant;
+  const records = extensions?.v5?.criticalWounds || [];
+  const critical = records.find(row => row.id === criticalId);
+  if (!critical) return participant;
+  let next = { ...participant, extensions: { ...extensions,
+    v5: { ...extensions.v5, criticalWounds: records.filter(row => row.id !== criticalId) } } };
+  for (const stateId of new Set(critical.stateIds || [])) {
+    if (!(next.states || []).some(state => state.id === stateId)) continue;
+    next = recoverV5Condition(next, stateId, { method: 'divine-removal', amount: Number.MAX_SAFE_INTEGER }).participant;
+  }
+  return next;
+}
 
 /**
  * Plan de Régénération pour un début de Round.
@@ -60,6 +85,9 @@ export function planRegeneration(participant, options = {}) {
   }
   if (roll === 10) {
     const records = Array.isArray(participant?.extensions?.v5?.criticalWounds) ? participant.extensions.v5.criticalWounds : [];
+    for (const record of records) {
+      if (record?.id && criticalWoundFireOrigin(participant, record) === true) fireCriticals.add(record.id);
+    }
     const eligible = records.filter(record => record?.id && !fireCriticals.has(record.id));
     const chosen = options.criticalId === undefined ? eligible[0] : records.find(record => record?.id === options.criticalId);
     if (options.criticalId !== undefined && !chosen) plan.unresolved.push(`${LABEL} : Blessure Critique « ${options.criticalId} » introuvable dans le registre.`);
