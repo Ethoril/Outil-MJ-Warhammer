@@ -213,7 +213,8 @@ export function buildCombatTest(normalized, role = 'actor') {
   }
   const levels = conditionLevels(actor), targetLevels = conditionLevels(target);
   const talentRole=defending?'defender':['attack','attaque'].includes(action.type)?'attacker':'actor';
-  const contact=contactWeapon(normalized,actor,action,settings);action=contact.action;
+  // L’allonge n’est exigée qu’en mêlée : un tir ou un Test depuis un combattant engagé n’est pas bloqué.
+  const contact=kind==='melee'?contactWeapon(normalized,actor,action,settings):{action,plans:[],unresolved:[]};action=contact.action;
   const unresolved = [...(normalized.weaponSkillUnresolved||[]),...contact.unresolved], restrictions = [];
   if(mischiefMissing)unresolved.push('Malice de Ranald : choisissez la Caractéristique de ce Test (une des deux égalées, ou une autre).');if(unavailableDisarmedWeapon(actor,action))restrictions.push('Cette arme a été désarmée : la récupérer avant de l’employer.');
   if(!defending && target?.extensions?.v5?.specialStates?.tinySwarmCannotAttack && /nu[eé]e|swarm/i.test((actor.traits || []).join(' '))){
