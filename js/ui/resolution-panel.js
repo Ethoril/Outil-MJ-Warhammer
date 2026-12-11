@@ -5,6 +5,7 @@ import {magicTalentRank} from '../core/v5-magic-talents.js';
 import {natureSelects} from './v5-magic-controls.js';
 import {wardDiceCount,reductionLayers,weaponAttackNature} from '../core/v5-magic-combat.js';
 import {renderSituationFields,renderSupportFields} from './v5-talent-situations.js';
+import { activeSource } from '../core/v5-talent-situations.js';
 import { renderV5TalentMeasures } from './v5-talent-measures.js';
 import { V5_ACTIVATED_TALENTS,knownV5MartialQualities,noTestV5TalentAction }  from '../core/v5-talent-actions.js';
 import { computeV5WeaponReachGuide, computeV5WeaponRangeBands, v5RangeBandForMeters } from '../core/v5-talent-combat.js';
@@ -595,9 +596,10 @@ export function renderResolutionPanel(options) {
       combatActions.appendChild(turnSummary);
       combatActions.addEventListener('toggle', () => { if (combatActions.isConnected) turnActionsState.set(draft, combatActions.open); });
       // Se déplacer et Viser sont dans la barre d'actions du plateau ; restent ici le Croche-pied et l'Action défensive.
-      const tripPrimaries=previousWeaponAttacks.filter(row=>row.targetId===target?.id&&row.hit===true&&row.actionType==='attack');
+      const tripPrimaries=previousWeaponAttacks.filter(row=>row.targetId===target?.id&&row.hit===true&&row.actionType==='attack'&&(row.qualityIds||[]).includes('croche-pied'));
       const athletics=(target?.skills||[]).filter(row=>row.status==='resolved'&&row.id&&/athlet/i.test(String(row.name||row.nom||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''))&&Number.isFinite(Number(row.total??row.value)));
-      if(target&&tripPrimaries.length){
+      if(target&&(tripPrimaries.length||draft.v5Context?.trip===true)){
+        if(tripPrimaries.length){
         combatActions.appendChild(rubric('Croche-pied · après une touche appliquée sur '+target.name));
         const primaryLabel=node('label','workspace-type','Attaque réussie déjà appliquée ce Tour'),primarySelect=document.createElement('select');
         primarySelect.setAttribute('aria-label',primaryLabel.textContent);
@@ -607,6 +609,7 @@ export function renderResolutionPanel(options) {
         primarySelect.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),tripPrimaryResolutionId:primarySelect.value||undefined}}));
         primaryLabel.append(primarySelect);
         combatActions.appendChild(primaryLabel);
+        }
         if(athletics.length){
           const skillLabel=node('label','workspace-type',`Athlétisme de ${target.name}`),skillSelect=document.createElement('select');
           skillSelect.setAttribute('aria-label',skillLabel.textContent);
@@ -616,11 +619,43 @@ export function renderResolutionPanel(options) {
           skillSelect.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsSkillId:skillSelect.value||undefined}}));
           skillLabel.append(skillSelect);
           combatActions.appendChild(skillLabel);
-          const prepare=button('Préparer le Croche-pied','workspace-secondary',{'data-focus-key':'prepare-trip'});
-          prepare.disabled=draft.busy||!draft.v5Context?.tripPrimaryResolutionId||!draft.v5Context?.athleticsSkillId;
-          prepare.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:true},v5Kind:'test'}));
-          combatActions.appendChild(prepare);
-          if(draft.v5Context?.trip===true){
+        }else{
+          // Cible sans compétence Athlétisme résolue : scores saisis et confirmés par le MJ (athleticsScore/athleticsScoreConfirmed, forceScore/forceScoreConfirmed).
+          const values=draft.v5Context||{},agility=Number(target.caracs?.Ag);
+          const scoreLabel=node('label','workspace-type',`Athlétisme de ${target.name} (score saisi par le MJ${Number.isFinite(agility)?` ; Ag = ${agility}`:''})`),scoreInput=document.createElement('input');
+          scoreInput.type='number';scoreInput.min='0';scoreInput.max='100';
+          scoreInput.value=values.athleticsScore??(Number.isFinite(agility)?agility:'');
+          scoreInput.setAttribute('aria-label',scoreLabel.textContent);
+          scoreInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value)}}));
+          scoreLabel.append(scoreInput);
+          combatActions.appendChild(scoreLabel);
+          const confirmLabel=node('label','workspace-type','Confirmer le score Athlétisme saisi par le MJ'),confirmInput=document.createElement('input');
+          confirmInput.type='checkbox';confirmInput.checked=values.athleticsScoreConfirmed===true;
+          confirmInput.setAttribute('aria-label',confirmLabel.textContent);
+          confirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsScoreConfirmed:confirmInput.checked||undefined}}));
+          confirmLabel.prepend(confirmInput);
+          combatActions.appendChild(confirmLabel);
+          if(!Number.isFinite(Number(actor.caracs?.F))){
+            const forceLabel=node('label','workspace-type',`Force de ${actor.name} (score saisi par le MJ)`),forceInput=document.createElement('input');
+            forceInput.type='number';forceInput.min='0';forceInput.max='100';
+            forceInput.value=values.forceScore??'';
+            forceInput.setAttribute('aria-label',forceLabel.textContent);
+            forceInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),forceScore:forceInput.value===''?undefined:Number(forceInput.value)}}));
+            forceLabel.append(forceInput);
+            combatActions.appendChild(forceLabel);
+            const forceConfirmLabel=node('label','workspace-type','Confirmer la Force saisie par le MJ'),forceConfirmInput=document.createElement('input');
+            forceConfirmInput.type='checkbox';forceConfirmInput.checked=values.forceScoreConfirmed===true;
+            forceConfirmInput.setAttribute('aria-label',forceConfirmLabel.textContent);
+            forceConfirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),forceScoreConfirmed:forceConfirmInput.checked||undefined}}));
+            forceConfirmLabel.prepend(forceConfirmInput);
+            combatActions.appendChild(forceConfirmLabel);
+          }
+        }
+        const prepare=button('Préparer le Croche-pied','workspace-secondary',{'data-focus-key':'prepare-trip'});
+        prepare.disabled=draft.busy||!draft.v5Context?.tripPrimaryResolutionId||(athletics.length>0&&!draft.v5Context?.athleticsSkillId);
+        prepare.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:true},v5Kind:'test'}));
+        combatActions.appendChild(prepare);
+        if(draft.v5Context?.trip===true){
             combatActions.appendChild(node('p','workspace-muted',`Opposition Force de ${actor.name} contre Athlétisme de ${target.name}. Entrez les deux d100 ci-dessous; l’Élan sera débité une fois, quelle que soit l’issue. Seule une victoire de l’attaquant fait tomber ${target.name}.`));
             if(target.extensions?.v5?.mounted===true){
               combatActions.appendChild(node('p','workspace-muted','Cible montée : chute verticale de 2 m, démontage et À Terre après victoire de l’attaquant. Les champs conditionnels restent vides tant que leurs dés réels ne sont pas lancés.'));
@@ -653,8 +688,10 @@ export function renderResolutionPanel(options) {
               calmLabel.append(calmSelect,calmSl);
               combatActions.appendChild(calmLabel);
             }
+            const cancelTrip=button('Annuler le Croche-pied','workspace-secondary');
+            cancelTrip.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:undefined,tripPrimaryResolutionId:undefined,athleticsSkillId:undefined,athleticsScore:undefined,athleticsScoreConfirmed:undefined,forceScore:undefined,forceScoreConfirmed:undefined}}));
+            combatActions.appendChild(cancelTrip);
           }
-        }else combatActions.appendChild(node('p','workspace-field-error',`Croche-pied indisponible : ${target.name} doit avoir une compétence Athlétisme résolue.`));
       }
       const skills = canDeclareCombatAction ? (actor.skills || []).filter(row => row.status === 'resolved' && row.id && Number.isFinite(Number(row.total))) : [];
       if (skills.length) {
@@ -3125,6 +3162,17 @@ export function renderResolutionPanel(options) {
   if(target&&['attack','opposition'].includes(type)){
     const support=renderSupportFields({actor:target,target:actor,participants,context:draft.defenseContext||{},prefix:'Défense — ',onContext:defenseContext=>handlers.select({defenseContext})});
     if(support)addCircumstance('defense-kind', support);
+    // Défenseur engagé au contact avec l’acteur : son allonge se règle ici (defenseContext.weaponReach), comme côté attaque.
+    if((target.states||[]).some(s=>s.key==='in-fighter-contact'&&s.opponentId===actor.id&&activeSource(s))){
+      const defenseReachValues=draft.defenseContext||{},label=node('label','workspace-type','Allonge de l’arme employée (défense)'),reachSelect=document.createElement('select');
+      reachSelect.setAttribute('aria-label',label.textContent);
+      reachSelect.append(new Option('À préciser',''));
+      for(const reach of ['Personnel','Courte','Moyenne','Longue','Très longue','Massive'])reachSelect.append(new Option(reach,reach));
+      reachSelect.value=defenseReachValues.weaponReach||'';
+      reachSelect.addEventListener('change',()=>handlers.select({defenseContext:{...defenseReachValues,weaponReach:reachSelect.value||undefined}}));
+      label.append(reachSelect);
+      addCircumstance('defense-kind', label);
+    }
   }
   if(current.specialAttack==='whirlwind-of-death')for(const victim of participants.filter(p=>(current.engagedIds||[]).includes(p.id)&&p.id!==target?.id)){
     const morphologyLabel=node('label','workspace-type',`Tourbillon · Morphologie de ${victim.name||victim.id} (choix du MJ)`),morphologySelect=document.createElement('select');
