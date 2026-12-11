@@ -37,8 +37,15 @@ export function brokenEscapeFacts(d,required){
   }
   if(d.mode)facts.moveMode=d.mode;
  }
+ // Audit 1.6 : saisies manuelles MJ pour un profil sans M ni Athlétisme (bestiaire, fiche Réserve).
+ if(d.movement!==''&&d.movement!=null){facts.movement=Number(d.movement);if(d.movementConfirmed===true)facts.movementConfirmed=true;}
+ if(required==='sprint'&&d.athleticsScore!==''&&d.athleticsScore!=null){facts.athleticsScore=Number(d.athleticsScore);if(d.athleticsScoreConfirmed===true)facts.athleticsScoreConfirmed=true;}
  return facts;
 }
+/** Audit 1.7 : options du <select> d'inversion quand l'aperçu porte un Test à choix requis (même non prêt). */
+export const brokenEscapeChoiceOptions = p => (p?.test?.preview?.choiceRequired
+  ? p.test.preview.options.map(o => ({ id: o.id, label: o.id === 'reverse' ? 'Inverser → ' + o.result.roll : 'Garder → ' + o.result.roll }))
+  : null);
 /** Confirmations encore à cocher avant la fuite d'un personnage engagé (liste vide quand aucun ennemi engagé). */
 export function missingEngagedConfirmations(d){
  if(d.engagement!=='selected'||!d.engaged?.length)return [];
@@ -97,14 +104,28 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
   box.append(node('p','workspace-muted','Le Test passe par la résolution normale de Compétence; ce contrôle ne lance ni ne consigne aucun jet.'));
   section.append(box);
  }
- function previewBlock(section,draft,required,id){
+ function previewBlock(section,draft,required,id,onChoice){
   const p=draft.preview;if(!p)return;
   const box=node('div','workspace-broken-preview');box.setAttribute('role','status');box.dataset.brokenEscapePreview=id;section.append(box);
+  // Audit 1.7 : le <select> d'inversion se rend dès que l'aperçu porte un Test à choix requis, même non prêt.
+  const renderChoiceSelect=()=>{
+   const options=brokenEscapeChoiceOptions(p);if(!options)return;
+   const select=document.createElement('select');select.setAttribute('aria-label','Choix du résultat du Test');select.dataset.brokenEscapeChoice=id;
+   select.append(new Option('Choisir le résultat',''),...options.map(o=>new Option(o.label,o.id)));
+   select.value=draft.choice||'';select.addEventListener('change',()=>onChoice?.(select.value||null));box.append(select);
+  };
   if(!p.ready){
    box.append(node('p','workspace-field-error',p.error||'Aperçu bloqué.'));
    for(const need of p.needsInput||[])box.append(node('p','workspace-muted',typeof need==='string'?need:need.label||need.field));
-   if(/DIV-BROKEN-MIDTURN-01/.test(p.error||''))box.append(node('p','workspace-field-error','Décision MJ explicite requise pour cette occurrence. Aucun Sprint reporté ni Action supplémentaire.'));
+   if(/DIV-BROKEN-MIDTURN-01/.test(p.error||'')){
+    box.append(node('p','workspace-field-error','Décision MJ explicite requise pour cette occurrence. Aucun Sprint reporté ni Action supplémentaire.'));
+    // Audit 1.6 : la commande MJ qui enregistre cette décision existe dans le panneau.
+    const decide=node('button','workspace-secondary','Décision MJ : terminer le Tour malgré Brisé');decide.type='button';decide.dataset.brokenEscapeMidturnDecision=id;decide.disabled=draft.busy;
+    decide.addEventListener('click',async()=>{if(decide.disabled)return;try{const r=await Store.confirmBrokenMidturnDecision({actorId:id});draft.error=r?.status==='applied'?'Décision DIV-BROKEN-MIDTURN-01 enregistrée pour ce Tour.':'Décision non enregistrée : '+(r?.error||r?.reason||'refus');}catch(e){draft.error=e?.message||'Décision non enregistrée.';}draft.preview=null;drafts.set(id,draft);refresh();});
+    box.append(decide);
+   }
    if(/engag/i.test(p.error||''))box.append(node('p','workspace-muted','Fuite engagée non raccordée : Momentum, Brisé et attaques gratuites restent à résoudre par le MJ.'));
+   renderChoiceSelect();
    return;
   }
   box.append(node('p','workspace-broken-status','Aperçu : aucun effet appliqué.'));
@@ -115,11 +136,7 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
    box.append(node('p','', 'Athlétisme '+(t.score??'—')+' · jet '+(r.initialRoll??'—')+(r.reversed?' inversé vers '+r.roll:'')+' · '+(r.sl??'—')+' DR (Intermédiaire +2).'));
    if(t.sourceDetail){const detail=renderSourceDetail(t.sourceDetail);if(detail)box.append(detail);}
    box.append(node('p','', 'Move/Flee : '+p.moveDistance+' mètres de jeu; Sprint supplémentaire : '+p.sprintDistance+' mètres; total : '+p.totalDistance+' mètres de jeu.'));
-   if(t.preview?.choiceRequired){
-    const select=document.createElement('select');select.setAttribute('aria-label','Choix du résultat Athlétisme');select.dataset.brokenEscapeChoice=id;
-    select.append(new Option('Choisir le résultat',''),...t.preview.options.map(o=>new Option(o.id==='reverse'?'Inverser → '+o.result.roll:'Garder → '+o.result.roll,o.id)));
-    select.value=draft.choice||'';select.addEventListener('change',()=>update(id,draft,{choice:select.value||null}));box.append(select);
-   }
+   renderChoiceSelect();
   }
   box.append(node('p','workspace-muted','Source : Livre de base V5 EN, p. 163, 185–186.'));
  }
@@ -222,6 +239,11 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
   selectField(controls,'Visibilité après cette étape',d.after===null?'':String(d.after),'visible-after',[
    ['','À préciser'],['true','Oui, visible d’au moins un ennemi'],['false','Non, hors de vue de tous les ennemis']
   ],value=>update(actor.id,d,{after:value===null?null:value==='true'}));
+  // Audit 1.6 : saisies manuelles MJ pour un profil sans M ni Athlétisme (saisir une valeur confirme le fait).
+  const manualField=(key,labelText)=>{const label=node('label','workspace-type',labelText),input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.inputMode='numeric';input.value=d[key]??'';input.setAttribute('aria-label',labelText);input.dataset.brokenEscapeManual=key+':'+actor.id;
+   input.addEventListener('input',()=>update(actor.id,d,{[key]:input.value,[key+'Confirmed']:input.value!==''&&input.value!=null}));label.append(input);controls.append(label);};
+  manualField('movement','Mouvement de base de la fiche (si absent) — saisi et confirmé par le MJ');
+  if(required==='sprint')manualField('athleticsScore','Score d’Athlétisme (si compétence absente) — saisi et confirmé par le MJ');
   if(required==='sprint'){
    const label=node('label','workspace-type','Jet d’Athlétisme (d100)'),input=document.createElement('input');
    input.type='number';input.min='1';input.max='100';input.step='1';input.inputMode='numeric';input.value=d.roll;input.setAttribute('aria-label','Jet d’Athlétisme pour Sprint');
@@ -231,7 +253,8 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
   section.append(controls);
   const buttons=node('div','workspace-resolution-row'),calc=node('button','workspace-secondary','Calculer l’aperçu');calc.type='button';calc.dataset.brokenEscapeCalculate=actor.id;
   calc.disabled=!isTurn||d.busy;
-  calc.addEventListener('click',()=>{
+  // Audit 1.7 : le changement de choix d'inversion relance l'aperçu (le <select> n'est plus un code mort).
+  const compute=()=>{
    const facts=brokenEscapeFacts(d,required);
    const missing=required==='flee'?missingEngagedConfirmations(d):[];
    if(missing.length){d.preview=null;d.error='Cochez '+missing.join(' et ')+' pour calculer la fuite.';refresh();return;}
@@ -240,7 +263,8 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
    const input={actorId:actor.id,action:required,facts,...(required==='sprint'&&d.roll!==''?{roll:Number(d.roll)}:{}),...(d.choice?{choice:d.choice}:{})};
    try{d.preview=Store.previewBrokenEscape(input);d.error=d.preview.ready?'':d.preview.error||'Informations requises pour calculer.';}
    catch(error){d.preview=null;d.error=error?.message||'Aperçu impossible.';}refresh();
-  });buttons.append(calc);
+  };
+  calc.addEventListener('click',compute);buttons.append(calc);
   const apply=node('button','workspace-primary',required==='flee'?'Appliquer Move (Flee)':'Appliquer Action (Sprint)');apply.type='button';apply.dataset.brokenEscapeApply=actor.id;
   const choiceMissing=d.preview?.test?.preview?.choiceRequired&&!d.choice;
   apply.disabled=!isTurn||d.busy||!d.preview?.ready||choiceMissing||d.preview.baseRevision!==Store.getLocalRevision?.();
@@ -249,7 +273,7 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
    try{const result=await Store.applyBrokenEscape(d.preview);if(result?.status!=='applied')throw Error(result?.reason||result?.error||'Action non enregistrée.');
     d.lastReceipt=result.receipt;d.baseRevision=Store.getLocalRevision?.()??null;d.preview=null;d.roll='';d.choice=null;d.action=required==='flee'?'sprint':null;
    }catch(error){d.error=error?.message||'Action non enregistrée.';d.preview=null;}finally{d.busy=false;refresh();}
-  });buttons.append(apply);section.append(buttons);previewBlock(section,d,required,actor.id);
+  });buttons.append(apply);section.append(buttons);previewBlock(section,d,required,actor.id,value=>{d.choice=value;drafts.set(actor.id,d);compute();});
   if(required==='sprint'){
    const set=next=>{d.conditionContext=next;d.preview=null;drafts.set(actor.id,d);calc.click();};
    const obstinate=renderObstinateChoice(actor,d.conditionContext?.preRollTalent,value=>{const next={...(d.conditionContext||{})};if(value==='strong-minded')next.preRollTalent=value;else delete next.preRollTalent;set(next);},{focusKey:'broken-sprint-pre-roll-talent',status:Store.getObstinateStatus?.(actor.id)});

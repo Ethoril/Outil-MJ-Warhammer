@@ -390,6 +390,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/v5-magic-controls.js',
   './js/ui/v5-spell-options.js',
   './js/ui/v5-effect-dialog.js',
+  './js/ui/turn-advance-feedback.js',
   './js/ui/v5-fortune-dialog.js',
   './js/ui/rules-view.js',
   './js/ui/side-panel.js',

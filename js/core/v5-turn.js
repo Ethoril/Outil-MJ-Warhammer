@@ -27,6 +27,10 @@ function brokenEscapeTurnGate(state){
  const sequence=state.extensions?.v5?.brokenEscape?.byActorId?.[actor.id];
  if(sequence?.turnId===turnId&&sequence.factsCommitted===true&&sequence.visibleToAnyEnemy===false)return null;
  if(sequence?.turnId===turnId&&sequence.fleeCommitted===true&&sequence.sprintCommitted===true)return null;
+ // Audit 1.6 : Move (Flee) confirmé « hors de vue de tous les ennemis » vaut sortie de vue ; Sprint non requis.
+ if(sequence?.turnId===turnId&&sequence.fleeCommitted===true&&sequence.visibleToAnyEnemy===false)return null;
+ // Audit 1.6 : décision MJ explicite enregistrée (DIV-BROKEN-MIDTURN-01) pour ce Tour.
+ if(sequence?.turnId===turnId&&sequence.midturnDecision===true)return null;
  const key=JSON.stringify([encounterId,turnId]),ledger=state.extensions?.v5?.actionLedger||{quotaUsage:[]};
  const actionSpent=(ledger.quotaUsage||[]).some(row=>row.actorId===actor.id&&row.quotaId==='system:turn-action'&&row.scope==='turn'&&row.scopeKey===key&&row.used>0)||(state.extensions?.v5?.standardTurnActions||[]).some(row=>row.actorId===actor.id&&row.encounterId===encounterId&&row.turnId===turnId);
  if(actionSpent&&!(sequence?.turnId===turnId&&sequence?.fleeCommitted))return {status:'blocked',code:'DIV-BROKEN-MIDTURN-01',error:'Une Action a été dépensée avant Move (Flee) : décision MJ explicite requise pour cette occurrence.',needsInput:[{field:'decision.DIV-BROKEN-MIDTURN-01',label:'Décision MJ explicite requise; aucune Action supplémentaire ni report automatique.'}]};
