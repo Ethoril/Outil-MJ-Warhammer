@@ -1,6 +1,7 @@
 /** Explicit elapsed game time, captured against the current saved state. */
 import {getWrathMorningAdvanceSummary,authorizeWrathMorningAdvance} from '../core/v5-divine-store.js';
 import { campaignDurationSeconds } from '../core/v5-game-time.js';
+import { renderTestQuestions } from './test-questions.js';
 import { userMessage, userError } from './messages.js';
 
 const node = (tag, text, className) => {
@@ -60,11 +61,24 @@ export function openCampaignTimeDialog({ Store, returnFocus } = {}) {
         roll.setAttribute('aria-label', label.textContent); label.append(roll); dailyBox.append(label);
       }
     };
+    // CA8 : une question d'État/séquelle du patient pendant l'avance se répond aussi ici (réponse par patient `byPatient.<id>`).
+    const conditionBox = node('div', null, 'campaign-time-conditions');
+    let conditionContext = {}, conditionContexts = {};
+    const people = savedState.combat?.participants || [];
+    const nameOf = id => people.find(row => row.id === id)?.name || null;
+    const showConditionQuestions = rows => {
+      conditionBox.replaceChildren();
+      if (!rows.length) return;
+      const questions = renderTestQuestions(rows, { root: { ...conditionContext, byPatient: conditionContexts }, nameOf, subjectOf: id => people.find(row => row.id === id) || null,
+        title: 'Précision d’État ou de séquelle du patient', focusPrefix: 'campaign-time-condition',
+        onChange: next => { const { byPatient = {}, ...rest } = next; conditionContext = rest; conditionContexts = byPatient; } });
+      if (questions) conditionBox.append(questions);
+    };
     const mornings=node('div',null,'campaign-time-mornings'),morningText=node('p','', 'workspace-muted'),morningLabel=node('label','Traiter tous les matins franchis'),morningConfirm=node('input');morningConfirm.type='checkbox';morningConfirm.setAttribute('aria-label','Traiter tous les matins franchis');morningLabel.prepend(morningConfirm);mornings.append(morningText,morningLabel);mornings.hidden=true;
     const controls = node('div', null, 'row');
     const confirm = node('button', 'Avancer le temps'); confirm.type = 'submit';
     const cancel = node('button', 'Annuler', 'ghost'); cancel.type = 'button'; controls.append(confirm, cancel);
-    form.append(heading, current, durationRow, reasonLabel, preview, scope, mornings, dailyBox, error, controls);
+    form.append(heading, current, durationRow, reasonLabel, preview, scope, mornings, dailyBox, conditionBox, error, controls);
     dialog.append(form); document.body.append(dialog);
     let busy = false, outcome = null;
     const elapsedSeconds = () => {
@@ -79,7 +93,9 @@ export function openCampaignTimeDialog({ Store, returnFocus } = {}) {
         preview.textContent = `Après confirmation : ${timeText(clock.campaignSeconds + seconds)} (ajout de ${timeText(seconds)}).`;const summary=getWrathMorningAdvanceSummary(savedState,{seconds});mornings.hidden=!summary.subjects.length;morningLabel.hidden=!summary.requiresConfirmation;morningText.textContent=summary.subjects.map(row=>row.name+' : '+row.count+' matin(s), '+row.quantity+' Hémorragique par matin.').join(' ');
       } catch { preview.textContent = 'Précisez une durée positive, exprimable en secondes entières.'; }
     };
-    amount.addEventListener('input',()=>{morningConfirm.checked=false;updatePreview();});unit.addEventListener('change',()=>{morningConfirm.checked=false;updatePreview();});
+    // Durée modifiée : les Tests quotidiens saisis pour l'ancienne durée sont périmés, on les écarte (sinon « unexpected-daily-test » sans sortie).
+    const dureeChangee=()=>{morningConfirm.checked=false;showDailyChecks([]);updatePreview();};
+    amount.addEventListener('input',dureeChangee);unit.addEventListener('change',dureeChangee);
     form.addEventListener('submit', async event => {
       event.preventDefault(); if (busy) return;
       try {
@@ -92,10 +108,16 @@ export function openCampaignTimeDialog({ Store, returnFocus } = {}) {
         const command={seconds,reason:reason.value.trim(),clockBaseRevision:clock.revision},summary=getWrathMorningAdvanceSummary(savedState,{seconds});if(summary.requiresConfirmation){if(!morningConfirm.checked)throw userError('Confirmez explicitement le traitement de tous les matins franchis.');command.eventId='clock-v1:'+clock.revision+':morning:'+crypto.randomUUID();authorizeWrathMorningAdvance(savedState,{...command,confirmedAll:true});}
         const dailyTests = dailyChecks.map((check, index) => ({ incidentId: check.incidentId, day: check.day, roll: Number(dailyBox.querySelector(`[data-daily-check="${index}"]`)?.value) })).filter(row => Number.isInteger(row.roll) && row.roll >= 1 && row.roll <= 100);
         if (dailyTests.length) command.dailyTests = dailyTests;
+        if (Object.keys(conditionContext).length) command.conditionContext = { ...conditionContext };
+        if (Object.keys(conditionContexts).length) command.conditionContexts = { ...conditionContexts };
         const result = await Store.advanceCampaignTime(command, { baseRevision });
         if (result === false || result?.ok === false) {
           const aftermathChecks = (result?.needsInput || []).find(item => item.code === 'aftermath-daily-tests')?.requiredDailyChecks;
           if (aftermathChecks?.length) { showDailyChecks(aftermathChecks); throw userError('Blessure non bandée : saisissez les Tests quotidiens de Résistance (d100) puis avancez à nouveau ; le temps n’a pas encore avancé.'); }
+          const conditionRows = (result?.needsInput || []).find(item => item.code === 'condition-input-required')?.needsInput
+            ?.filter(row => row && typeof row.label === 'string')
+            .map(row => ({ ...row, answerAt: row.participantId ? `byPatient.${row.participantId}` : '' })) || [];
+          if (conditionRows.length) { showConditionQuestions(conditionRows); throw userError('État ou séquelle du patient : répondez à la question ci-dessous, puis avancez à nouveau ; le temps n’a pas encore avancé.'); }
           const details = (result?.needsInput || []).map(item => [item.path, item.label || item.reason || item.message || item.field].filter(Boolean).join(' : ')).filter(Boolean);
           const fallback = ['stale', 'conflict'].includes(result?.status)
             ? 'La partie a changé. Fermez cette fenêtre puis rouvrez-la.'

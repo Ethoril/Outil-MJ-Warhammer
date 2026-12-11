@@ -1532,7 +1532,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   const AFTERMATH_DAY_SECONDS = 86400;
   const withAftermathAnchor = (state, syncedSeconds) => ({ ...state, extensions: { ...(state.extensions || {}), v5: { ...(state.extensions?.v5 || {}), aftermathClockSync: { syncedSeconds } } } });
   /** Un seul temps (C39) : le calendrier de convalescence suit l'horloge de campagne par jours entiers ; la fraction de jour est reportée (ancre `aftermathClockSync`). */
-  function syncAftermathToClock(state, { fromSeconds, toSeconds, dailyTests = [], operationId }) {
+  function syncAftermathToClock(state, { fromSeconds, toSeconds, dailyTests = [], operationId, conditionContext = {}, conditionContexts = {} }) {
     const stored = state.extensions?.v5?.aftermathRegister;
     if (stored == null) return { ok: true, state };
     const register = validateAftermathState(stored);
@@ -1548,7 +1548,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     }
     const outcome = advanceAftermathCalendar(register, { operationId, expectedRevision: register.revision, days, dailyTests, enduranceScores, absentParticipantIds: absentAftermathSubjects(register, participants),
       // Q6 T6 (CA12) : même Test que l'écran de convalescence, modificateurs communs du patient compris.
-      testers: Object.fromEntries(participants.map(row => [row.id, row])) });
+      testers: Object.fromEntries(participants.map(row => [row.id, row])), conditionContext, conditionContexts });
     if (outcome.receipt.status !== 'applied') {
       const required = outcome.receipt.reason === 'daily-tests-required';
       // CA8 : un État ou une séquelle du patient exige une précision (« séquelle » quand c'en est une, T10) ; la réponse se donne dans
@@ -2306,7 +2306,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           if (draft.localRevision !== localBaseRevision) throw resultError({ ok: false, status: 'stale', receipt: null, clock });
           const progressed = stageCampaignProgress(draft, clock, advanced, seconds);
           if (!progressed.ok) throw resultError({ ok: false, status: 'requires-input', receipt: null, clock, processedSubjects: [], needsInput: progressed.needsInput });
-          const aftermath = syncAftermathToClock(progressed.state, { fromSeconds: clock.campaignSeconds, toSeconds: advanced.clock.campaignSeconds, dailyTests: input.dailyTests, operationId: `clock-aftermath:${eventId}` });
+          const aftermath = syncAftermathToClock(progressed.state, { fromSeconds: clock.campaignSeconds, toSeconds: advanced.clock.campaignSeconds, dailyTests: input.dailyTests, operationId: `clock-aftermath:${eventId}`, conditionContext: input.conditionContext || {}, conditionContexts: input.conditionContexts || {} });
           if (!aftermath.ok) throw resultError({ ok: false, status: 'requires-input', receipt: null, clock, processedSubjects: [], needsInput: aftermath.needsInput });
           processedSubjects = progressed.processedSubjects;
           acceptedClock = advanced.clock;

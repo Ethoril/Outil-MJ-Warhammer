@@ -420,14 +420,16 @@ test('E5 campagne indépendant — divine avec deadline calendrier doit expirer 
   }
 });
 
-test('E5 campagne indépendant — copies divergentes même identité durable bloquent plutôt que perdre une couche', async () => {
+test('E5 campagne indépendant — couches de scène non reportées sur la fiche ne bloquent pas l’avance (audit 2.3)', async () => {
   const combatant = buffed('a', '2 minutes', { persistentCharacterId: 'pc-a' });
   const canonical = person('pc-a');
   const { store, persistence } = await fixture({ people: [combatant], extra: { persistentCharacters: [canonical] } });
   const saves = persistence.saves;
-  const result = await rejected(store, { seconds: 30, reason: 'Même sujet durable divergent' }, {}, 'requires-input');
-  assert.ok(result.needsInput?.length > 0);
-  assert.equal(persistence.saves, saves);
+  const result = await step(store, 30);
+  assert.equal(result.status, 'applied', 'les couches temporelles de scène ne sont pas recopiées sur la fiche : aucune divergence à bloquer');
+  assert.equal(remaining(participant(store)), 1.5, 'la couche de scène avance normalement');
+  assert.equal(effects(stateOf(store).persistentCharacters[0]).length, 0, 'la fiche persistante ne reçoit pas la couche de scène');
+  assert.equal(persistence.saves, saves + 1);
 });
 
 test('E5 campagne indépendant — miroirs exacts même identité durable avancent sans doublon', async () => {
@@ -511,14 +513,15 @@ test('E5 campagne indépendant — chaque réponse legacy conserve son reçu mal
   assert.equal(second.clock.revision, 2); assert.equal(second.clock.campaignSeconds, 90);
 });
 
-test('E5 campagne indépendant — divergence durable en scène suspendue bloque aussi toute avance', async () => {
+test('E5 campagne indépendant — couche de scène suspendue non reportée sur la fiche n’empêche pas l’avance (audit 2.3)', async () => {
   const suspended = buffed('sleeping', '2 minutes', { persistentCharacterId: 'pc-sleeping' });
   const scene = { id: 'sleeping-durable', encounterId: 'enc-sleeping', title: 'Durable suspendu', status: 'suspended',
     round: 1, currentActorId: suspended.id, order: [suspended.id], participants: [suspended], extensions: { v5: { turnIndex: 1 } } };
   const { store } = await fixture({ extra: { persistentCharacters: [person('pc-sleeping')], suspendedScenes: [scene] } });
   assert.equal(stateOf(store).suspendedScenes[0].participants[0].persistentCharacterId, 'pc-sleeping');
-  const result = await rejected(store, { seconds: 30, reason: 'Durable suspendu divergent' }, {}, 'requires-input');
-  assert.ok(result.needsInput?.some(item => String(item.path).includes('suspendedScenes')));
+  const result = await step(store, 30);
+  assert.equal(result.status, 'applied', 'scène suspendue : la couche avance avec les minutes, sans blocage de divergence');
+  assert.equal(remaining(stateOf(store).suspendedScenes[0].participants[0]), 1.5);
 });
 
 for (const refuses of [false, true]) {

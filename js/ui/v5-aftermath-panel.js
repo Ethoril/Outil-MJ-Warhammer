@@ -81,7 +81,8 @@ const receiptText = receipt => {
     'fully-healed': 'personnage soigné entièrement', 'sequelae-opened': 'suivi des séquelles ouvert', 'sequela-facts-set': 'faits enregistrés', 'fracture-bound': 'fracture immobilisée', 'immobilization-failed': 'immobilisation ratée',
     'binding-removed': 'bandage retiré', 'fracture-healed': 'fracture guérie', 'fracture-healed-bound': 'fracture guérie sans Test (restée attachée)', 'fracture-badly-healed': 'fracture mal soignée : séquelle permanente',
     'tear-shortened': 'déchirure raccourcie', 'tear-heal-failed': 'soin sans effet', 'limb-reset-confirmed': 'membre remis en place', 'post-encounter-passed': 'Test réussi', 'post-encounter-failed': 'Test raté : la perte suit le choc d’amputation',
-    'foot-lost-confirmed': 'perte du pied confirmée', 'foot-loss-waived': 'perte du pied écartée', 'hand-relearned': 'pénalité réduite', 'scars-agreed': 'cicatrices accordées', 'scars-declined': 'cicatrices refusées', 'characteristic-loss-recorded': 'perte de caractéristique enregistrée'
+    'foot-lost-confirmed': 'perte du pied confirmée', 'foot-loss-waived': 'perte du pied écartée', 'hand-relearned': 'pénalité réduite', 'scars-agreed': 'cicatrices accordées', 'scars-declined': 'cicatrices refusées', 'characteristic-loss-recorded': 'perte de caractéristique enregistrée',
+    'disease-archived': 'maladie archivée', 'sequela-archived': 'séquelle archivée', 'incident-archived': 'suivi archivé'
   };
   const why = REASONS[receipt.reason] || DONE[receipt.reason] || (String(receipt.reason || '').startsWith('facts-missing:') ? `fait manquant (${receipt.reason.split(':')[1]})` : receipt.reason) || 'opération traitée';
   const test = receipt.roll != null ? ` · d100 ${receipt.roll} contre ${receipt.score} : ${receipt.success ? 'réussite' : 'échec'}${receipt.fumble ? ' (maladresse)' : ''}, ${receipt.sl} DR` : '';
@@ -342,8 +343,11 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
           const done = details(`resolve-${id}`, waived ? 'Constater la guérison (fracture restée attachée)' : 'Test d’Endurance de fin de guérison');
           const roll = control('d100 de Résistance', `resolve-${id}-roll`, { min: 1, max: 100 });
           if (!waived) done.appendChild(roll.label);
+          // Patient absent (ancien suivi) : la Résistance se saisit manuellement depuis la fiche papier.
+          const manualScore = !isPresent && !waived ? control('Résistance (saisie manuelle, patient absent)', `resolve-${id}-score`, { min: 0 }) : null;
+          if (manualScore) done.appendChild(manualScore.label);
           done.append(node('p', waived ? 'Aucun Test : elle est restée attachée.' : `Résistance ${sequela.severity === 'major' ? '+0' : '+2'} DR : un échec laisse une séquelle permanente.`),
-            button('Enregistrer', () => void run(`resolve-${id}`, () => Store.resolveAftermathFracture({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: revision, sequelaId: id, roll: roll.input.value === '' ? null : Number(roll.input.value) }))));
+            button('Enregistrer', () => void run(`resolve-${id}`, () => Store.resolveAftermathFracture({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: revision, sequelaId: id, roll: roll.input.value === '' ? null : Number(roll.input.value), enduranceScore: manualScore && manualScore.input.value !== '' ? Number(manualScore.input.value) : null }))));
           card.appendChild(done);
         }
       }
@@ -357,7 +361,9 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
       if (sequela.kind === 'reset-limb' && sequela.status === 'open') card.appendChild(button('Membre remis en place (Test étendu réussi à la table)', () => void run(`reset-${id}`, () => Store.confirmAftermathResetLimb({ operationId: opId(), expectedRevision: revision, sequelaId: id }))));
       if (sequela.kind === 'post-encounter-test' && sequela.status === 'open') {
         const roll = control(`d100 de Résistance (${sequela.difficultyDR >= 0 ? '+' : ''}${sequela.difficultyDR} DR)`, `post-${id}-roll`, { min: 1, max: 100 });
-        card.append(roll.label, button('Enregistrer le Test', () => void run(`post-${id}`, () => Store.recordAftermathPostEncounterTest({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: revision, sequelaId: id, roll: roll.input.value === '' ? null : Number(roll.input.value) }))));
+        // Patient absent (ancien suivi) : la Résistance se saisit manuellement depuis la fiche papier.
+        const manualScore = !isPresent ? control('Résistance (saisie manuelle, patient absent)', `post-${id}-score`, { min: 0 }) : null;
+        card.append(roll.label, ...(manualScore ? [manualScore.label] : []), button('Enregistrer le Test', () => void run(`post-${id}`, () => Store.recordAftermathPostEncounterTest({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: revision, sequelaId: id, roll: roll.input.value === '' ? null : Number(roll.input.value), enduranceScore: manualScore && manualScore.input.value !== '' ? Number(manualScore.input.value) : null }))));
       }
       if (sequela.kind === 'surgery-deadline' && sequela.status === 'open' && sequela.phase !== 'needs-facts' && overview.day > sequela.deadlineDay) {
         const side = select('Côté du pied', `deadline-${id}-side`, SIDE_OPTIONS);
@@ -371,6 +377,8 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
         card.append(diseaseLabel.label, duration.label, button('Enregistrer la maladie de ce critique', () => void run(`disease-${id}`, () => Store.registerAftermathDisease({ operationId: opId(), expectedRevision: revision, participantId: sequela.participantId, label: diseaseLabel.input.value, durationDays: Number(duration.input.value), sequelaId: id }))));
       }
       if (sequela.kind === 'loss' && ['hand', 'arm'].includes(sequela.part) && sequela.primary && sequela.status === 'permanent' && sequela.relearned < 2) card.appendChild(button('100 PX dépensés pour réapprendre (−1 DR de pénalité)', () => void run(`relearn-${id}`, () => Store.recordAftermathRelearning({ operationId: opId(), expectedRevision: revision, sequelaId: id, hundredsOfXp: 1 }))));
+      // Ancien suivi sans personnage : l'archivage est la sortie de secours.
+      if (canArchive(sequela.participantId)) card.appendChild(button('Archiver ce suivi', () => void run(`archive-seq-${id}`, () => Store.archiveAftermathSequela({ operationId: opId(), expectedRevision: revision, sequelaId: id }))));
       list.appendChild(card);
     }
     section.appendChild(list);
@@ -463,8 +471,8 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
         if (incident.source.kind === 'critical' && !incident.treatments.some(item => item.kind === 'surgery' && item.succeeded)) {
           const surgery = details(`surgery-${incident.id}`, 'Opérer la blessure critique');
           const surgeryFields = healerFields(`surgery-${incident.id}`, 'heal', participants);
-          const surgeryD10 = control('1d10 en cas de maladresse', `surgery-${incident.id}-d10`, { min: 1, max: 10 });
-          surgery.append(...surgeryFields.elements, surgeryD10.label, button('Enregistrer le Test de chirurgie', () => void run(`surgery-${incident.id}`, () => Store.treatAftermathSurgicalIncident({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: state.revision, incidentId: incident.id, ...surgeryFields.values(), d10: surgeryD10.input.value === '' ? null : Number(surgeryD10.input.value) }))));
+          // Le champ 1d10 de maladresse est celui de healerFields (un seul champ, pas de doublon écrasé à l'envoi).
+          surgery.append(...surgeryFields.elements, button('Enregistrer le Test de chirurgie', () => void run(`surgery-${incident.id}`, () => Store.treatAftermathSurgicalIncident({ conditionContext: { ...ui.conditionContext }, operationId: opId(), expectedRevision: state.revision, incidentId: incident.id, ...surgeryFields.values(), d10: surgeryFields.values().d10 ?? null }))));
           card.appendChild(surgery);
         }
         const close = details(`close-${incident.id}`, incident.source.kind === 'critical' ? 'Déclarer le critique guéri' : 'Clore le suivi');
@@ -519,6 +527,10 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     const diseases = details(key, `Maladies suivies (${diseasesList.length})`);
     diseases.className = 'workspace-aftermath-diseases';
     const sick = select('Malade', `disease-patient${filterParticipantId ? `-${filterParticipantId}` : ''}`, [['', 'Choisir…'], ...participants.map(row => [row.id, row.name || row.id])]);
+    // Le personnage absent du volet (scène suspendue, ancien suivi) doit rester sélectionnable ici.
+    if (filterParticipantId && !participants.some(row => row.id === filterParticipantId)) {
+      sick.input.appendChild(Object.assign(node('option', nameOf(filterParticipantId) || filterParticipantId), { value: filterParticipantId }));
+    }
     if (filterParticipantId) sick.input.value = filterParticipantId;
     const label = control('Maladie', `disease-label${filterParticipantId ? `-${filterParticipantId}` : ''}`, { type: 'text' });
     const duration = control('Durée restante (jours, d’après la maladie)', `disease-duration${filterParticipantId ? `-${filterParticipantId}` : ''}`, { min: 1 });
@@ -536,6 +548,8 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
         } else {
           card.appendChild(node('p', consultationText(disease.participantId)));
         }
+        // Ancien suivi sans personnage : l'archivage est la sortie de secours.
+        if (canArchive(disease.participantId)) card.appendChild(button('Archiver ce suivi', () => void run(`archive-disease-${disease.id}`, () => Store.archiveAftermathDisease({ operationId: opId(), expectedRevision: state.revision, diseaseId: disease.id }))));
       }
       diseases.appendChild(card);
     }

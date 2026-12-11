@@ -297,6 +297,8 @@
    "registerAftermathIncident/0",
    "advanceAftermathCalendar/0",
    "archiveAftermathIncident/0",
+   "archiveAftermathDisease/0",
+   "archiveAftermathSequela/0",
    "healAftermathFully/0",
    "treatAftermathWound/0",
    "treatAftermathInfection/0",
@@ -2558,6 +2560,16 @@
     "state": "9903be3c3b8c1a6d"
    },
    {
+    "label": "sweep archiveAftermathDisease",
+    "error": "TypeError: identifiant d’opération requis",
+    "state": "9903be3c3b8c1a6d"
+   },
+   {
+    "label": "sweep archiveAftermathSequela",
+    "error": "TypeError: identifiant d’opération requis",
+    "state": "9903be3c3b8c1a6d"
+   },
+   {
     "label": "sweep healAftermathFully",
     "result": "4d0ad02ada5b8d97",
     "state": "9903be3c3b8c1a6d"
@@ -3027,6 +3039,8 @@
    "registerAftermathIncident/0",
    "advanceAftermathCalendar/0",
    "archiveAftermathIncident/0",
+   "archiveAftermathDisease/0",
+   "archiveAftermathSequela/0",
    "healAftermathFully/0",
    "treatAftermathWound/0",
    "treatAftermathInfection/0",
@@ -5284,6 +5298,16 @@
    },
    {
     "label": "sweep archiveAftermathIncident",
+    "error": "TypeError: identifiant d’opération requis",
+    "state": "153521694ee4f1e5"
+   },
+   {
+    "label": "sweep archiveAftermathDisease",
+    "error": "TypeError: identifiant d’opération requis",
+    "state": "153521694ee4f1e5"
+   },
+   {
+    "label": "sweep archiveAftermathSequela",
     "error": "TypeError: identifiant d’opération requis",
     "state": "153521694ee4f1e5"
    },

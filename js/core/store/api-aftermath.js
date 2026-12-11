@@ -1,4 +1,4 @@
-import { createAftermathState, validateAftermathState, previewAftermathAdvance, aftermathEnduranceScore, registerWoundIncident, advanceAftermathCalendar, archiveAftermathIncident, treatWoundIncident, treatInfection, treatSurgicalIncident, closeAftermathIncident, healAftermathFully, registerDisease, careForDisease } from '../v5-aftermath.js';
+import { createAftermathState, validateAftermathState, previewAftermathAdvance, aftermathEnduranceScore, registerWoundIncident, advanceAftermathCalendar, archiveAftermathIncident, archiveAftermathDisease, archiveAftermathSequela, treatWoundIncident, treatInfection, treatSurgicalIncident, closeAftermathIncident, healAftermathFully, registerDisease, careForDisease } from '../v5-aftermath.js';
 import { previewSequelaeAdvance, sequelaeOutstanding, planSequelae, sequelaWarnings, pendingSequelaDecisions, openSequelae, setSequelaFacts, immobilizeFracture, unbindFracture, resolveFractureHealing, treatTornMuscle, confirmResetLimb, recordPostEncounterTest, decideSurgeryDeadline, recordRelearning, decideImpressiveScars, recordCharacteristicLoss } from '../v5-sequelae.js';
 import { previewFamiliarHealing } from '../familiars.js';
 import { healV5Wounds } from '../v5-effects.js';
@@ -126,6 +126,22 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         const incident = state.incidents.find(row => row.id === input.incidentId);
         if (incident && subjectIn(draft, incident.participantId)) return { status: 'refused', reason: 'subject-still-present', receipt: { id: input.operationId ?? null, kind: 'archive-incident', status: 'refused', reason: 'subject-still-present', incidentId: input.incidentId } };
         return archiveAftermathIncident(state, { operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, incidentId: input.incidentId });
+      });
+    },
+    /** Maladie d'un sujet parti (ancien suivi, scène suspendue) : archivage, l'historique reste. */
+    archiveAftermathDisease(input = {}) {
+      return runAftermathCommand('archive-aftermath-disease', (state, draft) => {
+        const disease = (state.diseases || []).find(row => row.id === input.diseaseId);
+        if (disease && subjectIn(draft, disease.participantId)) return { status: 'refused', reason: 'subject-still-present', receipt: { id: input.operationId ?? null, kind: 'archive-disease', status: 'refused', reason: 'subject-still-present', diseaseId: input.diseaseId } };
+        return archiveAftermathDisease(state, { operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, diseaseId: input.diseaseId });
+      });
+    },
+    /** Séquelle orpheline (sujet parti sans scène à reprendre) : archivage, l'historique reste. */
+    archiveAftermathSequela(input = {}) {
+      return runAftermathCommand('archive-aftermath-sequela', (state, draft) => {
+        const sequela = (state.sequelae || []).find(row => row.id === input.sequelaId);
+        if (sequela && subjectIn(draft, sequela.participantId)) return { status: 'refused', reason: 'subject-still-present', receipt: { id: input.operationId ?? null, kind: 'archive-sequela', status: 'refused', reason: 'subject-still-present', sequelaId: input.sequelaId } };
+        return archiveAftermathSequela(state, { operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId });
       });
     },
     /** « Elle est soignée » (décision du MJ, sans Test) : PV au maximum, Hémorragiques retirés, suivis de Blessures perdues clos. Annulable. */
@@ -322,7 +338,9 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         // Patient absent d'une scène suspendue : sa Résistance est lue dans la scène (lecture seule), rien n'y est écrit.
         const suspended = !patient && sequela ? suspendedSubjectOf(draft, sequela.participantId) : null;
         const tester = patient || suspended;
-        const outcome = resolveFractureHealing(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: tester ? aftermathEnduranceScore(tester) : null, roll: input.roll ?? null });
+        // Ancien suivi sans sujet lisible : le MJ saisit la Résistance de la fiche papier.
+        const manualScore = Number.isFinite(Number(input.enduranceScore)) ? Math.floor(Number(input.enduranceScore)) : null;
+        const outcome = resolveFractureHealing(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: manualScore ?? (tester ? aftermathEnduranceScore(tester) : null), roll: input.roll ?? null });
         return outcome.receipt?.waived === false ? countAftermathTest(draft, state, outcome, patient || null, input) : outcome;
       });
     },
@@ -350,7 +368,9 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         // Patient absent d'une scène suspendue : sa Résistance est lue dans la scène (lecture seule), rien n'y est écrit.
         const suspended = !patient && sequela ? suspendedSubjectOf(draft, sequela.participantId) : null;
         const tester = patient || suspended;
-        const outcome = recordPostEncounterTest(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: tester ? aftermathEnduranceScore(tester) : null, roll: input.roll });
+        // Ancien suivi sans sujet lisible : le MJ saisit la Résistance de la fiche papier.
+        const manualScore = Number.isFinite(Number(input.enduranceScore)) ? Math.floor(Number(input.enduranceScore)) : null;
+        const outcome = recordPostEncounterTest(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: manualScore ?? (tester ? aftermathEnduranceScore(tester) : null), roll: input.roll });
         return countAftermathTest(draft, state, outcome, patient || null, input);
       });
     },
@@ -377,7 +397,8 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
     },
     registerAftermathDisease(input = {}) {
       return runAftermathCommand('register-aftermath-disease', (state, draft) => {
-        const subject = subjectIn(draft, input.participantId);
+        // Un sujet de scène suspendue peut recevoir un suivi au registre (consultation seule, rien n'est écrit sur lui).
+        const subject = subjectIn(draft, input.participantId) || suspendedSubjectOf(draft, input.participantId);
         if (!subject) return { status: 'refused', reason: 'unknown-subject', receipt: { id: input.operationId ?? null, kind: 'disease', status: 'refused', reason: 'unknown-subject' } };
         return registerDisease(state, { id: input.id ?? `disease:${input.operationId}`, operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, participantId: input.participantId, label: input.label, durationDays: input.durationDays, sequelaId: (state.sequelae || []).some(row => row.id === input.sequelaId && row.kind === 'disease' && row.participantId === input.participantId) ? input.sequelaId : null, owner: aftermathOwnership(draft, subject) });
       });
