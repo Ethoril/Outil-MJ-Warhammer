@@ -114,7 +114,9 @@ export function actionBarModel({ actor, active, actions = [], actionKeys = [], p
     }
   }
   // Viser (une Action) : déclaré d'un clic avec l'arme du tir préparé ; le clic du MJ vaut confirmation de l'arme tenue.
-  const aimTarget = engagedFoes[0] || enemiesOf(actor, active).find(foe => !engagedIds.includes(foe.id)) || enemiesOf(actor, active)[0];
+  // La cible choisie par son cartouche (targetId) prime sur le premier ennemi (audit 3.10).
+  const chosenTarget = targetId ? enemiesOf(actor, active).find(foe => foe.id === targetId) : null;
+  const aimTarget = chosenTarget || engagedFoes[0] || enemiesOf(actor, active).find(foe => !engagedIds.includes(foe.id)) || enemiesOf(actor, active)[0];
   if (aimTarget && rangedIndex >= 0) {
     const shot = actions[rangedIndex], equipmentId = shot.extensions?.fiche?.equipmentId;
     const weapon = equipmentId && (actor.equipment || []).some(item => item.id === equipmentId && item.kind === 'weapon')

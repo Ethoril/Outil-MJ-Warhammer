@@ -165,6 +165,10 @@ export function createV5CorruptionPanel({ Store, refresh = () => {} } = {}) {
         if (result?.status === 'stale' || result?.ok === false) throw new Error(result.error || 'La partie a changé; relisez le solde.');
         state.pointInput = ''; state.pointReason = ''; state.receipt = 'Solde connu enregistré.'; clearPreview();
       }), () => state.pointInput === '' || !state.pointReason.trim());
+      // Même branche « solde inconnu » : les erreurs et reçus restent visibles (sinon un profil sans FM rend le clic muet).
+      if (status.thresholdError) panel.append(node('p', 'workspace-field-error', status.thresholdError));
+      if (state.receipt) panel.append(node('p', 'workspace-muted', state.receipt));
+      if (state.error) { const error = node('p', 'workspace-field-error', state.error); error.setAttribute('role', 'alert'); panel.append(error); }
       return panel;
     }
 

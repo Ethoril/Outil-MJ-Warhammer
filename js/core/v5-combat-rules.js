@@ -218,7 +218,7 @@ export function buildCombatTest(normalized, role = 'actor') {
   if(mischiefMissing)unresolved.push('Malice de Ranald : choisissez la Caractéristique de ce Test (une des deux égalées, ou une autre).');if(unavailableDisarmedWeapon(actor,action))restrictions.push('Cette arme a été désarmée : la récupérer avant de l’employer.');
   if(!defending && target?.extensions?.v5?.specialStates?.tinySwarmCannotAttack && /nu[eé]e|swarm/i.test((actor.traits || []).join(' '))){
     const size=Number(settings.actorSize ?? normalized.attackContext?.actorSize);
-    if(!Number.isInteger(size)||size<1||size>7)unresolved.push('Zone de Confort : Taille de la Nuée requise.');
+    if(!Number.isInteger(size)||size<0||size>6)unresolved.push('Zone de Confort : Taille de la Nuée requise.');
     else if(size<=2)restrictions.push('Zone de Confort (HEPG p. 82) : une Nuée Minuscule/Petite ne peut attaquer cette cible.');
   }
   restrictions.push(...transformationRestrictions(actor,action,{defending,charging:settings.charging===true,momentum:hasMomentum(actor)}));
