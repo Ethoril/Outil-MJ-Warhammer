@@ -29,6 +29,7 @@ import { initThemeManager } from './ui/theme.js';
 import { initSelecteurJeu } from './ui/selecteur-jeu.js';
 import { statusSummary, LOCAL_STATUS_LABELS, SYNC_STATUS_LABELS } from './ui/status-summary.js';
 import { openV5EffectInputDialog, chooseV5RecoveryMethod, recoveryOptionsFor as normalizeV5RecoveryOptions } from './ui/v5-effect-dialog.js';
+import { turnAdvanceFeedback } from './ui/turn-advance-feedback.js';
 import { renderObstinateChoice } from './ui/test-questions.js';
 import { openV5FortuneDialog } from './ui/v5-fortune-dialog.js';
 import { openV5FateDialog } from './ui/v5-fate-dialog.js';
@@ -381,10 +382,13 @@ async function advanceTurn() {
     const combat = Store.getCombat();
     let result = combat.round > 0 ? await Combat.nextTurn() : Store.isCombatInitiativeComplete()?await Combat.start():await startFromInitiativeBoard();
     if (result?.status === 'cancelled') return result;
-    if (result?.status === 'requires-input') result = await openV5EffectInputDialog({ pending: result,
+    // Audit 1.5 : la fenêtre d'effets ne s'ouvre que si des demandes existent ; tout autre retour non appliqué est signalé.
+    const feedback = turnAdvanceFeedback(result);
+    if (feedback.openDialog) result = await openV5EffectInputDialog({ pending: result,
       title: 'Terminer le tour : effets V5', getCurrentRevision: () => Store.getLocalRevision(), getObstinateStatus: id => Store.getObstinateStatus(id), getObstinateIdentity: id => Store.getObstinateIdentity(id),
       submit: (inputs, baseRevision) => Combat.nextTurn({ inputs, baseRevision }) });
-    if (result?.status === 'stale') showToast('La partie a changé : recalculez les effets avant de terminer le tour.', 'info');
+    if (feedback.toast) showToast(feedback.toast.text, feedback.toast.type);
+    else if (result?.status === 'stale') showToast('La partie a changé : recalculez les effets avant de terminer le tour.', 'info');
     else if (result?.status !== 'cancelled') await awaitStore(result, 'Fin du tour');
     return result;
   } catch (error) { showToast(contextMessage('Tour non terminé', error, 'vérifiez les effets en attente, puis réessayez.'), 'error'); return { status: 'error' }; }
@@ -398,10 +402,13 @@ async function playTurnNowFromUi(id) {
   advancingTurn = true;
   try {
     let result = await Store.playTurnNow(id);
-    if (result?.status === 'requires-input') result = await openV5EffectInputDialog({ pending: result,
+    // Audit 1.5 : idem « Terminer le tour » — jamais de fenêtre vide ni de no-op silencieux.
+    const feedback = turnAdvanceFeedback(result);
+    if (feedback.openDialog) result = await openV5EffectInputDialog({ pending: result,
       title: 'Jouer son tour maintenant : effets V5', getCurrentRevision: () => Store.getLocalRevision(), getObstinateStatus: id => Store.getObstinateStatus(id), getObstinateIdentity: id => Store.getObstinateIdentity(id),
       submit: (inputs, baseRevision) => Store.playTurnNow(id, { inputs, baseRevision }) });
-    if (result?.status === 'stale') showToast('La partie a changé : recalculez les effets avant de jouer ce tour.', 'info');
+    if (feedback.toast) showToast(feedback.toast.text, feedback.toast.type);
+    else if (result?.status === 'stale') showToast('La partie a changé : recalculez les effets avant de jouer ce tour.', 'info');
     else if (result?.status !== 'cancelled') await awaitStore(result, 'Jouer son tour maintenant');
     return result;
   } catch (error) { showToast(contextMessage('Tour non avancé', error, 'réessayez.'), 'error'); return { status: 'error' }; }

@@ -16,8 +16,14 @@ const conditionLevels = actor => resolveV5ConditionTestContext(actor,{characteri
 const broken = actor => Number(conditionLevels(actor).brise||0)>0;
 const uncertainMovement = actor => {const levels=conditionLevels(actor);return levels.inconscient>0?'Inconscient interdit cette Action de fuite.':levels.enchevetre>0?'Enchevêtré interdit le Move.':levels.sonne>0?'Sonné réduit le Mouvement; son calcul de Sprint n’est pas raccordé.':levels.aterre>0?'À terre limite le déplacement; le redressement/ramper n’est pas raccordé.':null;};
 const fail = (reason, field) => ({ ready:false, status:'requires-input', error:reason, needsInput: field ? [{field,label:reason}] : [], unresolved:[reason] });
-/** Mouvement de base ; les séquelles (pied perdu, fracture…) le réduisent : la projection du registre fait foi quand elle existe. */
-const baseMovement = actor => Number(actor.extensions?.v5?.sequelaEffects?.movement?.effective ?? actor.caracs?.M ?? actor.M ?? actor.movement);
+/** Mouvement de base ; les séquelles (pied perdu, fracture…) le réduisent : la projection du registre fait foi quand elle existe.
+ *  Audit 1.6 : profil sans M (bestiaire, fiche Réserve) — Mouvement saisi et confirmé par le MJ (`facts.movement`). */
+const baseMovement = (actor, facts) => {
+  const own = actor.extensions?.v5?.sequelaEffects?.movement?.effective ?? actor.caracs?.M ?? actor.M ?? actor.movement;
+  if (own !== undefined && own !== null && Number.isFinite(Number(own))) return Number(own);
+  const declared = Number(facts?.movement);
+  return facts?.movementConfirmed === true && Number.isFinite(declared) && declared >= 0 ? declared : NaN;
+};
 const finiteInt = (v,min=0) => Number.isSafeInteger(v) && v >= min;
 const talentRank = (actor, idPattern, namePattern) => (actor?.talents || [])
   .filter(row => row?.status === 'resolved' && (idPattern.test(String(row.id || row.catalogueTalentId || '')) || (namePattern && namePattern.test(String(row.name || row.label || '')))))
@@ -71,8 +77,8 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     }
     if (!['walk','run'].includes(facts.moveMode)) return fail('Choisir explicitement le mode de déplacement Flee (Walk ou Run).','facts.moveMode');
     if (typeof facts.visibleToAnyEnemyAfter !== 'boolean') return fail('Le MJ doit confirmer si le personnage reste visible après Flee.','facts.visibleToAnyEnemyAfter');
-    const moveDistance = baseMovement(actor);
-    if (!finiteInt(moveDistance,0)) return fail('Mouvement de base inconnu; la distance Flee ne peut pas être calculée.','actor.caracs.M');
+    const moveDistance = baseMovement(actor, facts);
+    if (!finiteInt(moveDistance,0)) return fail('Mouvement de base inconnu; saisir et confirmer le Mouvement de base (facts.movement) ou le renseigner sur la fiche.','actor.caracs.M');
     const distance = moveDistance * (facts.moveMode === 'run' ? 4 : 2);
     return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),...(engagedEscapeEffects?{engagedEscapeEffects}:{}),moveDistance:distance,moveUnit:'yards',sequenceAfter:{fleeCommitted:true,visibleToAnyEnemy:facts.visibleToAnyEnemyAfter,moveMode:facts.moveMode,moveDistance:distance},source:clone(BROKEN_ESCAPE_SOURCE)};
   }
@@ -83,25 +89,31 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     const movementBlock=uncertainMovement(actor);if(movementBlock)return {ready:false,status:'blocked',error:movementBlock+' Résoudre son interaction avant de calculer Sprint.'};
     if ((actor.talents||[]).some(row=>row.status==='resolved'&&/sprinter/i.test([row.id,row.catalogueTalentId,row.name,row.label].filter(Boolean).join(' ')))) return {ready:false,status:'blocked',error:'Sprinter est acquis mais son effet sur le Test/distance n’est pas raccordé à cette commande.'};
     const skill = (actor.skills || []).find(row => /athl[ée]tisme/i.test(row.name || row.nom || '') && row.status === 'resolved' && Number.isInteger(row.total ?? row.value));
-    if (!skill) return fail('Le score actuel importé d’Athlétisme doit être résolu avant Sprint.','skills.Athlétisme');
-    const baseScore = skill.total ?? skill.value;
+    // Audit 1.6 : profil sans Athlétisme (bestiaire, fiche Réserve) — score saisi et confirmé par le MJ (même patron que le Croche-pied, store.js).
+    const declaredScore = Number(facts?.athleticsScore);
+    const hasManualScore = facts?.athleticsScoreConfirmed === true && Number.isFinite(declaredScore) && declaredScore >= 0;
+    if (!skill && !hasManualScore) return fail('Le score actuel importé d’Athlétisme doit être résolu avant Sprint, ou saisi et confirmé par le MJ (athleticsScore).','skills.Athlétisme');
+    const skillCarac = skill?.carac || 'Ag', skillLabel = skill ? (skill.name || skill.nom || 'Athlétisme') : 'Athlétisme';
+    const baseScore = skill ? (skill.total ?? skill.value) : declaredScore;
     // Séquelles (MJ 09/11 CA13) : Caractéristique perdue ajoutée après le contexte d'États.
-    const baseSkillScore = effectiveSkillScore(actor, baseScore, skill.carac || 'Ag');
-    const context = resolveV5ConditionTestContext(actor,{...answers(facts),characteristic:skill.carac || 'Ag',isAction:true,involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false,
+    const baseSkillScore = effectiveSkillScore(actor, baseScore, skillCarac);
+    const context = resolveV5ConditionTestContext(actor,{...answers(facts),characteristic:skillCarac,isAction:true,involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false,
       // MJ 09/11 CA22 : courir ne se fait pas à deux mains ; les autres circonstances de séquelle restent demandées.
       talentContext:{...answers(facts),sequelaTwoHands:false}});
-    const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skill.carac||'Ag',skill:skill.name||skill.nom||'Athlétisme',isAction:true},
+    const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skillCarac,skill:skillLabel,isAction:true},
       context:{...answers(facts),involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false,sequelaTwoHands:false},slModifiers:[{id:'broken-sprint-average',label:'Sprint moyen (+2 DR)',amount:2}]});
     if(!secondary.ready)return {ready:false,status:'requires-input',error:secondary.restrictions?.join(' ')||'Le contexte du Test Athlétisme est incomplet.',needsInput:clone(secondary.needsInput),unresolved:clone(secondary.needsInput)};
     const testPreview=secondary.preview,score=testPreview.options[0].result.score;
-    if (testPreview.choiceRequired && !['keep','reverse'].includes(choice)) return fail('Choisir le résultat du Test Athlétisme.','choice');
+    if (testPreview.choiceRequired && !['keep','reverse'].includes(choice)) return {ready:false,status:'requires-input',error:'Choisir le résultat du Test Athlétisme.',needsInput:[{field:'choice',label:'Choisir le résultat du Test Athlétisme.'}],unresolved:['Choisir le résultat du Test Athlétisme.'],
+      // Audit 1.7 : l'aperçu non prêt porte quand même le test, pour que le panneau rende le <select> d'inversion.
+      test:{preview:clone(testPreview),score,characteristic:skillCarac,skill:skillLabel}};
     const selectedChoice=testPreview.options.length===1?testPreview.options[0].id:choice;
     const test=selectV5Test(testPreview,selectedChoice);
-    const movement = baseMovement(actor);
-    if (!finiteInt(movement,0)) return fail('Mouvement de base inconnu; Sprint ne peut pas être calculé.','actor.caracs.M');
+    const movement = baseMovement(actor, facts);
+    if (!finiteInt(movement,0)) return fail('Mouvement de base inconnu; saisir et confirmer le Mouvement de base (facts.movement) ou le renseigner sur la fiche.','actor.caracs.M');
     const moveDistance=movement*(sequence.moveMode==='run'?4:2), sprintDistance=movement*4+test.sl;
     if (sprintDistance < 0) return {ready:false,status:'requires-input',error:'La formule source donne une distance Sprint négative; arbitrage MJ requis.',needsInput:[{field:'sprintDistance',label:'Arbitrer une distance Sprint négative.'}]};
-    return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),test:{...clone(test),score,characteristic:skill.carac||'Ag',difficultySl:2,result:clone(test),preview:clone(testPreview),context:clone(context),detail:secondaryTestDetail(secondary),sourceDetail:{rows:clone(secondary.rows),modifiers:clone(secondary.modifiers)}},moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance,moveUnit:'yards',sequenceAfter:{fleeCommitted:true,visibleToAnyEnemy:facts.visibleToAnyEnemyAfter,moveMode:sequence.moveMode,moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance},source:clone(BROKEN_ESCAPE_SOURCE)};
+    return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),test:{...clone(test),score,characteristic:skillCarac,difficultySl:2,result:clone(test),preview:clone(testPreview),context:clone(context),detail:secondaryTestDetail(secondary),sourceDetail:{rows:clone(secondary.rows),modifiers:clone(secondary.modifiers)}},moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance,moveUnit:'yards',sequenceAfter:{fleeCommitted:true,visibleToAnyEnemy:facts.visibleToAnyEnemyAfter,moveMode:sequence.moveMode,moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance},source:clone(BROKEN_ESCAPE_SOURCE)};
   }
   if (facts.visibleToAnyEnemy !== false) return {ready:false,status:'blocked',error:'Hide est une Action facultative uniquement après confirmation MJ que le personnage est hors de vue.'};
   const skill=(actor.skills||[]).find(row=>(facts.skillId&&row.id===facts.skillId)||(facts.skillName&&String(row.name||row.nom||'').toLowerCase()===String(facts.skillName).toLowerCase()));
@@ -113,7 +125,9 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     context:{...answers(facts),involvesMovement:false,runningOrHiding:true,requiresSight:false,reliesOnSight:false,sequelaTwoHands:false}});
   if(!secondary.ready)return {ready:false,status:'requires-input',error:secondary.restrictions?.join(' ')||'Le contexte du Test de Hide est incomplet.',needsInput:clone(secondary.needsInput)};
   const testPreview=secondary.preview,score=testPreview.options[0].result.score;
-  if(testPreview.choiceRequired&&!['keep','reverse'].includes(choice))return fail('Choisir le résultat du Test de Hide.','choice');
+  if(testPreview.choiceRequired&&!['keep','reverse'].includes(choice))return {ready:false,status:'requires-input',error:'Choisir le résultat du Test de Hide.',needsInput:[{field:'choice',label:'Choisir le résultat du Test de Hide.'}],unresolved:['Choisir le résultat du Test de Hide.'],
+    // Audit 1.7 : même retour que Sprint — le <select> d'inversion se rend depuis ce test.
+    test:{preview:clone(testPreview),score,characteristic:skill.carac||'Ag',skill:skill.name||skill.nom||''}};
   const selectedChoice=testPreview.options.length===1?testPreview.options[0].id:choice,test=selectV5Test(testPreview,selectedChoice);
   return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),test:{...clone(test),score,characteristic:skill.carac||'Ag',result:clone(test),preview:clone(testPreview),context:clone(context),detail:secondaryTestDetail(secondary)},sequenceAfter:sequence?clone(sequence):null,source:clone(BROKEN_ESCAPE_SOURCE)};
 }

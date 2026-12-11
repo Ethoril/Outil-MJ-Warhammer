@@ -39,6 +39,28 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
       const finish=result=>result?.ok===false?{status:'error',error:result.error}: {status:'applied',receipt,persistence:result};
       return saved&&typeof saved.then==='function'?saved.then(finish):finish(saved);
     },
+    /** Audit 1.6 : décision MJ explicite DIV-BROKEN-MIDTURN-01 — fin de Tour acceptée malgré Brisé (Action déjà dépensée ce Tour). */
+    confirmBrokenMidturnDecision({actorId}={}) {
+      const envelope=currentEnvelope(),clock=v5StoreActionClock(envelope);
+      if(!actorId||actorId!==envelope.combat?.currentActorId)return {ready:false,status:'blocked',error:'La décision doit viser l’acteur du Tour canonique.'};
+      const actor=envelope.combat?.participants?.find(row=>row.id===actorId),broken=(actor?.states||[]).some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
+      if(!broken)return {ready:false,status:'blocked',error:'Le personnage ne porte pas Brisé.'};
+      let receipt;
+      const saved=api.executeCommand('v5-broken-midturn-decision',draft=>{
+        if(draft.localRevision!==envelope.localRevision)throw Object.assign(new Error('La partie a changé; recalculez la décision.'),{userFacing:true});
+        const root=draft.extensions?.v5||{},state=structuredClone(root.brokenEscape||{byActorId:{},receipts:[]});
+        state.byActorId??={};
+        state.byActorId[actorId]={...(state.byActorId[actorId]||{}),actorId,turnId:clock.turnId,midturnDecision:true,decision:{code:'DIV-BROKEN-MIDTURN-01',field:'decision.DIV-BROKEN-MIDTURN-01'}};
+        receipt={id:`midturn-decision:${actorId}:${clock.turnId}`,actorId,action:'midturn-decision',code:'DIV-BROKEN-MIDTURN-01',turn:structuredClone(clock),source:'explicit-gm',sourceRuleVersion:BROKEN_ESCAPE_RULE_VERSION};
+        state.receipts=[...(state.receipts||[]),receipt].slice(-300);
+        draft.log=[{id:uid(),kind:'management',actorId,actorName:actor.name,text:`${actor.name} : décision MJ DIV-BROKEN-MIDTURN-01 enregistrée pour ce Tour (fin de Tour acceptée malgré Brisé).`},...(draft.log||[])].slice(0,300);
+        draft.extensions??={};
+        draft.extensions.v5={...root,brokenEscape:state};
+        return draft;
+      });
+      const finish=result=>result?.ok===false?{status:'error',error:result.error}:{status:'applied',receipt,persistence:result};
+      return saved&&typeof saved.then==='function'?saved.then(finish):finish(saved);
+    },
     previewV5ProjectileExtraction(input = {}) {
       const envelope=currentEnvelope(),participant=envelope.combat?.participants?.find(row=>row.id===input.participantId);
       const projectile=participant?.extensions?.v5?.lodgedProjectiles?.find(row=>row.id===input.projectileId);

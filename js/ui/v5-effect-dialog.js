@@ -190,7 +190,10 @@ export function openV5EffectInputDialog({ pending, submit, getCurrentRevision, g
         group.append(wrapper);
       }
       refreshTalentChoices();
-      confirm.disabled=manual||busy;
+      // Audit 1.5 : une fenêtre ouverte sans aucune demande affiche l’erreur du garde et bloque la confirmation (pas de boucle vide).
+      const hasRequests=(current.requests||[]).length>0;
+      if(!hasRequests)showError(current.error||'Aucun résultat à saisir pour cette étape : fermez cette fenêtre.');
+      confirm.disabled=manual||busy||!hasRequests;
     }
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(busy||confirm.disabled)return;
