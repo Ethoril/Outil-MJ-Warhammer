@@ -71,6 +71,29 @@ function assertSharedStateVersion(state) {
 }
 
 /** Clone a state while removing device-local data from its shared root. */
+// Au-delà de 2^52, l'empreinte d'un entier calculée par le navigateur diffère de celle du serveur RTDB : toute transaction
+// sur la racine échoue alors en « maxretry » (vérifié sur l'émulateur : 2^52 + 1 passe, 9007199254740990 échoue,
+// 11/12/2026). Aucune donnée de jeu n'atteint ces valeurs ; seules des bornes techniques (MAX_SAFE_INTEGER) le font.
+export const FIREBASE_SAFE_INTEGER_LIMIT = 2 ** 52;
+const unsafeNumber = value => typeof value === 'number' && Math.abs(value) > FIREBASE_SAFE_INTEGER_LIMIT;
+
+/** Chemins RTDB (séparés par « / ») des nombres qui bloquent les transactions Firebase. */
+export function unsafeNumberPaths(value, prefix = '') {
+  if (unsafeNumber(value)) return [prefix];
+  if (!value || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, child]) => unsafeNumberPaths(child, prefix ? `${prefix}/${key}` : key));
+}
+
+// Une borne technique n'a pas de sens partagé : elle est retirée de ce qui part vers la racine (lue ensuite comme absente).
+function withoutUnsafeNumbers(value) {
+  if (unsafeNumber(value)) return null;
+  if (!value || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map(withoutUnsafeNumbers);
+  const out = {};
+  for (const [key, child] of Object.entries(value)) safeSet(out, key, withoutUnsafeNumbers(child));
+  return out;
+}
+
 export function sharedState(state = {},options={}) {
   if (!isRecord(state)) {
     throw new SyncProtocolError('state partagé doit être un objet', 'INVALID_STATE');
@@ -97,7 +120,8 @@ function storedValue(value) {
 }
 
 function comparableSharedState(state) {
-  const out = sharedState(state,{synchronizeAliases:false});
+  // Comparé tel qu'il serait stocké : une borne hors limite retirée à l'envoi n'est pas une différence.
+  const out = withoutUnsafeNumbers(sharedState(state,{synchronizeAliases:false}));
   // Older schema-3 migration copied this known field into extensions as well.
   // Ignore only that identical redundant copy, retaining every other extension.
   if (['manual', 'automatic'].includes(out.combat?.orderMode)
@@ -188,7 +212,8 @@ export function createOperation(input = {}) {
     throw new SyncProtocolError('sequence doit être un entier positif', 'INVALID_OPERATION', { sequence });
   }
   assertRevision(baseRevision, 'baseRevision');
-  return { deviceId, sequence, baseRevision, state: sharedState(state) };
+  // Ce qui part vers Firebase ne porte aucune borne technique hors limite (l'état local, lui, reste intact).
+  return { deviceId, sequence, baseRevision, state: withoutUnsafeNumbers(sharedState(state)) };
 }
 
 function canonicalOperation(operation) {
@@ -232,7 +257,7 @@ export function applyOperation(document, operation) {
   safeSet(receipts, op.deviceId, op.sequence);
   const next = {
     revision: current.revision + 1,
-    state: sharedState(op.state),
+    state: withoutUnsafeNumbers(sharedState(op.state)),
     receipts
   };
   return { status: 'applied', applied: true, document: next, operation: op };

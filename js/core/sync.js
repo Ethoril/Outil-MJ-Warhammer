@@ -12,6 +12,7 @@ import { showToast } from '../ui/toast.js';
 import { prepareRemoteLibrary, setRemoteLibraryToken } from './token-library-remote.js';
 import { TOKEN_IMAGES } from '../data/token-images.js';
 import { FIREBASE_CONFIG } from './firebase-config.js';
+import { reparerNombresFirebase } from './firebase-reparation.js';
 
 const firebaseConfig = FIREBASE_CONFIG;
 
@@ -114,7 +115,18 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
           return result.snapshot?.val?.() ?? (await get(dbRef)).val();
         },
         async transaction(operation) {
-          const result = await runTransaction(dbRef, current => transactionUpdate(normalizeRemoteDocument(current), operation), { applyLocally: false });
+          const tenter = () => runTransaction(dbRef, current => transactionUpdate(normalizeRemoteDocument(current), operation), { applyLocally: false });
+          let result;
+          try {
+            result = await tenter();
+          } catch (error) {
+            // « maxretry » : une borne technique trop grande pour Firebase bloque la racine ; on la retire, puis un essai.
+            if (error?.message !== 'maxretry') throw error;
+            const retires = await reparerNombresFirebase({ get, update, dbRef });
+            if (!retires.length) throw error;
+            console.warn('🔧 Firebase : nombres hors limite retirés de la racine', retires);
+            result = await tenter();
+          }
           return {
             status: result.committed ? 'committed' : 'aborted',
             root: result.snapshot?.val?.() ?? null

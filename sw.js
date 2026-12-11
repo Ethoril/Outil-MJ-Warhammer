@@ -401,6 +401,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/porte-connexion.js',
   './js/core/connexion-requise.js',
   './js/core/firebase-config.js',
+  './js/core/firebase-reparation.js',
   './js/ui/toast.js',
   './js/ui/recherche-mise-a-jour.js',
   './js/ui/workspace-view.js',

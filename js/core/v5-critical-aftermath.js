@@ -46,7 +46,8 @@ export function createCriticalAftermathRecord(participant, {
     tableVersion: V5_CRITICAL_TABLE_VERSION,
     table,
     effectRoll,
-    effectMax: entry.max,
+    // Dernière ligne de table : borne ouverte (MAX_SAFE_INTEGER), qui bloquerait la synchro Firebase ; enregistrée vide.
+    effectMax: Number.isSafeInteger(entry.max) && entry.max < Number.MAX_SAFE_INTEGER ? entry.max : null,
     effectName: entry.name,
     location: location || table,
     authorId,
