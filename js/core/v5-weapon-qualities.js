@@ -50,6 +50,25 @@ export function previewV5Hack({ qualities = [], hit = false, struckItemId, curre
   return result({ damage: { itemId: struckItemId, before: Number(currentAp), after: Math.max(0, Number(currentAp) - 1), amount: 1 } });
 }
 
+/** Projectiles génériques déductibles d'un nom d'arme/action quand aucune munition n'est suivie (Empaleuse). */
+export const V5_GENERIC_PROJECTILES = [
+  { id: 'fleche', label: 'Flèche' },
+  { id: 'carreau', label: 'Carreau' },
+  { id: 'balle', label: 'Balle' },
+  { id: 'arme-lancee', label: 'Arme lancée' }
+];
+
+/** Déduit le projectile générique d'un libellé d'arme/action ; chaîne vide si aucun motif ne correspond. */
+export function deduceV5GenericProjectile(text) {
+  const weapon = fold(`${text ?? ''}`);
+  if (!weapon) return '';
+  return /arbal[eè]te|crossbow/u.test(weapon) ? 'carreau'
+    : /(?:^|\s)arc(?:\s|$)|bow/u.test(weapon) ? 'fleche'
+    : /baliste|ballista/u.test(weapon) ? 'carreau'
+    : /poudre noire|black ?powder|ingenierie|engineering|canon|cannon|mitrailleuse|clattergun/u.test(weapon) ? 'balle'
+    : /lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
+}
+
 /** A ranged Impale critical locks one wound until the matching projectile is removed. */
 export function previewV5ImpaleProjectile({ qualities = [], ranged = false, critical = false, ammunitionId, ammunitionType, weaponId, weaponCategory, weaponName, participantId } = {}) {
   if (!has(qualities, 'empaleuse') || !ranged || !critical) return result({ lodgedProjectile: null, healingBlocked: 0 });
@@ -58,12 +77,7 @@ export function previewV5ImpaleProjectile({ qualities = [], ranged = false, crit
   let ammo = fold(ammunitionType);
   let genericProjectile = false;
   if (!sourceId || !ammo) {
-    const weapon = fold(`${weaponCategory || ''} ${weaponName || ''}`);
-    const generic = /arbal[eè]te|crossbow/u.test(weapon) ? 'carreau'
-      : /(?:^|\s)arc(?:\s|$)|bow/u.test(weapon) ? 'fleche'
-      : /baliste|ballista/u.test(weapon) ? 'carreau'
-      : /poudre noire|black ?powder|ingenierie|engineering|canon|cannon|mitrailleuse|clattergun/u.test(weapon) ? 'balle'
-      : /lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
+    const generic = deduceV5GenericProjectile(`${weaponCategory || ''} ${weaponName || ''}`);
     if (!generic || typeof weaponId !== 'string' || !weaponId)
       return blocked('Empaleuse : munition suivie ou profil d’arme permettant de déduire le projectile requis.');
     ammo = generic;

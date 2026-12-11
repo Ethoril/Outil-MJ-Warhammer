@@ -52,6 +52,7 @@ import { V5_TEST_TALENT_IDS, applicableV5TalentTestFields } from '../core/v5-tal
 import { MASTER_AND_COMMANDER_TALENT } from '../core/v5-effects.js';
 import { actionHasDamage } from '../core/damage.js';
 import { qualityLabel, hasQuality } from '../core/quality-normalization.js';
+import { V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
 import { resolveCastingSkill } from '../core/v5-magic-casting.js';
 import { isDouble } from '../core/dice.js';
 import { validRoll } from './workspace/helpers.js';
@@ -352,6 +353,20 @@ export function defaultDefenseValue(options, { dodgeOnly = false } = {}) {
 
 export function actionLabel(action = {}) {
   return `${action.note || action.name || action.attr || 'Action'} · ${action.base ?? '—'}`;
+}
+
+/**
+ * Champs de combat monté à rendre selon l'aperçu : tailles explicites (`mountedSizeChoices`) dès qu'un
+ * cavalier est impliqué et que l'aperçu signale une taille manquante (même hors mêlée+Cavalerie, ex. filet
+ * à distance retenu) ; sélecteur d'allonge existant dès que l'aperçu réclame l'allonge contre cavalier protégé.
+ */
+export function mountedCombatInputsRequired({ type = 'attack', kind = 'melee', actor, target, preview } = {}) {
+  const unresolved = (preview?.unresolved || []).map(row => String(row));
+  const mounted = actor?.extensions?.v5?.mounted === true || target?.extensions?.v5?.mounted === true;
+  const meleeAttack = type === 'attack' && kind === 'melee';
+  const sizeSignal = unresolved.some(text => /explicitement la taille/i.test(text));
+  const reachSignal = unresolved.some(text => text.startsWith('Allonge de l’arme requise'));
+  return { sizeChoices: Boolean(mounted && (meleeAttack || sizeSignal)), reachSelect: Boolean(mounted && reachSignal) };
 }
 
 function qualityNames(action = {}) {
@@ -857,6 +872,22 @@ export function renderResolutionPanel(options) {
           label.append(checkbox,'Compatibilité de cette munition vérifiée par le MJ');
           fieldGroups.weapon.content.append(label);
         }
+        // Empaleuse sans munition suivie (profil de bestiaire sans équipement) : déduction depuis l'action,
+        // sinon le MJ choisit un projectile générique existant.
+        const rangedEmpale = hasQuality(action?.qualities,'empaleuse')
+          && ['ranged'].includes(draft.v5Kind || action?.extensions?.v5?.kind || inferV5Kind(action, {}));
+        if(rangedEmpale && !ammo.length) {
+          const current = draft.v5Context || {};
+          const label=node('label','workspace-type','Projectile (Empaleuse) — déduit de l’action si possible, sinon au choix du MJ');
+          const select=document.createElement('select');
+          select.setAttribute('aria-label','Projectile (Empaleuse)');
+          select.append(new Option('Déduction automatique depuis l’action',''));
+          for(const row of V5_GENERIC_PROJECTILES) select.append(new Option(row.label,row.id));
+          select.value=current.impaleProjectile||'';
+          select.addEventListener('change',()=>handlers.select({v5Context:{...current,impaleProjectile:select.value||undefined}}));
+          label.append(select);
+          fieldGroups.weapon.content.append(label);
+        }
         if(target) {
           const context=draft.protectionContext||{};
           const block=node('details','workspace-defense');
@@ -1251,14 +1282,17 @@ export function renderResolutionPanel(options) {
     if (creatureSizeOf(actor).assumed || target && creatureSizeOf(target).assumed) v5.appendChild(node('p', 'workspace-muted', 'Taille non renseignée sur la fiche : Moyenne est la valeur supposée. Le MJ peut corriger les listes si nécessaire.'));
   };
   if (type === 'attack') sizeSelects();
-  if (type === 'attack') {
+  {
     const current = draft.v5Context || {};
     const actorMount = participants.find(row => row.id === actor?.extensions?.v5?.mountId);
     const targetMount = participants.find(row => row.id === target?.extensions?.v5?.mountId);
     const sizeChoices = current.mountedSizeChoices || {};
+    const melee = String(draft.v5Kind || kind.value) === 'melee';
+    // Tailles explicites rendues dès que l'aperçu signale une taille manquante (aussi hors mêlée+Cavalerie).
+    const mountedInputs = mountedCombatInputsRequired({ type, kind: String(draft.v5Kind || kind.value), actor, target, preview: draft.preview });
     const requiredSizes = [
-      ...(actor?.extensions?.v5?.mounted === true && String(draft.v5Kind || kind.value) === 'melee' && /^cavalerie$/i.test(String(kindEquipment?.category || current.weaponTrainingGroup || '')) ? [['actorMount','Taille de la monture de l’attaquant',actorMount],['target','Taille de la cible',target]] : []),
-      ...(target?.extensions?.v5?.mounted === true && String(draft.v5Kind || kind.value) === 'melee' ? [['targetMount','Taille de la monture de la cible',targetMount],['actor','Taille de l’attaquant',actor]] : [])
+      ...(mountedInputs.sizeChoices && actor?.extensions?.v5?.mounted === true && (melee ? /^cavalerie$/i.test(String(kindEquipment?.category || current.weaponTrainingGroup || '')) : true) ? [['actorMount','Taille de la monture de l’attaquant',actorMount],['target','Taille de la cible',target]] : []),
+      ...(mountedInputs.sizeChoices && target?.extensions?.v5?.mounted === true ? [['targetMount','Taille de la monture de la cible',targetMount],['actor','Taille de l’attaquant',actor]] : [])
     ];
     for (const [key,labelText,subject] of requiredSizes) {
       if (!subject || !creatureSizeOf(subject).assumed) continue;
@@ -1268,6 +1302,17 @@ export function renderResolutionPanel(options) {
       for (const [value,text] of [['small','Petite'],['average','Moyenne'],['large','Grande'],['enormous','Énorme'],['monstrous','Monstrueuse']]) select.append(new Option(text,value));
       select.value = sizeChoices[key] || '';
       select.addEventListener('change',()=>handlers.select({v5Context:{...current,mountedSizeChoices:{...sizeChoices,[key]:select.value||undefined}}}));
+      label.append(select);
+      v5.append(label);
+    }
+    // Allonge inconnue (vide/« Variable ») contre cavalier protégé : le sélecteur d'allonge existant suffit.
+    if (mountedInputs.reachSelect) {
+      const label = node('label','workspace-type','Allonge de l’arme employée contre le cavalier protégé par sa monture'), select = document.createElement('select');
+      select.setAttribute('aria-label',label.textContent);
+      select.append(new Option('À préciser',''));
+      for (const value of ['Personnel','Courte','Moyenne','Longue','Très longue','Massive']) select.append(new Option(value,value));
+      select.value = current.weaponReach || '';
+      select.addEventListener('change',()=>handlers.select({v5Context:{...current,weaponReach:select.value||undefined}}));
       label.append(select);
       v5.append(label);
     }

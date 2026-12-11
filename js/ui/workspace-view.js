@@ -1324,7 +1324,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       const author = readParticipants(Store).find(row => row.id === authorId);
       return node('p', 'workspace-muted', `${stateLabel(item)} · Auteur : ${author?.name || authorId} · Cible : ${participant.name}`);
     });
-    const equipment = equipmentChips(participant, fullSheet?.role || 'actor');
+    const equipment = equipmentChips(participant, fullSheet?.role || 'actor', readParticipants(Store));
     const traits = creatureCommandBlocks(participant);
     const reminders = participantReminderBlock(participant);
     body.append(...[
@@ -2859,7 +2859,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   }
   // T10 : réponses du MJ au Test de Guérison de chaque extraction, gardées d'un rendu à l'autre jusqu'au retrait.
   const extractionContexts=new Map();
-  function lodgedProjectilesPanel(participants){
+  function lodgedProjectilesPanel(participants,roster){
     const lodged=(participants||[]).flatMap(participant=>(participant.extensions?.v5?.lodgedProjectiles||[]).filter(row=>row.removed!==true).map(projectile=>({participant,projectile})));
     if(!lodged.length)return null;
     {
@@ -2871,6 +2871,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         wrap.appendChild(node('p','workspace-result-line',`${participant.name||participant.id} · ${projectile.ammunitionId} · ${projectile.removal==='surgery'?'chirurgie requise':'Test de Guérison requis'} · 1 Blessure bloquée`));
         const error=node('p','workspace-error');
         let surgeryConfirmed=false,skillId='',testRoll='',conditionContext={...(extractionContexts.get(projectile.id)||{})};
+        let healerId='',externalHealer=false,extName='',extScore='';
         if(projectile.removal==='surgery'){
           const label=node('label','workspace-type','Le MJ confirme la chirurgie');
           const check=document.createElement('input');
@@ -2879,11 +2880,39 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
           label.prepend(check);
           wrap.appendChild(label);
         }else{
-          const skills=(participant.skills||[]).filter(row=>/gu[eé]rison|heal/iu.test(row.name||row.nom||''));
+          // Le Test de Guérison est fait par un soigneur : la victime, un autre participant actif
+          // possédant Guérison, ou un soigneur extérieur saisi par le MJ (nom + score).
+          const rosterAll=Array.isArray(roster)&&roster.length?roster:participants;
+          const healerSubject=()=>externalHealer?participant:(rosterAll.find(row=>row.id===healerId)||participant);
+          const healerSkills=()=>(healerSubject().skills||[]).filter(row=>/gu[eé]rison|heal/iu.test(row.name||row.nom||''));
+          const healerLabel=node('label','workspace-type','Soigneur effectuant le Test de Guérison');
+          const healerSelect=document.createElement('select');
+          healerSelect.setAttribute('aria-label',healerLabel.textContent);
+          healerSelect.append(new Option('La victime elle-même',''));
+          for(const row of rosterAll.filter(row=>row.id!==participant.id&&(row.skills||[]).some(s=>/gu[eé]rison|heal/iu.test(s.name||s.nom||''))))
+            healerSelect.append(new Option(row.name||row.id,row.id));
+          healerSelect.append(new Option('Soigneur extérieur…','__externe__'));
           const select=document.createElement('select');
           select.setAttribute('aria-label',`Compétence Guérison — ${participant.name||participant.id}`);
-          select.append(new Option('Choisir Guérison…',''));
-          for(const row of skills)select.append(new Option(row.name||row.nom||row.id,row.id));
+          const populateSkills=()=>{select.replaceChildren(new Option('Choisir Guérison…',''));for(const row of healerSkills())select.append(new Option(row.name||row.nom||row.id,row.id));skillId=select.value;};
+          healerSelect.addEventListener('change',()=>{externalHealer=healerSelect.value==='__externe__';healerId=externalHealer?'':healerSelect.value;extWrap.hidden=!externalHealer;select.hidden=externalHealer;populateSkills();});
+          healerLabel.append(healerSelect);
+          const extWrap=node('span','workspace-extraction-external');
+          const extNameLabel=node('label','workspace-type','Nom du soigneur extérieur');
+          const extNameInput=document.createElement('input');
+          extNameInput.type='text';
+          extNameInput.setAttribute('aria-label','Nom du soigneur extérieur');
+          extNameInput.addEventListener('input',()=>{extName=extNameInput.value;});
+          extNameLabel.append(extNameInput);
+          const extScoreLabel=node('label','workspace-type','Score de Guérison (extérieur)');
+          const extScoreInput=document.createElement('input');
+          extScoreInput.type='number';extScoreInput.min='0';extScoreInput.max='100';extScoreInput.step='1';
+          extScoreInput.setAttribute('aria-label','Score de Guérison du soigneur extérieur');
+          extScoreInput.addEventListener('input',()=>{extScore=extScoreInput.value;});
+          extScoreLabel.append(extScoreInput);
+          extWrap.append(extNameLabel,extScoreLabel);
+          extWrap.hidden=true;
+          populateSkills();
           select.addEventListener('change',()=>{skillId=select.value;});
           const input=document.createElement('input');
           input.type='number';
@@ -2892,16 +2921,20 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
           input.step='1';
           input.setAttribute('aria-label',`d100 du Test de Guérison — ${participant.name||participant.id}`);
           input.addEventListener('input',()=>{testRoll=input.value;});
-          wrap.append(select,input);
+          wrap.append(healerLabel,extWrap,select,input);
           // T10 : Obstiné avant le jet et questions d'États ou de séquelle du Test de Guérison (refus précédent), réponse dans `conditionContext`.
-          const obstinate=renderObstinateChoice(participant,conditionContext.preRollTalent,value=>{conditionContext={...conditionContext};if(value==='strong-minded')conditionContext.preRollTalent=value;else delete conditionContext.preRollTalent;},{focusKey:`extraction-${projectile.id}-pre-roll-talent`,status:Store.getObstinateStatus?.(participant.id)});
+          const obstinate=renderObstinateChoice(healerSubject(),conditionContext.preRollTalent,value=>{conditionContext={...conditionContext};if(value==='strong-minded')conditionContext.preRollTalent=value;else delete conditionContext.preRollTalent;},{focusKey:`extraction-${projectile.id}-pre-roll-talent`,status:Store.getObstinateStatus?.(healerSubject().id)});
           if(obstinate)wrap.append(obstinate);
         }
         const questionsBox=node('div','workspace-extraction-questions');
         // Aperçu recalculé à chaque réponse (le message d'attente et les questions suivent), appliqué seulement au clic.
         const recompute=()=>{
           const plan=Store.previewV5ProjectileExtraction({participantId:participant.id,projectileId:projectile.id,
-            method:projectile.removal==='surgery'?'surgery':'heal-test',surgeryConfirmed,skillId,roll:testRoll===''?undefined:Number(testRoll),conditionContext});
+            method:projectile.removal==='surgery'?'surgery':'heal-test',surgeryConfirmed,
+            skillId:externalHealer?undefined:skillId,roll:testRoll===''?undefined:Number(testRoll),
+            ...(healerId?{healerId}:{}),
+            ...(externalHealer?{externalHealer:{name:extName,score:extScore===''?undefined:Number(extScore)}}:{}),
+            conditionContext});
           extractionContexts.set(projectile.id,conditionContext);
           showQuestions((plan.needsInput||[]).map(row=>({...row,answerAt:''})));
           error.textContent=plan.ready?'':plan.error||'';
@@ -2933,7 +2966,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     return chip;
   }
   // Libellés stables (sans état) : U2 retrouve la puce ouverte d'un rendu à l'autre ; le compteur « (N) » est ignoré.
-  function equipmentChips(participant,role){
+  function equipmentChips(participant,role,roster){
     const chips=[];
     if(role==='actor'){
       const pavise=paviseSetupPanel(participant);if(pavise)chips.push(equipmentChip('Pavois',pavise));
@@ -3115,7 +3148,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
 
     // Projectiles fichés des combattants absents du duel (ni acteur ni cible) : pas de fiche où poser la puce.
     const shownIds=new Set([context.actor?.id,context.target?.id].filter(Boolean));
-    const otherLodged=lodgedProjectilesPanel((context.participants||[]).filter(row=>!shownIds.has(row.id)));
+    const otherLodged=lodgedProjectilesPanel((context.participants||[]).filter(row=>!shownIds.has(row.id)),context.participants);
     if(otherLodged){otherLodged.classList.replace('workspace-chip-panel','workspace-card');center.appendChild(otherLodged);}
 
     const criticalDecisions=[];
