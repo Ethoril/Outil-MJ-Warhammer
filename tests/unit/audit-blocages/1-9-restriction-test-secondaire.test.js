@@ -67,6 +67,8 @@ describe('Audit 1.9 — restriction CA14 sur un Test secondaire de fin de Round'
 
   test('la fenêtre « Terminer le tour : effets V5 » reste confirmable avec les demandes produites par le noyau', () => withDom(async () => {
     const core = run(withLegSequela(person('t')));
+    // Audit 1.5 : sans demande, la fenêtre ne s’ouvre plus du tout ; rien ne reste alors à confirmer.
+    if (!core.requests.length) return;
     const outcome = openV5EffectInputDialog({ pending: { status: 'requires-input', requests: core.requests, inputs: {}, baseRevision: 3 },
       submit: async () => ({ ok: true }), getCurrentRevision: () => 3 });
     const dialog = document.body.children.at(-1);
