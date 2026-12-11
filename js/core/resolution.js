@@ -37,9 +37,9 @@ import { applyPrayerSLCaps,getPrayerSLModifiers } from './v5-divine-prayer-caps.
 import { previewCombatFailure } from './v5-combat-fumbles.js';
 import { previewGrappleInitiation, applyGrappleInitiation, previewGrappleAction, applyGrappleAction } from './v5-grappling.js';
 import { creatureSizeOf } from './creature-size.js';
-import { advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands } from './v5-weapon-qualities.js';
+import { advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands, V5_GENERIC_PROJECTILES } from './v5-weapon-qualities.js';
 import { consumeV5WeaponShot, initialV5ReloadState } from './v5-reloading.js';
-import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
+import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { previewSupplementalEquipment } from './v5-supplemental-equipment.js';
 import { collectWoundTraitEffects, applyTraitPatches, shieldTraitOf } from './trait-effects.js';
 import { engagedWith } from './engagements.js';
@@ -266,12 +266,15 @@ function buildResolutionPreview(input) {
   const targetMountLink = resolveMountedMount(normalized.target, withPrimary);
   const mountedWeapon = weaponItem || normalized.action?.extensions?.equipment || null;
   const mountedAttackKind = inferV5Kind(normalized.action, normalized.attackContext);
+  // Allonge inconnue (vide, « Variable »…) : repli sur le sélecteur d'allonge existant du MJ (context.weaponReach) ; aucun rang inventé.
+  const mountedReachCandidates=[mountedWeapon?.reach,normalized.action?.reach,normalized.v5?.context?.weaponReach,(!mountedWeapon&&mountedAttackKind==='melee'?'Courte':undefined)];
+  const mountedReach=mountedReachCandidates.find(value=>typeof value==='string'&&value.trim()&&v5ReachRank(value)!==null);
   const mountedCombatPlan = attackType(normalized.action.type) ? planMountedAttack({
     actor: normalized.actor,
     target: normalized.target,
     actorMount: actorMountLink.mount,
     targetMount: targetMountLink.mount,
-    weapon: { category: mountedWeapon?.category || normalized.v5?.context?.weaponTrainingGroup, reach: mountedWeapon?.reach || normalized.action?.reach || (!mountedWeapon && mountedAttackKind === 'melee' ? 'Courte' : undefined) },
+    weapon: { category: mountedWeapon?.category || normalized.v5?.context?.weaponTrainingGroup, reach: mountedReach },
     kind: mountedAttackKind,
     sizeChoices: normalized.v5?.context?.mountedSizeChoices || {}
   }) : { active: false, advantageSources: [], disadvantageSources: [], unresolved: [] };
@@ -840,9 +843,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     unresolved.push('Poivrière : indiquez si la seconde main est libre; sinon ce tir perd le bénéfice d’À répétition et impose une recharge complète (L13 p.103).');
   if (attackType(action.type) && actorPlan.kind === 'ranged' && criticalAttack && !(normalized.criticalDeclined||[]).length && hit && action.qualities.some(row=>isQuality(row,'empaleuse'))) {
     const ammunition=actor?.equipment?.find(item=>item.id===normalized.ammunitionId&&item.kind==='ammunition');
-    const projectile=previewV5ImpaleProjectile({qualities:action.qualities,ranged:true,critical:true,ammunitionId:ammunition?.id,
-      ammunitionType:ammunition?`${ammunition.name||''} ${ammunition.category||''}`:'',weaponId:selectedWeapon?.id,
-      weaponCategory:selectedWeapon?.category,weaponName:selectedWeapon?.name,participantId:target?.id});
+    // Profil sans exemplaire d'équipement (bestiaire) : l'action elle-même sert de profil d'arme ;
+    // à défaut de déduction, le MJ choisit un projectile générique (context.impaleProjectile).
+    const impaleChoice=V5_GENERIC_PROJECTILES.some(row=>row.id===context.impaleProjectile)?context.impaleProjectile:null;
+    const actionWeaponId=selectedWeapon?.id??(typeof action.id==='string'&&action.id?`action:${action.id}`:null);
+    const projectile=previewV5ImpaleProjectile({qualities:action.qualities,ranged:true,critical:true,ammunitionId:ammunition?.id??(impaleChoice?`generic:gm:${impaleChoice}`:undefined),
+      ammunitionType:ammunition?`${ammunition.name||''} ${ammunition.category||''}`:(impaleChoice||''),weaponId:actionWeaponId??undefined,
+      weaponCategory:selectedWeapon?.category||'',weaponName:selectedWeapon?.name||`${action.name||''} ${action.detail||''} ${action.note||''}`,participantId:target?.id});
     if(!projectile.ready)unresolved.push(...projectile.unresolved);
     else if(projectile.lodgedProjectile)projectileLodging=projectile.lodgedProjectile;
   }
@@ -1182,13 +1189,15 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       ?(bolasHitLegs?inflictConditions:[]):inflictConditions;
     const isEntangled=applicableInflictConditions.some(condition=>condition.key==='enchevetre');
     const conjuredLockable=Boolean(conjuredEffect&&conjuredWeaponKey);
-    if (isEntangled && !selectedWeapon && !conjuredLockable) unresolved.push('Empêtré : relier un exemplaire durable ou une arme conjurée à un effet actif pour verrouiller puis libérer son usage.');
+    // Sans exemplaire durable ni arme conjurée, l'action elle-même porte le lien (profil de bestiaire sans `equipment`).
+    const actionWeaponLink=selectedWeapon?.id||(conjuredLockable?conjuredWeaponKey:null)||(typeof action.id==='string'&&action.id?`action:${action.id}`:null);
+    if (isEntangled && !actionWeaponLink) unresolved.push('Empêtré : relier un exemplaire durable ou une arme conjurée à un effet actif pour verrouiller puis libérer son usage.');
     const linkId=isEntangled?`entanglement:${normalized.resolutionId}`:null;
     const persistentEntanglementKind=selectedWeapon?.extensions?.v5?.entanglementKind
       ||(selectedWeapon?.baseId==='weapon-armes-corps-a-corps-armes-d-hast-mancatcher-2m'?'mancatcher':immobilisingQuality?entanglementKind:null);
     weaponConditions.proposed.push(...applicableInflictConditions.map((condition,index)=>({ id: `${normalized.resolutionId}:quality:${immobilisingQuality?'immobilisante':'inflige'}${index?`:${index}`:''}`, ...condition,
-      source: { kind: 'quality', keywordId: immobilisingQuality?'immobilisante':'inflige', ...(isEntangled?{linkId,authorId:actor?.id,...(selectedWeapon?{weaponId:selectedWeapon.id,weaponLocked:true}:conjuredLockable?{weaponId:conjuredWeaponKey,conjuredEffectId,weaponLocked:true}:{}),...(persistentEntanglementKind?{entanglementKind:persistentEntanglementKind,springLoaded:context.springLoaded===true||selectedWeapon?.extensions?.v5?.springLoaded===true}:{}),...((weaponSource?.extensions?.v5?.hookedNet===true||context.hookedNet===true)?{hookedNet:true}:{})}:{}) } })));
-    if(isEntangled)entanglement={linkId,actorId:actor?.id,targetId:target?.id,weaponId:selectedWeapon?.id||conjuredWeaponKey||null,conjuredEffectId:conjuredLockable?conjuredEffectId:null,weaponLocked:Boolean(selectedWeapon||conjuredLockable)};
+      source: { kind: 'quality', keywordId: immobilisingQuality?'immobilisante':'inflige', ...(isEntangled?{linkId,authorId:actor?.id,...(actionWeaponLink?{weaponId:actionWeaponLink,weaponLocked:Boolean(selectedWeapon||conjuredLockable),...(conjuredLockable?{conjuredEffectId}:{})}:{}),...(persistentEntanglementKind?{entanglementKind:persistentEntanglementKind,springLoaded:context.springLoaded===true||selectedWeapon?.extensions?.v5?.springLoaded===true}:{}),...((weaponSource?.extensions?.v5?.hookedNet===true||context.hookedNet===true)?{hookedNet:true}:{})}:{}) } })));
+    if(isEntangled)entanglement={linkId,actorId:actor?.id,targetId:target?.id,weaponId:actionWeaponLink,conjuredEffectId:conjuredLockable?conjuredEffectId:null,weaponLocked:Boolean(selectedWeapon||conjuredLockable)};
   }
   unresolved.push(...weaponConditions.unresolved);
   mechanicalWarnings.push(...weaponConditions.warnings);
