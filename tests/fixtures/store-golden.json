@@ -161,6 +161,7 @@
    "markFreshCorpse/1",
    "setCreatureFlag/3",
    "confirmBrokenEscapeVisibility/0",
+   "confirmBrokenMidturnDecision/0",
    "previewV5ProjectileExtraction/0",
    "applyV5ProjectileExtraction/1",
    "previewV5PaviseDeployment/0",
@@ -1881,6 +1882,11 @@
     "state": "68c8ab7d431c0e71"
    },
    {
+    "label": "sweep confirmBrokenMidturnDecision",
+    "result": "0ac8edec5351f689",
+    "state": "68c8ab7d431c0e71"
+   },
+   {
     "label": "sweep previewV5ProjectileExtraction",
     "result": "9f96e934df2e496e",
     "state": "68c8ab7d431c0e71"
@@ -2909,6 +2915,7 @@
    "markFreshCorpse/1",
    "setCreatureFlag/3",
    "confirmBrokenEscapeVisibility/0",
+   "confirmBrokenMidturnDecision/0",
    "previewV5ProjectileExtraction/0",
    "applyV5ProjectileExtraction/1",
    "previewV5PaviseDeployment/0",
@@ -4626,6 +4633,11 @@
    {
     "label": "sweep confirmBrokenEscapeVisibility",
     "result": "b7d3ad04c3a38476",
+    "state": "4bd34c4c9a63fc31"
+   },
+   {
+    "label": "sweep confirmBrokenMidturnDecision",
+    "result": "0ac8edec5351f689",
     "state": "4bd34c4c9a63fc31"
    },
    {
