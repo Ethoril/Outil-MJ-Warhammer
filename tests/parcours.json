@@ -85,6 +85,7 @@
     "e04-idb-browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "engagements-plateau-browser.mjs": {"famille":"general","socle":true},
     "f2-a-initiative-surprise.browser.mjs": {"famille":"ticket","chantier":"f2"},
+    "initiative-commencer.browser.mjs": {"famille":"ticket","chantier":"initiative"},
     "f2-b-combat-actions.browser.mjs": {"famille":"ticket","chantier":"f2"},
     "f2-b-two-weapons.browser.mjs": {"famille":"ticket","chantier":"f2"},
     "f2-c-state.browser.mjs": {"famille":"ticket","chantier":"f2"},

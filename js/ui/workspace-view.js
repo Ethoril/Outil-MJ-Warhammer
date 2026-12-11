@@ -2995,7 +2995,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // centrale la porte à la place de la feuille latérale ; les mêlées se réduisent à la liste « En attente » (renforts).
     // Elle se referme d'elle-même dès que l'initiative est faite ou que le round 1 a commencé.
     let initiativeDone = false;
-    try { initiativeDone = Number(context.combat.round) > 0 || (typeof Store.isCombatInitiativeInitialized === 'function' && Store.isCombatInitiativeInitialized()); } catch { initiativeDone = false; }
+    // « Faite » = chaque combattant actif a son initiative (même règle que « Commencer le combat », 11/12/2026) :
+    // sinon le plateau, que « Commencer » ouvre, se refermerait aussitôt et le bouton semblerait mort.
+    try { initiativeDone = Number(context.combat.round) > 0 || (typeof Store.isCombatInitiativeComplete === 'function' ? Store.isCombatInitiativeComplete() : typeof Store.isCombatInitiativeInitialized === 'function' && Store.isCombatInitiativeInitialized()); } catch { initiativeDone = false; }
     if (initiativeDone || !context.participants.length) callbacks.endInitiative?.();
     const initiativePending = Boolean(callbacks.renderInitiative && callbacks.initiativeOpen?.()) && !initiativeDone && context.participants.length > 0;
     play.grid.classList.toggle('is-initiative', initiativePending);

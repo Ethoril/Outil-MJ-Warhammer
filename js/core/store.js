@@ -4332,8 +4332,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     launchEncounter(idOrEncounter) {
       const encounter = typeof idOrEncounter === 'string' ? encounters.find(item => item.id === idOrEncounter) : idOrEncounter;
       if (!encounter) throw new Error('Rencontre introuvable');
+      // Une scène lancée est un combat neuf : la preuve d'initiative d'un combat précédent ne la suit pas (11/12/2026).
       return api.executeCommand('launch-encounter', draft => ({
         ...draft,
+        extensions: withoutCombatInitiativeResolution(draft.extensions),
         activeScene: freshScene(launchEncounter(encounter, { profiles: draft.reserve || [], persistentCharacters: draft.persistentCharacters || [], activeScene: draft.activeScene || null })),
         encounters: (draft.encounters || []).map(item => item.id === encounter.id ? { ...item, status: 'active' } : item)
       }));

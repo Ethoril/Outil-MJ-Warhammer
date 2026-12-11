@@ -57,3 +57,17 @@ test('filet au démarrage : sans combattant actif, rien n’est complet', async 
   const store = await storeWith({ reserve: [elysia, goblin], encounters: [encounter] });
   assert.equal(store.isCombatInitiativeComplete(), false);
 });
+
+// Séance du MJ du 11/12/2026 (après 4.6.6) : une scène nouvelle héritait de la preuve d'initiative d'une scène
+// précédente (round 0, aucun combattant tiré) ; « Commencer » démarrait sans d10, puis, avec le filet, ne faisait plus rien.
+test('lancer une rencontre efface la preuve d’initiative d’un combat précédent', async () => {
+  const store = await storeWith({ reserve: [elysia, goblin], encounters: [encounter, { id: 'e2', title: 'Duel', entries: [{ id: 'p', profileId: 'profil-ely', quantity: 1, camp: 'pj', zone: 'active' }] }] });
+  const env = JSON.parse(store.getFullJSON());
+  env.extensions = { ...(env.extensions || {}), v5: { ...(env.extensions?.v5 || {}), combatInitiativeInitialized: true, combatInitiativeResolution: { version: 1, order: ['ancien'], participants: [], tieGroups: [] }, orderRound: 4 } };
+  await store.loadFromJSON(env);
+  await store.launchEncounter('e2');
+  assert.equal(store.isCombatInitiativeInitialized(), false, 'la nouvelle scène n’a pas encore d’initiative');
+  assert.equal(store.isCombatInitiativeComplete(), false);
+  const v5 = JSON.parse(store.getFullJSON()).extensions?.v5 || {};
+  assert.deepEqual([v5.combatInitiativeResolution, v5.orderRound], [undefined, undefined]);
+});
