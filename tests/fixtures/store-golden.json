@@ -61,6 +61,7 @@
    "getEffectiveOrder/0",
    "getOrderMode/0",
    "isCombatInitiativeInitialized/0",
+   "isCombatInitiativeComplete/0",
    "previewEncounterLaunch/1",
    "previewEncounterEdit/1",
    "previewCombatRestart/0",
@@ -1373,6 +1374,11 @@
    },
    {
     "label": "sweep isCombatInitiativeInitialized",
+    "result": "fcbcf165908dd18a",
+    "state": "035a7eb10c71904d"
+   },
+   {
+    "label": "sweep isCombatInitiativeComplete",
     "result": "fcbcf165908dd18a",
     "state": "035a7eb10c71904d"
    },
@@ -2785,6 +2791,7 @@
    "getEffectiveOrder/0",
    "getOrderMode/0",
    "isCombatInitiativeInitialized/0",
+   "isCombatInitiativeComplete/0",
    "previewEncounterLaunch/1",
    "previewEncounterEdit/1",
    "previewCombatRestart/0",
@@ -4097,6 +4104,11 @@
    },
    {
     "label": "sweep isCombatInitiativeInitialized",
+    "result": "fcbcf165908dd18a",
+    "state": "8dcb82cdf2f8feec"
+   },
+   {
+    "label": "sweep isCombatInitiativeComplete",
     "result": "fcbcf165908dd18a",
     "state": "8dcb82cdf2f8feec"
    },

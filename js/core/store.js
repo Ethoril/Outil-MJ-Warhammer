@@ -1326,6 +1326,17 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   const effectiveProfile = source => applyOptionalChoices(source).profile;
 
   // Participant copy of a reserve profile, as serialised in a command draft.
+  /**
+   * Preuve d'initiative gardée par une scène qu'on suspend : la résolution en cours de l'enveloppe,
+   * ou rien si l'initiative n'est pas tirée (une preuve ancienne ne doit pas survivre). La reprise la relit.
+   */
+  function sceneInitiativeProof(draft) {
+    const scene = draft.activeScene || {}, v5 = { ...(scene.extensions?.v5 || {}) };
+    const resolution = draft.extensions?.v5?.combatInitiativeInitialized === true ? draft.extensions.v5.combatInitiativeResolution : null;
+    if (resolution) v5.combatInitiativeResolution = cloneValue(resolution); else delete v5.combatInitiativeResolution;
+    return { ...(scene.extensions || {}), v5 };
+  }
+
   function participantFromProfile(source, overrides = {}) {
     const prof = effectiveProfile(source);
     const checked = prof !== source;
@@ -3002,6 +3013,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     getEffectiveOrder() { return effectiveCombatOrder(); },
     getOrderMode() { return orderMode; },
     isCombatInitiativeInitialized() { return stateExtensions?.v5?.combatInitiativeInitialized===true; },
+    /** Filet au démarrage (11/12/2026) : l'initiative est tirée ET chaque combattant actif a la sienne ; sinon « Commencer » rouvre le plateau. */
+    isCombatInitiativeComplete() {
+      const active=Array.from(combat.participants.values()).filter(row=>row.zone==='active');
+      return stateExtensions?.v5?.combatInitiativeInitialized===true&&active.length>0&&active.every(row=>row.extensions?.v5?.combatInitiative?.initialized===true);
+    },
     previewEncounterLaunch(idOrEncounter) {
       const encounter=typeof idOrEncounter==='string'?encounters.find(item=>item.id===idOrEncounter):idOrEncounter;
       if(!encounter)throw new Error('Rencontre introuvable');
@@ -4402,7 +4418,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       return api.executeCommand('suspend-scene', draft => ({
         ...closeV5ReactionOpportunities(draft), activeScene: null,
         extensions: withoutCombatInitiativeResolution(draft.extensions),
-        suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)) })],
+        suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)), extensions: sceneInitiativeProof(draft) })],
         combat: { ...draft.combat, round: 0, currentActorId: null, order: [], participants: [] },
         encounters: (draft.encounters || []).map(item => item.id === draft.activeScene.encounterId ? { ...item, status: 'suspended' } : item)
       }));

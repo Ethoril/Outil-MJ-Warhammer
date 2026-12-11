@@ -366,13 +366,10 @@ initLogViewUI(Store);
 // Avance d'un tour, ou démarre le combat s'il n'a pas commencé. Partagé par le
 // bandeau, le raccourci N / Espace et la commande « Terminer le tour » de Jouer.
 let advancingTurn = false;
-function combatInitiativeAlreadyResolved() {
-  const envelope=JSON.parse(Store.getFullJSON()),active=(envelope.combat?.participants||[]).filter(row=>row.zone==='active');
-  return active.length>0&&envelope.extensions?.v5?.combatInitiativeInitialized===true;
-}
+// Démarrage direct seulement si chaque combattant actif a son initiative (Store.isCombatInitiativeComplete) ; sinon, plateau.
 async function startCombatFromButton() {
   try {
-    const result=combatInitiativeAlreadyResolved()?await Combat.start():await startFromInitiativeBoard();
+    const result=Store.isCombatInitiativeComplete()?await Combat.start():await startFromInitiativeBoard();
     if(result?.status==='cancelled')return result;
     await awaitStore(result,'Démarrer le combat'); return result;
   } catch(error) { showToast(contextMessage('Combat non démarré',error,'réessayez.'),'error'); return {status:'error'}; }
@@ -382,7 +379,7 @@ async function advanceTurn() {
   advancingTurn = true;
   try {
     const combat = Store.getCombat();
-    let result = combat.round > 0 ? await Combat.nextTurn() : combatInitiativeAlreadyResolved()?await Combat.start():await startFromInitiativeBoard();
+    let result = combat.round > 0 ? await Combat.nextTurn() : Store.isCombatInitiativeComplete()?await Combat.start():await startFromInitiativeBoard();
     if (result?.status === 'cancelled') return result;
     if (result?.status === 'requires-input') result = await openV5EffectInputDialog({ pending: result,
       title: 'Terminer le tour : effets V5', getCurrentRevision: () => Store.getLocalRevision(), getObstinateStatus: id => Store.getObstinateStatus(id), getObstinateIdentity: id => Store.getObstinateIdentity(id),
