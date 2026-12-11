@@ -141,8 +141,9 @@ function reasonButton(reason, className) {
 }
 
 /**
- * G2-d : une raison cliquée ne rouvre jamais le panneau « autres… ». Un champ rangé dans le panneau fermé est amené dans la
- * ligne de la raison (le même élément, avec ses gestionnaires), le temps de la saisie ; le rendu suivant le remet en place.
+ * G2-d : une raison cliquée ne rouvre jamais le panneau « autres… ». Un champ exigé rangé dans le tiroir est amené dans la
+ * ligne de la raison (le même élément, avec ses gestionnaires) : dès le rendu, et tant que la raison est là (cas 4.1),
+ * le champ reste visible là où l'outil le demande, tiroir fermé ou non.
  */
 function inlineControlOf(field) {
   const holder = field.closest('label, [role="group"]') || field;
@@ -163,11 +164,13 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
   }
   if (field) {
     const link = reasonButton(reason, 'workspace-ghost workspace-blocking-link');
+    // Cas 4.1 : un champ exigé rangé dans le tiroir « autres… » est ramené dès le rendu dans la ligne de sa raison,
+    // pour être toujours visible là où l'outil le demande (le clic du lien ne fait plus que défiler et focaliser).
+    if (field.closest('.workspace-resolution-drawer')) {
+      const control = inlineControlOf(field);
+      if (control.parentElement !== item) { control.classList.add('is-inline-from-drawer'); item.appendChild(control); }
+    }
     link.addEventListener('click', () => {
-      if (field.closest('.workspace-resolution-drawer')?.hidden) {
-        const control = inlineControlOf(field);
-        if (control.parentElement !== item) { control.classList.add('is-inline-from-drawer'); item.appendChild(control); }
-      }
       for (let parent = field.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true;
       field.scrollIntoView({ block: 'center' });
       (field.matches?.('[role="group"]') ? field.querySelector('button') || field : field).focus();
