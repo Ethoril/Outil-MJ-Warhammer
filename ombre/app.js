@@ -718,7 +718,7 @@ function lancerInterface() {
     const attendus = new Set(R.participantsAttendus(r));
     const affOptions = Object.entries(AFFLICTIONS).map(([id, a]) => `<option value="${esc(id)}">${esc(a.libelle)}</option>`).join('');
     const lignes = r.participants.map(p => {
-      const aff = (p.afflictions ?? []).map(a => `<span class="badge affliction">${esc(AFFLICTIONS[a]?.libelle ?? a)}</span>`).join(' ');
+      const aff = (p.afflictions ?? []).map(a => { const lib = AFFLICTIONS[a]?.libelle ?? a; return `<span class="badge affliction">${esc(lib)} <button type="button" class="retirer-affliction" data-action="retirer-affliction" data-id="${esc(p.id)}" data-retirer="${esc(a)}" aria-label="Retirer « ${esc(lib)} » de ${esc(p.nom)}" title="Retirer cette affliction">✕</button></span>`; }).join(' ');
       const effets = (p.effets ?? []).map(e => `<small>${esc(e.nom ?? e.sortId ?? e.affliction ?? '')}</small>`).join('<br>');
       // talents durables à condition du participant (p. 55+) : une case par effet, basculée par le MJ (`basculerTalent`)
       let talentsEtat = [];
@@ -1015,6 +1015,8 @@ function lancerInterface() {
         if (!affliction) return bloquerSaisie(sel, 'Choisissez une affliction à poser.');
         return surRencontre('affliction', s => R.poserAffliction(s, { id, affliction }));
       }
+      // Une affliction posée à la main n'a pas de durée : sans ce bouton, seul « Annuler » l'ôtait (p. 42).
+      case 'retirer-affliction': return surRencontre('affliction', s => R.retirerAffliction(s, { id, affliction: b.dataset.retirer }));
       case 'action-declenchee': return surRencontre('declenchee', s => {
         const res = R.utiliserActionDeclenchee(s, { id });
         if (!res.ok) throw new Error(`Action déclenchée refusée : ${res.raison}.`);

@@ -94,6 +94,13 @@ async function parcours(browser, origin, port) {
   await ligneAldric.locator('select[data-affliction]').selectOption('affaibli');
   await ligneAldric.getByRole('button', { name: 'Poser' }).click();
   await expect(ligneAldric).toContainText('Affaibli');
+  // Audit des blocages (11/12/2026) : une affliction posée à la main se retire depuis la ligne (sinon seul « Annuler » l'ôtait).
+  await ligneAldric.locator('select[data-affliction]').selectOption('a-terre');
+  await ligneAldric.getByRole('button', { name: 'Poser' }).click();
+  const badges = ligneAldric.locator('.badge.affliction'); // la ligne contient aussi les options du sélecteur
+  await expect(badges).toHaveText([/Affaibli/, /À terre/]);
+  await ligneAldric.getByRole('button', { name: 'Retirer « À terre » de Aldric' }).click();
+  await expect(badges).toHaveText([/Affaibli/]);
 
   // Phases jusqu'à la fin du round, puis round 2.
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Phase suivante' }).click();

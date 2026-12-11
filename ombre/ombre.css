@@ -89,6 +89,7 @@ small { color: var(--doux); }
 .badge.folie { background: color-mix(in srgb, var(--folie) 16%, var(--bg)); color: var(--folie); }
 .badge.corruption { background: color-mix(in srgb, var(--corruption) 16%, var(--bg)); color: var(--corruption); }
 .badge.affliction { background: color-mix(in srgb, var(--folie) 10%, var(--bg)); color: var(--folie); }
+.badge .retirer-affliction { padding: 0 3px; margin-left: 2px; font-size: 10px; line-height: 1; border: none; background: none; color: inherit; cursor: pointer; }
 
 fieldset { border: 1px solid var(--bord); border-radius: 4px; margin: 0 0 10px; padding: 6px 8px 8px; }
 legend { font-weight: 600; font-size: 13px; }
