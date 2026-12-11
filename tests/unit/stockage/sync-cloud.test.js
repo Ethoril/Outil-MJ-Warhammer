@@ -1972,6 +1972,8 @@ function cloud() {
     async read() { if (net.down.has(name)) throw new Error('offline'); if (net.readDelay) await tick(net.readDelay); return structuredClone(net.root); },
     async transaction(operation) {
       if (net.down.has(name)) throw new Error('offline');
+      // Envoi refusé par Firebase (ex. « maxretry ») : l'erreur n'est pas une erreur de protocole.
+      if (net.failTx > 0) { net.failTx--; throw new Error('maxretry'); }
       const result = applyOperation(net.root, operation);
       net.transactions.push(result.status);
       if (!result.applied) return { status: 'aborted', root: result.document };
@@ -2144,7 +2146,7 @@ test('C8 persistance — un enregistrement local sans session garde le curseur d
 // Boucle de conflit au rechargement (11/12/2026) : un état local marqué « à envoyer » (syncPending) face à un distant
 // non vide ouvre un conflit dès la réconciliation initiale. Une fois tranché, les modifications suivantes doivent
 // repartir vers le distant, sans redemander au rechargement suivant.
-async function conflitAuRechargement(net, { distantModifie = true, lectureLente = 0 } = {}) {
+async function conflitAuRechargement(net, { distantModifie = true, lectureLente = 0, echecsEnvoi = 0 } = {}) {
   const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const dbName = `p4c-sync-reload-${stamp}`;
   const A = await device(net, 'a', dbName);
@@ -2167,6 +2169,7 @@ async function conflitAuRechargement(net, { distantModifie = true, lectureLente 
   raw.close();
   const A2 = await device(net, 'a', dbName);
   net.readDelay = lectureLente;
+  net.failTx = echecsEnvoi;
   A2.attach();
   if (distantModifie) await until(() => A2.conflicts.length > 0, 'conflit au rechargement');
   return { A2, dbName };
@@ -2214,6 +2217,19 @@ test('C8 rechargement — conflit tranché avant la fin de la réconciliation : 
     await A2.store.whenIdle();
     await until(() => net.root.revision > revision && net.root.state.combat.participants.find(p => p.id === 'ally').hp === 2, 'la modification remonte');
   } finally { A2.close(); net.readDelay = 0; }
+});
+
+test('C8 rechargement — envoi refusé au démarrage (maxretry) : la session reste en service et la séance remonte ensuite', async () => {
+  const net = cloud();
+  const { A2 } = await conflitAuRechargement(net, { distantModifie: false, echecsEnvoi: 2 });
+  try {
+    await until(() => A2.statuses.includes('error'), 'échec du premier envoi');
+    await A2.store.updateParticipant('ally', { hp: 2 });
+    await A2.store.whenIdle();
+    await until(() => net.root.state.combat.participants.find(p => p.id === 'ally').hp === 2, 'la modification de la séance remonte', 8000);
+    assert.equal(A2.conflicts.length, 0);
+    assert.equal((await A2.persistence.load()).syncPending, false);
+  } finally { A2.close(); }
 });
 
 for (const choix of ['local', 'distant']) {

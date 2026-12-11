@@ -6411,15 +6411,25 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               && !pendingProtocolState
               && (!Array.isArray(result.outbox) || result.outbox.length === 0);
             const readyState = currentEnvelope();
+            // Un envoi refusé au démarrage (réseau, « maxretry » de Firebase) laisse l'opération dans la file : la session
+            // la renvoie d'elle-même et reste en service pour la suite de la séance. Seule une erreur de protocole l'arrête
+            // (Mac de David, 11/12/2026 : plus rien ne partait après un « maxretry » au rechargement).
+            const flushTolerant = () => syncSession.flush({ localState: currentEnvelope() }).catch(error => {
+              if (error?.name === 'SyncProtocolError') throw error;
+              console.warn('⚠️ Envoi Firebase différé, nouvel essai automatique :', error);
+              reportSyncStatus('error');
+              return { status: 'pending', remoteAvailable: result.remoteAvailable, error };
+            });
             const replay = pendingProtocolState && (result.status === 'pending' || result.status === 'synced')
               ? syncSession.enqueue({ state: readyState, localState: readyState })
-                .then(() => syncSession.flush({ localState: currentEnvelope() }))
-                .then(value => {
+                .then(() => {
+                  // L'état est dans la file durable : le marqueur « à envoyer » n'a plus lieu d'être, même si l'envoi échoue.
                   pendingProtocolState = false;
-                  return persistence.saveAtomic({ state: currentEnvelope() }).then(() => value);
+                  return persistence.saveAtomic({ state: currentEnvelope() });
                 })
+                .then(flushTolerant)
               : result.status === 'pending'
-                ? syncSession.flush({ localState: readyState })
+                ? flushTolerant()
                 : Promise.resolve(result);
             return replay.then(async value => {
               // The old root is read only as a migration source. It is never
