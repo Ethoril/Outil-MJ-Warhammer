@@ -2502,7 +2502,15 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
               draft.preview.conditionDisadvantages = states.disadvantageSources || [];
               draft.preview.conditionModifiers = states.slModifiers || [];
               draft.preview.conditionRows = states.conditionRows || [];
-            } catch { draft.preview.conditionNeeds = []; draft.preview.conditionNeedRows = []; draft.preview.conditionDisadvantages = []; draft.preview.conditionModifiers = []; }
+            } catch (error) {
+              // Dissipation persistante (T10) : les questions de l'aperçu refusé (séquelle, `needsInput`) restent posées ; sinon le catch les avalait.
+              const rows = context.type === 'dispel'
+                ? (Array.isArray(error?.needsInput) ? error.needsInput : (Array.isArray(draft.preview?.needsInput) ? draft.preview.needsInput : [])).map(row => ({ ...row }))
+                : [];
+              draft.preview.conditionNeeds = rows.filter(row => !/^sequela/.test(row.field || '')).map(row => row.label);
+              draft.preview.conditionNeedRows = rows;
+              draft.preview.conditionDisadvantages = []; draft.preview.conditionModifiers = [];
+            }
           }
         } catch (error) {
           draft.preview = null;

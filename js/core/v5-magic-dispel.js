@@ -1,4 +1,5 @@
-import { casterCaracs } from './creature-abilities.js';
+import { casterCaracs, castsWithStrength } from './creature-abilities.js';
+import { creatureCastingBases } from './creature-magic-traits.js';
 import { uid } from './models.js';
 import { beastFormRestriction } from './v5-magic-arbitrations.js';
 import { expireSpellEffects } from './v5-magic-effects.js';
@@ -38,7 +39,9 @@ function languageRestriction(actor) {
   const names = ['langue (magick)', 'langue (magie)', 'language (magick)', 'langue magick', 'langue magie'];
   const known = (actor?.skills || []).some(s => names.includes(fold(s.name || s.nom || s.sourceName)))
     || (actor?.actions || []).some(a => names.includes(fold(a.note || a.name)) && a.base != null && Number.isFinite(Number(a.base)));
-  return known ? null : 'Langue (Magick) est une compétence avancée : compétence connue requise pour dissiper.';
+  // Un Lanceur de sorts de bestiaire dissipe avec la base de son Trait, comme il incante (v5-magic-casting.js).
+  if (known || creatureCastingBases(actor) || castsWithStrength(actor)) return null;
+  return 'Langue (Magick) est une compétence avancée : compétence connue requise pour dissiper.';
 }
 
 function prepareDispelOptions(actor, options, persistent = false) {
@@ -201,7 +204,9 @@ export function previewDispelPersistent(dispeller, persistentEffect, options = {
   const isOwnSpell = Boolean(options.isOwnSpell ?? persistentEffect.casterId === dispeller.id);
   let result;
   try { result = dispelTest(dispeller, options, isOwnSpell, true); }
-  catch (error) { return refused('dispel-persistent', error.message, context); }
+  // T10 : une question de séquelle du dissipateur (CA29) repart avec son chemin de réponse (`conditionContext`), comme previewDispelCasting.
+  catch (error) { return { ...refused('dispel-persistent', error.message, context),
+    ...(Array.isArray(error?.needsInput) ? { needsInput: error.needsInput.map(row => ({ ...row, participantId: dispeller?.id ?? null, answerAt: 'conditionContext' })) } : {}) }; }
   const base = { ...context, ...result, actionType: 'dispel-persistent', allowed: true, targetCN, currentProgress, isOwnSpell,
     progressBefore: structuredClone(progress), persistentEffect: structuredClone(persistentEffect) };
   if (!result.ready) return { ...base, summary: `Saisir le jet de Langue (Magick). Progression : ${currentProgress}/${targetCN} DR.` };

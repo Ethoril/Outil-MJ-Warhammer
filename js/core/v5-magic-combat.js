@@ -170,8 +170,8 @@ export function admittedWards(layers){
  return sorted.filter(layer=>taken.has(layer)).map(layer=>Number(layer.threshold));
 }
 
-/** Nombre de d10 de Protection à demander avant de connaître la nature de l'attaque (0 si aucune Protection à jet). */
-export function wardDiceCount(v5,nature=null){const wards=admittedWards(wardLayers(v5).filter(layer=>!nature || matchFilter(layer.filter,nature).match!=='no'));return wards.length&&wards[0]>1?wards.length:0;}
+/** Nombre de d10 de Protection à demander avant de connaître la nature de l'attaque (0 si aucune Protection à jet). Accepte le participant complet (ses Traits de nature sont lus) ou directement son objet `extensions.v5`. */
+export function wardDiceCount(target,nature=null){const v5=target?.extensions?.v5 ?? target ?? {};const layers=[...wardLayers(v5),...natureProtection(target||{}).wards];const wards=admittedWards(layers.filter(layer=>!nature || matchFilter(layer.filter,nature).match!=='no'));return wards.length&&wards[0]>1?wards.length:0;}
 
 /** Couches typées d'une cible : liste posée par les effets, sinon valeur plate historique sans filtre. */
 export function wardLayers(v5){
