@@ -1,5 +1,6 @@
 import { isQuality } from '../../core/quality-normalization.js';
 import { node, button, signed, rubric } from './dom.js';
+import { texteAvecTermes } from '../glossaire-infobulles.js';
 
 // Champs de jet du critique : clé du brouillon de workspace-view. Saisir ou cocher ne vide jamais l'aperçu.
 export const CRITICAL_ROLL_KEYS = Object.freeze({ location: 'criticalLocationRoll', effect: 'criticalEffectRoll', second: 'criticalSecondRoll', effectAlternative: 'criticalEffectAlternativeRoll', secondEffectAlternative: 'criticalSecondAlternativeRoll', injure: 'criticalInjureRoll', injureSecond: 'criticalInjureSecondRoll', injureAlternative: 'criticalInjureAlternativeRoll', injureSecondAlternative: 'criticalInjureSecondAlternativeRoll', defenderSecond:'defenderCriticalSecondRoll',defenderSecondAlternative:'defenderCriticalSecondAlternativeRoll',defenderInjureSecond:'defenderCriticalInjureSecondRoll',defenderInjureSecondAlternative:'defenderCriticalInjureSecondAlternativeRoll',defenderInjure: 'defenderCriticalInjureRoll', defenderInjureAlternative: 'defenderCriticalInjureAlternativeRoll', defenderLocation: 'defenderCriticalLocationRoll', defenderEffect: 'defenderCriticalEffectRoll', defenderEffectAlternative: 'defenderCriticalEffectAlternativeRoll' });
@@ -58,7 +59,7 @@ export function criticalEffectLine(part) {
   const choice = part.effectRollCandidates?.length === 2 ? `min(${part.effectRollCandidates.join(', ')}) = ` : '';
   const roll = choice + (part.bonus ? `${base} + ${part.bonus} = ${part.effectRoll}` : String(part.effectRoll));
   const line = node('p', 'workspace-result-line workspace-critical-effect');
-  line.append(node('span', 'num', `${roll} → `), node('strong', '', `« ${part.effect.name} »`), ` : ${part.effect.eff}`);
+  line.append(node('span', 'num', `${roll} → `), node('strong', '', `« ${part.effect.name} »`), ' : ', ...texteAvecTermes(part.effect.eff));
   return line;
 }
 
@@ -86,7 +87,7 @@ export function criticalSeverity(part, crit, { field, label, value, error }, pre
     items.forEach(item => list.appendChild(criticalItemBox(item, handlers, draft.busy)));
     nodes.push(list);
   }
-  if (part.parsed?.reminders.length) nodes.push(node('p', 'workspace-formula-notes workspace-muted', `À arbitrer : ${part.parsed.reminders.join(' ; ')}`));
+  if (part.parsed?.reminders.length) { const note = node('p', 'workspace-formula-notes workspace-muted', 'À arbitrer : '); note.append(...texteAvecTermes(part.parsed.reminders.join(' ; '))); nodes.push(note); }
   if (part.parsed?.death) nodes.push(node('p', 'workspace-critical-death', 'Mort instantanée'));
   return nodes;
 }
@@ -156,7 +157,7 @@ export function renderCritical(preview, draft, handlers, defending = false) {
     if (part.effect) block.appendChild(criticalEffectLine(part));
     for (const item of critical.items.filter(item => item.crit === kind)) block.appendChild(criticalItemBox(
       { ...item, id: defending ? `defender:${item.id}` : item.id }, handlers, draft.busy));
-    if (part.parsed?.reminders.length) block.appendChild(node('p', 'workspace-muted', `À traiter : ${part.parsed.reminders.join(' ; ')}`));
+    if (part.parsed?.reminders.length) { const note = node('p', 'workspace-muted', 'À traiter : '); note.append(...texteAvecTermes(part.parsed.reminders.join(' ; '))); block.appendChild(note); }
     if (part.parsed?.death) block.appendChild(node('p', 'workspace-critical-death', 'Mort instantanée — décision du MJ à enregistrer.'));
   };
   appendPart(details, 'first', defending ? 'Critique de la défense' : 'Critique du jet');

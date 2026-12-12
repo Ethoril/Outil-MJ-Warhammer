@@ -55,6 +55,7 @@ import { uid } from '../core/models.js';
 import { renderFicheDetails, setFicheTab } from './fiche-details.js';
 import { renderSilhouette, locationZone } from './silhouette.js';
 import { buildParticipantReminders } from '../core/reminders.js';
+import { decorerSelonNom } from './glossaire-infobulles.js';
 import { deriveEngagementContext, deriveSceneContext, engagedWith } from '../core/engagements.js';
 import { plateauZones, actionBarModel, preparedActionRows, renderActionBar, renderDisengageForm, disengageDecision } from './workspace/plateau.js';
 import { renderResolutionPanel, actionKey, minusSigned, defenseOptions, defaultDefenseValue } from './resolution-panel.js';
@@ -1586,7 +1587,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     list.appendChild(node('span', 'workspace-sheet-states-label', 'États'));
     normalizeEffects(participant.states).forEach((item, index) => {
       const entry = node('span', 'workspace-state-chip');
-      entry.appendChild(node('span', '', stateLabel(item)));
+      entry.appendChild(decorerSelonNom(node('span', '', stateLabel(item)), item.name));
       const remove = button('×', 'workspace-state-remove', {
         'aria-label': `Retirer ${item.name} de ${participant.name}`,
         'data-focus-key': `state-remove-${participant.id}-${index}`

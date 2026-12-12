@@ -2752,3 +2752,33 @@ dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !impor
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group-label { flex: none; white-space: nowrap; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list .workspace-chip { flex: 0 1 auto; min-width: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list > .workspace-target-more { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; min-height: 24px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-ui); font-size: 12.5px; color: inherit; background: var(--panel-2, transparent); }
+
+/* Infobulles des termes de règle V5 (EV-01) : survol et focus clavier ; le texte vient de data-infobulle. */
+.terme-regle { position: relative; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.terme-regle:focus-visible { outline: 2px solid var(--j-ink); outline-offset: 1px; }
+.terme-regle::after {
+  content: attr(data-infobulle);
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 50;
+  width: max-content;
+  max-width: min(28em, 80vw);
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--j-line);
+  border-radius: 4px;
+  background: var(--j-paper);
+  color: var(--j-ink);
+  font-family: var(--j-sans);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.35;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.terme-regle:hover::after, .terme-regle:focus::after, button:focus-visible .terme-regle::after { display: block; }
