@@ -10,6 +10,17 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.8 — Synchronisation débloquée après un critique de dernière ligne (publiée le 12/12/2026)
+
+Signalement du MJ du 11/12/2026 : « Erreur de synchronisation » sur le Mac au rechargement, console « maxretry ».
+
+- Cause, reproduite sur l'émulateur RTDB avec la racine du MJ : `effectMax` = `Number.MAX_SAFE_INTEGER` (dernière ligne d'une table de critiques) ; au-delà de 2^52, l'empreinte d'un entier calculée par le navigateur diffère de celle du serveur, et toute transaction sur la racine échoue (2^52 + 1 passe, 9007199254740990 échoue).
+- `js/core/v5-critical-aftermath.js` : `effectMax` vide pour une ligne ouverte.
+- `js/core/sync-protocol.js` : aucun entier au-delà de 2^52 dans les opérations ni dans la racine (`FIREBASE_SAFE_INTEGER_LIMIT`, `unsafeNumberPaths`) ; comparaison faite sur la forme stockée ; l'état local reste intact.
+- `js/core/firebase-reparation.js`, `js/core/sync.js` : sur « maxretry », les seules feuilles hors limite sont retirées par une écriture ciblée (règles respectées, révision inchangée), puis la transaction repart.
+- `js/core/store.js` : un envoi refusé au rechargement (réseau, maxretry) ne met plus la session hors service ; seule une erreur de protocole l'arrête.
+- Tests : `tests/unit/stockage/nombres-firebase.test.mjs` (4), un test dans `sync-cloud.test.js` ; 5 mutations vues rouges ; réparation vérifiée sur l'émulateur avec les vraies règles.
+
 ## 4.6.7 — « Commencer le combat » et initiative héritée (publiée le 11/12/2026)
 
 Signalement du MJ du 11/12/2026 (4.6.6) : combat lancé sans initiative, puis bouton « Commencer le combat » sans effet. Séance du MJ rejouée telle quelle dans le navigateur.
