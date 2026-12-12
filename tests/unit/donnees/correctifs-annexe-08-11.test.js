@@ -95,11 +95,9 @@ describe('Correctifs de l’annexe d’audit du 08/11 (v3.45.1)', () => {
     assert.equal(agRow.reason, 'base-unknown');
     assert.equal(agRow.change, null);
 
-    // Audit 2.7 : base illisible (booléen, entier négatif, null…) → plus de TypeError bloquant : la différence est écartée, à faire à la main.
-    for (const bad of [true, -5, null]) {
-      const next = applyConflictChoice(state, 'wren', 'carac:ag', 'fiche', bad);
-      assert.ok(next && typeof next === 'object', `valeur ${JSON.stringify(bad)} : aucun blocage, l'état est rendu`);
-    }
+    // Durcissement hors annexe : booléen et entier négatif refusés par applyConflictChoice sur une caractéristique
+    assert.throws(() => applyConflictChoice(state, 'wren', 'carac:ag', 'fiche', true), /illisible/i);
+    assert.throws(() => applyConflictChoice(state, 'wren', 'carac:ag', 'fiche', -5), /illisible/i);
   });
 
   test('FICHES-06 / COMP-LIAISONS-04 & 07 : avertissement si race vide présente sur la fiche (absent ≠ vide) et suppression de ficheHealthWarning', () => {

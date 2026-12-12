@@ -1,6 +1,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
+import { createCombatEngine } from '../../../js/core/combat.js';
 import { createGameClock } from '../../../js/core/v5-game-time.js';
 import { person, snap, impose, fixture } from '../../helpers/divin-b5-fixture.mjs';
 
@@ -68,4 +69,31 @@ describe('Audit 1.2 — une sanction du Courroux en Rounds ne bloque pas hors de
     await assert.rejects(() => store.executeCommand('edition-round', draft => { draft.combat.round = 10; return draft; }), /Courroux/);
     assert.equal(snap(store).combat.round, 1, 'aucun saut de Round clandestin pendant la sanction');
   });
+});
+
+test('1.2 — retrait, fin et redémarrage restent utilisables au premier tour où la Prière est due', async () => {
+  const commands = [
+    ['retrait', store => store.removeParticipant('priest')],
+    ['fin', store => store.endEncounter()],
+    ['redémarrage', store => store.restartCombat()]
+  ];
+  for (const [label, command] of commands) {
+    const { store } = await fixture(3, { persistentCharacterId: 'priest-durable' });
+    const data = snap(store);
+    data.persistentCharacters = [{ ...person('priest-durable', 3), zone: undefined }];
+    await store.loadFromJSON(data);
+    await impose(store, 46, { wrathDurationRoll: 2 });
+    const engine = createCombatEngine(store);
+    await engine.nextTurn(); await engine.nextTurn();
+    assert.equal(snap(store).combat.currentActorId, 'priest');
+    assert.equal((await engine.nextTurn()).code, 'DIV-WRATH-PRAYER-REQUIRED', 'un tour ordinaire reste verrouillé');
+    const sanction = coucheRound(store);
+    await assert.doesNotReject(() => command(store), label);
+    assert.deepEqual(snap(store).persistentCharacters.find(row => row.id === 'priest-durable')
+      ?.extensions?.v5?.divineEffects?.find(row => row.id === sanction.id), sanction, 'le registre durable conserve la sanction');
+    if (label === 'redémarrage') {
+      assert.equal(snap(store).combat.round, 0);
+      assert.equal(coucheRound(store)?.mode, 'forced', 'le redémarrage conserve la sanction');
+    } else assert.equal(snap(store).combat.participants.some(row => row.id === 'priest'), false, label);
+  }
 });

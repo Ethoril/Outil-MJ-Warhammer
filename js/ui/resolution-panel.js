@@ -9,6 +9,7 @@ import { activeSource } from '../core/v5-talent-situations.js';
 import { renderV5TalentMeasures } from './v5-talent-measures.js';
 import { V5_ACTIVATED_TALENTS,knownV5MartialQualities,noTestV5TalentAction }  from '../core/v5-talent-actions.js';
 import { computeV5WeaponReachGuide, computeV5WeaponRangeBands, v5RangeBandForMeters } from '../core/v5-talent-combat.js';
+import { V5_WEAPON_REACH_OPTIONS } from '../core/v5-talent-contact.js';
 
 // Liaison carte (L5) : `(de, vers, usage) => Promise<{ ok, meters?, cells?, message? }>`, branché par main.js.
 let mapDistanceProvider = null;
@@ -52,7 +53,7 @@ import { V5_TEST_TALENT_IDS, applicableV5TalentTestFields } from '../core/v5-tal
 import { MASTER_AND_COMMANDER_TALENT } from '../core/v5-effects.js';
 import { actionHasDamage } from '../core/damage.js';
 import { qualityLabel, hasQuality } from '../core/quality-normalization.js';
-import { V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
+import { actionEntanglementLocks, V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
 import { resolveCastingSkill } from '../core/v5-magic-casting.js';
 import { isDouble } from '../core/dice.js';
 import { validRoll } from './workspace/helpers.js';
@@ -645,13 +646,15 @@ export function renderResolutionPanel(options) {
           scoreInput.type='number';scoreInput.min='0';scoreInput.max='100';
           scoreInput.value=values.athleticsScore??(Number.isFinite(agility)?agility:'');
           scoreInput.setAttribute('aria-label',scoreLabel.textContent);
-          scoreInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value)}}));
+          scoreInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),
+            athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value),athleticsScoreConfirmed:undefined}}));
           scoreLabel.append(scoreInput);
           combatActions.appendChild(scoreLabel);
           const confirmLabel=node('label','workspace-type','Confirmer le score Athlétisme saisi par le MJ'),confirmInput=document.createElement('input');
           confirmInput.type='checkbox';confirmInput.checked=values.athleticsScoreConfirmed===true;
           confirmInput.setAttribute('aria-label',confirmLabel.textContent);
-          confirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsScoreConfirmed:confirmInput.checked||undefined}}));
+          confirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),
+            athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value),athleticsScoreConfirmed:confirmInput.checked||undefined}}));
           confirmLabel.prepend(confirmInput);
           combatActions.appendChild(confirmLabel);
           if(!Number.isFinite(Number(actor.caracs?.F))){
@@ -1318,7 +1321,7 @@ export function renderResolutionPanel(options) {
       const label = node('label','workspace-type','Allonge de l’arme employée contre le cavalier protégé par sa monture'), select = document.createElement('select');
       select.setAttribute('aria-label',label.textContent);
       select.append(new Option('À préciser',''));
-      for (const value of ['Personnel','Courte','Moyenne','Longue','Très longue','Massive']) select.append(new Option(value,value));
+      for (const value of V5_WEAPON_REACH_OPTIONS) select.append(new Option(value,value));
       select.value = current.weaponReach || '';
       select.addEventListener('change',()=>handlers.select({v5Context:{...current,weaponReach:select.value||undefined}}));
       label.append(select);
@@ -2034,6 +2037,11 @@ export function renderResolutionPanel(options) {
   ]
     .map(row=>({...row,condition:(participants||[]).flatMap(person=>(person.states||[]).map(state=>({person,state})))
       .find(entry=>entry.state.source?.linkId===row.linkId&&entry.state.source?.weaponId===row.weapon.id)})).filter(row=>row.condition);
+  for (const condition of actionEntanglementLocks(participants || [], actor.id)) {
+    const { weaponId, linkId } = condition.state.source;
+    const heldAction = actions.find(row => 'action:' + row.id === weaponId);
+    heldEntrapments.push({ weapon: { name: heldAction?.name || heldAction?.note }, linkId, condition });
+  }
   if(heldEntrapments.length){
     const current=draft.v5Context||{},wrap=node('label','workspace-type','Libération volontaire (L06 p.304)'),select=document.createElement('select');
     select.setAttribute('aria-label',wrap.textContent);
@@ -3291,7 +3299,7 @@ export function renderResolutionPanel(options) {
       const defenseReachValues=draft.defenseContext||{},label=node('label','workspace-type','Allonge de l’arme employée (défense)'),reachSelect=document.createElement('select');
       reachSelect.setAttribute('aria-label',label.textContent);
       reachSelect.append(new Option('À préciser',''));
-      for(const reach of ['Personnel','Courte','Moyenne','Longue','Très longue','Massive'])reachSelect.append(new Option(reach,reach));
+      for(const reach of V5_WEAPON_REACH_OPTIONS)reachSelect.append(new Option(reach,reach));
       reachSelect.value=defenseReachValues.weaponReach||'';
       reachSelect.addEventListener('change',()=>handlers.select({defenseContext:{...defenseReachValues,weaponReach:reachSelect.value||undefined}}));
       label.append(reachSelect);

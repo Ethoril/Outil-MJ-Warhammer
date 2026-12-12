@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createStore } from '../../../js/core/store.js';
 
 // Audit 1.12 : un projectile fiché (Empaleuse, retrait par Test de Guérison) sur une victime
@@ -63,4 +64,13 @@ test('1.12 — la victime possédant Guérison continue de se soigner elle-même
   const plan = store.previewV5ProjectileExtraction({ participantId: 't', projectileId: 'lodge-arrow', method: 'heal-test', skillId: 'heal-t', roll: 11 });
   assert.equal(plan.ready, true, plan.error);
   assert.equal((await store.applyV5ProjectileExtraction(plan)).status, 'applied');
+});
+
+test('1.12 — le changement de soigneur reconstruit le choix de talent avant le jet', () => {
+  const view = readFileSync(new URL('../../../js/ui/workspace-view.js', import.meta.url), 'utf8');
+  const block = view.match(/function lodgedProjectilesPanel\([\s\S]*?function equipmentChips\(/)?.[0];
+  const change = block.match(/healerSelect\.addEventListener\('change',\s*\(\)\s*=>\s*\{([\s\S]*?)\}\);/)?.[1];
+  assert.match(change || '', /refreshObstinate\(\)/);
+  assert.match(block, /const healer = healerSubject\(\);\s*const obstinate = healer && renderObstinateChoice\(healer,/);
+  assert.match(view, /lodgedProjectilesPanel\(\[participant\],\s*roster\)/, 'la fiche transmet les soigneurs de la rencontre');
 });

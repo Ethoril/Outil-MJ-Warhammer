@@ -701,9 +701,8 @@ export function applyWritebackSuccess(state, charId, response, rows, { now = Dat
 }
 
 /**
- * Champ en conflit illisible sur la fiche (valeur/base null ou hors format) : ni « Garder la fiche » ni
- * « Imposer l’outil » ne sont applicables — la différence est écartée (à faire à la main) au lieu de
- * bloquer la fiche (audit 2.7).
+ * Base absente sur la fiche : « Garder la fiche » écarte explicitement
+ * la différence, à traiter à la main (audit 2.7).
  */
 function dismissUnreadableConflict(state, next, charId, key) {
   const wanted = planFicheWriteback(state).fiches.find(fiche => fiche.charId === charId)?.rows.find(row => row.key === key);
@@ -715,18 +714,17 @@ function dismissUnreadableConflict(state, next, charId, key) {
  * Choix du MJ sur un champ en conflit (CA11). `ficheValue` : valeur actuelle relue sur la fiche.
  * 'fiche' : l'outil reprend la valeur de la fiche ; pour une perte de caractéristique, seule la valeur à envoyer
  * s'aligne (« déjà reporté » = total) et la séquelle ne change pas (Q10). 'outil' : la base devient la valeur de la
- * fiche, le renvoi impose celle de l'outil. Valeur de la fiche illisible : la différence est écartée, à faire à la
- * main (audit 2.7).
+ * fiche, le renvoi impose celle de l'outil. Une base invalide garde le conflit pour relecture.
  */
 export function applyConflictChoice(state, charId, key, choice, ficheValue) {
   if (!['fiche', 'outil'].includes(choice)) throw new TypeError('Choix « fiche » ou « outil » attendu.');
   const { op, name } = parseKey(key);
   const next = cloneValue(rememberAftermathOwners(state));
   if (op === 'counter' && Object.hasOwn(COUNTERS, name)) {
-    setFicheCounter(next, charId, name, ficheValue);
+    if (ficheValue === null && choice === 'fiche') return dismissUnreadableConflict(state, next, charId, key);
     const number = ficheCounterNumber(ficheValue);
-    // Valeur de la fiche illisible : aucune commande n'est applicable → différence écartée, à faire à la main (audit 2.7).
-    if (count(number) === null) return dismissUnreadableConflict(state, next, charId, key);
+    if (count(number) === null) throw new TypeError('Valeur de la fiche illisible : relisez la fiche.');
+    setFicheCounter(next, charId, name, ficheValue);
     if (choice === 'fiche') {
       setToolCounter(next, charId, name, number);
       if (name === 'fortune') setFortuneAnchor(next, charId, { fiche: number, tool: number });
@@ -734,10 +732,10 @@ export function applyConflictChoice(state, charId, key, choice, ficheValue) {
     return next;
   }
   if (op === 'carac' && Object.hasOwn(CARACS, name)) {
+    if (ficheValue === null && choice === 'fiche') return dismissUnreadableConflict(state, next, charId, key);
     const value = Number(ficheValue);
-    const lisible = !(typeof ficheValue === 'boolean' || !Number.isSafeInteger(value) || value < 0 || ficheValue === null || ficheValue === '');
-    // Base de la fiche illisible : « Garder la fiche » comme « Imposer l’outil » sont impossibles → à faire à la main (audit 2.7).
-    if (!lisible) return dismissUnreadableConflict(state, next, charId, key);
+    if ((typeof ficheValue !== 'number' && (typeof ficheValue !== 'string' || !ficheValue.trim()))
+      || !Number.isSafeInteger(value) || value < 0) throw new TypeError('Base de la fiche illisible : relisez la fiche.');
     setFicheCaracBase(next, charId, name, value);
     if (choice === 'fiche') {
       const { total, sources } = lossTotal(state, charId, name, resolvedLosses(state, charId).losses[name]);

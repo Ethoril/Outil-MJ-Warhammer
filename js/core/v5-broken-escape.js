@@ -14,7 +14,7 @@ export const BROKEN_ESCAPE_SOURCE = Object.freeze({
 const clone = value => structuredClone(value);
 const conditionLevels = actor => resolveV5ConditionTestContext(actor,{characteristic:'Ag',isAction:true,involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false}).levels || {};
 const broken = actor => Number(conditionLevels(actor).brise||0)>0;
-const uncertainMovement = actor => {const levels=conditionLevels(actor);return levels.inconscient>0?'Inconscient interdit cette Action de fuite.':levels.enchevetre>0?'Enchevêtré interdit le Move.':levels.sonne>0?'Sonné réduit le Mouvement; son calcul de Sprint n’est pas raccordé.':levels.aterre>0?'À terre limite le déplacement; le redressement/ramper n’est pas raccordé.':null;};
+const uncertainMovement = actor => {const levels=conditionLevels(actor);return levels.inconscient>0?'Inconscient interdit cette Action de fuite.':levels.enchevetre>0?'Enchevêtré interdit le Move.':levels.aterre>0?'À terre limite le déplacement; le redressement/ramper n’est pas raccordé.':null;};
 const fail = (reason, field) => ({ ready:false, status:'requires-input', error:reason, needsInput: field ? [{field,label:reason}] : [], unresolved:[reason] });
 /** Mouvement de base ; les séquelles (pied perdu, fracture…) le réduisent : la projection du registre fait foi quand elle existe.
  *  Audit 1.6 : profil sans M (bestiaire, fiche Réserve) — Mouvement saisi et confirmé par le MJ (`facts.movement`). */
@@ -24,6 +24,8 @@ const baseMovement = (actor, facts) => {
   const declared = Number(facts?.movement);
   return facts?.movementConfirmed === true && Number.isFinite(declared) && declared >= 0 ? declared : NaN;
 };
+// Sonné divise le Mouvement par deux (L06 p. 186). Le Test de Sprint porte son propre malus d’État.
+const movementFactor = actor => conditionLevels(actor).sonne > 0 ? 0.5 : 1;
 const finiteInt = (v,min=0) => Number.isSafeInteger(v) && v >= min;
 const talentRank = (actor, idPattern, namePattern) => (actor?.talents || [])
   .filter(row => row?.status === 'resolved' && (idPattern.test(String(row.id || row.catalogueTalentId || '')) || (namePattern && namePattern.test(String(row.name || row.label || '')))))
@@ -79,7 +81,7 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     if (typeof facts.visibleToAnyEnemyAfter !== 'boolean') return fail('Le MJ doit confirmer si le personnage reste visible après Flee.','facts.visibleToAnyEnemyAfter');
     const moveDistance = baseMovement(actor, facts);
     if (!finiteInt(moveDistance,0)) return fail('Mouvement de base inconnu; saisir et confirmer le Mouvement de base (facts.movement) ou le renseigner sur la fiche.','actor.caracs.M');
-    const distance = moveDistance * (facts.moveMode === 'run' ? 4 : 2);
+    const distance = moveDistance * movementFactor(actor) * (facts.moveMode === 'run' ? 4 : 2);
     return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),...(engagedEscapeEffects?{engagedEscapeEffects}:{}),moveDistance:distance,moveUnit:'yards',sequenceAfter:{fleeCommitted:true,visibleToAnyEnemy:facts.visibleToAnyEnemyAfter,moveMode:facts.moveMode,moveDistance:distance},source:clone(BROKEN_ESCAPE_SOURCE)};
   }
   if (action === 'sprint') {
@@ -111,7 +113,9 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     const test=selectV5Test(testPreview,selectedChoice);
     const movement = baseMovement(actor, facts);
     if (!finiteInt(movement,0)) return fail('Mouvement de base inconnu; saisir et confirmer le Mouvement de base (facts.movement) ou le renseigner sur la fiche.','actor.caracs.M');
-    const moveDistance=movement*(sequence.moveMode==='run'?4:2), sprintDistance=movement*4+test.sl;
+    const effectiveMovement = movement * movementFactor(actor);
+    const moveDistance = sequence.moveDistance ?? effectiveMovement * (sequence.moveMode === 'run' ? 4 : 2);
+    const sprintDistance = effectiveMovement * 4 + test.sl;
     if (sprintDistance < 0) return {ready:false,status:'requires-input',error:'La formule source donne une distance Sprint négative; arbitrage MJ requis.',needsInput:[{field:'sprintDistance',label:'Arbitrer une distance Sprint négative.'}]};
     return {ready:true,status:'ready',ruleVersion:BROKEN_ESCAPE_RULE_VERSION,action,actorId,turn:clone(turn),facts:clone(facts),test:{...clone(test),score,characteristic:skillCarac,difficultySl:2,result:clone(test),preview:clone(testPreview),context:clone(context),detail:secondaryTestDetail(secondary),sourceDetail:{rows:clone(secondary.rows),modifiers:clone(secondary.modifiers)}},moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance,moveUnit:'yards',sequenceAfter:{fleeCommitted:true,visibleToAnyEnemy:facts.visibleToAnyEnemyAfter,moveMode:sequence.moveMode,moveDistance,sprintDistance,totalDistance:moveDistance+sprintDistance},source:clone(BROKEN_ESCAPE_SOURCE)};
   }

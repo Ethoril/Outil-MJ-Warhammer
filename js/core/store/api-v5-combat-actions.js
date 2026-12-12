@@ -9,6 +9,13 @@ import { withoutEngagements } from '../engagements.js';
 import { consumeObstinate } from '../v5-obstinate.js';
 import { canonicalV5ActionLedger } from '../v5-action-costs.js';
 
+function spentTurnAction(envelope, actorId, clock) {
+  const scopeKey = JSON.stringify([clock.encounterId, clock.turnId]);
+  const ledger = canonicalV5ActionLedger(envelope.extensions?.v5?.actionLedger || { appliedActions: [], quotaUsage: [] });
+  return ledger.quotaUsage.some(row => row.actorId === actorId && row.quotaId === 'system:turn-action'
+    && row.scope === 'turn' && row.scopeKey === scopeKey && row.used > 0) || standardV5ActionSpent(envelope, actorId, clock);
+}
+
 export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEscapePreviews, issuedPaviseDeploymentPreviews, declaredFleeEngaged = new Map() }) {
   const issuedExtractionPreviews = new Map();
   return {
@@ -18,8 +25,7 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
       if(!actorId||actorId!==envelope.combat?.currentActorId)return {ready:false,status:'blocked',error:'L’attestation de visibilité doit viser l’acteur du Tour canonique.'};
       const actor=envelope.combat?.participants?.find(row=>row.id===actorId),broken=(actor?.states||[]).some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
       if(!broken)return {ready:false,status:'blocked',error:'Le personnage ne porte pas Brisé.'};
-      const key=JSON.stringify([clock.encounterId,clock.turnId]),ledger=canonicalV5ActionLedger(envelope.extensions?.v5?.actionLedger||{appliedActions:[],quotaUsage:[]});
-      const actionUsed=ledger.quotaUsage.some(row=>row.actorId===actorId&&row.quotaId==='system:turn-action'&&row.scope==='turn'&&row.scopeKey===key&&row.used>0)||standardV5ActionSpent(envelope,actorId,clock);
+      const actionUsed = spentTurnAction(envelope, actorId, clock);
       const seq=envelope.extensions?.v5?.brokenEscape?.byActorId?.[actorId];
       const sameTurn=seq?.turnId===clock.turnId;
       if(actionUsed&&!(sameTurn&&seq?.fleeCommitted))return {ready:false,status:'blocked',code:'DIV-BROKEN-MIDTURN-01',needsInput:[{field:'decision.DIV-BROKEN-MIDTURN-01',label:'Décision MJ explicite requise pour cette occurrence; ce fait de visibilité ne la remplace pas.'}],error:'DIV-BROKEN-MIDTURN-01 : confirmer hors vue ne résout pas une Action déjà dépensée.'};
@@ -45,12 +51,18 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
       if(!actorId||actorId!==envelope.combat?.currentActorId)return {ready:false,status:'blocked',error:'La décision doit viser l’acteur du Tour canonique.'};
       const actor=envelope.combat?.participants?.find(row=>row.id===actorId),broken=(actor?.states||[]).some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
       if(!broken)return {ready:false,status:'blocked',error:'Le personnage ne porte pas Brisé.'};
+      const prior = envelope.extensions?.v5?.brokenEscape?.byActorId?.[actorId];
+      const sameTurn = prior?.turnId === clock.turnId;
+      if (!clock.turnId || !spentTurnAction(envelope, actorId, clock) || (sameTurn && prior.fleeCommitted)) {
+        return { ready: false, status: 'blocked', error: 'Cette décision requiert une Action déjà dépensée avant la fuite, pendant le Tour courant.' };
+      }
+      if (sameTurn && prior.midturnDecision) return { status: 'applied' };
       let receipt;
       const saved=api.executeCommand('v5-broken-midturn-decision',draft=>{
         if(draft.localRevision!==envelope.localRevision)throw Object.assign(new Error('La partie a changé; recalculez la décision.'),{userFacing:true});
         const root=draft.extensions?.v5||{},state=structuredClone(root.brokenEscape||{byActorId:{},receipts:[]});
         state.byActorId??={};
-        state.byActorId[actorId]={...(state.byActorId[actorId]||{}),actorId,turnId:clock.turnId,midturnDecision:true,decision:{code:'DIV-BROKEN-MIDTURN-01',field:'decision.DIV-BROKEN-MIDTURN-01'}};
+        state.byActorId[actorId]={...(sameTurn?prior:{}),actorId,turnId:clock.turnId,midturnDecision:true,decision:{code:'DIV-BROKEN-MIDTURN-01',field:'decision.DIV-BROKEN-MIDTURN-01'}};
         receipt={id:`midturn-decision:${actorId}:${clock.turnId}`,actorId,action:'midturn-decision',code:'DIV-BROKEN-MIDTURN-01',turn:structuredClone(clock),source:'explicit-gm',sourceRuleVersion:BROKEN_ESCAPE_RULE_VERSION};
         state.receipts=[...(state.receipts||[]),receipt].slice(-300);
         draft.log=[{id:uid(),kind:'management',actorId,actorName:actor.name,text:`${actor.name} : décision MJ DIV-BROKEN-MIDTURN-01 enregistrée pour ce Tour (fin de Tour acceptée malgré Brisé).`},...(draft.log||[])].slice(0,300);

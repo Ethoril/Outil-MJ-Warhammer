@@ -1,6 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixture, snap, priest, impose } from '../../helpers/divin-b5-fixture.mjs';
+import { fixture, snap, priest, impose, input, BATTLE } from '../../helpers/divin-b5-fixture.mjs';
 import { wrathForcedPrayerGate } from '../../../js/core/v5-divine-prayer-caps.js';
 import { previewV5Turn } from '../../../js/core/v5-turn.js';
 import { buildV5StoreActionInput } from '../../../js/core/v5-store-action.js';
@@ -87,4 +87,26 @@ describe('1.3 — ancre de scène du Courroux hors combat', () => {
       'les options doivent être exactement les scènes réelles (id unique), avec un placeholder vide');
     assert.ok(options.every(([, label]) => typeof label === 'string' && label), 'chaque option a un libellé');
   });
+});
+
+test('1.3 — au Round 0 le MJ peut choisir le combat libre comme ancre canonique', async () => {
+  const { wrathAnchorSceneOptions } = await import('../../../js/ui/v5-divine-panel.js');
+  const { store } = await fixture(3);
+  const state = snap(store);
+  state.combat.round = 0;
+  state.combat.currentActorId = null;
+  delete state.extensions.v5.gameClock;
+  await store.loadFromJSON(state);
+  assert.ok(wrathAnchorSceneOptions(store).some(([value, name]) => value && /Combat libre/i.test(name)));
+  const preview = store.previewDivineExecution(BATTLE, input(46, { wrathRoundAnchor: { sceneId: '', round: 1 } }));
+  assert.equal(preview.ready, true, preview.error);
+  assert.deepEqual(preview.wrathRoundPreview.roundAnchor, { sceneId: '', round: 1 });
+});
+
+test('1.3 — un Courroux imposant Prière ne verrouille que sa scène d’ancrage', async () => {
+  const state = await etatVerrouille();
+  assert.equal(wrathForcedPrayerGate(state, 'priest', { endingTurn: true })?.code, 'DIV-WRATH-PRAYER-REQUIRED');
+  state.activeScene = { id: 'autre-scene', status: 'active' };
+  assert.equal(wrathForcedPrayerGate(state, 'priest', { endingTurn: true }), null);
+  assert.equal(wrathForcedPrayerGate(state, 'priest'), null);
 });

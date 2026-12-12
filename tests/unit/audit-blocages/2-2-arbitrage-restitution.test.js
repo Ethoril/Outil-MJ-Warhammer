@@ -44,3 +44,17 @@ test('2.2 — inventaire changé pendant la retenue : l’arbitrage MJ restitue 
   const reload=snap(store);
   assert.equal(ledger({getFullJSON:()=>JSON.stringify(reload)})[0].items.find(x=>x.itemId==='sword').status,'returned');
 });
+
+test('2.2 — une restitution ordinaire après arbitrage préserve l’objet acquis', async () => {
+  const { store } = await setup();
+  const confiscationId = ledger(store)[0].id;
+  await store.updateParticipant('priest', { equipment: [item('new')] });
+  await store.completeDivinePenance('priest', penances(store)[0].id, {
+    reason: 'Mission accomplie', confiscationId, restoreItemId: 'sword', gmArbitration: true
+  });
+  await store.createDivinePenance('priest', { cult: 'Myrmidia', text: 'Deuxième mission', reason: 'Choix MJ' });
+  await store.completeDivinePenance('priest', penances(store).find(row => row.status === 'open').id, {
+    reason: 'Deuxième mission accomplie', confiscationId, restoreItemId: 'mail'
+  });
+  assert.deepEqual(priest(store).equipment.map(row => row.id).sort(), ['mail', 'new', 'sword']);
+});

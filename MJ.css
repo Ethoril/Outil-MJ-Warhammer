@@ -553,4 +553,4 @@ body:has(dialog.tool-sheet[open]) #toast-container { right: calc(clamp(480px, 50
 
 /* Bandeau « Hors-ligne » (#offline-banner, posé en position: fixed par js/core/sync.js, sans bouton fermer) :
    sa hauteur est réservée en bas de main.wrap pour ne couvrir aucun onglet ni bouton des vues plein écran. */
-body:has(> #offline-banner) main.wrap { padding-bottom: 32px !important; }
+body:has(> #offline-banner) main.wrap { padding-bottom: var(--offline-banner-height, 0px) !important; }
