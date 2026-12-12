@@ -1602,6 +1602,14 @@ export function renderResolutionPanel(options) {
     label.prepend(check);
     fields.append(label);
     if(current.knockout)fields.append(node('p','workspace-muted','Les Blessures ordinaires restent appliquées. Les Blessures Critiques sont ignorées; Damaging, Hack, Impale et Penetrating sont retirées.'));
+    const pullLabel=node('label','workspace-type','Retenir son coup (Livre de base, p. 171) — déclarer avant le jet : le critique est écarté'),pull=document.createElement('input');
+    pull.type='checkbox';
+    pull.checked=current.pulledBlow===true;
+    pull.setAttribute('aria-label',pullLabel.textContent);
+    pull.addEventListener('change',()=>handlers.select({v5Context:{...current,pulledBlow:pull.checked}}));
+    pullLabel.prepend(pull);
+    fields.append(pullLabel);
+    if(current.pulledBlow)fields.append(node('p','workspace-muted','Touche et Blessures ordinaires inchangées, localisation inchangée. Les Blessures Critiques du jet sont ignorées (pas celle d’un excédent de dégâts); Damaging, Hack, Impale et Penetrating sont retirées. Impossible avec un tir, un sort, un miracle ou une arme Enflammée.'));
   }
   if(type==='attack'&&(actor.equipment||[]).some(item=>item.kind==='shield')){
     const current=draft.v5Context||{},wrap=node('label','workspace-type','Bouclier tenu par l’attaquant'),select=document.createElement('select');
