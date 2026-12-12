@@ -298,3 +298,50 @@ test('4.1 — mécanisme général : le d10 de maladresse de l’attaquant (jet 
     assert.ok(estVisible(field), 'le champ exigé doit être visible hors du tiroir fermé');
   } finally { restore(); }
 });
+
+// Même mécanisme, mort instantanée sur critique : le d100 du critique d'excédent exigé est visible et mène à
+// « Mort instantanée » sans laisser de champ caché qui bloquerait « Appliquer ».
+const renderAttack = (preview, attackRoll = '30') => {
+  const handlers = { select() {}, input() {}, roll() {}, calculate() {}, compare() {}, choose() {}, apply() {}, cancel() {}, setScene() {}, criticalChoose() {} };
+  const draft = { attackRoll, defenseRoll: '', v5Context: {}, defenseContext: {}, preview, round: 1 };
+  const panel = renderResolutionPanel({
+    draft, actor, participants: [actor, preview.input?.target || target], actions: [action], actionKey: 'att', type: 'attack', target: preview.input?.target || target,
+    groups: { allies: [actor], adversaries: [preview.input?.target || target] },
+    defense: { options: [{ value: 'CC', statLabel: 'CC', base: 40, attr: 'CC' }], option: { value: 'CC', statLabel: 'CC', base: 40, attr: 'CC' } },
+    previousWeaponAttacks: [], resolutionClock: { currentRound: 1, currentTurnIndex: 1 },
+    canCalculate: true, canApply: true, handlers
+  });
+  globalThis.document.body.appendChild(panel);
+  return panel;
+};
+const blessé = { ...target, hp: 3 };
+const coupMortel = criticalRolls => previewResolution({
+  actor, target: blessé, roll: 30, baseRevision: 0, v5: { kind: 'ranged', context: {} },
+  action: { id: 'att', type: 'attack', base: 60, attr: 'CT', damage: 6, qualities: [] }, criticalRolls, v5State: { participants: [actor, blessé] }
+});
+
+test('4.1 — mort instantanée sur critique : le d100 exigé du critique d’excédent est visible hors du tiroir', () => {
+  const restore = installDom();
+  try {
+    const preview = coupMortel(undefined);
+    assert.ok(preview.critical?.second, 'un critique d’excédent est en attente');
+    const panel = renderAttack(preview);
+    const field = panel.querySelector('[data-blocking-field="critical-pending"]');
+    assert.ok(field, 'le champ du d100 du critique est rendu');
+    assert.ok(estVisible(field), 'le d100 exigé du critique est visible là où l’outil le demande');
+  } finally { restore(); }
+});
+
+test('4.1 — mort instantanée sur critique : d100 saisi (125), « Mort instantanée » affichée et aucun champ caché ne bloque « Appliquer »', () => {
+  const restore = installDom();
+  try {
+    const preview = coupMortel({ secondEffect: 95 });
+    assert.equal(preview.critical.second.parsed.death, true, 'le critique est mortel');
+    const panel = renderAttack(preview);
+    assert.ok(panel.querySelectorAll('.workspace-critical-death').length > 0, '« Mort instantanée » est affichée');
+    for (const item of panel.querySelectorAll('.workspace-blocking-reason')) {
+      const link = item.querySelector('.workspace-blocking-link');
+      assert.ok(!link, `aucune raison ne doit renvoyer à un champ restant : ${item.textContent}`);
+    }
+  } finally { restore(); }
+});
