@@ -51,6 +51,7 @@ import { V5_TEST_TALENT_IDS, applicableV5TalentTestFields } from '../core/v5-tal
 import { MASTER_AND_COMMANDER_TALENT } from '../core/v5-effects.js';
 import { actionHasDamage } from '../core/damage.js';
 import { qualityLabel, hasQuality } from '../core/quality-normalization.js';
+import { elementQualite } from './glossaire-infobulles.js';
 import { resolveCastingSkill } from '../core/v5-magic-casting.js';
 import { isDouble } from '../core/dice.js';
 import { validRoll } from './workspace/helpers.js';
@@ -356,10 +357,6 @@ export function actionLabel(action = {}) {
   return `${action.note || action.name || action.attr || 'Action'} · ${action.base ?? '—'}`;
 }
 
-function qualityNames(action = {}) {
-  return (action.qualities || []).map(quality => qualityLabel(quality)).filter(Boolean);
-}
-
 const testMenuState = new WeakMap();
 const turnActionsState = new WeakMap();
 
@@ -484,11 +481,16 @@ export function renderResolutionPanel(options) {
   actions.forEach((action, index) => {
     const key = actionKey(action, index);
     if (['channelling','cast','dispel'].includes(action.type)) return;
-    const qualities = qualityNames(action);
+    const qualities = (action.qualities || []).map(quality => [qualityLabel(quality), quality]).filter(([label]) => label);
     const item = chip('', { pressed: key === selectedKey, key: `action-${key}`, attrs: { 'data-action-key': key } });
     item.append(node('span', '', actionLabel(action)));
     if (actionHasDamage(action)) item.append(node('span', 'workspace-chip-note', ` · dégâts ${describeWeaponDamage(action, actor.caracs)}`));
-    if (qualities.length) item.append(node('span', 'workspace-chip-note', ` · ${qualities.join(', ')}`));
+    if (qualities.length) {
+      const note = node('span', 'workspace-chip-note', ' · ');
+      // Qualités dans un bouton : le bouton porte le focus, l'infobulle s'affiche aussi à son focus (CSS), d'où pas de tabindex.
+      qualities.forEach(([label, quality], i) => note.append(...(i ? [', '] : []), elementQualite(label, quality, { focalisable: false })));
+      item.append(note);
+    }
     item.addEventListener('click', () => handlers.select({ actionKey: key }));
     actionChips.appendChild(item);
   });

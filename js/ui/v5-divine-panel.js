@@ -13,7 +13,10 @@ import {d100} from '../core/dice.js';
 import {counterLayerLabel} from '../core/v5-divine-effects-counters.js';
 import {renderConfirmationButtons} from './resolution-panel/dom.js';
 import {emptyDivineForm,defaultDivineSelection,confirmFactsByDefault,formWarnings,buildDivineForm,toEngineInput,buildExpiry,isSelfTargeted,classifyNeeds,describeEffectResult,summonLayerLabel,reminderLayerLabel,summarizeExecution,deadlineLines,formatCampaignTime,fieldValue,setFieldValue,focusKey} from './v5-divine-form-model.js';
+import {texteAvecTermes} from './glossaire-infobulles.js';
 const node=(tag,klass,text)=>{const el=document.createElement(tag);if(klass)el.className=klass;if(text!==undefined)el.textContent=text;return el;};
+// Rappel de prière : les termes de règle connus (États, Suffocation…) portent leur infobulle.
+const rappelMJ=(tag,reminder)=>{const el=node(tag,'workspace-muted');el.append(...texteAvecTermes(reminder));return el;};
 const clone=value=>structuredClone(value);
 const labels={implemented:'Effet calculable',assisted:'Effets calculés + rappels MJ',manual:'Effet assisté / rappel MJ',blocked:'Source ou arbitrage requis'};
 function unitText(value,unit){
@@ -661,7 +664,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
   if(state.lastReceipt){
    const receipt=node('div','workspace-divine-receipt');receipt.setAttribute('role','status');receipt.append(node('p','workspace-rubric','Dernier résultat · '+state.lastReceipt.title));
    if(state.lastReceipt.lines.length){const list=node('ul');for(const line of state.lastReceipt.lines)list.append(node('li','',line));receipt.append(list);}
-   for(const reminder of state.lastReceipt.reminders)receipt.append(node('p','workspace-muted',reminder));
+   for(const reminder of state.lastReceipt.reminders)receipt.append(rappelMJ('p',reminder));
    content.append(receipt);
   }
   if(state.preview){
@@ -702,7 +705,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
    if(preview?.targetRejections?.length)outcome.append(node('p','workspace-field-error','Invocation rejetée par '+contract.deity+' : cible(s) réprouvée(s) '+preview.targetRejections.map(row=>participants.find(target=>target.id===row.targetId)?.name||row.targetId).join(', ')+'. Le Test de Prière reste résolu, '+(preview.success===false?'aucun effet d’invocation ne sera appliqué.':'la prière échoue pour elles seules et s’applique aux autres cibles.')));
    if(preview?.reminders?.length){
     const box=node('div','workspace-divine-reminders');box.append(node('p','workspace-rubric','Rappels du MJ'));const list=node('ul');
-    for(const reminder of preview.reminders)list.append(node('li','workspace-muted',reminder));box.append(list);outcome.append(box);
+    for(const reminder of preview.reminders)list.append(rappelMJ('li',reminder));box.append(list);outcome.append(box);
    }
    if(preview?.wrath?.triggered){
     outcome.append(node('p','workspace-field-error','Courroux divin déclenché · +'+(10*preview.wrath.sinAtTest)+' au résultat de table.'));
@@ -737,7 +740,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
       outcome.append(node('p','workspace-muted',`${result.wrathTableResult.label} · ${condition.requested.count} état(s) ${label} demandé(s), Péchés avant décrément.`));
       outcome.append(node('p','workspace-muted',projection.immunized?'Immunité : aucun état ne sera acquis à l’application.':`${projection.acquiredCount} état(s) ${label} seront acquis sur le prêtre à l’application.`));
       if(projection.momentumBefore&&!projection.momentumAfter)outcome.append(node('p','workspace-muted','Le Momentum sera perdu à l’application des États.'));
-      for(const reminder of projection.reminders||[])outcome.append(node('p','workspace-muted',reminder));
+      for(const reminder of projection.reminders||[])outcome.append(rappelMJ('p',reminder));
       if(condition.requested.condition==='brise')outcome.append(node('p','workspace-muted','Le panneau Brisé de Jouer exécute Move (Flee) puis Action (Sprint) tant que le personnage reste visible d’au moins un ennemi. Fuite engagée : bloquée jusqu’au raccordement de Momentum, Brisé des ennemis et attaques gratuites. Après confirmation hors de vue de tous les ennemis, Hide reste facultatif et passe par un Test normal de Compétence. Une acquisition après une Action déjà dépensée reste bloquée par DIV-BROKEN-MIDTURN-01 pour décision MJ explicite, sans Action supplémentaire ni report. Source : Livre de base V5 EN, p. 163, 185–186.'));
       if(condition.requested.condition==='hemorragique')outcome.append(node('p','workspace-muted','Hémorragique inflige ses pertes de Blessures à la fin du Round selon l’État commun. Source : Livre de base V5 EN, p. 185.'));
      }
@@ -746,7 +749,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
      outcome.append(node('p','workspace-muted',`${result.wrathTableResult.label} · À l’application : ${states.conditions.map(row=>`${row.name} ${row.level||1}${row.locked?' (récupération sourcée)':''}`).join(', ')||'aucun État acquis (immunité)'}. Blessures : ${states.hpBefore} → ${states.hpAfter}. Source : Livre de base V5 EN, p. ${result.wrathTableResult.source.printedPage}.`));
      if(states.recovery?.kind==='pray')outcome.append(node('p','workspace-muted',`Retrait par Prière ${states.recovery.difficulty>=0?'+':''}${states.recovery.difficulty} DR, depuis le panneau de récupération après application.`));
      if(states.recovery?.kind==='wounds-regained')outcome.append(node('p','workspace-muted','Inconscient ne sera libéré qu’après récupération effective d’au moins une Blessure.'));
-     for(const reminder of states.reminders)outcome.append(node('p','workspace-muted',reminder));
+     for(const reminder of states.reminders)outcome.append(rappelMJ('p',reminder));
     }else if(result.wrathDamagePreview){
      const damage=result.wrathDamagePreview;
      outcome.append(node('p','workspace-muted',`${result.wrathTableResult.label} · Blessures directes sur le prêtre, sans réduction d’Endurance ou d’armure. Source : Livre de base V5 EN, p. 218.`));
@@ -764,7 +767,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
       outcome.append(node('p','workspace-muted',`À l’application : ${damage.woundsLost} Blessure(s) perdue(s), ${damage.hpBefore} → ${damage.hpAfter}. Résistance ${damage.enduranceTest.success?'réussie':'ratée'} · ${damage.enduranceTest.sl} DR.`));
       outcome.append(node('p','workspace-muted',`${damage.stunnedRequested} Sonné demandé(s). États qui seront acquis : ${damage.conditions.map(row=>`${row.name} ${row.level||1}`).join(', ')||'aucun'}.`));
       if(damage.momentumBefore&&!damage.momentumAfter)outcome.append(node('p','workspace-muted','Le Momentum sera perdu à l’application.'));
-      for(const reminder of damage.reminders||[])outcome.append(node('p','workspace-muted',reminder));
+      for(const reminder of damage.reminders||[])outcome.append(rappelMJ('p',reminder));
      }
     }else{
      field(outcome,'Conséquences du Courroux traitées par le MJ','wrathConsequence',{type:'text'});

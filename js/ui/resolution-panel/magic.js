@@ -12,6 +12,7 @@ import { d100 } from '../../core/dice.js';
 import { spellFormulaValue } from '../../core/v5-magic-effects.js';
 import { getOvercastBenefit } from '../../core/v5-magic-casting.js';
 import { IMPACT_LABEL_MAX } from '../../core/map-link-protocol.js';
+import { texteAvecTermes } from '../glossaire-infobulles.js';
 export { IMPACT_LABEL_MAX };
 
 // Passe G, G4 (R16, option B du MJ) : point d'impact d'un sort de zone, choisi d'un clic sur la carte (contrat de liaison
@@ -1055,7 +1056,9 @@ export function renderV5MagicResult(preview, target, draft, handlers, participan
       result.appendChild(node('p', 'workspace-muted', `Rappel : ${sp.ficheFollowUpReceipt.reminderText}`));
     }
     for (const rem of sp.reminders || []) {
-      result.appendChild(node('p', 'workspace-muted', `Rappel : ${rem}`));
+      const rappel = node('p', 'workspace-muted', 'Rappel : ');
+      rappel.append(...texteAvecTermes(rem));
+      result.appendChild(rappel);
     }
     for (const fall of sp.mountedFall || []) {
       if (fall.test) result.appendChild(node('p', 'workspace-result-line', `${fall.participantId} : Chevaucher ${fall.test.roll}, ${fall.test.sl} DR · ${fall.dismount ? 'désarçonné' : 'reste en selle'}.`));
