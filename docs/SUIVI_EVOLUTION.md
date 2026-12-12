@@ -10,6 +10,14 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.7.0 — « Retenir son coup » et infobulles des termes de règle (publiée le 12/12/2026)
+
+Demandes du MJ du 12/12/2026 (backlog EV-01, EV-02).
+
+- EV-02 : `js/core/resolution.js`, `js/ui/resolution-panel.js`, `js/ui/workspace-view.js` : case « Retenir son coup » (Pulling Your Blows, livre de base V5 p. 171), déclarée avant le jet, oubliée à l'attaque suivante ; critique de l'attaque écarté, trace « critique écarté par le MJ » au reçu ; refusée au tir, aux sorts, aux miracles, aux armes Enflammées et magiques ; qualités Dévastatrice, Taille, Empaleuse et Perforante retirées ; critique d'excédent conservé. Tests `tests/unit/combat/critique-jet-normal.test.js` (9), mutations vues rouges. Codé et complété par le compte Team, contre-vérifié par une session Team distincte.
+- EV-01 : glossaire unique `js/data/v5-glossaire.js` (résumé, livre, page ; entrée sans source = pas d'infobulle) et `js/ui/glossaire-infobulles.js` ; États p. 185-187 (résumés de `v5-rules.js`), Suffocation et Noyade p. 169, Fractures et Déchirures p. 177, Amputation p. 178, qualités d'armes depuis le registre des mots-clés ; Blessure purulente et Pourriture du sang laissées vides. Pages recoupées au livre V5 v3. Tests `tests/unit/ui/glossaire-infobulles.test.js`, mutation vue rouge. Codé par le compte Team, contre-vérifié par une session Team distincte.
+- Reste signalé : « Assommer » ne reconnaît pas encore l'identifiant `enflammee`.
+
 ## 4.6.9 — Jet exigé visible hors du tiroir « autres… » (publiée le 12/12/2026)
 
 Signalement du MJ en jeu : après une parade à 99, « Appliquer » restait bloqué par le d10 de « Maladresse du défenseur », champ rangé dans le tiroir « + autres… » fermé (cas 4.1 de l'audit des blocages).
