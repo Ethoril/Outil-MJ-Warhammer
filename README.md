@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.6.8)
+# Outil MJ — Warhammer (v4.6.9)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.6.9.** Combat : un jet exigé avant « Appliquer » (d10 de maladresse après une parade ou une attaque à 99…) s'affiche dans la ligne qui le réclame, et non plus caché dans le tiroir « + autres… » fermé.
 
 **Depuis la 4.6.8.** Synchronisation Firebase : un critique de dernière ligne de table ne bloque plus les envois (« Erreur de synchronisation », maxretry) ; une sauvegarde déjà bloquée se répare au premier envoi ; après un envoi raté au rechargement, la suite de la séance remonte.
 

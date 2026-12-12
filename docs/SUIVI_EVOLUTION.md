@@ -10,6 +10,14 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.6.9 — Jet exigé visible hors du tiroir « autres… » (publiée le 12/12/2026)
+
+Signalement du MJ en jeu : après une parade à 99, « Appliquer » restait bloqué par le d10 de « Maladresse du défenseur », champ rangé dans le tiroir « + autres… » fermé (cas 4.1 de l'audit des blocages).
+
+- `js/ui/resolution-panel.js` : un champ exigé rangé dans le tiroir est ramené dès le rendu dans la ligne de sa raison ; le lien et « Saisir le jet » de la carte « À décider » y mènent (Mistral Large 4, vérifié par Claude).
+- Tests : `tests/unit/audit-blocages/4-1-champ-requis-visible.test.js` (6), dont la mort instantanée sur critique d'excédent : son d100 reste visible et un critique mortel ne laisse aucun champ caché ; mutations vues rouges.
+- Les autres cas de l'audit restent sur la branche locale `claude/project-thread-yex7ig`, non publiés.
+
 ## 4.6.8 — Synchronisation débloquée après un critique de dernière ligne (publiée le 12/12/2026)
 
 Signalement du MJ du 11/12/2026 : « Erreur de synchronisation » sur le Mac au rechargement, console « maxretry ».
