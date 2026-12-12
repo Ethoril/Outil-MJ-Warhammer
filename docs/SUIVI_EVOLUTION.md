@@ -10,6 +10,16 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.7.1 — Fin de l'audit des blocages Warhammer (à publier)
+
+Demande du MJ du 11/12/2026 : corriger les 43 cas de `AUDIT_BLOCAGES_WARHAMMER_BROUILLON.md` (24 bloquants en combat, 7 hors combat, 12 contournables mais cachés), plus le cas 4.1 vu en partie ; publier le tout avec le correctif d'« Assommer ».
+
+- 43 cas sur 43 reproduits par un test rouge sur 4.6.4 puis corrigés ; aucun écarté. Tests dans `tests/unit/audit-blocages/`.
+- Décisions du MJ : un PNJ prêtre admis par dérogation DIV-02 sans Prière prie à Sociabilité + 10 (1.17) ; une arme de lancer n'est jamais fichée, seuls flèches et carreaux (1.11, L06 p. 304) ; un effet actif s'arrête à la fin de la scène (2.3).
+- Suites de la relecture : score de Résistance vide lu comme manquant et non 0 (2.4) ; passage au banc permis pendant Courroux 76-80 (3.5) ; « Ouvrir la Corruption » ouvre celle du participant cliqué (3.10) ; riposte Champion à mains nues quand le défenseur n'a pas d'arme de mêlée (3.12b).
+- « Assommer » refusé avec une arme Enflammée (livre V5 p. 171).
+- Qui a fait quoi : tests et correctifs par Mistral Large 4, relecture et corrections des lots 1 à 4 par GPT, vérification (rouge puis vert), intégration et version par Claude.
+
 ## 4.7.0 — « Retenir son coup » et infobulles des termes de règle (publiée le 12/12/2026)
 
 Demandes du MJ du 12/12/2026 (backlog EV-01, EV-02).
