@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { createPorteConnexion, decisionPorteContextReady } from '../../../js/ui/porte-connexion.js';
 import { statutEchecEcouteAuth } from '../../../js/core/auth-errors.js';
 import { createStore } from '../../../js/core/store.js';
@@ -16,9 +17,7 @@ const noeud = () => ({ style: { display: '' }, hidden: false, textContent: '' })
 test('2.1a : un échec de l’écoute d’authentification remonté hors ligne devient « sdkFailed » (bouton « Réessayer »), pas « offline »', () => {
   assert.equal(statutEchecEcouteAuth(true), 'sdkFailed');
   assert.equal(statutEchecEcouteAuth(false), 'offline');
-  const sync = lire('js/core/sync.js');
-  // Les deux chemins d'échec (try/catch de onAuthStateChanged et registration.catch) passent par la décision.
-  assert.ok((sync.match(/statutEchecEcouteAuth\(/g) || []).length >= 2, 'sync.js route les deux échecs d’initialisation par statutEchecEcouteAuth');
+
 });
 
 test('2.1a : la porte offre un bouton « Réessayer le chargement » quand le SDK du compte n’a pas démarré', () => {
@@ -81,4 +80,44 @@ test('2.1b : main.js route `context:ready` par la décision et ne rouvre l’out
   assert.match(main, /startsWith\('account:'\)\) porteConnexion\.ouvrir\(\)/, 'l’ouverture ne vise toujours que le compte lu');
   const handler = main.slice(main.indexOf("Bus.on('context:ready'"), main.indexOf("Bus.on('context:ready'") + 900);
   assert.match(handler, /retryHydration/, 'une sortie (nouvelle lecture du compte) est proposée sur ok:false');
+});
+
+test('2.1 — un rejet asynchrone de l’initialisation Firebase en ligne atteint sdkFailed', async () => {
+  const sources = new Map([
+    ['../../vendor/firebase/firebase-app.js', 'export const initializeApp = () => ({})'],
+    ['../../vendor/firebase/firebase-database.js', 'export const getDatabase = () => ({}), ref = () => {}, get = () => {}, runTransaction = () => {}, onValue = () => {}, set = () => {}, update = () => {}'],
+    ['../../vendor/firebase/firebase-auth.js', 'export const getAuth = () => ({ _initializationPromise: globalThis.auditAuthReady() }); export class GoogleAuthProvider {} export const signInWithPopup = () => {}, onAuthStateChanged = () => (() => {}), onIdTokenChanged = () => (() => {}), signOut = () => {}'],
+    ['./token-library-remote.js', 'export const prepareRemoteLibrary = async () => {}, setRemoteLibraryToken = () => {}']
+  ]);
+  const hook = registerHooks({ resolve(specifier, context, next) {
+    if (context.parentURL?.endsWith('/js/core/sync.js?audit-auth') && sources.has(specifier)) {
+      return { url: 'data:text/javascript,' + encodeURIComponent(sources.get(specifier)), shortCircuit: true };
+    }
+    return next(specifier, context);
+  } });
+  let rejectInitialization;
+  const previousDocument = globalThis.document;
+  const onlineDescriptor = Object.getOwnPropertyDescriptor(globalThis.navigator, 'onLine');
+  globalThis.auditAuthReady = () => {
+    const initialization = new Promise((_, reject) => { rejectInitialization = reject; });
+    initialization.catch(() => {}); // Le harnais observe le rejet même quand l’adaptateur passe à côté.
+    return initialization;
+  };
+  globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
+  Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, value: true });
+  try {
+    const { initFirebaseSync } = await import('../../../js/core/sync.js?audit-auth');
+    const statuses = [];
+    initFirebaseSync(() => {}, status => statuses.push(status));
+    assert.deepEqual(statuses, ['connecting']);
+    rejectInitialization(new Error('Firebase indisponible pendant le démarrage'));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(statuses, ['connecting', 'sdkFailed']);
+  } finally {
+    hook.deregister();
+    globalThis.document = previousDocument;
+    if (onlineDescriptor) Object.defineProperty(globalThis.navigator, 'onLine', onlineDescriptor);
+    else delete globalThis.navigator.onLine;
+    delete globalThis.auditAuthReady;
+  }
 });

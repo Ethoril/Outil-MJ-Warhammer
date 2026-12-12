@@ -74,12 +74,17 @@ describe('Audit 1.21 — Croche-pied contre une cible sans Athlétisme résolue'
     globalThis.document = { createElement: tag => new Element(tag) };
     globalThis.Option = class { constructor(text, value) { this.text = text; this.value = value; } };
     try {
-      const { panel } = renderPanel({ v5Context: { tripPrimaryResolutionId: 'hit-trip' }, defenseContext: {} });
+      const { panel, selected } = renderPanel({ v5Context: { tripPrimaryResolutionId: 'hit-trip' }, defenseContext: {} });
       const inputs = [], buttons = [], selects = [];
       walk(panel, el => { if (el?.tag === 'input') inputs.push(el); if (el?.tag === 'button') buttons.push(el); if (el?.tag === 'select') selects.push(el); });
       const score = inputs.find(i => /Athlétisme de B.*score/i.test(i.attributes?.['aria-label'] || ''));
       assert.ok(score, 'un champ « Athlétisme de B (score saisi par le MJ) » doit être rendu (prérempli sur Ag)');
       assert.equal(score.value, 40, 'prérempli sur l’Agility de la cible');
+      const confirmation = inputs.find(el => /Confirmer le score Athlétisme/.test(el.attributes['aria-label']));
+      confirmation.checked = true;
+      confirmation.listeners.change();
+      assert.equal(selected.at(-1)?.v5Context?.athleticsScore, 40, 'la confirmation soumet aussi le score affiché');
+      assert.equal(selected.at(-1)?.v5Context?.athleticsScoreConfirmed, true);
       const confirm = inputs.find(i => i.type === 'checkbox' && /Confirmer le score Athlétisme/i.test(i.attributes?.['aria-label'] || ''));
       assert.ok(confirm, 'une case « Confirmer le score Athlétisme saisi par le MJ » doit être rendue (athleticsScoreConfirmed)');
       const prepare = buttons.find(b => /Préparer le Croche-pied/.test(b.textContent || ''));

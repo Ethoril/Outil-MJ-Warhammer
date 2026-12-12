@@ -151,7 +151,20 @@ test('3.11 — le corps de « Préparer une rencontre » défile pour garder « 
 test('3.11 — le bandeau #offline-banner (position: fixed, sans bouton fermer) ne couvre plus le bas : sa hauteur est réservée', () => {
   assert.match(
     mj,
-    /body:has\(>\s*#offline-banner\)[^{]*{[^}]*padding-bottom:\s*[\d.]+px/,
+    /body:has\(>\s*#offline-banner\)[^{]*{[^}]*padding-bottom:\s*var\(--offline-banner-height/,
     'MJ.css doit réserver la hauteur du bandeau hors-ligne en bas des vues plein écran'
   );
+});
+
+test('3.11 — Échap dans un champ ferme Chance au premier plan même si Récupérer a été ouvert après', async () => {
+  const fortune = makeDialog('chance');
+  const recovery = makeDialog('récupérer');
+  dialogs.splice(0, dialogs.length, fortune, recovery);
+  const old = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = dialog => ({ zIndex: dialog === fortune ? '45' : '40' });
+  try {
+    await pressEscape({ tagName: 'INPUT', ownerDialog: 'chance' });
+    assert.equal(fortune.closed, true);
+    assert.equal(recovery.closed, false);
+  } finally { globalThis.getComputedStyle = old; }
 });

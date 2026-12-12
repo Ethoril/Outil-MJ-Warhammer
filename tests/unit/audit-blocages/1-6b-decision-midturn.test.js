@@ -29,6 +29,9 @@ test('Audit 1.6b — DIV-BROKEN-MIDTURN-01 : la décision MJ explicite existe et
     extensions: { v5: { turnIndex: 1, combatId: 'audit-1-6b' } }
   };
   await store.loadFromJSON(base);
+  const sansAction = await store.confirmBrokenMidturnDecision({ actorId: 'runner' });
+  assert.equal(sansAction.status, 'blocked', 'l’Action libre ne permet pas de déroger à la fuite');
+  assert.equal(previewV5Turn(JSON.parse(store.getFullJSON())).code, 'BROKEN_ESCAPE_REQUIRED');
   // Le Brisé a dépensé son Action avant de fuir (riposte, maladresse…) : la garde bloque le Tour.
   const env = JSON.parse(store.getFullJSON());
   const clock = v5StoreActionClock(env);

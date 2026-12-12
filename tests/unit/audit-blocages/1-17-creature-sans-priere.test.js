@@ -144,3 +144,25 @@ describe('1.17 — PNJ avec dérogation DIV-02 mais sans trait Béni/Miracles ni
     assert.equal(rec.receipt?.wrathDetails?.rejection?.prayLoss?.skillId, 'creature-prayer-base');
   });
 });
+
+test('1.17 — le panneau propose de sanctionner Prière même si le Béni possède Calme', async () => {
+  const { createDivinePanel } = await import('../../../js/ui/v5-divine-panel.js');
+  const { installDom, collect } = await import('./dom-shim.js');
+  const restore = installDom();
+  try {
+    const actor = creature(2);
+    actor.skills = [{ id: 'cool', name: 'Calme', status: 'resolved', total: 40, carac: 'FM' }];
+    const store = await fixtureDivin(actor, 2);
+    const Store = { ...store, previewDivineExecution: () => ({
+      ready: false, preview: { wrath: { triggered: true } }, wrathSkillPreview: { multiple: false }
+    }) };
+    const presenter = createDivinePanel({ Store, refresh() {} });
+    const participants = store.listParticipants();
+    const priest = participants.find(row => row.id === actor.id);
+    presenter.show();
+    const render = () => presenter.render(priest, participants);
+    collect(render(), el => el.dataset?.divineAction === 'calculate')[0].click();
+    const choices = collect(render(), el => /^Sanctionner /.test(el.getAttribute?.('aria-label') || ''));
+    assert.deepEqual([...new Set(choices.map(el => el.getAttribute('aria-label')))], ['Sanctionner Calme', 'Sanctionner Prière']);
+  } finally { restore(); }
+});

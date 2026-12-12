@@ -240,21 +240,29 @@ export function wrathPrayerIncapacity(actor,layers){
  if(state)return 'état '+String(state.key||state.name||state.nom||'').trim().toLowerCase();
  return null;
 }
+export function wrathRoundsInScope(state, layers) {
+ const sceneId = state.activeScene?.status === 'active' ? state.activeScene.id : '';
+ const round = state.combat?.round;
+ return layers.filter(layer => layer.roundAnchor.sceneId === sceneId && round >= layer.roundAnchor.round);
+}
+
 /** Levée journalisable du verrou de Prière forcée : sanction active mais prêtre incapable de prier. */
 export function wrathForcedPrayerLift(state,actorId){
  const actor=state.combat?.participants?.find(row=>row.id===actorId),checked=validateWrathRounds(actor);
- if(!checked.ok||!checked.layers.some(row=>row.mode==='forced'))return null;
- const reason=wrathPrayerIncapacity(actor,checked.layers);
+ const layers=wrathRoundsInScope(state,checked.layers);
+ if(!checked.ok||!layers.some(row=>row.mode==='forced'))return null;
+ const reason=wrathPrayerIncapacity(actor,layers);
  return reason?{actorId,actorName:actor?.name||actorId,reason}:null;
 }
 export function wrathForcedPrayerGate(state,actorId,{prayer=false,endingTurn=false}={}){
  const actor=state.combat?.participants?.find(row=>row.id===actorId),checked=validateWrathRounds(actor);
  if(!checked.ok)return {ready:false,status:'requires-input',error:checked.needsInput[0].message,needsInput:checked.needsInput};
- const forced=checked.layers.filter(row=>row.mode==='forced');if(!forced.length)return null;
- if(wrathPrayerIncapacity(actor,checked.layers))return null;/* Prière impossible : le verrou ne gèle pas le Tour ; la sanction court jusqu’à son échéance de Rounds. */
- const position=wrathTurnPosition(state),sceneId=state.activeScene?.status==='active'?state.activeScene.id:'';
+ const layers=wrathRoundsInScope(state,checked.layers);
+ const forced=layers.filter(row=>row.mode==='forced');if(!forced.length)return null;
+ if(wrathPrayerIncapacity(actor,layers))return null;/* Prière impossible : le verrou ne gèle pas le Tour ; la sanction court jusqu’à son échéance de Rounds. */
+ const position=wrathTurnPosition(state);
  const block=(code,error)=>({ready:false,status:'requires-input',code,error,needsInput:[{field:'forcedPrayer',label:error}]});
- if(!position.turnId||position.actorId!==actorId||forced.some(row=>row.roundAnchor.sceneId!==sceneId||state.combat.round<row.roundAnchor.round||state.combat.round>row.roundDeadline))return block('DIV-WRATH-ROUND-ANCHOR','Courroux : Tour et ancre de Rounds concordants requis.');
+ if(!position.turnId||position.actorId!==actorId||forced.some(row=>state.combat.round>row.roundDeadline))return block('DIV-WRATH-ROUND-ANCHOR','Courroux : Tour et ancre de Rounds concordants requis.');
  const executionIds=new Set([...(state.extensions?.v5?.divineExecutions||[]),...(state.extensions?.v5?.divineWrathRecoveries||[])].filter(row=>row.actorId===actorId).map(row=>row.executionId));
  const fulfilled=(state.extensions?.v5?.standardTurnActions||[]).some(row=>row.actorId===actorId&&row.turnId===position.turnId&&row.encounterId===position.encounterId&&executionIds.has(row.actionId));
  const deferred=forced.every(row=>row.originTurnId===position.turnId&&row.actionDecision==='next-turn');

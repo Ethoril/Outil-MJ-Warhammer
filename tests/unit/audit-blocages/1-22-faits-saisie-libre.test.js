@@ -99,3 +99,25 @@ test('1.22 noyau divin — prière à arme désignée sans arme déclarée : blo
   assert.equal(arbitrated.needsInput.some(row => row.field === 'facts.weapon.equipmentId'), false, JSON.stringify(arbitrated.needsInput));
   assert.equal(arbitrated.ready, true, arbitrated.error);
 });
+
+test('1.22 — Impasse empêche ensuite de lancer le sort dont le MJ a saisi l’identifiant', () => {
+  const options = { sl: 20, attributeActive: false, round: 1 };
+  const cast = previewSpellExecution(mage, IMPASSE, [pnj], {
+    ...options, domainFacts: { deadlockMode: 'spell', spellKnown: true },
+    targetTests: { pnj: { suppressedSpellId: 'mj:' + RHUIN } }
+  });
+  assert.equal(cast.spellSuccess, true, cast.error);
+  const affected = cast.targetResults[0].appliedSim.participant;
+  affected.caracs.FM = 50;
+  assert.equal(previewSpellExecution({ ...pnj, caracs: affected.caracs }, RHUIN, [mage], {
+    ...options, targetTests: { mage: { objectId: 'mj:Dague' } }
+  }).spellSuccess, true, 'sans Impasse le sort fonctionne');
+  const tryCast = previewSpellExecution(affected, RHUIN, [mage], {
+    ...options, targetTests: { mage: { objectId: 'mj:Dague' } }
+  });
+  assert.equal(tryCast.status, 'spell-suppressed');
+  const previous = structuredClone(affected);
+  previous.extensions.v5.suppressedSpellIds = ['mj:' + RHUIN];
+  assert.equal(previewSpellExecution(previous, RHUIN, [mage], options).status, 'spell-suppressed',
+    'une sauvegarde portant déjà une désignation mj: reste applicable');
+});

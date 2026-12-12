@@ -20,9 +20,9 @@ describe('Audit 1.20 — garde de Tour de l’empoignade (grappleTurnGateBlock)'
     assert.equal(block, null, 'attr === "F" doit ouvrir la garde, comme resolution.js:423');
   });
 
-  test('une note d’action mentionnant « Force » est reconnue comme Test de Force', () => {
+  test('la garde refuse CC quand « Force » figure seulement dans la note, comme la résolution', () => {
     const block = grappleTurnGateBlock(envelope, inputFor({ type: 'skill', attr: 'CC', label: 'Attaque', note: 'Test de Force opposé (F · 40)' }), actor);
-    assert.equal(block, null, 'action.note doit participer au nom du Test, comme resolution.js:423');
+    assert.equal(block?.code, 'F2_GRAPPLE_FIRST_ACTION');
   });
 
   test('sans F ni « Force » dans le nom, la garde bloque toujours (garde-fou conservé)', () => {

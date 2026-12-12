@@ -66,7 +66,7 @@ export function deduceV5GenericProjectile(text) {
     : /(?:^|\s)arc(?:\s|$)|bow/u.test(weapon) ? 'fleche'
     : /baliste|ballista/u.test(weapon) ? 'carreau'
     : /poudre noire|black ?powder|ingenierie|engineering|canon|cannon|mitrailleuse|clattergun/u.test(weapon) ? 'balle'
-    : /lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
+    : /arme-lancee|lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
 }
 
 /** A ranged Impale critical locks one wound until the matching projectile is removed. */
@@ -84,6 +84,7 @@ export function previewV5ImpaleProjectile({ qualities = [], ranged = false, crit
     sourceId = `generic:${weaponId}:${generic}`;
     genericProjectile = true;
   }
+  if (deduceV5GenericProjectile(ammo) === 'arme-lancee') return result({ lodgedProjectile: null, healingBlocked: 0 });
   const bullet = /\b(?:bullet|bullets|balle|balles)\b/u.test(ammo);
   return result({ lodgedProjectile: { participantId, ammunitionId: sourceId, ammunitionType: ammo, ...(genericProjectile ? { weaponId, genericProjectile: true } : {}), removal: bullet ? 'surgery' : 'heal-test', healTestModifier: 0 }, healingBlocked: 1 });
 }
@@ -159,6 +160,16 @@ export function parseV5Inflict(value, actorStrength) {
   }
   const condition = { key, name: match[1].trim(), level: 1, ...(strength === null ? {} : { strength }) };
   return result({ condition });
+}
+
+// Sans exemplaire suivi, l’État et sa clé d’action portent à eux seuls le verrou.
+export function actionEntanglementLocks(participants, holderId) {
+  return participants.flatMap(person => (person.states || []).filter(state => {
+    const source = state.source;
+    return source?.kind === 'quality' && source.authorId === holderId && source.linkId
+      && source.weaponLocked !== true && typeof source.weaponId === 'string'
+      && source.weaponId.startsWith('action:') && Number(state.level ?? 1) > 0;
+  }).map(state => ({ person, state })));
 }
 
 export function previewV5Inflict({ qualities = [], hit = false, actorStrength, entangling = false, itemId } = {}) {

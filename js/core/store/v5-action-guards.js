@@ -25,10 +25,9 @@ export function grappleTurnGateBlock(envelope,input,actor){
  });
  if(!priorLinks.length)return null;
  const gateActor={...actor,extensions:{...(actor.extensions||{}),v5:{...(actor.extensions?.v5||{}),grapples:priorLinks}}};
- const skillId=input.action?.extensions?.fiche?.skillId||input.action?.v5?.context?.skillId||input.v5?.context?.skillId;
+ const skillId=input.action?.extensions?.fiche?.skillId||input.v5?.context?.skillId;
  const skill=actor.skills?.find(row=>row.id===skillId);
- // Comme resolution.js: un Test de Force est reconnu par sa caractéristique (attr === 'F') ou par « Force » dans le nom/la note de l’action.
- const skillName=input.action?.attr==='F'?'Force':[skill?.name,skill?.nom,input.action?.label,input.action?.name,input.action?.nom,input.action?.note].filter(Boolean).join(' ');
+ const skillName=input.action?.attr==='F'?'Force':skill?.name||input.action?.name||input.action?.skill;
  const gate=previewGrappleTurnActionGate({actor:gateActor,action:input.v5?.context?.grappleAction,skillName,alreadySpentAction:standardV5ActionSpent(envelope,actor.id,clock)});
  return gate.required&&!gate.allowed?{ready:false,status:'requires-input',code:'F2_GRAPPLE_FIRST_ACTION',error:gate.unresolved[0],unresolved:gate.unresolved}:null;
 }

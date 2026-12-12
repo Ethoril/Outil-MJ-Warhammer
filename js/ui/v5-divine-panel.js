@@ -152,13 +152,17 @@ export function wrathDecisionOf(actor,preview){
  return {id:'courroux:'+actor.id,kind:'courroux',participantId:actor.id,titre:actor.name+' · Courroux divin déclenché'+(sin>0?' (+'+(10*sin)+' au résultat)':'')+' : jet à saisir',options:[{key:'open',label:'Saisir le Courroux'}]};
 }
 /**
- * Ancres de Rounds valides pour un Courroux déclenché hors combat : uniquement les vraies scènes du Store (active puis
- * suspendues), identifiées par leur `scene.id` — jamais de texte libre, sinon la sanction ancrée ne correspond à aucune
- * scène réelle et bloque le Tour quand le combat démarre ailleurs.
+ * Ancre de Courroux hors combat : scène du Store (active ou suspendue), ou combat libre
+ * quand aucune scène n’est disponible. Le noyau représente le combat libre par une chaîne vide.
  */
+const FREE_COMBAT_ANCHOR = '@combat-libre';
+function wrathRoundAnchorFromForm(scene, round) {
+ return scene && round ? { sceneId: scene === FREE_COMBAT_ANCHOR ? '' : scene, round: Number(round) } : undefined;
+}
 export function wrathAnchorSceneOptions(Store){
  const scenes=[Store.getActiveScene?.(),...(Store.listSuspendedScenes?.()||[])].filter(scene=>scene&&typeof scene.id==='string'&&scene.id);
  const seen=new Set(),rows=[['','Choisir une scène…']];
+ if (!scenes.length) rows.push([FREE_COMBAT_ANCHOR, 'Combat libre']);
  for(const scene of scenes){if(seen.has(scene.id))continue;seen.add(scene.id);rows.push([scene.id,scene.title||scene.name||scene.id]);}
  return rows;
 }
@@ -250,7 +254,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
   const targetIds=self?[actor.id]:state.targetIds.slice();
   const expiry=buildExpiry({contract,actor,choices:state.choices,round,phase:state.expiryPhase||'endOfRound',manualRounds:state.form.expiryRounds});
   return {actorId:actor.id,targetIds,roll:state.roll===''?undefined:Number(state.roll),canSpeak:state.canSpeak,
-   wrathAllyIds:clone(state.wrathAllyIds),wrathAlliesConfirmed:state.wrathAlliesConfirmed==='true',wrathSkillIds:clone(state.wrathSkillIds),wrathRoundPolicy:state.wrathRoundPolicy||undefined,wrathActionDecision:state.wrathActionDecision||undefined,wrathRoundAnchor:state.wrathAnchorScene&&state.wrathAnchorRound?{sceneId:state.wrathAnchorScene,round:Number(state.wrathAnchorRound)}:undefined,
+   wrathAllyIds:clone(state.wrathAllyIds),wrathAlliesConfirmed:state.wrathAlliesConfirmed==='true',wrathSkillIds:clone(state.wrathSkillIds),wrathRoundPolicy:state.wrathRoundPolicy||undefined,wrathActionDecision:state.wrathActionDecision||undefined,wrathRoundAnchor:wrathRoundAnchorFromForm(state.wrathAnchorScene,state.wrathAnchorRound),
    wrathRoll:state.wrathRoll===''?undefined:Number(state.wrathRoll),wrathDurationRoll:state.wrathDurationRoll===''?undefined:Number(state.wrathDurationRoll),wrathConsequences:state.wrathConsequence.trim(),wrathPenanceText:state.wrathPenanceText||'',wrathRejectionConfirmed:state.wrathRejectionConfirmed==='true',wrathPrayAdvances:state.wrathPrayAdvances===undefined||state.wrathPrayAdvances===''?undefined:Number(state.wrathPrayAdvances),wrathFirstMorningAt:state.wrathFirstMorningAt===undefined||state.wrathFirstMorningAt===''?undefined:Number(state.wrathFirstMorningAt),...confiscationInput(),...summonInput(),
    wrathDamageRoll:state.wrathDamageRoll?Number(state.wrathDamageRoll):undefined,wrathEnduranceRoll:state.wrathEnduranceRoll?Number(state.wrathEnduranceRoll):undefined,
    wrathTestOptionId:state.wrathTestOptionId||undefined,wrathConditionContext:{...(state.wrathSequelaAnswers||{}),conditionPenaltyMode:state.wrathConditionPenaltyMode||undefined,conditionPenaltyReason:state.wrathConditionPenaltyReason||''},
@@ -286,7 +290,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
   // PNJ avec dérogation DIV-02 active (décision MJ 11/12/2026) : même base Sociabilité+10, même case.
   const derogationActive=(Store.getDivineAccessGrants(actor.id)||[]).some(row=>row.status==='active');
   const prayerBase=creaturePrayerBase(actor,{derogation:derogationActive});
-  if(!(actor.skills||[]).some(skill=>skill.status==='resolved'&&skill.id)&&prayerBase!==null){
+  if(prayerBase!==null){
    const wrap=node('label','workspace-type workspace-recipient-check'),input=node('input');input.type='checkbox';input.checked=(state[key]||[]).includes('skill-50_72_69_e8_72_65-base');
    input.setAttribute('aria-label','Sanctionner Prière');input.dataset.focusKey='divine-'+key+'-skill-50_72_69_e8_72_65-base';
    input.addEventListener('change',()=>{const ids=new Set(state[key]||[]);if(input.checked)ids.add('skill-50_72_69_e8_72_65-base');else ids.delete('skill-50_72_69_e8_72_65-base');state[key]=[...ids];if(recovery&&state.recoveryPreview)state.recoveryPreview={...state.recoveryPreview,ready:false};changeWrath(key,state[key]);});
@@ -345,7 +349,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
   select(context,'Arbitrage des États de récupération',state.wrathRecoveryPenaltyMode||'',[['','Si nécessaire : choisir'],['sl','Retenir le plus fort malus en DR'],['disadvantage','Retenir le Désavantage']],value=>changed('wrathRecoveryPenaltyMode',value),'wrathRecoveryPenaltyMode');
   field(context,'Motif de l’arbitrage de récupération','wrathRecoveryPenaltyReason',{type:'text'});box.append(context);
   const input=()=>({actorId:actor.id,...selection,roll:state.wrathRecoveryRoll?Number(state.wrathRecoveryRoll):undefined,canSpeak:state.wrathRecoveryCanSpeak==='true',testOptionId:state.wrathRecoveryOption||undefined,conditionContext:{...(state.wrathRecoverySequelaAnswers||{}),conditionPenaltyMode:state.wrathRecoveryPenaltyMode||undefined,conditionPenaltyReason:state.wrathRecoveryPenaltyReason||''},brokenEscapeFacts:{visibleToAnyEnemy:state.brokenEscapeVisibility},
-   wrathAllyIds:clone(state.wrathRecoveryAllyIds),wrathAlliesConfirmed:state.wrathRecoveryAlliesConfirmed==='true',wrathSkillIds:clone(state.wrathRecoverySkillIds),wrathRoundPolicy:state.wrathRecoveryPolicy||undefined,wrathActionDecision:state.wrathRecoveryAction||undefined,wrathRoundAnchor:state.wrathRecoveryScene&&state.wrathRecoveryRound?{sceneId:state.wrathRecoveryScene,round:Number(state.wrathRecoveryRound)}:undefined,
+   wrathAllyIds:clone(state.wrathRecoveryAllyIds),wrathAlliesConfirmed:state.wrathRecoveryAlliesConfirmed==='true',wrathSkillIds:clone(state.wrathRecoverySkillIds),wrathRoundPolicy:state.wrathRecoveryPolicy||undefined,wrathActionDecision:state.wrathRecoveryAction||undefined,wrathRoundAnchor:wrathRoundAnchorFromForm(state.wrathRecoveryScene,state.wrathRecoveryRound),
    wrathRoll:state.wrathRecoveryWrathRoll?Number(state.wrathRecoveryWrathRoll):undefined,wrathDurationRoll:state.wrathRecoveryDuration?Number(state.wrathRecoveryDuration):undefined,wrathConsequences:state.wrathRecoveryConsequences||'',wrathPenanceText:state.wrathRecoveryPenance||'',wrathRejectionConfirmed:state.wrathRecoveryRejectionConfirmed==='true',wrathPrayAdvances:state.wrathRecoveryPrayAdvances===undefined||state.wrathRecoveryPrayAdvances===''?undefined:Number(state.wrathRecoveryPrayAdvances),wrathFirstMorningAt:state.wrathRecoveryFirstMorningAt===undefined||state.wrathRecoveryFirstMorningAt===''?undefined:Number(state.wrathRecoveryFirstMorningAt),...confiscationInput(true),...summonInput(true),wrathDamageRoll:state.wrathRecoveryDamage?Number(state.wrathRecoveryDamage):undefined,wrathEnduranceRoll:state.wrathRecoveryEndurance?Number(state.wrathRecoveryEndurance):undefined,wrathTestOptionId:state.wrathRecoveryDamageOption||undefined,wrathConditionContext:{...(state.wrathRecoveryDamageSequelaAnswers||{}),conditionPenaltyMode:state.wrathRecoveryDamageMode||undefined,conditionPenaltyReason:state.wrathRecoveryDamageReason||''}});
   button(box,selection.forcedPrayer?'Calculer la Prière imposée':'Calculer la récupération',()=>{state.recoveryPreview=selection.absolution?Store.previewDivineAbsolution(input()):Store.previewDivineWrathRecovery(input());refresh();},false,'recovery-calculate');
   button(box,selection.forcedPrayer?'Appliquer la Prière imposée':'Appliquer la récupération',()=>run(async()=>{const result=selection.absolution?await Store.applyDivineAbsolution({preview:state.recoveryPreview}):await Store.applyDivineWrathRecovery({preview:state.recoveryPreview});if(result?.ok===false)throw Error(result.error||'Récupération non enregistrée.');state.lastRecovery=selection.absolution?.kind==='gm-wrath'?'Courroux décidé par le MJ appliqué'+(result.wrath?.resultId?' · '+result.wrath.resultId.replace('wrath:',''):'')+'.':selection.absolution?`${selection.absolution.kind==='altdorf'?'Pénitence d’Altdorf':'Absolution'} : Prière ${result.test.success?'réussie':'ratée'} · ${result.test.sl} DR · ${result.receipt.absolution.removed} Péché(s) retiré(s)${result.receipt.absolution.fatigued?' · Exténué à rappeler au premier jour de l’aventure suivante (aucun État posé)':''}.`:`Prière ${selection.forcedPrayer?'imposée':'de récupération'} ${result.test.success?'réussie':'ratée'} · ${result.test.sl} DR · ${result.removedCount} État(s) retiré(s).`;state.recoverySelection=null;state.recoveryPreview=null;state.preview=null;for(const key of Object.keys(state))if(key.startsWith('wrathRecoverySummon'))delete state[key];for(const key of ['wrathRecoveryWrathRoll','wrathRecoveryDuration','wrathRecoveryConsequences','wrathRecoveryDamage','wrathRecoveryEndurance','wrathRecoveryDamageOption'])state[key]='';}),!state.recoveryPreview?.ready,'recovery-apply');

@@ -10,7 +10,7 @@ import {uid,normalizeAction} from './models.js';
 import {resolveDivineAccess,createDivineAccessGrant,revokeDivineAccessGrant,consumeDivineAccessGrant,emptyDivineAccess,wrathAccessRules,validateDivineAccessSuspensions,readDivineRejections,readDivineSin} from './v5-divine-access.js';
 import {v5ResourceIdentity,getV5Fortune,refreshV5Fortune,getV5Fate,spendV5Temporary} from './v5-resources.js';
 import {advanceGameClock,readCombatPosition,defaultFirstMorningAt} from './v5-game-time.js';
-import {validatePrayerSLCaps,getPrayerSLModifiers,applyPrayerSLCaps,wrathRoundRules,validateWrathRounds,wrathPrayerBan,wrathForcedPrayerGate,wrathTurnPosition,wrathActionSpent,wrathPrayerIncapacity} from './v5-divine-prayer-caps.js';
+import {validatePrayerSLCaps,getPrayerSLModifiers,applyPrayerSLCaps,wrathRoundRules,validateWrathRounds,wrathPrayerBan,wrathForcedPrayerGate,wrathTurnPosition,wrathActionSpent,wrathPrayerIncapacity,wrathRoundsInScope} from './v5-divine-prayer-caps.js';
 import {acquireV5Conditions,isV5ConditionImmune,assertDivineWrathConditionsKept,hasDivineWrathLock} from './v5-effects.js';
 import {removeFromCombat} from './turn-order.js';
 import {effectHandler} from './v5-divine-effect-handlers.js';
@@ -295,7 +295,7 @@ function prepareWrathRound(state,actor,row,input,wrath,prayer){
   anchor={sceneId:current.sceneId??'',round:current.round};
  }else{
   anchor=input.wrathRoundAnchor;
-  if(!anchor||typeof anchor.sceneId!=='string'||!anchor.sceneId.trim()||!Number.isSafeInteger(anchor.round)||anchor.round<1)return refuse('Hors combat : indiquez une scène et un Round d’ancrage explicites.','wrathRoundAnchor');
+  if(!anchor||typeof anchor.sceneId!=='string'||(anchor.sceneId!==''&&!anchor.sceneId.trim())||!Number.isSafeInteger(anchor.round)||anchor.round<1)return refuse('Hors combat : indiquez une scène et un Round d’ancrage explicites.','wrathRoundAnchor');
   anchor={sceneId:anchor.sceneId,round:anchor.round};
  }
  if(subjectRows(state).some(({row})=>(row.extensions?.v5?.divineEffects||[]).some(layer=>layer.originExecutionId===input.executionId)))return refuse('Cette occurrence du Courroux est déjà appliquée.','executionId');
@@ -456,7 +456,27 @@ const confiscationAuthority=new Map(),armourKeys=['head','body','rightArm','left
 const confiscationsOf=actor=>{const rows=actor?.extensions?.v5?.divineConfiscations??[];if(!Array.isArray(rows))throw ruleError('Registre de confiscations invalide.');return rows;};
 const inventoryFingerprint=actor=>stableJSON({equipment:actor.equipment||[],actions:actor.actions||[],armor:actor.armor||{},armorLocations:actor.armorLocations||{}});
 function inventoryCopy(actor,{equipment,actions,retainedArmor}){const base=calculateArmor(equipment);for(const key of armourKeys)base[key]+=(retainedArmor[key]||0);const next=rebaseMagicLayers({...clone(actor),equipment:clone(equipment),actions:actions.map(normalizeAction),armorLocations:clone(base)},{armor:base});next.armorLocations=clone(base);return next;}
-function projectConfiscation(state,actor,record,{restore=false,arbitrate=false}={}){const next=clone(state),key=prayerSubjectKey(state,actor);for(const item of subjectRows(next))if(prayerSubjectKey(next,item.row,item.kind)===key){const existing=confiscationsOf(item.row),selected=restore?(record.items||[]).filter(row=>row.status==='returned'):[],returnedIds=new Set(selected.map(row=>row.itemId));let equipment,actions;if(restore&&arbitrate){equipment=[...(item.row.equipment||[]).filter(row=>!returnedIds.has(row.id)),...selected.flatMap(row=>row.equipment?[clone(row.equipment)]:[])];actions=[...(item.row.actions||[]).filter(row=>!returnedIds.has(row.extensions?.fiche?.equipmentId||row.id)),...selected.flatMap(row=>row.actions||[])];}else{equipment=selected.flatMap(row=>row.equipment?[clone(row.equipment)]:[]);actions=[...(record.unaffectedActions||[]),...selected.flatMap(row=>row.actions||[])];}const changed=inventoryCopy(item.row,{equipment,actions,retainedArmor:record.retainedArmor});changed.extensions??={};changed.extensions.v5??={};changed.extensions.v5.divineConfiscations=[...existing.filter(row=>row.id!==record.id),clone(record)];Object.assign(item.row,changed);}return next;}
+function projectConfiscation(state, actor, record, { restoreItemId } = {}) {
+ const next = clone(state), key = prayerSubjectKey(state, actor);
+ const returned = (record.items || []).find(row => row.itemId === restoreItemId && row.status === 'returned');
+ for (const item of subjectRows(next)) if (prayerSubjectKey(next, item.row, item.kind) === key) {
+  const existing = confiscationsOf(item.row);
+  const equipment = returned ? [
+   ...(item.row.equipment || []).filter(row => row.id !== restoreItemId),
+   ...(returned.equipment ? [returned.equipment] : [])
+  ] : [];
+  const actions = returned ? [
+   ...(item.row.actions || []).filter(row => (row.extensions?.fiche?.equipmentId || row.id) !== restoreItemId),
+   ...(returned.actions || [])
+  ] : record.unaffectedActions || [];
+  const changed = inventoryCopy(item.row, { equipment, actions, retainedArmor: record.retainedArmor });
+  changed.extensions ??= {};
+  changed.extensions.v5 ??= {};
+  changed.extensions.v5.divineConfiscations = [...existing.filter(row => row.id !== record.id), clone(record)];
+  Object.assign(item.row, changed);
+ }
+ return next;
+}
 function prepareWrathConfiscation(state,actor,row,input,wrath,cult){
  const choices=spellObjectChoices(actor),ids=choices.map(row=>row.id),selected=input.wrathMagicalItemIds,retained=input.wrathRetainedArmor;
  const blocked=(error,field)=>({...failure('requires-input',error,[{field,label:error}]),wrathTableResult:clone(row),wrathConfiscationPreview:{choices:clone(choices),cult}});
@@ -477,7 +497,8 @@ function restituteForPenance(state,actor,penance,input){
  const selected=eligible.find(row=>row.record.id===input.confiscationId&&row.item.itemId===input.restoreItemId);if(!selected)throw ruleError('Objet inconnu, non magique ou déjà rendu ; choisir un objet encore retenu.');
  const record=clone(selected.record),arbitrate=input.gmArbitration===true;if(!arbitrate&&inventoryFingerprint(actor)!==record.expectedInventory)throw ruleError('L’inventaire a changé depuis la confiscation ou la dernière restitution : arbitrage MJ requis.');
  const item=(record.items||[]).find(row=>row.itemId===selected.item.itemId);item.status='returned';item.returnedByPenanceId=penance.id;
- let next=projectConfiscation(state,actor,record,{restore:true,arbitrate}),updated=penanceSubject(next,actor.id);record.expectedInventory=inventoryFingerprint(updated);next=projectConfiscation(next,updated,record,{restore:true,arbitrate});
+ const restoreOptions = { restoreItemId: selected.item.itemId };
+ let next=projectConfiscation(state,actor,record,restoreOptions),updated=penanceSubject(next,actor.id);record.expectedInventory=inventoryFingerprint(updated);next=projectConfiscation(next,updated,record,restoreOptions);
  confiscationAuthority.set(record.id,{revision:state.localRevision,fingerprint:stateFingerprint(state),record:clone(record)});return {state:next,restitution:{confiscationId:record.id,itemId:item.itemId}};
 }
 function guardConfiscations(before,next){
@@ -1525,8 +1546,9 @@ export function finalizeDivineState(before,next){
  }
  for(const actor of parts(before)){
   const forced=wrathForcedPrayerGate(before,actor.id,{endingTurn:true});
-  if(forced&&!sceneChanged&&before.combat?.currentActorId===actor.id&&next.combat?.currentActorId!==actor.id)throw ruleError(forced.error);
-  const layers=validateWrathRounds(actor).layers||[];if(!layers.some(row=>row.mode==='forced'))continue;
+  if(forced&&flowOngoing&&before.combat?.currentActorId===actor.id&&next.combat?.currentActorId!==actor.id
+   &&parts(next).some(row=>row.id===actor.id))throw ruleError(forced.error);
+  const layers=wrathRoundsInScope(before,validateWrathRounds(actor).layers);if(!layers.some(row=>row.mode==='forced'))continue;
   if(wrathPrayerIncapacity(actor,layers))continue;/* Prière impossible : aucune Action de Prière exigible, les autres Actions passent. */
   const oldIds=new Set((before.extensions?.v5?.standardTurnActions||[]).map(row=>row.actionId));
   const additions=(next.extensions?.v5?.standardTurnActions||[]).filter(row=>row.actorId===actor.id&&!oldIds.has(row.actionId));

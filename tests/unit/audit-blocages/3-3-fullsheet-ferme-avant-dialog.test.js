@@ -19,3 +19,11 @@ test('3.3 — « Modifier… » de la fiche complète ferme le fond plein écran
   assert.ok(fermeture >= 0, 'le cas doit appeler closeFullSheet() : le backdrop z-index 68 masque sinon la fenêtre z-index 40');
   assert.ok(fermeture < ouverture, 'closeFullSheet() doit être appelé AVANT callbacks.editParticipant(...)');
 });
+
+test('3.3 — la demande de dé d’un trait ferme la fiche avant d’ouvrir son dialogue', () => {
+  const block = view.match(/bindEncounterBlock\(encounter, \{[\s\S]*?blocks\.push\(encounter\);/)?.[0];
+  assert.ok(block, 'bloc de résolution des traits');
+  const ask = block.slice(block.indexOf('ask:'));
+  assert.ok(ask.indexOf('closeFullSheet()') >= 0);
+  assert.ok(ask.indexOf('closeFullSheet()') < ask.indexOf('openV5EffectInputDialog('));
+});

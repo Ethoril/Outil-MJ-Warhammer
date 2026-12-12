@@ -950,6 +950,12 @@ function previewSecondaryRecipients(contract, actor, options, spellNature, sl, p
 const miscastCadaiReroll = (options, rolled) => (options.cadaiRerolls ?? (options.useCadaiRune ? [{ purpose: options.cadaiPurpose || 'test', roll: options.cadaiRoll }] : []))
   .some(reroll => reroll?.purpose === 'miscast' && Number(reroll.roll) === Number(rolled));
 
+function canonicalSuppressedSpellId(designation) {
+  if (typeof designation !== 'string') return designation;
+  const raw = designation.trim();
+  return raw.startsWith('mj:') ? getSpellContract(raw.slice(3).trim())?.id ?? raw : raw;
+}
+
 export function previewSpellExecution(actor, contractOrId, targets = [], options = {}) {
   const applicableQuestions = [];
   const applicableVortexInputs = [];
@@ -986,7 +992,7 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
 
   if(contract.domain==='high' && (actor?.caracs?.FM == null || actor.caracs.FM==='' || !Number.isFinite(Number(actor.caracs.FM)))) return {ready:false,valid:false,status:'mj-fact-required',error:'Haute Magie / épuisement : Force Mentale (FM) du lanceur requise.',contract};
   const languageLock = actor?.extensions?.v5?.specialStates;
-  if(actor?.extensions?.v5?.suppressedSpellIds?.includes(contract.id))return {ready:false,valid:false,status:'spell-suppressed',error:'Impasse : ce sort précis est temporairement inutilisable.',contract};
+  if(actor?.extensions?.v5?.suppressedSpellIds?.some(id=>canonicalSuppressedSpellId(id)===contract.id))return {ready:false,valid:false,status:'spell-suppressed',error:'Impasse : ce sort précis est temporairement inutilisable.',contract};
   if (languageLock?.cannotCast || languageLock?.cannotSpeak || languageLock?.blockedSkillFamilies?.includes('language')) return { ready: false, valid: false, error: 'Un effet actif empêche de parler ou d’incanter.', contract };
   const beastLocked = beastFormRestriction(actor, 'cast');
   if (beastLocked) return { ready: false, valid: false, status: 'beast-form-restriction', error: beastLocked, contract };
@@ -2293,7 +2299,7 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
     if(effects.suppression === true){
       const mode=domainFacts.deadlockMode,answer=options.targetTests?.[target.id] || {};
       if(mode==='effect'){computedSpecialState.suppressionReceipt=answer.suppressedEffectId;targetReceipt.suppressedEffectIds=[answer.suppressedEffectId];}
-      if(mode==='spell')computedSpecialState.suppressedSpellIds=[answer.suppressedSpellId];
+      if (mode === 'spell') computedSpecialState.suppressedSpellIds = [canonicalSuppressedSpellId(answer.suppressedSpellId)];
       if(mode==='item')computedSpecialState.suppressedObjectId=answer.objectId;
       targetReceipt.actions.push({kind:'suppression',summary:'Suppression temporaire de '+(computedSpecialState.suppressionReceipt || computedSpecialState.suppressedSpellIds?.[0] || computedSpecialState.suppressedObjectId)+', sans modifier les autres sorts ni la fiche.'});
     }

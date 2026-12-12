@@ -150,3 +150,16 @@ describe('Audit 2.7b — annulation en conflit : « Garder la fiche » sur tous 
     assert.deepEqual(buildUndoCommands(state.extensions.v5.ficheWriteback.lastSend), [], 'plus aucune commande d’annulation pour cette opération');
   });
 });
+
+test('2.7 — Imposer l’outil sur une base null signale le refus et garde le conflit', () => withDom(async () => {
+  const ficheData = WREN(); ficheData.carac.ag.base = null;
+  const { api, source } = makeHarness({ ficheData, sendCommand: async () => { throw conflit(['carac:ag']); } });
+  const mount = new El('div');
+  const view = initFicheWritebackView({ mount, source, api });
+  await view.start();
+  await buttonNamed(mount, /Envoyer/).fire('click');
+  await buttonByKey(mount, 'force:wren:carac:ag').fire('click');
+  assert.match(texte(mount), /illisible/i);
+  assert.ok(buttonNamed(mount, /Relire la fiche/));
+  assert.ok(planFicheWriteback(api.state).fiches.some(fiche => fiche.rows.some(row => row.key === 'carac:ag')));
+}));

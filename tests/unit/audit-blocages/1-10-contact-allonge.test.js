@@ -129,7 +129,15 @@ describe('Audit 1.10 — sélecteur d’allonge rendu pour le défenseur (UI)', 
       walk(panel, el => { if (el?.tag === 'select') selects.push(el); });
       const defenseReach = selects.find(s => /Allonge de l’arme employée.*défense/i.test(s.attributes?.['aria-label'] || ''));
       assert.ok(defenseReach, 'un sélecteur d’allonge doit être rendu pour le défenseur (defenseContext.weaponReach)');
-      assert.deepEqual([...defenseReach.children].map(o => o.value).filter(Boolean), ['Personnel', 'Courte', 'Moyenne', 'Longue', 'Très longue', 'Massive']);
+      assert.deepEqual([...defenseReach.children].map(o => o.value).filter(Boolean), ['Personnel', 'Très courte', 'Courte', 'Moyenne', 'Longue', 'Très longue', 'Massive']);
     } finally { globalThis.document = originalDocument; globalThis.Option = originalOption; }
   });
+});
+
+test('1.10 — Très courte est une allonge distincte, au même seuil de combat au contact', async () => {
+  const { normalizeContactReach } = await import('../../../js/core/v5-talent-contact.js');
+  assert.equal(normalizeContactReach('Très courte'), 'Très courte');
+  assert.equal(normalizeContactReach('Very Short'), 'Très courte');
+  assert.equal(normalizeContactReach('Courte'), 'Courte');
+  assert.equal(normalizeContactReach('Considérable'), 'Massive');
 });

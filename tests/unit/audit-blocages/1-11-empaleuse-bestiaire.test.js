@@ -68,3 +68,18 @@ test('1.11 — la table des projectiles génériques du module couvre les noms d
   // Le niveau bas reste inchangé : sans identifiant d'arme ni munition, toujours bloqué.
   assert.equal(previewV5ImpaleProjectile({ qualities: ['empaleuse'], ranged: true, critical: true, participantId: 't' }).ready, false);
 });
+
+test('1.11 — le critique au javelot s’applique sans projectile fiché', () => {
+  const preview = previewResolution({
+    resolutionId: 'audit-1-11-javelot', actor: structuredClone(bestiaryArcher), target: structuredClone(victim),
+    baseRevision: 0, round: 1, roll: 11, criticalRolls: { location: 2, effect: 80 },
+    action: { ...arcAction, id: 'javelot', name: 'Javelot' }, v5: { kind: 'ranged' }, attackContext: { ranged: true }
+  });
+  assert.deepEqual(preview.unresolved, []);
+  assert.ok(preview.critical?.items?.length, 'le critique est bien résolu');
+  assert.equal(preview.projectileLodging, null);
+  const ball = previewV5ImpaleProjectile({
+    qualities: ['empaleuse'], ranged: true, critical: true, participantId: 'pj', weaponId: 'action:canon', weaponName: 'Canon'
+  });
+  assert.equal(ball.lodgedProjectile?.removal, 'surgery');
+});

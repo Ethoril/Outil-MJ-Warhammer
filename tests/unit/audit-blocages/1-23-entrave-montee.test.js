@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { previewResolution } from '../../../js/core/resolution.js';
+import { applyResolution, previewResolution } from '../../../js/core/resolution.js';
 import { planMountedAttack } from '../../../js/core/v5-mounted-combat.js';
 
 const v5ReachRank = async () => (await import('../../../js/core/v5-mounted-combat.js')).v5ReachRank;
@@ -97,4 +97,33 @@ test('1.23c — mountedSizeChoices affiché dès que l’aperçu signale une tai
   // Sans signal ni monture, rien n’est rendu de plus.
   assert.deepEqual(inputsRequired({ type: 'attack', kind: 'melee', actor: person('x'), target: person('y'), preview: { unresolved: [] } }),
     { sizeChoices: false, reachSelect: false });
+});
+
+test('1.23 — un même filet sans inventaire reste inutilisable jusqu’à sa libération', () => {
+  const holder = person('a', { kind: 'Créature' });
+  const first = person('t');
+  const second = person('u');
+  const net = { id: 'filet-1', type: 'attack', attr: 'CT', base: 60, name: 'Filet', damage: 2,
+    qualities: [{ id: 'inflige', parameter: 'Empêtré 35' }], extensions: { v5: { kind: 'ranged' } } };
+  const attack = (target, participants, id) => previewResolution({
+    resolutionId: id, actor: holder, target, baseRevision: 0, round: 1, roll: 23, action: net,
+    attackContext: { ranged: true }, v5: { kind: 'ranged' }, v5State: { participants }
+  });
+  const caught = attack(first, [holder, first, second], 'capture');
+  assert.deepEqual(caught.unresolved, []);
+  const applied = applyResolution(caught, { revision: 0, round: 1, participants: [holder, first, second] });
+  const participants = applied.state.participants;
+  assert.ok(participants.find(row => row.id === 't').states.some(row => row.source?.linkId === caught.entanglement.linkId));
+  const retry = attack(second, participants, 'second-filet');
+  assert.ok(retry.unresolved.some(text => /Entrave.*retenue/.test(text)));
+  const release = previewResolution({
+    resolutionId: 'liberer-filet', actor: holder, target: participants.find(row => row.id === 't'),
+    baseRevision: applied.state.revision, round: 1, roll: 23, action: { type: 'skill', attr: 'F', base: 40 },
+    v5: { kind: 'test', context: { releaseEntanglementLinkId: caught.entanglement.linkId } },
+    v5State: { participants }
+  });
+  assert.deepEqual(release.unresolved, []);
+  const freed = applyResolution(release, applied.state);
+  assert.equal(freed.status, 'applied', 'le porteur peut libérer volontairement la cible');
+  assert.equal(attack(second, freed.state.participants, 'filet-libéré').unresolved.some(text => /Entrave.*retenue/.test(text)), false);
 });

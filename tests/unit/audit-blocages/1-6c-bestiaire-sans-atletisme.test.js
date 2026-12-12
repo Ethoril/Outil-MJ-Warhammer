@@ -43,3 +43,18 @@ describe('Audit 1.6c — repli sur saisie manuelle MJ pour un profil sans Athlé
     assert.ok(avecScore.sprintDistance > 0);
   });
 });
+
+test('1.6 — devenu Sonné après Flee, le Brisé peut Sprinter avec un Mouvement réduit', () => {
+  const stunned = { ...bestiaire, caracs: { ...bestiaire.caracs, M: 5 }, states: [
+    ...brise, { id: 's1', key: 'sonne', name: 'Sonné', level: 1 }
+  ] };
+  const plan = previewV5BrokenEscape({
+    state: { combat: { participants: [stunned] } }, actor: stunned, action: 'sprint', turn,
+    sequence: { ...sequence, moveDistance: 20 }, roll: 23,
+    facts: { visibleToAnyEnemyAfter: false, athleticsScore: 40, athleticsScoreConfirmed: true }
+  });
+  assert.equal(plan.ready, true, plan.error);
+  assert.equal(plan.moveDistance, 20, 'la distance de Flee déjà jouée est conservée');
+  assert.equal(plan.test.sl, 3, 'le Test commun compte le malus de Sonné');
+  assert.equal(plan.sprintDistance, 13, 'Run = (5 / 2) × 4, puis les DR');
+});
