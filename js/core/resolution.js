@@ -222,9 +222,10 @@ function buildResolutionPreview(input) {
     if(normalized.knockoutValid)normalized.action={...normalized.action,qualities:normalized.action.qualities.filter(q=>!['devastatrice','taille','empaleuse','perforante'].includes(canonicalQualityId(q)))};
   }
   // Retenir son coup (Livre de base, p. 171) : à déclarer avant le jet, mêlée seulement ; le critique est écarté, Damaging/Hack/Impale/Penetrating perdues.
-  if(normalized.v5?.context?.pulledBlow===true&&normalized.v5?.context?.knockout!==true){
+  // Hors attaque, la clé est ignorée (elle ne bloque pas l'aperçu). Identifiant canonique d'Enflammée : « enflammee » (Ablaze).
+  if(normalized.v5?.context?.pulledBlow===true&&normalized.v5?.context?.knockout!==true&&attackType(normalized.action?.type)){
     const nature=normalized.v5?.context?.attackNature;
-    if(!attackType(normalized.action?.type)||normalized.v5?.kind!=='melee'||normalized.action?.attr==='CT'||normalized.attackContext?.ranged===true||['spell','miracle','missile','ranged'].includes(nature)||(normalized.action?.qualities||[]).some(q=>['ablaze','enflamme'].includes(canonicalQualityId(q)))||normalized.action?.magical===true)
+    if(normalized.v5?.kind!=='melee'||normalized.action?.attr==='CT'||normalized.attackContext?.ranged===true||['spell','miracle','missile','ranged'].includes(nature)||(normalized.action?.qualities||[]).some(q=>['ablaze','enflamme','enflammee'].includes(canonicalQualityId(q)))||normalized.action?.magical===true)
       normalized.pulledBlowUnresolved='Retenir son coup (Livre de base, p. 171) : impossible avec un projectile, un sort, un miracle ou une arme Enflammée; attaque de mêlée requise.';
     normalized.pulledBlowValid=!normalized.pulledBlowUnresolved;
     if(normalized.pulledBlowValid)normalized.action={...normalized.action,qualities:normalized.action.qualities.filter(q=>!['devastatrice','taille','empaleuse','perforante'].includes(canonicalQualityId(q)))};

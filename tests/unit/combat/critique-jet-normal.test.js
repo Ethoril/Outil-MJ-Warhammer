@@ -61,4 +61,57 @@ describe('Critique ramené à un jet normal (retenir son coup, p. 171)', () => {
     assert.ok(tir.unresolved.some(text => /Retenir son coup/.test(text)));
     assert.ok(!tir.criticalDismissed);
   });
+
+  const attaque = qualities => ({ action: { type: 'attack', attr: 'CC', base: 60, damage: 5, qualities } });
+  const refus = /Retenir son coup/;
+
+  test('refus avec un sort, un miracle, une qualité Magique : le critique est gardé', async () => {
+    const { store } = await fixture();
+    for (const [nom, extra, ctx] of [
+      ['sort', {}, { pulledBlow: true, attackNature: 'spell' }],
+      ['miracle', {}, { pulledBlow: true, attackNature: 'miracle' }],
+      ['magique', { action: { type: 'attack', attr: 'CC', base: 60, damage: 5, qualities: [], magical: true } }, { pulledBlow: true }]]) {
+      const r = store.previewResolution({ ...input(nom, true, extra), v5: { kind: 'melee', context: ctx } });
+      assert.ok(r.unresolved.some(t => refus.test(t)), `${nom} : refusé avec message`);
+      assert.ok(!r.criticalDismissed, `${nom} : rien n’est écarté`);
+      assert.ok(r.critical?.details, `${nom} : le critique est gardé`);
+    }
+  });
+
+  test('refus avec une arme Enflammée (Ablaze) : la case est refusée, le critique est gardé', async () => {
+    const { store } = await fixture();
+    for (const id of ['ablaze', 'enflammee', 'enflamme']) {
+      const r = store.previewResolution(input('feu-' + id, true, attaque([id])));
+      assert.ok(r.unresolved.some(t => refus.test(t)), `${id} : refusé avec message`);
+      assert.ok(!r.criticalDismissed, `${id} : rien n’est écarté`);
+      assert.ok(r.critical?.details, `${id} : le critique est gardé`);
+    }
+  });
+
+  test('Dévastatrice, Taille, Empaleuse, Perforante ne s’appliquent pas quand la case est cochée', async () => {
+    const { store } = await fixture();
+    for (const id of ['devastatrice', 'taille', 'empaleuse', 'perforante']) {
+      const sans = store.previewResolution(input('s-' + id, false, attaque([id])));
+      const avec = store.previewResolution(input('a-' + id, true, attaque([id])));
+      assert.deepEqual(sans.damage.activeQualities.map(q => q.id || q), [id], `${id} : active sans la case`);
+      assert.deepEqual(avec.damage.activeQualities, [], `${id} : perdue avec la case`);
+      assert.deepEqual(avec.unresolved, []);
+    }
+  });
+
+  test('une réussite critique de Test n’est pas touchée par pulledBlow', async () => {
+    const { previewV5Test } = await import('../../../js/core/v5-roll.js');
+    const base = previewV5Test({ score: 60, roll: 11 }).options[0].result;
+    const avec = previewV5Test({ score: 60, roll: 11, pulledBlow: true }).options[0].result;
+    assert.equal(base.critical, true);
+    assert.deepEqual(avec, base);
+    assert.ok(avec.sl >= 5);
+  });
+
+  test('pulledBlow sur une action qui n’est pas une attaque : ignoré, l’aperçu n’est pas bloqué', async () => {
+    const { store } = await fixture();
+    const r = store.previewResolution(input('hors-attaque', true, { action: { type: 'skill', attr: 'CC', base: 60, damage: 0, qualities: [] } }));
+    assert.ok(!r.unresolved.some(t => refus.test(t)));
+    assert.ok(!r.criticalDismissed);
+  });
 });
