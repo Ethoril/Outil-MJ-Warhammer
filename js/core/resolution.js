@@ -215,7 +215,7 @@ function buildResolutionPreview(input) {
   if(weaponItem?.extensions?.v5?.destroyed===true)normalized.destroyedWeaponUnresolved='Arme détruite : elle ne peut pas être utilisée.';
   if(normalized.v5?.context?.knockout===true){
     const qids=(normalized.action?.qualities||[]).map(q=>canonicalQualityId(q)),nature=normalized.v5?.context?.attackNature;
-    if(!attackType(normalized.action?.type)||normalized.v5?.kind!=='melee'||normalized.action?.attr==='CT'||normalized.attackContext?.ranged===true||['spell','miracle','missile','ranged'].includes(nature)||qids.some(id=>['ablaze','enflamme'].includes(id))||normalized.action?.magical===true)
+    if(!attackType(normalized.action?.type)||normalized.v5?.kind!=='melee'||normalized.action?.attr==='CT'||normalized.attackContext?.ranged===true||['spell','miracle','missile','ranged'].includes(nature)||qids.some(id=>['ablaze','enflamme','enflammee'].includes(id))||normalized.action?.magical===true)
       normalized.knockoutUnresolved='Assommer : coup retenu impossible avec un projectile, un sort, un miracle ou une arme Enflammée; attaque de mêlée requise.';
     else if(!qids.includes('assommante'))normalized.knockoutUnresolved='Assommer : une arme avec la Qualité Assommante est requise.';
     normalized.knockoutValid=!normalized.knockoutUnresolved;
