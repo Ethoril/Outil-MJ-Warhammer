@@ -104,7 +104,7 @@ export function previewGrappleTurnActionGate({actor,action,skillName,alreadySpen
   if(alreadySpentAction)unresolved.push('Empoignade : le Test de Force doit être la première Action du Tour, avant toute autre Action.');
   if(!GRAPPLING_ACTIONS.includes(action))unresolved.push('Empoignade : déclarer blesser, immobiliser ou se dégager comme première Action du Tour.');
   const normalizedSkill=String(skillName||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  if(!/(^|\b)(force|strength)(\b|$)/.test(normalizedSkill))unresolved.push('Empoignade : la première Action du Tour exige un Test opposé de Force.');
+  if(!/(force|strength)/.test(normalizedSkill))unresolved.push('Empoignade : la première Action du Tour exige un Test opposé de Force.');
   return{required:true,allowed:unresolved.length===0,linkIds:links.map(row=>row.id),unresolved};
 }
 

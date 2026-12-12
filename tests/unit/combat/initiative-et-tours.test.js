@@ -1591,11 +1591,11 @@ test('moveParticipant — en manuel sans beforeId, le participant activé va en 
   assert.equal(view(store).mode, 'manual');
 });
 
-test('moveParticipant — mettre l’acteur courant au banc ne recalcule pas currentActorId (surprenant)', async () => {
+test('moveParticipant — mettre l’acteur courant au banc recalcule currentActorId sur l’actif suivant (audit 3.5)', async () => {
   const store = await fixture({ current: 'B' });
   await store.moveParticipant('B', 'bench');
   const v = view(store);
-  assert.equal(v.current, 'B', 'currentActorId reste sur un participant du banc');
+  assert.equal(v.current, 'C', 'currentActorId passe à l’actif suivant (C), plus sur le participant du banc');
   assert.deepEqual(v.order, ['A', 'C', 'B']);
 });
 

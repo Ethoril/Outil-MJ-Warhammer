@@ -7,7 +7,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, onIdT
 import { transactionUpdate } from './sync-protocol.js';
 import { createSyncSession, normalizeRemoteDocument } from './sync-session.js';
 import { migrateV2SyncDocument, initializeV3Root } from './sync-migration.js';
-import { googleAuthErrorCode, googleAuthErrorMessage } from './auth-errors.js';
+import { googleAuthErrorCode, googleAuthErrorMessage, statutEchecEcouteAuth } from './auth-errors.js';
 import { showToast } from '../ui/toast.js';
 import { prepareRemoteLibrary, setRemoteLibraryToken } from './token-library-remote.js';
 import { TOKEN_IMAGES } from '../data/token-images.js';
@@ -58,6 +58,8 @@ export function logoutUser() {
 
 export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDisconnected = () => {}) {
   let initialized = false;
+  let starting = false;
+  let unsubscribeAuth, unsubscribeToken, offlineBannerObserver;
 
   function showOfflineBanner() {
     if (document.getElementById('offline-banner')) return;
@@ -66,14 +68,32 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
     banner.style.cssText = 'position:fixed; bottom:0; left:0; right:0; background:#9c5a28; color:#fff; text-align:center; padding:6px 12px; font-size:0.85em; font-weight:bold; z-index:9999; box-shadow:0 -2px 6px rgba(0,0,0,0.3);';
     banner.textContent = '📡 Hors-ligne — la synchronisation reprendra à la reconnexion ; l’état local est indiqué séparément.';
     document.body.appendChild(banner);
+    const measure = () => document.body.style.setProperty('--offline-banner-height', banner.getBoundingClientRect().height + 'px');
+    measure();
+    if (typeof ResizeObserver === 'function') {
+      offlineBannerObserver = new ResizeObserver(measure);
+      offlineBannerObserver.observe(banner, { box: 'border-box' });
+    }
   }
 
-  function startAuth() {
-    if (initialized || !auth) {
+  function handleAuthFailure(error) {
+    initialized = false;
+    unsubscribeAuth?.();
+    unsubscribeToken?.();
+    unsubscribeAuth = unsubscribeToken = null;
+    console.warn('⚠️ Initialisation Firebase Auth échouée:', error);
+    const online = navigator.onLine !== false;
+    onStatus(statutEchecEcouteAuth(online));
+    if (!online) showOfflineBanner();
+  }
+
+  async function startAuth() {
+    if (initialized || starting || !auth) {
       // BOOT-09 : SDK non démarré, ce n'est pas une coupure réseau ; pas de bandeau « hors ligne ».
       if (!auth) onStatus('sdkFailed');
       return;
     }
+    starting = true;
     // Restore Firebase's persisted identity even when no network is available.
     // The matching local account stays usable; a new login still needs the network.
     if (!navigator.onLine) { onStatus('offline'); showOfflineBanner(); }
@@ -160,28 +180,22 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
     }
     };
     try {
-      const registration = onAuthStateChanged(auth, handleAuthState);
+      // Le SDK embarqué renvoie un désabonnement. Attendre sa promesse d’initialisation
+      // avant d’enregistrer les observateurs permet de traiter aussi son rejet.
+      await auth._initializationPromise;
+      unsubscribeAuth = onAuthStateChanged(auth, handleAuthState, handleAuthFailure);
       initialized = true;
       // Vignettes de la bibliothèque de pions sur R2 (I-7 de la carte) : le registre de la carte donne le pack, le jeton du
       // compte connecté ouvre le Worker ; il suit chaque renouvellement. Un échec laisse les adresses locales.
       void prepareRemoteLibrary({ registryUrl: '../rpg-map-display/maps/catalog-sources.json', paths: TOKEN_IMAGES.map(row => row.path) });
-      onIdTokenChanged(auth, user => {
+      unsubscribeToken = onIdTokenChanged(auth, user => {
         if (!user) { setRemoteLibraryToken(null); return; }
         user.getIdToken().then(setRemoteLibraryToken, () => setRemoteLibraryToken(null));
       });
-      if (registration && typeof registration.catch === 'function') {
-        registration.catch((error) => {
-          initialized = false;
-          console.warn('⚠️ Initialisation Firebase Auth échouée:', error);
-          onStatus('offline');
-          showOfflineBanner();
-        });
-      }
     } catch (error) {
-      initialized = false;
-      console.warn('⚠️ Initialisation Firebase Auth échouée:', error);
-      onStatus('offline');
-      showOfflineBanner();
+      handleAuthFailure(error);
+    } finally {
+      starting = false;
     }
   }
 
@@ -191,7 +205,12 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
     window.addEventListener('online', () => {
       console.log('🌐 Réseau rétabli');
       const banner = document.getElementById('offline-banner');
-      if (banner) banner.remove();
+      if (banner) {
+        offlineBannerObserver?.disconnect();
+        offlineBannerObserver = null;
+        banner.remove();
+        document.body.style.removeProperty('--offline-banner-height');
+      }
       if (initialized) onStatus(syncHandle ? 'connected' : 'signedOut');
       else startAuth();
     }, { once: false });

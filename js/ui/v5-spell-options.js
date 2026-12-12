@@ -243,9 +243,22 @@ export function renderSpellOptions({ actor, participants, contract, draft, handl
     } else if (['boolean','select','object','effect','spell'].includes(spec.type)) {
       const person=participants.find(p=>p.id===(spec.targetId || targetIds[0]));
       const choices=spec.type==='effect'?(person?.extensions?.v5?.spellEffects || []).map(e=>[e.id,e.spellName+' — '+e.id]):spec.type==='spell'?(person?.spells || []).map(s=>getSpellContract(typeof s==='string'?s:s.id) || getSpellContract(s.name || s.nom)).filter(Boolean).map(c=>[c.id,c.name]):spec.type==='object'?spellObjectChoices(person,spec).map(item=>[item.id,item.label]):spec.options;
-      const options = spec.type === 'boolean' ? [['','À renseigner'],['true','Oui'],['false','Non']] : [['','À renseigner'], ...(choices || [])];
-      selectField('magicSpellFacts', spec.label, options, current[spec.key] === undefined ? '' : String(current[spec.key]), 'magic-fact-' + spec.key+(spec.targetId?'-'+spec.targetId:''),
-        value => change(value === '' ? undefined : spec.type === 'boolean' ? value === 'true' : value));
+      // Cas 1.22 : quand la fiche ne fournit aucune entrée, le MJ peut désigner librement l’objet/le sort/la couche (saisie libre, préfixe « mj: » accepté par le noyau).
+      const MJ_FREE_LABEL={ object:'Objet désigné par le MJ (saisie libre)', spell:'Sort désigné par le MJ (saisie libre)', effect:'Couche désignée par le MJ (saisie libre)' };
+      const freeEntry=['object','spell','effect'].includes(spec.type)&&!(choices||[]).length;
+      const options = spec.type === 'boolean' ? [['','À renseigner'],['true','Oui'],['false','Non']] : [['','À renseigner'], ...(choices || []), ...(freeEntry?[['mj-free',MJ_FREE_LABEL[spec.type]]]:[])];
+      const currentValue=current[spec.key]===undefined?'':String(current[spec.key]);
+      const selectLabel=selectField('magicSpellFacts', spec.label, options, currentValue.startsWith('mj:')?'mj-free':currentValue, 'magic-fact-' + spec.key+(spec.targetId?'-'+spec.targetId:''),
+        value => change(value === '' ? undefined : value === 'mj-free' ? (currentValue.startsWith('mj:') ? currentValue : undefined) : spec.type === 'boolean' ? value === 'true' : value));
+      if(freeEntry){
+        const freeInput=document.createElement('input');
+        freeInput.type='text';
+        freeInput.setAttribute('aria-label',MJ_FREE_LABEL[spec.type]+' — texte');
+        freeInput.dataset.focusKey='magic-fact-'+spec.key+(spec.targetId?'-'+spec.targetId:'')+'-free';
+        freeInput.value=currentValue.startsWith('mj:')?currentValue.slice(3):'';
+        freeInput.addEventListener('input',()=>change(freeInput.value.trim()?'mj:'+freeInput.value.trim():undefined));
+        selectLabel.append(freeInput);
+      }
     } else {
       const label = node('label', 'workspace-type', spec.label), input = document.createElement('input');
       if (spec.key.startsWith('optionRoll_')) talentChoice(actor, `option:${spec.key.slice('optionRoll_'.length)}`, spec.label);

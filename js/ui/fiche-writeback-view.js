@@ -185,7 +185,15 @@ export function initFicheWritebackView({ mount, source, api, now = () => new Dat
         undoOverrides.set(key, rows.flatMap(row => row.key !== field ? [row] : choice === 'fiche' ? [] : [{ ...row, ficheValue: conflict.values[field], change: { ...row.change, base: conflict.values[field] } }]));
       } else await api.applyChoice(conflict.charId, field, choice, conflict.values[field]);
       conflict.fields = conflict.fields.filter(item => item !== field);
-      if (!conflict.fields.length) conflicts.delete(key);
+      if (!conflict.fields.length) {
+        conflicts.delete(key);
+        const reste = undoOverrides.get(key) || [];
+        if (conflict.undo && !reste.some(row => row.change)) {
+          // Audit 2.7 : tous les champs écartés par « Garder la fiche » → annulation clôturée sans envoi (sinon boucle sur le même conflit).
+          undoOverrides.delete(key);
+          await api.applyUndoDismissed?.(conflict.charId, conflict.undoOf);
+        }
+      }
       refresh();
     } catch (cause) { error = fail(cause); }
     busy = false; render();
@@ -196,13 +204,20 @@ export function initFicheWritebackView({ mount, source, api, now = () => new Dat
     busy = true; notice = ''; error = ''; render();
     const pending = [];
     const stopped = new Set(); // fiches dont une opération plus récente reste à annuler
+    let envoyees = 0, cloturees = 0;
     try {
       for (const item of buildUndoCommands(plan.lastSend, { reason: 'Annulation du dernier envoi (outil MJ)' })) {
         const key = `undo:${item.command.payload.undoOf}`;
         if (stopped.has(item.charId)) continue;
         if (conflicts.get(key)?.fields.length) { stopped.add(item.charId); continue; }
+        const overridden = undoOverrides.has(key);
         const rows = undoOverrides.get(key) || item.rows;
-        if (!rows.some(row => row.change)) { undoOverrides.delete(key); continue; }
+        if (!rows.some(row => row.change)) {
+          undoOverrides.delete(key);
+          // Audit 2.7 : lignes toutes écartées par « Garder la fiche » → opération clôturée sans envoi.
+          if (overridden) { cloturees++; await api.applyUndoDismissed?.(item.charId, item.command.payload.undoOf); }
+          continue;
+        }
         const command = undoOverrides.has(key)
           ? buildFicheCommand(item.charId, rows, { sendId: item.command.payload.sendId, revision: item.command.baseRevision, reason: item.command.payload.reason, undoOf: item.command.payload.undoOf })
           : item.command;
@@ -210,6 +225,7 @@ export function initFicheWritebackView({ mount, source, api, now = () => new Dat
           const response = await source.sendCommand(command);
           await api.applySuccess(item.charId, response, rows, { sessionId });
           undoOverrides.delete(key); conflicts.delete(key); failures.delete(item.charId);
+          envoyees++;
         } catch (cause) {
           const conflict = ficheConflictOf(cause);
           if (conflict?.fields.length) {
@@ -225,7 +241,9 @@ export function initFicheWritebackView({ mount, source, api, now = () => new Dat
     } catch (cause) { error = fail(cause, { undo: true }); }
     busy = false;
     refresh();
-    if (!conflicts.size && !failures.size) notice = 'Dernier envoi annulé.';
+    if (!conflicts.size && !failures.size) notice = envoyees ? 'Dernier envoi annulé.'
+      : cloturees ? `Annulation clôturée sans envoi (${cloturees} opération${cloturees > 1 ? 's' : ''}) : la fiche garde ses valeurs.`
+      : '';
     render();
   }
 
@@ -258,10 +276,9 @@ export function initFicheWritebackView({ mount, source, api, now = () => new Dat
   function conflictBlock(key, conflict) {
     const box = el('div', '', 'fiche-writeback-conflict');
     box.appendChild(el('p', conflict.undo ? 'Annulation refusée : la fiche a changé depuis l’envoi.' : 'Envoi refusé : le joueur a modifié la fiche depuis la dernière lecture. Rien n’a été écrit sur cette fiche.', 'error'));
-    if (conflict.readError) {
-      box.appendChild(el('p', `Valeur actuelle de la fiche inconnue : ${conflict.readError}`, 'error'));
-      box.appendChild(button('Relire la fiche', () => reread(key), { key: `reread:${key}` }));
-    }
+    if (conflict.readError) box.appendChild(el('p', `Valeur actuelle de la fiche inconnue : ${conflict.readError}`, 'error'));
+    // Audit 2.7 : « Relire la fiche » est toujours proposé dans un bloc de conflit, même sans erreur de lecture.
+    box.appendChild(button('Relire la fiche', () => reread(key), { key: `reread:${key}` }));
     for (const field of conflict.duplicates) box.appendChild(el('p', `${fieldLabel(field)} : ligne en double sur la fiche, à faire à la main ; retirée de cet envoi.`, 'muted'));
     const fiche = plan.fiches.find(item => item.charId === conflict.charId);
     const undoRows = undoOverrides.get(key) || [];

@@ -9,6 +9,13 @@ import { withoutEngagements } from '../engagements.js';
 import { consumeObstinate } from '../v5-obstinate.js';
 import { canonicalV5ActionLedger } from '../v5-action-costs.js';
 
+function spentTurnAction(envelope, actorId, clock) {
+  const scopeKey = JSON.stringify([clock.encounterId, clock.turnId]);
+  const ledger = canonicalV5ActionLedger(envelope.extensions?.v5?.actionLedger || { appliedActions: [], quotaUsage: [] });
+  return ledger.quotaUsage.some(row => row.actorId === actorId && row.quotaId === 'system:turn-action'
+    && row.scope === 'turn' && row.scopeKey === scopeKey && row.used > 0) || standardV5ActionSpent(envelope, actorId, clock);
+}
+
 export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEscapePreviews, issuedPaviseDeploymentPreviews, declaredFleeEngaged = new Map() }) {
   const issuedExtractionPreviews = new Map();
   return {
@@ -18,8 +25,7 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
       if(!actorId||actorId!==envelope.combat?.currentActorId)return {ready:false,status:'blocked',error:'L’attestation de visibilité doit viser l’acteur du Tour canonique.'};
       const actor=envelope.combat?.participants?.find(row=>row.id===actorId),broken=(actor?.states||[]).some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
       if(!broken)return {ready:false,status:'blocked',error:'Le personnage ne porte pas Brisé.'};
-      const key=JSON.stringify([clock.encounterId,clock.turnId]),ledger=canonicalV5ActionLedger(envelope.extensions?.v5?.actionLedger||{appliedActions:[],quotaUsage:[]});
-      const actionUsed=ledger.quotaUsage.some(row=>row.actorId===actorId&&row.quotaId==='system:turn-action'&&row.scope==='turn'&&row.scopeKey===key&&row.used>0)||standardV5ActionSpent(envelope,actorId,clock);
+      const actionUsed = spentTurnAction(envelope, actorId, clock);
       const seq=envelope.extensions?.v5?.brokenEscape?.byActorId?.[actorId];
       const sameTurn=seq?.turnId===clock.turnId;
       if(actionUsed&&!(sameTurn&&seq?.fleeCommitted))return {ready:false,status:'blocked',code:'DIV-BROKEN-MIDTURN-01',needsInput:[{field:'decision.DIV-BROKEN-MIDTURN-01',label:'Décision MJ explicite requise pour cette occurrence; ce fait de visibilité ne la remplace pas.'}],error:'DIV-BROKEN-MIDTURN-01 : confirmer hors vue ne résout pas une Action déjà dépensée.'};
@@ -39,24 +45,72 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
       const finish=result=>result?.ok===false?{status:'error',error:result.error}: {status:'applied',receipt,persistence:result};
       return saved&&typeof saved.then==='function'?saved.then(finish):finish(saved);
     },
+    /** Audit 1.6 : décision MJ explicite DIV-BROKEN-MIDTURN-01 — fin de Tour acceptée malgré Brisé (Action déjà dépensée ce Tour). */
+    confirmBrokenMidturnDecision({actorId}={}) {
+      const envelope=currentEnvelope(),clock=v5StoreActionClock(envelope);
+      if(!actorId||actorId!==envelope.combat?.currentActorId)return {ready:false,status:'blocked',error:'La décision doit viser l’acteur du Tour canonique.'};
+      const actor=envelope.combat?.participants?.find(row=>row.id===actorId),broken=(actor?.states||[]).some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()));
+      if(!broken)return {ready:false,status:'blocked',error:'Le personnage ne porte pas Brisé.'};
+      const prior = envelope.extensions?.v5?.brokenEscape?.byActorId?.[actorId];
+      const sameTurn = prior?.turnId === clock.turnId;
+      if (!clock.turnId || !spentTurnAction(envelope, actorId, clock) || (sameTurn && prior.fleeCommitted)) {
+        return { ready: false, status: 'blocked', error: 'Cette décision requiert une Action déjà dépensée avant la fuite, pendant le Tour courant.' };
+      }
+      if (sameTurn && prior.midturnDecision) return { status: 'applied' };
+      let receipt;
+      const saved=api.executeCommand('v5-broken-midturn-decision',draft=>{
+        if(draft.localRevision!==envelope.localRevision)throw Object.assign(new Error('La partie a changé; recalculez la décision.'),{userFacing:true});
+        const root=draft.extensions?.v5||{},state=structuredClone(root.brokenEscape||{byActorId:{},receipts:[]});
+        state.byActorId??={};
+        state.byActorId[actorId]={...(sameTurn?prior:{}),actorId,turnId:clock.turnId,midturnDecision:true,decision:{code:'DIV-BROKEN-MIDTURN-01',field:'decision.DIV-BROKEN-MIDTURN-01'}};
+        receipt={id:`midturn-decision:${actorId}:${clock.turnId}`,actorId,action:'midturn-decision',code:'DIV-BROKEN-MIDTURN-01',turn:structuredClone(clock),source:'explicit-gm',sourceRuleVersion:BROKEN_ESCAPE_RULE_VERSION};
+        state.receipts=[...(state.receipts||[]),receipt].slice(-300);
+        draft.log=[{id:uid(),kind:'management',actorId,actorName:actor.name,text:`${actor.name} : décision MJ DIV-BROKEN-MIDTURN-01 enregistrée pour ce Tour (fin de Tour acceptée malgré Brisé).`},...(draft.log||[])].slice(0,300);
+        draft.extensions??={};
+        draft.extensions.v5={...root,brokenEscape:state};
+        return draft;
+      });
+      const finish=result=>result?.ok===false?{status:'error',error:result.error}:{status:'applied',receipt,persistence:result};
+      return saved&&typeof saved.then==='function'?saved.then(finish):finish(saved);
+    },
     previewV5ProjectileExtraction(input = {}) {
       const envelope=currentEnvelope(),participant=envelope.combat?.participants?.find(row=>row.id===input.participantId);
       const projectile=participant?.extensions?.v5?.lodgedProjectiles?.find(row=>row.id===input.projectileId);
       let test=null,testDetail=null;
+      let healer=participant,healerName=null,externalSkill=null;
       if(projectile?.removal==='heal-test'){
-        const skill=participant.skills?.find(row=>row.id===input.skillId&&/gu[eé]rison|heal/iu.test(row.name||row.nom||''));
+        // Le Test de Guérison est fait par un soigneur : la victime elle-même, un autre participant actif
+        // (input.healerId), ou un soigneur extérieur saisi par le MJ (input.externalHealer, comme les autres Tests de soin).
+        if(input.externalHealer){
+          const {name,score:extScore}=input.externalHealer;
+          if(typeof name!=='string'||!name.trim()||!Number.isInteger(extScore)||extScore<0||extScore>100)
+            return {ready:false,status:'requires-input',error:'Empaleuse : soigneur extérieur — saisissez son nom et son score de Guérison (0-100).'};
+          healerName=name.trim();
+          healer={id:`external:${healerName.toLocaleLowerCase('fr')}`,name:healerName,states:[],talents:[],skills:[],extensions:{v5:{}}};
+          externalSkill={id:null,name:'Guérison',nom:'Guérison',carac:'Int',total:extScore};
+        } else {
+          if(typeof input.healerId==='string'&&input.healerId&&input.healerId!==participant.id){
+            healer=envelope.combat?.participants?.find(row=>row.id===input.healerId)||null;
+            if(!healer)return {ready:false,status:'requires-input',error:'Empaleuse : soigneur choisi introuvable parmi les participants actifs.'};
+          }
+        }
+        const skill=externalSkill||healer.skills?.find(row=>row.id===input.skillId&&/gu[eé]rison|heal/iu.test(row.name||row.nom||''));
         const score=Number(skill?.total??skill?.score??skill?.value),roll=Number(input.roll);
         if(!Number.isFinite(score)||score<0||score>100||!Number.isInteger(roll)||roll<1||roll>100)
           return {ready:false,status:'requires-input',error:'Empaleuse : choisir une compétence Guérison et saisir son d100.'};
         // Q6 T5 : Test de Guérison par le calcul commun ; Test actif (Inconscient : CA14), questions d'État en attente (CA8).
-        const secondary=previewV5SecondaryTest(participant,{score,roll,kind:'test',test:{characteristic:skill.carac||'Int',skill:skill.name||skill.nom||'Guérison'},context:input.conditionContext||{}});
+        const secondary=previewV5SecondaryTest(healer,{score,roll,kind:'test',test:{characteristic:skill.carac||'Int',skill:skill.name||skill.nom||'Guérison'},context:input.conditionContext||{}});
         if(!secondary.ready)return {ready:false,status:secondary.blocked?'blocked':'requires-input',error:secondary.needsInput.map(row=>row.label).join(' '),needsInput:secondary.needsInput};
         test=secondary.result;testDetail=secondaryTestDetail(secondary);
       }
       const result=previewV5ProjectileExtraction({projectile,method:input.method,success:test?.success,testSl:test?.sl,surgeryConfirmed:input.surgeryConfirmed});
       if(!result.ready)return {ready:false,status:'requires-input',error:result.unresolved[0]};
-      const plan = {ready:true,previewId:uid(),baseRevision:envelope.localRevision||0,participantId:participant.id,projectileId:projectile.id,obstinateChosen:Boolean(test && input.conditionContext?.preRollTalent==='strong-minded'),before:structuredClone(projectile),after:{...structuredClone(projectile),removed:true,
-        removalReceipt:{method:result.method,...(test?{test:{roll:test.roll,score:test.score,success:test.success,sl:test.sl,detail:testDetail}}:{}),...(input.surgeryConfirmed?{surgeryConfirmed:true}:{})}}};
+      const planHealerId=projectile?.removal==='heal-test'&&healer&&healer.id!==participant.id?healer.id:null;
+      const plan = {ready:true,previewId:uid(),baseRevision:envelope.localRevision||0,participantId:participant.id,projectileId:projectile.id,
+        healerId:planHealerId,
+        obstinateChosen:Boolean(test && input.conditionContext?.preRollTalent==='strong-minded'),before:structuredClone(projectile),after:{...structuredClone(projectile),removed:true,
+        removalReceipt:{method:result.method,...(test?{test:{roll:test.roll,score:test.score,success:test.success,sl:test.sl,detail:testDetail}}:{}),...(input.surgeryConfirmed?{surgeryConfirmed:true}:{}),
+          ...(planHealerId?{healerId:planHealerId}:{}),...(healerName?{healerName,healerExternal:true}:{})}}};
       issuedExtractionPreviews.set(plan.previewId, JSON.stringify(plan));
       while (issuedExtractionPreviews.size > 100) issuedExtractionPreviews.delete(issuedExtractionPreviews.keys().next().value);
       return plan;
@@ -69,7 +123,7 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
         if((draft.localRevision||0)!==plan.baseRevision)throw Object.assign(new Error('La partie a changé; recalculez l’extraction.'),{userFacing:true});
         const participant=draft.combat?.participants?.find(row=>row.id===plan.participantId),live=participant?.extensions?.v5?.lodgedProjectiles?.find(row=>row.id===plan.projectileId);
         if(!live||JSON.stringify(live)!==JSON.stringify(plan.before))throw Object.assign(new Error('Le projectile fiché a changé; recalculez l’extraction.'),{userFacing:true});
-        if(plan.obstinateChosen)consumeObstinate(draft,participant,{preRollTalent:'strong-minded'});
+        if(plan.obstinateChosen){const obstinateTarget=draft.combat?.participants?.find(row=>row.id===plan.healerId)||participant;consumeObstinate(draft,obstinateTarget,{preRollTalent:'strong-minded'});}
         const updated=structuredClone(participant);
         updated.extensions.v5.lodgedProjectiles=updated.extensions.v5.lodgedProjectiles.map(row=>row.id===plan.projectileId?structuredClone(plan.after):row);
         draft.combat.participants=draft.combat.participants.map(row=>row.id===participant.id?updated:row);

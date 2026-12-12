@@ -2331,6 +2331,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] > .workspace-center { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
   .workspace-area[data-zone="centre"] > .workspace-center > * { flex: none; }
   .workspace-area[data-zone="centre"] > .workspace-center > :is(.workspace-resolution, .workspace-center-panel, .workspace-disengage) { flex: 1 1 auto; min-height: 0; }
+  /* Panneau « Brisé » : plafonné à la moitié de la colonne centrale et défilant, pour ne jamais écraser la résolution à 0 px. */
+  .workspace-area[data-zone="centre"] > .workspace-center > .workspace-broken-escape { max-height: 50%; overflow-y: auto; overscroll-behavior: contain; }
   .workspace-play-grid.has-center-panel .workspace-area[data-zone="centre"] > .workspace-track-column { display: none; }
   /* « En attente » sur une ligne ; ses rappels défilent en largeur. */
   .workspace-area[data-zone="centre"] .workspace-plateau[data-part="melees"] > .workspace-bench { flex-wrap: nowrap; align-items: center; padding: 2px 6px; }
@@ -2452,7 +2454,7 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   }
 
   /* Désengagement à la place de la résolution : compact, en ligne. */
-  .workspace-area[data-zone="centre"] > .workspace-center > .workspace-disengage { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-end; gap: 4px 12px; margin: 0; padding: 6px 10px; overflow: hidden; }
+  .workspace-area[data-zone="centre"] > .workspace-center > .workspace-disengage { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-end; gap: 4px 12px; margin: 0; padding: 6px 10px; overflow-y: auto; overscroll-behavior: contain; }
   .workspace-area[data-zone="centre"] .workspace-disengage > p { flex: 1 1 100%; margin: 0; font-size: 12.5px; }
   .workspace-area[data-zone="centre"] .workspace-disengage > .workspace-action-bar-title { font-size: 13px; font-weight: 700; }
   .workspace-area[data-zone="centre"] .workspace-disengage label.workspace-type { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin: 0; font-size: 12.5px; }
@@ -2566,9 +2568,14 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 /* ===== LOT E7b · Chance et Destin non modaux : côte à côte sur la zone centrale, jamais l'une sur l'autre ===== */
 /* Les fiches (zones acteur et droite) et leurs boutons Chance / Destin restent découverts. */
 /* !important : le script pose un style en ligne (inset, marge, largeur) prévu pour une fenêtre modale centrée. */
-dialog.v5-fortune-dialog[open], dialog.v5-fate-dialog[open] { position:fixed !important; margin:0 !important; transform:none !important; top:150px !important; bottom:auto !important; width:min(350px, calc(50vw - 16px)) !important; max-height:calc(100dvh - 250px) !important; z-index:30; box-sizing:border-box; }
-dialog.v5-fortune-dialog[open] { left:calc(50% - 358px) !important; right:auto !important; }
-dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !important; }
+/* À partir de 760 px seulement : en dessous, left: calc(50% - 358px) sortirait du viewport (fenêtre hors écran
+   à gauche sous 716 px) ; le style en ligne du script (centré, max-height: calc(100dvh - 32px)) s'applique alors tel quel. */
+/* z-index au-dessus des fenêtres d'outil (tool-sheet, z-index 40 de MJ.css) : la Chance ouverte depuis « Récupérer… » reste visible. */
+@media (min-width: 760px) {
+  dialog.v5-fortune-dialog[open], dialog.v5-fate-dialog[open] { position:fixed !important; margin:0 !important; transform:none !important; top:150px !important; bottom:auto !important; width:min(350px, calc(50vw - 16px)) !important; max-height:calc(100dvh - 250px) !important; z-index:45; box-sizing:border-box; }
+  dialog.v5-fortune-dialog[open] { left:calc(50% - 358px) !important; right:auto !important; }
+  dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !important; }
+}
 
 /* ==========================================================================
    REFONTE · LOT F1 : Préparer sans défilement de page (CA23)
@@ -2599,13 +2606,14 @@ dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !impor
   #workspace-prepare .workspace-profile-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 8px; }
   #workspace-prepare .workspace-section-heading h2 { font-size: 22px; }
 
-  dialog.tool-sheet > .tool-sheet-body:has(> .prepare-view) { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 12px; }
+  dialog.tool-sheet > .tool-sheet-body:has(> .prepare-view) { display: flex; flex-direction: column; overflow-y: auto; padding-bottom: 12px; }
   .tool-sheet-body > .prepare-view { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
   .tool-sheet-body > .prepare-view > * { flex: none; margin-block: 0; }
   .tool-sheet-body > .prepare-view > label { display: flex; flex-direction: column; gap: 2px; }
   .tool-sheet-body > .prepare-view > label > textarea { height: 3.4em; resize: none; }
   .tool-sheet-body > .prepare-view > .encounter-composition { flex: 1 1 0; min-height: 80px; overflow: auto; overscroll-behavior: contain; margin: 0; padding-left: 18px; }
   .tool-sheet-body > .prepare-view > .encounter-composition li { padding: 2px 0; }
+}
 
 /* ==========================================================================
    LOT F3 · Bibliothèque sans défilement de page (CA23)
@@ -2706,6 +2714,7 @@ dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !impor
 .workspace-defense-reason { font-style: italic; }
 /* Contrôle amené du panneau « autres… » dans la ligne d'une raison (G2-d). */
 .workspace-blocking-reason > .is-inline-from-drawer { display: inline-flex; margin-left: 6px; }
+/* ==========================================================================
    LOT G4 · Sort de zone : point d'impact (case), rayon, carte, combattants dans la zone (R16)
    ========================================================================== */
 .workspace-v5-magic .workspace-magic-zone { display: grid; gap: 3px; flex: 1 1 100%; min-width: 0; }
@@ -2744,9 +2753,8 @@ dialog.v5-fate-dialog[open] { left:calc(50% + 8px) !important; right:auto !impor
    La ligne Action garde son comportement d'origine (bande d'une ligne).
    ========================================================================== */
 /* Les règles G11 s'appliquent à toutes largeurs (menu « Autres cibles » et
-   longues puces existent aussi en écran étroit) : on clôt ici le bloc
-   @media (min-width: 1000px) ouvert plus haut dans ce fichier. */
-}
+   longues puces existent aussi en écran étroit) : le bloc @media (min-width: 1000px)
+   de la préparation a été refermé plus haut dans ce fichier. */
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list { flex-wrap: nowrap; overflow: hidden; scrollbar-width: none; padding-bottom: 0; min-width: 0; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: hidden; gap: 3px; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group-label { flex: none; white-space: nowrap; }

@@ -322,11 +322,11 @@ function readObjectValueCaseInsensitive(record, key) {
   return { found: true, value: values[0], invalid: false };
 }
 
-function readSkillScore(actor) {
+function readSkillScore(actor, { derogation = false } = {}) {
   const skillRows = Array.isArray(actor?.skills) ? actor.skills : [];
   const candidates = skillRows.filter(skill => ['pray', 'priere'].includes(fold(skill?.name ?? skill?.nom)));
-  // Béni et Miracles : un porteur sans compétence Prière prie à Sociabilité+10.
-  if (!candidates.length) return creaturePrayerBase(actor);
+  // Béni et Miracles : un porteur sans compétence Prière prie à Sociabilité+10 ; même base pour un PNJ autorisé par dérogation DIV-02 (décision MJ 11/12/2026).
+  if (!candidates.length) return creaturePrayerBase(actor, { derogation });
   if (candidates.some(skill => skill?.status !== 'resolved')) return null;
   const scores = candidates.map(skill => finiteInteger(skill?.total));
   if (scores.some(score => score === null || score < 0) || new Set(scores).size !== 1) return null;
@@ -506,7 +506,7 @@ export function previewDivineExecution(actor, contract, targets = [], input = {}
     || (Array.isArray(actor?.states) && actor.states.some(state => ['inconscient', 'unconscious'].includes(fold(state?.key || state?.name || state?.nom))));
   if (cannotSpeak) return fail('blocked', 'Le personnage ne peut pas parler pour prier.', [need('canSpeak', 'Capacité à parler selon l’état actuel')]);
   if (input.canSpeak !== true) return fail('needs-input', 'Le personnage doit pouvoir parler pour prier.', [need('canSpeak', 'Capacité à parler')]);
-  const skillScore = readSkillScore(actor);
+  const skillScore = readSkillScore(actor, { derogation: accessDecision?.mode === 'grant' });
   if (skillScore === null) return fail('needs-input', 'Compétence Prière/Pray et caractéristique associée requises sur la fiche.', [need('actor.skills.Pray', 'Compétence Prière/Pray acquise et score courant')]);
   const conditionOverrides=input.conditionContext===undefined?{}:input.conditionContext;
   if(!objectValue(conditionOverrides))return fail('needs-input','Le contexte des États de la Prière doit être un objet.',[need('conditionContext','Arbitrage DIV-05 structuré')]);

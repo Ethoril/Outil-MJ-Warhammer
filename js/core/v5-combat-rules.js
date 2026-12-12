@@ -213,12 +213,13 @@ export function buildCombatTest(normalized, role = 'actor') {
   }
   const levels = conditionLevels(actor), targetLevels = conditionLevels(target);
   const talentRole=defending?'defender':['attack','attaque'].includes(action.type)?'attacker':'actor';
-  const contact=contactWeapon(normalized,actor,action,settings);action=contact.action;
+  // L’allonge n’est exigée qu’en mêlée : un tir ou un Test depuis un combattant engagé n’est pas bloqué.
+  const contact=kind==='melee'?contactWeapon(normalized,actor,action,settings):{action,plans:[],unresolved:[]};action=contact.action;
   const unresolved = [...(normalized.weaponSkillUnresolved||[]),...contact.unresolved], restrictions = [];
   if(mischiefMissing)unresolved.push('Malice de Ranald : choisissez la Caractéristique de ce Test (une des deux égalées, ou une autre).');if(unavailableDisarmedWeapon(actor,action))restrictions.push('Cette arme a été désarmée : la récupérer avant de l’employer.');
   if(!defending && target?.extensions?.v5?.specialStates?.tinySwarmCannotAttack && /nu[eé]e|swarm/i.test((actor.traits || []).join(' '))){
     const size=Number(settings.actorSize ?? normalized.attackContext?.actorSize);
-    if(!Number.isInteger(size)||size<1||size>7)unresolved.push('Zone de Confort : Taille de la Nuée requise.');
+    if(!Number.isInteger(size)||size<0||size>6)unresolved.push('Zone de Confort : Taille de la Nuée requise.');
     else if(size<=2)restrictions.push('Zone de Confort (HEPG p. 82) : une Nuée Minuscule/Petite ne peut attaquer cette cible.');
   }
   restrictions.push(...transformationRestrictions(actor,action,{defending,charging:settings.charging===true,momentum:hasMomentum(actor)}));

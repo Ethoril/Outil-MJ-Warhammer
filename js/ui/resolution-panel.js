@@ -5,9 +5,11 @@ import {magicTalentRank} from '../core/v5-magic-talents.js';
 import {natureSelects} from './v5-magic-controls.js';
 import {wardDiceCount,reductionLayers,weaponAttackNature} from '../core/v5-magic-combat.js';
 import {renderSituationFields,renderSupportFields} from './v5-talent-situations.js';
+import { activeSource } from '../core/v5-talent-situations.js';
 import { renderV5TalentMeasures } from './v5-talent-measures.js';
 import { V5_ACTIVATED_TALENTS,knownV5MartialQualities,noTestV5TalentAction }  from '../core/v5-talent-actions.js';
 import { computeV5WeaponReachGuide, computeV5WeaponRangeBands, v5RangeBandForMeters } from '../core/v5-talent-combat.js';
+import { V5_WEAPON_REACH_OPTIONS } from '../core/v5-talent-contact.js';
 
 // Liaison carte (L5) : `(de, vers, usage) => Promise<{ ok, meters?, cells?, message? }>`, branché par main.js.
 let mapDistanceProvider = null;
@@ -52,6 +54,7 @@ import { MASTER_AND_COMMANDER_TALENT } from '../core/v5-effects.js';
 import { actionHasDamage } from '../core/damage.js';
 import { qualityLabel, hasQuality } from '../core/quality-normalization.js';
 import { elementQualite } from './glossaire-infobulles.js';
+import { actionEntanglementLocks, V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
 import { resolveCastingSkill } from '../core/v5-magic-casting.js';
 import { isDouble } from '../core/dice.js';
 import { validRoll } from './workspace/helpers.js';
@@ -344,17 +347,35 @@ export function dodgeOptionValue(options = []) {
     || options.find(option => option.value === 'Ag')?.value || null;
 }
 
-/** Défense proposée d'office : le premier jet de type défense, sinon la CC. Contre un défenseur Bestial (`dodgeOnly`), l'Esquive si la cible l'a. */
-export function defaultDefenseValue(options, { dodgeOnly = false } = {}) {
+/** Défense proposée d'office : le premier jet de type défense, sinon la CC. Contre un défenseur Bestial (`dodgeOnly`), l'Esquive si la cible l'a. Avec `preferMeleeWeapon` (Riposte/Champion : la riposte inflige les dégâts de l'arme utilisée en défense), une arme de mêlée prioritaire sur la CC. */
+export function defaultDefenseValue(options, { dodgeOnly = false, preferMeleeWeapon = false } = {}) {
   if (dodgeOnly) {
     const dodge = options.find(option => option.extensions?.fiche?.skillId === DODGE_SKILL_ID);
     if (dodge) return dodge.value;
+  }
+  if (preferMeleeWeapon) {
+    const meleeWeapon = options.find(option => option.group === 'jets' && option.v5?.kind === 'melee' && (option.damage !== undefined || option.damageFormula !== undefined));
+    if (meleeWeapon) return meleeWeapon.value;
   }
   return options.find(option => option.group === 'jets' && option.type === 'defense')?.value || 'CC';
 }
 
 export function actionLabel(action = {}) {
   return `${action.note || action.name || action.attr || 'Action'} · ${action.base ?? '—'}`;
+}
+
+/**
+ * Champs de combat monté à rendre selon l'aperçu : tailles explicites (`mountedSizeChoices`) dès qu'un
+ * cavalier est impliqué et que l'aperçu signale une taille manquante (même hors mêlée+Cavalerie, ex. filet
+ * à distance retenu) ; sélecteur d'allonge existant dès que l'aperçu réclame l'allonge contre cavalier protégé.
+ */
+export function mountedCombatInputsRequired({ type = 'attack', kind = 'melee', actor, target, preview } = {}) {
+  const unresolved = (preview?.unresolved || []).map(row => String(row));
+  const mounted = actor?.extensions?.v5?.mounted === true || target?.extensions?.v5?.mounted === true;
+  const meleeAttack = type === 'attack' && kind === 'melee';
+  const sizeSignal = unresolved.some(text => /explicitement la taille/i.test(text));
+  const reachSignal = unresolved.some(text => text.startsWith('Allonge de l’arme requise'));
+  return { sizeChoices: Boolean(mounted && (meleeAttack || sizeSignal)), reachSelect: Boolean(mounted && reachSignal) };
 }
 
 const testMenuState = new WeakMap();
@@ -600,9 +621,10 @@ export function renderResolutionPanel(options) {
       combatActions.appendChild(turnSummary);
       combatActions.addEventListener('toggle', () => { if (combatActions.isConnected) turnActionsState.set(draft, combatActions.open); });
       // Se déplacer et Viser sont dans la barre d'actions du plateau ; restent ici le Croche-pied et l'Action défensive.
-      const tripPrimaries=previousWeaponAttacks.filter(row=>row.targetId===target?.id&&row.hit===true&&row.actionType==='attack');
+      const tripPrimaries=previousWeaponAttacks.filter(row=>row.targetId===target?.id&&row.hit===true&&row.actionType==='attack'&&(row.qualityIds||[]).includes('croche-pied'));
       const athletics=(target?.skills||[]).filter(row=>row.status==='resolved'&&row.id&&/athlet/i.test(String(row.name||row.nom||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''))&&Number.isFinite(Number(row.total??row.value)));
-      if(target&&tripPrimaries.length){
+      if(target&&(tripPrimaries.length||draft.v5Context?.trip===true)){
+        if(tripPrimaries.length){
         combatActions.appendChild(rubric('Croche-pied · après une touche appliquée sur '+target.name));
         const primaryLabel=node('label','workspace-type','Attaque réussie déjà appliquée ce Tour'),primarySelect=document.createElement('select');
         primarySelect.setAttribute('aria-label',primaryLabel.textContent);
@@ -612,6 +634,7 @@ export function renderResolutionPanel(options) {
         primarySelect.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),tripPrimaryResolutionId:primarySelect.value||undefined}}));
         primaryLabel.append(primarySelect);
         combatActions.appendChild(primaryLabel);
+        }
         if(athletics.length){
           const skillLabel=node('label','workspace-type',`Athlétisme de ${target.name}`),skillSelect=document.createElement('select');
           skillSelect.setAttribute('aria-label',skillLabel.textContent);
@@ -621,11 +644,45 @@ export function renderResolutionPanel(options) {
           skillSelect.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),athleticsSkillId:skillSelect.value||undefined}}));
           skillLabel.append(skillSelect);
           combatActions.appendChild(skillLabel);
-          const prepare=button('Préparer le Croche-pied','workspace-secondary',{'data-focus-key':'prepare-trip'});
-          prepare.disabled=draft.busy||!draft.v5Context?.tripPrimaryResolutionId||!draft.v5Context?.athleticsSkillId;
-          prepare.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:true},v5Kind:'test'}));
-          combatActions.appendChild(prepare);
-          if(draft.v5Context?.trip===true){
+        }else{
+          // Cible sans compétence Athlétisme résolue : scores saisis et confirmés par le MJ (athleticsScore/athleticsScoreConfirmed, forceScore/forceScoreConfirmed).
+          const values=draft.v5Context||{},agility=Number(target.caracs?.Ag);
+          const scoreLabel=node('label','workspace-type',`Athlétisme de ${target.name} (score saisi par le MJ${Number.isFinite(agility)?` ; Ag = ${agility}`:''})`),scoreInput=document.createElement('input');
+          scoreInput.type='number';scoreInput.min='0';scoreInput.max='100';
+          scoreInput.value=values.athleticsScore??(Number.isFinite(agility)?agility:'');
+          scoreInput.setAttribute('aria-label',scoreLabel.textContent);
+          scoreInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),
+            athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value),athleticsScoreConfirmed:undefined}}));
+          scoreLabel.append(scoreInput);
+          combatActions.appendChild(scoreLabel);
+          const confirmLabel=node('label','workspace-type','Confirmer le score Athlétisme saisi par le MJ'),confirmInput=document.createElement('input');
+          confirmInput.type='checkbox';confirmInput.checked=values.athleticsScoreConfirmed===true;
+          confirmInput.setAttribute('aria-label',confirmLabel.textContent);
+          confirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),
+            athleticsScore:scoreInput.value===''?undefined:Number(scoreInput.value),athleticsScoreConfirmed:confirmInput.checked||undefined}}));
+          confirmLabel.prepend(confirmInput);
+          combatActions.appendChild(confirmLabel);
+          if(!Number.isFinite(Number(actor.caracs?.F))){
+            const forceLabel=node('label','workspace-type',`Force de ${actor.name} (score saisi par le MJ)`),forceInput=document.createElement('input');
+            forceInput.type='number';forceInput.min='0';forceInput.max='100';
+            forceInput.value=values.forceScore??'';
+            forceInput.setAttribute('aria-label',forceLabel.textContent);
+            forceInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),forceScore:forceInput.value===''?undefined:Number(forceInput.value)}}));
+            forceLabel.append(forceInput);
+            combatActions.appendChild(forceLabel);
+            const forceConfirmLabel=node('label','workspace-type','Confirmer la Force saisie par le MJ'),forceConfirmInput=document.createElement('input');
+            forceConfirmInput.type='checkbox';forceConfirmInput.checked=values.forceScoreConfirmed===true;
+            forceConfirmInput.setAttribute('aria-label',forceConfirmLabel.textContent);
+            forceConfirmInput.addEventListener('change',()=>handlers.select({v5Context:{...(draft.v5Context||{}),forceScoreConfirmed:forceConfirmInput.checked||undefined}}));
+            forceConfirmLabel.prepend(forceConfirmInput);
+            combatActions.appendChild(forceConfirmLabel);
+          }
+        }
+        const prepare=button('Préparer le Croche-pied','workspace-secondary',{'data-focus-key':'prepare-trip'});
+        prepare.disabled=draft.busy||!draft.v5Context?.tripPrimaryResolutionId||(athletics.length>0&&!draft.v5Context?.athleticsSkillId);
+        prepare.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:true},v5Kind:'test'}));
+        combatActions.appendChild(prepare);
+        if(draft.v5Context?.trip===true){
             combatActions.appendChild(node('p','workspace-muted',`Opposition Force de ${actor.name} contre Athlétisme de ${target.name}. Entrez les deux d100 ci-dessous; l’Élan sera débité une fois, quelle que soit l’issue. Seule une victoire de l’attaquant fait tomber ${target.name}.`));
             if(target.extensions?.v5?.mounted===true){
               combatActions.appendChild(node('p','workspace-muted','Cible montée : chute verticale de 2 m, démontage et À Terre après victoire de l’attaquant. Les champs conditionnels restent vides tant que leurs dés réels ne sont pas lancés.'));
@@ -658,8 +715,10 @@ export function renderResolutionPanel(options) {
               calmLabel.append(calmSelect,calmSl);
               combatActions.appendChild(calmLabel);
             }
+            const cancelTrip=button('Annuler le Croche-pied','workspace-secondary');
+            cancelTrip.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:undefined,tripPrimaryResolutionId:undefined,athleticsSkillId:undefined,athleticsScore:undefined,athleticsScoreConfirmed:undefined,forceScore:undefined,forceScoreConfirmed:undefined}}));
+            combatActions.appendChild(cancelTrip);
           }
-        }else combatActions.appendChild(node('p','workspace-field-error',`Croche-pied indisponible : ${target.name} doit avoir une compétence Athlétisme résolue.`));
       }
       const skills = canDeclareCombatAction ? (actor.skills || []).filter(row => row.status === 'resolved' && row.id && Number.isFinite(Number(row.total))) : [];
       if (skills.length) {
@@ -825,6 +884,22 @@ export function renderResolutionPanel(options) {
           label.append(checkbox,'Compatibilité de cette munition vérifiée par le MJ');
           fieldGroups.weapon.content.append(label);
         }
+        // Empaleuse sans munition suivie (profil de bestiaire sans équipement) : déduction depuis l'action,
+        // sinon le MJ choisit un projectile générique existant.
+        const rangedEmpale = hasQuality(action?.qualities,'empaleuse')
+          && ['ranged'].includes(draft.v5Kind || action?.extensions?.v5?.kind || inferV5Kind(action, {}));
+        if(rangedEmpale && !ammo.length) {
+          const current = draft.v5Context || {};
+          const label=node('label','workspace-type','Projectile (Empaleuse) — déduit de l’action si possible, sinon au choix du MJ');
+          const select=document.createElement('select');
+          select.setAttribute('aria-label','Projectile (Empaleuse)');
+          select.append(new Option('Déduction automatique depuis l’action',''));
+          for(const row of V5_GENERIC_PROJECTILES) select.append(new Option(row.label,row.id));
+          select.value=current.impaleProjectile||'';
+          select.addEventListener('change',()=>handlers.select({v5Context:{...current,impaleProjectile:select.value||undefined}}));
+          label.append(select);
+          fieldGroups.weapon.content.append(label);
+        }
         if(target) {
           const context=draft.protectionContext||{};
           const block=node('details','workspace-defense');
@@ -951,6 +1026,10 @@ export function renderResolutionPanel(options) {
           const defenseSocial=renderDivineSocialFacts(target,draft,handlers,{defending:true});
           if(defenseSocial)v5.append(defenseSocial);
         }
+      }else if(target&&defense?.option?.attr==='Soc'){
+        // En attaque, le défenseur peut défendre sur une compétence sociale (Soc) : les faits divins du défenseur restent exigibles.
+        const defenseSocial=renderDivineSocialFacts(target,draft,handlers,{defending:true});
+        if(defenseSocial)v5.append(defenseSocial);
       }
       if((actor?.extensions?.v5?.spellEffects || []).some(e=>e.magicTalentId==='talent-mind-over-body')){
         const label=node('label','workspace-type','Pénalité de Blessures Critiques (DR négatifs, hors autre modificateur)');
@@ -1219,14 +1298,17 @@ export function renderResolutionPanel(options) {
     if (creatureSizeOf(actor).assumed || target && creatureSizeOf(target).assumed) v5.appendChild(node('p', 'workspace-muted', 'Taille non renseignée sur la fiche : Moyenne est la valeur supposée. Le MJ peut corriger les listes si nécessaire.'));
   };
   if (type === 'attack') sizeSelects();
-  if (type === 'attack') {
+  {
     const current = draft.v5Context || {};
     const actorMount = participants.find(row => row.id === actor?.extensions?.v5?.mountId);
     const targetMount = participants.find(row => row.id === target?.extensions?.v5?.mountId);
     const sizeChoices = current.mountedSizeChoices || {};
+    const melee = String(draft.v5Kind || kind.value) === 'melee';
+    // Tailles explicites rendues dès que l'aperçu signale une taille manquante (aussi hors mêlée+Cavalerie).
+    const mountedInputs = mountedCombatInputsRequired({ type, kind: String(draft.v5Kind || kind.value), actor, target, preview: draft.preview });
     const requiredSizes = [
-      ...(actor?.extensions?.v5?.mounted === true && String(draft.v5Kind || kind.value) === 'melee' && /^cavalerie$/i.test(String(kindEquipment?.category || current.weaponTrainingGroup || '')) ? [['actorMount','Taille de la monture de l’attaquant',actorMount],['target','Taille de la cible',target]] : []),
-      ...(target?.extensions?.v5?.mounted === true && String(draft.v5Kind || kind.value) === 'melee' ? [['targetMount','Taille de la monture de la cible',targetMount],['actor','Taille de l’attaquant',actor]] : [])
+      ...(mountedInputs.sizeChoices && actor?.extensions?.v5?.mounted === true && (melee ? /^cavalerie$/i.test(String(kindEquipment?.category || current.weaponTrainingGroup || '')) : true) ? [['actorMount','Taille de la monture de l’attaquant',actorMount],['target','Taille de la cible',target]] : []),
+      ...(mountedInputs.sizeChoices && target?.extensions?.v5?.mounted === true ? [['targetMount','Taille de la monture de la cible',targetMount],['actor','Taille de l’attaquant',actor]] : [])
     ];
     for (const [key,labelText,subject] of requiredSizes) {
       if (!subject || !creatureSizeOf(subject).assumed) continue;
@@ -1236,6 +1318,17 @@ export function renderResolutionPanel(options) {
       for (const [value,text] of [['small','Petite'],['average','Moyenne'],['large','Grande'],['enormous','Énorme'],['monstrous','Monstrueuse']]) select.append(new Option(text,value));
       select.value = sizeChoices[key] || '';
       select.addEventListener('change',()=>handlers.select({v5Context:{...current,mountedSizeChoices:{...sizeChoices,[key]:select.value||undefined}}}));
+      label.append(select);
+      v5.append(label);
+    }
+    // Allonge inconnue (vide/« Variable ») contre cavalier protégé : le sélecteur d'allonge existant suffit.
+    if (mountedInputs.reachSelect) {
+      const label = node('label','workspace-type','Allonge de l’arme employée contre le cavalier protégé par sa monture'), select = document.createElement('select');
+      select.setAttribute('aria-label',label.textContent);
+      select.append(new Option('À préciser',''));
+      for (const value of V5_WEAPON_REACH_OPTIONS) select.append(new Option(value,value));
+      select.value = current.weaponReach || '';
+      select.addEventListener('change',()=>handlers.select({v5Context:{...current,weaponReach:select.value||undefined}}));
       label.append(select);
       v5.append(label);
     }
@@ -1482,6 +1575,38 @@ export function renderResolutionPanel(options) {
       label.append(select);
       talentFields.append(label);
     }
+  }
+  // Protection de l’attaquant sur critique défensif, Riposte / Champion : le noyau lit morphologie,
+  // côté de patte et PA manuels de l’attaquant dans defenseContext (resolution.js).
+  if(type==='attack'&&target){
+    const defenseContext=draft.defenseContext||{};
+    const actorMorphologyLabel=node('label','workspace-type',`Morphologie de l’attaquant ${actor.name||actor.id} (critique défensif / Riposte, choix du MJ)`),actorMorphologySelect=document.createElement('select');
+    actorMorphologySelect.setAttribute('aria-label',actorMorphologyLabel.textContent);
+    actorMorphologySelect.append(new Option('Morphologie du profil',''),new Option('Humanoïde (forcer)','humanoid'),new Option('Quadrupède','quadruped'),new Option('Oiseau','bird'),new Option('Serpent','snake'),new Option('Araignée','spider'));
+    const actorProfileMorphology=deriveHitMorphology(actor);
+    actorMorphologySelect.value=hitMorphologySelection(defenseContext.hitMorphology,actorProfileMorphology);
+    actorMorphologySelect.addEventListener('change',()=>handlers.select({defenseContext:{...defenseContext,hitMorphology:actorMorphologySelect.value||undefined}}));
+    actorMorphologyLabel.append(actorMorphologySelect);
+    talentFields.append(actorMorphologyLabel);
+    if(normalizeHitMorphology(actorMorphologySelect.value||actorProfileMorphology)==='spider'){
+      const sideLabel=node('label','workspace-type',`Côté des pattes de ${actor.name||actor.id} touché (choix MJ si nécessaire)`),sideSelect=document.createElement('select');
+      sideSelect.setAttribute('aria-label',sideLabel.textContent);
+      sideSelect.append(new Option('À choisir',''),new Option('Patte gauche','left'),new Option('Patte droite','right'));
+      sideSelect.value=defenseContext.spiderLegSide||'';
+      sideSelect.addEventListener('change',()=>handlers.select({defenseContext:{...defenseContext,spiderLegSide:sideSelect.value||undefined}}));
+      sideLabel.append(sideSelect);
+      talentFields.append(sideLabel);
+    }
+    const actorApLabel=node('label','workspace-type','PA retenus après arbitrage pour l’attaquant (critique défensif / Riposte)'),actorApInput=document.createElement('input');
+    actorApInput.type='number';
+    actorApInput.min='0';
+    actorApInput.step='1';
+    actorApInput.value=defenseContext.actorManualAp??'';
+    actorApInput.setAttribute('aria-label',actorApLabel.textContent);
+    actorApInput.dataset.focusKey='actor-manual-ap';
+    actorApInput.addEventListener('change',()=>handlers.select({defenseContext:{...defenseContext,actorManualAp:actorApInput.value===''?undefined:Number(actorApInput.value)}}));
+    actorApLabel.append(actorApInput);
+    talentFields.append(actorApLabel);
   }
   if(hasV5Talent(actor,'talent-strike-to-stun')){
     contextField(talentFields,'actor','silentTakedown','Test de neutralisation silencieuse (page 135)');
@@ -1746,6 +1871,20 @@ export function renderResolutionPanel(options) {
     }
     fields.append(group);
   };
+  // PA manuels propres à chaque victime secondaire (Explosion, Dispersion, Tourbillon) : la protection
+  // de la cible principale (bouclier, pavois, PA manuel) ne se transmet pas à ces victimes.
+  const secondaryManualApField=(current,prefix,id,mapKey)=>{
+    const person=participants.find(row=>row.id===id),label=node('label','workspace-type',`${prefix}PA retenus après arbitrage de ${person?.name||id}`),input=document.createElement('input');
+    input.type='number';
+    input.min='0';
+    input.max='100';
+    input.step='1';
+    input.value=current[mapKey]?.[id]?.manualAp??'';
+    input.setAttribute('aria-label',label.textContent);
+    input.addEventListener('change',()=>handlers.select({v5Context:{...current,[mapKey]:{...(current[mapKey]||{}),[id]:{...(current[mapKey]?.[id]||{}),manualAp:input.value===''?undefined:Number(input.value)}}}}));
+    label.append(input);
+    return label;
+  };
   if(type==='attack'&&(action?.qualities||[]).some(row=>(typeof row==='string'?row:row?.id)==='dispersion')){
     const current=draft.v5Context||{},range=node('label','workspace-type','Dispersion : bande choisie par le MJ'),select=document.createElement('select');
     select.setAttribute('aria-label',range.textContent);
@@ -1768,6 +1907,7 @@ export function renderResolutionPanel(options) {
       die.addEventListener('change',()=>handlers.select({v5Context:{...current,spreadLocationRollsById:{...(current.spreadLocationRollsById||{}),[id]:die.value===''?undefined:Number(die.value)}}}));
       label.append(die);
       fields.append(label);
+      fields.append(secondaryManualApField(current,'Dispersion · ',id,'spreadProtection'));
     }
     const spreadQuality=(action.qualities||[]).find(row=>(typeof row==='string'?row:row?.id)==='dispersion');
     const spreadRating=Number(spreadQuality?.parameter ?? spreadQuality?.rating)||Number(current.spreadRating)||0;
@@ -1788,6 +1928,7 @@ export function renderResolutionPanel(options) {
       die.addEventListener('change',()=>handlers.select({v5Context:{...current,explosionLocationRollsById:{...(current.explosionLocationRollsById||{}),[id]:die.value===''?undefined:Number(die.value)}}}));
       label.append(die);
       fields.append(label);
+      fields.append(secondaryManualApField(current,'Explosion · ',id,'explosionProtection'));
     }
     contextField(fields,'actor','explosionOpposed','Exception MJ : la cible oppose normalement cette Explosion');
     fields.append(node('p','workspace-muted','Désignez toutes les cibles touchées. Par défaut, elles ne font pas d’opposition ordinaire; les dégâts ne prennent pas les DR de l’attaque.'));
@@ -1909,6 +2050,11 @@ export function renderResolutionPanel(options) {
   ]
     .map(row=>({...row,condition:(participants||[]).flatMap(person=>(person.states||[]).map(state=>({person,state})))
       .find(entry=>entry.state.source?.linkId===row.linkId&&entry.state.source?.weaponId===row.weapon.id)})).filter(row=>row.condition);
+  for (const condition of actionEntanglementLocks(participants || [], actor.id)) {
+    const { weaponId, linkId } = condition.state.source;
+    const heldAction = actions.find(row => 'action:' + row.id === weaponId);
+    heldEntrapments.push({ weapon: { name: heldAction?.name || heldAction?.note }, linkId, condition });
+  }
   if(heldEntrapments.length){
     const current=draft.v5Context||{},wrap=node('label','workspace-type','Libération volontaire (L06 p.304)'),select=document.createElement('select');
     select.setAttribute('aria-label',wrap.textContent);
@@ -2076,6 +2222,22 @@ export function renderResolutionPanel(options) {
     for (const field of sequelaContextFields(target)) if (!['reliesOnSight', 'requiresSight'].includes(field.key)) contextField(fields, 'defender', field.key, `Séquelle · ${field.label}`);
     if (participants.some(person => person.id !== target.id && carriesSense(person, 'distracting'))) contextField(fields, 'defender', 'distractingInRange', 'Un Perturbant est à portée du défenseur (−2 DR, une seule fois)');
     conditionModeField(fields, 'defender');
+    // Cas 3.1 : PJ défenseur sur une compétence avancée sans augmentations — le champ existe déjà côté
+    // attaquant (v5Context) ; il est rendu ici aussi côté défenseur (defenseContext), que le noyau lit.
+    const defenseSkillId=defense?.option?.extensions?.fiche?.skillId||draft.defenseContext?.skillId;
+    const defenseReferenceSkill=getReferenceCatalogue().skills.find(row=>row.id===defenseSkillId);
+    const defenseFichaSkill=((target.skills||[]).length?target.skills:target.ficheSnapshot?.skills||[]).find(row=>row.id===defenseSkillId);
+    if(defenseReferenceSkill?.basic===false&&!isPrintedFinalSkill(target,defenseFichaSkill)&&(!defenseFichaSkill||defenseFichaSkill.advances==null)){
+      const values=draft.defenseContext||{},label=node('label','workspace-type','Augmentations de cette compétence avancée en défense (MJ, si la fiche ne les fournit pas)'),input=document.createElement('input');
+      input.type='number';
+      input.min='0';
+      input.step='1';
+      input.value=values.advancedSkillAdvances??'';
+      input.setAttribute('aria-label',label.textContent);
+      input.addEventListener('change',()=>handlers.select({defenseContext:{...values,advancedSkillAdvances:input.value===''?undefined:Number(input.value)}}));
+      label.append(input);
+      fieldGroups.defense.content.append(label);
+    }
   }
   if (type === 'attack') {
     fieldGroups.combat.content.appendChild(rubric('Circonstances de combat · L06 p.166'));
@@ -2755,12 +2917,13 @@ export function renderResolutionPanel(options) {
     clear.addEventListener('click',()=>handlers.select({v5Context:{...current,grappleAction:undefined}}));
     v5.append(warning,clear);
   }
-  const addDirectorArm=(container)=>{
+  const addDirectorArm=(container,target)=>{
+    const ctx=target?.context||current,apply=target?.apply||(patch=>handlers.select({v5Context:patch}));
     const label=node('label','workspace-type','Bras directeur touché : choix du MJ'),select=document.createElement('select');
     select.setAttribute('aria-label',label.textContent);
     select.append(new Option('À préciser',''),new Option('Gauche','left'),new Option('Droit','right'));
-    select.value=current.weaponExplosionArmSide||'';
-    select.addEventListener('change',()=>handlers.select({v5Context:{...current,weaponExplosionArmSide:select.value||undefined}}));
+    select.value=ctx.weaponExplosionArmSide||'';
+    select.addEventListener('change',()=>apply({...ctx,weaponExplosionArmSide:select.value||undefined}));
     label.append(select);
     container.appendChild(label);
   };
@@ -2771,75 +2934,81 @@ export function renderResolutionPanel(options) {
   const salvoBlackpowder=incidentQualities.some(value=>['salve','salvo'].includes(value))
     &&isBlackpowderIncidentEligible({actor,action,context:current,weapon:incidentWeapon});
   const incidentWeaponName=String(actor?.equipment?.find(row=>row.id===action?.extensions?.fiche?.equipmentId)?.name||action?.extensions?.equipment?.name||action?.note||action?.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  if(combatFumbleDue||defenderFumbleDue||powderIncidentDue){
+  const defenderPowderIncidentDue=Boolean(draft.preview?.combatFailure?.defenderMisfire);
+  if(combatFumbleDue||defenderFumbleDue||powderIncidentDue||defenderPowderIncidentDue){
     const failureFields=node('div','workspace-v5-context');
-    const addFailureRoll=(key,label,min=1,max=10)=>{
+    // Cible de saisie : l'attaquant écrit dans v5Context, le défenseur dans defenseContext (le noyau lit les mêmes sous-champs des deux côtés).
+    const failureTargets={
+      actor:{context:current,apply:patch=>handlers.select({v5Context:patch})},
+      defender:{context:draft.defenseContext||{},apply:patch=>handlers.select({defenseContext:patch})}
+    };
+    const addFailureRoll=(target,key,label,min=1,max=10)=>{
       const wrap=node('label','workspace-type',label),input=document.createElement('input');
       input.type='number';
       input.min=String(min);
       input.max=String(max);
       input.step='1';
-      input.value=current[key]??'';
+      input.value=target.context[key]??'';
       if(key==='fumbleAllySelectionRoll'){input.dataset.npcRollKey='contextValue';input.dataset.npcRollField=key;}
       input.setAttribute('aria-label',label);
       input.dataset.focusKey=key;
       if(key==='fumbleRoll')input.dataset.blockingField='fumble-roll';
-      input.addEventListener('input',()=>handlers.select({v5Context:{...current,[key]:input.value===''?undefined:Number(input.value)}}));
+      if(key==='defenderFumbleRoll')input.dataset.blockingField='defender-fumble-roll';
+      input.addEventListener('input',()=>target.apply({...target.context,[key]:input.value===''?undefined:Number(input.value)}));
       wrap.appendChild(input);
       failureFields.appendChild(wrap);
     };
-    if(combatFumbleDue){
-      addFailureRoll('fumbleRoll','Maladresse de combat : résultat du d10 (V5 p. 165)');
-      if(Number(current.fumbleRoll)===9){
-        addFailureRoll('fumbleDurationRoll','Cheville : durée en Rounds (d10)');
-        addFailureRoll('fumbleLocationRoll','Cheville : localisation de jambe (d10)');
+    // Sous-champs d'une maladresse (9 : cheville tordue ; 10 : allié touché), rendus pour l'attaquant comme pour le défenseur.
+    const addFumbleSubFields=(target,subject,rollValue)=>{
+      if(rollValue===9){
+        addFailureRoll(target,'fumbleDurationRoll','Cheville : durée en Rounds (d10)');
+        addFailureRoll(target,'fumbleLocationRoll','Cheville : localisation de jambe (d10)');
       }
-      if(Number(current.fumbleRoll)===10){
-        const allies=participants.filter(row=>row.id!==actor?.id&&row.camp===actor?.camp&&row.zone==='active');
+      if(rollValue===10){
+        const allies=participants.filter(row=>row.id!==subject?.id&&row.camp===subject?.camp&&row.zone==='active');
         const wrap=node('label','workspace-type','Maladresse 10 : alliés à portée désignés par le MJ');
         const select=document.createElement('select');
         select.multiple=true;
         select.setAttribute('aria-label',wrap.textContent);
         for(const ally of allies)select.append(new Option(ally.name||ally.id,ally.id));
-        const chosen=new Set(current.allyCandidates||[]);
+        const chosen=new Set(target.context.allyCandidates||[]);
         for(const option of select.options)option.selected=chosen.has(option.value);
-        select.addEventListener('change',()=>handlers.select({v5Context:{...current,allyCandidates:[...select.selectedOptions].map(option=>option.value),allyRangeConfirmed:undefined,fumbleAllySelectionRoll:undefined}}));
+        select.addEventListener('change',()=>target.apply({...target.context,allyCandidates:[...select.selectedOptions].map(option=>option.value),allyRangeConfirmed:undefined,fumbleAllySelectionRoll:undefined}));
         wrap.appendChild(select);
         failureFields.appendChild(wrap);
-        if(!(current.allyCandidates||[]).length){
+        if(!(target.context.allyCandidates||[]).length){
           const noAlly=node('label','workspace-type','Le MJ confirme qu’aucun allié n’est à portée'),check=document.createElement('input');
           check.type='checkbox';
-          check.checked=current.allyRangeConfirmed===true;
+          check.checked=target.context.allyRangeConfirmed===true;
           check.setAttribute('aria-label',noAlly.textContent);
-          check.addEventListener('change',()=>handlers.select({v5Context:{...current,allyRangeConfirmed:check.checked}}));
+          check.addEventListener('change',()=>target.apply({...target.context,allyRangeConfirmed:check.checked}));
           noAlly.prepend(check);
           failureFields.appendChild(noAlly);
         }
-        if((current.allyCandidates||[]).length){
-          addFailureRoll('fumbleAllySelectionRoll','Maladresse 10 : jet d100 de sélection aléatoire (1–100)',1,100);
-          addFailureRoll('fumbleAllyUnitsRoll','Dé des unités du jet pour les DR (0–9)',0,9);
+        if((target.context.allyCandidates||[]).length){
+          addFailureRoll(target,'fumbleAllySelectionRoll','Maladresse 10 : jet d100 de sélection aléatoire (1–100)',1,100);
+          addFailureRoll(target,'fumbleAllyUnitsRoll','Dé des unités du jet pour les DR (0–9)',0,9);
         }
       }
+    };
+    if(combatFumbleDue){
+      addFailureRoll(failureTargets.actor,'fumbleRoll','Maladresse de combat : résultat du d10 (V5 p. 165)');
+      addFumbleSubFields(failureTargets.actor,actor,Number(current.fumbleRoll));
     }
     if(defenderFumbleDue){
-      const defenseContext=draft.defenseContext||{},wrap=node('label','workspace-type','Maladresse du défenseur : résultat du d10 (V5 p. 165)'),input=document.createElement('input');
-      input.type='number';
-      input.min='1';
-      input.max='10';
-      input.step='1';
-      input.value=defenseContext.defenderFumbleRoll??'';
-      input.setAttribute('aria-label',wrap.textContent);
-      input.dataset.focusKey='defenderFumbleRoll';
-      input.dataset.blockingField='defender-fumble-roll';
-      input.addEventListener('input',()=>handlers.select({defenseContext:{...defenseContext,defenderFumbleRoll:input.value===''?undefined:Number(input.value)}}));
-      wrap.append(input);
-      failureFields.append(wrap);
+      const defenseContext=draft.defenseContext||{};
+      addFailureRoll(failureTargets.defender,'defenderFumbleRoll','Maladresse du défenseur : résultat du d10 (V5 p. 165)');
+      addFumbleSubFields(failureTargets.defender,target,Number(defenseContext.defenderFumbleRoll));
     }
     if(powderIncidentDue){
-      addFailureRoll('powderIncidentRoll','Incident de poudre : premier d10 (V5 p. 165)');
-      if(Number(current.powderIncidentRoll)>=9)addDirectorArm(failureFields);
+      addFailureRoll(failureTargets.actor,'powderIncidentRoll','Incident de poudre : premier d10 (V5 p. 165)');
+      if(Number(current.powderIncidentRoll)>=9)addDirectorArm(failureFields,failureTargets.actor);
     }
-    if(powderIncidentDue&&salvoBlackpowder&&Number(current.powderIncidentRoll)>=1&&Number(current.powderIncidentRoll)<=10)addFailureRoll('salvoIncidentRoll','Incident de Salve : second d10 (L13 p. 126, après l’incident générique)');
+    if(defenderPowderIncidentDue){
+      addFailureRoll(failureTargets.defender,'powderIncidentRoll','Incident de poudre du défenseur : premier d10 (V5 p. 165)');
+      if(Number((draft.defenseContext||{}).powderIncidentRoll)>=9)addDirectorArm(failureFields,failureTargets.defender);
+    }
+    if(powderIncidentDue&&salvoBlackpowder&&Number(current.powderIncidentRoll)>=1&&Number(current.powderIncidentRoll)<=10)addFailureRoll(failureTargets.actor,'salvoIncidentRoll','Incident de Salve : second d10 (L13 p. 126, après l’incident générique)');
     if(powderIncidentDue&&salvoBlackpowder&&Number(current.powderIncidentRoll)>=1&&Number(current.powderIncidentRoll)<=10&&Number(current.salvoIncidentRoll)>=1&&Number(current.salvoIncidentRoll)<=10){
       const participantsNow=participants.filter(person=>person.zone==='active'),ctx={...current},put=next=>handlers.select({v5Context:next});
       const number=(key,label,min,max)=>{
@@ -3138,6 +3307,17 @@ export function renderResolutionPanel(options) {
   if(target&&['attack','opposition'].includes(type)){
     const support=renderSupportFields({actor:target,target:actor,participants,context:draft.defenseContext||{},prefix:'Défense — ',onContext:defenseContext=>handlers.select({defenseContext})});
     if(support)addCircumstance('defense-kind', support);
+    // Défenseur engagé au contact avec l’acteur : son allonge se règle ici (defenseContext.weaponReach), comme côté attaque.
+    if((target.states||[]).some(s=>s.key==='in-fighter-contact'&&s.opponentId===actor.id&&activeSource(s))){
+      const defenseReachValues=draft.defenseContext||{},label=node('label','workspace-type','Allonge de l’arme employée (défense)'),reachSelect=document.createElement('select');
+      reachSelect.setAttribute('aria-label',label.textContent);
+      reachSelect.append(new Option('À préciser',''));
+      for(const reach of V5_WEAPON_REACH_OPTIONS)reachSelect.append(new Option(reach,reach));
+      reachSelect.value=defenseReachValues.weaponReach||'';
+      reachSelect.addEventListener('change',()=>handlers.select({defenseContext:{...defenseReachValues,weaponReach:reachSelect.value||undefined}}));
+      label.append(reachSelect);
+      addCircumstance('defense-kind', label);
+    }
   }
   if(current.specialAttack==='whirlwind-of-death')for(const victim of participants.filter(p=>(current.engagedIds||[]).includes(p.id)&&p.id!==target?.id)){
     const morphologyLabel=node('label','workspace-type',`Tourbillon · Morphologie de ${victim.name||victim.id} (choix du MJ)`),morphologySelect=document.createElement('select');
@@ -3158,6 +3338,7 @@ export function renderResolutionPanel(options) {
     }
     const support=renderSupportFields({actor,target:victim,participants,onlyProtection:true,showMetal:Boolean(current.forgeAuthorIds?.length),context:current.whirlwindSupport?.[victim.id]||{},prefix:victim.name+' — ',onContext:values=>handlers.select({v5Context:{...current,whirlwindSupport:{...current.whirlwindSupport,[victim.id]:values}}})});
     if(support)fieldGroups.weapon.content.append(support);
+    fieldGroups.weapon.content.append(secondaryManualApField(current,'Tourbillon · ',victim.id,'whirlwindProtection'));
   }
   const measures=renderV5TalentMeasures(actor);
   if(measures)addCircumstance('talent-fields', measures);

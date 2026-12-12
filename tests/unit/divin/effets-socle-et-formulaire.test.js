@@ -1108,7 +1108,9 @@ test('formulaire généré : dégâts communs et par cible, États à retirer, a
   const heal = buildDivineForm(getDivineContract(TOUCH), { actor: fighter('priest'), targets: [foe], choices: { effect: 2 } });
   assert.equal(heal.effectFields[0].max, 3);
   const none = buildDivineForm(getDivineContract(HAMMER), { actor: fighter('priest'), targets: [] });
-  assert.equal(none.effectFields.find(row => row.id === 'weapon').empty, true);
+  // Cas 1.22 : plus de select désactivé (« empty ») quand la fiche n’a aucune arme — champ de saisie libre MJ.
+  assert.equal(none.effectFields.find(row => row.id === 'weapon').kind, 'text');
+  assert.equal(none.effectFields.find(row => row.id === 'weapon').empty, undefined);
   const fixed = buildDivineForm(getDivineContract(BEACON), { actor: fighter('priest'), targets: [foe] });
   assert.match(fixed.info[0], /Broken/);
 });

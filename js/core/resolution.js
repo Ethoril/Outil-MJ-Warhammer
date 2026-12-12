@@ -37,9 +37,9 @@ import { applyPrayerSLCaps,getPrayerSLModifiers } from './v5-divine-prayer-caps.
 import { previewCombatFailure } from './v5-combat-fumbles.js';
 import { previewGrappleInitiation, applyGrappleInitiation, previewGrappleAction, applyGrappleAction } from './v5-grappling.js';
 import { creatureSizeOf } from './creature-size.js';
-import { advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands } from './v5-weapon-qualities.js';
+import { actionEntanglementLocks, advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands, V5_GENERIC_PROJECTILES } from './v5-weapon-qualities.js';
 import { consumeV5WeaponShot, initialV5ReloadState } from './v5-reloading.js';
-import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
+import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { previewSupplementalEquipment } from './v5-supplemental-equipment.js';
 import { collectWoundTraitEffects, applyTraitPatches, shieldTraitOf } from './trait-effects.js';
 import { engagedWith } from './engagements.js';
@@ -167,6 +167,14 @@ function keptTraitLocation(resolutionId, key) {
   return rolls.get(key);
 }
 
+// Victime secondaire (Explosion, Dispersion) : la protection de la cible principale ne se transmet pas —
+// bouclier, pavois et PA manuels sont propres à chaque victime. Un arbitrage par victime
+// reste possible via `override` (ex. `explosionProtection[victimId].manualAp` saisi par le MJ).
+const secondaryVictimProtection = (protectionContext, override) => {
+  const { shieldId, shieldAttached, nonDominantArmSide, paviseId, attackDirection, paviseDistanceYards, paviseMeleeFirstTurn, shieldAvailable, opposedWithShield, lineOfSight, manualAp, ...rest } = protectionContext || {};
+  return { ...rest, ...(override || {}) };
+};
+
 /** `options.rollLocation` : d100 de localisation du Sang corrosif, injectable pour les tests (tiré par l'outil sinon). */
 export function previewResolution(input, { rollLocation = null } = {}) {
   const previous = traitLocationRoller;
@@ -275,12 +283,15 @@ function buildResolutionPreview(input) {
   const targetMountLink = resolveMountedMount(normalized.target, withPrimary);
   const mountedWeapon = weaponItem || normalized.action?.extensions?.equipment || null;
   const mountedAttackKind = inferV5Kind(normalized.action, normalized.attackContext);
+  // Allonge inconnue (vide, « Variable »…) : repli sur le sélecteur d'allonge existant du MJ (context.weaponReach) ; aucun rang inventé.
+  const mountedReachCandidates=[mountedWeapon?.reach,normalized.action?.reach,normalized.v5?.context?.weaponReach,(!mountedWeapon&&mountedAttackKind==='melee'?'Courte':undefined)];
+  const mountedReach=mountedReachCandidates.find(value=>typeof value==='string'&&value.trim()&&v5ReachRank(value)!==null);
   const mountedCombatPlan = attackType(normalized.action.type) ? planMountedAttack({
     actor: normalized.actor,
     target: normalized.target,
     actorMount: actorMountLink.mount,
     targetMount: targetMountLink.mount,
-    weapon: { category: mountedWeapon?.category || normalized.v5?.context?.weaponTrainingGroup, reach: mountedWeapon?.reach || normalized.action?.reach || (!mountedWeapon && mountedAttackKind === 'melee' ? 'Courte' : undefined) },
+    weapon: { category: mountedWeapon?.category || normalized.v5?.context?.weaponTrainingGroup, reach: mountedReach },
     kind: mountedAttackKind,
     sizeChoices: normalized.v5?.context?.mountedSizeChoices || {}
   }) : { active: false, advantageSources: [], disadvantageSources: [], unresolved: [] };
@@ -725,8 +736,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       charging: actorPlan.charging === true || normalized.v5?.charging === true || normalized.v5?.context?.charged === true,
       useMountStrengthBonus: normalized.v5?.context?.useMountStrengthBonus === true });
     const unresolved = [...fateUnresolved,...(normalized.knockoutUnresolved?[normalized.knockoutUnresolved]:[]),...(normalized.pulledBlowUnresolved?[normalized.pulledBlowUnresolved]:[]),...(normalized.destroyedWeaponUnresolved?[normalized.destroyedWeaponUnresolved]:[]),...(normalized.combatPrelude?.unresolved||[]),...(weaponTrapRecoveryConflict?['Piège-lame : conflit d’identifiant d’équipement ; l’arme lâchée ne peut pas être ramassée sans ambiguïté.']:[]),...actorPlan.unresolved,...mountedChargePlan.unresolved, ...(unopposedAttack?[]:defenderPlan?.unresolved || []), ...actorPlan.restrictions, ...(unopposedAttack?[]:defenderPlan?.restrictions || []),...scatterUnresolved,...engagedUnresolved,...lethalUnresolved,...tripUnresolved,...combatFailure.unresolved];
-  if (selectedWeapon?.extensions?.v5?.entanglementLocks?.length && attackType(action.type))
+  const fallbackWeaponKey = typeof action.id === 'string' && action.id ? `action:${action.id}` : null;
+  const entanglementRoster = normalized.v5State?.participants ? mountedDamageRoster : [target, actor].filter(Boolean);
+  const entangledByAction = actionEntanglementLocks(entanglementRoster, actor?.id);
+  if (attackType(action.type) && (selectedWeapon?.extensions?.v5?.entanglementLocks?.length
+    || (!selectedWeapon && entangledByAction.some(row => row.state.source.weaponId === fallbackWeaponKey)))) {
     unresolved.push('Entrave : cette arme est retenue par un état Empêtré actif et ne peut servir à une autre Action.');
+  }
   if(conjuredEffect?.weaponLocks?.some(row=>row.weaponKey===conjuredWeaponKey)&&attackType(action.type))
     unresolved.push('Entrave : cette arme conjurée est retenue par un état Empêtré actif et ne peut servir à une autre Action.');
   if(selectedWeapon?.extensions?.v5?.weaponDisposition&&attackType(action.type))unresolved.push(selectedWeapon.extensions.v5.weaponDisposition==='broken'
@@ -804,11 +820,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     const linkId=context.releaseEntanglementLinkId;
     const weapon=actor?.equipment?.find(row=>(row.extensions?.v5?.entanglementLocks||[]).includes(linkId));
     const conjuredLock=(actor?.extensions?.v5?.spellEffects||[]).flatMap(effect=>(effect.weaponLocks||[]).map(lock=>({effect,lock}))).find(row=>row.lock.linkId===linkId);
-    const weaponId=weapon?.id||conjuredLock?.lock.weaponKey;
-    const condition=(normalized.v5State?.participants||[target,actor].filter(Boolean)).flatMap(person=>(person.states||[]).map(state=>({person,state})))
+    const actionLock = entangledByAction.find(row => row.state.source.linkId === linkId);
+    const weaponId=weapon?.id||conjuredLock?.lock.weaponKey||actionLock?.state.source.weaponId;
+    const condition=entanglementRoster.flatMap(person=>(person.states||[]).map(state=>({person,state})))
       .find(row=>row.state.source?.linkId===linkId&&row.state.source?.authorId===actor?.id&&row.state.source?.weaponId===weaponId);
-    if((!weapon&&!conjuredLock)||!condition)unresolved.push('Entrave : l’arme et l’état Empêtré liés doivent encore être actifs pour libérer volontairement le filet.');
-    else entanglementRelease={linkId,holderId:actor.id,weaponId,conjuredEffectId:conjuredLock?.effect.id||null,conditionParticipantId:condition.person.id,condition:clone(condition.state)};
+    if(!weaponId||!condition)unresolved.push('Entrave : l’arme et l’état Empêtré liés doivent encore être actifs pour libérer volontairement le filet.');
+    else entanglementRelease={linkId,holderId:actor.id,weaponId,conjuredEffectId:conjuredLock?.effect.id||null,
+      actionLock: Boolean(actionLock && !weapon && !conjuredLock), conditionParticipantId:condition.person.id,condition:clone(condition.state)};
   }
   if (attackType(action.type) && actorPlan.kind === 'ranged' && reloadQuality) {
     const reloadIds = [...(action.qualities || []), ...(selectedWeapon?.keywords || [])].map(row => canonicalQualityId(row));
@@ -850,9 +868,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     unresolved.push('Poivrière : indiquez si la seconde main est libre; sinon ce tir perd le bénéfice d’À répétition et impose une recharge complète (L13 p.103).');
   if (attackType(action.type) && actorPlan.kind === 'ranged' && criticalAttack && !(normalized.criticalDeclined||[]).length && hit && action.qualities.some(row=>isQuality(row,'empaleuse'))) {
     const ammunition=actor?.equipment?.find(item=>item.id===normalized.ammunitionId&&item.kind==='ammunition');
-    const projectile=previewV5ImpaleProjectile({qualities:action.qualities,ranged:true,critical:true,ammunitionId:ammunition?.id,
-      ammunitionType:ammunition?`${ammunition.name||''} ${ammunition.category||''}`:'',weaponId:selectedWeapon?.id,
-      weaponCategory:selectedWeapon?.category,weaponName:selectedWeapon?.name,participantId:target?.id});
+    // Profil sans exemplaire d'équipement (bestiaire) : l'action elle-même sert de profil d'arme ;
+    // à défaut de déduction, le MJ choisit un projectile générique (context.impaleProjectile).
+    const impaleChoice=V5_GENERIC_PROJECTILES.some(row=>row.id===context.impaleProjectile)?context.impaleProjectile:null;
+    const actionWeaponId=selectedWeapon?.id??(typeof action.id==='string'&&action.id?`action:${action.id}`:null);
+    const projectile=previewV5ImpaleProjectile({qualities:action.qualities,ranged:true,critical:true,ammunitionId:ammunition?.id??(impaleChoice?`generic:gm:${impaleChoice}`:undefined),
+      ammunitionType:ammunition?`${ammunition.name||''} ${ammunition.category||''}`:(impaleChoice||''),weaponId:actionWeaponId??undefined,
+      weaponCategory:selectedWeapon?.category||'',weaponName:selectedWeapon?.name||`${action.name||''} ${action.detail||''} ${action.note||''}`,participantId:target?.id});
     if(!projectile.ready)unresolved.push(...projectile.unresolved);
     else if(projectile.lodgedProjectile)projectileLodging=projectile.lodgedProjectile;
   }
@@ -1079,7 +1101,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     const details = criticalDetails(defenderRolls, critLocation, divineCriticalSeverityBonus(target), normalized.defense.qualities.some(q => isQuality(q, 'inoffensive')));
     const guard = critLocation ? locationProtection(actor, { location: critLocation, attackRoll: defenderTest.roll,
       hitLocationRoll: critLocation.roll, critical: true, ranged: false, qualities: normalized.defense.qualities,
-      nature: defenderNature() }) : null;
+      nature: defenderNature(), manualAp: (normalized.defense?.v5?.context || {}).actorManualAp }) : null;
     if (guard) protectionReceipts.push(guard);
     if (!guard?.criticalIgnored) {
       if (guard) {
@@ -1127,7 +1149,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     if(!knownHp(actor)||normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula)unresolved.push('Riposte : Blessures de l’attaquant et dégâts de l’arme utilisée en défense requis.');
     else {
       const loc=creatureLocationOf(reverseV5Roll(defenderTest.roll),actor,normalized.defense?.v5?.context||{});
-      let guard=locationProtection(actor,{location:loc,attackRoll:defenderTest.roll,critical:defenderTest.critical,ranged:false,qualities:normalized.defense.qualities,nature:defenderNature()});
+      let guard=locationProtection(actor,{location:loc,attackRoll:defenderTest.roll,critical:defenderTest.critical,ranged:false,qualities:normalized.defense.qualities,nature:defenderNature(),manualAp:(normalized.defense?.v5?.context||{}).actorManualAp});
       guard=applyAlliedShield(defenseSupport,applyForgeProtection(defenseSupport,guard));
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(x=>'Riposte : '+x));
@@ -1192,13 +1214,15 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       ?(bolasHitLegs?inflictConditions:[]):inflictConditions;
     const isEntangled=applicableInflictConditions.some(condition=>condition.key==='enchevetre');
     const conjuredLockable=Boolean(conjuredEffect&&conjuredWeaponKey);
-    if (isEntangled && !selectedWeapon && !conjuredLockable) unresolved.push('Empêtré : relier un exemplaire durable ou une arme conjurée à un effet actif pour verrouiller puis libérer son usage.');
+    // Sans exemplaire durable ni arme conjurée, l'action elle-même porte le lien (profil de bestiaire sans `equipment`).
+    const actionWeaponLink=selectedWeapon?.id||(conjuredLockable?conjuredWeaponKey:null)||fallbackWeaponKey;
+    if (isEntangled && !actionWeaponLink) unresolved.push('Empêtré : relier un exemplaire durable ou une arme conjurée à un effet actif pour verrouiller puis libérer son usage.');
     const linkId=isEntangled?`entanglement:${normalized.resolutionId}`:null;
     const persistentEntanglementKind=selectedWeapon?.extensions?.v5?.entanglementKind
       ||(selectedWeapon?.baseId==='weapon-armes-corps-a-corps-armes-d-hast-mancatcher-2m'?'mancatcher':immobilisingQuality?entanglementKind:null);
     weaponConditions.proposed.push(...applicableInflictConditions.map((condition,index)=>({ id: `${normalized.resolutionId}:quality:${immobilisingQuality?'immobilisante':'inflige'}${index?`:${index}`:''}`, ...condition,
-      source: { kind: 'quality', keywordId: immobilisingQuality?'immobilisante':'inflige', ...(isEntangled?{linkId,authorId:actor?.id,...(selectedWeapon?{weaponId:selectedWeapon.id,weaponLocked:true}:conjuredLockable?{weaponId:conjuredWeaponKey,conjuredEffectId,weaponLocked:true}:{}),...(persistentEntanglementKind?{entanglementKind:persistentEntanglementKind,springLoaded:context.springLoaded===true||selectedWeapon?.extensions?.v5?.springLoaded===true}:{}),...((weaponSource?.extensions?.v5?.hookedNet===true||context.hookedNet===true)?{hookedNet:true}:{})}:{}) } })));
-    if(isEntangled)entanglement={linkId,actorId:actor?.id,targetId:target?.id,weaponId:selectedWeapon?.id||conjuredWeaponKey||null,conjuredEffectId:conjuredLockable?conjuredEffectId:null,weaponLocked:Boolean(selectedWeapon||conjuredLockable)};
+      source: { kind: 'quality', keywordId: immobilisingQuality?'immobilisante':'inflige', ...(isEntangled?{linkId,authorId:actor?.id,...(actionWeaponLink?{weaponId:actionWeaponLink,weaponLocked:Boolean(selectedWeapon||conjuredLockable),...(conjuredLockable?{conjuredEffectId}:{})}:{}),...(persistentEntanglementKind?{entanglementKind:persistentEntanglementKind,springLoaded:context.springLoaded===true||selectedWeapon?.extensions?.v5?.springLoaded===true}:{}),...((weaponSource?.extensions?.v5?.hookedNet===true||context.hookedNet===true)?{hookedNet:true}:{})}:{}) } })));
+    if(isEntangled)entanglement={linkId,actorId:actor?.id,targetId:target?.id,weaponId:actionWeaponLink,conjuredEffectId:conjuredLockable?conjuredEffectId:null,weaponLocked:Boolean(selectedWeapon||conjuredLockable)};
   }
   unresolved.push(...weaponConditions.unresolved);
   mechanicalWarnings.push(...weaponConditions.warnings);
@@ -1674,7 +1698,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
         unresolved.push(`Explosion : choisir un jet de localisation d100 (1–100) pour ${victim.name||victim.id}.`);
         continue;
       }
-      const guard=locationProtection(victim,{...normalized.protectionContext,location:blastLocation,attackRoll:roll,hitLocationRoll:blastLocationRoll,
+      const guard=locationProtection(victim,{...secondaryVictimProtection(normalized.protectionContext,context.explosionProtection?.[victim.id]),location:blastLocation,attackRoll:roll,hitLocationRoll:blastLocationRoll,
         critical:false,ranged:nature.ranged,defenseProvided:false,qualities:action.qualities,nature});
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(message=>`${victim.name||victim.id} : ${message}`));
@@ -1758,7 +1782,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
         unresolved.push(`Dispersion : choisir un jet de localisation d100 (1–100) pour ${victim.name||victim.id}.`);
         continue;
       }
-      const guard=locationProtection(victim,{...normalized.protectionContext,location:spreadLocation,attackRoll:roll,hitLocationRoll:spreadLocationRoll,
+      const guard=locationProtection(victim,{...secondaryVictimProtection(normalized.protectionContext,context.spreadProtection?.[victim.id]),location:spreadLocation,attackRoll:roll,hitLocationRoll:spreadLocationRoll,
         critical:false,ranged:true,defenseProvided:false,qualities:action.qualities,nature});
       protectionReceipts.push(guard);
       unresolved.push(...guard.manual.map(message=>`${victim.name||victim.id} : ${message}`));
@@ -2272,16 +2296,22 @@ export function applyResolution(preview, currentState) {
     const release=preview.entanglementRelease,holder=participantById(nextState,release.holderId),victim=participantById(nextState,release.conditionParticipantId);
     const weapon=holder?.equipment?.find(row=>row.id===release.weaponId),effect=release.conjuredEffectId?holder?.extensions?.v5?.spellEffects?.find(row=>row.id===release.conjuredEffectId):null;
     const condition=victim?.states?.find(row=>row.id===release.condition.id);
-    if(!holder||!victim||(!weapon&&!effect)||!condition||JSON.stringify(condition)!==JSON.stringify(release.condition)
-      ||(weapon?!(weapon.extensions?.v5?.entanglementLocks||[]).includes(release.linkId):!(effect.weaponLocks||[]).some(lock=>lock.linkId===release.linkId)))return{status:'stale',requiresPreview:true,state:clone(currentState),resolution:clone(preview)};
+    const remainsHeld = release.actionLock
+      ? actionEntanglementLocks(victim ? [victim] : [], release.holderId).some(row => row.state === condition)
+      : weapon ? (weapon.extensions?.v5?.entanglementLocks || []).includes(release.linkId)
+      : effect?.weaponLocks?.some(lock => lock.linkId === release.linkId);
+    if(!holder||!victim||!remainsHeld||!condition||JSON.stringify(condition)!==JSON.stringify(release.condition))
+      return{status:'stale',requiresPreview:true,state:clone(currentState),resolution:clone(preview)};
     const updatedVictim=clone(victim);
     updatedVictim.states=updatedVictim.states.filter(row=>row.id!==condition.id);
     nextState.participants=participantListWithUpdate(nextState,updatedVictim.id,updatedVictim);
-    const updatedHolder=clone(participantById(nextState,release.holderId));
-    if(effect)updatedHolder.extensions.v5.spellEffects=updatedHolder.extensions.v5.spellEffects.map(row=>row.id===effect.id?{...row,weaponLocks:(row.weaponLocks||[]).filter(lock=>lock.linkId!==release.linkId)}:row);
-    else updatedHolder.equipment=updatedHolder.equipment.map(row=>row.id===release.weaponId
-      ?{...row,extensions:{...(row.extensions||{}),v5:{...(row.extensions?.v5||{}),entanglementLocks:(row.extensions?.v5?.entanglementLocks||[]).filter(id=>id!==release.linkId)}}}:row);
-    nextState.participants=participantListWithUpdate(nextState,updatedHolder.id,updatedHolder);
+    if (!release.actionLock) {
+      const updatedHolder=clone(participantById(nextState,release.holderId));
+      if(effect)updatedHolder.extensions.v5.spellEffects=updatedHolder.extensions.v5.spellEffects.map(row=>row.id===effect.id?{...row,weaponLocks:(row.weaponLocks||[]).filter(lock=>lock.linkId!==release.linkId)}:row);
+      else updatedHolder.equipment=updatedHolder.equipment.map(row=>row.id===release.weaponId
+        ?{...row,extensions:{...(row.extensions||{}),v5:{...(row.extensions?.v5||{}),entanglementLocks:(row.extensions?.v5?.entanglementLocks||[]).filter(id=>id!==release.linkId)}}}:row);
+      nextState.participants=participantListWithUpdate(nextState,updatedHolder.id,updatedHolder);
+    }
   }
   if(preview.grapple?.ready&&preview.grapple?.handled){
     const actorId=preview.input.actor?.id,targetId=preview.input.target?.id;

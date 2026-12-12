@@ -441,8 +441,8 @@ export function planFicheWriteback(state) {
     const base = snapshot.writebackBase;
     const dismissed = writeback(state).dismissed?.[charId] || {};
     const rows = [...counterRows(state, charId, base), ...caracRows(state, charId, base),
-      ...[...prayerAndTalentRows(state, charId, snapshot), ...equipmentRows(state, charId, base), ...suiviRows(state, charId, base)]
-        .filter(row => row.manual || !Object.hasOwn(dismissed, row.key) || dismissed[row.key] !== stable(row.change.value))];
+      ...prayerAndTalentRows(state, charId, snapshot), ...equipmentRows(state, charId, base), ...suiviRows(state, charId, base)]
+      .filter(row => row.manual || !Object.hasOwn(dismissed, row.key) || dismissed[row.key] !== stable(row.change.value));
     if (rows.length) fiches.push({ charId, revision: base.revision, rows });
   }
   return { fiches, skipped, orphans: orphanLosses(state || {}), empty: fiches.length === 0 };
@@ -701,28 +701,41 @@ export function applyWritebackSuccess(state, charId, response, rows, { now = Dat
 }
 
 /**
+ * Base absente sur la fiche : « Garder la fiche » écarte explicitement
+ * la différence, à traiter à la main (audit 2.7).
+ */
+function dismissUnreadableConflict(state, next, charId, key) {
+  const wanted = planFicheWriteback(state).fiches.find(fiche => fiche.charId === charId)?.rows.find(row => row.key === key);
+  if (wanted?.change) setPerFiche(next, charId, 'dismissed', key, stable(wanted.change.value));
+  return next;
+}
+
+/**
  * Choix du MJ sur un champ en conflit (CA11). `ficheValue` : valeur actuelle relue sur la fiche.
  * 'fiche' : l'outil reprend la valeur de la fiche ; pour une perte de caractéristique, seule la valeur à envoyer
  * s'aligne (« déjà reporté » = total) et la séquelle ne change pas (Q10). 'outil' : la base devient la valeur de la
- * fiche, le renvoi impose celle de l'outil.
+ * fiche, le renvoi impose celle de l'outil. Une base invalide garde le conflit pour relecture.
  */
 export function applyConflictChoice(state, charId, key, choice, ficheValue) {
   if (!['fiche', 'outil'].includes(choice)) throw new TypeError('Choix « fiche » ou « outil » attendu.');
   const { op, name } = parseKey(key);
   const next = cloneValue(rememberAftermathOwners(state));
   if (op === 'counter' && Object.hasOwn(COUNTERS, name)) {
-    setFicheCounter(next, charId, name, ficheValue);
+    if (ficheValue === null && choice === 'fiche') return dismissUnreadableConflict(state, next, charId, key);
     const number = ficheCounterNumber(ficheValue);
+    if (count(number) === null) throw new TypeError('Valeur de la fiche illisible : relisez la fiche.');
+    setFicheCounter(next, charId, name, ficheValue);
     if (choice === 'fiche') {
-      if (count(number) === null) throw new TypeError('Valeur de la fiche illisible : corrigez-la sur la fiche.');
       setToolCounter(next, charId, name, number);
       if (name === 'fortune') setFortuneAnchor(next, charId, { fiche: number, tool: number });
-    } else if (name === 'fortune') setFortuneAnchor(next, charId, { fiche: count(number), tool: null });
+    } else if (name === 'fortune') setFortuneAnchor(next, charId, { fiche: number, tool: null });
     return next;
   }
   if (op === 'carac' && Object.hasOwn(CARACS, name)) {
+    if (ficheValue === null && choice === 'fiche') return dismissUnreadableConflict(state, next, charId, key);
     const value = Number(ficheValue);
-    if (typeof ficheValue === 'boolean' || !Number.isSafeInteger(value) || value < 0 || ficheValue === null || ficheValue === '') throw new TypeError('Base de la fiche illisible : à faire à la main.');
+    if ((typeof ficheValue !== 'number' && (typeof ficheValue !== 'string' || !ficheValue.trim()))
+      || !Number.isSafeInteger(value) || value < 0) throw new TypeError('Base de la fiche illisible : relisez la fiche.');
     setFicheCaracBase(next, charId, name, value);
     if (choice === 'fiche') {
       const { total, sources } = lossTotal(state, charId, name, resolvedLosses(state, charId).losses[name]);
@@ -740,4 +753,19 @@ export function applyConflictChoice(state, charId, key, choice, ficheValue) {
     return next;
   }
   throw new TypeError(`Clé de fiche non prise en charge : ${key}`);
+}
+
+/**
+ * Annulation clôturée sans envoi (audit 2.7) : tous les champs en conflit de l'opération ont été écartés
+ * par « Garder la fiche » — l’opération est marquée annulée localement pour ne plus être retentée (sinon le
+ * bouton « Annuler le dernier envoi » retombe en boucle sur le même conflit avec un faux succès).
+ */
+export function applyUndoDismissed(state, charId, undoOf, { now = Date.now() } = {}) {
+  const next = cloneValue(rememberAftermathOwners(state));
+  const store = ensureWriteback(next);
+  const op = opsOf(store.lastSend?.fiches?.[charId]).find(item => item.operationId === undoOf);
+  if (!op) throw new TypeError('Opération d’annulation introuvable.');
+  op.undone = { dismissed: true, at: now };
+  if (!Array.isArray(store.lastSend.fiches[charId].ops)) store.lastSend.fiches[charId] = { ops: [op] };
+  return next;
 }

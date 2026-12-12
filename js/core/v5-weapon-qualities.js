@@ -50,6 +50,25 @@ export function previewV5Hack({ qualities = [], hit = false, struckItemId, curre
   return result({ damage: { itemId: struckItemId, before: Number(currentAp), after: Math.max(0, Number(currentAp) - 1), amount: 1 } });
 }
 
+/** Projectiles génériques déductibles d'un nom d'arme/action quand aucune munition n'est suivie (Empaleuse). */
+export const V5_GENERIC_PROJECTILES = [
+  { id: 'fleche', label: 'Flèche' },
+  { id: 'carreau', label: 'Carreau' },
+  { id: 'balle', label: 'Balle' },
+  { id: 'arme-lancee', label: 'Arme lancée' }
+];
+
+/** Déduit le projectile générique d'un libellé d'arme/action ; chaîne vide si aucun motif ne correspond. */
+export function deduceV5GenericProjectile(text) {
+  const weapon = fold(`${text ?? ''}`);
+  if (!weapon) return '';
+  return /arbal[eè]te|crossbow/u.test(weapon) ? 'carreau'
+    : /(?:^|\s)arc(?:\s|$)|bow/u.test(weapon) ? 'fleche'
+    : /baliste|ballista/u.test(weapon) ? 'carreau'
+    : /poudre noire|black ?powder|ingenierie|engineering|canon|cannon|mitrailleuse|clattergun/u.test(weapon) ? 'balle'
+    : /arme-lancee|lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
+}
+
 /** A ranged Impale critical locks one wound until the matching projectile is removed. */
 export function previewV5ImpaleProjectile({ qualities = [], ranged = false, critical = false, ammunitionId, ammunitionType, weaponId, weaponCategory, weaponName, participantId } = {}) {
   if (!has(qualities, 'empaleuse') || !ranged || !critical) return result({ lodgedProjectile: null, healingBlocked: 0 });
@@ -58,18 +77,14 @@ export function previewV5ImpaleProjectile({ qualities = [], ranged = false, crit
   let ammo = fold(ammunitionType);
   let genericProjectile = false;
   if (!sourceId || !ammo) {
-    const weapon = fold(`${weaponCategory || ''} ${weaponName || ''}`);
-    const generic = /arbal[eè]te|crossbow/u.test(weapon) ? 'carreau'
-      : /(?:^|\s)arc(?:\s|$)|bow/u.test(weapon) ? 'fleche'
-      : /baliste|ballista/u.test(weapon) ? 'carreau'
-      : /poudre noire|black ?powder|ingenierie|engineering|canon|cannon|mitrailleuse|clattergun/u.test(weapon) ? 'balle'
-      : /lancer|thrown|javelot|javelin|flechette|dart/u.test(weapon) ? 'arme-lancee' : '';
+    const generic = deduceV5GenericProjectile(`${weaponCategory || ''} ${weaponName || ''}`);
     if (!generic || typeof weaponId !== 'string' || !weaponId)
       return blocked('Empaleuse : munition suivie ou profil d’arme permettant de déduire le projectile requis.');
     ammo = generic;
     sourceId = `generic:${weaponId}:${generic}`;
     genericProjectile = true;
   }
+  if (deduceV5GenericProjectile(ammo) === 'arme-lancee') return result({ lodgedProjectile: null, healingBlocked: 0 });
   const bullet = /\b(?:bullet|bullets|balle|balles)\b/u.test(ammo);
   return result({ lodgedProjectile: { participantId, ammunitionId: sourceId, ammunitionType: ammo, ...(genericProjectile ? { weaponId, genericProjectile: true } : {}), removal: bullet ? 'surgery' : 'heal-test', healTestModifier: 0 }, healingBlocked: 1 });
 }
@@ -145,6 +160,16 @@ export function parseV5Inflict(value, actorStrength) {
   }
   const condition = { key, name: match[1].trim(), level: 1, ...(strength === null ? {} : { strength }) };
   return result({ condition });
+}
+
+// Sans exemplaire suivi, l’État et sa clé d’action portent à eux seuls le verrou.
+export function actionEntanglementLocks(participants, holderId) {
+  return participants.flatMap(person => (person.states || []).filter(state => {
+    const source = state.source;
+    return source?.kind === 'quality' && source.authorId === holderId && source.linkId
+      && source.weaponLocked !== true && typeof source.weaponId === 'string'
+      && source.weaponId.startsWith('action:') && Number(state.level ?? 1) > 0;
+  }).map(state => ({ person, state })));
 }
 
 export function previewV5Inflict({ qualities = [], hit = false, actorStrength, entangling = false, itemId } = {}) {

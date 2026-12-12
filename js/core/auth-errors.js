@@ -24,3 +24,12 @@ export function googleAuthErrorMessage(error, { online = true } = {}) {
     : 'La connexion Google a échoué. Réessayez et communiquez ce code si le problème persiste.');
   return `${message}\nCode : ${code}`;
 }
+
+/**
+ * Statut remonté quand l’initialisation de l’écoute d’authentification Firebase échoue :
+ * « sdkFailed » quand le réseau est présent (main.js affiche alors le bouton « Réessayer » de
+ * l’écran de connexion, audit 2.1), « offline » sinon (bandeau hors-ligne, reprise au retour du réseau).
+ */
+export function statutEchecEcouteAuth(enLigne = true) {
+  return enLigne ? 'sdkFailed' : 'offline';
+}

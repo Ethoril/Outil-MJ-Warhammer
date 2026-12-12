@@ -256,6 +256,11 @@ export function mountCampaignWorkspace({ root, Store, onAdvanceTime = () => {}, 
           node('h3', '', 'Aucun personnage sélectionné'),
           node('p', 'campaign-muted', 'Les suivis disponibles apparaîtront ici.')
         );
+        // Reçu d'opération en direct même sans sélection : une erreur ou une question d'État déclenchée depuis
+        // « Toutes les opérations de convalescence » reste visible (audit 3.10).
+        if (typeof aftermath.renderReceiptStatus === 'function') {
+          detail.append(aftermath.renderReceiptStatus());
+        }
       } else {
         const { incidents: ownIncidents, diseases: ownDiseases, sequelae: ownSequelae, proposals: ownProposals } = followupsOf(chosen.id, registry);
         const pending = (overview.pending || []).filter(row => row.participantId === chosen.id);

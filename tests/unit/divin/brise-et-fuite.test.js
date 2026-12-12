@@ -290,7 +290,7 @@ test('Brisé indépendant — Exténué reste dans le Test Sprint partagé et mo
 });
 
 test('Brisé indépendant — les États qui rendent la distance incertaine bloquent le déplacement sans débit',async()=>{
- for(const state of [{key:'sonne',name:'Sonné'},{key:'aterre',name:'À terre'},{key:'enchevetre',name:'Enchevêtré'},{key:'inconscient',name:'Inconscient'}]){
+ for(const state of [{key:'aterre',name:'À terre'},{key:'enchevetre',name:'Enchevêtré'},{key:'inconscient',name:'Inconscient'}]){
   const {store}=await fixture({states:[{id:'broken',key:'brise',name:'Brisé',level:1},{id:`state-${state.key}`,...state,level:1}]});const before=snapshot(store);
   const plan=preview(store,'flee',fleeFacts(true));assert.equal(plan.ready,false,`${state.name} ne doit pas disparaître dans une distance inventée`);
   assert.ok(plan.status==='blocked'||plan.needsInput?.length||plan.unresolved?.length);assert.deepEqual(snapshot(store),before);

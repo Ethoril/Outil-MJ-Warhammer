@@ -1,4 +1,4 @@
-import {wrathForcedPrayerGate} from './v5-divine-prayer-caps.js';
+import {wrathForcedPrayerGate,wrathForcedPrayerLift} from './v5-divine-prayer-caps.js';
 /** Pure V5 turn transition; every die is an explicit input and all actors share one commit. */
 import {expireDivineEffects,expireDivineStasis} from './v5-divine-engine.js';
 import { withExpiredEngagements } from './store/api-engagements.js';
@@ -27,8 +27,11 @@ function brokenEscapeTurnGate(state){
  const sequence=state.extensions?.v5?.brokenEscape?.byActorId?.[actor.id];
  if(sequence?.turnId===turnId&&sequence.factsCommitted===true&&sequence.visibleToAnyEnemy===false)return null;
  if(sequence?.turnId===turnId&&sequence.fleeCommitted===true&&sequence.sprintCommitted===true)return null;
+ // Audit 1.6 : Move (Flee) confirmé « hors de vue de tous les ennemis » vaut sortie de vue ; Sprint non requis.
+ if(sequence?.turnId===turnId&&sequence.fleeCommitted===true&&sequence.visibleToAnyEnemy===false)return null;
  const key=JSON.stringify([encounterId,turnId]),ledger=state.extensions?.v5?.actionLedger||{quotaUsage:[]};
  const actionSpent=(ledger.quotaUsage||[]).some(row=>row.actorId===actor.id&&row.quotaId==='system:turn-action'&&row.scope==='turn'&&row.scopeKey===key&&row.used>0)||(state.extensions?.v5?.standardTurnActions||[]).some(row=>row.actorId===actor.id&&row.encounterId===encounterId&&row.turnId===turnId);
+ if(actionSpent&&sequence?.turnId===turnId&&sequence.midturnDecision===true&&!sequence.fleeCommitted)return null;
  if(actionSpent&&!(sequence?.turnId===turnId&&sequence?.fleeCommitted))return {status:'blocked',code:'DIV-BROKEN-MIDTURN-01',error:'Une Action a été dépensée avant Move (Flee) : décision MJ explicite requise pour cette occurrence.',needsInput:[{field:'decision.DIV-BROKEN-MIDTURN-01',label:'Décision MJ explicite requise; aucune Action supplémentaire ni report automatique.'}]};
  return {status:'blocked',code:'BROKEN_ESCAPE_REQUIRED',error:'Brisé exige Move (Flee), puis Action (Sprint) si visible, ou une attestation MJ hors vue.',needsInput:[{field:'brokenEscapeFacts.visibleToAnyEnemy',label:'Résoudre Flee/Sprint ou confirmer explicitement hors vue.'}]};
 }
@@ -50,6 +53,7 @@ export function previewV5Turn(state, { inputs = {}, playNow = null } = {}) {
   const prayerGate=wrathForcedPrayerGate(before,combat.currentActorId,{endingTurn:true});if(prayerGate)return {...prayerGate,baseRevision:before.localRevision||0,requests:[]};
   const brokenGate=brokenEscapeTurnGate(before);if(brokenGate)return {...brokenGate,ready:false,baseRevision:before.localRevision||0,requests:[]};
   }
+  const prayerLift=wrathForcedPrayerLift(before,combat.currentActorId);
   // Le froid prend effet sur l'ordre automatique au prochain Round, jamais sur les Tours en cours.
   const order = before.extensions?.v5?.orderRound===combat.round?effectiveOrder(combat.participants || [],{mode:'manual',order:combat.order}):effectiveOrder(combat.participants || [], { mode: combat.orderMode, order: combat.order,autoOrder:before.extensions?.v5?.combatInitiativeResolution?.order,round:combat.round });
   // Tour avancé (refonte E4c) : `advancedTurn` est retiré de la transition (il vit dans extensions.v5, pas dans combat).
@@ -238,7 +242,9 @@ export function previewV5Turn(state, { inputs = {}, playNow = null } = {}) {
     extensions: { ...(before.extensions || {}), v5: withAdvancedTurn({ ...(before.extensions?.v5 || {}), turnIndex: turn + 1,orderRound:transition.round, gameClock: clockResult.clock },
       transition.round > combat.round ? null : nextAdvancedTurn) },
     combat: { ...combat, participants, ...transition },
-    log: [{ id: `v5-turn:${before.localRevision || 0}:${turn}:management`,  kind: 'management', actorId: nextActor?.id, actorName: nextActor?.name,
+    log: [...(prayerLift?[{ id: `wrath-forced-lift:${before.localRevision || 0}:${turn}:${combat.currentActorId}`, kind: 'management', actorId: prayerLift.actorId, actorName: prayerLift.actorName,
+      text: `Courroux 76-80 : Prière imposée levée — ${prayerLift.actorName} ne peut plus prier (${prayerLift.reason}) ; la sanction court jusqu’à son échéance de Rounds.` }]:[]),
+      { id: `v5-turn:${before.localRevision || 0}:${turn}:management`,  kind: 'management', actorId: nextActor?.id, actorName: nextActor?.name,
       text: playNow ? `▶ ${nextActor?.name || '—'} joue son tour maintenant (puis reprise : ${participants.find(participant => participant.id === nextAdvancedTurn.resumeActorId)?.name || '—'})`
         : `▶ ${transition.round !== combat.round ? `Round ${transition.round} — ` : ''}Tour de ${nextActor?.name || '—'}` }, ...effectLogs, ...(before.log || [])].slice(0, 300) };
   const combatActions=stateAfter.extensions?.v5?.combatActions;

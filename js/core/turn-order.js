@@ -8,7 +8,12 @@ import { getReferenceCatalogue } from './reference-catalog.js';
 function vigilanceScore(participant) {
   const perceptionId = getReferenceCatalogue().skills.find(row => row.nom === 'Perception')?.id;
   const skill = (participant.skills || []).find(row => row?.id === perceptionId && row.status !== 'unresolved');
-  return Number.isSafeInteger(skill?.total) && skill.total >= 0 ? skill.total : Number.isSafeInteger(participant.caracs?.I) && participant.caracs.I >= 0 ? participant.caracs.I : null;
+  if (Number.isSafeInteger(skill?.total) && skill.total >= 0) return skill.total;
+  // Sans Perception : la caractéristique d'Initiative retenue pour ce combattant — celle saisie dans le tableau
+  // (extensions.v5.combatInitiative.characteristic) prime sur la fiche quand le MJ l'a retapée.
+  const typed = combatInitiativeOf(participant)?.characteristic;
+  if (Number.isSafeInteger(typed) && typed >= 0) return typed;
+  return Number.isSafeInteger(participant.caracs?.I) && participant.caracs.I >= 0 ? participant.caracs.I : null;
 }
 
 export const ORDER_MODES = Object.freeze({ AUTOMATIC: 'automatic', MANUAL: 'manual' });

@@ -41,9 +41,13 @@ const reachRank = value => {
   if (['long', 'longue'].includes(key)) return 1;
   if (['treslong', 'treslongue', 'verylong'].includes(key)) return 2;
   if (['massive', 'considerable'].includes(key)) return 3;
-  if (['trescourte', 'veryshort', 'courte', 'short', 'personnelle', 'personal', 'moyen', 'moyenne', 'average'].includes(key)) return 0;
+  // « Personnel » (masculin, valeur imprimée du catalogue) = « Personnelle » : même rang 0, aucune valeur inventée.
+  if (['trescourte', 'veryshort', 'courte', 'short', 'personnel', 'personnelle', 'personal', 'moyen', 'moyenne', 'average'].includes(key)) return 0;
   return null;
 };
+
+/** Rang d'allonge connu (0-3), ou null si inconnu (« Variable », vide…) : le MJ tranche alors via le sélecteur d'allonge. */
+export const v5ReachRank = reachRank;
 
 const source = (id, label) => ({ id, label });
 

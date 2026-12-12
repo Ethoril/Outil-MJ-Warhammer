@@ -1,4 +1,5 @@
 import {participantCamp} from './encounters.js';
+import {creaturePrayerBase} from './creature-magic-traits.js';
 /** Adaptateur du domaine divin : contrats canoniques, sources actuelles et commandes du Store. */
 import registry from '../data/v5-divine-contracts.json' with {type:'json'};
 import {getReferenceCatalogue} from './reference-catalog.js';
@@ -9,7 +10,7 @@ import {uid,normalizeAction} from './models.js';
 import {resolveDivineAccess,createDivineAccessGrant,revokeDivineAccessGrant,consumeDivineAccessGrant,emptyDivineAccess,wrathAccessRules,validateDivineAccessSuspensions,readDivineRejections,readDivineSin} from './v5-divine-access.js';
 import {v5ResourceIdentity,getV5Fortune,refreshV5Fortune,getV5Fate,spendV5Temporary} from './v5-resources.js';
 import {advanceGameClock,readCombatPosition,defaultFirstMorningAt} from './v5-game-time.js';
-import {validatePrayerSLCaps,getPrayerSLModifiers,applyPrayerSLCaps,wrathRoundRules,validateWrathRounds,wrathPrayerBan,wrathForcedPrayerGate,wrathTurnPosition,wrathActionSpent} from './v5-divine-prayer-caps.js';
+import {validatePrayerSLCaps,getPrayerSLModifiers,applyPrayerSLCaps,wrathRoundRules,validateWrathRounds,wrathPrayerBan,wrathForcedPrayerGate,wrathTurnPosition,wrathActionSpent,wrathPrayerIncapacity,wrathRoundsInScope} from './v5-divine-prayer-caps.js';
 import {acquireV5Conditions,isV5ConditionImmune,assertDivineWrathConditionsKept,hasDivineWrathLock} from './v5-effects.js';
 import {removeFromCombat} from './turn-order.js';
 import {effectHandler} from './v5-divine-effect-handlers.js';
@@ -39,6 +40,8 @@ export function getDivineContract(id){const contract=entries().find(row=>row.id=
 const parts=state=>state?.combat?.participants || [];
 const stateFingerprint=state=>JSON.stringify({combat:state.combat,activeScene:state.activeScene||null,reserve:state.reserve||[],persistentCharacters:state.persistentCharacters||[],suspendedScenes:state.suspendedScenes||[],gameClock:state.extensions?.v5?.gameClock||null,divineAccess:state.extensions?.v5?.divineAccess||emptyDivineAccess(),divineExecutions:state.extensions?.v5?.divineExecutions||[]});
 const divineAccessState=state=>state.extensions?.v5?.divineAccess||emptyDivineAccess();
+// Décision MJ 11/12/2026 : un PNJ autorisé par une dérogation DIV-02 active prie à Sociabilité+10, comme une créature Béni/Miracles.
+const derogationDivineActive=(state,actor)=>getStoreDivineAccessGrants(state,actor?.id).some(row=>row.status==='active');
 function divineSubjectKey(state,actor){return v5ResourceIdentity(state,actor)|| (actor?.extensions?.v5?.divineSubjectId?'divine-local:'+actor.extensions.v5.divineSubjectId:'instance:'+actor?.id);}
 function storeActor(state,actorId){return parts(state).find(row=>row.id===actorId&&row.zone==='active')||null;}
 const prayerCaps=participant=>(participant?.extensions?.v5?.divineEffects||[]).filter(row=>row?.type==='prayer-sl-cap');
@@ -292,7 +295,7 @@ function prepareWrathRound(state,actor,row,input,wrath,prayer){
   anchor={sceneId:current.sceneId??'',round:current.round};
  }else{
   anchor=input.wrathRoundAnchor;
-  if(!anchor||typeof anchor.sceneId!=='string'||!anchor.sceneId.trim()||!Number.isSafeInteger(anchor.round)||anchor.round<1)return refuse('Hors combat : indiquez une scène et un Round d’ancrage explicites.','wrathRoundAnchor');
+  if(!anchor||typeof anchor.sceneId!=='string'||(anchor.sceneId!==''&&!anchor.sceneId.trim())||!Number.isSafeInteger(anchor.round)||anchor.round<1)return refuse('Hors combat : indiquez une scène et un Round d’ancrage explicites.','wrathRoundAnchor');
   anchor={sceneId:anchor.sceneId,round:anchor.round};
  }
  if(subjectRows(state).some(({row})=>(row.extensions?.v5?.divineEffects||[]).some(layer=>layer.originExecutionId===input.executionId)))return refuse('Cette occurrence du Courroux est déjà appliquée.','executionId');
@@ -316,6 +319,8 @@ function prepareWrathSkills(state,actor,row,input,wrath){
  if(!Array.isArray(ids)||!ids.length||!rule.multiple&&ids.length!==1||ids.some(id=>typeof id!=='string'||!id.trim())||new Set(ids).size!==ids.length)return blocked(rule.multiple?'Choisissez au moins une compétence de cette fiche.':'Choisissez exactement une compétence de cette fiche.','wrathSkillIds');
  const skills=[];
  for(const id of ids){
+  // Béni/Miracles (ou dérogation DIV-02 active, décision MJ 11/12/2026) sans compétence Prière sur la fiche : la Prière (base Sociabilité+10) est sanctionnable.
+  if(!((actor.skills||[]).some(skill=>skill.id===id))&&id==='skill-50_72_69_e8_72_65-base'&&creaturePrayerBase(actor,{derogation:derogationDivineActive(state,actor)})!==null){skills.push({id,name:'Prière'});continue;}
   const matches=(actor.skills||[]).filter(skill=>skill.id===id),skill=matches[0],name=text(skill?.name||skill?.nom);
   if(matches.length!==1||skill.status!=='resolved'||!name||/[.$#\[\]\/]/.test(name))return blocked('Compétence inconnue, ambiguë ou non résolue : '+id,'wrathSkillIds');
   skills.push({id,name});
@@ -413,7 +418,7 @@ const rejectionTalentIds=new Set(registry.contracts.flatMap(row=>[row.requiredTa
 const talentOfCult=(row,cult)=>rejectionTalentIds.has(row.id)&&['talent-bless','talent-invoke'].some(id=>row.id===id||registry.contracts.some(c=>c.requiredTalent?.id===id&&c.requiredTalent.catalogueTalentId===row.id))&&foldCult(row.specialization||row.specialty)===foldCult(cult);
 function prepareWrathRejection(state,actor,row,input,wrath,cult){const permanent=row.id==='wrath:146-150',blocked=(error,field)=>({...failure('requires-input',error,[{field,label:error}]),wrathTableResult:clone(row),wrathRejectionPreview:{cult,permanent}}),checked=readDivineRejections(actor);if(!checked.ok)return blocked('Rejets divins de la fiche à vérifier.','actor.extensions.v5.divineRejections');if(checked.records.some(record=>foldCult(record.cult)===foldCult(cult)&&(record.kind==='permanent'||!permanent&&record.stage<2)))return blocked('Un rejet du même culte est déjà actif : articulation des occurrences à arbitrer.','divineRejections');
  const record={id:'wrath-rejection:'+input.executionId,ruleVersion:1,originExecutionId:input.executionId,resultId:row.id,subjectKey:prayerSubjectKey(state,actor),cult,source:clone(row.source),kind:permanent?'permanent':'temporary',stage:0,penanceIds:[],wrathProof:{roll:wrath.roll,modifiedRoll:wrath.modifiedRoll,sinAtTest:wrath.sinAtTest,resultId:row.id}};
- if(permanent){if(input.wrathRejectionConfirmed!==true)return blocked('Confirmez la perte définitive des talents du culte et de toutes les avances Prière.','wrathRejectionConfirmed');const skills=(actor.skills||[]).filter(skill=>skill.status==='resolved'&&(['priere','pray'].includes(foldCult(skill.name))||skill.id==='skill-50_72_69_e8_72_65-base'));if(skills.length!==1)return blocked('Une unique compétence Prière résolue doit être identifiée sur la fiche.','actor.skills');const skill=skills[0],advances=input.wrathPrayAdvances;if(!text(skill.id))return blocked('Identifiant stable de la compétence Prière requis avant sa modification.','actor.skills');if(!Number.isSafeInteger(advances)||advances<0||skill.advances!==undefined&&skill.advances!==advances||!Number.isSafeInteger(skill.total)||skill.total<advances)return blocked('Confirmez les avances Prière connues et un total cohérent ; aucun zéro n’est supposé.','wrathPrayAdvances');if((actor.talents||[]).some(t=>rejectionTalentIds.has(t.id)&&!text(t.specialization||t.specialty)))return blocked('Culte des talents d’accès ambigu : préciser leurs spécialisations avant le retrait.','actor.talents');for(const item of subjectRows(state))if(prayerSubjectKey(state,item.row,item.kind)===prayerSubjectKey(state,actor)&&stableJSON({talents:item.row.talents,skills:item.row.skills})!==stableJSON({talents:actor.talents,skills:actor.skills}))return blocked('Talents ou avances divergents entre copies du personnage.','actor.skills');record.lossConfirmedBy='MJ';record.removedTalents=clone((actor.talents||[]).filter(t=>talentOfCult(t,cult)));record.prayLoss={skillId:skill.id,advances,scoreBefore:skill.total,scoreAfter:skill.total-advances};}
+ if(permanent){if(input.wrathRejectionConfirmed!==true)return blocked('Confirmez la perte définitive des talents du culte et de toutes les avances Prière.','wrathRejectionConfirmed');const skills=(actor.skills||[]).filter(skill=>skill.status==='resolved'&&(['priere','pray'].includes(foldCult(skill.name))||skill.id==='skill-50_72_69_e8_72_65-base'));if(skills.length>1)return blocked('Une unique compétence Prière résolue doit être identifiée sur la fiche.','actor.skills');const skill=skills[0]||null,creatureBase=skill?null:creaturePrayerBase(actor,{derogation:derogationDivineActive(state,actor)});if(!skill&&creatureBase===null)return blocked('Une compétence Prière résolue, le trait Béni/Miracles ou une dérogation DIV-02 active (base Sociabilité+10) est requis pour un rejet définitif.','actor.skills');if(skill){const advances=input.wrathPrayAdvances;if(!text(skill.id))return blocked('Identifiant stable de la compétence Prière requis avant sa modification.','actor.skills');if(!Number.isSafeInteger(advances)||advances<0||skill.advances!==undefined&&skill.advances!==advances||!Number.isSafeInteger(skill.total)||skill.total<advances)return blocked('Confirmez les avances Prière connues et un total cohérent ; aucun zéro n’est supposé.','wrathPrayAdvances');record.prayLoss={skillId:skill.id,advances,scoreBefore:skill.total,scoreAfter:skill.total-advances};}else record.prayLoss={skillId:'creature-prayer-base',advances:0,scoreBefore:creatureBase,scoreAfter:creatureBase};/* créature Béni/Miracles : aucune compétence Prière sur la fiche à débiter */if((actor.talents||[]).some(t=>rejectionTalentIds.has(t.id)&&!text(t.specialization||t.specialty)))return blocked('Culte des talents d’accès ambigu : préciser leurs spécialisations avant le retrait.','actor.talents');for(const item of subjectRows(state))if(prayerSubjectKey(state,item.row,item.kind)===prayerSubjectKey(state,actor)&&stableJSON({talents:item.row.talents,skills:item.row.skills})!==stableJSON({talents:actor.talents,skills:actor.skills}))return blocked('Talents ou avances divergents entre copies du personnage.','actor.skills');record.lossConfirmedBy='MJ';record.removedTalents=clone((actor.talents||[]).filter(t=>talentOfCult(t,cult)));}
  return {ready:true,record,wrathRejectionPreview:{cult,permanent,prayLoss:clone(record.prayLoss||null)}};
 }
 function projectRejection(state,actor,record,{applyLoss=false}={}){const next=clone(state),key=prayerSubjectKey(state,actor);for(const item of subjectRows(next))if(prayerSubjectKey(next,item.row,item.kind)===key){item.row.extensions??={};item.row.extensions.v5??={};item.row.extensions.v5.divineRejections=[...(item.row.extensions.v5.divineRejections||[]).filter(row=>row.id!==record.id),clone(record)];if(applyLoss&&record.kind==='permanent'){item.row.talents=(item.row.talents||[]).filter(row=>!talentOfCult(row,record.cult));item.row.skills=(item.row.skills||[]).map(row=>row.id===record.prayLoss.skillId?{...row,advances:0,total:record.prayLoss.scoreAfter}:row);}}return next;}
@@ -451,7 +456,27 @@ const confiscationAuthority=new Map(),armourKeys=['head','body','rightArm','left
 const confiscationsOf=actor=>{const rows=actor?.extensions?.v5?.divineConfiscations??[];if(!Array.isArray(rows))throw ruleError('Registre de confiscations invalide.');return rows;};
 const inventoryFingerprint=actor=>stableJSON({equipment:actor.equipment||[],actions:actor.actions||[],armor:actor.armor||{},armorLocations:actor.armorLocations||{}});
 function inventoryCopy(actor,{equipment,actions,retainedArmor}){const base=calculateArmor(equipment);for(const key of armourKeys)base[key]+=(retainedArmor[key]||0);const next=rebaseMagicLayers({...clone(actor),equipment:clone(equipment),actions:actions.map(normalizeAction),armorLocations:clone(base)},{armor:base});next.armorLocations=clone(base);return next;}
-function projectConfiscation(state,actor,record,{restore=false}={}){const next=clone(state),key=prayerSubjectKey(state,actor);for(const item of subjectRows(next))if(prayerSubjectKey(next,item.row,item.kind)===key){const existing=confiscationsOf(item.row),selected=restore?(record.items||[]).filter(row=>row.status==='returned'):[],equipment=selected.flatMap(row=>row.equipment?[clone(row.equipment)]:[]),actions=[...(record.unaffectedActions||[]),...selected.flatMap(row=>row.actions||[])];const changed=inventoryCopy(item.row,{equipment,actions,retainedArmor:record.retainedArmor});changed.extensions??={};changed.extensions.v5??={};changed.extensions.v5.divineConfiscations=[...existing.filter(row=>row.id!==record.id),clone(record)];Object.assign(item.row,changed);}return next;}
+function projectConfiscation(state, actor, record, { restoreItemId } = {}) {
+ const next = clone(state), key = prayerSubjectKey(state, actor);
+ const returned = (record.items || []).find(row => row.itemId === restoreItemId && row.status === 'returned');
+ for (const item of subjectRows(next)) if (prayerSubjectKey(next, item.row, item.kind) === key) {
+  const existing = confiscationsOf(item.row);
+  const equipment = returned ? [
+   ...(item.row.equipment || []).filter(row => row.id !== restoreItemId),
+   ...(returned.equipment ? [returned.equipment] : [])
+  ] : [];
+  const actions = returned ? [
+   ...(item.row.actions || []).filter(row => (row.extensions?.fiche?.equipmentId || row.id) !== restoreItemId),
+   ...(returned.actions || [])
+  ] : record.unaffectedActions || [];
+  const changed = inventoryCopy(item.row, { equipment, actions, retainedArmor: record.retainedArmor });
+  changed.extensions ??= {};
+  changed.extensions.v5 ??= {};
+  changed.extensions.v5.divineConfiscations = [...existing.filter(row => row.id !== record.id), clone(record)];
+  Object.assign(item.row, changed);
+ }
+ return next;
+}
 function prepareWrathConfiscation(state,actor,row,input,wrath,cult){
  const choices=spellObjectChoices(actor),ids=choices.map(row=>row.id),selected=input.wrathMagicalItemIds,retained=input.wrathRetainedArmor;
  const blocked=(error,field)=>({...failure('requires-input',error,[{field,label:error}]),wrathTableResult:clone(row),wrathConfiscationPreview:{choices:clone(choices),cult}});
@@ -470,9 +495,10 @@ function restituteForPenance(state,actor,penance,input){
  if(!eligible.length){if(input.restoreItemId||input.confiscationId)throw ruleError('Aucun objet magique encore retenu pour cette pénitence.');return {state};}
  if(!text(input.restoreItemId)||!text(input.confiscationId))throw ruleError('Sélectionnez exactement un objet magique retenu à rendre.');
  const selected=eligible.find(row=>row.record.id===input.confiscationId&&row.item.itemId===input.restoreItemId);if(!selected)throw ruleError('Objet inconnu, non magique ou déjà rendu ; choisir un objet encore retenu.');
- const record=clone(selected.record);if(inventoryFingerprint(actor)!==record.expectedInventory)throw ruleError('L’inventaire a changé depuis la confiscation ou la dernière restitution : arbitrage MJ requis.');
+ const record=clone(selected.record),arbitrate=input.gmArbitration===true;if(!arbitrate&&inventoryFingerprint(actor)!==record.expectedInventory)throw ruleError('L’inventaire a changé depuis la confiscation ou la dernière restitution : arbitrage MJ requis.');
  const item=(record.items||[]).find(row=>row.itemId===selected.item.itemId);item.status='returned';item.returnedByPenanceId=penance.id;
- let next=projectConfiscation(state,actor,record,{restore:true}),updated=penanceSubject(next,actor.id);record.expectedInventory=inventoryFingerprint(updated);next=projectConfiscation(next,updated,record,{restore:true});
+ const restoreOptions = { restoreItemId: selected.item.itemId };
+ let next=projectConfiscation(state,actor,record,restoreOptions),updated=penanceSubject(next,actor.id);record.expectedInventory=inventoryFingerprint(updated);next=projectConfiscation(next,updated,record,restoreOptions);
  confiscationAuthority.set(record.id,{revision:state.localRevision,fingerprint:stateFingerprint(state),record:clone(record)});return {state:next,restitution:{confiscationId:record.id,itemId:item.itemId}};
 }
 function guardConfiscations(before,next){
@@ -1065,7 +1091,17 @@ function calculateWrathRecovery(state,input){
  if(!modifiers.ok)return failure('requires-input','Malus de Prière non résolu.',modifiers.needsInput);
  const fold=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const skills=(actor.skills||[]).filter(row=>['pray','priere'].includes(fold(row.name||row.nom)));
- if(!gmWrath&&(!skills.length||skills.some(row=>row.status!=='resolved'||!Number.isSafeInteger(row.total)||row.total<0||!['soc','fellowship'].includes(fold(row.carac||'Soc')))||new Set(skills.map(row=>row.total)).size!==1||!Number.isSafeInteger(actor.caracs?.Soc)))return failure('requires-input','Prière résolue et Sociabilité courante requises.',[{field:'actor.skills',label:'Score de Prière résolu'}]);
+ // Béni/Miracles sans compétence Prière sur la fiche : la créature prie à Sociabilité+10 (V5 pp.356/359, creaturePrayerBase) ; même base pour un PNJ
+ // avec dérogation DIV-02 active (décision MJ 11/12/2026).
+ const creatureBase=creaturePrayerBase(actor,{derogation:derogationDivineActive(state,actor)});
+ let prayerScore=null;
+ if(!gmWrath){
+  if(!skills.length){
+   if(creatureBase===null||!Number.isSafeInteger(actor.caracs?.Soc))return failure('requires-input','Compétence Prière résolue, trait Béni/Miracles ou dérogation DIV-02 active requis, avec Sociabilité courante.',[{field:'actor.skills',label:'Score de Prière résolu ou base de créature'}]);
+   prayerScore=creatureBase;
+  }else if(skills.some(row=>row.status!=='resolved'||!Number.isSafeInteger(row.total)||row.total<0||!['soc','fellowship'].includes(fold(row.carac||'Soc')))||new Set(skills.map(row=>row.total)).size!==1||!Number.isSafeInteger(actor.caracs?.Soc))return failure('requires-input','Prière résolue et Sociabilité courante requises.',[{field:'actor.skills',label:'Score de Prière résolu'}]);
+  else prayerScore=effectiveSkillScore(actor,skills[0].total,'Soc');
+ }
  const testContext=resolveV5ConditionTestContext(actor,{characteristic:'Soc',isAction:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,skill:'Prière',skillId:'skill-50_72_69_e8_72_65-base',talentContext:input.conditionContext,conditionPenaltyMode:input.conditionContext?.conditionPenaltyMode,conditionPenaltyReason:input.conditionContext?.conditionPenaltyReason});
  if(!testContext.ready)return failure('requires-input',testContext.needsInput.some(row=>/^sequela/.test(row.field||''))?'Précisez le contexte des États ou la circonstance de séquelle.':'Précisez le contexte des États.',testContext.needsInput.concat(testContext.restrictions.map(label=>({field:'conditionContext',label}))));
  const relicRead=readDivineRelics(actor,lock.cult);if(!relicRead.ok)return failure('requires-input',relicRead.error,[{field:'actor.extensions.v5.divineRelics',label:'Reliques valides, une par dieu'}]);
@@ -1078,7 +1114,7 @@ function calculateWrathRecovery(state,input){
  if(!gmWrath&&sheetPrayerModifiers===null)return failure('requires-input','Modificateur de Test de Prière invalide sur la fiche.',[{field:'actor.extensions.v5.testModifiers',label:'DR entiers issus des couches actives'}]);
  const prayerSheetModifiers=[...(sheetPrayerModifiers||[]),...new Map([...magicSkillModifiers(actor,'Prière'),...magicSkillModifiers(actor,'Pray')].filter(row=>row.id.startsWith('miscast:')).map(row=>[row.id,row])).values()];
  if(!gmWrath)try{
-  const preview=previewV5Test({score:Math.max(0,effectiveSkillScore(actor,skills[0].total,'Soc')+(testContext.scoreDelta||0)),roll:normalizeV5Roll(input.roll),kind:'test',
+  const preview=previewV5Test({score:Math.max(0,(prayerScore??0)+(testContext.scoreDelta||0)),roll:normalizeV5Roll(input.roll),kind:'test',
    ...withV5TestTalents(actor,testContext,{slModifiers:[{id:rule.id+':recovery',label:'Prière de récupération',amount:rule.recovery.difficulty},...testContext.slModifiers,...modifiers.modifiers,...prayerSheetModifiers,...(relic&&!gmWrath?[{id:'relic:'+relic.id,label:'Relique : '+relic.label,amount:relic.prayerSL}]:[])],advantageSources:testContext.advantageSources,disadvantageSources:testContext.disadvantageSources})});
   options=preview.options;
   if(preview.choiceRequired&&!input.testOptionId)return {...failure('requires-input','Choisissez le jet de Prière.',[{field:'testOptionId',label:'Choix du jet de Prière'}]),testOptions:options};
@@ -1111,9 +1147,10 @@ function calculateWrathRecovery(state,input){
  if(wrath.triggered&&!wrath.avoided){
   wrath.roll=input.wrathRoll;wrath.modifiedRoll=input.wrathRoll+10*sin-reduction;if(relic){wrath.rawRoll=input.wrathRoll;wrath.relic={id:relic.id,label:relic.label,wrathReduction:reduction,prayerSL:relic.prayerSL};}
   const row=registry.wrathTable.find(row=>wrath.modifiedRoll>=row.min&&(row.max===null||wrath.modifiedRoll<=row.max));wrath.resultId=row.id;
-  if(gmWrath&&['wrath:6-10','wrath:11-15'].includes(row.id))return {...failure('blocked','Cette ligne dépend d’un vrai Test de Prière : à jouer à la main, hors de cette commande.'),test,wrath};
+  const manualRow=gmWrath&&['wrath:6-10','wrath:11-15'].includes(row.id);if(manualRow&&input.absolution?.dailyWrathId===undefined)return {...failure('blocked','Cette ligne dépend d’un vrai Test de Prière : à jouer à la main, hors de cette commande.'),test,wrath};
   const stateRule=wrathStateRule(row.id),conditionRule=wrathConditionRule(row.id),damageRule=wrathDamageRule(row.id);
-  if(stateRule||conditionRule||damageRule){
+  if(manualRow){wrath.manualPlay={resultId:row.id,reminder:'Ligne '+row.id.replace('wrath:','')+' dépendant d’un vrai Test de Prière : à jouer à la main.'};wrathDetails={source:clone(row.source),resolvedBy:'MJ',manualPlay:clone(wrath.manualPlay)};}
+  else if(stateRule||conditionRule||damageRule){
    const projected=stateRule?projectWrathStates(changed,stateRule,input.executionId,state.combat?.round,lock.cult)
     :conditionRule?projectWrathConditions(changed,conditionRule,input.executionId,sin):projectWrathDamage(changed,damageRule,input,input.executionId,sin,state.combat?.round);
    if(!projected.ok)return {...failure('requires-input',projected.error||'Acquisition à préciser.',projected.needsInput),test,wrath,...(damageRule?{wrathDamagePreview:projected.preview}:{})};
@@ -1163,7 +1200,7 @@ function calculateWrathRecovery(state,input){
  if(gmWrath&&input.absolution.dailyWrathId!==undefined){const record=dailyWrathsOf(parts(next)[index]).find(row=>row.id===input.absolution.dailyWrathId),updated={...clone(record),resolvedDays:record.resolvedDays+1};attestDailyWrath(state,updated);Object.assign(next,projectDailyWrath(next,parts(next)[index],updated));absolutionReceipt.dailyWrathId=updated.id;}
  const receipt={...(absolutionReceipt?{absolution:absolutionReceipt}:{}),executionId:input.executionId,actorId:actor.id,stateId:condition?.id||null,forcedPrayer:Boolean(forcedLayer),originExecutionId:lock.executionId,ruleId:rule.id,source:clone(rule.source),test:clone(test),difficulty:rule.recovery.difficulty,removedCount,wrath,wrathDetails};
  next.extensions??={};next.extensions.v5??={};next.extensions.v5.divineWrathRecoveries=[...(next.extensions.v5.divineWrathRecoveries||[]),clone(receipt)].slice(-300);
- next.log=[{id:input.executionId+':log',kind:'effect',actorId:actor.id,text:gmWrath?`${actor.name} · Courroux décidé par le MJ : ${input.absolution.reason.trim()}${wrath.triggered?' · Courroux '+wrath.resultId:''}`:abs?`${actor.name} · ${input.absolution.kind==='altdorf'?'Pénitence d’Altdorf':'Absolution'} : Prière ${test.success?'réussie':'ratée'}, ${test.sl} DR, ${absolutionReceipt.removed} Péché(s) retiré(s)${absolutionReceipt.fatigued?' · Exténué à rappeler au premier jour de l’aventure suivante':''}${wrath.triggered?' · Courroux '+wrath.resultId:''}`:`${actor.name} · Récupération du Courroux : Prière ${test.success?'réussie':'ratée'}, ${test.sl} DR, ${removedCount} État(s) retiré(s)${wrath.triggered?' · nouveau Courroux '+wrath.resultId:''}`,detail:clone(receipt)},...(next.log||[])].slice(0,300);
+ next.log=[{id:input.executionId+':log',kind:'effect',actorId:actor.id,text:gmWrath?`${actor.name} · Courroux décidé par le MJ : ${input.absolution.reason.trim()}${wrath.triggered?' · Courroux '+wrath.resultId+(wrath.manualPlay?' · à jouer à la main':''):''}`:abs?`${actor.name} · ${input.absolution.kind==='altdorf'?'Pénitence d’Altdorf':'Absolution'} : Prière ${test.success?'réussie':'ratée'}, ${test.sl} DR, ${absolutionReceipt.removed} Péché(s) retiré(s)${absolutionReceipt.fatigued?' · Exténué à rappeler au premier jour de l’aventure suivante':''}${wrath.triggered?' · Courroux '+wrath.resultId:''}`:`${actor.name} · Récupération du Courroux : Prière ${test.success?'réussie':'ratée'}, ${test.sl} DR, ${removedCount} État(s) retiré(s)${wrath.triggered?' · nouveau Courroux '+wrath.resultId:''}`,detail:clone(receipt)},...(next.log||[])].slice(0,300);
  return {ready:true,status:'ready',test:clone(test),testOptions:options,difficulty:rule.recovery.difficulty,removedCount,wrath,wrathDamagePreview,wrathSkillPreview,wrathAlliesPreview,wrathSummonPreview,wrathAccessPreview,source:clone(rule.source),input:clone(input),executionId:input.executionId,receipt,state:next};
 }
 const absolutionInput=input=>{const{kind,cult,count,reason,pilgrimageConfirmed,dailyWrathId,absolution,...rest}=clone(input);if(absolution)return {...rest,absolution};return {...rest,absolution:{kind,cult,...(dailyWrathId!==undefined?{dailyWrathId}:{}),...(count!==undefined?{count}:{}),...(reason!==undefined?{reason}:{}),...(pilgrimageConfirmed!==undefined?{pilgrimageConfirmed}:{})}};};
@@ -1476,9 +1513,16 @@ export function finalizeDivineState(before,next){
  if(!oldRoundCheck.ok||!newRoundCheck.ok)throw ruleError('Sanction du Courroux en Rounds invalide ou divergente.');
  let roundPhases=[];
  const fromClock=before.extensions?.v5?.gameClock,toClock=next.extensions?.v5?.gameClock;
- const sceneChanged=readCombatPosition(before).sceneId!==readCombatPosition(next).sceneId;
- if([...oldRoundCheck.groups.values()].some(rows=>rows[0].layers.length)){
-  if(!sceneChanged&&stableJSON(readCombatPosition(next))!==stableJSON(toClock?.combat))throw ruleError('Courroux : Round et horloge doivent rester concordants.');
+ const posBefore=readCombatPosition(before),posNext=readCombatPosition(next);
+ const sceneChanged=posBefore.sceneId!==posNext.sceneId;
+ // Une sanction en Rounds ne lie que le flux de Rounds de sa scène d'ancrage : hors de ce flux
+ // (fin ou reprise du combat, autre scène, nouvelle rencontre), elle est ignorée au lieu de
+ // bloquer la commande. Hors flux, seul le repère scène/Round/turnIndex compte, pas l'acteur courant.
+ const flowKey=position=>stableJSON({sceneId:position.sceneId,round:position.round,turnIndex:position.turnIndex});
+ const liveLayers=[...oldRoundCheck.groups.values()].flatMap(rows=>rows[0].layers).filter(layer=>(posBefore.sceneId??'')===layer.roundAnchor.sceneId&&posBefore.round>=1);
+ const flowOngoing=!sceneChanged&&posBefore.round>=1&&posNext.round>=1;
+ if(liveLayers.length&&flowOngoing){
+  if(flowKey(posNext)!==flowKey(toClock?.combat))throw ruleError('Courroux : Round et horloge doivent rester concordants.');
   if(stableJSON(fromClock)!==stableJSON(toClock)){
    let replay;try{replay=advanceGameClock(fromClock,JSON.parse(toClock.lastEvent.payloadFingerprint));}catch{}
    if(!replay?.ok||replay.status!=='applied'||stableJSON(replay.clock)!==stableJSON(toClock))throw ruleError('Courroux : transition temporelle non attestée.');
@@ -1488,6 +1532,7 @@ export function finalizeDivineState(before,next){
  for(const [key,rows]of oldRoundCheck.groups){
   const candidates=newRoundCheck.groups.get(key);if(!candidates)continue;
   for(const layer of rows[0].layers){
+   if(!liveLayers.some(row=>row.id===layer.id)||!flowOngoing)continue;
    const current=candidates[0].layers.find(row=>row.id===layer.id);
    const expired=roundPhases.some(p=>p.phase==='endOfRound'&&p.moment==='afterEffects'&&(p.sceneId??'')===layer.roundAnchor.sceneId&&p.round===layer.roundDeadline);
    if(current?stableJSON(current)!==stableJSON(layer):!expired)throw ruleError('Courroux : la sanction exige une vraie expiration de Rounds.');
@@ -1501,8 +1546,10 @@ export function finalizeDivineState(before,next){
  }
  for(const actor of parts(before)){
   const forced=wrathForcedPrayerGate(before,actor.id,{endingTurn:true});
-  if(forced&&!sceneChanged&&before.combat?.currentActorId===actor.id&&next.combat?.currentActorId!==actor.id)throw ruleError(forced.error);
-  const layers=validateWrathRounds(actor).layers||[];if(!layers.some(row=>row.mode==='forced'))continue;
+  if(forced&&flowOngoing&&before.combat?.currentActorId===actor.id&&next.combat?.currentActorId!==actor.id
+   &&parts(next).some(row=>row.id===actor.id))throw ruleError(forced.error);
+  const layers=wrathRoundsInScope(before,validateWrathRounds(actor).layers);if(!layers.some(row=>row.mode==='forced'))continue;
+  if(wrathPrayerIncapacity(actor,layers))continue;/* Prière impossible : aucune Action de Prière exigible, les autres Actions passent. */
   const oldIds=new Set((before.extensions?.v5?.standardTurnActions||[]).map(row=>row.actionId));
   const additions=(next.extensions?.v5?.standardTurnActions||[]).filter(row=>row.actorId===actor.id&&!oldIds.has(row.actionId));
   if(additions.length){

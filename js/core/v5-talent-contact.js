@@ -17,12 +17,17 @@ export function previewContactActivation(n,test,opposed){
  }
  return{plan,changes,unresolved,reminders};
 }
+const foldReachLabel=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+// Normalisation vers les rangs d’allonge existants uniquement (« Variable » et vide restent inconnus : repli sur le sélecteur MJ).
+export const V5_WEAPON_REACH_OPTIONS = Object.freeze(['Personnel', 'Très courte', 'Courte', 'Moyenne', 'Longue', 'Très longue', 'Massive']);
+const CONTACT_REACH_RANKS={personnel:'Personnel',personnelle:'Personnel',personal:'Personnel',courte:'Courte',short:'Courte',trescourte:'Très courte',veryshort:'Très courte',moyenne:'Moyenne',moyen:'Moyenne',average:'Moyenne',longue:'Longue',long:'Longue',treslongue:'Très longue',verylong:'Très longue',massive:'Massive',considerable:'Massive'};
+export const normalizeContactReach=value=>CONTACT_REACH_RANKS[foldReachLabel(value)]??null;
 export function contactWeapon(n,subject,action,settings){
  if(!(subject.states||[]).some(s=>s.key==='in-fighter-contact'&&s.opponentId===(subject.id===n.actor.id?n.target?.id:n.actor.id)&&activeSource(s)))return{action,plans:[],unresolved:[]};
- const owned=subject.equipment?.find(s=>s.id===action.extensions?.fiche?.equipmentId),reach=owned?.reach??action.extensions?.v5?.weaponReach??settings.context?.weaponReach;
- if(!['Personnel','Courte','Moyenne','Longue','Très longue','Massive','Personal','Short','Average','Long','Very Long','Massive'].includes(reach))return{action,plans:[],unresolved:['Combat au contact : allonge de l’arme requise.']};
+ const owned=subject.equipment?.find(s=>s.id===action.extensions?.fiche?.equipmentId),reach=normalizeContactReach(owned?.reach)??normalizeContactReach(action.extensions?.v5?.weaponReach)??normalizeContactReach(settings.context?.weaponReach);
+ if(reach===null)return{action,plans:[],unresolved:['Combat au contact : allonge de l’arme requise.']};
  const origins=subject.states.filter(s=>s.key==='in-fighter-contact'&&activeSource(s)).map(s=>s.source),plans=[{proposals:[{origins}]}];
- if(['Personnel','Courte','Personal','Short'].includes(reach))return{action,plans,unresolved:[]};
+ if(['Personnel','Très courte','Courte'].includes(reach))return{action,plans,unresolved:[]};
  const item=getReferenceCatalogue().items.find(s=>s.id==='weapon-armes-corps-a-corps-base-arme-improvisee');
  return{action:{...action,contactImprovised:true,sourceQualities:item.keywords||[],damage:item.damage,damageFormula:item.damageFormula,qualities:item.keywords||[]},plans,unresolved:[]};
 }

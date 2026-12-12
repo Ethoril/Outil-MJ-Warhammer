@@ -158,7 +158,7 @@ import { deriveReminders, pendingReminders, resolveReminder } from './reminders.
 import { createScene, createIntention, createSceneEvent, createSceneClock, proposeSceneEvent, newlyProposedSceneEvents, resolveSceneEvent, applySceneEvent, advanceSceneClock } from './scene-events.js';
 import { sharedState, sameSharedState } from './sync-protocol.js';
 import { applyFicheSync as applyFicheSyncToDraft, planMountSync } from './fiche-sync.js';
-import { planFicheWriteback, applyWritebackSuccess, applyConflictChoice, rememberAftermathOwners } from './fiche-writeback.js';
+import { planFicheWriteback, applyWritebackSuccess, applyConflictChoice, applyUndoDismissed, rememberAftermathOwners } from './fiche-writeback.js';
 import { convertLegacyV4Profile } from './v5-legacy-conversion.js';
 import { planMountedFall, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { declaredMountOf, linkDeclaredMounts, mountProfileId, buildMountProfile, planMountToggle, applyMountToggle, mountAbsentOf, linkedMountOf } from './mounts.js';
@@ -1334,6 +1334,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     const scene = draft.activeScene || {}, v5 = { ...(scene.extensions?.v5 || {}) };
     const resolution = draft.extensions?.v5?.combatInitiativeInitialized === true ? draft.extensions.v5.combatInitiativeResolution : null;
     if (resolution) v5.combatInitiativeResolution = cloneValue(resolution); else delete v5.combatInitiativeResolution;
+    // Le tour avancé est rangé dans la scène : il ne doit pas décaler une autre scène au même Round.
+    const advancedTurn = draft.extensions?.v5?.advancedTurn;
+    if (advancedTurn) v5.advancedTurn = cloneValue(advancedTurn); else delete v5.advancedTurn;
     return { ...(scene.extensions || {}), v5 };
   }
 
@@ -1532,7 +1535,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   const AFTERMATH_DAY_SECONDS = 86400;
   const withAftermathAnchor = (state, syncedSeconds) => ({ ...state, extensions: { ...(state.extensions || {}), v5: { ...(state.extensions?.v5 || {}), aftermathClockSync: { syncedSeconds } } } });
   /** Un seul temps (C39) : le calendrier de convalescence suit l'horloge de campagne par jours entiers ; la fraction de jour est reportée (ancre `aftermathClockSync`). */
-  function syncAftermathToClock(state, { fromSeconds, toSeconds, dailyTests = [], operationId }) {
+  function syncAftermathToClock(state, { fromSeconds, toSeconds, dailyTests = [], operationId, conditionContext = {}, conditionContexts = {} }) {
     const stored = state.extensions?.v5?.aftermathRegister;
     if (stored == null) return { ok: true, state };
     const register = validateAftermathState(stored);
@@ -1548,7 +1551,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     }
     const outcome = advanceAftermathCalendar(register, { operationId, expectedRevision: register.revision, days, dailyTests, enduranceScores, absentParticipantIds: absentAftermathSubjects(register, participants),
       // Q6 T6 (CA12) : même Test que l'écran de convalescence, modificateurs communs du patient compris.
-      testers: Object.fromEntries(participants.map(row => [row.id, row])) });
+      testers: Object.fromEntries(participants.map(row => [row.id, row])), conditionContext, conditionContexts });
     if (outcome.receipt.status !== 'applied') {
       const required = outcome.receipt.reason === 'daily-tests-required';
       // CA8 : un État ou une séquelle du patient exige une précision (« séquelle » quand c'en est une, T10) ; la réponse se donne dans
@@ -2018,6 +2021,15 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         return next;
       }, { externalBoundary: { reason: 'fiche-writeback-conflict', charId } });
     },
+    /** Annulation clôturée sans envoi par le MJ (« Garder la fiche » sur tous les champs en conflit, audit 2.7). */
+    applyFicheWritebackUndoDismissed(charId, undoOf) {
+      if (!canMutate()) return false;
+      return api.executeCommand('fiche-writeback-undo-dismissed', draft => {
+        const next = applyUndoDismissed(draft, charId, undoOf);
+        next.log = [{ id: uid(), ts: Date.now(), kind: 'management', text: `Annulation de la fiche ${charId} clôturée sans envoi : la fiche garde ses valeurs (opération ${undoOf}).` }, ...(next.log || [])].slice(0, 300);
+        return next;
+      }, { externalBoundary: { reason: 'fiche-writeback-undo-dismissed', charId } });
+    },
     removeProfile(id) {
       if (!canMutate()) return false;
       if (!reserve.has(id)) return;
@@ -2158,7 +2170,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           const draft = initial;
           let participants = (draft.combat?.participants || []).map(item => item.id === id ? momentumAfterChange(item, assertMiscastConditionsKept(item, { ...item, ...capturedPatch, ...pickBaseLayers(item, capturedPatch) })) : item);
           if (capturedPatch.zone === 'bench') participants = withoutEngagements({ participants: dismountLinkedRiders(participants.map(item => item.id === id ? clearMountedRelation(item) : item), id) }, id).participants;
-          return { ...draft, combat: { ...draft.combat, participants } };
+          // L’acteur courant envoyé au banc rend la main à l’actif suivant.
+          let currentActorId = draft.combat?.currentActorId;
+          if (capturedPatch.zone === 'bench' && currentActorId === id) currentActorId = removeFromCombat({ participants, order: draft.combat?.order || [], currentActorId, participantId: id }).currentActorId;
+          return { ...draft, combat: { ...draft.combat, participants, currentActorId } };
         });
       }
       assertEditRevision(expectedLocalRevision, localRevision);
@@ -2173,6 +2188,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           markDirty(`combat/participants/${key}`, linkedRider);
         });
         unlinkEngagementsInMap(combat.participants, id, markDirty, p);
+      }
+      // L’acteur courant envoyé au banc rend la main à l’actif suivant.
+      if (patch.zone === 'bench' && combat.currentActorId === id) {
+        combat.currentActorId = removeFromCombat({ participants: Array.from(combat.participants.values()), order: combat.order, currentActorId: combat.currentActorId, participantId: id }).currentActorId;
       }
       markDirty(`combat/participants/${id}`, p);
       save();
@@ -2306,7 +2325,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           if (draft.localRevision !== localBaseRevision) throw resultError({ ok: false, status: 'stale', receipt: null, clock });
           const progressed = stageCampaignProgress(draft, clock, advanced, seconds);
           if (!progressed.ok) throw resultError({ ok: false, status: 'requires-input', receipt: null, clock, processedSubjects: [], needsInput: progressed.needsInput });
-          const aftermath = syncAftermathToClock(progressed.state, { fromSeconds: clock.campaignSeconds, toSeconds: advanced.clock.campaignSeconds, dailyTests: input.dailyTests, operationId: `clock-aftermath:${eventId}` });
+          const aftermath = syncAftermathToClock(progressed.state, { fromSeconds: clock.campaignSeconds, toSeconds: advanced.clock.campaignSeconds, dailyTests: input.dailyTests, operationId: `clock-aftermath:${eventId}`, conditionContext: input.conditionContext || {}, conditionContexts: input.conditionContexts || {} });
           if (!aftermath.ok) throw resultError({ ok: false, status: 'requires-input', receipt: null, clock, processedSubjects: [], needsInput: aftermath.needsInput });
           processedSubjects = progressed.processedSubjects;
           acceptedClock = advanced.clock;
@@ -2918,7 +2937,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         const position = beforeId && target.includes(beforeId) ? target.indexOf(beforeId)
           : (zone === 'active' && beforeId === null && automatic ? initiativeIndex(target, id, participants) : target.length);
         target.splice(position, 0, id);
-        const next={ ...draft, combat: { ...draft.combat, participants, order: [...active, ...bench], orderMode: zone === 'active' && beforeId !== null ? ORDER_MODES.MANUAL : orderMode } };
+        // L’acteur courant envoyé au banc rend la main à l’actif suivant (calcul sur l’ordre d’origine, comme au retrait).
+        let currentActorId = draft.combat?.currentActorId;
+        if (zone === 'bench' && currentActorId === id) currentActorId = removeFromCombat({ participants, order: draft.combat?.order || [], currentActorId, participantId: id }).currentActorId;
+        const next={ ...draft, combat: { ...draft.combat, participants, order: [...active, ...bench], orderMode: zone === 'active' && beforeId !== null ? ORDER_MODES.MANUAL : orderMode, currentActorId } };
         if(zone==='active'&&draft.extensions?.v5?.combatInitiativeInitialized)registerNewV5Participants(draft,next);
         return next;
       });
@@ -2941,6 +2963,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if (beforeId && targetArr.includes(beforeId)) targetArr.splice(targetArr.indexOf(beforeId), 0, id);
       else if (zone === 'active' && beforeId === null && orderMode !== ORDER_MODES.MANUAL) targetArr.splice(initiativeIndex(targetArr, id, Array.from(combat.participants.values())), 0, id);
       else targetArr.push(id);
+      // L’acteur courant envoyé au banc rend la main à l’actif suivant (calcul sur l’ordre d’origine, comme au retrait).
+      if (zone === 'bench' && combat.currentActorId === id) {
+        combat.currentActorId = removeFromCombat({ participants: Array.from(combat.participants.values()), order: combat.order, currentActorId: combat.currentActorId, participantId: id }).currentActorId;
+      }
       combat.order = [...activeOrder, ...benchOrder];
       markDirty(`combat/participants/${id}`, p);
       markDirty('combat/meta', { round: combat.round, currentActorId: combat.currentActorId, order: combat.order, orderMode });
@@ -4412,13 +4438,21 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     },
     suspendActiveScene() {
       if (!activeScene) throw new Error('Aucune scène active');
-      return api.executeCommand('suspend-scene', draft => ({
-        ...closeV5ReactionOpportunities(draft), activeScene: null,
-        extensions: withoutCombatInitiativeResolution(draft.extensions),
-        suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)), extensions: sceneInitiativeProof(draft) })],
-        combat: { ...draft.combat, round: 0, currentActorId: null, order: [], participants: [] },
-        encounters: (draft.encounters || []).map(item => item.id === draft.activeScene.encounterId ? { ...item, status: 'suspended' } : item)
-      }));
+      return api.executeCommand('suspend-scene', draft => {
+        // Les opportunités de réaction fermées et le tour avancé rangé dans la scène priment sur l'enveloppe d'origine.
+        const closed = closeV5ReactionOpportunities(draft);
+        const extensions = withoutCombatInitiativeResolution(closed.extensions);
+        if (extensions.v5 && 'advancedTurn' in extensions.v5) {
+          const { advancedTurn, ...v5SansTourAvance } = extensions.v5;
+          extensions.v5 = v5SansTourAvance;
+        }
+        return {
+          ...closed, activeScene: null, extensions,
+          suspendedScenes: [...(draft.suspendedScenes || []), suspendScene({ ...draft.activeScene, participants: (draft.activeScene.participants || []).map(participant => withMomentum(participant, false)), extensions: sceneInitiativeProof(draft) })],
+          combat: { ...draft.combat, round: 0, currentActorId: null, order: [], participants: [] },
+          encounters: (draft.encounters || []).map(item => item.id === draft.activeScene.encounterId ? { ...item, status: 'suspended' } : item)
+        };
+      });
     },
     /**
      * Ferme une scène dont la rencontre n'existe plus — le seul chemin qui relâche une scène sans
@@ -4459,9 +4493,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const scene = suspendedScenes.find(item => item.id === id);
       if (!scene) throw new Error('Scène suspendue introuvable');
       return api.executeCommand('resume-scene', draft => {
-        const v5={...(draft.extensions?.v5||{})},proof=scene.extensions?.v5?.combatInitiativeResolution;
+        const v5={...(draft.extensions?.v5||{})},proof=scene.extensions?.v5?.combatInitiativeResolution,sceneAdvancedTurn=scene.extensions?.v5?.advancedTurn;
         if(scene.extensions?.v5?.combatScopeId)v5.combatScopeId=scene.extensions.v5.combatScopeId;
         else delete v5.combatScopeId;
+        if(sceneAdvancedTurn)v5.advancedTurn=cloneValue(sceneAdvancedTurn);
+        else delete v5.advancedTurn;
         if(proof){
           v5.combatInitiativeInitialized=true;
           v5.combatInitiativeResolution=proof;

@@ -3,8 +3,19 @@
 
 export const MESSAGES_PORTE = Object.freeze({
   connexion: 'Connectez-vous avec votre compte Google pour ouvrir l’outil.',
-  sdk: 'La connexion au compte n’a pas pu démarrer. Vérifiez le réseau, puis réessayez.'
+  sdk: 'La connexion au compte n’a pas pu démarrer. Vérifiez le réseau, puis réessayez.',
+  hydratation: 'Le compte est connecté, mais sa sauvegarde locale n’a pas pu être lue : l’outil ne s’ouvre pas en lecture seule.'
 });
+
+/**
+ * Décision à la réception de `context:ready` (émis par Store.switchContext) : 'ouvrir' quand le
+ * compte demandé a été lu, 'hydratation-echouee' quand sa lecture a échoué (l’outil ne doit pas
+ * s’ouvrir en lecture seule, audit 2.1), 'ignorer' hors compte.
+ */
+export function decisionPorteContextReady({ contextId, ok } = {}) {
+  if (typeof contextId !== 'string' || !contextId.startsWith('account:')) return 'ignorer';
+  return ok === false ? 'hydratation-echouee' : 'ouvrir';
+}
 
 /**
  * @param {{ loginScreen?: any, appContent?: any, statusEl?: any, loginButton?: any, retryButton?: any,
@@ -30,6 +41,11 @@ export function createPorteConnexion({ loginScreen = null, appContent = null, st
     indisponible() {
       if (ouvert) return;
       montrerEcran(MESSAGES_PORTE.sdk, { reessayer: true });
+    },
+    /** Le compte est authentifié mais sa sauvegarde locale est illisible : l'écran de connexion reste, l'outil ne s'ouvre pas en lecture seule. */
+    hydratationEchouee() {
+      if (ouvert) return;
+      montrerEcran(MESSAGES_PORTE.hydratation, { connexion: false, reessayer: false });
     },
     /** Le compte est lu : l'outil s'affiche. */
     ouvrir() {

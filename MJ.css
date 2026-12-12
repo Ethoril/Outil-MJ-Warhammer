@@ -550,3 +550,7 @@ body:has(dialog.tool-sheet[open]) #toast-container { right: calc(clamp(480px, 50
 .body-intact-control { display: inline-flex; align-items: center; gap: 4px; }
 .workspace-trait-requests { display: grid; gap: 4px; }
 .workspace-trait-request { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Bandeau « Hors-ligne » (#offline-banner, posé en position: fixed par js/core/sync.js, sans bouton fermer) :
+   sa hauteur est réservée en bas de main.wrap pour ne couvrir aucun onglet ni bouton des vues plein écran. */
+body:has(> #offline-banner) main.wrap { padding-bottom: var(--offline-banner-height, 0px) !important; }
