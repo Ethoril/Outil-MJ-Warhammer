@@ -32,11 +32,12 @@ const attaque = (store, defense) => store.previewResolution({
 });
 
 describe('Audit 3.12b — Champion/Riposte bloqués sur une défense CC (sans dégâts d’arme)', () => {
-  test('3.12b — défense CC sans arme : l’aperçu bloque en exigeant les dégâts de l’arme de défense', async () => {
+  test('3.12b — défense CC sans arme : l’aperçu ne bloque plus, la riposte passe à mains nues (BF +0, suite lot l14)', async () => {
     const store = await fixtureChampion();
     const preview = attaque(store, { base: 60, attr: 'CC', roll: 10, v5: { kind: 'melee' } });
-    assert.ok((preview.unresolved || []).some(text => /dégâts de l’arme utilisée en défense requis/.test(String(text))),
-      'blocage attendu quand la défense est la CC nue. unresolved=' + JSON.stringify(preview.unresolved));
+    assert.ok(!(preview.unresolved || []).some(text => /dégâts de l’arme utilisée en défense requis/.test(String(text))),
+      'la défense CC nue ne doit plus bloquer sur les dégâts de l’arme de défense. unresolved=' + JSON.stringify(preview.unresolved));
+    assert.equal(preview.ready, true, 'l’aperçu doit être prêt (riposte à mains nues). unresolved=' + JSON.stringify(preview.unresolved || preview.error));
   });
 
   test('3.12b — une défense avec arme de mêlée (dégâts renseignés) rend l’aperçu prêt : la sortie existe', async () => {

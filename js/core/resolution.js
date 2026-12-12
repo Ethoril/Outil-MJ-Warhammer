@@ -1146,7 +1146,10 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   const riposteDue=talentRiposteDue||championRiposte;
   const riposteReminders=riposteSpent&&!championRiposte&&riposte.proposals.some(row=>row.op==='riposte')?['Riposte : déjà utilisée ce Round (une fois par Round, V5 p.124).']:[];
   if(riposteDue){
-    if(!knownHp(actor)||normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula)unresolved.push('Riposte : Blessures de l’attaquant et dégâts de l’arme utilisée en défense requis.');
+    // Défense sans arme (CC nue) : la riposte se fait à mains nues, comme toute attaque sans arme
+    // (Bagarre, arme « Mains nues » = BF +0), au lieu de bloquer (audit 3.12b).
+    const riposteWeaponDamage=normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula?'BF +0':actionWeaponDamage(normalized.defense);
+    if(!knownHp(actor))unresolved.push('Riposte : Blessures de l’attaquant requises.');
     else {
       const loc=creatureLocationOf(reverseV5Roll(defenderTest.roll),actor,normalized.defense?.v5?.context||{});
       let guard=locationProtection(actor,{location:loc,attackRoll:defenderTest.roll,critical:defenderTest.critical,ranged:false,qualities:normalized.defense.qualities,nature:defenderNature(),manualAp:(normalized.defense?.v5?.context||{}).actorManualAp});
@@ -1157,7 +1160,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       supplementaryTalentPlans.push(riposteBonuses);
       unresolved.push(...riposteBonuses.unresolved.flatMap(p=>p.fields.map(f=>'Riposte : préciser '+f+'.')));
       const riposteBonus=riposteBonuses.proposals.filter(p=>p.op==='modifyDamage').reduce((sum,p)=>sum+p.amount,0)+((target.states||[]).some(s=>s.key==='frenzy'&&sourceActive(s))?1:0);
-      if(guard.ap!==null)defenderDamage={location:loc,protection:guard,...computeDamage({weaponDamage:actionWeaponDamage(normalized.defense),strengthBonus:strengthBonusOf(target?.caracs),damageBonus:riposteBonus,sl:-opposed.netSl,roll:defenderTest.roll,targetToughnessBonus:Math.floor((Number(actor?.caracs?.E)||0)/10),targetArmour:guard.ap,qualities:normalized.defense.qualities,damageMultiplier:normalized.combatPrelude?.small?.defenderMultiplier||1,approvedQualities:normalized.combatPrelude?.small?.defenderApprovedQualities||[]})};
+      if(guard.ap!==null)defenderDamage={location:loc,protection:guard,...computeDamage({weaponDamage:riposteWeaponDamage,strengthBonus:strengthBonusOf(target?.caracs),damageBonus:riposteBonus,sl:-opposed.netSl,roll:defenderTest.roll,targetToughnessBonus:Math.floor((Number(actor?.caracs?.E)||0)/10),targetArmour:guard.ap,qualities:normalized.defense.qualities,damageMultiplier:normalized.combatPrelude?.small?.defenderMultiplier||1,approvedQualities:normalized.combatPrelude?.small?.defenderApprovedQualities||[]})};
     }
   }
   const defenseShield=normalized.defense?.v5?.context?.specialAttack==='shieldsman'?previewTalentReplacement({...normalized,actor:target,target:actor,action:{...normalized.defense,type:'attack'},v5:normalized.defense.v5},{hit:opposed?.winner==='defender',test:defenderTest,opposed:opposed?{...opposed,winner:opposed.winner==='defender'?'attacker':'defender'}:null,damage:defenderDamage,location:defenderDamage?.location,qualityContext:{}}):{plans:[],unresolved:[],changes:[],reminders:[]};

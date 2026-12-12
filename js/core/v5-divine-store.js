@@ -1546,8 +1546,10 @@ export function finalizeDivineState(before,next){
  }
  for(const actor of parts(before)){
   const forced=wrathForcedPrayerGate(before,actor.id,{endingTurn:true});
+  // Le verrou ne bloque que la fin de Tour d'un acteur qui reste en zone active : envoyé au banc
+  // (zone 'bench', comme au retrait), l'acteur rend la main sans Prière forcée (audit 3.5).
   if(forced&&flowOngoing&&before.combat?.currentActorId===actor.id&&next.combat?.currentActorId!==actor.id
-   &&parts(next).some(row=>row.id===actor.id))throw ruleError(forced.error);
+   &&parts(next).some(row=>row.id===actor.id&&(row.zone||'active')==='active'))throw ruleError(forced.error);
   const layers=wrathRoundsInScope(before,validateWrathRounds(actor).layers);if(!layers.some(row=>row.mode==='forced'))continue;
   if(wrathPrayerIncapacity(actor,layers))continue;/* Prière impossible : aucune Action de Prière exigible, les autres Actions passent. */
   const oldIds=new Set((before.extensions?.v5?.standardTurnActions||[]).map(row=>row.actionId));

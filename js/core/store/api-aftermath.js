@@ -11,6 +11,8 @@ import { aftermathSubjects, aftermathOwnership, mutableAftermathSubject, suspend
 
 /** Q6 T6 : le testeur (participant) et les réponses du MJ aux questions d'États de ce Test (CA8, CA12). */
 const aftermathTestOptions = (tester, input) => ({ tester: tester || null, conditionContext: input?.conditionContext || {} });
+/** Saisie manuelle de Résistance : une valeur absente (null/undefined/chaîne vide, envoyée par l'UI pour un champ vide) reste manquante — jamais lue comme 0. */
+const manualEnduranceScore = value => (value === null || value === undefined || String(value).trim() === '' ? null : (Number.isFinite(Number(value)) ? Math.floor(Number(value)) : null));
 /** Sujet soignable par son identifiant : participant du combat en cours ou personnage suivi hors rencontre (`suivi:<id>`). */
 const subjectIn = (draft, id) => (id == null ? null : aftermathSubjects(draft).find(row => row.id === id) || null);
 const healerParticipant = (draft, input) => (input?.externalHealer ? null : subjectIn(draft, input?.healerId));
@@ -339,7 +341,7 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         const suspended = !patient && sequela ? suspendedSubjectOf(draft, sequela.participantId) : null;
         const tester = patient || suspended;
         // Ancien suivi sans sujet lisible : le MJ saisit la Résistance de la fiche papier.
-        const manualScore = Number.isFinite(Number(input.enduranceScore)) ? Math.floor(Number(input.enduranceScore)) : null;
+        const manualScore = manualEnduranceScore(input.enduranceScore);
         const outcome = resolveFractureHealing(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: manualScore ?? (tester ? aftermathEnduranceScore(tester) : null), roll: input.roll ?? null });
         return outcome.receipt?.waived === false ? countAftermathTest(draft, state, outcome, patient || null, input) : outcome;
       });
@@ -369,7 +371,7 @@ export function createAftermathApi({ api, currentEnvelope, absentAftermathSubjec
         const suspended = !patient && sequela ? suspendedSubjectOf(draft, sequela.participantId) : null;
         const tester = patient || suspended;
         // Ancien suivi sans sujet lisible : le MJ saisit la Résistance de la fiche papier.
-        const manualScore = Number.isFinite(Number(input.enduranceScore)) ? Math.floor(Number(input.enduranceScore)) : null;
+        const manualScore = manualEnduranceScore(input.enduranceScore);
         const outcome = recordPostEncounterTest(state, { ...aftermathTestOptions(tester, input), operationId: input.operationId, expectedRevision: input.expectedRevision ?? state.revision, sequelaId: input.sequelaId, enduranceScore: manualScore ?? (tester ? aftermathEnduranceScore(tester) : null), roll: input.roll });
         return countAftermathTest(draft, state, outcome, patient || null, input);
       });

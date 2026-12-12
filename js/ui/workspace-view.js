@@ -3126,16 +3126,18 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // résolution, ou décision de la case « À décider »), à la place des mêlées et de la résolution ; « Fermer » les rend.
     // Les suites de combat (séquelles, convalescence, calendrier) ont quitté l'écran de combat : fin du combat et
     // espace Campagne (CA20).
-    const prayers=divinePanel.render(context.actor,context.participants);
+    // Audit 3.10 : un panneau central ouvert depuis la carte d'un participant (même au banc) porte sur ce participant.
+    const centerActor=state.centerPanel?(context.participants.find(row=>row.id===state.centerPanel.actorId)||context.actor):context.actor;
+    const prayers=divinePanel.render(centerActor,context.participants);
     // Refonte E2b (décision 12) : Courroux déclenché par la prière en cours → case « À décider », jusqu'à l'application.
     const wrath=divinePanel.decision(context.actor);
     if(wrath)renderRequests.push({...wrath,onChoose:()=>{openCenterPanel('prayer');play.center.querySelector('[data-focus-key="divine-wrathRoll"]')?.focus();}});
-    const corruption=corruptionPanel.render(context.actor);
+    const corruption=corruptionPanel.render(centerActor);
     centerPanelsAvailable.clear();
     if(prayers){prayers.dataset.secondaryPanel='prayer';centerPanelsAvailable.add('prayer');}
     let corruptionDetails=null;
     if(corruption){
-      const id=`corruption:${context.actor.id}`;
+      const id=`corruption:${centerActor.id}`;
       corruptionDetails=node('details','workspace-card workspace-secondary-panel');
       corruptionDetails.dataset.secondaryPanel='corruption';
       corruptionDetails.open=true;
@@ -3156,8 +3158,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // Refonte E4b : le formulaire de désengagement (barre d'actions, « Se désengager ») s'ouvre à la place de la résolution.
     const disengageForm=play.track.querySelector(':scope > .workspace-disengage');
     if(disengageForm){center.querySelector(':scope > .workspace-resolution')?.setAttribute('hidden','');center.appendChild(disengageForm);}
-    // Un panneau ouvert pour un autre acteur se referme (il ne revient pas plus tard par surprise).
-    if(state.centerPanel&&state.centerPanel.actorId!==context.actor?.id)state.centerPanel=null;
+    // Un panneau ouvert pour un autre acteur actif se referme (il ne revient pas plus tard par surprise) ;
+    // celui d'un participant hors zone active (au banc) reste accessible depuis sa carte « À décider » (audit 3.10).
+    if(state.centerPanel&&state.centerPanel.actorId!==context.actor?.id&&(context.participants.find(row=>row.id===state.centerPanel.actorId)?.zone||'active')==='active')state.centerPanel=null;
     const wantedPanel=state.centerPanel?state.centerPanel.panel:null;
     const shownPanel=wantedPanel==='prayer'?prayers:wantedPanel==='corruption'?corruptionDetails:null;
     play.grid.classList.toggle('has-center-panel',Boolean(shownPanel));
@@ -3166,7 +3169,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       host.dataset.centerPanel=wantedPanel;
       host.setAttribute('aria-label',wantedPanel==='prayer'?'Prière':'Corruption');
       const head=node('div','workspace-center-panel-head');
-      head.appendChild(node('h3','workspace-rubric',`${wantedPanel==='prayer'?'Prière':'Corruption'} · ${context.actor?.name||''}`));
+      head.appendChild(node('h3','workspace-rubric',`${wantedPanel==='prayer'?'Prière':'Corruption'} · ${centerActor?.name||''}`));
       const close=button('Fermer','workspace-secondary',{'data-focus-key':'center-panel-close'});
       close.addEventListener('click',()=>{state.centerPanel=null;render();});
       head.appendChild(close);
@@ -3553,7 +3556,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       return;
     }
     // Refonte E4b : corruption et jugement dernier s'ouvrent dans la case centrale.
-    if (target.center && openCenterPanel(target.center)) return;
+    if (target.center && openCenterPanel(target.center, entry.participantId || null)) return;
     const panel = refs.play.querySelector(target.selector);
     if (panel) {
       if (panel.tagName === 'DETAILS') panel.open = true;
@@ -3853,12 +3856,14 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
 
   // Refonte E4b : « Prière » et « Corruption » (menu de la résolution, case « À décider ») ouvrent leur panneau dans la
   // case centrale, à la place des mêlées et de la résolution, jusqu'à « Fermer » ou au changement d'acteur.
-  function openCenterPanel(name) {
-    const actorId = playContext().actor?.id;
-    if (!actorId) return false;
+  function openCenterPanel(name, actorId = null) {
+    // Audit 3.10 : la carte « À décider » d'un participant (même au banc) ouvre SON panneau, pas celui de l'acteur courant.
+    const actor = (actorId && readParticipants(Store).find(row => row.id === actorId)) || playContext().actor;
+    const resolvedActorId = actor?.id;
+    if (!resolvedActorId) return false;
     if (name === 'prayer') divinePanel.show();
     else if (!centerPanelsAvailable.has(name)) return false;
-    state.centerPanel = { panel: name, actorId };
+    state.centerPanel = { panel: name, actorId: resolvedActorId };
     render();
     // Personnage sans culte ni prière : « Prière » révèle le panneau au lieu de laisser le bouton discret.
     refs.root.querySelector(`[data-center-panel="${name}"] [data-divine-reveal]`)?.click();
