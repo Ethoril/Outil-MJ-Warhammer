@@ -85,3 +85,9 @@ test('qualités d’armes : effet et page lus dans le registre des mots-clés', 
   assert.equal(entreeQualite({ id: 'qualite-inconnue-xyz' }), null);
   assert.equal(elementQualite('Inconnue', { id: 'qualite-inconnue-xyz' }), 'Inconnue');
 }));
+
+test('EV-01 contre-vérification — Souillé : Désavantage aux Tests de Sociabilité seulement (V5 p. 185), rien sur les Plaies purulentes', () => {
+  const e = termeGlossaire('Souillé');
+  assert.ok(e && /Sociabilité/.test(e.resume), 'Souillé a son résumé sourcé');
+  assert.doesNotMatch(e.resume, /purulent/i, 'aucune clause absente du livre');
+});
