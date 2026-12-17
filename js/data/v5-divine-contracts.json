@@ -7,7 +7,7 @@
     "miraclesCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
     "v5EnglishBaseSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de",
     "authoritativeEdition": "V5 EN",
-    "complementCorpusSha256": "b25c3f8ae5515eb8fabf4e710829fa2f6dda6971da4e752978523ad9c6ab3a75",
+    "complementCorpusSha256": "e9b89ef3da5b44ceb5c2515b444e1e1e711144dd1d90ae5e7d3353c31d91ccee",
     "supplementBooks": [
       {
         "bookId": "L02",
@@ -28753,5 +28753,5 @@
       "needsInput": []
     }
   ],
-  "sourceFingerprint": "sha256:8d94f59f212e63342781051859394e59657e7ede2ee1739f469965a2208c484e"
+  "sourceFingerprint": "sha256:b89909725a3feec1d296e4ccf16639aa896fd739fb0c3d2a68dd2f7371e1d32f"
 }

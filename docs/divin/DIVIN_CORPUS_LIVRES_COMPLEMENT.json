@@ -102,6 +102,17 @@
       "hashComputedAt": "2026-10-21",
       "sourceRole": "Supplément V4 ajouté par le MJ le 21/10/2026 (phases B à F du plan de fin de projet) ; règles à adapter au socle V5.",
       "editionProofStatus": "À établir par les crédits imprimés lors du premier inventaire."
+    },
+    {
+      "id": "L31",
+      "file": "WFRP_Reikland_Miscellanea.pdf",
+      "path": "E:/Projet Warhammer Ennemi Intérieur/tmp/catalogue-bibliotheque/pdfs/WFRP_Reikland_Miscellanea.pdf",
+      "bytes": 44307026,
+      "sha256": "f16e917d92f3bedc58bb8b8cc858facfb7a9e792385d1ff8fa9ab7b0f36454bd",
+      "physicalPages": 143,
+      "hashComputedAt": "2026-12-17",
+      "sourceRole": "Supplément V4 « Reikland Miscellanea » (Cubicle 7, mis à jour le 29/09/2023) ajouté au corpus le 17/12/2026 ; règles à adapter au socle V5.",
+      "editionProofStatus": "V4 établi : crédits imprimés p. 2 (« Warhammer Fantasy Roleplay 4th Edition © Copyright Games Workshop Limited 2023 », « Last Updated: 29th September 2023 »). Page imprimée = page physique (décalage 0), vérifié sur les pages 5, 50, 107, 115 et 143 ; pages 136-141 (cartes) sans texte."
     }
   ],
   "excludedBooks": [
