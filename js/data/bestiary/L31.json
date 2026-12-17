@@ -1,0 +1,789 @@
+{
+ "schemaVersion": 1,
+ "book": "L31",
+ "title": "Reikland Miscellanea",
+ "edition": "V4",
+ "source": {
+  "corpusId": "L31",
+  "sha256": "f16e917d92f3bedc58bb8b8cc858facfb7a9e792385d1ff8fa9ab7b0f36454bd"
+ },
+ "profiles": [
+  {
+   "id": "E0-P-1163",
+   "book": "L31",
+   "page": 9,
+   "physicalPage": 9,
+   "kind": "profile",
+   "blockKey": "L31:9:1",
+   "name": "Lothern Sea Guard",
+   "nameFr": "Garde marin de Lothern",
+   "stats": {
+    "M": 5,
+    "CC": 45,
+    "CT": 45,
+    "F": 30,
+    "E": 35,
+    "I": 50,
+    "Ag": 45,
+    "Dex": 45,
+    "Int": 40,
+    "FM": 50,
+    "Soc": 35
+   },
+   "wounds": 14,
+   "armour": {
+    "ap": 3,
+    "detail": "Arms, Body, Head"
+   },
+   "attacks": [
+    {
+     "name": "Spear",
+     "damage": 7,
+     "trait": "Weapon"
+    },
+    {
+     "name": "Elf Bow",
+     "damage": 7,
+     "trait": "Ranged",
+     "ranged": true
+    }
+   ],
+   "skills": [
+    {
+     "name": "Athletics",
+     "nameFr": "Athlétisme",
+     "value": 50
+    },
+    {
+     "name": "Climb",
+     "nameFr": "Escalade",
+     "value": 40
+    },
+    {
+     "name": "Consume Alcohol",
+     "nameFr": "Résistance à l’alcool",
+     "value": 40
+    },
+    {
+     "name": "Cool",
+     "nameFr": "Calme",
+     "value": 53
+    },
+    {
+     "name": "Dodge",
+     "nameFr": "Esquive",
+     "value": 50
+    },
+    {
+     "name": "Gamble",
+     "nameFr": "Pari",
+     "value": 43
+    },
+    {
+     "name": "Gossip",
+     "nameFr": "Ragot",
+     "value": 40
+    },
+    {
+     "name": "Language (Reikspiel)",
+     "nameFr": "Langue (Reikspiel)",
+     "value": 55
+    },
+    {
+     "name": "Melee (Basic)",
+     "nameFr": "Corps à corps (Base)",
+     "value": 50
+    },
+    {
+     "name": "Melee (Brawling)",
+     "nameFr": "Corps à corps (Bagarre)",
+     "value": 50
+    },
+    {
+     "name": "Navigation",
+     "nameFr": "Orientation",
+     "value": 45
+    },
+    {
+     "name": "Ranged (Bow)",
+     "nameFr": "Projectiles (Arc)",
+     "value": 50
+    },
+    {
+     "name": "Row",
+     "nameFr": "Ramer",
+     "value": 35
+    },
+    {
+     "name": "Sail",
+     "nameFr": "Voile",
+     "value": 50
+    },
+    {
+     "name": "Swim",
+     "nameFr": "Natation",
+     "value": 33
+    }
+   ],
+   "traits": [
+    {
+     "name": "Shield",
+     "rating": "2",
+     "ref": "E0-T-287"
+    }
+   ],
+   "talents": [
+    {
+     "name": "Acute Sense (Sight)"
+    },
+    {
+     "name": "Coolheaded"
+    },
+    {
+     "name": "Drilled"
+    },
+    {
+     "name": "Night Vision"
+    },
+    {
+     "name": "Sea Legs"
+    },
+    {
+     "name": "Sixth Sense"
+    },
+    {
+     "name": "Read/Write"
+    },
+    {
+     "name": "Strong Back"
+    }
+   ],
+   "trappings": [
+    "Spear",
+    "Shield",
+    "Elf Bow with 20 Arrows",
+    "Mail Coat",
+    "Leather Jack and Skullcap",
+    "Helm"
+   ],
+   "keywords": [
+    "haut-elfe"
+   ],
+   "nameFrSource": "proposition"
+  },
+  {
+   "id": "E0-P-1164",
+   "book": "L31",
+   "page": 34,
+   "physicalPage": 34,
+   "kind": "profile",
+   "blockKey": "L31:34:0",
+   "name": "Bog Mummy",
+   "nameFr": "Momie des tourbières",
+   "stats": {
+    "M": 4,
+    "CC": 25,
+    "CT": null,
+    "F": 25,
+    "E": 50,
+    "I": 5,
+    "Ag": 10,
+    "Dex": 15,
+    "Int": null,
+    "FM": null,
+    "Soc": null
+   },
+   "wounds": 14,
+   "attacks": [
+    {
+     "name": "Weapon",
+     "damage": 6,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Breath",
+     "rating": "1",
+     "param": "Poison",
+     "ref": "E0-T-009"
+    },
+    {
+     "name": "Construct",
+     "ref": "E0-T-014"
+    },
+    {
+     "name": "Corruption",
+     "param": "Minor",
+     "ref": "E0-T-016"
+    },
+    {
+     "name": "Dark Vision",
+     "ref": "E0-T-017"
+    },
+    {
+     "name": "Fear",
+     "rating": "3",
+     "ref": "E0-T-022"
+    },
+    {
+     "name": "Infected",
+     "ref": "E0-T-032"
+    },
+    {
+     "name": "Infestation",
+     "ref": "E0-T-033"
+    },
+    {
+     "name": "Painless",
+     "ref": "E0-T-042"
+    },
+    {
+     "name": "Territorial",
+     "ref": "E0-T-056"
+    },
+    {
+     "name": "Undead",
+     "ref": "E0-T-061"
+    },
+    {
+     "name": "Unstable",
+     "ref": "E0-T-062"
+    }
+   ],
+   "specialRules": [
+    "Swap-strider"
+   ],
+   "keywords": [
+    "mort-vivant"
+   ],
+   "nameFrSource": "proposition"
+  },
+  {
+   "id": "E0-P-1165",
+   "book": "L31",
+   "page": 53,
+   "physicalPage": 53,
+   "kind": "profile",
+   "blockKey": "L31:53:0",
+   "name": "Unkindness of Ravens",
+   "nameFr": "Nuée de corbeaux",
+   "stats": {
+    "M": 2,
+    "CC": 25,
+    "CT": null,
+    "F": 6,
+    "E": 15,
+    "I": 25,
+    "Ag": 40,
+    "Dex": null,
+    "Int": 15,
+    "FM": 20,
+    "Soc": 15
+   },
+   "wounds": 10,
+   "attacks": [
+    {
+     "name": "Beak and claws",
+     "damage": 1,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Fear",
+     "rating": "2",
+     "ref": "E0-T-022"
+    },
+    {
+     "name": "Fly",
+     "rating": "150",
+     "ref": "E0-T-023"
+    },
+    {
+     "name": "Skittish",
+     "ref": "E0-T-047"
+    },
+    {
+     "name": "Swarm",
+     "ref": "E0-T-053"
+    }
+   ],
+   "nameFrSource": "proposition",
+   "notes": [
+    "Spécial (L31 p. 53) : les Personnages blessés par les corbeaux gagnent la capacité de lire, comprendre et parler un classique rudimentaire (Classical), jusqu’à la fin de l’aventure. Règle non automatisée."
+   ]
+  },
+  {
+   "id": "E0-P-1166",
+   "book": "L31",
+   "page": 60,
+   "physicalPage": 60,
+   "kind": "profile",
+   "blockKey": "L31:60:1",
+   "name": "Cultists of the Pouncing Pegasus",
+   "nameFr": "Cultistes du Pégase bondissant",
+   "stats": {
+    "M": 4,
+    "CC": 35,
+    "CT": 35,
+    "F": 35,
+    "E": 35,
+    "I": 35,
+    "Ag": 35,
+    "Dex": 35,
+    "Int": 35,
+    "FM": 45,
+    "Soc": 35
+   },
+   "wounds": 13,
+   "attacks": [
+    {
+     "name": "Dagger",
+     "damage": 6,
+     "trait": "Weapon"
+    }
+   ],
+   "skills": [
+    {
+     "name": "Melee (Basic)",
+     "nameFr": "Corps à corps (Base)",
+     "value": 55
+    },
+    {
+     "name": "Language (Magick)",
+     "nameFr": "Langue (Magick)",
+     "value": 75
+    },
+    {
+     "name": "Lore (Chaos)",
+     "nameFr": "Savoir (Chaos)",
+     "value": 55
+    }
+   ],
+   "traits": [
+    {
+     "name": "Spellcaster",
+     "param": "Chaos",
+     "ref": "E0-T-048"
+    }
+   ],
+   "keywords": [
+    "cultiste"
+   ],
+   "nameFrSource": "proposition"
+  },
+  {
+   "id": "E0-P-1167",
+   "book": "L31",
+   "page": 60,
+   "physicalPage": 60,
+   "kind": "profile",
+   "blockKey": "L31:60:2",
+   "name": "Grumbles the Bear",
+   "nameFr": "Grumbles l’ours",
+   "stats": {
+    "M": 4,
+    "CC": 35,
+    "CT": null,
+    "F": 55,
+    "E": 45,
+    "I": 20,
+    "Ag": 25,
+    "Dex": 15,
+    "Int": 10,
+    "FM": 15,
+    "Soc": null
+   },
+   "wounds": 56,
+   "size": "enormous",
+   "armour": {
+    "ap": 1,
+    "printedTotal": 5
+   },
+   "attacks": [
+    {
+     "name": "Bite",
+     "damage": 9,
+     "trait": "Bite"
+    },
+    {
+     "name": "Weapon",
+     "damage": 8,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Bestial",
+     "ref": "E0-T-005"
+    },
+    {
+     "name": "Bite",
+     "rating": "+9",
+     "ref": "E0-T-006"
+    },
+    {
+     "name": "Night Vision",
+     "ref": "E0-T-041"
+    },
+    {
+     "name": "Size",
+     "param": "Enormous",
+     "ref": "E0-T-045"
+    },
+    {
+     "name": "Skittish",
+     "ref": "E0-T-047"
+    },
+    {
+     "name": "Stride",
+     "ref": "E0-T-084"
+    }
+   ],
+   "keywords": [
+    "ours"
+   ],
+   "nameFrSource": "proposition",
+   "notes": [
+    "Taille Énorme (L31 p. 60) : Grumbles inflige le double des dégâts et Terreur 2 aux créatures de taille Moyenne, le triple et Terreur 3 aux Petites. Règle non automatisée."
+   ]
+  },
+  {
+   "id": "E0-P-1168",
+   "book": "L31",
+   "page": 60,
+   "physicalPage": 60,
+   "kind": "profile",
+   "blockKey": "L31:60:3",
+   "name": "Disc of Tzeentch",
+   "nameFr": "Disque de Tzeentch",
+   "stats": {
+    "M": 1,
+    "CC": 40,
+    "CT": null,
+    "F": 51,
+    "E": 56,
+    "I": 55,
+    "Ag": 44,
+    "Dex": 25,
+    "Int": 44,
+    "FM": 58,
+    "Soc": null
+   },
+   "wounds": 20,
+   "armour": {
+    "ap": 1
+   },
+   "attacks": [
+    {
+     "name": "Weapon",
+     "damage": 9,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Corruption",
+     "param": "Moderate",
+     "ref": "E0-T-016"
+    },
+    {
+     "name": "Daemonic",
+     "rating": "9+",
+     "ref": "E0-T-018"
+    },
+    {
+     "name": "Fear",
+     "rating": "2",
+     "ref": "E0-T-022"
+    },
+    {
+     "name": "Fly",
+     "rating": "50",
+     "ref": "E0-T-023"
+    },
+    {
+     "name": "Night Vision",
+     "ref": "E0-T-041"
+    },
+    {
+     "name": "Unstable",
+     "ref": "E0-T-062"
+    }
+   ],
+   "keywords": [
+    "tzeentch"
+   ],
+   "nameFrSource": "proposition",
+   "notes": [
+    "Mouvement (L31 p. 60) : la case est imprimée « 1(50) » ; seul le 1 est repris en caractéristique, le 50 est celui du Trait Flight 50."
+   ]
+  },
+  {
+   "id": "E0-P-1169",
+   "book": "L31",
+   "page": 92,
+   "physicalPage": 92,
+   "kind": "profile",
+   "blockKey": "L31:92:0",
+   "name": "Bloodsedge",
+   "nameFr": "Laîche-sang",
+   "stats": {
+    "M": null,
+    "CC": 35,
+    "CT": null,
+    "F": 35,
+    "E": 40,
+    "I": 60,
+    "Ag": 10,
+    "Dex": null,
+    "Int": null,
+    "FM": null,
+    "Soc": null
+   },
+   "wounds": 23,
+   "armour": {
+    "ap": 1
+   },
+   "attacks": [
+    {
+     "name": "Tentacles",
+     "damage": 5,
+     "trait": "Tentacles",
+     "count": 4
+    }
+   ],
+   "traits": [
+    {
+     "name": "Hardy",
+     "rating": "3",
+     "ref": "E0-T-079"
+    },
+    {
+     "name": "Tentacles",
+     "rating": "+5",
+     "count": 4,
+     "ref": "E0-T-055"
+    }
+   ],
+   "nameFrSource": "proposition",
+   "notes": [
+    "Critique (L31 p. 92) : tout Critique subi retranche un Tentacule du Trait Tentacles et retire tous les États Enchevêtré d’une de ses cibles ; aucun autre effet. Règle non automatisée.",
+    "Comportement (L31 p. 92) : une fois activé, il attaque jusqu’à quatre créatures à 5 mètres avec un Tentacule en Action gratuite ; une cible blessée gagne l’État Enchevêtré. Au début de chacun de ses tours, une cible Enchevêtrée est tirée d’1 mètre vers le centre ; après 5 mètres, la plante l’arrose de sucs digestifs : 8 Blessures (modifiées par le Bonus d’Endurance, sans PA), et les armes et armures portées subissent 1 dégât, chaque round jusqu’à la mort de la cible ou la fin de ses États Enchevêtré. Une créature tuée ainsi fait repousser un Tentacule. Règle non automatisée."
+   ]
+  },
+  {
+   "id": "E0-P-1170",
+   "book": "L31",
+   "page": 98,
+   "physicalPage": 98,
+   "kind": "profile",
+   "blockKey": "L31:98:0",
+   "name": "Storm Rider",
+   "nameFr": "Cavalier de l’orage",
+   "stats": {
+    "M": 4,
+    "CC": 45,
+    "CT": 25,
+    "F": 30,
+    "E": 30,
+    "I": 20,
+    "Ag": 20,
+    "Dex": 25,
+    "Int": null,
+    "FM": null,
+    "Soc": null
+   },
+   "wounds": 12,
+   "armour": {
+    "ap": 2
+   },
+   "attacks": [
+    {
+     "name": "Weapon",
+     "damage": 7,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Construct",
+     "ref": "E0-T-014"
+    },
+    {
+     "name": "Dark Vision",
+     "ref": "E0-T-017"
+    },
+    {
+     "name": "Fear",
+     "rating": "2",
+     "ref": "E0-T-022"
+    },
+    {
+     "name": "Painless",
+     "ref": "E0-T-042"
+    },
+    {
+     "name": "Undead",
+     "ref": "E0-T-061"
+    },
+    {
+     "name": "Unstable",
+     "ref": "E0-T-062"
+    }
+   ],
+   "keywords": [
+    "mort-vivant",
+    "squelette"
+   ],
+   "nameFrSource": "proposition",
+   "notes": [
+    "Charge (L31 p. 98) : quand un Storm Rider gagne un Avantage en chargeant, sa prochaine attaque du round inflige 1d10 Dégâts de plus. Règle non automatisée."
+   ]
+  },
+  {
+   "id": "E0-P-1171",
+   "book": "L31",
+   "page": 98,
+   "physicalPage": 98,
+   "kind": "profile",
+   "blockKey": "L31:98:1",
+   "name": "Skeletal Horse",
+   "nameFr": "Cheval squelettique",
+   "stats": {
+    "M": 7,
+    "CC": 20,
+    "CT": null,
+    "F": 45,
+    "E": 35,
+    "I": 10,
+    "Ag": 25,
+    "Dex": null,
+    "Int": null,
+    "FM": null,
+    "Soc": null
+   },
+   "wounds": 20,
+   "size": "large",
+   "attacks": [
+    {
+     "name": "Weapon",
+     "damage": 7,
+     "trait": "Weapon"
+    }
+   ],
+   "traits": [
+    {
+     "name": "Bestial",
+     "ref": "E0-T-005"
+    },
+    {
+     "name": "Dark Vision",
+     "ref": "E0-T-017"
+    },
+    {
+     "name": "Fear",
+     "rating": "2",
+     "ref": "E0-T-022"
+    },
+    {
+     "name": "Painless",
+     "ref": "E0-T-042"
+    },
+    {
+     "name": "Undead",
+     "ref": "E0-T-061"
+    },
+    {
+     "name": "Unstable",
+     "ref": "E0-T-062"
+    },
+    {
+     "name": "Size",
+     "param": "Large",
+     "ref": "E0-T-045"
+    },
+    {
+     "name": "Stride",
+     "ref": "E0-T-084"
+    }
+   ],
+   "keywords": [
+    "cheval",
+    "mort-vivant",
+    "squelette"
+   ],
+   "nameFrSource": "proposition"
+  },
+  {
+   "id": "E0-P-1172",
+   "book": "L31",
+   "page": 101,
+   "physicalPage": 101,
+   "kind": "profile",
+   "blockKey": "L31:101:1",
+   "name": "The Mask's Band",
+   "nameFr": "Bande du Masque",
+   "stats": {
+    "M": 4,
+    "CC": 33,
+    "CT": 36,
+    "F": 34,
+    "E": 36,
+    "I": 30,
+    "Ag": 32,
+    "Dex": 35,
+    "Int": 28,
+    "FM": 31,
+    "Soc": 34
+   },
+   "wounds": 12,
+   "armour": {
+    "ap": 1,
+    "detail": "Body"
+   },
+   "attacks": [
+    {
+     "name": "Pistol",
+     "damage": 8,
+     "trait": "Ranged",
+     "ranged": true
+    },
+    {
+     "name": "Sword",
+     "damage": 7,
+     "trait": "Weapon"
+    }
+   ],
+   "skills": [
+    {
+     "name": "Dodge",
+     "nameFr": "Esquive",
+     "value": 42
+    },
+    {
+     "name": "Intimidate",
+     "nameFr": "Intimidation",
+     "value": 39
+    },
+    {
+     "name": "Ranged (Blackpowder)",
+     "nameFr": "Projectiles (Poudre noire)",
+     "value": 43
+    },
+    {
+     "name": "Stealth (Rural)",
+     "nameFr": "Discrétion (Rurale)",
+     "value": 42
+    }
+   ],
+   "trappings": [
+    "Hand Weapon (Sword)",
+    "Leather Jerkin",
+    "Pistol and 6 shots"
+   ],
+   "nameFrSource": "proposition"
+  }
+ ]
+}

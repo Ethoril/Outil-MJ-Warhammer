@@ -62,6 +62,12 @@ function readTraitItemPlain(text) {
   // Quelques lettres de la colonne voisine peuvent s'intercaler (« Breath +17 nd (Brimstone Fire) », Hagdar L16 p. 84) : écartées.
   const breath = /^Breath\s*([+-]\d+)(?:\s+[a-z]{1,3})?\s*\(([^()]*)\)$/.exec(item) || /^Breath\s*([+-]\d+)\s*\(([^()]*)\)$/i.exec(item);
   if (breath) return { name: 'Breath', param: clean(breath[2]), rating: breath[1] };
+  // « Breath 1 (Poison) » (Bog Mummy, L31 p. 34) : nombre imprimé sans signe, gardé tel quel.
+  const breathPlain = /^Breath\s+(\d+)\s*\(([^()]*)\)$/.exec(item);
+  if (breathPlain) return { name: 'Breath', param: clean(breathPlain[2]), rating: breathPlain[1] };
+  // « 4 Tentacles (+5) » (Bloodsedge, L31 p. 92) : le bonus de dégâts imprimé entre parenthèses, avec le nombre d'attaques devant.
+  const parenthesised = /^(?:(\d+)\s*[x×]?\s*)?(Bite|Horns|Tail|Claws?|Tentacles?|Beak|Slam)\s*\(([+-]\d+)\)$/i.exec(item);
+  if (parenthesised) return { name: parenthesised[2].replace(/^./, letter => letter.toUpperCase()), rating: parenthesised[3], ...(parenthesised[1] ? { count: Number(parenthesised[1]) } : {}) };
   // Attaque (« Weapon (Fangs) +7 », « 2x Weapon (Claws) +10 », « Bite +9 ») suivie du nom d'une capacité collée dans la liste : on ne garde que l'attaque.
   const natural = /^(?:(\d+)\s*[x×\uFFFD]?\s*)?(Weapon|Ranged|Bite|Horns|Tail Attack|Tail|Claws?|Tentacles?|Beak|Slam|Tongue Attack)\b\s*(?:d\s*)?(?:\(([^()]*)\))?\s*([+-]\s?\d+)\*?(?:\s*\((\d+)\))?(?:\s*\(([A-Z][^()]*)\))?/i.exec(item);
   if (natural && !/[+-]\d/.test(natural[3] || '')) {

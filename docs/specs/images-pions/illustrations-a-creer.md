@@ -8,12 +8,58 @@ Sources : le bestiaire (`js/data/bestiary/`), la table des images (`js/data/toke
 
 | Dossier | Illustrations | Profils couverts |
 | --- | ---: | ---: |
+| `bestiaire` | 3 | 3 |
+| `ennemis/demons` | 1 | 1 |
+| `ennemis/morts-vivants` | 3 | 3 |
+| `ennemis/reprouves` | 1 | 1 |
+| `peuples/elfes` | 1 | 1 |
+| `peuples/humains` | 1 | 1 |
 | Individus nommés (`pnj/<livre>`, `pj`) | 0 | 0 |
 | `bestiaire/forme-bestiale` | 0 | — |
 | `monstres/transformation-kadon` | 0 | — |
-| **Total** | **0** | **0** |
+| **Total** | **10** | **10** |
 
 ## Créatures génériques
+
+### `bestiaire` (3)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `bestiaire/grumbles-l-ours.webp` | Grumbles l’ours | Grumbles the Bear | L31 p.60 | 1 |  |
+| `bestiaire/laiche-sang.webp` | Laîche-sang | Bloodsedge | L31 p.92 | 1 |  |
+| `bestiaire/nuee-de-corbeaux.webp` | Nuée de corbeaux | Unkindness of Ravens | L31 p.53 | 1 |  |
+
+### `ennemis/demons` (1)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `ennemis/demons/disque-de-tzeentch.webp` | Disque de Tzeentch | Disc of Tzeentch | L31 p.60 | 1 |  |
+
+### `ennemis/morts-vivants` (3)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `ennemis/morts-vivants/cavalier-de-l-orage.webp` | Cavalier de l’orage | Storm Rider | L31 p.98 | 1 |  |
+| `ennemis/morts-vivants/cheval-squelettique.webp` | Cheval squelettique | Skeletal Horse | L31 p.98 | 1 |  |
+| `ennemis/morts-vivants/momie-des-tourbieres.webp` | Momie des tourbières | Bog Mummy | L31 p.34 | 1 |  |
+
+### `ennemis/reprouves` (1)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `ennemis/reprouves/cultistes-du-pegase-bondissant.webp` | Cultistes du Pégase bondissant | Cultists of the Pouncing Pegasus | L31 p.60 | 1 |  |
+
+### `peuples/elfes` (1)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `peuples/elfes/garde-marin-de-lothern.webp` | Garde marin de Lothern | Lothern Sea Guard | L31 p.9 | 1 |  |
+
+### `peuples/humains` (1)
+
+| Fichier proposé | Nom français | Nom anglais | Livres et pages | Profils | Note |
+| --- | --- | --- | --- | ---: | --- |
+| `peuples/humains/bande-du-masque.webp` | Bande du Masque | The Mask's Band | L31 p.101 | 1 |  |
 
 ## Individus nommés
 

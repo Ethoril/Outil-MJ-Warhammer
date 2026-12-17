@@ -62,6 +62,7 @@ baisers-de-jouvence;monstres;non;
 balthasar-gelt-seigneur-alchimiste-or-4;pnj/l17;oui;
 balthus-pamphletaire-humain-bronze-1;pnj/l20;oui;
 bamse-du-nordland;bestiaire;non;image : bestiaire/chien.webp
+bande-du-masque;peuples/humains;non;
 banshee;ennemis/morts-vivants;non;
 baragor-guttrisson-maitre-forgeron-nain;pnj/l16;oui;
 baron-ewald-von-laue-noble-humain-or-3;pnj/l20;oui;
@@ -134,6 +135,7 @@ carrion-oiseaux-morts-vivants;ennemis/morts-vivants;non;
 carrosse-anime;monstres;non;
 cauchemar-aile;ennemis/morts-vivants;non;
 cauchemars;ennemis/morts-vivants;non;
+cavalier-de-l-orage;ennemis/morts-vivants;non;
 celestine-hoch-pretresse-argent-1;pnj/l24;oui;
 cervelle-douve;bestiaire;non;
 ceyluii-pie-grieche;pnj/l14;oui;
@@ -166,6 +168,7 @@ cheval-de-guerre-lourd;bestiaire;non;image : bestiaire/destrier.webp
 cheval-de-selle;bestiaire;non;image : bestiaire/cheval-selle.webp
 cheval-de-trait;bestiaire;non;
 cheval-de-trait-lourd;bestiaire;non;
+cheval-squelettique;ennemis/morts-vivants;non;
 chevaliers-de-l-empire-destrier-lourd-cheval-de-guerre;bestiaire;non;image : bestiaire/destrier.webp
 chevaux-de-guerre;bestiaire;non;
 chien;bestiaire;non;image : bestiaire/chien.webp
@@ -212,6 +215,7 @@ cultiste;ennemis/reprouves;non;image : ennemis/reprouves/cultiste-chaos.webp
 cultiste-humain;ennemis/reprouves;non;image : ennemis/reprouves/cultiste-chaos.webp
 cultiste-novice-des-crocs-jaunes;ennemis/reprouves;non;
 cultistes-de-la-main-pourpre-7;ennemis/reprouves;non;
+cultistes-du-pegase-bondissant;ennemis/reprouves;non;
 cultists-de-jade-sceptre-or-2;ennemis/reprouves;non;
 curls-voyou-bronze-3;pnj/l24;oui;
 daggerfish;bestiaire;non;
@@ -244,6 +248,7 @@ detlef-sierck-genius-or-3;pnj/l24;oui;
 diablotins;ennemis/demons;non;
 dieter-schmiedehammer-champion-de-justice-or-3;pnj/l28;oui;
 disque-bibliotheque-de-tzeentch;ennemis/demons;non;
+disque-de-tzeentch;ennemis/demons;non;
 disques-de-tzeentch;ennemis/demons;non;
 docteur-argent-5;peuples/humains;non;
 doktor-argent-5;peuples/humains;non;
@@ -346,6 +351,7 @@ gabriella-von-bundebad-grande-vampire;pnj/l10;oui;
 gaglah-ghran-hobgobelin-elite;pnj/l12;oui;
 galina-hohengolfrid-noble-or-2;pnj/l24;oui;
 garde-du-temple-saurus;ennemis/hommes-lezards;non;
+garde-marin-de-lothern;peuples/elfes;non;
 garde-noire-de-morr-chevalier;peuples/humains;non;
 gardes;peuples/humains;non;
 gardes-du-corps-a-foison-sentinelles-humaines-argent-1;peuples/humains;non;
@@ -416,6 +422,7 @@ gris-voyant-skaven;ennemis/skavens;non;
 gristl-twitchslice;pnj/l22;oui;
 grua-gribbleback-troll-des-rivieres-hag;pnj/l12;oui;
 grugor-lustig-charlatan-humain-bronze-3;pnj/l26;oui;
+grumbles-l-ours;bestiaire;non;
 guepe-de-sang;bestiaire;non;
 guerre-boar;bestiaire;non;image : bestiaire/sanglier.webp
 guerrier-des-clans;ennemis/skavens;non;image : ennemis/skavens/skaven-guerrier-des-clans.webp
@@ -589,6 +596,7 @@ l-epouse-de-la-saumure-sirene-et-sorciere;pnj/l07;oui;
 la-bete-imperiale;pnj/l23;oui;
 la-bete-infernale-de-seep-gore;pnj/l22;oui;
 la-sentinelle-de-la-milice-ancien-villageois-argent-1;peuples/humains;non;
+laiche-sang;bestiaire;non;
 lance-flammes-de-tzeentch;ennemis/demons;non;image : ennemis/demons/tzeentch-incendiaire.webp
 larve-itxi;bestiaire;non;
 larz-voyou-bronze-3;pnj/l24;oui;
@@ -686,6 +694,7 @@ mobilier-anime-grand;monstres;non;
 mobilier-anime-moyen;monstres;non;
 mobilier-anime-petit;monstres;non;
 moine-de-la-peste;ennemis/skavens;non;image : ennemis/skavens/skaven-moine-de-la-peste.webp
+momie-des-tourbieres;ennemis/morts-vivants;non;
 momies;ennemis/morts-vivants;non;
 mona-mimn-matriarche-fimir;pnj/l17;oui;
 monture-demigriffon;monstres;non;
@@ -712,6 +721,7 @@ nightraven-flock;bestiaire;non;
 noble-serviteurs-or-2;peuples/humains;non;
 novice-argent-1;peuples/humains;non;
 nuage-de-spores-assoiffe-de-sang;bestiaire;non;plante de Lustrie
+nuee-de-corbeaux;bestiaire;non;
 nuees-du-chagrin;monstres;non;
 nulner-miliciens-argent-1;peuples/humains;non;
 nurgle-cultists-sorcier-argent-3;ennemis/reprouves;non;

@@ -338,6 +338,18 @@
    }
   },
   {
+   "book": "L31",
+   "file": "L31.json",
+   "title": "Reikland Miscellanea",
+   "edition": "V4",
+   "counts": {
+    "profiles": 10,
+    "templates": 0,
+    "pregenerated": 0,
+    "mounts": 0
+   }
+  },
+  {
    "book": "L90",
    "file": "L90.json",
    "title": "Maison (MJ) — profils de décision du MJ",

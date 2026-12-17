@@ -27098,6 +27098,215 @@
       "id": "E0-P-1162",
       "blockKey": "L90:33:0",
       "addedOn": "2026-11-13"
+    },
+    {
+      "name": "Lothern Sea Guard",
+      "book": "L31",
+      "page": 9,
+      "physicalPage": 9,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Ranged",
+        "Shield",
+        "Weapon"
+      ],
+      "count": 4,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1163",
+      "blockKey": "L31:9:1",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Bog Mummy",
+      "book": "L31",
+      "page": 34,
+      "physicalPage": 34,
+      "kind": "profile",
+      "traitsUsed": [
+        "Construct",
+        "Corruption",
+        "Dark Vision",
+        "Fear",
+        "Infected",
+        "Infestation",
+        "Painless",
+        "Territorial",
+        "Undead",
+        "Unstable",
+        "Weapon"
+      ],
+      "count": 11,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1164",
+      "blockKey": "L31:34:0",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Unkindness of Ravens",
+      "book": "L31",
+      "page": 53,
+      "physicalPage": 53,
+      "kind": "profile",
+      "traitsUsed": [
+        "Fear",
+        "Fly",
+        "Skittish",
+        "Swarm",
+        "Weapon"
+      ],
+      "count": 5,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1165",
+      "blockKey": "L31:53:0",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Cultists of the Pouncing Pegasus",
+      "book": "L31",
+      "page": 60,
+      "physicalPage": 60,
+      "kind": "profile",
+      "traitsUsed": [
+        "Spellcaster",
+        "Weapon"
+      ],
+      "count": 2,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1166",
+      "blockKey": "L31:60:1",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Grumbles the Bear",
+      "book": "L31",
+      "page": 60,
+      "physicalPage": 60,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Bestial",
+        "Bite",
+        "Night Vision",
+        "Size",
+        "Skittish",
+        "Stride",
+        "Weapon"
+      ],
+      "count": 8,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1167",
+      "blockKey": "L31:60:2",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Disc of Tzeentch",
+      "book": "L31",
+      "page": 60,
+      "physicalPage": 60,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Corruption",
+        "Daemonic",
+        "Fear",
+        "Night Vision",
+        "Unstable",
+        "Weapon"
+      ],
+      "count": 7,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1168",
+      "blockKey": "L31:60:3",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Bloodsedge",
+      "book": "L31",
+      "page": 92,
+      "physicalPage": 92,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Hardy"
+      ],
+      "count": 2,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1169",
+      "blockKey": "L31:92:0",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Storm Rider",
+      "book": "L31",
+      "page": 98,
+      "physicalPage": 98,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Construct",
+        "Dark Vision",
+        "Fear",
+        "Painless",
+        "Undead",
+        "Unstable",
+        "Weapon"
+      ],
+      "count": 8,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1170",
+      "blockKey": "L31:98:0",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "Skeletal Horse",
+      "book": "L31",
+      "page": 98,
+      "physicalPage": 98,
+      "kind": "profile",
+      "traitsUsed": [
+        "Bestial",
+        "Dark Vision",
+        "Fear",
+        "Painless",
+        "Size",
+        "Stride",
+        "Undead",
+        "Unstable",
+        "Weapon"
+      ],
+      "count": 9,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1171",
+      "blockKey": "L31:98:1",
+      "addedOn": "2026-12-17"
+    },
+    {
+      "name": "The Mask's Band",
+      "book": "L31",
+      "page": 101,
+      "physicalPage": 101,
+      "kind": "profile",
+      "traitsUsed": [
+        "Armour",
+        "Ranged",
+        "Weapon"
+      ],
+      "count": 3,
+      "abilityRefs": [],
+      "sourceNote": "L31 : Reikland Miscellanea (V4) ; profil type ou créature, bloc lu par l’extraction, intitulé relu sur la page (page imprimée = page physique).",
+      "id": "E0-P-1172",
+      "blockKey": "L31:101:1",
+      "addedOn": "2026-12-17"
     }
   ],
   "counts": {
@@ -28382,6 +28591,25 @@
       "pregeneratedCharacters": 0,
       "method": "Scan sans texte : profils V2 relus sur l’image et transcrits à la main, puis convertis en V5 (tools/build-bestiary-l27.mjs).",
       "addedOn": "2026-11-11"
+    },
+    {
+      "book": "L31",
+      "profilePagesPhysical": [
+        9,
+        34,
+        53,
+        60,
+        92,
+        98,
+        101
+      ],
+      "rulePagesPrinted": [],
+      "entries": 10,
+      "profiles": 10,
+      "templates": 0,
+      "pregeneratedCharacters": 0,
+      "method": "Livre V4 : blocs lus par l’extraction (tools/lib/bestiary-extract.mjs), créatures et profils types seulement (décision 8 du MJ) ; PNJ nommés exclus ; intitulés relus sur les pages.",
+      "addedOn": "2026-12-17"
     }
   ],
   "openQuestions": [

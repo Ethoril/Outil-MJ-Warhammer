@@ -51,7 +51,10 @@ export const CELL_OVERRIDES = Object.freeze({
   'L12:89:2': row('S=+10 T=+10 I=+5 Int=+30 WP=+20'),
   'L12:89:3': row('M=-1 S=+5 T=+5 I=-3 Ag=-5'),
   // The Horned Rat Companion (L22) : le rat à deux têtes (BS, Dex et Fel absents).
-  'L22:14:1': row('M=5 WS=35 BS=- S=40 T=35 I=25 Ag=25 Dex=- Int=17 WP=15 Fel=- W=11')
+  'L22:14:1': row('M=5 WS=35 BS=- S=40 T=35 I=25 Ag=25 Dex=- Int=17 WP=15 Fel=- W=11'),
+  // Reikland Miscellanea (L31) p. 60, Disc of Tzeentch : la case M est imprimée « 1(50) » (Mouvement 1, Vol 50 au Trait Flight), que la lecture
+  // des cases ne sait pas aligner ; BS et Fel sont des tirets imprimés. Valeurs relues sur l'image de la page.
+  'L31:60:3': row('M=1 WS=40 BS=- S=51 T=56 I=55 Ag=44 Dex=25 Int=44 WP=58 Fel=- W=20')
 });
 
 /**
@@ -256,7 +259,9 @@ export const TRAPPING_JOINS = Object.freeze({
 // Noms de Traits imprimés que l'inventaire ne connaît pas : gardés dans `specialRules` plutôt que perdus (Urzo, L23 p. 104 : Animalistic Legs).
 // L28 (V4 français) : « Doppelgänger » (Démon mineur de Tzeentch p. 43, Doppelgänger p. 148) et « Craintif (Étrangers) » (Stefan Todbringer p. 33),
 // imprimés sans Trait correspondant à l'inventaire : gardés tels qu'imprimés en règles spéciales.
-export const TRAITS_KEPT_AS_RULES = Object.freeze(new Set(['Animalistic Legs', 'Mark of Slaanesh', 'Coven Sorcerer', 'Prey of the Dark Prince', 'Vampiric Gaze', 'Hunger', 'Corrupt', 'Doppelgänger', 'Craintif']));
+export const TRAITS_KEPT_AS_RULES = Object.freeze(new Set(['Animalistic Legs', 'Mark of Slaanesh', 'Coven Sorcerer', 'Prey of the Dark Prince', 'Vampiric Gaze', 'Hunger', 'Corrupt', 'Doppelgänger', 'Craintif',
+  // Bog Mummy (L31 p. 34) : « Swap-strider » est imprimé dans la liste des Traits sans être défini dans le livre ; nom gardé, sans effet.
+  'Swap-strider']));
 
 // Noms imprimés dans la liste facultative sans équivalent à l'inventaire (River Trolls, L26 p. 89 : « Stealth », qui est une compétence) : gardés dans `optionalSpecialRules`.
 // Q40 : « Cult (Fanatical or Chaos) » (Leviathan, L11 p. 85), « Fanatical Cultists » (Fen Worm, L11 p. 52) : noms imprimés sans Trait à l'inventaire.
@@ -682,5 +687,25 @@ export const BODY_OVERRIDES = Object.freeze({
   'L12:108:0': [
     'Traits: Armour 2 (7), Bite +8, Corrosive Blood, Corruption (Minor), Die Hard, Horns +8, Infected, Regenerate, Size (Enormous), Stupid, 2 Tentacles +6, Vomit, Weapon (Two-Handed Stone Axe) +12',
     'Trappings: Collection of the heads of his favourite victims, Two-Handed Stone Axe'
-  ]
+  ],
+  // Reikland Miscellanea (L31) : le paragraphe de règle imprimé sous le bloc est collé à la ligne des Traits (« Special: … » p. 53 et p. 92,
+  // « Because of her Enormous size… » p. 60) ; la ligne des Traits est rétablie telle qu'imprimée, la règle passe en note (RULE_NOTES).
+  'L31:53:0': ['Traits: Fear 2, Fly 150, Skittish, Swarm, Weapon (Beak and claws) +1'],
+  'L31:60:2': ['Traits: Armour 1 (5), Bestial, Bite +9, Night Vision, Size (Enormous), Skittish, Stride, Weapon +8'],
+  'L31:92:0': ['Traits: Armour 1, Hardy 3, 4 Tentacles (+5)']
+});
+
+/**
+ * Règles spéciales imprimées avec un profil de Reikland Miscellanea (L31) : jamais en automatisme, une note d'une ligne écrite pour
+ * l'outil (résumé, pas le texte du livre). Clé : bloc d'extraction. Yards du livre = mètres, même valeur.
+ */
+export const RULE_NOTES = Object.freeze({
+  'L31:53:0': ['Spécial (L31 p. 53) : les Personnages blessés par les corbeaux gagnent la capacité de lire, comprendre et parler un classique rudimentaire (Classical), jusqu’à la fin de l’aventure. Règle non automatisée.'],
+  'L31:60:2': ['Taille Énorme (L31 p. 60) : Grumbles inflige le double des dégâts et Terreur 2 aux créatures de taille Moyenne, le triple et Terreur 3 aux Petites. Règle non automatisée.'],
+  'L31:92:0': [
+    'Critique (L31 p. 92) : tout Critique subi retranche un Tentacule du Trait Tentacles et retire tous les États Enchevêtré d’une de ses cibles ; aucun autre effet. Règle non automatisée.',
+    'Comportement (L31 p. 92) : une fois activé, il attaque jusqu’à quatre créatures à 5 mètres avec un Tentacule en Action gratuite ; une cible blessée gagne l’État Enchevêtré. Au début de chacun de ses tours, une cible Enchevêtrée est tirée d’1 mètre vers le centre ; après 5 mètres, la plante l’arrose de sucs digestifs : 8 Blessures (modifiées par le Bonus d’Endurance, sans PA), et les armes et armures portées subissent 1 dégât, chaque round jusqu’à la mort de la cible ou la fin de ses États Enchevêtré. Une créature tuée ainsi fait repousser un Tentacule. Règle non automatisée.'
+  ],
+  'L31:60:3': ['Mouvement (L31 p. 60) : la case est imprimée « 1(50) » ; seul le 1 est repris en caractéristique, le 50 est celui du Trait Flight 50.'],
+  'L31:98:0': ['Charge (L31 p. 98) : quand un Storm Rider gagne un Avantage en chargeant, sa prochaine attaque du round inflige 1d10 Dégâts de plus. Règle non automatisée.']
 });

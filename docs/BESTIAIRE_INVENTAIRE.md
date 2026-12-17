@@ -1515,3 +1515,20 @@ AJOUT : 64 profils de PNJ et de créatures, marqués `addedOn: "2026-11-13"`. Li
 | E0-P-1053 | L28 p.145 | Joachim Hoflich — Maître du barreau (Or 1) | Immune to Psychology, Weapon |
 | E0-P-1054 | L28 p.146 | Karl Heinz Wasmeier — Maître du barreau (Or 1) | Weapon |
 | E0-P-1055 | L28 p.148 | Doppelgänger | Fear, Immune to Psychology, Weapon |
+
+## Livre L31 du 17/12/2026 (Reikland Miscellanea)
+
+AJOUT : 10 profils de créatures et de profils types, marqués `addedOn: "2026-12-17"`. Livre V4 ; page physique = page imprimée. Les PNJ nommés du livre (décision 8 du MJ) ne sont pas au bestiaire.
+
+| ID | Source | Nom imprimé | Traits reconnus |
+| --- | --- | --- | --- |
+| E0-P-1163 | L31 p.9 | Lothern Sea Guard | Armour, Ranged, Shield, Weapon |
+| E0-P-1164 | L31 p.34 | Bog Mummy | Construct, Corruption, Dark Vision, Fear, Infected, Infestation, Painless, Territorial, Undead, Unstable, Weapon |
+| E0-P-1165 | L31 p.53 | Unkindness of Ravens | Fear, Fly, Skittish, Swarm, Weapon |
+| E0-P-1166 | L31 p.60 | Cultists of the Pouncing Pegasus | Spellcaster, Weapon |
+| E0-P-1167 | L31 p.60 | Grumbles the Bear | Armour, Bestial, Bite, Night Vision, Size, Skittish, Stride, Weapon |
+| E0-P-1168 | L31 p.60 | Disc of Tzeentch | Armour, Corruption, Daemonic, Fear, Night Vision, Unstable, Weapon |
+| E0-P-1169 | L31 p.92 | Bloodsedge | Armour, Hardy |
+| E0-P-1170 | L31 p.98 | Storm Rider | Armour, Construct, Dark Vision, Fear, Painless, Undead, Unstable, Weapon |
+| E0-P-1171 | L31 p.98 | Skeletal Horse | Bestial, Dark Vision, Fear, Painless, Size, Stride, Undead, Unstable, Weapon |
+| E0-P-1172 | L31 p.101 | The Mask's Band | Armour, Ranged, Weapon |

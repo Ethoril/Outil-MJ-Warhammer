@@ -15,7 +15,8 @@ export const BESTIARY_FOLDERS = Object.freeze([
       'E0-P-529', 'E0-P-530', 'E0-P-600', 'E0-P-743', 'E0-P-744', 'E0-P-759', 'E0-P-760', 'E0-P-761',
       'E0-P-762', 'E0-P-763', 'E0-P-764', 'E0-P-765', 'E0-P-766', 'E0-P-792', 'E0-P-801', 'E0-P-836',
       'E0-P-905', 'E0-P-906', 'E0-P-907', 'E0-P-908', 'E0-P-958', 'E0-P-959', 'E0-P-962', 'E0-P-985',
-      'E0-P-986', 'E0-P-987', 'E0-P-988', 'E0-P-989', 'E0-P-990', 'E0-P-991', 'E0-P-1031', 'E0-P-1094'
+      'E0-P-986', 'E0-P-987', 'E0-P-988', 'E0-P-989', 'E0-P-990', 'E0-P-991', 'E0-P-1031', 'E0-P-1094',
+      'E0-P-1165', 'E0-P-1167', 'E0-P-1169'
     ]) }),
   Object.freeze({ id: 'monstres', parent: null, label: 'Monstres',
     profiles: Object.freeze([
@@ -40,7 +41,7 @@ export const BESTIARY_FOLDERS = Object.freeze([
       'E0-P-790', 'E0-P-843', 'E0-P-1002', 'E0-P-1071', 'E0-P-1095', 'E0-P-1096', 'E0-P-1097', 'E0-P-1098',
       'E0-P-1099', 'E0-P-1100', 'E0-P-1101', 'E0-P-1102', 'E0-P-1103', 'E0-P-1104', 'E0-P-1105', 'E0-P-1106',
       'E0-P-1107', 'E0-P-1108', 'E0-P-1109', 'E0-P-1110', 'E0-P-1111', 'E0-P-1112', 'E0-P-1114', 'E0-P-1115',
-      'E0-P-1116', 'E0-P-1117'
+      'E0-P-1116', 'E0-P-1117', 'E0-P-1168'
     ]) }),
   Object.freeze({ id: 'ennemis/elfes-noirs', parent: 'ennemis', label: 'Elfes noirs',
     profiles: Object.freeze([
@@ -72,7 +73,7 @@ export const BESTIARY_FOLDERS = Object.freeze([
       'E0-P-570', 'E0-P-571', 'E0-P-599', 'E0-P-612', 'E0-P-690', 'E0-P-693', 'E0-P-712', 'E0-P-713',
       'E0-P-714', 'E0-P-715', 'E0-P-756', 'E0-P-757', 'E0-P-758', 'E0-P-838', 'E0-P-914', 'E0-P-984',
       'E0-P-1125', 'E0-P-1126', 'E0-P-1127', 'E0-P-1128', 'E0-P-1129', 'E0-P-1130', 'E0-P-1131', 'E0-P-1132',
-      'E0-P-1133', 'E0-P-1134', 'E0-P-1137', 'E0-P-1138', 'E0-P-1139'
+      'E0-P-1133', 'E0-P-1134', 'E0-P-1137', 'E0-P-1138', 'E0-P-1139', 'E0-P-1164', 'E0-P-1170', 'E0-P-1171'
     ]) }),
   Object.freeze({ id: 'ennemis/ogres', parent: 'ennemis', label: 'Ogres',
     profiles: Object.freeze([
@@ -87,7 +88,7 @@ export const BESTIARY_FOLDERS = Object.freeze([
     profiles: Object.freeze([
       'E0-P-104', 'E0-P-105', 'E0-P-106', 'E0-P-044', 'E0-P-554', 'E0-P-556', 'E0-P-657', 'E0-P-664',
       'E0-P-739', 'E0-P-745', 'E0-P-840', 'E0-P-859', 'E0-P-870', 'E0-P-997', 'E0-P-998', 'E0-P-1092',
-      'E0-P-1093'
+      'E0-P-1093', 'E0-P-1166'
     ]) }),
   Object.freeze({ id: 'ennemis/rois-des-tombes', parent: 'ennemis', label: 'Rois des Tombes',
     profiles: Object.freeze([
@@ -112,7 +113,7 @@ export const BESTIARY_FOLDERS = Object.freeze([
     profiles: Object.freeze([]) }),
   Object.freeze({ id: 'peuples/elfes', parent: 'peuples', label: 'Elfes',
     profiles: Object.freeze([
-      'E0-P-066', 'E0-P-473', 'E0-P-474'
+      'E0-P-066', 'E0-P-473', 'E0-P-474', 'E0-P-1163'
     ]) }),
   Object.freeze({ id: 'peuples/gnomes', parent: 'peuples', label: 'Gnomes',
     profiles: Object.freeze([
@@ -133,7 +134,7 @@ export const BESTIARY_FOLDERS = Object.freeze([
       'E0-P-847', 'E0-P-848', 'E0-P-849', 'E0-P-850', 'E0-P-851', 'E0-P-855', 'E0-P-857', 'E0-P-861',
       'E0-P-862', 'E0-P-863', 'E0-P-864', 'E0-P-865', 'E0-P-899', 'E0-P-900', 'E0-P-901', 'E0-P-902',
       'E0-P-903', 'E0-P-904', 'E0-P-953', 'E0-P-967', 'E0-P-969', 'E0-P-970', 'E0-P-971', 'E0-P-974',
-      'E0-P-975', 'E0-P-976', 'E0-P-977', 'E0-P-978', 'E0-P-980', 'E0-P-981'
+      'E0-P-975', 'E0-P-976', 'E0-P-977', 'E0-P-978', 'E0-P-980', 'E0-P-981', 'E0-P-1172'
     ]) }),
   Object.freeze({ id: 'peuples/nains', parent: 'peuples', label: 'Nains',
     profiles: Object.freeze([

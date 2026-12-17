@@ -8,7 +8,8 @@
  * sous l'en-tête, bornée à droite par un éventuel bloc voisin (profils côte à côte, colonne voisine).
  */
 
-const HEADER = /\bM\s+WS\s+BS\s+S\s+T\s+I\s+Agi?\s+Dex\s+Int\s+W[Pp]\s+Fel(?:\s+W\b)?/g;
+// « AG », « DEX », « INT », « FEL » en capitales : en-têtes de Skeletal Horse et de Cursed Uathach (L31 p. 98).
+const HEADER = /\bM\s+WS\s+BS\s+S\s+T\s+I\s+(?:Agi?|AG)\s+(?:Dex|DEX)\s+(?:Int|INT)\s+W[Pp]\s+(?:Fel|FEL)(?:\s+W\b)?/g;
 const CELL = /(?:[+\-−–—�]?\d+\*?|[-–—−�]+|\*)/g;
 const DASH = /^[-–—−�]+$/;
 const NEGATIVE = /^[\-−–—�]\d/;

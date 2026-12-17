@@ -58,5 +58,7 @@ export const KEYWORDS_MANUAL = Object.freeze({
   // Deft Steps, Light Fingers (L04) : PNJ nommés humains ; le surnom « the Fish » n'est pas un poisson ; chiens et rapaces sont des Bêtes
   'E0-P-170': ['humain'], 'E0-P-171': ['humain', '-poisson'], 'E0-P-172': ['humain'], 'E0-P-173': ['humain'], 'E0-P-179': ['humain'],
   'E0-P-181': ['bete'], 'E0-P-182': ['bete'], 'E0-P-183': ['bete'],
-  'E0-P-140': ['bete'], 'E0-P-141': ['bete'], 'E0-P-142': ['bete'], 'E0-P-143': ['bete'], 'E0-P-144': ['bete']
+  'E0-P-140': ['bete'], 'E0-P-141': ['bete'], 'E0-P-142': ['bete'], 'E0-P-143': ['bete'], 'E0-P-144': ['bete'],
+  // Reikland Miscellanea (L31) : Elfes de Lothern (p. 9) ; Traits Undead (p. 34, 98) ; le « Pégase » du nom de l'auberge n'est pas une créature (p. 60)
+  'E0-P-1163': ['haut-elfe'], 'E0-P-1164': ['mort-vivant'], 'E0-P-1166': ['-pegase'], 'E0-P-1170': ['mort-vivant', 'squelette'], 'E0-P-1171': ['mort-vivant', 'squelette']
 });

@@ -319,5 +319,10 @@ export const NAMES_FR = Object.freeze({
   'E0-P-460': proposal('Éclaireur local (Argent 1)'), 'E0-P-461': proposal('Mercenaire aguerri (Argent 3)'), 'E0-P-462': proposal('Up in Arms — Avocat (Argent 3)'),
   'E0-P-463': proposal('Scribe (Argent 2)'), 'E0-P-464': proposal('Porteur (Argent 1)'), 'E0-P-465': proposal('Docteur (Argent 5)'),
   'E0-P-466': proposal('Vétéran d’aventures'), 'E0-P-467': proposal('Infirme'), 'E0-P-468': proposal('Esprit vif'),
-  'E0-P-469': proposal('Voyou repenti'), 'E0-P-470': proposal('Vieux loup de mer'), 'E0-P-471': proposal('Diamant brut')
+  'E0-P-469': proposal('Voyou repenti'), 'E0-P-470': proposal('Vieux loup de mer'), 'E0-P-471': proposal('Diamant brut'),
+  // Reikland Miscellanea (L31), livre non traduit : propositions à relire par le MJ
+  'E0-P-1163': proposal('Garde marin de Lothern'), 'E0-P-1164': proposal('Momie des tourbières'), 'E0-P-1165': proposal('Nuée de corbeaux'),
+  'E0-P-1166': proposal('Cultistes du Pégase bondissant'), 'E0-P-1167': proposal('Grumbles l’ours'), 'E0-P-1168': proposal('Disque de Tzeentch'),
+  'E0-P-1169': proposal('Laîche-sang'), 'E0-P-1170': proposal('Cavalier de l’orage'), 'E0-P-1171': proposal('Cheval squelettique'),
+  'E0-P-1172': proposal('Bande du Masque')
 });

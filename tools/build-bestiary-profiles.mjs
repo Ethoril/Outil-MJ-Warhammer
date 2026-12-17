@@ -11,7 +11,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { extractProfiles, corpusBooks } from './lib/bestiary-extract.mjs';
 import { assignInventoryIds } from './lib/bestiary-ids.mjs';
 import { buildRecord } from './lib/bestiary-record.mjs';
-import { TEMPLATE_IDS, NAME_FIXES, WOUNDS_ABSENT_IDS, ARMOUR_DETAIL, NOTE_SUMMARIES, V3_PATCHES, D15_CORRECTIONS } from './lib/bestiary-overrides.mjs';
+import { TEMPLATE_IDS, NAME_FIXES, WOUNDS_ABSENT_IDS, ARMOUR_DETAIL, NOTE_SUMMARIES, V3_PATCHES, D15_CORRECTIONS, RULE_NOTES } from './lib/bestiary-overrides.mjs';
 import { MANUAL_BLOCKS, PARTIAL_BOOKS } from './lib/bestiary-manual.mjs';
 import { KEYWORDS_MANUAL } from './lib/bestiary-keywords-manual.mjs';
 import { parsePregenerated } from './lib/bestiary-pregen.mjs';
@@ -32,7 +32,8 @@ const BOOKS = {
   L16: ['Lords of Stone and Steel', 'V4'], L17: ['Winds of Magic', 'V4'], L18: ['Power Behind the Throne Companion', 'V4'], L19: ['Middenheim: City of the White Wolf', 'V4'],
   L20: ['Altdorf: Crown of the Empire', 'V4'], L21: ['Empire in Ruins Companion', 'V4'], L22: ['The Horned Rat Companion', 'V4'], L23: ['Enemy in Shadows Companion', 'V4'],
   L24: ['Rough Nights & Hard Days', 'V4'], L25: ['Sea of Claws', 'V4'], L26: ['Death on the Reik Companion', 'V4'],
-  L28: ['Le Pouvoir derrière le Trône (Ennemi Intérieur 3)', 'V4']
+  L28: ['Le Pouvoir derrière le Trône (Ennemi Intérieur 3)', 'V4'],
+  L31: ['Reikland Miscellanea', 'V4']
 };
 const outFlag = process.argv.find(arg => arg.startsWith('--out='));
 const OUT = outFlag ? outFlag.slice(6) : 'js/data/bestiary';
@@ -156,6 +157,8 @@ for (const book of ids) {
     delete record._dropped;
     applyFrenchName(record);
     applyV3Patch(record);
+    // Règles spéciales imprimées sous le profil (L31) : en note, jamais en automatisme.
+    if (RULE_NOTES[profile.key]) record.notes = [...(record.notes || []), ...RULE_NOTES[profile.key]];
     records.push(record);
   }
   const talentDictionary = new Set(JSON.parse(readFileSync('js/data/reference-snapshot.json', 'utf8')).talents.entries.map(item => item.englishName).filter(Boolean));
