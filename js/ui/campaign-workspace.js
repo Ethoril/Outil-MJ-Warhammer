@@ -1,3 +1,4 @@
+import { texteAvecTermes } from './glossaire-infobulles.js';
 import { aftermathDate } from '../core/v5-aftermath.js';
 import { createV5AftermathPanel } from './v5-aftermath-panel.js';
 import { PLACE_NOTICE, PLACE_TEXT, buildCampaignPeople, countText, followupsOf, formatElapsed, getInitials, getPersonStatus, hpText, personSubtitle } from './campaign-model.js';
@@ -29,7 +30,9 @@ const pendingText = {
 
 function addLine(list, title, detail) {
   const item = node('li', 'campaign-followup');
-  item.append(node('strong', '', title));
+  const titre = node('strong');
+  titre.append(...texteAvecTermes(title));
+  item.append(titre);
   if (detail) item.append(node('span', '', detail));
   list.append(item);
 }

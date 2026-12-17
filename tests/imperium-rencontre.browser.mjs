@@ -403,21 +403,123 @@ async function parcours(browser, origin, port) {
   await expect(boutonTheme).toHaveText('Thème : Système');
 
   // Export, fin de rencontre (report du suivi dans Préparer), import (la rencontre revient), refus Warhammer/Cthulhu.
-  await page.locator('summary', { hasText: 'Fichiers' }).click();
-  const [telechargement] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Sauvegarder dans un fichier' }).click()]);
-  const fichier = JSON.parse(readFileSync(await telechargement.path(), 'utf8'));
+  // La clôture doit conserver la campagne renseignée en plus de reporter le suivi de l’Acolyte.
+  await page.locator('#onglet-campagne').click();
+  const campagne = page.locator('#panneau-campagne');
+  await campagne.locator('[data-action="patron-predefini"]').click();
+  await campagne.locator('[data-action="ajuster-influence-patron"][data-faction="mechanicus"][data-delta="-1"]').click();
+  await campagne.locator('[data-action="ajuster-influence-personnelle"][data-perso="acolyte"][data-faction="mechanicus"][data-delta="1"]').click();
+  await campagne.locator('#camp-contact-nom').fill('Informateur');
+  await campagne.locator('#camp-contact-faction').selectOption('mechanicus');
+  await campagne.locator('#camp-contact-perso').selectOption('acolyte');
+  await campagne.locator('#camp-contact-influence').fill('-2');
+  await campagne.locator('[data-action="ajouter-contact"]').click();
+  await campagne.locator('#camp-sub-note').fill('8');
+  await campagne.locator('[data-action="activer-subtilite"][data-actif="1"]').click();
+  await campagne.locator('#des-evenement-entre-missions input[data-champ-des]').first().fill('51');
+  await campagne.locator('#tirer-evenement').click();
+  await expect(campagne.locator('#journal-campagne')).toContainText('Événement entre missions');
+  await page.locator('#onglet-jouer').click();
+
+  async function exporter(cible = page) {
+    const menu = cible.locator('summary', { hasText: 'Fichiers' });
+    await menu.click();
+    const [telechargement] = await Promise.all([cible.waitForEvent('download'), cible.getByRole('button', { name: 'Sauvegarder dans un fichier' }).click()]);
+    await menu.click();
+    return JSON.parse(readFileSync(await telechargement.path(), 'utf8'));
+  }
+  const fichier = await exporter();
   assert.equal(fichier.jeu, 'imperium');
   assert.equal(fichier.contenu.rencontre.round, 4);
-  await page.locator('summary', { hasText: 'Fichiers' }).click();
+  assert.ok(fichier.contenu.campagne.patron);
+  assert.equal(fichier.contenu.campagne.contacts.length, 1);
+  assert.equal(fichier.contenu.campagne.subtilite.note, 8);
+  assert.equal(fichier.contenu.campagne.influencePersonnelle.acolyte.mechanicus, 1);
+  assert.equal(fichier.contenu.campagne.evenements.length, 1);
+  assert.ok(fichier.contenu.campagne.journal.length >= 6);
   await page.getByRole('button', { name: 'Terminer la rencontre' }).click();
   await expect(page.locator('#panneau-jouer')).toContainText('Aucune rencontre en cours');
   await page.locator('#onglet-preparer').click();
   await expect(reserve.locator('tr[data-profil="acolyte"]')).toContainText('Blessures 0/16');
   await expect(reserve.locator('tr[data-profil="acolyte"]')).toContainText(/Destin 2\//);
+  const fin = await exporter();
+  assert.equal(fin.contenu.rencontre, null);
+  assert.deepEqual(fin.contenu.campagne, fichier.contenu.campagne, 'Terminer doit conserver toute la campagne');
+  await page.reload();
+  await attendrePret(page);
+  assert.deepEqual((await exporter()).contenu, fin.contenu);
+  await page.locator('#annuler').click();
+  assert.deepEqual((await exporter()).contenu, fichier.contenu);
+  await page.locator('#retablir').click();
+  assert.deepEqual((await exporter()).contenu, fin.contenu);
+  await page.reload();
+  await attendrePret(page);
+  assert.deepEqual((await exporter()).contenu, fin.contenu);
+
+  // L'import repart de zéro, sans pouvoir s'appuyer sur l'historique de l'onglet source.
+  async function ouvrirCopie(donnees) {
+    const vierge = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true });
+    await blockExternalNetwork(vierge, port);
+    const copie = await vierge.newPage();
+    copie.on('pageerror', e => erreurs.push(e.message));
+    await copie.goto(`${origin}/imperium/`);
+    await attendrePret(copie);
+    await copie.locator('#fichier-import').setInputFiles({ name: 'copie.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(donnees)) });
+    await expect(copie.locator('#message')).toContainText('Sauvegarde chargée');
+    await copie.reload();
+    await attendrePret(copie);
+    await expect(copie.locator('#annuler')).toBeDisabled();
+    await expect(copie.locator('#retablir')).toBeDisabled();
+    return copie;
+  }
+  const copie = await ouvrirCopie(fin);
+  assert.deepEqual((await exporter(copie)).contenu, fin.contenu);
+  await expect(copie.locator('tr[data-profil="acolyte"]')).toContainText('Blessures 0/16');
+  await copie.locator('#onglet-campagne').click();
+  await expect(copie.locator('.patron-nom')).toContainText('Apsilon Decantus');
+  await expect(copie.locator('.liste-contacts li')).toContainText(/Informateur.*acolyte.*Influence -2/);
+  const nbEntrees = fin.contenu.campagne.journal.length;
+  await expect(copie.locator('#journal-campagne li')).toHaveCount(nbEntrees);
+  await copie.locator('#des-activite input[data-champ-des]').first().fill('51');
+  await copie.locator('#lancer-activite').click();
+  await expect(copie.locator('#journal-campagne li')).toHaveCount(nbEntrees + 1);
+  await expect(copie.locator('#journal-campagne')).toContainText('Activité entre missions');
+  await copie.context().close();
+
+  // Export réel de creerSeance().exporter() à 182d91b (pré-I29), avec une réserve fictive.
+  const v1 = JSON.parse(readFileSync(new URL('./fixtures/imperium-v1.json', import.meta.url), 'utf8'));
+  assert.ok(!('campagne' in v1.contenu));
+  const ancienne = await ouvrirCopie(v1);
+  const reprise = (await exporter(ancienne)).contenu;
+  assert.equal(reprise.reserve.profils[0].nom, 'Témoin I6');
+  assert.deepEqual(reprise.campagne, { version: 1, patron: null, influencePatron: {}, influencePersonnelle: {}, contacts: [], evenements: [], journal: [] });
+  await ancienne.context().close();
+
+  // Deuxième composition, puis clôture avant le premier round. Aucun suivi dupliqué.
+  await page.locator('#onglet-preparer').click();
+  await reserve.locator('[data-compo="acolyte"]').check();
+  await reserve.locator('[data-compo="ganger"]').fill('1');
+  await reserve.locator('#composer').click();
+  const bis = (await exporter()).contenu;
+  assert.deepEqual(bis.campagne, fin.contenu.campagne);
+  assert.equal(bis.rencontre.round, 0);
+  assert.equal(bis.rencontre.participants.find(p => p.profilId === 'acolyte').destin, 2);
+  await page.getByRole('button', { name: 'Terminer la rencontre' }).click();
+  assert.deepEqual((await exporter()).contenu, fin.contenu);
+
   await page.locator('#fichier-import').setInputFiles({ name: 'imperium.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fichier)) });
   await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
   await page.locator('#onglet-jouer').click();
   await expect(page.locator('#round')).toHaveText('Round 4');
+  const abandon = page.locator('[data-action="abandonner-rencontre"]');
+  await abandon.click();
+  await expect(abandon).toContainText('Confirmer');
+  await expect(page.locator('#round')).toHaveText('Round 4');
+  await abandon.click();
+  assert.deepEqual((await exporter()).contenu, { ...fichier.contenu, rencontre: null });
+  await page.locator('#annuler').click();
+  assert.deepEqual((await exporter()).contenu, fichier.contenu);
+  await page.locator('#onglet-jouer').click();
   await page.locator('#fichier-import').setInputFiles({ name: 'wfrp.json', mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify({ schemaVersion: 4, reserve: [], combat: { participants: [] } })) });
   await expect(page.locator('#message')).toContainText(/sauvegarde de Warhammer, pas de Imperium Maledictum/);

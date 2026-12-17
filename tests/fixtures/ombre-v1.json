@@ -1,0 +1,497 @@
+{
+  "format": "outil-mj-sauvegarde",
+  "formatVersion": 1,
+  "jeu": "ombre",
+  "nomJeu": "L’Ombre du Seigneur Démon",
+  "exporteLe": "2026-12-13T08:20:00.000Z",
+  "contenu": {
+    "reserve": {
+      "version": 1,
+      "profils": [
+        {
+          "id": "gobelin",
+          "nom": "Gobelin",
+          "kind": "CREATURE",
+          "camp": "ennemi",
+          "difficulte": 1,
+          "descripteur": "Fée",
+          "effroi": null,
+          "gabarit": "1/2",
+          "perception": 12,
+          "sens": [
+            "vision des ombres"
+          ],
+          "defense": 14,
+          "armure": "cuir-souple",
+          "bouclier": 0,
+          "sante": 8,
+          "folie": 1,
+          "corruption": 1,
+          "attributs": {
+            "force": 8,
+            "agilite": 13,
+            "intellect": 11,
+            "volonte": 9
+          },
+          "vitesse": 10,
+          "deplacements": [],
+          "immunites": {
+            "degats": [
+              "maladies"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          },
+          "traits": [
+            {
+              "nom": "Vulnérabilité au fer",
+              "texte": "Un gobelin est affaibli tant qu’il est en contact avec du fer."
+            },
+            {
+              "nom": "Discret",
+              "texte": "Un gobelin qui tente de se cacher ou de se déplacer silencieusement effectue son test d’Agilité avec 1 avantage."
+            }
+          ],
+          "attaques": [
+            {
+              "nom": "Lance",
+              "type": "melee",
+              "portee": null,
+              "bonus": 3,
+              "avantages": 0,
+              "degats": "1d6",
+              "extra20": null,
+              "allonge": 0
+            },
+            {
+              "nom": "Arc",
+              "type": "distance",
+              "portee": "longue",
+              "bonus": 3,
+              "avantages": 0,
+              "degats": "1d6",
+              "extra20": null,
+              "allonge": 0
+            }
+          ],
+          "attaquesSpeciales": [],
+          "actionsSpeciales": [
+            {
+              "nom": "Bondir à l’abri",
+              "texte": "Quand une créature qu’un gobelin peut voir obtient un échec à un jet d’attaque contre sa Défense ou son Agilité, il peut utiliser une action déclenchée pour battre en retraite."
+            }
+          ],
+          "magie": null,
+          "finDuRound": [],
+          "talents": [],
+          "ascendance": null,
+          "ascendanceSort": false,
+          "voies": null,
+          "niveau": null,
+          "afflictions": [],
+          "adversaireEpique": false,
+          "deuxTetes": false,
+          "aura": null,
+          "image": null,
+          "notes": "",
+          "suivi": null,
+          "source": {
+            "livre": "LDB",
+            "page": 236
+          }
+        },
+        {
+          "id": "lutin",
+          "nom": "Lutin",
+          "kind": "CREATURE",
+          "camp": "ennemi",
+          "difficulte": 25,
+          "descripteur": "Fée",
+          "effroi": null,
+          "gabarit": "1/4",
+          "perception": 15,
+          "sens": [
+            "vision des ténèbres"
+          ],
+          "defense": 18,
+          "armure": null,
+          "bouclier": 0,
+          "sante": 15,
+          "folie": null,
+          "corruption": null,
+          "attributs": {
+            "force": 8,
+            "agilite": 18,
+            "intellect": 13,
+            "volonte": 8
+          },
+          "vitesse": 6,
+          "deplacements": [],
+          "immunites": {
+            "degats": [
+              "maladies",
+              "poison"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          },
+          "traits": [
+            {
+              "nom": "Défense contre les sorts",
+              "texte": "Les sorts infligent moitié moins de dégâts à un lutin et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage."
+            },
+            {
+              "nom": "Vulnérabilité au fer",
+              "texte": "Un lutin est affaibli quand il est en contact avec du fer."
+            }
+          ],
+          "attaques": [
+            {
+              "nom": "Morsure",
+              "type": "melee",
+              "portee": null,
+              "bonus": 8,
+              "avantages": 0,
+              "degats": "1d3 plus Poison",
+              "extra20": null,
+              "allonge": 0,
+              "talents": [
+                {
+                  "nom": "Poison",
+                  "texte": "La cible, s’il s’agit d’une créature vivante, doit obtenir un succès à un test de Force avec 1 désavantage ou être empoisonnée pendant 1 min. Si la créature est déjà empoisonnée, elle subit à la place 1d6 dégâts supplémentaires et tombe à terre."
+                }
+              ]
+            }
+          ],
+          "attaquesSpeciales": [],
+          "actionsSpeciales": [
+            {
+              "nom": "Moquerie",
+              "texte": "Quand une créature à portée moyenne rate un jet d’attaque ou un test, le lutin peut utiliser une action déclenchée pour qu’elle soit affaiblie pendant 1 round."
+            }
+          ],
+          "magie": {
+            "puissance": 3,
+            "sorts": [
+              {
+                "tradition": "feerie",
+                "nom": "leurrer",
+                "utilisations": 4
+              },
+              {
+                "tradition": "feerie",
+                "nom": "disparition",
+                "utilisations": 2
+              },
+              {
+                "tradition": "feerie",
+                "nom": "torpeur",
+                "utilisations": 1
+              },
+              {
+                "tradition": "feerie",
+                "nom": "égarement",
+                "utilisations": 1
+              }
+            ]
+          },
+          "finDuRound": [],
+          "talents": [],
+          "ascendance": null,
+          "ascendanceSort": false,
+          "voies": null,
+          "niveau": null,
+          "afflictions": [],
+          "adversaireEpique": false,
+          "deuxTetes": false,
+          "aura": null,
+          "image": null,
+          "notes": "",
+          "suivi": null,
+          "source": {
+            "livre": "SEC",
+            "page": 97
+          }
+        }
+      ]
+    },
+    "rencontre": {
+      "version": 1,
+      "participants": [
+        {
+          "id": "lutin",
+          "nom": "Lutin",
+          "kind": "CREATURE",
+          "camp": "ennemi",
+          "difficulte": 25,
+          "descripteur": "Fée",
+          "effroi": null,
+          "gabarit": "1/4",
+          "perception": 15,
+          "sens": [
+            "vision des ténèbres"
+          ],
+          "defense": 18,
+          "armure": null,
+          "bouclier": 0,
+          "sante": 15,
+          "folie": null,
+          "corruption": null,
+          "attributs": {
+            "force": 8,
+            "agilite": 18,
+            "intellect": 13,
+            "volonte": 8
+          },
+          "vitesse": 6,
+          "deplacements": [],
+          "immunites": {
+            "degats": [
+              "maladies",
+              "poison"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          },
+          "traits": [
+            {
+              "nom": "Défense contre les sorts",
+              "texte": "Les sorts infligent moitié moins de dégâts à un lutin et ce dernier effectue les tests pour y résister avec 1 avantage. Une créature qui l’attaque avec un sort effectue son jet d’attaque avec 1 désavantage."
+            },
+            {
+              "nom": "Vulnérabilité au fer",
+              "texte": "Un lutin est affaibli quand il est en contact avec du fer."
+            }
+          ],
+          "attaques": [
+            {
+              "nom": "Morsure",
+              "type": "melee",
+              "portee": null,
+              "bonus": 8,
+              "avantages": 0,
+              "degats": "1d3 plus Poison",
+              "extra20": null,
+              "allonge": 0,
+              "talents": [
+                {
+                  "nom": "Poison",
+                  "texte": "La cible, s’il s’agit d’une créature vivante, doit obtenir un succès à un test de Force avec 1 désavantage ou être empoisonnée pendant 1 min. Si la créature est déjà empoisonnée, elle subit à la place 1d6 dégâts supplémentaires et tombe à terre."
+                }
+              ]
+            }
+          ],
+          "attaquesSpeciales": [],
+          "actionsSpeciales": [
+            {
+              "nom": "Moquerie",
+              "texte": "Quand une créature à portée moyenne rate un jet d’attaque ou un test, le lutin peut utiliser une action déclenchée pour qu’elle soit affaiblie pendant 1 round."
+            }
+          ],
+          "magie": {
+            "puissance": 3,
+            "sorts": [
+              {
+                "tradition": "feerie",
+                "nom": "leurrer",
+                "utilisations": 4
+              },
+              {
+                "tradition": "feerie",
+                "nom": "disparition",
+                "utilisations": 2
+              },
+              {
+                "tradition": "feerie",
+                "nom": "torpeur",
+                "utilisations": 1
+              },
+              {
+                "tradition": "feerie",
+                "nom": "égarement",
+                "utilisations": 1
+              }
+            ]
+          },
+          "finDuRound": [],
+          "talents": [],
+          "ascendance": null,
+          "ascendanceSort": false,
+          "voies": null,
+          "niveau": null,
+          "afflictions": [],
+          "adversaireEpique": false,
+          "deuxTetes": false,
+          "aura": null,
+          "image": null,
+          "notes": "",
+          "source": {
+            "livre": "SEC",
+            "page": 97
+          },
+          "profilId": "lutin",
+          "degats": 0,
+          "etat": "actif",
+          "roundsHorsDeCombat": 0,
+          "effets": [],
+          "marques": [],
+          "concentrationMenacee": false,
+          "immunitesProfil": {
+            "degats": [
+              "maladies",
+              "poison"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          },
+          "reserveSorts": {
+            "feerie-leurrer": 4,
+            "feerie-disparition": 2,
+            "feerie-torpeur": 1,
+            "feerie-egarement": 1
+          }
+        },
+        {
+          "id": "gobelin",
+          "nom": "Gobelin",
+          "kind": "CREATURE",
+          "camp": "ennemi",
+          "difficulte": 1,
+          "descripteur": "Fée",
+          "effroi": null,
+          "gabarit": "1/2",
+          "perception": 12,
+          "sens": [
+            "vision des ombres"
+          ],
+          "defense": 14,
+          "armure": "cuir-souple",
+          "bouclier": 0,
+          "sante": 8,
+          "folie": 1,
+          "corruption": 1,
+          "attributs": {
+            "force": 8,
+            "agilite": 13,
+            "intellect": 11,
+            "volonte": 9
+          },
+          "vitesse": 10,
+          "deplacements": [],
+          "immunites": {
+            "degats": [
+              "maladies"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          },
+          "traits": [
+            {
+              "nom": "Vulnérabilité au fer",
+              "texte": "Un gobelin est affaibli tant qu’il est en contact avec du fer."
+            },
+            {
+              "nom": "Discret",
+              "texte": "Un gobelin qui tente de se cacher ou de se déplacer silencieusement effectue son test d’Agilité avec 1 avantage."
+            }
+          ],
+          "attaques": [
+            {
+              "nom": "Lance",
+              "type": "melee",
+              "portee": null,
+              "bonus": 3,
+              "avantages": 0,
+              "degats": "1d6",
+              "extra20": null,
+              "allonge": 0
+            },
+            {
+              "nom": "Arc",
+              "type": "distance",
+              "portee": "longue",
+              "bonus": 3,
+              "avantages": 0,
+              "degats": "1d6",
+              "extra20": null,
+              "allonge": 0
+            }
+          ],
+          "attaquesSpeciales": [],
+          "actionsSpeciales": [
+            {
+              "nom": "Bondir à l’abri",
+              "texte": "Quand une créature qu’un gobelin peut voir obtient un échec à un jet d’attaque contre sa Défense ou son Agilité, il peut utiliser une action déclenchée pour battre en retraite."
+            }
+          ],
+          "magie": null,
+          "finDuRound": [],
+          "talents": [],
+          "ascendance": null,
+          "ascendanceSort": false,
+          "voies": null,
+          "niveau": null,
+          "afflictions": [],
+          "adversaireEpique": false,
+          "deuxTetes": false,
+          "aura": null,
+          "image": null,
+          "notes": "",
+          "source": {
+            "livre": "LDB",
+            "page": 236
+          },
+          "profilId": "gobelin",
+          "degats": 0,
+          "etat": "actif",
+          "roundsHorsDeCombat": 0,
+          "effets": [],
+          "marques": [],
+          "concentrationMenacee": false,
+          "immunitesProfil": {
+            "degats": [
+              "maladies"
+            ],
+            "afflictions": [
+              "charme",
+              "malade"
+            ]
+          }
+        }
+      ],
+      "round": {
+        "numero": 1,
+        "phase": "rapide-mj",
+        "surpris": [],
+        "actionsEpiques": {},
+        "toursJoues": {
+          "lutin": [
+            "rapide"
+          ]
+        },
+        "declenchees": {}
+      },
+      "actif": "lutin",
+      "journal": [
+        {
+          "round": null,
+          "texte": "Début du combat — round 1 (p. 46).",
+          "type": "round"
+        }
+      ],
+      "derniereAttaque": null,
+      "dernierTest": null,
+      "nbAttaques": 0
+    }
+  }
+}

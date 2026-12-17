@@ -10,7 +10,46 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## 4.7.1 — Fin de l'audit des blocages Warhammer (à publier)
+## 4.8.0 — Vague 1 : L’Ombre, Cthulhu, Imperium, sauvegardes (publiée le 17/12/2026)
+
+Préparée par Codex (GPT) sur la base 4.7.1 (109 fichiers, branche locale `codex/mj-vague1-20261213`), analysée par le compte Team et contre-vérifiée par Claude le 17/12 : suite complète verte, 58 comparaisons aux livres de L’Ombre comprises ; rapport `tmp/reprise-team/analyse-codex/rapport.md`. Décisions du MJ du 17/12 : un PJ reste un PJ dans Imperium et L’Ombre ; risque du retour à la 4.7.1 accepté (perte de `ascendanceSortId` et `modeleId` dans L’Ombre).
+
+**Sauvegarde et reprise**
+
+- Les changements de jeu et les mises à jour tiennent compte de la dernière écriture locale. En cas de problème, restez sur la page, exportez la séance et vérifiez le fichier avant de partir. Les envois en attente de Warhammer ont un statut distinct.
+- Dans Cthulhu, Imperium et L’Ombre, la séance précédente reste récupérable après un remplacement réussi. Si le point indispensable ne peut pas être enregistré, le remplacement est refusé. L’historique local conserve au plus dix points de restauration. Une page vierge sans stockage peut encore charger un premier fichier en mémoire.
+- Dans Cthulhu, Imperium et L’Ombre, si le nouveau lecteur rencontre un format de séance plus récent, l’original et ses points restent en place. Cette protection ne s’applique pas aux lecteurs 4.7.1 déjà ouverts. La page affiche un avertissement. **La séance visible est alors séparée, en mémoire seulement.** Son export ne contient pas la sauvegarde plus récente. Exportez ce travail éventuel, fermez les anciens onglets et rouvrez le jeu avec une version compatible. Ne videz pas les données du site.
+- Conservez les fichiers antérieurs à la mise à jour. Un export ne remplace ni l’historique d’annulation ni l’ensemble des points locaux.
+
+**Fiches de PJ dans Imperium et L’Ombre.** Choisissez le type du personnage à la création. Quand vous rouvrez la fiche d’un PJ, son type reste fixé à « PJ », même si le suivi n’a pas encore commencé. Vous pouvez modifier sa fiche sans le transformer en PNJ ou, dans L’Ombre, en créature. Si vous avez besoin d’un autre type de personnage, créez une fiche distincte.
+
+**L’Ombre du Seigneur Démon**
+
+- Consultez la bibliothèque de créatures et de sorts, copiez un modèle éligible dans la réserve et retrouvez les références des sorts en cours de jeu. Les entrées uniquement consultables indiquent le motif de la restriction.
+- Préparez les sorts des PJ et suivez leurs usages. Hors rencontre, le repos permet de restaurer les usages choisis après aperçu. Il ne rend pas les points de Santé.
+- La réédition préserve les détails des attaques laissées intactes. Les champs de dés conservent les deux chiffres tapés au clavier.
+
+**Imperium Maledictum**
+
+- La clôture conserve les données de campagne. À type de personnage inchangé, la réédition préserve les valeurs personnalisées et les suivis. Les changements concernant un PJ lié sont contrôlés.
+- Les décisions en attente, les renforts, les zones et la gestion des véhicules sont plus faciles à suivre. Des homonymes peuvent participer à la même rencontre sans partager leur identifiant.
+
+**L’Appel de Cthulhu**
+
+- Reprenez une enquête hors ligne et passez au combat en conservant les participants. Les homonymes restent distincts.
+- Comme dans L’Ombre, clôturez la rencontre avant de supprimer la fiche d’un PJ engagé pour éviter de reporter son suivi sur un autre personnage.
+
+**Warhammer**
+
+- Le glossaire précise la Blessure purulente et la Pourriture du sang dans le suivi des séquelles.
+- Une lecture de compte qui échoue bloque le démarrage de la synchronisation. Une réponse tardive après déconnexion ne doit plus rouvrir le compte. Le point avant import inclut les commandes locales déjà en file. Sans IndexedDB, les modifications d’une rencontre de test restent temporaires.
+- La synchronisation préserve les commandes et le journal confirmés pendant une lecture distante. Une réponse ou une confirmation tardive ne doit pas faire reculer l’état du compte déjà reçu.
+
+Ces changements n’activent pas la synchronisation distante des trois autres jeux. La première connexion requiert toujours un accès réseau. Une réouverture hors ligne suppose que l’application et ses ressources soient déjà présentes sur le poste.
+
+Compléments de la relecture : dans L’Ombre, un sort à cible est refusé sans participant ni cible manuelle validée, et un sort d’attaque sur une cible réticente aussi ; à l’activation, le service worker ne supprime plus que ses propres caches `wfrp-cache-*` ; glossaire Warhammer, Blessure purulente (p. 180) et Pourriture du sang (p. 179) transcrites du livre de base V5.
+
+## 4.7.1 — Fin de l'audit des blocages Warhammer (publiée le 12/12/2026)
 
 Demande du MJ du 11/12/2026 : corriger les 43 cas de `AUDIT_BLOCAGES_WARHAMMER_BROUILLON.md` (24 bloquants en combat, 7 hors combat, 12 contournables mais cachés), plus le cas 4.1 vu en partie ; publier le tout avec le correctif d'« Assommer ».
 

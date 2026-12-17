@@ -9,6 +9,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../js/ui/chapeau-theme.css">
   <link rel="stylesheet" href="./imperium.css">
+  <link rel="stylesheet" href="../js/ui/sortie-sure.css">
   <script>
     // Même service worker et même cache que Warhammer (portée : racine de l'outil), pour que la page marche hors ligne dès sa première visite.
     // En développement local, pas de service worker : chaque rechargement sert le code modifié.
@@ -78,6 +79,5 @@
   </main>
   <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
   <script type="module" src="./app.js"></script>
-  <script type="module">import { brancherMiseAJourJeu } from '../js/ui/recherche-mise-a-jour.js'; brancherMiseAJourJeu(document);</script>
 </body>
 </html>

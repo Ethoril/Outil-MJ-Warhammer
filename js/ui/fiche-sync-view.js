@@ -40,7 +40,8 @@ export function mountLineOf(mount, current = null) {
  * en un seul geste. `source` ({ getUser, signIn, signOut, fetchAll }) est fourni par l'appelant ;
  * `getContext()` renvoie { profiles } à jour. `hosted` : la fenêtre porte déjà le titre.
  */
-export function initFicheSyncView({ mount, hosted = false, source, getContext, callbacks = {} } = {}) {
+export function initFicheSyncView({ mount, hosted = false, source, getContext, callbacks = {},
+  avantDeconnexion = async action => { await action(); return true; } } = {}) {
   if (!mount || typeof mount.replaceChildren !== 'function') throw new TypeError('fiche-sync-view nécessite un mount');
   let phase = 'checking';
   let userName = '';
@@ -369,7 +370,10 @@ export function initFicheSyncView({ mount, hosted = false, source, getContext, c
       });
       apply.disabled = !chosen.length || duplicate || duplicateAdoption || unconfirmedReplacement || arbitrationRequired;
       actions.append(apply, button('Relire les fiches', load, 'ghost'), button('Déconnexion', async () => {
-        try { await source.signOut(); error = ''; } catch (cause) { fail(cause); }
+        try {
+          if (!await avantDeconnexion(() => source.signOut())) return;
+          error = '';
+        } catch (cause) { fail(cause); return; }
         userName = ''; phase = 'signin'; render();
       }, 'ghost'));
     }

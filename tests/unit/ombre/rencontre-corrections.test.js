@@ -120,7 +120,7 @@ test('(b)4 report sur la réserve : afflictions à durée non reportées, utilis
   let r = creerReserve(); r = ajouterProfil(r, { ...ELMA, folie: null, corruption: null });
   let s = R.commencerCombat(R.composerRencontre(r, [{ profilId: 'elma' }]), des());
   assert.throws(() => R.composerRencontre(r, [{ profilId: 'elma', nombre: 2 }]), RangeError, 'un PJ ne se double pas');
-  s = R.lancerSortEnCombat(s, { lanceurId: 'elma', sort: sort('feu-projectile-de-feu') }, des());
+  s = R.lancerSortEnCombat(s, { lanceurId: 'elma', sort: sort('feu-projectile-de-feu'), cibleManuelle: true }, des());
   s = R.appliquerDegatsDirects(s, { id: 'elma', montant: 3 });
   s = R.poserAffliction(s, { id: 'elma', affliction: 'empoisonne' });
   s = R.gagnerFolieEnCombat(s, { id: 'elma', gain: 1 }, des());

@@ -309,32 +309,41 @@ export function createSyncSession({
     retryDelay = Math.min(retryDelay * 2, 10000);
   }
 
+  // La relecture de contrôle doit conserver la migration effectuée à l’ouverture.
+  function readLocalState(value) {
+    return value?.schemaVersion === 2 ? migrateSnapshot(value).data : clone(value ?? {});
+  }
+
   async function open({ initialState = null } = {}) {
     if (stopped) throw new Error('Session arrêtée');
     if (opened) return { session: clone(session), remote: clone(remote), remoteAvailable, localState: clone(localState) };
     if (opening) return opening;
     opening = (async () => {
-      localState = clone(initialState ?? await persistence.load()) || {};
-      if (localState.schemaVersion === 2) localState = migrateSnapshot(localState).data;
+      const atOpening = await persistence.load();
+      localState = readLocalState(initialState ?? atOpening);
       const storedSession = typeof persistence.readSession === 'function' ? await persistence.readSession() : null;
       session = makeSession(storedSession, localDeviceId);
       baseKnown = Number.isInteger(storedSession?.baseRevision) && storedSession.baseRevision > 0;
       const oldOutbox = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
       const incompatibleOutbox = oldOutbox.some(operation => !validCurrentOperation(operation));
-      if (incompatibleOutbox) {
-        // E02 updates have no device/sequence/baseRevision. Keep the local
-        // state, but explicitly discard that incompatible queue before v3.
-        localState = { ...localState, syncPending: true };
-        await persistence.saveAtomic({ state: localState, session, resetOutbox: true, restore: { reason: 'protocol-transition-v3', state: clone(localState) } });
-        onStatus('transition');
-      } else if (!storedSession || storedSession.protocolVersion !== PROTOCOL_VERSION) {
-        await persistence.saveAtomic({ state: localState, session });
+      if (incompatibleOutbox || storedSession?.protocolVersion !== PROTOCOL_VERSION) {
+        // Une commande peut aussi aboutir pendant readSession ou listOutbox,
+        // avant même la première lecture réseau.
+        await withLocalSnapshot(async (previous, verifier) => {
+          if (previous !== atOpening) localState = readLocalState(previous ?? localState);
+          if (incompatibleOutbox) {
+            localState = { ...localState, syncPending: true };
+            await persistence.saveAtomic({ state: localState, session, verifier, resetOutbox: true,
+              restore: { reason: 'protocol-transition-v3', state: clone(localState) } });
+            onStatus('transition');
+          } else {
+            await persistence.saveAtomic({ state: localState, session, verifier });
+          }
+        }, atOpening);
       }
       let readFailed = false;
       try {
-        const rawRemote = await transport.read();
-        remoteAvailable = rawRemote != null && !(typeof rawRemote === 'object' && Object.keys(rawRemote).length === 0);
-        remote = normalizeRemoteDocument(rawRemote);
+        observeRemote(await transport.read());
       } catch (error) {
         if (isProtocolError(error)) {
           onStatus('error');
@@ -345,39 +354,9 @@ export function createSyncSession({
         remote = null;
         onStatus('offline');
       }
-      // Store commands may commit while transport.read() is suspended. Read
-      // the marker again after the await, rather than capturing the empty
-      // pre-handshake state above.
-      const preservePendingLocal = Boolean((await persistence.load())?.syncPending || localState?.syncPending);
-      if (preservePendingLocal) localState = clone(await persistence.load() ?? localState);
-      if (oldOutbox.length === 0 && remoteAvailable && preservePendingLocal) {
-        // A command committed while the account session was opening leaves a
-        // durable marker. Keep its shared state until Store publishes the
-        // replay operation; adopting the remote root here would lose it.
-        // Un distant resté à la révision de notre dernière synchro n'a rien de concurrent : l'état local en descend,
-        // il est publié sans demander (sinon chaque clic pendant l'ouverture rouvrait un conflit, 11/12/2026).
-        // En conflit, le curseur n'avance pas : un rechargement avant le choix doit retrouver le même conflit.
-        const remoteMoved = !baseKnown || remote.revision !== session.baseRevision;
-        const conflict = remoteMoved && hasSharedData(remote.state);
-        if (!conflict) session.baseRevision = remote.revision;
-        await persistence.saveAtomic({ state: localState, session });
-        if (conflict) {
-          conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
-          onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
-          onStatus('conflict');
-        } else onStatus('pending');
-      } else if (oldOutbox.length === 0 && remoteAvailable) {
-        session.baseRevision = remote.revision;
-        session.sequence = remote.receipts[session.deviceId] || 0;
-        await adoptRemote(remote.state, remote);
-      } else if (incompatibleOutbox && remoteAvailable) {
-        // The old queue was deliberately not replayed. Keep its local state
-        // for an explicit user choice instead of silently adopting remote.
-        // Le curseur n'avance pas tant que le choix n'est pas fait (11/12/2026).
-        await persistence.saveAtomic({ state: localState, session });
-        conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
-        onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
-        onStatus('conflict');
+      // Le passage depuis une file incompatible exige toujours un choix explicite.
+      if (remoteAvailable && (oldOutbox.length === 0 || incompatibleOutbox)) {
+        await reconcileSnapshot(localState, { opening: true, incompatibleOutbox });
       }
       if (stopped) throw new Error('Session arrêtée');
       opened = true;
@@ -387,7 +366,7 @@ export function createSyncSession({
           if (stopped || localEpoch !== epoch) return;
           mutationQueue = mutationQueue.then(async () => {
             if (stopped || localEpoch !== epoch) return;
-            remote = normalizeRemoteDocument(raw);
+            observeRemote(raw);
             await reconcile({ localState });
           }).catch(error => {
             if (isProtocolError(error)) onStatus('error');
@@ -429,35 +408,82 @@ export function createSyncSession({
     return task;
   }
 
-  // Give the Store a chance to prepare its local metadata boundary before the
-  // single state+session transaction. The returned commit hook updates live
-  // objects only after that transaction succeeds.
-  async function adoptRemote(remoteState, remoteDocument, { resetOutbox = false, restore = null } = {}) {
+  // La lecture initiale et les notifications se chevauchent. Une réponse
+  // tardive ne peut pas faire reculer une racine déjà observée dans la séance.
+  function observeRemote(raw) {
+    const document = normalizeRemoteDocument(raw);
+    const available = raw != null && Object.keys(raw).length > 0;
+    if ((remoteAvailable && !available) || document.revision < remote?.revision) return;
+    remote = document;
+    remoteAvailable = available;
+  }
+
+  // La séance, son curseur et la vue du Store ne changent qu'après validation
+  // de la transaction locale. En particulier, un refus ne vaut pas accusé.
+  async function adoptRemote(remoteState, remoteDocument, { resetOutbox = false, restore = null, verifier } = {}) {
     const prepared = await Promise.resolve(onRemoteState(clone(remoteState), clone(remoteDocument)));
-    if (prepared?.state) {
-      await persistence.saveAtomic({
-        state: clone(prepared.state),
-        session: { ...session },
-        resetOutbox,
-        restore
-      });
-      localState = clone(prepared.state);
-      baseKnown = true;
-      await Promise.resolve(prepared.commit?.());
-      return;
-    }
-    localState = mergeRemoteState(remoteState, localState);
-    await persistence.saveAtomic({ state: localState, session: { ...session }, resetOutbox, restore });
+    const state = prepared?.state ? clone(prepared.state) : mergeRemoteState(remoteState, localState);
+    const candidate = { ...session, baseRevision: remoteDocument.revision, sequence: remoteDocument.receipts[session.deviceId] || 0 };
+    await persistence.saveAtomic({ state, session: candidate, resetOutbox, restore, verifier });
+    session = candidate;
+    localState = state;
     baseKnown = true;
+    await prepared?.commit?.();
+  }
+
+  // Comparer dans la transaction d’écriture. Le journal, par exemple, peut
+  // changer sans faire varier localRevision. Seule une course avérée donne
+  // lieu à une nouvelle décision, jamais une erreur de stockage.
+  async function withLocalSnapshot(apply, previous) {
+    const changed = new Error('Séance modifiée pendant la synchronisation');
+    while (!stopped) {
+      if (previous === undefined) previous = await persistence.load();
+      const revision = remote?.revision;
+      const verifier = current => {
+        if (stopped || revision !== remote?.revision
+          || JSON.stringify(current ?? null) !== JSON.stringify(previous ?? null)) throw changed;
+      };
+      try {
+        return await apply(previous, verifier);
+      } catch (error) {
+        if (error !== changed) throw error;
+        previous = undefined;
+      }
+    }
+    throw new Error('Session arrêtée');
+  }
+
+  function reconcileSnapshot(nextLocalState, { opening = false, incompatibleOutbox = false } = {}) {
+    return withLocalSnapshot(async (previous, verifier) => {
+      const target = remote;
+      const pending = Boolean(previous?.syncPending || nextLocalState?.syncPending || localState?.syncPending);
+      localState = readLocalState(previous ?? nextLocalState ?? localState);
+      if (!pending && !incompatibleOutbox) {
+        await adoptRemote(target.state, target, { verifier });
+        if (!opening) onStatus('synced');
+        return { status: 'synced', remote: clone(target), remoteAvailable };
+      }
+      // Un distant inchangé autorise le rejeu. En conflit, ne pas avancer le
+      // curseur : le choix du MJ doit rester disponible après rechargement.
+      const moved = !baseKnown || target.revision !== session.baseRevision;
+      const conflict = incompatibleOutbox || (moved && hasSharedData(target.state));
+      const candidate = conflict ? session : { ...session, baseRevision: target.revision };
+      if (opening) await persistence.saveAtomic({ state: localState, session: candidate, verifier });
+      session = candidate;
+      if (conflict) {
+        conflictState = { local: [], localState: clone(localState), remote: clone(target), baseRevision: target.revision };
+        onConflict({ local: [], localState: clone(localState), remote: clone(target) });
+      }
+      const status = conflict ? 'conflict' : 'pending';
+      onStatus(status);
+      return { status, remote: clone(target), remoteAvailable, outbox: [] };
+    });
   }
 
   async function reconcile({ localState: nextLocalState = localState } = {}) {
     await open({ initialState: nextLocalState });
-    let rawRemote;
     try {
-      rawRemote = await transport.read();
-      remoteAvailable = rawRemote != null && !(typeof rawRemote === 'object' && Object.keys(rawRemote).length === 0);
-      remote = normalizeRemoteDocument(rawRemote);
+      observeRemote(await transport.read());
     } catch (error) {
       if (isProtocolError(error)) {
         onStatus('error');
@@ -468,7 +494,6 @@ export function createSyncSession({
     }
     if (conflictState) { conflictState.remote = clone(remote); onStatus('conflict'); return { status: 'conflict', remote: clone(remote), remoteAvailable, outbox: clone(conflictState.local) }; }
     let outbox = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
-    const preservePendingLocal = Boolean(nextLocalState?.syncPending || localState?.syncPending);
     if (remoteAvailable) {
       // A committed transaction can lose its client ack. Receipts settle those
       // operations before revision comparison, making reconnect idempotent.
@@ -477,26 +502,7 @@ export function createSyncSession({
         session.baseRevision = remote.revision;
       }
       outbox = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
-      if (outbox.length === 0 && !preservePendingLocal) {
-        session.baseRevision = remote.revision;
-        session.sequence = remote.receipts[session.deviceId] || 0;
-        localState = clone(nextLocalState ?? localState ?? {});
-        await adoptRemote(remote.state, remote);
-        onStatus('synced');
-        return { status: 'synced', remote: clone(remote), remoteAvailable };
-      }
-      if (outbox.length === 0 && preservePendingLocal) {
-        const remoteMoved = !baseKnown || remote.revision !== session.baseRevision;
-        if (remoteMoved && hasSharedData(remote.state)) {
-          conflictState = { local: [], localState: clone(localState), remote: clone(remote), baseRevision: remote.revision };
-          onConflict({ local: [], localState: clone(localState), remote: clone(remote) });
-          onStatus('conflict');
-          return { status: 'conflict', remote: clone(remote), remoteAvailable, outbox: [] };
-        }
-        session.baseRevision = remote.revision;
-        onStatus('pending');
-        return { status: 'pending', remote: clone(remote), remoteAvailable, outbox: [] };
-      }
+      if (outbox.length === 0) return reconcileSnapshot(nextLocalState);
     }
     if (outbox.some(operation => !validCurrentOperation(operation))) {
       onStatus('error');
@@ -524,7 +530,7 @@ export function createSyncSession({
       }
       const result = await transport.transaction(clone(operation));
       if (result?.status === 'aborted') {
-        remote = normalizeRemoteDocument(result.root ?? await transport.read());
+        observeRemote(result.root ?? await transport.read());
         if (remote.receipts[operation.deviceId] >= operation.sequence) {
           await persistence.acknowledge(operation.operationId || `${operation.deviceId}:${operation.sequence}`);
           session.baseRevision = remote.revision;
@@ -539,8 +545,14 @@ export function createSyncSession({
         return { status: 'conflict', remote: clone(remote), remoteAvailable };
       }
       const root = normalizeRemoteDocument(result?.root ?? result?.document ?? result);
-      remote = root;
-      session.baseRevision = root.revision;
+      // Une notification peut avoir déjà acquitté cette opération et adopté
+      // une version ultérieure pendant que la transaction réseau attendait.
+      if (remote && root.revision < remote.revision) {
+        session.baseRevision = Math.max(session.baseRevision, root.revision);
+      } else {
+        remote = root;
+        session.baseRevision = root.revision;
+      }
       baseKnown = true;
       const operationId = operation.operationId || `${operation.deviceId}:${operation.sequence}`;
       if (typeof persistence.acknowledgeSession === 'function') {
@@ -600,8 +612,6 @@ export function createSyncSession({
     if (!conflictState) throw new Error('Aucun conflit à résoudre');
     const chosen = conflictState.remote;
     const savedLocalState = clone(nextLocalState ?? conflictState.localState ?? localState ?? {});
-    session.baseRevision = chosen.revision;
-    session.sequence = chosen.receipts[session.deviceId] || 0;
     localState = { ...savedLocalState, syncPending: false };
     await adoptRemote(chosen.state, chosen, {
       resetOutbox: true,

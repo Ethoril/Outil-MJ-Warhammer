@@ -34,6 +34,7 @@ test('BOOT-02 — sans stockage local, la synchronisation du compte ne s’attac
 
 test('BOOT-02 et BOOT-09 — le résumé d’état nomme les deux cas au lieu de « Hors ligne »', () => {
   assert.deepEqual(statusSummary('unavailable', 'noLocalStore'), { label: 'Enregistrement local en échec', tone: 'danger' });
+  assert.deepEqual(statusSummary('partial', 'noLocalStore'), { label: 'Sauvegarde locale partielle', tone: 'warn' });
   assert.deepEqual(statusSummary('saved', 'noLocalStore'), { label: 'Synchronisation indisponible', tone: 'warn' });
   assert.deepEqual(statusSummary('saved', 'sdkFailed'), { label: 'Compte indisponible', tone: 'warn' });
   assert.deepEqual(statusSummary('saved', 'offline'), { label: 'Hors ligne', tone: 'warn' });

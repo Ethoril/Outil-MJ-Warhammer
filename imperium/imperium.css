@@ -168,7 +168,30 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .relance-scroll > div, .tir-en-melee > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 /* Les 4 panneaux de domaine de la rencontre, sous #carte-action, chacun dans un <details>. */
-.domaines { margin-top: 10px; display: grid; gap: 6px; }
+.acces-domaines { margin: 0 0 12px; }
+.acces-domaines .suggestions, .acces-domaines details > div { display: flex; flex-wrap: wrap; gap: 5px; }
+.acces-domaines button { text-align: left; overflow-wrap: anywhere; }
+.acces-domaines .suggestions button { background: var(--ligne-courante); border-color: var(--accent); }
+.acces-domaines summary, .domaines a { color: var(--accent); cursor: pointer; font-weight: 600; padding-block: 6px; }
+.domaines a { display: inline-block; font-size: 13px; }
+#decision { border-left: 3px solid var(--accent); padding: 8px; margin-bottom: 12px; background: var(--avis); }
+#decision > strong { display: block; margin-bottom: 6px; }
+#decision > small { display: block; margin-top: 6px; }
+#decision button { margin: 2px 4px 2px 0; }
+#decision .saisie-des:not(:empty) { display: block; }
+#decision :is(.egalite, .relance-scroll, .tir-en-melee, .forger-ame) { border: 0; padding: 0; }
+#decision .inversion { color: inherit; }
+#refus-de { display: block; margin-top: 6px; color: var(--alerte); font-weight: 600; }
+#carte-action :is(fieldset, .domaine, select) { min-width: 0; max-width: 100%; }
+#carte-action :is(legend, button, label) { max-width: 100%; overflow-wrap: anywhere; }
+#carte-action label { flex-wrap: wrap; }
+#carte-action :is([tabindex="-1"], select, input, summary) { scroll-margin-block: 16px; }
+#carte-action [tabindex="-1"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 1000px) {
+  #carte-action { order: -1; }
+  #carte-etat { overflow-x: auto; }
+}
+.domaines { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .domaines details.domaine { border: 1px solid var(--bord); border-radius: 6px; padding: 4px 8px; background: var(--bouton); }
 .domaines details.domaine > summary { cursor: pointer; font-weight: 600; }
 .domaines details.domaine[open] > summary { margin-bottom: 6px; }

@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { simulerFirebaseDeconnecte } from './helpers/firebase-deconnecte.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const revisionReference = process.env.STARTUP_PREVIOUS_REVISION || '682d0af';
 try { execFileSync('git', ['cat-file', '-e', revisionReference + ':index.html'], { cwd: root, stdio: 'ignore' }); }
@@ -15,9 +16,9 @@ try {
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const origin = `http://127.0.0.1:${server.address().port}`;
   browser = await launchBrowser();
-  async function isolatedContext() {
-    // Real native IndexedDB; no authenticated account and no external requests.
-    const context = await browser.newContext({ serviceWorkers: 'block' });
+  async function isolatedContext({ compteFactice = true } = {}) {
+    // IndexedDB natif, compte simulé ou déconnecté et aucun accès externe.
+    const context = await browser.newContext({ serviceWorkers: 'block', compteFactice });
     await blockExternalNetwork(context, origin);
     await context.route('**/js/ui/log-view.js', route => route.abort('blockedbyclient'));
     return context;
@@ -40,13 +41,29 @@ try {
   await legacy.close();
   console.log('Reproduction : ancien module ERR_BLOCKED_BY_CLIENT, écran de connexion bloqué et bouton sans gestionnaire.');
 
+  // Le compte factice court-circuite le module qui branche le bouton.
+  // Vérifier ce module séparément avec un SDK déconnecté, ancien chemin toujours bloqué.
+  const login = await isolatedContext({ compteFactice: false });
+  await simulerFirebaseDeconnecte(login, { code: 'auth/popup-closed-by-user' });
+  const signIn = await login.newPage(), loginErrors = [];
+  signIn.on('pageerror', error => loginErrors.push(error.message));
+  await signIn.goto(origin);
+  const button = signIn.locator('#btn-google-login-screen');
+  await button.waitFor({ state: 'visible' });
+  assert.equal(await button.getAttribute('data-firebase-bound'), 'true');
+  await button.click();
+  await signIn.locator('.toast-error').waitFor({ state: 'visible' });
+  assert.equal(await signIn.evaluate(() => window.sdkCalls), 1);
+  assert.equal(await signIn.evaluate(() => window.sdkActivation), true);
+  assert.deepEqual(loginErrors, []);
+  await login.close();
+
   const fixed = await isolatedContext(), page = await fixed.newPage(), errors = [], requests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => requests.push(request.url()));
   await page.goto(origin);
   await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block');
   assert.equal(await page.locator('#login-screen').evaluate(node => node.style.display), 'none');
-  await page.waitForFunction(() => document.querySelector('[data-google-login]')?.dataset.firebaseBound === 'true');
   assert.ok(requests.some(url => url.endsWith('/js/ui/journal-view.js')));
   assert.ok(!requests.some(url => url.endsWith('/js/ui/log-view.js')));
   const seeded = await page.evaluate(async () => {

@@ -1,0 +1,126 @@
+/**
+ * File des sauvegardes locales des séances. Les révisions vivent en mémoire.
+ * La révision zéro désigne la séance initiale ou relue, sans action du MJ à perdre.
+ * Une écriture recopie tout l’état. Sa réussite couvre les révisions antérieures.
+ */
+export function creerSuiviSauvegarde({ creerPersistance, version, instantane, reprendre, surSauvegarde }) {
+  let revision = 0, confirmee = 0, enCours = 0;
+  let erreur = null, persistance = null, ouverture = null;
+  let remplacement = false;
+  let file = Promise.resolve();
+
+  // Un état local d’une version entière plus récente, même méconnaissable, n’est jamais lu ni écrasé.
+  const FUTUR = 'Sauvegarde d’une version plus récente de l’outil conservée : mettez l’outil à jour. Travail en mémoire seulement : exportez-le avant de quitter.';
+  function verifier(brut) {
+    if (Number.isInteger(brut?.version) && brut.version > version) throw new Error(FUTUR);
+  }
+
+  function etatSauvegarde() {
+    return { revision, confirmee, modifiee: revision > confirmee,
+      disponible: persistance !== null, enAttente: enCours > 0, erreur };
+  }
+
+  // demarrer() signale son échec à l'appelant, attendre() laisse la file utilisable.
+  // Une action peut s'ajouter pendant l'attente. Il faut relire etatSauvegarde() au retour.
+  function ajouter(operation) {
+    enCours++;
+    const resultat = file.then(operation);
+    const terminer = () => { enCours--; };
+    file = resultat.then(terminer, terminer);
+    return resultat;
+  }
+
+  async function enregistrer(donnees, numero) {
+    try {
+      await persistance.saveAtomic({ ...donnees, verifier });
+      confirmee = numero;
+      erreur = null;
+    } catch (e) {
+      erreur = e;
+    }
+    surSauvegarde(erreur);
+  }
+
+  function ecrire() {
+    const numero = ++revision;
+    if (!persistance) return file;
+    const donnees = { state: instantane() };
+    ajouter(() => enregistrer(donnees, numero));
+    return file;
+  }
+
+  // Réserver la séance dès le clic, y compris pendant la lecture du point à restaurer.
+  // Une écriture ordinaire peut être rattrapée par la suivante. Un point manqué, non.
+  async function remplacer(reason, preparer) {
+    if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
+    remplacement = true;
+    try {
+      return await ajouter(async () => {
+        const refus = 'La séance est conservée. Impossible de créer le point de restauration. Exportez-la avant de continuer.';
+        // Une page vierge sans stockage peut encore ouvrir un premier fichier en mémoire.
+        if (!persistance && (revision !== 0 || reason !== 'avant-import')) throw new Error(refus);
+        const { state, appliquer } = await preparer();
+        if (persistance) {
+          const restore = { reason, state: instantane(false) };
+          try {
+            await persistance.saveAtomic({ state, restore, verifier });
+          } catch (e) {
+            erreur = e;
+            surSauvegarde(e);
+            throw e.message === FUTUR ? e : new Error(refus, { cause: e });
+          }
+        }
+        appliquer();
+        revision++;
+        if (persistance) {
+          confirmee = revision;
+          erreur = null;
+          surSauvegarde(null);
+        }
+      });
+    } finally {
+      remplacement = false;
+    }
+  }
+
+  async function ouvrir() {
+    let base;
+    let issue = 'neuve';
+    try {
+      const candidate = creerPersistance();
+      await candidate.open();
+      base = candidate;
+      const brut = await base.load();
+      if (brut) {
+        verifier(brut);
+        // Ne pas écraser la séance locale ni celle déjà modifiée en mémoire.
+        if (revision) throw new Error('Séance modifiée pendant la lecture de la sauvegarde.');
+        try {
+          reprendre(brut);
+          issue = 'reprise';
+        } catch {
+          await base.saveAtomic({ restore: { reason: 'illisible', state: brut }, verifier });
+          issue = 'illisible';
+        }
+      }
+    } catch (e) {
+      erreur = e;
+      base?.close();
+      throw e;
+    }
+    // Aucune écriture ni relecture implicite si l'ouverture ou la lecture a échoué.
+    persistance = base;
+    if (issue !== 'reprise') await enregistrer({ state: instantane() }, revision);
+    return issue;
+  }
+
+  return {
+    etatSauvegarde,
+    attendre: () => file,
+    demarrer: () => ouverture ??= ajouter(ouvrir),
+    ecrire, remplacer,
+    remplacementEnCours: () => remplacement,
+    points: async () => persistance ? persistance.listRestorePoints() : [],
+    fermer: () => persistance?.close()
+  };
+}

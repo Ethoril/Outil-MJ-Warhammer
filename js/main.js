@@ -21,7 +21,8 @@ import { runDiceLine } from './ui/dice-line.js';
 import { renderReferenceTables } from './ui/rules-view.js';
 import { renderLog, initLogViewUI } from './ui/journal-view.js';
 import { showToast } from './ui/toast.js';
-import { brancherBoutonMiseAJour } from './ui/recherche-mise-a-jour.js';
+import { appliquerMiseAJour, brancherBoutonMiseAJour } from './ui/recherche-mise-a-jour.js';
+import { creerSortieSure } from './ui/sortie-sure.js';
 import { createPorteConnexion, decisionPorteContextReady } from './ui/porte-connexion.js';
 import { SUPPLEMENT_ERRORS } from './core/supplement-loader.js';
 import { mountSupplementErrors } from './ui/supplement-errors-banner.js';
@@ -78,6 +79,8 @@ function renderStatusIndicator() {
 }
 
 function updateLocalStatus(status) {
+  // Le repli localStorage ne contient pas la totalité de la séance Warhammer.
+  if (!appPersistence && status === 'saved') status = stockageLocal ? 'partial' : 'unavailable';
   const el = qs('#local-status');
   const labels = LOCAL_STATUS_LABELS;
   if (el) {
@@ -117,8 +120,9 @@ try {
 }
 
 // Init Store & Engine
+const stockageLocal = safeLocalStorage();
 export const Store = createStore({
-  storage: safeLocalStorage(),
+  storage: stockageLocal,
   sync: null, // Sera injecté lors de la connexion Firebase
   persistence: appPersistence,
   persistenceFactory: indexedDbDisponible ? persistenceFactory : null,
@@ -128,6 +132,16 @@ export const Store = createStore({
   onSyncStatus: updateSyncStatus,
   onLocalStatus: updateLocalStatus
 });
+const sortie = creerSortieSure({
+  etatSauvegarde: Store.etatSauvegarde, attendre: Store.attendreSauvegarde, exporter: sauvegarderFichier
+});
+function fermerCompte() {
+  fermetureEnCours = true;
+  compteOuvert = null;
+  Store.detachSync();
+  sortie.fermer();
+  location.reload();
+}
 
 // Ne rendre les commandes actives qu’après réhydratation complète. Cela évite
 // qu’un Store vide en mémoire n’écrase une sauvegarde IndexedDB asynchrone.
@@ -154,17 +168,23 @@ const porteConnexion = createPorteConnexion({
   retryButton: document.getElementById('btn-startup-retry'),
   onOpen: () => demarrerLiaisonCarte?.(),
   // Un compte ouvert qui se ferme : la page repart de zéro sur l'écran de connexion, sans montrer un autre contexte.
-  onClose: () => location.reload()
+  onClose: fermerCompte
 });
 Bus.on('context:ready', (payload = {}) => {
+  // Une lecture IndexedDB peut se terminer après la fin de l’authentification.
+  if (!compteOuvert || payload.contextId !== compteOuvert) return;
   const decision = decisionPorteContextReady(payload);
   if (decision === 'hydratation-echouee') {
-    // Audit 2.1 : lecture du compte échouée — l'outil ne s'ouvre pas en lecture seule ; une nouvelle lecture est proposée.
+    // Audit 2.1 : proposer une relecture sans ouvrir l’outil.
     porteConnexion.hydratationEchouee();
-    showToast('La sauvegarde locale du compte n’a pas pu être lue : rien n’est ouvert en lecture seule.', 'error', {
+    showToast(Store.etatSauvegarde().erreur?.details?.reason === 'version-future'
+      ? 'Sauvegarde locale conservée. Elle vient d’une version plus récente de l’outil. Mettez l’application à jour.'
+      : 'La sauvegarde locale du compte n’a pas pu être lue : rien n’est ouvert en lecture seule.', 'error', {
       label: 'Réessayer',
       onClick: async () => {
+        if (payload.contextId !== compteOuvert) return;
         const retry = await Store.retryHydration();
+        if (payload.contextId !== compteOuvert) return;
         if (retry?.ok) {
           Bus.emit('reserve'); Bus.emit('combat'); Bus.emit('log');
           porteConnexion.ouvrir();
@@ -177,7 +197,7 @@ Bus.on('context:ready', (payload = {}) => {
   }
   if (decision === 'ouvrir' && typeof payload.contextId === 'string' && payload.contextId.startsWith('account:')) porteConnexion.ouvrir();
 });
-if (!appPersistence) updateLocalStatus('unavailable');
+if (!appPersistence && !Store.etatSauvegarde().erreur) updateLocalStatus(stockageLocal ? 'partial' : 'unavailable');
 if (storeReady?.ok === false) {
   if (appContent) appContent.dataset.recovery = 'true';
   const futureSave = storeReady.error?.name === 'MigrationError' && storeReady.error.details?.reason === 'version-future';
@@ -186,8 +206,11 @@ if (storeReady?.ok === false) {
     : 'Lecture locale impossible : exportez ce qui reste en mémoire ou réessayez après correction du stockage.', 'error', {
     label: 'Réessayer',
     onClick: async () => {
+      // Cette alerte concernait uniquement le contexte du démarrage.
+      if (compteOuvert || fermetureEnCours) return;
       updateLocalStatus('loading');
       const retry = await Store.retryHydration();
+      if (compteOuvert || fermetureEnCours) return;
       if (retry?.ok) {
         if (appContent) delete appContent.dataset.recovery;
         updateLocalStatus('saved');
@@ -211,18 +234,18 @@ const notifyUpdateAvailable = () => {
   // Cette notification doit rester visible jusqu'à une décision explicite.
   showToast('Une mise à jour est prête.', 'info', {
     label: 'Actualiser',
-    onClick: () => {
-      if (qs('#local-status')?.dataset.status !== 'saved') {
+    onClick: async () => {
+      let reportee = false;
+      const reporter = () => {
+        reportee = true;
         updateToastShown = false;
-        showToast('Mise à jour reportée : la sauvegarde locale n’est pas confirmée.', 'warning');
+        showToast('Mise à jour reportée car la sauvegarde locale n’est pas confirmée.', 'warning');
         notifyUpdateAvailable();
-        return;
+      };
+      if (!await appliquerMiseAJour({ sortie, reporter }) && !reportee) {
+        updateToastShown = false;
+        showToast('Aucune mise à jour en attente.', 'info');
       }
-      if (typeof navigator === 'undefined' || !navigator.serviceWorker) return;
-      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-      navigator.serviceWorker.ready.then(registration => {
-        registration.waiting?.postMessage({ type: 'wfrp-activate-update' });
-      });
     }
   }, 0);
 };
@@ -249,6 +272,8 @@ if (typeof navigator !== 'undefined' && navigator.serviceWorker) {
   });
 }
 
+let compteOuvert = null;
+let fermetureEnCours = false;
 let remoteAdapterStarting = false;
 let remoteAdapterLoaded = false;
 let remoteAdapterAttempt = 0;
@@ -261,6 +286,9 @@ function startRemoteAdapter() {
   import(`./core/sync.js${retryQuery}`).then(({ initFirebaseSync, firebaseReady }) => {
     initFirebaseSync(
       syncHandle => {
+        if (fermetureEnCours) return;
+        if (compteOuvert && compteOuvert !== syncHandle.contextId) return fermerCompte();
+        compteOuvert = syncHandle.contextId;
         Store.attachSync(syncHandle);
         // Sans stockage local (ou adaptateur sans session v3), aucun changement de contexte n'aura lieu : le compte s'ouvre tout de suite.
         if (!appPersistence || typeof syncHandle?.createSession !== 'function') porteConnexion.ouvrir();
@@ -271,9 +299,12 @@ function startRemoteAdapter() {
         if (status === 'sdkFailed') porteConnexion.indisponible();
       },
       () => {
-        Store.detachSync();
+        // Avant la première ouverture, la porte ne déclenche pas encore onClose.
+        const enLecture = compteOuvert && !porteConnexion.estOuvert();
         porteConnexion.deconnecte();
-      }
+        if (enLecture) fermerCompte();
+      },
+      sortie.quitter
     );
     // BOOT-09 : si le SDK n'a pas démarré, l'adaptateur reste relançable (retour en ligne ou bouton « Réessayer la connexion »).
     remoteAdapterLoaded = firebaseReady();
@@ -292,7 +323,7 @@ export const Combat = createCombatEngine(Store);
 initThemeManager();
 
 // Sélecteur de jeu (chapeau multi-jeux) : le groupe « Jeu » du menu ne s'affiche que si plusieurs jeux sont publiés.
-initSelecteurJeu();
+initSelecteurJeu({ aller: url => sortie.quitter(() => location.assign(url)) });
 
 // Version (Lot 10.6 : numéro dans le menu, titre complet au survol)
 if (DOM.btnVersion) {
@@ -1464,7 +1495,7 @@ async function openFicheSyncView() {
   const source = createFicheSource();
   return openOverlay('Mettre à jour les PJ', (mount, dialog) => {
     const view = initFicheSyncView({
-      mount, hosted: true, source,
+      mount, hosted: true, source, avantDeconnexion: sortie.quitter,
       getContext: () => ({ profiles: Store.listProfiles(), participants: [...Store.listParticipants(), ...(Store.listSuspendedScenes?.() || []).flatMap(scene => (scene.participants || []).map(row => ({...row,name:`${row.name} — ${scene.title || 'scène suspendue'}`})))], persistentCharacters: Store.listPersistentCharacters?.() || [], encounters: Store.listEncounters?.() || [], revision: Store.getLocalRevision?.() }),
       callbacks: {
         // Familiers déclarés par la fiche : profil type du bestiaire (homoncules L17, animaux L02), nom français.
@@ -2208,7 +2239,7 @@ on(DOM.combat.btnExport, 'click', async () => {
     catch (error) { showToast(contextMessage('Export impossible', error, 'réessayez.'), 'error'); }
   }
 });
-on(DOM.combat.btnSaveFile, 'click', () => {
+function sauvegarderFichier() {
   const json = Store.getFullJSON({ includeHistory: false });
   const blob = new Blob([json], { type: "application/json" });
   const url = URL.createObjectURL(blob);
@@ -2219,8 +2250,9 @@ on(DOM.combat.btnSaveFile, 'click', () => {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-  showToast('💾 Fichier de sauvegarde téléchargé', 'success');
-});
+  showToast('Téléchargement demandé. Vérifiez le fichier de sauvegarde.', 'info');
+}
+on(DOM.combat.btnSaveFile, 'click', sauvegarderFichier);
 on(DOM.combat.btnLoadFile, 'click', () => { if (DOM.combat.fileInput) DOM.combat.fileInput.click(); });
 on(DOM.combat.fileInput, 'change', (e) => {
   const file = e.target.files[0]; if (!file) return;

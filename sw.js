@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.7.1';
+const CACHE_NAME = 'wfrp-cache-v4.8.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -6,6 +6,7 @@ const ASSETS_TO_CACHE = [
   './MJ.css',
   './cthulhu/index.html',
   './cthulhu/app.js',
+  './cthulhu/seance.js',
   './cthulhu/cthulhu.css',
   './cthulhu/regles.js',
   './cthulhu/profils.js',
@@ -20,6 +21,15 @@ const ASSETS_TO_CACHE = [
   './ombre/rencontre.js',
   './ombre/tour.js',
   './ombre/magie.js',
+  './ombre/references-sorts.js',
+  './ombre/magie-pj.js',
+  './ombre/repos-pj.js',
+  './ombre/repos-ui.js',
+  './ombre/bibliotheque.js',
+  './ombre/bibliotheque-ui.js',
+  './ombre/bibliotheque-creatures.js',
+  './ombre/bibliotheque-sorts.js',
+  './ombre/donnees/renvois-sorts.js',
   './ombre/regles.js',
   './ombre/profils.js',
   './ombre/presentation.js',
@@ -64,6 +74,7 @@ const ASSETS_TO_CACHE = [
   './imperium/corruption.js',
   './imperium/vehicules.js',
   './imperium/ui-psychique.js',
+  './imperium/ui-domaines.js',
   './imperium/ui-vehicules-montures.js',
   './imperium/ui-corruption.js',
   './imperium/ui-campagne.js',
@@ -302,6 +313,8 @@ const ASSETS_TO_CACHE = [
   './js/core/migrations.js',
   './js/core/aftermath-subjects.js',
   './js/core/persistence.js',
+  './js/core/suivi-sauvegarde.js',
+  './js/core/seance-locale.js',
   './js/core/sync.js',
   './js/core/auth-errors.js',
   './js/core/sync-protocol.js',
@@ -396,6 +409,8 @@ const ASSETS_TO_CACHE = [
   './js/ui/rules-view.js',
   './js/ui/side-panel.js',
   './js/ui/selecteur-jeu.js',
+  './js/ui/sortie-sure.js',
+  './js/ui/sortie-sure.css',
   './js/ui/silhouette.js',
   './js/ui/theme.js',
   './js/ui/chapeau-theme.css',
@@ -472,7 +487,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('wfrp-cache-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );

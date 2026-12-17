@@ -4,6 +4,7 @@ export const LOCAL_STATUS_LABELS = Object.freeze({
   loading: 'Local : vérification…',
   saving: 'Local : sauvegarde…',
   unavailable: 'Local : indisponible',
+  partial: 'Sauvegarde locale partielle. Exportez la séance avant de quitter.',
   saved: 'Local : enregistré',
   error: 'Local : erreur de sauvegarde',
   sandbox: 'Local : rencontre test, rien n’est enregistré'
@@ -33,6 +34,7 @@ const SYNC_OK = ['synced', 'connected', 'ready'];
 /** Résumé affiché dans la barre du haut : `{ label, tone }` (`ok`, `neutral`, `warn`, `danger`). */
 export function statusSummary(local, sync) {
   if (local === 'sandbox') return { label: 'Rencontre test : rien n’est enregistré', tone: 'warn' };
+  if (local === 'partial') return { label: 'Sauvegarde locale partielle', tone: 'warn' };
   if (sync === 'conflict') return { label: 'Conflit à résoudre', tone: 'danger' };
   if (local === 'error' || local === 'unavailable') return { label: 'Enregistrement local en échec', tone: 'danger' };
   if (sync === 'error') return { label: 'Erreur de synchronisation', tone: 'warn' };

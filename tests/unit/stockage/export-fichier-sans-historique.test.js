@@ -52,6 +52,8 @@ test('COMP-ZONESNON-07 — un fichier sans historique se recharge avec la même 
 
 test('COMP-ZONESNON-07 — le bouton « Sauvegarder » demande l’export sans historique', () => {
   const main = readFileSync(resolve(root, 'js/main.js'), 'utf8');
-  const handler = main.slice(main.indexOf("on(DOM.combat.btnSaveFile, 'click'"), main.indexOf('wfrp-save-'));
+  assert.ok(main.includes("on(DOM.combat.btnSaveFile, 'click', sauvegarderFichier)"));
+  assert.match(main, /exporter: sauvegarderFichier/);
+  const handler = main.slice(main.indexOf('function sauvegarderFichier()'), main.indexOf('wfrp-save-'));
   assert.match(handler, /Store\.getFullJSON\(\{ includeHistory: false \}\)/);
 });

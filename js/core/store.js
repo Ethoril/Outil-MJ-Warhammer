@@ -240,6 +240,25 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   // rejected first write could roll back a second command.
   let commandQueue = Promise.resolve();
   let latestPersistenceToken = null;
+  // Compteurs de séance en mémoire. La révision du jeu omet notamment le
+  // journal et l’historique ne doit pas changer pour surveiller une sortie.
+  let revisionSauvegarde = 0;
+  let revisionConfirmee = 0;
+  let erreurSauvegarde = null;
+  let commandesEnCours = 0;
+  let lectureEnCours = false;
+  let changementContexte = null;
+  const erreurLocale = error => error instanceof Error ? error : new Error(String(error || 'Écriture locale refusée'));
+
+  function serialiserCommande(run) {
+    if (!persistence) return run();
+    commandesEnCours++;
+    const task = commandQueue.then(run);
+    const fin = () => { commandesEnCours--; };
+    commandQueue = task.then(fin, fin);
+    return task;
+  }
+
   let operationSequence = 0;
   let hydrationInFlight = null;
   let importInFlight = null;
@@ -256,12 +275,13 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   const SANDBOX_ENTRY_COMMANDS = new Set(['launch-encounter', 'initialize-combat-initiative', 'resume-scene']);
   function enterSandboxIfTest(next, type) {
     if (sandbox || !SANDBOX_ENTRY_COMMANDS.has(type) || !isTestScene(next?.activeScene) || isTestScene(activeScene)) return;
-    sandbox = { state: currentEnvelope(), history: historyState, revision: localRevision, pending: pendingProtocolState };
+    sandbox = { state: currentEnvelope(), history: historyState, revision: localRevision, pending: pendingProtocolState, revisionSauvegarde };
     reportLocalStatus('sandbox');
   }
   function settleSandbox(force = false) {
     if (!sandbox || (!force && isTestScene(activeScene))) return;
     const saved = sandbox; sandbox = null;
+    revisionSauvegarde = saved.revisionSauvegarde;
     // Historique fermé : un « Annuler » après la fin du test ne doit pas défaire une commande antérieure au test.
     historyState = markExternalBoundary(saved.history, { reason: 'test-sandbox', revision: saved.revision }); localRevision = saved.revision; pendingProtocolState = saved.pending;
     applyDataToState(saved.state, { includeLog: true, includeHistory: false });
@@ -1060,24 +1080,49 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       state: JSON.parse(JSON.stringify(restore.state))
     } : null;
     const token = {};
+    const revision = revisionSauvegarde;
     latestPersistenceToken = token;
     reportLocalStatus('saving');
     persistenceQueue = persistenceQueue
       .then(() => persistence.saveAtomic({ state, operations: operationEntries, restore: restoreCopy }))
-      .then(result => {
-        if (result?.ok === false) {
-          if (latestPersistenceToken === token) reportLocalStatus('error');
-          return result;
-        }
-        if (latestPersistenceToken === token) reportLocalStatus('saved');
-        return { ok: true };
-      })
       .catch(error => {
         console.error('❌ Erreur de sauvegarde IndexedDB:', error);
-        if (latestPersistenceToken === token) reportLocalStatus('error');
         return { ok: false, error };
+      })
+      .then(result => {
+        const refus = result?.ok === false;
+        if (!refus && !stateOverride) revisionConfirmee = revision;
+        if (latestPersistenceToken === token) {
+          latestPersistenceToken = null;
+          erreurSauvegarde = refus ? erreurLocale(result.error) : null;
+          reportLocalStatus(refus ? 'error' : 'saved');
+        }
+        return refus ? result : { ok: true };
       });
     return persistenceQueue;
+  }
+
+  // Une commande (Undo/Redo compris) ne remplace la mémoire qu’après la
+  // transaction locale. Si elle échoue, son brouillon ne sera jamais joué.
+  function enregistrerCommande(state, operationQueued, restore, appliquer) {
+    const transaction = operationQueued
+      ? syncSession.enqueue({ state, localState: state, restore })
+      : queuePersistenceSave({}, restore, state, { includeOperation: false });
+    return Promise.resolve(transaction).then(result => {
+      if (result?.ok === false) {
+        erreurSauvegarde = erreurLocale(result.error);
+      } else {
+        revisionSauvegarde++;
+        if (!sandbox) {
+          revisionConfirmee = revisionSauvegarde;
+          erreurSauvegarde = null;
+        }
+      }
+      return appliquer(result);
+    }, error => {
+      erreurSauvegarde = erreurLocale(error);
+      throw error;
+    });
   }
 
   function persistLocal({ updates = {}, restore = null, includeOperation = true } = {}) {
@@ -1092,6 +1137,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     if (persistence) {
       return queuePersistenceSave(updates, restore, null, { includeOperation });
     } else if (storage && legacyWriteBlocked) {
+      erreurSauvegarde = legacyWriteBlocked;
       reportLocalStatus('error');
       return { ok: false, error: legacyWriteBlocked };
     } else if (storage) {
@@ -1107,6 +1153,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         }
         reportLocalStatus('saved');
       } catch (e) {
+        erreurSauvegarde = erreurLocale(e);
         console.error('❌ Erreur de sauvegarde localStorage:', e);
         reportLocalStatus('error');
         // Entrée normalisée, pas une chaîne brute : depuis le lot 10 le journal ne contient
@@ -1125,6 +1172,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   }
 
   function save(fullSync = false) {
+    // Sans IndexedDB, le test reste lui aussi en mémoire jusqu’au retour à la séance.
+    if (!persistence && sandbox) return { ok: true };
     if (batchDepth > 0) {
       savePending = true;
       return;
@@ -1137,6 +1186,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       return Promise.resolve({ ok: false, error: new Error('Persistance en mode récupération') });
     }
 
+    // Ici l’état est déjà vivant. Le repli localStorage n’enregistre
+    // qu’une partie de la séance et ne confirme jamais sa reprise complète.
+    if (!lectureEnCours) revisionSauvegarde++;
     // Le journal et les autres données locales ne doivent pas créer un faux
     // état partagé. Une sauvegarde sans modification de données partagées ne
     // fait donc aucun envoi.
@@ -1235,7 +1287,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     let unreadable = false;
     const readKey = (key, fallback) => {
       try { return JSON.parse(storage.getItem(key) || fallback); }
-      catch (e) { unreadable = true; console.warn('Load error', key, e); return JSON.parse(fallback); }
+      catch (e) { erreurSauvegarde = erreurLocale(e); unreadable = true; console.warn('Load error', key, e); return JSON.parse(fallback); }
     };
     try {
       // Même chaîne de migrations que les autres lectures ; une version future
@@ -1249,6 +1301,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         diceLines: readKey(KEY.DICE, '[]')
       }).data;
     } catch (e) {
+      erreurSauvegarde = erreurLocale(e);
       legacyWriteBlocked = e;
       console.warn('Load error', e);
       reportLocalStatus('error');
@@ -1303,6 +1356,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       // Une écriture ultérieure en quota dépassé repassera explicitement en erreur.
       reportLocalStatus(unreadable ? 'error' : 'saved');
     } catch (e) {
+      erreurSauvegarde = erreurLocale(e);
       console.warn('Load error', e);
       reportLocalStatus('error');
     }
@@ -1701,6 +1755,21 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   }
 
   const api = {
+    etatSauvegarde() {
+      return {
+        revision: revisionSauvegarde,
+        confirmee: revisionConfirmee,
+        modifiee: Boolean(commandesEnCours || sandbox || revisionSauvegarde !== revisionConfirmee),
+        disponible: Boolean(persistence && hydrationComplete && !hydrationFailed && !lectureEnCours && !changementContexte),
+        enAttente: Boolean(lectureEnCours || changementContexte || commandesEnCours || latestPersistenceToken),
+        erreur: erreurSauvegarde
+      };
+    },
+    async attendreSauvegarde() {
+      // Instantané des files locales. Relire l’état après attente car une
+      // nouvelle commande peut arriver. L’envoi réseau reste indépendant.
+      await Promise.all([commandQueue, persistenceQueue, hydrationInFlight, changementContexte]);
+    },
     executeCommand(type, mutator, { restore = null, recordHistory = true, purgeEncounterId = null, externalBoundary = null, onCommitted = null } = {}) {
       if (!canMutate()) throw new Error('Store non prêt');
       if (typeof mutator !== 'function') throw new TypeError('Mutateur de commande requis');
@@ -1813,14 +1882,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           ? restore({ before: JSON.parse(JSON.stringify(fullBefore)), after: JSON.parse(JSON.stringify(after)) })
           : restore;
         if (persistence) {
-          const durable = protocolReady && remoteNeeded
-            // sync-session.enqueue writes state, outbox operation and session
-            // in one IDB transaction.  This is the only safe ordering for an
-            // account command: a crash cannot leave state without its v2 op.
-            ? syncSession.enqueue({ state: persistedState, localState: persistedState, restore: restoreForCommit })
-            : queuePersistenceSave({}, restoreForCommit, persistedState, { includeOperation: false });
-          return Promise.resolve(durable)
-            .then(result => {
+          // La copie locale, la session et l’opération distante sont atomiques.
+          return enregistrerCommande(persistedState, operationQueued, restoreForCommit,
+            result => {
               if (result?.ok === false) return result;
               historyState = nextHistory;
               localRevision = nextRevision;
@@ -1869,6 +1933,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           applyDataToState(after, { includeLog: true, includeHistory: false });
           for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
           const persisted = save(true);
+          settleSandbox(type === 'reset-combat');
           committed();
           emitBus('reserve');
           emitBus('combat');
@@ -1881,10 +1946,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         }
       };
 
-      if (!persistence) return run();
-      const task = commandQueue.then(run);
-      commandQueue = task.catch(() => {});
-      return task;
+      return serialiserCommande(run);
     },
     batch(fn) {
       batchDepth++;
@@ -3745,24 +3807,19 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             return true;
           };
           if (persistence) {
-            const durable = operationQueued
-              ? syncSession.enqueue({ state: persistState, localState: persistState })
-              : queuePersistenceSave({}, null, persistState, { includeOperation: false });
-            return Promise.resolve(durable).then(finish);
+            return enregistrerCommande(persistState, operationQueued, null, finish);
           }
           historyState = transition.history;
           localRevision = nextRevision;
           applyDataToState(state, { includeLog: true, includeHistory: false });
           save(true);
+          settleSandbox();
           emitBus('reserve');
           emitBus('combat');
           emitBus('log');
           return true;
         };
-        if (!persistence) return applyUndo();
-        const task = commandQueue.then(applyUndo);
-        commandQueue = task.catch(() => {});
-        return task;
+        return serialiserCommande(applyUndo);
       }
       if (!lastSnapshot) return false;
       const snap = lastSnapshot;
@@ -3814,24 +3871,19 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           return true;
         };
         if (persistence) {
-          const durable = operationQueued
-            ? syncSession.enqueue({ state: persistState, localState: persistState })
-            : queuePersistenceSave({}, null, persistState, { includeOperation: false });
-          return Promise.resolve(durable).then(finish);
+          return enregistrerCommande(persistState, operationQueued, null, finish);
         }
         historyState = transition.history;
         localRevision = nextRevision;
         applyDataToState(state, { includeLog: true, includeHistory: false });
         save(true);
+        settleSandbox();
         emitBus('reserve');
         emitBus('combat');
         emitBus('log');
         return true;
       };
-      if (!persistence) return applyRedo();
-      const task = commandQueue.then(applyRedo);
-      commandQueue = task.catch(() => {});
-      return task;
+      return serialiserCommande(applyRedo);
     },
 
     log(entry) {
@@ -6111,7 +6163,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         // L’import remplaçant suit la même commande atomique que les gestes
         // utilisateur : migration, historique, nouvel état et restauration
         // sont écrits avant que le Store vivant ne change.
-        const restore = { id: uid(), reason: 'import-replace', state: currentEnvelope() };
+        const beforeImportId = uid();
+        const restore = ({ before }) => ({ id: beforeImportId, reason: 'import-replace', state: before });
         pendingRestore = null;
         const importData = {
           ...preview.data,
@@ -6135,7 +6188,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   });
 
   async function hydratePersistence() {
+    lectureEnCours = true;
     let readyResult;
+    let ecritureInitiale;
     try {
       const persisted = await persistence.load();
       if (persisted) {
@@ -6147,7 +6202,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           raw[key] = storage.getItem(key);
           return raw;
         }, {});
-        await persistence.saveAtomic({
+        ecritureInitiale = await persistence.saveAtomic({
           state: migrated.data,
           // Garder la source brute permet une restauration fidèle même si la
           // migration enrichit ou répare des champs à l’import.
@@ -6158,11 +6213,13 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         });
       } else {
         applyDataToState({ reserve: [], combat: {}, log: [], diceLines: [] }, { includeLog: true });
-        await persistence.saveAtomic({ state: currentEnvelope() });
+        ecritureInitiale = await persistence.saveAtomic({ state: currentEnvelope() });
       }
+      if (ecritureInitiale?.ok === false) throw erreurLocale(ecritureInitiale.error);
       if (combat.order.length === 0 && combat.participants.size > 0) setOrderByInitiative();
       hydrationComplete = true;
       hydrationFailed = false;
+      erreurSauvegarde = null;
       readyResult = { ok: true };
       reportLocalStatus('saved');
     } catch (error) {
@@ -6172,10 +6229,12 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       // écriture est refusée tant qu’une réhydratation n’a pas réussi.
       hydrationComplete = false;
       hydrationFailed = true;
+      erreurSauvegarde = erreurLocale(error);
       console.error('❌ Erreur de réhydratation IndexedDB:', error);
       reportLocalStatus('error');
       readyResult = { ok: false, error };
     } finally {
+      lectureEnCours = false;
       resolveReady(readyResult || { ok: false, error: new Error('Persistance non initialisée') });
       if (typeof onReady === 'function') onReady(readyResult);
       if (readyResult?.ok && savePending) {
@@ -6189,20 +6248,33 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   api.retryHydration = () => {
     if (!persistence) return Promise.resolve({ ok: true });
     if (hydrationInFlight) return hydrationInFlight;
-    hydrationInFlight = hydratePersistence().finally(() => { hydrationInFlight = null; });
+    // Le premier rattachement a été bloqué par l’échec de lecture. Une déconnexion
+    // ou un autre compte pendant le nouvel essai invalide cette demande.
+    const epoch = syncAttachEpoch;
+    const reprendre = hydrationFailed && !syncSession && typeof sync?.createSession === 'function';
+    hydrationInFlight = hydratePersistence().then(result => {
+      if (result.ok && reprendre && epoch === syncAttachEpoch) api.attachSync(sync);
+      return result;
+    }).finally(() => { hydrationInFlight = null; });
     return hydrationInFlight;
   };
 
-  api.switchContext = async (nextContextId) => {
+  async function ouvrirContexte(nextContextId) {
     if (!persistenceFactory || typeof nextContextId !== 'string' || !nextContextId.trim()) {
       throw new Error('Changement de contexte indisponible');
     }
     if (nextContextId === contextId) return { ok: true };
+    // Le bouton Réessayer du démarrage peut encore relire le contexte précédent.
+    await hydrationInFlight;
+    await commandQueue;
     await persistenceQueue;
     await syncSession?.idle?.();
     syncSession?.stop?.();
     lastRemoteRevision = -1;
     contextId = nextContextId;
+    sandbox = null;
+    revisionSauvegarde = revisionConfirmee = 0;
+    erreurSauvegarde = null;
     syncSession = null;
     syncContextId = null;
     syncSessionReady = false;
@@ -6231,6 +6303,14 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if (bus && bus.emit) bus.emit('context:ready', { contextId: nextContextId, ok: result?.ok !== false });
       return result;
     });
+  }
+
+  api.switchContext = nextContextId => {
+    const ouverture = ouvrirContexte(nextContextId).finally(() => {
+      if (changementContexte === ouverture) changementContexte = null;
+    });
+    changementContexte = ouverture;
+    return ouverture;
   };
 
   api.whenIdle = () => Promise.all([persistenceQueue, syncSession?.idle?.()]);
@@ -6279,7 +6359,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     hydrationInFlight = hydratePersistence().finally(() => { hydrationInFlight = null; });
   }
   else {
+    lectureEnCours = true;
     load();
+    lectureEnCours = false;
     if (combat.order.length === 0 && combat.participants.size > 0) setOrderByInitiative();
     resolveReady({ ok: true });
   }
@@ -6512,8 +6594,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       };
       const contextSwitch = requestedContext !== contextId && persistenceFactory
         ? api.switchContext(requestedContext)
-        : Promise.resolve({ ok: true });
-      contextSwitch.then(startSession).catch(error => {
+        : hydrationInFlight ?? Promise.resolve({ ok: hydrationComplete && !hydrationFailed });
+      // open() peut écrire l’état initial. Ne jamais lui confier un compte non relu.
+      contextSwitch.then(result => result.ok ? startSession() : null).catch(error => {
         if (attachEpoch !== syncAttachEpoch) return;
         syncSessionReady = false;
         console.error('❌ Réconciliation Firebase → Local impossible:', error);

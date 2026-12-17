@@ -1,3 +1,4 @@
+import { texteAvecTermes } from './glossaire-infobulles.js';
 import { aftermathDate, aftermathSkills } from '../core/v5-aftermath.js';
 import { requiredSequelaFacts, sequelaAsksPrimary } from '../core/v5-sequelae.js';
 import { uid } from '../core/models.js';
@@ -305,7 +306,10 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
       if (sequela.kind === 'scar-decision' || sequela.kind === 'characteristic-loss') continue;
       const card = node('article'); card.className = 'card workspace-aftermath-sequela';
       const timing = sequela.endDay != null ? ` · ${sequela.kind === 'torn-muscle' && sequela.severity === 'minor' ? 'guérie au terme de 30 − BE jours, au jour' : 'fin au jour'} ${sequela.endDay}${sequela.partialDay != null ? ` (adoucissement au jour ${sequela.partialDay})` : ''}` : (sequela.deadlineDay != null ? ` · chirurgie avant la fin du jour ${sequela.deadlineDay}` : '');
-      card.appendChild(node('h5', `${nameOf(sequela.participantId)} · ${sequela.label}${sequela.side ? ` (${sequela.side === 'left' ? 'gauche' : 'droit(e)'})` : ''}`));
+      const titre = node('h5', `${nameOf(sequela.participantId)} · `);
+      titre.append(...texteAvecTermes(sequela.label));
+      if (sequela.side) titre.append(` (${sequela.side === 'left' ? 'gauche' : 'droit(e)'})`);
+      card.appendChild(titre);
       card.appendChild(node('p', `${PHASE_TEXT[sequela.phase] || sequela.phase}${timing}${sequela.count ? ` · ${sequela.count}` : ''}`));
       const isPresent = participants.some(row => row.id === sequela.participantId);
       if (!isPresent && !allowAbsentActions) {
@@ -537,7 +541,9 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     diseases.append(sick.label, label.label, duration.label, button('Enregistrer la maladie', () => void run(`disease-${filterParticipantId || ''}`, () => Store.registerAftermathDisease({ operationId: opId(), expectedRevision: state.revision, participantId: sick.input.value, label: label.input.value, durationDays: Number(duration.input.value) }))));
     for (const disease of diseasesList) {
       const card = node('article'); card.className = 'card workspace-aftermath-disease';
-      card.appendChild(node('p', `${disease.label} · ${nameOf(disease.participantId)} · ${disease.status === 'active' ? `${disease.remainingDays} jour(s) restant(s)` : (disease.status === 'archived' ? 'archivée' : 'terminée')} · soins : ${disease.careLog.map(row => `jour ${row.day} (${nameOf(row.healerId)})`).join(', ') || 'aucun'}`));
+      const resume = node('p');
+      resume.append(...texteAvecTermes(disease.label), ` · ${nameOf(disease.participantId)} · ${disease.status === 'active' ? `${disease.remainingDays} jour(s) restant(s)` : (disease.status === 'archived' ? 'archivée' : 'terminée')} · soins : ${disease.careLog.map(row => `jour ${row.day} (${nameOf(row.healerId)})`).join(', ') || 'aucun'}`);
+      card.appendChild(resume);
       const isPresent = participants.some(row => row.id === disease.participantId);
       if (disease.status === 'active') {
         if (isPresent || allowAbsentActions) {

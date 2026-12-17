@@ -32,16 +32,24 @@ export function creerPorteJeu({ ecran, observerCompte, connecter, recharger = ()
   });
   return new Promise(resoudre => {
     let ouvert = false;
+    let compte;
     afficher(TEXTES_CONNEXION.verification);
     try {
       observerCompte(utilisateur => {
-        if (utilisateur) {
-          if (ecran) ecran.hidden = true;
-          if (!ouvert) { ouvert = true; resoudre(utilisateur); }
+        if (ouvert) {
+          if (!utilisateur || utilisateur.uid !== compte) {
+            afficher(TEXTES_CONNEXION.verification);
+            recharger();
+          }
           return;
         }
-        // Un compte ouvert qui se ferme : la page repart de zéro, sur l'écran de connexion.
-        if (ouvert) { recharger(); return; }
+        if (utilisateur) {
+          if (ecran) ecran.hidden = true;
+          ouvert = true;
+          compte = utilisateur.uid;
+          resoudre(utilisateur);
+          return;
+        }
         afficher(TEXTES_CONNEXION.connexion, { connexion: true });
       });
     } catch (erreur) {
@@ -52,7 +60,7 @@ export function creerPorteJeu({ ecran, observerCompte, connecter, recharger = ()
 }
 
 /** Porte réelle : SDK Firebase embarqué (même projet que Warhammer). `ecran` : `#ecran-connexion` de la page. */
-export async function exigerConnexion(ecran = document.getElementById('ecran-connexion')) {
+export async function exigerConnexion(ecran = document.getElementById('ecran-connexion'), avantFermeture) {
   let sdk;
   try {
     const [app, auth] = await Promise.all([import('../../vendor/firebase/firebase-app.js'), import('../../vendor/firebase/firebase-auth.js')]);
@@ -64,6 +72,7 @@ export async function exigerConnexion(ecran = document.getElementById('ecran-con
   }
   return creerPorteJeu({
     ecran,
+    recharger: () => { avantFermeture?.(); location.reload(); },
     observerCompte: rappel => sdk.onAuthStateChanged(sdk.auth, rappel),
     connecter: () => sdk.signInWithPopup(sdk.auth, sdk.fournisseur)
   });

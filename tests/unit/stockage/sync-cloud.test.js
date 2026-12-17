@@ -500,11 +500,15 @@ test('E03 — chargement distant différé et mise à jour PWA restent non bloqu
   assert.match(main, /import\(`\.\/core\/sync\.js\$\{retryQuery\}`\)/);
   assert.doesNotMatch(main, /import \{ initFirebaseSync \} from '\.\/core\/sync\.js'/);
   assert.match(main, /\.catch\(error =>/);
-  assert.match(main, /registration\.waiting\?\.postMessage/);
+  const actualisation = readFileSync(new URL('../../../js/ui/recherche-mise-a-jour.js', import.meta.url), 'utf8');
+  assert.match(main, /appliquerMiseAJour\(\{ sortie, reporter \}\)/);
+  assert.match(actualisation, /waiting\.postMessage\(\{ type: 'wfrp-activate-update' \}\)/);
   assert.match(main, /registration\.addEventListener\('updatefound'/);
   assert.match(main, /registration\.installing/);
   assert.match(main, /Une mise à jour est prête\.[\s\S]*\}, 0\)/);
-  assert.match(main, /dataset\.status !== 'saved'/);
+  assert.match(actualisation, /sortie\.actualisable\(\)/);
+  assert.match(actualisation, /sortie\.confirmee\(\)/);
+  assert.doesNotMatch(main, /dataset\.status !== 'saved'/);
   assert.match(main, /Mise à jour reportée/);
   assert.match(main, /window\.addEventListener\('online', startRemoteAdapter\)/);
   assert.match(sync, /window\.addEventListener\('online'/);

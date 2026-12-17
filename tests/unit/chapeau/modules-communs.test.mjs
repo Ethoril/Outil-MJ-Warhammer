@@ -15,6 +15,7 @@ const MODULES_COMMUNS = Object.freeze([
   'js/core/scene-events.js', 'js/core/auth-errors.js',
   'js/ui/bus.js', 'js/ui/dom.js', 'js/ui/toast.js', 'js/ui/messages.js', 'js/ui/status-summary.js', 'js/ui/map-link-indicator.js',
   'js/ui/theme.js', 'js/ui/side-panel.js',
+  'js/core/suivi-sauvegarde.js', 'js/core/seance-locale.js', 'js/ui/sortie-sure.js', 'js/ui/recherche-mise-a-jour.js',
   'js/data/donnees-communes.js',
   'js/core/map-link-protocol.js', 'js/core/jeux.js', 'js/ui/selecteur-jeu.js',
   // Porte de connexion des jeux (10/12/2026) : le même compte Google que Warhammer, SDK embarqué.

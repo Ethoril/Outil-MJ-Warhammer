@@ -50,7 +50,9 @@ function participantDe(profil, id, nom, reserve) {
  */
 export function composerRencontre(reserve, entrees) {
   if (!entrees?.length) throw new RangeError('Une rencontre a besoin d’au moins un participant.');
-  const vus = {};
+  // Chaque profil sélectionné garde son id, même si une copie précédente aurait reçu ce suffixe.
+  const idsPris = new Set(entrees.map(e => typeof e === 'string' ? e : e?.id));
+  const vus = Object.create(null);
   const participants = entrees.map(entree => {
     const { id: profilId, ...surcharge } = typeof entree === 'string' ? { id: entree } : entree;
     const profil = trouverProfil(reserve, profilId);
@@ -60,9 +62,15 @@ export function composerRencontre(reserve, entrees) {
     }
     const n = (vus[profilId] = (vus[profilId] ?? 0) + 1);
     if (n > 1 && profil.kind === 'PJ') throw new RangeError(`${profil.nom} ne peut figurer qu’une fois dans la rencontre.`);
-    const p = participantDe({ ...profil, ...('cachee' in surcharge ? { cachee: surcharge.cachee === true } : {}) },
-      n === 1 ? profilId : `${profilId}-${n}`, n === 1 ? profil.nom : `${profil.nom} ${n}`, reserve);
-    return p;
+    let id = profilId;
+    if (n > 1) {
+      let suffixe = n;
+      while (idsPris.has(`${profilId}-${suffixe}`)) suffixe++;
+      id = `${profilId}-${suffixe}`;
+      idsPris.add(id);
+    }
+    return participantDe({ ...profil, ...('cachee' in surcharge ? { cachee: surcharge.cachee === true } : {}) },
+      id, n === 1 ? profil.nom : `${profil.nom} ${n}`, reserve);
   });
   const armes = {};
   for (const p of participants) for (const a of [p.armeMelee, p.armeTir]) if (a) armes[a] = clone(reserve.armes[a]);
@@ -106,6 +114,8 @@ const refuserSiEgalite = state => (egaliteEnAttente(state)
 
 /** Nouveau round : ordre DEX recalculé parmi ceux qui sont en jeu, défenses et attaques remises à zéro. */
 export function commencerRound(state) {
+  // Le passage de l’enquête au combat ne doit pas trancher une opposition en suspens.
+  if (state.round === 0 && state.enAttente) return state;
   const round = state.round + 1;
   const vivants = state.participants.filter(enJeu);
   const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: p.armeFeuPrete, combat: p.competences['Corps à corps'] })));

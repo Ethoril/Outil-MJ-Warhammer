@@ -170,10 +170,24 @@ test('porte des jeux : SDK en panne, message et nouvel essai, jamais d’ouvertu
   assert.equal(ecran.parties['[data-connexion-statut]'].textContent, TEXTES_CONNEXION.indisponible);
 });
 
+test('porte des jeux, un changement direct de compte ferme la séance précédente', async () => {
+  const ecran = ecranFactice();
+  let rappel, recharges = 0;
+  const porte = creerPorteJeu({ ecran, observerCompte: r => { rappel = r; }, recharger: () => { recharges++; } });
+  rappel({ uid: 'a' });
+  await porte;
+  rappel({ uid: 'a' });
+  assert.equal(recharges, 0);
+  rappel({ uid: 'b' });
+  assert.equal(ecran.hidden, false);
+  assert.equal(recharges, 1);
+});
+
 test('les trois jeux ne lancent leur interface qu’après la porte, et la page porte l’écran', () => {
   for (const [jeu, racineApp] of [['cthulhu', 'cthulhu-app'], ['imperium', 'imperium-app'], ['ombre', 'ombre-app']]) {
     const app = lire(`${jeu}/app.js`);
-    assert.match(app, new RegExp(`getElementById\\('${racineApp}'\\)\\) exigerConnexion\\(\\)\\.then\\(lancerInterface\\);`), jeu);
+    const porte = app.slice(app.indexOf(`getElementById('${racineApp}')`));
+    assert.ok(porte.includes('exigerConnexion(undefined, () => sortie?.fermer()).then(lancerInterface);'), jeu);
     assert.doesNotMatch(app, new RegExp(`getElementById\\('${racineApp}'\\)\\) lancerInterface\\(\\)`), jeu);
     const html = lire(`${jeu}/index.html`);
     assert.match(html, /<div id="ecran-connexion">/);

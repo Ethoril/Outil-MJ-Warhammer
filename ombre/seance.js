@@ -8,10 +8,9 @@
  * Le nom de la base et le préfixe des clés viennent du registre `js/core/jeux.js` : aucune base
  * ni clé `wfrp*` ni `cthulhu.*` n’est lue, écrite ni supprimée.
  */
-import { createPersistence, lireIndexedDb } from '../js/core/persistence.js';
+import { lireIndexedDb } from '../js/core/persistence.js';
+import { creerSeanceLocale } from '../js/core/seance-locale.js';
 import { safeLocalStorage } from '../js/core/safe-storage.js';
-import { createCompactStateCommand, applyStateChanges } from '../js/core/commands.js';
-import { createHistory, recordCommand, undo, redo, canUndo, canRedo } from '../js/core/history.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerReserve, ajouterProfil } from './profils.js';
 import { ARMURES } from './regles.js';
@@ -19,8 +18,6 @@ import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
 
 export const JEU = JEUX.find(jeu => jeu.id === 'ombre');
-export const FORMAT_FICHIER = 'outil-mj-sauvegarde';
-export const VERSION_FICHIER = 1;
 export const VERSION_ETAT = 1;
 const CONTEXTE = 'local';
 
@@ -79,14 +76,7 @@ export function verifierRencontre(rencontre) {
 }
 
 /** Le jeu d'où vient un fichier : un fichier de l'outil nomme son jeu ; une sauvegarde de Warhammer d'avant le chapeau n'en nomme aucun. */
-export function jeuDuFichier(donnees) {
-  if (!donnees || typeof donnees !== 'object' || Array.isArray(donnees)) return null;
-  if (donnees.format === FORMAT_FICHIER && typeof donnees.jeu === 'string') {
-    return JEUX.find(jeu => jeu.id === donnees.jeu) ?? { id: donnees.jeu, nom: donnees.nomJeu || donnees.jeu };
-  }
-  if ('combat' in donnees && 'reserve' in donnees) return JEUX.find(jeu => jeu.id === 'warhammer');
-  return null;
-}
+export { FORMAT_FICHIER, VERSION_FICHIER, jeuDuFichier } from '../js/core/seance-locale.js';
 
 // ---------------------------------------------------------------------------
 // Séance : état, historique, sauvegarde, fichiers
@@ -97,138 +87,26 @@ export function jeuDuFichier(donnees) {
  * L'état est `{ reserve, rencontre }` ; chaque changement passe par `agir` et se retrouve dans l'historique.
  */
 export function creerSeance({ indexedDB = lireIndexedDb(), stockage = safeLocalStorage(), maintenant = () => Date.now(), surSauvegarde = () => {} } = {}) {
-  let etat = etatDeDepart();
-  let historique = createHistory();
-  let persistance = null;
-  let file = Promise.resolve();
-  let compteur = 0;
-
-  const instantane = (avecHistorique = true) => ({ version: VERSION_ETAT, reserve: etat.reserve, rencontre: etat.rencontre,
-    ...(avecHistorique ? { historique } : {}) });
-
-  function ecrire(options = {}) {
-    if (!persistance) return file;
-    const donnees = { state: instantane(), ...options };
-    file = file.then(() => persistance.saveAtomic(donnees)).then(() => surSauvegarde(null), erreur => surSauvegarde(erreur));
-    return file;
-  }
-
   function lireInstantane(brut) {
     if (!brut || typeof brut !== 'object' || brut.version !== VERSION_ETAT) throw new RangeError('La sauvegarde est d’une version inconnue.');
     return { reserve: reconstruireReserve(brut.reserve), rencontre: verifierRencontre(brut.rencontre) };
   }
+  const partDurable = etat => ({ reserve: etat.reserve, rencontre: etat.rencontre });
 
-  const seance = {
-    get etat() { return etat; },
-    get historique() { return historique; },
-    peutAnnuler: () => canUndo(historique),
-    peutRetablir: () => canRedo(historique),
-    attendre: () => file,
+  const { seance } = creerSeanceLocale({
+    indexedDB, jeu: JEU, contexte: CONTEXTE, version: VERSION_ETAT, maintenant, surSauvegarde,
+    etatInitial: etatDeDepart, lireInstantane, partDurable,
+    memeEtat: (avant, apres) => apres.reserve === avant.reserve && apres.rencontre === avant.rencontre,
+    bilanImport: etat => ({ profils: etat.reserve.profils.length, rencontre: etat.rencontre !== null })
+  });
 
-    /** Ouvre la base du jeu et reprend la séance sauvegardée. Rend 'reprise', 'neuve' ou 'illisible' (la sauvegarde illisible est gardée en version précédente). */
-    async demarrer() {
-      persistance = createPersistence({ indexedDB, dbName: JEU.base, contextId: CONTEXTE });
-      const brut = await persistance.load();
-      if (!brut) { await ecrire(); return 'neuve'; }
-      try {
-        etat = lireInstantane(brut);
-        historique = brut.historique && typeof brut.historique === 'object' ? brut.historique : createHistory();
-        return 'reprise';
-      } catch {
-        await persistance.saveAtomic({ restore: { reason: 'illisible', state: brut } });
-        etat = etatDeDepart();
-        historique = createHistory();
-        await ecrire();
-        return 'illisible';
-      }
-    },
-
-    /**
-     * Applique `fn(etat, des)` (qui rend le nouvel état, ou le même s'il n'y a rien à faire), l'enregistre dans l'historique
-     * et le sauvegarde. Rend `{ change, erreur }` ; une exception de `fn` laisse tout intact.
-     */
-    agir(type, fn, des = null) {
-      const avant = etat;
-      let apres;
-      try { apres = fn(avant, des); } catch (erreur) { return { change: false, erreur }; }
-      if (apres === avant || (apres.reserve === avant.reserve && apres.rencontre === avant.rencontre)) return { change: false, erreur: null };
-      historique = recordCommand(historique, createCompactStateCommand({ id: `c${maintenant()}-${++compteur}`, type, before: avant, after: apres }));
-      etat = apres;
-      ecrire();
-      return { change: true, erreur: null };
-    },
-
-    annuler() {
-      const r = undo(historique);
-      if (!r.command) return false;
-      historique = r.history;
-      etat = applyStateChanges(etat, r.command.inverse.changes);
-      ecrire();
-      return true;
-    },
-    retablir() {
-      const r = redo(historique);
-      if (!r.command) return false;
-      historique = r.history;
-      etat = applyStateChanges(etat, r.command.result.changes);
-      ecrire();
-      return true;
-    },
-
-    /** Fichier d'export : il nomme son jeu, pour que l'autre jeu le refuse en le nommant. Aucune clé de premier niveau `reserve` ni `combat` (Warhammer le refuse). */
-    exporter() {
-      return { format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, jeu: JEU.id, nomJeu: JEU.nom,
-        exporteLe: new Date(maintenant()).toISOString(), contenu: { reserve: etat.reserve, rencontre: etat.rencontre } };
-    },
-
-    /** Remplace la séance par le contenu d'un fichier (la séance précédente reste dans les versions précédentes). */
-    async importer(texte) {
-      let donnees;
-      try { donnees = JSON.parse(texte); } catch { throw new RangeError('Ce fichier n’est pas une sauvegarde lisible (JSON invalide).'); }
-      const jeu = jeuDuFichier(donnees);
-      if (!jeu) throw new RangeError('Ce fichier n’est pas une sauvegarde de l’Outil MJ.');
-      if (jeu.id !== JEU.id) throw new RangeError(`Ce fichier est une sauvegarde de ${jeu.nom}, pas de ${JEU.nom} : ouvrez-le depuis ${jeu.nom}.`);
-      if (!Number.isInteger(donnees.formatVersion) || donnees.formatVersion < 1) throw new RangeError('Ce fichier n’est pas une sauvegarde lisible (version absente).');
-      if (donnees.formatVersion > VERSION_FICHIER) throw new RangeError('Ce fichier vient d’une version plus récente de l’outil : mettez l’outil à jour pour le lire.');
-      const suivant = lireInstantane({ version: VERSION_ETAT, ...donnees.contenu });
-      const ancien = instantane(false);
-      etat = suivant;
-      historique = createHistory();
-      await ecrire({ restore: { reason: 'avant-import', state: ancien } });
-      return { profils: etat.reserve.profils.length, rencontre: etat.rencontre !== null };
-    },
-
-    /** Repart de la réserve de départ ; la séance effacée reste dans les versions précédentes. */
-    async effacer() {
-      const ancien = instantane(false);
-      etat = etatDeDepart();
-      historique = createHistory();
-      await ecrire({ restore: { reason: 'avant-effacement', state: ancien } });
-    },
-
-    async versions() {
-      return persistance ? (await persistance.listRestorePoints()).map(({ id, createdAt, reason }) => ({ id, createdAt, reason })) : [];
-    },
-
-    async restaurer(id) {
-      const point = (await persistance.listRestorePoints()).find(p => p.id === id);
-      if (!point) throw new RangeError('Cette version précédente n’existe plus.');
-      const suivant = lireInstantane(point.state);
-      const ancien = instantane(false);
-      etat = suivant;
-      historique = createHistory();
-      await ecrire({ restore: { reason: 'avant-restauration', state: ancien } });
-    },
-
+  return Object.assign(seance, {
     /** Préférences de l'écran : clés préfixées par celui du jeu, jamais d'autres. */
     preference(nom) {
       try { return stockage?.getItem(`${JEU.prefixe}${nom}`) ?? null; } catch { return null; }
     },
     definirPreference(nom, valeur) {
       try { stockage?.setItem(`${JEU.prefixe}${nom}`, String(valeur)); } catch { /* stockage refusé : la préférence ne sera pas gardée */ }
-    },
-
-    fermer() { persistance?.close(); }
-  };
-  return seance;
+    }
+  });
 }

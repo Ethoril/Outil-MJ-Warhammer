@@ -202,17 +202,20 @@ test('le bouton est présent dans les menus des quatre jeux et le module est en 
 test('jeux : « Actualiser » est refusé quand la séance n’est pas sauvegardée', async () => {
   const { brancherMiseAJourJeu } = await import('../../../js/ui/recherche-mise-a-jour.js');
   const els = { 'btn-maj-recherche': element(), 'maj-statut': element(), 'btn-maj-appliquer': element(), 'statut-sauvegarde': element() };
-  els['statut-sauvegarde'].textContent = 'Sans sauvegarde : SecurityError';
+  // Libellé volontairement en contradiction avec la dernière écriture.
+  els['statut-sauvegarde'].textContent = 'Sauvegardé à 12:00:00';
+  let ok = false;
   const documentRef = { getElementById: id => els[id] ?? null };
   const avant = globalThis.navigator;
   const enAttente = worker();
   Object.defineProperty(globalThis, 'navigator', { value: navigateur({ registration: { waiting: enAttente } }), configurable: true });
   try {
-    brancherMiseAJourJeu(documentRef);
+    brancherMiseAJourJeu(documentRef, { actualisable: async () => ok, confirmee: () => ok });
     await els['btn-maj-appliquer'].cliquer();
     assert.deepEqual(enAttente.messages, [], 'aucune activation');
     assert.match(els['maj-statut'].textContent, /^Mise à jour reportée/);
-    els['statut-sauvegarde'].textContent = 'Sauvegardé à 12:00:00';
+    els['statut-sauvegarde'].textContent = 'Sans sauvegarde : SecurityError';
+    ok = true;
     await els['btn-maj-appliquer'].cliquer();
     assert.deepEqual(enAttente.messages, [{ type: 'wfrp-activate-update' }]);
   } finally {
@@ -238,4 +241,20 @@ test('jeux : une mise à jour finie après l’attente est proposée à l’anno
   } finally {
     Object.defineProperty(globalThis, 'navigator', { value: avant, configurable: true });
   }
+});
+
+test('nouvelle action entre activation et changement de contrôleur, actualisation différée puis reprise', async () => {
+  const registration = { waiting: worker() };
+  const nav = navigateur({ registration });
+  let ok = true, reports = 0, recharges = 0;
+  const options = { navigatorRef: nav, locationRef: { reload() { recharges++; } },
+    sortie: { actualisable: async () => ok, confirmee: () => ok }, reporter: () => reports++ };
+  assert.equal(await appliquerMiseAJour(options), true);
+  ok = false;
+  registration.waiting = null;
+  await nav.ecouteurs.find(e => e.type === 'controllerchange').fn();
+  assert.deepEqual([reports, recharges], [1, 0]);
+  ok = true;
+  assert.equal(await appliquerMiseAJour(options), true);
+  assert.equal(recharges, 1);
 });

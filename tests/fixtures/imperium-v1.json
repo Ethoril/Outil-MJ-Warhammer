@@ -1,0 +1,59 @@
+{
+  "format": "outil-mj-sauvegarde",
+  "formatVersion": 1,
+  "jeu": "imperium",
+  "nomJeu": "Imperium Maledictum",
+  "exporteLe": "2026-12-01T00:00:00.000Z",
+  "contenu": {
+    "reserve": {
+      "version": 1,
+      "profils": [
+        {
+          "id": "ganger",
+          "nom": "Témoin I6",
+          "kind": "PNJ",
+          "role": "troupe",
+          "camp": "ennemi",
+          "taille": "moyenne",
+          "vitesse": "normale",
+          "image": null,
+          "carac": {
+            "CC": 35,
+            "CT": 35,
+            "F": 30,
+            "E": 40,
+            "Ag": 40,
+            "Int": 20,
+            "Per": 30,
+            "FM": 20,
+            "Soc": 20
+          },
+          "competences": {
+            "Mêlée": 40,
+            "Présence": 40,
+            "Tir": 40,
+            "Discrétion": 50
+          },
+          "armure": 2,
+          "armes": [],
+          "resolution": 1,
+          "destinMax": null,
+          "blessuresMaxFixe": null,
+          "critiquesMaxFixe": null,
+          "initiativeFixe": null,
+          "traitsTexte": "Embuscade : test de Discrétion en se déplaçant si la zone offre un couvert. Territoire natal : +1 résolution et avantage aux tests de Discipline dans son territoire (p. 340).",
+          "notes": "",
+          "source": "Livre de base p. 340",
+          "psyker": null,
+          "champForce": null,
+          "bouclier": null,
+          "augmetiques": [],
+          "techThrall": false,
+          "suivi": null
+        }
+      ],
+      "armes": {}
+    },
+    "rencontre": null
+  }
+}

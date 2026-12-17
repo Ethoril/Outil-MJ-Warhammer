@@ -674,6 +674,14 @@ function appliquerMaladresse(s, id, arme, des) {
 // Composition depuis la réserve, report sur la réserve
 // ---------------------------------------------------------------------------
 
+function idExemplaire(profilId, rang, idsPris) {
+  let suffixe = rang;
+  while (idsPris.has(`${profilId}-${suffixe}`)) suffixe++;
+  const id = `${profilId}-${suffixe}`;
+  idsPris.add(id);
+  return id;
+}
+
 /**
  * Compose une rencontre depuis la réserve. `entrees` : ids de profils ou `{ id, zoneId }`.
  * Un PJ ne figure qu'une fois ; un PNJ peut être multiplié (`ganger`, `ganger-2`, nom « Ganger 2 »).
@@ -685,7 +693,9 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
   if (!Array.isArray(entrees) || !entrees.length) throw new RangeError('Une rencontre a besoin d’au moins un participant.');
   if (surprise !== null && surprise !== 'pj' && surprise !== 'ennemi') throw new RangeError(`Surprise inconnue : ${surprise} (attendu : null, 'pj' ou 'ennemi').`);
   if (!Array.isArray(zones) || !zones.length) throw new RangeError('La rencontre a besoin d’au moins une zone.');
-  const vus = {};
+  // Chaque profil sélectionné garde son id, même si une copie précédente aurait reçu ce suffixe.
+  const idsPris = new Set(entrees.map(e => typeof e === 'string' ? e : e?.id));
+  const vus = Object.create(null);
   const participants = entrees.map(entree => {
     const { id: profilId, zoneId = null } = typeof entree === 'string' ? { id: entree } : entree;
     const profil = trouverProfil(reserve, profilId);
@@ -693,7 +703,7 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
     for (const a of profil.armes ?? []) if (!reserve.armes[a]) throw new RangeError(`L’arme « ${a} » de ${profil.nom} n’existe pas dans la réserve.`);
     const n = (vus[profilId] = (vus[profilId] ?? 0) + 1);
     if (n > 1 && profil.kind === 'PJ') throw new RangeError(`${profil.nom} ne peut figurer qu’une fois dans la rencontre.`);
-    const id = n === 1 ? profilId : `${profilId}-${n}`;
+    const id = n === 1 ? profilId : idExemplaire(profilId, n, idsPris);
     const nom = n === 1 ? profil.nom : `${profil.nom} ${n}`;
     const d = valeursDerivees(profil);
     const suivi = profil.kind === 'PJ' ? profil.suivi : null;
@@ -827,13 +837,13 @@ export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 
   const entrees = Array.from({ length: nombre }, () => ({ id: profilId, zoneId: zone }));
   const composee = composerRencontre(reserve, entrees, { zones: state.zones, optionsRegles: state.options ?? null });
   // Un exemplaire déjà présent garde le nommage « -2 », « -3 »… de la composition.
-  const vus = {};
-  for (const p of state.participants) if (p.profilId) vus[p.profilId] = (vus[p.profilId] ?? 0) + 1;
+  const idsPris = new Set(state.participants.map(p => p.id));
+  const presents = state.participants.filter(p => p.profilId === profilId).length;
   const nouveaux = composee.participants.map((p, i) => {
-    const rang = (vus[profilId] ?? 0) + i + 1;
-    return rang === 1 && !state.participants.some(x => x.id === p.id)
+    const rang = presents + i + 1;
+    return rang === 1 && !idsPris.has(p.id)
       ? p
-      : { ...p, id: `${profilId}-${rang}`, nom: `${profil.nom} ${rang}` };
+      : { ...p, id: idExemplaire(profilId, rang, idsPris), nom: `${profil.nom} ${rang}` };
   });
   let next = {
     ...state,

@@ -8,7 +8,7 @@
  * Profil : `{ id, nom, kind: 'PJ' | 'PNJ' | 'CREATURE', camp, difficulte, descripteur, effroi, gabarit,
  *   perception, sens, defense, armure, bouclier, sante, folie, corruption, attributs, vitesse,
  *   deplacements, immunites: { degats, afflictions }, traits, attaques, attaquesSpeciales,
- *   actionsSpeciales, magie, finDuRound, talents, ascendance, ascendanceSort, afflictions, adversaireEpique, deuxTetes, aura,
+ *   actionsSpeciales, magie, finDuRound, talents, ascendance, ascendanceSort, ascendanceSortId, afflictions, adversaireEpique, deuxTetes, aura,
  *   image, notes, source }`.
  * Fiche de créature : livre de base (LDB) p. 215-218 ; « — » = attribut absent (p. 217).
  *
@@ -102,6 +102,8 @@ export function normaliserProfil(donnees = {}) {
   const liste = v => copie(Array.isArray(v) ? v : []);
   return {
     id: donnees.id === '' || donnees.id === undefined ? null : donnees.id,
+    // Une copie garde la provenance de ses renvois de sorts après renommage et relecture.
+    ...(kind !== 'PJ' && typeof donnees.modeleId === 'string' && donnees.modeleId !== '' ? { modeleId: donnees.modeleId } : {}),
     nom: String(donnees.nom ?? '').trim(),
     kind,
     camp: donnees.camp ?? (kind === 'PJ' ? 'pj' : 'ennemi'),
@@ -145,9 +147,15 @@ export function normaliserProfil(donnees = {}) {
     finDuRound: liste(donnees.finDuRound),
     talents: liste(donnees.talents),
     // ascendance du PJ (LDB p. 11-22) et, au niveau 4, choix d'un sort à la place du talent d'expert :
-    // gardés tels quels, absent = null (ascendance) / false (sort)
+    // gardés tels quels, absent = null (ascendance) / false (sort) ; ascendanceSortId = identifiant
+    // (chaîne non vide) du sort choisi, uniquement pour un PJ dont ascendanceSort === true,
+    // absent (null) sinon — y compris pour une ancienne fiche au seul booléen ascendanceSort
     ascendance: donnees.ascendance ?? null,
     ascendanceSort: donnees.ascendanceSort === true,
+    ascendanceSortId: kind === 'PJ' && donnees.ascendanceSort === true
+      && typeof donnees.ascendanceSortId === 'string' && donnees.ascendanceSortId.trim() !== ''
+      ? donnees.ascendanceSortId
+      : null,
     // voies et niveau du PJ (p. 55+) : gardés tels quels, absent = null (déduits des talents à l'affichage)
     voies: donnees.voies === null || donnees.voies === undefined ? null : {
       novice: donnees.voies.novice ?? null,
@@ -226,6 +234,7 @@ export function modifierProfil(reserve, id, changements = {}) {
       afflictions: changements.immunites?.afflictions ?? ancien.immunites?.afflictions ?? []
     }
   });
+  if (ancien.kind === 'PJ' && profil.kind !== 'PJ') throw new Error('Un PJ ne peut pas devenir un PNJ ou une créature.');
   const erreurs = validerProfil(profil);
   if (erreurs.length) throw new Error(erreurs.join(' '));
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? profil : p)) };

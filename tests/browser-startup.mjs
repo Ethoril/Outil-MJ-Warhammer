@@ -5,6 +5,8 @@
 import assert from 'node:assert/strict';
 import { APP_VERSION } from '../js/version.js';
 import { launchBrowser } from './helpers/browser.mjs';
+import { blockExternalNetwork } from './helpers/static-server.mjs';
+import { SYNC_COMPTE_FACTICE } from './helpers/compte-connecte.mjs';
 const currentCache = `wfrp-cache-v${APP_VERSION}`;
 import { createServer } from 'node:http';
 import { execFileSync } from 'node:child_process';
@@ -26,6 +28,10 @@ let servePrevious = false;
 const previousAssets = new Map();
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const basePath = '/Outil-MJ-Warhammer/';
+// Le service worker charge lui-même ses ressources. Servir aussi le compte fictif
+// au précache, pour ne jamais charger un adaptateur distant lors des reprises.
+const syncEssai = `${SYNC_COMPTE_FACTICE}
+  document.documentElement.dataset.adaptateurEssai = 'pret';`;
 const server = createServer((req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
@@ -33,7 +39,8 @@ const server = createServer((req, res) => {
     const relative = pathname.slice(basePath.length) || 'index.html';
     assert.ok(!relative.includes('..'));
     let content;
-    if (servePrevious) {
+    if (relative === 'js/core/sync.js') content = syncEssai;
+    else if (servePrevious) {
       if (!previousAssets.has(relative)) previousAssets.set(relative, execFileSync('git', ['show', previousRevision + ':' + relative], { cwd: root, maxBuffer: 20 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }));
       content = previousAssets.get(relative);
     } else {
@@ -53,8 +60,8 @@ async function configureFilter(context, page, extra = []) {
   return cdp;
 }
 async function ready(page) {
-  await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block', { timeout: 20000 });
-  await page.waitForFunction(() => document.querySelector('#btn-google-login')?.dataset.firebaseBound === 'true', { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.documentElement.dataset.adaptateurEssai === 'pret', null, { timeout: 15000 });
 }
 async function readDurable(page) {
   return page.evaluate(async () => {
@@ -80,7 +87,8 @@ try {
   const url = 'http://127.0.0.1:' + server.address().port + basePath;
   browser = await launchBrowser();
 
-  const fresh = await browser.newContext({ serviceWorkers: 'block' });
+  const fresh = await browser.newContext({ serviceWorkers: 'block', compteFactice: false }); // fourni par le serveur local
+  await blockExternalNetwork(fresh, url);
   const page = await fresh.newPage(), errors = [], failed = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('requestfailed', request => failed.push({ url: request.url(), reason: request.failure()?.errorText }));
@@ -108,7 +116,8 @@ try {
   console.log('Démarrage : ancien nom bloqué sans effet, autre import bloqué avec alerte, réessai fonctionnel, IndexedDB inchangée.');
 
   servePrevious = true;
-  const upgrade = await browser.newContext({ serviceWorkers: 'allow' });
+  const upgrade = await browser.newContext({ serviceWorkers: 'allow', compteFactice: false });
+  await blockExternalNetwork(upgrade, url);
   const oldPage = await upgrade.newPage();
   console.log('PWA : chargement du vrai cache 3.12.0');
   await oldPage.goto(url, { waitUntil: 'domcontentloaded' }); await ready(oldPage);
@@ -120,10 +129,10 @@ try {
   await oldPage.reload({ waitUntil: 'domcontentloaded' });
   await oldPage.waitForTimeout(500);
   assert.equal(await oldPage.locator('#login-screen').evaluate(node => node.style.display), 'flex', 'confirmed 3.12.0 symptom with real cached SW');
-  assert.equal(await oldPage.locator('#btn-google-login-screen').getAttribute('data-firebase-bound'), null);
+  assert.equal(await oldPage.locator('html').getAttribute('data-adaptateur-essai'), null);
   assert.deepEqual(await readDurable(oldPage), oldState);
   servePrevious = false;
-  console.log('PWA : demande de mise à jour 3.15.0');
+  console.log(`PWA : demande de mise à jour ${APP_VERSION}`);
   await bounded(oldPage.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()),'mise à jour du Service Worker');
   await oldPage.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, undefined, { timeout: 30000 });
   console.log('PWA : nouveau worker en attente, fermeture du dernier ancien onglet');

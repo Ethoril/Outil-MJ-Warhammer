@@ -43,9 +43,11 @@ const entreesTranscrites = [
   entree('dechirure-mineure', ['Déchirure mineure'], 'Muscle foulé ou déchiré : −1 DR aux Tests impliquant la localisation (Mouvement réduit de moitié pour une jambe). Guérison partielle en 30 − BE jours.', 177),
   entree('dechirure-majeure', ['Déchirure majeure'], 'Mêmes effets que la déchirure mineure, avec −2 DR aux Tests. Après 30 − BE jours la pénalité passe à −1 DR ; guérison complète après 30 − BE jours de plus.', 177),
   entree('amputation', ['Amputation'], 'Critique marqué « Amputation (Difficulté) » : réussir un Test d’Endurance de cette difficulté, sinon gagner À terre ; échec (−1 DR) ou pire : aussi Sonné ; échec impressionnant (−4 DR ou pire) : Inconscient. Guérison seulement par chirurgie.', 178),
-  // Cités dans les critiques, page du livre repérée mais texte non transcrit : volontairement vides.
-  entree('blessure-purulente', ['Blessure purulente'], '', null),
-  entree('pourriture-du-sang', ['Pourriture du sang'], '', null)
+  // Livre de base V5, anglais v3, p. 179–180. Les séquelles utilisent aussi les noms anglais.
+  entree('blessure-purulente', ['Blessure purulente', 'Plaie purulente', 'Plaies purulentes', 'Festering Wound'],
+    'Fièvre et malaise après 1d10 jours, ou immédiatement si la blessure résulte d’une autre maladie ou d’une infection. Les symptômes durent jusqu’à la guérison.', 180),
+  entree('pourriture-du-sang', ['Pourriture du sang', 'Blood Rot'],
+    'Fièvre et malaise immédiats pendant 1d10 jours. Test quotidien d’Endurance à +2 DR (p. 181). Au premier échec, Inconscient jusqu’à la fin de ce symptôme. Au deuxième, mort.', 179)
 ];
 
 export const V5_GLOSSAIRE = Object.freeze([...entreesEtats, ...entreesTranscrites]);

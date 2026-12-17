@@ -32,16 +32,17 @@ import {
   utiliserDeclenchee as utiliserDeclencheeDeTour, utiliserActionEpique as utiliserActionEpiqueDeTour
 } from './tour.js';
 import {
-  traditionDe, creerReserve, lancerSort, seuilDuSort, avantagesContreFolie, appliquerSortSurCible,
+  traditionDe, seuilDuSort, avantagesContreFolie, appliquerSortSurCible,
   rayonAura, debutConcentration, seConcentrer, perdreConcentration
 } from './magie.js';
-import { trouverProfil, valeursDerivees, normaliserProfil, idDepuisNom } from './profils.js';
+import { trouverProfil, valeursDerivees, normaliserProfil } from './profils.js';
 // Catalogue des effets de talents (voies du LDB, p. 55+) chargé dynamiquement : le contrat de
 // pureté du module limite les imports statiques aux modules du jeu (regles, tour, magie, profils).
 const { EFFETS_TALENTS_LDB } = await import('./donnees/effets-talents-ldb.js');
 // Catalogue commun des sorts (livre de base et suppléments) : la tradition d'un sort appris se lit ici, l'id d'un sort
 // de supplément commençant par le code du livre (« phi-demence-… »).
 const { SORTS } = await import('./donnees/sorts.js');
+const { reserveDeSorts, entreeSort, choixDuSort, depenserSort, identiteSort, nomSort } = await import('./references-sorts.js');
 const traditionDuCatalogue = id => SORTS.find(x => x.id === id)?.tradition ?? null;
 
 export const VERSION_RENCONTRE = 1;
@@ -340,7 +341,7 @@ export function basculerTalent(state, { id, cle, index, actif, rangSort, puissan
 /** Rang d'un sort pour `par: 'rang-sort'` : celui de l'entrée du lanceur, sinon celui du catalogue. */
 function rangDuSort(lanceur, sort) {
   if (!sort) return null;
-  const entry = (lanceur?.magie?.sorts ?? []).find(s => s && s.id === sort.id);
+  const entry = entreeSort(lanceur, sort.id);
   return entry?.rang ?? sort.rang ?? null;
 }
 
@@ -520,27 +521,12 @@ function ajustementsTalentsComposition(profil) {
 // ---------------------------------------------------------------------------
 
 /**
- * Réserve d'utilisations de sorts d'un profil doté de magie (p. 112) : `creerReserve` donne les
- * utilisations par Puissance et rang de chaque sort nommé par son id ; une entrée de créature
- * qui porte `utilisations` (valeur imprimée du livre, p. 217) est rangée sous
- * `<tradition>-<slug du nom>` (ex. « ombre-lame-du-crepuscule »).
- */
-function reserveDeSorts(magie) {
-  const reserve = creerReserve(magie.sorts, magie.puissance); // p. 112
-  for (const s of Array.isArray(magie.sorts) ? magie.sorts : []) {
-    if (s && s.utilisations !== undefined && s.utilisations !== null && s.tradition && s.nom) {
-      reserve[`${s.tradition}-${idDepuisNom(s.nom, [])}`] = s.utilisations; // valeur du livre (p. 217)
-    }
-  }
-  return reserve;
-}
-
-/**
  * Compose une rencontre à partir de la réserve de profils. `entrees` : `[{ profilId, nombre?, nom?, camp? }]`
  * (une chaîne est lue comme `{ profilId }`). Un même profil peut figurer plusieurs fois
  * (`nombre: 2` → « Gobelin 1 », « Gobelin 2 », ids `gobelin-1`, `gobelin-2`) ; sans `nombre`, le
- * participant garde l'id et le nom du profil, avec `nom`/`camp` surchargeables.
+ * premier participant garde l'id et le nom du profil, avec `nom`/`camp` surchargeables.
  *
+ * Une répétition d’un non-PJ garde le même profilId avec un identifiant de participant distinct.
  * Chaque participant est une copie normalisée de son profil, avec en plus :
  * `defense` (valeurs dérivées, p. 34), `degats: 0`, `afflictions: []`, `etat: 'actif'`,
  * `roundsHorsDeCombat: 0`, `effets: []` (effets à durée : sorts p. 113, afflictions temporaires
@@ -554,6 +540,9 @@ function reserveDeSorts(magie) {
 export function composerRencontre(reserve, entrees = []) {
   if (!Array.isArray(entrees) || entrees.length === 0) throw new RangeError('Une rencontre a besoin d’au moins un participant.');
   const participants = [];
+  // Un profil homonyme peut déjà porter le suffixe numérique du second exemplaire.
+  const idsReserves = new Set(entrees.map(e => typeof e === 'string' ? e : e?.profilId));
+  const idsAttribues = new Set();
   for (const entree of entrees) {
     const e = typeof entree === 'string' ? { profilId: entree } : entree;
     const profil = trouverProfil(reserve, e?.profilId);
@@ -566,7 +555,28 @@ export function composerRencontre(reserve, entrees = []) {
     const suivi = profil.kind === 'PJ' && profil.suivi ? profil.suivi : null;
     for (let n = 1; n <= nombre; n++) {
       const multiple = nombre > 1;
-      const id = multiple ? `${profil.id}-${n}` : profil.id;
+      let id;
+      if (!multiple) {
+        if (!idsAttribues.has(profil.id)) {
+          id = profil.id;
+        } else if (profil.kind === 'PJ') {
+          throw new RangeError('Identifiant de participant déjà attribué pour un PJ : ' + profil.id);
+        } else {
+          let k = 2;
+          while (idsReserves.has(profil.id + '-' + k) || idsAttribues.has(profil.id + '-' + k)) k++;
+          id = profil.id + '-' + k;
+        }
+      } else {
+        const base = profil.id + '-' + n;
+        if (!idsReserves.has(base) && !idsAttribues.has(base)) {
+          id = base;
+        } else {
+          let k = 2;
+          while (idsReserves.has(base + '-' + k) || idsAttribues.has(base + '-' + k)) k++;
+          id = base + '-' + k;
+        }
+      }
+      idsAttribues.add(id);
       const nom = multiple ? `${baseNom} ${n}` : baseNom;
       const { suivi: _suivi, ...sansSuivi } = normaliserProfil({ ...profil, nom, camp: e.camp ?? profil.camp });
       // talents du PJ (p. 55+) : immunités et caractéristiques SANS condition fusionnées à la composition
@@ -593,7 +603,7 @@ export function composerRencontre(reserve, entrees = []) {
           afflictions: [...(sansSuivi.immunites?.afflictions ?? [])]
         },
         // p. 112 : utilisations de sorts ; sans repos, celles du suivi restent dépensées (report de fin de rencontre)
-        ...(profil.magie ? { reserveSorts: suivi && suivi.reserveSorts ? { ...suivi.reserveSorts } : reserveDeSorts(profil.magie) } : {})
+        ...(profil.magie ? { reserveSorts: suivi && suivi.reserveSorts ? { ...suivi.reserveSorts } : reserveDeSorts(profil) } : {})
       };
       if (ajustements) Object.assign(nouveau, ajustements); // immunites / defense / sante / vitesse / perception des talents (p. 55+)
       participants.push(nouveau);
@@ -1125,7 +1135,8 @@ export function revoquerEffet(state, { lanceurId, sortId, cibleId = null } = {})
   let retires = 0;
   for (const p of cibles) {
     const effets = p.effets ?? [];
-    const gardes = effets.filter(e => !(e && e.lanceurId === lanceurId && e.sortId === sortId));
+    const gardes = effets.filter(e => !(e?.lanceurId === lanceurId && e.sortId &&
+      identiteSort(lanceur, e.sortId) === identiteSort(lanceur, sortId)));
     if (gardes.length !== effets.length) {
       retires += effets.length - gardes.length;
       s = maj(s, p.id, { effets: gardes });
@@ -1133,9 +1144,9 @@ export function revoquerEffet(state, { lanceurId, sortId, cibleId = null } = {})
   }
   const ou = cibleId !== null && cibleId !== undefined ? ` sur ${participant(state, cibleId).nom}` : ' partout';
   if (retires > 0) {
-    return noter(s, `L’effet du sort « ${sortId} » lancé par ${lanceur.nom}${ou} est révoqué (${retires} effet(s) retiré(s), p. 49).`, 'action');
+    return noter(s, `L’effet du sort « ${nomSort(lanceur, sortId)} » lancé par ${lanceur.nom}${ou} est révoqué (${retires} effet(s) retiré(s), p. 49).`, 'action');
   }
-  return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${sortId} » à révoquer${ou} (p. 49).`, 'info');
+  return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${nomSort(lanceur, sortId)} » à révoquer${ou} (p. 49).`, 'info');
 }
 
 // ---------------------------------------------------------------------------
@@ -1400,7 +1411,7 @@ export function finirRound(state, des) {
     const restants = [];
     for (const e of effets) {
       if (effetExpire(e, numeroTermine)) { // finRound non null et ≤ le round qui s’achève (p. 46, p. 113)
-        s = noter(s, `« ${e.nom ?? e.sortId ?? e.affliction} » prend fin (p. 113).`, 'info');
+        s = noter(s, `« ${nomEffet(s, e)} » prend fin (p. 113).`, 'info');
         if (e.affliction) {
           // un effet d’affliction à durée retire UNE occurrence de son affliction (p. 42)
           const afflictions = [...(participant(s, p.id).afflictions ?? [])];
@@ -1489,7 +1500,7 @@ function traditionsConnues(p) {
 function auraDuSort(sort, lanceur) {
   if (!sort.aura) return null;
   const puissance = Number(lanceur.magie?.puissance) || 0;
-  const rang = ((lanceur.magie?.sorts ?? []).find(x => x && x.id === sort.id)?.rang) ?? sort.rang ?? 0;
+  const rang = rangDuSort(lanceur, sort) ?? 0;
   return {
     rayonM: rayonAura(sort.aura, { puissance, rang }),
     familles: [...(sort.aura.familles ?? [])],
@@ -1525,8 +1536,31 @@ function menacerConcentration(state, id) {
 }
 
 /**
- * Lance un sort en combat (p. 112-115). `sort` est l’objet du catalogue (le moteur ne l’importe
- * pas). Paramètres : `{ lanceurId, sort, cibleId = null, contre = null, consentante = true,
+ * Libellé d’un effet v1 : sa clé appartient au lanceur, qui peut différer du porteur.
+ */
+export function nomEffet(state, effet) {
+  if (!effet.sortId) return effet.nom ?? effet.affliction ?? '';
+  if (effet.nom && effet.nom !== effet.sortId) return effet.nom;
+  return nomSort(participant(state, effet.lanceurId), effet.sortId);
+}
+
+export function motifCibleSort(sort, { cibleId = null, cibleManuelle = false, consentante = true } = {}) {
+  // Même motif dans le panneau et dans le moteur, avant tout coût.
+  const aCible = !!(sort && typeof sort.cible === 'string' && sort.cible.trim() !== '');
+  const enTableau = cibleId !== null && cibleId !== undefined && cibleId !== '';
+  if (consentante === false) {
+    if (!enTableau) return `« ${sort.nom} » sur cible réticente : une cible du tableau est requise.`;
+    if (!sort || sort.type !== 'utilitaire') return `« ${sort.nom} » sur cible réticente : seuls les sorts utilitaires sont permis.`;
+  }
+  if (enTableau && cibleManuelle === true) return `« ${sort.nom} » : choisir soit un participant du tableau, soit une cible manuelle résolue par le MJ, pas les deux.`;
+  if (!aCible) return ''; // zone, personnel, etc. : pas de cible requise
+  if (!enTableau && cibleManuelle !== true) return `« ${sort.nom} » exige une cible : sélectionner un participant (le lanceur inclus) ou valider une cible manuelle résolue par le MJ.`;
+  return '';
+}
+
+/**
+ * Lance un sort en combat (p. 112-115). L’identité est relue sur le lanceur.
+ * Paramètres : `{ lanceurId, sort, cibleId = null, cibleManuelle = false, contre = null, consentante = true,
  * avantages = 0, desavantages = 0, abri, obscurcissement }`.
  * - un lanceur d’état 'mort', 'inconscient', 'agonise' ou 'hors-de-combat' ne peut pas lancer
  *   de sort : journal 'erreur', aucune utilisation dépensée, aucun jet (p. 40) ;
@@ -1534,6 +1568,7 @@ function menacerConcentration(state, id) {
  *   aucune utilisation dépensée, aucun jet (p. 115) ;
  * - aucune utilisation restante : journal 'erreur' mentionnant l’utilisation et le sort n’est
  *   pas lancé (p. 112) ;
+ * - avec cibleManuelle, le MJ résout la cible hors tableau. Seul le coût est appliqué.
  * - sinon UNE utilisation est dépensée, même si l’attaque rate ensuite (arbitrage du MJ) ;
  * - sort d’attaque, ou sort utilitaire sur une cible non consentante : jet d’attaque avec le
  *   modificateur de l’attribut de la tradition (p. 111 ; sort de voie : max(Intellect, Volonté),
@@ -1558,14 +1593,20 @@ function menacerConcentration(state, id) {
  *   `debutConcentration` (finRound = round + 1, plafond `maxRounds` lu dans « jusqu’à N min /
  *   round(s) »). `aura` : rayon `rayonAura(sort.aura, { puissance, rang })`, familles et suit.
  */
+
 export function lancerSortEnCombat(state, params = {}, des) {
   const {
-    lanceurId, sort, cibleId = null, contre = null, consentante = true,
-    avantages = 0, desavantages = 0, abri = 'aucun', obscurcissement = 'aucun', talents
+    lanceurId, sort: demande, cibleId = null, contre = null, consentante = true,
+    avantages = 0, desavantages = 0, abri = 'aucun', obscurcissement = 'aucun', talents,
+    cibleManuelle = false
   } = params;
   const lanceur = participant(state, lanceurId);
   if (!lanceur) throw new RangeError(`Lanceur introuvable : ${lanceurId}.`);
-  if (!sort || sort.id === undefined || sort.id === null) throw new RangeError('Sort requis : objet du catalogue attendu.');
+  if (demande?.id == null) throw new RangeError('Sort requis : objet du catalogue attendu.');
+  const choix = choixDuSort(lanceur, demande.id);
+  if (!choix) return noter(state, `${lanceur.nom} ne connaît pas « ${nomSort(lanceur, demande.id)} » : aucune utilisation (p. 112).`, 'erreur');
+  if (choix.motif) return noter(state, `${lanceur.nom} ne lance pas « ${choix.nom} ». ${choix.motif}`, 'erreur');
+  const { sort } = choix;
   const cible = cibleId !== null && cibleId !== undefined ? participant(state, cibleId) : null;
   if (cibleId !== null && cibleId !== undefined && !cible) throw new RangeError(`Cible introuvable : ${cibleId}.`);
   if (ETATS_HORS_JEU.includes(lanceur.etat)) {
@@ -1576,21 +1617,32 @@ export function lancerSortEnCombat(state, params = {}, des) {
     // abri total : la cible n'est pas affectée par le sort — refusé, aucune utilisation dépensée, aucun jet (p. 115)
     return noter(state, `${lanceur.nom} ne peut pas lancer « ${sort.nom} » sur ${cible.nom} : abri total, le sort est refusé (p. 115).`, 'erreur');
   }
-  // p. 112 : une utilisation est dépensée, même si l’attaque rate ensuite (arbitrage du MJ)
-  const dep = lancerSort(lanceur.reserveSorts ?? {}, sort.id);
-  if (!dep.ok) {
-    const raison = dep.raison === 'sort-inconnu'
-      ? `${lanceur.nom} ne connaît pas « ${sort.nom} » : aucune utilisation (p. 112).`
-      : `${lanceur.nom} n’a plus d’utilisation de « ${sort.nom} » : le sort n’est pas lancé (p. 112).`;
-    return noter(state, raison, 'erreur');
-  }
-  let s = maj(state, lanceurId, { reserveSorts: dep.reserve });
-  s = noter(s, `${lanceur.nom} lance « ${sort.nom} »${cible ? ` sur ${cible.nom}` : ''} (p. 112).`, 'action');
-  // jet d’attaque ?
+  // Garde cible et seuil évalués sur le sort résolu AVANT toute dépense, action épique, effet ou dé.
+  const motifCible = motifCibleSort(sort, { cibleId, cibleManuelle, consentante });
+  if (motifCible) return noter(state, motifCible, 'erreur');
   const contreAttr = contreDuSort(sort, contre);
   // `seuilDuSort` lit les valeurs de la cible en direct (attributs à plat + défense) (p. 112, p. 114)
   const valeursCible = cible ? { defense: cible.defense === null || cible.defense === undefined ? null : defenseEffective(cible.defense, cible.afflictions ?? []), perception: cible.perception ?? null, ...(cible.attributs ?? {}) } : {};
   const sd = seuilDuSort({ ...sort, contre: contreAttr ?? undefined }, valeursCible, { consentante }); // p. 112, p. 114
+  if (sd.jet === true && cible && (sd.seuil === null || sd.seuil === undefined)) {
+    return noter(state, `${lanceur.nom} ne peut pas lancer « ${sort.nom} » sur ${cible.nom} : seuil du jet non renseigné.`, 'erreur');
+  }
+  // Les deux coûts sont engagés ensemble. Un refus ou un dé manquant ne change pas l’état reçu.
+  let s = state;
+  if (params.actionEpique) {
+    const action = utiliserActionEpique(state, { id: lanceurId });
+    if (!action.ok) return action.etat;
+    s = action.etat;
+  }
+  const reserveSorts = depenserSort(lanceur, choix); // p. 112, même si l’attaque rate
+  s = maj(s, lanceurId, { reserveSorts });
+  s = noter(s, `${lanceur.nom} lance « ${sort.nom} »${cible ? ` sur ${cible.nom}` : ''} (p. 112). Une utilisation dépensée, reste ${choix.solde - 1}.`, 'action');
+  if (choix.rappel) s = noter(s, `Résolution manuelle. ${choix.rappel}`, 'info');
+  if (cibleManuelle === true) {
+    // cible hors tableau résolue à la main par le MJ : aucun dé, aucun effet posé automatiquement
+    return noter(s, `Résolution entièrement manuelle par le MJ de « ${sort.nom} »${sort.effet ? ` — effet (dégâts éventuels à lancer par le MJ) : ${sort.effet}` : ''}${sort.duree ? ` — durée : ${sort.duree}` : ''}${sort.jet20 ? ` — jet d’attaque 20+ : ${sort.jet20}` : ''}.`, 'info');
+  }
+  // jet d’attaque ?
   let issue = null;
   if (sd.immunise === true && cible) {
     // cible immunisée (« — », p. 217) : aucun jet d’attaque (sans cible, rien à immuniser)
@@ -1619,7 +1671,7 @@ export function lancerSortEnCombat(state, params = {}, des) {
     dz = Math.max(0, dz - repart.reduction); // réduction de désavantages (talents) avant l'annulation, jamais d'avantage créé
     const net = netAvantages(av, dz); // p. 32
     const nbDes = Math.max(net.avantages, net.desavantages);
-    const jet20 = d20(des, { lanceurId, cibleId: cible.id, sort: sort.id, contre: contreEffectif, abri, obscurcissement });
+    const jet20 = d20(des, { lanceurId, cibleId: cible.id, sort: sort.id, nomSort: sort.nom, contre: contreEffectif, abri, obscurcissement });
     const d6s = [];
     const signe = net.avantages > 0 ? 'avantage' : 'désavantage'; // lu par la sonde pour libeller chaque d6
     for (let i = 0; i < nbDes; i++) d6s.push(d6(des, { lanceurId, cibleId: cible.id, sort: sort.id, numero: i + 1, signe }));
@@ -1654,8 +1706,13 @@ export function lancerSortEnCombat(state, params = {}, des) {
     }
     s = { ...s, derniereAttaque: { attaquantId: lanceurId, cibleId: cible.id, issue, degats: 0 }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 }; // compteur d'attaques (contrat §9.3)
   }
-  // effet à durée (p. 113), sauf si l’attaque a raté
-  if (sort.dureeNorm && issue !== 'miss') {
+  const immunise = sd.immunise === true && cible;
+  // utilitaire sans jet ou zone sans cible : effet à résoudre manuellement, sans jet inventé
+  if (sort.effet && !immunise && !(sd.jet === true && cible)) {
+    s = noter(s, `Effet de « ${sort.nom} » à résoudre manuellement par le MJ : ${sort.effet}`, 'info');
+  }
+  // effet à durée (p. 113), sauf si l’attaque a raté ou si la cible est immunisée (aucun effet à durée sur « — », p. 217)
+  if (sort.dureeNorm && issue !== 'miss' && !immunise) {
     const debutRound = state.round ? state.round.numero : 0;
     const porteurId = cible ? cible.id : lanceurId;
     const porteur = participant(s, porteurId);
@@ -1678,8 +1735,12 @@ export function lancerSortEnCombat(state, params = {}, des) {
         concentration: false, duree: sort.dureeNorm, aura
       };
     }
-    s = maj(s, porteurId, { effets: appliquerSortSurCible(porteur.effets ?? [], effet) }); // p. 115 : le même sort remplace l’ancien
-    s = noter(s, `« ${sort.nom} » affecte ${porteur.nom}${effet.finRound !== null && effet.finRound !== undefined ? ` jusqu’à la fin du round ${effet.finRound}` : ' sans fin en combat'}${effet.concentration ? ' (Concentration, p. 48)' : ''} (p. 113).`, 'action');
+    // p. 115. Écarter les anciennes graphies de ce seul sort, sans migrer les autres effets.
+    const distincts = (porteur.effets ?? []).filter(e => !e?.sortId || e.sortId === sort.id ||
+      identiteSort(participant(s, e.lanceurId), e.sortId) !== sort.id);
+    s = maj(s, porteurId, { effets: appliquerSortSurCible(distincts, effet) });
+    const auraTxt = aura ? `, aura${aura.rayonM !== null && aura.rayonM !== undefined ? ` de ${aura.rayonM} m` : ' (rayon non renseigné)'}` : '';
+    s = noter(s, `« ${sort.nom} » affecte ${porteur.nom}${effet.finRound !== null && effet.finRound !== undefined ? ` jusqu’à la fin du round ${effet.finRound}` : ' sans fin en combat'}${effet.concentration ? ' (Concentration, p. 48)' : ''}${auraTxt} (p. 113).`, 'action');
   }
   return s;
 }
@@ -1693,17 +1754,20 @@ export function seConcentrerSur(state, { lanceurId, sortId } = {}) {
   const lanceur = participant(state, lanceurId);
   if (!lanceur) throw new RangeError(`Lanceur introuvable : ${lanceurId}.`);
   const round = state.round ? state.round.numero : 0;
+  const id = identiteSort(lanceur, sortId);
+  const correspond = e => e?.concentration === true && e.lanceurId === lanceurId && e.sortId &&
+    identiteSort(lanceur, e.sortId) === id && !e.finie;
   let trouve = false;
   const s = {
     ...state,
     participants: state.participants.map(p => {
       const effets = p.effets ?? [];
-      if (!effets.some(e => e && e.lanceurId === lanceurId && e.sortId === sortId)) return p;
+      if (!effets.some(correspond)) return p;
       trouve = true;
       return {
         ...p,
         effets: effets.map(e => {
-          if (!(e && e.lanceurId === lanceurId && e.sortId === sortId)) return e;
+          if (!correspond(e)) return e;
           const majEffet = seConcentrer(e, round); // p. 48, p. 113
           // on garde `duree` cohérent avec finRound pour l’expiration en fin de round (effetExpire)
           return e.concentration === true
@@ -1713,8 +1777,8 @@ export function seConcentrerSur(state, { lanceurId, sortId } = {}) {
       };
     })
   };
-  if (!trouve) return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${sortId} » à concentrer.`, 'info');
-  return noter(s, `${lanceur.nom} se concentre sur « ${sortId} » : la Concentration dure jusqu’à la fin du round ${round + 1} (p. 48, p. 113).`, 'action');
+  if (!trouve) return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${nomSort(lanceur, id)} » à concentrer.`, 'info');
+  return noter(s, `${lanceur.nom} se concentre sur « ${nomSort(lanceur, id)} » : la Concentration dure jusqu’à la fin du round ${round + 1} (p. 48, p. 113).`, 'action');
 }
 
 /**
@@ -1947,7 +2011,18 @@ export function reporterSurReserve(reserve, rencontre) {
     ...reserve,
     profils: reserve.profils.map(profil => {
       const suivi = suivis.get(profil.id);
-      return suivi ? { ...profil, suivi } : profil;
+      if (!suivi) return profil;
+      const ancien = profil.suivi ?? {};
+      // Les champs du suivi non gérés ici (ex. sortsRetires) sont conservés, et les soldes
+      // aussi si le participant n'avait pas de reserveSorts (fiche sans magie comprise).
+      return {
+        ...profil,
+        suivi: {
+          ...ancien,
+          ...suivi,
+          reserveSorts: suivi.reserveSorts ?? (ancien.reserveSorts ? { ...ancien.reserveSorts } : null)
+        }
+      };
     })
   };
 }

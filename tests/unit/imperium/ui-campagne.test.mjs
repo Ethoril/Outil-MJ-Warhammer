@@ -151,9 +151,12 @@ test('rendrePanneauCampagne : fiche Patron (Core p. 17-44), Avantages/Handicaps 
   assert.match(html, /Handicaps : Ennemi \(Core p\. 37-41\)/, 'nom de la Liability résolu via LIABILITIES_PATRON');
   assert.match(html, new RegExp(`value="${PATRONS_PREDEFINIS[0].id}">${PATRONS_PREDEFINIS[0].nom}`), 'Patron pré-tiré MRG p. 123-124');
   assert.match(html, /data-action="patron-predefini" data-patron-id="auditor-apsilon-decantus"/);
-  assert.match(html, /data-action="definir-patron">Définir le Patron</);
+  assert.match(html, /data-action="definir-patron">Enregistrer les modifications</);
   // sans Patron : avis (champ facultatif absent = vide)
   const htmlVide = rendrePanneauCampagne({ reserve: etat.reserve, campagne: creerCampagne() });
+  assert.match(html, /data-action="remplacer-patron"/);
+  assert.match(htmlVide, /data-action="definir-patron">Définir le Patron</);
+  assert.doesNotMatch(htmlVide, /data-action="remplacer-patron"/);
   assert.match(htmlVide, /Aucun Patron défini pour l’instant \(Core p\. 17\)/);
 });
 

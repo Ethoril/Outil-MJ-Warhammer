@@ -876,19 +876,7 @@ function appliquerDeltaInfluence(etat, entree, factionPatron, choix = {}) {
   for (const f of factions) ajuste(f, entree.influenceDelta);
 }
 
-/**
- * Définit le Patron de la campagne et normalise
- * `{ nom, faction, devoir, motivation, comportement, solde, boons, liabilities, notes, source, choix? }`.
- * Initialise l'Influence du Patron à +2 avec sa propre faction (Core p. 42), puis applique
- * les ajustements d'Influence des Boons/Liabilities (et du Boon de devoir si `devoir` est une
- * sous-option Mechanicus connue) via `appliquerDeltaInfluence` ; `donnees.choix` =
- * `{ boonId: factionId }` résout les cibles au choix des règles conditionnelles (Core p. 32).
- * Champs facultatifs Inquisition (IPG p. 25-31) conservés si fournis : `ordo` (id d'un
- * Ordo Majoris, IPG p. 26-28) et `philosophie` (id d'une Philosophie, IPG p. 29-31) ; `axe`
- * (puritain/radical) est déduit de la Philosophie quand elle est connue.
- * Renvoie un nouvel état de campagne.
- */
-export function definirPatron(campagne, donnees = {}) {
+function normaliserPatron(donnees) {
   const nom = String(donnees.nom ?? '').trim();
   const faction = String(donnees.faction ?? '').trim();
   if (!nom) throw new RangeError('Le Patron exige un nom.');
@@ -919,6 +907,49 @@ export function definirPatron(campagne, donnees = {}) {
   if (donnees.axe !== undefined && donnees.axe !== null && String(donnees.axe) !== '') {
     patron.axe = String(donnees.axe); // axe puritain/radical explicite (IPG p. 29)
   }
+  return patron;
+}
+
+/**
+ * Édition de la fiche en cours. Seuls les champs retouchés sont remplacés.
+ * Les ajustements d’Influence à la création ne sont pas rejoués.
+ */
+export function modifierPatron(campagne, changements) {
+  const ancien = campagne.patron;
+  if (!ancien) throw new RangeError('Aucun Patron à modifier.');
+  const champs = Object.keys(changements);
+  if (!champs.length) return campagne;
+  const donnees = { ...ancien, ...changements };
+  if (Object.hasOwn(changements, 'philosophie')) delete donnees.axe;
+  const normalise = normaliserPatron(donnees);
+  const patron = { ...ancien };
+  if (Object.hasOwn(changements, 'philosophie')) champs.push('axe');
+  for (const champ of champs) {
+    if (Object.hasOwn(normalise, champ)) patron[champ] = normalise[champ];
+    else if (['ordo', 'philosophie', 'axe'].includes(champ)) delete patron[champ];
+  }
+  let etat = { ...campagne, patron };
+  if (etat.subtilite?.actif && etat.subtilite.note > 7 && patronABoun(etat, 'beacon-of-judgement')) {
+    etat = ajusterSubtilite(etat, 0, 'plafond-phare-de-jugement');
+  }
+  return { ...etat, journal: [...(etat.journal ?? []), { type: 'patron-modifie', nom: patron.nom, faction: patron.faction }] };
+}
+
+/**
+ * Définit le Patron de la campagne et normalise
+ * `{ nom, faction, devoir, motivation, comportement, solde, boons, liabilities, notes, source, choix? }`.
+ * Initialise l'Influence du Patron à +2 avec sa propre faction (Core p. 42), puis applique
+ * les ajustements d'Influence des Boons/Liabilities (et du Boon de devoir si `devoir` est une
+ * sous-option Mechanicus connue) via `appliquerDeltaInfluence` ; `donnees.choix` =
+ * `{ boonId: factionId }` résout les cibles au choix des règles conditionnelles (Core p. 32).
+ * Champs facultatifs Inquisition (IPG p. 25-31) conservés si fournis : `ordo` (id d'un
+ * Ordo Majoris, IPG p. 26-28) et `philosophie` (id d'une Philosophie, IPG p. 29-31) ; `axe`
+ * (puritain/radical) est déduit de la Philosophie quand elle est connue.
+ * Renvoie un nouvel état de campagne.
+ */
+export function definirPatron(campagne, donnees = {}) {
+  const patron = normaliserPatron(donnees);
+  const { nom, faction } = patron;
   // Boon de devoir des sous-options Mechanicus (PL p. 32-40).
   const sousOption = FACTIONS_IMPERIUM.find(f => f.id === faction)?.sousOptions?.find(s => s.id === patron.devoir);
   const boonsEffectifs = sousOption?.boonDuty && !patron.boons.includes(sousOption.boonDuty)
@@ -1873,7 +1904,7 @@ export const CHECKLIST_SUBTILITE = Object.freeze({
  * IPG p. 33). Option désactivée par défaut : tant que `campagne.subtilite?.actif !== true`,
  * aucun effet de Subtilité ne s'applique. Renvoie un nouvel état de campagne.
  */
-export function activerSubtilite(campagne, { actif = true, note = 10 } = {}) {
+export function activerSubtilite(campagne, { actif = true, note = campagne.subtilite?.note ?? 10 } = {}) {
   const n = Math.trunc(Number(note));
   if (!Number.isInteger(n) || n < 1 || n > 10) throw new RangeError(`Note de Subtilité hors de 1..10 : ${note} (IPG p. 118)`);
   // p. 33 : Phare de jugement, la Subtilité ne peut jamais être Discrète (plafond 7).
@@ -1907,7 +1938,7 @@ function patronABoun(campagne, boonId) {
  */
 export function ajusterSubtilite(campagne, delta, motif, { forcer = false } = {}) {
   const s = campagne.subtilite;
-  if (s?.actif !== true) return clone(campagne); // option éteinte : aucun effet (IPG p. 116)
+  if (s?.actif !== true) return campagne; // une commande vide ferait perdre le rétablissement
   const brut = Math.trunc(Number(delta) || 0);
   const avant = Math.trunc(Number(s.note ?? 10));
   let apres = Math.max(1, Math.min(10, avant + brut)); // bornée 1..10, IPG p. 118
@@ -1928,7 +1959,7 @@ export function ajusterSubtilite(campagne, delta, motif, { forcer = false } = {}
  */
 export function appliquerChecklistSubtilite(campagne, { temoins = false, preuves = false, positif = false } = {}, motif = 'checklist-subtilite') {
   const s = campagne.subtilite;
-  if (s?.actif !== true) return clone(campagne); // option éteinte : aucun effet (IPG p. 116)
+  if (s?.actif !== true) return campagne; // une commande vide ferait perdre le rétablissement
   let net = (temoins ? -1 : 0) + (preuves ? -1 : 0) + (positif ? +1 : 0);
   net = Math.max(CHECKLIST_SUBTILITE.netMin, Math.min(CHECKLIST_SUBTILITE.netMax, net)); // -2..+1, p. 123-124
   return ajusterSubtilite(campagne, net, motif);
@@ -1945,7 +1976,7 @@ export function appliquerChecklistSubtilite(campagne, { temoins = false, preuves
 export function jaugerSubtilite(campagne, { participant = null, competence = 'Rapport (Enquête)', carac = 'Soc', seuil = null, difficulte = 'intermediaire', bonusDR = 0, avantages = [], desavantages = [] } = {}, des = null) {
   const s = campagne.subtilite;
   if (s?.actif !== true) {
-    return { campagne: clone(campagne), resultat: null, actif: false, niveau: null, fausseInformation: false, maladresse: false };
+    return { campagne, resultat: null, actif: false, niveau: null, fausseInformation: false, maladresse: false };
   }
   const persoId = participant?.id ?? participant?.nom ?? null;
   const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, competence, carac);

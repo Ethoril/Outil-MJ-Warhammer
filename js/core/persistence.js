@@ -41,11 +41,15 @@ function transactionResult(transaction, work) {
     transaction.onabort = () => {
       if (!settled) reject(transaction.error || new Error('IndexedDB transaction aborted'));
     };
-    try {
-      result = work(transaction);
-    } catch (error) {
-      try { transaction.abort(); } catch { /* preserve the original error */ }
+    // Annule la transaction en gardant l'erreur d'origine, même levée depuis un rappel de requête.
+    const fail = error => {
       reject(error);
+      try { transaction.abort(); } catch { /* preserve the original error */ }
+    };
+    try {
+      result = work(transaction, fail);
+    } catch (error) {
+      fail(error);
     }
   });
 }
@@ -176,7 +180,7 @@ export function createPersistence({
       .map(record => clone(record));
   }
 
-  async function saveAtomic({ state, operations = [], restore = null, session = undefined, resetOutbox = false } = {}) {
+  async function saveAtomic({ state, operations = [], restore = null, session = undefined, resetOutbox = false, verifier = undefined } = {}) {
     if (state === undefined && !operations.length && !restore && session === undefined && !resetOutbox) {
       throw new TypeError('saveAtomic attend un état, une opération ou un point de restauration');
     }
@@ -204,14 +208,22 @@ export function createPersistence({
     } : null;
 
     const tx = await transaction(['contexts', 'outbox', 'restores'], 'readwrite');
-    return transactionResult(tx, transaction => {
+    return transactionResult(tx, (transaction, fail) => {
+      const contexts = transaction.objectStore('contexts');
+      // Contrôle optionnel de l'état stocké, lu dans cette transaction : son exception l'annule entièrement.
+      const verifie = record => {
+        try { verifier?.(record?.state); return true; } catch (error) { fail(error); return false; }
+      };
+      if (verifier && (state === undefined || session !== undefined)) {
+        const current = contexts.get(contextId);
+        current.onsuccess = () => verifie(current.result);
+      }
       if (state !== undefined) {
         const contextRecord = {
           contextId,
           state: clone(state),
           savedAt: now()
         };
-        const contexts = transaction.objectStore('contexts');
         if (session !== undefined) {
           contextRecord.session = clone(session);
           contexts.put(contextRecord);
@@ -220,6 +232,7 @@ export function createPersistence({
           // déjà écrit : l'effacer faisait prendre tout distant pour concurrent au rechargement suivant (11/12/2026).
           const previous = contexts.get(contextId);
           previous.onsuccess = () => {
+            if (!verifie(previous.result)) return;
             if (previous.result?.session) contextRecord.session = previous.result.session;
             contexts.put(contextRecord);
           };

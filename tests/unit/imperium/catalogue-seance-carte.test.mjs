@@ -150,13 +150,20 @@ test('rétrocompatibilité v1 : un export sans champ `campagne` s’importe sans
   // Export v1 : `contenu` sans `campagne` (comme avant I29).
   const v1 = JSON.parse(JSON.stringify(fichier));
   delete v1.contenu.campagne;
-  const s2 = creerSeance({ indexedDB: new IDBFactory(), stockage: null, maintenant: horloge() });
+  const idb = new IDBFactory();
+  const s2 = creerSeance({ indexedDB: idb, stockage: null, maintenant: horloge() });
   await s2.demarrer();
   const bilan = await s2.importer(JSON.stringify(v1));
-  assert.ok(bilan.rencontre !== undefined);
-  assert.deepEqual(s2.etat.campagne, creerCampagne(), 'campagne absente = campagne neuve (VERSION_ETAT inchangée)');
-  await s2.attendre();
+  assert.equal(bilan.rencontre, false);
+  const attendu = { ...v1.contenu, campagne: creerCampagne() };
+  assert.deepEqual(s2.etat, attendu, 'seul le champ campagne absent est initialisé');
   s.fermer(); s2.fermer();
+  const reprise = creerSeance({ indexedDB: idb, stockage: null, maintenant: horloge() });
+  assert.equal(await reprise.demarrer(), 'reprise');
+  assert.deepEqual(reprise.etat, attendu);
+  assert.equal(reprise.peutAnnuler(), false);
+  assert.equal(reprise.peutRetablir(), false);
+  reprise.fermer();
 });
 
 test('campagne persistée : un rechargement reprend la campagne (même base IndexedDB)', async () => {

@@ -56,7 +56,7 @@ export function logoutUser() {
   });
 }
 
-export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDisconnected = () => {}) {
+export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDisconnected = () => {}, avantDeconnexion = action => action()) {
   let initialized = false;
   let starting = false;
   let unsubscribeAuth, unsubscribeToken, offlineBannerObserver;
@@ -115,7 +115,7 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
       if (userInfo) {
         userInfo.innerHTML = `👤 ${user.displayName} · Compte <button id="btn-logout" class="ghost" style="margin-left:10px;">Déconnexion</button>`;
         const btnLogout = document.getElementById('btn-logout');
-        if (btnLogout) btnLogout.addEventListener('click', () => logoutUser());
+        if (btnLogout) btnLogout.addEventListener('click', () => avantDeconnexion(logoutUser));
       }
 
       // v3 isolates new data from old clients. v2 initializes this namespace once;

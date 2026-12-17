@@ -24,7 +24,32 @@ test('toute entrée non vide a un livre et une page ; les entrées vides ne prod
   }
   assert.ok(V5_GLOSSAIRE.filter(entreeSourcee).length >= 15);
   assert.equal(termeGlossaire('Blessé'), null);
-  assert.equal(termeGlossaire('Blessure purulente'), null);
+  assert.equal(entreeSourcee({ livre: 'Livre de base V5', page: null, resume: 'Sans source' }), false);
+  assert.equal(entreeSourcee({ livre: 'Livre de base V5', page: 180, resume: '' }), false);
+});
+
+test('les deux maladies des critiques renvoient à leur règle V5, y compris les variantes du suivi', () => {
+  for (const [critique, id, page, noms] of [
+    ['Blessure au ventre', 'blessure-purulente', 180, ['Blessure purulente', 'Plaie purulente', 'Plaies purulentes', 'Festering Wound']],
+    ['Hémorragie interne', 'pourriture-du-sang', 179, ['Pourriture du sang', 'Blood Rot']]
+  ]) {
+    const { eff } = V5_CRIT_DATA.BODY.find(row => row.name === critique);
+    const segments = reperer(eff);
+    assert.equal(segments.map(s => s.texte).join(''), eff);
+    assert.equal(segments.filter(s => s.entree?.id === id).length, 1, critique);
+    for (const nom of noms) {
+      const mentions = reperer('« ' + nom.toUpperCase() + ' »,').filter(s => s.entree);
+      assert.equal(mentions.length, 1, nom);
+      const { entree } = mentions[0];
+      assert.deepEqual([entree.id, entree.livre, entree.page], [id, 'Livre de base V5', page]);
+      assert.match(entree.resume, /1d10 jours/i);
+      assert.match(entree.resume, /fièvre/i);
+      assert.match(entree.resume, /malaise/i);
+    }
+  }
+  assert.match(termeGlossaire('Blessure purulente').resume, /guérison/i);
+  assert.match(termeGlossaire('Pourriture du sang').resume, /Endurance.*\+2 DR/);
+  assert.match(termeGlossaire('Pourriture du sang').resume, /mort/i);
 });
 
 test('pages du livre : Suffocation et Noyade p. 169, États p. 185–187', () => {

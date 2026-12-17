@@ -80,12 +80,14 @@ async function main() {
     await openAppMenu(page);
     await expect(page.locator('#app-menu')).toHaveAttribute('role', 'dialog');
     await expect(page.locator('#app-menu [role="menuitem"]')).toHaveCount(0);
-    // Trois jeux publiés (multi-jeux M6, Imperium I8) : le groupe « Jeu » ouvre le menu, le jeu courant en premier.
+    // Le groupe « Jeu » ouvre le menu. Les quatre jeux publiés précèdent les commandes de fichiers.
     await expect(page.locator('#app-menu-jeux-liste [data-jeu="warhammer"]')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#app-menu-jeux-liste [data-jeu="cthulhu"]')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#app-menu-jeux-liste [data-jeu="imperium"]')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#app-menu-jeux-liste [data-jeu="ombre"]')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(page.locator('#workspace-save')).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -521,6 +523,11 @@ async function main() {
     // recalcul différé (200 ms) après la sortie d'un champ de critique : les deux se valent ici.
     const trackBeforeStale = await trackTexts();
     await page.locator('.workspace-sheet-target').getByRole('button', { name: `−1 PV pour ${chosenName}` }).click();
+    // Le clic précède parfois la fin de la transaction locale et le rafraîchissement de la piste.
+    const chosenHp = rows => Number(rows.find(row => row.includes(chosenName))?.match(/PV (\d+)\//)?.[1]);
+    const hpBeforeManual = chosenHp(trackBeforeStale);
+    assert.ok(hpBeforeManual > 0, 'les PV de la cible sont lisibles avant le retrait');
+    await expect.poll(async () => chosenHp(await trackTexts())).toBe(hpBeforeManual - 1);
     const trackAfterManual = await trackTexts();
     assert.equal(trackAfterManual.filter((text, index) => text !== trackBeforeStale[index]).length, 1, 'seul le −1 PV manuel change la piste');
     if (await applyChosen.count()) await applyChosen.click({ timeout: 1000 }).catch(() => {});

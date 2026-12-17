@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { simulerFirebaseDeconnecte } from './helpers/firebase-deconnecte.mjs';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const server = createStaticServer({ root, pages: { '/auth-harness.html': '<!doctype html><meta charset="utf-8"><button id="login" data-google-login>Connexion Google</button><div id="login-screen"></div><div id="app-content"></div><div id="user-info"></div>' } });
 let browser;
@@ -23,19 +24,7 @@ try {
   for (const scenario of scenarios) {
     const context = await browser.newContext({ serviceWorkers: 'block', compteFactice: false });
     await blockExternalNetwork(context, origin);
-    await context.route('**/vendor/firebase/firebase-app.js', route => route.fulfill({ contentType: 'text/javascript', body: `export const initializeApp=()=>{${scenario.uninitialized ? "throw Error('SDK initialization fixture');" : 'return {};'}};` }));
-    await context.route('**/vendor/firebase/firebase-database.js', route => route.fulfill({ contentType: 'text/javascript', body: 'export const getDatabase=()=>({}),ref=()=>({}),get=()=>{},runTransaction=()=>{},onValue=()=>{},set=()=>{},update=()=>{};' }));
-    await context.route('**/vendor/firebase/firebase-auth.js', route => route.fulfill({ contentType: 'text/javascript', body: `
-      export class GoogleAuthProvider {}
-      export const getAuth=()=>({}), signOut=()=>Promise.resolve();
-      export const onAuthStateChanged=(auth,callback)=>{queueMicrotask(()=>callback(null));return ()=>{};};
-      export const signInWithPopup=()=>{
-        window.sdkCalls=(window.sdkCalls||0)+1;
-        window.sdkActivation=navigator.userActivation.isActive;
-        const error=Object.assign(Error('secret-email@example.test secret-token'),{code:${JSON.stringify(scenario.code)},customData:{email:'secret-email@example.test',credential:'secret-token'}});
-        ${scenario.synchronous ? 'throw error;' : 'return Promise.reject(error);'}
-      };
-    ` }));
+    await simulerFirebaseDeconnecte(context, scenario);
     const page = await context.newPage(), errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(origin + '/auth-harness.html');

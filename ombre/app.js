@@ -12,7 +12,7 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from '../js/core/map-link-protocol.js';
-import { initSelecteurJeu } from '../js/ui/selecteur-jeu.js';
+import { brancherSortieJeu } from '../js/ui/sortie-sure.js';
 import { initThemeManager } from '../js/ui/theme.js';
 import { renderMapLinkIndicator, renderMapLinkPending } from '../js/ui/map-link-indicator.js';
 import { creerSeance } from './seance.js';
@@ -20,9 +20,13 @@ import * as R from './rencontre.js';
 import { sondeAction, fournisseurStrict, tirerCase, validerEntier } from './saisie-des.js';
 import { ajouterProfil, supprimerProfil, modifierProfil, trouverProfil, normaliserProfil, valeursDerivees, KINDS } from './profils.js';
 import { AFFLICTIONS, ARMURES, ATTRIBUTS } from './regles.js';
-import { traditionDe } from './magie.js';
+import { traditionDe, utilisationsParRang } from './magie.js';
+import { brancherBibliotheque } from './bibliotheque-ui.js';
+import { rendreRepos, confirmerRepos } from './repos-ui.js';
+import { preparerMagiePJ } from './magie-pj.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { SORTS } from './donnees/sorts.js';
+import { choixSorts, choixDuSort } from './references-sorts.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
 import { BESTIAIRE } from './donnees/bestiaire.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
@@ -110,10 +114,59 @@ function voiesDepuisTalents(talents) {
   return { voies, niveau };
 }
 
+/** Libellé abrégé du formulaire, qui ne décrit pas tous les effets d’une attaque. */
+export const texteAttaque = a => `${a.nom} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${a.degats})`;
+
+/** « Épée (mêlée) +5 (1d6 + 2) », une attaque par ligne, format du livre (p. 217). */
+export function lireAttaques(texte, anciennes = []) {
+  const saisie = String(texte ?? '').replace(/\r\n?/g, '\n');
+  const libelles = anciennes.map(texteAttaque);
+  if (saisie === libelles.join('\n')) return anciennes;
+  const lignes = saisie.split('\n').map(l => l.trim()).filter(Boolean);
+  // Garder d’abord les lignes en place, puis les lignes déplacées, une seule fois chacune.
+  const deplacees = new Map();
+  libelles.forEach((libelle, i) => {
+    if (lignes[i] === libelle) return;
+    if (!deplacees.has(libelle)) deplacees.set(libelle, []);
+    deplacees.get(libelle).push(anciennes[i]);
+  });
+  const attaques = [];
+  for (const [i, t] of lignes.entries()) {
+    const intacte = t === libelles[i] ? anciennes[i] : deplacees.get(t)?.shift();
+    if (intacte) { attaques.push(intacte); continue; }
+    const m = t.match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/s);
+    if (!m || !m[1].trim()) throw new RangeError(`Attaque illisible : « ${t} » (forme attendue : « Nom (mêlée) +5 (1d6 + 2) »).`);
+    const nom = m[1].trim();
+    const typeTexte = m[2].trim();
+    const reste = m[3].trim();
+    const type = /m[êe]l[ée]e/i.test(typeTexte) ? 'melee' : 'distance';
+    const portee = /courte/i.test(typeTexte) ? 'courte' : /moyenne/i.test(typeTexte) ? 'moyenne' : /longue/i.test(typeTexte) ? 'longue' : null;
+    const bonus = reste.match(/\+\s*(\d+)/);
+    const avantages = reste.match(/avec\s+(\d+)\s+avantages?/i);
+    const degats = reste.match(/\(([^)]*)\)\s*$/);
+    attaques.push({
+      nom, type, portee,
+      bonus: bonus ? Number(bonus[1]) : 0,
+      avantages: avantages ? Number(avantages[1]) : 0,
+      degats: degats ? degats[1].trim() : ''
+    });
+  }
+  return attaques;
+}
+
+/** Le report de fin de rencontre retrouve le PJ par profilId, même si sa fiche a changé. */
+export function supprimerProfilDeSeance(etat, id) {
+  if (etat.rencontre?.participants.some(p => p.kind === 'PJ' && p.profilId === id)) {
+    throw new RangeError('Terminez d’abord la rencontre pour reporter le suivi de ce PJ.');
+  }
+  return { ...etat, reserve: supprimerProfil(etat.reserve, id) };
+}
+
 function lancerInterface() {
   const $ = sel => document.querySelector(sel);
-  const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
+  const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false, epique: null };
   let seance = null;
+  let envelopper;
   let carte = null;
   let delaiMessage = null;
 
@@ -285,12 +338,21 @@ function lancerInterface() {
         if (!a) return null;
         return { action: 'testAttribut', params: { id: a.id, attribut: val(fs, '#test-attribut') ?? 'force', talents: talentsCoches(fs) } };
       case 'sort': {
-        if (!a) return null;
-        const sid = val(fs, '#sort-id');
-        const sort = SORTS.find(s => s.id === sid);
-        if (!sort) return null;
-        const cibleId = val(fs, '#sort-cible') || null;
-        return { action: 'lancerSortEnCombat', params: { lanceurId: a.id, sort, cibleId, talents: talentsCoches(fs) } };
+        const lanceur = lanceurDuForm(r, fs);
+        const choix = lanceur && choixDuSort(lanceur, val(fs, '#sort-id'));
+        if (!choix || choix.motif) return null;
+        const cibleBrute = val(fs, '#sort-cible');
+        const cibleManuelle = !!fs.querySelector('#sort-cible').selectedOptions[0]?.hasAttribute('data-manuelle');
+        const cibleId = cibleManuelle ? null : (cibleBrute || null);
+        const consentante = !fs.querySelector('#sort-reticente')?.checked;
+        if (R.motifCibleSort(choix.sort, { cibleId, cibleManuelle, consentante })) return null;
+        return { action: 'lancerSortEnCombat', params: {
+          lanceurId: lanceur.id, sort: choix.sort, cibleId, cibleManuelle, consentante, talents: talentsCoches(fs),
+          actionEpique: lanceur.adversaireEpique === true
+        } };
+      }
+      case 'concentration': {
+        return { action: 'testerConcentration', params: { id: fs.dataset.id } };
       }
       case 'degats': {
         const cibleId = val(fs, '#degats-cible');
@@ -343,10 +405,26 @@ function lancerInterface() {
         zone.innerHTML = `<p><small>${esc(erreur.message)}</small></p>`;
         return;
       }
-      const valeurs = new Map([...zone.querySelectorAll('input[data-champ-des]')].map(el => [el.dataset.cle, el.value]));
-      zone.innerHTML = sonde.champs.length
-        ? sonde.champs.map((c, i) => `<label>${esc(c.libelle)} <input type="number" class="dice-inline" id="${prefix}-${i}" data-champ-des="${esc(c.type)}" data-des="${esc(c.des)}" data-cle="${esc(c.cle)}" value="${esc(valeurs.get(c.cle) ?? '')}" inputmode="numeric" aria-label="${esc(c.libelle)}"></label>`).join('')
-        : '<p><small>Aucun dé à saisir pour cette action.</small></p>';
+      if (!sonde.champs.length) {
+        zone.innerHTML = '<p><small>Aucun dé à saisir pour cette action.</small></p>';
+        return;
+      }
+      // Garder les champs inchangés, y compris le curseur entre deux chiffres.
+      // Seule la fin de la liste de dés peut changer avec le résultat saisi.
+      const inputs = [...zone.querySelectorAll('input[data-champ-des]')];
+      const valeurs = new Map(inputs.map(el => [el.dataset.cle, el.value]));
+      let debut = 0;
+      while (debut < sonde.champs.length && debut < inputs.length) {
+        const c = sonde.champs[debut], el = inputs[debut];
+        if (el.dataset.cle !== c.cle || el.dataset.champDes !== c.type || el.dataset.des !== c.des
+          || el.getAttribute('aria-label') !== c.libelle) break;
+        debut++;
+      }
+      while (zone.children.length > debut) zone.lastElementChild.remove();
+      for (let i = debut; i < sonde.champs.length; i++) {
+        const c = sonde.champs[i];
+        zone.insertAdjacentHTML('beforeend', `<label>${esc(c.libelle)} <input type="number" class="dice-inline" id="${prefix}-${i}" data-champ-des="${esc(c.type)}" data-des="${esc(c.des)}" data-cle="${esc(c.cle)}" value="${esc(valeurs.get(c.cle) ?? '')}" inputmode="numeric" aria-label="${esc(c.libelle)}"></label>`);
+      }
       ajouterBoutonsLancer(zone);
     } finally {
       renduZoneEnCours = false;
@@ -357,7 +435,9 @@ function lancerInterface() {
   function majZoneForm(fs) {
     const zone = fs?.querySelector('[data-des-zone]');
     if (!zone) return;
-    rendreZoneDes(zone, requeteDeForm(fs), fs.dataset.form);
+    if (fs.dataset.form === 'sort') majInfoSort(fs);
+    const prefixe = fs.dataset.form === 'concentration' ? fs.dataset.form + '-' + encodeURIComponent(fs.dataset.id) : fs.dataset.form;
+    rendreZoneDes(zone, requeteDeForm(fs), prefixe);
   }
 
   /**
@@ -366,15 +446,15 @@ function lancerInterface() {
    */
   function contexteTalents(fs) {
     const r = rencontre();
-    const a = r?.actif ? R.participant(r, r.actif) : null;
+    const a = lanceurDuForm(r, fs);
     if (!r || !a) return null;
     const val = sel => fs.querySelector(sel)?.value;
     switch (fs.dataset.form) {
       case 'attaque': return { id: a.id, action: 'attaque', attaque: Number(val('#attaque-num') ?? 0) };
       case 'test': return { id: a.id, action: 'test', attribut: val('#test-attribut') ?? 'force' };
       case 'sort': {
-        const sort = SORTS.find(s => s.id === val('#sort-id'));
-        return sort ? { id: a.id, action: 'sort', sort } : null;
+        const choix = choixDuSort(a, val('#sort-id'));
+        return choix && !choix.motif ? { id: a.id, action: 'sort', sort: choix.sort } : null;
       }
       case 'degats': {
         const cibleId = val('#degats-cible') || r.participants.find(p => p.id !== a.id)?.id || null;
@@ -428,32 +508,6 @@ function lancerInterface() {
 
   // --- Rendu : préparer -----------------------------------------------------------------------------------------------
 
-  /** « Épée (mêlée) +5 (1d6 + 2) », une attaque par ligne, format du livre (p. 217). */
-  function lireAttaques(texte) {
-    const attaques = [];
-    for (const ligne of String(texte ?? '').split(/\r?\n/)) {
-      const t = ligne.trim();
-      if (!t) continue;
-      const m = t.match(/^(.*?)\s*\(([^)]*)\)\s*(.*)$/s);
-      if (!m || !m[1].trim()) throw new RangeError(`Attaque illisible : « ${t} » (forme attendue : « Nom (mêlée) +5 (1d6 + 2) »).`);
-      const nom = m[1].trim();
-      const typeTexte = m[2].trim();
-      const reste = m[3].trim();
-      const type = /m[êe]l[ée]e/i.test(typeTexte) ? 'melee' : 'distance';
-      const portee = /courte/i.test(typeTexte) ? 'courte' : /moyenne/i.test(typeTexte) ? 'moyenne' : /longue/i.test(typeTexte) ? 'longue' : null;
-      const bonus = reste.match(/\+\s*(\d+)/);
-      const avantages = reste.match(/avec\s+(\d+)\s+avantages?/i);
-      const degats = reste.match(/\(([^)]*)\)\s*$/);
-      attaques.push({
-        nom, type, portee,
-        bonus: bonus ? Number(bonus[1]) : 0,
-        avantages: avantages ? Number(avantages[1]) : 0,
-        degats: degats ? degats[1].trim() : ''
-      });
-    }
-    return attaques;
-  }
-
   function ligneProfil(p) {
     const c = ui.compo[p.id] ?? { n: 0 };
     const compo = p.kind === 'PJ'
@@ -462,6 +516,7 @@ function lancerInterface() {
     const source = p.source ? `${libelleSource(p.source) || `${esc(p.source.livre)} p. ?`}` : '';
     const infos = [
       LIBELLE_KIND[p.kind] ?? esc(p.kind),
+      p.modeleId ? `Copie · ${esc(p.id)}` : null,
       p.difficulte !== null && p.difficulte !== undefined ? `Difficulté ${p.difficulte}` : null,
       `Santé ${p.sante}`,
       source
@@ -490,14 +545,21 @@ function lancerInterface() {
     const niveau = enEdition && profil.niveau !== null && profil.niveau !== undefined ? Number(profil.niveau) : deduit.niveau;
     const val = (cle, def = '') => enEdition && profil[cle] !== undefined && profil[cle] !== null ? String(profil[cle]) : def;
     const attrVal = a => enEdition && profil.attributs?.[a] !== null && profil.attributs?.[a] !== undefined ? String(profil.attributs[a]) : '';
-    const attaquesTexte = enEdition ? (profil.attaques ?? []).map(a => `${a.nom} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${a.degats})`).join('\n') : '';
+    const attaquesTexte = enEdition ? (profil.attaques ?? []).map(texteAttaque).join('\n') : '';
     const voieSel = rang => enEdition ? (voies[rang] ?? '') : '';
     const ascSel = enEdition ? (profil.ascendance ?? '') : '';
+    // magie (transcription de fiche, PJ uniquement) : pré-remplie en édition, vide sinon
+    const magie = enEdition ? (profil.magie ?? null) : null;
+    const puisVal = magie && magie.puissance !== null && magie.puissance !== undefined ? String(magie.puissance) : '';
+    const sortsInit = magie?.sorts?.map(s => (s && s.id !== null && s.id !== undefined ? String(s.id) : '')) ?? [];
+    const ascSortIdInit = enEdition && profil.ascendanceSortId ? String(profil.ascendanceSortId) : '';
     return `<form id="form-profil" class="formulaire" aria-label="${enEdition ? 'Modifier le profil' : 'Nouveau profil'}">
       <h3>${enEdition ? 'Modifier le profil' : 'Nouveau profil'}</h3>
       <div class="champs">
         <label>Nom <input type="text" name="nom" required value="${esc(val('nom'))}"></label>
-        <label>Genre <select name="kind">${KINDS.map(k => `<option value="${k}"${enEdition && profil.kind === k ? ' selected' : ''}>${LIBELLE_KIND[k]}</option>`).join('')}</select></label>
+        <label>Genre ${profil?.kind === 'PJ'
+          ? '<input name="kind" value="PJ" readonly>'
+          : `<select name="kind">${KINDS.map(k => `<option value="${k}"${enEdition && profil.kind === k ? ' selected' : ''}>${LIBELLE_KIND[k]}</option>`).join('')}</select>`}</label>
       </div>
       <fieldset><legend>Attributs</legend>
         ${ATTRIBUTS.map(a => `<label>${LIBELLE_ATTR[a]} <input type="number" name="${a}" min="1" max="30" value="${esc(attrVal(a))}"></label>`).join('')}
@@ -516,6 +578,14 @@ function lancerInterface() {
         </div>
         <div id="talents-profil" class="talents-profil" aria-live="polite"></div>
       </fieldset>
+      <fieldset id="bloc-magie"><legend>Magie — transcription de fiche (PJ)</legend>
+        <div class="champs">
+          <label>Puissance <input type="number" name="magie-puissance" min="0" max="10" value="${esc(puisVal)}" placeholder="0-10, vide = aucune"></label>
+        </div>
+        <label class="large">Rechercher un sort (nom ou tradition) <input type="text" name="magie-recherche" autocomplete="off" value=""></label>
+        <div id="resultats-sorts" aria-live="polite"></div>
+        <div id="sorts-inscrits" aria-live="polite">${sortsInit.map(id => `<input type="hidden" name="magie-sort-id" value="${esc(id)}">`).join('')}${ascSortIdInit ? `<input type="hidden" name="magie-ascendance-sort-id" value="${esc(ascSortIdInit)}">` : ''}</div>
+      </fieldset>
       <p id="derives" class="derives" aria-live="polite"></p>
       <p><button type="submit" class="principal">${enEdition ? 'Enregistrer les modifications' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
@@ -523,6 +593,9 @@ function lancerInterface() {
 
   function rendrePreparer() {
     const { reserve, rencontre: r } = seance.etat;
+    // Une copie annulée ou supprimée ne doit pas transmettre sa sélection au prochain profil du même id.
+    const presents = new Set(reserve.profils.map(p => p.id));
+    for (const id of Object.keys(ui.compo)) if (!presents.has(id)) delete ui.compo[id];
     const groupe = kind => {
       const lignes = reserve.profils.filter(p => p.kind === kind).map(ligneProfil).join('');
       return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
@@ -531,6 +604,7 @@ function lancerInterface() {
     $('#panneau-preparer').innerHTML = `
       <section class="carte" aria-labelledby="t-reserve">
         <h2 id="t-reserve">Réserve de profils</h2>
+        ${rendreRepos(seance.etat, SORTS, esc, ui.edition)}
         ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
         <table><thead><tr><th>Rencontre</th><th>Profil</th><th>Attaques</th><th><span class="sr-only">Actions</span></th></tr></thead>
           ${groupe('PJ')}${groupe('PNJ')}${groupe('CREATURE')}</table>
@@ -546,6 +620,7 @@ function lancerInterface() {
   }
 
   function lireFormulaireProfil(form) {
+    const ancien = ui.edition?.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null;
     const f = new FormData(form);
     const texte = k => String(f.get(k) ?? '').trim();
     const num = k => { const t = texte(k); return t === '' ? null : Number(t); };
@@ -595,7 +670,7 @@ function lancerInterface() {
       sante: num('sante'),
       vitesse: num('vitesse'),
       armure: texte('armure') || null,
-      attaques: lireAttaques(f.get('attaques')),
+      attaques: lireAttaques(f.get('attaques'), ancien?.attaques),
       voies,
       niveau,
       talents,
@@ -636,7 +711,7 @@ function lancerInterface() {
     const f = new FormData(form);
     const estPJ = String(f.get('kind') ?? '') === 'PJ';
     if (bloc) bloc.hidden = !estPJ;
-    if (!estPJ) { zone.innerHTML = ''; return; }
+    if (!estPJ) { zone.innerHTML = ''; majFormMagie(); return; }
     const voies = Object.fromEntries(RANGS_VOIES.map(rang => [rang, String(f.get(`voie-${rang}`) ?? '') || null]));
     const niveauBrut = Number(String(f.get('niveau') ?? '').trim());
     const niveau = Number.isInteger(niveauBrut) ? Math.max(1, Math.min(10, niveauBrut)) : 1;
@@ -683,13 +758,184 @@ function lancerInterface() {
     zone.innerHTML = parties.length
       ? parties.join('')
       : '<p><small>Aucune voie ou ascendance choisie : choisissez une ascendance, une voie et un niveau pour voir les talents du personnage (p. 11-22, 55+).</small></p>';
+    // après reconstruction du bloc des talents : la case « ascendance-sort » existe maintenant dans le DOM
+    majFormMagie();
   }
+
+  /** Normalise pour la recherche de sorts : minuscules, accents retirés. */
+  function normaliserTexte(t) {
+    return String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
+
+  /**
+   * Bloc magie du formulaire (PJ uniquement) : résultats de recherche (nom/tradition, insensible
+   * casse et accents, limités) et sorts inscrits avec soldes/maximum. Les zones sont reconstruites
+   * depuis le FormData à chaque appel : la saisie et le focus des champs hors zone sont préservés.
+   * Les références inconnues restent visibles et retirables.
+   */
+  function majFormMagie() {
+    const form = $('#form-profil');
+    const bloc = form?.querySelector('#bloc-magie');
+    if (!form || !bloc) return;
+    const f = new FormData(form);
+    const estPJ = String(f.get('kind') ?? '') === 'PJ';
+    bloc.hidden = !estPJ;
+    if (!estPJ) return;
+    const zoneRes = form.querySelector('#resultats-sorts');
+    const zoneSel = form.querySelector('#sorts-inscrits');
+    if (!zoneRes || !zoneSel) return;
+    const recherche = String(f.get('magie-recherche') ?? '').trim();
+    const puissance = String(f.get('magie-puissance') ?? '').trim();
+    const pNum = Number(puissance);
+    const pOk = puissance !== '' && Number.isInteger(pNum) && pNum >= 0 && pNum <= 10;
+    const ids = f.getAll('magie-sort-id').map(String);
+    const selectionnes = new Set(ids);
+    if (recherche) {
+      const cible = normaliserTexte(recherche);
+      const trouves = SORTS.filter(s =>
+        normaliserTexte(s.nom).includes(cible)
+        || normaliserTexte(s.tradition ?? '').includes(cible)
+        || normaliserTexte(traditionDe(s.tradition)?.libelle ?? '').includes(cible)
+        || normaliserTexte(s.voie ?? '').includes(cible)
+      ).slice(0, 20);
+      zoneRes.innerHTML = trouves.length
+        ? `<ul>${trouves.map(s => {
+          const max = pOk ? utilisationsParRang(pNum, s.rang) : null;
+          const deja = selectionnes.has(s.id);
+          const trad = traditionDe(s.tradition)?.libelle ?? s.tradition ?? s.voie ?? '';
+          return `<li>${esc(s.nom)} — ${esc(trad)}, rang ${s.rang}${max !== null ? `, max ${max}` : ''}, ${libelleSource(s.source)} <button type="button" data-ajouter="${esc(s.id)}"${deja ? ' disabled' : ''}>Ajouter</button></li>`;
+        }).join('')}</ul>`
+        : '<p><small>Aucun sort trouvé.</small></p>';
+    } else {
+      zoneRes.innerHTML = '';
+    }
+    const ancien = ui.edition?.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null;
+    const reserve = ancien?.suivi?.reserveSorts ?? {};
+    const lignes = ids.map(id => {
+      const s = SORTS.find(x => x.id === id);
+      const retrait = `<button type="button" data-retirer="${esc(id)}">Retirer</button>`;
+      if (!s) return `<li><input type="hidden" name="magie-sort-id" value="${esc(id)}"> <em>${esc(id)}</em> (sort inconnu, conservé) ${retrait}</li>`;
+      const max = pOk ? utilisationsParRang(pNum, s.rang) : null;
+      const solde = reserve[id];
+      const trad = traditionDe(s.tradition)?.libelle ?? s.tradition ?? s.voie ?? '';
+      return `<li><input type="hidden" name="magie-sort-id" value="${esc(id)}"> <strong>${esc(s.nom)}</strong> — ${esc(trad)}, rang ${s.rang}${max !== null ? `, max ${max}` : ''}${solde !== undefined ? `, solde ${esc(String(solde))}` : ''}, ${libelleSource(s.source)} ${retrait}</li>`;
+    });
+    // sort d'ascendance : choix explicite parmi les sorts inscrits ; conservé même case décochée
+    let choixAsc = '';
+    const engage = ui.edition?.profilId
+      ? (seance.etat.rencontre?.participants?.some(p => p.profilId === ui.edition.profilId) ?? false)
+      : false;
+    const avisEngage = engage ? '<p class="avis">PJ en rencontre. Terminez ou abandonnez la rencontre avant de modifier sa magie.</p>' : '';
+    if (f.get('ascendance-sort') === 'on') {
+      // pas de rétablissement automatique : une sélection volontairement vidée reste vidée
+      const courant = String(f.get('magie-ascendance-sort-id') ?? '');
+      const options = ids.map(id => {
+        const s = SORTS.find(x => x.id === id);
+        return s ? `<option value="${esc(id)}"${id === courant ? ' selected' : ''}>${esc(s.nom)} (rang ${s.rang})</option>` : '';
+      }).join('');
+      choixAsc = `<p><label>Sort au lieu du talent de niveau 4 <select name="magie-ascendance-sort-id"><option value="">— choix à compléter —</option>${options}</select></label></p>`;
+    } else if (ancien?.ascendanceSortId) {
+      choixAsc = `<input type="hidden" name="magie-ascendance-sort-id" value="${esc(ancien.ascendanceSortId)}">`;
+    }
+    zoneSel.innerHTML = `${avisEngage}<ul>${lignes.join('') || '<li><small>Aucun sort inscrit.</small></li>'}</ul>${choixAsc}`;
+  }
+
+  // boutons libres (type=button sans data-action) : ajout sans doublon, retrait explicite
+  document.addEventListener('click', e => {
+    const bouton = e.target instanceof Element ? e.target.closest('button[data-ajouter], button[data-retirer]') : null;
+    const form = bouton?.closest('#form-profil');
+    if (!bouton || !form) return;
+    e.preventDefault();
+    const zone = form.querySelector('#sorts-inscrits');
+    if (bouton.dataset.ajouter) {
+      const id = bouton.dataset.ajouter;
+      if (!form.querySelector(`input[name="magie-sort-id"][value="${CSS.escape(id)}"]`)) {
+        const h = document.createElement('input');
+        h.type = 'hidden';
+        h.name = 'magie-sort-id';
+        h.value = id;
+        zone.appendChild(h);
+      }
+    } else if (bouton.dataset.retirer !== undefined) {
+      form.querySelectorAll('input[name="magie-sort-id"]').forEach(h => { if (h.value === bouton.dataset.retirer) h.remove(); });
+    }
+    majFormProfil();
+  });
 
   function enregistrerProfil(form) {
     let donnees;
     try { donnees = lireFormulaireProfil(form); } catch (erreur) { return message(erreur.message, 'erreur'); }
     if (!donnees.nom) return message('Le nom est obligatoire.', 'erreur');
     const enEdition = ui.edition?.profilId ?? null;
+    const ancien = enEdition ? trouverProfil(seance.etat.reserve, enEdition) : null;
+    const engage = enEdition ? (seance.etat.rencontre?.participants?.some(p => p.profilId === enEdition) ?? false) : false;
+    if (donnees.kind === 'PJ') {
+      const fm = new FormData(form);
+      const saisie = {
+        puissance: String(fm.get('magie-puissance') ?? '').trim(),
+        ids: fm.getAll('magie-sort-id').map(String),
+        voies: donnees.voies,
+        niveau: donnees.niveau,
+        ascendance: ascendanceDe(donnees.ascendance),
+        ascendanceSort: donnees.ascendanceSort,
+        ascendanceSortId: String(fm.get('magie-ascendance-sort-id') ?? '').trim() || null
+      };
+      // changement effectif depuis l'ancien profil (null = fiche vierge) : puissance ('' distinct de '0'),
+      // tableau ordonné des ids, choix d'ascendance (booléen et lien si coché), ou disparition d'une voie
+      // nécessaire à l'un des sorts choisis
+      const ancienMagie = ancien?.magie ?? null;
+      const ancienPuis = ancienMagie && ancienMagie.puissance !== null && ancienMagie.puissance !== undefined ? String(ancienMagie.puissance) : '';
+      const ancienIds = (ancienMagie?.sorts ?? []).map(s => (s && s.id !== null && s.id !== undefined ? String(s.id) : ''));
+      // case « ascendance-sort » : son existence dans le DOM (FormData ne voit pas les cases décochées) ;
+      // absente (niveau/ascendance incomplets à l'ouverture) : garder booléen et lien de l'ancienne fiche
+      const casePresente = form.querySelector('input[name="ascendance-sort"]') !== null;
+      const ancienAscId = ancien?.ascendanceSortId ? String(ancien.ascendanceSortId) : null;
+      const ancAlt = Number(ancien?.niveau) >= 4 && ascendanceDe(ancien?.ascendance)?.niveau4?.alternative === 'sort';
+      const altMaintenant = donnees.niveau >= 4 && ascendanceDe(donnees.ascendance)?.niveau4?.alternative === 'sort';
+      // perte de l'alternative « sort » (niveau < 4, ascendance retirée ou sans alternative) = décochage, même si la case a disparu du DOM
+      const decochage = (ancien?.ascendanceSort === true && ancAlt && !altMaintenant) || (casePresente && ancien?.ascendanceSort === true && !saisie.ascendanceSort);
+      let ascSortEff;
+      let ascLie;
+      if (!casePresente && !decochage) {
+        // case absente dès l'origine (ancienne fiche incomplète non concernée) : garder booléen et lien de l'ancienne fiche
+        ascSortEff = ancien?.ascendanceSort === true;
+        ascLie = ascSortEff ? ancienAscId : null;
+      } else {
+        ascSortEff = saisie.ascendanceSort;
+        if (decochage) {
+          // refuser si le sort lié reste inscrit, sinon ôter lien et booléen pour revenir au talent
+          if (ancienAscId && saisie.ids.includes(ancienAscId)) {
+            const sLie = SORTS.find(x => x.id === ancienAscId);
+            return message(`Le sort « ${sLie ? sLie.nom : ancienAscId} » est toujours inscrit : retirez-le avant de reprendre le talent de niveau 4.`, 'erreur');
+          }
+          ascSortEff = false;
+        }
+        ascLie = ascSortEff ? saisie.ascendanceSortId : null;
+      }
+      saisie.ascendanceSort = ascSortEff;
+      saisie.ascendanceSortId = ascLie;
+      const memeIds = saisie.ids.length === ancienIds.length && saisie.ids.every((v, i) => v === ancienIds[i]);
+      const voiesAvant = new Set(Object.values(ancien?.voies ?? {}).filter(Boolean));
+      const voiesApres = new Set(Object.values(donnees.voies ?? {}).filter(Boolean));
+      const voiePerdue = saisie.ids.some(id => {
+        const s = SORTS.find(x => x.id === id);
+        return !!s?.voie && voiesAvant.has(s.voie) && !voiesApres.has(s.voie);
+      });
+      const change = saisie.puissance !== ancienPuis
+        || !memeIds
+        || ascSortEff !== (ancien?.ascendanceSort === true)
+        || (ascSortEff && ascLie !== ancienAscId)
+        || voiePerdue;
+      if (change) {
+        const res = preparerMagiePJ(ancien, saisie, SORTS, engage);
+        if (res.erreurs.length) { res.erreurs.forEach(m => message(m, 'erreur')); return; }
+        if (!window.confirm(`Bilan magie :\n${res.bilan.join('\n')}\n\nEnregistrer ?`)) return;
+        donnees = { ...donnees, ...res.changements };
+      } else {
+        // inchangé (simple renommage, recherche, ancienne magie partielle) : rien à confirmer ni recalculer
+        donnees = { ...donnees, magie: ancienMagie, ascendanceSort: ascSortEff, ascendanceSortId: ascLie };
+      }
+    }
     const r = enEdition
       ? agir('profil-modifie', etat => ({ ...etat, reserve: modifierProfil(etat.reserve, enEdition, donnees) }), null)
       : agir('profil-cree', etat => ({ ...etat, reserve: ajouterProfil(etat.reserve, donnees) }), null);
@@ -697,6 +943,7 @@ function lancerInterface() {
   }
 
   function composer() {
+    if (rencontre()) return message('Une rencontre est déjà en cours.', 'erreur');
     const entrees = [];
     for (const p of seance.etat.reserve.profils) {
       const c = ui.compo[p.id] ?? { n: 0 };
@@ -719,7 +966,19 @@ function lancerInterface() {
     const affOptions = Object.entries(AFFLICTIONS).map(([id, a]) => `<option value="${esc(id)}">${esc(a.libelle)}</option>`).join('');
     const lignes = r.participants.map(p => {
       const aff = (p.afflictions ?? []).map(a => { const lib = AFFLICTIONS[a]?.libelle ?? a; return `<span class="badge affliction">${esc(lib)} <button type="button" class="retirer-affliction" data-action="retirer-affliction" data-id="${esc(p.id)}" data-retirer="${esc(a)}" aria-label="Retirer « ${esc(lib)} » de ${esc(p.nom)}" title="Retirer cette affliction">✕</button></span>`; }).join(' ');
-      const effets = (p.effets ?? []).map(e => `<small>${esc(e.nom ?? e.sortId ?? e.affliction ?? '')}</small>`).join('<br>');
+      const effets = (p.effets ?? []).map(e => {
+        const infos = [R.nomEffet(r, e)];
+        if (e.finRound != null) infos.push(`fin round ${e.finRound}`);
+        else if (e.sortId) infos.push('durée hors combat');
+        if (e.concentration) infos.push('Concentration');
+        if (e.aura) infos.push(e.aura.rayonM != null ? `aura ${e.aura.rayonM} m` : 'aura (rayon à vérifier)');
+        const boutons = [];
+        if (r.actif === e.lanceurId && e.sortId) {
+          boutons.push(`<button type="button" data-action="revoquer" data-id="${esc(p.id)}" data-lanceur-id="${esc(e.lanceurId)}" data-sort-id="${esc(e.sortId)}">Révoquer</button>`);
+          if (e.concentration) boutons.push(`<button type="button" data-action="concentrer" data-lanceur-id="${esc(e.lanceurId)}" data-sort-id="${esc(e.sortId)}">Concentrer</button>`);
+        }
+        return `<small>${infos.map(esc).join(' · ')}</small>${boutons.join('')}`;
+      }).join('<br>') + (p.concentrationMenacee && r.participants.some(q => (q.effets ?? []).some(e => e?.concentration === true && e.lanceurId === p.id && !e.finie)) ? `<fieldset data-form="concentration" data-id="${esc(p.id)}"><div class="saisie-des" data-des-zone></div><button type="button" data-jouer="concentration">Tester la concentration</button></fieldset>` : '');
       // talents durables à condition du participant (p. 55+) : une case par effet, basculée par le MJ (`basculerTalent`)
       let talentsEtat = [];
       try { talentsEtat = R.talentsApplicables(r, { id: p.id, action: 'etat' }); } catch { talentsEtat = []; }
@@ -739,6 +998,8 @@ function lancerInterface() {
         <td class="actions">
           ${typePhase === 'rapide' && attendus.has(p.id) ? `<button type="button" data-action="tour" data-id="${esc(p.id)}" data-tour="rapide">Tour rapide</button>` : ''}
           ${typePhase === 'lent' && attendus.has(p.id) ? `<button type="button" data-action="tour" data-id="${esc(p.id)}" data-tour="lent">Tour lent</button>` : ''}
+          ${p.adversaireEpique && p.reserveSorts && r.round?.actionsEpiques?.[p.id] > 0 && phase !== 'fin-de-round' && p.etat !== 'mort'
+            ? `<button type="button" data-action="sorts-epiques" data-id="${esc(p.id)}">Sorts épiques (${esc(r.round.actionsEpiques[p.id])})</button>` : ''}
           <select data-affliction="${esc(p.id)}" aria-label="Affliction à poser sur ${esc(p.nom)}"><option value="">affliction…</option>${affOptions}</select>
           <button type="button" data-action="poser-affliction" data-id="${esc(p.id)}">Poser</button>
         </td>
@@ -747,13 +1008,110 @@ function lancerInterface() {
     return `<table id="participants"><thead><tr><th>Participant</th><th>Défense</th><th>Santé</th><th>État</th><th>Afflictions</th><th>Effets</th><th>Talents d’état</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody>${lignes}</tbody></table>`;
   }
 
+  // Un sort épique interrompt le panneau de sorts seulement. Le participant en tour reste actif.
+  function lanceurDuForm(r, fs) {
+    const id = fs?.dataset.lanceur ?? r?.actif;
+    return id && r ? R.participant(r, id) : null;
+  }
+
+  function rendreSorts(r, a) {
+    if (!a) return '';
+    const choix = choixSorts(a);
+    const lignes = choix.map(c => {
+      const solde = c.cles.length ? [...new Set(c.cles.map(cle => a.reserveSorts[cle]))].join(' et ') : 'solde inconnu';
+      const etat = c.motif && c.solde !== 0 ? ' · manuel' : '';
+      return `<option value="${esc(c.id)}">${esc(c.nom)} · ${esc(solde)}${etat}</option>`;
+    });
+    const epique = a.adversaireEpique === true;
+    const titre = epique ? `Sort épique de ${esc(a.nom)} · ${esc(r.round.actionsEpiques?.[a.id] ?? 0)} action(s)` : 'Sort';
+    const cibles = [a, ...r.participants.filter(p => p.id !== a.id)];
+    let valManuelle = 'hors-tableau';
+    let nManuel = 1;
+    while (r.participants.some(p => p.id === valManuelle)) valManuelle = `hors-tableau-${nManuel++}`;
+    return `<fieldset data-form="sort" data-lanceur="${esc(a.id)}"><legend>${titre}</legend>
+        <label>Sort et utilisations restantes <select id="sort-id">${lignes.join('') || '<option value="">aucun sort connu</option>'}</select></label>
+        <div data-info-sort aria-live="polite"></div>
+        <label>Cible <select id="sort-cible"><option value="">aucune</option><option value="${esc(valManuelle)}" data-manuelle>Hors tableau · résolution manuelle</option>${options(cibles)}</select></label>
+        <label data-reticence-zone style="display:none"><input type="checkbox" id="sort-reticente"> Cible réticente</label>
+        <div class="saisie-des" data-des-zone></div>
+        <fieldset class="talents"><legend>Talents</legend><div data-talents-zone></div></fieldset>
+        <button type="button" data-jouer="sort">${epique ? 'Lancer le sort et dépenser une action épique' : 'Lancer le sort'}</button>
+        ${epique ? '<button type="button" data-action="fermer-sorts-epiques">Fermer les sorts épiques</button>' : ''}
+      </fieldset>`;
+  }
+
+  function majInfoSort(fs) {
+    const p = lanceurDuForm(rencontre(), fs);
+    const choix = p && choixDuSort(p, fs.querySelector('#sort-id').value);
+    const source = s => s?.page ? `${s.livre} p. ${s.page}` : '';
+    const cibleSel = fs.querySelector('#sort-cible');
+    const reticente = fs.querySelector('#sort-reticente');
+    const reticenceZone = fs.querySelector('[data-reticence-zone]');
+    const details = [];
+    let motifCible = '';
+    if (choix) {
+      const { sort, motif, rappel } = choix;
+      if (p.source) details.push(`Fiche de ${p.nom} · ${source(p.source)}`);
+      if (sort) {
+        details.push([traditionDe(sort.tradition)?.libelle ?? sort.tradition ?? sort.voie, `rang ${sort.rang}`, source(sort.source)].filter(Boolean).join(' · '));
+        if (sort.type) details.push(`Type · ${sort.type}`);
+        if (sort.conditions) details.push(sort.conditions);
+        if (sort.cible || sort.zone) details.push(sort.cible || sort.zone);
+        if (sort.effet) details.push(`Effet · ${sort.effet}`);
+        if (sort.duree) details.push(`Durée · ${sort.duree}`);
+        if (sort.jet20) details.push(`20+ · ${sort.jet20}`);
+        if (sort.type === 'attaque' || (sort.type === 'utilitaire' && sort.cible && reticente.checked)) details.push('Rappel · lancer manuellement les dégâts en cas de réussite d\'attaque');
+      }
+      if (motif) details.push(motif);
+      else if (rappel) details.push('Résolution manuelle. ' + rappel);
+      const sortId = fs.querySelector('#sort-id').value;
+      if (fs.dataset.dernierSort !== undefined && fs.dataset.dernierSort !== sortId) {
+        cibleSel.value = '';
+        if (reticente) reticente.checked = false;
+      }
+      fs.dataset.dernierSort = sortId;
+      if (fs.dataset.derniereCible !== undefined && fs.dataset.derniereCible !== cibleSel.value && reticente) reticente.checked = false;
+      fs.dataset.derniereCible = cibleSel.value;
+
+      const exigeCible = !!(sort && sort.cible);
+      const manuel = cibleSel.querySelector('option[data-manuelle]');
+      if (manuel) manuel.disabled = !exigeCible;
+      if (!exigeCible) {
+        cibleSel.value = '';
+        cibleSel.disabled = true;
+      } else {
+        cibleSel.disabled = false;
+      }
+
+      const cibleManuelle = !!cibleSel.selectedOptions[0]?.hasAttribute('data-manuelle');
+      const cibleParticipant = !!(cibleSel.value && !cibleManuelle);
+      const utilitaire = !!(sort && sort.type === 'utilitaire' && sort.cible && cibleParticipant);
+      if (reticenceZone) reticenceZone.style.display = utilitaire ? '' : 'none';
+      if (!utilitaire && reticente) reticente.checked = false;
+
+      const cibleBrute = cibleSel.value;
+      const cibleId = cibleManuelle ? null : (cibleBrute || null);
+      motifCible = sort ? R.motifCibleSort(sort, { cibleId, cibleManuelle, consentante: !reticente.checked }) : '';
+      if (motifCible) details.push(motifCible);
+    } else {
+      const manuel = cibleSel.querySelector('option[data-manuelle]');
+      if (manuel) manuel.disabled = true;
+      if (reticenceZone) reticenceZone.style.display = 'none';
+      if (reticente) reticente.checked = false;
+    }
+    fs.querySelector('[data-info-sort]').innerHTML = details.map(d => `<small>${esc(d)}</small>`).join('<br>');
+    fs.querySelector('[data-jouer="sort"]').disabled = !choix || !!choix.motif || !!motifCible;
+  }
+
   function rendreAction(r) {
     if (!r.round) return '<p>Les participants sont en place : commencez le combat pour ouvrir le round 1.</p>';
     const a = r.actif ? R.participant(r, r.actif) : null;
-    if (!a) return '<p>Aucun participant actif : choisissez un tour dans le tableau des participants.</p>';
+    const epique = ui.epique && r.round.actionsEpiques?.[ui.epique] > 0 && r.round.phase !== 'fin-de-round'
+      ? R.participant(r, ui.epique) : null;
+    const sorts = rendreSorts(r, epique || a);
+    if (!a) return `<div id="zone-sorts">${sorts || '<p>Aucun participant actif. Choisissez un tour ou un sort épique dans le tableau des participants.</p>'}</div>`;
     const cibles = r.participants.filter(p => p.id !== a.id);
     const attaques = a.attaques ?? [];
-    const sortsConnus = Object.keys(a.reserveSorts ?? {});
     const avecEffroi = r.participants.filter(p => p.effroi && p.id !== a.id);
     // actions de talents du participant actif, rappelées sur son panneau (leur usage n'est pas automatisé)
     let actionsTalents = [];
@@ -774,13 +1132,7 @@ function lancerInterface() {
         ${zoneTalents}
         <button type="button" data-jouer="test">Tester</button>
       </fieldset>
-      <fieldset data-form="sort"><legend>Sort</legend>
-        <label>Sort <select id="sort-id">${sortsConnus.length ? sortsConnus.map(id => `<option value="${esc(id)}">${esc(SORTS.find(s => s.id === id)?.nom ?? id)}</option>`).join('') : '<option value="">aucun sort connu</option>'}</select></label>
-        <label>Cible <select id="sort-cible"><option value="">aucune</option>${options(cibles)}</select></label>
-        <div class="saisie-des" data-des-zone></div>
-        ${zoneTalents}
-        <button type="button" data-jouer="sort">Lancer le sort</button>
-      </fieldset>
+      <div id="zone-sorts">${sorts}</div>
       <fieldset data-form="degats"><legend>Dégâts lancés</legend>
         <label>Cible <select id="degats-cible">${options(cibles)}</select></label>
         <label>Expression <input type="text" id="degats-expression" size="8" value="1d6"></label>
@@ -845,6 +1197,7 @@ function lancerInterface() {
         <p><button type="button" class="principal" data-onglet="preparer">Aller à Préparer</button></p></section>`;
       return;
     }
+    const ancienLanceur = panneau.querySelector('[data-lanceur]')?.dataset.lanceur;
     const gardees = new Map();
     for (const el of panneau.querySelectorAll('[id]')) {
       if (el.hasAttribute('data-champ-des')) continue; // les cases de dés repartent à vide à chaque rendu
@@ -872,10 +1225,17 @@ function lancerInterface() {
       <section class="carte"><h2>Action</h2><div id="action">${rendreAction(r)}</div></section>
       <section class="carte"><h2>Journal</h2>
         <ol id="journal">${r.journal.map(l => `<li class="j-${esc(l.type)}">${l.round ? `<span class="r">R${l.round}</span> ` : ''}${esc(l.texte)}</li>`).join('')}</ol></section>`;
+    if (ancienLanceur !== panneau.querySelector('[data-lanceur]')?.dataset.lanceur) {
+      gardees.delete('sort-id');
+      gardees.delete('sort-cible');
+      gardees.delete('sort-reticente');
+    }
     rendreChamps(panneau, gardees);
     for (const fs of panneau.querySelectorAll('[data-form]')) majTalentsForm(fs, gardees);
     majZoneForm(panneau.querySelector('[data-form="phase"]'));
     majZoneForm(panneau.querySelector('[data-form="attaque"]'));
+    majZoneForm(panneau.querySelector('[data-form="sort"]'));
+    for (const fs of panneau.querySelectorAll('[data-form="concentration"]')) majZoneForm(fs);
     ajouterBoutonsLancer(panneau);
     const journal = $('#journal');
     if (journal) journal.scrollTop = journal.scrollHeight;
@@ -895,9 +1255,9 @@ function lancerInterface() {
     const armes = ARMES_LDB.filter(a => dans(`${a.nom} ${a.categorie}`));
     zone.innerHTML = `
       <h3>Sorts (${sorts.length})</h3>
-      <ul>${sorts.map(s => `<li><strong>${esc(s.nom)}</strong> — ${esc(traditionDe(s.tradition)?.libelle ?? s.tradition ?? '—')} · ${esc(s.type ?? '')} · rang ${s.rang ?? 0}${s.source?.page ? ` · ${libelleSource(s.source)}` : ''}</li>`).join('') || '<li>aucun</li>'}</ul>
+      <ul>${sorts.map(s => `<li>${envelopper('sort', s, `<strong>${esc(s.nom)}</strong> — ${esc(traditionDe(s.tradition)?.libelle ?? s.tradition ?? '—')} · ${esc(s.type ?? '')} · rang ${s.rang ?? 0}${s.source?.page ? ` · ${libelleSource(s.source)}` : ''}`)}</li>`).join('') || '<li>aucun</li>'}</ul>
       <h3>Créatures (${creatures.length})</h3>
-      <ul>${creatures.map(c => `<li><strong>${esc(c.nom)}</strong>${c.descripteur ? ` — ${esc(c.descripteur)}` : ''}${c.difficulte !== null && c.difficulte !== undefined ? ` · Difficulté ${c.difficulte}` : ''}${c.sante ? ` · Santé ${c.sante}` : ''}${c.source?.page ? ` · ${libelleSource(c.source)}` : ''}</li>`).join('') || '<li>aucune</li>'}</ul>
+      <ul>${creatures.map(c => `<li>${envelopper('creature', c, `<strong>${esc(c.nom)}</strong>${c.descripteur ? ` — ${esc(c.descripteur)}` : ''}${c.difficulte !== null && c.difficulte !== undefined ? ` · Difficulté ${c.difficulte}` : ''}${c.sante ? ` · Santé ${c.sante}` : ''}${c.source?.page ? ` · ${libelleSource(c.source)}` : ''}`)}</li>`).join('') || '<li>aucune</li>'}</ul>
       <h3>Armes (${armes.length})</h3>
       <ul>${armes.map(a => `<li><strong>${esc(a.nom)}</strong> — ${esc(a.categorie)} · ${esc(a.degats)}${a.source?.page ? ` · p. ${a.source.page}` : ''}</li>`).join('') || '<li>aucune</li>'}</ul>`;
   }
@@ -963,7 +1323,7 @@ function lancerInterface() {
     }
     rendrePreparer();
     rendreJouer();
-    rendreBiblio();
+    if (ui.onglet === 'bibliotheque') rendreBiblio();
     rendreFichiers();
   }
 
@@ -986,6 +1346,21 @@ function lancerInterface() {
     if (!b || b.disabled) return;
     if (b.dataset.onglet) { ui.onglet = b.dataset.onglet; return rendre(); }
     const id = b.dataset.id;
+    if (b.dataset.action === 'sorts-epiques' || b.dataset.action === 'fermer-sorts-epiques') {
+      ui.epique = id ?? null;
+      const r = rencontre();
+      const p = R.participant(r, ui.epique ?? r.actif);
+      if (p) {
+        // Préserver les dés saisis dans les autres panneaux quand on consulte un sort épique.
+        $('#zone-sorts').innerHTML = rendreSorts(r, p);
+        majForm($('#zone-sorts [data-form="sort"]'));
+      } else {
+        rendreJouer();
+      }
+      $('#sort-id')?.focus();
+      return;
+    }
+    if (!b.dataset.jouer) ui.epique = null;
     if (b.dataset.jouer) {
       const fs = b.closest('[data-form]');
       const requete = requeteDeForm(fs);
@@ -993,11 +1368,12 @@ function lancerInterface() {
       return jouerActionSondee(`action-${b.dataset.jouer}`, requete, fs.querySelector('[data-des-zone]'));
     }
     switch (b.dataset.action ?? b.id) {
+      case 'repos-pj': return confirmerRepos(seance, SORTS, agir, message, ui.edition);
       case 'composer': return composer();
       case 'nouveau-profil': ui.edition = { type: 'profil' }; return rendre();
       case 'modifier-profil': ui.edition = { type: 'profil', profilId: id }; return rendre();
       case 'fermer-formulaire': ui.edition = null; return rendre();
-      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => ({ ...etat, reserve: supprimerProfil(etat.reserve, id) }), null));
+      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id), null));
       case 'commencer-combat': return jouerActionSondee('commencer', requeteDeForm(document.querySelector('[data-form="phase"]')), $('#des-phase'));
       case 'phase-suivante': return surRencontre('phase', s => R.passerPhase(s));
       case 'finir-round': return jouerActionSondee('finir-round', requeteDeForm(document.querySelector('[data-form="phase"]')), $('#des-phase'));
@@ -1009,6 +1385,8 @@ function lancerInterface() {
         });
       }
       case 'finir-tour': return surRencontre('tour', s => R.finirTour(s, { id }));
+      case 'revoquer': return surRencontre('revoquer', s => R.revoquerEffet(s, { lanceurId: b.dataset.lanceurId, sortId: b.dataset.sortId, cibleId: id }));
+      case 'concentrer': return surRencontre('concentrer', s => R.seConcentrerSur(s, { lanceurId: b.dataset.lanceurId, sortId: b.dataset.sortId }));
       case 'poser-affliction': {
         const sel = document.querySelector(`tr[data-participant="${CSS.escape(id)}"] select[data-affliction]`);
         const affliction = sel?.value;
@@ -1054,9 +1432,10 @@ function lancerInterface() {
       case 'exporter': return exporter();
       case 'importer': return $('#fichier-import').click();
       case 'versions': ui.versions = !ui.versions; rendre(); if (ui.versions) rendreVersions(); return;
-      case 'restaurer': return seance.restaurer(id).then(() => { ui.versions = false; rendre(); message('Version précédente restaurée.'); }, e => message(e.message, 'erreur'));
+      case 'restaurer': return seance.restaurer(id).then(() => { ui.versions = false; ui.compo = {}; rendre(); message('Version précédente restaurée.'); }, e => message(e.message, 'erreur'));
       case 'effacer': return confirmer(b, 'Confirmer : repartir de la réserve de départ', async () => {
-        await seance.effacer(); ui.edition = null; ui.compo = {}; ui.onglet = 'preparer'; rendre();
+        try { await seance.effacer(); } catch (erreur) { return message(erreur.message, 'erreur'); }
+        ui.edition = null; ui.compo = {}; ui.onglet = 'preparer'; rendre();
         message('Séance effacée. L’ancienne reste dans « Versions précédentes ».');
       });
       default:
@@ -1077,7 +1456,13 @@ function lancerInterface() {
       if (!pid) return;
       return surRencontre('talent-etat', s => R.basculerTalent(s, { id: pid, cle: el.dataset.talentEtat, index: Number(el.dataset.index), actif: el.checked }));
     }
-    if (el.closest?.('#form-profil')) return majFormProfil();
+    if (el.closest?.('#form-profil')) {
+      // change d'un champ texte/nombre : « input » a déjà tout mis à jour, ne pas reconstruire
+      // (reconstruire détruirait la cible du clic) ; le sélecteur de sort d'ascendance est
+      // lu à la validation, pas besoin de reconstruire non plus
+      if (el.matches?.('input[type="text"], input[type="number"], textarea, select[name="magie-ascendance-sort-id"]')) return;
+      return majFormProfil();
+    }
     const fs = el.closest?.('[data-form]');
     if (fs) {
       // talents à choix exclusif (« soit… soit ») : cocher l'un décoche les autres du même groupe
@@ -1114,7 +1499,7 @@ function lancerInterface() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    message('Fichier de sauvegarde téléchargé.');
+    message('Téléchargement demandé. Vérifiez le fichier de sauvegarde.');
   }
 
   function importerFichier(input) {
@@ -1124,8 +1509,8 @@ function lancerInterface() {
     lecteur.onload = async () => {
       try {
         const bilan = await seance.importer(String(lecteur.result));
-        ui.edition = null; ui.compo = {}; rendre();
-        message(`Sauvegarde chargée : ${bilan.profils} profil(s)${bilan.rencontre ? ', rencontre en cours' : ''}. La séance précédente reste dans « Versions précédentes ».`);
+        ui.edition = null; ui.compo = {}; ui.epique = null; rendre();
+        message(`Sauvegarde chargée : ${bilan.profils} profil(s)${bilan.rencontre ? ', rencontre en cours' : ''}. ${seance.etatSauvegarde().disponible ? 'La séance précédente reste dans « Versions précédentes ».' : 'En mémoire uniquement. Exportez avant de quitter.'}`);
       } catch (erreur) { message(`Sauvegarde non chargée : ${erreur.message}`, 'erreur'); }
     };
     lecteur.readAsText(fichier);
@@ -1138,7 +1523,8 @@ function lancerInterface() {
     seance = creerSeance({
       surSauvegarde: erreur => { $('#statut-sauvegarde').textContent = erreur ? `Sauvegarde impossible : ${erreur.message}` : `Sauvegardé à ${new Date().toLocaleTimeString('fr-FR')}`; }
     });
-    initSelecteurJeu();
+    envelopper = brancherBibliotheque($('#biblio-listes'), seance, ui, ascendanceDe, agir, rendre, message);
+    sortie = brancherSortieJeu(seance, exporter);
     initThemeManager();
     let issue;
     try { issue = await seance.demarrer(); } catch (erreur) {
@@ -1156,4 +1542,7 @@ function lancerInterface() {
 }
 
 // Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
-if (typeof document !== 'undefined' && document.getElementById('ombre-app')) exigerConnexion().then(lancerInterface);
+let sortie;
+if (typeof document !== 'undefined' && document.getElementById('ombre-app')) {
+  exigerConnexion(undefined, () => sortie?.fermer()).then(lancerInterface);
+}

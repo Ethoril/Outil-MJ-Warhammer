@@ -281,11 +281,12 @@ const PLAFOND_CHAMPS = 50;
 
 /**
  * Sonde le moteur sur une copie de `rencontre` pour déterminer exactement les dés demandés par `requete`,
- * en injectant d'abord les valeurs déjà saisies (`d100`, `lancers`). Ne mute jamais `rencontre`.
+ * en injectant les valeurs déjà saisies. Jouer les adresse par clé de champ dans une zone :
+ * une case vide ne décale jamais les suivantes. Les appels sans formulaire gardent leurs files.
  * `apercuInversion` n'est exposé que lorsque aucun dé ne manque et que le moteur attend une inversion.
  * Retourne `{ champs: [{ cle, type, des, libelle, valeurSaisie? }], apercuInversion, pretends, erreur? }`.
  */
-export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}) {
+export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCle } = {}) {
   const copie = JSON.parse(JSON.stringify(rencontre));
   const jets = [...d100];
   const valeurs = [...lancers];
@@ -310,8 +311,8 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}
       if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return 50; }
       const cle = nouvelleCle('d100', meta);
       const libelle = libelleDeMeta(copie, 'd100', meta);
-      if (jets.length) {
-        const valeurSaisie = jets.shift();
+      const valeurSaisie = parCle ? parCle.get(cle) : jets.shift();
+      if (valeurSaisie != null) {
         champs.push({ cle, type: 'd100', des: 'd100', libelle, valeurSaisie });
         return valeurSaisie;
       }
@@ -325,8 +326,8 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [] } = {}
       if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return lancerExpression(expr, () => 0); }
       const cle = nouvelleCle('lancer', meta);
       const libelle = libelleDeMeta(copie, expr, meta);
-      if (valeurs.length) {
-        const valeurSaisie = valeurs.shift();
+      const valeurSaisie = parCle ? parCle.get(cle) : valeurs.shift();
+      if (valeurSaisie != null) {
         champs.push({ cle, type: 'lancer', des: expr, libelle, valeurSaisie });
         return valeurSaisie;
       }

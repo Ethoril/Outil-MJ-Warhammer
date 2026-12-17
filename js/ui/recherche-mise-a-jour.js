@@ -5,7 +5,7 @@
  */
 
 const MESSAGE_INDISPONIBLE = 'Recherche de mise à jour indisponible ici (pas de service worker).';
-const MESSAGE_SANS_SAUVEGARDE = 'Mise à jour reportée : la séance n’est pas sauvegardée. Sauvegardez-la dans un fichier, puis réessayez.';
+const MESSAGE_SANS_SAUVEGARDE = 'Mise à jour reportée : la sauvegarde locale n’est pas confirmée. Gardez cette page ouverte et vérifiez votre export.';
 const MESSAGE_HORS_LIGNE = 'Recherche de mise à jour impossible hors connexion.';
 
 /**
@@ -71,6 +71,9 @@ export async function rechercherMiseAJour({ navigatorRef = globalThis.navigator,
   return { etat: 'aucune', message: 'Aucune mise à jour disponible.' };
 }
 
+// Si une commande arrive après l'activation, « Actualiser » doit pouvoir reprendre sans second worker.
+const rechargementsDifferes = new WeakSet();
+
 /**
  * Active la mise à jour en attente : message au worker, puis rechargement au changement de contrôleur.
  * @param {object} [options]
@@ -78,15 +81,35 @@ export async function rechercherMiseAJour({ navigatorRef = globalThis.navigator,
  * @param {Location} [options.locationRef] - Location à recharger (testable).
  * @returns {Promise<boolean>} true si une mise à jour en attente a été activée.
  */
-export async function appliquerMiseAJour({ navigatorRef = globalThis.navigator, locationRef = globalThis.location } = {}) {
+export async function appliquerMiseAJour({ navigatorRef = globalThis.navigator, locationRef = globalThis.location,
+  sortie, reporter = () => {} } = {}) {
   try {
     const serviceWorker = navigatorRef?.serviceWorker;
     if (typeof serviceWorker?.getRegistration !== 'function') return false;
     const registration = await serviceWorker.getRegistration();
     const waiting = registration?.waiting;
-    if (!waiting) return false;
-    serviceWorker.addEventListener('controllerchange', () => locationRef.reload(), { once: true });
-    waiting.postMessage({ type: 'wfrp-activate-update' });
+    if (!waiting && !rechargementsDifferes.has(serviceWorker)) return false;
+    // Une commande peut arriver pendant la recherche du worker, puis pendant son activation.
+    if (sortie && !await sortie.actualisable()) { reporter(); return false; }
+    const recharger = () => {
+      if (!sortie) return locationRef.reload();
+      return sortie.actualisable().then(ok => {
+        if (ok && sortie.confirmee()) locationRef.reload();
+        else {
+          rechargementsDifferes.add(serviceWorker);
+          reporter();
+        }
+      });
+    };
+    if (sortie && !sortie.confirmee()) { reporter(); return false; }
+    if (!waiting) {
+      rechargementsDifferes.delete(serviceWorker);
+      locationRef.reload();
+      return true;
+    }
+    serviceWorker.addEventListener('controllerchange', recharger, { once: true });
+    try { waiting.postMessage({ type: 'wfrp-activate-update' }); }
+    catch (e) { serviceWorker.removeEventListener?.('controllerchange', recharger); throw e; }
     return true;
   } catch {
     return false;
@@ -140,7 +163,7 @@ export function brancherBoutonMiseAJour({ bouton, statut, rechercher = recherche
  * @param {Document} [documentRef] - Document de la page.
  * @returns {object|null} Le branchement du bouton, ou null si un élément manque.
  */
-export function brancherMiseAJourJeu(documentRef = globalThis.document) {
+export function brancherMiseAJourJeu(documentRef = globalThis.document, sortie) {
   const bouton = documentRef.getElementById('btn-maj-recherche');
   const statut = documentRef.getElementById('maj-statut');
   const boutonAppliquer = documentRef.getElementById('btn-maj-appliquer');
@@ -158,14 +181,18 @@ export function brancherMiseAJourJeu(documentRef = globalThis.document) {
     statut.hidden = false;
   });
   boutonAppliquer.addEventListener('click', async () => {
-    // Le rechargement perdrait une séance que le navigateur ne sauvegarde pas (même garde que Warhammer).
-    if (/^(Sans sauvegarde|Sauvegarde impossible)/.test(documentRef.getElementById('statut-sauvegarde')?.textContent || '')) {
-      statut.textContent = MESSAGE_SANS_SAUVEGARDE;
-      return;
-    }
+    if (boutonAppliquer.disabled) return;
     boutonAppliquer.disabled = true;
-    const appliquee = await appliquerMiseAJour();
-    if (appliquee) return; // la page se recharge au changement de contrôleur
+    let reportee = false;
+    const reporter = () => {
+      reportee = true;
+      boutonAppliquer.disabled = false;
+      statut.hidden = false;
+      statut.textContent = MESSAGE_SANS_SAUVEGARDE;
+    };
+    if (!sortie) return reporter();
+    const appliquee = await appliquerMiseAJour({ sortie, reporter });
+    if (appliquee || reportee) return;
     boutonAppliquer.disabled = false;
     boutonAppliquer.hidden = true;
     statut.textContent = 'Aucune mise à jour en attente.';

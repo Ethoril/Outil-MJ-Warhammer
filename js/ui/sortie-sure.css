@@ -1,0 +1,17 @@
+dialog.sortie-jeu {
+  box-sizing: border-box;
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  color: var(--text, CanvasText);
+  background: var(--panel, Canvas);
+  border: 1px solid var(--border, GrayText);
+  border-radius: .75rem;
+  box-shadow: 0 1rem 3rem #0005;
+  line-height: 1.5;
+}
+dialog.sortie-jeu::backdrop { background: rgb(0 0 0 / 55%); }
+.sortie-jeu h2 { margin: 0; font-size: 1.15rem; }
+.sortie-jeu > div { display: flex; flex-wrap: wrap; gap: .6rem; }
+.sortie-jeu button { min-height: 2.5rem; padding: .5rem .75rem; }
+.sortie-jeu button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sortie-jeu button.danger { margin-left: auto; color: var(--danger, #ac2525); }

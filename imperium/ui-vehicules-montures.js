@@ -207,7 +207,7 @@ function optionsVehiculesEnJeu(etat, saufId) {
 }
 
 /** Montures candidates : créatures en jeu acceptées par `peutMonter` (monture liée comprise, IGG p. 173). */
-const monturesCandidates = (etat, cavalier) =>
+export const monturesCandidates = (etat, cavalier) =>
   (etat?.participants ?? []).filter(p => p.id !== cavalier?.id && enJeu(p) && !estVehicule(p) && peutMonter(cavalier, p).ok);
 
 const estTechThrall = p => p?.techThrall === true;

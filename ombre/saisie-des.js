@@ -214,7 +214,7 @@ function libelleDeChamp(copie, type, expr, meta = {}, signe = null) {
     return `Jet d’attaque de ${nom ?? 'l’attaquant'} contre ${cible ?? 'la cible'}${contre}`;
   }
   if (type === 'd20' && meta.lanceurId) {
-    return `Jet d’attaque du sort${meta.sort ? ` « ${meta.sort} »` : ''} de ${nom ?? 'le lanceur'}${cible ? ` contre ${cible}` : ''}`;
+    return `Jet d’attaque du sort${meta.sort ? ` « ${meta.nomSort ?? meta.sort} »` : ''} de ${nom ?? 'le lanceur'}${cible ? ` contre ${cible}` : ''}`;
   }
   if (type === 'd20') return `Test de ${meta.attribut ?? 'attribut'}${nom ? ` — ${nom}` : ''} (${expr})`;
   if (type === 'd6' && meta.numero !== undefined) {

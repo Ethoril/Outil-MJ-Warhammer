@@ -288,6 +288,11 @@ export function ajouterProfil(reserve, donnees) {
   return { ...reserve, profils: [...reserve.profils, profil] };
 }
 
+/** Un PJ conserve son type même si son suivi n’a pas encore commencé. */
+export function verifierTypePJ(ancien, kind) {
+  if (ancien.kind === 'PJ' && kind !== 'PJ') throw new RangeError('Un PJ ne peut pas devenir un PNJ.');
+}
+
 /** Fusionne `changements` (les caractéristiques et les compétences se fusionnent une à une). L'id ne change pas. */
 export function modifierProfil(reserve, id, changements) {
   const ancien = trouverProfil(reserve, id);
@@ -298,6 +303,7 @@ export function modifierProfil(reserve, id, changements) {
     carac: { ...ancien.carac, ...changements.carac },
     competences: { ...ancien.competences, ...changements.competences }
   });
+  verifierTypePJ(ancien, profil.kind);
   const erreurs = validerProfil(profil);
   if (erreurs.length) throw new RangeError(erreurs.join(' '));
   verifierArmes(reserve, profil);

@@ -15,7 +15,16 @@
   --cw-darkbar-muted: #cdbba8;
   --cw-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --cw-serif: Georgia, "Times New Roman", Times, serif;
+}
 
+.campaign-workspace .terme-regle {
+  --j-ink: var(--cw-ink);
+  --j-paper: var(--cw-paper);
+  --j-line: var(--cw-line);
+  --j-sans: var(--cw-sans);
+}
+
+.campaign-workspace {
   width: 100%;
   box-sizing: border-box;
   padding: 24px clamp(16px, 2.5vw, 42px) 60px;

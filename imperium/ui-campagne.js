@@ -26,7 +26,7 @@
  *
  * Actions sans dé (boutons `data-action`, câblés par I32, hors REQUETES_ZONES) :
  * - `patron-predefini` -> `definirPatronPredefini(campagne, data-patron-id)` (MRG p. 123-124) ;
- * - `definir-patron` -> `definirPatron(campagne, { nom, faction, devoir, motivation, comportement, solde, notes })` (Core p. 27-28) ;
+ * - `definir-patron` crée ou modifie la fiche. Seul `remplacer-patron` relance la création sur une fiche existante.
  * - `ajuster-influence-patron` -> `ajusterInfluencePatron(campagne, data-faction, Number(data-delta), motif)` (Core p. 192) ;
  * - `ajuster-influence-personnelle` -> `ajusterInfluencePersonnelle(campagne, data-perso, data-faction, Number(data-delta), motif)` (Core p. 192-193) ;
  * - `ajouter-contact` -> `ajouterContact(campagne, { nom, factionId, persoId, influence, role })` (Core p. 193) ;
@@ -389,7 +389,7 @@ function optionsBoonsLiabilities(liste, selection) {
 
 /** Libellés français des types d’entrées du journal de campagne. */
 export const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
-  patron: 'Patron défini', 'influence-patron': 'Influence du Patron', 'influence-personnelle': 'Influence personnelle',
+  patron: 'Patron défini', 'patron-modifie': 'Patron modifié', 'influence-patron': 'Influence du Patron', 'influence-personnelle': 'Influence personnelle',
   contact: 'Contact ajouté', 'contact-influence': 'Influence d’un contact', 'contact-inactif': 'Contact inactif',
   erosion: 'Érosion des contacts', evenement: 'Événement entre missions', activite: 'Activité entre missions',
   'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
@@ -534,7 +534,12 @@ function rendrePatron(campagne) {
     '<label>Avantages (Boons) <select id="camp-patron-boons" multiple size="6">' + optionsBoonsLiabilities(BOONS_PATRON, p?.boons) + '</select> (Core p. 29-36)</label>' +
     '<label>Handicaps (Liabilities) <select id="camp-patron-liabilities" multiple size="6">' + optionsBoonsLiabilities(LIABILITIES_PATRON, p?.liabilities) + '</select> (Core p. 37-41)</label>' +
     '<label>Notes <input type="text" id="camp-patron-notes" value="' + esc(p?.notes ?? '') + '"></label>' +
-    '<button type="button" data-action="definir-patron">Définir le Patron</button></fieldset>' +
+    (p
+      ? '<button type="button" data-action="definir-patron">Enregistrer les modifications</button>' +
+        '<small> L’Influence actuelle et la source sont conservées. Ajustez l’Influence séparément si nécessaire.</small>' +
+        '<button type="button" data-action="remplacer-patron">Remplacer le Patron et recalculer l’Influence</button>'
+      : '<button type="button" data-action="definir-patron">Définir le Patron</button>') +
+    '</fieldset>' +
     // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix,
     // le MJ choisit la nouvelle Philosophie (axe opposé), l'Avantage et le Handicap de remplacement (« of your choice », IPG p. 35).
     '<fieldset class="crise-de-foi"><legend>Crise de foi (IPG p. 35, sans dé)</legend>' +
@@ -692,7 +697,7 @@ function rendreSubtilite(etat, campagne, ui) {
   } else {
     html += '<p class="avis">Subtilité inactive (option désactivée par défaut, IPG p. 116) ; aucun effet tant que <code>campagne.subtilite.actif</code> n’est pas vrai.</p>';
   }
-  html += '<label>Note à l’activation <input type="number" id="camp-sub-note" value="' + esc(actif ? s.note : '') + '"> <small>(vide = valeur par défaut du moteur)</small></label>' +
+  html += '<label>Note à l’activation <input type="number" id="camp-sub-note" value="' + esc(s?.note ?? '') + '"> <small>(vide = dernière note connue, ou 10 au départ)</small></label>' +
     '<button type="button" data-action="activer-subtilite" data-actif="1" data-note="">Activer la Subtilité</button>' +
     '<button type="button" data-action="activer-subtilite" data-actif="0">Désactiver la Subtilité</button>' +
     '<fieldset class="checklist-subtilite"><legend>Checklist de fin de rencontre (IPG p. 117, 123-124)</legend>' +

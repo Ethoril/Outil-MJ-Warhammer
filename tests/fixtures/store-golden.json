@@ -1,6 +1,8 @@
 {
  "persistence": {
   "keys": [
+   "etatSauvegarde/0",
+   "attendreSauvegarde/0",
    "executeCommand/2",
    "batch/1",
    "addProfile/1",
@@ -1089,6 +1091,16 @@
    {
     "label": "whenIdle",
     "result": "65d0cffc354d7db0",
+    "state": "02424bba9d8a82cb"
+   },
+   {
+    "label": "sweep etatSauvegarde",
+    "result": "852a6d1b8e3e6ac9",
+    "state": "02424bba9d8a82cb"
+   },
+   {
+    "label": "sweep attendreSauvegarde",
+    "result": "0f7d52c75e67041d",
     "state": "02424bba9d8a82cb"
    },
    {
@@ -2755,6 +2767,8 @@
  },
  "storage": {
   "keys": [
+   "etatSauvegarde/0",
+   "attendreSauvegarde/0",
    "executeCommand/2",
    "batch/1",
    "addProfile/1",
@@ -3843,6 +3857,16 @@
    {
     "label": "whenIdle",
     "result": "07891df578f1d4d3",
+    "state": "2d8ac8a13f513565"
+   },
+   {
+    "label": "sweep etatSauvegarde",
+    "result": "48579c2828151046",
+    "state": "2d8ac8a13f513565"
+   },
+   {
+    "label": "sweep attendreSauvegarde",
+    "result": "0f7d52c75e67041d",
     "state": "2d8ac8a13f513565"
    },
    {

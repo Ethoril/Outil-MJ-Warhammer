@@ -1,0 +1,103 @@
+/**
+ * Séance de L'Appel de Cthulhu 7e : état de jeu (réserve + rencontre), historique annuler / rétablir, sauvegarde dans la
+ * base du jeu, fichier d'export et d'import. Sans DOM : un test sous Node la joue sur `fake-indexeddb`.
+ */
+import { lireIndexedDb } from '../js/core/persistence.js';
+import { safeLocalStorage } from '../js/core/safe-storage.js';
+import { JEUX } from '../js/core/jeux.js';
+import { creerSeanceLocale } from '../js/core/seance-locale.js';
+import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil } from './profils.js';
+import * as R from './rencontre.js';
+import { reserveDeDepart } from './donnees-depart.js';
+
+export const JEU = JEUX.find(jeu => jeu.id === 'cthulhu');
+export const VERSION_ETAT = 1;
+const CONTEXTE = 'local';
+
+// ---------------------------------------------------------------------------
+// État de départ, lecture d'une sauvegarde ou d'un fichier
+// ---------------------------------------------------------------------------
+
+export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null });
+
+/** Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. */
+export function reconstruireReserve(brute) {
+  if (!brute || typeof brute !== 'object' || !Array.isArray(brute.profils) || !brute.armes || typeof brute.armes !== 'object') {
+    throw new RangeError('La réserve de ce fichier est illisible.');
+  }
+  let reserve = creerReserve();
+  for (const arme of Object.values(brute.armes)) reserve = ajouterArme(reserve, arme);
+  for (const profil of brute.profils) reserve = ajouterProfil(reserve, profil);
+  return reserve;
+}
+
+export function verifierRencontre(rencontre) {
+  if (rencontre === null || rencontre === undefined) return null;
+  if (typeof rencontre !== 'object' || rencontre.version !== R.VERSION_RENCONTRE || !Array.isArray(rencontre.participants)
+    || !Array.isArray(rencontre.ordre) || !Array.isArray(rencontre.journal) || !rencontre.armes || typeof rencontre.armes !== 'object') {
+    throw new RangeError('La rencontre de ce fichier est illisible.');
+  }
+  return rencontre;
+}
+
+/** Le jeu d'où vient un fichier : un fichier de l'outil nomme son jeu ; une sauvegarde de Warhammer d'avant le chapeau n'en nomme aucun. */
+export { FORMAT_FICHIER, VERSION_FICHIER, jeuDuFichier } from '../js/core/seance-locale.js';
+
+/** Remplace un profil sans changer son rang ni son suivi : les compétences retirées du formulaire disparaissent. */
+export function remplacerProfil(reserve, id, donnees) {
+  const rang = reserve.profils.findIndex(profil => profil.id === id);
+  if (rang < 0) throw new RangeError(`Profil introuvable : ${id}.`);
+  const ancien = reserve.profils[rang];
+  const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi: ancien.suivi });
+  const profils = avec.profils.slice(0, -1);
+  profils.splice(rang, 0, avec.profils.at(-1));
+  return { ...avec, profils };
+}
+
+/** « Esquive 40 » ou « Esquive : 40 », une compétence par ligne. */
+export function lireCompetences(texte) {
+  const competences = {};
+  for (const ligne of String(texte ?? '').split(/\r?\n/)) {
+    const t = ligne.trim();
+    if (!t) continue;
+    const m = t.match(/^(.+?)\s*[:=]?\s*(\d{1,3})\s*%?$/);
+    if (!m) throw new RangeError(`Compétence illisible : « ${t} » (forme attendue : Esquive 40).`);
+    competences[m[1].trim()] = Number(m[2]);
+  }
+  return competences;
+}
+export const ecrireCompetences = competences => Object.entries(competences ?? {})
+  .filter(([, valeur]) => valeur !== null && valeur !== undefined).map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n');
+
+// ---------------------------------------------------------------------------
+// Séance : état, historique, sauvegarde, fichiers
+// ---------------------------------------------------------------------------
+
+/**
+ * `indexedDB` et `stockage` sont injectables (tests). `surSauvegarde(erreur | null)` est appelé après chaque écriture.
+ * L'état est `{ reserve, rencontre }` ; chaque changement passe par `agir` et se retrouve dans l'historique.
+ */
+export function creerSeance({ indexedDB = lireIndexedDb(), stockage = safeLocalStorage(), maintenant = () => Date.now(), surSauvegarde = () => {} } = {}) {
+  function lireInstantane(brut) {
+    if (!brut || typeof brut !== 'object' || brut.version !== VERSION_ETAT) throw new RangeError('La sauvegarde est d’une version inconnue.');
+    return { reserve: reconstruireReserve(brut.reserve), rencontre: verifierRencontre(brut.rencontre) };
+  }
+
+  const { seance } = creerSeanceLocale({
+    indexedDB, jeu: JEU, contexte: CONTEXTE, version: VERSION_ETAT, etatInitial: etatDeDepart, lireInstantane,
+    partDurable: etat => ({ reserve: etat.reserve, rencontre: etat.rencontre }),
+    memeEtat: (avant, apres) => apres.reserve === avant.reserve && apres.rencontre === avant.rencontre,
+    bilanImport: etat => ({ profils: etat.reserve.profils.length, armes: Object.keys(etat.reserve.armes).length, rencontre: etat.rencontre !== null }),
+    maintenant, surSauvegarde
+  });
+
+  return Object.assign(seance, {
+    /** Préférences de l'écran : clés préfixées par celui du jeu, jamais d'autres. */
+    preference(nom) {
+      try { return stockage?.getItem(`${JEU.prefixe}${nom}`) ?? null; } catch { return null; }
+    },
+    definirPreference(nom, valeur) {
+      try { stockage?.setItem(`${JEU.prefixe}${nom}`, String(valeur)); } catch { /* stockage refusé : la préférence ne sera pas gardée */ }
+    }
+  });
+}

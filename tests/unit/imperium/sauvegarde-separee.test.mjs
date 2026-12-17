@@ -8,9 +8,10 @@ import { createPersistence } from '../../../js/core/persistence.js';
 import { migrateSnapshot } from '../../../js/core/migrations.js';
 import { JEUX } from '../../../js/core/jeux.js';
 import {
-  creerSeance, jeuDuFichier, remplacerProfil, lireCompetences, ecrireCompetences, FORMAT_FICHIER, JEU
+  creerSeance, terminerRencontre, jeuDuFichier, remplacerProfil, lireCompetences, ecrireCompetences, FORMAT_FICHIER, JEU
 } from '../../../imperium/seance.js';
-import { ajouterProfil, trouverProfil } from '../../../imperium/profils.js';
+import { creerReserve, ajouterProfil, modifierProfil, trouverProfil } from '../../../imperium/profils.js';
+import * as C from '../../../imperium/campagne.js';
 import * as R from '../../../imperium/rencontre.js';
 
 /** PJ de test : Caractéristiques CC CT F E Ag Int Per FM Soc toutes renseignées (obligatoires, p. 50), armes de la réserve de départ. */
@@ -67,6 +68,136 @@ async function ecrireBaseWarhammer(idb) {
 const horloge = () => { let t = 1_700_000_000_000; return () => (t += 1000); };
 const jouer = (seance, type, fn) => seance.agir(type, (etat, d) => { const r = fn(etat.rencontre, d); return r === etat.rencontre ? etat : { ...etat, rencontre: r }; }, des);
 
+// Clôture de la rencontre. Chaque parcours part d'une séance indépendante, avec la même décision en attente.
+const SUIVI_SORA = {
+  blessures: 5, destin: 2, destinBrule: 1, corruption: 3,
+  critiques: [{ id: 'main-decoupee', nom: 'Main découpée', localisation: 'bras-g', severite: 4, traitee: false,
+    traitementRequis: true, mortImmediate: false, blessure: null, page: 359 }],
+  etats: [{ id: 'hemorragique', niveau: 'mineur' }],
+  mutations: ['brute-boursouflee'], malignites: ['fascination-morbide'], perilsTech: ['esprit-de-fer']
+};
+
+async function ouvrirSeance(t, indexedDB = new IDBFactory(), attendu = 'neuve') {
+  const s = creerSeance({ indexedDB, stockage: null, maintenant: horloge() });
+  t.after(async () => { await s.attendre(); s.fermer(); });
+  assert.equal(await s.demarrer(), attendu);
+  return s;
+}
+
+function preparerRencontre(s) {
+  const reserve = ajouterProfil(s.etat.reserve, SORA);
+  let campagne = C.definirPatronPredefini(s.etat.campagne);
+  campagne = C.ajusterInfluencePatron(campagne, 'administratum', 1, 'Rapport remis');
+  campagne = C.ajusterInfluencePersonnelle(campagne, 'soeur-sora', 'mechanicus', -2, 'Enquête');
+  campagne = C.ajouterContact(campagne, { persoId: 'soeur-sora', nom: 'Informateur', factionId: 'mechanicus', role: 'Archiviste', secret: true });
+  campagne = C.tirerEvenementEntreMissions(campagne, { jet: 27 });
+  campagne = C.appliquerChecklistSubtilite(C.activerSubtilite(campagne), { preuves: true });
+  const rencontre = R.commencerRound(R.composerRencontre(reserve, ['soeur-sora', 'ganger', 'ganger']));
+  assert.equal(rencontre.enAttente.type, 'egalite-init');
+  Object.assign(rencontre.participants.find(p => p.id === 'soeur-sora'), structuredClone(SUIVI_SORA));
+  s.agir('preparation', () => ({ reserve, campagne, rencontre }));
+  return structuredClone(s.etat);
+}
+
+function verifierCloture(etat, avant, suivi = SUIVI_SORA) {
+  assert.equal(etat.rencontre, null);
+  assert.deepEqual(etat.campagne, avant.campagne);
+  const reserveAttendue = structuredClone(avant.reserve);
+  trouverProfil(reserveAttendue, 'soeur-sora').suivi = suivi;
+  assert.deepEqual(etat.reserve, reserveAttendue, 'seul le suivi de la PJ a changé, aucun report sur le Ganger');
+}
+
+test('Terminer : campagne et suivi complet après écriture locale, rechargement, export et recomposition', async t => {
+  const base = new IDBFactory();
+  const s = await ouvrirSeance(t, base);
+  const avant = preparerRencontre(s);
+  assert.deepEqual(s.agir('fin-rencontre', terminerRencontre), { change: true, erreur: null });
+  verifierCloture(s.etat, avant);
+  await s.attendre();
+  const reprise = await ouvrirSeance(t, base, 'reprise');
+  verifierCloture(reprise.etat, avant);
+  verifierCloture(JSON.parse(JSON.stringify(reprise.exporter())).contenu, avant);
+  const r = R.composerRencontre(reprise.etat.reserve, ['soeur-sora', 'cultiste']);
+  const sora = r.participants.find(p => p.id === 'soeur-sora');
+  for (const [champ, valeur] of Object.entries(SUIVI_SORA)) assert.deepEqual(sora[champ], valeur, champ);
+
+  // Deuxième rencontre, clôturée avant le premier round après avoir ôté un état.
+  jouer(reprise, 'composition', () => r);
+  jouer(reprise, 'retirer-etat', rencontre => R.retirerEtat(rencontre, { id: 'soeur-sora', etat: 'hemorragique' }));
+  assert.equal(reprise.etat.rencontre.round, 0);
+  assert.equal(reprise.agir('fin-rencontre', terminerRencontre).change, true);
+  verifierCloture(reprise.etat, avant, { ...SUIVI_SORA, etats: [] });
+});
+
+test('Terminer deux fois : un seul report, annulable et rétablissable après rechargement', async t => {
+  const base = new IDBFactory();
+  const s = await ouvrirSeance(t, base);
+  const avant = preparerRencontre(s);
+  assert.equal(s.agir('fin-rencontre', terminerRencontre).change, true);
+  const doublon = s.agir('fin-rencontre', terminerRencontre);
+  assert.equal(doublon.change, false);
+  assert.match(doublon.erreur.message, /Aucune rencontre/);
+  await s.attendre();
+  const reprise = await ouvrirSeance(t, base, 'reprise');
+  assert.equal(reprise.annuler(), true);
+  assert.deepEqual(reprise.etat, avant, 'réserve, campagne, tour, journal et décision en attente');
+  assert.equal(reprise.retablir(), true);
+  verifierCloture(reprise.etat, avant);
+  await reprise.attendre();
+  verifierCloture((await ouvrirSeance(t, base, 'reprise')).etat, avant);
+});
+
+test('Fichier après clôture : import sans historique et restauration indépendante de la séance remplacée', async t => {
+  const source = await ouvrirSeance(t);
+  const avant = preparerRencontre(source);
+  source.agir('fin-rencontre', terminerRencontre);
+  const texte = JSON.stringify(source.exporter());
+  const base = new IDBFactory();
+  const vierge = await ouvrirSeance(t, base);
+  assert.equal((await vierge.importer(texte)).rencontre, false);
+  const reprise = await ouvrirSeance(t, base, 'reprise');
+  verifierCloture(reprise.etat, avant);
+  assert.equal(reprise.peutAnnuler(), false);
+  assert.equal(reprise.peutRetablir(), false);
+
+  const autre = await ouvrirSeance(t);
+  preparerRencontre(autre);
+  autre.agir('subtilite', etat => ({ ...etat, campagne: C.ajusterSubtilite(etat.campagne, -1, 'Témoins') }));
+  const remplacee = structuredClone(autre.etat);
+  assert.notDeepEqual(remplacee.campagne, avant.campagne);
+  await autre.importer(texte);
+  verifierCloture(autre.etat, avant);
+  assert.equal(autre.peutAnnuler(), false);
+  const [point] = await autre.versions();
+  assert.equal(point.reason, 'avant-import');
+  await autre.restaurer(point.id);
+  assert.deepEqual(autre.etat, remplacee);
+});
+
+test('Terminer avant le premier round sans PJ : ni report ni perte de campagne', async t => {
+  const s = await ouvrirSeance(t);
+  const avant = preparerRencontre(s);
+  jouer(s, 'composition', () => R.composerRencontre(s.etat.reserve, ['ganger', 'cultiste']));
+  assert.equal(s.etat.rencontre.round, 0);
+  assert.equal(s.agir('fin-rencontre', terminerRencontre).change, true);
+  assert.deepEqual(s.etat, { ...avant, rencontre: null });
+});
+
+test('Report impossible : la rencontre reste ouverte et l’historique intact', async t => {
+  const s = await ouvrirSeance(t);
+  const invalide = preparerRencontre(s);
+  // Simuler une réserve défectueuse : modifierProfil refuse le report sur un profil sans nom.
+  trouverProfil(invalide.reserve, 'soeur-sora').nom = '';
+  s.agir('reserve-invalide', () => invalide);
+  const avant = structuredClone(s.etat);
+  const historique = structuredClone(s.historique);
+  const resultat = s.agir('fin-rencontre', terminerRencontre);
+  assert.equal(resultat.change, false);
+  assert.match(resultat.erreur.message, /nom est obligatoire/);
+  assert.deepEqual(s.etat, avant);
+  assert.deepEqual(s.historique, historique);
+});
+
 test('I6 : une séance complète (créer, jouer, annuler, recharger, nouvelle rencontre, effacer) ne touche aucun nom de Warhammer ni de Cthulhu', async () => {
   const { idb, espion, ouvertes } = monde();
   await ecrireBaseWarhammer(idb);
@@ -107,7 +238,7 @@ test('I6 : une séance complète (créer, jouer, annuler, recharger, nouvelle re
   assert.equal(s2.retablir(), true);
 
   // Nouvelle rencontre : fin et report sur la PJ, puis une autre rencontre.
-  s2.agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
+  s2.agir('fin-rencontre', terminerRencontre);
   assert.equal(s2.etat.rencontre, null);
   assert.notEqual(trouverProfil(s2.etat.reserve, 'soeur-sora').suivi, null);
   s2.agir('composition', etat => ({ ...etat, rencontre: R.composerRencontre(etat.reserve, ['soeur-sora', 'cultiste']) }));
@@ -229,6 +360,22 @@ test('un état qui échoue (profil invalide) laisse la séance intacte et l’hi
   assert.equal(s.peutAnnuler(), false);
   s.fermer();
 });
+
+for (const suivi of [null, { blessures: 4, destin: 2 }]) {
+  test(`un PJ ${suivi ? 'avec' : 'sans'} suivi reste PJ en modification et en remplacement`, () => {
+    const sora = { ...SORA, armes: [], suivi };
+    const reserve = ajouterProfil(creerReserve(), sora);
+    const avant = structuredClone(reserve);
+    for (const kind of ['PNJ', null, undefined]) {
+      assert.throws(() => modifierProfil(reserve, 'soeur-sora', { kind }), /PJ.*PNJ/);
+      assert.throws(() => remplacerProfil(reserve, 'soeur-sora', { ...sora, kind }), /PJ.*PNJ/);
+    }
+    assert.deepEqual(reserve, avant);
+    const modifie = modifierProfil(reserve, 'soeur-sora', { nom: 'Sora Iax' });
+    assert.equal(trouverProfil(modifie, 'soeur-sora').kind, 'PJ');
+    assert.deepEqual(trouverProfil(modifie, 'soeur-sora').suivi, suivi);
+  });
+}
 
 test('modifier un profil : une compétence retirée disparaît, le rang et le suivi sont gardés ; compétences saisies en lignes', () => {
   let reserve = ajouterProfil(ajouterProfil((creerSeance({ indexedDB: new IDBFactory(), stockage: null }).etat.reserve), SORA), { ...SORA, nom: 'Vesper Kade' });
