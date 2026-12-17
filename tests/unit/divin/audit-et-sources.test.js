@@ -796,10 +796,10 @@ test('E1 indépendant — la double classification d’une page ne suffit pas à
 });
 });
 
-describe('corpus B00 (manifeste L19-L26)', () => {
-test('B00 — les contrats prennent en compte le manifeste L19-L26 actuellement acquis',()=>{
+describe('corpus B00 (manifeste L19-L31)', () => {
+test('B00 — les contrats prennent en compte le manifeste L19-L31 actuellement acquis',()=>{
  const manifest=readFileSync('docs/divin/DIVIN_CORPUS_LIVRES_COMPLEMENT.json');
- assert.equal(JSON.parse(manifest).books.at(-1).id,'L26');
+ assert.equal(JSON.parse(manifest).books.at(-1).id,'L31');
  assert.equal(registry.sourceManifest.complementCorpusSha256,createHash('sha256').update(manifest).digest('hex'));
 });
 });
