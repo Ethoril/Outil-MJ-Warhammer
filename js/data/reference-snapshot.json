@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+  "contentVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
   "fetchedAt": "2026-10-31",
   "localRevision": "2026-12-17-reikland-l31-objets",
   "sourceFiles": {
@@ -27723,7 +27723,7 @@
       },
       {
         "nom": "Déflagration mentale",
-        "type": "Haute Magie",
+        "type": "Domaine de Haute Magie",
         "cn": 7,
         "portee": "Ligne de vue",
         "cible": "ZdE Bonus de Force Mentale mètres",
@@ -27732,7 +27732,7 @@
       },
       {
         "nom": "Déracinement des montagnes",
-        "type": "Haute Magie",
+        "type": "Domaine de Haute Magie",
         "cn": 8,
         "portee": "Ligne de vue",
         "cible": "1",
@@ -27741,7 +27741,7 @@
       },
       {
         "nom": "Ligne de terre",
-        "type": "Haute Magie",
+        "type": "Domaine de Haute Magie",
         "cn": 10,
         "portee": "Ligne de vue",
         "cible": "Spécial",
@@ -27750,7 +27750,7 @@
       },
       {
         "nom": "Ruine des cités",
-        "type": "Haute Magie",
+        "type": "Domaine de Haute Magie",
         "cn": 12,
         "portee": "Ligne de vue",
         "cible": "1 bâtiment",
@@ -28648,14 +28648,14 @@
         "effet": "Vous êtes empli de l'indignation vertueuse de Myrmidia. Tant que ce miracle est actif, vous devez charger et attaquer l'ennemi impénitent le plus proche. Vous pouvez relancer tous vos jets de compétence de Mêlée tant que le miracle est actif."
       }
     ],
-    "catalogVersion": "sha256:ea17a0da426331723e576f0f0fc8f03fca3b083df223972e2d66d29ff6c2c927",
+    "catalogVersion": "sha256:6f35a1e093bd9ef86f7fb2af2d4a27ee30d9577a6fc3d15c7d7909f29549fe14",
     "fetchedAt": "2026-10-31",
     "sources": {
       "spells": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Magie",
       "miracles": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Miracles"
     },
     "sourceNormalization": {
-      "publicCsvSha256": "65c9fc75455c95dda944d78d8a568a99bf1d55a8d0598b18a2a407baf67ae587",
+      "publicCsvSha256": "58a2f0df6be20ecaba5e2cf2ed73457ca2ce62cf76b8fa61f71e0301204b096c",
       "status": "local-v5-mirror",
       "date": "2026-12-17",
       "miraclesCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73"
@@ -28700,7 +28700,7 @@
     {
       "worksheet": "Magie",
       "url": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&headers=1&sheet=Magie",
-      "sha256": "65c9fc75455c95dda944d78d8a568a99bf1d55a8d0598b18a2a407baf67ae587",
+      "sha256": "58a2f0df6be20ecaba5e2cf2ed73457ca2ce62cf76b8fa61f71e0301204b096c",
       "fetchedAt": "2026-10-31",
       "status": "local-v5-mirror"
     },

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceFingerprint": "sha256:17e975adbf9d2dab243c26ee8168308181eaa918cd5bc626e3ba1dd095e09cbe",
+  "sourceFingerprint": "sha256:71ed32aaa3c6a8dd0ff429a7b2ad6ce017932c2fa09de3a7decdc64c8c458421",
   "counts": {
     "blessings": 60,
     "miracles": 15,
@@ -115,7 +115,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -226,7 +226,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -327,7 +327,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -438,7 +438,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -547,7 +547,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -658,7 +658,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -770,7 +770,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -881,7 +881,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -991,7 +991,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1102,7 +1102,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1213,7 +1213,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1329,7 +1329,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1434,7 +1434,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1544,7 +1544,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1655,7 +1655,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1764,7 +1764,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1876,7 +1876,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -1981,7 +1981,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2092,7 +2092,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2203,7 +2203,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2304,7 +2304,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2415,7 +2415,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2524,7 +2524,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2635,7 +2635,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2746,7 +2746,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2856,7 +2856,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -2957,7 +2957,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3068,7 +3068,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3162,7 +3162,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3273,7 +3273,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3359,7 +3359,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3469,7 +3469,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3570,7 +3570,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3664,7 +3664,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3775,7 +3775,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3861,7 +3861,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -3966,7 +3966,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4077,7 +4077,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4188,7 +4188,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4299,7 +4299,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4410,7 +4410,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4521,7 +4521,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4633,7 +4633,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4744,7 +4744,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4854,7 +4854,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -4955,7 +4955,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5066,7 +5066,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5177,7 +5177,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5293,7 +5293,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5404,7 +5404,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5515,7 +5515,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5626,7 +5626,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5737,7 +5737,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5853,7 +5853,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -5958,7 +5958,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6059,7 +6059,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6170,7 +6170,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6279,7 +6279,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6391,7 +6391,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6502,7 +6502,7 @@
           "section": "Bénédictions par culte",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6622,7 +6622,7 @@
           "section": "Bénédiction de Charisme",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6742,7 +6742,7 @@
           "section": "Bénédiction de Chance",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6860,7 +6860,7 @@
           "section": "Bénédiction de Vigueur",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -6980,7 +6980,7 @@
           "section": "Bénédiction de Protection",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7100,7 +7100,7 @@
           "section": "Bénédiction de Sagesse",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7220,7 +7220,7 @@
           "section": "Bénédiction de Vivacité",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7340,7 +7340,7 @@
           "section": "Bénédiction de Bataille",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7469,7 +7469,7 @@
           "section": "Bénédiction de Conscience",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7588,7 +7588,7 @@
           "section": "Bénédiction de Courage",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7717,7 +7717,7 @@
           "section": "Bénédiction de Vigueur",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7846,7 +7846,7 @@
           "section": "Bénédiction de Puissance",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -7975,7 +7975,7 @@
           "section": "Bénédiction de Ténacité",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8098,7 +8098,7 @@
           "section": "Bénédiction de Bataille",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8218,7 +8218,7 @@
           "section": "Bénédiction de Souffle",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8337,7 +8337,7 @@
           "section": "Bénédiction de Courage",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8457,7 +8457,7 @@
           "section": "Bénédiction de Vigueur",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8577,7 +8577,7 @@
           "section": "Bénédiction de Sauvagerie",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8702,7 +8702,7 @@
           "section": "Bénédiction de Ténacité",
           "clauses": []
         },
-        "catalogueSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18"
+        "catalogueSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792"
       },
       "requiredTalent": {
         "id": "talent-bless",
@@ -8792,8 +8792,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -8906,8 +8906,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -9017,8 +9017,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -9131,8 +9131,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -9242,8 +9242,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -9390,8 +9390,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "catalogueEntry": {
@@ -9484,8 +9484,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -9622,8 +9622,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -9778,8 +9778,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -9920,8 +9920,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10036,8 +10036,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10171,8 +10171,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10304,8 +10304,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10444,8 +10444,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10588,8 +10588,8 @@
       },
       "sourceReceipt": {
         "catalogueCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73",
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "0671b27d0e947c7c5387fd4b30cda0512f9182dc811cc0275a18acc96af5fa07"
       },
       "catalogueEntry": {
@@ -10725,8 +10725,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -10836,8 +10836,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -10960,8 +10960,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -11092,8 +11092,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -11235,8 +11235,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -11383,8 +11383,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -11519,8 +11519,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -11630,8 +11630,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -11772,8 +11772,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -11879,8 +11879,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -11975,8 +11975,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12166,8 +12166,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12260,8 +12260,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "975555bd937144d8e99236be2b38aa8b96bf06ac4072523c30c187e6504a0554",
         "sourceBookId": "L07",
         "sourceDocument": "Lustria EN.pdf",
@@ -12382,8 +12382,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "975555bd937144d8e99236be2b38aa8b96bf06ac4072523c30c187e6504a0554",
         "sourceBookId": "L07",
         "sourceDocument": "Lustria EN.pdf",
@@ -12507,8 +12507,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12615,8 +12615,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12737,8 +12737,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12844,8 +12844,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -12947,8 +12947,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -13090,8 +13090,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -13225,8 +13225,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13332,8 +13332,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13435,8 +13435,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13559,8 +13559,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13658,8 +13658,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13762,8 +13762,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13869,8 +13869,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -13974,8 +13974,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14084,8 +14084,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14198,8 +14198,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14292,8 +14292,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14403,8 +14403,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14499,8 +14499,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14626,8 +14626,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14752,8 +14752,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14866,8 +14866,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -14967,8 +14967,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15079,8 +15079,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15212,8 +15212,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15330,8 +15330,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15438,8 +15438,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15576,8 +15576,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15684,8 +15684,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15797,8 +15797,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -15898,8 +15898,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -15997,8 +15997,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -16130,8 +16130,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -16253,8 +16253,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -16387,8 +16387,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -16516,8 +16516,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -16623,8 +16623,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -16732,8 +16732,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -16870,8 +16870,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -16990,8 +16990,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -17105,8 +17105,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -17223,8 +17223,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -17376,8 +17376,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -17488,8 +17488,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -17582,8 +17582,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -17700,8 +17700,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -17820,8 +17820,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -17946,8 +17946,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18044,8 +18044,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18174,8 +18174,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18332,8 +18332,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18435,8 +18435,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18555,8 +18555,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18687,8 +18687,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18784,8 +18784,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -18930,8 +18930,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -19043,8 +19043,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -19176,8 +19176,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -19312,8 +19312,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -19488,8 +19488,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -19763,8 +19763,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -19909,8 +19909,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -20033,8 +20033,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -20168,8 +20168,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -20316,8 +20316,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -20452,8 +20452,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "5c86d70ec9368857456877be59e40752cf6f051e7094a9cc9ec748ada9b1a29f",
         "sourceBookId": "L02",
         "sourceDocument": "Archives of the Empire 3.pdf",
@@ -20608,8 +20608,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -20722,8 +20722,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -20843,8 +20843,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -20939,8 +20939,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -21069,8 +21069,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -21175,8 +21175,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -21297,8 +21297,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -21491,8 +21491,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "aea5d0c2d5b998386cc4b4563fa60bc85c355327b29270f4e6cd58ed1325f89d",
         "sourceBookId": "L04",
         "sourceDocument": "Deft Steps Light Fingers.pdf",
@@ -21595,8 +21595,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -21721,8 +21721,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -21850,8 +21850,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -21978,8 +21978,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -22090,8 +22090,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -22204,8 +22204,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -22339,8 +22339,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -22444,8 +22444,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -22572,8 +22572,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -22677,8 +22677,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -22815,8 +22815,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -22956,8 +22956,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -23072,8 +23072,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "df27ea115b6368e5185492a64ebf34691aa99ed9f5e7b0fcdfc33120bcb49427",
         "sourceBookId": "L18",
         "sourceDocument": "WFRP_Power_Behind_the_Throne_Companion.pdf",
@@ -23199,8 +23199,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -23333,8 +23333,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -23472,8 +23472,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -23571,8 +23571,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -23741,8 +23741,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -23897,8 +23897,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24049,8 +24049,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24153,8 +24153,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24267,8 +24267,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24391,8 +24391,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24563,8 +24563,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24678,8 +24678,8 @@
         "clauses": []
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
-        "catalogueSnapshotVersion": "references:13ba7eb6fd70c0f6aff808ae948aabdc62a220c2fb36d847faa6ef5c1d85f5d8",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
+        "catalogueSnapshotVersion": "references:804275eb9cfc8a9c1be57360da8d0ae2c017618bdde201c6890f6044acd5085d",
         "sourceBookSha256": "53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de"
       },
       "requiredTalent": {
@@ -24834,7 +24834,7 @@
         "section": "Haine sacrée"
       },
       "sourceReceipt": {
-        "referenceSnapshotSha256": "96802d6e9c61c22e52462fa322a4e28bab143466ba060ce57a2960743ec1cc18",
+        "referenceSnapshotSha256": "85bcd5208786c105f1f05f26b297c4a9f0e14131e7c64d0f36f636537b945792",
         "talentId": "talent-holy-hatred",
         "description": "Lorsqu’un Miracle inflige des Blessures, vous pouvez infliger +2 Blessures."
       },
