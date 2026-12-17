@@ -13,6 +13,8 @@ import {WAAAGH_PETITE,WAAAGH_GRANDE} from './tradition-contracts/waaagh.mjs';
 import {LUSTRIA} from './tradition-contracts/lustria.mjs';
 import {ELFIQUE_VAUL,ELFIQUE_MER,ELFIQUE_HOETH} from './tradition-contracts/elfique.mjs';
 import {ARCANES_COLLEGES} from './tradition-contracts/arcanes-colleges.mjs';
+import {REIKLAND_VENTS} from './tradition-contracts/reikland-vents.mjs';
+import {REIKLAND_HAIES,REIKLAND_SORCELLERIE} from './tradition-contracts/reikland-haies-sorcellerie.mjs';
 
 export const TRADITION_SPELLS=[
  ...MAGIE_NATURELLE_L06,
@@ -30,5 +32,8 @@ export const TRADITION_SPELLS=[
  ...ELFIQUE_VAUL,
  ...ELFIQUE_MER,
  ...ELFIQUE_HOETH,
- ...ARCANES_COLLEGES
+ ...ARCANES_COLLEGES,
+ ...REIKLAND_VENTS,
+ ...REIKLAND_HAIES,
+ ...REIKLAND_SORCELLERIE
 ];

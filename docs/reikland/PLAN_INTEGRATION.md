@@ -89,3 +89,11 @@ Ordre : 0 → (A + B + C ensemble, à cause du test de parité) → D → E → 
 8. **Wyssan's Ally** : « Fear (10) » est imprimé tel quel (coquille probable pour Fear (1)) : (a) reproduire tel quel avec une note **[recommandé]** ; (b) corriger en Peur (1).
 9. **Reste du livre** : (a) bestiaire (11 génériques) + Trait Null + 3 objets/Qualités, le reste narratif **[recommandé]** ; (b) tout narratif ; (c) tout intégrer, PNJ uniques compris.
 10. **Swap-strider** (Bog Mummy) : (a) laisser sans définition tant qu'un autre livre ne la donne pas **[recommandé]** ; (b) définition proposée par vous.
+
+## 4. Exécution des lots A, B et C (17/12/2026)
+
+Fusionnés ensemble (test de parité). `DECISIONS_MJ.md` fait foi sur les recommandations ci-dessus.
+- **Source unique** : `csv/magie-reikland-sorts.csv`. Les modules `tools/tradition-contracts/reikland-*.mjs` en lisent nom, Type, NI, portée, cible, durée et description (`reikland-source.mjs` : lignes appariées à l'inventaire par leur rang, garde-fou sur NI, portée et durée). Un renommage = une ligne de CSV, puis `node tools/reikland-miroir-magie.mjs` (miroir et snapshot, hors réseau) et `node tools/build-v5-spell-contracts.mjs`.
+- **Écart au plan** : la surpuissance propre d'un sort de tradition se déclare dans le module (`overcastSpecific`), pas dans `tools/v5-overcast-specific.mjs` (réservé aux sorts du catalogue : le générateur refuse une entrée sans contrat de catalogue). Bête rétablie et Coagulation : le « +DR » est déjà dans la formule (BFM + DR ; 1 + DR), sans option séparée.
+- **Générateur** : il reçoit `wind` pour les sorts de tradition (les 25 sorts des Vents portent leur domaine et leur Vent).
+- **Non régénéré** : `docs/lot3/LOT3_MATRICE_CONTRATS_V5.md`. Le régénérer, même sans L31, change 39 lignes anciennes (dérive antérieure à ce lot) et fait rougir un test existant ; laissé tel quel.

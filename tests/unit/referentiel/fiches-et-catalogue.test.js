@@ -583,7 +583,7 @@ test('Références — identifiant explicite et paramètres conservent colonnes 
 });
 test('Références — instantané commun source, compétences principales et talents traduits',()=>{
  const pack=getReferenceCatalogue();assert.equal(pack.items.length,211);assert.equal(pack.talents.length,214);
- assert.equal(pack.magic.spells.length,400);assert.equal(resolveSkill('Corps à corps (Base)').entry.carac,'cc');
+ assert.equal(pack.magic.spells.length,449);assert.equal(resolveSkill('Corps à corps (Base)').entry.carac,'cc');
  assert.equal(resolveTalent('Hardy').entry.id,resolveTalent('Dur à cuire').entry.id);
  assert.equal(resolveTalent('Magie des Arcanes (Fire)').specialization,'Aqshy');
  assert.equal(resolveSkill('Nom approchant inconnu').status,'unknown');

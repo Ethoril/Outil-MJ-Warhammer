@@ -33,8 +33,8 @@ import { normalizeArmorLocations } from '../../../js/core/equipment.js';
 
 describe('sorts retirés du catalogue', () => {
 const removed=['Couronne de Flammes','L’Or des fous','Fauche-démon'];
-test('Sorts retirés — catalogue embarqué limité aux 400 entrées actives',()=>{
- assert.equal(snapshot.magic.spells.length,400);
+test('Sorts retirés — catalogue embarqué limité aux 449 entrées actives',()=>{
+ assert.equal(snapshot.magic.spells.length,449);
  assert.equal(snapshot.magic.spells.some(s=>s.retired||removed.includes(s.nom)),false);
  for(const name of ['Couronne de Flamme','Or des fous','Fléau des Démons'])assert.ok(snapshot.magic.spells.some(s=>s.nom===name));
 });
@@ -48,10 +48,10 @@ test('Sorts retirés — une actualisation respecte les suppressions et conserve
  previous.spells.find(s=>s.nom==='Couronne de Flamme').aliases=['Alias actif de recette'];
  previous.spells.push(...removed.map(nom=>({nom,type:'Recette',cn:1,desc:'Sort absent de la source',retired:true})));
  const next=buildMagicReferences(tables,previous);
- assert.equal(next.spells.length,400);
+ assert.equal(next.spells.length,449);
  assert.equal(next.spells.some(s=>removed.includes(s.nom)||s.retired),false);
  assert.ok(next.spells.find(s=>s.nom==='Couronne de Flamme').aliases.includes('Alias actif de recette'));
- assert.equal(previous.spells.length,403);
+ assert.equal(previous.spells.length,452);
 });
 test('Sorts retirés — un ancien cache plus récent ne réintroduit pas les entrées supprimées',async()=>{
  const original=globalThis.localStorage,data=structuredClone(snapshot);
@@ -61,7 +61,7 @@ test('Sorts retirés — un ancien cache plus récent ne réintroduit pas les en
  try{
   const refs=await import('../../../js/core/reference-catalog.js?lot3-removed-cache');
   assert.equal(refs.getReferenceStatus().source,'instantané local (dépôt)');
-  assert.equal(refs.getReferenceCatalogue().magic.spells.length,400);
+  assert.equal(refs.getReferenceCatalogue().magic.spells.length,449);
   assert.equal(refs.getReferenceCatalogue().magic.spells.some(s=>removed.includes(s.nom)),false);
  }finally{if(original===undefined)delete globalThis.localStorage;else globalThis.localStorage=original;}
 });
@@ -75,7 +75,7 @@ describe('catalogue — Lileath et cache de références', () => {
 
 test('D-21 annulée — ni Silence (Arcane) ni Arc coruscant : Silence garde la version d’Ulgu, l’Arc de T’Essla la sienne', () => {
   const spells = getReferenceCatalogue().magic.spells;
-  assert.equal(spells.length, 400);
+  assert.equal(spells.length, 449);
   assert.equal(getAllSpellContracts().filter(c => !c.isTradition).length, 277);
   for (const name of ['Silence (Arcane)', 'Arc coruscant', 'Coruscating Arc']) {
     // Phase D (Q15) : « Silence (Arcane) » de Winds of Magic est un contrat de tradition distinct ; depuis la feuille du 31/10 il figure au catalogue sous sa propre identité, une seule fois, jamais fusionné à Silence.
@@ -111,10 +111,10 @@ test('Lileath — le catalogue public dit « tout Test de Focalisation (Qhaysh) 
 });
 });
 
-describe('catalogue V5 — parité des 400 identités', () => {
+describe('catalogue V5 — parité des 449 identités', () => {
 const read=p=>readFile(new URL('../../../'+p,import.meta.url),'utf8');
-test('Catalogue V5 — 400 identités : NI, portée, cible et durée correspondent aux contrats exécutés',()=>{
- assert.equal(snapshot.magic.spells.length,400);
+test('Catalogue V5 — 449 identités : NI, portée, cible et durée correspondent aux contrats exécutés',()=>{
+ assert.equal(snapshot.magic.spells.length,449);
  for(const s of snapshot.magic.spells){const c=getSpellContract(s.nom);assert.ok(c,s.nom);assert.equal(s.cn,c.cn,s.nom+' NI');for(const [field,key] of [['portee','range'],['cible','target'],['duree','duration']])assert.equal(norm(s[field]),norm(c[key]),s.nom+' '+field);}
 });
 test('Catalogue V5 — chaque sort du catalogue (livre de base et suppléments) est apparié à un seul contrat et n’apparaît qu’une fois dans le choix de sorts',()=>{

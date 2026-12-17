@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "references:40027976df65a43454bd0fe48407bf8b3765f1f1bb398b66cc3fd1f362a7e14a",
+  "contentVersion": "references:40e2a5b7fe1d14921a58dbf5568afd901e10e6380f3c56010e4d6bba97330f53",
   "fetchedAt": "2026-10-31",
-  "localRevision": "2026-10-27-equipment-v5",
+  "localRevision": "2026-12-17-reikland-l31",
   "sourceFiles": {
     "js/fiche/equipment.js": {
       "sha256": "8256899a01d45d7545ace44df77f86f2f467d879b5c1ad51661e2fa0e944f549"
@@ -27242,6 +27242,447 @@
         "cible": "ZdE Bonus de Force Mentale miles",
         "duree": "Force Mentale minutes",
         "desc": "Vous invoquez un épais manteau de brume sombre qui se répand sur toute la région. La visibilité y est réduite à 10 mètres. Ce brouillard étant de nature non magique, il ne peut être dissipé."
+      },
+      {
+        "nom": "Bête rétablie",
+        "type": "Ghur - Ambre - Domaine de la Bête",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Vous soignez une créature possédant le Trait Bestial : elle récupère Bonus de Force Mentale + DR Blessures. Vous gagnez +2 DR aux Tests de Charme animal envers une créature récemment soignée de la sorte."
+      },
+      {
+        "nom": "Juste salaire de la cruauté",
+        "type": "Ghur - Ambre - Domaine de la Bête",
+        "cn": 2,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "Vous marquez une créature Bestiale comme alliée d’un mage d’Ambre : les autres créatures Bestiales l’évitent tant qu’elles ne sont pas attaquées. Un Test d’Intuition à −2 DR en la voyant fait sentir qu’elle est protégée. Qui la blesse subit −1 DR aux Tests de Sociabilité pendant la durée, et les créatures de son espèce l’évitent ou deviennent agressives s’il approche."
+      },
+      {
+        "nom": "Allié de Wyssan",
+        "type": "Ghur - Ambre - Domaine de la Bête",
+        "cn": 4,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Vous poussez une créature Bestiale à céder à ses instincts : elle gagne un Trait de créature au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (1), Fury, Magical ou Weapon (BF+2). Chaque +DR de surpuissance donne un Trait de plus. Note : imprimé Fear (10) p. 108, coquille corrigée par le MJ."
+      },
+      {
+        "nom": "Appel sauvage",
+        "type": "Ghur - Ambre - Domaine de la Bête",
+        "cn": 2,
+        "portee": "Vous",
+        "cible": "ZdE Bonus de Force Mentale miles",
+        "duree": "Instantané",
+        "desc": "Un cri propre à une espèce de créatures Bestiales sert d’appel général (« nourriture ici »). Celles qui ont une bonne raison de venir viennent, à leur allure habituelle, sans être contraintes ni contrôlées ; peu répondent si l’appel vient d’un lieu hors nature (ville, souterrain). Si vous avez déjà lancé Maître des Bêtes sur une créature, vous pouvez n’appeler qu’elle."
+      },
+      {
+        "nom": "Retenir la main de la Mort",
+        "type": "Shyish - Pourpre - Domaine de la Mort",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Vous écartez la mort d’une créature vivante ou tout juste morte tant qu’elle ne subit plus de dégâts : le risque de mort par État Hémorragique cesse, mais un État Enflammé continue de brûler. À la fin du sort, sans soins suffisants ni guérison magique, la cible meurt aussitôt."
+      },
+      {
+        "nom": "Vue de la Mort",
+        "type": "Shyish - Pourpre - Domaine de la Mort",
+        "cn": 2,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "La cible obtient une forme limitée de Seconde Vue : elle perçoit Shyish (pas les autres Vents) et voit les esprits des défunts. Si elle n’était pas prévenue, elle réussit un Test de Calme Intermédiaire (+0 DR) ou gagne 1 État Brisé ; le MJ peut durcir ce Test dans un lieu chargé de Shyish (champ de bataille récent, abattoir)."
+      },
+      {
+        "nom": "Préservation",
+        "type": "Shyish - Pourpre - Domaine de la Mort",
+        "cn": 5,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "Vous protégez un objet — provisions de plusieurs jours, tonneau, véhicule ou bâtiment jusqu’à la taille d’un grand bateau de rivière — de la pourriture, des intempéries et de l’usure normale. Nourriture et boisson restent saines ; armes et armures gardent leur tranchant et leur éclat, sans gagner la Qualité Unbreakable."
+      },
+      {
+        "nom": "Confort",
+        "type": "Aqshy - Rouge - Domaine du Feu",
+        "cn": 3,
+        "portee": "Force Mentale mètres",
+        "cible": "ZdE Bonus de Force Mentale mètres",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Une zone de chaleur douce annule les effets de l’Exposition au froid (WFRP p. 181) et dévie vents forts et intempéries. Les Tests de Survie en extérieur pour établir un camp ne sont jamais pires que +2 DR."
+      },
+      {
+        "nom": "Cuisson éclair",
+        "type": "Aqshy - Rouge - Domaine du Feu",
+        "cn": 2,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Un plat ou une portion de nourriture est instantanément cuit à point (sans assaisonnement : un Test de Commerce (Cuisinier) reste nécessaire pour un vrai repas). Sur une créature vivante : projectile magique de +3 Dégâts qui inflige 1 État Sonné si elle ressent la douleur ; si la touche est au bras, Test d’Endurance Intermédiaire (+0 DR) ou elle lâche ce qu’elle tenait."
+      },
+      {
+        "nom": "Flamme éternelle",
+        "type": "Aqshy - Rouge - Domaine du Feu",
+        "cn": 2,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Une flamme de la taille d’une bougie jaillit d’un objet inflammable et brûle sans consommer de combustible. Rien ne peut l’éteindre, pas même l’immersion. Elle peut allumer d’autres objets : ces feux sont naturels et s’éteignent normalement."
+      },
+      {
+        "nom": "Langue des oiseaux",
+        "type": "Azyr - Bleu - Domaine des Cieux",
+        "cn": 4,
+        "portee": "Vous",
+        "cible": "Vous",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Vous comprenez les oiseaux ordinaires et leur parlez ; vous ne pouvez plus parler qu’en gazouillis incompréhensible pour les autres. Un Test de Commérage Intermédiaire (+0 DR) tire d’une volée une rumeur. Certains oiseaux portent un petit objet, en général contre un service."
+      },
+      {
+        "nom": "Girouette",
+        "type": "Azyr - Bleu - Domaine des Cieux",
+        "cn": 2,
+        "portee": "Vous",
+        "cible": "Vous",
+        "duree": "Instantané",
+        "desc": "Vous connaissez la météo exacte du lieu pour le reste de la journée et le lendemain, y compris les événements notables (tempête, neige hors saison). Surpuissance : +2 DR prévoient la semaine suivante, +4 DR le mois, +6 DR la saison."
+      },
+      {
+        "nom": "Bourrasque",
+        "type": "Azyr - Bleu - Domaine des Cieux",
+        "cn": 5,
+        "portee": "Force Mentale mètres",
+        "cible": "ZdE Bonus de Force Mentale mètres",
+        "duree": "Spécial (Bonus de Force Mentale Rounds/heures)",
+        "desc": "Vents de tempête pendant Bonus de Force Mentale Rounds : torches et feux s’éteignent, une cible Enflammée perd 1 État Enflammé au début de chaque Round dans la zone, les petits objets non tenus s’envolent ; Test d’Endurance Intermédiaire (+0 DR) ou la cible est projetée de 1d10 mètres en arrière et gagne À terre. Variante : un vent doux dans la direction voulue pendant Bonus de Force Mentale heures, sans danger, qui dégage fumée, brouillard ou gaz et pousse un navire à sa vitesse maximale."
+      },
+      {
+        "nom": "Récit du métal",
+        "type": "Chamon - Jaune - Domaine du Métal",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Un objet métallique vous conte son histoire : où et quand il a été forgé, brisé, refondu ou modifié, et l’usage qui en a été fait dans la dernière journée, du point de vue de l’objet."
+      },
+      {
+        "nom": "Rigueur de l’acier",
+        "type": "Chamon - Jaune - Domaine du Métal",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Un objet qui n’est pas en métal en acquiert les propriétés (aspect inchangé) : une épée de bois coupe comme l’acier, un tissu protège comme la maille, un cuir ou un bois comme la plate. Il gagne les Qualités et Défauts d’un objet métallique de ce type ; vous choisissez le métal. À la fin : 1d10 — 2-3, objet dégradé (détruit s’il est de nouveau ciblé) ; 1, il tombe en pièces ; 4-10, aucun effet. Sans effet sur un objet déjà enchanté."
+      },
+      {
+        "nom": "Sens du métal",
+        "type": "Chamon - Jaune - Domaine du Métal",
+        "cn": 1,
+        "portee": "Force Mentale mètres",
+        "cible": "Vous",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Vous percevez tout métal en quantité notable à portée : nature, forme grossière et position, à travers la pierre et le bois mais pas à travers un métal massif. Aucun Test pour détecter ; Test de Perception Intermédiaire (+0 DR) pour les détails (alliage exact, nombre de pièces d’une bourse)."
+      },
+      {
+        "nom": "Fermentation",
+        "type": "Ghyran - Jade - Domaine de la Vie",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Vous accélérez les processus naturels d’un objet : alcools, fromages, viandes séchées et autres produits qui mûrissent atteignent aussitôt leur meilleur point (une cuve de grain devient une bière honnête, un caillé le fromage de votre choix). Un Test de Commerce adapté, lancé en même temps, donne une version de qualité supérieure."
+      },
+      {
+        "nom": "Chambre forte de bois",
+        "type": "Ghyran - Jade - Domaine de la Vie",
+        "cn": 4,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "L’objet visé (1 Enc au plus, +1 Enc par DR supplémentaire) disparaît dans un royaume lié aux arbres. Un second lancement le récupère depuis n’importe quel arbre de la même espèce dans le Vieux Monde, sans DR de plus. Une créature vivante est perdue pour toujours. Un objet déposé par un autre mage ne se récupère généralement pas."
+      },
+      {
+        "nom": "Le récit des traces",
+        "type": "Ghyran - Jade - Domaine de la Vie",
+        "cn": 3,
+        "portee": "Vous",
+        "cible": "1",
+        "duree": "Spécial (voir texte)",
+        "desc": "Vous faites aussitôt un Test de Pistage avec +2 DR ; en cas de réussite, vous repérez les traces de toute créature passée à moins de Bonus de Force Mentale mètres. Le sort dure tant que vous suivez une piste, qui luit d’une faible lueur verte : +2 DR aux Tests de Pistage pour la suivre, même à travers un cours d’eau ou de la roche nue. Lancé seulement en milieu rural naturel ; il prend fin quand vous trouvez la proie ou que la piste croise une route ou entre dans un lieu bâti."
+      },
+      {
+        "nom": "Éclat purificateur",
+        "type": "Hysh - Blanc - Domaine de la Lumière",
+        "cn": 3,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Un objet que vous tenez brille puis retrouve un état parfait : saleté et rouille disparaissent, lames émoussées affûtées, tissu déchiré réparé, même si l’objet était brisé en morceaux, pourvu que toutes les pièces soient là. Sur une créature vivante : elle et ses vêtements profitent d’une toilette rapide, mais elle subit 1 Blessure par point de Corruption."
+      },
+      {
+        "nom": "Dégoût",
+        "type": "Hysh - Blanc - Domaine de la Lumière",
+        "cn": 5,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Un objet devient répugnant, sans autre propriété, pour les créatures du Chaos et leurs serviteurs : Daemonic, Undead ou toute personne ayant 3 points de Corruption ou plus. Pour cacher sa réaction, il faut un Test de Calme opposé à l’Intuition de l’observateur, sans quoi le dégoût se voit."
+      },
+      {
+        "nom": "Éclairer",
+        "type": "Hysh - Blanc - Domaine de la Lumière",
+        "cn": 3,
+        "portee": "Force Mentale mètres",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Une source de lumière brille bien plus fort sans chaleur ni risque d’incendie : une bougie éclaire comme un feu de camp, un feu de camp comme le soleil de midi. Dans un lieu sombre, qui regarde la source quand elle s’avive réussit un Test d’Initiative Intermédiaire (+0 DR) pour fermer les yeux, ou gagne 1 État Aveuglé (sauf Magie des Arcanes (Lumière)), seulement le Round où la source s’illumine."
+      },
+      {
+        "nom": "Voile d’activité",
+        "type": "Uglu - Gris - Domaine de l'Ombre",
+        "cn": 6,
+        "portee": "Vous",
+        "cible": "Vous",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Un manteau d’ombres donne aux observateurs une image fausse de vos actes : chaque Round, vous décrivez au MJ votre action réelle et l’action que vous semblez faire (lire un livre pendant que vous le rangez dans votre sac). Les sons que vous faites ne sont pas masqués et l’illusion n’en crée aucun."
+      },
+      {
+        "nom": "Ombres de splendeur",
+        "type": "Uglu - Gris - Domaine de l'Ombre",
+        "cn": 4,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Un objet jusqu’à 70 Enc paraît très précieux — jusqu’à 5 fois la valeur du Guide du consommateur (WFRP p. 288), au choix du lanceur — ou sans aucune valeur (usé, brisé, faux évident), sans changer sa fonction. Toute personne qui interagit avec vous à son sujet fait un Test d’Intuition Intermédiaire (+0 DR) pour sentir que quelque chose d’anormal se passe (automatique si vous l’attaquez). Avec Seconde Vue : Test d’Intuition à −2 DR pour reconnaître l’enchantement."
+      },
+      {
+        "nom": "Linceul de ténèbres",
+        "type": "Uglu - Gris - Domaine de l'Ombre",
+        "cn": 5,
+        "portee": "Force Mentale mètres",
+        "cible": "ZdE Bonus de Force Mentale mètres",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Vous épaississez les ombres : la zone plonge dans une obscurité totale où l’on ne voit rien, et les créatures à l’intérieur gagnent 3 États Aveuglé tant qu’elles n’en sortent pas."
+      },
+      {
+        "nom": "Mauvaise Volonté",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Vous",
+        "cible": "ZdE Bonus de Sociabilité mètres",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Vous installez une atmosphère de méfiance, d’agressivité et de haine : tous les Tests de Sociabilité dans la zone subissent −1 DR et tout Préjugé devient Haine. Vous pouvez vous exclure de l’effet. Une bagarre est probable et des esprits malveillants alentour peuvent être attirés."
+      },
+      {
+        "nom": "Rebouteux",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "En remettant l’os en place, vous raccourcissez de 1d10 jours la guérison d’un Os brisé (WFRP p. 179), plus 1d10 jours par +DR de surpuissance, jusqu’à un minimum d’un jour. Un même os n’en profite qu’une fois, et le soin doit avoir lieu dans la semaine suivant la blessure."
+      },
+      {
+        "nom": "Table rase",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "La cible doit être immergée dans de l’eau courante ou aspergée d’eau de source. Le sort se résout comme une Dissipation (WFRP p. 237) obtenant en un seul Round tous les DR requis. Il ne retire pas les effets d’un objet porté ou possédé, ni les États négatifs d’origine magique mais non magiques en eux-mêmes (Enflammé, par exemple). Pour une malédiction puissante, il révèle les épreuves nécessaires pour la lever."
+      },
+      {
+        "nom": "Fertilisation",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Vous garantissez à un champ une récolte au moins moyenne la saison suivante, quels que soient le temps, les nuisibles ou la terre. Le paiement traditionnel est un vingtième du rendement."
+      },
+      {
+        "nom": "Quête de l’attache",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Un instrument de radiesthésie (baguettes, pendule) est attuné à l’essence d’un esprit que vous pouvez nommer. Quiconque l’utilise suit la trace de ce qui attache l’esprit au monde (son fetter) par un Test de Navigation étendu à −1 DR, une heure par Test, entre 5 et 15 DR cumulés selon l’éloignement et la dissimulation. Un fantôme qui défend son attache reçoit le Trait Regenerate (décision du MJ)."
+      },
+      {
+        "nom": "Fléau des esprits",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Une huile aux herbes devient repoussante pour les esprits : sur l’entrée d’un logis, tout esprit doit réussir un Test de Force Mentale à −2 DR pour entrer. Sur une arme, elle compte comme magique contre les esprits, fantômes et morts-vivants qui ne souffrent que de cela ; si l’arme était déjà magique ou la cible vulnérable, elle gagne la Qualité Damaging. Le sort prend fin si l’arme blesse une créature vivante."
+      },
+      {
+        "nom": "Feu de bivouac",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Vous allumez, avec du petit bois, un feu que les moyens normaux ne peuvent éteindre tant qu’il a du combustible. Il donne +2 DR aux Tests d’Endurance contre le froid ; la nourriture cuite dessus ne brûle jamais et même un aliment rance ou empoisonné devient sain, sans devenir appétissant."
+      },
+      {
+        "nom": "Onirion",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Une poudre d’herbes et de fiente de chouette, jetée dans une boisson, influence le prochain sommeil de qui la boit avant la fin du sort : rêves agréables, cauchemar ou message précis. Chaque +DR permet de traiter une boisson de plus. Un cauchemar peut valoir 1 État Exténué le lendemain ; un seul rêve est infligé, au premier sommeil suivant."
+      },
+      {
+        "nom": "Cœur vaillant",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Lancé sur une bouteille d’alcool fort (10 gorgées au plus) : chaque buveur réussit automatiquement le premier Test de Peur qu’il doit faire pendant la durée. Une fois l’effet utilisé, il ne peut plus en profiter avant l’aube suivante."
+      },
+      {
+        "nom": "Bouillon de veille",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Un bol de bouillon chaud, bu aussitôt en entier, chasse le sommeil : le buveur ignore tous les États Exténué dus à l’effort ou à l’exposition (pas ceux d’origine magique) pendant la durée. À la fin du sort, ils reviennent et restent jusqu’à un vrai repos."
+      },
+      {
+        "nom": "Bijou de malheur",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Contact",
+        "cible": "1 bijou",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "Un bijou imprégné de malveillance porte malheur à qui le porte de plein gré : −1 DR aux Tests de Jeu, −1 DR aux Tests pour résister à toute magie nuisible, et +20 aux jets de gravité de tous ses Coups Critiques. La Seconde Vue ne révèle rien sauf quand l’effet joue ; Détecter un artefact le repère."
+      },
+      {
+        "nom": "Pacte des dieux",
+        "type": "Domaine de la Magie naturelle",
+        "cn": 0,
+        "portee": "Vous",
+        "cible": "Vous",
+        "duree": "Instantané",
+        "desc": "Vous invoquez, en un lieu de résonance adéquat, un esprit de la Haie lié par d’anciens pactes, en lui désignant la tâche voulue. S’il accepte, il l’accomplit mais exige une contrepartie (chanson, libation, ou bien plus pour une grande tâche) fixée par le MJ. Le livre détaille Morock the Bonetaker, Brück Who Babbles et The Shrike of Unterdell (p. 124), sans profil de jeu."
+      },
+      {
+        "nom": "Bannissement de Böl",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 8,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "La cible, une entité Daemonic ou Undead, perd tout intérêt pour vous si sa Force Mentale est inférieure à la vôtre ; elle se tourne vers la cible qu’elle aurait attaquée en votre absence. Sinon, Test de Calme opposé : vous devez le gagner. Quand sa nouvelle cible est morte, elle revient vers vous ; relancez le sort pour la détourner. Avec un souvenir d’une personne (mèche de cheveux, fiole de sang), vous désignez la cible."
+      },
+      {
+        "nom": "Pierre brise-os",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 6,
+        "portee": "Bonus de Force Mentale mètres",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Une goutte de votre sang sur une pierre de ruine la fait briller de rouge. Elle se lance comme un Caillou ou sert d’arme improvisée ; si elle inflige au moins 1 Blessure, la cible réussit un Test d’Endurance à −1 DR ou subit un Os brisé (Mineur) à cette localisation (WFRP p. 179), sans Coup Critique. L’effet cesse après un os brisé ou à la fin du sort."
+      },
+      {
+        "nom": "Coagulation",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 4,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale minutes",
+        "desc": "Vous ralentissez le sang de la victime : elle perd 1 + DR États Hémorragique (ce sort ne peut pas en infliger). Pour chaque État retiré, vous pouvez infliger 1 État Exténué ; dans ce cas, la cible fait un Test d’Endurance Intermédiaire (+0 DR) ou gagne 1 État Inconscient."
+      },
+      {
+        "nom": "Malédiction de la langue perfide",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 6,
+        "portee": "Force Mentale mètres",
+        "cible": "1",
+        "duree": "Instantané",
+        "desc": "Avec une langue séchée de cervidé, vous volez les prochains mots de la cible : elle fait un Test de Calme à −2 DR et, en cas d’échec, vous choisissez ce qu’elle dira — une phrase, avec sa voix et son ton. Vous ne pouvez pas la forcer à parler, ni la faire croire ou se dédire ; elle sait ce qu’elle a dit après coup."
+      },
+      {
+        "nom": "Voleur de destin",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 9,
+        "portee": "Bonus de Force Mentale mètres",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "La cible fait un Test d’Endurance à −2 DR. Réussite : elle perd 1 Point de Chance, sans autre effet. Échec : elle perd 1 Point de Chance et ne peut en regagner aucun pendant la durée."
+      },
+      {
+        "nom": "Pierre d’aimant",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 6,
+        "portee": "Contact",
+        "cible": "Spécial",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "Vous trempez une pierre d’aimant (ou un clou rouillé, un fer à cheval tordu) dans du sang frais de la victime — moins d’un jour, même celui laissé sur une lame qui a infligé 1 Blessure. La pierre, cible du sort (Résistance (Magie) n’a donc aucun effet), désigne la direction de la victime tant qu’elle vit, sans indiquer la distance."
+      },
+      {
+        "nom": "Abîme miroir",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 16,
+        "portee": "Contact",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "Une surface réfléchissante (miroir, eau calme, métal poli) d’au plus Bonus de Force Mentale mètres devient un passage vers un vide silencieux. Qui le franchit est piégé : chaque jour, Test d’Endurance Intermédiaire (+0 DR) ou disparition définitive. Un piégé vivant peut tenter un Test de Calme Intermédiaire (+0 DR) pour apparaître dans un reflet proche. Un second lancement libère les prisonniers ; dissiper le sort ne fait que fermer un portail ouvert."
+      },
+      {
+        "nom": "Malédiction du paria",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 6,
+        "portee": "Bonus de Force Mentale mètres",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale jours",
+        "desc": "La cible fait un Test de Force Mentale Intermédiaire (+0 DR) ; en cas d’échec, tous ceux qui la croisent, même ses proches (qui peuvent l’ignorer s’ils soupçonnent la sorcellerie), éprouvent malaise et suspicion : −2 DR aux Tests de Sociabilité pour interagir avec elle. L’essence de Dhar restante est la même que celle de la sorcière et se remarque à la Seconde Vue."
+      },
+      {
+        "nom": "Lien du pacte",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 5,
+        "portee": "Vous",
+        "cible": "Vous",
+        "duree": "Jusqu'à la mort ou l'accomplissement",
+        "desc": "Vous prononcez les termes d’un accord en vous entaillant la main avec une lame préparée ; une autre créature consentante entaille la sienne et vous saisit la main. Chaque sujet doit respecter la lettre des termes (le MJ tranche) ; avant l’infraction, un seul avertissement douloureux. Si le pacte est rompu : fragilité jusqu’à réparation — toute perte de Blessures donne 1 État Hémorragique, tout Exténué gagné compte double, +40 aux jets de gravité des Coups Critiques. Non dissipable (WFRP p. 237), mais levé par ce qui brise les malédictions ; le lanceur sait s’il est levé."
+      },
+      {
+        "nom": "Bocal de douleur",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 7,
+        "portee": "Bonus de Force Mentale mètres",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale Rounds",
+        "desc": "La cible fait un Test de Calme à −2 DR ; en cas d’échec, tirez une localisation et un Coup Critique comme s’il avait eu lieu, sans Blessure ni État Hémorragique réels. Pendant la durée, elle subit tous les autres effets (membre inutilisable, Sonné, À terre, se croire morte) ; rien n’est visible des observateurs. À la fin, tout cesse ; le MJ peut ajouter 1 État Sonné."
+      },
+      {
+        "nom": "Sentier égaré",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 13,
+        "portee": "Vous",
+        "cible": "1",
+        "duree": "Bonus de Force Mentale heures",
+        "desc": "Vous parcourez un chemin en mâchant un mélange d’herbes et d’abats : pour la durée, quiconque l’emprunte, même sans vous suivre, s’y perd — le chemin semble se tordre, s’effacer, puis revenir sur lui-même. En ville, seuls ceux qui suivent exactement le tracé sont affectés. Ceux qui sentent les Vents le devinent et peuvent dissiper le sort."
+      },
+      {
+        "nom": "Invocation innommée",
+        "type": "Domaine de la Sorcellerie",
+        "cn": 10,
+        "portee": "Bonus de Force Mentale mètres",
+        "cible": "Spécial",
+        "duree": "Spécial",
+        "desc": "Un cercle d’au plus Bonus de Force Mentale mètres de large invite une entité que vous comprenez à peine ; vous ne contrôlez ni elle ni sa conduite. Test de Calme Intermédiaire (+0 DR), puis 1d10 modifié par les DR obtenus : ≤ −5, un membre d’un grand démon vous entraîne (Hostile ; don : chair, sang et âme) ; −4 à 0, démon mineur ou esprit puissant (Hostile ; 1d10 sacrifices) ; +0 à +4, idem (Neutre ; 1 sacrifice) ; +5 à +9, idem (Favorable ; promesse de sacrifice ou service) ; ≥ +10, grand démon (Neutre si ses exigences sont satisfaites, sinon Hostile ; grand service futur et votre essence à la mort). Le sort dure tant que l’entité reste dans le cercle ; si elle en sort, Bonus de Force Mentale de l’entité Rounds (minimum 1)."
       }
     ],
     "miracles": [
@@ -27351,16 +27792,16 @@
         "effet": "Vous êtes empli de l'indignation vertueuse de Myrmidia. Tant que ce miracle est actif, vous devez charger et attaquer l'ennemi impénitent le plus proche. Vous pouvez relancer tous vos jets de compétence de Mêlée tant que le miracle est actif."
       }
     ],
-    "catalogVersion": "sha256:5f4c42d4d2f209201f33f3c75d037c11ebece7011b776bc0fb483b43c6349485",
+    "catalogVersion": "sha256:6c14f38b41e2ba1fa131c054c3d9a80972650ca5aa4a55d6a759c27d86d854c9",
     "fetchedAt": "2026-10-31",
     "sources": {
       "spells": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Magie",
       "miracles": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Miracles"
     },
     "sourceNormalization": {
-      "publicCsvSha256": "a48090cf24032036ef91bb52637d347256f7c6e4787bd04ebdc3da3fa0741006",
+      "publicCsvSha256": "016b7c2c112f0eaa1b998087c09c606fa7c3dc9f9f3e8720e56a4038eef1c492",
       "status": "local-v5-mirror",
-      "date": "2026-10-31",
+      "date": "2026-12-17",
       "miraclesCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73"
     }
   },
@@ -27403,7 +27844,7 @@
     {
       "worksheet": "Magie",
       "url": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&headers=1&sheet=Magie",
-      "sha256": "a48090cf24032036ef91bb52637d347256f7c6e4787bd04ebdc3da3fa0741006",
+      "sha256": "016b7c2c112f0eaa1b998087c09c606fa7c3dc9f9f3e8720e56a4038eef1c492",
       "fetchedAt": "2026-10-31",
       "status": "local-v5-mirror"
     },

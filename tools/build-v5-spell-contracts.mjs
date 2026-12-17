@@ -2530,7 +2530,7 @@ for (const t of TRADITION_SPELLS) {
     canonicalName: t.canonicalName,
     page: t.page,
     domain: t.domain,
-    wind: null,
+    wind: t.wind ?? null,
     type: t.type,
     cn: t.cn,
     range: t.range,
