@@ -37,9 +37,9 @@ describe('Reikland — Qualités eonir (p. 15) : feuille et catalogue', () => {
     assert.match(word.effect, /Ward/);
     assert.match(word.source, /Reikland Miscellanea p\.15/);
   });
-  test('le moteur n\'affiche pas ces Qualités comme « automatisées par contrat » : leur effet passe par les moteurs de nature et de protection', () => {
+  test('Spiderborn et Warded sont dans le catalogue ; Arachnéenne est automatisée (reikland-automatismes), Protégée passe par le moteur de protection', () => {
     for (const id of ['arachneenne', 'protegee']) assert.ok(getReferenceCatalogue().keywords.some(w => w.id === id), id);
-    assert.ok(['manual', 'covered'].includes(keywordMechanicalStatus('arachneenne').status));
+    assert.equal(keywordMechanicalStatus('arachneenne').status, 'covered');
   });
 });
 

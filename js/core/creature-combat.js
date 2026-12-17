@@ -199,6 +199,10 @@ export function planNaturalAttack(participant, key, options = {}) {
   return { ...plan, receipt: receiptOf(plan) };
 }
 
+const stateKey = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+/** État proposé à la cible par un effet d'un plan naturel (Toile : l'Enchevêtré porte la Force du Trait). Partagé avec l'Arachnéenne (Reikland). */
+export const naturalEffectState = (resolutionId, key, effect) => ({ id: `${resolutionId}:natural:${key}:${stateKey(effect.state)}`, key: stateKey(effect.state), name: effect.state, level: 1, source: { kind: 'creature', trait: key, ...(Number.isInteger(effect.strength) ? { strength: effect.strength } : {}) } });
+
 /** Plan d'une arme naturelle V4 : dégâts imprimés, attaque ordinaire du profil. */
 export function planV4NaturalWeapon(participant) {
   const owned = traitsOf(participant).find(trait => trait.key === 'v4-weapon');

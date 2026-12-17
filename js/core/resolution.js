@@ -37,6 +37,8 @@ import { applyPrayerSLCaps,getPrayerSLModifiers } from './v5-divine-prayer-caps.
 import { previewCombatFailure } from './v5-combat-fumbles.js';
 import { previewGrappleInitiation, applyGrappleInitiation, previewGrappleAction, applyGrappleAction } from './v5-grappling.js';
 import { creatureSizeOf } from './creature-size.js';
+import { naturalEffectState } from './creature-combat.js';
+import { reiklandWeaponHitStates } from './reikland-weapon-effects.js';
 import { actionEntanglementLocks, advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands, V5_GENERIC_PROJECTILES } from './v5-weapon-qualities.js';
 import { consumeV5WeaponShot, initialV5ReloadState } from './v5-reloading.js';
 import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
@@ -1269,8 +1271,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     for (const effect of naturalPlan.effects) {
       if (!effect.state || !hit || !attackType(action.type) || !target || replacement) continue;
       const applies = effect.trigger === 'touche' || effect.trigger === 'cible perdante' || (effect.trigger === 'dégâts' && dealt) || (effect.trigger === 'cible plus petite blessée' && dealt && smaller);
-      if (applies) naturalHitStates.push({ id: `${normalized.resolutionId}:natural:${naturalPlan.key}:${foldKey(effect.state)}`, key: foldKey(effect.state), name: effect.state, level: 1, source: { kind: 'creature', trait: naturalPlan.key, ...(Number.isInteger(effect.strength) ? { strength: effect.strength } : {}) } });
+      if (applies) naturalHitStates.push(naturalEffectState(normalized.resolutionId, naturalPlan.key, effect));
     }
+  }
+  // Reikland Miscellanea (L31) : Encensoir (+DR Enflammé) et Arachnéenne X (Web X) à la touche ; sans doublon avec la Toile naturelle choisie.
+  if (hit && attackType(action.type) && target && !replacement) {
+    for (const state of reiklandWeaponHitStates({ qualities: action.qualities, resolutionId: normalized.resolutionId, authorId: actor?.id, dr: opposed ? opposed.netSl : sl }))
+      if (!naturalHitStates.some(row => row.id === state.id)) naturalHitStates.push(state);
   }
   const supplementalItemId=action?.extensions?.fiche?.equipmentId;
   const selectedSupplementalAmmo=actor?.equipment?.find(item=>item.id===normalized.ammunitionId&&item.kind==='ammunition');

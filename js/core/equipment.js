@@ -8,7 +8,7 @@ import spellContracts from '../data/v5-spell-contracts.json' with {type:'json'};
 import { getReferenceCatalogue, resolveKeyword } from './reference-catalog.js';
 import { conditionalArmour, natureTagLabel } from './v5-magic-combat.js';
 import { normalizeDamageFields } from './damage.js';
-import { qualitiesMakeMagical } from './eonir-qualities.js';
+import { qualitiesMakeMagical, SPIDERBORN_ID } from './eonir-qualities.js';
 export { eonirQualityGrants } from './eonir-qualities.js';
 import { applyV5SportSwordQuality, canUseV5PowderAmmunition } from './v5-weapon-qualities.js';
 export { HIT_LOCATIONS, armourProtection, equipmentFormula, armourLayer, validateEquipmentItem };
@@ -230,7 +230,12 @@ const characteristicScore = (actor, code) => {
  return null;
 };
 const addQuality = (qualities, id, parameter='') => qualities.some(word=>word.id===id)?qualities:[...qualities,{id,parameter}];
-const stripBeneficialQualities = qualities => qualities.filter(word => ['magique','magical'].includes(String(word.id).toLowerCase()) || word.talentOrigins?.length || keywordType(word.id) !== 'Atout d’arme' && keywordType(word.id) !== 'Atout d\'arme');
+const isMagicalWord = word => ['magique','magical'].includes(String(word.id).toLowerCase());
+// Arachnéenne (Reikland p. 15) « compte comme Magique » par nature : un porteur non formé garde ce caractère (comme Magique) mais perd le Web, qui est un Atout.
+export const stripBeneficialQualities = qualities => {
+ const kept=qualities.filter(word => isMagicalWord(word) || word.talentOrigins?.length || keywordType(word.id) !== 'Atout d’arme' && keywordType(word.id) !== 'Atout d\'arme');
+ return qualities.some(word=>word.id===SPIDERBORN_ID)&&!kept.some(isMagicalWord)?[...kept,{id:'magique',parameter:''}]:kept;
+};
 
 /**
  * Apply weapon-group rules to an action copy. Unknown training facts are returned as

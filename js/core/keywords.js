@@ -22,7 +22,9 @@ const RESOLUTION_QUALITY_COVERAGE=Object.freeze({
  taille:Object.freeze({engine:'v5-armor-wear',evidence:'tests/unit/combat/qualites-darmes.test.js: F2-D Store — Taille peut frapper le bouclier choisi et persiste sa dégradation'}),
  parade:Object.freeze({engine:'v5-parry',evidence:'tests/unit/combat/qualites-darmes.test.js: F2-D pure proposal — Parade handles off-hand defense and second attack separately'}),
  'a-repetition':Object.freeze({engine:'v5-repeater-magazine',evidence:'F-L06-1057 covered; durable reload state consumes shots in resolution'}),
- recharge:Object.freeze({engine:'v5-reload-progress',evidence:'F-L06-1064 covered; Store persists reload progress and restores the magazine'})
+ recharge:Object.freeze({engine:'v5-reload-progress',evidence:'F-L06-1064 covered; Store persists reload progress and restores the magazine'}),
+ encensoir:Object.freeze({engine:'reikland-censer-ablaze',evidence:'tests/unit/combat/reikland-automatismes.test.js: Encensoir — a hit with 3 DR gives the target 3 Enflammé, none with 0 DR'}),
+ arachneenne:Object.freeze({engine:'reikland-spiderborn-web',evidence:'tests/unit/combat/reikland-automatismes.test.js: Arachnéenne (60) — a hit entangles like Web (60); Magique kept by qualitiesMakeMagical'})
 });
 export function keywordMechanicalStatus(value){
  const raw=typeof value==='string'?value:value?.id;const id=ENGINES[raw]?.aliasOf??resolveKeyword(raw)?.id??raw;

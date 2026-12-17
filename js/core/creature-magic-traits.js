@@ -106,7 +106,9 @@ export function nullCasterRestriction(participant, action = 'cast') {
 
 /** Message de refus quand des cibles Null sont visées par un sort ; `null` sans cible Null. */
 export function nullTargetRestriction(targets) {
-  const hit = (Array.isArray(targets) ? targets : []).filter(target => target && hasNullTrait(target));
+  // Une cible passée seule (objet) vaut [objet], comme pour `validateSpellTargets`.
+  const list = Array.isArray(targets) ? targets : targets ? [targets] : [];
+  const hit = list.filter(target => target && hasNullTrait(target));
   if (!hit.length) return null;
   const names = hit.map(target => target.name || target.id).join(', ');
   return `Trait Null : ${names} ne peut être la cible d'aucun sort ; retirer ${hit.length > 1 ? 'ces cibles' : 'cette cible'} (Reikland Miscellanea p. 20).`;

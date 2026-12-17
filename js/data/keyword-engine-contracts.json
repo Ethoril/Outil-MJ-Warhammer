@@ -145,6 +145,18 @@
       "effect": "Quand l'arme sert à s'opposer à une attaque, elle confère X PA à toutes les localisations. Avec X ≥ 2, elle peut aussi s'opposer aux projectiles tirés dans sa ligne de vue.",
       "edition": "V4",
       "source": "Livre de base FR (V4) p.298"
+    },
+    {
+      "id": "encensoir",
+      "effect": "Une cible touchée par l'arme gagne +DR états Enflammé.",
+      "edition": "V4 supplément",
+      "source": "Reikland Miscellanea p.33"
+    },
+    {
+      "id": "arachneenne",
+      "effect": "Les attaques de cette arme comptent comme ayant le Trait de créature Web (X) et comme Magiques : elles peuvent blesser les créatures que seules les attaques magiques blessent. X est le Rating du Trait, de 40 à 80.",
+      "edition": "V4 supplément",
+      "source": "Reikland Miscellanea p.15"
     }
   ]
 }

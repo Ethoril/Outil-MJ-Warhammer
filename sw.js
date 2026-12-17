@@ -330,6 +330,7 @@ const ASSETS_TO_CACHE = [
   './js/core/quality-normalization.js',
   './js/core/commands.js',
   './js/core/history.js',
+  './js/core/reikland-weapon-effects.js',
   './js/core/reminders.js',
   './js/core/resolution.js',
   './js/core/resolution/describe.js',
