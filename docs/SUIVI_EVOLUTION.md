@@ -10,6 +10,16 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.9.0 — Reikland Miscellanea (L31) (en préparation, non publiée)
+
+Livre ajouté au corpus le 17/12/2026 (V4, page = folio imprimé). Inventaire, plan et décisions du MJ : `docs/reikland/`. Lots faits par le compte Team, contre-vérifiés par Claude (code puis fidélité au livre).
+
+- **49 sorts** (12 Hedgecraft, 12 Sorcellerie, 25 des huit Vents) : feuille Aides de jeu, miroir, Bibliothèque, sélecteur des PNJ (recherche par nom français ou anglais, par ex. « Cuisson éclair » ou « Flashcook ») et moteur ; les fiches les proposent après rafraîchissement de leur catalogue. Règles de Domaine V4 non reprises ; Allié de Wyssan : Peur (1) au lieu du « Fear (10) » imprimé (coquille).
+- **Trait Nul** (p. 20) : la créature ne lance aucun sort et ne peut être ciblée (refus automatique) ; NI doublé ou porté à 4 à 30 ft, version atténuée et Endeavour *The Null Hypothesis* en rappel.
+- **Objets** : Qualités eonir Arachnéenne X (Spiderborn : arme Magique, Web (X) appliqué à la touche) et Protégée X (Warded : Protection X+ au porteur de l'armure), Fléau-encensoir (Censer-Flail, p. 33 : autant d'Enflammé que de DR à la touche). Skitter (drogue) laissé de côté.
+- **Bestiaire** : 10 créatures et profils types (Garde marin de Lothern, Momie des tourbières, Nuée de corbeaux, Cultistes du Pégase bondissant, Grumbles l'ours, Disque de Tzeentch, Laîche-sang, Cavalier de l'orage, Cheval squelettique, Bande du Masque), sans PNJ nommé ; règles spéciales en note.
+- **Haute Magie** : les 8 sorts Slann portent « Domaine de Haute Magie » comme les autres sorts de Haute Magie (coût en XP des fiches cohérent).
+
 ## 4.8.0 — Vague 1 : L’Ombre, Cthulhu, Imperium, sauvegardes (publiée le 17/12/2026)
 
 Préparée par Codex (GPT) sur la base 4.7.1 (109 fichiers, branche locale `codex/mj-vague1-20261213`), analysée par le compte Team et contre-vérifiée par Claude le 17/12 : suite complète verte, 58 comparaisons aux livres de L’Ombre comprises ; rapport `tmp/reprise-team/analyse-codex/rapport.md`. Décisions du MJ du 17/12 : un PJ reste un PJ dans Imperium et L’Ombre ; risque du retour à la 4.7.1 accepté (perte de `ascendanceSortId` et `modeleId` dans L’Ombre).
