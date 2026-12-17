@@ -1,0 +1,1657 @@
+{
+  "schemaVersion": 1,
+  "livre": {
+    "id": "L31",
+    "titre": "Reikland Miscellanea",
+    "edition": "V4 (WFRP 4e, © Games Workshop 2023, Cubicle 7, mis à jour le 29/09/2023)",
+    "preuveEdition": "Crédits imprimés p. 2",
+    "decalagePages": 0,
+    "pagesPhysiques": 143,
+    "preuveDecalage": "folio imprimé = page physique sur toutes les pages à texte (1-135, 142-143) ; contrôle visuel p. 107 et 130 ; pages 136-141 (cartes) sans texte"
+  },
+  "genereLe": "2026-12-17",
+  "comptes": {
+    "sortsDecrits": 49,
+    "nouveaux": 39,
+    "variantes": 10,
+    "doublons": 0,
+    "mecaniques": 37,
+    "narratifs": 12,
+    "avecSurpuissance": 7,
+    "parTradition": {
+      "beasts": 4,
+      "death": 3,
+      "fire": 3,
+      "heavens": 3,
+      "metal": 3,
+      "life": 3,
+      "light": 3,
+      "shadows": 3,
+      "hedgecraft": 12,
+      "witchcraft": 12
+    },
+    "sortsCitesSansDescription": 5
+  },
+  "reglesDomaine": [
+    {
+      "lore": "beasts",
+      "page": 108,
+      "texte": "Après un sort de Bêtes réussi, le lanceur peut gagner le Trait Peur (1) pendant 1d10 Rounds.",
+      "domaine": "Domaine des Bêtes"
+    },
+    {
+      "lore": "death",
+      "page": 109,
+      "texte": "Chaque cible vivante affectée peut recevoir +1 État Exténué (un seul État de cette source à la fois).",
+      "domaine": "Domaine de la Mort"
+    },
+    {
+      "lore": "fire",
+      "page": 110,
+      "texte": "Chaque cible reçoit +1 État Enflammé, sauf si elle a le Talent Arcane Magic (Fire) ; chaque Enflammé dans un rayon de Bonus de Force Mentale mètres ajoute +10 aux tests de Canalisation et d'incantation avec Aqshy.",
+      "domaine": "Domaine du Feu"
+    },
+    {
+      "lore": "heavens",
+      "page": 111,
+      "texte": "Les dégâts ignorent les PA de métal et sautent vers les autres cibles à 2 mètres (sauf Arcane Magic (Heavens)) : touche à Dégâts = Bonus de Force Mentale, traitée comme un projectile magique.",
+      "domaine": "Domaine des Cieux"
+    },
+    {
+      "lore": "metal",
+      "page": 112,
+      "texte": "Les dégâts ignorent les PA de métal et infligent en plus les PA de métal portés sur la localisation touchée.",
+      "domaine": "Domaine du Métal"
+    },
+    {
+      "lore": "life",
+      "page": 113,
+      "texte": "Une cible vivante (ni Daemonic ni Undead) perd tous ses États Exténué et Hémorragique après les autres effets ; un Undead subit Dégâts = Bonus de Force Mentale, ignorant Bonus d'Endurance et PA.",
+      "domaine": "Domaine de la Vie"
+    },
+    {
+      "lore": "light",
+      "page": 114,
+      "texte": "Chaque cible reçoit 1 État Aveuglé, sauf Arcane Magic (Light) ; un Daemonic ou Undead subit en plus une touche à Dégâts = Bonus d'Intelligence, ignorant Bonus d'Endurance et PA.",
+      "domaine": "Domaine de la Lumière"
+    },
+    {
+      "lore": "shadows",
+      "page": 115,
+      "texte": "Les sorts de protection donnent +20 aux tests de Discrétion ; les dégâts ignorent tous les PA non magiques.",
+      "domaine": "Domaine des Ombres"
+    },
+    {
+      "lore": "hedgecraft",
+      "page": 119,
+      "texte": "Aucun sort ne se lance sans ingrédients : 1 + DR sur un test de foin/herbes avec Lore (Herbalism), ou 5 pennies de laiton. Renvoi imprimé « page 127 » non résolu dans ce livre (p. 127 = Mirrored Abyss).",
+      "domaine": "Hedgecraft (magie des haies)"
+    },
+    {
+      "lore": "witchcraft",
+      "page": 118,
+      "texte": "Sorts souvent teintés de Dhar (magie noire mêlée qui corrompt) ; malédictions surtout. Les sorts des deux traditions « s'apprennent avec le Talent de Lore approprié » (p. 118).",
+      "domaine": "Witchcraft (sorcellerie)"
+    }
+  ],
+  "sorts": [
+    {
+      "id": "REIK-S-01",
+      "nom": "Beast Made Well",
+      "tradition": "beasts",
+      "domaine": "Domaine des Bêtes",
+      "vent": "Ghur (Ambre)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Soigne une créature au Trait Bestial de Bonus de Force Mentale + DR Blessures ; +20 aux tests de Charme animal sur la créature récemment soignée.",
+      "mecanisme": "chiffré",
+      "surpuissance": "+DR Blessures soignées",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 108,
+      "pagePhysique": 108,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-02",
+      "nom": "Cruelty’s Deserts",
+      "tradition": "beasts",
+      "domaine": "Domaine des Bêtes",
+      "vent": "Ghur (Ambre)",
+      "cn": 2,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Marque une créature Bestiale comme alliée : les autres Bestiaux l'évitent sauf attaque ; Intuition Difficile (−20) pour sentir sa protection ; qui la blesse subit −10 en Sociabilité pendant la durée et son espèce devient agressive envers lui.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 108,
+      "pagePhysique": 108,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-03",
+      "nom": "Wyssan’s Ally",
+      "tradition": "beasts",
+      "domaine": "Domaine des Bêtes",
+      "vent": "Ghur (Ambre)",
+      "cn": 4,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Donne à une créature Bestiale un Trait au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (10), Fury, Magical, Weapon (BF+2) ; un Trait de plus par +DR.",
+      "mecanisme": "chiffré",
+      "surpuissance": "+1 Trait par +DR",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Incarnation de Wyssan / Forme Sauvage de Wyssan (Bêtes) : transformation du lanceur, pas d'un tiers"
+      ],
+      "remarque": "« Fear (10) » imprimé tel quel (peut-être une coquille pour Fear (1) : à ne pas corriger sans le MJ).",
+      "pageImprimee": 108,
+      "pagePhysique": 108,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-04",
+      "nom": "Wildercall",
+      "tradition": "beasts",
+      "domaine": "Domaine des Bêtes",
+      "vent": "Ghur (Ambre)",
+      "cn": 2,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "AoE (Willpower Bonus Miles)",
+        "fr": "ZdE (Bonus de Force Mentale miles)"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Cri propre à une espèce Bestiale : appel général (« nourriture ici ») ; les bêtes qui ont une raison de venir viennent, sans contrôle ; ou ciblé sur une créature déjà visée par Maître des Bêtes.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Maître des Bêtes (Beast Master) : contrôle, non repris ici"
+      ],
+      "remarque": "",
+      "pageImprimee": 108,
+      "pagePhysique": 108,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-05",
+      "nom": "Stay Death’s Hand",
+      "tradition": "death",
+      "domaine": "Domaine de la Mort",
+      "vent": "Shyish (Améthyste)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Diffère la mort d'une cible vivante ou tout juste morte tant qu'elle ne subit plus de dégâts ; neutralise le risque de mort par Hémorragie mais pas Enflammé ; à la fin, sans soin elle meurt aussitôt.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Délivrance de la Mort (Mort ; contrat du catalogue p. 123) : effet différent (détache un esprit)"
+      ],
+      "remarque": "",
+      "pageImprimee": 109,
+      "pagePhysique": 109,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-06",
+      "nom": "Deathsight",
+      "tradition": "death",
+      "domaine": "Domaine de la Mort",
+      "vent": "Shyish (Améthyste)",
+      "cn": 2,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Seconde Vue limitée à Shyish : la cible voit les esprits des défunts ; si elle n'était pas prévenue, Calme Intermédiaire (+0) ou 1 État Brisé (difficulté accrue près d'un lieu de mort).",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 109,
+      "pagePhysique": 109,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-07",
+      "nom": "Preservation",
+      "tradition": "death",
+      "domaine": "Domaine de la Mort",
+      "vent": "Shyish (Améthyste)",
+      "cn": 5,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Protège un objet (provisions, tonneau, véhicule ou bâtiment jusqu'à un gros bateau de rivière) de la pourriture et de l'usure ; ne donne pas la Qualité Unbreakable.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Conservation (Conserve, Magie mineure ; V5 livre de base p. 240) : même idée à petite échelle (une journée de rations)"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 109,
+      "pagePhysique": 109,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-08",
+      "nom": "Comfort",
+      "tradition": "fire",
+      "domaine": "Domaine du Feu",
+      "vent": "Aqshy (Rouge)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "AoE (Willpower Bonus Yards)",
+        "fr": "ZdE (Bonus de Force Mentale mètres)"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Zone de chaleur douce : annule l'exposition au froid (WFRP p. 181) et dévie vents et intempéries ; la difficulté des tests de Survie en extérieur pour camper ne dépasse pas Facile (+20).",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Zone de Confort (Aqshy & Ghur) (supplément elfe, contrat p. 82) : protection personnelle contre le froid, effet voisin",
+        "Le nom « Comfort » figure dans le profil de Sergov Pfeiffer (bestiaire L17 p. 133) sans contrat de sort"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 110,
+      "pagePhysique": 110,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-09",
+      "nom": "Flashcook",
+      "tradition": "fire",
+      "domaine": "Domaine du Feu",
+      "vent": "Aqshy (Rouge)",
+      "cn": 2,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Cuit instantanément un plat ; sur un vivant : projectile magique +3 Dégâts et 1 État Sonné (si la cible sent la douleur) ; au bras : Endurance Intermédiaire (+0) ou lâcher ce qu'il tient.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Goût de Feu (Feu ; contrat du catalogue p. 137) : transforme un plat en nourriture épicée, autre effet"
+      ],
+      "remarque": "",
+      "pageImprimee": 110,
+      "pagePhysique": 110,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-10",
+      "nom": "Ceaseless Flame",
+      "tradition": "fire",
+      "domaine": "Domaine du Feu",
+      "vent": "Aqshy (Rouge)",
+      "cn": 2,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Une flamme de bougie jaillit d'un objet inflammable et brûle sans combustible, inextinguible (même immergée) ; peut allumer d'autres feux, naturels et éteignables.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Flamme Inextinguible (Feu ; contrat du catalogue p. 136) : même concept (feu qui ne s'éteint pas, sans consommer de combustible)"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 110,
+      "pagePhysique": 110,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-11",
+      "nom": "Birdspeech",
+      "tradition": "heavens",
+      "domaine": "Domaine des Cieux",
+      "vent": "Azyr (Bleu)",
+      "cn": 4,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Comprendre et parler avec les oiseaux ordinaires (rumeur sur Commérage Intermédiaire (+0)) ; le lanceur ne peut plus que gazouiller pendant la durée.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Langue des Bêtes (Beast Tongue ; V5 livre de base p. 246) : toutes les créatures Bestiales",
+        "Parler avec un Animal (Azyr & Ghur) (supplément elfe, contrat p. 82)"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 111,
+      "pagePhysique": 111,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-12",
+      "nom": "Weathervane",
+      "tradition": "heavens",
+      "domaine": "Domaine des Cieux",
+      "vent": "Azyr (Bleu)",
+      "cn": 2,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Connaître la météo du jour et du lendemain sur place, y compris événements notables ; chaque palier de +2 DR étend la prévision (semaine, mois, saison).",
+      "mecanisme": "narratif",
+      "surpuissance": "+2 DR : semaine ; +4 DR : mois ; +6 DR : saison",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Almanach (Vie ; contrat du catalogue p. 86) : prévisions saisonnières et météo de l'année, lancé sur une journée"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 111,
+      "pagePhysique": 111,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-13",
+      "nom": "Gale",
+      "tradition": "heavens",
+      "domaine": "Domaine des Cieux",
+      "vent": "Azyr (Bleu)",
+      "cn": 5,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "AoE (Willpower Bonus Yards)",
+        "fr": "ZdE (Bonus de Force Mentale mètres)"
+      },
+      "duree": {
+        "imprime": "Special (Willpower Bonus Rounds/Hours)",
+        "fr": "Spécial (Bonus de Force Mentale Rounds/heures)"
+      },
+      "effetFr": "Rafales : éteint torches et feux, retire 1 Enflammé par round, emporte les petits objets ; Endurance Intermédiaire (+0) ou projeté de 1d10 mètres en arrière et À terre. Variante douce (Bonus de Force Mentale heures) : vent dans la direction voulue, dissipe fumée/brouillard/gaz, pousse un navire à vitesse maximale.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Coup de vent (Gust, Magie mineure ; V5 livre de base p. 241) et Que les Quatre Vents Soufflent ! (Cieux ; contrat du catalogue p. 100) : vent mais autres effets"
+      ],
+      "remarque": "",
+      "pageImprimee": 111,
+      "pagePhysique": 111,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-14",
+      "nom": "Tale of Metal",
+      "tradition": "metal",
+      "domaine": "Domaine du Métal",
+      "vent": "Chamon (Or)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Un objet métallique raconte son histoire (forge, réparations, usage dans la dernière journée).",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 112,
+      "pagePhysique": 112,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-15",
+      "nom": "Rigor of Steel",
+      "tradition": "metal",
+      "domaine": "Domaine du Métal",
+      "vent": "Chamon (Or)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Donne à un objet non métallique les propriétés d'un métal au choix (épée de bois tranchante, tissu aussi protecteur que la maille, cuir ou bois comme la plate) avec Qualités et Défauts correspondants ; à la fin : 1d10, 2-3 objet dégradé (détruit à la 2e fois), 1 il s'effondre, 4-10 rien ; inapplicable aux objets déjà enchantés.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Armure d'étain / Écaille d'acier (Métal) : autres effets"
+      ],
+      "remarque": "",
+      "pageImprimee": 112,
+      "pagePhysique": 112,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-16",
+      "nom": "Sense Metal",
+      "tradition": "metal",
+      "domaine": "Domaine du Métal",
+      "vent": "Chamon (Or)",
+      "cn": 1,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Perçoit tout métal important à portée (nature, forme grossière, position), à travers pierre ou bois mais pas le métal massif ; détails (alliage, nombre de pièces) sur Perception Intermédiaire (+0).",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 112,
+      "pagePhysique": 112,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-17",
+      "nom": "Ferment",
+      "tradition": "life",
+      "domaine": "Domaine de la Vie",
+      "vent": "Ghyran (Jade)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Fait mûrir instantanément ce qui fermente ou s'affine (bière, fromage, viande séchée) ; un test de Commerce adapté donne un produit supérieur.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 113,
+      "pagePhysique": 113,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-18",
+      "nom": "Timbervault",
+      "tradition": "life",
+      "domaine": "Domaine de la Vie",
+      "vent": "Ghyran (Jade)",
+      "cn": 4,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "L'objet visé passe dans un royaume lié aux arbres ; un second lancement le récupère depuis tout arbre de la même espèce ; un être vivant est perdu à jamais ; les objets d'un autre mage ne se récupèrent pas en général.",
+      "mecanisme": "chiffré",
+      "surpuissance": "+1 Enc transportable par +DR",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Poches Profondes (Ombres ; contrat du catalogue p. 111) : stockage dans une dimension de poche, Encombrement 1, +1 par +2 DR"
+      ],
+      "voisinsOutil": [],
+      "remarque": "Texte de base : objet de 1 Enc ; +1 Enc par DR supplémentaire (p. 113).",
+      "pageImprimee": 113,
+      "pagePhysique": 113,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-19",
+      "nom": "Track’s Tale Told",
+      "tradition": "life",
+      "domaine": "Domaine de la Vie",
+      "vent": "Ghyran (Jade)",
+      "cn": 3,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Special (see below)",
+        "fr": "Spécial (voir texte)"
+      },
+      "effetFr": "Test de Pistage immédiat avec +2 DR : repère les traces passées dans un rayon de Bonus de Force Mentale mètres ; +2 DR aux tests suivants pour suivre la piste (eau courante, roche nue) ; seulement en milieu naturel rural ; finit quand la proie est trouvée ou la piste atteint route ou ville.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Suivi de l'Odeur (Bêtes ; Winds of Magic, contrat p. 148) : +2 DR Pistage à l'odorat"
+      ],
+      "remarque": "",
+      "pageImprimee": 113,
+      "pagePhysique": 113,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-20",
+      "nom": "Cleansing Glow",
+      "tradition": "light",
+      "domaine": "Domaine de la Lumière",
+      "vent": "Hysh (Blanc)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Remet un objet à l'état neuf (saleté, rouille, lames émoussées, tissu déchiré, même brisé si toutes les pièces sont là) ; sur un vivant : bain rapide mais 1 Blessure par point de Corruption.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Enlever la Saleté (Magie mineure elfique ; supplément elfe, contrat p. 81) : partie « nettoyage » seulement"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 114,
+      "pagePhysique": 114,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-21",
+      "nom": "Disgust",
+      "tradition": "light",
+      "domaine": "Domaine de la Lumière",
+      "vent": "Hysh (Blanc)",
+      "cn": 5,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Un objet devient répugnant pour les Daemonic, Undead et quiconque a 3 Corruption ou plus ; cacher sa réaction : Calme opposé à l'Intuition de l'observateur.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 114,
+      "pagePhysique": 114,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-22",
+      "nom": "Illuminate",
+      "tradition": "light",
+      "domaine": "Domaine de la Lumière",
+      "vent": "Hysh (Blanc)",
+      "cn": 3,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Fait briller une source de lumière bien plus fort sans chaleur (bougie → feu de camp, feu → plein jour) ; dans le noir, Initiative Intermédiaire (+0) pour fermer les yeux, sinon 1 Aveuglé (sauf Arcane Magic (Light)) le premier round.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Illuminer l'édifice (Lumière ; contrat du catalogue p. 64) : éclaire un bâtiment, autre effet"
+      ],
+      "remarque": "",
+      "pageImprimee": 114,
+      "pagePhysique": 114,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-23",
+      "nom": "Cloak Activity",
+      "tradition": "shadows",
+      "domaine": "Domaine des Ombres",
+      "vent": "Ulgu (Gris)",
+      "cn": 6,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Illusion visuelle de ses actions : les observateurs voient l'action décrite à part par le joueur (lire un livre) alors que le personnage en fait une autre ; les sons ne sont pas masqués.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 115,
+      "pagePhysique": 115,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-24",
+      "nom": "Shadows of Splendour",
+      "tradition": "shadows",
+      "domaine": "Domaine des Ombres",
+      "vent": "Ulgu (Gris)",
+      "cn": 4,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Un objet jusqu'à 70 Enc paraît précieux (jusqu'à 5 fois la valeur du Guide du consommateur WFRP p. 288) ou sans valeur ; Intuition Intermédiaire (+0) pour qui interagit avec la personne ; Seconde Vue : Intuition Difficile (−20) pour percevoir l'enchantement.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Or des fous (Métal) : apparence d'or"
+      ],
+      "remarque": "",
+      "pageImprimee": 115,
+      "pagePhysique": 115,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-25",
+      "nom": "Pall of Darkness",
+      "tradition": "shadows",
+      "domaine": "Domaine des Ombres",
+      "vent": "Ulgu (Gris)",
+      "cn": 5,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "AoE (Willpower Bonus Yards)",
+        "fr": "ZdE (Bonus de Force Mentale mètres)"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Épaissit les ombres : obscurité totale, les créatures dans la zone subissent 3 États Aveuglé tant qu'elles y restent.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 115,
+      "pagePhysique": 115,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-26",
+      "nom": "Badwill",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "AoE (Fellowship Bonus Yards)",
+        "fr": "ZdE (Bonus de Sociabilité mètres)"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Atmosphère de haine : −10 à tous les tests de Sociabilité dans la zone, Préjugé devient Haine ; le lanceur peut s'exclure ; attire des esprits malveillants.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Bonne Volonté (Goodwill, Hedgecraft ; V5 livre de base p. 255) : effet inverse (+10 aux tests de Sociabilité)"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 119,
+      "pagePhysique": 119,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-27",
+      "nom": "Bonesetter",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Réduit de 1d10 jours la guérison d'un Os brisé (WFRP p. 179), +1d10 par +DR, minimum 1 jour ; une seule fois par os, dans la semaine de la blessure.",
+      "mecanisme": "chiffré",
+      "surpuissance": "+1d10 jours par +DR",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 119,
+      "pagePhysique": 119,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-28",
+      "nom": "Cleanslate",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Cible plongée dans l'eau courante ou aspergée d'eau de source : résolu comme une Dissipation (WFRP p. 237) réussie avec tous les DR requis en un round ; sans effet sur les objets portés ni sur les États non magiques ; révèle les épreuves requises pour les grandes malédictions.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Dissipation (règle générale)"
+      ],
+      "remarque": "",
+      "pageImprimee": 119,
+      "pagePhysique": 119,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-29",
+      "nom": "Fertilise",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Garantit une récolte au moins moyenne la saison suivante ; paiement traditionnel : un vingtième du rendement.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Doigt Vert (Magie mineure elfique ; supplément elfe, contrat p. 80) : croissance des plantes, effet voisin"
+      ],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 120,
+      "pagePhysique": 120,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-30",
+      "nom": "Fetterfetch",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Instrument de radiesthésie attuné à un esprit nommé : Navigation étendue Difficile (−10), 1 h par test, de 5 à 15 DR cumulés, mène à son attache (fetter) ; un fantôme défendant son attache reçoit le Trait Regenerate (décision MJ).",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 120,
+      "pagePhysique": 120,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-31",
+      "nom": "Geistbane",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Onguent d'huile et d'herbes : un esprit doit réussir Volonté Difficile (−20) pour entrer dans un logis enduit ; sur une arme, elle compte comme magique contre esprits et morts-vivants (sinon Qualité Damaging) ; fin si elle blesse un vivant.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 121,
+      "pagePhysique": 121,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-32",
+      "nom": "Kindle",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Feu qu'on ne peut éteindre par des moyens normaux tant qu'il a du combustible ; +20 aux tests d'Endurance contre le froid ; la nourriture cuite dessus ne brûle jamais et devient saine.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Flamme Inextinguible (Feu ; contrat du catalogue p. 136)"
+      ],
+      "remarque": "",
+      "pageImprimee": 121,
+      "pagePhysique": 121,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-33",
+      "nom": "Onerion",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Poudre dans une boisson : influence le prochain rêve du buveur (agréable, cauchemar, message) ; un cauchemar peut valoir 1 État Exténué le lendemain.",
+      "mecanisme": "narratif",
+      "surpuissance": "+1 boisson traitée par +DR",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 122,
+      "pagePhysique": 122,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-34",
+      "nom": "Stout Spirit",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Bouteille d'alcool fort (10 gorgées) : chaque buveur réussit automatiquement son premier test de Peur ; une fois par aube.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 122,
+      "pagePhysique": 122,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-35",
+      "nom": "Trankraft",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Bouillon revigorant : le buveur ignore les États Exténué dus à l'effort ou à l'exposition (pas ceux de magie) ; ils reviennent à la fin jusqu'à repos correct.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "variante",
+      "equivalentsOutil": [
+        "Revigorer (Invigorate, Hedgecraft ; AOTE3/L02 p. 63) : ignore les Exténué ; l'outil applique la décision du MJ du 22/10 (retrait d'un seul niveau)"
+      ],
+      "voisinsOutil": [],
+      "remarque": "Nom imprimé « Tankraft » dans la liste d'Old Mar (p. 132), coquille.",
+      "pageImprimee": 122,
+      "pagePhysique": 122,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-36",
+      "nom": "Woecharm",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1 item of jewellery",
+        "fr": "1 bijou"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Bijou imprégné de malveillance : une fois porté volontairement, −10 aux tests de Jeu, −10 aux tests pour résister à une magie nocive, +20 aux jets de gravité de tous les Coups Critiques ; indétectable à la Seconde Vue sauf en usage ; Detect Artefact le révèle.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Malédiction de malchance (Sorcellerie ; V5 livre de base p. 257) : −1 DR aux tests"
+      ],
+      "remarque": "",
+      "pageImprimee": 123,
+      "pagePhysique": 123,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-37",
+      "nom": "Godspakt",
+      "tradition": "hedgecraft",
+      "domaine": "Hedgecraft (magie des haies)",
+      "vent": "aucun Vent ; ingrédients obligatoires",
+      "cn": 0,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Invoque un esprit de la Haie, lieu de résonance requis, pour une tâche précise ; l'esprit exige une contrepartie (pactes d'antan) ; trois esprits détaillés p. 124 : Morock the Bonetaker, Brück Who Babbles, The Shrike of Unterdell (sans profil).",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 123,
+      "pagePhysique": 123,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-38",
+      "nom": "Banishment of Böl",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 8,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Détourne l'attention d'un Daemonic ou Undead : si sa Volonté est inférieure à la vôtre, il se tourne vers une autre cible ; sinon Calme opposé ; revient quand la nouvelle cible est morte ; un souvenir (mèche, fiole de sang) désigne la cible.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Bannissement (Lumière ; V5 livre de base p. 251)"
+      ],
+      "remarque": "",
+      "pageImprimee": 125,
+      "pagePhysique": 125,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-39",
+      "nom": "Bonesnapper",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 6,
+      "portee": {
+        "imprime": "Willpower Bonus Yards",
+        "fr": "Bonus de Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Pierre d'une ruine enduite de sang, lancée ou utilisée en arme improvisée : si elle inflige au moins 1 Blessure, Endurance Difficile (−10) ou Os brisé (mineur) (WFRP p. 179), sans Coup Critique ; l'effet cesse après un os brisé.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 125,
+      "pagePhysique": 125,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-40",
+      "nom": "Congeal",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 4,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Minutes",
+        "fr": "Bonus de Force Mentale minutes"
+      },
+      "effetFr": "Retire 1 + DR États Hémorragique ; pour chacun retiré, le lanceur peut infliger 1 État Exténué ; Endurance Intermédiaire (+0) ou la cible tombe Inconsciente.",
+      "mecanisme": "chiffré",
+      "surpuissance": "1 + DR États Hémorragique retirés",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 126,
+      "pagePhysique": 126,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-41",
+      "nom": "Curse of the Treacherous Tongue",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 6,
+      "portee": {
+        "imprime": "Willpower Yards",
+        "fr": "Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Instant",
+        "fr": "Instantané"
+      },
+      "effetFr": "Calme Difficile (−20) sinon le lanceur choisit la prochaine phrase de la cible, dite avec sa voix ; sans contrainte de croire ni de se dédire.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 126,
+      "pagePhysique": 126,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-42",
+      "nom": "Fatethief",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 9,
+      "portee": {
+        "imprime": "Willpower Bonus Yards",
+        "fr": "Bonus de Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Endurance Difficile (−20) : réussite, la cible perd 1 point de Fortune (Chance dans l'outil) ; échec, elle en perd 1 et n'en regagne aucun pendant la durée.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "Nom imprimé « Fatetheif » dans la liste de Marius Childers (p. 134), coquille. « Fortune » du livre = « Chance » dans l'outil.",
+      "pageImprimee": 126,
+      "pagePhysique": 126,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-43",
+      "nom": "Lodestone",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 6,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "Special",
+        "fr": "Spécial"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Une pierre d'aimant trempée dans du sang frais (moins d'un jour) indique la direction (pas la distance) du propriétaire du sang tant qu'il vit ; la cible du sort est la pierre, Resistance (Magic) sans effet.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 126,
+      "pagePhysique": 126,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-44",
+      "nom": "Mirrored Abyss",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 16,
+      "portee": {
+        "imprime": "Touch",
+        "fr": "Contact"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Une surface réfléchissante (jusqu'à Bonus de Force Mentale mètres) devient portail vers un vide : qui le franchit est piégé, Endurance Intermédiaire (+0) par jour ou disparition définitive ; Calme Intermédiaire (+0) pour apparaître dans un reflet ; un 2e lancement libère ; dissiper ne fait que fermer le portail.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "CN le plus élevé du chapitre (16).",
+      "pageImprimee": 127,
+      "pagePhysique": 127,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-45",
+      "nom": "Outcast’s Curse",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 6,
+      "portee": {
+        "imprime": "Willpower Bonus Yards",
+        "fr": "Bonus de Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Days",
+        "fr": "Bonus de Force Mentale jours"
+      },
+      "effetFr": "Volonté Intermédiaire (+0) sinon malaise chez tous ceux qui croisent la victime : −20 aux tests de Sociabilité ; l'essence de Dhar trahit la sorcellerie à la Seconde Vue.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 127,
+      "pagePhysique": 127,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-46",
+      "nom": "Pactbind",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 5,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "duree": {
+        "imprime": "Until Death or Fulfilment",
+        "fr": "Jusqu'à la mort ou l'accomplissement"
+      },
+      "effetFr": "Pacte scellé par le sang et une lame préparée : celui qui accepte est lié à la lettre des termes (un avertissement douloureux avant l'infraction) ; si rompu : fragilité (toute perte de Blessures donne 1 Hémorragique, Exténué doublé, +40 aux jets de gravité critique) jusqu'à réparation ; non dissipable (WFRP p. 237), levé par les effets qui brisent les malédictions.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 128,
+      "pagePhysique": 128,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-47",
+      "nom": "Painjar",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 7,
+      "portee": {
+        "imprime": "Willpower Bonus Yards",
+        "fr": "Bonus de Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Rounds",
+        "fr": "Bonus de Force Mentale Rounds"
+      },
+      "effetFr": "Calme Difficile (−20) sinon la cible subit un Coup Critique fictif (localisation et table tirées) : effets ressentis pendant la durée (membre perdu inutilisable, Sonné, À terre) sans blessure ni Hémorragie réelles ; le MJ peut ajouter un Sonné après coup.",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "",
+      "pageImprimee": 129,
+      "pagePhysique": 129,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-48",
+      "nom": "Wayward Path",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 13,
+      "portee": {
+        "imprime": "You",
+        "fr": "Vous"
+      },
+      "cible": {
+        "imprime": "1",
+        "fr": "1"
+      },
+      "duree": {
+        "imprime": "Willpower Bonus Hours",
+        "fr": "Bonus de Force Mentale heures"
+      },
+      "effetFr": "Un chemin parcouru par le lanceur (herbes et abats mâchés) devient inextricable : ceux qui l'empruntent se perdent et reviennent à leur point de départ.",
+      "mecanisme": "narratif",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [
+        "Égarer (Ombres ; contrat du catalogue p. 110) : confusion d'une cible"
+      ],
+      "remarque": "",
+      "pageImprimee": 129,
+      "pagePhysique": 129,
+      "livre": "L31"
+    },
+    {
+      "id": "REIK-S-49",
+      "nom": "Nameless Summons",
+      "tradition": "witchcraft",
+      "domaine": "Witchcraft (sorcellerie)",
+      "vent": "Dhar (magie noire mêlée)",
+      "cn": 10,
+      "portee": {
+        "imprime": "Willpower Bonus Yards",
+        "fr": "Bonus de Force Mentale mètres"
+      },
+      "cible": {
+        "imprime": "Special",
+        "fr": "Spécial"
+      },
+      "duree": {
+        "imprime": "Special",
+        "fr": "Spécial"
+      },
+      "effetFr": "Invocation sans contrôle dans un cercle de Bonus de Force Mentale mètres ; Calme Intermédiaire (+0) puis 1d10 modifié par les DR de ce test, table à 5 lignes : ≤ −5 un membre d'un grand démon entraîne le lanceur (Hostile, don : chair, sang et âme) ; −4 à 0 démon mineur ou esprit puissant (Hostile, 1d10 sacrifices) ; +0 à +4 id. (Neutre, 1 sacrifice) ; +5 à +9 id. (Favorable, promesse de sacrifice ou service) ; ≥ +10 grand démon (Neutre si exigences satisfaites, sinon Hostile ; grand service futur + essence à la mort).",
+      "mecanisme": "chiffré",
+      "surpuissance": "",
+      "statutOutil": "nouveau",
+      "equivalentsOutil": [],
+      "voisinsOutil": [],
+      "remarque": "Table lue sur l'image de la p. 130 (colonne « Attitude » brouillée dans le texte extrait).",
+      "pageImprimee": 130,
+      "pagePhysique": 130,
+      "livre": "L31"
+    }
+  ],
+  "sortsCitesSansDescription": [
+    {
+      "n": "Nepenthe",
+      "page": 132,
+      "ou": "Old Mar of Diesdorf (liste Hedgecraft)",
+      "st": "doublon",
+      "ex": "Nepenthés (Hedgecraft ; V5 livre de base p. 256), déjà dans js/data/v5-spell-contracts.json ; description absente de ce livre"
+    },
+    {
+      "n": "Part the Branches",
+      "page": 132,
+      "ou": "Old Mar of Diesdorf (liste Hedgecraft)",
+      "st": "doublon",
+      "ex": "Séparer les branches (Hedgecraft ; V5 livre de base p. 256), déjà dans js/data/v5-spell-contracts.json ; description absente de ce livre"
+    },
+    {
+      "n": "Curse of Ill-Fortune",
+      "page": 134,
+      "ou": "Marius Childers (liste Witchcraft)",
+      "st": "doublon",
+      "ex": "Malédiction de malchance (Sorcellerie ; V5 livre de base p. 257), déjà dans js/data/v5-spell-contracts.json ; description absente de ce livre"
+    },
+    {
+      "n": "Magie mineure : Drop, Light, Protection from Rain (Old Mar p. 132) ; Shock, Warning (Marius p. 134)",
+      "page": "132, 134",
+      "ou": "listes de PNJ",
+      "st": "doublon",
+      "ex": "Chute, Lumière, Protection contre la pluie, Choc, Alerte : présents"
+    },
+    {
+      "n": "Arcane : Aethyric Armour, Entangle, Mundane Aura, Terrifying, Ward (Marius p. 134)",
+      "page": 134,
+      "ou": "liste de PNJ",
+      "st": "doublon",
+      "ex": "Armure aethyrique, Enchevêtrement, Aura ordinaire, Terrifiant, Protection : présents"
+    }
+  ],
+  "rituelsEtSortsDePNJ": "Aucun rituel étiqueté dans le chapitre ; aucun sort propre à un PNJ décrit. Godspakt (p. 123) et Nameless Summons (p. 130) sont les plus proches d'un rituel. Autres sorts/rituels cités hors chapitre : voir le tableau « Sorts hors chapitre » de l'inventaire."
+}
