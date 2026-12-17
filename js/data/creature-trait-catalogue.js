@@ -1,5 +1,5 @@
 // Fichier généré par node tools/build-creature-trait-catalogue.mjs : ne pas modifier à la main, régénérer par node tools/build-creature-trait-catalogue.mjs.
-// Catalogue des Traits de créature (chantier des Traits optionnels) : un Trait par nom anglais du bestiaire, plus Stubborn (L23 p. 22).
+// Catalogue des Traits de créature (chantier des Traits optionnels) : un Trait par nom anglais du bestiaire, plus Stubborn (L23 p. 22) et Null (L31 p. 20).
 // `param` : none | rating | text | size | trained | hatred (D12). `nameFrSource` : livre et page du nom français, ou « proposition ». Aucun import.
 export const CREATURE_TRAIT_CATALOGUE = Object.freeze([
   {
@@ -950,6 +950,16 @@ export const CREATURE_TRAIT_CATALOGUE = Object.freeze([
     "summaryFr": "Vision naturelle à vingt yards, et lumière utile prolongée d’autant.",
     "book": "L06",
     "page": 360,
+    "param": "none"
+  },
+  {
+    "name": "Null",
+    "nameFr": "Nul",
+    "nameFrSource": "proposition",
+    "ref": null,
+    "summaryFr": "Ne peut lancer aucun sort ni être la cible d'aucun sort (refus automatique) ; les sorts lancés à moins de 30 ft ont leur NI doublé ou porté à 4, le pire des deux (à appliquer à la main).",
+    "book": "L31",
+    "page": 20,
     "param": "none"
   },
   {

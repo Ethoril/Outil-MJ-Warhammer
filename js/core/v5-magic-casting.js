@@ -1,6 +1,7 @@
 import { castsWithStrength } from './creature-abilities.js';
 import {enforceMagicTestRestrictions} from './v5-magic-talents.js';
 import { beastFormRestriction } from './v5-magic-arbitrations.js';
+import { nullCasterRestriction } from './creature-magic-traits.js';
 import { stilledMagicRestriction } from './v5-divine-effects-zones.js';
 import { prepareMagicOptions, magicTalentRank, applyMagicAttempt, magicTurnKey, effectiveSkillScore, baseCharacteristicScore, activeMagicTalent, suffusedCastingBonus, castingTalent } from './v5-magic-talents.js';
 /**
@@ -271,7 +272,7 @@ function resolveMiscastWithMitigations(tableKey, rawRoll, modifier, options = {}
  * Pure et déterministe, SANS MUTATION D'ÉTAT.
  */
 export function previewCasting(participant, spell, options = {}) {
-  const locked = beastFormRestriction(participant, 'cast') || stilledMagicRestriction(participant, 'cast');
+  const locked = beastFormRestriction(participant, 'cast') || nullCasterRestriction(participant, 'cast') || stilledMagicRestriction(participant, 'cast');
   if (locked) return { actionType: 'casting', ready: false, error: locked, summary: locked };
   options = prepareCastingOptions(participant, spell, options);
   return previewPreparedCasting(participant, spell, options);
@@ -283,6 +284,8 @@ export function previewCasting(participant, spell, options = {}) {
  */
 export function prepareCastingOptions(participant, spell, options = {}) {
   // Apaisez les vents : aussi pour l'incantation à DR saisis, qui passe par ce seul garde-fou.
+  const nullTrait = nullCasterRestriction(participant, 'cast');
+  if (nullTrait) throw Object.assign(new Error(nullTrait), { userFacing: true });
   const stilled = stilledMagicRestriction(participant, 'cast');
   if (stilled) throw Object.assign(new Error(stilled), { userFacing: true });
   options = prepareMagicOptions(participant, 'casting', options, spell);

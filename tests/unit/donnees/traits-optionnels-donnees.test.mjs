@@ -32,9 +32,10 @@ describe('traits optionnels : catalogue des Traits', () => {
   for (const fichier of readdirSync(new URL('js/data/bestiary/', racine)).filter(nom => /^L\d+\.json$/.test(nom))) {
     for (const fiche of livre(fichier.replace('.json', '')).profiles) for (const trait of [...(fiche.traits || []), ...(fiche.optionalTraits || [])]) noms.add(trait.name);
   }
-  test('les 124 noms du bestiaire (avant D15) et Stubborn sont au catalogue', () => {
+  test('les 124 noms du bestiaire (avant D15), Stubborn et Null (L31 p. 20) sont au catalogue', () => {
     noms.add('Stubborn');
-    assert.equal(noms.size, 125);
+    noms.add('Null');
+    assert.equal(noms.size, 126);
     for (const nom of noms) assert.ok(catalogueTraitOf(nom), `Trait absent du catalogue : ${nom}`);
     assert.equal(CREATURE_TRAIT_CATALOGUE.length, noms.size);
   });

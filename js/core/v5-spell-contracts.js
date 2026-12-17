@@ -6,7 +6,7 @@ import {buildParticipantFromBestiary,summonProfileLibrary} from './bestiary-prof
 import {spellObjectChoices,ARCANE_WEAPON_PROFILES} from './equipment.js';
 import {acquiredV5Talents} from './v5-talents.js';
 import {spellAttackNature,previewMagicProtection} from './v5-magic-combat.js';
-import {magicResistanceReduction} from './creature-magic.js';
+import {magicResistanceReduction,nullCasterRestriction,nullTargetRestriction} from './creature-magic.js';
 import {getV5Fortune} from './v5-resources.js';
 import { consumeDivineLayers } from './v5-divine-effects-gear.js';
 const spellCriticalSeverityReminder = actor => {
@@ -996,6 +996,11 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
   if (languageLock?.cannotCast || languageLock?.cannotSpeak || languageLock?.blockedSkillFamilies?.includes('language')) return { ready: false, valid: false, error: 'Un effet actif empêche de parler ou d’incanter.', contract };
   const beastLocked = beastFormRestriction(actor, 'cast');
   if (beastLocked) return { ready: false, valid: false, status: 'beast-form-restriction', error: beastLocked, contract };
+  // Trait Null (Reikland Miscellanea p. 20) : ni lanceur ni cible d'aucun sort.
+  const nullCaster = nullCasterRestriction(actor, 'cast');
+  if (nullCaster) return { ready: false, valid: false, status: 'null-caster', error: nullCaster, contract };
+  const nullTarget = nullTargetRestriction(targets);
+  if (nullTarget) return { ready: false, valid: false, status: 'null-target', error: nullTarget, contract };
 
   // 1. Vérification stricte de l'empreinte source
   const sourceSpell = options.sourceSpell || (Array.isArray(actor?.spells) ? actor.spells.find(s => fold(s.nom || s.name) === fold(contract.name) || s.id === contract.id) : null);

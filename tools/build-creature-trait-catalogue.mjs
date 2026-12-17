@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Génère js/data/creature-trait-catalogue.js : catalogue des Traits de créature (chantier des Traits optionnels, lot L1).
-// Un Trait par nom anglais du bestiaire (traits et traits facultatifs de js/data/bestiary/*.json), plus « Stubborn » (L23 p. 22, D15).
+// Un Trait par nom anglais du bestiaire (traits et traits facultatifs de js/data/bestiary/*.json), plus « Stubborn » (L23 p. 22, D15) et « Null » (L31 p. 20).
 // Sources : docs/BESTIAIRE_INVENTAIRE.json (nom français, texte d'effet, livre, page) et les profils du bestiaire (nature du paramètre).
 //
 //   node tools/build-creature-trait-catalogue.mjs            écrit le module
@@ -23,15 +23,16 @@ const FR_LIVRE_DE_BASE = {
 };
 /** Noms français proposés quand l'inventaire n'en donne pas ; `nameFrSource` vaut alors « proposition ». */
 const FR_PROPOSES = {
-  'Stationary Attacker': 'Attaquant statique', Burrow: 'Fouissage', Engulf: 'Engloutissement', Disruption: 'Perturbation', Stubborn: 'Têtu'
+  'Stationary Attacker': 'Attaquant statique', Burrow: 'Fouissage', Engulf: 'Engloutissement', Disruption: 'Perturbation', Stubborn: 'Têtu', Null: 'Nul'
 };
 /** Nom français retouché : l'inventaire ajoute des mentions de travail ou un suffixe propre à un profil. */
 const FR_RETOUCHES = {
   Sprinter: 'Foulée (Sprinter)', Fearless: 'Sans peur', Afraid: 'Effrayé', Shield: 'Bouclier', Shapeshifter: 'Métamorphe',
   'Creature Weapons': 'Armes naturelles', 'Companion Trait': 'Trait de compagnon'
 };
-/** Trait absent de l'inventaire : texte d'effet rédigé pour l'outil (L23 p. 22), paraphrase courte. */
+/** Trait absent de l'inventaire : texte d'effet rédigé pour l'outil (L23 p. 22, L31 p. 20), paraphrase courte. */
 const HORS_INVENTAIRE = {
+  Null: { ref: null, book: 'L31', page: 20, summaryFr: 'Ne peut lancer aucun sort ni être la cible d\'aucun sort (refus automatique) ; les sorts lancés à moins de 30 ft ont leur NI doublé ou porté à 4, le pire des deux (à appliquer à la main).' },
   Stubborn: { ref: null, book: 'L23', page: 22, summaryFr: 'Volonté +20 ; mener la bête exige un test opposé (Monte ou Conduite contre Volonté) ; en cas d\'échec elle s\'arrête net, puis n\'avance qu\'à la moitié de l\'allure de marche.' }
 };
 /** Texte d'effet retouché : l'inventaire garde l'ancienne règle, l'outil applique une décision du MJ (spec traits-calculs, D17). */
@@ -39,7 +40,7 @@ const RESUME_RETOUCHE = {
   Flammable: '−2 DR aux seuls Tests pour éviter Enflammé (pas au retrait par Athlétisme) ; Blessures d’Enflammé doublées.'
 };
 /** Nature du paramètre quand la lecture des profils ne suffit pas. */
-const PARAM_FORCE = { Size: 'size', Trained: 'trained', Hatred: 'hatred', Hardy: 'none', Stubborn: 'none', Stride: 'none',
+const PARAM_FORCE = { Size: 'size', Trained: 'trained', Hatred: 'hatred', Hardy: 'none', Stubborn: 'none', Null: 'none', Stride: 'none',
   // Le paramètre lu sur les profils est une note de profil (déclencheur, exemple), pas une précision à saisir : aucun paramètre.
   'Dark Vision': 'none', Stupid: 'none', Distracting: 'none', Swarm: 'none', Unstable: 'none', 'Creature Weapons': 'rating', Breath: 'rating' };
 
@@ -90,7 +91,7 @@ export function buildCatalogue({ inventory, books }) {
 export function renderModule(entries) {
   return [
     `// Fichier généré par ${COMMAND} : ne pas modifier à la main, régénérer par ${COMMAND}.`,
-    '// Catalogue des Traits de créature (chantier des Traits optionnels) : un Trait par nom anglais du bestiaire, plus Stubborn (L23 p. 22).',
+    '// Catalogue des Traits de créature (chantier des Traits optionnels) : un Trait par nom anglais du bestiaire, plus Stubborn (L23 p. 22) et Null (L31 p. 20).',
     '// `param` : none | rating | text | size | trained | hatred (D12). `nameFrSource` : livre et page du nom français, ou « proposition ». Aucun import.',
     `export const CREATURE_TRAIT_CATALOGUE = Object.freeze(${JSON.stringify(entries, null, 2)}.map(entry => Object.freeze(entry)));`,
     '',

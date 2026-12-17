@@ -3,8 +3,8 @@
 // Module pur : lit les Traits (texte « Nom (précision) », noms anglais ou français) et rend un plan (tests, modificateurs, effets,
 // points non résolus, rappels, reçu) sans rien écrire. Seule la Résistance à la Magie est lue par un service (sorts) ; le reste est assisté.
 
-import { creatureCastingBases } from './creature-magic-traits.js';
-export { parseCreatureMagicTrait, creatureMagicTraits, magicResistanceReduction, planCreatureMagic, creatureMagicReminders, creatureCastingBases } from './creature-magic-traits.js';
+import { creatureCastingBases, nullCasterRestriction } from './creature-magic-traits.js';
+export { parseCreatureMagicTrait, creatureMagicTraits, magicResistanceReduction, planCreatureMagic, creatureMagicReminders, creatureCastingBases, hasNullTrait, nullCasterRestriction, nullTargetRestriction } from './creature-magic-traits.js';
 import { resolveCastingSkill } from './v5-magic-casting.js';
 import { resolveChannellingSkill } from './v5-magic-channelling.js';
 
@@ -29,6 +29,6 @@ export function magicActionsFor(participant, allow = {}) {
   return [
     ...(allow.channel !== false ? [{ id: 'v5-magic:channelling', note: 'Focalisation V5', type: 'channelling', attr: 'FM', base: FM, mod: 0, qualities: [] }] : []),
     { id: 'v5-magic:dispel', note: 'Dissipation persistante V5', type: 'dispel', attr: 'Int', base: tongue, mod: 0, qualities: [] },
-    ...(allow.cast !== false ? [{ id: 'v5-magic:cast', note: 'Incantation V5', type: 'cast', attr: 'Int', base: tongue, mod: 0, qualities: [] }] : [])
+    ...(allow.cast !== false && !nullCasterRestriction(participant) ? [{ id: 'v5-magic:cast', note: 'Incantation V5', type: 'cast', attr: 'Int', base: tongue, mod: 0, qualities: [] }] : [])
   ];
 }

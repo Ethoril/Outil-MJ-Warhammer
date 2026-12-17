@@ -11,8 +11,8 @@ const rappels = person => deriveReminders({ participants: [person] }, { type: 'p
 const duCatalogue = rows => rows.filter(row => row.effectId.includes(':trait-catalogue-'));
 
 describe('rappels des Traits : aucun nom sans affichage (CA8)', () => {
-  test('le catalogue compte les 124 noms du bestiaire plus Stubborn', () => {
-    assert.equal(CREATURE_TRAIT_CATALOGUE.length, 125);
+  test('le catalogue compte les 124 noms du bestiaire plus Stubborn et Null (L31 p. 20)', () => {
+    assert.equal(CREATURE_TRAIT_CATALOGUE.length, 126);
   });
   for (const entree of CREATURE_TRAIT_CATALOGUE) {
     const appliqueParLOutil = TRAITS_APPLIED_BY_TOOL.includes(entree.name);

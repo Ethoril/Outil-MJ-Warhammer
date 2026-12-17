@@ -11,6 +11,7 @@ const RULES = {
   corruption: { fr: 'Corruption', names: ['corruption'], note: 'Influence corruptrice de la force précisée ; Tests d\'exposition selon ce classement.' },
   mentalCorruption: { fr: 'Corruption mentale', names: ['mental corruption', 'corruption mentale'], note: 'Un résultat de la table des corruptions mentales (tirage du MJ).' },
   mutation: { fr: 'Mutation', names: ['mutation'], note: 'Un résultat de la table de corruption physique (tirage du MJ).' },
+  null: { fr: 'Nul', names: ['null', 'nul'], note: 'Trait Null (Reikland Miscellanea p. 20) : ne peut lancer aucun sort ni être la cible d\'aucun sort (refusé par l\'outil). Les sorts lancés à moins de 30 ft ont leur NI doublé ou porté à 4, le pire des deux : à appliquer à la main. Version atténuée (Endeavour The Null Hypothesis, p. 23) : le premier sort qui vous cible échoue et les sorts lancés à moins de 30 ft demandent 1 DR de plus ; au troisième échec, Null définitif : rappel, sans automatisme.' },
   trained: { fr: 'Dressé', names: ['trained', 'dresse'], note: 'Compétences d\'animal dressé, chacune distincte ; leurs effets ne se cumulent pas d\'office.' }
 };
 
@@ -94,6 +95,23 @@ export function magicResistanceReduction(participant) {
   return bookOf(participant) === 'L11' && Number.isSafeInteger(rating) && rating >= 1 ? rating : 3;
 }
 
+/** Vrai si le participant porte le Trait Null (Reikland Miscellanea p. 20), en anglais ou en français, dans traits ou extensions.traits. */
+export const hasNullTrait = participant => traitsOf(participant).some(trait => trait.key === 'null');
+
+/** Message de refus d'un lancement par une créature Null ; `null` sinon. Seule l'action 'cast' est interdite (le Trait dit « ne peut lancer aucun sort »). */
+export function nullCasterRestriction(participant, action = 'cast') {
+  if (action !== 'cast' || !hasNullTrait(participant)) return null;
+  return 'Trait Null : cette créature ne peut lancer aucun sort (Reikland Miscellanea p. 20).';
+}
+
+/** Message de refus quand des cibles Null sont visées par un sort ; `null` sans cible Null. */
+export function nullTargetRestriction(targets) {
+  const hit = (Array.isArray(targets) ? targets : []).filter(target => target && hasNullTrait(target));
+  if (!hit.length) return null;
+  const names = hit.map(target => target.name || target.id).join(', ');
+  return `Trait Null : ${names} ne peut être la cible d'aucun sort ; retirer ${hit.length > 1 ? 'ces cibles' : 'cette cible'} (Reikland Miscellanea p. 20).`;
+}
+
 const trainedSkill = detail => TRAINED_SKILLS[fold(detail)] ?? null;
 
 /**
@@ -133,6 +151,8 @@ export function planCreatureMagic(participant, key, options = {}) {
     const prayer = Number.isFinite(options.prayerBase) ? options.prayerBase : social === null ? null : social + 10;
     if (prayer === null) plan.unresolved.push(`${plan.label} : Sociabilité inconnue, Prière à saisir.`);
     else plan.tests.push({ skill: 'Prière', attr: 'Soc', base: prayer, reason: 'valeur de départ Sociabilité+10, ajustable par le MJ' });
+  } else if (key === 'null') {
+    plan.effects.push({ cannotCast: true, cannotBeTargeted: true });
   } else if (key === 'champion') {
     plan.effects.push({ defensiveMeleeWinDamage: 'comme l\'attaquant' });
   } else if (key === 'mark') {
