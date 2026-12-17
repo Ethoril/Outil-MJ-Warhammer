@@ -114,6 +114,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Bête rétablie",
+      "typeFeuille": "Ghur - Ambre - Domaine de la Bête",
       "effetFr": "Soigne une créature au Trait Bestial de Bonus de Force Mentale + DR Blessures ; +20 aux tests de Charme animal sur la créature récemment soignée.",
       "mecanisme": "chiffré",
       "surpuissance": "+DR Blessures soignées",
@@ -144,6 +146,8 @@
         "imprime": "Willpower Bonus Days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Juste salaire de la cruauté",
+      "typeFeuille": "Ghur - Ambre - Domaine de la Bête",
       "effetFr": "Marque une créature Bestiale comme alliée : les autres Bestiaux l'évitent sauf attaque ; Intuition Difficile (−20) pour sentir sa protection ; qui la blesse subit −10 en Sociabilité pendant la durée et son espèce devient agressive envers lui.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -174,6 +178,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Allié de Wyssan",
+      "typeFeuille": "Ghur - Ambre - Domaine de la Bête",
       "effetFr": "Donne à une créature Bestiale un Trait au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (10), Fury, Magical, Weapon (BF+2) ; un Trait de plus par +DR.",
       "mecanisme": "chiffré",
       "surpuissance": "+1 Trait par +DR",
@@ -206,6 +212,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Appel sauvage",
+      "typeFeuille": "Ghur - Ambre - Domaine de la Bête",
       "effetFr": "Cri propre à une espèce Bestiale : appel général (« nourriture ici ») ; les bêtes qui ont une raison de venir viennent, sans contrôle ; ou ciblé sur une créature déjà visée par Maître des Bêtes.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -238,6 +246,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Retenir la main de la Mort",
+      "typeFeuille": "Shyish - Pourpre - Domaine de la Mort",
       "effetFr": "Diffère la mort d'une cible vivante ou tout juste morte tant qu'elle ne subit plus de dégâts ; neutralise le risque de mort par Hémorragie mais pas Enflammé ; à la fin, sans soin elle meurt aussitôt.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -270,6 +280,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Vue de la Mort",
+      "typeFeuille": "Shyish - Pourpre - Domaine de la Mort",
       "effetFr": "Seconde Vue limitée à Shyish : la cible voit les esprits des défunts ; si elle n'était pas prévenue, Calme Intermédiaire (+0) ou 1 État Brisé (difficulté accrue près d'un lieu de mort).",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -300,6 +312,8 @@
         "imprime": "Willpower Bonus Days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Préservation",
+      "typeFeuille": "Shyish - Pourpre - Domaine de la Mort",
       "effetFr": "Protège un objet (provisions, tonneau, véhicule ou bâtiment jusqu'à un gros bateau de rivière) de la pourriture et de l'usure ; ne donne pas la Qualité Unbreakable.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -332,6 +346,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Confort",
+      "typeFeuille": "Aqshy - Rouge - Domaine du Feu",
       "effetFr": "Zone de chaleur douce : annule l'exposition au froid (WFRP p. 181) et dévie vents et intempéries ; la difficulté des tests de Survie en extérieur pour camper ne dépasse pas Facile (+20).",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -365,6 +381,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Cuisson éclair",
+      "typeFeuille": "Aqshy - Rouge - Domaine du Feu",
       "effetFr": "Cuit instantanément un plat ; sur un vivant : projectile magique +3 Dégâts et 1 État Sonné (si la cible sent la douleur) ; au bras : Endurance Intermédiaire (+0) ou lâcher ce qu'il tient.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -397,6 +415,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Flamme éternelle",
+      "typeFeuille": "Aqshy - Rouge - Domaine du Feu",
       "effetFr": "Une flamme de bougie jaillit d'un objet inflammable et brûle sans combustible, inextinguible (même immergée) ; peut allumer d'autres feux, naturels et éteignables.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -429,6 +449,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Langue des oiseaux",
+      "typeFeuille": "Azyr - Bleu - Domaine des Cieux",
       "effetFr": "Comprendre et parler avec les oiseaux ordinaires (rumeur sur Commérage Intermédiaire (+0)) ; le lanceur ne peut plus que gazouiller pendant la durée.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -462,6 +484,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Girouette",
+      "typeFeuille": "Azyr - Bleu - Domaine des Cieux",
       "effetFr": "Connaître la météo du jour et du lendemain sur place, y compris événements notables ; chaque palier de +2 DR étend la prévision (semaine, mois, saison).",
       "mecanisme": "narratif",
       "surpuissance": "+2 DR : semaine ; +4 DR : mois ; +6 DR : saison",
@@ -494,6 +518,8 @@
         "imprime": "Special (Willpower Bonus Rounds/Hours)",
         "fr": "Spécial (Bonus de Force Mentale Rounds/heures)"
       },
+      "nomFrPropose": "Bourrasque",
+      "typeFeuille": "Azyr - Bleu - Domaine des Cieux",
       "effetFr": "Rafales : éteint torches et feux, retire 1 Enflammé par round, emporte les petits objets ; Endurance Intermédiaire (+0) ou projeté de 1d10 mètres en arrière et À terre. Variante douce (Bonus de Force Mentale heures) : vent dans la direction voulue, dissipe fumée/brouillard/gaz, pousse un navire à vitesse maximale.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -526,6 +552,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Récit du métal",
+      "typeFeuille": "Chamon - Jaune - Domaine du Métal",
       "effetFr": "Un objet métallique raconte son histoire (forge, réparations, usage dans la dernière journée).",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -556,6 +584,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Rigueur de l’acier",
+      "typeFeuille": "Chamon - Jaune - Domaine du Métal",
       "effetFr": "Donne à un objet non métallique les propriétés d'un métal au choix (épée de bois tranchante, tissu aussi protecteur que la maille, cuir ou bois comme la plate) avec Qualités et Défauts correspondants ; à la fin : 1d10, 2-3 objet dégradé (détruit à la 2e fois), 1 il s'effondre, 4-10 rien ; inapplicable aux objets déjà enchantés.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -588,6 +618,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Sens du métal",
+      "typeFeuille": "Chamon - Jaune - Domaine du Métal",
       "effetFr": "Perçoit tout métal important à portée (nature, forme grossière, position), à travers pierre ou bois mais pas le métal massif ; détails (alliage, nombre de pièces) sur Perception Intermédiaire (+0).",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -618,6 +650,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Fermentation",
+      "typeFeuille": "Ghyran - Jade - Domaine de la Vie",
       "effetFr": "Fait mûrir instantanément ce qui fermente ou s'affine (bière, fromage, viande séchée) ; un test de Commerce adapté donne un produit supérieur.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -648,6 +682,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Chambre forte de bois",
+      "typeFeuille": "Ghyran - Jade - Domaine de la Vie",
       "effetFr": "L'objet visé passe dans un royaume lié aux arbres ; un second lancement le récupère depuis tout arbre de la même espèce ; un être vivant est perdu à jamais ; les objets d'un autre mage ne se récupèrent pas en général.",
       "mecanisme": "chiffré",
       "surpuissance": "+1 Enc transportable par +DR",
@@ -680,6 +716,8 @@
         "imprime": "Special (see below)",
         "fr": "Spécial (voir texte)"
       },
+      "nomFrPropose": "Le récit des traces",
+      "typeFeuille": "Ghyran - Jade - Domaine de la Vie",
       "effetFr": "Test de Pistage immédiat avec +2 DR : repère les traces passées dans un rayon de Bonus de Force Mentale mètres ; +2 DR aux tests suivants pour suivre la piste (eau courante, roche nue) ; seulement en milieu naturel rural ; finit quand la proie est trouvée ou la piste atteint route ou ville.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -712,6 +750,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Éclat purificateur",
+      "typeFeuille": "Hysh - Blanc - Domaine de la Lumière",
       "effetFr": "Remet un objet à l'état neuf (saleté, rouille, lames émoussées, tissu déchiré, même brisé si toutes les pièces sont là) ; sur un vivant : bain rapide mais 1 Blessure par point de Corruption.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -744,6 +784,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Dégoût",
+      "typeFeuille": "Hysh - Blanc - Domaine de la Lumière",
       "effetFr": "Un objet devient répugnant pour les Daemonic, Undead et quiconque a 3 Corruption ou plus ; cacher sa réaction : Calme opposé à l'Intuition de l'observateur.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -774,6 +816,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Éclairer",
+      "typeFeuille": "Hysh - Blanc - Domaine de la Lumière",
       "effetFr": "Fait briller une source de lumière bien plus fort sans chaleur (bougie → feu de camp, feu → plein jour) ; dans le noir, Initiative Intermédiaire (+0) pour fermer les yeux, sinon 1 Aveuglé (sauf Arcane Magic (Light)) le premier round.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -806,6 +850,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Voile d’activité",
+      "typeFeuille": "Uglu - Gris - Domaine de l'Ombre",
       "effetFr": "Illusion visuelle de ses actions : les observateurs voient l'action décrite à part par le joueur (lire un livre) alors que le personnage en fait une autre ; les sons ne sont pas masqués.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -836,6 +882,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Ombres de splendeur",
+      "typeFeuille": "Uglu - Gris - Domaine de l'Ombre",
       "effetFr": "Un objet jusqu'à 70 Enc paraît précieux (jusqu'à 5 fois la valeur du Guide du consommateur WFRP p. 288) ou sans valeur ; Intuition Intermédiaire (+0) pour qui interagit avec la personne ; Seconde Vue : Intuition Difficile (−20) pour percevoir l'enchantement.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -868,6 +916,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Linceul de ténèbres",
+      "typeFeuille": "Uglu - Gris - Domaine de l'Ombre",
       "effetFr": "Épaissit les ombres : obscurité totale, les créatures dans la zone subissent 3 États Aveuglé tant qu'elles y restent.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -898,6 +948,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Mauvaise Volonté",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Atmosphère de haine : −10 à tous les tests de Sociabilité dans la zone, Préjugé devient Haine ; le lanceur peut s'exclure ; attire des esprits malveillants.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -930,6 +982,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Rebouteux",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Réduit de 1d10 jours la guérison d'un Os brisé (WFRP p. 179), +1d10 par +DR, minimum 1 jour ; une seule fois par os, dans la semaine de la blessure.",
       "mecanisme": "chiffré",
       "surpuissance": "+1d10 jours par +DR",
@@ -960,6 +1014,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Table rase",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Cible plongée dans l'eau courante ou aspergée d'eau de source : résolu comme une Dissipation (WFRP p. 237) réussie avec tous les DR requis en un round ; sans effet sur les objets portés ni sur les États non magiques ; révèle les épreuves requises pour les grandes malédictions.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -992,6 +1048,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Fertilisation",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Garantit une récolte au moins moyenne la saison suivante ; paiement traditionnel : un vingtième du rendement.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -1024,6 +1082,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Quête de l’attache",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Instrument de radiesthésie attuné à un esprit nommé : Navigation étendue Difficile (−10), 1 h par test, de 5 à 15 DR cumulés, mène à son attache (fetter) ; un fantôme défendant son attache reçoit le Trait Regenerate (décision MJ).",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1054,6 +1114,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Fléau des esprits",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Onguent d'huile et d'herbes : un esprit doit réussir Volonté Difficile (−20) pour entrer dans un logis enduit ; sur une arme, elle compte comme magique contre esprits et morts-vivants (sinon Qualité Damaging) ; fin si elle blesse un vivant.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1084,6 +1146,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Feu de bivouac",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Feu qu'on ne peut éteindre par des moyens normaux tant qu'il a du combustible ; +20 aux tests d'Endurance contre le froid ; la nourriture cuite dessus ne brûle jamais et devient saine.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1116,6 +1180,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Onirion",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Poudre dans une boisson : influence le prochain rêve du buveur (agréable, cauchemar, message) ; un cauchemar peut valoir 1 État Exténué le lendemain.",
       "mecanisme": "narratif",
       "surpuissance": "+1 boisson traitée par +DR",
@@ -1146,6 +1212,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Cœur vaillant",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Bouteille d'alcool fort (10 gorgées) : chaque buveur réussit automatiquement son premier test de Peur ; une fois par aube.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1176,6 +1244,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Bouillon de veille",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Bouillon revigorant : le buveur ignore les États Exténué dus à l'effort ou à l'exposition (pas ceux de magie) ; ils reviennent à la fin jusqu'à repos correct.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1208,6 +1278,8 @@
         "imprime": "Willpower Bonus days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Bijou de malheur",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Bijou imprégné de malveillance : une fois porté volontairement, −10 aux tests de Jeu, −10 aux tests pour résister à une magie nocive, +20 aux jets de gravité de tous les Coups Critiques ; indétectable à la Seconde Vue sauf en usage ; Detect Artefact le révèle.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1240,6 +1312,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Pacte des dieux",
+      "typeFeuille": "Domaine de la Magie naturelle",
       "effetFr": "Invoque un esprit de la Haie, lieu de résonance requis, pour une tâche précise ; l'esprit exige une contrepartie (pactes d'antan) ; trois esprits détaillés p. 124 : Morock the Bonetaker, Brück Who Babbles, The Shrike of Unterdell (sans profil).",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -1270,6 +1344,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Bannissement de Böl",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Détourne l'attention d'un Daemonic ou Undead : si sa Volonté est inférieure à la vôtre, il se tourne vers une autre cible ; sinon Calme opposé ; revient quand la nouvelle cible est morte ; un souvenir (mèche, fiole de sang) désigne la cible.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1302,6 +1378,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Pierre brise-os",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Pierre d'une ruine enduite de sang, lancée ou utilisée en arme improvisée : si elle inflige au moins 1 Blessure, Endurance Difficile (−10) ou Os brisé (mineur) (WFRP p. 179), sans Coup Critique ; l'effet cesse après un os brisé.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1332,6 +1410,8 @@
         "imprime": "Willpower Bonus Minutes",
         "fr": "Bonus de Force Mentale minutes"
       },
+      "nomFrPropose": "Coagulation",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Retire 1 + DR États Hémorragique ; pour chacun retiré, le lanceur peut infliger 1 État Exténué ; Endurance Intermédiaire (+0) ou la cible tombe Inconsciente.",
       "mecanisme": "chiffré",
       "surpuissance": "1 + DR États Hémorragique retirés",
@@ -1362,6 +1442,8 @@
         "imprime": "Instant",
         "fr": "Instantané"
       },
+      "nomFrPropose": "Malédiction de la langue perfide",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Calme Difficile (−20) sinon le lanceur choisit la prochaine phrase de la cible, dite avec sa voix ; sans contrainte de croire ni de se dédire.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1392,6 +1474,8 @@
         "imprime": "Willpower Bonus Days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Voleur de destin",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Endurance Difficile (−20) : réussite, la cible perd 1 point de Fortune (Chance dans l'outil) ; échec, elle en perd 1 et n'en regagne aucun pendant la durée.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1422,6 +1506,8 @@
         "imprime": "Willpower Bonus Days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Pierre d’aimant",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Une pierre d'aimant trempée dans du sang frais (moins d'un jour) indique la direction (pas la distance) du propriétaire du sang tant qu'il vit ; la cible du sort est la pierre, Resistance (Magic) sans effet.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -1452,6 +1538,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Abîme miroir",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Une surface réfléchissante (jusqu'à Bonus de Force Mentale mètres) devient portail vers un vide : qui le franchit est piégé, Endurance Intermédiaire (+0) par jour ou disparition définitive ; Calme Intermédiaire (+0) pour apparaître dans un reflet ; un 2e lancement libère ; dissiper ne fait que fermer le portail.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1482,6 +1570,8 @@
         "imprime": "Willpower Bonus Days",
         "fr": "Bonus de Force Mentale jours"
       },
+      "nomFrPropose": "Malédiction du paria",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Volonté Intermédiaire (+0) sinon malaise chez tous ceux qui croisent la victime : −20 aux tests de Sociabilité ; l'essence de Dhar trahit la sorcellerie à la Seconde Vue.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1512,6 +1602,8 @@
         "imprime": "Until Death or Fulfilment",
         "fr": "Jusqu'à la mort ou l'accomplissement"
       },
+      "nomFrPropose": "Lien du pacte",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Pacte scellé par le sang et une lame préparée : celui qui accepte est lié à la lettre des termes (un avertissement douloureux avant l'infraction) ; si rompu : fragilité (toute perte de Blessures donne 1 Hémorragique, Exténué doublé, +40 aux jets de gravité critique) jusqu'à réparation ; non dissipable (WFRP p. 237), levé par les effets qui brisent les malédictions.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1542,6 +1634,8 @@
         "imprime": "Willpower Bonus Rounds",
         "fr": "Bonus de Force Mentale Rounds"
       },
+      "nomFrPropose": "Bocal de douleur",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Calme Difficile (−20) sinon la cible subit un Coup Critique fictif (localisation et table tirées) : effets ressentis pendant la durée (membre perdu inutilisable, Sonné, À terre) sans blessure ni Hémorragie réelles ; le MJ peut ajouter un Sonné après coup.",
       "mecanisme": "chiffré",
       "surpuissance": "",
@@ -1572,6 +1666,8 @@
         "imprime": "Willpower Bonus Hours",
         "fr": "Bonus de Force Mentale heures"
       },
+      "nomFrPropose": "Sentier égaré",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Un chemin parcouru par le lanceur (herbes et abats mâchés) devient inextricable : ceux qui l'empruntent se perdent et reviennent à leur point de départ.",
       "mecanisme": "narratif",
       "surpuissance": "",
@@ -1604,6 +1700,8 @@
         "imprime": "Special",
         "fr": "Spécial"
       },
+      "nomFrPropose": "Invocation innommée",
+      "typeFeuille": "Domaine de la Sorcellerie",
       "effetFr": "Invocation sans contrôle dans un cercle de Bonus de Force Mentale mètres ; Calme Intermédiaire (+0) puis 1d10 modifié par les DR de ce test, table à 5 lignes : ≤ −5 un membre d'un grand démon entraîne le lanceur (Hostile, don : chair, sang et âme) ; −4 à 0 démon mineur ou esprit puissant (Hostile, 1d10 sacrifices) ; +0 à +4 id. (Neutre, 1 sacrifice) ; +5 à +9 id. (Favorable, promesse de sacrifice ou service) ; ≥ +10 grand démon (Neutre si exigences satisfaites, sinon Hostile ; grand service futur + essence à la mort).",
       "mecanisme": "chiffré",
       "surpuissance": "",
