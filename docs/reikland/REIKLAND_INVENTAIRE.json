@@ -180,7 +180,7 @@
       },
       "nomFrPropose": "Allié de Wyssan",
       "typeFeuille": "Ghur - Ambre - Domaine de la Bête",
-      "effetFr": "Donne à une créature Bestiale un Trait au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (10), Fury, Magical, Weapon (BF+2) ; un Trait de plus par +DR.",
+      "effetFr": "Donne à une créature Bestiale un Trait au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (1), Fury, Magical, Weapon (BF+2) ; un Trait de plus par +DR. Note : imprimé Fear (10) p. 108, coquille corrigée par le MJ.",
       "mecanisme": "chiffré",
       "surpuissance": "+1 Trait par +DR",
       "statutOutil": "nouveau",
@@ -188,7 +188,7 @@
       "voisinsOutil": [
         "Incarnation de Wyssan / Forme Sauvage de Wyssan (Bêtes) : transformation du lanceur, pas d'un tiers"
       ],
-      "remarque": "« Fear (10) » imprimé tel quel (peut-être une coquille pour Fear (1) : à ne pas corriger sans le MJ).",
+      "remarque": "Imprimé Fear (10) p. 108 ; coquille corrigée en Fear (1) par le MJ (décision 7 du 17/12).",
       "pageImprimee": 108,
       "pagePhysique": 108,
       "livre": "L31"
