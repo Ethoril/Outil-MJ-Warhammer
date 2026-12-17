@@ -2,7 +2,7 @@
 // Les contrats elfiques ne sont jamais remplacés : chaque variante est un contrat distinct « (Slann) » qui ajoute des options de surpuissance propres aux Slann.
 // Conversions V4 → V5 : SL → DR, Hard (−20) → −2 DR, Very Hard (−30) → −3 DR, Average (+20) → +2 DR, Challenging (+0) → Intermédiaire +0 DR, yards → mètres. Méditations (p. 129) : ni sorts ni rituels, exclues.
 import {tradition,fact} from './helpers.mjs';
-const DOMAINE='high',TYPE='Haute Magie',ED='Supplément V4 (Lustria), conversion V5';
+const DOMAINE='high',TYPE='Domaine de Haute Magie',ED='Supplément V4 (Lustria), conversion V5';
 const L07=(slug,name,canonical,page,cn,range,target,duration,description,effects,assisted,more={})=>tradition(slug,name,canonical,'L07',page,DOMAINE,TYPE,ED,cn,range,target,duration,description,effects,{assisted:[assisted],...more});
 const variant=(slug,name,canonical,variantOf,page,description,assisted,addOvercastSpecific)=>({slug,name,canonical,canonicalName:canonical,book:'L07',page,edition:ED,variantOf,description,assisted:[assisted],addOvercastSpecific});
 const reminder=(id,label,cost,text,repeat=false)=>({id,label,cost,repeat,kind:'reminder',reminder:text});

@@ -693,7 +693,7 @@ const SOURCE=[
 for(const [fr,en,page,cn,range,target,duration] of SOURCE)test(`Lustria L07 p. ${page} — ${fr} : paramètres relus, Haute Magie, aucun ingrédient`,()=>{
  const c=getSpellContract(fr);assert.ok(c,fr);assert.equal(getSpellContract(en).id,c.id);
  assert.deepEqual([c.page,c.cn,c.range,c.target,c.duration],[page,cn,range,target,duration]);
- assert.equal(c.domain,'high');assert.equal(c.type,'Haute Magie');assert.equal(c.sourceBook,'L07');
+ assert.equal(c.domain,'high');assert.equal(c.type,'Domaine de Haute Magie');assert.equal(c.sourceBook,'L07');
  assert.ok(!(c.effects.facts||[]).some(f=>/ingr/i.test(f.key+f.label)));
 });
 const PATCH={
