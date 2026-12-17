@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "contentVersion": "references:40e2a5b7fe1d14921a58dbf5568afd901e10e6380f3c56010e4d6bba97330f53",
+  "contentVersion": "references:951fbf37497f5714bc0e33afa687bb1aaa6f555487b22d70b56406ef47731b74",
   "fetchedAt": "2026-10-31",
   "localRevision": "2026-12-17-reikland-l31",
   "sourceFiles": {
@@ -27268,7 +27268,7 @@
         "portee": "Contact",
         "cible": "1",
         "duree": "Bonus de Force Mentale Rounds",
-        "desc": "Vous poussez une créature Bestiale à céder à ses instincts : elle gagne un Trait de créature au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (1), Fury, Magical ou Weapon (BF+2). Chaque +DR de surpuissance donne un Trait de plus. Note : imprimé Fear (10) p. 108, coquille corrigée par le MJ."
+        "desc": "Vous poussez une créature Bestiale à céder à ses instincts : elle gagne un Trait de créature au choix parmi Arboreal, Armour (2), Belligerent, Big, Bite (BF+1), Clever, Fast, Fear (1) (imprimé « Fear (10) », coquille corrigée), Fury, Magical ou Weapon (BF+2). Chaque +DR de surpuissance donne un Trait de plus."
       },
       {
         "nom": "Appel sauvage",
@@ -27792,14 +27792,14 @@
         "effet": "Vous êtes empli de l'indignation vertueuse de Myrmidia. Tant que ce miracle est actif, vous devez charger et attaquer l'ennemi impénitent le plus proche. Vous pouvez relancer tous vos jets de compétence de Mêlée tant que le miracle est actif."
       }
     ],
-    "catalogVersion": "sha256:6c14f38b41e2ba1fa131c054c3d9a80972650ca5aa4a55d6a759c27d86d854c9",
+    "catalogVersion": "sha256:ea17a0da426331723e576f0f0fc8f03fca3b083df223972e2d66d29ff6c2c927",
     "fetchedAt": "2026-10-31",
     "sources": {
       "spells": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Magie",
       "miracles": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&sheet=Miracles"
     },
     "sourceNormalization": {
-      "publicCsvSha256": "016b7c2c112f0eaa1b998087c09c606fa7c3dc9f9f3e8720e56a4038eef1c492",
+      "publicCsvSha256": "65c9fc75455c95dda944d78d8a568a99bf1d55a8d0598b18a2a407baf67ae587",
       "status": "local-v5-mirror",
       "date": "2026-12-17",
       "miraclesCsvSha256": "f14581cde7534082ac7babe67f0497e11a8352ff75c93bd23e9046ff025e4f73"
@@ -27844,7 +27844,7 @@
     {
       "worksheet": "Magie",
       "url": "https://docs.google.com/spreadsheets/d/1SCnAJCthdto7ROjovuyDYmz4y9GJBBLfThuYNmYR_Cs/gviz/tq?tqx=out:csv&headers=1&sheet=Magie",
-      "sha256": "016b7c2c112f0eaa1b998087c09c606fa7c3dc9f9f3e8720e56a4038eef1c492",
+      "sha256": "65c9fc75455c95dda944d78d8a568a99bf1d55a8d0598b18a2a407baf67ae587",
       "fetchedAt": "2026-10-31",
       "status": "local-v5-mirror"
     },

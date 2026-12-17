@@ -50,7 +50,7 @@ describe('Reikland — Hedgecraft et Sorcellerie : contrats', () => {
   });
   test('Allié de Wyssan : Peur (1), valeur imprimée citée', () => {
     const c = getSpellContract('Wyssan’s Ally');
-    assert.match(c.reminders, /imprimé Fear \(10\) p\. 108, coquille corrigée par le MJ/);
+    assert.ok(c.reminders.includes('(imprimé « Fear (10) », coquille corrigée)'), 'valeur imprimée citée');
     const options = c.effects.facts.find(f => f.key === 'wyssanTrait').options.map(o => o[1]).join('|');
     assert.match(options, /Peur \(1\)/); assert.doesNotMatch(options, /\(10\)/);
   });

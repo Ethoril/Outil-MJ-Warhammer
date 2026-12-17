@@ -46,7 +46,7 @@ describe('Reikland Miscellanea — CSV du lot et miroir de la feuille', () => {
   });
   test('Allié de Wyssan : Peur (1), note de la valeur imprimée (décision 7 du MJ)', () => {
     const wyssan = reiklandSpells.find(s => s.canonical === 'Wyssan’s Ally');
-    const note = 'imprimé Fear (10) p. 108, coquille corrigée par le MJ';
+    const note = '(imprimé « Fear (10) », coquille corrigée)';
     assert.match(wyssan.description, /Fear \(1\)/);
     assert.ok(wyssan.description.includes(note), 'note citant la valeur imprimée');
     assert.doesNotMatch(wyssan.description.replace(note, ''), /Fear \(10/, 'hors de la note, seule Fear (1) subsiste');

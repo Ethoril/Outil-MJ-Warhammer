@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "ruleVersion": "catalogue-utile-v5-2026-10-10.1",
-  "sourceCatalogueVersion": "references:40e2a5b7fe1d14921a58dbf5568afd901e10e6380f3c56010e4d6bba97330f53",
+  "sourceCatalogueVersion": "references:951fbf37497f5714bc0e33afa687bb1aaa6f555487b22d70b56406ef47731b74",
   "policy": "Traitement explicite par clause. Les rappels ne sont pas des automatismes et les contrats actifs sont vérifiés séparément.",
   "items": [
     {
