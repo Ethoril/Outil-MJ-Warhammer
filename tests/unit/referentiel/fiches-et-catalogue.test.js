@@ -578,11 +578,11 @@ test('Références — CSV accents, virgules, guillemets et cellules sur plusieu
 });
 test('Références — identifiant explicite et paramètres conservent colonnes nommées',async()=>{
  const csv=await fetchFixture('https://example.org/?sheet=Mots%20Cl%C3%A9s%20Armes%20et%20Armures').then(r=>r.text());const words=parseKeywordCSV(csv);
- assert.equal(words.length,58);assert.equal(words.find(w=>w.id==='protectrice').edition,'V4');assert.ok(words.find(w=>w.id==='protectrice').parameter);
+ assert.equal(words.length,61);assert.equal(words.find(w=>w.id==='protectrice').edition,'V4');assert.ok(words.find(w=>w.id==='protectrice').parameter);
  assert.throws(()=>parseKeywordCSV('Nom,Effet\nTest,test'),/Colonnes/);
 });
 test('Références — instantané commun source, compétences principales et talents traduits',()=>{
- const pack=getReferenceCatalogue();assert.equal(pack.items.length,211);assert.equal(pack.talents.length,214);
+ const pack=getReferenceCatalogue();assert.equal(pack.items.length,212);assert.equal(pack.talents.length,214);
  assert.equal(pack.magic.spells.length,449);assert.equal(resolveSkill('Corps à corps (Base)').entry.carac,'cc');
  assert.equal(resolveTalent('Hardy').entry.id,resolveTalent('Dur à cuire').entry.id);
  assert.equal(resolveTalent('Magie des Arcanes (Fire)').specialization,'Aqshy');
@@ -681,7 +681,7 @@ test('Références — contenu fonctionnel stable si dates changent',async()=>{
 });
 test('Références — refresh atomique réussit avec source publique et version identique',async()=>{
  const before=getReferenceSnapshot().contentVersion;const result=await refreshReferences({fetchImpl:fetchFixture,storage:null});assert.equal(result.ok,true,result.status.error);assert.equal(getReferenceSnapshot().contentVersion,before);
- assert.equal(getReferenceStatus().error,null);assert.equal(getReferenceCatalogue().items.length,211);
+ assert.equal(getReferenceStatus().error,null);assert.equal(getReferenceCatalogue().items.length,212);
 });
 test('Références — un échec HTTP ou source incomplète conserve le dernier ensemble et date succès',async()=>{
  const before=getReferenceSnapshot(),status=getReferenceStatus();let failure=await refreshReferences({storage:null,fetchImpl:async url=>new URL(url).searchParams.get('sheet')==='Armures'?{ok:false,status:503}:fetchFixture(url)});assert.equal(failure.ok,false);assert.strictEqual(getReferenceSnapshot(),before);assert.equal(getReferenceStatus().updatedAt,status.updatedAt);assert.match(getReferenceStatus().error,/503/);

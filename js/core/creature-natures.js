@@ -2,6 +2,9 @@
 // Les couches produites ont la forme de celles des sorts (`wards`, `immunities.damage`) et passent par le service commun
 // `previewMagicProtection` ; rien n'est écrit sur le participant. Module sans dépendance (importé par v5-magic-combat).
 
+import { wornEquipment } from './armour-worn.js';
+import { eonirQualityGrants } from './eonir-qualities.js';
+
 const fold = value => String(value ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 const TRAIT_NAMES = {
@@ -67,6 +70,13 @@ export function natureProtection(participant) {
         if (filter) out.immunities.push({ filter, label: `Immunité (${type})`, source: 'trait' });
         else out.reminders.push(`Immunité (${type}) : non automatisée, à appliquer à la main.`);
       }
+    }
+  }
+  // Qualité eonir Warded (Reikland Miscellanea p. 15) : le porteur de l'armure compte comme ayant le Trait Ward (Rating).
+  for (const item of wornEquipment(participant)) {
+    if (item?.kind !== 'armour') continue;
+    for (const grant of eonirQualityGrants(item).traits) {
+      if (grant.name === 'Ward') out.wards.push({ threshold: grant.rating, filter: null, label: `Protection (${grant.rating}+) : armure Warded`, source: 'quality' });
     }
   }
   return out;

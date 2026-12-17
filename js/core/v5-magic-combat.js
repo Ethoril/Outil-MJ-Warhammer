@@ -1,5 +1,6 @@
 import { baseCharacteristicScore } from './v5-magic-talent-rank.js';
 import { natureProtection, attacksAreMagical } from './creature-natures.js';
+import { qualitiesMakeMagical } from './eonir-qualities.js';
 
 /**
  * Actions conférées par les sorts actifs (hallebarde Magique de la Faux de Shyish) : lues sur les couches d'effet, donc retirées
@@ -112,7 +113,7 @@ export function attackNature({ranged,qualities=[],magical,fire,cold,spell=false,
  const known=(value,fallback)=>typeof value==='boolean'?value:fallback;
  const rangedValue=typeof ranged==='boolean'?ranged:undefined;
  const rangedKnown=known(declared.ranged,rangedValue);
- const magicalKnown=known(declared.magical,known(magical,ids.includes('magique')));
+ const magicalKnown=known(declared.magical,known(magical,qualitiesMakeMagical(ids)));
  return {
   magical:magicalKnown,
   ranged:rangedKnown,

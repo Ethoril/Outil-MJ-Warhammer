@@ -113,6 +113,7 @@ const ASSETS_TO_CACHE = [
   './js/version.js',
   './js/main.js',
   './js/core/equipment.js',
+  './js/core/eonir-qualities.js',
   './js/core/reference-catalog.js',
   './js/core/sync-migration.js',
   './js/data/keyword-engine-contracts.json',

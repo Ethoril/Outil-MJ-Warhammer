@@ -8,6 +8,8 @@ import spellContracts from '../data/v5-spell-contracts.json' with {type:'json'};
 import { getReferenceCatalogue, resolveKeyword } from './reference-catalog.js';
 import { conditionalArmour, natureTagLabel } from './v5-magic-combat.js';
 import { normalizeDamageFields } from './damage.js';
+import { qualitiesMakeMagical } from './eonir-qualities.js';
+export { eonirQualityGrants } from './eonir-qualities.js';
 import { applyV5SportSwordQuality, canUseV5PowderAmmunition } from './v5-weapon-qualities.js';
 export { HIT_LOCATIONS, armourProtection, equipmentFormula, armourLayer, validateEquipmentItem };
 /** Armes de corps à corps conjurables (V5 p. 301), sans prix ni inventaire permanent. */
@@ -496,7 +498,7 @@ const shieldCoversLocation=(context,id)=>{
 const supportedConditional = id => contracts.entries.find(w=>w.id===id);
 // Barrakul (Dwarf Player's Guide p.115) : « Ignore les PA et boucliers non magique ». Une pièce est magique quand elle porte
 // la qualité Magique ; les PA des couches magiques (sorts, miracles) ne sont pas des pièces et restent comptés.
-const isMagicalItem = item => itemKeywords(item).includes('magique');
+const isMagicalItem = item => qualitiesMakeMagical(itemKeywords(item));
 const barrakulCoverage = attackWords => {
  if(!attackWords.includes('barrakul'))return 'absent';
  const word=resolveKeyword('barrakul'),source=talentQualityRegistry.qualityContracts.find(q=>q.id==='barrakul');
