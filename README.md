@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.8.0)
+# Outil MJ — Warhammer (v4.9.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.9.0.** Warhammer : Reikland Miscellanea entre dans l'outil. 49 sorts (Haies, Sorcellerie, huit Vents) consultables, proposés aux PNJ (recherche par nom français ou anglais) et lancés par le moteur ; Trait Nul (ni lancer ni être ciblé) ; Qualités Arachnéenne et Protégée, Fléau-encensoir (Enflammé selon les DR) ; 10 créatures et profils types au bestiaire. Les 8 sorts Slann portent « Domaine de Haute Magie ».
 
 **Depuis la 4.8.0.** L’Ombre gagne une bibliothèque de créatures et de sorts, la magie des PJ et le repos pour récupérer les usages de sorts ; un sort à cible exige un participant ou une cible manuelle validée. Cthulhu permet de poursuivre une enquête en combat. Imperium préserve la campagne à la clôture et facilite la gestion des décisions, des renforts et des véhicules. Dans Imperium et L’Ombre, un PJ reste un PJ : vérifiez le type avant de valider une nouvelle fiche. Les quatre jeux avertissent le MJ si une sauvegarde locale reste à confirmer avant de quitter. Dans Cthulhu, Imperium et L’Ombre, la 4.8.0 protège les séances locales dont le format est plus récent que celui qu’elle sait lire. Ne revenez pas à la 4.7.1 : elle efface certains liens ajoutés dans L’Ombre ; gardez vos exports d’avant la mise à jour et fermez les anciens onglets.
 

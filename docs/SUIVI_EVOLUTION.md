@@ -10,7 +10,7 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## 4.9.0 — Reikland Miscellanea (L31) (en préparation, non publiée)
+## 4.9.0 — Reikland Miscellanea (L31) (publiée le 18/12/2026)
 
 Livre ajouté au corpus le 17/12/2026 (V4, page = folio imprimé). Inventaire, plan et décisions du MJ : `docs/reikland/`. Lots faits par le compte Team, contre-vérifiés par Claude (code puis fidélité au livre).
 
