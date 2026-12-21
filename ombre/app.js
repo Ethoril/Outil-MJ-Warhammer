@@ -620,6 +620,9 @@ function lancerInterface() {
         ${modele}
       </section>`;
     if (brouillon) {
+      // Conserver les saisies, mais reprendre le genre verrouillé de la fiche (un PJ reste un PJ).
+      const genre = brouillon.querySelector('[name="kind"]');
+      if (genre?.readOnly) genre.value = genre.defaultValue;
       const neuf = $('#form-profil');
       neuf.after(brouillon);
       neuf.remove();
