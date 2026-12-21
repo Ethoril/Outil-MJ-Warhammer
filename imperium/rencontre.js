@@ -749,7 +749,7 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       chargeWarp: 0, pouvoirsSoutenus: [], perilsEnAttente: null,
       corruption: corruptionInitiale, possession: possessionInitiale,
       mutations: clone(suivi?.mutations ?? []), malignites: clone(suivi?.malignites ?? []),
-      perilsTech: clone(suivi?.perilsTech ?? []),
+      perilsTech: clone(suivi?.perilsTech ?? []), marquesChaos: clone(suivi?.marquesChaos ?? []),
       montureId: null, sanglage: false,
       champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
       rouleauConsacre: profil.rouleauConsacre === true, // IPG p. 95 : lu par les Périls du Warp (début de tour, p. 165-166)
@@ -876,7 +876,7 @@ export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 
       : ' rejoint la rencontre avant le round 1.'), 'info');
 }
 
-/** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech. */
+/** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech, possession, marquesChaos. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
   for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
@@ -888,7 +888,10 @@ export function reporterSurReserve(reserve, rencontre) {
         etats: clone(p.etats),
         corruption: p.corruption ?? 0, // I27 : Corruption et suites (p. 221-224)
         mutations: clone(p.mutations ?? []), malignites: clone(p.malignites ?? []),
-        perilsTech: clone(p.perilsTech ?? [])
+        perilsTech: clone(p.perilsTech ?? []),
+        // IGG p. 50, 79-83 : la possession et les Marques du Chaos suivent aussi le PJ ; absentes, rien n'est écrit.
+        ...(p.possession ? { possession: clone(p.possession) } : {}),
+        ...(p.marquesChaos?.length ? { marquesChaos: clone(p.marquesChaos) } : {})
       }
     });
   }

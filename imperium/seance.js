@@ -105,6 +105,20 @@ export function remplacerProfil(reserve, id, donnees) {
   return { ...avec, profils };
 }
 
+const entierBorne = (libelle, valeur, max) => {
+  const n = String(valeur ?? '').trim() === '' ? NaN : Number(valeur);
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(`${libelle} : un nombre entier de 0 à ${max} est attendu.`);
+  return n;
+};
+
+/** Correction à la main, par le MJ, du Destin qui reste à un PJ entre deux rencontres : aucune règle de retour n'est appliquée. */
+export function corrigerDestin(reserve, id, destin) {
+  const profil = reserve.profils.find(p => p.id === id);
+  if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
+  const suivi = { ...profil.suivi, destin: entierBorne('Destin', destin, profil.destinMax ?? 3) };
+  return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
+}
+
 /** « Mêlée 40 » ou « Mêlée : 40 », une compétence par ligne. */
 export function lireCompetences(texte) {
   const competences = {};

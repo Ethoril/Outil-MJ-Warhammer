@@ -202,9 +202,9 @@ const LIBELLE_COMPETENCE_SEUL = Object.freeze({
   'Tech': 'Tech (Corruption technologique, PL p. 127)'
 });
 
-function optionsParticipants(etat, filtre) {
+function optionsParticipants(etat, filtre, selection) {
   return (etat?.participants ?? []).filter(p => enJeu(p)).filter(filtre ?? (() => true))
-    .map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('');
+    .map(p => '<option value="' + esc(p.id) + '"' + (p.id === selection ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('');
 }
 
 function optionsNiveaux(selection) {
@@ -264,7 +264,7 @@ function rendreOptionsRegles(etat) {
 function blocExposition(etat, ui, acteur) {
   const cible = ui.cibleCorruption ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   return '<fieldset class="action-exposition"><legend>Exposer à la Corruption (p. 221 ; PL p. 126-127)</legend>' +
-    '<label>Cible <select id="corr-cible-expo">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Cible <select id="corr-cible-expo">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Gravité <select id="corr-niveau"><option value="mineure">Mineure (1, p. 221)</option><option value="moderee">Modérée (2, p. 221)</option><option value="majeure">Majeure (4, p. 221)</option></select></label>' +
     '<label>Origine <select id="corr-origine"><option value="ordinaire">ordinaire (p. 221)</option><option value="technologique">technologique (PL p. 126)</option></select></label>' +
     '<label>Augmétiques du Tech-Adept <input type="number" min="0" max="9" id="corr-nbaugmetiques" value="0"> (>= 2 : un cran de moins, PL p. 126-127)</label>' +
@@ -284,7 +284,7 @@ function blocExposition(etat, ui, acteur) {
 function blocTestSeuil(etat, ui, acteur) {
   const cible = ui.cibleSeuil ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   return '<fieldset class="action-test-seuil"><legend>Test de seuil de Corruption (p. 221, 224 ; PL p. 127)</legend>' +
-    '<label>Cible <select id="seuil-cible">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Cible <select id="seuil-cible">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Origine <select id="seuil-origine"><option value="">ordinaire (p. 221)</option><option value="technologique">technologique (PL p. 127)</option></select></label>' +
     '<label>Compétence <select id="seuil-competence"><option value="">défaut selon l’origine</option><option value="Discipline">Discipline (p. 221)</option><option value="Endurance">Endurance (p. 221)</option><option value="Tech">Tech (PL p. 127)</option></select></label>' +
     '<label><input type="checkbox" id="seuil-taintedvessel"> Vase souillé (immunisé aux mutations, IPG p. 67)</label>' +
@@ -360,7 +360,7 @@ function blocPossession(etat, ui, acteur) {
 
   // Initier (IGG p. 79-81) : +2d10 Corruption immédiate, démon nommé, veto « Brûler 1 Destin » (p. 79)
   html += '<fieldset class="possession-initier"><legend>Initier la possession (IGG p. 79-81)</legend>' +
-    '<label>Cible <select id="poss-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Cible <select id="poss-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Démon <input type="text" id="poss-demon" value=""> <small>(nom ou id, vide = aucun)</small></label>' +
     '<label><input type="checkbox" id="poss-bruledestin"> Brûler 1 Destin : veto contre la possession (p. 79, Core p. 220)</label>' +
     '<span class="saisie-des" id="des-initier-possession" data-zone-des="initier-possession" data-id="' + esc(cible) +
@@ -369,7 +369,7 @@ function blocPossession(etat, ui, acteur) {
 
   // Résister (IGG p. 81-82)
   html += '<fieldset class="possession-resister"><legend>Résister au démon (IGG p. 81-82)</legend>' +
-    '<label>Possédé <select id="poss-resister-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Possédé <select id="poss-resister-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="poss-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="poss-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-resister-possession" data-zone-des="resister-possession" data-id="' + esc(cible) +
@@ -378,7 +378,7 @@ function blocPossession(etat, ui, acteur) {
 
   // Déchaîner (IGG p. 81-82)
   html += '<fieldset class="possession-dechainer"><legend>Déchaîner le démon (IGG p. 81-82)</legend>' +
-    '<label>Possédé <select id="poss-dechainer-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Possédé <select id="poss-dechainer-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Bénéfice <select id="poss-choix"><option value="bonus-competence">Bonus de compétence (+2 DR, p. 81)</option><option value="talent">Talent du démon (p. 81)</option><option value="soin">Soin (p. 81)</option></select></label>' +
     '<span class="saisie-des" id="des-dechainement-demon" data-zone-des="dechainement-demon" data-id="' + esc(cible) +
     '" data-choix="bonus-competence" data-avantages="0" data-desavantages="0"></span>' +
@@ -386,7 +386,7 @@ function blocPossession(etat, ui, acteur) {
 
   // Exorcisme (IGG p. 82) : test prolongé, DR cumulés >= Corruption totale
   html += '<fieldset class="possession-exorciser"><legend>Exorciser le démon (IGG p. 82)</legend>' +
-    '<label>Possédé <select id="poss-exorciser-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Possédé <select id="poss-exorciser-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Progression déjà atteinte <input type="number" min="0" max="99" id="poss-progression" value="0"></label>' +
     '<label>DR ajouté <input type="number" min="-9" max="9" id="poss-drajoute" value=""> <small>(vide = test lancé, p. 82)</small></label>' +
     '<span class="saisie-des" id="des-exorcisme" data-zone-des="exorcisme" data-id="' + esc(cible) +
@@ -412,7 +412,7 @@ function blocPossession(etat, ui, acteur) {
 function blocLameEtSanctity(etat, ui, acteur) {
   const cible = ui.cibleLame ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   let html = '<fieldset class="action-daemonblade"><legend><span title="Daemonblade">Lame de démon</span> (IPG p. 80)</legend>' +
-    '<label>Porteur <select id="lame-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Porteur <select id="lame-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="lame-avantages" value="0"></label>' +
     '<label>Désavantages <input type="number" min="0" max="5" id="lame-desavantages" value="0"></label>' +
     '<span class="saisie-des" id="des-tirer-daemonblade" data-zone-des="tirer-daemonblade" data-id="' + esc(cible) +
@@ -421,7 +421,7 @@ function blocLameEtSanctity(etat, ui, acteur) {
     '<label><input type="checkbox" id="lame-destin" checked> Point de Destin dépensé/brûlé avec l’arme souillée</label>' +
     '<button type="button" data-action="corruption-daemonblade" data-id="' + esc(cible) + '" data-depense="1">Corruption de l’arme souillée (+2, p. 80, sans dé)</button></fieldset>';
   html += '<fieldset class="action-fortify-sanctity"><legend><span title="Fortify Sanctity">Fortifier la sainteté</span> (IPG p. 130)</legend>' +
-    '<label>Personnage <select id="sanctity-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Personnage <select id="sanctity-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Exposition annulée <select id="sanctity-niveau">' + optionsNiveaux('mineure') + '</select></label>' +
     '<label>Compétence <select id="sanctity-competence"><option value="Discipline (Sang-froid)">Discipline (Sang-froid), p. 130</option><option value="Endurance (Douleur)">Endurance (Douleur), p. 130</option></select></label>' +
     '<label>Avantages <input type="number" min="0" max="5" id="sanctity-avantages" value="0"></label>' +
@@ -445,7 +445,9 @@ function blocLameEtSanctity(etat, ui, acteur) {
  */
 export function rendrePanneauCorruption(etat, ui = {}) {
   const acteur = acteurCourant(etat);
-  const cible = ui.cibleListe ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
+  // Un choix qui n'est plus en jeu (retiré, autre rencontre) laisse la place au participant actif.
+  const choisi = etat?.participants?.find(x => x.id === ui.cibleListe && enJeu(x))?.id;
+  const cible = choisi ?? acteur?.id ?? etat?.participants?.find(enJeu)?.id ?? '';
   const p = (etat?.participants ?? []).find(x => x.id === cible) ?? null;
   let html = '<fieldset class="action-corruption"><legend>Corruption et possession (Core p. 220-225, PL p. 125-131, IGG p. 50/79-83)</legend>';
 
@@ -454,7 +456,7 @@ export function rendrePanneauCorruption(etat, ui = {}) {
 
   // Listes des Mutations / Malignités / Périls Tech / Marques du Chaos du participant sélectionné
   html += '<fieldset class="listes-corruption"><legend>Mutations, Malignités, Périls et Marques</legend>' +
-    '<label>Participant <select id="corr-liste-cible">' + optionsParticipants(etat) + '</select></label><ul>' +
+    '<label>Participant <select id="corr-liste-cible">' + optionsParticipants(etat, null, cible) + '</select></label><ul>' +
     (listePossessions('Mutations', TABLE_MUTATIONS, p?.mutations, 222)) +
     (listePossessions('Malignités', TABLE_MALIGNITES, p?.malignites, 223)) +
     (listePossessions('Périls de la Technologie', TABLE_PERILS_TECHNOLOGIE, p?.perilsTech, 128)) +

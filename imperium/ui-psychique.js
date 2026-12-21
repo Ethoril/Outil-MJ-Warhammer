@@ -164,9 +164,9 @@ function optionsPouvoirs(selectionId) {
     .join('');
 }
 
-function optionsParticipants(etat, filtre) {
+function optionsParticipants(etat, filtre, selection) {
   return (etat?.participants ?? []).filter(p => enJeu(p)).filter(filtre ?? (() => true))
-    .map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('');
+    .map(p => '<option value="' + esc(p.id) + '"' + (p.id === selection ? ' selected' : '') + '>' + esc(p.nom) + '</option>').join('');
 }
 
 function optionsZones(etat) {
@@ -303,7 +303,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
 
   // --- Invocation de démon (IGG p. 82) et attaque de Daemonhost (IGG p. 172, sans dé) ---
   html += '<fieldset class="action-invocation"><legend>Invocation de démon (IGG p. 82)</legend>' +
-    '<label>Invocateur <select id="invocation-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Invocateur <select id="invocation-id">' + optionsParticipants(etat, null, acteur?.id ?? etat?.participants?.[0]?.id ?? '') + '</select></label>' +
     '<label>DR ajouté <input type="number" min="-5" max="9" id="invocation-dr" value=""> <small>(vide = test de Discipline (Sang-froid), p. 82)</small></label>' +
     '<span class="saisie-des" id="des-invocation" data-zone-des="invocation" data-id="' + esc(acteur?.id ?? etat?.participants?.[0]?.id ?? '') + '" data-drajoute=""></span>' +
     '<button type="button" id="invocation" class="principal">Invoquer le démon</button></fieldset>';

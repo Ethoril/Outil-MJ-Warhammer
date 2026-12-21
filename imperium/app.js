@@ -19,7 +19,7 @@ import { brancherSortieJeu } from '../js/ui/sortie-sure.js';
 import { initThemeManager } from '../js/ui/theme.js';
 import { MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from '../js/core/map-link-protocol.js';
 import { renderMapLinkIndicator, renderMapLinkPending } from '../js/ui/map-link-indicator.js';
-import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
   ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil
@@ -266,6 +266,14 @@ function lancerInterface() {
     return { ok: true, d100, lancers };
   }
 
+  /** Influence d'un Contact saisie : 0 est une valeur légale ; seule une case vide vaut 1 (défaut). */
+  function lireInfluenceContact() {
+    const brut = String($('#camp-contact-influence')?.value ?? '').trim();
+    if (brut === '') return 1;
+    const n = Number(brut);
+    return Number.isFinite(n) ? n : 1;
+  }
+
   /** Refus de validation : message en français, `aria-invalid` et focus sur le premier champ en défaut, aucun tirage. */
   function bloquerSaisie(el, texte) {
     for (const e of document.querySelectorAll('[aria-invalid="true"]')) e.removeAttribute('aria-invalid');
@@ -481,6 +489,14 @@ function lancerInterface() {
     return `<small>Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax} · Destin ${s.destin ?? 0}/${s.destinBrule ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
   }
 
+  /** Le MJ corrige le Destin qui reste à un PJ entre deux rencontres ; pendant la sienne, c'est elle qui fait foi. */
+  function correctionDuDestin(p) {
+    if (!p.suivi || seance.etat.rencontre?.participants.some(x => x.profilId === p.id)) return '';
+    return `<details class="corriger-suivi"><summary>Corriger le Destin de ${esc(p.nom)}</summary>
+      <label>Destin restant <input type="number" min="0" max="${p.destinMax ?? 3}" data-suivi="destin" value="${p.suivi.destin ?? 0}"></label>
+      <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>`;
+  }
+
   function ligneProfil(p) {
     const d = valeursDerivees(p);
     const c = ui.compo[p.id] ?? { n: 0, zoneId: null };
@@ -490,7 +506,7 @@ function lancerInterface() {
       ? `<label><input type="checkbox" data-compo="${esc(p.id)}"${c.n ? ' checked' : ''}> dans la rencontre</label>${zoneSel}`
       : `<label>× <input type="number" min="0" max="9" value="${c.n}" data-compo="${esc(p.id)}" aria-label="Nombre de ${esc(p.nom)} dans la rencontre"></label>${zoneSel}`;
     const role = p.role ? LIBELLE_ROLE[p.role] : '';
-    const profil = `<strong>${esc(p.nom)}</strong>${p.source ? `<br><small>${esc(p.source)}</small>` : ''}<br><small>${[role, LIBELLE_TAILLE[p.taille] ?? p.taille, LIBELLE_VITESSE[p.vitesse] ?? p.vitesse].filter(Boolean).join(' · ')}</small>${p.kind === 'PJ' ? `<br>${etatDuSuivi(p, d)}` : ''}`;
+    const profil = `<strong>${esc(p.nom)}</strong>${p.source ? `<br><small>${esc(p.source)}</small>` : ''}<br><small>${[role, LIBELLE_TAILLE[p.taille] ?? p.taille, LIBELLE_VITESSE[p.vitesse] ?? p.vitesse].filter(Boolean).join(' · ')}</small>${p.kind === 'PJ' ? `<br>${etatDuSuivi(p, d)}${correctionDuDestin(p)}` : ''}`;
     const armure = typeof d.armure === 'number' ? String(d.armure) : Object.entries(d.armure ?? {}).map(([k, v]) => `${LIBELLE_LOCALISATION[k] ?? k} ${v}`).join(', ');
     const armes = (p.armes ?? []).map(id => seance.etat.reserve.armes[id]?.nom ?? id).join(', ');
     const valeurs = `<small>Blessures ${d.blessuresMax} · Critiques ${d.critiquesMax} · Init ${d.initiative} · Armure ${esc(armure)}${p.resolution !== null && p.resolution !== undefined ? ` · Résolution ${p.resolution}` : ''}${armes ? ` · ${esc(armes)}` : ''}</small>`;
@@ -742,8 +758,11 @@ function lancerInterface() {
     const enCours = r !== null;
     // Un refus ou un changement d’onglet redessine Préparer. Garder les saisies de la même
     // édition tant que ni la fiche de départ ni les choix proposés n’ont changé.
-    const modele = ui.edition?.cible === 'profil' ? formulaireProfil(reserve) : '';
-    const brouillon = modele && ui.edition.modele === modele ? $('#form-profil') : null;
+    const cible = ui.edition?.cible ?? null;
+    const modeleProfil = cible === 'profil' ? formulaireProfil(reserve) : '';
+    const modeleArme = cible === 'arme' ? formulaireArme() : '';
+    const modele = modeleProfil || modeleArme;
+    const brouillon = modele && ui.edition.modele === modele ? $(`#form-${cible}`) : null;
     if (modele) ui.edition.modele = modele;
     $('#panneau-preparer').innerHTML = `
       <section class="carte" aria-labelledby="t-reserve">
@@ -753,19 +772,23 @@ function lancerInterface() {
           ${groupe('PJ')}${groupe('PNJ')}</table>
         ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}
         ${optionsRencontre(enCours)}
-        ${modele}
+        ${modeleProfil}
       </section>
       <section class="carte" aria-labelledby="t-armes">
         <h2 id="t-armes">Armes</h2>
         <table><tbody>${armes}</tbody></table>
         <p class="barre"><button type="button" data-action="nouvelle-arme">Nouvelle arme</button></p>
-        ${ui.edition?.cible === 'arme' ? formulaireArme() : ''}
+        ${modeleArme}
       </section>`;
     if (brouillon) {
-      // Conserver les saisies, mais reprendre le type verrouillé de la fiche.
-      const type = brouillon.elements.namedItem('kind');
-      if (type?.readOnly) type.value = type.defaultValue;
-      $('#form-profil').replaceWith(brouillon);
+      if (cible === 'profil') {
+        // Conserver les saisies, mais reprendre le type verrouillé de la fiche.
+        const type = brouillon.querySelector('[name="kind"]');
+        if (type?.readOnly) type.value = type.defaultValue;
+      }
+      const neuf = $(`#form-${cible}`);
+      neuf.after(brouillon);
+      neuf.remove();
     }
     majDerives();
   }
@@ -1405,10 +1428,11 @@ function lancerInterface() {
     const focusId = panneau.contains(actif) && actif.id;
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
-    champsAVider.clear();
     // RV4 : les cases « opt-jouer-* » du domaine Corruption reflètent l'état de la rencontre (champ
     // désactivé, lecture seule) — jamais restaurées depuis l'ancien rendu, qui écraserait l'état courant.
-    for (const id of [...gardees.keys()]) if (id.startsWith('opt-jouer-')) gardees.delete(id);
+    // Idem pour les sélecteurs de Zone « zone-p-* » et les traits « traits-zone-* » : rendus depuis l'état
+    // (déplacement, Annuler), jamais depuis l'ancien rendu.
+    for (const id of [...gardees.keys()]) if (id.startsWith('opt-jouer-') || id.startsWith('zone-p-') || id.startsWith('traits-zone-')) gardees.delete(id);
 
     const optionsFiltre = ['<option value="tous"' + (ui.filtreRound === 'tous' ? ' selected' : '') + '>Tous les rounds</option>',
       '<option value="0"' + (ui.filtreRound === 0 ? ' selected' : '') + '>Avant le combat</option>'];
@@ -1506,7 +1530,6 @@ function lancerInterface() {
     const presets = presetsDe(panneau);
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
-    champsAVider.clear();
     const campagne = seance.etat.campagne ?? C.creerCampagne();
     const entrees = campagne.journal ?? [];
     panneau.innerHTML = `<section class="carte" id="carte-campagne">${rendrePanneauCampagne(seance.etat, ui)}</section>
@@ -1608,6 +1631,9 @@ function lancerInterface() {
     rendreCampagne();
     rendreBibliothequePanneau();
     rendreFichiers();
+    // Les champs de dés consommés par la dernière action réussie sont vidés une seule fois, après tous
+    // les panneaux : un rendu intermédiaire (Jouer avant Campagne) ne doit pas les rendre à nouveau.
+    champsAVider.clear();
   }
 
   // --- Événements -------------------------------------------------------------------------------------------------------
@@ -1723,6 +1749,10 @@ function lancerInterface() {
       case 'composer': return composer();
       case 'nouveau-profil': ui.edition = { cible: 'profil', id: null }; return rendre();
       case 'modifier-profil': ui.edition = { cible: 'profil', id }; return rendre();
+      case 'corriger-destin': {
+        const destin = b.closest('.corriger-suivi').querySelector('[data-suivi="destin"]').value;
+        return agir('destin-corrige', etat => ({ ...etat, reserve: corrigerDestin(etat.reserve, id, destin) }));
+      }
       case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
       case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
       case 'fermer-formulaire': ui.edition = null; return rendre();
@@ -1827,7 +1857,12 @@ function lancerInterface() {
         drAjoute: Number($('#lier-drajoute')?.value ?? 0) || 0,
         maladresse: !!$('#lier-maladresse')?.checked
       }));
-      case 'corruption-daemonblade': return jouer('daemonblade', s => R.corruptionDaemonblade(s, { id: b.dataset.id ?? id, depenseOuBruleDestin: b.dataset.depense !== '0' }));
+      case 'corruption-daemonblade': {
+        // Le Porteur et la case « Point de Destin dépensé » lus dans le formulaire priment sur le bouton.
+        const porteur = $('#lame-id')?.value || b.dataset.id || id;
+        const depense = $('#lame-destin') ? $('#lame-destin').checked : b.dataset.depense !== '0';
+        return jouer('daemonblade', s => R.corruptionDaemonblade(s, { id: porteur, depenseOuBruleDestin: depense }));
+      }
       case 'monter': {
         // Remonte vérifiée par la carte (contrat §8.2) : rien n'est changé tant que la carte n'a pas répondu ok.
         const params = { id: b.dataset.id ?? id, montureId: $('#monture-candidate')?.value ?? b.dataset.montureId ?? '', sanglage: !!$('#monture-sanglage')?.checked };
@@ -1891,7 +1926,7 @@ function lancerInterface() {
       case 'ajuster-influence-personnelle': return agir('influence-personnelle', etat => ({ ...etat, campagne: C.ajusterInfluencePersonnelle(etat.campagne ?? C.creerCampagne(), b.dataset.perso, b.dataset.faction, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
       case 'ajouter-contact': return agir('contact', etat => ({ ...etat, campagne: C.ajouterContact(etat.campagne ?? C.creerCampagne(), {
         nom: $('#camp-contact-nom')?.value ?? '', factionId: $('#camp-contact-faction')?.value || null,
-        persoId: $('#camp-contact-perso')?.value || null, influence: Number($('#camp-contact-influence')?.value ?? 1) || 1,
+        persoId: $('#camp-contact-perso')?.value || null, influence: lireInfluenceContact(),
         role: $('#camp-contact-role')?.value ?? ''
       }) }));
       case 'contact-predefini': {
@@ -1899,7 +1934,7 @@ function lancerInterface() {
         if (!fiche) return message('Contact nommé introuvable.', 'erreur');
         return agir('contact-predefini', etat => ({ ...etat, campagne: C.ajouterContact(etat.campagne ?? C.creerCampagne(), {
           nom: fiche.nom, factionId: fiche.factionId, persoId: $('#camp-contact-perso')?.value || null,
-          influence: Number($('#camp-contact-influence')?.value ?? 1) || 1, role: fiche.role ?? '', source: fiche.source ?? ''
+          influence: lireInfluenceContact(), role: fiche.role ?? '', source: fiche.source ?? ''
         }) }));
       }
       case 'consolider-influence': return agir('consolider-influence', etat => ({ ...etat, campagne: C.consoliderInfluence(etat.campagne ?? C.creerCampagne(), { persoId: $('#camp-consol-perso')?.value ?? '', factionId: $('#camp-consol-faction')?.value ?? '', contactIds: null }) }));
@@ -2037,6 +2072,10 @@ function lancerInterface() {
     } else if (el.id === 'camp-act-participant') {
       // RV8 : la liste des Contacts proposés à l'activité suit le personnage choisi (Core p. 232).
       ui.participantActivite = el.value;
+      return rendre();
+    } else if (el.id === 'corr-liste-cible') {
+      // La liste « Mutations, Malignités, Périls et Marques » suit le Participant choisi.
+      ui.cibleListe = el.value || null;
       return rendre();
     } else if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) {
       recopierChampZone(el); // recopie du champ dans le data-* de sa zone (POINT-9), puis re-sondage

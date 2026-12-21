@@ -1928,6 +1928,11 @@ function patronABoun(campagne, boonId) {
   return (campagne.patron?.boons ?? []).includes(boonId);
 }
 
+/** IPG p. 33 : avec le Boon « Phare de jugement », la Subtilité est plafonnée à 7 (jamais Discrète). */
+function plafonnerSubtilite(campagne, note) {
+  return patronABoun(campagne, 'beacon-of-judgement') ? Math.min(note, 7) : note;
+}
+
 /**
  * Ajuste la note de Subtilité de `delta` (motif consigné dans le journal), bornée 1..10
  * (IPG p. 118). Si l'option est éteinte (`campagne.subtilite?.actif !== true`), aucun
@@ -1946,7 +1951,7 @@ export function ajusterSubtilite(campagne, delta, motif, { forcer = false } = {}
   // p. 122 : à 1 (Exposé), la Subtilité ne peut plus augmenter jusqu'à la fin de la mission.
   if (avant <= 1 && apres > 1 && !forcer) { apres = 1; verrou = true; }
   // p. 33 : Phare de jugement, la Subtilité ne peut jamais atteindre Discret (plafond 7).
-  if (patronABoun(campagne, 'beacon-of-judgement')) apres = Math.min(apres, 7);
+  apres = plafonnerSubtilite(campagne, apres);
   const etat = { ...clone(campagne), subtilite: { ...s, note: apres } };
   etat.journal = [...(etat.journal ?? []), { type: 'subtilite', delta: brut, avant, apres, verrou, motif: String(motif ?? '') }];
   return etat;
@@ -2106,6 +2111,11 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
       throw new RangeError('Axe de la Philosophie du Patron indéterminé (ni puritain ni radical) : impossible de basculer (IPG p. 35).');
     }
     etat.patron.axe = axeActuel === 'puritain' ? 'radical' : 'puritain';
+  }
+  // p. 33 : si la crise ajoute le Boon « Phare de jugement » alors que la Subtilité est active,
+  // la note est plafonnée à 7 (jamais Discrète) — même plafond que definirPatron/modifierPatron.
+  if (etat.subtilite?.actif === true && patronABoun(etat, 'beacon-of-judgement')) {
+    etat = ajusterSubtilite(etat, 0, 'plafond-phare-de-jugement');
   }
   // -1 Influence avec l'Inquisition, +1 avec une faction au choix (IPG p. 35).
   etat = ajusterInfluencePatron(etat, 'inquisition', -1, 'crise-de-foi');
