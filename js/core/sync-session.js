@@ -4,8 +4,10 @@ import { advanceGameClock } from './v5-game-time.js';
 import { validatePrayerSLCaps, getPrayerSLModifiers } from './v5-divine-prayer-caps.js';
 import {
   SyncProtocolError,
+  adoptSharedState,
   createOperation,
   createSyncDocument,
+  sameSharedState,
   transactionUpdate,
   validateSyncDocument
 } from './sync-protocol.js';
@@ -208,12 +210,7 @@ function normalizeRemoteDocument(raw) {
 function mergeRemoteState(remoteState, envelope) {
   const local = clone(envelope) || {};
   const remote = clone(remoteState) || {};
-  return {
-    ...local,
-    ...remote,
-    log: local.log ?? [],
-    diceLines: remote.diceLines ?? local.diceLines ?? []
-  };
+  return { ...adoptSharedState(local, remote), log: local.log ?? [] };
 }
 
   function isProtocolError(error) {
@@ -284,6 +281,9 @@ export function createSyncSession({
   let conflictState = null;
   // Vrai quand session.baseRevision désigne une révision distante réellement synchronisée (curseur relu ou synchro faite).
   let baseKnown = false;
+  // Compte les distants adoptés qui changent l'état local : une commande calculée avant l'un d'eux l'ignore.
+  let adoptions = 0;
+  let revisionAdoptee = 0;
   let stopped = false;
   let epoch = 0;
   let unsubscribe = null;
@@ -381,6 +381,7 @@ export function createSyncSession({
   }
 
   async function enqueue({ state, localState: nextLocalState = localState, restore = null } = {}) {
+    const adoptionsVues = adoptions, revisionVue = session?.baseRevision ?? 0;
     const task = mutationQueue.then(async () => {
       await open();
       const existing = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
@@ -389,7 +390,9 @@ export function createSyncSession({
         .map(operation => operation.sequence)) + 1;
       const queuedBase = existing.length
         ? Math.max(...existing.map(operation => operation.baseRevision + 1))
-        : session.baseRevision;
+        // L'état reçu a été calculé avant l'adoption d'un distant : garder l'ancienne base ouvre un conflit au lieu
+        // d'effacer en silence ce que l'autre poste vient d'écrire.
+        : adoptions !== adoptionsVues ? Math.max(0, Math.min(revisionVue, revisionAdoptee - 1)) : session.baseRevision;
       const candidateSession = { ...session, sequence, baseRevision: queuedBase };
       const operation = createOperation({
         deviceId: candidateSession.deviceId,
@@ -423,11 +426,13 @@ export function createSyncSession({
   async function adoptRemote(remoteState, remoteDocument, { resetOutbox = false, restore = null, verifier } = {}) {
     const prepared = await Promise.resolve(onRemoteState(clone(remoteState), clone(remoteDocument)));
     const state = prepared?.state ? clone(prepared.state) : mergeRemoteState(remoteState, localState);
+    const change = !sameSharedState(remoteState, localState ?? {});
     const candidate = { ...session, baseRevision: remoteDocument.revision, sequence: remoteDocument.receipts[session.deviceId] || 0 };
     await persistence.saveAtomic({ state, session: candidate, resetOutbox, restore, verifier });
     session = candidate;
     localState = state;
     baseKnown = true;
+    if (change) { adoptions += 1; revisionAdoptee = remoteDocument.revision; }
     await prepared?.commit?.();
   }
 
@@ -497,11 +502,16 @@ export function createSyncSession({
     if (remoteAvailable) {
       // A committed transaction can lose its client ack. Receipts settle those
       // operations before revision comparison, making reconnect idempotent.
-      for (const operation of outbox.filter(item => remote.receipts[item.deviceId] >= item.sequence)) {
-        await persistence.acknowledge(operation.operationId || `${operation.deviceId}:${operation.sequence}`);
-        session.baseRevision = remote.revision;
+      // Recommencer tant qu'il en reste : un envoi en cours peut faire avancer `remote` pendant ces attentes, et sa
+      // propre opération, déjà reçue, passerait sinon pour un conflit avec un autre poste.
+      const recue = item => remote.receipts[item.deviceId] >= item.sequence;
+      while (outbox.some(recue)) {
+        for (const operation of outbox.filter(recue)) {
+          await persistence.acknowledge(operation.operationId || `${operation.deviceId}:${operation.sequence}`);
+          session.baseRevision = remote.revision;
+        }
+        outbox = await persistence.listOutbox();
       }
-      outbox = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
       if (outbox.length === 0) return reconcileSnapshot(nextLocalState);
     }
     if (outbox.some(operation => !validCurrentOperation(operation))) {

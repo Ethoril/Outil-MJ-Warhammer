@@ -81,7 +81,7 @@ import { refreshV5TalentEffects,previewV5FrenzyExit } from './v5-talent-actions.
 import { previewV5TalentConditions } from './v5-talents.js';
 import { normalizeEffects } from './effects.js';
 import { buildV5StoreActionInput, annotateV5StoreActionPreview, applyV5StoreAction, v5StoreActionState, v5StoreActionResult, v5StoreActionClock, commitV5StoreTalentUsages } from './v5-store-action.js';
-import { getV5Fortune, getV5Fate, v5ResourceIdentity, consumeTemporaryFortune as consumeParticipantTempFortune, consumeTemporaryFate as consumeParticipantTempFate, projectV5Resources, projectV5ResourceEnvelope, commitV5Resources, creditFortuneCorruption, setV5Fortune, refreshV5Fortune, reconcileV5ResourceBindings } from './v5-resources.js';
+import { getV5Fortune, getV5Fate, v5ResourceIdentity, consumeTemporaryFortune as consumeParticipantTempFortune, consumeTemporaryFate as consumeParticipantTempFate, projectV5Resources, projectV5ResourceEnvelope, commitV5Resources, creditFortuneCorruption, setV5Fortune, refreshV5Fortune, reconcileV5ResourceBindings, settleCharacterCounters } from './v5-resources.js';
 import { acquireV5Conditions, recoverV5Condition, healV5Wounds } from './v5-effects.js';
 import { decideCriticalDeath as decideV5CriticalDeath, decideImmediateCriticalDeath as decideV5ImmediateCriticalDeath, decideStateDeath as decideV5StateDeath,previewSuddenDeath as previewV5SuddenDeath, decideSuddenDeath as decideV5SuddenDeath, updateCriticalDeathCountdown, previewAmputationShock as previewV5AmputationShock, applyAmputationShock as applyV5AmputationShock, amputationShockRequirements } from './v5-critical-aftermath.js';
 import { encounterJournalScope, purgeEncounterJournal, purgeEncounterJournalHistory, tagNewEncounterLogs } from './encounter-journal.js';
@@ -156,7 +156,7 @@ import { previewResolution as buildResolutionPreview, applyResolution as applyAc
 import { simulateAction, applySimulation as applyActionSimulation, discardSimulation } from './simulation.js';
 import { deriveReminders, pendingReminders, resolveReminder } from './reminders.js';
 import { createScene, createIntention, createSceneEvent, createSceneClock, proposeSceneEvent, newlyProposedSceneEvents, resolveSceneEvent, applySceneEvent, advanceSceneClock } from './scene-events.js';
-import { sharedState, sameSharedState } from './sync-protocol.js';
+import { adoptSharedState, sharedState, sameSharedState } from './sync-protocol.js';
 import { applyFicheSync as applyFicheSyncToDraft, planMountSync } from './fiche-sync.js';
 import { planFicheWriteback, applyWritebackSuccess, applyConflictChoice, applyUndoDismissed, rememberAftermathOwners } from './fiche-writeback.js';
 import { convertLegacyV4Profile } from './v5-legacy-conversion.js';
@@ -287,6 +287,9 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
     applyDataToState(saved.state, { includeLog: true, includeHistory: false });
     lastSnapshot = null;
     reportLocalStatus('saved');
+  }
+  function refuserPendantTest() {
+    if (sandbox) throw Object.assign(new Error('Rencontre « test » en cours : terminez-la avant de charger une autre partie.'), { code: 'SANDBOX_ACTIVE', userFacing: true });
   }
   let syncSessionStarting = false;
   let syncContextId = null;
@@ -1792,6 +1795,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         // Les soldes de Chance projetés sur les participants suivent toujours le registre (expirations comprises).
         next = finalizeDivineState(before,next);
         next = projectV5ResourceEnvelope(removeExpiredSummons(next));
+        // Un import ou une restauration remplace la partie : ses valeurs ne sont pas des gestes de jeu à recopier.
+        if (type !== 'import-replace' && type !== 'restore-point') next = settleCharacterCounters(before, next);
         next = tagNewEncounterLogs(before, next);
         const purgeScope = purgeEncounterId ? encounterJournalScope(fullBefore, purgeEncounterId) : null;
         if (purgeScope) next = purgeEncounterJournal(next, purgeScope);
@@ -6079,6 +6084,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         throw new Error('Points de restauration indisponibles');
       }
       if (typeof id !== 'string' || !id.trim()) throw new TypeError('restore id invalide');
+      refuserPendantTest();
       const lookupRevision = localRevision;
       const expectedRevision = options.expectedRevision ?? options.expectedLocalRevision ?? options.expected?.localRevision ?? lookupRevision;
       if (expectedRevision !== undefined && expectedRevision !== localRevision) {
@@ -6149,6 +6155,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         if (persistence && !canMutate()) {
           return Promise.reject(new Error('Persistance non prête : import suspendu'));
         }
+        refuserPendantTest();
         const preview = this.previewImport(jsonStr);
         if (!persistence) {
           recordSnapshot('import-replace');
@@ -6332,17 +6339,20 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     if (epoch === syncAttachEpoch && syncSession === session) {
       syncSessionReady = true;
       pendingProtocolState = false;
+      if (sandbox) sandbox.pending = false;
     }
     return result;
   };
+  // La scène d'une rencontre « test » n'entre jamais dans un choix de conflit.
+  const partieReelle = () => sandbox ? sandbox.state : currentEnvelope();
   api.resolveSyncRemote = options => {
     if (!syncSession) return Promise.reject(new Error('Session distante indisponible'));
-    return syncSession.resolveRemote({ ...(options || {}), localState: options?.localState ?? currentEnvelope() })
+    return syncSession.resolveRemote({ ...(options || {}), localState: options?.localState ?? partieReelle() })
       .then(sessionRetablie(syncSession, syncAttachEpoch));
   };
   api.resolveSyncLocal = options => {
     if (!syncSession) return Promise.reject(new Error('Session distante indisponible'));
-    const local = options?.localState ?? currentEnvelope();
+    const local = options?.localState ?? partieReelle();
     return syncSession.resolveLocal({ ...(options || {}), state: options?.state ?? local, localState: local })
       .then(sessionRetablie(syncSession, syncAttachEpoch));
   };
@@ -6461,7 +6471,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           onRemoteState: (data, root = {}) => {
             const remoteData = cloneValue(data || {});
             const remoteRoot = cloneValue(root || {});
-            const current = currentEnvelope();
+            // Pendant une rencontre « test », le distant s'applique à la partie mise de côté, jamais à la scène d'essai.
+            const current = sandbox ? sandbox.state : currentEnvelope();
             const remoteRevision = Number.isInteger(remoteRoot.revision) ? remoteRoot.revision : null;
             const remoteChanged = remoteRevision !== null
               ? remoteRevision > lastRemoteRevision
@@ -6474,22 +6485,20 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               state: { ...current, syncPending: false },
               commit: () => {
                 if (attachEpoch !== syncAttachEpoch) return;
-                pendingProtocolState = false;
+                if (sandbox) sandbox.pending = false; else pendingProtocolState = false;
                 if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
               }
             };
             // Build the complete next envelope before touching the live store.
             // sync-session persists this candidate together with its session and
             // invokes commit only after that transaction succeeds.
-            const nextHistory = markExternalBoundary(historyState, {
+            const nextHistory = markExternalBoundary(sandbox ? sandbox.history : historyState, {
               reason: 'remote-sync', revision: remoteRoot.revision ?? 0
             });
-            const nextLocalRevision = localRevision + 1;
+            const nextLocalRevision = (sandbox ? sandbox.revision : localRevision) + 1;
             const nextData = {
-              ...current,
-              ...remoteData,
+              ...adoptSharedState(current, remoteData),
               log: current.log,
-              diceLines: remoteData.diceLines ?? current.diceLines,
               history: nextHistory,
               archives: current.archives,
               reminderChoices: current.reminderChoices,
@@ -6502,6 +6511,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               commit: () => {
                 if (attachEpoch !== syncAttachEpoch) return;
                 if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
+                // Relu ici : le test a pu s'ouvrir ou se fermer pendant l'écriture locale.
+                if (sandbox) {
+                  Object.assign(sandbox, { state: nextData, history: nextHistory, revision: nextLocalRevision, pending: false });
+                  return;
+                }
                 historyState = nextHistory;
                 localRevision = nextLocalRevision;
                 applyDataToState(nextData);

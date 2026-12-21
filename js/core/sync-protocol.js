@@ -70,6 +70,23 @@ function assertSharedStateVersion(state) {
   }
 }
 
+/**
+ * État distant adopté par un poste. RTDB ne garde ni valeur nulle ni liste vide : une branche partagée absente du
+ * document distant y est vide, elle ne reprend donc jamais l'ancienne valeur du poste. Seuls les champs propres au
+ * poste sont conservés. Un document sans aucune donnée ne vide rien.
+ */
+export function adoptSharedState(current = {}, remote = {}) {
+  if (!Object.keys(remote || {}).length) return { ...current };
+  const local = {};
+  for (const [key, value] of Object.entries(current || {})) if (LOCAL_FIELDS.has(key)) safeSet(local, key, value);
+  return {
+    ...(current?.schemaVersion === undefined ? {} : { schemaVersion: current.schemaVersion }),
+    reserve: [], combat: { round: 0, currentActorId: null, order: [], participants: [] },
+    diceLines: [], encounters: [], persistentCharacters: [],
+    ...remote, ...local
+  };
+}
+
 /** Clone a state while removing device-local data from its shared root. */
 // Au-delà de 2^52, l'empreinte d'un entier calculée par le navigateur diffère de celle du serveur RTDB : toute transaction
 // sur la racine échoue alors en « maxretry » (vérifié sur l'émulateur : 2^52 + 1 passe, 9007199254740990 échoue,

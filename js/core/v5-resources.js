@@ -278,6 +278,51 @@ export function commitV5Fate(envelope, participants = []) {
   return next;
 }
 
+// Compteurs durables qu'un moteur (prière, sort, incident, familier) écrit sur le seul participant du combat.
+const COUNTER_FIELDS = [
+  { read: v5 => v5?.corruptionPoints, write: (v5, value) => ({ ...v5, corruptionPoints: value }) },
+  { read: v5 => v5?.divine?.sin, write: (v5, value) => ({ ...v5, divine: { ...(v5.divine || {}), sin: value } }) },
+  { read: v5 => v5?.fate, write: (v5, value) => ({ ...v5, fate: value }) }
+];
+
+/**
+ * Corruption, Péchés et Destin changés par une commande sur un participant : même valeur sur les autres copies du
+ * personnage (fiche ou personnage persistant), sinon la fin du combat les perd. Un profil seul ne vaut pas identité.
+ */
+export function settleCharacterCounters(before, next) {
+  const earlier = new Map((before?.combat?.participants || []).map(row => [row.id, row]));
+  const changes = new Map();
+  for (const row of next?.combat?.participants || []) {
+    const previous = earlier.get(row.id);
+    if (!previous) continue;
+    const identity = v5ResourceIdentity(next, row);
+    if (!identity || !/^(fiche|persistent):/.test(identity)) continue;
+    for (const field of COUNTER_FIELDS) {
+      const value = field.read(row.extensions?.v5);
+      if (!Number.isSafeInteger(value) || value === field.read(previous.extensions?.v5)) continue;
+      if (!changes.has(identity)) changes.set(identity, new Map());
+      changes.get(identity).set(field, value);
+    }
+  }
+  if (!changes.size) return next;
+  const update = rows => (rows || []).map(row => {
+    const fields = changes.get(v5ResourceIdentity(next, row));
+    if (!fields) return row;
+    let v5 = row.extensions?.v5 || {}, changed = false;
+    for (const [field, value] of fields) if (field.read(v5) !== value) { v5 = field.write(v5, value); changed = true; }
+    if (!changed) return row;
+    const copy = { ...row, extensions: { ...(row.extensions || {}), v5 } };
+    if (Object.hasOwn(copy, 'fate') && Number.isSafeInteger(v5.fate)) copy.fate = v5.fate;
+    return copy;
+  });
+  // La scène active recopie ensuite les participants du combat (synchronizeSceneCombat).
+  return {
+    ...next, reserve: update(next.reserve), persistentCharacters: update(next.persistentCharacters),
+    combat: { ...next.combat, participants: update(next.combat.participants) },
+    ...(next.suspendedScenes ? { suspendedScenes: recordScenes(next.suspendedScenes).map(scene => ({ ...scene, participants: update(scene.participants) })) } : {})
+  };
+}
+
 /** An explicit first PJ binding can rename its local resource identity, never infer it from a name. */
 export function reconcileV5ResourceBindings(before, next, entries = []) {
   const registry = registryOf(next), profileTargets = new Map(), targetProfiles = new Map();
