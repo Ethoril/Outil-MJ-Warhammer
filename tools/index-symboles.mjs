@@ -14,7 +14,8 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname, relative, posix } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 
-const IGNORES = new Set(['node_modules', 'vendor', 'tmp', 'captures', '.git']);
+// .claude : les copies de travail (worktrees) y doublent chaque symbole.
+const IGNORES = new Set(['node_modules', 'vendor', 'tmp', 'captures', '.git', '.claude']);
 const ID = '[A-Za-z_$][\\w$]*';
 const MAX_LIGNES = 8;
 
@@ -145,7 +146,8 @@ function analyser(fichier, texte) {
       imports.push({ spec: m[2], ligne: ligne(m.index), fin: ligne(m.index), noms: [], ns: null, reexport: true });
     }
   }
-  for (const m of texte.matchAll(/^import\s+([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/gm)) {
+  // Formes collées comprises : « import{a}from'./x.js';import{b}from'./y.js' ».
+  for (const m of texte.matchAll(/(?:^|;)[ \t]*import(?=[\s{*])\s*([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/gm)) {
     const clause = m[1];
     const noms = [];
     let ns = null;
