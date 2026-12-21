@@ -601,6 +601,11 @@ function lancerInterface() {
       return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
     };
     const enCours = r !== null;
+    // Un refus ou un changement d'onglet redessine Préparer : garder les saisies du même
+    // formulaire tant que ni la fiche de départ ni les choix proposés n'ont changé.
+    const modele = ui.edition ? formulaireProfil(ui.edition.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null) : '';
+    const brouillon = modele && ui.edition.modele === modele ? $('#form-profil') : null;
+    if (modele) ui.edition.modele = modele;
     $('#panneau-preparer').innerHTML = `
       <section class="carte" aria-labelledby="t-reserve">
         <h2 id="t-reserve">Réserve de profils</h2>
@@ -612,8 +617,13 @@ function lancerInterface() {
           <button type="button" class="principal" data-action="composer"${enCours ? ' disabled' : ''}>Composer la rencontre</button>
           <button type="button" data-action="nouveau-profil">Nouveau profil</button>
         </p>
-        ${ui.edition ? formulaireProfil(ui.edition.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null) : ''}
+        ${modele}
       </section>`;
+    if (brouillon) {
+      const neuf = $('#form-profil');
+      neuf.after(brouillon);
+      neuf.remove();
+    }
     // à l'ouverture du formulaire, les talents de liste cochés viennent du profil édité (le formulaire est encore vide)
     const profilEdition = ui.edition?.profilId ? trouverProfil(seance.etat.reserve, ui.edition.profilId) : null;
     majFormProfil(profilEdition ? (profilEdition.talents ?? []).filter(cle => /\/liste\//.test(String(cle))) : null);
@@ -679,7 +689,8 @@ function lancerInterface() {
       // automate (p. 13) : « Défense 13 » au lieu de l'Agilité ; avec une armure, le livre ne dit rien : calcul habituel
       ...(estPJ && ascendanceDe(ascendanceId)?.defenseFixe != null
         ? { defense: texte('armure') ? null : ascendanceDe(ascendanceId).defenseFixe }
-        : {})
+        // l'ancienne ascendance avait une Défense fixe et pas la nouvelle : on l'efface, sinon la fusion garderait l'ancienne valeur
+        : estPJ && ascendanceDe(ancien?.ascendance)?.defenseFixe != null ? { defense: null } : {})
     };
   }
 

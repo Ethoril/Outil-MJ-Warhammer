@@ -24,7 +24,7 @@ import {
 import * as R from './rencontre.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
-import { creerSeance, remplacerProfil, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, remplacerProfil, corrigerSuivi, lireCompetences, ecrireCompetences } from './seance.js';
 
 export * from './seance.js';
 
@@ -240,6 +240,20 @@ function lancerInterface() {
     return `<small>PV ${s.pv}/${d.pvMax}${s.blessureGrave ? ' (blessure grave)' : ''} · SAN ${s.san} · Chance ${s.chance}${s.folie ? ` · folie ${esc(s.folie)}` : ''}${s.etat !== 'actif' ? ` · ${ETAT[s.etat]}` : ''}</small>`;
   }
 
+  /** Le Gardien corrige ce que l'investigateur garde entre deux rencontres ; pendant la sienne, c'est elle qui fait foi. */
+  function correctionDuSuivi(p) {
+    const s = p.suivi;
+    if (!s || rencontre()?.participants.some(x => x.profilId === p.id)) return '';
+    const options = (liste, choisi) => liste.map(([v, nom]) => `<option value="${v}"${v === choisi ? ' selected' : ''}>${nom}</option>`).join('');
+    return `<details class="corriger-suivi"><summary>Corriger l’état de ${esc(p.nom)}</summary>
+      <label>PV <input type="number" min="0" max="${valeursDerivees(p).pvMax}" data-suivi="pv" value="${s.pv}"></label>
+      <label>Chance <input type="number" min="0" max="99" data-suivi="chance" value="${s.chance ?? ''}"></label>
+      <label>État <select data-suivi="etat">${options(Object.keys(ETAT).map(k => [k, ETAT[k]]), s.etat)}</select></label>
+      <label>Folie <select data-suivi="folie">${options([['', 'aucune'], ['temporaire', 'temporaire'], ['persistante', 'persistante'], ['permanente', 'permanente']], s.folie ?? '')}</select></label>
+      <label><input type="checkbox" data-suivi="blessureGrave"${s.blessureGrave ? ' checked' : ''}> blessure grave</label>
+      <button type="button" data-action="corriger-suivi" data-id="${esc(p.id)}">Enregistrer l’état</button></details>`;
+  }
+
   function ligneProfil(p) {
     const d = valeursDerivees(p);
     const c = ui.compo[p.id] ?? { n: 0, cachee: p.cachee };
@@ -251,7 +265,7 @@ function lancerInterface() {
     const valeurs = `PV ${d.pvMax} · DEX ${p.carac.DEX} · MVT ${d.mvt}${p.armure ? ` · armure ${p.armure}` : ''}${p.attaquesParRound > 1 ? ` · ${p.attaquesParRound} attaques/round` : ''}${p.coutSan ? ` · SAN ${esc(p.coutSan)}` : ''}`;
     return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })}" data-profil="${esc(p.id)}">
       <td class="compo">${compo}</td>
-      <td><strong>${esc(p.nom)}</strong>${source ? `<br><small>${esc(source.livre)} p. ${esc(source.pages.at(-1))}</small>` : ''}${p.kind === 'PJ' ? `<br>${etatDuSuivi(p)}` : ''}</td>
+      <td><strong>${esc(p.nom)}</strong>${source ? `<br><small>${esc(source.livre)} p. ${esc(source.pages.at(-1))}</small>` : ''}${p.kind === 'PJ' ? `<br>${etatDuSuivi(p)}${correctionDuSuivi(p)}` : ''}</td>
       <td><small>${valeurs}</small></td>
       <td class="actions"><button type="button" data-action="modifier-profil" data-id="${esc(p.id)}">Modifier</button>
         <button type="button" data-action="supprimer-profil" data-id="${esc(p.id)}">Supprimer</button></td>
@@ -339,6 +353,12 @@ function lancerInterface() {
       <td class="actions"><button type="button" data-action="modifier-arme" data-id="${esc(a.id)}">Modifier</button>
         <button type="button" data-action="supprimer-arme" data-id="${esc(a.id)}">Supprimer</button></td></tr>`).join('');
     const enCours = r !== null;
+    // Un refus ou un changement d'onglet redessine Préparer : garder les saisies du même
+    // formulaire tant que ni la fiche de départ ni les choix proposés n'ont changé.
+    const cible = ui.edition?.cible ?? null;
+    const modele = cible === 'profil' ? formulaireProfil(reserve) : cible === 'arme' ? formulaireArme() : '';
+    const brouillon = modele && ui.edition.modele === modele ? $(`#form-${cible}`) : null;
+    if (modele) ui.edition.modele = modele;
     $('#panneau-preparer').innerHTML = `
       <section class="carte" aria-labelledby="t-reserve">
         <h2 id="t-reserve">Réserve de profils</h2>
@@ -352,14 +372,19 @@ function lancerInterface() {
           <button type="button" data-action="nouveau-profil">Nouveau profil</button>
           <button type="button" data-action="nouvelle-journee"${enCours ? ' disabled' : ''} title="Le cumul des pertes de SAN du jour repart de la SAN actuelle de chaque investigateur">Nouvelle journée</button>
         </p>
-        ${ui.edition?.cible === 'profil' ? formulaireProfil(reserve) : ''}
+        ${cible === 'profil' ? modele : ''}
       </section>
       <section class="carte" aria-labelledby="t-armes">
         <h2 id="t-armes">Armes</h2>
         <table><tbody>${armes}</tbody></table>
         <p class="barre"><button type="button" data-action="nouvelle-arme">Nouvelle arme</button></p>
-        ${ui.edition?.cible === 'arme' ? formulaireArme() : ''}
+        ${cible === 'arme' ? modele : ''}
       </section>`;
+    if (brouillon) {
+      const neuf = $(`#form-${cible}`);
+      neuf.after(brouillon);
+      neuf.remove();
+    }
     majDerives();
   }
 
@@ -498,9 +523,16 @@ function lancerInterface() {
     ajouterBoutonsLancer(zone);
   }
 
+  /** Créature choisie pour « Elle surgit » : l'ancien choix seulement s'il est encore caché, sinon la première cachée. */
+  function quiReveler(r) {
+    const ancien = $('#reveler-qui')?.value;
+    if (ancien && R.participant(r, ancien)?.cachee) return ancien;
+    return r.participants.find(p => p.cachee)?.id;
+  }
+
   /** Lignes de « Elle surgit » : un d100 SAN par investigateur conscient qui n'a pas encore vu la créature choisie. */
   function lignesReveler(r) {
-    const qui = $('#reveler-qui')?.value || r.participants.find(p => p.cachee)?.id;
+    const qui = quiReveler(r);
     const monstre = R.participant(r, qui);
     if (!monstre) return '';
     if (!monstre.coutSan) return '<p><small>Coût de SAN inconnu pour cette créature : aucun jet saisi.</small></p>';
@@ -519,7 +551,7 @@ function lancerInterface() {
     const span = document.querySelector(`#reveler-suite-${CSS.escape(pid)}`);
     if (!span) return;
     const r = rencontre();
-    const monstre = R.participant(r, $('#reveler-qui')?.value || r.participants.find(p => p.cachee)?.id);
+    const monstre = R.participant(r, quiReveler(r));
     const pj = R.participant(r, pid);
     const perteAvant = span.querySelector('[data-reveler-perte]')?.value;
     const intAvant = span.querySelector('[data-reveler-int]')?.value;
@@ -901,6 +933,12 @@ function lancerInterface() {
       case 'fermer-formulaire': ui.edition = null; return rendre();
       case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id), { avecDes: false }));
       case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }), { avecDes: false });
+      case 'corriger-suivi': {
+        const champ = nom => b.closest('.corriger-suivi').querySelector(`[data-suivi="${nom}"]`);
+        const changements = { pv: champ('pv').value, etat: champ('etat').value, folie: champ('folie').value, blessureGrave: champ('blessureGrave').checked };
+        if (champ('chance').value !== '') changements.chance = champ('chance').value;
+        return agir('suivi-corrige', etat => ({ ...etat, reserve: corrigerSuivi(etat.reserve, id, changements) }), { avecDes: false });
+      }
       case 'nouvelle-journee': return agir('journee', etat => ({ ...etat, reserve: nouvelleJournee(etat.reserve) }), { avecDes: false });
       case 'terminer-rencontre': return agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }), { avecDes: false });
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null }), { avecDes: false }); });
@@ -936,7 +974,7 @@ function lancerInterface() {
       case 'abandonner': return jouerSaisi('abandon', s => R.annulerEnAttente(s), []);
       case 'reveler': {
         const r = rencontre();
-        const quiMonstre = $('#reveler-qui').value || r.participants.find(p => p.cachee)?.id;
+        const quiMonstre = quiReveler(r);
         const monstre = R.participant(r, quiMonstre);
         const champs = [];
         if (monstre?.coutSan) {

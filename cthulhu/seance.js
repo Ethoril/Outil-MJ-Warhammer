@@ -6,7 +6,7 @@ import { lireIndexedDb } from '../js/core/persistence.js';
 import { safeLocalStorage } from '../js/core/safe-storage.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerSeanceLocale } from '../js/core/seance-locale.js';
-import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil } from './profils.js';
+import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, valeursDerivees } from './profils.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
 
@@ -48,10 +48,40 @@ export function remplacerProfil(reserve, id, donnees) {
   const rang = reserve.profils.findIndex(profil => profil.id === id);
   if (rang < 0) throw new RangeError(`Profil introuvable : ${id}.`);
   const ancien = reserve.profils[rang];
-  const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi: ancien.suivi });
+  // Une Chance corrigée dans la fiche vaut aussi pour la suite de la partie.
+  const chanceCorrigee = ancien.suivi && donnees.chance != null && donnees.chance !== ancien.chance;
+  const suivi = chanceCorrigee ? { ...ancien.suivi, chance: donnees.chance } : ancien.suivi;
+  const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi });
   const profils = avec.profils.slice(0, -1);
   profils.splice(rang, 0, avec.profils.at(-1));
   return { ...avec, profils };
+}
+
+const entierBorne = (libelle, valeur, max) => {
+  const n = String(valeur ?? '').trim() === '' ? NaN : Number(valeur);
+  if (!Number.isInteger(n) || n < 0 || n > max) throw new RangeError(`${libelle} : un nombre entier de 0 à ${max} est attendu.`);
+  return n;
+};
+
+const ETATS_SUIVI = ['actif', 'inconscient', 'mourant', 'mort'];
+
+/**
+ * Correction à la main, par le Gardien, de ce qu'un investigateur garde entre deux rencontres. L'outil n'applique aucune
+ * règle de réveil ni de guérison : il enregistre la décision. `changements` : { pv, chance, etat, blessureGrave, folie }.
+ */
+export function corrigerSuivi(reserve, id, changements) {
+  const profil = reserve.profils.find(p => p.id === id);
+  if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
+  const suivi = { ...profil.suivi };
+  if ('pv' in changements) suivi.pv = entierBorne('PV', changements.pv, valeursDerivees(profil).pvMax);
+  if ('chance' in changements) suivi.chance = entierBorne('Chance', changements.chance, 99);
+  if ('etat' in changements) {
+    if (!ETATS_SUIVI.includes(changements.etat)) throw new RangeError(`État inconnu : ${changements.etat}.`);
+    suivi.etat = changements.etat;
+  }
+  if ('blessureGrave' in changements) suivi.blessureGrave = changements.blessureGrave === true;
+  if ('folie' in changements) suivi.folie = changements.folie || null;
+  return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
 }
 
 /** « Esquive 40 » ou « Esquive : 40 », une compétence par ligne. */
