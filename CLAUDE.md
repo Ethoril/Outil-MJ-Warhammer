@@ -3,6 +3,13 @@
 Point d'entrée : [README.md](README.md) (ce qu'est l'outil, arborescence, contrats, liaisons). Historique : `docs/SUIVI_EVOLUTION.md`.
 Un seul utilisateur, le MJ, francophone, sous Windows.
 
+## Trouver du code : l'index des symboles d'abord
+Avant de parcourir des fichiers pour trouver une fonction, une classe ou un export, interroger l'index (calculé à chaque appel, donc toujours à jour, ~1 s) :
+- `node tools/index-symboles.mjs <nom>` : fichier:ligne de la définition, puis chaque fichier qui l'importe (ligne de l'import → lignes d'usage), tests compris. Nom inconnu : noms proches.
+- `node tools/index-symboles.mjs --fichier <chemin>` : symboles du fichier et fichiers qui l'importent.
+- `node tools/index-symboles.mjs --ecrire` : index complet dans `tmp/index-symboles.tsv` (non versionné), pour un `grep`.
+Ne lire ensuite que les lignes indiquées. Limites : analyse par motifs, pas par AST (un `export` indenté ou construit dynamiquement n'est pas vu) ; les usages sans import (globaux, `window.x`) ne sont pas suivis.
+
 ## Tests
 - Suite complète (deux commandes, dans cet ordre) :
   - `node --test "tests/unit/**/*.test.js"`
