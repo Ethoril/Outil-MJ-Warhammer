@@ -397,7 +397,7 @@ function previewPreparedCasting(participant, spell, options) {
       if (criticalChoice === 'total-power') {
         // Puissance totale : le sort réussit et ajoute le chiffre des dizaines du jet aux DR de surpuissance
         spellSuccess = true;
-        extraOvercastFromCritical = Math.floor(roll / 10);
+        extraOvercastFromCritical = Math.floor(selectedTest.roll / 10);
       } else {
         spellSuccess = totalCastingSl >= cn;
       }

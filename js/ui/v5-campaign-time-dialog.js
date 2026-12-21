@@ -53,12 +53,21 @@ export function openCampaignTimeDialog({ Store, returnFocus } = {}) {
     const dailyBox = node('div', null, 'campaign-time-daily'); dailyBox.hidden = true;
     let dailyChecks = [];
     const showDailyChecks = checks => {
+      // Relire les d100 déjà saisis (par incident et jour) avant de reconstruire : un refus ne doit
+      // pas effacer les Tests quotidiens remplis pour les autres jours.
+      const saisis = new Map();
+      for (const [index, check] of dailyChecks.entries()) {
+        const valeur = dailyBox.querySelector(`[data-daily-check="${index}"]`)?.value;
+        if (valeur) saisis.set(`${check.incidentId}:${check.day}`, valeur);
+      }
       dailyChecks = checks; dailyBox.replaceChildren(); dailyBox.hidden = !checks.length;
       for (const [index, check] of checks.entries()) {
         const patient = (savedState.combat?.participants || []).find(row => row.id === check.participantId)?.name || check.participantId;
         const label = node('label', `${patient} · Résistance (+2 DR), jour ${check.day}${check.conditional ? ' (si non infecté avant)' : ''}`, 'campaign-time-field');
         const roll = node('input'); roll.type = 'number'; roll.min = '1'; roll.max = '100'; roll.step = '1'; roll.dataset.dailyCheck = String(index);
         roll.setAttribute('aria-label', label.textContent); label.append(roll); dailyBox.append(label);
+        const saisie = saisis.get(`${check.incidentId}:${check.day}`);
+        if (saisie !== undefined) roll.value = saisie;
       }
     };
     // CA8 : une question d'État/séquelle du patient pendant l'avance se répond aussi ici (réponse par patient `byPatient.<id>`).

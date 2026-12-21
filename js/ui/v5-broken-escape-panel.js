@@ -240,7 +240,7 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
    ['','À préciser'],['true','Oui, visible d’au moins un ennemi'],['false','Non, hors de vue de tous les ennemis']
   ],value=>update(actor.id,d,{after:value===null?null:value==='true'}));
   // Audit 1.6 : saisies manuelles MJ pour un profil sans M ni Athlétisme (saisir une valeur confirme le fait).
-  const manualField=(key,labelText)=>{const label=node('label','workspace-type',labelText),input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.inputMode='numeric';input.value=d[key]??'';input.setAttribute('aria-label',labelText);input.dataset.brokenEscapeManual=key+':'+actor.id;
+  const manualField=(key,labelText)=>{const label=node('label','workspace-type',labelText),input=document.createElement('input');input.type='number';input.min='0';input.step='1';input.inputMode='numeric';input.value=d[key]??'';input.setAttribute('aria-label',labelText);input.dataset.brokenEscapeManual=key+':'+actor.id;input.dataset.focusKey='broken-escape-manual-'+key+'-'+actor.id;
    input.addEventListener('input',()=>update(actor.id,d,{[key]:input.value,[key+'Confirmed']:input.value!==''&&input.value!=null}));label.append(input);controls.append(label);};
   manualField('movement','Mouvement de base de la fiche (si absent) — saisi et confirmé par le MJ');
   if(required==='sprint')manualField('athleticsScore','Score d’Athlétisme (si compétence absente) — saisi et confirmé par le MJ');

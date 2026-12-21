@@ -485,6 +485,7 @@ export function renderResolutionPanel(options) {
     damage.step='1';
     damage.value=draft.v5Context?.bombDamage??'';
     damage.setAttribute('aria-label',damageLabel.textContent);
+    damage.dataset.focusKey='v5-bomb-damage-'+(actor?.id||'actor');
     damage.addEventListener('input',()=>handlers.select({v5Context:{...(draft.v5Context||{}),bombDamage:damage.value===''?undefined:Number(damage.value)}}));
     damageLabel.append(damage);
     box.append(damageLabel);
@@ -3164,6 +3165,7 @@ export function renderResolutionPanel(options) {
       input.value=current[key]??'';
       if(['recoilTestRoll','recoilCriticalRolls'].includes(key)){input.dataset.npcRollKey='contextValue';input.dataset.npcRollField=key;input.dataset.npcRollOwnerId=actor.id;}
       input.setAttribute('aria-label',label);
+      input.dataset.focusKey='v5-context-'+key+'-'+(actor?.id||'actor');
       input.addEventListener('input',()=>handlers.select({v5Context:{...current,...(key==='fuseTurns'?fuseClock:{}),[key]:input.value===''?undefined:Number(input.value)}}));
       wrap.append(input);
       controls.append(wrap);
@@ -3229,6 +3231,7 @@ export function renderResolutionPanel(options) {
       input.step='1';
       input.value=current.crewCount??'';
       input.setAttribute('aria-label',wrap.textContent);
+      input.dataset.focusKey='v5-crew-count-'+(actor?.id||'actor');
       input.addEventListener('input',()=>handlers.select({v5Context:{...current,crewCount:input.value===''?undefined:Number(input.value)}}));
       wrap.append(input);
       controls.append(wrap);
@@ -3256,6 +3259,7 @@ export function renderResolutionPanel(options) {
         input.step='1';
         input.value=initial[field]??'';
         input.setAttribute('aria-label',label);
+        input.dataset.focusKey='v5-stock-'+field+'-'+(actor?.id||'actor');
         input.addEventListener('input',()=>handlers.select({v5Context:{...current,blackpowderStockInitial:{...initial,[field]:input.value===''?undefined:Number(input.value),confirmed:false}}}));
         wrap.append(input);
         controls.append(wrap);
@@ -3295,6 +3299,7 @@ export function renderResolutionPanel(options) {
         input.value=current.deafenedTests?.[id]?.[field]??'';
         if(field==='roll'){input.dataset.npcRollKey='deafenedTests';input.dataset.npcRollOwnerId=id;}
         input.setAttribute('aria-label',row.textContent);
+        input.dataset.focusKey='v5-deafened-'+id+'-'+field;
         input.addEventListener('input',()=>handlers.select({v5Context:{...current,deafenedTests:{...(current.deafenedTests||{}),[id]:{...(current.deafenedTests?.[id]||{}),[field]:input.value===''?undefined:Number(input.value)}}}}));
         row.append(input);
         controls.append(row);

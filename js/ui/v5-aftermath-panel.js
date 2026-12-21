@@ -102,8 +102,9 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
   if (!Store) throw new TypeError('Store requis pour le suivi des séquelles');
   // État d'interface conservé d'un rendu à l'autre : saisies, sections ouvertes, aperçu du saut, dernier reçu.
   const ui = { values: {}, open: new Set(), preview: null, lastReceipt: null, conditionContext: {}, conditionContexts: {}, conditionFor: null, participants: [] };
-  const clearValues = prefix => { for (const key of Object.keys(ui.values)) if (key.startsWith(prefix)) delete ui.values[key]; };
-  const run = async (prefix, action) => {
+  // `cles` : liste exacte des clés à effacer (quand le préfixe ne correspond pas aux noms des champs, ex. volet d'un personnage).
+  const clearValues = (prefix, cles = null) => { for (const key of Object.keys(ui.values)) if (cles ? cles.includes(key) : key.startsWith(prefix)) delete ui.values[key]; };
+  const run = async (prefix, action, cles = null) => {
     // CA8 : les réponses aux questions d'États ne valent que pour l'opération qui les a demandées, jamais pour une autre.
     // Obstiné reste choisi d'une opération à l'autre (choix du MJ avant le jet), jusqu'à l'enregistrement.
     if (ui.conditionFor !== prefix) { ui.conditionContext = ui.conditionContext.obstinateTesterIds ? { obstinateTesterIds: ui.conditionContext.obstinateTesterIds } : {}; ui.conditionContexts = {}; }
@@ -111,7 +112,7 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
       const result = await action();
       ui.lastReceipt = result?.receipt || { status: 'refused', reason: result?.reason || 'Commande refusée.' };
       ui.conditionFor = ui.lastReceipt.needsInput?.length || Object.keys(ui.conditionContext).length || Object.keys(ui.conditionContexts).length ? prefix : null;
-      if (result?.receipt?.status === 'applied') { clearValues(prefix); ui.preview = null; ui.conditionContext = {}; ui.conditionContexts = {}; }
+      if (result?.receipt?.status === 'applied') { clearValues(prefix, cles); ui.preview = null; ui.conditionContext = {}; ui.conditionContexts = {}; }
     } catch (cause) {
       ui.lastReceipt = { status: 'refused', reason: cause?.message || 'Commande impossible.' };
     }
@@ -515,12 +516,13 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     const lost = details(key, 'Blessures perdues hors critique');
     lost.className = 'workspace-aftermath-register';
     const hurt = participants.filter(row => Number(row.hp) < Number(row.maxHp));
-    const patient = select('Blessé', `lost-patient${filterParticipantId ? `-${filterParticipantId}` : ''}`, [['', 'Choisir…'], ...hurt.map(row => [row.id, `${row.name || row.id} (${row.hp}/${row.maxHp})`])]);
+    const suffixe = filterParticipantId ? `-${filterParticipantId}` : '';
+    const patient = select('Blessé', `lost-patient${suffixe}`, [['', 'Choisir…'], ...hurt.map(row => [row.id, `${row.name || row.id} (${row.hp}/${row.maxHp})`])]);
     if (filterParticipantId) patient.input.value = filterParticipantId;
-    const cause = control('Cause', `lost-cause${filterParticipantId ? `-${filterParticipantId}` : ''}`, { type: 'text' });
-    const lostKind = select('Sujet', `lost-kind${filterParticipantId ? `-${filterParticipantId}` : ''}`, [['person', 'Personne'], ['animal', 'Animal']]);
-    const lostBandaged = checkbox('Déjà bandée ou traitée', `lost-bandaged${filterParticipantId ? `-${filterParticipantId}` : ''}`);
-    lost.append(patient.label, cause.label, lostKind.label, lostBandaged.label, button('Créer le suivi', () => void run(`lost-${filterParticipantId || ''}`, () => Store.registerAftermathIncident({ operationId: opId(), expectedRevision: state.revision, participantId: patient.input.value, cause: cause.input.value, subjectKind: lostKind.input.value, bandaged: lostBandaged.input.checked }))));
+    const cause = control('Cause', `lost-cause${suffixe}`, { type: 'text' });
+    const lostKind = select('Sujet', `lost-kind${suffixe}`, [['person', 'Personne'], ['animal', 'Animal']]);
+    const lostBandaged = checkbox('Déjà bandée ou traitée', `lost-bandaged${suffixe}`);
+    lost.append(patient.label, cause.label, lostKind.label, lostBandaged.label, button('Créer le suivi', () => void run(`lost-${filterParticipantId || ''}`, () => Store.registerAftermathIncident({ operationId: opId(), expectedRevision: state.revision, participantId: patient.input.value, cause: cause.input.value, subjectKind: lostKind.input.value, bandaged: lostBandaged.input.checked }), [`lost-patient${suffixe}`, `lost-cause${suffixe}`, `lost-kind${suffixe}`, `lost-bandaged${suffixe}`])));
     return lost;
   }
 
@@ -530,15 +532,16 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     const key = filterParticipantId ? `diseases-${filterParticipantId}` : 'diseases';
     const diseases = details(key, `Maladies suivies (${diseasesList.length})`);
     diseases.className = 'workspace-aftermath-diseases';
-    const sick = select('Malade', `disease-patient${filterParticipantId ? `-${filterParticipantId}` : ''}`, [['', 'Choisir…'], ...participants.map(row => [row.id, row.name || row.id])]);
+    const suffixe = filterParticipantId ? `-${filterParticipantId}` : '';
+    const sick = select('Malade', `disease-patient${suffixe}`, [['', 'Choisir…'], ...participants.map(row => [row.id, row.name || row.id])]);
     // Le personnage absent du volet (scène suspendue, ancien suivi) doit rester sélectionnable ici.
     if (filterParticipantId && !participants.some(row => row.id === filterParticipantId)) {
       sick.input.appendChild(Object.assign(node('option', nameOf(filterParticipantId) || filterParticipantId), { value: filterParticipantId }));
     }
     if (filterParticipantId) sick.input.value = filterParticipantId;
-    const label = control('Maladie', `disease-label${filterParticipantId ? `-${filterParticipantId}` : ''}`, { type: 'text' });
-    const duration = control('Durée restante (jours, d’après la maladie)', `disease-duration${filterParticipantId ? `-${filterParticipantId}` : ''}`, { min: 1 });
-    diseases.append(sick.label, label.label, duration.label, button('Enregistrer la maladie', () => void run(`disease-${filterParticipantId || ''}`, () => Store.registerAftermathDisease({ operationId: opId(), expectedRevision: state.revision, participantId: sick.input.value, label: label.input.value, durationDays: Number(duration.input.value) }))));
+    const label = control('Maladie', `disease-label${suffixe}`, { type: 'text' });
+    const duration = control('Durée restante (jours, d’après la maladie)', `disease-duration${suffixe}`, { min: 1 });
+    diseases.append(sick.label, label.label, duration.label, button('Enregistrer la maladie', () => void run(`disease-${filterParticipantId || ''}`, () => Store.registerAftermathDisease({ operationId: opId(), expectedRevision: state.revision, participantId: sick.input.value, label: label.input.value, durationDays: Number(duration.input.value) }), [`disease-patient${suffixe}`, `disease-label${suffixe}`, `disease-duration${suffixe}`])));
     for (const disease of diseasesList) {
       const card = node('article'); card.className = 'card workspace-aftermath-disease';
       const resume = node('p');
