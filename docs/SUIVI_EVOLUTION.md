@@ -10,6 +10,17 @@
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.9.1 — Audit du 21/12 : bugs corrigés (publiée le 22/12/2026)
+
+Audit des deux dépôts demandé par le MJ le 21/12. Liste complète, contre-vérification et plan du backlog : `docs/AUDIT_ET_PLAN_2026-12-22.md`. Chaque bug a été reproduit par un test vu rouge avant correction (`tests/unit/audit-2112/`).
+
+- **Synchronisation** : une branche vidée sur un poste se vide sur l'autre ; un clic pendant la réception ouvre un conflit au lieu d'effacer ; plus de conflit avec soi-même en gestes rapprochés. Testé avec un compte distant simulé, pas sur deux vrais postes.
+- **Rencontre « test »** : une modification reçue s'applique à la vraie partie ; un import ou une restauration est refusé pendant le test.
+- **Warhammer** : Corruption, Péchés et Destin payé pour un familier gardés à la fin du combat ; Puissance totale d'un Slann lue sur le jet retenu ; maladie enregistrée une seule fois ; d100 quotidiens gardés après un refus.
+- **Cthulhu** : « Corriger l'état » (PV, Chance, état, folie, blessure grave) entre deux rencontres ; seconde créature cachée ; Chance corrigée dans la fiche reprise en jeu.
+- **Imperium** : possession et Marques du Chaos suivent le PJ ; « Corriger le Destin », sans rendre un point brûlé ; personne affichée = personne touchée ; Zone juste après « Annuler » ; Contact à Influence 0 ; Phare de jugement plafonné à 7.
+- **L'Ombre** : la Défense 13 d'un ancien automate est effacée au changement d'ascendance.
+
 ## 4.9.0 — Reikland Miscellanea (L31) (publiée le 18/12/2026)
 
 Livre ajouté au corpus le 17/12/2026 (V4, page = folio imprimé). Inventaire, plan et décisions du MJ : `docs/reikland/`. Lots faits par le compte Team, contre-vérifiés par Claude (code puis fidélité au livre).

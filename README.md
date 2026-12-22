@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.9.0)
+# Outil MJ — Warhammer (v4.9.1)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.9.1.** Audit complet, bugs corrigés sans nouvelle règle. Synchronisation : ce qu'un poste vide se vide aussi sur l'autre, et un clic pendant la réception ouvre un conflit au lieu d'effacer. Fin de combat : Corruption, Péchés et Destin payé pour un familier sont gardés. Une rencontre « test » refuse un import et ne reçoit plus la partie d'un autre poste. Cthulhu : « Corriger l'état » d'un investigateur entre deux rencontres. Imperium : « Corriger le Destin », possession et Marques du Chaos gardées, cible affichée = cible touchée. Dans les trois jeux, un refus ou un changement d'onglet ne vide plus le formulaire.
 
 **Depuis la 4.9.0.** Warhammer : Reikland Miscellanea entre dans l'outil. 49 sorts (Haies, Sorcellerie, huit Vents) consultables, proposés aux PNJ (recherche par nom français ou anglais) et lancés par le moteur ; Trait Nul (ni lancer ni être ciblé) ; Qualités Arachnéenne et Protégée, Fléau-encensoir (Enflammé selon les DR) ; 10 créatures et profils types au bestiaire. Les 8 sorts Slann portent « Domaine de Haute Magie ».
 
