@@ -25,6 +25,7 @@ import { naturalCombatTraits, naturalAttackNeedsSize } from '../core/creature-co
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { planBestiaryProfileAbilities } from '../core/creature-abilities.js';
 import { creatureSizeOf } from '../core/creature-size.js';
+import { riderMountDisadvantage } from '../core/v5-mounted-combat.js';
 import { carriesSense } from '../core/creature-senses.js';
 import { carriesMovement } from '../core/creature-movement.js';
 import { engagedCandidates, planOutnumbering } from '../core/outnumbering.js';
@@ -1191,6 +1192,7 @@ export function renderResolutionPanel(options) {
   const compactScene = compactAttack ? deriveSceneContext({ scene: options.scene || {}, actor, target, kind: compactKind }) : {};
   const compactWeapon = actor?.equipment?.find(item => item?.id === action.extensions?.fiche?.equipmentId) || action.extensions?.equipment;
   compactFacts = { type, kind: compactKind, draft, target, plateau: compactPlateau, scene: compactScene, turnFacts: options.turnFacts || {},
+    riderMount: { actor: riderMountDisadvantage(actor, participants) ? actor.name : null, target: compactAttack && riderMountDisadvantage(target, participants) ? target.name : null },
     accurateShot: hasV5Talent(actor, V5_TALENT_IDS.accurateShot),
     knownThrowing: type === 'attack' && compactKind === 'ranged' && weaponSkillGroupInfo(compactWeapon?.category || draft.v5Context?.weaponGroup || action.category, compactWeapon)?.specialty === 'Lancer' };
   pertinent = renderPertinentCircumstances({ facts: compactFacts, handlers });
@@ -3218,7 +3220,7 @@ export function renderResolutionPanel(options) {
       let recoilTest=null;
       if(Number.isInteger(base)&&base>=1&&base<=100&&Number.isInteger(roll)&&roll>=1&&roll<=100){
         // Q6 T6 : même calcul que la résolution (v5-combat-fumbles.js), score de fiche nu + modificateurs communs du tireur (CA12, CA5).
-        const secondary=previewV5SecondaryTest(actor,{score:base,roll,test:{characteristic:'E',skill:'Résistance',passive:true},context:recoilContext,slModifiers:[{id:'f2-e:salvo-recoil',label:'Recul de l’arquebuse à salve',amount:2}]});
+        const secondary=previewV5SecondaryTest(actor,{score:base,roll,test:{characteristic:'E',skill:'Résistance',passive:true,participants},context:recoilContext,slModifiers:[{id:'f2-e:salvo-recoil',label:'Recul de l’arquebuse à salve',amount:2}]});
         if(secondary.ready){
           recoilTest=secondary.result;
           controls.append(node('p','workspace-muted',`Recul : Test de Résistance ${recoilTest.success?'réussi':'raté'} (${recoilTest.sl>=0?'+':''}${recoilTest.sl} DR) · ${secondaryTestDetail(secondary).join(' · ')}`));

@@ -41,6 +41,7 @@ import { naturalEffectState } from './creature-combat.js';
 import { reiklandWeaponHitStates } from './reikland-weapon-effects.js';
 import { actionEntanglementLocks, advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands, V5_GENERIC_PROJECTILES } from './v5-weapon-qualities.js';
 import { consumeV5WeaponShot, initialV5ReloadState } from './v5-reloading.js';
+import { fleeTalentDisengageLine } from './v5-broken-escape.js';
 import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { previewSupplementalEquipment } from './v5-supplemental-equipment.js';
 import { collectWoundTraitEffects, applyTraitPatches, shieldTraitOf } from './trait-effects.js';
@@ -1286,7 +1287,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     ||selectedSupplementalAmmo
     ||(context.supplementalEquipmentRuleId?{supplementalRuleId:context.supplementalEquipmentRuleId,name:action?.name||action?.note}:action?.name||action?.note?{name:action.name||action.note}:null);
   // Toute Blessure Critique infligée compte, celle du double comme celle d’excédent (L22 p.32, V5 p.171).
-  const supplementalEquipment=previewSupplementalEquipment({item:supplementalItem,actor,target,hit,damage,critical:criticalBlock?.details||criticalBlock?.second||null,context,spell:context.spell||null,used:attackType(action.type),melee:!(normalized.attackContext?.ranged ?? normalized.v5.kind==='ranged')});
+  const supplementalEquipment=previewSupplementalEquipment({item:supplementalItem,actor,target,hit,damage,critical:criticalBlock?.details||criticalBlock?.second||null,context,spell:context.spell||null,used:attackType(action.type),melee:!(normalized.attackContext?.ranged ?? normalized.v5.kind==='ranged'),participants:normalized.v5State?.participants||[]});
   const supplementalTargetConditions=(supplementalEquipment?.effects||[]).filter(row=>row.state&&row.participantId===target?.id).map((row,index)=>({id:`${normalized.resolutionId}:supplement:${index}`,key:foldKey(row.state).replace(/\s+/g,'-'),name:row.state,level:1,source:{kind:'supplement',ruleId:row.sourceRuleId,authorId:actor?.id}}));
   const supplementalActorConditions=(supplementalEquipment?.effects||[]).filter(row=>row.state&&row.participantId===actor?.id).map((row,index)=>({id:`${normalized.resolutionId}:supplement:actor:${index}`,key:foldKey(row.state).replace(/\s+/g,'-'),name:row.state,level:1,source:{kind:'supplement',ruleId:row.sourceRuleId,authorId:actor?.id}}));
   const targetConditionApplication = [...(criticalBlock?.application?.states || []).map(row => ({ ...clone(row), source: { ...(row.source || {}), kind: 'critical' } })), ...weaponConditions.proposed,...slashConditions,...magicHitStates,...naturalHitStates,...special.states,...supplementalTargetConditions,...(trip?.conditionApplied?[trip.targetCondition]:[]),...(tripFall?.criticalStates||[])];
@@ -1655,6 +1656,9 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   const situationAfter=previewSituationAfter(normalized,actorTest);
   talentActionChanges.push(...situationAfter.changes);
   supplementaryTalentPlans.push(...situationAfter.plans);
+  // Désengagement par un talent (Petit, Grande taille, Coude-à-coude) : même ligne Fuite ! que le Désengagement réglé (V5 p. 120).
+  const fleeMove=actor&&!activation.unresolved?.length&&talentActionChanges.some(change=>change.participantId===actor.id&&change.add?.some(row=>row.key==='disengaged'))?fleeTalentDisengageLine(actor):null;
+  if(fleeMove)activation.reminders.push(fleeMove);
   for(const[subject,settings]of[[actor,normalized.v5],[target,normalized.defense?.v5]])if(subject){
     const active=(subject.states||[]).filter(s=>s.key==='debate'&&sourceActive(s));
     if(active.length){
@@ -1887,7 +1891,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     ...(magicHitRemovals.length ? { targetConditionRemovals: magicHitRemovals } : {}),
     ...(criticalDismissed ? { criticalDismissed: true } : {}),
     reminders: [...new Set([...(criticalDismissed?['Critique écarté par le MJ : coup retenu (Livre de base, p. 171).']:[]),...(normalized.combatPrelude?.small?.reminders||[]),...(normalized.combatPrelude?.large?.reminders||[])]),...(normalized.traitShieldReminder ? [normalized.traitShieldReminder] : []),...familiarConditionRefusals.map(row => `${row.name || 'Homoncule'} : ${row.message}`),...psychologyTestReminder,...riposteReminders,...profileAbilityReminders,...(supplementalEquipment?.reminders||[]),...(supplementalEquipment?.unresolved||[]),...(magicFearImmune?['Le Bœuf Reste Debout : immunité aux Tests de Peur et Terreur pour la durée.']:[]),...(fast.initiativeBonus?[`Rapide : +${fast.initiativeBonus} Initiative pour cette attaque uniquement; le MJ l’applique à son arbitrage d’ordre, sans modifier l’Initiative de fiche.`]:[]),...activation.reminders,...special.reminders,...naturalReminders,...(hit&&attackType(action.type)&&target?reactionReminders(target,nature):[]),...(hit&&target&&damage?.finalDamage>0&&(target.extensions?.v5?.spellEffects||[]).some(e=>e.specialState?.festeringWoundTest)?[`Domaine de Nurgle (D-C51) : ${target.name||target.id} subit des Blessures ; proposer au MJ de jouer le Test de Blessure Suppurée (V5 p. 180). Rien n’est appliqué par l’outil.`]:[]),...(context.silentTakedown === true ? ['Neutralisation silencieuse : Blessures égales au BF et Inconscient si victoire ; Sonné et alarme si la cible gagne. Ces conséquences restent à arbitrer.'] : [])],
-    activeEffects,talentActionChanges,secondaryTargets,
+    activeEffects,talentActionChanges,secondaryTargets,...(fleeMove?{fleeMove}:{}),
     damageReplacedByTalent: replacement ? clone(replacement) : null,defenderDamageReplacedByTalent:defenseShield.replacement||null,
     unresolved: [...unresolved,...(supplementalEquipment?.unresolved||[])],
     weaponSkillReceipt: normalized.weaponSkillReceipt,

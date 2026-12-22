@@ -39,7 +39,7 @@ export function resoluteException(n,subject,settings,instances,avoidedStateIds=[
  // max(Sonné, Exténué, Empoisonné). Les précisions d'États de ce Test de Calme ont leur propre contexte (resoluteConditionContext),
  // distinct de celui du Test principal de l'action ; sans réponse, le Test attend le MJ (CA8).
  const avoided=new Set(avoidedStateIds||[]),tester=avoided.size?{...subject,states:(subject.states||[]).filter(s=>!avoided.has(s?.id))}:subject;
- const secondary=previewV5SecondaryTest(tester,{score:base,roll:c.resoluteRoll,test:{characteristic:'FM',skill:'Calme'},context:c.resoluteConditionContext||{}});
+ const secondary=previewV5SecondaryTest(tester,{score:base,roll:c.resoluteRoll,test:{characteristic:'FM',skill:'Calme',participants:n?.v5State?.participants||[]},context:c.resoluteConditionContext||{}});
  if(!secondary.ready)return{plans,unresolved:secondary.needsInput.map(row=>'Déterminé (Calme) de '+(subject.name||subject.id)+' : '+row.label),needsInput:secondary.needsInput,exceptions:[]};
  const result=secondary.result;
  return{plans,unresolved,exceptions:result.success?[{reason:'conditionAcquired',talentId:origin.talentId,applies:true}]:[],test:result,detail:secondaryTestDetail(secondary)};

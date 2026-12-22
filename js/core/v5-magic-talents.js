@@ -83,7 +83,7 @@ export function prepareMagicOptions(actor, kind, options={}, spell = null) {
   const ignoreFatigue=['casting','channelling','pause'].includes(kind) && Number(activeMagicTalent(actor,'eye-of-the-storm')?.magicTalentRank)>=2;
   const dispelKeys=kind==='dispel'?new Set(['dissipation',fold(DISPEL_MODE_KEYS[options.dispelMode]||DISPEL_MODE_KEYS.opposed)]):null;
   // MJ 09/11 CA14 : la pause et l'interruption de Focalisation demandent d'agir (Surpris les bloque) ; Inconscient bloque tout Test.
-  const common=resolveV5TestModifiers(actor,{characteristic:test.characteristic,skill:test.skill,skillCharacteristic:test.characteristic,kind:'test',ignoreFatigue,isAction:['pause','interruption'].includes(kind),
+  const common=resolveV5TestModifiers(actor,{characteristic:test.characteristic,skill:test.skill,skillCharacteristic:test.characteristic,kind:'test',ignoreFatigue,isAction:['pause','interruption'].includes(kind),participants:options.participants||[],
     action:{type:'test',attr:test.characteristic,label:test.skill,base:0,qualities:[],extensions:{fiche:{skillId:test.skillId}}},
     ...(dispelKeys?{appliesKey:key=>dispelKeys.has(fold(key).trim())||testKeyApplies(key,test.skill,{carac:test.characteristic})}:{})},{...conditionContext,skillId:test.skillId});
   if (Array.isArray(options.applicableQuestions) && options.questionAnswerAt) options.applicableQuestions.push(...(common.questions || []).map(row => ({ ...row, participantId: actor.id, answerAt: options.questionAnswerAt })));
@@ -104,7 +104,7 @@ export function prepareMagicOptions(actor, kind, options={}, spell = null) {
   // MJ 09/11 CA13 : séquelles durables (lignes `durable`, hors plafonds) ; la Caractéristique perdue pèse sur le score (`scoreDelta`).
   slModifiers.push(...common.slModifiers.filter(row=>row.durable));
   advantageSources.push(...common.parts.talents.advantageSources,...common.advantageSources.filter(row=>row.durable));
-  next.disadvantageSources=[...(options.disadvantageSources || []),...conditions.disadvantageRows,...common.parts.talents.disadvantageSources,...common.disadvantageSources.filter(row=>row.durable)];
+  next.disadvantageSources=[...(options.disadvantageSources || []),...conditions.disadvantageRows,...common.parts.mount,...common.parts.talents.disadvantageSources,...common.disadvantageSources.filter(row=>row.durable)];
   next.scoreDelta=common.scoreDelta||0;
   next.conditionNeeds=common.needsInput.map(row=>row.label);
   // MJ 09/11 CA22 : questions avec leur champ (circonstances de séquelle `sequela…` comprises), pour le panneau.

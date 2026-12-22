@@ -1614,7 +1614,7 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
     const input=options.dispelReaction;
     const dispeller=(options.participants || []).find(p=>p.id===input.dispellerId);
     if(!dispeller || dispeller.id===actor.id)return {ready:false,valid:false,error:'Dissipateur distinct du lanceur requis.',contract};
-    dispelReaction=previewDispelCasting(dispeller,castingPreview,{turnKey:options.turnKey,...input,round:options.round ?? 1,applicableQuestions:options.applicableQuestions,questionAnswerAt:'dispelReaction.conditionContext'});
+    dispelReaction=previewDispelCasting(dispeller,castingPreview,{turnKey:options.turnKey,...input,participants:options.participants||[],round:options.round ?? 1,applicableQuestions:options.applicableQuestions,questionAnswerAt:'dispelReaction.conditionContext'});
     if(!dispelReaction.allowed || !dispelReaction.ready)return {ready:false,valid:false,error:dispelReaction.reason || dispelReaction.summary,dispelReaction,...(dispelReaction.needsInput?{status:'condition-input-required',needsInput:dispelReaction.needsInput}:{}),contract};
     if(dispelReaction.dispelled){
       // D-03 : un sort dissipé ne produit ni effet ni jet d'épuisement ; Test, incident source, réserve, quota et rune restent à appliquer.
@@ -1719,7 +1719,7 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
   // Attributs facultatifs (« peut infliger ») : choix par cible, appliqué aux ennemis par défaut ; `attributeActive: false` les coupe tous.
   const attributeTargets=Object.fromEntries(effectiveTargets.map(t=>[t.id,typeof options.attributeTargets?.[t.id]==='boolean' ? options.attributeTargets[t.id] : isHostileTarget(actor,t)]));
   const loreKey=attributeLore==='high' ? chosenLore : attributeLore;
-  const allLore=options.attributeActive===false ? null : previewLoreAttribute({caster:actor,targets:effectiveTargets,lore:attributeLore,chosenLore,spell:contract,castingSl:castingPreview?.totalCastingSl ?? 0,options:{attributeTargets,attributeRolls:options.targetTests,duration:contract.duration,waaaghFortune:domainFacts.waaaghFortune===true,applicableQuestions:options.applicableQuestions}});
+  const allLore=options.attributeActive===false ? null : previewLoreAttribute({caster:actor,targets:effectiveTargets,lore:attributeLore,chosenLore,spell:contract,castingSl:castingPreview?.totalCastingSl ?? 0,options:{attributeTargets,participants:options.participants||[],attributeRolls:options.targetTests,duration:contract.duration,waaaghFortune:domainFacts.waaaghFortune===true,applicableQuestions:options.applicableQuestions}});
   // T10 : Corruption de Tzeentch en attente d'une précision d'État ou de séquelle (CA8, CA22) : la question, rangée dans
   // targetTests.<id>.corruptionContext, plutôt qu'un nouveau d100 déjà saisi.
   if(allLore?.conditionNeeds?.length){const needsInput=allLore.conditionNeeds.flatMap(row=>row.needsInput.map(need=>({...need,participantId:row.participantId,answerAt:'targetTests.'+row.participantId+'.corruptionContext'})));
@@ -2428,7 +2428,7 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
       computedSpecialState.forceRerollSuccesses = true;
       computedSpecialState.cannotUseFortune = true;
     } else if (specialTag === 'arcane-unforgiving' || contract.name === 'Destruction des Arcanes') {
-      const arcane = previewArcaneUnforgiving(actor, target, arcaneOptions, options.arcaneTargets?.[target.id], options.applicableQuestions);
+      const arcane = previewArcaneUnforgiving(actor, target, arcaneOptions, options.arcaneTargets?.[target.id], options.applicableQuestions, options.participants);
       if (!arcane.ready) return { ...arcane, contract, castingPreview };
       if (arcane.focalisationTest) performedTests.push({ participantId: actor.id, testKey: `arcane:focalisation:${target.id}`, preRollTalent: options.arcaneTargets?.[target.id]?.focalisationConditionContext?.preRollTalent });
       if (arcane.dexterityTest) performedTests.push({ participantId: actor.id, testKey: `arcane:dexterity:${target.id}`, preRollTalent: options.arcaneTargets?.[target.id]?.dexterityConditionContext?.preRollTalent });

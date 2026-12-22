@@ -66,7 +66,7 @@ function projectWrathStates(actor,rule,executionId,round,cult){
   conditions:acquired.participant.states.filter(row=>row.divineWrathExecutionId===executionId||(row.divineWrathLocks||[]).some(lock=>lock.executionId===executionId)).map(row=>({id:row.id,name:row.name,level:row.level,locked:Boolean(row.divineWrathLocks?.length)})),reminders:clone(acquired.reminders),recovery:clone(rule.recovery||null)};
  return {ok:true,participant:acquired.participant,preview,receipt:{...clone(preview),source:clone(rule.source),sourceReceipt:clone(rule.sourceReceipt),acquiredCount:acquired.acquiredInstances}};
 }
-function projectWrathDamage(actor,rule,input,executionId,sinAtTest,round){
+function projectWrathDamage(actor,rule,input,executionId,sinAtTest,round,participants=[]){
  const projection={ruleId:rule.id,resultId:rule.resultId,targetId:actor.id,sinAtTest,diceCount:rule.diceCount,enduranceDifficulty:rule.enduranceDifficulty};
  const fail=(error,needsInput)=>({ok:false,error,needsInput,preview:projection});
  const fold=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -86,7 +86,7 @@ function projectWrathDamage(actor,rule,input,executionId,sinAtTest,round){
  const changed=clone(actor),damage=handler.applyInstant(changed,effect,{actor,prayer:{sl:0},input:damageInput,executionId,targetId:actor.id});
  // Q6 T1 : talents génériques du Test de Résistance (calcul commun), contexte des talents saisi avec celui des États.
  // MJ 09/11 CA21 : Résistance au Courroux, Test subi (`passive`).
- const context=resolveV5ConditionTestContext(changed,{characteristic:'E',isAction:false,passive:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,
+ const context=resolveV5ConditionTestContext(changed,{participants,characteristic:'E',isAction:false,passive:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,
   skill:'Résistance',skillId:'skill-52_e9_73_69_73_74_61_6e_63_65-base',talentContext:input.wrathConditionContext,
   conditionPenaltyMode:input.wrathConditionContext?.conditionPenaltyMode,conditionPenaltyReason:input.wrathConditionContext?.conditionPenaltyReason});
  if(!context.ready)return fail(context.needsInput.some(row=>/^sequela/.test(row.field||''))?'Le contexte des États ou la circonstance de séquelle du Test de Résistance doit être précisé.':'Le contexte des États du Test de Résistance doit être précisé.',context.needsInput.map(row=>need('wrathConditionContext.'+row.field,row.label)).concat(context.restrictions.map(label=>need('wrathConditionContext',label))));
@@ -874,7 +874,7 @@ export function previewStoreDivine(state,contractId,input={}){
  }
  if(calculated.ready&&captured.wrathDamageRuleId){
   const rule=wrathDamageRule(wrathTableResult?.id),postActor=parts(calculated.state).find(row=>row.id===ctx.actor.id);
-  const projection=projectWrathDamage(postActor,rule,captured,captured.executionId,calculated.preview.wrath.sinAtTest,state.combat?.round);
+  const projection=projectWrathDamage(postActor,rule,captured,captured.executionId,calculated.preview.wrath.sinAtTest,state.combat?.round,parts(state));
   wrathDamagePreview=projection.preview;
   if(!projection.ok)calculated=failure('requires-input',projection.error,projection.needsInput);
  }
@@ -952,7 +952,7 @@ export function applyStoreDivine(state,contractId,input={}){
   const rule=wrathDamageRule(captured.wrathTableResult?.id),wrath=calculated.preview.wrath;
   if(!rule||rule.id!==captured.input.wrathDamageRuleId)throw ruleError('La règle de dégâts du Courroux a changé.');
   const index=parts(next).findIndex(row=>row.id===ctx.actor.id);
-  const projection=projectWrathDamage(parts(next)[index],rule,captured.input,captured.executionId,wrath.sinAtTest,state.combat?.round);
+  const projection=projectWrathDamage(parts(next)[index],rule,captured.input,captured.executionId,wrath.sinAtTest,state.combat?.round,parts(next));
   if(!projection.ok)throw ruleError(projection.error);
   if(JSON.stringify(projection.preview)!==JSON.stringify(captured.wrathDamagePreview))throw ruleError('La projection du Courroux a changé : recalculez.');
   next.combat.participants[index]=projection.participant;
@@ -1101,7 +1101,7 @@ function calculateWrathRecovery(state,input){
   }else if(skills.some(row=>row.status!=='resolved'||!Number.isSafeInteger(row.total)||row.total<0||!['soc','fellowship'].includes(fold(row.carac||'Soc')))||new Set(skills.map(row=>row.total)).size!==1||!Number.isSafeInteger(actor.caracs?.Soc))return failure('requires-input','Prière résolue et Sociabilité courante requises.',[{field:'actor.skills',label:'Score de Prière résolu'}]);
   else prayerScore=effectiveSkillScore(actor,skills[0].total,'Soc');
  }
- const testContext=resolveV5ConditionTestContext(actor,{characteristic:'Soc',isAction:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,skill:'Prière',skillId:'skill-50_72_69_e8_72_65-base',talentContext:input.conditionContext,conditionPenaltyMode:input.conditionContext?.conditionPenaltyMode,conditionPenaltyReason:input.conditionContext?.conditionPenaltyReason});
+ const testContext=resolveV5ConditionTestContext(actor,{participants:parts(state),characteristic:'Soc',isAction:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,skill:'Prière',skillId:'skill-50_72_69_e8_72_65-base',talentContext:input.conditionContext,conditionPenaltyMode:input.conditionContext?.conditionPenaltyMode,conditionPenaltyReason:input.conditionContext?.conditionPenaltyReason});
  if(!testContext.ready)return failure('requires-input',testContext.needsInput.some(row=>/^sequela/.test(row.field||''))?'Précisez le contexte des États ou la circonstance de séquelle.':'Précisez le contexte des États.',testContext.needsInput.concat(testContext.restrictions.map(label=>({field:'conditionContext',label}))));
  const relicRead=readDivineRelics(actor,lock.cult);if(!relicRead.ok)return failure('requires-input',relicRead.error,[{field:'actor.extensions.v5.divineRelics',label:'Reliques valides, une par dieu'}]);
  const relic=relicRead.relics[0]||null;
@@ -1151,7 +1151,7 @@ function calculateWrathRecovery(state,input){
   if(manualRow){wrath.manualPlay={resultId:row.id,reminder:'Ligne '+row.id.replace('wrath:','')+' dépendant d’un vrai Test de Prière : à jouer à la main.'};wrathDetails={source:clone(row.source),resolvedBy:'MJ',manualPlay:clone(wrath.manualPlay)};}
   else if(stateRule||conditionRule||damageRule){
    const projected=stateRule?projectWrathStates(changed,stateRule,input.executionId,state.combat?.round,lock.cult)
-    :conditionRule?projectWrathConditions(changed,conditionRule,input.executionId,sin):projectWrathDamage(changed,damageRule,input,input.executionId,sin,state.combat?.round);
+    :conditionRule?projectWrathConditions(changed,conditionRule,input.executionId,sin):projectWrathDamage(changed,damageRule,input,input.executionId,sin,state.combat?.round,parts(state));
    if(!projected.ok)return {...failure('requires-input',projected.error||'Acquisition à préciser.',projected.needsInput),test,wrath,...(damageRule?{wrathDamagePreview:projected.preview}:{})};
    next.combat.participants[index]=projected.participant;wrathDetails=clone(projected.receipt||projected.preview);if(damageRule)wrathDamagePreview=projected.preview;
   }else if(['wrath:136-140','wrath:146-150'].includes(row.id)){

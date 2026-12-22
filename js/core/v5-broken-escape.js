@@ -43,6 +43,7 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
   const awakening = awakeningMessage(actor, 'act');
   if (awakening) return {ready:false,status:'blocked',error:awakening};
   if (action !== 'hide' && noFleeSpell(actor)) return {ready:false,status:'blocked',error:noFleeMessage(actor)};
+  const participants = state?.combat?.participants || [];
   if (!turn?.encounterId || !turn?.turnId || !finiteInt(turn.round,1)) return fail('Horloge canonique de Tour indisponible.','turn');
   if (!facts || typeof facts !== 'object' || Array.isArray(facts)) return fail('Fournir les faits MJ de cette étape.','facts');
   if (action === 'flee' && typeof facts.visibleToAnyEnemy !== 'boolean') return fail('Le MJ doit préciser la visibilité actuelle envers tout ennemi.','facts.visibleToAnyEnemy');
@@ -57,7 +58,6 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
         return {ready:false,status:'blocked',error:'Fuite engagée non raccordée : Momentum, Brisé et attaques gratuites restent à résoudre.'};
       }
       const uniqueEnemies = [...new Set(facts.engagedEnemyIds)];
-      const participants = state?.combat?.participants || [];
       if (participants.length && uniqueEnemies.some(id => id === actorId || !participants.some(p => p.id === id && p.zone === 'active'))) {
         return fail('Chaque ennemi engagé doit être un combattant actif distinct.', 'facts.engagedEnemyIds');
       }
@@ -102,7 +102,7 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
     const context = resolveV5ConditionTestContext(actor,{...answers(facts),characteristic:skillCarac,isAction:true,involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false,
       // MJ 09/11 CA22 : courir ne se fait pas à deux mains ; les autres circonstances de séquelle restent demandées.
       talentContext:{...answers(facts),sequelaTwoHands:false}});
-    const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skillCarac,skill:skillLabel,isAction:true},
+    const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skillCarac,skill:skillLabel,isAction:true,participants},
       context:{...answers(facts),involvesMovement:true,runningOrHiding:true,requiresSight:false,reliesOnSight:false,sequelaTwoHands:false},slModifiers:[{id:'broken-sprint-average',label:'Sprint moyen (+2 DR)',amount:2}]});
     if(!secondary.ready)return {ready:false,status:'requires-input',error:secondary.restrictions?.join(' ')||'Le contexte du Test Athlétisme est incomplet.',needsInput:clone(secondary.needsInput),unresolved:clone(secondary.needsInput)};
     const testPreview=secondary.preview,score=testPreview.options[0].result.score;
@@ -125,7 +125,7 @@ export function previewV5BrokenEscape({ state, actor, actorId=actor?.id, action,
   if (!finiteInt(roll,1)||roll>100) return fail('Fournir le jet d100 explicite du Test facultatif de Hide.','roll');
   const baseSkillScore=effectiveSkillScore(actor,skill.total??skill.value,skill.carac||'Ag');
   const context=resolveV5ConditionTestContext(actor,{...answers(facts),characteristic:skill.carac||'Ag',isAction:true,involvesMovement:false,runningOrHiding:true,requiresSight:false,reliesOnSight:false,talentContext:{...answers(facts),sequelaTwoHands:false}});
-  const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skill.carac||'Ag',skill:skill.name||skill.nom||'',isAction:true},
+  const secondary=previewV5SecondaryTest(actor,{score:baseSkillScore,roll,test:{characteristic:skill.carac||'Ag',skill:skill.name||skill.nom||'',isAction:true,participants},
     context:{...answers(facts),involvesMovement:false,runningOrHiding:true,requiresSight:false,reliesOnSight:false,sequelaTwoHands:false}});
   if(!secondary.ready)return {ready:false,status:'requires-input',error:secondary.restrictions?.join(' ')||'Le contexte du Test de Hide est incomplet.',needsInput:clone(secondary.needsInput)};
   const testPreview=secondary.preview,score=testPreview.options[0].result.score;
@@ -146,6 +146,19 @@ export function isV5BrokenEscapeActionBlocked(actor, { visibleToAnyEnemy, sequen
   return false;
 }
 
+/**
+ * Talent Fuite ! (livre de base V5 p. 120) : « If you Disengage from combat, you may immediately make an extra Move ». Ligne affichée après un
+ * Désengagement réussi : distance en mètres, ou motif quand elle ne se calcule pas. `null` sans le talent. Rien n'est déplacé.
+ */
+export function fleeTalentDisengageLine(actor) {
+  if (!hasFleeTalent(actor)) return null;
+  const run = previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed: true, moveMode: 'run' });
+  if (!run.ready) return `Fuite ! : déplacement supplémentaire à décider par le MJ. ${String(run.error || '').split(';')[0].replace(/\.?$/, '.')} (livre de base V5 p. 120)`;
+  const walk = previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed: true, moveMode: 'walk' });
+  const metres = value => String(value).replace('.', ',') + ' m';
+  return `Fuite ! : déplacement supplémentaire immédiat possible, ${metres(run.extraMoveDistance)} en courant ou ${metres(walk.extraMoveDistance)} en marchant (livre de base V5 p. 120)`;
+}
+
 export function previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed, moveMode = 'run' } = {}) {
   if (!actor || typeof actor.id !== 'string') return fail('Personnage introuvable.', 'actor');
   if (!hasFleeTalent(actor)) return { ready: false, status: 'blocked', error: 'Le personnage ne possède pas le Talent Fuite ! résolu.' };
@@ -154,7 +167,7 @@ export function previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed, m
   if (movementBlock) return { ready: false, status: 'blocked', error: movementBlock };
   const movement = baseMovement(actor);
   if (!finiteInt(movement, 0)) return fail('Mouvement de base inconnu.', 'actor.caracs.M');
-  const extraMoveDistance = movement * (moveMode === 'walk' ? 2 : 4);
+  const extraMoveDistance = movement * movementFactor(actor) * (moveMode === 'walk' ? 2 : 4);
   return {
     ready: true,
     status: 'ready',

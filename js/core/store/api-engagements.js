@@ -3,7 +3,7 @@
 import { uid } from '../models.js';
 import { withEngagement, withoutEngagements, engagedWith, canBeEngaged, expireEngagements, previewDisengage as previewDisengagePlan } from '../engagements.js';
 import { outnumberSide } from '../outnumbering.js';
-import { hasFleeTalent } from '../v5-broken-escape.js';
+import { fleeTalentDisengageLine, hasFleeTalent } from '../v5-broken-escape.js';
 import { consumeObstinate } from '../v5-obstinate.js';
 import { noFleeMessage, awakeningMessage } from '../v5-spell-restrictions.js';
 
@@ -39,11 +39,17 @@ export function engageAfterMeleeAttack(state, preview) {
   return state;
 }
 
+/** Désengagement réussi d'un porteur de Fuite ! (p. 120) : le plan porte la ligne `fleeMove` (distance en mètres). */
+function withFleeMove(plan, people, actorId) {
+  const line = plan.status === 'ready' && plan.success ? fleeTalentDisengageLine(people.find(row => row.id === actorId)) : null;
+  return line ? { ...plan, fleeMove: line } : plan;
+}
+
 export function createEngagementsApi({ api, currentEnvelope }) {
   const participants = () => currentEnvelope().combat?.participants || [];
   const previewDisengage = (actorId, input = {}) => {
     const envelope = currentEnvelope();
-    return previewDisengagePlan({ combat: envelope.combat, participants: envelope.combat?.participants || [], actorId, input });
+    return withFleeMove(previewDisengagePlan({ combat: envelope.combat, participants: envelope.combat?.participants || [], actorId, input }), envelope.combat?.participants || [], actorId);
   };
   return {
     listEngagedWith(id) { const envelope = currentEnvelope(); return engagedWith(envelope.combat, envelope.combat?.participants || [], id); },
@@ -66,7 +72,7 @@ export function createEngagementsApi({ api, currentEnvelope }) {
       const check = previewDisengage(actorId, input);
       if (check.status !== 'ready') throw Object.assign(new Error(check.reason || 'Désengagement incomplet.'), { userFacing: true });
       return api.executeCommand('disengage-v5', draft => {
-        const plan = previewDisengagePlan({ combat: draft.combat, participants: draft.combat?.participants || [], actorId, input });
+        const plan = withFleeMove(previewDisengagePlan({ combat: draft.combat, participants: draft.combat?.participants || [], actorId, input }), draft.combat?.participants || [], actorId);
         if (plan.status !== 'ready') throw Object.assign(new Error(plan.reason || 'La situation a changé : recalculez.'), { userFacing: true });
         if (plan.mode === 'test') {
           consumeObstinate(draft, draft.combat.participants.find(row => row.id === actorId), input.context);
@@ -77,7 +83,7 @@ export function createEngagementsApi({ api, currentEnvelope }) {
           next = { ...next, combat: withoutEngagements(next.combat, actorId, plan.opponentIds) };
           if (plan.spendsMomentum) next = patchV5(next, actorId, { hasMomentum: false });
         } else for (const id of plan.opponentIds) next = patchV5(next, id, { hasMomentum: true });
-        return withLog(next, `Désengagement · ${plan.summary}${input.force === true ? ' (encerclement ignoré par le MJ)' : ''}`, actorId);
+        return withLog(next, `Désengagement · ${plan.summary}${input.force === true ? ' (encerclement ignoré par le MJ)' : ''}${plan.fleeMove ? ` · ${plan.fleeMove}` : ''}`, actorId);
       });
     },
     /**

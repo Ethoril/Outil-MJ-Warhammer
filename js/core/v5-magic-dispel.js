@@ -111,9 +111,12 @@ export function canDispelCasting(dispeller, castingPreview, options = {}) {
   return { allowed: true, maxRangeYards: Math.max(0, Number(dispeller.caracs?.FM) || 0) };
 }
 
+// Les participants servent au calcul (monture du dissipateur) ; relus à l'application, ils n'entrent pas dans la saisie gardée.
+const capturedInput = ({ participants, ...rest }) => structuredClone(rest);
+
 export function previewDispelCasting(dispeller, castingPreview, options = {}) {
   const round = Number(options.round ?? 1);
-  const context = { dispellerId: dispeller?.id, round, distance: options.distance, input: structuredClone(options) };
+  const context = { dispellerId: dispeller?.id, round, distance: options.distance, input: capturedInput(options) };
   const check = canDispelCasting(dispeller, castingPreview, { ...options, round });
   if (!check.allowed) return refused('dispel-casting', check.reason, context);
   const casterSl = castingPreview.testSl ?? castingPreview.test?.sl;
@@ -149,7 +152,7 @@ export function applyDispelCasting(target, preview, options = {}) {
       if (index === -1) throw new Error('Dissipateur introuvable dans le combat.');
       const round = Number(draft.combat?.round) || 1;
       if (round !== preview.round) throw new Error('Round modifié : recalcul requis.');
-      const checked = previewDispelCasting(participants[index], preview.castingPreview, { ...preview.input, round });
+      const checked = previewDispelCasting(participants[index], preview.castingPreview, { ...preview.input, round, participants });
       if (!checked.ready || !checked.allowed) throw new Error(checked.reason || 'Aperçu incomplet : recalcul requis.');
       if (checked.dispellerSl !== preview.dispellerSl || checked.casterSlAfterDispel !== preview.casterSlAfterDispel || checked.dispelled !== preview.dispelled)
         throw new Error('Test modifié : recalcul requis.');
@@ -193,7 +196,7 @@ export function previewDispelPersistent(dispeller, persistentEffect, options = {
   const locked = beastFormRestriction(dispeller, 'dispel');
   if (locked) return { ready: false, allowed: false, reason: locked, summary: locked };
   const context = { dispellerId: dispeller.id, effectId: persistentEffect.id, effectName: persistentEffect.name || persistentEffect.spellName,
-    castExecutionId: castKey(persistentEffect), distance: options.distance, input: structuredClone(options) };
+    castExecutionId: castKey(persistentEffect), distance: options.distance, input: capturedInput(options) };
   const reason = persistentRestriction(persistentEffect) || spatialRestriction(dispeller, options) || languageRestriction(dispeller);
   if (reason) return refused('dispel-persistent', reason, context);
   const progress = progressFor(persistentEffect, dispeller.id);
@@ -248,7 +251,7 @@ export function applyDispelPersistent(target, preview, options = {}) {
       if (blocked) throw new Error(blocked);
       if (JSON.stringify(progressFor(current, preview.dispellerId)) !== JSON.stringify(preview.progressBefore))
         throw new Error('Progression modifiée : recalcul requis.');
-      const checked = previewDispelPersistent(participants[dispellerIndex], current, preview.input);
+      const checked = previewDispelPersistent(participants[dispellerIndex], current, { ...preview.input, participants });
       if (!checked.ready || !checked.allowed) throw new Error(checked.reason || 'Test incomplet : recalcul requis.');
       if (checked.targetCN !== preview.targetCN || checked.earnedSl !== preview.earnedSl || checked.newProgress !== preview.newProgress)
         throw new Error('Test ou NI modifié : recalcul requis.');

@@ -182,18 +182,19 @@ export function previewGhostlyHowl({author,targets,damageRoll,calmTests,round}={
  return{ready:true,calmModifier:2,author:withMomentum(author,false),participants,needsInput:[],unresolved:[],addedStates:[]};
 }
 /** Craintif / Skittish : 1 Brisé (V5 v3 p.361) devant un effet magique visible ou un bruit violent, sauf dressage adapté. */
-export function previewSkittishReaction({subject,trigger,visible=true,training=null,isolatedVoice=false,round}={}){
+export function previewSkittishReaction({subject,trigger,visible=true,training=null,isolatedVoice=false,round,skittish=hasTrait(subject,/craintif|skittish/i)}={}){
  if(!subject)return intFail('Créature requise.','subject');
  if(!['magic','noise'].includes(trigger))return intFail('Déclencheur explicite requis : effet magique ou bruit violent.','trigger');
- const skittish=hasTrait(subject,/craintif|skittish/i);
- const spared=!skittish||trigger==='magic'&&(visible===false||training==='Magie')||trigger==='noise'&&(training==='Guerre'||isolatedVoice===true);
+ // `training` : un dressage, ou l'ensemble des dressages de la monture (`trainedSkillsOf`).
+ const trained=name=>training===name||training?.has?.(name)===true;
+ const spared=!skittish||trigger==='magic'&&(visible===false||trained('Magie'))||trigger==='noise'&&(trained('Guerre')||isolatedVoice===true);
  if(spared)return{ready:true,reacted:false,participant:subject,needsInput:[],unresolved:[]};
  const receipt=acquireV5Conditions(subject,[{name:'Brisé',level:1,source:{kind:'skittish'}}],{round});
  return{ready:true,reacted:true,participant:receipt.participant,needsInput:[],unresolved:[]};
 }
 /** Animosité : supplantée dès qu'une Peur ou une Terreur est active. */
 export function isAnimosityOverridden(subject){return(subject?.states||[]).some(s=>['fear-of-talent','terror-of-talent'].includes(s.key));}
-export function untrainedMountDisadvantage({training}={}){return training==='Guerre'?null:{id:'mount:untrained-war',label:'Monture non dressée à la guerre : Désavantage'};}
+export{untrainedMountDisadvantage}from'./v5-mounted-combat.js';
 /** Cavalier accompli = Talent Cavalier émérite (L13, 22/10) : taille de la monture si la Peur ou la Terreur ne vient que de la Taille adverse. */
 export function effectiveSizeAgainstFear({rider,riderSize,mountSize,sizeOnlyCause=false}={}){return hasV5Talent(rider,'talent-roughrider')&&sizeOnlyCause===true&&Number.isSafeInteger(mountSize)?mountSize:riderSize;}
 /* Sources de Peur, Terreur et Brisé des suppléments ramenées à V5 (C05). Conversions V4→V5 (Q17) : ±10 % = ±1 DR, ±20 % = ±2 DR, +40 % = +4 DR, Avantage = Élan. */

@@ -62,11 +62,11 @@ export function skillTotalOf(participant, skill, fallback) {
   return Number.isSafeInteger(Number(row?.total)) && row?.total !== null && row?.total !== '' ? Number(row.total) : fallback;
 }
 
-export function testTargetOf(participant, { characteristic, base, dr = 0, bare = false, skill = null }) {
+export function testTargetOf(participant, { characteristic, base, dr = 0, bare = false, skill = null, participants = [] }) {
   if (skill) base = skillTotalOf(participant, skill, base);
   // `bare` : Test +0 sans aucun modificateur du porteur (Increvable, MJ 17/11 : les États du mort ne comptent pas).
   let resolved = null;
-  if (!bare) { try { resolved = resolveV5TestModifiers(participant, { kind: 'test', characteristic }, {}); } catch { resolved = null; } }
+  if (!bare) { try { resolved = resolveV5TestModifiers(participant, { kind: 'test', characteristic, participants }, {}); } catch { resolved = null; } }
   const usable = list => (list || []).filter(row => typeof row?.id === 'string' && row.id).map(row => ({ ...row }));
   const slModifiers = usable(resolved?.slModifiers).filter(row => Number.isInteger(row.amount));
   if (dr) slModifiers.push({ id: 'trait-dr', label: 'DR du Trait', amount: dr });
@@ -205,12 +205,12 @@ const newOut = () => ({ plans: [], requests: [], patches: [], logs: [], unresolv
 const makeLog = (id, participant, text, detail) => ({ id, kind: 'effect', actorId: participant?.id ?? null, actorName: participant?.name ?? null, text, detail });
 
 /** Un test de plan psychologique (Calme, Intelligence…) devient une demande de Test ; `unresolved` si la base manque. */
-export function psychologyTestRequest(out, participant, key, planOptions, { field, label, characteristic, dr, skill = null }) {
+export function psychologyTestRequest(out, participant, key, planOptions, { field, label, characteristic, dr, skill = null, participants = [] }) {
   const plan = planPsychology(participant, key, planOptions);
   const test = plan.tests[0];
   if (!test || !isNum(test.base)) { out.unresolved.push(...(plan.unresolved.length ? plan.unresolved : [`${plan.label} : valeur du Test inconnue.`])); return null; }
   return traitRequest({ field, kind: 'test', participantId: participant.id, participantName: participant.name, label,
-    testTarget: testTargetOf(participant, { characteristic, base: test.base, dr: test.dr ?? dr, skill }) });
+    testTarget: testTargetOf(participant, { characteristic, base: test.base, dr: test.dr ?? dr, skill, participants }) });
 }
 
 /**
@@ -254,7 +254,7 @@ export function collectWoundTraitEffects({ actor = null, target = null, particip
     if (!plan.available || !isNum(E)) out.unresolved.push(...(plan.unresolved.length ? plan.unresolved : ['Infecté : Endurance de la victime inconnue.']));
     else {
       const request = traitRequest({ field: 'infectedEndurance', kind: 'test', participantId: target.id, participantName: target.name,
-        label: `${nameOf(target)} · Endurance (+4 DR) contre l'Infecté de ${nameOf(actor)}`, testTarget: testTargetOf(target, { characteristic: 'E', base: E, dr: 4, skill: 'resistance' }) });
+        label: `${nameOf(target)} · Endurance (+4 DR) contre l'Infecté de ${nameOf(actor)}`, testTarget: testTargetOf(target, { characteristic: 'E', base: E, dr: 4, skill: 'resistance', participants }) });
       const answer = answerOf(traitInputs, request);
       if (!answer) { out.requests.push(request); out.plans.push({ key: 'infected', participantId: target.id, status: 'requested' }); }
       else {
@@ -278,7 +278,7 @@ export function collectWoundTraitEffects({ actor = null, target = null, particip
 
   // Affamé : le porteur met un vivant à 0 Blessure → Test de Calme +2 DR ; échec : tour perdu.
   if (actor && hasPsy(actor, 'hungry') && isLiving(target) && dead && hpBefore > 0) {
-    const request = psychologyTestRequest(out, actor, 'hungry', { trigger: true }, { field: 'hungryCalm', characteristic: 'FM', dr: 2, skill: 'calm',
+    const request = psychologyTestRequest(out, actor, 'hungry', { trigger: true }, { field: 'hungryCalm', characteristic: 'FM', dr: 2, skill: 'calm', participants,
       label: `${nameOf(actor)} · Calme (+2 DR) devant sa victime : résister à la faim` });
     if (request) {
       const answer = answerOf(traitInputs, request);
@@ -348,7 +348,7 @@ export function collectRoundTraitEffects({ participants = [], phase, round = nul
           else guided = answer.value;
         }
         if (!asking && !guided) {
-          const request = psychologyTestRequest(out, person, 'stupid', { guidedByAlly: false }, { field: 'stupidIntelligence', characteristic: 'Int', dr: 4,
+          const request = psychologyTestRequest(out, person, 'stupid', { guidedByAlly: false }, { field: 'stupidIntelligence', characteristic: 'Int', dr: 4, participants,
             label: `${nameOf(person)} · Intelligence (+4 DR) : Stupide, début de Round` });
           if (request) {
             const answer = answerOf(inputs, request);

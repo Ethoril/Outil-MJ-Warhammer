@@ -1,6 +1,6 @@
 import { creatureSizeOf } from './creature-size.js';
 import { slModifierClause } from './effect-engine.js';
-import { planCreatureMagic } from './creature-magic-traits.js';
+import { planCreatureMagic, trainedSkillsOf } from './creature-magic-traits.js';
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -23,6 +23,21 @@ export function resolveMountedMount(rider, participants = []) {
   if (mount.id === rider.id) return { mounted: true, mount: null, unresolved: ['Un participant ne peut pas être sa propre monture.'] };
   if (mount.zone !== 'active') return { mounted: true, mount: null, unresolved: ['La monture liée doit être active dans la rencontre.'] };
   return { mounted: true, mount, unresolved: [] };
+}
+
+/** Monture non dressée à la guerre : ligne de Désavantage, `null` avec le dressage Guerre. */
+export function untrainedMountDisadvantage({ training } = {}) {
+  return training === 'Guerre' ? null : { id: 'mount:untrained-war', label: 'Monture non dressée à la guerre' };
+}
+
+/**
+ * Désavantage du cavalier pour ses Tests en combat. Livre de base V5 p. 363 (Trained, War) : « Only mounts with this Trait may be used
+ * in combat without suffering Disadvantage to all Tests » ; aussi p. 157 et 168. La monture est celle du plateau (`mountId`) ; à pied,
+ * ou monture non renseignée, introuvable ou hors rencontre : `null`, rien n'est supposé.
+ */
+export function riderMountDisadvantage(rider, participants = []) {
+  const { mount } = resolveMountedMount(rider, participants);
+  return mount ? untrainedMountDisadvantage({ training: trainedSkillsOf(mount).has('Guerre') ? 'Guerre' : null }) : null;
 }
 
 const participantSize = (participant, explicitChoice) => {

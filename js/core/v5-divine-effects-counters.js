@@ -53,10 +53,10 @@ const contestRaw = (input, id) => {
   const sl = Number(input?.counterContestSl?.[id]);
   return { success: choice === 'success', sl: Number.isInteger(sl) && input?.counterContestSl?.[id] !== '' ? sl : 0 };
 };
-function contestAnswer(target, borrow, raw) {
+function contestAnswer(target, borrow, raw, participants = []) {
   if (raw === null) return null;
   const score = Number(target?.caracs?.[borrow.characteristic]);
-  const testTarget = Number.isFinite(score) ? testTargetOf(target, { characteristic: borrow.characteristic, base: score, dr: 0 }) : null;
+  const testTarget = Number.isFinite(score) ? testTargetOf(target, { characteristic: borrow.characteristic, base: score, dr: 0, participants }) : null;
   return resolveTraitAnswer({ kind: 'test', testTarget }, raw);
 }
 
@@ -68,7 +68,7 @@ const handler = {
     if (!effect.borrow) return [];
     const target = targets[0];
     if (!target) return [need('targetIds', 'Cible dont le prêtre emprunte la Chance')];
-    if (contestAnswer(target, effect.borrow, contestRaw(input, target.id))) return [];
+    if (contestAnswer(target, effect.borrow, contestRaw(input, target.id), input?.participants)) return [];
     const known = Number.isFinite(Number(target.caracs?.[effect.borrow.characteristic]));
     return [need(`counterContests.${target.id}`, `${nameOf(target)} : Test de ${effect.borrow.characteristic} contre les DR du prêtre, d100 de la cible ou réussite et DR${known ? '' : ' (score inconnu : saisir réussite et DR)'}`)];
   },
@@ -79,7 +79,7 @@ const handler = {
     const value = nat(initial) ? initial : Math.floor(Math.max(0, prayer?.sl ?? 0)) + (initial.add ?? 0);
     const resolved = { ...effect, counter: { ...effect.counter, initial: value } };
     if (!effect.borrow) return resolved;
-    const target = targets[0], answer = target ? contestAnswer(target, effect.borrow, contestRaw(input, target.id)) : null;
+    const target = targets[0], answer = target ? contestAnswer(target, effect.borrow, contestRaw(input, target.id), input?.participants) : null;
     if (!answer) return resolved; // la saisie manque : `needs` la réclame, rien n'est appliqué
     const margin = answer.sl - (prayer?.sl ?? 0);
     const keeps = answer.success && margin > 0;

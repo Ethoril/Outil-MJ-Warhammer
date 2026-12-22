@@ -409,7 +409,7 @@ export function applyChannelling(target, preview, options = {}) {
       if(preview.baseRevision!==undefined && draft.localRevision!==undefined && preview.baseRevision!==draft.localRevision)throw new Error('Focalisation périmée : recalcul requis.');
       if(preview.input){
         const raw=preview.input;
-        preview=previewChannelling(participants[index],{...raw,assistant:participants.find(p=>p.id===raw.assistantId),turnKey:String(draft.combat?.round || 1)+':'+String(draft.extensions?.v5?.turnIndex || 1)});
+        preview=previewChannelling(participants[index],{...raw,participants,assistant:participants.find(p=>p.id===raw.assistantId),turnKey:String(draft.combat?.round || 1)+':'+String(draft.extensions?.v5?.turnIndex || 1)});
         if(!preview.ready)throw new Error(preview.miscast?.summary || 'Focalisation incomplète.');
       }
       participants[index] = applyToOne(participants[index], draft.combat?.round ?? 1);

@@ -500,7 +500,7 @@ export function previewDivineExecution(actor, contract, targets = [], input = {}
   if (skillScore === null) return fail('needs-input', 'Compétence Prière/Pray et caractéristique associée requises sur la fiche.', [need('actor.skills.Pray', 'Compétence Prière/Pray acquise et score courant')]);
   const conditionOverrides=input.conditionContext===undefined?{}:input.conditionContext;
   if(!objectValue(conditionOverrides))return fail('needs-input','Le contexte des États de la Prière doit être un objet.',[need('conditionContext','Arbitrage DIV-05 structuré')]);
-  const conditionTestContext=resolveV5ConditionTestContext(actor,{
+  const conditionTestContext=resolveV5ConditionTestContext(actor,{participants:input.participants||[],
     characteristic:'Soc',isAction:true,involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,
     // Q6 T1 : talents génériques du Test de Prière (calcul commun), contexte des talents saisi avec celui des États.
     skill:'Prière',skillId:'skill-50_72_69_e8_72_65-base',talentContext:conditionOverrides,

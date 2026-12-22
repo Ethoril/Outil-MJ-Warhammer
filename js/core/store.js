@@ -757,7 +757,7 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
       actorId: actor.id || input.actorId || null,
       targetId: target.id || preview?.targetId || null,
       actorName: actor.name || null, targetName: target.name || null,
-      text: `${RESOLUTION_TYPE_LABELS[actionType] || 'Action'} — ${opposed ? preview.hit ? 'touché' : 'pas de touche' : outcome} sur ${targetLabel} · DR ${opposed?.netSl ?? preview.sl}${preview.damage || preview.critical?.application?.extraWounds ? ` · ${wounds} Blessures` : ''}${preview.damage && preview.damageTransfer ? ` · Martyr : ${preview.damageTransfer.wounds} Blessures subies par ${preview.damageTransfer.toName}` : ''}${manualDamage}${preview.critical ? ' · critique' : ''}${preview.defenderCritical ? ' · critique défensif' : ''}${preview.familiarConditionRefusals?.length ? ` · États refusés : ${preview.familiarConditionRefusals.map(row => `${row.name || 'Homoncule'} (${row.state})`).join(', ')}` : ''}${ignoredProtection ? ' · Condition ignorée par le MJ : Bénédiction de Protection' : ''}`,
+      text: `${RESOLUTION_TYPE_LABELS[actionType] || 'Action'} — ${opposed ? preview.hit ? 'touché' : 'pas de touche' : outcome} sur ${targetLabel} · DR ${opposed?.netSl ?? preview.sl}${preview.damage || preview.critical?.application?.extraWounds ? ` · ${wounds} Blessures` : ''}${preview.damage && preview.damageTransfer ? ` · Martyr : ${preview.damageTransfer.wounds} Blessures subies par ${preview.damageTransfer.toName}` : ''}${manualDamage}${preview.critical ? ' · critique' : ''}${preview.defenderCritical ? ' · critique défensif' : ''}${preview.familiarConditionRefusals?.length ? ` · États refusés : ${preview.familiarConditionRefusals.map(row => `${row.name || 'Homoncule'} (${row.state})`).join(', ')}` : ''}${ignoredProtection ? ' · Condition ignorée par le MJ : Bénédiction de Protection' : ''}${preview.fleeMove ? ` · ${preview.fleeMove}` : ''}`,
       detail: {
         ...(opposed ? { hit: Boolean(preview.hit), opposition: opposed } : {}),
         ruleVersion: preview.ruleVersion,
@@ -893,13 +893,13 @@ function corruptionStatusFor(participant, baseRevision, sessionId = null, campai
  * « a Test to resist … Corruption », « hold off your corruption » (V5 p. 187-188), donc un Inconscient le fait (CA21).
  * Une question d'État ou de séquelle sans réponse (`input.conditionContext`) rend `{ needsInput }` (CA8, CA22).
  */
-function resolvedCorruptionTest(participant, skillId, input) {
+function resolvedCorruptionTest(participant, skillId, input, participants = []) {
   const { score, ...scoreInfo } = corruptionSkillScore(participant, skillId, input);
   const difficultyDR=Number(input?.difficultyDR)||0;
   if(!Number.isSafeInteger(difficultyDR)||difficultyDR < -10||difficultyDR > 10)throw new TypeError('Modificateur du Test de Corruption hors limites');
   const calm = skillId === CORRUPTION_SKILL_IDS.calm;
   const secondary = previewV5SecondaryTest(participant, { score, roll: normalizeV5Roll(input.roll), kind: 'test',
-    test: { characteristic: calm ? 'FM' : 'E', skill: calm ? 'Calme' : 'Résistance', passive: true }, context: input?.conditionContext || {},
+    test: { characteristic: calm ? 'FM' : 'E', skill: calm ? 'Calme' : 'Résistance', passive: true, participants }, context: input?.conditionContext || {},
     slModifiers: difficultyDR ? [{ id: 'corruption-source', label: 'Source de Corruption', amount: difficultyDR }] : [] });
   if (!secondary.ready) return { needsInput: secondary.needsInput, blocked: secondary.blocked === true, unresolved: secondary.unresolved };
   const resolved = selectV5Test(secondary.preview, secondary.optionId);
@@ -908,7 +908,9 @@ function resolvedCorruptionTest(participant, skillId, input) {
 /** Retour d'un aperçu de Corruption dont le Test attend une réponse du MJ (CA8) ou est interdit (séquelle). */
 const corruptionTestPending = (participant, baseRevision, test) => ({ status: test.blocked ? 'blocked' : 'needs-input', participantId: participant.id, baseRevision,
   needsInput: test.needsInput, missing: test.needsInput.map(row => row.field).filter(Boolean), unresolved: test.unresolved });
-  function corruptionExposurePreview(participant, input, baseRevision, sessionId) {
+  // `participants` : plateau de la rencontre, pour une exposition immédiate (monture du cavalier) ; une exposition de fin de séance n'est pas
+  // un Test en combat.
+  function corruptionExposurePreview(participant, input, baseRevision, sessionId, participants = []) {
     const v5 = participant.extensions?.v5 || {};
     const immediateId=typeof input?.immediateExposureId==='string'?input.immediateExposureId:null;
     const immediate=immediateId?(v5.pendingCorruptionExposures||[]).find(row=>row.id===immediateId):null;
@@ -928,7 +930,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     const difficultyDR=immediate?.difficultyDR||0;
     const conditionContext = input?.conditionContext && typeof input.conditionContext === 'object' ? input.conditionContext : undefined;
     const testInput = { roll, manualScore, manualScoreReason,difficultyDR, conditionContext };
-    const test = resolvedCorruptionTest(participant, skillId, testInput);
+    const test = resolvedCorruptionTest(participant, skillId, testInput, immediate ? participants : []);
     if (test.needsInput) return corruptionTestPending(participant, baseRevision, test);
     const result = resolveCorruptionExposure({
       currentPoints: v5.corruptionPoints, threshold: facts.threshold, influence, exposure, skillId,
@@ -1664,7 +1666,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       return { ...draft,
         combat: { ...draft.combat, participants: draft.combat.participants.map(item => item.id === participantId ? receipt.participant : additionalParticipantUpdates.get(item.id) || item) },
         log: [{ id: uid(), kind: 'effect', actorId: options.authorId || participantId, targetId: participantId,
-          text: `${participant.name} · ${type === 'heal-wounds-v5' ? `${receipt.hpDelta} Blessures récupérées` : type === 'recover-condition-v5' ? `${receipt.removed.length} effet(s) retiré(s)` : `${receipt.acquiredInstances} État(s) acquis`}`,
+          text: `${participant.name} · ${options.logLabel ? `${options.logLabel} : ` : ''}${type === 'heal-wounds-v5' ? `${receipt.hpDelta} Blessures récupérées` : type === 'recover-condition-v5' ? `${receipt.removed.length} effet(s) retiré(s)` : `${receipt.acquiredInstances} ${options.logState || 'État(s) acquis'}`}`,
           detail: { ruleVersion: receipt.ruleVersion, acquiredInstances: receipt.acquiredInstances, removed: receipt.removed, reminders: receipt.reminders, hpDelta: receipt.hpDelta,
             ...(receipt.mountedFall?.length ? { mountedFall: receipt.mountedFall } : {}), ...(receipt.resourceCost ? { resourceCost: receipt.resourceCost } : {}), ...(receipt.talentPlan ? { talentPlan: receipt.talentPlan, talentUsageReceipts: receipt.talentUsageReceipts } : {}) } }, ...(draft.log || [])].slice(0, 300) };
     })).then(result => result?.ok === false ? result : { ...receipt, status: 'applied', ok: true, persistence: result })
@@ -2339,7 +2341,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         receipt.additionalParticipants = [...extraDismounts.values()].filter(row => row.id !== id);
         const exit=previewV5FrenzyExit(receipt.participant,{round:draft.combat?.round,resolutionId:actionId,state:v5StoreActionState(draft),clock:v5StoreActionClock(draft)});
         receipt.participant=exit.participant;
-        const resolute=resoluteException({},receipt.participant,{context},receipt.acquiredInstances,acquiredStates.map(row=>row.id));
+        const resolute=resoluteException({v5State:{participants:draft.combat?.participants||[]}},receipt.participant,{context},receipt.acquiredInstances,acquiredStates.map(row=>row.id));
         if(resolute.unresolved.length){
           receipt.ready=false;
           receipt.needsInput.push(...resolute.unresolved.map(label=>({field:'resolute',label})));
@@ -2577,7 +2579,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const sessionId = envelope.extensions?.v5?.talentSessionId || null;
       const subject = findCorruptionSubject(envelope, id);
       if (!subject) throw new TypeError('Personnage introuvable');
-      return corruptionExposurePreview(subject, input, baseRevision, sessionId);
+      return corruptionExposurePreview(subject, input, baseRevision, sessionId, envelope.combat?.participants);
     },
     applyCorruptionExposure(id, preview) {
       if (preview?.status !== 'ready' || preview.participantId !== id || !preview.input || !Number.isSafeInteger(preview.baseRevision)) throw new TypeError('Aperçu de Corruption prêt requis');
@@ -2587,7 +2589,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         const subject = findCorruptionSubject(draft, id);
         if (!subject) throw new TypeError('Personnage introuvable');
         const sessionId = draft.extensions?.v5?.talentSessionId || null;
-        const result = corruptionExposurePreview(subject, input, baseRevision, sessionId);
+        const result = corruptionExposurePreview(subject, input, baseRevision, sessionId, draft.combat?.participants);
         if (result.status !== 'ready') throw Object.assign(new Error('Réponse du MJ requise avant d’appliquer le Test de Corruption.'), { code: 'CORRUPTION_INPUT', userFacing: true });
         consumeObstinate(draft, subject, input.conditionContext);
         const exposure = { id: exposureId, influence: result.test.influence, kind: result.test.exposure,
@@ -5005,7 +5007,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const blocked=combatActionBlock(currentEnvelope(),actorId);
       if(blocked)return {...blocked,allowed:false,unresolved:[blocked.error]};
       const participant = (combat.participants.get(actorId)) || Array.from(combat.participants.values())[0];
-      return {...previewChannelling(participant, {...input,assistant:combat.participants.get(input.assistantId),turnKey:String(combat.round || 1)+':'+String(stateExtensions?.v5?.turnIndex || 1)}),input:structuredClone(input),baseRevision:localRevision};
+      return {...previewChannelling(participant, {...input,participants:[...combat.participants.values()],assistant:combat.participants.get(input.assistantId),turnKey:String(combat.round || 1)+':'+String(stateExtensions?.v5?.turnIndex || 1)}),input:structuredClone(input),baseRevision:localRevision};
     },
     applyChannelling(preview, options = {}) {
       const actorId=options.actorId||preview.input?.actorId||combat.currentActorId;
@@ -5016,7 +5018,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const blocked=combatActionBlock(currentEnvelope(),actorId);
       if(blocked)return {...blocked,allowed:false,unresolved:[blocked.error]};
       const participant = (combat.participants.get(actorId)) || Array.from(combat.participants.values())[0];
-      return {...previewCasting(participant, spell, {...input,assistant:combat.participants.get(input.assistantId),turnKey:String(combat.round || 1)+':'+String(stateExtensions?.v5?.turnIndex || 1)}),input:structuredClone(input),baseRevision:localRevision};
+      return {...previewCasting(participant, spell, {...input,participants:[...combat.participants.values()],assistant:combat.participants.get(input.assistantId),turnKey:String(combat.round || 1)+':'+String(stateExtensions?.v5?.turnIndex || 1)}),input:structuredClone(input),baseRevision:localRevision};
     },
     applyCasting(preview, options = {}) {
       const actorId=options.actorId||preview.input?.actorId||combat.currentActorId;
@@ -5059,7 +5061,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         if(e<0)throw new Error('Relance de Corruption : exécution de Haute Magie de ce lanceur introuvable.');
         const corruptionId=String(input.corruptionId || 'corruption');
         const actor=participants[i],spell=getSpellContract(executions[e].spellId);
-        const reroll=previewCadaiCorruptionReroll(actor,{spell,castExecutionId:input.castExecutionId,accessible:input.accessible,firstRoll:input.firstRoll,reroll:input.reroll,slModifier:Number(input.slModifier || 0),alreadyRerolled:executions[e].rerolledCorruption.includes(corruptionId),conditionContext:input.conditionContext||{}});
+        const reroll=previewCadaiCorruptionReroll(actor,{participants,spell,castExecutionId:input.castExecutionId,accessible:input.accessible,firstRoll:input.firstRoll,reroll:input.reroll,slModifier:Number(input.slModifier || 0),alreadyRerolled:executions[e].rerolledCorruption.includes(corruptionId),conditionContext:input.conditionContext||{}});
         // T10 : les questions d'États ou de séquelle du Test de Calme repartent avec l'erreur, pour que le panneau les pose.
         if(!reroll.ready)throw Object.assign(new Error(reroll.error),{userFacing:true,...(reroll.needsInput?{needsInput:reroll.needsInput}:{})});
         consumeObstinate(draft, actor, input.conditionContext);
@@ -5146,7 +5148,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           const skill=(participants[index].skills || []).find(row=>/savoir.*magie|lore.*magic/i.test(row.name || row.nom || ''));
           const score=Number(skill?.total ?? skill?.score ?? skill?.value ?? participants[index].caracs?.Int) || 0;
           // Q6 T5 : Test de Savoir (Magie) par le calcul commun ; Test actif d'un Round (Inconscient, Surpris : CA14).
-          const secondary=previewV5SecondaryTest(participants[index],{score,roll:normalizeV5Roll(input.roll),kind:'test',test:{characteristic:'Int',skill:skill?.name||skill?.nom||'Savoir (Magie)',isAction:true},context:input.conditionContext||{}});
+          const secondary=previewV5SecondaryTest(participants[index],{score,roll:normalizeV5Roll(input.roll),kind:'test',test:{characteristic:'Int',skill:skill?.name||skill?.nom||'Savoir (Magie)',isAction:true,participants},context:input.conditionContext||{}});
           if(!secondary.ready)throw Object.assign(new Error(secondary.needsInput.map(row=>row.label).join(' ')),{userFacing:true,needsInput:secondary.needsInput});
           consumeObstinate(draft, participants[index], input.conditionContext);
           const test=selectV5Test(secondary.preview,secondary.optionId);
@@ -5183,7 +5185,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if(blocked)return {...blocked,allowed:false,unresolved:[blocked.error]};
       const dispeller = (combat.participants.get(dispellerId)) || Array.from(combat.participants.values())[0];
       const round = input.round !== undefined ? input.round : currentMagicRound(combat);
-      return previewDispelCasting(dispeller, castingPreview, { turnKey: `${round}:${stateExtensions?.v5?.turnIndex ?? 1}`, round, ...input });
+      return previewDispelCasting(dispeller, castingPreview, { turnKey: `${round}:${stateExtensions?.v5?.turnIndex ?? 1}`, round, ...input, participants: [...combat.participants.values()] });
     },
     applyDispelCasting(preview, options = {}) {
       return applyDispelCasting(combatMagicActionStore(api,preview.dispellerId,preview.input?.conditionContext), preview, options);
@@ -5193,7 +5195,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const blocked=combatActionBlock(currentEnvelope(),dispellerId);
       if(blocked)return {...blocked,allowed:false,unresolved:[blocked.error]};
       const dispeller = (combat.participants.get(dispellerId)) || Array.from(combat.participants.values())[0];
-      return previewDispelPersistent(dispeller, persistentEffect, input);
+      return previewDispelPersistent(dispeller, persistentEffect, { ...input, participants: [...combat.participants.values()] });
     },
     applyDispelPersistent(preview, options = {}) {
       if(preview.baseRevision!==undefined && preview.baseRevision!==localRevision)throw new Error('État modifié : recalcul requis.');

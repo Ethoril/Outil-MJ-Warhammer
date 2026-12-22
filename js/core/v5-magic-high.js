@@ -414,7 +414,7 @@ export function previewCadaiCorruptionReroll(actor, options = {}) {
   const skill = (actor.skills || []).find(row => ['calme', 'cool'].includes(fold(row.name || row.nom)));
   const score = effectiveSkillScore(actor, skill?.total ?? skill?.value ?? skill?.score ?? baseCharacteristicScore(actor, 'FM'), 'FM');
   // Q6 T3 : Test de Calme (FM) par le calcul commun ; l'exposition entre dans les plafonds (Obstiné, CA18). Inconscient le bloque.
-  const secondary = previewV5SecondaryTest(actor, { score, roll: reroll, test: { characteristic: 'FM', skill: 'Calme' }, context: options.conditionContext || {},
+  const secondary = previewV5SecondaryTest(actor, { score, roll: reroll, test: { characteristic: 'FM', skill: 'Calme', participants: options.participants || [] }, context: options.conditionContext || {},
     slModifiers: modifier ? [{ id: 'corruption-difficulty', label: 'Exposition à la Corruption', amount: modifier }] : [] });
   if (!secondary.ready) return { ...fail(secondary.needsInput.map(row => row.label).join(' ')), needsInput: secondary.needsInput };
   const test = selectV5Test(secondary.preview, secondary.optionId);

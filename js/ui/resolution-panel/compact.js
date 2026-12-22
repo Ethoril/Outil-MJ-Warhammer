@@ -82,6 +82,7 @@ export function renderContextRow({ facts, handlers, toggle }) {
     const chip = button(item.label, `workspace-chip workspace-deduced-chip ${item.active ? 'is-on' : 'is-off'}`, { 'data-deduced': item.id, 'aria-pressed': String(item.active) });
     if (item.toggle) {
       chip.title = item.active ? 'Déduit par l’outil : un clic le retire pour cette action' : 'Retiré par le MJ : un clic rend la déduction';
+      if (item.hint) chip.title = `${item.hint} ${chip.title}`;
       chip.addEventListener('click', () => handlers.select(item.toggle));
     } else {
       chip.title = 'Déduit par l’outil';

@@ -260,6 +260,7 @@ export function renderDisengageForm(container, { actor, plan, state, active, onC
     }
   }
   if (plan.summary || (plan.status !== 'ready' && plan.reason && plan.mode !== 'surrounded')) form.appendChild(el('p', plan.status === 'ready' ? '' : 'workspace-muted', plan.summary || plan.reason));
+  if (plan.fleeMove) form.appendChild(el('p', 'workspace-disengage-flee', plan.fleeMove));
   const row = el('div', 'workspace-inline-actions'), apply = el('button', 'workspace-primary', 'Appliquer le désengagement'), close = el('button', 'workspace-secondary', 'Fermer');
   apply.type = 'button';
   close.type = 'button';

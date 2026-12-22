@@ -501,7 +501,7 @@ export function applyCasting(target, preview, options = {}) {
       const index = participants.findIndex(p => p.id === actorId);
       if (index === -1) throw new Error('Participant introuvable dans le combat');
       if(preview.baseRevision!==undefined && preview.baseRevision!==draft.localRevision)throw new Error('Incantation périmée : recalcul requis.');
-      if(preview.input){preview=previewCasting(participants[index],preview.spell,{...preview.input,assistant:participants.find(p=>p.id===preview.input.assistantId),turnKey:String(draft.combat?.round || 1)+':'+String(draft.extensions?.v5?.turnIndex || 1)});if(!preview.ready)throw new Error(preview.error || 'Incantation incomplète.');}
+      if(preview.input){preview=previewCasting(participants[index],preview.spell,{...preview.input,participants,assistant:participants.find(p=>p.id===preview.input.assistantId),turnKey:String(draft.combat?.round || 1)+':'+String(draft.extensions?.v5?.turnIndex || 1)});if(!preview.ready)throw new Error(preview.error || 'Incantation incomplète.');}
       participants[index] = applyToOne(participants[index], draft.combat?.round ?? 1);
       const logText = `Lancement ${preview.spell?.name || 'Sort'} : ${preview.spellSuccess ? `Réussi (Total ${preview.totalCastingSl} vs NI ${preview.cn})${preview.overcast.totalSpent > 0 ? ` · Surpuissance : ${preview.overcast.totalSpent} DR` : ''}` : `Échec (Total ${preview.totalCastingSl} vs NI ${preview.cn})`}${preview.miscast ? ` · Incident : ${preview.miscast.name} (${preview.miscast.details?.summary || preview.miscast.description})` : ''}`;
       draft.log = [{ id: uid(), ts: Date.now(), kind: 'magic', text: logText }, ...(draft.log || [])].slice(0, 300);

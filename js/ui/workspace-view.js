@@ -877,7 +877,11 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const onClose = () => { state.disengage = null; render(); };
     renderDisengageForm(column, { actor, plan, state: input, active: context.active, getObstinateStatus: id => Store.getObstinateStatus?.(id),
       onChange,
-      onApply: () => Promise.resolve().then(() => Store.applyDisengage(actor.id, input)).then(() => { state.disengage = null; })
+      onApply: () => Promise.resolve().then(() => Store.applyDisengage(actor.id, input)).then(() => {
+        state.disengage = null;
+        // Le formulaire se ferme : la distance de Fuite ! (p. 120) reste lisible dans le message, puis au journal.
+        if (plan.fleeMove) import('./toast.js').then(({ showToast }) => showToast(plan.fleeMove, 'info'));
+      })
         .catch(error => plateauToast('Désengagement impossible', error)).finally(() => render()),
       onClose });
     // Refonte E2b (décision 6) : encerclé ou question d'État sans réponse → case « À décider ».
@@ -992,7 +996,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const lastWounds = preview?.input?.actor?.id === id && preview.damage ? previewHpLoss(preview) : null;
     const encounter = buildEncounterBlock(make, participant, Store.listParticipants(), { lastWounds });
     if (encounter) {
-      bindEncounterBlock(encounter, { Store, participant, refresh: () => render(), notify: message => toast(message),
+      bindEncounterBlock(encounter, { Store, participant, refresh: () => render(), notify: (message, tone) => toast(message, tone),
         ask: (result, retry) => {
           if (fullSheet) closeFullSheet();
           return openV5EffectInputDialog({ pending: { ...result, inputs: {}, baseRevision: Store.getLocalRevision?.() }, title: 'Résoudre la demande de dé',
@@ -2502,7 +2506,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
           // Sans réponse, ces États ne pèsent pas en magie, comme avant.
           if (draft.preview) {
             try {
-              const states = prepareMagicOptions(context.actor, context.type === 'cast' ? 'casting' : context.type, { conditionContext: draft.magicConditionContext || {} });
+              const states = prepareMagicOptions(context.actor, context.type === 'cast' ? 'casting' : context.type, { conditionContext: draft.magicConditionContext || {}, participants: Store.listParticipants() });
               draft.preview.conditionNeeds = states.conditionNeeds || [];
               draft.preview.conditionNeedRows = states.conditionNeedRows || [];
               draft.preview.conditionDisadvantages = states.disadvantageSources || [];

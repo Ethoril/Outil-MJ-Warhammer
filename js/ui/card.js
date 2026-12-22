@@ -278,7 +278,7 @@ export function initCardUI(Store, Combat) {
     if (traitStatusBlock) armDiv.after(traitStatusBlock);
     const encounterBlock = buildEncounterBlock(tag => document.createElement(tag), p, Store.listParticipants());
     if (encounterBlock) {
-      bindEncounterBlock(encounterBlock, { Store, participant: p, notify: message => showToast(message, 'error'),
+      bindEncounterBlock(encounterBlock, { Store, participant: p, notify: (message, tone = 'error') => showToast(message, tone),
         ask: (result, retry) => openV5EffectInputDialog({ pending: { ...result, inputs: {}, baseRevision: Store.getLocalRevision?.() }, title: 'Résoudre la demande de dé',
           getCurrentRevision: () => Store.getLocalRevision?.(), submit: async inputs => { const next = await retry(inputs); return next?.ok === false && next.status !== 'requires-input' ? { ...next, error: userError(next.message || 'Commande refusée.') } : next; } }) });
       armDiv.after(encounterBlock);

@@ -4,6 +4,8 @@
 // revient dans `options.inputs[participantId][field]` (valeur tirée par le bouton ou résultat saisi, D13).
 import { uid } from '../models.js';
 import { planPsychology, psychologyTraits } from '../creature-psychology.js';
+import { trainedSkillsOf } from '../creature-magic-traits.js';
+import { previewSkittishReaction } from '../v5-talent-psychology.js';
 import { willpowerBase } from '../creature-natures.js';
 import { traitTargets, traitTargetMatches } from '../creature-keywords.js';
 import { planVampiricHeal } from '../creature-states.js';
@@ -20,6 +22,10 @@ import { readCombatPosition } from '../v5-game-time.js';
 import { traitRequest, resolveTraitAnswer, testTargetOf, psychologyTestRequest, applyTraitPatches } from '../trait-effects.js';
 
 const FLAGS = Object.freeze({ protectsYoung: '« protège ses petits »', cornered: '« acculé »' });
+const SKITTISH = Object.freeze({
+  noise: { label: 'bruit violent', training: 'Guerre', spared: 'les bruits violents ne l’effraient pas' },
+  magic: { label: 'magie visible', training: 'Magie', spared: 'la magie visible ne l’effraie pas' }
+});
 const refuse = (reason, message) => ({ ok: false, reason, message });
 const needsInput = requests => ({ ok: false, status: 'requires-input', requests });
 const effectLog = (actorId, targetId, text, detail) => ({ id: uid(), kind: 'effect', actorId, targetId, text, detail });
@@ -35,7 +41,8 @@ const finish = (result, extra = {}) => {
 };
 
 export function createTraitButtonsApi({ api, currentEnvelope }) {
-  const find = id => (currentEnvelope().combat?.participants || []).find(row => row.id === id);
+  const board = () => currentEnvelope().combat?.participants || [];
+  const find = id => board().find(row => row.id === id);
   const turnPosition = envelope => { const { round, turnIndex } = readCombatPosition(envelope); return { round, turnIndex }; };
   // Déplacement du Tour (`system:turn-move`) : suivi seulement pour l'acteur courant d'un Tour identifié.
   const moveKeyOf = (envelope, actorId) => {
@@ -74,12 +81,26 @@ export function createTraitButtonsApi({ api, currentEnvelope }) {
       const base = target ? plan.tests[0]?.base : willpowerBase(source).value;
       if (!plan.available || !Number.isFinite(base)) return refuse('refused', plan.unresolved.join(' ') || 'Animosité : Force Mentale du porteur inconnue.');
       const request = traitRequest({ field: 'animosityCalm', kind: 'test', participantId: carrierId, participantName: source.name, label: `${nameOf(source)} · Calme devant ${nameOf(met)} : se retenir (Animosité)`,
-        testTarget: testTargetOf(source, { characteristic: 'FM', base, skill: 'calm' }) });
+        testTarget: testTargetOf(source, { characteristic: 'FM', base, skill: 'calm', participants: board() }) });
       const answer = answerOf(request, inputs);
       if (!answer) return needsInput([request]);
       const text = answer.success ? `${nameOf(source)} · Animosité devant ${nameOf(met)} : Calme réussi, il se retient`
         : `${nameOf(source)} · Animosité devant ${nameOf(met)} : Calme raté, il l’attaque (socialement ou physiquement) ; +1 DR de Sociabilité contre elle, à jouer`;
       return finish(api.executeCommand('creature-animosity', draft => withLog(draft, effectLog(carrierId, target?.id ?? null, text, { kind: 'creature-encounter', key, success: answer.success }))));
+    },
+
+    /**
+     * Craintif (livre de base V5 p. 361) : magie visible ou bruit violent, « they receive +1 Broken Conditions ». Un dressage adapté l'en
+     * dispense (p. 363 : Guerre pour les bruits violents, Magie pour la magie) : rien n'est écrit, le message dit pourquoi.
+     */
+    async applySkittish(participantId, trigger) {
+      const person = find(participantId), cause = Object.hasOwn(SKITTISH, trigger) ? SKITTISH[trigger] : null;
+      if (!cause) return refuse('bad-trigger', 'Craintif : bruit violent ou magie visible seulement.');
+      if (!person || !psychologyTraits(person).some(trait => trait.key === 'skittish')) return refuse('no-trait', 'Ce participant n’a pas le Trait Craintif.');
+      const reaction = previewSkittishReaction({ subject: person, trigger, skittish: true, training: trainedSkillsOf(person), round: turnPosition(currentEnvelope()).round || 1 });
+      if (!reaction.reacted) return { ok: true, spared: true, message: `${nameOf(person)} · Dressé (${cause.training}) : ${cause.spared}, aucun Brisé (livre de base V5 p. 363).` };
+      const result = await api.acquireConditions(participantId, [{ name: 'Brisé', level: 1, source: { kind: 'skittish', trigger } }], { logLabel: `Craintif (${cause.label})`, logState: 'Brisé' });
+      return result?.ok ? result : refuse(result?.status || 'refused', result?.message || 'Craintif : le Brisé n’a pas pu être posé, réessayez ou posez-le à la main.');
     },
 
     /** Entrer en Frénésie (Trait) : Test de Volonté demandé ; réussi, l'état Frénésie du Talent est posé (+1 dégât déjà lu par la résolution). */
@@ -91,7 +112,7 @@ export function createTraitButtonsApi({ api, currentEnvelope }) {
       const base = plan.tests[0]?.base;
       if (!plan.available || !Number.isFinite(base)) return refuse('refused', plan.unresolved.join(' ') || 'Frénésie : Volonté du participant inconnue.');
       const request = traitRequest({ field: 'frenzyWill', kind: 'test', participantId, participantName: person.name, label: `${nameOf(person)} · Volonté : entrer en Frénésie`,
-        testTarget: testTargetOf(person, { characteristic: 'FM', base, skill: 'calm' }) });
+        testTarget: testTargetOf(person, { characteristic: 'FM', base, skill: 'calm', participants: board() }) });
       const answer = answerOf(request, inputs);
       if (!answer) return needsInput([request]);
       const state = answer.success ? traitFrenzyState(person, { resolutionId: uid() }) : null;
@@ -147,7 +168,7 @@ export function createTraitButtonsApi({ api, currentEnvelope }) {
       const person = find(participantId);
       if (!person || !psychologyTraits(person).some(trait => trait.key === 'hungry')) return refuse('no-trait', 'Ce participant n’a pas le Trait Affamé.');
       const out = { unresolved: [] };
-      const request = psychologyTestRequest(out, person, 'hungry', { trigger: true }, { field: 'hungryCalm', characteristic: 'FM', dr: 2, skill: 'calm', label: `${nameOf(person)} · Calme (+2 DR) devant un cadavre frais : résister à la faim` });
+      const request = psychologyTestRequest(out, person, 'hungry', { trigger: true }, { field: 'hungryCalm', characteristic: 'FM', dr: 2, skill: 'calm', participants: board(), label: `${nameOf(person)} · Calme (+2 DR) devant un cadavre frais : résister à la faim` });
       if (!request) return refuse('refused', out.unresolved.join(' '));
       const answer = answerOf(request, inputs);
       if (!answer) return needsInput([request]);

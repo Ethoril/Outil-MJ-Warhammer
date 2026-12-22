@@ -1,4 +1,5 @@
 /** Pure, persistable E14 reminder derivation. */
+import { riderMountDisadvantage } from './v5-mounted-combat.js';
 import { sizeReminders } from './creature-size.js';
 import { manyHeadsReminderItems } from './creature-heads.js';
 import { regenerationReminders } from './creature-regeneration.js';
@@ -37,6 +38,9 @@ const divineLayerReminders = (person, participants = []) => (person?.extensions?
     : calendar ? `${layer.duration.value} ${calendar} (temps de campagne)` : 'fin à la main par le MJ';
   return { key: `divine-reminder-${layer.id}`, text: `${label}${caster ? ` (prêtre : ${caster})` : ''}${details ? ` (${details})` : ''} · ${end}${durationNote ? ` · ${durationNote}` : ''}.` };
 });
+// Monture non dressée à la guerre (V5 p. 157) : le Désavantage est appliqué par l'outil ; la fuite de la monture reste au MJ.
+const untrainedMountReminders = (person, participants = []) => (riderMountDisadvantage(person, participants)
+  ? [{ key: 'untrained-mount', text: 'Monture non dressée à la guerre : elle fuira probablement, au MJ de décider (p. 157).' }] : []);
 const divineStateReminders = (person, participants = []) => [
   ...(person?.extensions?.v5?.specialStates?.orderlyDisengage === true
     ? [{ key: 'divine-orderly-disengage', text: 'En Bon Ordre (prière) : en Fuite, les engagés ne gagnent ni Élan ni attaque gratuite ; le Désengagement est dispensé du Test ; le Brisé reste dû (appliqué par le moteur).' }] : []),
@@ -128,7 +132,7 @@ export function deriveReminders(snapshot = {}, transition = {}, choices = []) {
     // Rappels dérivés des Traits (calculés à l'affichage, jamais écrits dans le participant) : permanents, donc réservés à la carte
     // et au Personnage actif (transition « participant »), jamais à « À traiter » qui ne garde que les rappels liés à un moment.
     if (transition.type === 'participant') {
-      const entries = [...traitReminderTexts(person), ...divineStateReminders(person, snapshot.allParticipants || snapshot.participants), ...divineZoneReminders(person, snapshot.allParticipants || snapshot.participants), ...companionReminderTexts(person, snapshot.allParticipants || snapshot.participants).map((text, index) => ({ key: `companion-${index}`, text }))];
+      const entries = [...traitReminderTexts(person), ...untrainedMountReminders(person, snapshot.allParticipants || snapshot.participants), ...divineStateReminders(person, snapshot.allParticipants || snapshot.participants), ...divineZoneReminders(person, snapshot.allParticipants || snapshot.participants), ...companionReminderTexts(person, snapshot.allParticipants || snapshot.participants).map((text, index) => ({ key: `companion-${index}`, text }))];
       for (const { key, text } of entries) candidates.push({ kind: 'participant-reminder', effectId: `${person.id}:trait-${key}`, text: `${person.name || 'Participant'} : ${text}`, mode: 'reminder' });
     }
     for (const note of Array.isArray(person.extensions?.v5?.reminders) ? person.extensions.v5.reminders : []) {

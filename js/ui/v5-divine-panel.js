@@ -4,6 +4,7 @@ import { renderObstinateChoice, renderSourceDetail } from './test-questions.js';
 import {spellObjectChoices} from '../core/equipment.js';
 import {CAMP_LABELS,participantCamp} from '../core/encounters.js';
 import {getAllDivineContracts} from '../core/v5-divine-store.js';
+import {riderMountDisadvantage} from '../core/v5-mounted-combat.js';
 import {creaturePrayerBase} from '../core/creature-magic-traits.js';
 import {divineSinPolicy,actorDivineCults} from '../core/v5-divine-engine.js';
 import {prayerChoices} from '../core/magic-lists.js';
@@ -598,17 +599,25 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
    button(accessBox,'Accorder cette dérogation',()=>run(async()=>{const result=await Store.grantDivineAccess(actor.id,contract.id,{scope:state.accessScope,reason:state.accessReason,baseRevision:Store.getLocalRevision()});if(!result.ok)throw Error(result.error||'Dérogation refusée.');state.preview=null;state.accessScope='';state.accessReason='';}),!state.accessScope||!state.accessReason.trim(),'grant-access');
    accessBox.append(node('p','workspace-muted','Cette exception autorise uniquement cette prière pour ce sujet; elle ne débloque pas une source ni n’ajoute de mécanique.'));
   }
-  const conditionResult=resolveV5ConditionTestContext(actor,{characteristic:'Soc',isAction:true,involvesMovement:false,
+  const conditionResult=resolveV5ConditionTestContext(actor,{participants:Store.listParticipants(),characteristic:'Soc',isAction:true,involvesMovement:false,
    runningOrHiding:false,requiresSight:false,reliesOnSight:false,talentContext:{...(state.prayerSequelaAnswers||{}),...(state.preRollTalent==='strong-minded'?{preRollTalent:'strong-minded'}:{})},conditionPenaltyMode:state.conditionPenaltyMode||undefined,
    conditionPenaltyReason:state.conditionPenaltyReason});
   const needsPenaltyArbitration=conditionResult.needsInput.some(row=>['conditionPenaltyMode','conditionPenaltyReason'].includes(row.field))
    ||Boolean(conditionResult.arbitration);
-  if(Object.keys(conditionResult.levels).length||conditionResult.needsInput.length||conditionResult.restrictions.length||Object.keys(state.prayerSequelaAnswers||{}).length){
-   const conditions=node('details','workspace-v5-context-details');conditions.open=!conditionResult.ready||conditionResult.ignoredPenaltySources.length>0;
+  const untrainedMount=riderMountDisadvantage(actor,Store.listParticipants());
+  if(untrainedMount||Object.keys(conditionResult.levels).length||conditionResult.needsInput.length||conditionResult.restrictions.length||Object.keys(state.prayerSequelaAnswers||{}).length){
+   const conditions=node('details','workspace-v5-context-details');conditions.open=Boolean(untrainedMount)||!conditionResult.ready||conditionResult.ignoredPenaltySources.length>0;
    conditions.append(node('summary','','États appliqués au Test de Prière (Soc)'));
    const penalties=[...conditionResult.slModifiers.map(row=>`${row.amount} DR · ${row.label}`),
     ...conditionResult.disadvantageSources.map(row=>`Désavantage · ${row.label}`),...conditionResult.advantageSources.map(row=>`Avantage · ${row.label}`)];
    if(penalties.length)conditions.append(node('p','workspace-muted',penalties.join(' · ')));
+   // Monture non dressée à la guerre (V5 p. 157, 363) : Désavantage déduit, que le MJ peut retirer ; la fuite de la monture reste à lui.
+   if(untrainedMount){
+    const answers=state.prayerSequelaAnswers||{},label=node('label','workspace-type'),box=node('input');box.type='checkbox';box.checked=answers.ignoreUntrainedMount!==true;
+    box.dataset.focusKey='prayer-untrained-mount';box.title='La monture fuira probablement : au MJ de décider (livre de base V5 p. 157).';
+    box.addEventListener('change',()=>{const{ignoreUntrainedMount,...rest}=answers;change('prayerSequelaAnswers',box.checked?rest:{...rest,ignoreUntrainedMount:true});});
+    label.append(box,document.createTextNode(' Monture non dressée à la guerre : Désavantage (monture)'));conditions.append(label);
+   }
    for(const source of conditionResult.ignoredPenaltySources)conditions.append(node('p','workspace-muted',`${source.label} · ${source.source.document}, p. ${source.source.printedPage}.`));
    if(conditionResult.restrictions.length)conditions.append(node('p','workspace-field-error',conditionResult.restrictions.join(' ')));
    if(needsPenaltyArbitration||conditionResult.needsInput.some(row=>row.field==='conditionPenaltyMode')){
@@ -702,7 +711,7 @@ export function createDivinePanel({Store,refresh,onRollChange=()=>{}}){
    if(preview?.prayerSLAdjustment)outcome.append(node('p','workspace-muted',`Courroux « Pensez à vos actes » · ${preview.prayerSLAdjustment.rawSL} DR bruts → ${preview.prayerSLAdjustment.effectiveSL} DR appliqués · plafond de +0 pendant huit jours impériaux.`));
    if(preview?.prayer?.reversed)outcome.append(node('p','workspace-muted',`Désavantage : jet inversé ${preview.prayer.initialRoll} → ${preview.prayer.roll}.`));
    // T10 (CA5) : détail par source du Test de Prière (talents, sorts et prières, États, séquelles ; écartés barrés), comme au combat.
-   if(preview?.prayer?.details?.modifiers){const common=resolveV5TestModifiers(actor,{characteristic:'Soc',skill:'Prière',kind:'test',isAction:true},{...(state.prayerSequelaAnswers||{}),...(state.preRollTalent==='strong-minded'?{preRollTalent:'strong-minded'}:{}),involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,conditionPenaltyMode:state.conditionPenaltyMode||undefined,skillId:'skill-50_72_69_e8_72_65-base'});
+   if(preview?.prayer?.details?.modifiers){const common=resolveV5TestModifiers(actor,{characteristic:'Soc',skill:'Prière',kind:'test',isAction:true,participants:Store.listParticipants()},{...(state.prayerSequelaAnswers||{}),...(state.preRollTalent==='strong-minded'?{preRollTalent:'strong-minded'}:{}),involvesMovement:false,runningOrHiding:false,requiresSight:false,reliesOnSight:false,conditionPenaltyMode:state.conditionPenaltyMode||undefined,skillId:'skill-50_72_69_e8_72_65-base'});
     // Le malus d'État de la Prière (`conditions:highest-sl`) est la ligne `conditions` du calcul commun : une seule ligne.
     const detail=renderSourceDetail({rows:common.rows,modifiers:preview.prayer.details.modifiers.map(row=>row.id==='conditions:highest-sl'?{...row,id:'conditions'}:row),title:'Détail du Test de Prière (par source)'});if(detail)outcome.append(detail);}
    if(preview?.testOptions?.length&&result.needsInput?.some(row=>row.field==='testOptionId'))

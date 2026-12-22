@@ -83,7 +83,8 @@ describe('Q6 · T4 : opposition de Force après Chevaucher, des deux côtés (CA
       defense: { type: 'skill', attr: 'CC', base: 50, roll: 70, label: 'Bagarre', v5: { kind: 'melee', choice: 'keep', context: { skillId: 'bt' } } },
       v5: { kind: 'melee', choice: 'reverse', context: { skillId: 'bh', grappleDeclared: true, mountedRideScore: 55, mountedRideRoll: 25,
         mountedForceRolls: { holder: 20, rider: 10 }, mountedSizeChoices: { actor: 'average', targetMount: 'large' } } },
-      v5State: { participants: [holder, rider, horse()] } }).mountedFall[0];
+      // Monture dressée à la guerre : son absence donnerait un Désavantage au cavalier (V5 p. 363), hors sujet ici.
+      v5State: { participants: [holder, rider, horse('horse', ['Trained (War)'])] } }).mountedFall[0];
   };
   test('Exténué pèse sur le Test de Force du saisisseur et sur celui du cavalier', () => {
     const clean = grapple(), holderTired = grapple({ holderStates: [tired] }), riderTired = grapple({ riderStates: [tired] });

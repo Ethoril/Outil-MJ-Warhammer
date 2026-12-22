@@ -112,9 +112,9 @@ function checkbox(make, className, text, checked = false) {
  */
 export function buildEncounterBlock(make, participant, participants = [], { lastWounds = null } = {}) {
   const afraid = hasPsy(participant, 'afraid'), animosity = hasPsy(participant, 'animosity'), frenzy = hasPsy(participant, 'frenzy');
-  const hungry = hasPsy(participant, 'hungry'), bestial = hasPsy(participant, 'bestial'), vampiric = hasKey(participant, 'vampiric');
+  const hungry = hasPsy(participant, 'hungry'), bestial = hasPsy(participant, 'bestial'), vampiric = hasKey(participant, 'vampiric'), skittish = hasPsy(participant, 'skittish');
   const rear = Boolean(participant.extensions?.v5?.mountOf) || traitNamed(participant, /^(dresse|trained)/);
-  if (!(afraid || animosity || frenzy || hungry || bestial || vampiric || rear)) return null;
+  if (!(afraid || animosity || frenzy || hungry || bestial || vampiric || rear || skittish)) return null;
   const block = make('div');
   block.className = 'actor-creature-traits';
   const others = peers(participant, participants);
@@ -124,6 +124,11 @@ export function buildEncounterBlock(make, participant, participants = [], { last
     block.appendChild(targetSelect(make, 'encounter-target', 'Créature rencontrée', others));
     if (afraid) block.appendChild(action(make, 'btn-creature-encounter', 'Effrayé', 'afraid', 'Pose la Peur (2) venant de la créature rencontrée (annulable)'));
     if (animosity) block.appendChild(action(make, 'btn-creature-encounter', 'Animosité', 'animosity', 'Demande le Test de Calme devant la créature rencontrée (annulable)'));
+  }
+  if (skittish) {
+    row('Craintif :');
+    block.appendChild(action(make, 'btn-skittish', 'Bruit violent', 'skittish-noise', 'Tonnerre, explosion : 1 Brisé, sauf dressage Guerre (annulable)'));
+    block.appendChild(action(make, 'btn-skittish', 'Magie visible', 'skittish-magic', 'Effet magique visible : 1 Brisé, sauf dressage Magie (annulable)'));
   }
   if (frenzy) block.appendChild(action(make, 'btn-trait-frenzy', 'Entrer en Frénésie', 'frenzy', 'Demande le Test de Volonté ; réussi, pose la Frénésie (annulable)'));
   if (hungry) block.appendChild(action(make, 'btn-fresh-corpse', 'Cadavre frais', 'corpse', 'Demande le Test de Calme (+2 DR) devant un cadavre frais (annulable)'));
@@ -158,7 +163,7 @@ const part = (block, className) => walk(block).find(item => String(item.classNam
 
 /**
  * Branche les boutons du bloc au Store, sans jamais supposer ses méthodes (`Store.methode?.()`). `ask(result, retry)` ouvre le dialogue des
- * demandes de dé et rejoue la commande avec la réponse ; `notify(message)` prévient le MJ ; `refresh()` redessine.
+ * demandes de dé et rejoue la commande avec la réponse ; `notify(message, ton)` prévient le MJ ; `refresh()` redessine.
  */
 export function bindEncounterBlock(block, { Store, participant, ask, notify = () => {}, refresh = () => {} } = {}) {
   if (!block) return;
@@ -168,6 +173,8 @@ export function bindEncounterBlock(block, { Store, participant, ask, notify = ()
   const calls = {
     afraid: inputs => Store?.applyCreatureEncounter?.(id, 'afraid', { targetId: target(), inputs }),
     animosity: inputs => Store?.applyCreatureEncounter?.(id, 'animosity', { targetId: target(), inputs }),
+    'skittish-noise': () => Store?.applySkittish?.(id, 'noise'),
+    'skittish-magic': () => Store?.applySkittish?.(id, 'magic'),
     frenzy: inputs => Store?.enterTraitFrenzy?.(id, { inputs }),
     corpse: inputs => Store?.markFreshCorpse?.(id, { inputs }),
     vampiric: () => Store?.applyVampiricHeal?.(id, { wounds: Number(read('vampiric-wounds')?.value), viaBite: read('vampiric-bite')?.checked === true, preyAdmissible: read('vampiric-prey')?.checked === true }),
@@ -180,6 +187,8 @@ export function bindEncounterBlock(block, { Store, participant, ask, notify = ()
       if (result?.status === 'requires-input') result = await ask?.(result, answers => call(answers));
       if (result?.status === 'cancelled' || result == null) return;
       if (result.ok === false) { notify(result.message || 'Commande refusée.'); return; }
+      // Craintif dressé : rien n'est posé, le MJ lit pourquoi.
+      if (result.spared === true) notify(result.message, 'info');
       refresh();
     } catch (error) { notify(error?.message || 'Commande non enregistrée.'); }
   };

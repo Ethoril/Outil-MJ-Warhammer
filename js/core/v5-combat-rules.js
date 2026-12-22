@@ -378,7 +378,7 @@ export function buildCombatTest(normalized, role = 'actor') {
   unresolved.push(...conditionPart.mixedUnresolved);
   const appliedPenalty = conditionPart.appliedPenalty;
   modifiers.push(...conditionPart.penaltyRows);
-  disadvantages.push(...conditionPart.disadvantageRows);
+  disadvantages.push(...conditionPart.disadvantageRows, ...common.parts.mount);
   // V4 descriptions never supply an automatic V5 score conversion.
   // Imprécise (et toute qualité d'attaque sans condition de réussite) : moteur d'effets, avant le jet.
   modifiers.push(...engineEffects.attackRows);

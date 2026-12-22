@@ -76,6 +76,7 @@ import { magicTestModifiers, magicAdverseModifiers } from './v5-magic-test-effec
 import { conditionPenaltyEffects, conditionDisadvantageEffects, conditionTestRules, conditionDisadvantageRows, CONDITION_QUESTIONS } from './condition-effects.js';
 import { sequelaTestRules, sequelaQuestionLabel } from './v5-sequela-effects.js';
 import { awakeningSpell, awakeningMessage } from './v5-spell-restrictions.js';
+import { riderMountDisadvantage } from './v5-mounted-combat.js';
 
 /** Niveaux d'États actifs du participant (clé sans espace ni tiret → niveau cumulé) ; marqueurs de talent exclus. */
 export const conditionLevels = actor => {
@@ -101,7 +102,7 @@ const MENTAL = new Set(['Int', 'I', 'FM', 'Soc']);
  *   - `skillCharacteristic` : Caractéristique de la compétence au catalogue, pour les couches « Tests de <carac> » quand le contexte
  *     n'en donne pas (`context.carac` d'abord, puis elle, puis `characteristic`) ;
  *   - `role` : rôle de talent (`actor`, `attacker`, `defender`) ; `opponent` : participant opposé, ou rien ;
- *   - `participants` : participants du plateau (talents de compagnon d'un familier) ;
+ *   - `participants` : participants du plateau (talents de compagnon d'un familier, monture du cavalier) ;
  *   - `action`, `settings` : forme du combat, lue par les talents ; à défaut, construites depuis `characteristic`, `skill`, `kind`.
  *   - T1 : `levels` (Map clé → niveau) remplace la lecture des États quand l'appelant les a déjà reconnus (contexte de Test :
  *     alias anglais, niveaux non cumulables) ; `ignoreFatigue` ajoute une dispense d'Exténué propre au Test (Œil de la tempête
@@ -193,9 +194,14 @@ export function resolveV5TestModifiers(actor, test = {}, context = {}) {
   const conditions = { rules, penaltyEffects, penalty, appliedPenalty, mixed, mixedUnresolved, penaltyRows, disadvantageRows, droppedRows,
     penaltyStates: [...penaltyEffects.levels].filter(([, value]) => value).map(([key]) => key) };
 
+  // Monture non dressée à la guerre : Désavantage à tous les Tests du cavalier (V5 p. 157, 168, 363). `ignoreUntrainedMount` : le MJ
+  // a retiré cette déduction pour ce Test.
+  const mountRow = situation.ignoreUntrainedMount === true ? null : riderMountDisadvantage(actor, test.participants || []);
+  const mountRows = mountRow ? [mountRow] : [];
+
   const slModifiers = [...layers.magic, ...adverse, ...penaltyRows, ...layers.talents, ...sequelaRows.modifiers];
   const advantageSources = [...talents.advantageSources, ...sequelaRows.advantages];
-  const disadvantageSources = [...disadvantageRows, ...talents.disadvantageSources, ...sequelaRows.disadvantages];
+  const disadvantageSources = [...disadvantageRows, ...mountRows, ...talents.disadvantageSources, ...sequelaRows.disadvantages];
   const unresolved = [...rules.unresolved, ...mixedUnresolved, ...talents.unresolved, ...layers.unresolved, ...(test.sequela ? sequelae.unresolved : sequelaNeeds.map(row => row.label))];
   const needsInput = [...[...new Set([...rules.unresolved, ...mixedUnresolved])].map(label => ({ field: QUESTION_FIELDS.get(label) ?? null, label })),
     ...sequelaNeeds].filter((row, index, list) => !row.field || list.findIndex(other => other.field === row.field) === index);
@@ -204,7 +210,7 @@ export function resolveV5TestModifiers(actor, test = {}, context = {}) {
     ...(test.sequela ? [] : sequelae.applicableQuestions)].filter((row, index, list) => row.field && list.findIndex(other => other.field === row.field) === index);
   const tag = (list, source, rowKind) => list.map(row => ({ ...row, source, kind: rowKind }));
   const rows = [...tag(layers.magic, 'Sort ou prière', 'modifier'), ...tag(adverse, 'Effet adverse', 'modifier'), ...tag(penaltyRows, 'État', 'modifier'),
-    ...tag(layers.talents, 'Talent', 'modifier'), ...tag(disadvantageRows, 'État', 'disadvantage'), ...tag(talents.advantageSources, 'Talent', 'advantage'),
+    ...tag(layers.talents, 'Talent', 'modifier'), ...tag(disadvantageRows, 'État', 'disadvantage'), ...tag(mountRows, 'Monture', 'disadvantage'), ...tag(talents.advantageSources, 'Talent', 'advantage'),
     ...tag(talents.disadvantageSources, 'Talent', 'disadvantage'), ...tag(sequelaRows.modifiers, 'Séquelle', 'modifier'),
     ...tag(sequelaRows.advantages, 'Séquelle', 'advantage'), ...tag(sequelaRows.disadvantages, 'Séquelle', 'disadvantage'), ...droppedRows.map(row => ({ ...row, kind: 'modifier', dropped: true })),
     // T10 : pénalité d'État annulée par Obstiné, gardée au détail, barrée (« malus ramené à 0 et visible »), comme au combat (Q9).
@@ -214,7 +220,7 @@ export function resolveV5TestModifiers(actor, test = {}, context = {}) {
     // CA13, CA14 : restrictions qui interdisent le Test lui-même (Inconscient, Surpris sur une Action, séquelle).
     blockingRestrictions: [...actorRestrictions, ...sequelae.restrictions],
     ignoreNegative: talents.ignoreNegative, forceSuccess: talents.forceSuccess, penalty: appliedPenalty, penaltyStates: conditions.penaltyStates,
-    droppedModifiers: droppedRows, parts: { talents, layers, adverse, conditions, sequelae } };
+    droppedModifiers: droppedRows, parts: { talents, layers, adverse, conditions, sequelae, mount: mountRows } };
 }
 
 /**

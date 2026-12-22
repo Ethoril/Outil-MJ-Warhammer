@@ -99,7 +99,7 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
         if(!Number.isFinite(score)||score<0||score>100||!Number.isInteger(roll)||roll<1||roll>100)
           return {ready:false,status:'requires-input',error:'Empaleuse : choisir une compétence Guérison et saisir son d100.'};
         // Q6 T5 : Test de Guérison par le calcul commun ; Test actif (Inconscient : CA14), questions d'État en attente (CA8).
-        const secondary=previewV5SecondaryTest(healer,{score,roll,kind:'test',test:{characteristic:skill.carac||'Int',skill:skill.name||skill.nom||'Guérison'},context:input.conditionContext||{}});
+        const secondary=previewV5SecondaryTest(healer,{score,roll,kind:'test',test:{characteristic:skill.carac||'Int',skill:skill.name||skill.nom||'Guérison',participants:envelope.combat?.participants||[]},context:input.conditionContext||{}});
         if(!secondary.ready)return {ready:false,status:secondary.blocked?'blocked':'requires-input',error:secondary.needsInput.map(row=>row.label).join(' '),needsInput:secondary.needsInput};
         test=secondary.result;testDetail=secondaryTestDetail(secondary);
       }

@@ -37,8 +37,8 @@ export function collectDivineRecurringEffects({ participants = [], phase, round 
         }
         if (!attempt) continue;
       }
-      const result = imposedAnswer(current, spec.test, given[field]);
-      if (!result) { out.requests.push(imposedRequest(current, layer)); continue; }
+      const result = imposedAnswer(current, spec.test, given[field], participants);
+      if (!result) { out.requests.push(imposedRequest(current, layer, participants)); continue; }
       const outcomes = outcomesFor(spec, result).filter(row => row.type !== 'marker');
       const applied = applyImposedOutcomes(current, outcomes, { prayerId: layer.prayerId, executionId: layer.executionId,
         resolutionId: `${layer.id}:r${round}:t${turnIndex}`, round, author: participant, test: result });

@@ -39,7 +39,7 @@ const WEATHER = { fog: 'Brouillard : −1 DR au tir', 'rain-wind': 'Pluie ou ven
 const LIGHTING = { fog: 'Faible lumière : −1 DR au tir', dim: 'Pénombre : −1 DR au tir', dark: 'Noir total : −3 DR au tir' };
 
 /**
- * Circonstances déduites (CA15b). `facts` : { type, kind, draft, plateau, scene, turnFacts, knownThrowing }.
+ * Circonstances déduites (CA15b). `facts` : { type, kind, draft, plateau, scene, turnFacts, knownThrowing, riderMount }.
  * `plateau` = deriveEngagementContext(…) ; `scene` = deriveSceneContext(…) ; `turnFacts` = Store.getV5TurnFacts(acteur).
  * Retour : [{ id, label, source, active, forced, toggle }] ; `toggle` est le correctif du brouillon (null : non forçable ici).
  */
@@ -55,6 +55,18 @@ export function deducedCircumstances(facts = {}) {
     const forced = ctx[key] !== undefined && ctx[key] !== scene[key];
     out.push({ id, label, source, active: !forced, forced, toggle: forced ? withoutKeys(facts, [key]) : withCtx(facts, { [key]: neutral }) });
   };
+  // Monture non dressée à la guerre (V5 p. 157, 168, 363) : `riderMount` = { actor, target } (nom du cavalier concerné). La prière a sa case à elle.
+  const mount = facts.riderMount || {}, fleeHint = 'La monture fuira probablement : au MJ de décider (livre de base V5 p. 157).';
+  if (mount.actor && kind !== 'priere') {
+    const field = kind === 'sort' ? 'magicConditionContext' : 'v5Context', current = facts.draft?.[field] || {}, { ignoreUntrainedMount, ...rest } = current, forced = ignoreUntrainedMount === true;
+    out.push({ id: 'monture-non-dressee', label: 'Monture non dressée à la guerre : Désavantage (monture)', source: 'monture', active: !forced, forced, hint: fleeHint,
+      toggle: { [field]: forced ? rest : { ...current, ignoreUntrainedMount: true } } });
+  }
+  if (mount.target && (kind === 'melee' || kind === 'tir' && ctx.rangedOppositionAllowed === true)) {
+    const current = facts.draft?.defenseContext || {}, { ignoreUntrainedMount, ...rest } = current, forced = ignoreUntrainedMount === true;
+    out.push({ id: 'monture-cible', label: `Monture de ${mount.target} non dressée : Désavantage en défense (monture)`, source: 'monture', active: !forced, forced, hint: fleeHint,
+      toggle: { defenseContext: forced ? rest : { ...current, ignoreUntrainedMount: true } } });
+  }
   if (kind === 'melee') {
     const attackers = (plateau.outnumberAttackerIds || []).length, defenders = (plateau.outnumberDefenderIds || []).length;
     const neutral = { outnumberAttackerIds: [], outnumberDefenderIds: [], surrounded: false };

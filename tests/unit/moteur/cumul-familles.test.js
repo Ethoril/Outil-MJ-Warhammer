@@ -228,7 +228,8 @@ test('Q4 surnombre et bonus de sort au même Test d\'attaque : +1 et +1 se somme
 });
 
 const weapon = name => { const item = getReferenceCatalogue().items.find(row => row.kind === 'weapon' && row.name === name); assert.ok(item, name); return item; };
-const horse = () => ({ id: 'horse', kind: 'Créature', zone: 'active', size: 'large', caracs: { F: 50 }, traits: [], states: [] });
+// Monture dressée à la guerre : sans ce Trait, le cavalier subirait un Désavantage de plus (V5 p. 363).
+const horse = () => ({ id: 'horse', kind: 'Créature', zone: 'active', size: 'large', caracs: { F: 50 }, traits: ['Trained (War)'], states: [] });
 
 test('Q4 Avantage de cavalerie et Avantage d\'un talent sur la même attaque : deux sources distinctes', () => {
   const lance = weapon('Lance de cavalerie');

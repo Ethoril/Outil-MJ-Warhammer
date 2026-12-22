@@ -115,6 +115,13 @@ export function nullTargetRestriction(targets) {
 }
 
 const trainedSkill = detail => TRAINED_SKILLS[fold(detail)] ?? null;
+const splitSkills = detail => String(detail ?? '').split(/\s*(?:,|;|\band\b|\bet\b)\s*/i).map(part => part.trim()).filter(Boolean).map(part => trainedSkill(part) ?? part);
+
+/**
+ * Dressages d'une créature (« Guerre », « Magie », « Monture »…), tous Traits Dressé réunis : « Trained (Mount, War) » comme
+ * « Trained (Mount) » et « Trained (War) » séparés, imprimés ou cochés (les coches sont versées dans `traits` à l'entrée en rencontre).
+ */
+export const trainedSkillsOf = participant => new Set(traitsOf(participant).filter(trait => trait.key === 'trained').flatMap(trait => splitSkills(trait.detail)));
 
 /**
  * Plan d'un Trait de magie.
@@ -173,7 +180,7 @@ export function planCreatureMagic(participant, key, options = {}) {
   } else if (key === 'trained') {
     const wanted = options.skill ? trainedSkill(options.skill) : null;
     // « Trained (Drive, Fetch) » : une compétence par élément, chacune avec son effet.
-    const printed = String(owned.detail ?? '').split(/\s*(?:,|;|\band\b|\bet\b)\s*/i).map(part => part.trim()).filter(Boolean).map(part => trainedSkill(part) ?? part);
+    const printed = splitSkills(owned.detail);
     if (!printed.length && !wanted) plan.unresolved.push('Dressé : compétence non imprimée, à saisir.');
     for (const chosen of wanted ? [wanted] : [...new Set(printed)]) {
       plan.effects.push({ trainedSkill: chosen });

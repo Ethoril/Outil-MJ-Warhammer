@@ -70,7 +70,7 @@ const signed = value => value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '
 export const imposedTestLabel = spec => `Test de ${IMPOSED_SKILLS[spec?.skill]?.label || '?'} (${signed(spec?.slModifier ?? 0)}${spec?.slModifier ? ' DR' : ''})`;
 
 /** Score et modificateurs du Test pour un participant : la compétence de la fiche si elle existe, sinon la Caractéristique. */
-export function imposedTestTarget(participant, spec) {
+export function imposedTestTarget(participant, spec, participants = []) {
   const skill = IMPOSED_SKILLS[spec.skill];
   const carac = Number(participant?.caracs?.[skill.characteristic]);
   let base = Number.isFinite(carac) ? carac : null;
@@ -80,14 +80,14 @@ export function imposedTestTarget(participant, spec) {
     if (Number.isSafeInteger(Number(row?.total)) && row?.total !== null && row?.total !== '') base = Number(row.total);
   }
   if (base === null) return null;
-  return testTargetOf(participant, { characteristic: skill.characteristic, base, dr: spec.slModifier });
+  return testTargetOf(participant, { characteristic: skill.characteristic, base, dr: spec.slModifier, participants });
 }
 
 /** Réponse normalisée `{ success, sl }` d'un d100 (calculé sur le score de la cible) ou d'un résultat saisi ; `null` si absente. */
-export function imposedAnswer(participant, spec, raw) {
+export function imposedAnswer(participant, spec, raw, participants = []) {
   if (raw === undefined || raw === null || raw === '') return null;
   if (record(raw)) return typeof raw.success === 'boolean' ? { success: raw.success, sl: Number.isInteger(raw.sl) ? raw.sl : 0 } : null;
-  const testTarget = imposedTestTarget(participant, spec);
+  const testTarget = imposedTestTarget(participant, spec, participants);
   return testTarget ? resolveTraitAnswer({ kind: 'test', testTarget }, raw) : null;
 }
 
@@ -187,10 +187,10 @@ export function applyImposedOutcomes(participant, outcomes, ctx = {}) {
 export const imposedField = layer => `divineImposedTest:${layer.id}`;
 
 /** Demande d'un Test imposé pour un participant : `kind: 'test'` avec le score de la cible (bouton d100). */
-export function imposedRequest(participant, layer) {
+export function imposedRequest(participant, layer, participants = []) {
   const spec = layer.imposedTest.test;
   return traitRequest({ field: imposedField(layer), kind: 'test', participantId: participant.id, participantName: participant.name,
-    label: `${nameOf(participant)} · ${layer.imposedTest.label} : ${imposedTestLabel(spec)}`, testTarget: imposedTestTarget(participant, spec) ?? undefined });
+    label: `${nameOf(participant)} · ${layer.imposedTest.label} : ${imposedTestLabel(spec)}`, testTarget: imposedTestTarget(participant, spec, participants) ?? undefined });
 }
 
 // Côté d'un participant : PJ et alliés ensemble (comme trait-effects.js et mounts.js), puis le camp canonique.
@@ -215,7 +215,7 @@ const handler = {
       if (!waiverKnown(effect, target, input)) { needs.push(need(`facts.targets.${target.id}.${effect.waivedBy.fact}`, `${nameOf(target)} : ${effect.waivedBy.label}`)); continue; }
       if (waived(effect, target, input)) continue;
       const raw = castRaw(input, target.id);
-      if (imposedAnswer(target, effect.test, raw)) continue;
+      if (imposedAnswer(target, effect.test, raw, input?.participants)) continue;
       const known = imposedTestTarget(target, effect.test);
       needs.push(need(`imposedTests.${target.id}`, `${nameOf(target)} : ${effect.label || 'Test imposé'} — ${imposedTestLabel(effect.test)}, d100 de la cible ou réussite et DR${known ? '' : ' (score inconnu : saisir réussite et DR)'}`));
     }
@@ -227,7 +227,7 @@ const handler = {
     const results = {};
     for (const target of targets) {
       if (waived(effect, target, input)) { results[target.id] = { waived: true }; continue; }
-      const answer = imposedAnswer(target, effect.test, castRaw(input, target.id));
+      const answer = imposedAnswer(target, effect.test, castRaw(input, target.id), input?.participants);
       if (answer) results[target.id] = answer;
     }
     return { ...effect, results };
@@ -286,7 +286,7 @@ export function resolveImposedTestOnState(state, participantId, layerId, input =
     return { ok: false, error: layer.imposedTest.subjects === 'enemies' ? `${nameOf(subject)} n’est pas un ennemi du porteur.` : `${nameOf(subject)} n’est pas concerné par ce Test.` };
   if (layer.imposedTest.once && layer.imposedTest.resolved?.[subject.id]) return { ok: false, error: `${nameOf(subject)} a déjà fait ce Test pendant la prière.` };
   const raw = Number.isInteger(input?.roll) ? input.roll : typeof input?.success === 'boolean' ? { success: input.success, sl: input.sl } : null;
-  const result = imposedAnswer(subject, layer.imposedTest.test, raw);
+  const result = imposedAnswer(subject, layer.imposedTest.test, raw, participants);
   if (!result) return { ok: false, error: 'Résultat du Test requis.', needsInput: [need('roll', `${nameOf(subject)} : ${layer.imposedTest.label} — ${imposedTestLabel(layer.imposedTest.test)}, d100 ou réussite et DR`)] };
   const round = Number.isSafeInteger(state.combat?.round) ? state.combat.round : 1;
   const outcomes = outcomesFor(layer.imposedTest, result);

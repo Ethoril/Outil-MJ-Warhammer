@@ -98,3 +98,23 @@ test('les cases écrivent les mêmes champs du brouillon que la 3.56.0', () => {
   assert.deepEqual(pick(shot, 'deplace').set(true), { v5Context: { penalties: { targetProne: -1 }, movedBeforeRangedAttack: true } });
   assert.equal(pick({ ...KINDS.test, draft: { attackRoll: '45' } }, 'chance-avantage').disabled, true, 'Chance → Avantage avant le jet seulement');
 });
+
+test('monture non dressée : puce déduite du cavalier et de la cible, qu’un clic retire puis rend (V5 p. 157, 363)', () => {
+  const chip = (facts, id) => deducedCircumstances(facts).find(row => row.id === id);
+  const riderMount = { actor: 'Otto', target: 'Karl' };
+  for (const [name, field] of [['melee', 'v5Context'], ['tir', 'v5Context'], ['test', 'v5Context'], ['sort', 'magicConditionContext']]) {
+    const facts = { ...KINDS[name], target, riderMount, draft: { [field]: { autre: 1 } } }, row = chip(facts, 'monture-non-dressee');
+    assert.equal(row.active, true, name);
+    assert.match(row.label, EFFECT);
+    assert.match(row.hint, /fuira probablement.*au MJ de décider/);
+    assert.deepEqual(row.toggle, { [field]: { autre: 1, ignoreUntrainedMount: true } });
+    const off = chip({ ...facts, draft: row.toggle }, 'monture-non-dressee');
+    assert.equal(off.active, false);
+    assert.deepEqual(off.toggle, { [field]: { autre: 1 } });
+  }
+  assert.equal(chip({ ...KINDS.priere, riderMount, draft: {} }, 'monture-non-dressee'), undefined, 'la prière a sa propre case');
+  assert.deepEqual(chip({ ...KINDS.melee, target, riderMount, draft: {} }, 'monture-cible').toggle, { defenseContext: { ignoreUntrainedMount: true } });
+  assert.equal(chip({ ...KINDS.tir, target, riderMount, draft: {} }, 'monture-cible'), undefined, 'tir sans défense');
+  assert.ok(chip({ ...KINDS.tir, target, riderMount, draft: { v5Context: { rangedOppositionAllowed: true } } }, 'monture-cible'));
+  assert.deepEqual(deducedCircumstances({ ...KINDS.melee, target, draft: {} }), [], 'champ absent : aucune puce');
+});

@@ -189,7 +189,7 @@ export function resolveV5ConditionTestContext(actor, context = {}) {
   // motif exigé) : le calcul commun rend la pénalité et le Désavantage bruts. Il rend aussi les talents génériques du Test
   // (`talents`), que seuls les appelants qui les branchent ajoutent (Prière, Résistance au Courroux : Q6 T1).
   const skill = typeof context.skill === 'string' ? context.skill : '';
-  const common = resolveV5TestModifiers(isRecord(actor) ? actor : {}, { characteristic, skill, kind: 'test', levels: new Map(Object.entries(levels)),
+  const common = resolveV5TestModifiers(isRecord(actor) ? actor : {}, { characteristic, skill, kind: 'test', levels: new Map(Object.entries(levels)), participants: context.participants || [],
     action: { type: 'test', attr: characteristic, label: skill, base: 0, qualities: [], ...(typeof context.skillId === 'string' ? { extensions: { fiche: { skillId: context.skillId } } } : {}) } },
     { ...(isRecord(context.talentContext) ? context.talentContext : {}), involvesMovement: movement, runningOrHiding,
       // Deux yeux perdus (séquelle, CA13) : la réponse de l'appelant sur la vue vaut aussi hors Aveuglé.
@@ -214,7 +214,8 @@ export function resolveV5ConditionTestContext(actor, context = {}) {
       .map(key => STATE_LABELS[key]).join(', ');
     slModifiers.push({ id: 'conditions:highest-sl', label: `Malus d’État maximal (${label})`, amount: -slPenalty });
   }
-  disadvantageSources.push(...mix.disadvantages);
+  // Monture non dressée à la guerre (V5 p. 363) : `context.participants` donne la monture jouée.
+  disadvantageSources.push(...mix.disadvantages, ...common.parts.mount);
   // Inflammable (L07, D17) : −2 DR au seul Test pour éviter d'acquérir Enflammé (`avoidsCondition`), jamais au retrait par Athlétisme.
   const flammable = flammableAvoidanceModifier(actor, context.avoidsCondition);
   if (flammable) slModifiers.push(flammable);

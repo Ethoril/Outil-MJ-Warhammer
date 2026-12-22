@@ -357,6 +357,8 @@ export function renderResult(preview, target, draft, handlers, participants=[], 
     if(test.resultTier?.label)calculations.appendChild(node('p','workspace-formula-notes',`${name} : ${test.resultTier.label} (${signed(test.sl)} DR)`));
     calculations.appendChild(node('p', 'workspace-formula-notes', `${name} : ${test.automatic?'réussite automatique, sans jet':`jet initial ${test.initialRoll}, jet final ${test.roll}`} · score ${test.score} · DR de base ${signed(test.details.baseSl)} · modificateurs ${signed(test.details.totalModifier)} · ${test.advantage.advantage.length} Avantage(s), ${test.advantage.disadvantage.length} Désavantage(s)`));
     for (const line of renderModifierLines(test.details.modifiers, dropped)) calculations.appendChild(line);
+    for (const [word, sources] of [['Avantage', test.advantage.advantage], ['Désavantage', test.advantage.disadvantage]])
+      for (const source of sources) if (source?.label) calculations.appendChild(node('p', 'workspace-formula-notes', `${name} · ${word} : ${source.label}`));
     if (test.zeroOutcome) calculations.appendChild(node('p', 'workspace-formula-notes', test.success ? 'Réussite marginale (+0 DR)' : 'Échec marginal (−0 DR)'));
   }
   if (preview.opposition?.mode === 'opposed') calculations.appendChild(node('p', 'workspace-formula-notes', `DR net ${signed(preview.opposition.netSl)}${preview.opposition.tie ? ' · égalité : l’initiateur gagne' : ''}`));
