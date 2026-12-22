@@ -69,6 +69,18 @@ describe('Ralliement par Commandement (p. 169)', () => {
     assert.equal(store.getLocalRevision(), revision);
   });
 
+  test('Obstiné du meneur (p. 127) : dépensé par le ralliement appliqué, pas par l’aperçu ; Annuler le rend', async () => {
+    const store = await open(troop({ talents: [{ id: 'talent-strong-minded', name: 'Obstiné', status: 'resolved', rank: 1 }] }));
+    await store.startTalentSession();
+    const input = { roll: 31, distribution: { ana: 2 }, context: { preRollTalent: 'strong-minded' } }, free = () => store.getObstinateStatus('chef').available;
+    assert.equal(store.previewRally('chef', input).status, 'ready');
+    assert.equal(free(), true, 'un aperçu ne consomme rien');
+    await store.applyRally('chef', input);
+    assert.equal(free(), false);
+    await store.undo();
+    assert.equal(free(), true);
+  });
+
   test('Seigneur de guerre (p. 128) : chaque allié rallié résiste à la Peur par le Commandement du meneur ; un seul Annuler', async () => {
     const talent = { id: 'talent-war-leader', name: 'Seigneur de guerre', status: 'resolved', rank: 1 };
     const store = await open(troop({ talents: [talent] })), mark = id => who(store, id).states.filter(row => row.key === 'war-leader');
