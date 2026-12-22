@@ -74,11 +74,11 @@ L'ordre va du plus utile à la table au moins urgent.
 
 | Ordre | Lot | Taille | Condition |
 |---|---|---|---|
-| 1 | Publier les corrections : la carte, puis l'outil | petite | ton feu vert |
-| 2 | Nettoyage sans risque : code et CSS morts, tests en double, documents périmés, README qui oublie trois jeux | petite | ton accord |
+| 1 | Publier les corrections : la carte, puis l'outil | petite | **fait le 22/12** : carte `83df269`, outil 4.9.1 `cd7dca4e` |
+| 2 | Nettoyage sans risque : code et CSS morts, tests en double, documents périmés, README qui oublie trois jeux | petite | **fait le 22/12, pas en ligne** : attend ton feu vert (partie 5 bis) |
 | 3 | Supprimer les copies de code testées à la place du vrai code (liaison carte, puis règles une par une) | moyenne | aucune |
 | 4 | Carte : une seule version de la gestion des étages empilés, aujourd'hui écrite deux fois (34 commits ont touché les deux fichiers) | moyenne | après le lot 1 |
-| 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | ta décision |
+| 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | **décidé et fait** : `CONVENTIONS.md` amendé, avec le lot 2 de la carte |
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
 | 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | avant toute nouveauté dans ces jeux |
 | 8 | Synchronisation entre postes de ces trois jeux | grosse | après le lot 7, à cadrer |
@@ -90,15 +90,15 @@ L'ordre va du plus utile à la table au moins urgent.
 
 **À éprouver à la table, par toi** : frise sur la tablette, dessins et ténèbres (recette `recettes/RECETTE_G7_G8_2026-12-08.md` de la carte), échelle des cartes Rogue Trader, catalogue en ligne, étages empilés, portes.
 
-## 4. Décisions
+## 4. Décisions de David, 22/12/2026
 
-1. **Publier** les corrections, carte puis outil. *Conseillé.*
-2. **Nettoyer** : lot 2, plus la suppression des 55 copies de travail déjà fusionnées (4,2 Go en tout, disques à 90 %) et de la branche distante `claude/project-thread-5yf503` de la carte. *Conseillé.*
-3. **Porte de la carte sur GitHub** : une demande de fusion fait tourner la porte en 7 min 25 s, contre plus de 14 minutes sur un PC chargé. *Conseillé.* Il faut amender `CONVENTIONS.md`.
-4. **Frise et ténèbres** : la frise montre aux joueurs le nom d'un PNJ caché par des ténèbres totales quand le PJ qui les porte y voit. Garder (il « voit normalement », choix du 07/12) ou masquer. *Je conseille de garder.*
-5. **Armes de l'Inquisition** (Imperium) : leurs effets sont codés et testés, mais jamais appliqués. Brancher ou retirer. *Je conseille de brancher, après le lot 7.*
-6. **Gabarits du bestiaire** (Warhammer) : l'écran dit de les appliquer à un profil, mais aucun bouton ne le fait. Brancher ou retirer. *Je conseille de brancher.*
-7. **Cartes Czepeku qui s'annoncent noires** (D-13) : garder les deux clics sur « Jour » au premier chargement, ou choisir l'ambiance à la préparation de la carte. *Je conseille de garder.*
+1. **Publier** : oui, après la relecture. Fait.
+2. **Nettoyer** : tout, code, copies de travail fusionnées et branche distante. Fait, sauf la mise en ligne du code.
+3. **Vérification complète de la carte** : sur GitHub, chaque lot par une demande de fusion.
+4. **Frise et ténèbres** : garder le nom visible. Rien à coder, clos.
+5. **Armes de l'Inquisition** (Imperium) : brancher leurs effets, après le lot 7. Les fonctions cherchent des identifiants anglais, le catalogue en a de français : à accorder à ce moment-là (O3-02).
+6. **Gabarits du bestiaire** (Warhammer) : ajouter le bouton qui applique un gabarit à un profil (`js/core/bestiary-templates.js`). Pas commencé.
+7. **Cartes Czepeku noires** : garder les deux clics. Clos.
 
 ## 5. Travaux locaux trouvés, laissés intacts
 
@@ -106,6 +106,13 @@ L'ordre va du plus utile à la table au moins urgent.
 - Outil : `claude/project-thread-bkf4px` et `claude/project-thread-pip4im` portent trois documents absents de `main`.
 - Carte : `sauvegarde/variantes-avant-rebase` (2 commits) et les copies Antigravity `czepeku_browser_login` et `fix_git_mess`, chacune avec un cadrage non enregistré.
 - Carte : deux PDF et un texte du 26/11 dans `docs/`, cités par le journal des questions mais absents de git.
+
+## 5 bis. Nettoyage du 22/12
+
+- **Outil** (branche locale `claude/project-thread-ucds9x`) : fonctions et CSS sans utilisateur, un test en double, quatre outils à usage unique et un fichier de règles Firebase de test retirés ; 102 documents terminés rangés dans `docs/archives/` ; README avec les quatre jeux. Suite complète verte (8 926 + 836 tests).
+- **Carte** (demande de fusion https://github.com/Ethoril/rpg-map-display/pull/1) : même travail, 49 documents dans `docs/archive/`.
+- **PC** : 55 copies de travail fusionnées supprimées ; leurs dossiers `tmp/` sont archivés dans `tmp/archives-copies-22-12/`. Branche distante `claude/project-thread-5yf503` supprimée.
+- **Gardé exprès** : `V5_MAGIC_CASTING_VERSION` (lu par un outil), `data/mots-cles-armes.tsv` (source), `validateElvenArcaneRequirements` et les règles testées en double (lot 3), le code des trois autres jeux testé mais non branché (O3-09), `js/data/shared/` (partagé avec les fiches).
 
 ## 6. Qui a fait quoi
 
@@ -117,8 +124,7 @@ Rapports détaillés, non versionnés : `tmp/audit-2112/` (O1, O2, O3 et `carte/
 
 ## 7. Reprise par un nouveau fil
 
-- Outil : branche locale `claude/project-thread-ucds9x`, partie de `08c31870`. Carte : branche locale du même nom, 9 commits depuis `bef26de`. Aucune des deux n'est poussée.
-- À faire sur le feu vert de David : fusionner et pousser la carte (`PW_PORT=4180 pnpm run verify`), puis l'outil (version par `node tools/bump-version.mjs`, notes à la main, suite complète), et annoncer le déploiement.
-- Ensuite, les lots de la partie 3 selon ses réponses de la partie 4.
-- Le compte Team redevient utilisable à 4 h 30 le 22/12. Mistral Large 4 est autorisé jusqu'au 23/12.
-- Commencer par `git log --oneline 08c31870..claude/project-thread-ucds9x`.
+- En ligne : outil `cd7dca4e` (4.9.1), carte `83df269`.
+- Attend le feu vert de David : fusionner la demande de la carte, puis pousser le nettoyage de l'outil (version par `node tools/bump-version.mjs` : le cache hors ligne en dépend).
+- Ensuite, lot 3, puis l'ordre de la partie 3 ; le bouton des gabarits (décision 6) s'y ajoute.
+- Constats détaillés, non versionnés : `tmp/audit-2112/O3.md` et `tmp/audit-2112/carte/C2.md`.
