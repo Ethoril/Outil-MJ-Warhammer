@@ -167,6 +167,11 @@
    "applyRally/1",
    "previewIntimidation/1",
    "applyIntimidation/1",
+   "applySplit/1",
+   "applyDeathBlast/1",
+   "spawnDeathZombies/1",
+   "noteDeathReturn/1",
+   "dismissDeathEffect/2",
    "confirmBrokenEscapeVisibility/0",
    "confirmBrokenMidturnDecision/0",
    "previewV5ProjectileExtraction/0",
@@ -1919,6 +1924,31 @@
     "state": "d31ada7fdfa99d93"
    },
    {
+    "label": "sweep applySplit",
+    "result": "ac07666f07d16760",
+    "state": "d31ada7fdfa99d93"
+   },
+   {
+    "label": "sweep applyDeathBlast",
+    "result": "ac07666f07d16760",
+    "state": "d31ada7fdfa99d93"
+   },
+   {
+    "label": "sweep spawnDeathZombies",
+    "result": "ac07666f07d16760",
+    "state": "d31ada7fdfa99d93"
+   },
+   {
+    "label": "sweep noteDeathReturn",
+    "result": "ac07666f07d16760",
+    "state": "d31ada7fdfa99d93"
+   },
+   {
+    "label": "sweep dismissDeathEffect",
+    "result": "ac07666f07d16760",
+    "state": "d31ada7fdfa99d93"
+   },
+   {
     "label": "sweep confirmBrokenEscapeVisibility",
     "result": "b7d3ad04c3a38476",
     "state": "d31ada7fdfa99d93"
@@ -2963,6 +2993,11 @@
    "applyRally/1",
    "previewIntimidation/1",
    "applyIntimidation/1",
+   "applySplit/1",
+   "applyDeathBlast/1",
+   "spawnDeathZombies/1",
+   "noteDeathReturn/1",
+   "dismissDeathEffect/2",
    "confirmBrokenEscapeVisibility/0",
    "confirmBrokenMidturnDecision/0",
    "previewV5ProjectileExtraction/0",
@@ -4712,6 +4747,31 @@
    {
     "label": "sweep applyIntimidation",
     "error": "Error: Intimidateur introuvable ou hors de combat.",
+    "state": "43f7839045f35313"
+   },
+   {
+    "label": "sweep applySplit",
+    "result": "ac07666f07d16760",
+    "state": "43f7839045f35313"
+   },
+   {
+    "label": "sweep applyDeathBlast",
+    "result": "ac07666f07d16760",
+    "state": "43f7839045f35313"
+   },
+   {
+    "label": "sweep spawnDeathZombies",
+    "result": "ac07666f07d16760",
+    "state": "43f7839045f35313"
+   },
+   {
+    "label": "sweep noteDeathReturn",
+    "result": "ac07666f07d16760",
+    "state": "43f7839045f35313"
+   },
+   {
+    "label": "sweep dismissDeathEffect",
+    "result": "ac07666f07d16760",
     "state": "43f7839045f35313"
    },
    {
