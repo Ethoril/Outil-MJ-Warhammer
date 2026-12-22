@@ -10,6 +10,13 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.9.2 — Nettoyage (publiée le 22/12/2026)
+
+Lot 2 du plan de l'audit (`docs/AUDIT_ET_PLAN_2026-12-22.md`), sans changement visible ni nouvelle règle.
+
+- Fonctions et CSS sans utilisateur, un test en double, quatre outils à usage unique et un fichier de règles Firebase de test retirés.
+- 102 documents terminés rangés dans `docs/archives/`, liens réparés ; le README décrit les quatre jeux.
+
 ## 4.9.1 — Audit du 21/12 : bugs corrigés (publiée le 22/12/2026)
 
 Audit des deux dépôts demandé par le MJ le 21/12. Liste complète, contre-vérification et plan du backlog : `docs/AUDIT_ET_PLAN_2026-12-22.md`. Chaque bug a été reproduit par un test vu rouge avant correction (`tests/unit/audit-2112/`).
