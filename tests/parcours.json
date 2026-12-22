@@ -210,6 +210,7 @@
     "recette-imperium-v2.browser.mjs": {"famille":"ticket","chantier":"imperium-v2","note":"recette automatisée des 15 points de docs/RECETTE_IMPERIUM_V2.md ; parties dans tests/recette-imperium-v2/"},
     "refonte-preparer-browser.mjs": {"famille":"ticket","chantier":"refonte-interface"},
     "regles-lot-a-browser.mjs": {"famille":"ticket","chantier":"regles-a-brancher"},
+    "regles-lot-b-browser.mjs": {"famille":"ticket","chantier":"regles-a-brancher"},
     "remplacement-seance.browser.mjs": {"famille":"general","socle":true},
     "seances-locales.browser.mjs": {"famille":"general"},
     "soins-hors-rencontre-browser.mjs": {"famille":"general"},

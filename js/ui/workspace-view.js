@@ -59,6 +59,7 @@ import { renderSilhouette, locationZone } from './silhouette.js';
 import { buildParticipantReminders } from '../core/reminders.js';
 import { decorerSelonNom } from './glossaire-infobulles.js';
 import { deriveEngagementContext, deriveSceneContext, engagedWith } from '../core/engagements.js';
+import { renderRallyForm, renderIntimidateForm } from './workspace/command-forms.js';
 import { plateauZones, actionBarModel, preparedActionRows, renderActionBar, renderDisengageForm, disengageDecision } from './workspace/plateau.js';
 import { renderResolutionPanel, actionKey, minusSigned, defenseOptions, defaultDefenseValue } from './resolution-panel.js';
 import { initSidePanel } from './side-panel.js';
@@ -634,7 +635,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       const active = new Set(Store.listParticipants().filter(row => row.zone === 'active').map(row => row.id));
       for (const foe of foeIds) if (active.has(foe) && !Store.listEngagedWith(moverId).includes(foe)) await Store.engageParticipants(moverId, foe);
       if (key === 'flee') await Store.applyFlee(moverId);
-      else { state.disengage = { actorId: moverId }; selectActor(moverId); }
+      else { state.commandForm = null; state.disengage = { actorId: moverId }; selectActor(moverId); }
       done();
     } catch (error) { plateauToast(key === 'flee' ? 'Fuite impossible' : 'Désengagement impossible', error); }
     render();
@@ -847,7 +848,15 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         if (menu?.hidden) opener?.click();
         (menu?.querySelector('button:not(:disabled)') || opener)?.focus?.();
       },
-      disengage: () => { state.disengage = { actorId: actor.id }; render(); },
+      disengage: () => { state.commandForm = null; state.disengage = { actorId: actor.id }; render(); },
+      rally: () => { state.disengage = null; state.commandForm = { kind: 'rally', actorId: actor.id, input: {} }; render(); },
+      // La cible choisie par son cartouche est cochée d'office, si c'est un adversaire en état.
+      intimidate: () => {
+        const foes = Store.previewIntimidation(actor.id).foes || [], chosen = foes.find(foe => foe.id === context.target?.id) || (foes.length === 1 ? foes[0] : null);
+        state.disengage = null;
+        state.commandForm = { kind: 'intimidate', actorId: actor.id, input: { targetIds: chosen ? [chosen.id] : [] } };
+        render();
+      },
       move: () => resolutionHandlers.declareCombatMovement(),
       aim: values => resolutionHandlers.declareCombatAction('aim', values),
       // Mène au contrôle du panneau de résolution (« Viser » déclaré, puces de choix d’action).
@@ -865,10 +874,11 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         Promise.resolve().then(() => Store.applyFlee(actor.id)).catch(error => plateauToast('Fuite impossible', error)).finally(() => render());
       }
     };
-    const rows = actionBarModel({ actor, active: context.active, actions, actionKeys: keys, previewDisengage: id => Store.previewDisengage(id), turnFacts: Store.getV5TurnFacts?.(actor.id) || {}, targetId: context.target?.id ?? null, charging: state.resolution.charging === true });
+    const rows = actionBarModel({ actor, active: context.active, actions, actionKeys: keys, previewDisengage: id => Store.previewDisengage(id), previewIntimidation: id => Store.previewIntimidation(id), turnFacts: Store.getV5TurnFacts?.(actor.id) || {}, targetId: context.target?.id ?? null, charging: state.resolution.charging === true });
     // Refonte (E4a) : actions préparées de l'acteur + « ce qu'il peut faire d'ici » dans la même barre (placée en bas par placeInZones).
     const prepared = preparedActionRows({ actor, actions, actionKeys: keys, selectedKey: state.resolution.actionKey });
     renderActionBar(column, { actor, rows, prepared, commands });
+    if (state.commandForm?.actorId === actor.id) { renderCommandForm(context, column); return; }
     if (state.disengage?.actorId !== actor.id) return;
     const input = { ...state.disengage };
     delete input.actorId;
@@ -888,6 +898,20 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const decision = disengageDecision({ actor, plan, state: input }, { onForce: () => onChange({ force: true }), onClose,
       onAnswer: () => play.center.querySelector('.workspace-disengage select')?.focus() });
     if (decision) renderRequests.push(decision);
+  }
+
+  // « Rallier » et « Intimider » (p. 169) : même place et même fonctionnement que le Désengagement.
+  function renderCommandForm(context, column) {
+    const { actor } = context, { kind, input } = state.commandForm, rally = kind === 'rally';
+    const plan = rally ? Store.previewRally(actor.id, input) : Store.previewIntimidation(actor.id, input);
+    (rally ? renderRallyForm : renderIntimidateForm)(column, { actor, plan, state: input, active: context.active, getObstinateStatus: id => Store.getObstinateStatus?.(id),
+      onChange: patch => { state.commandForm = { ...state.commandForm, input: { ...input, ...patch } }; render(); },
+      onApply: () => Promise.resolve().then(() => (rally ? Store.applyRally(actor.id, input) : Store.applyIntimidation(actor.id, input))).then(result => {
+        if (result?.ok === false) throw refusalError(result, rally ? 'Ralliement' : 'Intimidation');
+        state.commandForm = null;
+        import('./toast.js').then(({ showToast }) => showToast(plan.summary, 'info'));
+      }).catch(error => plateauToast(rally ? 'Ralliement impossible' : 'Intimidation impossible', error)).finally(() => render()),
+      onClose: () => { state.commandForm = null; render(); } });
   }
 
   // Bloc des rappels portés par un participant (Fait / Ignorer) ; null sans rappel. Partagé par le banc et la fiche du personnage actif.
@@ -3523,7 +3547,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const root = refs.play;
     // Un panneau central (Prière/Corruption) ou le formulaire de désengagement masque la zone de résolution :
     // on le referme pour que la décision soit atteignable (audit 3.10).
-    if (state.centerPanel || state.disengage) { state.centerPanel = null; state.disengage = null; render(); }
+    if (state.centerPanel || state.disengage || state.commandForm) { state.centerPanel = null; state.disengage = null; state.commandForm = null; render(); }
     const target = decisionRevealTarget(entry);
     if (target.via === 'initiative') {
       const board = root.querySelector(target.selector);

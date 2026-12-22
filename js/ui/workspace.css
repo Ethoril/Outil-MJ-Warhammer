@@ -2461,6 +2461,9 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-disengage :is(input, select) { min-height: 28px; padding: 2px 6px; font-size: 13px; }
   .workspace-area[data-zone="centre"] .workspace-disengage input { width: 4em; }
   .workspace-area[data-zone="centre"] .workspace-disengage button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
+  /* « Rallier » et « Intimider » : libellé, case et « Lancer » sur une ligne ; cases à cocher de taille normale. */
+  .workspace-area[data-zone="centre"] .workspace-disengage[data-command-form] label.workspace-type { flex-direction: row; flex-wrap: nowrap; }
+  .workspace-area[data-zone="centre"] .workspace-disengage[data-command-form] input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; }
   .workspace-area[data-zone="centre"] .workspace-disengage > :is(.workspace-disengage-detail, .workspace-inline-actions) { flex: 1 1 100%; margin: 0; }
 }
 

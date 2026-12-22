@@ -13,6 +13,7 @@ import { actionHasDamage } from '../../core/damage.js';
 import { describeWeaponDamage } from '../../core/resolution.js';
 import { qualityLabel } from '../../core/quality-normalization.js';
 import { immuneToFearState } from '../../core/v5-psychology-immunity.js';
+import { brokenLevel, rallyCandidates, rallyRefusal } from '../../core/v5-command-intimidate.js';
 
 const el = (tag, className = '', text = '') => {
   const node = document.createElement(tag);
@@ -64,10 +65,10 @@ export function preparedActionRows({ actor, actions = [], actionKeys = [], selec
 
 /**
  * Modèle de la barre d'actions : `{ id, label, consequence, disabled?, run }` où `run` reçoit les commandes
- * (`select`, `disengage`, `flee`, `brokenFlee`). `actions` : actions préparées de l'acteur (avec leur clé) ;
+ * (`select`, `disengage`, `flee`, `brokenFlee`, `rally`, `intimidate`). `actions` : actions préparées de l'acteur (avec leur clé) ;
  * `targetId` : la cible choisie par son cartouche (« Charger » porte sur elle).
  */
-export function actionBarModel({ actor, active, actions = [], actionKeys = [], previewDisengage, turnFacts = {}, targetId = null, charging = false }) {
+export function actionBarModel({ actor, active, actions = [], actionKeys = [], previewDisengage, previewIntimidation = null, turnFacts = {}, targetId = null, charging = false }) {
   if (!actor || actor.zone !== 'active') return [];
   const engagedIds = engagedWith({ participants: active }, active, actor.id), engagedFoes = enemiesOf(actor, active).filter(foe => engagedIds.includes(foe.id));
   const freeFoes = enemiesOf(actor, active);
@@ -136,6 +137,19 @@ export function actionBarModel({ actor, active, actions = [], actionKeys = [], p
     const name = id => active.find(row => row.id === id)?.name;
     rows.unshift({ id: 'overcome-fear', label: 'Surmonter la Peur', consequence: `Test de Calme étendu, une tentative par Round : ${fears.map(row => `${name(row.authorId) || row.name} ${Number(row.successes) || 0}/${row.rating} DR`).join(', ') || 'Peur en cours'}`,
       run: commands => commands.select({ actionKey: actionKeys[fearIndex], targetId: 'none' }) });
+  }
+  // Commandement (p. 169) : rallier les alliés Brisés, Action gratuite ; interdit à un meneur Brisé.
+  const shaken = rallyCandidates(actor, active);
+  if (shaken.length) {
+    const refusal = rallyRefusal(actor, active);
+    rows.push({ id: 'rally', label: 'Rallier', consequence: refusal ? `impossible : ${refusal}` : `Action gratuite, Test de Commandement : retirer des Brisé (${shaken.map(row => `${row.name} ${brokenLevel(row)}`).join(', ')})`,
+      disabled: Boolean(refusal), run: commands => commands.rally() });
+  }
+  // Intimidation (p. 169) : une Action ; le Store dit si elle est possible maintenant.
+  if (previewIntimidation && freeFoes.length) {
+    const plan = previewIntimidation(actor.id);
+    rows.push({ id: 'intimidate', label: 'Intimider', consequence: plan.status === 'blocked' ? `impossible : ${plan.reason}` : 'une Action : Test opposé, la cible a Peur de lui',
+      disabled: plan.status === 'blocked', run: commands => commands.intimidate() });
   }
   rows.push({ id: 'other', label: 'Autres actions', consequence: 'magie, prière ou Test : ouvre le menu', run: commands => commands.openOther() });
   // REGLES-10 : Chant vivifiant, la créature qui s'éveille perd son Tour ; seul le panneau complet reste ouvert (le moteur refuse l'Action).

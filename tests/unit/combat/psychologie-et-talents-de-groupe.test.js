@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { getReferenceCatalogue, resolveTalent } from '../../../js/core/reference-catalog.js';
 import { withMomentum, buildCombatTest } from '../../../js/core/v5-combat-rules.js';
-import { previewGenericFearEncounter, previewGenericTerrorEncounter, resolveGenericTerrorTest, isPsychologyImmune, psychologyTestRules, combatIntimidationModifiers, groupIntimidationDefenceSl, previewCombatIntimidation, previewGhostlyHowl, previewSkittishReaction, isAnimosityOverridden, effectiveSizeAgainstFear, untrainedMountDisadvantage, PSYCHOLOGY_SOURCES, PSYCHOLOGY_SOURCE_IDS, previewPsychologySource } from '../../../js/core/v5-talent-psychology.js';
+import { previewGenericFearEncounter, previewGenericTerrorEncounter, resolveGenericTerrorTest, isPsychologyImmune, psychologyTestRules, combatIntimidationModifiers, groupIntimidationDefender, previewCombatIntimidation, previewGhostlyHowl, previewSkittishReaction, isAnimosityOverridden, effectiveSizeAgainstFear, untrainedMountDisadvantage, PSYCHOLOGY_SOURCES, PSYCHOLOGY_SOURCE_IDS, previewPsychologySource } from '../../../js/core/v5-talent-psychology.js';
 import { acquireV5Conditions, advanceV5Effects, recoverV5Condition, previewLeadershipRallyAllies, leadershipRallySlModifiers, MASTER_AND_COMMANDER_TALENT, previewDeliciousExcruciation } from '../../../js/core/v5-effects.js';
 import { readFileSync } from 'node:fs';
 import { v5TalentCoverage } from '../../../js/core/v5-talent-coverage.js';
@@ -408,9 +408,11 @@ const levelOf = (p, key) => (p.states || []).filter((s) => s.key === key).reduce
 test('C04 — Intimidation en combat (L06-019) : Peur 1 + (DR net − 1), groupe à −2 DR, défense du chef ou du plus faible Calme', () => {
   assert.deepEqual(combatIntimidationModifiers({ targetGroup: false }), []);
   assert.equal(combatIntimidationModifiers({ targetGroup: true })[0].amount, -2);
-  assert.equal(groupIntimidationDefenceSl({ organizedGroup: true, chiefSl: 3, calmSls: [1, 5] }), 3);
-  assert.equal(groupIntimidationDefenceSl({ organizedGroup: false, chiefSl: 3, calmSls: [1, 5] }), 1);
-  assert.equal(groupIntimidationDefenceSl({ organizedGroup: true, calmSls: [1, 5] }), null);
+  // Livre p. 169 : le chef oppose son Commandement (l'ancien calcul lisait son Calme), la foule son plus faible Calme.
+  const chief = { id: 'chef', calm: 30, command: 70 }, foes = [{ id: 'x', calm: 50 }, { id: 'y', calm: 10 }];
+  assert.deepEqual(groupIntimidationDefender({ wellLed: true, leader: chief, foes }), { id: 'chef', skill: 'Commandement', score: 70 });
+  assert.deepEqual(groupIntimidationDefender({ wellLed: false, leader: chief, foes }), { id: 'y', skill: 'Calme', score: 10 });
+  assert.equal(groupIntimidationDefender({ wellLed: true, foes }), null);
   const author = person('b');
   const target = person('a', { kind: 'PJ' });
   const win = previewCombatIntimidation({ author, target, authorTest: { sl: 4 }, defenceTest: { sl: 1 }, encounterId: 'e' });

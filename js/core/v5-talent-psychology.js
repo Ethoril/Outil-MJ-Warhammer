@@ -145,11 +145,17 @@ export function psychologyTestRules(n,subject,action,settings,{kind,defending}){
 }
 const intFail=(error,field)=>({ready:false,error,needsInput:field?[{field,label:error}]:[],unresolved:[error],addedStates:[],participants:[]});
 /** Intimidation en combat (L06 p.169) : un groupe visé impose −2 DR à l'intimidateur. */
-export function combatIntimidationModifiers({targetGroup=false}={}){return targetGroup===true?[{id:'intimidation-group',label:'Intimidation d’un groupe (−2 DR)',amount:-2}]:[];}
-/** Défense d'un groupe : Calme du chef s'il est organisé, sinon le plus faible Calme. */
-export function groupIntimidationDefenceSl({organizedGroup,chiefSl,calmSls=[]}={}){
- if(organizedGroup===true)return Number.isSafeInteger(chiefSl)?chiefSl:null;
- const list=calmSls.filter(Number.isSafeInteger);return list.length?Math.min(...list):null;
+export function combatIntimidationModifiers({targetGroup=false}={}){return targetGroup===true?[{id:'intimidation-group',label:'Intimidation d’un groupe',amount:-2}]:[];}
+/**
+ * Qui s'oppose à l'Intimidation (livre de base V5 p. 169) : ennemi bien commandé, « the Test is Opposed by the Leadership Skill of whoever is in
+ * charge » (`leader.command`) ; foule désorganisée, « by the lowest Cool among the foe » (`foes[].calm`) ; une seule cible, son Calme.
+ * Rend `{ id, skill, score }`, ou `null` si un score nécessaire manque.
+ */
+export function groupIntimidationDefender({wellLed=false,leader=null,foes=[]}={}){
+ if(wellLed===true)return Number.isFinite(leader?.command)?{id:leader.id,skill:'Commandement',score:leader.command}:null;
+ if(!foes.length||foes.some(row=>!Number.isFinite(row?.calm)))return null;
+ const weakest=foes.reduce((low,row)=>row.calm<low.calm?row:low);
+ return{id:weakest.id,skill:'Calme',score:weakest.calm};
 }
 /** Intimidation opposée à Calme : Peur 1 + (DR net − 1) envers l'intimidateur ; l'égalité est un échec de l'intimidateur (L06 p.169, 22/10). */
 export function previewCombatIntimidation({author,target,authorTest,defenceTest,encounterId='default-encounter',theft=false,resolutionId='combat-intimidation'}={}){
