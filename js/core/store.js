@@ -183,6 +183,7 @@ import { createV5CombatActionsApi } from './store/api-v5-combat-actions.js';
 import { createEngagementsApi, engageAfterMeleeAttack, withExpiredEngagements } from './store/api-engagements.js';
 import { createTraitButtonsApi } from './store/api-trait-buttons.js';
 import { createCommandIntimidateApi } from './store/api-command-intimidate.js';
+import { createDeathEffectsApi } from './store/api-death-effects.js';
 import { createOptionalTraitsApi } from './store/api-optional-traits.js';
 import { applyOptionalChoices } from './optional-traits.js';
 import { withoutEngagements } from './engagements.js';
@@ -4586,6 +4587,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
   Object.assign(api, createOptionalTraitsApi({ api, currentEnvelope }));
   Object.assign(api, createTraitButtonsApi({ api, currentEnvelope }));
   Object.assign(api, createCommandIntimidateApi({ api, currentEnvelope }));
+  Object.assign(api, createDeathEffectsApi({ api, currentEnvelope, removeParticipantsFromDraft }));
   Object.assign(api, createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEscapePreviews, issuedPaviseDeploymentPreviews, declaredFleeEngaged }), {
     previewResolution(input = {}) {
       const snapshot=currentEnvelope();

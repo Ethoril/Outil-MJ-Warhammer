@@ -139,12 +139,18 @@ export function uncoveredAbilityRefs(participant) {
   return refsOf(participant).filter(id => BY_ID.get(id)?.status === 'reminder');
 }
 
+/** Capacités jouées par l'outil dont une part reste au MJ : le rappel ne dit que cette part. */
+const REMAINING_ABILITIES = Object.freeze({
+  'E0-T-259': 'Rappel — Gardien éternel : tué, il revient, sauf précautions (dressage, drainage magique, corruption de la source) ; au MJ de dire si elles sont prises (Middenheim p. 115).'
+});
+
 /** Lignes de rappel de fiche pour les capacités propres du participant (une par capacité du périmètre, sans doublon). */
 export function creatureAbilityReminders(participant) {
   return refsOf(participant).flatMap(id => {
     const entry = BY_ID.get(id);
-    // Capacité couverte par un module de l'outil : appliquée, pas de rappel ; les déclencheurs de mort (T3) ne sont pas encore branchés.
-    if (!entry || entry.status === 'covered' && entry.by !== 'T3 Déclencheurs de mort') return [];
+    if (REMAINING_ABILITIES[id]) return [REMAINING_ABILITIES[id]];
+    // Capacité couverte par un module de l'outil : appliquée, pas de rappel (effets à la mort compris, store/api-death-effects.js).
+    if (!entry || entry.status === 'covered') return [];
     return [`Rappel — ${entry.name} : ${entry.summaryFr}`];
   });
 }

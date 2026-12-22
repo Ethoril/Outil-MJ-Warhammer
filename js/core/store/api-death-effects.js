@@ -1,0 +1,163 @@
+// Scission et effets à la mort du Store. Enemy in Shadows Companion p. 84 (Horreur rose), Empire in Ruins Companion p. 63 (Squig colossal) et
+// p. 64 (Necrofex Colossus), Middenheim p. 115 (Gardien élémentaire), Rough Nights & Hard Days p. 65 (Inta-Dapesht).
+// Chaque effet dû vient de `dueDeathEffects` ; joué ou écarté, il est marqué dans `extensions.v5.deathEffects` et n'est plus proposé.
+// Une seule commande, donc un seul Annuler. Une demande de dé rend `requires-input` sans rien écrire (voir api-trait-buttons.js).
+import { uid } from '../models.js';
+import { dueDeathEffects } from '../creature-states.js';
+import { buildParticipantFromBestiary } from '../bestiary-profiles.js';
+import { sharedBestiaryLoader } from '../bestiary-loader.js';
+import { CAMP_LABELS, participantCamp } from '../encounters.js';
+import { insertParticipantsByInitiative } from '../turn-order.js';
+import { creatureLocationOf, incidentalArmour } from '../resolution/criticals.js';
+import { conditionLevels } from '../v5-test-modifiers.js';
+import { planMountedDodge } from '../v5-mounted-combat.js';
+import { readCombatPosition } from '../v5-game-time.js';
+import { d100 } from '../dice.js';
+import { traitRequest, resolveTraitAnswer, testTargetOf, skillTotalOf, applyTraitPatches } from '../trait-effects.js';
+import { registerNewV5Participants, withV5 } from './participant-registry.js';
+
+const BLUE_HORROR = Object.freeze({ book: 'L23', id: 'E0-P-790' });
+const ZOMBIE = Object.freeze({ book: 'L06', id: 'E0-P-094' });
+const MAX_ZOMBIES = 99;
+const refuse = (reason, message) => ({ ok: false, reason, message });
+const nameOf = row => row?.name || row?.id;
+const people = envelope => envelope.combat?.participants || [];
+const dueOf = (envelope, id, kind) => dueDeathEffects(people(envelope).find(row => row.id === id)).find(row => row.kind === kind) || null;
+const bonusOf = value => (Number.isFinite(Number(value)) && value !== null && value !== '' ? Math.floor(Number(value) / 10) : 0);
+const defaultLoader = book => sharedBestiaryLoader().book(book);
+
+const mark = (draft, id, key, status) => ({ ...draft, combat: { ...draft.combat, participants: people(draft).map(row => (row.id === id
+  ? withV5(row, v5 => ({ ...v5, deathEffects: { ...(v5.deathEffects || {}), [key]: { status, round: readCombatPosition(draft).round ?? null } } })) : row)) } });
+const withLog = (draft, actor, text, detail) => ({ ...draft, log: [{ id: uid(), ts: Date.now(), kind: 'effect', actorId: actor.id, actorName: actor.name ?? null, targetId: null, text, detail }, ...(draft.log || [])].slice(0, 300) });
+
+/** Ajoute des créatures du bestiaire : numérotées à la suite des présentes, placées dans l'ordre comme tout nouveau participant. */
+function withNewcomers(draft, profileId, library, { count, camp, zone, ability }) {
+  const taken = new Set(people(draft).map(row => row.name)), added = [];
+  for (let index = 1; added.length < count; index += 1) {
+    const built = buildParticipantFromBestiary(profileId, { library, camp, zone, index });
+    if (!taken.has(built.name)) added.push(withV5({ ...built, states: [] }, v5 => ({ ...v5, summonedByAbility: ability })));
+  }
+  const participants = [...people(draft), ...added], next = { ...draft, combat: { ...draft.combat, participants } };
+  if (draft.extensions?.v5?.combatInitiativeInitialized) registerNewV5Participants(draft, next);
+  else next.combat.order = insertParticipantsByInitiative(draft.combat, participants);
+  return { next, added };
+}
+
+export function createDeathEffectsApi({ api, currentEnvelope, removeParticipantsFromDraft }) {
+  const find = id => people(currentEnvelope()).find(row => row.id === id);
+  /** Commande d'un effet : revérifié dû au moment d'écrire (double clic, annulation entre-temps). */
+  async function commit(type, participantId, kind, change) {
+    try {
+      const result = await api.executeCommand(type, draft => {
+        const due = dueOf(draft, participantId, kind);
+        if (!due) throw Object.assign(new Error('Cet effet n’est plus à jouer.'), { userFacing: true, code: 'DEATH_EFFECT_DONE' });
+        return change(draft, due);
+      });
+      return { ...result, ok: result?.ok !== false };
+    } catch (error) {
+      if (error?.code === 'DEATH_EFFECT_DONE') return refuse('not-due', error.message);
+      throw error;
+    }
+  }
+  async function profilesOf({ book, id }, loadBook) {
+    try { const library = await loadBook(book); return library.some(row => row.id === id) ? library : null; } catch { return null; }
+  }
+  const unreadable = name => refuse('bestiary', `Bestiaire illisible : ${name} n’a pas pu être ajouté. Réessayez.`);
+  const notDue = () => refuse('not-due', 'Cet effet n’est pas à jouer maintenant.');
+
+  return {
+    /** Scission (p. 84) : l'Horreur rose est retirée, deux Horreurs bleues intactes prennent sa place, dans son camp et sa zone. */
+    async applySplit(participantId, { loadBook = defaultLoader } = {}) {
+      if (!dueOf(currentEnvelope(), participantId, 'split')) return notDue();
+      const library = await profilesOf(BLUE_HORROR, loadBook);
+      if (!library) return unreadable('Horreur bleue');
+      return commit('creature-split', participantId, 'split', draft => {
+        const source = people(draft).find(row => row.id === participantId), wasCurrent = draft.combat?.currentActorId === participantId;
+        const { next, added } = withNewcomers(removeParticipantsFromDraft(draft, [participantId]), BLUE_HORROR.id, library, { count: 2, camp: participantCamp(source), zone: source.zone || 'active', ability: 'split' });
+        // Seule en jeu pendant son Tour : la main passe à la première Horreur bleue.
+        if (wasCurrent && !next.combat.currentActorId) next.combat.currentActorId = next.combat.order[0] ?? null;
+        return withLog(next, source, `Scission : ${nameOf(source)} est remplacée par ${added.map(nameOf).join(' et ')}, intactes`, { kind: 'creature-split', addedIds: added.map(row => row.id) });
+      });
+    },
+
+    /**
+     * Fin ignoble du Squig colossal (p. 63) : « Anyone within 3 yards », donc les présents désignés par le MJ (`presentIds`), engagés ou non.
+     * Esquive (+0) de chacun ; ratée, 2d10 moins Endurance et armure de la localisation (tirée par l'outil, D19), minimum 1.
+     */
+    async applyDeathBlast(participantId, { presentIds = [], inputs = null, rollLocation = () => d100() } = {}) {
+      const envelope = currentEnvelope(), squig = find(participantId);
+      if (!dueOf(envelope, participantId, 'blast')) return notDue();
+      const ids = [...new Set(presentIds || [])], board = people(envelope), present = ids.map(id => board.find(row => row.id === id));
+      if (!ids.length) return refuse('no-target', 'Cochez les personnes à moins de 3 mètres, ou écartez l’effet.');
+      if (present.some(row => !row || row.id === participantId || row.zone !== 'active' || row.extensions?.v5?.dead === true)) return refuse('bad-target', 'Une personne cochée n’est plus en jeu : revoyez la liste.');
+      const requests = [], dodged = [], hits = [];
+      for (const row of present) {
+        const answerOf = request => resolveTraitAnswer(request, inputs?.[row.id]?.[request.field]);
+        // Inconscient : « completely unaware of your surroundings » (V5 p. 187), donc ni demande ni Esquive.
+        const helpless = Boolean(conditionLevels(row).get('inconscient'));
+        if (!helpless) {
+          const raw = row.caracs?.Ag, base = skillTotalOf(row, 'dodge', raw === null || raw === undefined || raw === '' ? NaN : Number(raw));
+          // Mêmes circonstances qu'une Esquive de mêlée : mouvement et vue comptent. Score inconnu : le MJ saisit le résultat.
+          const request = traitRequest({ field: 'messyDemiseDodge', kind: 'test', participantId: row.id, participantName: row.name, label: `${nameOf(row)} · Esquive (+0) contre l’éclatement de ${nameOf(squig)}`,
+            ...(Number.isFinite(base) ? { testTarget: testTargetOf(row, { characteristic: 'Ag', base, participants: board, test: { skill: 'Esquive' },
+              context: { involvesMovement: true, runningOrHiding: false, reliesOnSight: true, usesFellowship: false }, disadvantageSources: planMountedDodge(row).disadvantageSources }) } : {}) });
+          const answer = answerOf(request);
+          if (!answer) { requests.push(request); continue; }
+          if (answer.success) { dodged.push(row); continue; }
+        }
+        const request = traitRequest({ field: 'messyDemiseDamage', kind: '2d10', participantId: row.id, participantName: row.name, label: `${nameOf(row)} · dégâts (2d10)` });
+        const answer = answerOf(request);
+        if (answer) hits.push({ row, dice: answer.value }); else requests.push(request);
+      }
+      if (requests.length) return { ok: false, status: 'requires-input', requests };
+      const losses = hits.map(({ row, dice }) => {
+        const location = creatureLocationOf(rollLocation(row), row), armour = Number(incidentalArmour(row, location)) || 0;
+        return { id: row.id, name: nameOf(row), dice, location: location.name, armour, amount: Math.max(1, dice - bonusOf(row.caracs?.E) - armour) };
+      });
+      const text = [...dodged.map(row => `${nameOf(row)} esquive`), ...losses.map(hit => `${hit.name} (${hit.location}, 2d10 : ${hit.dice}) −${hit.amount} Blessure(s)`)].join(' ; ');
+      return commit('creature-messy-demise', participantId, 'blast', (draft, due) => {
+        const participants = applyTraitPatches(people(draft), losses.map(hit => ({ type: 'wounds', participantId: hit.id, amount: hit.amount, cause: 'messy-demise' })));
+        return withLog(mark({ ...draft, combat: { ...draft.combat, participants } }, participantId, due.key, 'applied'), squig, `${nameOf(squig)} éclate : ${text}`, { kind: 'creature-messy-demise', dodgedIds: dodged.map(row => row.id), hits: losses });
+      });
+    },
+
+    /** Jardin de cadavres du Necrofex Colossus (p. 64) : 3d10 zombies. Le livre ne donne ni leur camp ni leur place : le MJ choisit. */
+    async spawnDeathZombies(participantId, { count, camp, loadBook = defaultLoader } = {}) {
+      if (!dueOf(currentEnvelope(), participantId, 'zombies')) return notDue();
+      if (!Number.isInteger(count) || count < 1 || count > MAX_ZOMBIES) return refuse('bad-count', `Nombre de zombies : un entier de 1 à ${MAX_ZOMBIES}.`);
+      if (!Object.hasOwn(CAMP_LABELS, String(camp))) return refuse('bad-camp', 'Choisissez le camp des zombies.');
+      const library = await profilesOf(ZOMBIE, loadBook);
+      if (!library) return unreadable('Zombie');
+      return commit('creature-garden-of-corpses', participantId, 'zombies', (draft, due) => {
+        const source = people(draft).find(row => row.id === participantId);
+        const { next, added } = withNewcomers(mark(draft, participantId, due.key, 'applied'), ZOMBIE.id, library, { count, camp, zone: 'active', ability: due.key });
+        return withLog(next, source, `${nameOf(source)} vaincu : ${count} ${count > 1 ? 'zombies surgissent' : 'zombie surgit'} (${CAMP_LABELS[camp]})`, { kind: 'creature-garden-of-corpses', count, camp, addedIds: added.map(row => row.id) });
+      });
+    },
+
+    /** Retour noté au journal et sur la créature : Gardien élémentaire (p. 115), `days` de 1 à 10 ; Inta-Dapesht (p. 65), 8 heures. */
+    async noteDeathReturn(participantId, { days } = {}) {
+      const due = dueOf(currentEnvelope(), participantId, 'return');
+      if (!due) return notDue();
+      const rolled = due.delay === 'd10 jours';
+      if (rolled && !(Number.isInteger(days) && days >= 1 && days <= 10)) return refuse('bad-days', 'Jours avant le retour : un entier de 1 à 10.');
+      const text = rolled ? `retour dans ${days} jour${days > 1 ? 's' : ''} après sa mort, sauf précautions (au MJ)` : `retour dans ${due.delay} après sa mort, avec toutes ses Blessures`;
+      return commit('creature-death-return', participantId, 'return', (draft, row) => {
+        const source = people(draft).find(item => item.id === participantId), next = mark(draft, participantId, row.key, 'applied');
+        next.combat.participants = next.combat.participants.map(item => (item.id === participantId
+          ? withV5(item, v5 => ({ ...v5, reminders: [...(v5.reminders || []).filter(note => note.id !== 'death-return'), { id: 'death-return', text }] })) : item));
+        return withLog(next, source, `${nameOf(source)} · ${row.label} : ${text}`, { kind: 'creature-death-return', key: row.key, ...(rolled ? { days } : { hours: 8 }) });
+      });
+    },
+
+    /** Le MJ écarte un effet dû (personne à portée, précautions prises…) : rien ne se passe, il n'est plus proposé. */
+    async dismissDeathEffect(participantId, key) {
+      const due = dueDeathEffects(find(participantId)).find(row => row.key === key);
+      if (!due) return notDue();
+      return commit('dismiss-death-effect', participantId, due.kind, draft => {
+        const source = people(draft).find(row => row.id === participantId);
+        return withLog(mark(draft, participantId, key, 'dismissed'), source, `${nameOf(source)} · ${due.label} : écarté par le MJ`, { kind: 'death-effect-dismissed', key });
+      });
+    }
+  };
+}

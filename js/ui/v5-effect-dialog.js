@@ -3,6 +3,7 @@ import { userMessage, userError } from './messages.js';
 import { formatV5Balance } from '../core/v5-resources.js';
 import { resolveTraitAnswer } from '../core/trait-effects.js';
 import { publishDecision, withdrawDecision } from './combat-decisions.js';
+import { rollFormula } from './dice-buttons.js';
 
 const BOOLEAN_FIELDS = new Set(['silkCut','minuteElapsed','restSatisfied','engaged','fullRoundHidden','causeEnded','medicalAttention','surgery','outOfCombat','overrideRecovery']);
 const el = (tag, text, className = '') => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
@@ -190,9 +191,9 @@ export function openV5EffectInputDialog({ pending, submit, getCurrentRevision, g
           const row=el('div',null,'row');row.append(input);
           const lockTalent=()=>{if(talentControl)talentControl.disabled=Boolean(input.value.trim()) || drawn.has(keyFor(request));};
           input.addEventListener('input',lockTalent);lockTalent();
-          if(kind==='d10'||kind==='d100') {
+          if(kind==='d10'||kind==='2d10'||kind==='d100') {
             const roll=el('button',`Lancer ${kind}`,'ghost');roll.type='button';roll.setAttribute('aria-label',`Lancer ${kind} : ${request.label}`);roll.disabled=drawn.has(keyFor(request));
-            roll.addEventListener('click',()=>{if(drawn.has(keyFor(request)))return;const rolled=Math.floor(Math.random()*maximum)+1;input.value=String(rolled);setValue(request,rolled);drawn.add(keyFor(request));lockTalent();roll.disabled=true;input.focus();});row.append(roll);
+            roll.addEventListener('click',()=>{if(drawn.has(keyFor(request)))return;const rolled=kind==='2d10'?rollFormula({count:2,sides:10}):Math.floor(Math.random()*maximum)+1;input.value=String(rolled);setValue(request,rolled);drawn.add(keyFor(request));lockTalent();roll.disabled=true;input.focus();});row.append(roll);
           }
           wrapper.append(row);
           readers.push(()=>{const text=input.value.trim();const amount=kind==='d100'&&text==='00'?100:Number(text);if(!text||!Number.isSafeInteger(amount)||amount<minimum||amount>maximum)throw userError(`${request.label} : entier ${maximum===Number.MAX_SAFE_INTEGER?(minimum===1?'supérieur ou égal à 1':'positif ou nul'):`de ${minimum} à ${maximum}`} requis.`);setValue(request,amount);});

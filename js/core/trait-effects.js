@@ -53,29 +53,31 @@ export function shieldTraitOf(participant) {
 /** Valeur d'un Test avec ses modificateurs : de quoi déduire réussite et DR d'un d100, sans connaître aucune règle. */
 const SKILLS = Object.freeze({
   resistance: { id: 'skill-52_e9_73_69_73_74_61_6e_63_65-base', names: ['resistance', 'endurance'] },
-  calm: { id: 'skill-43_61_6c_6d_65-base', names: ['calme', 'calm'] }
+  calm: { id: 'skill-43_61_6c_6d_65-base', names: ['calme', 'calm'] },
+  dodge: { id: 'skill-45_73_71_75_69_76_65-base', names: ['esquive', 'dodge'] }
 });
-/** Total de la compétence de la fiche (`resistance`, `calm`) quand elle existe, sinon `fallback` (la Caractéristique), comme `resolution.js`. */
+/** Total de la compétence de la fiche (`resistance`, `calm`, `dodge`) quand elle existe, sinon `fallback` (la Caractéristique), comme `resolution.js`. */
 export function skillTotalOf(participant, skill, fallback) {
   const wanted = SKILLS[skill];
   const row = wanted && (participant?.skills || []).find(item => item?.id === wanted.id || wanted.names.includes(foldName(item?.name)));
   return Number.isSafeInteger(Number(row?.total)) && row?.total !== null && row?.total !== '' ? Number(row.total) : fallback;
 }
 
-export function testTargetOf(participant, { characteristic, base, dr = 0, bare = false, skill = null, participants = [] }) {
+export function testTargetOf(participant, { characteristic, base, dr = 0, bare = false, skill = null, participants = [], test = {}, context = {}, disadvantageSources = [] }) {
   if (skill) base = skillTotalOf(participant, skill, base);
+  // `test`, `context` : précisions du Test et réponses déjà connues (une Esquive implique un mouvement) ; `disadvantageSources` : propres au Test.
   // `bare` : Test +0 sans aucun modificateur du porteur (Increvable, MJ 17/11 : les États du mort ne comptent pas).
   let resolved = null;
-  if (!bare) { try { resolved = resolveV5TestModifiers(participant, { kind: 'test', characteristic, participants }, {}); } catch { resolved = null; } }
+  if (!bare) { try { resolved = resolveV5TestModifiers(participant, { kind: 'test', characteristic, participants, ...test }, context); } catch { resolved = null; } }
   const usable = list => (list || []).filter(row => typeof row?.id === 'string' && row.id).map(row => ({ ...row }));
   const slModifiers = usable(resolved?.slModifiers).filter(row => Number.isInteger(row.amount));
   if (dr) slModifiers.push({ id: 'trait-dr', label: 'DR du Trait', amount: dr });
   return { score: Math.max(0, Math.floor(Number(base) || 0)), characteristic, dr, slModifiers,
-    advantageSources: usable(resolved?.advantageSources), disadvantageSources: usable(resolved?.disadvantageSources) };
+    advantageSources: usable(resolved?.advantageSources), disadvantageSources: usable([...(resolved?.disadvantageSources || []), ...disadvantageSources]) };
 }
 
 /**
- * Demande de dé uniforme. `kind` : `d10` (valeur à tirer), `test` (d100 ou résultat, `testTarget` permet de tirer), `choice` (oui/non).
+ * Demande de dé uniforme. `kind` : `d10` ou `2d10` (valeur à tirer), `test` (d100 ou résultat, `testTarget` permet de tirer), `choice` (oui/non).
  * Le libellé d'une demande de d10 nomme le dé.
  */
 export function traitRequest({ key, field, kind, participantId, participantName, label, testTarget } = {}) {
@@ -91,9 +93,9 @@ export function traitRequest({ key, field, kind, participantId, participantName,
  */
 export function resolveTraitAnswer(request, raw) {
   if (raw === undefined || raw === null || raw === '') return null;
-  if (request.kind === 'd10') {
-    const value = typeof raw === 'object' ? raw.value : raw;
-    return Number.isInteger(value) && value >= 1 && value <= 10 ? { value } : null;
+  if (request.kind === 'd10' || request.kind === '2d10') {
+    const value = typeof raw === 'object' ? raw.value : raw, dice = request.kind === '2d10' ? 2 : 1;
+    return Number.isInteger(value) && value >= dice && value <= 10 * dice ? { value } : null;
   }
   if (request.kind === 'choice') {
     const value = typeof raw === 'object' ? raw.value : raw;

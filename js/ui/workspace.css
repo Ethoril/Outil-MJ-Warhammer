@@ -2284,6 +2284,14 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 .workspace-decision.has-form .workspace-critical-amputation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-size: 13px; }
 .workspace-decision.has-form button { min-height: 28px; padding: 2px 10px; font-size: 13px; }
 .workspace-decision.has-form .workspace-amputation-followup > p { margin: 0; font-size: 12px; }
+/* Scission et effets à la mort : cases et champs sur une ligne chacun, étiquette puis saisie. */
+.workspace-death-effect { display: grid; gap: 4px; min-width: 0; }
+.workspace-death-effect > p { margin: 0; font-size: 12px; }
+.workspace-death-effect label.workspace-type { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; margin: 0; font-size: 13px; }
+.workspace-death-effect input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; margin: 0; }
+.workspace-death-effect input[type="number"] { width: 64px; }
+.workspace-death-effect select { width: auto; }
+.workspace-death-present { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .workspace-decision .workspace-error { margin: 0; font-size: 12px; }
 .workspace-decision.has-form .workspace-pending-row { padding: 2px 0; font-size: 13px; }
 .workspace-decision.has-form .workspace-pending-row > span { flex: 1 1 100%; }

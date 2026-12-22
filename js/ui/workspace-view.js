@@ -49,6 +49,8 @@ import { buildFamiliarBlock, readFamiliarInputs, readFamiliarDeathInputs } from 
 import { buildHeadsBlock, nextHeadState } from './heads-block.js';
 import { buildRegenerationBlock, readRegenerationInputs } from './regeneration-block.js';
 import { buildSlannBlock, readSlannInputs } from './slann-block.js';
+import { dueDeathEffects } from '../core/creature-states.js';
+import { buildDeathEffectForm } from './workspace/death-effects.js';
 import { buildCreatureStatesBlock, readCreatureStatesInputs, buildEncounterBlock, bindEncounterBlock, buildTraitStatusBlock, buildBodyIntactControl, readBodyIntact } from './creature-states-block.js';
 import { formatV5Balance } from '../core/v5-resources.js';
 import { normalizeEffects } from '../core/effects.js';
@@ -110,6 +112,8 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // Case « À décider » (E2) : entrées réduites par « Plus tard » et celles écartées par « Non » (réglage de mort subite).
     decisionsLater: new Set(),
     decisionsDismissed: new Set(),
+    // Saisie en cours des effets à la mort (présents, nombre, camp, jours), par identifiant de décision.
+    deathEffects: new Map(),
     libraryQuery: '',
     librarySection: 'profiles',
     sideQuery: '',
@@ -1021,15 +1025,21 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const encounter = buildEncounterBlock(make, participant, Store.listParticipants(), { lastWounds });
     if (encounter) {
       bindEncounterBlock(encounter, { Store, participant, refresh: () => render(), notify: (message, tone) => toast(message, tone),
-        ask: (result, retry) => {
-          if (fullSheet) closeFullSheet();
-          return openV5EffectInputDialog({ pending: { ...result, inputs: {}, baseRevision: Store.getLocalRevision?.() }, title: 'Résoudre la demande de dé',
-            getCurrentRevision: () => Store.getLocalRevision?.(),
-            submit: async inputs => { const next = await retry(inputs); return next?.ok === false && next.status !== 'requires-input' ? { ...next, error: userError(next.message || 'Commande refusée.') } : next; } });
-        } });
+        ask: (result, retry) => { if (fullSheet) closeFullSheet(); return openV5EffectInputDialog(traitDiceDialog(result, retry)); } });
       blocks.push(encounter);
     }
     return blocks;
+  }
+  // Demande de dé d'une commande de Trait (`requires-input`) : fenêtre des effets, puis la commande rejouée avec les réponses.
+  function traitDiceDialog(result, retry) {
+    return { pending: { ...result, inputs: {}, baseRevision: Store.getLocalRevision?.() }, title: 'Résoudre la demande de dé',
+      getCurrentRevision: () => Store.getLocalRevision?.(),
+      submit: async (inputs, baseRevision) => {
+        const next = await retry(inputs);
+        // Seconde demande (dégâts après une Esquive ratée) : même révision que la première, rien n'a encore été écrit.
+        if (next?.status === 'requires-input') return { ...next, baseRevision };
+        return next?.ok === false ? { ...next, error: userError(next.message || 'Commande refusée.') } : next;
+      } };
   }
 
   const isHomunculusParticipant = participant => familiarOfOf(participant)?.system === 'homunculus';
@@ -3250,6 +3260,13 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         }
         decisionForms.set(item.kind==='state'?`mort-critique:${participant.id}:etat:${item.pending.id}`:item.kind==='table'?`mort-critique:${participant.id}:${item.record.id}`:`mort-critique:${participant.id}:decompte`,row);
       }
+    }
+    // Scission et effets à la mort : un formulaire par effet dû, saisie gardée d'un rendu à l'autre.
+    for(const participant of context.participants||[])for(const effect of dueDeathEffects(participant)){
+      const formId=`effet-mort:${participant.id}:${effect.key}`;
+      if(!state.deathEffects.has(formId))state.deathEffects.set(formId,{});
+      decisionForms.set(formId,buildDeathEffectForm({Store,participant,effect,participants:context.participants,draft:state.deathEffects.get(formId),ask:(result,retry)=>openV5EffectInputDialog(traitDiceDialog(result,retry)),
+        messageOf:error=>userMessage(error,'Effet non enregistré : réessayez.'),refresh:()=>{state.deathEffects.delete(formId);render();}}));
     }
     const amputationFollowups=[];
     for(const participant of context.participants||[])for(const record of participant.extensions?.v5?.criticalAftermath||[]){

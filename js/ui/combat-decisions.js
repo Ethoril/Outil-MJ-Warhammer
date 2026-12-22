@@ -26,11 +26,13 @@
 import { familiarLinksOf, linkedFamiliars } from '../core/familiars.js';
 import { CONDITION_QUESTIONS } from '../core/condition-effects.js';
 import { immuneToFearState } from '../core/v5-psychology-immunity.js';
+import { dueDeathEffects } from '../core/creature-states.js';
 
-/** Les 26 décisions du relevé §A, dans son ordre. */
+/** Les 26 décisions du relevé §A, dans son ordre, plus la scission et les effets à la mort d'une créature (22/12/2026). */
 export const DECISION_KINDS = Object.freeze([
   { kind: 'mort-subite', label: 'Mort subite d’un figurant' },
   { kind: 'mort-critique', label: 'Mort par critique' },
+  { kind: 'effet-mort', label: 'Scission ou effet à la mort' },
   { kind: 'choc-amputation', label: 'Choc d’amputation' },
   { kind: 'corruption', label: 'Corruption' },
   { kind: 'brise', label: 'Brisé' },
@@ -132,8 +134,11 @@ export function collectDecisions(context = {}, store = {}) {
 
   for (const participant of people) {
     const v5 = v5Of(participant), name = nameOf(participant), pid = participant.id;
+    // Scission et effets à la mort : le formulaire vient de workspace-view. Une Horreur qui se scinde n'attend pas de mort subite.
+    const deathEffects = dueDeathEffects(participant), splitting = deathEffects.some(row => row.kind === 'split');
+    for (const row of deathEffects) push({ id: `effet-mort:${pid}:${row.key}`, kind: 'effet-mort', participantId: pid, titre: `${name} · ${row.label}`, options: OPEN('Voir l’effet') });
     // 1 et 26 · figurant à 0 Blessure, ni mort ni inconscient, que le MJ n'a pas déclaré « pas un figurant ».
-    if (isExtra(participant) && Number(participant.hp) === 0 && !isDead(participant) && !isUnconscious(participant) && v5.suddenDeathDeclined !== true) {
+    if (isExtra(participant) && Number(participant.hp) === 0 && !isDead(participant) && !isUnconscious(participant) && v5.suddenDeathDeclined !== true && !splitting) {
       if (suddenDeathEnabled) push({ id: `mort-subite:${pid}`, kind: 'mort-subite', participantId: pid, titre: `${name} · 0 Blessure : mort subite`, options: [{ key: 'dead', label: 'Mort' }, { key: 'unconscious', label: 'Inconscient' }, { key: 'later', label: 'Plus tard' }, { key: 'declined', label: 'Pas un figurant' }] });
       else push({ id: `reglage-mort-subite:${pid}`, kind: 'reglage-mort-subite', participantId: pid, titre: `${name} · 0 Blessure`, detail: 'Mort subite des figurants désactivée.', options: [{ key: 'enable', label: 'Activer la mort subite' }, { key: 'dismiss', label: 'Non' }] });
     }

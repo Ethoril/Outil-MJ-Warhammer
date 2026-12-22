@@ -22,7 +22,7 @@ const BY_NAME = new Map(Object.entries(RULES).flatMap(([key, rule]) => rule.name
 
 // Capacités propres de profil (références d'inventaire) qui se déclenchent à la mort ou à la destruction.
 const DEATH_ABILITIES = {
-  'E0-T-253': { label: 'Fin ignoble (Messy Demise)', area: 'tout engagé à trois mètres', test: 'Esquive (Intermédiaire, +0 DR)', onFail: { damage: '2d10', reducedBy: ['Endurance', 'armure'], minimum: 1 }, note: 'À la mort du Squig colossal : Esquive de tout engagé à trois mètres, sinon 2d10 Blessures réduites par Endurance et armure, minimum une.' },
+  'E0-T-253': { label: 'Fin ignoble (Messy Demise)', area: 'toute personne à moins de trois mètres', test: 'Esquive (Intermédiaire, +0 DR)', onFail: { damage: '2d10', reducedBy: ['Endurance', 'armure'], minimum: 1 }, note: 'À la mort du Squig colossal : Esquive de toute personne à moins de trois mètres, engagée ou non, sinon 2d10 Blessures réduites par Endurance et armure, minimum une.' },
   'E0-T-256': { label: 'Jardin de cadavres (Garden of Corpses)', spawn: { profile: 'Zombie', count: '3d10', hostileTo: 'tout être vivant proche' }, note: 'Le colosse vaincu libère 3d10 zombies qui attaquent tout être vivant proche.' },
   'E0-T-259': { label: 'Gardien éternel (Eternal Guardian)', reform: { delay: 'd10 jours' }, note: 'L\'Élémentaire gardien tué se reconstitue en d10 jours, sauf précautions adaptées (dressage, drainage magique, corruption de la source).' },
   'E0-T-286': { label: 'Reformation instable (Unstable Reformation)', reform: { delay: '8 heures', fullWounds: true, onlyIf: 'mort causée par Instable' }, note: 'Si Inta-Dapesht « meurt » à cause d\'Instable, il se reforme après 8 heures avec toutes ses Blessures.' }
@@ -141,7 +141,7 @@ export function planUnstableEndOfRound(participant, options = {}) {
   return finish(plan, rule);
 }
 
-/** Scission : à la Blessure Critique ou à zéro Blessure. Les deux copies sont des Horreurs bleues intactes (profil à ajouter par le MJ). */
+/** Scission : à la Blessure Critique ou à zéro Blessure. Les deux copies sont des Horreurs bleues intactes (profil du bestiaire). */
 export function planSplit(participant, options = {}) {
   const { plan, rule, owned } = emptyPlan(participant, 'split');
   if (!owned) return { ...plan, receipt: receiptOf(plan) };
@@ -169,6 +169,28 @@ export function planDeathTriggers(participant, options = {}) {
   return plans;
 }
 
+const isDead = participant => participant?.extensions?.v5?.dead === true || (participant?.states || []).some(row => ['mort', 'dead'].includes(fold(row?.key ?? row?.name)));
+// « dies from the Unstable Trait » : cause de la mort, ou proposition d'Instable encore ouverte quand le MJ a tranché la mort autrement.
+const diedOfUnstable = participant => [participant?.extensions?.v5?.deathCause, participant?.extensions?.v5?.pendingStateDeath?.cause].includes('unstable');
+
+/**
+ * Effets à jouer maintenant, ni joués ni écartés (`extensions.v5.deathEffects`, absent = aucun) : `{ key, kind, label, delay? }`, `kind` valant
+ * `split` (Enemy in Shadows Companion p. 84 : Critique subi ou plus de Blessures), `blast` (Squig colossal, Empire in Ruins Companion p. 63),
+ * `zombies` (Necrofex Colossus, même livre p. 64) ou `return` (Gardien, Middenheim p. 115 ; Inta-Dapesht, Rough Nights & Hard Days p. 65).
+ */
+export function dueDeathEffects(participant) {
+  if (!participant) return [];
+  const v5 = participant.extensions?.v5 || {}, due = [];
+  const hp = Number(participant.maxHp) > 0 && Number.isFinite(participant.hp) ? participant.hp : undefined;
+  if (planSplit(participant, { critical: (v5.criticalWounds || []).length > 0, hp }).available) due.push({ key: 'split', kind: 'split', label: RULES.split.fr });
+  if (isDead(participant)) for (const plan of planDeathTriggers(participant, { causeUnstable: diedOfUnstable(participant) })) {
+    if (!plan.available) continue;
+    const effect = plan.effects[0];
+    due.push({ key: plan.key, kind: effect.area ? 'blast' : effect.spawn ? 'zombies' : 'return', label: plan.label.replace(/\s*\(.*\)$/, ''), ...(effect.reform ? { delay: effect.reform.delay } : {}) });
+  }
+  return due.filter(row => !v5.deathEffects?.[row.key]);
+}
+
 function receiptOf(plan) {
   return {
     ability: plan.label,
@@ -181,7 +203,7 @@ function receiptOf(plan) {
 
 /** Rappels d'états continus d'un participant, sans doublon (affichage de fiche). */
 // Règle des profils (MJ, 04/11/2026) : aucun rappel pour ce que l'outil applique ; pour ce qu'il applique en partie, le rappel ne dit que le reste.
-const MANAGED_STATES = new Set(['venom']);
+const MANAGED_STATES = new Set(['venom', 'split']);
 const REMAINING_STATES = {
   swarm: 'Taille ignorée ; mouvement ignore l\'engagement ; Blessures quintuplées et CC accrue (valeurs du profil) ; tir facilité de quatre DR (immunité à la Psychologie et perte de Blessures des engagés appliquées).'
 };

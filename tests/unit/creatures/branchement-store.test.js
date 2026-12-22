@@ -1402,7 +1402,7 @@ test('B8 : rappels de magie (Slann) et de capacités propres (Horreur rose, L23)
   assert.match(texts, /Lanceur de sorts :/);
   assert.match(texts, /Focalisation Volonté\+10/);
   const horror = store.getParticipantReminders('horror').map(item => item.text).join('\n');
-  assert.match(horror, /Rappel — Split : /, 'déclencheur de mort non branché : rappel gardé');
+  assert.doesNotMatch(horror, /Split|Scission/, 'scission jouée par l’outil : plus de rappel à la main');
   assert.match(horror, /Rappel — Tzeentch’s Fire : Les Horreurs du même type/);
   assert.ok(store.getParticipantReminders('hero').length === 0);
 });

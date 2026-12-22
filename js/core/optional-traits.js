@@ -494,7 +494,7 @@ function profileChangeText(item) {
 
 // Traits appliqués par l'outil lui-même (bouton ou calcul) : leur rappel permanent a été retiré exprès (tests B1 à B6 de branchement-store),
 // la ligne de catalogue ne le ramène pas. Seuls noms dans ce cas ; tout autre Trait sans autre affichage reçoit sa ligne.
-export const TRAITS_APPLIED_BY_TOOL = Object.freeze(['Size', 'Regeneration', 'Terror', 'Chameleon', 'Stealthy', 'Amphibious', 'Skittish']);
+export const TRAITS_APPLIED_BY_TOOL = Object.freeze(['Size', 'Regeneration', 'Terror', 'Chameleon', 'Stealthy', 'Amphibious', 'Skittish', 'Split']);
 
 /**
  * Rappels de Traits d'un participant : `{ key, text }`. `others` : fonctions participant → textes des autres modules de rappel ; un Trait
