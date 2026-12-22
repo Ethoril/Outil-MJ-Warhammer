@@ -10,6 +10,8 @@ import { willpowerBase } from './creature-natures.js';
 import { getReferenceCatalogue } from './reference-catalog.js';
 import { canBeEngaged } from './engagements.js';
 import { outnumberSide } from './outnumbering.js';
+import { hasV5Talent } from './v5-talents.js';
+import { situationPlan } from './v5-talent-situations.js';
 
 const CARAC = Object.freeze({ Commandement: 'Soc', Intimidation: 'F', Calme: 'FM' });
 /** Présence imposante (p. 117) : en combat, un Commandement réussi peut prendre les unités du dé comme DR. */
@@ -82,10 +84,22 @@ export function rallyRefusal(leader, participants = []) {
 }
 
 /**
+ * Seigneur de guerre (p. 128) : « All allies you influence with Leadership during battle (see page 169) may use your Leadership rather than
+ * their Cool to resist Fear until the end of the battle ». Un allié rallié porte l'effet du Talent, le même que par son action propre.
+ */
+function warLeaderStates(leader, resolutionId) {
+  const origin = hasV5Talent(leader, 'talent-war-leader') ? situationPlan(leader, 'war-leader').proposals.find(row => row.op === 'activateTalent')?.origins?.[0] : null;
+  if (!origin) return row => row;
+  const commandBase = commandSkillScore(leader, 'Commandement');
+  return row => ({ ...row, states: [...(row.states || []).filter(state => state.key !== 'war-leader'), { id: `${resolutionId}:war-leader:${row.id}`, key: 'war-leader',
+    name: 'Commandement contre la Peur', kind: 'talent-pending', level: 1, duration: null, authorId: leader.id, targetId: row.id, source: origin, commandBase }] });
+}
+
+/**
  * Ralliement (p. 169), Action gratuite : 1 Brisé retiré, plus 1 par DR après le premier, répartis par le MJ. `input` : `roll`, `context`,
  * `slChoice`, `distribution` ({ idAllié: nombre }). `status` : 'blocked', 'needs-input', 'needs-rolls', 'needs-distribution' ou 'ready'.
  */
-export function previewRally({ participants = [], leaderId, input = {}, clock = {} } = {}) {
+export function previewRally({ participants = [], leaderId, input = {}, clock = {}, resolutionId = 'leadership-rally' } = {}) {
   const leader = find(participants, leaderId), refusal = rallyRefusal(leader, participants);
   if (refusal) return blocked(refusal);
   const people = rallyCandidates(leader, participants), allies = people.map(row => ({ id: row.id, name: nameOf(row), broken: brokenLevel(row) }));
@@ -109,7 +123,8 @@ export function previewRally({ participants = [], leaderId, input = {}, clock = 
   }
   const plan = previewLeadershipRallyAllies({ leader, allies: people, test, distribution });
   if (!plan.ready) return { ...outcome, status: 'needs-distribution', reason: outcome.spent > budget ? `Budget de ${budget} Brisé dépassé : ${outcome.spent} demandés.` : plan.error };
-  return { ...outcome, status: 'ready', patches: plan.participants.filter(row => distribution[row.id]),
+  const inspire = warLeaderStates(leader, resolutionId);
+  return { ...outcome, status: 'ready', patches: plan.participants.filter(row => distribution[row.id]).map(row => inspire(row)),
     summary: `${side.name} rallie (${test.sl} DR, ${budget} Brisé au plus) : ${allies.filter(row => distribution[row.id]).map(row => `${row.name} −${distribution[row.id]} Brisé`).join(', ')}` };
 }
 

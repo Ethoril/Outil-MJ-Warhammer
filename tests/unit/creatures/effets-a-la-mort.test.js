@@ -192,6 +192,31 @@ describe('règle 7 : Squig colossal (Empire in Ruins Companion p. 63)', () => {
     assert.deepEqual(due(store, 'squig'), ['E0-T-253']);
   });
 
+  test('au-delà de 0 Blessure : Blessure Critique à la localisation touchée, +10 par Blessure en trop (V5 p. 171)', async () => {
+    const store = await open([being('lise', 'pj', { hp: 7 }), being('gob', 'ennemi', { hp: 10 }), being('ana', 'pj', { hp: 1 }), squig()]), presentIds = ['lise', 'gob', 'ana'];
+    const missed = { messyDemiseDodge: { success: false, sl: 0 }, messyDemiseDamage: 14 }, inputs = { lise: { ...missed }, gob: { ...missed }, ana: { ...missed } };
+    let rolls = 0; const rollLocation = () => { rolls += 1; return 50; };
+    const asked = await store.applyDeathBlast('squig', { presentIds, inputs, rollLocation });
+    assert.deepEqual(asked.requests.map(row => [row.participantId, row.field, row.kind]), [['lise', 'messyDemiseCritical', 'd100'], ['ana', 'messyDemiseCritical', 'd100']], '10 Blessures sur 10 : 0 tout juste, pas de Critique');
+    assert.match(asked.requests[0].label, /Corps.*\+30/);
+    assert.equal(who(store, 'lise').hp, 7, 'rien d’écrit avant la fin');
+    for (const value of [0, 101]) assert.equal((await store.applyDeathBlast('squig', { presentIds, inputs: { ...inputs, lise: { ...missed, messyDemiseCritical: value } }, rollLocation })).status, 'requires-input');
+    inputs.lise.messyDemiseCritical = 30; inputs.ana.messyDemiseCritical = 60;
+    assert.equal((await store.applyDeathBlast('squig', { presentIds, inputs, rollLocation })).ok, true);
+    assert.equal(rolls, 3, 'une localisation par personne, gardée entre les demandes');
+    const [lise, gob, ana] = ['lise', 'gob', 'ana'].map(id => who(store, id));
+    assert.deepEqual([lise.hp, gob.hp, ana.hp], [0, 0, 0]);
+    assert.deepEqual(lise.extensions.v5.criticalWounds.map(row => [row.name, row.effectRoll, row.location]), [['Chairs déchirées', 60, 'Corps']]);
+    assert.equal(lise.states.find(row => row.key === 'hemorragique')?.level, 2);
+    assert.equal(gob.extensions.v5.criticalWounds?.length ?? 0, 0);
+    assert.equal(ana.extensions.v5.criticalWounds[0].effectRoll, 150);
+    assert.ok(ana.extensions.v5.pendingStateDeath, 'mort proposée au MJ, pas imposée');
+    assert.notEqual(ana.extensions.v5.dead, true);
+    assert.match(lastLog(store), /lise .*Blessure Critique 60 : Chairs déchirées/);
+    await store.undo();
+    assert.deepEqual([who(store, 'lise').hp, who(store, 'lise').states.length, who(store, 'lise').extensions.v5.criticalWounds?.length ?? 0], [7, 0, 0]);
+  });
+
   test('dé hors bornes redemandé ; personne coché, absent ou mort refusés ; un Inconscient n’esquive pas', async () => {
     const store = await open([being('otto', 'pj', { states: [{ id: 'k', key: 'inconscient', name: 'Inconscient', level: 1 }] }), being('mort', 'pj', { extensions: { v5: DEAD } }), being('lise', 'pj'), squig()]);
     assert.equal((await store.applyDeathBlast('squig', { presentIds: [] })).ok, false);

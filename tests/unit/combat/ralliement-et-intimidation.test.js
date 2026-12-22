@@ -69,6 +69,22 @@ describe('Ralliement par Commandement (p. 169)', () => {
     assert.equal(store.getLocalRevision(), revision);
   });
 
+  test('Seigneur de guerre (p. 128) : chaque allié rallié résiste à la Peur par le Commandement du meneur ; un seul Annuler', async () => {
+    const talent = { id: 'talent-war-leader', name: 'Seigneur de guerre', status: 'resolved', rank: 1 };
+    const store = await open(troop({ talents: [talent] })), mark = id => who(store, id).states.filter(row => row.key === 'war-leader');
+    await store.applyRally('chef', { roll: 31, distribution: { ana: 2 } });
+    assert.deepEqual(mark('ana').map(row => [row.authorId, row.commandBase]), [['chef', 60]]);
+    assert.ok(mark('ana')[0].source?.source?.effectHash, 'même source que l’action propre du Talent');
+    assert.equal(mark('bob').length, 0, 'seulement l’allié influencé');
+    await store.applyRally('chef', { roll: 31, distribution: { ana: 1 } });
+    assert.equal(mark('ana').length, 1, 'jamais en double');
+    await store.undo(); await store.undo();
+    assert.deepEqual([mark('ana').length, broken(store, 'ana')], [0, 3]);
+    const plain = await open(troop());
+    await plain.applyRally('chef', { roll: 31, distribution: { ana: 2 } });
+    assert.equal(who(plain, 'ana').states.some(row => row.key === 'war-leader'), false, 'sans le Talent');
+  });
+
   test('meneur Brisé : refusé avec la raison', async () => {
     const store = await open(troop({ states: [brise(1)] }));
     const plan = store.previewRally('chef', { roll: 11 });

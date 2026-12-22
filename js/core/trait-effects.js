@@ -87,7 +87,7 @@ export function traitRequest({ key, field, kind, participantId, participantName,
 }
 
 /**
- * Réponse à une demande, normalisée : `d10` → `{ value }` ; `test` → `{ success, sl }` (d'un d100 tiré, par `testTarget`, ou d'un
+ * Réponse à une demande, normalisée : `d10`, `2d10` ou `d100` → `{ value }` ; `test` → `{ success, sl }` (d'un d100 tiré, par `testTarget`, ou d'un
  * résultat saisi) ; `choice` → `{ value: boolean }`. `null` tant que la réponse manque ou est invalide. Deux saisies équivalentes
  * (valeur du dé, résultat saisi) donnent la même réponse, donc le même patch.
  */
@@ -96,6 +96,10 @@ export function resolveTraitAnswer(request, raw) {
   if (request.kind === 'd10' || request.kind === '2d10') {
     const value = typeof raw === 'object' ? raw.value : raw, dice = request.kind === '2d10' ? 2 : 1;
     return Number.isInteger(value) && value >= dice && value <= 10 * dice ? { value } : null;
+  }
+  if (request.kind === 'd100') {
+    const value = typeof raw === 'object' ? raw.value : raw;
+    return Number.isInteger(value) && value >= 1 && value <= 100 ? { value } : null;
   }
   if (request.kind === 'choice') {
     const value = typeof raw === 'object' ? raw.value : raw;

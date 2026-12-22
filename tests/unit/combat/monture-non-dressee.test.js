@@ -80,6 +80,24 @@ describe('Monture non dressée : attaque et défense du cavalier (p. 363)', () =
   });
 });
 
+describe('Monture non dressée : ses propres Tests (p. 157 : « every Test involving them »)', () => {
+  const board = (traits, extensions = riding()) => open([being('rider', 'pj', extensions), horse(traits), being('orc', 'ennemi')]);
+
+  test('la monture montée attaque et se défend avec Désavantage, sauf dressage Guerre', async () => {
+    for (const [traits, expected] of [[[], true], [['Trained (War)'], false]]) {
+      const store = await board(traits);
+      assert.equal(attackIds(melee(store, 'horse', 'orc')).includes(ID), expected, 'attaque');
+      assert.equal(defenseIds(melee(store, 'orc', 'horse')).includes(ID), expected, 'défense');
+      assert.ok(!attackIds(melee(store, 'orc', 'horse')).includes(ID), 'rien pour l’adversaire');
+    }
+  });
+
+  test('cheval sans cavalier : aucun effet ; déduction retirable', async () => {
+    assert.ok(!attackIds(melee(await board([], {}), 'horse', 'orc')).includes(ID));
+    assert.ok(!attackIds(melee(await board([]), 'horse', 'orc', { ignoreUntrainedMount: true })).includes(ID));
+  });
+});
+
 describe('Monture non dressée : magie, prière et autres Tests', () => {
   test('incantation, Focalisation et Dissipation', async () => {
     const mage = being('rider', 'pj', riding());

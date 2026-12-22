@@ -23,7 +23,7 @@ function actionRefusal(envelope, actor) {
 }
 
 export function createCommandIntimidateApi({ api, currentEnvelope }) {
-  const rally = (envelope, leaderId, input) => rallyPlan({ participants: people(envelope), leaderId, input, clock: v5StoreActionClock(envelope) });
+  const rally = (envelope, leaderId, input, resolutionId) => rallyPlan({ participants: people(envelope), leaderId, input, clock: v5StoreActionClock(envelope), resolutionId });
   const intimidation = (envelope, actorId, input, resolutionId) => {
     const clock = v5StoreActionClock(envelope), refusal = actionRefusal(envelope, find(envelope, actorId));
     return refusal ? { status: 'blocked', reason: refusal }
@@ -36,9 +36,10 @@ export function createCommandIntimidateApi({ api, currentEnvelope }) {
     applyRally(leaderId, input = {}) {
       const expected = Number.isInteger(input.baseRevision) ? input.baseRevision : currentEnvelope().localRevision || 0;
       ready(rally(currentEnvelope(), leaderId, input));
+      const resolutionId = `rally:${uid()}`;
       return api.executeCommand('rally-allies-v5', draft => {
         if (draft.localRevision !== expected) throw Object.assign(new Error('Le combat a changé depuis l’aperçu : recalculez le ralliement.'), { userFacing: true, code: 'RALLY_STALE' });
-        const plan = ready(rally(draft, leaderId, input)), changed = new Map(plan.patches.map(row => [row.id, row]));
+        const plan = ready(rally(draft, leaderId, input, resolutionId)), changed = new Map(plan.patches.map(row => [row.id, row]));
         const next = mapPeople(draft, row => (changed.has(row.id) ? assertMiscastConditionsKept(row, changed.get(row.id)) : row));
         consumeObstinate(next, find(next, leaderId), input.context);
         return withLog(next, leaderId, plan.patches.length === 1 ? plan.patches[0].id : null, `Commandement · ${plan.summary}`,

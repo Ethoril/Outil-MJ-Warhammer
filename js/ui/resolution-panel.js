@@ -25,7 +25,7 @@ import { naturalCombatTraits, naturalAttackNeedsSize } from '../core/creature-co
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { planBestiaryProfileAbilities } from '../core/creature-abilities.js';
 import { creatureSizeOf } from '../core/creature-size.js';
-import { riderMountDisadvantage } from '../core/v5-mounted-combat.js';
+import { mountedRiderOf, riderMountDisadvantage } from '../core/v5-mounted-combat.js';
 import { carriesSense } from '../core/creature-senses.js';
 import { carriesMovement } from '../core/creature-movement.js';
 import { engagedCandidates, planOutnumbering } from '../core/outnumbering.js';
@@ -1192,7 +1192,8 @@ export function renderResolutionPanel(options) {
   const compactScene = compactAttack ? deriveSceneContext({ scene: options.scene || {}, actor, target, kind: compactKind }) : {};
   const compactWeapon = actor?.equipment?.find(item => item?.id === action.extensions?.fiche?.equipmentId) || action.extensions?.equipment;
   compactFacts = { type, kind: compactKind, draft, target, plateau: compactPlateau, scene: compactScene, turnFacts: options.turnFacts || {},
-    riderMount: { actor: riderMountDisadvantage(actor, participants) ? actor.name : null, target: compactAttack && riderMountDisadvantage(target, participants) ? target.name : null },
+    riderMount: { actor: riderMountDisadvantage(actor, participants) ? (mountedRiderOf(actor, participants) || actor).name : null,
+      target: compactAttack && riderMountDisadvantage(target, participants) ? (mountedRiderOf(target, participants) || target).name : null },
     accurateShot: hasV5Talent(actor, V5_TALENT_IDS.accurateShot),
     knownThrowing: type === 'attack' && compactKind === 'ranged' && weaponSkillGroupInfo(compactWeapon?.category || draft.v5Context?.weaponGroup || action.category, compactWeapon)?.specialty === 'Lancer' };
   pertinent = renderPertinentCircumstances({ facts: compactFacts, handlers });

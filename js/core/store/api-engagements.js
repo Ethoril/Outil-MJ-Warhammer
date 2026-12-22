@@ -41,7 +41,7 @@ export function engageAfterMeleeAttack(state, preview) {
 
 /** Désengagement réussi d'un porteur de Fuite ! (p. 120) : le plan porte la ligne `fleeMove` (distance en mètres). */
 function withFleeMove(plan, people, actorId) {
-  const line = plan.status === 'ready' && plan.success ? fleeTalentDisengageLine(people.find(row => row.id === actorId)) : null;
+  const line = plan.status === 'ready' && plan.success ? fleeTalentDisengageLine(people.find(row => row.id === actorId), people) : null;
   return line ? { ...plan, fleeMove: line } : plan;
 }
 

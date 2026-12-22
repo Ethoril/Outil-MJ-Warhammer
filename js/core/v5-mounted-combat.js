@@ -25,18 +25,22 @@ export function resolveMountedMount(rider, participants = []) {
   return { mounted: true, mount, unresolved: [] };
 }
 
+/** Cavalier en jeu qui monte `person`, sinon `null` (`person` n'est pas une monture montée). */
+export const mountedRiderOf = (person, participants = []) => (!person ? null : (Array.isArray(participants) ? participants : [])
+  .find(row => row?.id !== person.id && row?.zone === 'active' && resolveMountedMount(row, participants).mount?.id === person.id) || null);
+
 /** Monture non dressée à la guerre : ligne de Désavantage, `null` avec le dressage Guerre. */
 export function untrainedMountDisadvantage({ training } = {}) {
   return training === 'Guerre' ? null : { id: 'mount:untrained-war', label: 'Monture non dressée à la guerre' };
 }
 
 /**
- * Désavantage du cavalier pour ses Tests en combat. Livre de base V5 p. 363 (Trained, War) : « Only mounts with this Trait may be used
- * in combat without suffering Disadvantage to all Tests » ; aussi p. 157 et 168. La monture est celle du plateau (`mountId`) ; à pied,
+ * Désavantage du cavalier et de sa monture pour leurs Tests en combat. Livre de base V5 p. 363 (Trained, War) : « Only mounts with this Trait may be used
+ * in combat without suffering Disadvantage to all Tests » ; p. 157 : « Apply Disadvantage to every Test involving them » ; aussi p. 168. La monture est celle du plateau (`mountId`) ; à pied,
  * ou monture non renseignée, introuvable ou hors rencontre : `null`, rien n'est supposé.
  */
-export function riderMountDisadvantage(rider, participants = []) {
-  const { mount } = resolveMountedMount(rider, participants);
+export function riderMountDisadvantage(person, participants = []) {
+  const { mount } = resolveMountedMount(mountedRiderOf(person, participants) || person, participants);
   return mount ? untrainedMountDisadvantage({ training: trainedSkillsOf(mount).has('Guerre') ? 'Guerre' : null }) : null;
 }
 

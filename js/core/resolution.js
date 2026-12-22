@@ -1657,7 +1657,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   talentActionChanges.push(...situationAfter.changes);
   supplementaryTalentPlans.push(...situationAfter.plans);
   // Désengagement par un talent (Petit, Grande taille, Coude-à-coude) : même ligne Fuite ! que le Désengagement réglé (V5 p. 120).
-  const fleeMove=actor&&!activation.unresolved?.length&&talentActionChanges.some(change=>change.participantId===actor.id&&change.add?.some(row=>row.key==='disengaged'))?fleeTalentDisengageLine(actor):null;
+  const fleeMove=actor&&!activation.unresolved?.length&&talentActionChanges.some(change=>change.participantId===actor.id&&change.add?.some(row=>row.key==='disengaged'))?fleeTalentDisengageLine(actor,normalized.v5State?.participants||[]):null;
   if(fleeMove)activation.reminders.push(fleeMove);
   for(const[subject,settings]of[[actor,normalized.v5],[target,normalized.defense?.v5]])if(subject){
     const active=(subject.states||[]).filter(s=>s.key==='debate'&&sourceActive(s));

@@ -2,6 +2,7 @@ import { selectV5Test } from './v5-roll.js';
 import { effectiveSkillScore } from './v5-magic-talents.js';
 import { resolveV5ConditionTestContext } from './v5-test-context.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from './v5-test-modifiers.js';
+import { resolveMountedMount } from './v5-mounted-combat.js';
 import { awakeningMessage, noFleeMessage, noFleeSpell } from './v5-spell-restrictions.js';
 
 export const BROKEN_ESCAPE_RULE_VERSION = 'l06-broken-escape-2026-10-18.1';
@@ -149,25 +150,28 @@ export function isV5BrokenEscapeActionBlocked(actor, { visibleToAnyEnemy, sequen
 /**
  * Talent Fuite ! (livre de base V5 p. 120) : « If you Disengage from combat, you may immediately make an extra Move ». Ligne affichée après un
  * Désengagement réussi : distance en mètres, ou motif quand elle ne se calcule pas. `null` sans le talent. Rien n'est déplacé.
+ * À cheval, le Mouvement est celui de la monture (p. 168 : « riders count as having the Movement Attribute of their mount »).
  */
-export function fleeTalentDisengageLine(actor) {
+export function fleeTalentDisengageLine(actor, participants = []) {
   if (!hasFleeTalent(actor)) return null;
-  const run = previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed: true, moveMode: 'run' });
+  const run = previewV5FleeTalentDisengageMove({ actor, participants, disengagedConfirmed: true, moveMode: 'run' });
   if (!run.ready) return `Fuite ! : déplacement supplémentaire à décider par le MJ. ${String(run.error || '').split(';')[0].replace(/\.?$/, '.')} (livre de base V5 p. 120)`;
-  const walk = previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed: true, moveMode: 'walk' });
+  const walk = previewV5FleeTalentDisengageMove({ actor, participants, disengagedConfirmed: true, moveMode: 'walk' });
   const metres = value => String(value).replace('.', ',') + ' m';
   return `Fuite ! : déplacement supplémentaire immédiat possible, ${metres(run.extraMoveDistance)} en courant ou ${metres(walk.extraMoveDistance)} en marchant (livre de base V5 p. 120)`;
 }
 
-export function previewV5FleeTalentDisengageMove({ actor, disengagedConfirmed, moveMode = 'run' } = {}) {
+export function previewV5FleeTalentDisengageMove({ actor, participants = [], disengagedConfirmed, moveMode = 'run' } = {}) {
   if (!actor || typeof actor.id !== 'string') return fail('Personnage introuvable.', 'actor');
   if (!hasFleeTalent(actor)) return { ready: false, status: 'blocked', error: 'Le personnage ne possède pas le Talent Fuite ! résolu.' };
   if (disengagedConfirmed !== true) return fail('Confirmer explicitement que le Désengagement vient d’être effectué.', 'disengagedConfirmed');
-  const movementBlock = uncertainMovement(actor);
+  const { mounted, mount, unresolved } = resolveMountedMount(actor, participants);
+  if (mounted && !mount) return { ready: false, status: 'blocked', error: unresolved[0] };
+  const movementBlock = uncertainMovement(actor) || (mount && uncertainMovement(mount) ? `Monture : ${uncertainMovement(mount)}` : null);
   if (movementBlock) return { ready: false, status: 'blocked', error: movementBlock };
-  const movement = baseMovement(actor);
+  const movement = baseMovement(mount || actor);
   if (!finiteInt(movement, 0)) return fail('Mouvement de base inconnu.', 'actor.caracs.M');
-  const extraMoveDistance = movement * movementFactor(actor) * (moveMode === 'walk' ? 2 : 4);
+  const extraMoveDistance = movement * Math.min(movementFactor(actor), mount ? movementFactor(mount) : 1) * (moveMode === 'walk' ? 2 : 4);
   return {
     ready: true,
     status: 'ready',

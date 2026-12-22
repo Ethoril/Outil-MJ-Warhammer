@@ -103,6 +103,20 @@ describe('Fuite ! : ligne du Désengagement réussi (p. 120)', () => {
     }
   });
 
+  test('à cheval : le Mouvement de la monture compte (p. 168)', async () => {
+    const ride = extra => ({ extensions: { v5: { hasMomentum: true, mounted: true, mountId: 'cheval', ...extra } } });
+    const mount = (extra = {}) => being('cheval', 'pj', { caracs: { ...being('x', 'pj').caracs, M: 8 }, ...extra });
+    const line = async (runner, horses) => (await open([being('run', 'pj', { talents: FLEE, ...runner }), being('orc', 'ennemi'), ...horses].map(row => row)).then(async store => {
+      await store.engageParticipants('run', 'orc');
+      return store.previewDisengage('run').fleeMove;
+    }));
+    assert.match(await line(ride(), [mount()]), /32 m en courant ou 16 m en marchant/);
+    assert.match(await line(ride(), [mount({ states: [{ id: 's', key: 'sonne', name: 'Sonné', level: 1 }] })]), /16 m en courant ou 8 m en marchant/, 'monture Sonnée');
+    const unknown = await line(ride({ mountId: 'absent' }), []);
+    assert.match(unknown, /Fuite ! .*Monture liée introuvable/);
+    assert.doesNotMatch(unknown, /d m/, 'aucune distance supposée');
+  });
+
   test('Test raté, ou sans le talent : aucune ligne', async () => {
     const failed = await duel();
     const input = { actorRoll: 95, opponentRoll: 1 };

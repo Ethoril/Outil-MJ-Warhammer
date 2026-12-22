@@ -8,7 +8,8 @@ import { buildParticipantFromBestiary } from '../bestiary-profiles.js';
 import { sharedBestiaryLoader } from '../bestiary-loader.js';
 import { CAMP_LABELS, participantCamp } from '../encounters.js';
 import { insertParticipantsByInitiative } from '../turn-order.js';
-import { creatureLocationOf, incidentalArmour } from '../resolution/criticals.js';
+import { appendCriticalWoundRecords, creatureLocationOf, criticalSeverity, incidentalArmour } from '../resolution/criticals.js';
+import { acquireV5Conditions } from '../v5-effects.js';
 import { conditionLevels } from '../v5-test-modifiers.js';
 import { planMountedDodge } from '../v5-mounted-combat.js';
 import { readCombatPosition } from '../v5-game-time.js';
@@ -44,8 +45,24 @@ function withNewcomers(draft, profileId, library, { count, camp, zone, ability }
   return { next, added };
 }
 
+/**
+ * Blessure Critique de l'éclatement (livre de base V5 p. 171 : « If Damage would reduce a character to below 0 Wounds, instead reduce them to
+ * 0 Wounds and inflict a Critical Wound », +10 par Blessure au-delà) : États, registre des Critiques, et mort proposée au MJ si la table la dit.
+ */
+function withBlastCritical(participant, hit, { squigId, resolutionId, round }) {
+  const { critical, location } = hit, beforeStates = participant.states || [];
+  const receipt = acquireV5Conditions(participant, (critical.parsed?.states || []).map(state => ({ ...state, source: { ...state.source, kind: 'critical' } })),
+    { resolutionId, authorId: squigId, targetId: participant.id, round, toughnessBonus: bonusOf(participant.caracs?.E), source: {} });
+  if (receipt.needsInput.length) throw Object.assign(new Error(`${nameOf(participant)} : ${receipt.needsInput[0].label}`), { userFacing: true });
+  const updated = structuredClone(receipt.participant);
+  appendCriticalWoundRecords(updated, [{ ...critical, location, pending: false }], { resolutionId, authorId: squigId, round, beforeStates, source: 'messy-demise' });
+  return updated;
+}
+
 export function createDeathEffectsApi({ api, currentEnvelope, removeParticipantsFromDraft }) {
   const find = id => people(currentEnvelope()).find(row => row.id === id);
+  /** Localisations déjà tirées de l'éclatement en cours : la même entre la demande du Critique et l'application. */
+  const blastLocations = new Map();
   /** Commande d'un effet : revérifié dû au moment d'écrire (double clic, annulation entre-temps). */
   async function commit(type, participantId, kind, change) {
     try {
@@ -93,9 +110,8 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
       const ids = [...new Set(presentIds || [])], board = people(envelope), present = ids.map(id => board.find(row => row.id === id));
       if (!ids.length) return refuse('no-target', 'Cochez les personnes à moins de 3 mètres, ou écartez l’effet.');
       if (present.some(row => !row || row.id === participantId || row.zone !== 'active' || row.extensions?.v5?.dead === true)) return refuse('bad-target', 'Une personne cochée n’est plus en jeu : revoyez la liste.');
-      const requests = [], dodged = [], hits = [];
+      const requests = [], dodged = [], hits = [], answerOf = (row, request) => resolveTraitAnswer(request, inputs?.[row.id]?.[request.field]);
       for (const row of present) {
-        const answerOf = request => resolveTraitAnswer(request, inputs?.[row.id]?.[request.field]);
         // Inconscient : « completely unaware of your surroundings » (V5 p. 187), donc ni demande ni Esquive.
         const helpless = Boolean(conditionLevels(row).get('inconscient'));
         if (!helpless) {
@@ -104,24 +120,44 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
           const request = traitRequest({ field: 'messyDemiseDodge', kind: 'test', participantId: row.id, participantName: row.name, label: `${nameOf(row)} · Esquive (+0) contre l’éclatement de ${nameOf(squig)}`,
             ...(Number.isFinite(base) ? { testTarget: testTargetOf(row, { characteristic: 'Ag', base, participants: board, test: { skill: 'Esquive' },
               context: { involvesMovement: true, runningOrHiding: false, reliesOnSight: true, usesFellowship: false }, disadvantageSources: planMountedDodge(row).disadvantageSources }) } : {}) });
-          const answer = answerOf(request);
+          const answer = answerOf(row, request);
           if (!answer) { requests.push(request); continue; }
           if (answer.success) { dodged.push(row); continue; }
         }
         const request = traitRequest({ field: 'messyDemiseDamage', kind: '2d10', participantId: row.id, participantName: row.name, label: `${nameOf(row)} · dégâts (2d10)` });
-        const answer = answerOf(request);
+        const answer = answerOf(row, request);
         if (answer) hits.push({ row, dice: answer.value }); else requests.push(request);
       }
       if (requests.length) return { ok: false, status: 'requires-input', requests };
-      const losses = hits.map(({ row, dice }) => {
-        const location = creatureLocationOf(rollLocation(row), row), armour = Number(incidentalArmour(row, location)) || 0;
-        return { id: row.id, name: nameOf(row), dice, location: location.name, armour, amount: Math.max(1, dice - bonusOf(row.caracs?.E) - armour) };
+      const struck = hits.map(({ row, dice }) => {
+        const key = `${participantId}:${row.id}`;
+        if (!blastLocations.has(key)) blastLocations.set(key, rollLocation(row));
+        const location = creatureLocationOf(blastLocations.get(key), row), armour = Number(incidentalArmour(row, location)) || 0;
+        const hit = { id: row.id, name: nameOf(row), dice, location, armour, amount: Math.max(1, dice - bonusOf(row.caracs?.E) - armour) };
+        const excess = row.hp !== null && row.hp !== '' && Number.isFinite(Number(row.hp)) && Number(row.maxHp) > 0 ? hit.amount - Math.max(0, Number(row.hp)) : 0;
+        if (excess <= 0) return hit;
+        const request = traitRequest({ field: 'messyDemiseCritical', kind: 'd100', participantId: row.id, participantName: row.name,
+          label: `${hit.name} · Blessure Critique (${location.name}), gravité d100, +${excess * 10} ajoutés par l’outil` });
+        const answer = answerOf(row, request);
+        if (answer) hit.critical = criticalSeverity(location, answer.value, excess * 10); else requests.push(request);
+        return hit;
       });
-      const text = [...dodged.map(row => `${nameOf(row)} esquive`), ...losses.map(hit => `${hit.name} (${hit.location}, 2d10 : ${hit.dice}) −${hit.amount} Blessure(s)`)].join(' ; ');
-      return commit('creature-messy-demise', participantId, 'blast', (draft, due) => {
-        const participants = applyTraitPatches(people(draft), losses.map(hit => ({ type: 'wounds', participantId: hit.id, amount: hit.amount, cause: 'messy-demise' })));
+      if (requests.length) return { ok: false, status: 'requires-input', requests };
+      const losses = struck.map(({ critical, ...hit }) => ({ ...hit, location: hit.location.name,
+        ...(critical ? { critical: { roll: critical.effectRollBase, severity: critical.effectRoll, name: critical.effect?.name ?? null } } : {}) }));
+      const critText = hit => (hit.critical ? `, Blessure Critique ${hit.critical.effectRoll} : ${hit.critical.effect.name}. ${hit.critical.effect.eff}` : '');
+      const resolutionId = `messy-demise:${uid()}`;
+      const text = [...dodged.map(row => `${nameOf(row)} esquive`), ...struck.map(hit => `${hit.name} (${hit.location.name}, 2d10 : ${hit.dice}) −${hit.amount} Blessure(s)${critText(hit)}`)].join(' ; ');
+      const applied = await commit('creature-messy-demise', participantId, 'blast', (draft, due) => {
+        const round = readCombatPosition(draft).round ?? null, crits = new Map(struck.filter(hit => hit.critical).map(hit => [hit.id, hit]));
+        const wounded = applyTraitPatches(people(draft), losses.map(hit => ({ type: 'wounds', participantId: hit.id, amount: hit.amount, cause: 'messy-demise' })))
+          .map(row => (crits.has(row.id) ? withBlastCritical(row, crits.get(row.id), { squigId: participantId, resolutionId, round }) : row));
+        const participants = applyTraitPatches(wounded, [...crits.values()].filter(hit => hit.critical.parsed?.death === true).map(hit => ({ type: 'state-death', participantId: hit.id,
+          pending: { id: `state-death:${resolutionId}:${hit.id}`, cause: 'blood', source: 'messy-demise-critical', round, phase: null, reminders: [`Critique ${hit.critical.effectRoll} : ${hit.critical.effect.name}. ${hit.critical.effect.eff}`] } })));
         return withLog(mark({ ...draft, combat: { ...draft.combat, participants } }, participantId, due.key, 'applied'), squig, `${nameOf(squig)} éclate : ${text}`, { kind: 'creature-messy-demise', dodgedIds: dodged.map(row => row.id), hits: losses });
       });
+      if (applied.ok) for (const key of [...blastLocations.keys()]) if (key.startsWith(`${participantId}:`)) blastLocations.delete(key);
+      return applied;
     },
 
     /** Jardin de cadavres du Necrofex Colossus (p. 64) : 3d10 zombies. Le livre ne donne ni leur camp ni leur place : le MJ choisit. */
