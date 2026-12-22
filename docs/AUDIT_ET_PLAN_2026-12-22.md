@@ -35,7 +35,7 @@ Audit du code de l'outil MJ (`08c31870`) et de la carte (`bef26de`). Chaque bug 
 - Un étage retiré puis remis retrouvait son ancien brouillard.
 - Dans la bibliothèque, une réponse lente pouvait remplacer la carte choisie ensuite.
 - Une coupure d'un instant privait la page des packs, ou d'une image de pion, jusqu'au rechargement.
-- Murs et portes d'un étage empilé mal placés en grille hexagonale. Les portes sont corrigées de la même façon, mais sans test dédié.
+- Murs et portes d'un étage empilé mal placés en grille hexagonale. Les portes ont maintenant leur test, vu rouge par deux mutations.
 
 ### Outillage
 
@@ -46,6 +46,27 @@ L'index des symboles parcourait les 58 copies de travail : une recherche passe d
 - Carte : porte complète verte (1 132 tests unitaires, 498 tests navigateur, 4 gestes). Le correctif de l'index, ajouté après, n'a passé que son propre test.
 - Outil MJ : suite unitaire complète verte (8 927 + 829 tests), puis les 23 parcours navigateur d'avant publication et 12 autres parcours de Cthulhu, d'Imperium et de L'Ombre. Un de ces parcours a trouvé une régression introduite par les corrections (genre « PJ » d'un profil de L'Ombre) ; elle est corrigée. Après cette retouche, seuls les tests de L'Ombre, ceux de l'audit et les parcours ont été relancés.
 - Non vérifié : la synchronisation sur deux vrais postes. Les tests simulent le compte distant.
+
+### Contre-vérification du 22/12
+
+Relecture par Mistral Large 4, qui n'avait pas écrit ce code (synchronisation, rencontre « test », fin de combat) ; ses reproductions ont été rejouées puis triées. Deux de ses trois sessions (jeux, carte) se sont arrêtées à leur limite de tours : la fin a été vérifiée à partir de leurs reproductions et par lecture du code. Les lots des trois jeux avaient été écrits en partie par le même modèle.
+
+Cinq défauts confirmés et corrigés, chacun par un test vu rouge avant :
+
+- Cthulhu : enregistrer la fiche d'un investigateur, même sans toucher à la Chance, lui rendait sa Chance de départ. C'était une régression de l'audit.
+- Cthulhu : « Corriger l'état » acceptait un investigateur actif à 0 PV (Manuel du Gardien p. 107-108).
+- Imperium : « Corriger le Destin » pouvait rendre un point brûlé (p. 220).
+- Imperium : dans la noosphère, la personne affichée n'était pas toujours celle qui subissait l'action.
+- Fin de combat : une valeur de départ, ou une autre copie, pouvait écraser un compteur connu de la fiche.
+
+La porte de la carte était rouge à cause d'un type manquant dans le test de l'index ; c'est réparé.
+
+Laissés tels quels :
+
+- Synchronisation : une racine distante contenant des données à la révision 0 peut être écrasée sans conflit. Cela suppose une ancienne partie v2 restée à la révision 0, au moment de sa migration.
+- L'index des symboles peut voir un import écrit dans un commentaire ou une chaîne, et manquer un import sans nom en milieu de ligne.
+
+Suites complètes après ces corrections : outil 8 927 + 836 tests verts, plus 9 parcours navigateur de Cthulhu et d'Imperium ; carte, porte complète verte (1 133 tests unitaires et 2 sautés, 499 tests navigateur, 4 gestes).
 
 ## 3. Plan pour vider le backlog
 
@@ -90,13 +111,13 @@ L'ordre va du plus utile à la table au moins urgent.
 
 - **Compte Team, Opus 5.6** : les cinq audits et cinq corrections de la carte. Sa limite de dépense a coupé la suite vers 0 h 05.
 - **Mistral Large 4** : 15 constats de l'outil (interfaces des jeux, séquelles, Puissance totale), en deux lots.
-- **Moi** : tests d'acceptation, relecture et retouche des lots Mistral, synchronisation et fin de combat, corrections à la main de Cthulhu et d'Imperium, fin de la carte, index, ce plan. Mes propres corrections n'ont pas eu de relecture indépendante.
+- **Moi** : tests d'acceptation, relecture et retouche des lots Mistral, synchronisation et fin de combat, corrections à la main de Cthulhu et d'Imperium, fin de la carte, index, ce plan. Relues ensuite par Mistral Large 4 (partie 2).
 
 Rapports détaillés, non versionnés : `tmp/audit-2112/` (O1, O2, O3 et `carte/`).
 
 ## 7. Reprise par un nouveau fil
 
-- Outil : branche locale `claude/project-thread-ucds9x`, partie de `08c31870`. Carte : branche locale du même nom, 8 commits depuis `bef26de`. Aucune des deux n'est poussée.
+- Outil : branche locale `claude/project-thread-ucds9x`, partie de `08c31870`. Carte : branche locale du même nom, 9 commits depuis `bef26de`. Aucune des deux n'est poussée.
 - À faire sur le feu vert de David : fusionner et pousser la carte (`PW_PORT=4180 pnpm run verify`), puis l'outil (version par `node tools/bump-version.mjs`, notes à la main, suite complète), et annoncer le déploiement.
 - Ensuite, les lots de la partie 3 selon ses réponses de la partie 4.
 - Le compte Team redevient utilisable à 4 h 30 le 22/12. Mistral Large 4 est autorisé jusqu'au 23/12.
