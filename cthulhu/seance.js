@@ -49,8 +49,10 @@ export function remplacerProfil(reserve, id, donnees) {
   if (rang < 0) throw new RangeError(`Profil introuvable : ${id}.`);
   const ancien = reserve.profils[rang];
   // Une Chance corrigée dans la fiche vaut aussi pour la suite de la partie.
-  const chanceCorrigee = ancien.suivi && donnees.chance != null && donnees.chance !== ancien.chance;
-  const suivi = chanceCorrigee ? { ...ancien.suivi, chance: donnees.chance } : ancien.suivi;
+  // Le formulaire la rend en texte (« 40 ») : comparer des nombres, et lire une case vidée comme « pas de correction ».
+  const saisie = String(donnees.chance ?? '').trim();
+  const chanceCorrigee = ancien.suivi && saisie !== '' && Number.isFinite(Number(saisie)) && Number(saisie) !== Number(ancien.chance);
+  const suivi = chanceCorrigee ? { ...ancien.suivi, chance: Number(saisie) } : ancien.suivi;
   const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi });
   const profils = avec.profils.slice(0, -1);
   profils.splice(rang, 0, avec.profils.at(-1));
@@ -81,6 +83,8 @@ export function corrigerSuivi(reserve, id, changements) {
   }
   if ('blessureGrave' in changements) suivi.blessureGrave = changements.blessureGrave === true;
   if ('folie' in changements) suivi.folie = changements.folie || null;
+  // À 0 PV on est inconscient ou mourant (voir `appliquerBlessure`, regles.js) : un « actif » à 0 PV jouerait son tour.
+  if (suivi.etat === 'actif' && suivi.pv === 0) throw new RangeError('À 0 PV, un investigateur ne peut pas être actif : rendez-lui d’abord des PV.');
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
 }
 

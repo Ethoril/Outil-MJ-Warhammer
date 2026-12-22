@@ -19,3 +19,12 @@ test('le MJ peut rendre son Destin à un PJ entre deux séances', () => {
   const p = R.composerRencontre(reserve, ['vera'], { zones: [{ id: 'z', nom: 'Z', traits: [] }] }).participants[0];
   assert.equal(p.destin, 4, `Destin ${p.destin}/${p.destinMax}, brûlé ${p.destinBrule}`);
 });
+
+// Contre-vérification du 22/12 : un point brûlé réduit le maximum pour toujours (Imperium Maledictum p. 220).
+test('la correction ne rend pas un point de Destin brûlé', () => {
+  let reserve = ajouterProfil(reserveDeDepart(), { ...fiche, id: 'vera' });
+  const s = R.composerRencontre(reserve, ['vera'], { zones: [{ id: 'z', nom: 'Z', traits: [] }] });
+  reserve = R.reporterSurReserve(reserve, { ...s, participants: s.participants.map(p => ({ ...p, destin: 0, destinBrule: 1 })) });
+  assert.throws(() => corrigerDestin(reserve, 'vera', 3), /de 0 à 2/);
+  assert.equal(corrigerDestin(reserve, 'vera', 2).profils.find(p => p.id === 'vera').suivi.destin, 2);
+});

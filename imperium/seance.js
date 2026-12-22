@@ -111,11 +111,14 @@ const entierBorne = (libelle, valeur, max) => {
   return n;
 };
 
+/** Destin qu'un PJ peut encore avoir : chaque point brûlé réduit le maximum pour toujours (p. 220). */
+export const destinDisponible = profil => Math.max(0, (profil.destinMax ?? 3) - (profil.suivi?.destinBrule ?? 0));
+
 /** Correction à la main, par le MJ, du Destin qui reste à un PJ entre deux rencontres : aucune règle de retour n'est appliquée. */
 export function corrigerDestin(reserve, id, destin) {
   const profil = reserve.profils.find(p => p.id === id);
   if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
-  const suivi = { ...profil.suivi, destin: entierBorne('Destin', destin, profil.destinMax ?? 3) };
+  const suivi = { ...profil.suivi, destin: entierBorne('Destin', destin, destinDisponible(profil)) };
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
 }
 

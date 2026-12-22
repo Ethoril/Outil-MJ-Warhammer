@@ -51,3 +51,17 @@ test('Compteurs : un PNJ sans fiche garde les siens, ses semblables et son profi
   const suite = partie(2);
   assert.equal(settleCharacterCounters(partie(0), suite), suite);
 });
+
+// Contre-vérification du 22/12.
+test('Compteurs : un zéro par défaut n’efface pas une valeur connue, et une copie changée par la même commande garde la sienne', async () => {
+  const { settleCharacterCounters } = await import(R + 'js/core/v5-resources.js');
+  const partie = (reserve, participant) => ({ persistentCharacters: [],
+    reserve: [{ id: 'r', fate: 3, extensions: { ficheId: 'c', v5: reserve } }],
+    combat: { participants: [{ id: 'p', profileId: 'r', fate: 3, extensions: { ficheId: 'c', v5: participant } }] } });
+  const apres = (avant, suite) => settleCharacterCounters(avant, suite).reserve[0].extensions.v5;
+  assert.equal(apres(partie({ corruptionPoints: 3 }, {}), partie({ corruptionPoints: 3 }, { corruptionPoints: 0 })).corruptionPoints, 3, 'défaut posé sur le participant');
+  assert.equal(apres(partie({ fate: 2 }, {}), partie({ fate: 2 }, { fate: 3 })).fate, 2, 'Destin de départ recopié');
+  assert.equal(apres(partie({ corruptionPoints: 3 }, { corruptionPoints: 2 }), partie({ corruptionPoints: 9 }, { corruptionPoints: 4 })).corruptionPoints, 9, 'fiche corrigée par la même commande');
+  assert.equal(apres(partie({}, {}), partie({}, { corruptionPoints: 0 })).corruptionPoints, 0, 'témoin : un zéro déclaré remplit une fiche vide');
+  assert.equal(apres(partie({ corruptionPoints: 3 }, {}), partie({ corruptionPoints: 3 }, { corruptionPoints: 5 })).corruptionPoints, 5, 'témoin : un gain passe');
+});

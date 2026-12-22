@@ -19,7 +19,7 @@ import { brancherSortieJeu } from '../js/ui/sortie-sure.js';
 import { initThemeManager } from '../js/ui/theme.js';
 import { MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from '../js/core/map-link-protocol.js';
 import { renderMapLinkIndicator, renderMapLinkPending } from '../js/ui/map-link-indicator.js';
-import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
   ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil
@@ -493,7 +493,7 @@ function lancerInterface() {
   function correctionDuDestin(p) {
     if (!p.suivi || seance.etat.rencontre?.participants.some(x => x.profilId === p.id)) return '';
     return `<details class="corriger-suivi"><summary>Corriger le Destin de ${esc(p.nom)}</summary>
-      <label>Destin restant <input type="number" min="0" max="${p.destinMax ?? 3}" data-suivi="destin" value="${p.suivi.destin ?? 0}"></label>
+      <label>Destin restant <input type="number" min="0" max="${destinDisponible(p)}" data-suivi="destin" value="${p.suivi.destin ?? 0}"></label>
       <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>`;
   }
 

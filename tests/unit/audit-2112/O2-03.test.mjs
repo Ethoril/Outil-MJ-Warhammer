@@ -12,6 +12,12 @@ for (const [select, zone] of [['#corr-cible-expo', '#des-exposition'], ['#seuil-
     assert.equal(page.$(select).value, page.$(zone).dataset.id, `affiché : ${texteDe(page.$(select))}`);
   });
 }
+// Contre-vérification du 22/12 : la noosphère avait gardé le même défaut.
+for (const [select, zone, cle] of [['#noos-id', '#des-connexion-noosphere', 'id'], ['#duel-a', '#des-duel-noosphere', 'ida'], ['#duel-b', '#des-duel-noosphere', 'idb']]) {
+  test(`${select} : la personne affichée est celle de la zone de dés`, () => {
+    assert.equal(page.$(select).value, page.$(zone).dataset[cle], `affiché : ${texteDe(page.$(select))}`);
+  });
+}
 test('« Exposer à la Corruption » touche la cible affichée', () => {
   const affiche = page.$('#corr-cible-expo').value;
   for (const el of page.doc.querySelectorAll('#des-exposition input[data-champ-des]')) { el.value = '96'; el.dispatchEvent({ type: 'input', bubbles: true }); }

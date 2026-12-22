@@ -323,7 +323,7 @@ function blocNoosphere(etat, ui, acteur) {
   const tether = p ? aDataTetherNoospherique(p) : null; // lu par le moteur (corruption.js)
   const connectes = (etat?.participants ?? []).filter(x => enJeu(x) && x.connecteNoosphere === true);
   let html = '<fieldset class="action-noosphere"><legend>Noosphère (PL p. 131 ; attache de données PL p. 97)</legend>' +
-    '<label>Personnage <select id="noos-id">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Personnage <select id="noos-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     (tether
       ? '<p class="avis">Data-tether noosphérique présent (PL p. 97) : connexion possible (PL p. 131).</p>'
       : '<p class="avis">Aucune <span title="data-tether">attache de données</span> noosphérique (PL p. 97) : la connexion est impossible (PL p. 131).</p>') +
@@ -337,8 +337,8 @@ function blocNoosphere(etat, ui, acteur) {
   const a = ui.duelA ?? ids[0]?.id ?? cible;
   const b = ui.duelB ?? ids[1]?.id ?? ids[0]?.id ?? '';
   html += '<fieldset class="duel-noosphere"><legend>Duel noosphérique (test opposé, PL p. 131)</legend>' +
-    '<label>Côté A <select id="duel-a">' + optionsParticipants(etat) + '</select></label>' +
-    '<label>Côté B <select id="duel-b">' + optionsParticipants(etat) + '</select></label>' +
+    '<label>Côté A <select id="duel-a">' + optionsParticipants(etat, null, a) + '</select></label>' +
+    '<label>Côté B <select id="duel-b">' + optionsParticipants(etat, null, b) + '</select></label>' +
     '<label>Avantages A <input type="number" min="0" max="5" id="duel-avantagesa" value="0"></label>' +
     '<label>Désavantages A <input type="number" min="0" max="5" id="duel-desavantagesa" value="0"></label>' +
     '<label>Avantages B <input type="number" min="0" max="5" id="duel-avantagesb" value="0"></label>' +

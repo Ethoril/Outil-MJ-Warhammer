@@ -1,5 +1,5 @@
 // O2-10 (Cthulhu) : un investigateur inconscient le reste à toutes les rencontres suivantes ; sa Chance ne se corrige plus.
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 const B = new URL('../../../cthulhu/', import.meta.url).href;
 const R = await import(B + 'rencontre.js');
@@ -35,3 +35,26 @@ test('correction du suivi : valeur illisible ou hors bornes refusée, reste du s
   const suivi = trouverProfil(corrigerSuivi(reserve, 'harvey', { pv: '4' }), 'harvey').suivi;
   assert.deepEqual([suivi.pv, suivi.etat, suivi.folie], [4, 'inconscient', 'temporaire']);
 });
+
+// Contre-vérification du 22/12.
+test('à 0 PV, l’état « actif » est refusé (Manuel du Gardien p. 107-108)', () => {
+  const reserve = depart({ pv: 0, etat: 'inconscient' });
+  assert.throws(() => corrigerSuivi(reserve, 'harvey', { pv: '0', etat: 'actif' }), /0 PV/);
+  assert.equal(trouverProfil(corrigerSuivi(reserve, 'harvey', { pv: '1', etat: 'actif' }), 'harvey').suivi.etat, 'actif');
+});
+test('fiche enregistrée sans toucher à la Chance : celle qui reste en jeu ne remonte pas', async () => {
+  const { ouvrir } = await import('./page-jeu.helper.mjs');
+  const page = await ouvrir('cthulhu');
+  page.seance.agir('prep', etat => ({ ...etat, reserve: depart({ chance: 25 }), rencontre: null }), null);
+  page.clic('[data-onglet="jouer"]');
+  page.clic('[data-onglet="preparer"]');
+  const enregistrer = (champ, valeur) => {
+    page.clic('[data-profil="harvey"] [data-action="modifier-profil"]');
+    page.saisir(`#form-profil [name="${champ}"]`, valeur);
+    page.envoyer('#form-profil');
+    return trouverProfil(page.seance.etat.reserve, 'harvey').suivi.chance;
+  };
+  assert.equal(enregistrer('nom', 'Harvey W.'), 25);
+  assert.equal(enregistrer('chance', '55'), 55, 'témoin : une Chance corrigée passe');
+});
+after(() => setTimeout(() => process.exit(), 50));
