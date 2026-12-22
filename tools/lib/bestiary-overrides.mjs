@@ -199,6 +199,8 @@ export const V3_PATCHES = Object.freeze({
   // Gabarits (pp. 353-354) : Lieutenant remplace Leader ; Commander et Spellcaster Lord relevés (Int +30, FM reste +20).
   'E0-P-115': { set: { name: 'Lieutenant', nameFr: 'Lieutenant', 'modifiers.CC': 20, 'modifiers.CT': 20, 'modifiers.F': 20, 'modifiers.E': 20, 'modifiers.I': 20, 'modifiers.Ag': 20, 'modifiers.FM': 20, 'modifiers.Soc': 10 } },
   'E0-P-116': { set: { 'modifiers.CC': 30, 'modifiers.CT': 30, 'modifiers.E': 20, 'modifiers.I': 30, 'modifiers.Ag': 20, 'modifiers.FM': 30 } },
+  // Spellcaster (p. 354) : « Aethyric Attunement or Instinctive Diction » ouvre la liste des Talents.
+  'E0-P-117': { set: { talents: [{ name: 'Aethyric Attunement or Instinctive Diction' }, { name: 'Arcane Magic (Any) or Chaos Magic (Any)' }, { name: 'Petty Magic' }, { name: 'Second Sight' }] } },
   'E0-P-118': { set: { 'modifiers.Int': 30 } },
   // Ungrakk (p. 355), Dextérité 35 imprimée.
   'E0-P-120': { set: {

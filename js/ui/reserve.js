@@ -13,6 +13,7 @@ import { createOptionalTraitsPanel, reserveMountCandidates, mountTemplateFromPro
 import { exportProfilesJson } from '../core/json-profile-export.js';
 import { buildReserveProfileFromBestiary } from '../core/bestiary-profiles.js';
 import { sharedBestiaryLoader } from '../core/bestiary-loader.js';
+import { templatedRecord } from '../core/bestiary-templates.js';
 import { declaredMountOf, isMountCandidate, mountBookIds } from '../core/mounts.js';
 import { syncTokenColorSelect } from './token-color-options.js';
 import { normalizeLibraryImage, tokenImageOf, shownTokenImageOf } from '../core/token-image.js';
@@ -249,7 +250,7 @@ export function initReserveUI(Store, { onSaved = () => {} } = {}) {
     const printed = profile?.extensions?.v5?.bestiary;
     if (!printed?.id || !printed?.book) return null;
     const rows = await bestiaryLoader.book(printed.book);
-    return rows.find(row => row.id === printed.id) || null;
+    return await templatedRecord(rows.find(row => row.id === printed.id) || null, printed, book => bestiaryLoader.book(book));
   };
   function ensureOptionalPanel() {
     const f = DOM.reserve.form;

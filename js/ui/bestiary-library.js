@@ -1,7 +1,7 @@
 /**
  * Bibliothèque de profils de bestiaire : navigation par dossiers (classement de js/data/bestiary-folders.js, fil d'Ariane,
  * « À classer » pour un profil non classé), filtres (livre, genre, nom, mot-clé avec descendants) bornés au dossier ouvert,
- * fiche en lecture seule, ajout au combat (un ou plusieurs exemplaires) et copie dans la Réserve. Les données se chargent
+ * fiche en lecture seule, ajout au combat (un ou plusieurs exemplaires), copie dans la Réserve, telle quelle ou passée par un gabarit. Les données se chargent
  * à la demande, livre par livre.
  */
 import { BESTIARY_STAT_KEYS, armourDetailNamesZones, bestiaryDisplayName, bestiarySpellLines, buildParticipantFromBestiary, buildReserveProfileFromBestiary, filterBestiary, unvaluedSkillNames } from '../core/bestiary-profiles.js';
@@ -11,6 +11,7 @@ import { keywordMatches, keywordTree } from '../core/creature-keywords.js';
 import { CAMP_LABELS } from '../core/encounters.js';
 import { Participant, Profile } from '../core/models.js';
 import { BESTIARY_FOLDERS } from '../data/bestiary-folders.js';
+import { openBestiaryTemplateDialog } from './bestiary-template-dialog.js';
 
 const el = (tag, text, className = '') => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
 const MAX_ROWS = 100;
@@ -104,6 +105,16 @@ export function createBestiaryLibrary({ container, store, loader = sharedBestiar
     notify(`${shortName(record)} copié dans la Réserve (groupe Bestiaire).`);
   }
 
+  // Gabarits de tous les livres, quel que soit le filtre : seuls les livres qui en contiennent sont chargés.
+  async function applyTemplate(record) {
+    const templates = (await loader.load(books.filter(book => book.counts?.templates !== 0).map(book => book.book))).filter(item => item.kind === 'template');
+    openBestiaryTemplateDialog({ record, templates, books, group: 'Bestiaire', onCreate: async profile => {
+      const result = await store.addProfile(new Profile(profile));
+      if (result === false || result?.ok === false) throw result?.error || new Error('Copie dans la Réserve impossible.');
+      notify(`${profile.name} créé dans la Réserve (groupe Bestiaire).`);
+    } });
+  }
+
   function row(record, { showFolder = false } = {}) {
     const item = el('div', null, 'item'), left = el('div'), right = el('div', null, 'row');
     left.append(el('strong', bestiaryDisplayName(record)), el('span', ` ${record.book} p. ${record.page} · ${KIND_LABELS[record.kind] || record.kind}`, 'muted'));
@@ -131,13 +142,15 @@ export function createBestiaryLibrary({ container, store, loader = sharedBestiar
       camp.value = 'ennemi';
       const combat = el('button', 'Ajouter au combat'); combat.type = 'button';
       const copy = el('button', 'Copier dans la réserve', 'ghost'); copy.type = 'button';
+      const template = el('button', 'Appliquer un gabarit', 'ghost'); template.type = 'button';
       const guard = action => async () => {
-        combat.disabled = copy.disabled = true;
-        try { await action(); } catch (error) { notify(error?.message || 'Opération impossible.', 'error'); } finally { combat.disabled = copy.disabled = false; }
+        combat.disabled = copy.disabled = template.disabled = true;
+        try { await action(); } catch (error) { notify(error?.message || 'Opération impossible.', 'error'); } finally { combat.disabled = copy.disabled = template.disabled = false; }
       };
       combat.onclick = guard(() => addToCombat(record, Math.min(20, Math.max(1, Math.trunc(Number(count.value)) || 1)), camp.value));
       copy.onclick = guard(() => copyToReserve(record));
-      right.append(count, camp, combat, copy);
+      template.onclick = guard(() => applyTemplate(record));
+      right.append(count, camp, combat, copy, template);
     }
     item.append(left, right, sheetHolder);
     return item;
