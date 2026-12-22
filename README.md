@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.9.2)
+# Outil MJ — Warhammer (v4.10.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.10.0.** Règles du livre de base V5 jusque-là absentes du combat. « Rallier » retire des Brisé aux alliés et « Intimider » fait naître la Peur (p. 169). Monture non dressée à la guerre : Désavantage du cavalier, que le MJ peut retirer (p. 157). Boutons « Bruit violent » et « Magie visible » pour une créature Craintive (p. 361). Fuite ! rappelle le Mouvement supplémentaire après un Désengagement, distance en mètres comprise (p. 120). Quand une créature meurt : scission des Horreurs roses, éclatement du Squig colossal, zombies du Necrofex, retours notés. Bibliothèque : les gabarits (Soldat, Élite, Lanceur de sorts…) s'appliquent à un profil et créent une copie dans la Réserve.
 
 **Depuis la 4.9.2.** Nettoyage, sans changement visible : code et CSS sans utilisateur retirés, documents terminés rangés dans `docs/archives/`.
 

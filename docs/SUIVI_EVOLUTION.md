@@ -10,6 +10,20 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.10.0 — Commandement, Intimidation, montures, effets à la mort et gabarits (préparée le 22/12/2026)
+
+Règles des livres écrites dans le code mais jamais branchées : huit branchées, huit retirées (tri : `docs/TRI_REGLES_NON_BRANCHEES_2026-12-22.md`). Lots faits par le compte Team, corrections par Claude et Mistral, contre-vérifications du code puis des livres.
+
+- **Rallier** (livre de base V5 p. 169) : une Action gratuite, un Test de Commandement, puis les Brisé à retirer se répartissent entre les alliés. Un meneur Brisé ne peut pas rallier.
+- **Intimider** (p. 169) : une Action, un Test opposé au Calme, contre une cible ou un groupe. La cible a Peur. Si elle avait déjà Peur du même personnage, la Peur la plus haute reste.
+- **Monture non dressée à la guerre** (p. 157, 168, 363) : Désavantage à tous les Tests du cavalier, annoncé par une puce qui se retire d'un clic. La fiche rappelle que la monture fuira probablement.
+- **Craintif** (p. 361) : « Bruit violent » et « Magie visible » posent un Brisé. **Fuite !** (p. 120) : après un Désengagement réussi, l'outil rappelle le Mouvement supplémentaire et sa distance.
+- **Peur** : elle n'a plus d'effet sur un personnage devenu immunisé (p. 119, 183, 184). Un meneur qui a Peur n'aide plus ses alliés avec Seigneur de guerre (p. 128). Rappel près du bouton Animosité : la Peur ou la Terreur l'emporte (p. 183).
+- **Effets à la mort**, proposés dans « À décider » : une Horreur rose se scinde en deux Horreurs bleues, et la question revient à chaque nouvelle Blessure Critique (Enemy in Shadows Companion p. 84) ; le Squig colossal éclate et le Necrofex libère 3d10 zombies (Empire in Ruins Companion p. 63-64) ; le retour du Gardien élémentaire (Middenheim p. 115) et d'Inta-Dapesht (Rough Nights & Hard Days p. 65) est noté.
+- **Gabarits du bestiaire** (p. 353-354 et suppléments) : depuis un profil de la Bibliothèque, choix du gabarit et de ses options, aperçu des valeurs changées, copie dans la Réserve ; le profil du livre reste intact. 43 gabarits proposés. Un seul gabarit par copie ; la Mégère troll, qui en demande deux, a déjà son profil complet.
+- **Recommencer le combat** : une créature morte revient vivante, ses effets à la mort oubliés.
+- Limites : les sorts de Magie noire de Temple of Spite (p. 64) ne sont pas au catalogue ; un retour après la mort est une note, sans minuteur.
+
 ## 4.9.2 — Nettoyage (publiée le 22/12/2026)
 
 Lot 2 du plan de l'audit (`docs/AUDIT_ET_PLAN_2026-12-22.md`), sans changement visible ni nouvelle règle.

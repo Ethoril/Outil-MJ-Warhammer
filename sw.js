@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.9.2';
+const CACHE_NAME = 'wfrp-cache-v4.10.0';
 
 const ASSETS_TO_CACHE = [
   './',
