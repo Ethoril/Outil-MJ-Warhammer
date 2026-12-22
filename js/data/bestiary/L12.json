@@ -724,12 +724,35 @@
      "nameFr": "Esquive",
      "value": 10,
      "modifier": true
+    },
+    {
+     "name": "Melee (Basic or Polearm)",
+     "nameFr": "Corps à corps (Basic or Polearm)",
+     "value": 10,
+     "modifier": true
     }
    ],
    "keywords": [
     "soldat"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ],
+   "talents": [
+    {
+     "name": "Combat Reflexes"
+    },
+    {
+     "name": "Resolute"
+    }
+   ],
+   "trappings": [
+    "Hand Weapon",
+    "Leather Armour",
+    "Shield",
+    "Spear"
+   ]
   },
   {
    "id": "E0-P-405",
@@ -783,13 +806,13 @@
     }
    ],
    "trappings": [
-    "Bow",
-    "Short Bow",
-    "or Sling with ammunition for 12 shots",
-    "or Throwing Weapons",
+    "Bow or Short Bow or Sling with ammunition for 12 shots or Throwing Weapons",
     "Hand Weapon"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ]
   },
   {
    "id": "E0-P-406",
@@ -832,6 +855,12 @@
      "nameFr": "Commandement",
      "value": 5,
      "modifier": true
+    },
+    {
+     "name": "Melee (Basic, Polearm, or Two-Handed)",
+     "nameFr": "Corps à corps (Basic, Polearm, or Two-Handed)",
+     "value": 20,
+     "modifier": true
     }
    ],
    "talents": [
@@ -851,7 +880,10 @@
     "Mail Armour",
     "Shield"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ]
   },
   {
    "id": "E0-P-407",
@@ -1089,9 +1121,34 @@
    "trappings": [
     "Choice of appropriate Polearm or Two- Handed Weapon",
     "Hand Weapon",
-    "Mail or Leather and Mail or Plate Armour"
+    "Mail or Leather and Mail or Plate Armour",
+    "Shield"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ],
+   "roles": [
+    {
+     "key": "none",
+     "label": "Sans arc"
+    },
+    {
+     "key": "bow",
+     "label": "Avec arc",
+     "skills": [
+      {
+       "name": "Ranged (Bow)",
+       "nameFr": "Projectiles (Arc)",
+       "value": 10,
+       "modifier": true
+      }
+     ],
+     "trappings": [
+      "Bow and 12 Arrows"
+     ]
+    }
+   ]
   },
   {
    "id": "E0-P-409",
@@ -1193,9 +1250,34 @@
    "trappings": [
     "Choice of appropriate Polearm or Two- Handed Weapon",
     "Hand Weapon",
-    "Mail or Leather and Mail or Plate Armour"
+    "Mail or Leather and Mail or Plate Armour",
+    "Shield"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ],
+   "roles": [
+    {
+     "key": "none",
+     "label": "Sans arc"
+    },
+    {
+     "key": "bow",
+     "label": "Avec arc",
+     "skills": [
+      {
+       "name": "Ranged (Bow)",
+       "nameFr": "Projectiles (Arc)",
+       "value": 15,
+       "modifier": true
+      }
+     ],
+     "trappings": [
+      "Bow and 12 Arrows"
+     ]
+    }
+   ]
   },
   {
    "id": "E0-P-410",
@@ -1291,7 +1373,11 @@
      "Choose up to 3 spells from the Petty Magic list and up to 3 from a suitable magical lore."
     ]
    },
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ],
+   "removesArmour": true
   },
   {
    "id": "E0-P-411",
@@ -1422,7 +1508,11 @@
      "Choose up to 6 spells from the Petty Magic list and up to 9 from a suitable magical lore."
     ]
    },
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "avec une monture (p. 19), ajouter Chevaucher (au choix) +15 (p. 16)."
+   ],
+   "removesArmour": true
   },
   {
    "id": "E0-P-412",
@@ -4909,7 +4999,11 @@
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403"
+   ]
   },
   {
    "id": "E0-P-443",
@@ -4948,7 +5042,11 @@
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403"
+   ]
   },
   {
    "id": "E0-P-444",
@@ -4976,7 +5074,15 @@
     "chaos",
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403"
+   ],
+   "rules": [
+    "Bénédictions des Dieux sombres : lancer deux fois sur la table de Corruption physique (livre de base p. 184, ou colonne de Khorne d’Enemy in Shadows Companion p. 66) (p. 88).",
+    "Vomissement corrupteur : ceux que touche son Vomissement risquent aussi une exposition à la Corruption (Modérée) (p. 88)."
+   ]
   },
   {
    "id": "E0-P-445",
@@ -5002,12 +5108,29 @@
      "name": "Corruption",
      "param": "Moderate",
      "ref": "E0-T-016"
+    },
+    {
+     "name": "Disease",
+     "param": "The Bloody Flux",
+     "ref": "E0-T-019"
+    },
+    {
+     "name": "Distracting",
+     "ref": "E0-T-020"
     }
    ],
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403"
+   ],
+   "rules": [
+    "Régénération putride : sa Régénération rend 1d10 Blessures divisé par 2, arrondi à l’inférieur (p. 88).",
+    "Vomissement de bile : son Vomissement suit les règles du sort Flot de corruption, Domaine de Nurgle (livre de base p. 257) (p. 88)."
+   ]
   },
   {
    "id": "E0-P-446",
@@ -5045,7 +5168,21 @@
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403",
+    "E0-P-030",
+    "E0-P-963"
+   ],
+   "talents": [
+    {
+     "name": "Strider (Home Terrain)"
+    }
+   ],
+   "rules": [
+    "Ce n’est pas un tertre : tant qu’il n’a ni bougé ni fait d’Action, il possède le Trait Discret (Stealthy) (p. 89)."
+   ]
   },
   {
    "id": "E0-P-447",
@@ -5077,7 +5214,17 @@
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403",
+    "E0-P-030",
+    "E0-P-963"
+   ],
+   "rules": [
+    "Repu : le gabarit cesse s’il dévore en paix une créature de Taille Moyenne ou plus (p. 89).",
+    "Affamé : sans manger dans les 24 heures, il commence à souffrir de la faim (livre de base p. 181) (p. 89)."
+   ]
   },
   {
    "id": "E0-P-448",
@@ -5110,7 +5257,13 @@
    "keywords": [
     "troll"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "admits": [
+    "E0-P-088",
+    "E0-P-403",
+    "E0-P-030",
+    "E0-P-963"
+   ]
   },
   {
    "id": "E0-P-449",
@@ -5155,7 +5308,8 @@
     "troll"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "withheld": "ne s’applique qu’à un Troll passé d’abord par le gabarit Troll des rivières (p. 88), et la bibliothèque n’applique qu’un gabarit par copie ; prendre le profil complet E0-P-031 (L11)."
   },
   {
    "id": "E0-P-450",

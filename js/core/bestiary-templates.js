@@ -25,7 +25,7 @@ const splitSpec = text => { const match = /^(.*?)\s*\((.*)\)\s*$/.exec(String(te
 
 // ── Compétences ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const SKILL_FAMILIES = Object.freeze({ melee: 'Corps à corps', ranged: 'Projectiles', stealth: 'Discrétion', channelling: 'Focalisation', language: 'Langue', lore: 'Savoir' });
-const SPEC_FR = Object.freeze({ basic: 'Base', polearm: "Armes d'hast", bow: 'Arc', sling: 'Fronde', throwing: 'Jet', rural: 'Rurale', underground: 'Souterrains', chemistry: 'Chimie', herbs: 'Herbes', poisons: 'Poison' });
+const SPEC_FR = Object.freeze({ basic: 'Base', polearm: "Armes d'hast", 'two-handed': 'Deux mains', bow: 'Arc', sling: 'Fronde', throwing: 'Jet', rural: 'Rurale', underground: 'Souterrains', chemistry: 'Chimie', herbs: 'Herbes', poisons: 'Poison' });
 const skillLabel = skill => skill.nameFr || skill.name;
 const skillEntry = skill => { const found = resolveSkill(String(skillLabel(skill)).replace(/[’‘]/g, "'")); return found.status === 'resolved' ? found.entry : null; };
 /** Clé de comparaison : identifiant du référentiel, sauf quand il a perdu la spécialité imprimée (« Focalisation (Ghur) » → Focalisation). */
@@ -105,19 +105,47 @@ function trappingOptions(template) {
     const alternative = /^or\s+/i.test(text);
     text.replace(/^or\s+/i, '').split(/\s+or\s+/i).forEach((part, at) => rows.push({ value: part, label: gearLabel(part), checked: !alternative && at === 0 }));
   }
+  for (const part of template.optionalTrappings || []) rows.push({ value: part, label: gearLabel(part), checked: false });
   return rows.filter((row, at) => rows.findIndex(other => other.value === row.value) === at);
 }
-const equipmentOptions = base => [
+const equipmentOptions = (base, template) => [
   ...(base.attacks || []).filter(item => item.optional).map(item => ({ value: `attack:${item.name}`, label: item.nameFr || gearLabel(item.name) })),
-  ...(base.armour?.parts || []).filter(item => item.optional).map(item => ({ value: `armour:${item.name}`, label: `${gearLabel(item.name)}${isNumber(item.ap) ? ` (${item.ap} PA)` : ''}` }))
+  ...(template.removesArmour ? [] : base.armour?.parts || []).filter(item => item.optional).map(item => ({ value: `armour:${item.name}`, label: `${gearLabel(item.name)}${isNumber(item.ap) ? ` (${item.ap} PA)` : ''}` }))
 ];
+
+// ── Variantes, Dons de Khaine, Talents aléatoires ───────────────────────────────────────────────────────────────────────────────
+/** Dons de Khaine (Temple of Spite p. 68), noms imprimés. */
+const GIFTS_OF_KHAINE = Object.freeze(['Cry of War', 'Dance of Doom', 'Dagger of Khaine', 'Eternal Torment', 'Hand of Khaine', 'Hidden Blade', 'Sting in the Tail', 'Touch of Khaine']);
+/** Table des Talents aléatoires (livre de base V5, p. 23). */
+const RANDOM_TALENTS = Object.freeze([['01-02', 'Acute Sense (Sight)'], ['03-05', 'Ambidextrous'], ['06-07', 'Artistic'], ['08-10', 'Attractive'], ['11-12', 'Briber'], ['13-15', 'Cardsharp'], ['16-17', 'Catfall'], ['18-20', 'Coolheaded'],
+  ['21-22', 'Contortionist'], ['23-25', 'Flee!'], ['26-27', 'Gregarious'], ['28-30', 'Iron Jaw'], ['31-32', 'Lightning Reflexes'], ['33-35', 'Linguistics'], ['36-37', 'Marksman'], ['38-40', 'Mimic'], ['41-42', 'Night Vision'],
+  ['43-45', 'Nimble Fingered'], ['46-47', 'Noble Blood'], ['48-50', 'Nose for Trouble'], ['51-52', 'Orientation'], ['53-55', 'Perfect Pitch'], ['56-57', 'Pure Soul'], ['58-60', 'Read/Write'], ['61-62', 'Resistant (Poison)'],
+  ['63-65', 'Rover'], ['66-67', 'Savvy'], ['68-70', 'Sharp'], ['71-72', 'Stone Soup'], ['73-75', 'Strong Back'], ['76-77', 'Strong Legs'], ['78-80', 'Sturdy'], ['81-82', 'Suave'], ['83-85', 'Super Numerate'], ['86-87', 'Supportive'],
+  ['88-90', 'Tinker'], ['91-92', 'Tunnel Fighter'], ['93-95', 'Very Resilient'], ['96-97', 'Very Strong'], ['98-00', 'Warrior Born']]);
+const roleOf = (template, selection) => (template.roles || []).find(role => role.key === (selection.role ? selection.role[0] : template.roles[0].key));
+/** Gabarit avec la variante choisie (« Knights only », « if spearman ») : sa compétence remplace celle du même nom, le reste s'ajoute. */
+function withRole(template, selection) {
+  const role = roleOf(template, selection);
+  if (!role) return template;
+  const own = role.skills || [];
+  return { ...template, gifts: template.gifts || role.gifts,
+    skills: [...(template.skills || []).filter(skill => !own.some(item => item.name === skill.name)), ...own],
+    talents: [...(template.talents || []), ...(role.talents || [])], trappings: [...(template.trappings || []), ...(role.trappings || [])] };
+}
+/** Pourquoi ce gabarit n'est pas proposé pour ce profil (chaîne vide : il l'est). */
+export function templateRefusal(base, template) {
+  if (template.withheld) return template.withheld;
+  return template.admits && !template.admits.includes(base.id) ? `réservé par le livre à d’autres créatures (${template.book} p. ${template.page}).` : '';
+}
 
 /**
  * Choix que le gabarit laisse au MJ : `{ key, kind: 'select'|'checks', label, count?, max?, options: [{ value, label }], initial }`.
  * `selection` : valeurs déjà choisies (`{ [key]: [valeurs] }`) ; la liste des sorts suit le domaine choisi.
  */
-export function templateChoices(base, template, selection = {}) {
-  const out = (template.skills || []).map(skill => skillPlan(skill, base).choice).filter(Boolean);
+export function templateChoices(base, printed, selection = {}) {
+  const template = withRole(printed, selection);
+  const out = (template.roles || []).length ? [{ key: 'role', kind: 'select', label: 'Variante du gabarit', count: 1, options: template.roles.map(role => ({ value: role.key, label: role.label })), initial: [template.roles[0].key] }] : [];
+  out.push(...(template.skills || []).map(skill => skillPlan(skill, base).choice).filter(Boolean));
   for (const talent of template.talents || []) {
     if (ANY_LORE.test(talent.name)) {
       out.push({ key: 'lore', kind: 'select', label: 'Domaine de magie', count: 1, options: loreOptions(talent.name).map(lore => ({ value: lore.id, label: lore.label })), initial: [] });
@@ -126,6 +154,8 @@ export function templateChoices(base, template, selection = {}) {
       out.push({ key: `talent:${talent.name}`, kind: 'select', label: 'Talent', count: 1, options: names.map(name => ({ value: name, label: talentEntry(name).nameFr })), initial: [names[0]] });
     }
   }
+  if (template.gifts) out.push({ key: 'gifts', kind: 'checks', label: 'Dons de Khaine (1 à 3)', min: 1, max: 3, options: GIFTS_OF_KHAINE.map(value => ({ value, label: value })), initial: [] });
+  if (template.randomTalents) out.push({ key: 'randomTalents', kind: 'select', label: 'Talents aléatoires (d100, livre de base p. 23)', count: template.randomTalents, options: RANDOM_TALENTS.map(([range, name]) => ({ value: name, label: `${range} ${talentEntry(name).nameFr}` })), initial: [] });
   const allowance = spellAllowance(template);
   if (allowance) {
     const lore = selection.lore?.[0];
@@ -135,7 +165,7 @@ export function templateChoices(base, template, selection = {}) {
   }
   const trappings = trappingOptions(template);
   if (trappings.length) out.push({ key: 'trappings', kind: 'checks', label: 'Équipement du gabarit (ajouté aux notes)', options: trappings, initial: trappings.filter(item => item.checked).map(item => item.value) });
-  const equipment = equipmentOptions(base);
+  const equipment = equipmentOptions(base, template);
   if (equipment.length) out.push({ key: 'equipment', kind: 'checks', label: 'Équipement facultatif du profil', options: equipment, initial: [] });
   return out;
 }
@@ -151,6 +181,7 @@ function choiceErrors(choices, selection, label) {
     const picked = selection[choice.key];
     if (picked.some(value => !choice.options.some(option => option.value === value))) errors.push(`${label} · ${choice.label} : choix absent de la liste.`);
     if (choice.count && new Set(picked).size !== choice.count) errors.push(`${label} · ${choice.label} : ${choice.count > 1 ? `${choice.count} choix différents attendus` : 'à choisir'}.`);
+    if (choice.min && picked.length < choice.min) errors.push(`${label} · ${choice.label} : à choisir.`);
     if (choice.max && picked.length > choice.max) errors.push(`${label} · ${choice.label} : ${picked.length} choisis.`);
   }
   return errors;
@@ -180,6 +211,10 @@ function applySkills(record, before, rows, template) {
     if (isNumber(from) && isNumber(to) && isNumber(skill.value)) skill.value = Math.max(0, skill.value + to - from);
   }
   const missing = [];
+  if (template.allSkills) {
+    for (const skill of record.skills) if (isNumber(skill.value)) skill.value = Math.max(0, skill.value + template.allSkills);
+    missing.push(`toutes les compétences ${signed(template.allSkills)} ; à compter aussi sur un Test d’une compétence absente du profil (p. ${template.page}).`);
+  }
   for (const row of rows) {
     const held = record.skills.find(item => sameSkill(item, row));
     if (held) { held.value += row.value; continue; }
@@ -220,9 +255,35 @@ const loreTalent = (talent, loreId) => {
   return { name: `${chaos ? 'Chaos Magic' : 'Arcane Magic'} (${lore.spec})`, nameFr: `${chaos ? 'Magie du Chaos' : 'Magie des Arcanes'} (${lore.spec})`, specialization: lore.spec, ...(talent.rank ? { rank: talent.rank } : {}) };
 };
 
+/** Armure imprimée au gabarit : `ap` remplace celle du profil (Troll de pierre, « Armour 3 ») ; `detail` (« Hide 2 ») s'y ajoute en pièce. */
+function applyArmour(record, template, label, reminders) {
+  if (template.removesArmour && record.armour) {
+    const { toughnessBonus } = record.armour;
+    if (toughnessBonus === undefined) delete record.armour; else record.armour = { toughnessBonus };
+    reminders.push(`${label} : armure du profil retirée (p. ${template.page}).`);
+  }
+  if (!template.armour) return;
+  if (isNumber(template.armour.ap)) { record.armour = { ap: template.armour.ap }; return; }
+  const [, name, ap] = /^(.*?)\s+(\d+)$/.exec(template.armour.detail || '') || [];
+  if (ap && !isNumber(record.armour?.ap) && !record.armour?.detail) {
+    record.armour = { ...(record.armour || {}), parts: [...(record.armour?.parts || []), { name, ap: Number(ap) }] };
+    if (record.armour.parts.length > 1) reminders.push(`${label} : armure ${name} ${ap} ajoutée, son cumul avec l’armure portée est à régler (p. ${template.page}).`);
+  } else reminders.push(`${label} : armure ${template.armour.detail} non fusionnée avec celle du profil, à régler (p. ${template.page}).`);
+}
+
+/** Attaques imprimées « SB +N » (Bonus de Force du profil modifié) ; une attaque du même nom est remplacée. */
+function applyStrengthAttacks(record, template) {
+  for (const { name, bonus, trait } of template.strengthAttacks || []) {
+    const attack = { name, damage: Math.floor(record.stats.F / 10) + bonus, ...(trait ? { trait } : {}) };
+    const at = (record.attacks ||= []).findIndex(item => sameName(item, attack));
+    if (at >= 0) record.attacks[at] = attack; else record.attacks.push(attack);
+  }
+}
+
 function applyTalents(record, template, selection) {
   record.talents ||= [];
-  for (const printed of template.talents || []) {
+  const extra = [...(selection.randomTalents || []).map(name => ({ name })), ...(template.gifts ? [{ name: 'Gifts of Khaine', rank: selection.gifts.length }] : [])];
+  for (const printed of [...(template.talents || []), ...extra]) {
     let talent = printed;
     if (ANY_LORE.test(printed.name)) talent = loreTalent(printed, selection.lore[0]);
     else if (/\s+or\s+/i.test(printed.name)) talent = { ...printed, name: selection[`talent:${printed.name}`][0] };
@@ -232,11 +293,14 @@ function applyTalents(record, template, selection) {
   }
 }
 
-function applyOne(record, template, wanted, reminders, errors) {
-  const label = templateLabel(template);
+function applyOne(record, printed, wanted, reminders, errors) {
+  const label = templateLabel(printed);
   const before = cloneValue(record);
-  const selection = completeSelection(before, template, wanted);
-  const invalidChoices = choiceErrors(templateChoices(before, template, selection), selection, label);
+  const refusal = templateRefusal(before, printed);
+  if (refusal) { errors.push(`${label} : ${refusal}`); return wanted; }
+  const selection = completeSelection(before, printed, wanted);
+  const template = withRole(printed, selection);
+  const invalidChoices = choiceErrors(templateChoices(before, printed, selection), selection, label);
   errors.push(...invalidChoices);
   for (const [key, delta] of Object.entries(template.modifiers || {})) {
     if (key === 'W') {
@@ -257,15 +321,21 @@ function applyOne(record, template, wanted, reminders, errors) {
   });
   for (const text of applySkills(record, before, rows, template)) reminders.push(`${label} : ${text}`);
   applyAttacks(record, before, label, reminders);
+  applyStrengthAttacks(record, template);
+  applyArmour(record, template, label, reminders);
   applyTalents(record, template, selection);
   for (const trait of template.traits || []) {
     record.traits ||= [];
     const at = record.traits.findIndex(item => (isSize(trait) ? isSize(item) : sameName(item, trait)));
     if (at >= 0) record.traits[at] = cloneValue(trait); else record.traits.push(cloneValue(trait));
   }
+  for (const trait of template.optionalTraits || []) {
+    const same = item => sameName(item, trait) && fold(item.param) === fold(trait.param);
+    if (![...(record.traits || []), ...(record.optionalTraits ||= [])].some(same)) record.optionalTraits.push(cloneValue(trait));
+  }
   if (template.size) record.size = template.size;
   for (const keyword of template.keywords || []) if (!(record.keywords ||= []).includes(keyword)) record.keywords.push(keyword);
-  if (template.armour) reminders.push(`${label} : armure propre au gabarit non fusionnée avec celle du profil, à lire dans le livre (p. ${template.page}).`);
+  for (const text of [...(template.rules || []), ...(template.hints || [])]) reminders.push(`${label} : ${text}`);
   if (spellAllowance(template) && !selection.petty.length && !selection.spells.length) reminders.push(`${label} : aucun sort choisi, le combat proposera tout le catalogue.`);
   if (template.book !== 'L06') reminders.push(`${label} : gabarit d’un supplément, à comparer avec le livre (${template.book} p. ${template.page}).`);
   record.appliedTemplates.push(template.id);
@@ -302,8 +372,8 @@ export function templateChanges(base, record) {
   push('Blessures', base.wounds, record.wounds);
   (record.attacks || []).forEach((attack, at) => {
     const name = attack.nameFr || gearLabel(attack.name);
-    push(`Attaque ${name}`, base.attacks[at].value, attack.value);
-    push(`Dégâts ${name}`, base.attacks[at].damage, attack.damage);
+    push(`Attaque ${name}`, base.attacks?.[at]?.value, attack.value);
+    push(`Dégâts ${name}`, base.attacks?.[at]?.damage, attack.damage);
   });
   (record.skills || []).forEach((skill, at) => push(skillLabel(skill), base.skills?.[at]?.value, skill.value));
   (record.talents || []).forEach((talent, at) => {
@@ -337,7 +407,9 @@ export function buildTemplatedReserveProfile(base, template, { selection = {}, g
   if (used.equipment?.length) profile.extensions.v5.optionalChoices = choices;
   const spells = [...(used.petty || []), ...(used.spells || [])];
   if (spells.length) profile.spells = spells.map(nom => ({ nom }));
-  if (used.trappings?.length) profile.notes = `Équipement (${templateLabel(template)}) : ${used.trappings.map(gearLabel).join(', ')}.`;
+  const label = templateLabel(template);
+  profile.notes = [profile.notes, used.trappings?.length ? `Équipement (${label}) : ${used.trappings.map(gearLabel).join(', ')}.` : '',
+    used.gifts?.length ? `Dons de Khaine (${template.book} p. 68) : ${used.gifts.join(', ')}.` : '', ...(template.rules || []).map(text => `${label}, ${text}`)].filter(Boolean).join('\n');
   return { profile, changes: templateChanges(base, record), reminders, errors: [] };
 }
 

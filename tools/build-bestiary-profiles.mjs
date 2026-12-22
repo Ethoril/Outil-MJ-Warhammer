@@ -12,6 +12,7 @@ import { extractProfiles, corpusBooks } from './lib/bestiary-extract.mjs';
 import { assignInventoryIds } from './lib/bestiary-ids.mjs';
 import { buildRecord } from './lib/bestiary-record.mjs';
 import { TEMPLATE_IDS, NAME_FIXES, WOUNDS_ABSENT_IDS, ARMOUR_DETAIL, NOTE_SUMMARIES, V3_PATCHES, D15_CORRECTIONS, RULE_NOTES } from './lib/bestiary-overrides.mjs';
+import { applyTemplatePatch } from './lib/bestiary-template-patches.mjs';
 import { MANUAL_BLOCKS, PARTIAL_BOOKS } from './lib/bestiary-manual.mjs';
 import { KEYWORDS_MANUAL } from './lib/bestiary-keywords-manual.mjs';
 import { parsePregenerated } from './lib/bestiary-pregen.mjs';
@@ -157,6 +158,7 @@ for (const book of ids) {
     delete record._dropped;
     applyFrenchName(record);
     applyV3Patch(record);
+    applyTemplatePatch(record);
     // Règles spéciales imprimées sous le profil (L31) : en note, jamais en automatisme.
     if (RULE_NOTES[profile.key]) record.notes = [...(record.notes || []), ...RULE_NOTES[profile.key]];
     records.push(record);
@@ -188,6 +190,7 @@ for (const book of ids) {
     const record = buildRecord(manual, entry, context);
     delete record._dropped;
     applyFrenchName(record);
+    applyTemplatePatch(record);
     records.push(record);
   }
   for (const block of extra) console.error(`BLOC SANS ENTRÉE : ${block.key} ${block.title}`);

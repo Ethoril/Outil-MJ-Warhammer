@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStore } from '../../../js/core/store.js';
 import { Profile } from '../../../js/core/models.js';
-import { applyBestiaryTemplates, buildTemplatedReserveProfile, completeSelection, loreChannelling, templateChoices, templatedRecord } from '../../../js/core/bestiary-templates.js';
+import { applyBestiaryTemplates, buildTemplatedReserveProfile, completeSelection, loreChannelling, templateChoices, templatedRecord, templateRefusal } from '../../../js/core/bestiary-templates.js';
 import { optionalCandidates, readOptionalChoices } from '../../../js/core/optional-traits.js';
 import { exportProfilesJson } from '../../../js/core/json-profile-export.js';
 import { parseProfileJson } from '../../../js/core/json-profile-import.js';
@@ -99,20 +99,161 @@ test('Blessures : seulement où le livre le dit ; Tribes and Tribulations p. 16 
   assert.match(troll.reminders.join(' '), /n’imprime rien sur les Blessures/);
 });
 
-test('les 44 gabarits s’appliquent, chaque choix rempli, sans toucher au profil d’origine', () => {
-  const base = structuredClone(GOR), before = JSON.stringify(base);
+test('43 gabarits sur 44 s’appliquent, chaque choix rempli, sans toucher au profil d’origine ; la Mégère troll n’est pas proposée', () => {
+  const troll = book('L12').find(row => row.id === 'E0-P-403');
   const all = ['L06', 'L09', 'L12', 'L13', 'L19'].flatMap(book).filter(row => row.kind === 'template');
   assert.equal(all.length, 44);
-  for (const row of all) {
+  assert.deepEqual(all.filter(row => templateRefusal(GOR, row) && templateRefusal(troll, row)).map(row => row.id), ['E0-P-449']);
+  assert.deepEqual(all.filter(row => templateRefusal(GOR, row)).map(row => row.id), ['E0-P-442', 'E0-P-443', 'E0-P-444', 'E0-P-445', 'E0-P-446', 'E0-P-447', 'E0-P-448', 'E0-P-449'], 'gabarits de Troll : un Troll seulement');
+  for (const row of all.filter(item => !item.withheld)) {
+    const base = structuredClone(templateRefusal(GOR, row) ? troll : GOR), before = JSON.stringify(base);
     let selection = templateChoices(base, row).some(choice => choice.key === 'lore') ? { lore: ['fire'] } : {};
     selection = completeSelection(base, row, selection);
+    if (selection.gifts) selection.gifts = ['Cry of War'];
     for (const choice of templateChoices(base, row, selection)) if (choice.count) selection[choice.key] = [...new Set([...selection[choice.key], ...choice.options.map(option => option.value)])].slice(0, choice.count);
     const result = buildTemplatedReserveProfile(base, row, { selection });
     assert.deepEqual(result.errors, [], row.id);
     assert.ok(result.changes.length, row.id);
     assert.ok(!result.profile.skills.some(skill => /\bany\b|\bor\b/i.test(skill.name)), row.id);
+    assert.equal(JSON.stringify(base), before);
   }
-  assert.equal(JSON.stringify(base), before);
+});
+
+// ── Suppléments relus contre leur livre ─────────────────────────────────────────────────────────────────────────────────────────
+const SUPPLEMENTS = Object.fromEntries(['L09', 'L12', 'L13', 'L19'].flatMap(book).map(row => [row.id, row]));
+const ELF = SUPPLEMENTS['E0-P-311'], TROLL = SUPPLEMENTS['E0-P-403'];
+const copy = (base, id, selection = {}) => buildTemplatedReserveProfile(base, SUPPLEMENTS[id], { selection });
+const added = (base, id, selection) => {
+  const result = applyBestiaryTemplates(base, SUPPLEMENTS[id], { selections: { [id]: selection || {} } });
+  assert.deepEqual(result.errors, [], id);
+  const { record } = result;
+  // Bonus reçu, hors changement de la caractéristique : relevé sur un profil sans compétence, où valeur = caractéristique + bonus.
+  return { ...result, record, talents: record.talents.map(row => row.name + (row.rank > 1 ? ` ${row.rank}` : '')) };
+};
+const bare = base => ({ ...structuredClone(base), skills: [], talents: [] });
+const bonus = (result, nameFr, carac) => { const value = result.record.skills.find(row => row.nameFr === nameFr)?.value; return value === undefined ? null : value - result.record.stats[carac]; };
+const gear = result => result.profile.notes.split('\n')[0];
+
+test('Temple of Spite p. 53, Guerrier : la compétence d’arme et l’équipement suivent le rôle ; Rechargement rapide ou Porte-bouclier, Lire/Écrire', () => {
+  const skills = role => { const result = added(bare(ELF), 'E0-P-326', { role: [role] }); return [bonus(result, 'Corps à corps (Base)', 'CC'), bonus(result, 'Corps à corps (Armes d’hast)', 'CC'), bonus(result, 'Projectiles (Arbalète)', 'CT')]; };
+  assert.deepEqual([skills('swordsman'), skills('spearman'), skills('crossbowman')], [[10, null, null], [null, 10, null], [null, null, 10]]);
+  assert.deepEqual(added(bare(ELF), 'E0-P-326').talents, ['Rapid Reload', 'Read/Write']);
+  assert.match(gear(copy(ELF, 'E0-P-326', { role: ['spearman'] })), /Bouclier, Lance/);
+  assert.match(copy(ELF, 'E0-P-326', { role: ['pirate'] }).errors.join(' '), /Variante du gabarit : choix absent/);
+});
+
+test('Temple of Spite p. 53, Élite : Perception +10 pour tous ; soins, emprise, monte et leurs Talents aux seuls Chevaliers', () => {
+  const foot = added(bare(ELF), 'E0-P-327'), knight = added(bare(ELF), 'E0-P-327', { role: ['knight'] });
+  assert.equal(bonus(foot, 'Perception', 'I'), 10);
+  assert.deepEqual(['Soin aux animaux (Cold One)', 'Emprise sur les animaux', 'Chevaucher (Cold One)'].map(name => bonus(foot, name, 'FM')), [null, null, null]);
+  assert.deepEqual([bonus(knight, 'Soin aux animaux (Cold One)', 'Int'), bonus(knight, 'Emprise sur les animaux', 'FM'), bonus(knight, 'Chevaucher (Cold One)', 'Ag')], [10, 10, 20]);
+  assert.ok(!foot.talents.includes('Trick Rider'));
+  assert.deepEqual(knight.talents.slice(-2), ['Animal Affinity', 'Trick Rider']);
+  assert.match(gear(copy(ELF, 'E0-P-327', { role: ['knight'] })), /Mount \(Cold One\), Pot of vrasha ointment/);
+});
+
+test('Temple of Spite p. 53-55 : Officier, armes facultatives des corsaires, Athlétisme de la Furie', () => {
+  assert.ok(added(bare(ELF), 'E0-P-328', { 'talent:Rapid Reload or Shieldsman': ['Shieldsman'] }).talents.includes('Shieldsman'));
+  for (const id of ['E0-P-329', 'E0-P-330']) {
+    const box = templateChoices(ELF, SUPPLEMENTS[id]).find(row => row.key === 'trappings');
+    assert.ok(box.options.some(row => row.value === 'Repeater Handbow and 21 Bolts') && !box.initial.includes('Repeater Handbow and 21 Bolts'), id);
+  }
+  assert.equal(bonus(added(bare(ELF), 'E0-P-336'), 'Athlétisme', 'Ag'), 15);
+});
+
+test('Temple of Spite p. 54, Éclaireur : Ombre ou Cavalier noir', () => {
+  const shade = added(bare(ELF), 'E0-P-331'), rider = added(bare(ELF), 'E0-P-331', { role: ['rider'] });
+  assert.deepEqual([shade, rider].map(row => bonus(row, 'Pistage', 'I')), [15, 15]);
+  assert.deepEqual([shade, rider].map(row => bonus(row, 'Discrétion (Rurale)', 'Ag')), [20, 10]);
+  assert.deepEqual([shade, rider].map(row => bonus(row, 'Signes secrets (Autarii)', 'Int')), [15, null]);
+  assert.deepEqual([shade, rider].map(row => bonus(row, 'Piégeage', 'Dex')), [20, null]);
+  assert.deepEqual([shade, rider].map(row => bonus(row, 'Chevaucher (Cheval)', 'Ag')), [null, 20]);
+  assert.deepEqual([shade.talents.slice(4), rider.talents.slice(4)], [['Rapid Reload', 'Striding Gait (Any)'], ['Trick Rider']]);
+  assert.match(gear(copy(ELF, 'E0-P-331', { role: ['rider'] })), /Armure légère, Épée, Travel Clothes, Dark Steed, Lance/);
+});
+
+test('Temple of Spite p. 54, 56 et 68 : un à trois Dons de Khaine, pour la Harpie et l’Assassin élevé par les Khainites', () => {
+  const throwing = { 'skill:Ranged (Any One)': ['Projectiles (Jet)'] };
+  assert.ok(!added(ELF, 'E0-P-333', throwing).talents.some(name => /Khaine/.test(name)));
+  assert.ok(added(ELF, 'E0-P-333', { ...throwing, role: ['khainite'], gifts: ['Hidden Blade', 'Cry of War'] }).talents.includes('Gifts of Khaine 2'));
+  assert.match(copy(ELF, 'E0-P-337').errors.join(' '), /Dons de Khaine \(1 à 3\) : à choisir/);
+  assert.match(copy(ELF, 'E0-P-337', { gifts: ['Cry of War', 'Dance of Doom', 'Hidden Blade', 'Hand of Khaine'] }).errors.join(' '), /4 choisis/);
+  const hag = copy(ELF, 'E0-P-337', { gifts: ['Touch of Khaine'] });
+  assert.match(hag.profile.notes, /Dons de Khaine \(L09 p\. 68\) : Touch of Khaine\./);
+});
+
+test('Temple of Spite p. 55, Sorcières : les sorts de Magie noire manquent au catalogue, le rappel le dit', () => {
+  for (const id of ['E0-P-334', 'E0-P-335']) assert.match(copy(ELF, id, { lore: ['witchcraft'] }).reminders.join(' '), /Magie noire \(p\. 64\)/);
+});
+
+test('Tribes and Tribulations p. 16-17 : Soldat, Élite, arc facultatif du Chef et du Seigneur de guerre, bouclier', () => {
+  const soldier = added(bare(GOR), 'E0-P-404');
+  assert.equal(bonus(soldier, 'Corps à corps (Base)', 'CC'), 10);
+  assert.deepEqual(soldier.talents, ['Combat Reflexes', 'Resolute']);
+  assert.equal(gear(copy(GOR, 'E0-P-404')), 'Équipement (Soldat) : Arme simple, Armure de cuir, Bouclier, Lance.');
+  const melee = 'skill:Melee (Basic, Polearm, or Two-Handed)';
+  assert.deepEqual(templateChoices(GOR, SUPPLEMENTS['E0-P-406']).find(row => row.key === melee).options.map(row => row.value), ['Corps à corps (Base)', "Corps à corps (Armes d'hast)", 'Corps à corps (Deux mains)']);
+  assert.equal(bonus(added(bare(GOR), 'E0-P-406', { [melee]: ['Corps à corps (Deux mains)'] }), 'Corps à corps (Deux mains)', 'CC'), 20);
+  for (const [id, value] of [['E0-P-408', 10], ['E0-P-409', 15]]) {
+    assert.equal(bonus(added(bare(UNGOR), id), 'Projectiles (Arc)', 'CT'), null, id);
+    assert.equal(bonus(added(bare(UNGOR), id, { role: ['bow'] }), 'Projectiles (Arc)', 'CT'), value, id);
+    assert.match(gear(copy(UNGOR, id, { role: ['bow'] })), /Bouclier, Bow and 12 Arrows/);
+  }
+  assert.deepEqual(templateChoices(GOR, SUPPLEMENTS['E0-P-405']).find(row => row.key === 'trappings').initial, ['Bow', 'Hand Weapon'], 'une seule arme de tir');
+});
+
+test('Tribes and Tribulations p. 17 : l’armure du profil est retirée à un Chaman', () => {
+  const base = { ...structuredClone(CLANRAT), armour: { ap: 2 } };
+  for (const id of ['E0-P-410', 'E0-P-411']) {
+    const { record, reminders } = added(base, id, { lore: ['beasts'] });
+    assert.equal(record.armour, undefined, id);
+    assert.match(reminders.join(' '), /armure du profil retirée \(p\. 17\)/);
+  }
+  assert.ok(!templateChoices(GOR, SUPPLEMENTS['E0-P-410'], { lore: ['beasts'] }).some(row => (row.options || []).some(option => /^armour:/.test(option.value))));
+});
+
+test('Tribes and Tribulations p. 88-89 : armure, Traits, Talent et règles spéciales des Trolls', () => {
+  assert.deepEqual(added(TROLL, 'E0-P-442').record.armour, { ap: 3 });
+  const chaos = copy(TROLL, 'E0-P-444').profile.notes, bile = copy(TROLL, 'E0-P-445');
+  assert.match(chaos, /lancer deux fois sur la table de Corruption physique[\s\S]*Corruption \(Modérée\)/);
+  const traits = added(TROLL, 'E0-P-445').record.traits.map(row => `${row.name}${row.param ? ` (${row.param})` : ''}`);
+  assert.ok(['Corrosive Blood', 'Corruption (Moderate)', 'Disease (The Bloody Flux)', 'Distracting'].every(name => traits.includes(name)));
+  assert.match(bile.profile.notes, /1d10 Blessures divisé par 2[\s\S]*Flot de corruption/);
+  assert.ok(added(TROLL, 'E0-P-446').talents.includes('Strider (Home Terrain)'));
+  assert.match(copy(TROLL, 'E0-P-446').profile.notes, /ni bougé ni fait d’Action/);
+  assert.match(copy(TROLL, 'E0-P-447').profile.notes, /Repu[\s\S]*24 heures/);
+  assert.match(copy(GOR, 'E0-P-442').errors.join(' '), /réservé par le livre à d’autres créatures/);
+  assert.match(copy(TROLL, 'E0-P-449').errors.join(' '), /Troll des rivières \(p\. 88\)/);
+});
+
+test('Up in Arms p. 115 : Infirme, toutes les compétences −10 ; Diamant brut, trois Talents aléatoires différents', () => {
+  const { record } = added(GOR, 'E0-P-467');
+  for (const [at, skill] of record.skills.entries()) if (/^Corps à corps/.test(skill.nameFr)) assert.equal(skill.value, GOR.skills[at].value - 10 - 10, 'CC −10, puis −10');
+  assert.match(copy(GOR, 'E0-P-471').errors.join(' '), /3 choix différents attendus/);
+  assert.match(copy(GOR, 'E0-P-471', { randomTalents: ['Rover', 'Rover', 'Sharp'] }).errors.join(' '), /3 choix différents attendus/);
+  assert.deepEqual(added(bare(GOR), 'E0-P-471', { randomTalents: ['Rover', 'Sharp', 'Tinker'] }).talents, ['Rover', 'Sharp', 'Tinker']);
+  assert.equal(templateChoices(GOR, SUPPLEMENTS['E0-P-471']).find(row => row.key === 'randomTalents').options.length, 40);
+});
+
+test('Middenheim p. 116, Enfant d’Ulric : Arme BF +4, Morsure BF +3, Peau 2, Options proposées en Traits optionnels', () => {
+  const human = { ...structuredClone(GOR), armour: undefined, traits: [], optionalTraits: [] };
+  const { record } = added(human, 'E0-P-598');
+  const strength = Math.floor(record.stats.F / 10);
+  assert.deepEqual(['Weapon', 'Bite'].map(name => record.attacks.find(row => row.name === name).damage), [strength + 4, strength + 3]);
+  assert.deepEqual(record.armour.parts, [{ name: 'Hide', ap: 2 }]);
+  assert.equal(record.optionalTraits.length, 11);
+  assert.ok(copy(human, 'E0-P-598').changes.some(row => row.field === 'Dégâts Morsure' && row.before === null), 'attaque ajoutée : montrée dans l’aperçu');
+  const { profile } = copy(human, 'E0-P-598');
+  assert.equal(profile.armor.body, 2);
+  assert.match(profile.notes, /deux actions/);
+});
+
+test('équipement du gabarit : les objets cochés vont dans les notes, rien d’autre', () => {
+  const lord = SUPPLEMENTS['E0-P-408'], box = templateChoices(GOR, lord).find(row => row.key === 'trappings');
+  assert.ok(box.options.length > 1);
+  const one = buildTemplatedReserveProfile(GOR, lord, { selection: { trappings: [box.options[0].value] } }).profile;
+  assert.equal(one.notes, `Équipement (${lord.nameFr}) : ${box.options[0].label}.`);
+  assert.equal(buildTemplatedReserveProfile(GOR, lord, { selection: { trappings: [] } }).profile.notes, '');
 });
 
 // ── Vrai Store ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────

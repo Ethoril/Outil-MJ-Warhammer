@@ -1356,15 +1356,74 @@
    "trappings": [
     "Black cloak",
     "Dagger",
-    "Medium Armour",
-    "Repeater Crossbow with 21 Bolts (if crossbowman) or Shield",
-    "Sword or Spear"
+    "Medium Armour"
    ],
    "keywords": [
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "talents": [
+    {
+     "name": "Rapid Reload or Shieldsman"
+    },
+    {
+     "name": "Read/Write"
+    }
+   ],
+   "roles": [
+    {
+     "key": "swordsman",
+     "label": "Épéiste (bleaksword)",
+     "skills": [
+      {
+       "name": "Melee (Basic)",
+       "nameFr": "Corps à corps (Base)",
+       "value": 10,
+       "modifier": true
+      }
+     ],
+     "trappings": [
+      "Shield",
+      "Sword"
+     ]
+    },
+    {
+     "key": "spearman",
+     "label": "Lancier (dreadspear)",
+     "skills": [
+      {
+       "name": "Melee (Polearm)",
+       "nameFr": "Corps à corps (Armes d’hast)",
+       "value": 10,
+       "modifier": true
+      }
+     ],
+     "trappings": [
+      "Shield",
+      "Spear"
+     ]
+    },
+    {
+     "key": "crossbowman",
+     "label": "Arbalétrier (darkshard)",
+     "skills": [
+      {
+       "name": "Ranged (Crossbow)",
+       "nameFr": "Projectiles (Arbalète)",
+       "value": 10,
+       "modifier": true
+      }
+     ],
+     "trappings": [
+      "Repeater Crossbow with 21 Bolts",
+      "Sword or Spear"
+     ]
+    }
+   ]
   },
   {
    "id": "E0-P-327",
@@ -1422,16 +1481,9 @@
      "modifier": true
     },
     {
-     "name": "Charm Animal",
-     "nameFr": "Emprise sur les animaux",
+     "name": "Perception",
+     "nameFr": "Perception",
      "value": 10,
-     "modifier": true
-    },
-    {
-     "name": "Ride (Cold One)",
-     "nameFr": "Chevaucher (Cold One)",
-     "frUnverified": true,
-     "value": 20,
      "modifier": true
     }
    ],
@@ -1459,9 +1511,6 @@
     },
     {
      "name": "Warrior Born"
-    },
-    {
-     "name": "Trick Rider"
     }
    ],
    "trappings": [
@@ -1475,7 +1524,52 @@
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "roles": [
+    {
+     "key": "foot",
+     "label": "À pied (Exécuteur, Garde noire)"
+    },
+    {
+     "key": "knight",
+     "label": "Chevalier sur Sang-froid (Cold One Knight)",
+     "skills": [
+      {
+       "name": "Animal Care (Cold One)",
+       "nameFr": "Soin aux animaux (Cold One)",
+       "value": 10,
+       "modifier": true
+      },
+      {
+       "name": "Charm Animal",
+       "nameFr": "Emprise sur les animaux",
+       "value": 10,
+       "modifier": true
+      },
+      {
+       "name": "Ride (Cold One)",
+       "nameFr": "Chevaucher (Cold One)",
+       "value": 20,
+       "modifier": true
+      }
+     ],
+     "talents": [
+      {
+       "name": "Animal Affinity"
+      },
+      {
+       "name": "Trick Rider"
+      }
+     ],
+     "trappings": [
+      "Mount (Cold One)",
+      "Pot of vrasha ointment"
+     ]
+    }
+   ]
   },
   {
    "id": "E0-P-328",
@@ -1558,6 +1652,9 @@
     },
     {
      "name": "War Leader"
+    },
+    {
+     "name": "Rapid Reload or Shieldsman"
     }
    ],
    "trappings": [
@@ -1571,7 +1668,10 @@
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-329",
@@ -1733,7 +1833,13 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "optionalTrappings": [
+    "Repeater Handbow and 21 Bolts"
+   ]
   },
   {
    "id": "E0-P-330",
@@ -1837,7 +1943,13 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "optionalTrappings": [
+    "Repeater Handbow and 21 Bolts"
+   ]
   },
   {
    "id": "E0-P-331",
@@ -1911,21 +2023,9 @@
      "modifier": true
     },
     {
-     "name": "Charm Animal",
-     "nameFr": "Emprise sur les animaux",
-     "value": 10,
-     "modifier": true
-    },
-    {
-     "name": "Set Trap",
-     "nameFr": "Piégeage",
-     "value": 20,
-     "modifier": true
-    },
-    {
-     "name": "Stealth (Rural)",
-     "nameFr": "Discrétion (Rurale)",
-     "value": 20,
+     "name": "Track",
+     "nameFr": "Pistage",
+     "value": 15,
      "modifier": true
     }
    ],
@@ -1941,21 +2041,90 @@
     },
     {
      "name": "Shadow"
-    },
-    {
-     "name": "Striding Gait (Any)"
     }
    ],
    "trappings": [
     "Dark Cloak",
     "Repeater Crossbow and 21 Bolts",
-    "Light"
+    "Light Armour",
+    "Sword",
+    "Travel Clothes"
    ],
    "inventoryKind": "profile",
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "roles": [
+    {
+     "key": "shade",
+     "label": "Ombre (Shade)",
+     "skills": [
+      {
+       "name": "Secret Signs (Autarii)",
+       "nameFr": "Signes secrets (Autarii)",
+       "value": 15,
+       "modifier": true
+      },
+      {
+       "name": "Set Trap",
+       "nameFr": "Piégeage",
+       "value": 20,
+       "modifier": true
+      },
+      {
+       "name": "Stealth (Rural)",
+       "nameFr": "Discrétion (Rurale)",
+       "value": 20,
+       "modifier": true
+      }
+     ],
+     "talents": [
+      {
+       "name": "Rapid Reload"
+      },
+      {
+       "name": "Striding Gait (Any)"
+      }
+     ]
+    },
+    {
+     "key": "rider",
+     "label": "Cavalier noir (Dark Rider)",
+     "skills": [
+      {
+       "name": "Animal Care",
+       "nameFr": "Soin aux animaux",
+       "value": 10,
+       "modifier": true
+      },
+      {
+       "name": "Charm Animal",
+       "nameFr": "Emprise sur les animaux",
+       "value": 10,
+       "modifier": true
+      },
+      {
+       "name": "Ride (Horse)",
+       "nameFr": "Chevaucher (Cheval)",
+       "value": 20,
+       "modifier": true
+      }
+     ],
+     "talents": [
+      {
+       "name": "Trick Rider"
+      }
+     ],
+     "trappings": [
+      "Dark Steed",
+      "Spear"
+     ]
+    }
+   ]
   },
   {
    "id": "E0-P-332",
@@ -2100,7 +2269,10 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-333",
@@ -2237,9 +2409,6 @@
      "name": "Enclosed Fighter"
     },
     {
-     "name": "Gifts of Khaine (Khainite-raised only)"
-    },
-    {
      "name": "Master of Disguise"
     },
     {
@@ -2256,9 +2425,6 @@
     },
     {
      "name": "Strike to Injure"
-    },
-    {
-     "name": "Gifts of Khaine"
     }
    ],
    "trappings": [
@@ -2272,7 +2438,21 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "roles": [
+    {
+     "key": "other",
+     "label": "Non élevé par les Khainites"
+    },
+    {
+     "key": "khainite",
+     "label": "Élevé par les Khainites",
+     "gifts": true
+    }
+   ]
   },
   {
    "id": "E0-P-334",
@@ -2401,7 +2581,11 @@
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44.",
+    "le livre permet aussi les sorts du Domaine de la Magie noire (p. 64), absents du catalogue : à ajouter à la main."
+   ]
   },
   {
    "id": "E0-P-335",
@@ -2533,7 +2717,11 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44.",
+    "le livre permet aussi les sorts du Domaine de la Magie noire (p. 64), absents du catalogue : à ajouter à la main."
+   ]
   },
   {
    "id": "E0-P-336",
@@ -2552,6 +2740,12 @@
     "FM": 10
    },
    "skills": [
+    {
+     "name": "Athletics",
+     "nameFr": "Athlétisme",
+     "value": 15,
+     "modifier": true
+    },
     {
      "name": "Cool",
      "nameFr": "Calme",
@@ -2622,7 +2816,10 @@
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-337",
@@ -2720,9 +2917,6 @@
      "name": "Furious Assault"
     },
     {
-     "name": "Gifts of Khaine"
-    },
-    {
      "name": "Pharmacist"
     },
     {
@@ -2740,7 +2934,11 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ],
+   "gifts": true
   },
   {
    "id": "E0-P-338",
@@ -2842,7 +3040,10 @@
    "keywords": [
     "elfe-noir"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-339",
@@ -2956,7 +3157,10 @@
     "elfe-noir"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-340",
@@ -3066,7 +3270,10 @@
     "serviteur"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un des profils d’Elfe noir de la p. 44."
+   ]
   },
   {
    "id": "E0-P-341",

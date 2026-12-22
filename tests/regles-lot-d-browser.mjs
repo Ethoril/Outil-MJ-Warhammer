@@ -51,16 +51,16 @@ try {
   const cards = page.locator('#workspace-library .workspace-profile-card');
 
   await boot();
-  // 1. « Annuler » n'écrit rien ; les 44 gabarits sont proposés, livre de base d'abord.
+  // 1. « Annuler » n'écrit rien ; 36 gabarits sont proposés pour un Gor (ni les sept des Trolls, ni la Mégère), livre de base d'abord.
   await openDialog('Gor');
   assert.equal(await button('Créer la copie').isDisabled(), true, 'sans gabarit, rien à créer');
-  assert.equal(await dialog.locator('optgroup option').count(), 44);
+  assert.equal(await dialog.locator('optgroup option').count(), 36);
   assert.equal(await dialog.locator('optgroup').first().getAttribute('label'), 'Livre de base V5');
   await dialog.getByLabel('Gabarit', { exact: true }).selectOption('E0-P-116');
   await button('Annuler').click();
   await dialog.waitFor({ state: 'detached' });
   assert.equal((await state()).reserve.length, 0);
-  console.log('PASS 1 — dialogue ouvert, 44 gabarits, « Annuler » : rien d’écrit');
+  console.log('PASS 1 — dialogue ouvert, 36 gabarits pour un Gor, « Annuler » : rien d’écrit');
 
   // 2. Lanceur de sorts : domaine exigé, Vent proposé, trois sorts au plus, aperçu avant/après.
   await openDialog('Gor');
@@ -121,6 +121,43 @@ try {
   const fight = await until(now => now.people.length === 1, 'copie en rencontre');
   assert.deepEqual([fight.people[0].name, fight.people[0].maxHp, fight.people[0].armor.body], ['Gor (Lanceur de sorts)', 15, 1]);
   console.log('PASS 4 — profil du livre intact, copie relue après rechargement, ajoutée à la rencontre');
+
+  // 5. Suppléments : variante, compétence, équipement du gabarit ; Troll : gabarits réservés et règles en note.
+  await page.locator('#tab-library').click();
+  await openDialog('Gor');
+  await dialog.getByLabel('Gabarit', { exact: true }).selectOption('E0-P-408');
+  await field('role').locator('select').selectOption('bow');
+  assert.equal(await field('role').locator('select').inputValue(), 'bow');
+  const melee = field('skill:Melee (any two)').locator('select');
+  await melee.nth(0).selectOption("Corps à corps (Armes d'hast)");
+  await melee.nth(1).selectOption('Corps à corps (Deux mains)');
+  const gear = field('trappings').locator('label');
+  await gear.filter({ hasText: 'Bow and 12 Arrows' }).locator('input').uncheck();
+  await gear.filter({ hasText: 'Plate Armour' }).or(gear.filter({ hasText: 'Armure de plates' })).locator('input').check();
+  assert.match(await line("Corps à corps \\(Armes d'hast\\)"), /→ 75$/);
+  await shot('regle5-supplement');
+  await button('Créer la copie').click();
+  const chief = (await until(now => now.reserve.length === 3, 'Gor (Chef) créé')).reserve.find(row => /Chef/.test(row.name));
+  assert.match(chief.notes, /Équipement \(Chef\) : .*Bouclier.*/);
+  assert.match(chief.notes, /plates/);
+  assert.doesNotMatch(chief.notes, /Arrows/);
+  await openDialog('Troll');
+  assert.equal(await dialog.locator('optgroup option').count(), 43);
+  await dialog.getByLabel('Gabarit', { exact: true }).selectOption('E0-P-445');
+  await button('Créer la copie').click();
+  const bile = (await until(now => now.reserve.length === 4, 'Troll (Bile) créé')).reserve.find(row => /Troll/.test(row.name) && row.id !== chief.id && !/Chef/.test(row.name));
+  assert.match(bile.notes, /1d10 Blessures divisé par 2/);
+  await openDialog('Gor');
+  await dialog.getByLabel('Gabarit', { exact: true }).selectOption('E0-P-337');
+  await dialog.getByRole('alert').filter({ hasText: 'Dons de Khaine (1 à 3) : à choisir' }).waitFor();
+  await field('gifts').locator('input').first().check();
+  await dialog.getByRole('alert').filter({ hasText: 'Dons de Khaine' }).waitFor({ state: 'detached' });
+  await dialog.getByLabel('Gabarit', { exact: true }).selectOption('E0-P-471');
+  for (const [at, name] of ['Rover', 'Sharp', 'Tinker'].entries()) await field('randomTalents').locator('select').nth(at).selectOption(name);
+  assert.equal(await button('Créer la copie').isDisabled(), false);
+  await shot('regle5-talents-aleatoires');
+  await button('Annuler').click();
+  console.log('PASS 5 — Chef avec arc, compétences et équipement choisis ; Troll de bile et ses règles en note ; Dons de Khaine ; Talents aléatoires');
 
   assert.deepEqual(errors, [], 'aucune erreur console');
   console.log('regles-lot-d-browser: OK');

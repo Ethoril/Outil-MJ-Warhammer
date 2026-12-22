@@ -3157,13 +3157,36 @@
     {
      "name": "Regeneration",
      "ref": "E0-T-044"
+    },
+    {
+     "name": "Size",
+     "param": "Large",
+     "ref": "E0-T-045"
     }
    ],
    "abilities": [
     "E0-T-261"
    ],
    "inventoryKind": "profile",
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit de forme hybride, prévu pour un personnage Humain ; le MJ décide des compétences et Traits humains gardés (p. 116)."
+   ],
+   "strengthAttacks": [
+    {
+     "name": "Weapon",
+     "bonus": 4,
+     "trait": "Weapon"
+    },
+    {
+     "name": "Bite",
+     "bonus": 3,
+     "trait": "Bite"
+    }
+   ],
+   "rules": [
+    "Métamorphose : deux actions pour passer d’une forme à l’autre (p. 116)."
+   ]
   },
   {
    "id": "E0-P-599",

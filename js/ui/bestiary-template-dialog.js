@@ -3,7 +3,7 @@
  * laisse au MJ, aperçu avant/après, erreurs et rappels du calcul. La validation rend un profil prêt pour la Réserve ; le profil d'origine
  * n'est jamais modifié. Calcul : js/core/bestiary-templates.js.
  */
-import { buildTemplatedReserveProfile, completeSelection, loreChannelling, templateChoices } from '../core/bestiary-templates.js';
+import { buildTemplatedReserveProfile, completeSelection, loreChannelling, templateChoices, templateRefusal } from '../core/bestiary-templates.js';
 
 const el = (tag, text, className = '') => { const node = document.createElement(tag); if (text != null) node.textContent = text; if (className) node.className = className; return node; };
 const labelOf = record => String(record.nameFr ?? '').trim() || record.name;
@@ -12,7 +12,9 @@ const labelOf = record => String(record.nameFr ?? '').trim() || record.name;
  * `record` : profil du bestiaire ; `templates` : tous les gabarits chargés ; `books` : index des livres (titres des groupes) ;
  * `onCreate(profile)` : enregistre la copie (une erreur levée s'affiche dans le dialogue, qui reste ouvert).
  */
-export function openBestiaryTemplateDialog({ record, templates, books = [], group = '', onCreate }) {
+export function openBestiaryTemplateDialog({ record, templates: printed, books = [], group = '', onCreate }) {
+  // Un gabarit que son livre réserve à d'autres créatures, ou que l'outil ne rend pas fidèlement, n'est pas proposé.
+  const templates = printed.filter(row => !templateRefusal(record, row));
   const dialog = el('dialog', null, 'bestiary-template-dialog'); dialog.setAttribute('aria-labelledby', 'bestiary-template-title');
   const title = el('h2', `Appliquer un gabarit : ${labelOf(record)}`); title.id = 'bestiary-template-title';
   const select = el('select'); select.setAttribute('aria-label', 'Gabarit'); select.append(new Option('Choisir un gabarit…', ''));
@@ -55,7 +57,13 @@ export function openBestiaryTemplateDialog({ record, templates, books = [], grou
 
   function changed(choice, values) {
     selection[choice.key] = values;
-    if (choice.key === 'lore') {
+    if (choice.key === 'role') {
+      // La variante change compétences, Talents, dons et équipement : les autres choix déjà faits restent.
+      delete selection.trappings;
+      selection = completeSelection(record, template, selection);
+      renderChoices();
+      choicesHolder.querySelector('[data-choice="role"] select')?.focus();
+    } else if (choice.key === 'lore') {
       // Le domaine fixe la liste des sorts et propose le Vent de la Focalisation, qui reste modifiable.
       const wind = loreChannelling(values[0]), channelling = templateChoices(record, template, selection).find(row => /^skill:Channelling/.test(row.key));
       if (channelling) selection[channelling.key] = wind && channelling.options.some(option => option.value === wind) ? [wind] : channelling.initial;

@@ -1259,7 +1259,10 @@
     "Hand Weapon or Spear",
     "Shield"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ]
   },
   {
    "id": "E0-P-467",
@@ -1280,7 +1283,11 @@
     "Ag": -10,
     "Dex": -10
    },
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ],
+   "allSkills": -10
   },
   {
    "id": "E0-P-468",
@@ -1321,7 +1328,10 @@
     "Mail Armour",
     "Hand Weapon"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ]
   },
   {
    "id": "E0-P-469",
@@ -1371,7 +1381,10 @@
     "Set of Lockpicks",
     "Mask"
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ]
   },
   {
    "id": "E0-P-470",
@@ -1413,7 +1426,10 @@
      "modifier": true
     }
    ],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ]
   },
   {
    "id": "E0-P-471",
@@ -1435,7 +1451,11 @@
     "Soc": 5
    },
    "talents": [],
-   "nameFrSource": "proposition"
+   "nameFrSource": "proposition",
+   "hints": [
+    "gabarit prévu pour un mercenaire ou un employé (p. 115)."
+   ],
+   "randomTalents": 3
   }
  ]
 }
