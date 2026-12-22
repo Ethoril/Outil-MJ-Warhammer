@@ -76,7 +76,7 @@ L'ordre va du plus utile à la table au moins urgent.
 |---|---|---|---|
 | 1 | Publier les corrections : la carte, puis l'outil | petite | **fait le 22/12** : carte `83df269`, outil 4.9.1 `cd7dca4e` |
 | 2 | Nettoyage sans risque : code et CSS morts, tests en double, documents périmés, README qui oublie trois jeux | petite | **fait et mis en ligne le 22/12** : outil 4.9.2, carte (demande de fusion n° 1) ; voir partie 5 bis |
-| 3 | Supprimer les copies de code testées à la place du vrai code (liaison carte, puis règles une par une) | moyenne | aucune |
+| 3 | Supprimer les copies de code testées à la place du vrai code (liaison carte, puis règles une par une) | moyenne | **fait en local le 22/12**, à mettre en ligne sur accord de David ; voir partie 5 ter |
 | 4 | Carte : une seule version de la gestion des étages empilés, aujourd'hui écrite deux fois (34 commits ont touché les deux fichiers) | moyenne | après le lot 1 |
 | 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | **décidé et fait** : `CONVENTIONS.md` amendé, avec le lot 2 de la carte |
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
@@ -112,7 +112,24 @@ L'ordre va du plus utile à la table au moins urgent.
 - **Outil** (branche locale `claude/project-thread-ucds9x`) : fonctions et CSS sans utilisateur, un test en double, quatre outils à usage unique et un fichier de règles Firebase de test retirés ; 102 documents terminés rangés dans `docs/archives/` ; README avec les quatre jeux. Suite complète verte (8 926 + 836 tests).
 - **Carte** (demande de fusion https://github.com/Ethoril/rpg-map-display/pull/1) : même travail, 49 documents dans `docs/archive/`.
 - **PC** : 71 copies de travail fusionnées supprimées (55, puis 16 autres sur son accord) ; leurs dossiers `tmp/` sont archivés dans `tmp/archives-copies-22-12/`. Branche distante `claude/project-thread-5yf503` supprimée.
-- **Gardé exprès** : `V5_MAGIC_CASTING_VERSION` (lu par un outil), `data/mots-cles-armes.tsv` (source), `validateElvenArcaneRequirements` et les règles testées en double (lot 3), le code des trois autres jeux testé mais non branché (O3-09), `js/data/shared/` (partagé avec les fiches).
+- **Gardé exprès** : `V5_MAGIC_CASTING_VERSION` (lu par un outil), `data/mots-cles-armes.tsv` (source), le code des trois autres jeux testé mais non branché (O3-09), `js/data/shared/` (partagé avec les fiches).
+
+## 5 ter. Lot 3 : les tests lisent le vrai code (22/12)
+
+Branche locale `claude/lot3-tests-vrai-code`, non poussée.
+
+- **Retiré** : les copies de règles que seuls les tests lisaient. Les principales : liaison carte (montures fusionnées, pions à poser, délai), projectile fiché, Enroulement, Perturbant, Increvable, ancienne fin de Tour, pause et interruption de Focalisation, Pointue et Imprécise, coût d'Élan, Peur, plus l'ancienne table des critiques V4 (`js/data/crits.js`, `js/core/criticals.js`).
+- **Rebranché** : leurs tests jouent maintenant la règle du jeu. Chacune des 23 règles vérifiées a été cassée exprès, et le test est passé au rouge.
+- **Écart trouvé** : l'ancienne fin de Tour comptait un dégât de feu de trop par rapport au jeu (« + niveaux » au lieu de « + niveaux − 1 ») et posait Inconscient d'office à 0 Blessure. C'était la copie qui était fausse ; le jeu suit la V5.
+- **Reste** : le contrat de liaison (§9) cite encore `js/core/criticals.js` ; à corriger dans les deux copies au prochain changement du contrat.
+- **Autre différence, non changée** : si un personnage devient immunisé à la Peur alors qu'il en subit déjà une, la copie retirait cette Peur au Test suivant, même raté. Le jeu attend un Test réussi.
+
+**Règles écrites et testées, mais jamais branchées dans le jeu.** Ce ne sont pas des copies ; rien n'a été retiré :
+
+- créatures : division (`planSplit`), effets à la mort (`planDeathTriggers`, simples rappels aujourd'hui), réaction Ombrageux complète (`previewSkittishReaction`), gabarits de bestiaire (décision 6), `planCreatureAbility` ;
+- psychologie : intimidation en combat, hurlement fantomatique, Animosité neutralisée, Taille face à la Peur, catalogue des sources (`previewPsychologySource`) ;
+- combat : ralliement par Commandement, déplacement de désengagement du talent de Fuite, monture non dressée, ressources de poudre noire ;
+- divers : partage des sens du familier (`senseSharingRange`), classement d'une exposition à la Corruption (choisi par le MJ à l'écran).
 
 ## 6. Qui a fait quoi
 
@@ -126,5 +143,5 @@ Rapports détaillés, non versionnés : `tmp/audit-2112/` (O1, O2, O3 et `carte/
 
 - En ligne : corrections (outil 4.9.1, carte `83df269`), puis nettoyage (outil 4.9.2, carte demande de fusion n° 1).
 - Contrôle avant envoi du PC : David veut les tests rapides pour les branches de la carte ; texte prêt dans `tmp/controle-avant-envoi/`, à installer par lui.
-- Ensuite, lot 3, puis l'ordre de la partie 3 ; le bouton des gabarits (décision 6) s'y ajoute.
+- Lot 3 fait en local (partie 5 ter), à mettre en ligne sur accord. Ensuite, l'ordre de la partie 3 ; le bouton des gabarits (décision 6) s'y ajoute.
 - Constats détaillés, non versionnés : `tmp/audit-2112/O3.md` et `tmp/audit-2112/carte/C2.md`.

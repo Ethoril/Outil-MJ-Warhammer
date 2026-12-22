@@ -1999,8 +1999,6 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   return result;
 }
 
-export const replayResolution = previewResolution;
-
 /**
  * Règle de l'homoncule (`previewFamiliarCondition`) appliquée à l'aperçu : retire de `states` (sur place) ceux que `subject` ne peut pas
  * acquérir de cette source et les note dans `refusals` avec la raison. `magical` : nature magique de l'attaque (sort, arme enchantée,

@@ -124,9 +124,6 @@ export function executeCommand(state, command, handler) {
   return { state: clone(next), command: canonical };
 }
 
-/** Replay uses the recorded result; the command never rolls a new die. */
-export const replayCommand = executeCommand;
-
 /** Apply the recorded inverse through an injected handler. */
 export function inverseCommand(state, command, handler) {
   const canonical = createCommand(command);

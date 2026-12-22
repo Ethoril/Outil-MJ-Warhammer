@@ -1,9 +1,9 @@
 // U8 lot L5b (CA4, qualités et surnombre) : Défensive, Déséquilibrée, Pointue, Imprécise, Bouclier et surnombre, passés en clauses puis
-// par combineEffects, donnent le même total que le calcul actuel (buildCombatTest, applyAttackSl). Adaptateurs purs, non branchés (L5z).
+// par combineEffects, donnent le même total que le calcul actuel (buildCombatTest). Adaptateurs purs, non branchés (L5z).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildCombatTest, v5ShieldDefense } from '../../../js/core/v5-combat-rules.js';
-import { applyAttackSl, defenseQualityClauses, attackSlClauses } from '../../../js/core/roll-qualities.js';
+import { defenseQualityClauses, attackSlClauses } from '../../../js/core/roll-qualities.js';
 import { outnumberTestClauses, outnumberTestRules } from '../../../js/core/outnumbering.js';
 import { combineEffects, clauseEntries } from '../../../js/core/effect-engine.js';
 
@@ -125,10 +125,11 @@ test('L5b Bouclier avec Déséquilibrée : +1 −1 = 0, comme aujourd\'hui (Dés
 });
 
 // ---- Pointue / Imprécise ----
-test('L5b Pointue, Imprécise : même total que applyAttackSl, réussite ou échec', () => {
-  const sets = [[], [{ id: 'pointue' }], [{ id: 'imprecise' }], [{ id: 'pointue' }, { id: 'imprecise' }], [{ id: 'precise' }, { id: 'pointue' }]];
-  for (const qualities of sets) for (const success of [true, false]) {
-    assert.equal(total(attackSlClauses(success, qualities)), applyAttackSl(2, success, qualities).bonus, JSON.stringify([qualities, success]));
+test('L5b Pointue, Imprécise : +1 sur une réussite seulement, −1 toujours, Imprécise l’emporte', () => {
+  const sets = [[[], 0, 0], [[{ id: 'pointue' }], 1, 0], [[{ id: 'imprecise' }], -1, -1], [[{ id: 'pointue' }, { id: 'imprecise' }], -1, -1], [[{ id: 'precise' }, { id: 'pointue' }], 1, 0]];
+  for (const [qualities, onSuccess, onFailure] of sets) {
+    assert.equal(total(attackSlClauses(true, qualities)), onSuccess, JSON.stringify(qualities));
+    assert.equal(total(attackSlClauses(false, qualities)), onFailure, JSON.stringify(qualities));
   }
 });
 

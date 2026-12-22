@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { previewResolution } from '../../../js/core/resolution.js';
 import { computeV5WeaponRangeBands } from '../../../js/core/v5-talent-combat.js';
 import { deriveEngagementContext, withEngagement } from '../../../js/core/engagements.js';
-import { DISTANCE_CHOICES, distanceChoices, distanceToContext, deviationRollNeeded } from '../../../js/ui/combat-distance.js';
+import { DISTANCE_CHOICES, distanceChoices, distanceToContext } from '../../../js/ui/combat-distance.js';
 
 const person = (id, extra = {}) => ({ id, name: id, kind: id === 'a' ? 'PNJ' : 'PJ', camp: id === 'a' ? 'ennemi' : 'pj', zone: 'active', hp: 30, maxHp: 30,
   caracs: { CC: 50, CT: 60, F: 40, E: 30, Ag: 40, I: 40, FM: 40, Soc: 40, Int: 40 }, skills: [], talents: [], equipment: [], traits: [], states: [],
@@ -93,6 +93,7 @@ test('cas 4 · Courte, préremplie par la carte : même contexte et même aperç
   assert.deepEqual(distanceToContext('medium', { context: {}, plateau: { engagedWithShooter: true } }), { shotRange: 'medium', engagedWithShooter: false });
 });
 
+const asksDeviation = preview => preview.unresolved.filter(text => /^Tir engagé : saisir le dé/.test(text));
 test('cas 5 · Cible engagée avec un tiers, tir qui touche malgré le Désavantage : aucun d100 demandé', () => {
   const plateau = { targetEngaged: true, engagedWithShooter: false, engagedTargetIds: ['b', 'c'], shooterEngagedElsewhere: false };
   const choices = distanceChoices({ plateau, context: { shotRange: 'short' }, names: ids => ids.join(', ') });
@@ -104,7 +105,7 @@ test('cas 5 · Cible engagée avec un tiers, tir qui touche malgré le Désavant
   assert.deepEqual(seen(preview), seen(shot({ context: before, roll: 24, choice: 'reverse' })));
   assert.ok(preview.test.advantage.disadvantage.some(row => row.id === 'target-engaged'), 'Désavantage du tir dans la mêlée');
   assert.equal(preview.hit, true);
-  assert.equal(deviationRollNeeded(preview), false, 'pas de d100 de déviation');
+  assert.deepEqual(asksDeviation(preview), [], 'pas de d100 de déviation');
 });
 
 test('cas 6 · Cible engagée avec un tiers, tir dévié par le Désavantage : d100 demandé dans le pied, puis combattant touché', () => {
@@ -113,12 +114,11 @@ test('cas 6 · Cible engagée avec un tiers, tir dévié par le Désavantage : d
   const after = withPlateau(distanceToContext('short', { context: {}, plateau }), plateau);
   const waiting = shot({ context: after, roll: 18, choice: 'reverse' });
   assert.deepEqual(seen(waiting), seen(shot({ context: before, roll: 18, choice: 'reverse' })));
-  assert.equal(deviationRollNeeded(waiting), true, 'le d100 sert : il est demandé');
+  assert.equal(asksDeviation(waiting).length, 1, 'le d100 sert : il est demandé');
   const rolled = shot({ context: { ...after, engagedTargetRoll: 80 }, roll: 18, choice: 'reverse' });
   assert.deepEqual(seen(rolled), seen(shot({ context: { ...before, engagedTargetRoll: 80 }, roll: 18, choice: 'reverse' })));
   assert.equal(rolled.engagedShot.selectedTargetId, 'c', 'le combattant tiré au sort est touché');
-  assert.equal(deviationRollNeeded(rolled), false);
-  assert.equal(deviationRollNeeded(null), false);
+  assert.deepEqual(asksDeviation(rolled), []);
 });
 
 test('le plateau des mêlées alimente la ligne : engagé avec le tireur → Au contact ; engagé avec un tiers → Désavantage annoncé', () => {

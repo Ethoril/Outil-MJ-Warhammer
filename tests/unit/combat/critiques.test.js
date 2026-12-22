@@ -1,70 +1,11 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCriticalEffect } from '../../../js/core/criticals.js';
 import { V5_CRIT_DATA, getV5CriticalEffect, V5_CRITICAL_TABLE_VERSION } from '../../../js/data/v5-crits.js';
-import { CRIT_DATA } from '../../../js/data/crits.js';
 import { applyResolution, describeResolutionDetail, previewHpLoss, previewResolution } from '../../../js/core/resolution.js';
 import { createStore } from '../../../js/core/store.js';
 import { prepareV5TalentCriticalRolls } from '../../../js/core/v5-talent-combat.js';
 
 describe('Critiques', () => {
-const state = (key, name, level) => ({ key, name, level });
-const parse = (table, max) => parseCriticalEffect(CRIT_DATA[table].find(line => line.max === max).eff);
-const ALLOWED = new Set(['hemorragique', 'sonne', 'aveugle', 'assourdi', 'a-terre', 'extenue']);
-const CONDITIONAL = /(?:^|[^\p{L}])(?:test|ou|risque|si)(?![\p{L}])|\d+d\d+/iu;
-
-test('E22 critiques — invariants sur les 80 lignes de la table', () => {
-  let lines = 0;
-  for (const rows of Object.values(CRIT_DATA)) {
-    for (const { eff } of rows) {
-      lines++;
-      const parsed = parseCriticalEffect(eff);
-      const prefix = /^\+(\d+) Blessures?/.exec(eff);
-      assert.equal(parsed.extraWounds, prefix ? Number(prefix[1]) : 0, eff);
-      assert.equal(parsed.death, eff === 'Mort instantanée.', eff);
-      if (parsed.death) assert.deepEqual([parsed.extraWounds, parsed.states, parsed.reminders], [0, [], []]);
-      parsed.states.forEach(item => {
-        assert.ok(ALLOWED.has(item.key), `${item.key} dans « ${eff} »`);
-        assert.ok(item.level >= 1);
-      });
-      // Un segment conditionnel ou aléatoire reste en rappel, sans aucun état.
-      const conditional = eff.replace(/Rés\./g, 'Rés').split(/[,.;]/).map(item => item.trim())
-        .filter(item => item && CONDITIONAL.test(item.replace(/\s*\([^)]*\)$/, '')));
-      conditional.forEach(segment => assert.ok(parsed.reminders.includes(segment), `« ${segment} » en rappel`));
-    }
-  }
-  assert.equal(lines, 80);
-});
-
-test('E22 critiques — exemples exacts', () => {
-  assert.deepEqual(parse('HEAD', 35), { extraWounds: 2, states: [state('sonne', 'Sonné', 1)], reminders: [], death: false });
-  assert.deepEqual(parse('ARM', 70), {
-    extraWounds: 4, states: [state('hemorragique', 'Hémorragique', 4)], reminders: ['Hémorragie : risque réouverture'], death: false
-  });
-  assert.deepEqual(parse('LEG', 75), {
-    extraWounds: 4, states: [state('a-terre', 'À Terre', 1), state('sonne', 'Sonné', 1)],
-    reminders: ['Test Rés ou Inconscient', 'Jambe inutilisable'], death: false
-  });
-  assert.deepEqual(parse('LEG', 80), {
-    extraWounds: 4, states: [state('sonne', 'Sonné', 1), state('a-terre', 'À Terre', 1)],
-    reminders: ['Déchirure (Maj)', 'Fracture (Maj)'], death: false
-  });
-  assert.deepEqual(parse('BODY', 25), { extraWounds: 1, states: [], reminders: ['Test Rés ou 3 États Sonné'], death: false });
-  assert.deepEqual(parse('BODY', 93), {
-    extraWounds: 5, states: [state('hemorragique', 'Hémorragique', 3), state('extenue', 'Exténué', 1)],
-    reminders: ['1d10 Sonné', 'Exténué : perm'], death: false
-  });
-  assert.deepEqual(parse('BODY', 96), {
-    extraWounds: 5, states: [], reminders: ['Hémorragie interne (difficile à soigner)'], death: false
-  });
-  assert.deepEqual(parse('HEAD', 80), {
-    extraWounds: 4,
-    states: [state('assourdi', 'Assourdi', 1), state('hemorragique', 'Hémorragique', 2), state('extenue', 'Exténué', 1)],
-    reminders: ['1d10 Sonné', 'Exténué (1d10j)'], death: false
-  });
-  assert.deepEqual(parse('HEAD', 100), { extraWounds: 0, states: [], reminders: [], death: true });
-});
-
 const target = (hp, extra = {}) => ({
   id: 't', name: 'Cible', hp, caracs: { E: 35 }, armor: { head: 0, body: 1, arms: 2, legs: 4 }, states: [], ...extra
 });
@@ -169,16 +110,6 @@ test('V5 critiques — journal montre les deux zones et gravité excédentaire s
   assert.ok(lines.some(line => line.startsWith('Critique d’excédent : Bras Gauche · gravité 35 + 30 = 65 → ')));
   assert.ok(lines.some(line => line.startsWith('À arbitrer : ')));
   assert.deepEqual(describeResolutionDetail({ actionType: 'attack', critical: { kind: 'Critique', details: { pending: true, locationRoll: null, location: null } } }), ['Type : Attaque', 'Coup critique']);
-});
-
-test('E22 critiques — conditionnels de la table : aucun état tiré de « Test… ou » ni de « risque »', () => {
-  // Lignes relues à la main : seul l'état inconditionnel est proposé.
-  assert.deepEqual(parse('BODY', 20).states, [state('sonne', 'Sonné', 1)], 'pas d’À Terre tiré de « Test Rés. ou vomissement et À Terre »');
-  assert.deepEqual(parse('ARM', 80).states, [], '« Test Rés. ou Sonné et À Terre » reste à arbitrer');
-  assert.deepEqual(parse('LEG', 30).states, [], '« Test Rés. ou À Terre » reste à arbitrer');
-  assert.deepEqual(parse('LEG', 90).states, [state('a-terre', 'À Terre', 1)], '« risque Sonné » reste à arbitrer');
-  assert.deepEqual(parse('LEG', 65).states, [state('hemorragique', 'Hémorragique', 2), state('a-terre', 'À Terre', 1)], '« risque Sonné » reste à arbitrer');
-  assert.deepEqual(parse('HEAD', 70).states, [state('hemorragique', 'Hémorragique', 2)], '« Test Résistance ou Sonné » reste à arbitrer');
 });
 });
 

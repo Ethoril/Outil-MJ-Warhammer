@@ -1,14 +1,16 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { SL, isDouble, getReverseRoll, getLocationName, getCritEffect } from '../../../js/core/dice.js';
+import { SL, isDouble, getReverseRoll, getLocationName } from '../../../js/core/dice.js';
 import { Participant, DiceLine, CARAC_KEYS, Profile, normalizeCaracs } from '../../../js/core/models.js';
 import { sanitizeParticipant, parseState, sanitizeProfile } from '../../../js/core/sanitize.js';
-import { computeEndOfTurn, createCombatEngine } from '../../../js/core/combat.js';
+import { createCombatEngine } from '../../../js/core/combat.js';
 import { computeDamage, damageBreakdown, formatDamageFormula } from '../../../js/core/damage.js';
-import { activeEngines, applyAttackSl, isCriticalRoll, isFumbleRoll } from '../../../js/core/roll-qualities.js';
-import { EFFECT_MODES, advanceEndOfTurn, getEffectCapability, normalizeEffects } from '../../../js/core/effects.js';
+import { activeEngines, isCriticalRoll, isFumbleRoll } from '../../../js/core/roll-qualities.js';
+import { EFFECT_MODES, resolveEffectCapability, normalizeEffects } from '../../../js/core/effects.js';
 import { canonicalQualityId, normalizeQualities } from '../../../js/core/quality-normalization.js';
-import { MAX_APPLIED_RESOLUTION_IDS, ResolutionError, applyResolution, normalizeResolutionInput, previewResolution, replayResolution, inferActionType } from '../../../js/core/resolution.js';
+import { MAX_APPLIED_RESOLUTION_IDS, ResolutionError, applyResolution, normalizeResolutionInput, previewResolution, inferActionType } from '../../../js/core/resolution.js';
+import { advanceV5Effects } from '../../../js/core/v5-effects.js';
+import { previewV5ActionCosts } from '../../../js/core/v5-action-costs.js';
 import { createStore } from '../../../js/core/store.js';
 import { migrateSnapshot } from '../../../js/core/migrations.js';
 import { parseProfileText } from '../../../js/core/text-profile-import.js';
@@ -22,8 +24,8 @@ import { weaponHandsForParticipant } from '../../../js/core/equipment.js';
 import { conditionLevels, momentumAfterChange, withMomentum, hasMomentum, loseMomentumUnderFear } from '../../../js/core/v5-combat-rules.js';
 import { slugify, parseCSV, getKeywordList, fetchKeywords } from '../../../js/core/keywords.js';
 import { previewV5Test, selectV5Test, summarizeV5Advantage, reverseV5Roll, resolveV5Opposition } from '../../../js/core/v5-roll.js';
-import { previewMomentumEvents, previewMomentumCost } from '../../../js/core/v5-momentum.js';
-import { buildV5RollDecision, selectV5Decision } from '../../../js/core/v5-decision.js';
+import { previewMomentumEvents } from '../../../js/core/v5-momentum.js';
+import { buildV5RollDecision } from '../../../js/core/v5-decision.js';
 import { computeV5WeaponRangeBands } from '../../../js/core/v5-talent-combat.js';
 import { previewSkittishReaction, previewGenericFearEncounter } from '../../../js/core/v5-talent-psychology.js';
 import { planPsychology } from '../../../js/core/creature-psychology.js';
@@ -69,17 +71,6 @@ test('getLocationName', () => {
   assert.equal(getLocationName(90).name, 'Jambe Droite');
   assert.equal(getLocationName(100).name, 'Jambe Droite');
 });
-
-test('getCritEffect', () => {
-  const head1 = getCritEffect('HEAD', 5);
-  assert.equal(head1.name, 'Blessure spectaculaire');
-
-  const head100 = getCritEffect('HEAD', 100);
-  assert.equal(head100.name, 'Décapitation');
-
-  const invalid = getCritEffect('INVALID_KEY', 50);
-  assert.equal(invalid, null);
-});
 });
 
 describe('Integration du combat E06', () => {
@@ -96,24 +87,6 @@ test('E06 intégration — Participant et sanitation exposent des états structu
   assert.equal(sanitized.states.length, 2);
   assert.equal(sanitized.states[0].duration, 2);
   assert.equal(sanitized.states[1].source.id, 's1');
-});
-
-test('E06 intégration — combat conserve niveaux, durées et sources en fin de tour', () => {
-  const participant = new Participant({
-    name: 'Renaut', hp: 10, caracs: { E: 35 },
-    armor: { head: 2, body: 1, arms: 3, legs: 2 },
-    states: [
-      { id: 'h1', name: 'Hémorragique', level: 2, duration: 3, source: 'critique' },
-      { id: 's1', name: 'Sonné', level: 2, duration: 2, source: { kind: 'talent' } }
-    ]
-  });
-  const result = computeEndOfTurn(participant, 5);
-  assert.equal(result.hpDelta, -2);
-  assert.deepEqual(result.nextStates.map(state => ({ id: state.id, level: state.level, duration: state.duration, source: state.source })), [
-    { id: 'h1', level: 2, duration: 2, source: 'critique' },
-    { id: 's1', level: 2, duration: 1, source: { kind: 'talent' } }
-  ]);
-  assert.equal(participant.states[0].duration, 3, 'le calcul est pur');
 });
 
 test('E06 intégration — alias Impact/Percutante n’appliquent qu’un moteur', () => {
@@ -159,48 +132,57 @@ test('E06 états — objets modernes conservent niveaux, durée, source et param
   assert.equal(source[0].source.kind, 'spell', 'normalisation profonde et sans mutation');
 });
 
-test('E06 états — fin de tour conserve la convention hémorragie/flammes/Surpris', () => {
-  const participant = {
-    name: 'Renaut', hp: 10,
-    caracs: { E: 35 }, armor: { head: 2, body: 1, arms: 3, legs: 2 },
-    states: ['Hémorragique', 'Hémorragique|3', 'Enflammé', 'Enflammé|2', 'Surpris', 'Sonné|2', 'Aveuglé|1']
-  };
+// Fin de Tour et de Round jouées (V5) : l'ancienne fin de tour V4 comptait « d10 − BE − PA + niveaux » ; le jeu compte « + niveaux − 1 ».
+const enFinDeRound = { phase: 'endOfRound', round: 1 };
+const enFinDeTour = { phase: 'endOfTurn', round: 1, actorId: 'r' };
+const blesse = (states, extra = {}) => ({ id: 'r', name: 'Renaut', hp: 10, maxHp: 10, caracs: { E: 35 },
+  armor: { head: 2, body: 1, arms: 3, legs: 2 }, states, extensions: { v5: {} }, ...extra });
+
+test('E06 états — fin de Round : hémorragie, flammes et Surpris', () => {
+  const participant = blesse(['Hémorragique', 'Hémorragique|3', 'Enflammé', 'Enflammé|2', 'Surpris', 'Sonné|2']);
   const before = structuredClone(participant);
-  const result = advanceEndOfTurn(participant, { d10Roll: 5 });
-  assert.equal(result.hpDelta, -5, 'hémorragie -2, flammes 5-3-1+2 = 3');
-  assert.equal(result.newHp, 5);
-  assert.deepEqual(result.nextStates.map(state => [state.name, state.duration]), [
-    ['Hémorragique', null], ['Hémorragique', 2],
-    ['Enflammé', null], ['Enflammé', 1], ['Sonné', 1]
+  const result = advanceV5Effects(participant, enFinDeRound, { fireRoll: 5 });
+  assert.equal(result.hpDelta, -4, 'flammes 5 + 1 − 3 − 1 = 2, puis hémorragie 2');
+  assert.equal(result.participant.hp, 6);
+  assert.deepEqual(result.participant.states.map(state => [state.name, state.duration]), [
+    ['Hémorragique', null], ['Hémorragique', 3], ['Enflammé', null], ['Enflammé', 2], ['Sonné', 2]
+  ], 'Surpris disparaît ; les durées ne baissent qu’en fin de Tour');
+  assert.deepEqual(participant, before, 'le calcul est pur');
+});
+
+test('E06 états — fin de son Tour : la durée baisse, niveau, échéance et source restent', () => {
+  const participant = blesse([
+    { id: 'h1', name: 'Hémorragique', level: 2, duration: 3, source: 'critique' },
+    { id: 's1', name: 'Sonné', level: 2, duration: 2, expiresAt: 'round:4', source: { kind: 'talent' } },
+    { id: 'x1', name: 'Assourdi', level: 1, duration: 1 }, { id: 'i1', name: 'Inconscient', level: 1 }
   ]);
-  assert.equal(participant.states[0], before.states[0]);
-  assert.match(result.logs.join('\n'), /Surpris.*dissipé/);
+  const result = advanceV5Effects(participant, enFinDeTour);
+  assert.equal(result.hpDelta, 0);
+  assert.deepEqual(result.participant.states.map(({ id, level, duration, source, expiresAt }) => ({ id, level, duration, source, expiresAt })), [
+    { id: 'h1', level: 2, duration: 2, source: 'critique', expiresAt: undefined },
+    { id: 's1', level: 2, duration: 1, source: { kind: 'talent' }, expiresAt: 'round:4' },
+    { id: 'i1', level: 1, duration: null, source: null, expiresAt: undefined }
+  ]);
+  assert.deepEqual(result.removed.map(row => row.id), ['x1']);
 });
 
-test('E06 états — échéance et source restent présentes pendant décrémentation', () => {
-  const result = advanceEndOfTurn({
-    hp: 8, states: [{ id: 's', name: 'Brisé', level: 2, duration: 3, expiresAt: 'round:4', source: 'critique' }]
-  });
-  assert.equal(result.nextStates[0].level, 2);
-  assert.equal(result.nextStates[0].duration, 2);
-  assert.equal(result.nextStates[0].expiresAt, 'round:4');
-  assert.equal(result.nextStates[0].source, 'critique');
+test('E06 états — niveau replié à 1, d10 des flammes refusé hors de 1 à 10', () => {
+  assert.equal(normalizeEffects([{ name: 'Enflammé', level: 0.5, duration: 2 }])[0].level, 1);
+  for (const fireRoll of [0, 99, Infinity]) assert.throws(() => advanceV5Effects(blesse(['Enflammé']), enFinDeRound, { fireRoll }), TypeError);
 });
 
-test('E06 états — niveaux et jet injecté restent dans des bornes déterministes', () => {
-  const normalized = normalizeEffects([{ name: 'Enflammé', level: 0.5, duration: 2 }]);
-  assert.equal(normalized[0].level, 1);
-  const high = advanceEndOfTurn({ hp: 10, caracs: { E: 0 }, armor: {}, states: ['Enflammé'] }, { d10Roll: 99 });
-  const nonFinite = advanceEndOfTurn({ hp: 10, caracs: { E: 0 }, armor: {}, states: ['Enflammé'] }, { d10Roll: Infinity });
-  assert.equal(high.hpDelta, -11, '99 est borné à 10, puis le niveau est ajouté');
-  assert.equal(nonFinite.hpDelta, -2, 'Infinity est replié au minimum 1, puis le niveau est ajouté');
+test('E06 états — zéro Blessure par hémorragie : un Test est demandé, Inconscient n’est pas posé d’office', () => {
+  const result = advanceV5Effects(blesse(['Hémorragique'], { hp: 1 }), enFinDeRound);
+  assert.equal(result.participant.hp, 0);
+  assert.ok(result.needsInput.some(row => row.field === 'bleedingEnduranceTest'));
+  assert.ok(!result.participant.states.some(state => state.key === 'inconscient'));
 });
 
 test('E06 capacités — automatique, rappel et manuel restent distincts', () => {
-  assert.equal(getEffectCapability('Hémorragique').mode, EFFECT_MODES.AUTOMATIC);
-  assert.equal(getEffectCapability('Enflammé').trigger, 'endOfTurn');
-  assert.equal(getEffectCapability('Sonné').mode, EFFECT_MODES.REMINDER);
-  const unknown = getEffectCapability({ name: 'Effet inconnu', source: 'table' });
+  assert.equal(resolveEffectCapability('Hémorragique').mode, EFFECT_MODES.AUTOMATIC);
+  assert.equal(resolveEffectCapability('Enflammé').trigger, 'endOfTurn');
+  assert.equal(resolveEffectCapability('Sonné').mode, EFFECT_MODES.REMINDER);
+  const unknown = resolveEffectCapability({ name: 'Effet inconnu', source: 'table' });
   assert.equal(unknown.mode, EFFECT_MODES.MANUAL);
   assert.equal(unknown.known, false);
 });
@@ -300,7 +282,7 @@ test('E12 résolution — application unique et révision cible invalidante', ()
 test('E12 résolution — rejeu conserve exactement les mêmes jets et entrées', () => {
   const input = { actor, target, action: { type: 'attack', base: 60, damage: 4 }, v5: { kind: 'ranged' }, roll: '01', baseRevision: 2 };
   const first = previewResolution(input);
-  const replay = replayResolution(first.input);
+  const replay = previewResolution(first.input);
   assert.deepEqual(replay, first);
   assert.equal(replay.roll, 1);
 });
@@ -1675,15 +1657,15 @@ test('Momentum: conservation covers only its declared reason; later wounds still
   const before = structuredClone(input); const p = previewMomentumEvents(input);
   assert.equal(p.details[0].after, true); assert.equal(p.after, false); assert.deepEqual(input, before);
 });
+const paidAttack = (state, extra = {}) => previewV5ActionCosts({ state, actionId: 'act', actorId: 'a', extraAttack: true,
+  costs: [{ id: 'momentum', resource: 'momentum', amount: 1 }], clock: { encounterId: 'e', turnId: 't1', round: 1 }, ...extra });
+const fighter = momentum => ({ revision: 0, participants: [{ id: 'a', extensions: { v5: { hasMomentum: momentum } } }] });
 test('Momentum: an extra paid attack consumes both state and its payment quota', () => {
-  const p = previewMomentumCost({ hasMomentum: true, paidExtraAttackUsedThisTurn: false, extraAttack: true });
-  assert.equal(p.allowed, true); assert.equal(p.nextMomentum, false); assert.equal(p.nextPaidExtraAttackUsedThisTurn, true);
-  assert.equal(previewMomentumCost({ hasMomentum: true, paidExtraAttackUsedThisTurn: true, extraAttack: true }).reason, 'paidExtraAttackLimit');
-});
-test('Momentum: waived cost does not require Momentum or consume the payment quota', () => {
-  const p = previewMomentumCost({ hasMomentum: false, paidExtraAttackUsedThisTurn: true, extraAttack: true, waived: true });
-  assert.equal(p.allowed, true); assert.equal(p.cost, null); assert.equal(p.nextMomentum, false);
-  assert.equal(p.otherAbilityQuotasMustBeChecked, true);
+  const paid = paidAttack(fighter(true));
+  assert.equal(paid.ready, true); assert.equal(paid.paid.length, 1);
+  assert.equal(paidAttack(fighter(false)).ready, false);
+  const quota = paid.usages.find(row => row.quotaId === 'system:paid-momentum-extra-attack');
+  assert.equal(quota.after, 1); assert.equal(quota.maximum, 1);
 });
 test('Momentum: invalid or duplicated events rejected', () => {
   assert.throws(() => previewMomentumEvents({ hasMomentum: true, events: [{ id: '1', type: 'unknown' }] }));
@@ -1698,8 +1680,8 @@ test('Decision: best DR hits better armour; recommend more actual wounds, not lo
   assert.deepEqual(p.options.map(x => [x.summary.roll, x.summary.sl, x.summary.woundsLost]), [[42, 3, 5], [24, 5, 3]]);
   assert.equal(p.recommendation.optionId, 'keep'); assert.equal(p.recommendation.label, 'Plus de Blessures');
   assert.equal(p.presentation.detailsInitiallyCollapsed, true);
-  const chosen = selectV5Decision(p, 'reverse', { currentRevision: 3 });
-  assert.equal(chosen.result.test.roll, 24); assert.equal(chosen.summary.woundsLost, 3);
+  const chosen = p.options.find(option => option.id === 'reverse');
+  assert.equal(chosen.details.test.roll, 24); assert.equal(chosen.summary.woundsLost, 3);
 });
 test('Decision: incomplete or tied outcomes do not invent a recommendation', () => {
   const unknown = buildV5RollDecision(shotPreview(), { evaluateOutcome: r => ({ ...shot(r), certainty: 'partial' }), baseRevision: 3 });
@@ -1707,11 +1689,9 @@ test('Decision: incomplete or tied outcomes do not invent a recommendation', () 
   const same = buildV5RollDecision(shotPreview(), { evaluateOutcome: r => ({ ...shot(r), woundsLost: 4 }), baseRevision: 3 });
   assert.equal(same.recommendation, null); assert.equal(same.equivalentKnownWounds, true);
 });
-test('Decision: evaluate both with the shared callback, keep details out of the summary, reject stale selection', () => {
+test('Decision: evaluate both with the shared callback, keep details out of the summary', () => {
   const seen = []; const p = buildV5RollDecision(shotPreview(), { evaluateOutcome: r => { seen.push(r.roll); return shot(r); }, baseRevision: 3 });
   assert.deepEqual(seen, [42, 24]); assert.equal(Object.hasOwn(p.options[0].summary, 'details'), false);
-  assert.throws(() => selectV5Decision(p, 'keep', { currentRevision: 4 }));
-  assert.throws(() => selectV5Decision(p, 'invalid', { currentRevision: 3 }));
 });
 test('Decision: no implicit randomness and invalid result information rejected', () => {
   const initialRandom = Math.random; Math.random = () => { throw new Error('unexpected draw'); };
@@ -1740,15 +1720,22 @@ describe('Qualites de jet', () => {
 // n'en tenait aucun compte, ils se réduisaient à des pastilles informatives.
 
 // REGLES-11 (MJ 13/11) : Précise (+10 V4) n'existe plus en V5 ; elle se lit comme Pointue partout.
+/** DR ajouté par les qualités au vrai Test d'attaque : roll 43 contre 50 réussit, 90 échoue. */
+const attackBonus = (qualities, roll = 43) => {
+  const run = list => previewResolution({ actor: { id: 'a', name: 'A', caracs: { F: 30 }, states: [] },
+    target: { id: 't', name: 'T', hp: 10, caracs: { E: 30 }, armor: { head: 0, body: 0, arms: 0, legs: 0 }, states: [] },
+    roll, defense: { roll: 35, base: 40 }, action: { type: 'attack', base: 50, damage: 4, qualities: list } }).sl;
+  return run(qualities) - run([]);
+};
 test('Précise — se lit comme Pointue : +1 DR sur une réussite, jamais de +10', () => {
   assert.deepEqual(activeEngines([{ id: 'precise' }]).map(e => e.id), ['pointue']);
   assert.deepEqual(activeEngines([{ id: 'Précise' }]).map(e => e.id), ['pointue'], 'slug dérivé du libellé');
-  assert.deepEqual(applyAttackSl(2, true, [{ id: 'precise' }]), applyAttackSl(2, true, [{ id: 'pointue' }]));
-  assert.deepEqual(applyAttackSl(-1, false, [{ id: 'precise' }]), applyAttackSl(-1, false, []));
+  assert.equal(attackBonus([{ id: 'precise' }]), 1);
+  assert.equal(attackBonus([{ id: 'precise' }], 90), 0);
 });
 
 test('Précise et Pointue sur la même arme : un seul +1 DR', () => {
-  assert.deepEqual(applyAttackSl(2, true, [{ id: 'precise' }, { id: 'pointue' }]), applyAttackSl(2, true, [{ id: 'pointue' }]));
+  assert.equal(attackBonus([{ id: 'precise' }, { id: 'pointue' }]), 1);
   assert.deepEqual(activeEngines([{ id: 'precise' }, { id: 'pointue' }]).map(e => e.id), ['pointue']);
 });
 
@@ -1807,18 +1794,17 @@ test('activeEngines — dédoublonne les alias et ignore l\'inconnu', () => {
 });
 
 test('Pointue — +1 DR sur une réussite seulement', () => {
-  assert.deepEqual(applyAttackSl(3, true, [{ id: 'pointue' }]), { sl: 4, bonus: 1 });
-  assert.deepEqual(applyAttackSl(-2, false, [{ id: 'pointue' }]), { sl: -2, bonus: 0 });
-  assert.deepEqual(applyAttackSl(3, true, []), { sl: 3, bonus: 0 });
+  assert.equal(attackBonus([{ id: 'pointue' }]), 1);
+  assert.equal(attackBonus([{ id: 'pointue' }], 90), 0);
 });
 
 test('Imprécise — −1 DR sur réussite comme sur échec', () => {
-  assert.deepEqual(applyAttackSl(3, true, [{ id: 'imprecise' }]), { sl: 2, bonus: -1 });
-  assert.deepEqual(applyAttackSl(-2, false, [{ id: 'imprecise' }]), { sl: -3, bonus: -1 });
+  assert.equal(attackBonus([{ id: 'imprecise' }]), -1);
+  assert.equal(attackBonus([{ id: 'imprecise' }], 90), -1);
 });
 
 test('Pointue + Imprécise — Imprécise l’emporte', () => {
-  assert.deepEqual(applyAttackSl(3, true, [{ id: 'pointue' }, { id: 'imprecise' }]), { sl: 2, bonus: -1 });
+  assert.equal(attackBonus([{ id: 'pointue' }, { id: 'imprecise' }]), -1);
 });
 
 test('Pointue / Imprécise — effet sur un test opposé et sur les Dégâts (previewResolution)', () => {
@@ -1853,46 +1839,6 @@ test('parseState', () => {
   assert.deepEqual(parseState('Aveuglé|abc'), { name: 'Aveuglé', turns: null });
 });
 
-test('computeEndOfTurn — Hémorragique', () => {
-  const p = { name: 'Test', hp: 10, states: ['Hémorragique|2', 'Hémorragique'] };
-  const res = computeEndOfTurn(p, 5);
-  assert.equal(res.hpDelta, -2);
-  assert.equal(res.newHp, 8);
-  assert.equal(res.logs.length, 1);
-});
-
-test('computeEndOfTurn — Enflammé', () => {
-  // BE = 3 (caracs.E = 35), armor.lowest = 1, flameLevels = 2
-  // d10Roll = 5 -> fireDmg = max(0, 5 - 3 - 1 + 2) = 3
-  const p = {
-    name: 'Pyromane', hp: 10,
-    caracs: { E: 35 },
-    armor: { head: 2, body: 1, arms: 3, legs: 2 },
-    states: ['Enflammé', 'Enflammé|3']
-  };
-  const res = computeEndOfTurn(p, 5);
-  assert.equal(res.hpDelta, -3);
-  assert.equal(res.newHp, 7);
-});
-
-test('computeEndOfTurn — Dissipation de Surpris et décrémentation des durées', () => {
-  const p = {
-    name: 'Guetteur', hp: 10,
-    states: ['Surpris', 'Sonné|2', 'Aveuglé|1', 'Inconscient']
-  };
-  const res = computeEndOfTurn(p, 1);
-  assert.deepEqual(res.nextStates.map(s => [s.name, s.duration]), [['Sonné', 1], ['Inconscient', null]]);
-});
-
-test('computeEndOfTurn — Passage à Inconscient si PV tombent à 0', () => {
-  const p = {
-    name: 'Victime', hp: 1,
-    states: ['Hémorragique']
-  };
-  const res = computeEndOfTurn(p, 1);
-  assert.equal(res.newHp, 0);
-  assert.ok(res.nextStates.some(s => s.name === 'Inconscient'));
-});
 });
 
 describe('Combat V3 B', () => {
@@ -2083,9 +2029,6 @@ test('v3-B ambidextre — l’attaque de seconde arme ne coûte pas d’Élan ma
   assert.equal(withMomentumPreview.actionCosts.paid.length, 0, 'aucun Élan dépensé');
   const without = await run(false);
   assert.equal(without.actionCosts.ready, false, 'sans Élan, pas d’attaque de seconde arme');
-  // Fonction pure.
-  assert.equal(previewMomentumCost({ hasMomentum: false, paidExtraAttackUsedThisTurn: false, extraAttack: true, waived: true, requiresMomentum: true }).allowed, false);
-  assert.equal(previewMomentumCost({ hasMomentum: true, paidExtraAttackUsedThisTurn: false, extraAttack: true, waived: true, requiresMomentum: true }).nextMomentum, true);
 });
 
 test('v3-B esquive-melee — l’Esquive en mêlée : ±5 DR sur maladresse et critique, ni Élan ni victoire de mêlée (p.164)', () => {

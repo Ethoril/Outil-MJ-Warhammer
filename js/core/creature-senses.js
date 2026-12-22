@@ -91,21 +91,6 @@ export function planSense(participant, key, options = {}) {
   return { ...plan, receipt: receiptOf(plan) };
 }
 
-/**
- * Perturbant : le malus de −2 DR ne s'applique qu'une fois, quel que soit le nombre de sources à portée.
- * `distances` : distances (mètres) entre la cible et chaque source ; `sources` : participants porteurs.
- */
-export function distractingPenalty(sources, distances) {
-  const list = Array.isArray(sources) ? sources : [];
-  const reach = list.map((source, index) => {
-    const plan = planSense(source, 'distracting');
-    const yards = plan.ranges[0]?.yards;
-    return plan.available && Number.isFinite(distances?.[index]) && distances[index] <= yards;
-  });
-  const unknown = list.some((source, index) => !planSense(source, 'distracting').available && senseTraits(source).some(trait => trait.key === 'distracting') && distances?.[index] !== undefined);
-  return { dr: reach.some(Boolean) ? -2 : 0, sources: reach.filter(Boolean).length, unresolved: unknown };
-}
-
 const has = (participant, key) => traitsOf(participant).some(trait => trait.key === key);
 
 /** Porteurs de Perturbant qui touchent `actor` (hors lui-même, camp différent ou inconnu) et prédicat « camp inconnu ». */

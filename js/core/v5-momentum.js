@@ -44,15 +44,3 @@ export function previewMomentumEvents({ hasMomentum, events = [], exceptions = [
   }
   return { before: hasMomentum, after: momentum, details: trace };
 }
-/** Cost waivers and other ability quotas are separate; this checks only the Momentum payment quota. */
-export function previewMomentumCost({ hasMomentum, paidExtraAttackUsedThisTurn, extraAttack = false, waived = false, requiresMomentum = false } = {}) {
-  bool(hasMomentum, 'Élan'); bool(paidExtraAttackUsedThisTurn, 'Quota de dépense');
-  bool(extraAttack, 'Attaque supplémentaire'); bool(waived, 'Exemption'); bool(requiresMomentum, 'Élan exigé');
-  // Exemption de coût qui exige tout de même d'avoir de l'Élan (Maniement de deux armes, V5 v3 p.119).
-  const allowed = waived ? (!requiresMomentum || hasMomentum) : (hasMomentum && (!extraAttack || !paidExtraAttackUsedThisTurn));
-  return { allowed, reason: allowed ? null : !hasMomentum ? 'requiresMomentum' : 'paidExtraAttackLimit',
-    cost: allowed && !waived ? 'loseMomentum' : null,
-    nextMomentum: allowed && !waived ? false : hasMomentum,
-    nextPaidExtraAttackUsedThisTurn: paidExtraAttackUsedThisTurn || (allowed && extraAttack && !waived),
-    otherAbilityQuotasMustBeChecked: true };
-}

@@ -150,12 +150,7 @@ export const headRegistryOf = participant => {
   return Array.isArray(stored) && stored.length ? normalizeRegistry(stored) : createHeadRegistry(participant);
 };
 
-/** Rappels de Plusieurs têtes d'un participant : état des têtes, attaques gratuites, Perception, effet global (affichage de fiche). */
-export function manyHeadsReminders(participant) {
-  return manyHeadsReminderItems(participant).map(item => item.text);
-}
-
-/** Mêmes rappels, avec une clé stable par sens (compte, attaques, Perception, effet global, note) : un « Fait » ne masque que sa ligne. */
+/** Rappels de Plusieurs têtes, avec une clé stable par sens (compte, attaques, Perception, effet global, note) : un « Fait » ne masque que sa ligne. */
 export function manyHeadsReminderItems(participant) {
   if (!hasManyHeads(participant)) return [];
   const plan = planManyHeads(participant, headRegistryOf(participant));

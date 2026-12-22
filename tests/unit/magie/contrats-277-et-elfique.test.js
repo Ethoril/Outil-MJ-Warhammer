@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import { declaredAnswers, declaredFacts, declaredTarget, declared5BAnswers, declared5BFacts, declared5BTarget, fixtureBlade } from '../../helpers/lot3-declared-answers.js';
 import assert from 'node:assert/strict';
-import { getSpellContract, getAllSpellContracts, getContractChoiceOptions, validateSpellTargets, resolveVortexTrajectory, resolveAuxiliarySummons, buildFicheFollowUpReceipt, validateElvenArcaneRequirements, previewSpellExecution, applySpellExecution } from '../../../js/core/v5-spell-contracts.js';
+import { getSpellContract, getAllSpellContracts, getContractChoiceOptions, validateSpellTargets, resolveVortexTrajectory, resolveAuxiliarySummons, buildFicheFollowUpReceipt, previewSpellExecution, applySpellExecution } from '../../../js/core/v5-spell-contracts.js';
 import { parseSpellDuration } from '../../../js/core/v5-magic-effects.js';
 import { acquireV5Conditions } from '../../../js/core/v5-effects.js';
 import { createStore } from '../../../js/core/store.js';
@@ -134,9 +134,6 @@ test('Magie Elfique — Magie Elfique Arcanique (8 sorts) : validation des deux 
     const expected = EXPECTED_WINDS[spell.name];
     assert.ok(expected, `Sort attendu : ${spell.name}`);
     assert.deepEqual(spell.wind, expected, `Deux vents requis conformes pour ${spell.name}`);
-
-    const reqCheck = validateElvenArcaneRequirements(spell, { lores: ['Ghyran', 'Chamon'] });
-    assert.ok(reqCheck.valid);
   }
 });
 

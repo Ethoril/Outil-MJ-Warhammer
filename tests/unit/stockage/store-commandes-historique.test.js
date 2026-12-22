@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { Participant, DiceLine, Profile, cloneValue, normalizeAction } from '../../../js/core/models.js';
-import { CommandError, createCommand, createStateCommand, executeCommand, inverseCommand, replayCommand } from '../../../js/core/commands.js';
+import { CommandError, createCommand, createStateCommand, executeCommand, inverseCommand } from '../../../js/core/commands.js';
 import { DEFAULT_HISTORY_MAX_BYTES, MAX_HISTORY_COMMANDS, canRedo, canUndo, createHistory, markExternalBoundary, recordCommand, redo, undo } from '../../../js/core/history.js';
 import { sanitizeProfile } from '../../../js/core/sanitize.js';
 import { migrateSnapshot } from '../../../js/core/migrations.js';
@@ -99,7 +99,7 @@ test('E07 commandes — exécution et erreur sont atomiques', () => {
 test('E07 commandes — rejeu restitue les dés enregistrés sans nouveau tirage', () => {
   let randomCalls = 0;
   const c = command('roll-1', 2, [17]);
-  const result = replayCommand({ hp: 10 }, c, (draft, _data, recorded) => {
+  const result = executeCommand({ hp: 10 }, c, (draft, _data, recorded) => {
     randomCalls++;
     draft.roll = recorded.dice[0];
     draft.hp -= recorded.damage;

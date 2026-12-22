@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMapLink } from '../../../js/core/map-link.js';
-import { DISTANCE_QUERY_TIMEOUT_MS, distanceMetersOf, engagementSuggestionsOf, engagementPairsOf } from '../../../js/core/map-link-feedback.js';
+import { DISTANCE_QUERY_TIMEOUT_MS } from '../../../js/core/map-link-protocol.js';
+import { distanceMetersOf, engagementSuggestionsOf, engagementPairsOf } from '../../../js/core/map-link-feedback.js';
 import { mapLinkPendingView, renderMapLinkPending } from '../../../js/ui/map-link-indicator.js';
 import { mountMapLinkFeedback } from '../../../js/ui/map-link-feedback.js';
 

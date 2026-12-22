@@ -24,7 +24,6 @@ import { combineEffects, clauseEntries } from './effect-engine.js';
 import { keywordMechanicalStatus } from './keywords.js';
 import { activeV5TalentEffects } from './v5-talents.js';
 import { applyV5TalentPenaltyRules, applyV5AttackSituationModifiers, computeV5WeaponRangeBands } from './v5-talent-combat.js';
-import { normalizeState } from './effects.js';
 import { previewV5TalentSLChoices } from './v5-talent-tests.js';
 import { conditionLevels, resolveV5TestModifiers, finalizeV5TestModifiers } from './v5-test-modifiers.js';
 import { awakeningSpell, awakeningMessage } from './v5-spell-restrictions.js';
@@ -39,7 +38,6 @@ export const V5_COMBAT_RULE_VERSION = 'v5-combat-2026-10-09.24.6';
 /** Un participant qui vient d'acquérir une restriction de Peur perd l'Élan qu'il avait. */
 export const isFrightened = actor => !(actor.states||[]).some(s=>s.key==='frenzy'&&sourceActive(s))&&(actor.states||[]).some(s=>s.restriction==='cannotGainMomentum'&&sourceActive(s));
 export const loseMomentumUnderFear = actor => hasMomentum(actor)&&isFrightened(actor)?withMomentum(actor,false):actor;
-/** Only a new instance counts: Prone, Surprised and Unconscious do not stack. */
 /**
  * Compétence d'un profil imprimé (PNJ, bestiaire) : valeur finale sans augmentations ni fiche.
  * Sa présence sur le profil prouve qu'elle est possédée ; on ne demande jamais ses augmentations au MJ.
@@ -48,18 +46,6 @@ export function isPrintedFinalSkill(actor,row){
   return Boolean(row)&&!actor?.ficheSnapshot&&(row.advances===undefined||row.advances===null)&&Number.isFinite(Number(row.total))&&row.total!==null&&row.total!=='';
 }
 
-export function acquiredConditionInstances(actor, proposed = []) {
-  const existing = conditionLevels(actor);
-  const unique = new Set(['aterre', 'souille', 'surpris', 'inconscient']);
-  let count = 0;
-  for (const state of proposed) {
-    const key = (state.key || normalizeState(state).key).replace(/[- ]/g, '');
-    const level = Math.max(1, Number(state.level) || 1);
-    if (unique.has(key)) { if (!existing.has(key)) { count++; existing.set(key, 1); } }
-    else count += level;
-  }
-  return count;
-}
 export function momentumAfterChange(before, after) {
   const previous = conditionLevels(before), current = conditionLevels(after);
   const acquired = [...current].some(([key, level]) => key !== 'blesse' && level > (previous.get(key) || 0));

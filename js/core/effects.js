@@ -1,4 +1,4 @@
-/** Pure E06 state normalization and bounded end-of-turn effects. */
+/** Pure E06 state normalization. */
 import { slugify } from './keywords.js';
 
 export const EFFECT_MODES = Object.freeze({
@@ -48,12 +48,6 @@ function normalizeLevel(value) {
   if (value === null || value === undefined || value === '' || !isFiniteNumber(value)) return 1;
   const level = Number(value);
   return level > 0 ? Math.max(1, Math.floor(level)) : 1;
-}
-
-function normalizeD10(value) {
-  const roll = Number(value);
-  if (!Number.isFinite(roll)) return 1;
-  return Math.min(10, Math.max(1, Math.floor(roll)));
 }
 
 /** Normalize one historical string or modern state object without merging entries. */
@@ -120,75 +114,3 @@ export function resolveEffectCapability(effect) {
   };
   return { key, known: Boolean(CAPABILITIES[key]), ...clone(capability) };
 }
-
-export const getEffectCapability = resolveEffectCapability;
-
-function sumLevels(states, key) {
-  return states.filter(state => state.key === key)
-    .reduce((total, state) => total + state.level, 0);
-}
-
-function armorValue(armor, key) {
-  const value = Number(armor?.[key]);
-  return Number.isFinite(value) ? value : 0;
-}
-
-/**
- * Apply only conventions already implemented by combat.js. The participant and
- * every state are cloned; `d10Roll` is supplied by the caller for determinism.
- */
-export function advanceEndOfTurn(participant, { d10Roll = 1 } = {}) {
-  if (!isRecord(participant)) return { hpDelta: 0, newHp: 0, nextStates: [], logs: [] };
-  const states = normalizeEffects(participant.states);
-  const name = participant.name || '—';
-  let hpDelta = 0;
-  const logs = [];
-
-  const hemorLevels = sumLevels(states, 'hemorragique');
-  if (hemorLevels > 0) {
-    hpDelta -= hemorLevels;
-    logs.push(`🩸 ${name} : -${hemorLevels} PV (Hémorragie)`);
-  }
-
-  const flameLevels = sumLevels(states, 'enflamme');
-  if (flameLevels > 0) {
-    const enduranceBonus = Math.floor(armorValue({ E: participant.caracs?.E }, 'E') / 10);
-    const lowestArmor = Math.min(
-      armorValue(participant.armor, 'head'), armorValue(participant.armor, 'body'),
-      armorValue(participant.armor, 'arms'), armorValue(participant.armor, 'legs')
-    );
-    const roll = normalizeD10(d10Roll);
-    const fireDamage = Math.max(0, roll - enduranceBonus - lowestArmor + flameLevels);
-    hpDelta -= fireDamage;
-    logs.push(`🔥 ${name} Enflammé ×${flameLevels} : 1d10(${roll}) − BE(${enduranceBonus}) − armure(${lowestArmor}) + niveaux(${flameLevels}) = ${fireDamage} dégât(s)`);
-  }
-
-  const nextStates = [];
-  for (const state of states) {
-    if (state.key === 'surpris') {
-      logs.push(`✓ ${name} : "Surpris" dissipé.`);
-      continue;
-    }
-    if (state.duration === null) {
-      nextStates.push(clone(state));
-      continue;
-    }
-    if (state.duration <= 1) {
-      logs.push(`⏱ ${name} : "${state.name}" expiré.`);
-      continue;
-    }
-    const next = clone(state);
-    next.duration = state.duration - 1;
-    nextStates.push(next);
-  }
-
-  const currentHp = Number(participant.hp) || 0;
-  const newHp = currentHp + hpDelta;
-  if (hpDelta < 0 && newHp <= 0 && !nextStates.some(state => state.key === 'inconscient')) {
-    nextStates.push(normalizeState({ name: 'Inconscient', level: 1, duration: null, source: 'endOfTurn' }, states.length));
-    logs.push(`💀 ${name} → Inconscient (PV à 0)`);
-  }
-  return { hpDelta, newHp, nextStates, logs };
-}
-
-export const computeEndOfTurn = advanceEndOfTurn;

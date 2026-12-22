@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMapLink } from '../../../js/core/map-link.js';
-import { pendingTokensOf } from '../../../js/core/map-link-feedback.js';
+import { pendingTokensOf } from '../../../js/core/map-link-protocol.js';
 import { tokenStatesOf } from '../../../js/core/map-link-state.js';
 
 // MAP-03 : la monture fusionnée dans le pion de son cavalier est en réserve sur la carte (map.unplaced) ;

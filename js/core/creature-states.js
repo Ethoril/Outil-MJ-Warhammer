@@ -51,7 +51,6 @@ export function stateTraits(participant) {
 
 const isZoo = participant => participant?.extensions?.v5?.bestiary?.book === 'L11';
 const bonusOf = value => (Number.isFinite(Number(value)) && value !== null && value !== '' ? Math.floor(Number(value) / 10) : null);
-const endurance = participant => bonusOf(participant?.caracs?.E);
 
 function emptyPlan(participant, key) {
   const rule = RULES[key];
@@ -139,18 +138,6 @@ export function planUnstableEndOfRound(participant, options = {}) {
     if (hp !== null && hp - 2 <= 0) plan.effects.push({ state: 'Disparition', trigger: 'Blessures à zéro', cause: 'unstable' });
   }
   plan.reminders.push('Disruption (E0-T-147) : Avantage traité comme diminué de deux contre les adversaires de l\'Instable, sans perte réelle.');
-  return finish(plan, rule);
-}
-
-/** Increvable à la mort : test étendu à chaque début de Round pendant BE Rounds, si le corps est intact (`bodyIntact`). */
-export function planDieHard(participant, options = {}) {
-  const { plan, rule, owned } = emptyPlan(participant, 'diehard');
-  if (!owned) return { ...plan, receipt: receiptOf(plan) };
-  const rounds = endurance(participant);
-  if (rounds === null) plan.unresolved.push('Increvable : Endurance du participant inconnue, durée (BE Rounds) à saisir.');
-  if (options.bodyIntact !== true) plan.unresolved.push('Increvable : le corps doit être intact (à confirmer par le MJ).');
-  plan.tests.push({ test: 'Endurance étendue', modifier: '6 DR', frequency: 'début de Round', rounds });
-  plan.effects.push({ revive: true, wounds: 1, trigger: 'réussite du test étendu', proposed: true });
   return finish(plan, rule);
 }
 

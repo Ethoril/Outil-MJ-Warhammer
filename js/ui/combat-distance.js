@@ -218,11 +218,3 @@ export function distanceToContext(key, { context = {}, plateau = {} } = {}) {
   else delete next.engagedWithShooter;
   return next;
 }
-
-/**
- * Le d100 de déviation ne se demande (dans le pied de la résolution) que s'il sert (CA15) : le moteur l'exige quand le
- * Désavantage du tir dans la mêlée fait rater un tir qui aurait touché.
- */
-export function deviationRollNeeded(preview) {
-  return Boolean(preview && Array.isArray(preview.unresolved) && preview.unresolved.some(text => /^Tir engagé : saisir le dé/.test(String(text))));
-}

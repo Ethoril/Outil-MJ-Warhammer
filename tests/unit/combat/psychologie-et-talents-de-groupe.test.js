@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { getReferenceCatalogue, resolveTalent } from '../../../js/core/reference-catalog.js';
 import { withMomentum, buildCombatTest } from '../../../js/core/v5-combat-rules.js';
-import { previewGenericFearEncounter, previewGenericTerrorEncounter, resolveGenericTerrorTest, resolveGenericFearTest, isPsychologyImmune, psychologyTestRules, combatIntimidationModifiers, groupIntimidationDefenceSl, previewCombatIntimidation, previewGhostlyHowl, previewSkittishReaction, isAnimosityOverridden, effectiveSizeAgainstFear, untrainedMountDisadvantage, PSYCHOLOGY_SOURCES, PSYCHOLOGY_SOURCE_IDS, previewPsychologySource } from '../../../js/core/v5-talent-psychology.js';
+import { previewGenericFearEncounter, previewGenericTerrorEncounter, resolveGenericTerrorTest, isPsychologyImmune, psychologyTestRules, combatIntimidationModifiers, groupIntimidationDefenceSl, previewCombatIntimidation, previewGhostlyHowl, previewSkittishReaction, isAnimosityOverridden, effectiveSizeAgainstFear, untrainedMountDisadvantage, PSYCHOLOGY_SOURCES, PSYCHOLOGY_SOURCE_IDS, previewPsychologySource } from '../../../js/core/v5-talent-psychology.js';
 import { acquireV5Conditions, advanceV5Effects, recoverV5Condition, previewLeadershipRallyAllies, leadershipRallySlModifiers, MASTER_AND_COMMANDER_TALENT, previewDeliciousExcruciation } from '../../../js/core/v5-effects.js';
 import { readFileSync } from 'node:fs';
 import { v5TalentCoverage } from '../../../js/core/v5-talent-coverage.js';
@@ -62,6 +62,12 @@ async function setup(talents = [], defenderTalents = [], extra = {}) {
   return { store, persistence };
 }
 
+/** Test de Calme joué par le Store pour surmonter la Peur (base 40 : 35 donne +1 DR, 40 donne 0). */
+const overcomeFear = (store, resolutionId, roll) => store.previewResolution({ resolutionId, actorId: 'a', roll,
+  action: { type: 'skill', attr: 'FM', base: 40, extensions: { fiche: { skillId: skill('Calme') } } },
+  v5: { kind: 'test', choice: 'keep', context: { talentAction: 'overcome-fear', psychologyKind: 'fear' } } });
+const fearOf = store => store.listParticipants().find(row => row.id === 'a').states.find(row => ['fear-of-talent', 'fear-overcome'].includes(row.key));
+
 test('C01 — Peur générique (Q01) : seuil atteindre (DR >= indice), allié connu exempt, perte de gain d’Élan et Avantage adverse', async () => {
   const author = subject('b', [], { camp: 'ennemi' });
   const victim = subject('a', [], { camp: 'pj' });
@@ -94,40 +100,24 @@ test('C01 — Peur générique (Q01) : seuil atteindre (DR >= indice), allié co
   assert.equal(withMomentum(activeVictim, true).extensions.v5.hasMomentum, false);
 
   // Test étendu de Calme : +1 DR (total 1 < 2) ne surmonte pas encore Peur (2), mais cumule 1 DR
-  const step1 = resolveGenericFearTest({
-    actor: activeVictim,
-    fearEffectId: posed.addedStates[0].id,
-    test: { success: true, sl: 1 },
-    round: 1
-  });
-  assert.equal(step1.ready, true);
-  assert.equal(step1.overcome, false);
-  assert.equal(step1.participant.states[0].successes, 1);
+  const { store } = await setup();
+  await store.updateParticipant('a', { states: posed.addedStates });
+  assert.equal((await store.applyResolution(overcomeFear(store, 'calme-1', 35))).status, 'applied');
+  assert.equal(fearOf(store).key, 'fear-of-talent');
+  assert.equal(fearOf(store).successes, 1);
 
   // Même Round : une seule tentative par Round (C0-L06-002)
-  const sameRound = resolveGenericFearTest({
-    actor: step1.participant,
-    fearEffectId: posed.addedStates[0].id,
-    test: { success: true, sl: 1 },
-    round: 1
-  });
-  assert.equal(sameRound.ready, false);
-  assert.match(sameRound.error, /Round/i);
+  assert.equal(overcomeFear(store, 'calme-1b', 35).actionCosts.ready, false);
 
   // Round 2 : +1 DR supplémentaire atteint l’indice 2 (total 2 >= 2, Q01 « atteindre » sans devoir dépasser)
-  const step2 = resolveGenericFearTest({
-    actor: step1.participant,
-    fearEffectId: posed.addedStates[0].id,
-    test: { success: true, sl: 1 },
-    round: 2
-  });
-  assert.equal(step2.ready, true);
-  assert.equal(step2.overcome, true);
-  assert.equal(step2.participant.states[0].key, 'fear-overcome');
-  assert.equal(withMomentum(step2.participant, true).extensions.v5.hasMomentum, true);
+  await store.nextTurn(); await store.nextTurn();
+  assert.equal(store.getCombat().round, 2);
+  assert.equal((await store.applyResolution(overcomeFear(store, 'calme-2', 35))).status, 'applied');
+  assert.equal(fearOf(store).key, 'fear-overcome');
+  assert.equal(withMomentum(store.listParticipants().find(row => row.id === 'a'), true).extensions.v5.hasMomentum, true);
 });
 
-test('C01 — Peureux / Afraid (C0-L06-029, C0-L23-005) fonctionne comme Peur (0) surmontée dès 0 DR réussi', () => {
+test('C01 — Peureux / Afraid (C0-L06-029, C0-L23-005) fonctionne comme Peur (0) surmontée dès 0 DR réussi', async () => {
   const source = subject('b', [], { camp: 'ennemi' });
   const victim = subject('a', [], { camp: 'pj', traits: ['Peureux (Feu)'] });
 
@@ -144,14 +134,10 @@ test('C01 — Peureux / Afraid (C0-L06-029, C0-L23-005) fonctionne comme Peur (0
   const activeVictim = { ...victim, states: [...posed.addedStates] };
   assert.equal(withMomentum(activeVictim, true).extensions.v5.hasMomentum, false);
 
-  const resolved = resolveGenericFearTest({
-    actor: activeVictim,
-    fearEffectId: posed.addedStates[0].id,
-    test: { success: true, sl: 0 },
-    round: 1
-  });
-  assert.equal(resolved.ready, true);
-  assert.equal(resolved.overcome, true);
+  const { store } = await setup();
+  await store.updateParticipant('a', { states: posed.addedStates });
+  assert.equal((await store.applyResolution(overcomeFear(store, 'calme-0', 40))).status, 'applied');
+  assert.equal(fearOf(store).key, 'fear-overcome');
 });
 
 test('C01 — Terreur générique (Q02, C0-L06-004, C0-L06-005, C0-L06-039) : indice + DR négatifs après le premier en Brisé, puis Peur de même indice', () => {

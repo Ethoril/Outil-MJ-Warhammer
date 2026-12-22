@@ -23,27 +23,10 @@ export function activeEngines(qualities = []) {
 const aUnMoteur = (qualities, nom) => activeEngines(qualities).some(e => e.engine === nom);
 
 /**
- * Pointue / Imprécise — modifient le DR du test d'attaque, jamais sa réussite.
- * Pointue : +1 sur une réussite seulement ; Imprécise : −1 sur tout test, et
- * elle l'emporte sur Pointue. Rend le DR modifié et le bonus appliqué (0 sans qualité).
- */
-export function applyAttackSl(sl, success, qualities = []) {
-  const engines = activeEngines(qualities).filter(e => e.engine === 'attack-sl-bonus');
-  const overridden = new Set(engines.flatMap(e => e.overrides || []));
-  let bonus = 0;
-  for (const e of engines) {
-    if (overridden.has(e.id)) continue;
-    if (e.params?.onSuccessOnly && !success) continue;
-    bonus += Number(e.params?.bonus) || 0;
-  }
-  return { sl: (Number(sl) || 0) + bonus, bonus };
-}
-
-/**
- * U8 lot L5b · Pointue / Imprécise → clauses du moteur d'effets (famille `quality`), sans branchement : mêmes entrées que
- * `applyAttackSl` (`success` : la réussite du Test, qui détermine si la clause de Pointue vaut). Une clause `modifySL` par qualité
+ * U8 lot L5b · Pointue / Imprécise → clauses du moteur d'effets (famille `quality`), lues par `buildCombatTest`
+ * (`success` : la réussite du Test, qui détermine si la clause de Pointue vaut). Une clause `modifySL` par qualité
  * retenue, au moment `test.afterRoll` ; Pointue porte la condition `test.success` ; Imprécise l'emporte sur Pointue (`overrides`
- * du moteur de mot-clé, la clause écrasée n'est pas émise). Total des clauses = `applyAttackSl(...).bonus`.
+ * du moteur de mot-clé, la clause écrasée n'est pas émise).
  */
 export function attackSlClauses(success, qualities = [], { ownerId = 'participant' } = {}) {
   const engines = activeEngines(qualities).filter(e => e.engine === 'attack-sl-bonus');

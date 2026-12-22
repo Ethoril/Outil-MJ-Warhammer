@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isMountCandidate, canRide, planMountToggle, mountedStateForMap, mountLabel, linkDeclaredMounts } from '../../../js/core/mounts.js';
+import { isMountCandidate, canRide, planMountToggle, mountLabel, linkDeclaredMounts } from '../../../js/core/mounts.js';
+import { tokenStatesOf } from '../../../js/core/map-link-state.js';
 import { buildReserveProfileFromBestiary } from '../../../js/core/bestiary-profiles.js';
 import { resolveMountedMount } from '../../../js/core/v5-mounted-combat.js';
 
@@ -33,7 +34,12 @@ test('bascule : refus explicites, puis mise en selle lue par le combat monté', 
 test('contrat RPG Map Display : un jeton à la taille de la monture quand monté', () => {
   const rider = { id: 'r', name: 'Renaut', extensions: { v5: { mounted: true, mountId: 'h', ownMountId: 'h' } } };
   const horse = { id: 'h', name: 'Cheval', profileId: 'monture-p', traits: ['Taille (Grande)'] };
-  assert.deepEqual(mountedStateForMap([rider, horse]), [{ riderId: 'r', mounted: true, mountId: 'h', mountProfileId: 'monture-p', mountSize: 'large' }]);
+  const alone = tokenStatesOf([{ ...rider, extensions: { v5: { ownMountId: 'h' } } }, horse]);
+  const states = tokenStatesOf([rider, horse]);
+  assert.equal(states['p:r'].mounted, true);
+  assert.notEqual(alone['p:r'].mounted, true, 'à pied : deux pions');
+  assert.equal(states['p:r'].sizeCells, alone['p:h'].sizeCells, 'le pion monté prend la taille de la monture');
+  assert.notEqual(alone['p:r'].sizeCells, alone['p:h'].sizeCells);
   assert.equal(mountLabel(rider, [rider, horse]), 'Monté · Cheval');
   assert.equal(mountLabel({ ...rider, extensions: { v5: { ownMountId: 'h' } } }, [horse]), 'À pied (Cheval)');
 });

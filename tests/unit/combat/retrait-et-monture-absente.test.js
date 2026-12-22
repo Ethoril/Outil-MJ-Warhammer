@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { listEngagements } from '../../../js/core/engagements.js';
-import { mountLabel, mountedStateForMap, linkDeclaredMounts, linkedMountOf } from '../../../js/core/mounts.js';
+import { mountLabel, linkDeclaredMounts, linkedMountOf } from '../../../js/core/mounts.js';
 import { tokenStatesOf } from '../../../js/core/map-link-state.js';
 
 // Lot C du 21/11/2026 : retirer un participant en cours de rencontre (cascade), PJ « sans monture » pour la rencontre.
@@ -73,7 +73,7 @@ test('retirer la monture : le cavalier tombe à pied, sans monture pour la renco
   assert.deepEqual(rider.extensions.v5.declaredMount, DECLARED, 'la déclaration (fiche) ne change pas');
   assert.equal(store.getCombat().currentActorId, 'rider');
   assert.equal(mountLabel(rider, store.listParticipants()), 'Sans monture');
-  assert.deepEqual(mountedStateForMap(store.listParticipants()), []);
+  assert.ok(Object.values(tokenStatesOf(store.listParticipants())).every(state => state.mounted !== true), 'plus aucun pion monté');
 });
 
 test('retirer un participant purge ses empoignades et l’Enchevêtré qu’elles portaient, sans toucher aux autres états', async () => {

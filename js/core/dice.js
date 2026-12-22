@@ -1,5 +1,3 @@
-import { CRIT_DATA } from '../data/crits.js';
-
 export const d100 = () => Math.floor(Math.random() * 100) + 1;
 export const d10 = () => Math.floor(Math.random() * 10) + 1;
 
@@ -23,10 +21,4 @@ export const getLocationName = (roll) => {
   if (roll <= 79) return { name: 'Corps', key: 'BODY' };
   if (roll <= 89) return { name: 'Jambe Gauche', key: 'LEG' };
   return { name: 'Jambe Droite', key: 'LEG' };
-};
-
-export const getCritEffect = (key, roll) => {
-  const table = CRIT_DATA[key];
-  if (!table) return null;
-  return table.find(e => roll <= e.max);
 };

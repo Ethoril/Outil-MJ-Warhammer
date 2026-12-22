@@ -203,13 +203,6 @@ const stateKey = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').t
 /** État proposé à la cible par un effet d'un plan naturel (Toile : l'Enchevêtré porte la Force du Trait). Partagé avec l'Arachnéenne (Reikland). */
 export const naturalEffectState = (resolutionId, key, effect) => ({ id: `${resolutionId}:natural:${key}:${stateKey(effect.state)}`, key: stateKey(effect.state), name: effect.state, level: 1, source: { kind: 'creature', trait: key, ...(Number.isInteger(effect.strength) ? { strength: effect.strength } : {}) } });
 
-/** Plan d'une arme naturelle V4 : dégâts imprimés, attaque ordinaire du profil. */
-export function planV4NaturalWeapon(participant) {
-  const owned = traitsOf(participant).find(trait => trait.key === 'v4-weapon');
-  const plan = { key: 'v4-weapon', label: owned?.name ?? 'Arme naturelle', available: Boolean(owned), costs: [], damageFormula: 'imprimé', effects: [], unresolved: owned ? [] : ['Arme naturelle V4 : Trait absent.'], reminders: ['Arme naturelle V4 : dégâts imprimés complets, traitée comme les autres armes de créature.'] };
-  return { ...plan, receipt: receiptOf(plan) };
-}
-
 function receiptOf(plan) {
   return {
     ability: plan.label,
@@ -218,14 +211,4 @@ function receiptOf(plan) {
     effects: plan.effects.map(effect => effect.state ?? effect.damage),
     blocked: plan.unresolved.slice()
   };
-}
-
-/** Rappels de combat naturel d'un participant, sans doublon (affichage de fiche). */
-export function naturalCombatReminders(participant) {
-  const out = [];
-  for (const trait of naturalCombatTraits(participant)) {
-    const text = trait.key === 'v4-weapon' ? 'Arme naturelle V4 : dégâts imprimés complets.' : `${RULES[trait.key].fr} : ${RULES[trait.key].note}`;
-    if (!out.includes(text)) out.push(text);
-  }
-  return out;
 }

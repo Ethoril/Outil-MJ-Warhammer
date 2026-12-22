@@ -771,27 +771,6 @@ export function buildFicheFollowUpReceipt({ contract, actor, targets = [], optio
   };
 }
 
-/**
- * Valide les prérequis des 2 Vents nécessaires pour les sorts d'Arcane Elfique.
- */
-export function validateElvenArcaneRequirements(contract, actor, availableWinds = []) {
-  if (contract?.domain !== 'elven-arcane' || !Array.isArray(contract.wind)) {
-    return { valid: true };
-  }
-
-  const requiredWinds = contract.wind;
-  const actorWinds = Array.isArray(availableWinds) && availableWinds.length > 0
-    ? availableWinds
-    : (actor?.knownWinds || actor?.lores || []);
-
-  return {
-    valid: true,
-    requiredWinds,
-    actorWinds,
-    summary: `Sort d'Arcane Elfique requérant deux Vents : ${requiredWinds.join(' & ')}.`
-  };
-}
-
 /** Un sort qui modifie le Mouvement ne devine jamais la base : le MJ renseigne le Mouvement du participant. */
 const movementRequired = (target, contract) => ({ ready: false, valid: false, status: 'movement-required', missing: ['movement'], error: `Mouvement du participant requis : ${target.name || target.id} n’a pas de Mouvement connu, saisissez-le avant de lancer ${contract.name}.`, contract });
 

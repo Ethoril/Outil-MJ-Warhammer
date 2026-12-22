@@ -6,9 +6,10 @@ import { DiceLine, Profile, Participant, normalizeAction } from '../../../js/cor
 import { sanitizeParticipant, sanitizeProfile } from '../../../js/core/sanitize.js';
 import { migrateSnapshot } from '../../../js/core/migrations.js';
 import { parseProfileText } from '../../../js/core/text-profile-import.js';
-import { inferActionType, previewResolution, applyResolution, replayResolution } from '../../../js/core/resolution.js';
+import { inferActionType, previewResolution, applyResolution } from '../../../js/core/resolution.js';
+import { acquireV5Conditions } from '../../../js/core/v5-effects.js';
 import { previewCombatFailure } from '../../../js/core/v5-combat-fumbles.js';
-import { acquiredConditionInstances, conditionLevels, hasMomentum, momentumAfterChange } from '../../../js/core/v5-combat-rules.js';
+import { conditionLevels, hasMomentum, momentumAfterChange } from '../../../js/core/v5-combat-rules.js';
 
 describe('Dégâts', () => {
 test('computeDamage — Cas nominal', () => {
@@ -514,7 +515,7 @@ test('Lot2 combat V5 — comparaison et rejeu sans tirage, avec les mêmes jets 
   Math.random = () => { throw new Error('tirage implicite interdit'); };
   try {
     const first = previewResolution(input({ v5: { advantageSources: [source('terrain')], choice: 'reverse' } }));
-    assert.deepEqual(replayResolution(first.input), first);
+    assert.deepEqual(previewResolution(first.input), first);
     assert.equal(first.roll, 34);
     assert.equal(first.test.initialRoll, 43);
     assert.equal(first.defenderTest.initialRoll, 47);
@@ -600,8 +601,8 @@ test('Lot2 combat V5 — Charge donne Élan avant Test mais choix explicite rest
 
 test('Lot2 combat V5 — perte Élan sur blessures réelles ou instance effectivement acquise', () => {
   const before = actor({ extensions: { v5: { hasMomentum: true } }, states: [{ name: 'À Terre', level: 1 }] });
-  assert.equal(acquiredConditionInstances(before, [{ key: 'a-terre', level: 1 }]), 0);
-  assert.equal(acquiredConditionInstances(before, [{ key: 'sonne', level: 2 }]), 2);
+  assert.equal(acquireV5Conditions(before, [{ name: 'À Terre', level: 1 }]).acquiredInstances, 0);
+  assert.equal(acquireV5Conditions(before, [{ name: 'Sonné', level: 2 }]).acquiredInstances, 2);
   assert.equal(hasMomentum(momentumAfterChange(before, { ...before, hp: 9 })), false);
   assert.equal(hasMomentum(momentumAfterChange(before, { ...before, states: [...before.states, { name: 'Sonné', level: 1 }] })), false);
   assert.equal(hasMomentum(momentumAfterChange(before, { ...before, hp: 12 })), true);
@@ -715,7 +716,7 @@ test('Lot2 combat V5 — le Round explicite protège les échéances critiques e
   const preview = previewResolution(raw);
   const before = { ...state(preview), round: 5 };
   assert.equal(preview.input.round, 5);
-  assert.deepEqual(replayResolution(preview.input), preview);
+  assert.deepEqual(previewResolution(preview.input), preview);
   const receipt = preview.conditionChanges.target;
   assert.equal(receipt.ready, true);
   assert.equal(receipt.participant.states.find(row => row.key === 'assourdi').v5Timing.acquiredRound, 5);

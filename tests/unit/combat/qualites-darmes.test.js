@@ -2,7 +2,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { previewResolution, applyResolution, normalizeResolutionInput } from '../../../js/core/resolution.js';
 import { getReferenceCatalogue, aggregateTalents } from '../../../js/core/reference-catalog.js';
-import { conditionalV5KnifeQualities, calculateV5ArmorPenalty, parseV5Inflict, previewV5ImpaleProjectile, advanceV5NetEscape, applyV5SportSwordQuality, entanglementStrength, canUseV5PowderAmmunition, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ProjectileExtraction, previewV5Inflict, previewV5Parry, previewV5WoundRecovery, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, previewV5Wrap, validateV5ShieldHands } from '../../../js/core/v5-weapon-qualities.js';
+import { conditionalV5KnifeQualities, calculateV5ArmorPenalty, parseV5Inflict, previewV5ImpaleProjectile, advanceV5NetEscape, applyV5SportSwordQuality, entanglementStrength, canUseV5PowderAmmunition, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ProjectileExtraction, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands } from '../../../js/core/v5-weapon-qualities.js';
 import { decideCriticalDeath, updateCriticalDeathCountdown, createCriticalAftermathRecord, previewSuddenDeath } from '../../../js/core/v5-critical-aftermath.js';
 import { createStore } from '../../../js/core/store.js';
 import { getV5CriticalEffect } from '../../../js/data/v5-crits.js';
@@ -515,8 +515,9 @@ test('F2-D pure proposal — ranged Empaleuse critical blocks one wound until ex
     { ready: true, unresolved: [], lodgedProjectile: { participantId: 't', ammunitionId: 'arrow-1', ammunitionType: 'fleche', removal: 'heal-test', healTestModifier: 0 }, healingBlocked: 1 });
   assert.equal(previewV5ImpaleProjectile({ qualities: ['empaleuse'], ranged: false, critical: true, ammunitionId: 'a', participantId: 't' }).healingBlocked, 0);
   assert.equal(previewV5ImpaleProjectile({ qualities: ['empaleuse'], ranged: true, critical: true }).ready, false);
-  assert.deepEqual(previewV5WoundRecovery({ lodgedProjectiles: [{ id: 'arrow' }, { id: 'bullet', removed: true }], requestedWounds: 2 }),
-    { ready: true, unresolved: [], requestedWounds: 2, blockedWounds: 1, recoverableWounds: 1 });
+  const healed = healV5Wounds({ id: 'p', hp: 5, maxHp: 10, states: [], extensions: { v5: { lodgedProjectiles: [{ id: 'arrow' }, { id: 'bullet', removed: true }] } } }, 2);
+  assert.equal(healed.participant.hp, 6, 'un projectile fiché bloque une Blessure, un projectile retiré aucune');
+  assert.equal(healed.healingBlockedByLodgedProjectiles, 1);
 });
 
 test('F2-D pure proposal — Inflige parses fixed and carrier Strength, locks an entangling weapon', () => {
@@ -607,12 +608,10 @@ test('F2-D pure proposal — Piège-lame can trap only on a qualifying defensive
   assert.equal(previewV5TrapBlade({ qualities: ['piege-lame'], defensiveCritical: false, opponentWeaponType: 'blade' }).available, false);
 });
 
-test('F2-D pure proposal — Incassable cancels only the break option; Enroulement penalizes melee opposition', () => {
+test('F2-D pure proposal — Incassable cancels only the break option', () => {
   const row = previewV5TrapBlade({ qualities: ['piege-lame'], defensiveCritical: true, opponentWeaponType: 'blade', defenderSize: 4,
     opponentSize: 4, chooseTrap: true, chooseBreak: true, strengthTestSuccess: true, unbreakable: true });
   assert.equal(row.breakBlockedByUnbreakable, true);
-  assert.equal(previewV5Wrap({ qualities: ['a-enroulement'], opposingMelee: true }).defenderSlPenalty, -1);
-  assert.equal(previewV5Wrap({ qualities: ['a-enroulement'], opposingMelee: false }).defenderSlPenalty, 0);
 });
 
 test('F2-D pure proposal — V5 Entaille adds exactly one Bleeding per Momentum spent, independent of V4 rating', () => {

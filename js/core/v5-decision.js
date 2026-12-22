@@ -29,10 +29,3 @@ export function buildV5RollDecision(preview, { evaluateOutcome, baseRevision, re
     forcedInversion: preview.forcedInversion, options, recommendation, equivalentKnownWounds: comparable && winners.length > 1,
     presentation: { detailsInitiallyCollapsed: true, confirmationRequired: true } });
 }
-export function selectV5Decision(decision, optionId, { currentRevision } = {}) {
-  if (decision?.ruleVersion !== V5_TEST_RULE_VERSION || !Number.isInteger(currentRevision) || currentRevision !== decision.baseRevision) throw new TypeError('Aperçu de décision périmé');
-  const selected = decision.options.find(option => option.id === optionId);
-  if (!selected) throw new TypeError('Option de décision indisponible');
-  return structuredClone({ ruleVersion: decision.ruleVersion, baseRevision: decision.baseRevision,
-    optionId, result: selected.details, summary: selected.summary });
-}

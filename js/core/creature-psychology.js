@@ -3,7 +3,7 @@
 // Module pur : lit les Traits (texte « Nom (précision) », noms anglais ou français) et rend un plan (états proposés, tests demandés,
 // modificateurs, effets, points non résolus, rappels, reçu) sans rien écrire. Peur et Terreur passent par les services de Psychologie.
 
-import { previewGenericFearEncounter, previewGenericTerrorEncounter, isPsychologyImmune } from './v5-talent-psychology.js';
+import { previewGenericFearEncounter, previewGenericTerrorEncounter } from './v5-talent-psychology.js';
 import { traitTargets, traitTargetMatches } from './creature-keywords.js';
 import { willpowerBase } from './creature-natures.js';
 
@@ -181,11 +181,6 @@ export function planPsychology(participant, key, options = {}) {
   plan.reminders.push(rule.note);
   plan.available = plan.unresolved.length === 0;
   return { ...plan, receipt: receiptOf(plan) };
-}
-
-/** Immunité à la Peur d'un participant porteur de Traits (Immunité Psychologique, Belliqueux, Haine) : lit le service commun. */
-export function fearImmunity(subject, enemy = null) {
-  return isPsychologyImmune(subject, { kind: 'fear', enemy });
 }
 
 function receiptOf(plan) {

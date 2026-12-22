@@ -7,21 +7,22 @@ import { encounter, subject, cast, endTurn } from '../../helpers/lot3-domain-fix
 import { getSpellContract } from '../../../js/core/v5-spell-contracts.js';
 import { createStore } from '../../../js/core/store.js';
 import { createGameClock } from '../../../js/core/v5-game-time.js';
-import { planNaturalAttack, naturalAttackNeedsSize, inferNaturalAttackKey, parseNaturalTrait, naturalCombatTraits, planV4NaturalWeapon, naturalCombatReminders } from '../../../js/core/creature-combat.js';
+import { planNaturalAttack, naturalAttackNeedsSize, inferNaturalAttackKey, parseNaturalTrait, naturalCombatTraits } from '../../../js/core/creature-combat.js';
 import { planCreatureMagic, parseCreatureMagicTrait, creatureMagicTraits, magicResistanceReduction, creatureMagicReminders } from '../../../js/core/creature-magic.js';
-import { planSwarm, parseStateTrait, stateTraits, planStateOnWound, planVampiricHeal, planUnstableEndOfRound, planDieHard, planSplit, planDeathTriggers, stateReminders } from '../../../js/core/creature-states.js';
-import { planPsychology, parsePsychologyTrait, psychologyTraits, psychologyReminders, fearImmunity } from '../../../js/core/creature-psychology.js';
+import { planSwarm, parseStateTrait, stateTraits, planStateOnWound, planVampiricHeal, planUnstableEndOfRound, planSplit, planDeathTriggers, stateReminders } from '../../../js/core/creature-states.js';
+import { planPsychology, parsePsychologyTrait, psychologyTraits, psychologyReminders } from '../../../js/core/creature-psychology.js';
 import { attacksAreMagical, natureReminders, parseNatureTrait, natureProtection, willpowerBase } from '../../../js/core/creature-natures.js';
 import { weaponAttackNature, previewMagicProtection, attackNature, targetNatureTags } from '../../../js/core/v5-magic-combat.js';
-import { fearAction } from '../../../js/core/v5-talent-psychology.js';
+import { fearAction, isPsychologyImmune } from '../../../js/core/v5-talent-psychology.js';
+import { startDieHard, advanceDieHard } from '../../../js/core/trait-effects.js';
 import { parseSizeTrait, creatureSizeOf, planCreatureSize, sizeReminders, SIZE_RANKS } from '../../../js/core/creature-size.js';
 import { applyBestiaryTemplates, buildParticipantFromTemplatedBestiary } from '../../../js/core/bestiary-templates.js';
 import { CREATURE_ABILITIES } from '../../../js/data/creature-abilities.js';
 import { abilityDisposition, planCreatureAbility, creatureAbilityReminders, uncoveredAbilityRefs } from '../../../js/core/creature-abilities.js';
 import { parseMovementTrait, movementTraits, planMovement, movementReminders } from '../../../js/core/creature-movement.js';
-import { parseSenseTrait, senseTraits, planSense, distractingPenalty, senseReminders } from '../../../js/core/creature-senses.js';
+import { parseSenseTrait, senseTraits, planSense, senseTestRules, senseReminders } from '../../../js/core/creature-senses.js';
 import { parseRegenerationTrait, hasRegeneration, planRegeneration, regenerationReminders } from '../../../js/core/creature-regeneration.js';
-import { parseManyHeadsTrait, hasManyHeads, createHeadRegistry, planManyHeads, applyHeadCritical, restoreHead, manyHeadsReminders } from '../../../js/core/creature-heads.js';
+import { parseManyHeadsTrait, hasManyHeads, createHeadRegistry, planManyHeads, applyHeadCritical, restoreHead, manyHeadsReminderItems } from '../../../js/core/creature-heads.js';
 
 describe('attaques multiples', () => {
 const book = id => JSON.parse(readFileSync(`js/data/bestiary/${id}.json`, 'utf8')).profiles;
@@ -1291,7 +1292,7 @@ test('T2 Regard pétrifiant (Cockatrice E0-P-041), Souffle (Dread Maw E0-P-012) 
   assert.match(breath.reminders.join(' '), /Esquive par cible/);
 });
 
-test('T2 plan d\'un Trait absent, Morsure à dégâts imprimés, armes V4, rappels de fiche', () => {
+test('T2 plan d\'un Trait absent, Morsure à dégâts imprimés', () => {
   const absent = planNaturalAttack(synthetic([]), 'bite');
   assert.equal(absent.available, false);
   assert.match(absent.unresolved[0], /Trait absent/);
@@ -1299,9 +1300,7 @@ test('T2 plan d\'un Trait absent, Morsure à dégâts imprimés, armes V4, rappe
   assert.equal(bite.damageFormula, `${Math.floor(Number(synthetic([]).caracs.F) / 10) + 3}`, 'v3 p.356 : Morsure sans valeur = BF+3');
   assert.equal(bite.costs.length, 1);
   assert.equal(planNaturalAttack(synthetic(['Bite']), 'bite', { momentum: false }).available, false);
-  assert.equal(planV4NaturalWeapon(synthetic(['Claws +6'])).damageFormula, 'imprimé');
   assert.deepEqual(naturalCombatTraits(synthetic(['Bite', 'Bite', 'Frenzy'])).map(trait => trait.key), ['bite']);
-  assert.equal(naturalCombatReminders(synthetic(['Bite', 'Tail'])).length, 2);
 });
 
 test('T2 branchement : le contexte naturalAttack exige le Trait et coûte un Élan (calcul des coûts)', async () => {
@@ -1382,11 +1381,14 @@ test('T3 Instable — deux Blessures si engagé contre un Élan adverse sans le 
 
 test('T3 Increvable (Cockatrice-like E0-P-896 Throgg) — BE Rounds, corps intact exigé', () => {
   const throgg = build('L25', 'E0-P-896');
-  const plan = planDieHard(throgg, { bodyIntact: true });
-  assert.equal(plan.available, true);
-  assert.equal(plan.tests[0].rounds, Math.floor(throgg.caracs.E / 10));
-  assert.equal(plan.tests[0].modifier, '6 DR');
-  assert.equal(planDieHard(throgg, {}).available, false);
+  const dead = { ...throgg, hp: 0, extensions: { ...throgg.extensions, v5: { ...throgg.extensions?.v5, dead: true } } };
+  const body = startDieHard(dead, { round: 1, bodyIntact: true });
+  assert.equal(body.extensions.v5.dieHard.roundsLeft, Math.floor(throgg.caracs.E / 10));
+  assert.equal(advanceDieHard(body, { round: 2, test: { success: true, sl: 5 } }).revived, false);
+  const back = advanceDieHard(body, { round: 2, test: { success: true, sl: 6 } });
+  assert.equal(back.revived, true, 'six DR cumulés');
+  assert.equal(back.participant.hp, 1);
+  assert.equal(startDieHard(dead, { round: 1 }).extensions.v5.dieHard, undefined);
 });
 
 test('T3 Scission (Horreur rose E0-P-789) — à la Critique ou à zéro Blessure', () => {
@@ -1561,11 +1563,13 @@ test('T5 Perturbant — portée BE yards, −2 DR une seule fois', () => {
   const plan = planSense(synthetic(['Distracting (Smell)']), 'distracting');
   assert.deepEqual(plan.ranges, [{ scope: 'ennemis vivants', yards: 4, source: 'Bonus d\'Endurance' }]);
   assert.deepEqual(plan.modifiers, [{ scope: 'tous les Tests des ennemis vivants à portée', dr: -2, onceOnly: true }]);
-  const a = synthetic(['Distracting']);
-  const b = synthetic(['Distracting']);
-  assert.deepEqual(distractingPenalty([a, b], [3, 2]), { dr: -2, sources: 2, unresolved: false });
-  assert.equal(distractingPenalty([a, b], [9, 8]).dr, 0);
-  assert.equal(distractingPenalty([a, b], [9, 4]).sources, 1);
+  const a = { ...synthetic(['Distracting']), id: 'a', camp: 'ennemi' };
+  const b = { ...synthetic(['Distracting']), id: 'b', camp: 'ennemi' };
+  const hero = { ...synthetic([]), id: 'h', camp: 'pj' };
+  const malus = distractingInRange => senseTestRules({ actor: hero, opponent: a, participants: [a, b, hero], context: { distractingInRange } }).modifiers
+    .filter(row => row.id === 'sense:distracting').map(row => row.amount);
+  assert.deepEqual(malus(true), [-2], 'deux sources à portée, un seul malus');
+  assert.deepEqual(malus(false), []);
   assert.equal(planSense(synthetic(['Distracting'], { caracs: {} }), 'distracting').available, false);
 });
 
@@ -1662,7 +1666,8 @@ test('T6 Animosité et Préjugé', () => {
 test('T6 Belliqueux — immunité tant qu\'il a de l\'Élan ; variante Temple of Spite', () => {
   const owner = make(['Belligerent'], { extensions: { v5: { hasMomentum: true } } });
   assert.deepEqual(planPsychology(owner, 'belligerent').effects, [{ immuneToFear: true }]);
-  assert.equal(fearImmunity(owner), true);
+  assert.equal(isPsychologyImmune(owner, { kind: 'fear' }), true);
+  assert.equal(isPsychologyImmune(make(['Belligerent'], { extensions: { v5: { hasMomentum: false } } }), { kind: 'fear' }), false, 'sans Élan, plus d’immunité');
   const spite = make(['Belligerent'], { extensions: { v5: { hasMomentum: true, bestiary: { book: 'L09' } } } });
   assert.equal(planPsychology(spite, 'belligerent').available, false);
   assert.deepEqual(planPsychology(spite, 'belligerent', { enemyHasMomentum: true }).effects, [{ immuneToFear: false }]);
@@ -1959,8 +1964,8 @@ test('T9 reçu et rappels', () => {
   assert.equal(plan.receipt.ability, 'Plusieurs têtes');
   assert.deepEqual(plan.receipt.freeAttacks, ['Morsure ×5']);
   // B2 : le rappel dit l'état des têtes, les attaques gratuites, la Perception, puis la règle des Blessures critiques.
-  assert.match(manyHeadsReminders(hydra())[0], /5 tête\(s\) valide\(s\) sur 5/);
-  assert.equal(manyHeadsReminders(hydra()).length, 4);
-  assert.deepEqual(manyHeadsReminders(hydra(['Bite'])), []);
+  assert.match(manyHeadsReminderItems(hydra())[0].text, /5 tête\(s\) valide\(s\) sur 5/);
+  assert.equal(manyHeadsReminderItems(hydra()).length, 4);
+  assert.deepEqual(manyHeadsReminderItems(hydra(['Bite'])), []);
 });
 });

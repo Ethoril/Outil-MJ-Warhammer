@@ -504,28 +504,6 @@ export function previewChannellingPause(participant, options = {}) {
   };
 }
 
-export function applyChannellingPause(target, preview, options = {}) {
-  if (!preview || preview.ready === false) throw new TypeError('Aperçu incomplet');
-  if (target && typeof target.executeCommand === 'function') {
-    const actorId = options.actorId || target.getCombat()?.currentActorId || target.listParticipants()[0]?.id;
-    return target.executeCommand('v5-channelling-pause', draft => {
-      const participants = draft.combat?.participants || [];
-      const index = participants.findIndex(p => p.id === actorId);
-      if (index === -1) throw new Error('Participant introuvable');
-      participants[index] = setChannellingReserve(participants[index], preview.newReserve);
-      return draft;
-    });
-  }
-  if (target && (target.id || target.caracs)) {
-    return {
-      status: 'applied',
-      participant: setChannellingReserve(target, preview.newReserve),
-      resolution: structuredClone(preview)
-    };
-  }
-  throw new TypeError('Cible invalide');
-}
-
 /**
  * Interruption de Focalisation :
  * Dégâts ou état subi pendant la focalisation -> Test de Calme Difficile (−2 DR).
@@ -611,33 +589,4 @@ export function previewChannellingInterruption(participant, options = {}) {
     error: missing.length ? missingMagicDiceMessage(missing) : miscast?.ready === false ? miscast.summary : null,
     ready: !missing.length && (!miscast || miscast.ready !== false)
   };
-}
-
-export function applyChannellingInterruption(target, preview, options = {}) {
-  if (!preview || preview.ready === false) throw new TypeError('Aperçu incomplet');
-  const applyToOne = (p, round = 1) => {
-    let updated = setChannellingReserve(p, preview.newReserve);
-    if (preview.miscast) {
-      updated = applyMiscastToParticipant(updated, preview.miscast, { round, ...options }).participant;
-    }
-    return updated;
-  };
-  if (target && typeof target.executeCommand === 'function') {
-    const actorId = options.actorId || target.getCombat()?.currentActorId || target.listParticipants()[0]?.id;
-    return target.executeCommand('v5-channelling-interruption', draft => {
-      const participants = draft.combat?.participants || [];
-      const index = participants.findIndex(p => p.id === actorId);
-      if (index === -1) throw new Error('Participant introuvable');
-      participants[index] = applyToOne(participants[index], draft.combat?.round ?? 1);
-      return draft;
-    });
-  }
-  if (target && (target.id || target.caracs)) {
-    return {
-      status: 'applied',
-      participant: applyToOne(target, options.round ?? 1),
-      resolution: structuredClone(preview)
-    };
-  }
-  throw new TypeError('Cible invalide');
 }

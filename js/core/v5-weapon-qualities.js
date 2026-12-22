@@ -89,15 +89,6 @@ export function previewV5ImpaleProjectile({ qualities = [], ranged = false, crit
   return result({ lodgedProjectile: { participantId, ammunitionId: sourceId, ammunitionType: ammo, ...(genericProjectile ? { weaponId, genericProjectile: true } : {}), removal: bullet ? 'surgery' : 'heal-test', healTestModifier: 0 }, healingBlocked: 1 });
 }
 
-/** Each lodged projectile blocks recovery of one Wound until its own extraction. */
-export function previewV5WoundRecovery({ lodgedProjectiles = [], requestedWounds } = {}) {
-  if (!Array.isArray(lodgedProjectiles) || !Number.isSafeInteger(Number(requestedWounds)) || Number(requestedWounds) < 0)
-    return blocked('Empaleuse : blessures à récupérer et projectiles fichés requis.');
-  const blockedWounds = lodgedProjectiles.filter(row => row?.removed !== true).length;
-  return result({ requestedWounds: Number(requestedWounds), blockedWounds,
-    recoverableWounds: Math.max(0, Number(requestedWounds) - blockedWounds) });
-}
-
 /** Remove one lodged projectile only after its source-prescribed extraction is confirmed. */
 export function previewV5ProjectileExtraction({ projectile, method, success, surgeryConfirmed = false, testSl } = {}) {
   if (!projectile || projectile.removed === true) return blocked('Empaleuse : projectile fiché actif requis.');
@@ -210,10 +201,6 @@ export function previewV5TrapBlade({ qualities = [], defensiveCritical = false, 
     catch: canCatch ? { inFreeHand: true, momentumSpent: true } : null,
     break: canBreak ? { test: 'strength', difficultySl: -3, addedMeleeSl: Number(meleeSl) || 0, weaponBroken: true } : null,
     breakBlockedByUnbreakable: chooseBreak && unbreakable });
-}
-
-export function previewV5Wrap({ qualities = [], opposingMelee = false } = {}) {
-  return result({ defenderSlPenalty: has(qualities, 'a-enroulement') && opposingMelee ? -1 : 0 });
 }
 
 export function previewV5Slash({ qualities = [], criticalDamage = false, spendAdvantage = 0 } = {}) {

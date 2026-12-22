@@ -116,10 +116,10 @@ Les onglets publics du classeur ne contiennent pas de référentiel général de
 | Aide | Fichier | Statut source |
 | --- | --- | --- |
 | localisation — Localisation des dégâts & Tables Critiques | js/data/rules.js | Aide locale à arbitrer |
-| table-head-crit — 💀 Critiques à la Tête | js/data/crits.js | Table locale, référence et édition à confirmer |
-| table-arm-crit — 💪 Critiques au Bras | js/data/crits.js | Table locale, référence et édition à confirmer |
-| table-body-crit — 👕 Critiques au Corps | js/data/crits.js | Table locale, référence et édition à confirmer |
-| table-leg-crit — 🦵 Critiques à la Jambe | js/data/crits.js | Table locale, référence et édition à confirmer |
+| table-head-crit — 💀 Critiques à la Tête | js/data/v5-crits.js | Table locale, référence et édition à confirmer |
+| table-arm-crit — 💪 Critiques au Bras | js/data/v5-crits.js | Table locale, référence et édition à confirmer |
+| table-body-crit — 👕 Critiques au Corps | js/data/v5-crits.js | Table locale, référence et édition à confirmer |
+| table-leg-crit — 🦵 Critiques à la Jambe | js/data/v5-crits.js | Table locale, référence et édition à confirmer |
 | sante — Santé, Critiques et Survie | js/data/rules.js | Aide locale à arbitrer |
 | magie — Magie V5 & règles de la table | js/data/rules.js | Aide locale à arbitrer |
 | table-magic-minor — ✨ Table Mineure V5 | js/data/magic.js | Table locale, référence et édition à confirmer |

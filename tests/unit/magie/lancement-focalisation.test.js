@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { magicSkillModifiers, magicAdverseModifiers, magicTalentRank } from '../../../js/core/v5-magic-talents.js';
 import { REMINDER_FLAGS, MARKER_ONLY_SPECIAL_STATES, reminderFlagTexts } from '../../../js/core/v5-magic-reminder-flags.js';
-import { previewChannelling, setChannellingReserve, getChannellingReserve, clearChannellingReserve, calculateMagicArmorPenalty, resolveChannellingSkill, lookupMiscast, applyChannelling, previewChannellingPause, applyChannellingPause, previewChannellingInterruption, applyChannellingInterruption } from '../../../js/core/v5-magic-channelling.js';
+import { previewChannelling, setChannellingReserve, getChannellingReserve, clearChannellingReserve, calculateMagicArmorPenalty, resolveChannellingSkill, lookupMiscast, applyChannelling, previewChannellingPause, previewChannellingInterruption } from '../../../js/core/v5-magic-channelling.js';
 import { resolveMiscast, explicitMagicDie, applyMiscastToParticipant } from '../../../js/core/v5-magic-miscasts.js';
 import { previewHandOfGlory } from '../../../js/core/v5-magic-arbitrations.js';
 import { previewDispelCasting, previewDispelPersistent } from '../../../js/core/v5-magic-dispel.js';
@@ -1014,7 +1014,7 @@ test('Focalisation V5 — pause de focalisation : Focalisation Accessible (+2 DR
   assert.equal(pauseFailure.success, false);
   assert.equal(pauseFailure.newReserve.sl, 0, 'La réserve est perdue');
 
-  const afterFailure = applyChannellingPause(withReserve, pauseFailure).participant;
+  const afterFailure = applyChannelling(withReserve, pauseFailure).participant;
   assert.deepEqual(getChannellingReserve(afterFailure), { type: null, sl: 0 });
 });
 
@@ -1038,7 +1038,7 @@ test('Focalisation V5 — interruption : Calme Difficile (−2 DR), échec = per
   assert.equal(intFailure.miscast.modifier, 50);
   assert.equal(intFailure.miscast.modifiedRoll, 70);
 
-  const afterInt = applyChannellingInterruption(withReserve, intFailure).participant;
+  const afterInt = applyChannelling(withReserve, intFailure).participant;
   assert.deepEqual(getChannellingReserve(afterInt), { type: 'winds', sl: 3 });
 });
 

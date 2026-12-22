@@ -1,11 +1,6 @@
 import { previewV5Turn } from './v5-turn.js';
 import { uid } from './models.js';
-import { advanceEndOfTurn } from './effects.js';
 import { consumeObstinate, findObstinateActor } from './v5-obstinate.js';
-
-export function computeEndOfTurn(p, d10Roll = 1) {
-  return advanceEndOfTurn(p, { d10Roll });
-}
 
 const withoutAdvancedTurn = ({ advancedTurn, ...v5 } = {}) => v5;
 

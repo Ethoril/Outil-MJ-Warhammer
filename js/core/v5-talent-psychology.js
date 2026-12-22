@@ -71,26 +71,6 @@ export function previewGenericTerrorEncounter({author,target,rating,sourceKind='
  const state={id:`${resolutionId}:terror:${author.id}:${target.id}`,key:'terror-of-talent',name:label,kind:'talent-pending',level:1,source:origin,authorId:author.id,targetId:target.id,rating,mode:'sl',successes:0,restriction:null,encounterId,enemyGroup};
  return{ready:true,exempt:false,downgradedToFear:false,rating,addedStates:[state],unresolved:[],needsInput:[]};
 }
-export function resolveGenericFearTest({actor,fearEffectId,test,round=1,enemyGroup=null}={}){
- const fears=(actor?.states||[]).filter(s=>s.key==='fear-of-talent'&&activeSource(s));
- const existing=fears.find(s=>s.id===fearEffectId);
- if(!existing)return{ready:false,error:'Effet de Peur actif introuvable.'};
- if(fears.some(s=>s.rating>existing.rating))return{ready:false,error:'Peur : commencer par la source au degré le plus élevé.'};
- if(existing.mode==='sl'&&Number.isSafeInteger(existing.lastAttemptRound)&&existing.lastAttemptRound===round)return{ready:false,error:'Peur : une seule tentative de Test étendu par Round.'};
- if(!test||typeof test.success!=='boolean'||!Number.isInteger(test.sl))return{ready:false,error:'Résultat du Test de Calme requis.'};
- const group=enemyGroup??existing.enemyGroup;
- const immune=isPsychologyImmune(actor,{kind:'fear',enemyGroup:group,enemy:existing.enemyKeywords?.length?{keywords:existing.enemyKeywords}:null});
- const delta=test.success?(existing.mode==='sl'?Math.max(0,test.sl):1):0;
- const nextSuccesses=existing.successes+delta;
- const overcome=immune||test.success&&nextSuccesses>=existing.rating;
- const affectedIds=new Set((overcome?fears.filter(s=>s.rating<=existing.rating):[existing]).map(s=>s.id));
- const nextStates=(actor.states||[]).map(s=>{
-  if(!affectedIds.has(s.id))return s;
-  if(overcome)return{...s,key:'fear-overcome',name:'Peur surmontée',successes:s.id===existing.id?nextSuccesses:s.successes,lastAttemptRound:round,restriction:null};
-  return{...s,successes:nextSuccesses,lastAttemptRound:round};
- });
- return{ready:true,overcome,successes:nextSuccesses,rating:existing.rating,participant:{...actor,states:nextStates}};
-}
 export function resolveGenericTerrorTest({actor,terrorEffectId,test,encounterId='default-encounter',round=1,state=null,clock={}}={}){
  const terrors=(actor?.states||[]).filter(s=>s.key==='terror-of-talent'&&activeSource(s));
  const effect=terrors.find(s=>s.id===terrorEffectId);

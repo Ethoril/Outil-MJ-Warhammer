@@ -5,7 +5,6 @@
  * et `extensions.v5.mountOf` (côté monture) ; l'état « monté » reste `mounted` + `mountId`, lu par le combat monté
  * (v5-mounted-combat.js), et une chute ou le banc ne retire que lui : le lien demeure pour remonter en selle.
  */
-import { creatureSizeOf } from './creature-size.js';
 import { V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { participantCamp } from './participant-camp.js';
 
@@ -149,17 +148,4 @@ export function mountLabel(rider, participants = []) {
   const mount = participants.find(row => row.id === id);
   const name = mount?.name || (id ? 'monture absente' : declaredMountOf(rider)?.name || '');
   return v5Of(rider).mounted === true ? `Monté · ${name || 'monture'}` : name ? `À pied (${name})` : 'À pied';
-}
-
-/**
- * État monté pour RPG Map Display (contrat figé, sans transport pour l'instant) : une ligne par cavalier lié ou monté.
- * Monté, la carte n'affiche qu'un jeton à la taille de la monture ; à pied, deux jetons.
- */
-export function mountedStateForMap(participants = []) {
-  return participants.filter(row => v5Of(row).mounted === true || ownMountIdOf(row)).map(rider => {
-    const mounted = v5Of(rider).mounted === true;
-    const mountId = (mounted ? v5Of(rider).mountId : ownMountIdOf(rider)) || null;
-    const mount = participants.find(row => row.id === mountId) || null;
-    return { riderId: rider.id, mounted, mountId, mountProfileId: mount?.profileId ?? null, mountSize: mount ? creatureSizeOf(mount).key : null };
-  });
 }
