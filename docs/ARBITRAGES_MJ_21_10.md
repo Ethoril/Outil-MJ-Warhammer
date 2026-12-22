@@ -116,7 +116,7 @@ Les autres choix (120) sont soumis au MJ sur la page « Arbitrages des exécutan
 - **B-C11** : lecture de l’exécutant **validée** (Action libre : la prière la prend ; Action déjà consommée : l’obligation commence au Tour suivant).
 - **Noms français des familiers** : propositions **conservées** (Familier de Combat / de Puissance / de Sort, Imprégné de (Vent), Assistant magique, Créature magique, Améliorer le familier).
 - **Choix de l’exécutant de la phase E** : une page de sélecteurs **à la fin de la phase E**.
-- **Propositions de Gemini** (`docs/plans-gemini/PROPOSITIONS_NOMS_TRAITS.md`, `PROPOSITIONS_CONVERSION_AOTE3.md`) : une page de sélecteurs dédiée.
+- **Propositions de Gemini** (`docs/archives/plans-gemini/PROPOSITIONS_NOMS_TRAITS.md`, `PROPOSITIONS_CONVERSION_AOTE3.md`) : une page de sélecteurs dédiée.
 - **Magie skaven** (repérée en phase D) : **ajoutée au plan** (lot de tradition à faire, sur le modèle des autres traditions de la phase D).
 - **Corpus** : réglé (section « Corpus (21/10) » ci-dessus), plus rien en attente.
 - **Passe de cohérence finale** : vérifier en fin de projet que tout ce qui est implanté dans l’outil (Talents, Traits, sorts, prières, mots-clés) concorde avec la feuille source du MJ, et lister les écarts (ex. Master and Commander).

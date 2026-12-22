@@ -16,9 +16,9 @@ Les dix lots demandés sont intégrés dans cette branche. Les trois inventaires
 | A10 | **FAIT** (`d56b98f`) | Chance offre aussi la relance lorsque le Test propre réussit mais perd l’opposition. Caractérisation préalable : `eedb60b`. |
 | A11 | **FAIT** (`47f1113`) | Registre des Blessures Critiques sur la fiche, commande publique « Guérir », États conservés, persistance et annulation. |
 | A12 | **FAIT** (`f6daf2e`) | Ajout manuel et invocations magique/divine placés au rang d’Initiative V5 ; un rang déjà passé attend le Round suivant. Égalités, moteur legacy, ordre manuel explicite, persistance et annulation vérifiés. Caractérisation préalable : `a61c5ef`. |
-| C0 | **FAIT** (`299069d`, complément `0e73014`) | [JSON](../COURAGE_BRISE_INVENTAIRE.json) et [rapport](../COURAGE_BRISE_INVENTAIRE.md) : 200 clauses, 20 questions ouvertes. |
-| D0b | **FAIT** (`8f6f494`, correction de sous-total `89eb204`) | [JSON](../lot3/LOT4_TRADITIONS_SUPPLEMENTS.json) et [rapport](../lot3/LOT4_TRADITIONS_SUPPLEMENTS.md) : 144 sorts ou rituels manquants, 82 runes, 17 règles de système, 21 questions ouvertes. |
-| E0 | **FAIT** (`8766eed`) | [JSON](../BESTIAIRE_INVENTAIRE.json) et [rapport](../BESTIAIRE_INVENTAIRE.md) : 249 règles et 541 références (508 profils, 27 gabarits, 6 prétirés), 30 questions ouvertes. |
+| C0 | **FAIT** (`299069d`, complément `0e73014`) | [JSON](../../COURAGE_BRISE_INVENTAIRE.json) et [rapport](../../COURAGE_BRISE_INVENTAIRE.md) : 200 clauses, 20 questions ouvertes. |
+| D0b | **FAIT** (`8f6f494`, correction de sous-total `89eb204`) | [JSON](../../lot3/LOT4_TRADITIONS_SUPPLEMENTS.json) et [rapport](../../lot3/LOT4_TRADITIONS_SUPPLEMENTS.md) : 144 sorts ou rituels manquants, 82 runes, 17 règles de système, 21 questions ouvertes. |
+| E0 | **FAIT** (`8766eed`) | [JSON](../../BESTIAIRE_INVENTAIRE.json) et [rapport](../../BESTIAIRE_INVENTAIRE.md) : 249 règles et 541 références (508 profils, 27 gabarits, 6 prétirés), 30 questions ouvertes. |
 
 ## Validation exécutée
 

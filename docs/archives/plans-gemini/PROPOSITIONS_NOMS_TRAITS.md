@@ -1,11 +1,11 @@
 # Propositions de noms français des Traits de créature
 
 21 octobre 2026 — Branche `gemini/lot2`.
-Document préparatoire : **toutes les entrées marquées « Proposé » ainsi que les choix d'unification d'alias ci-dessous constituent des propositions soumises à l'arbitrage du MJ**, conformément à [`docs/ARBITRAGES_MJ_21_10.md`](../ARBITRAGES_MJ_21_10.md). Aucun fichier existant n'est modifié.
+Document préparatoire : **toutes les entrées marquées « Proposé » ainsi que les choix d'unification d'alias ci-dessous constituent des propositions soumises à l'arbitrage du MJ**, conformément à [`docs/ARBITRAGES_MJ_21_10.md`](../../ARBITRAGES_MJ_21_10.md). Aucun fichier existant n'est modifié.
 
 ## Méthode et sources
 
-- **Source de l'inventaire** : [`docs/BESTIAIRE_INVENTAIRE.json`](../BESTIAIRE_INVENTAIRE.json) et [`docs/BESTIAIRE_INVENTAIRE.md`](../BESTIAIRE_INVENTAIRE.md) (249 entrées `E0-T-001` à `E0-T-249`).
+- **Source de l'inventaire** : [`docs/BESTIAIRE_INVENTAIRE.json`](../../BESTIAIRE_INVENTAIRE.json) et [`docs/BESTIAIRE_INVENTAIRE.md`](../../BESTIAIRE_INVENTAIRE.md) (249 entrées `E0-T-001` à `E0-T-249`).
 - **Socle V5 anglais (`L06`)** : *Livre de base V5 EN v2.pdf*, chapitre XII *Bestiary — Creature Traits*, pages imprimées **356 à 363** (pages physiques 356 à 363).
 - **Référence française (`L05`)** : *Livre de base FR.pdf* (V4), chapitre XII *Bestiaire — Traits de créature*, pages imprimées **338 à 343**, correspondant aux **pages physiques 340 à 345** du PDF (décalage constant de **+2 pages physiques**).
 - **Convention du tableau** : chaque table respecte les six colonnes demandées (`EN`, `FR retenu`, `Statut attesté/proposé`, `Page L05`, `Alternatives`, `Raison`). La colonne `Page L05` indique la page imprimée suivie de la page physique entre parenthèses, par ex. `p. 339 (phys. 341)`, ou `— (absent L05)` lorsque le Trait n'existe pas dans `L05`.
@@ -19,7 +19,7 @@ Document préparatoire : **toutes les entrées marquées « Proposé » ainsi qu
 Deux Traits distincts du livre de base ont été partiellement confondus sous l'étiquette `Craintif` dans certains fichiers du dépôt :
 
 1. **`Afraid (Target)` (`E0-T-001`, L06 p. 356)** : la créature subit la Peur face à une cible désignée (ex. Gobelin face aux Elfes). Dans `L05` p. 339 (phys. 341), ce Trait est officiellement intitulé **`Effrayé (Cible)`**. Pourtant, dans `docs/BESTIAIRE_INVENTAIRE.md` (profil Gobelin p. 316, capacités `E0-T-098` *Borrowed Courage* et `E0-T-115` *Master of the Lash*), il est parfois appelé `Craintif`.
-2. **`Skittish` (`E0-T-047`, L06 p. 361)** : la créature reçoit `+3` États `Brisé` face aux effets magiques spectaculaires ou aux bruits violents. Dans `L05` p. 340 (phys. 342) — ainsi que dans le texte de `Dressé (Guerre)` et `Dressé (Magie)` à la p. 339 —, ce Trait est officiellement intitulé **`Nerveux`**. Or, dans [`js/data/v5-transformation-bestiary.js`](../../js/data/v5-transformation-bestiary.js) (Sanglier, Chien, Rat géant, Cheval, Loup, et note ligne 208) et [`js/data/v5-spell-contracts.json`](../../js/data/v5-spell-contracts.json) (ligne 7896), `Skittish` a été traduit par **`Craintif`**.
+2. **`Skittish` (`E0-T-047`, L06 p. 361)** : la créature reçoit `+3` États `Brisé` face aux effets magiques spectaculaires ou aux bruits violents. Dans `L05` p. 340 (phys. 342) — ainsi que dans le texte de `Dressé (Guerre)` et `Dressé (Magie)` à la p. 339 —, ce Trait est officiellement intitulé **`Nerveux`**. Or, dans [`js/data/v5-transformation-bestiary.js`](../../../js/data/v5-transformation-bestiary.js) (Sanglier, Chien, Rat géant, Cheval, Loup, et note ligne 208) et [`js/data/v5-spell-contracts.json`](../../../js/data/v5-spell-contracts.json) (ligne 7896), `Skittish` a été traduit par **`Craintif`**.
 
 - **Proposition retenue** :
   - Retenir **`Effrayé (Cible)`** (attesté `L05` p. 339) pour `Afraid (Target)` (`E0-T-001`).
@@ -31,8 +31,8 @@ Deux Traits distincts du livre de base ont été partiellement confondus sous l'
 
 - **Constat dans les sources et le code** :
   - Dans `L05` p. 339 (phys. 341), le Trait de créature `Wallcrawler` (`E0-T-067`, L06 p. 363) est officiellement traduit par **`Grimpant`**.
-  - Dans `L05` p. 140 (phys. 142), le nom **`Grimpeur`** est déjà pris par le **Talent de personnage** `Scale Sheer Surface` (référencé sous `"name": "Grimpeur"` dans [`js/data/v5-talent-coverage.json`](../../js/data/v5-talent-coverage.json)).
-  - Dans [`js/data/v5-transformation-bestiary.js`](../../js/data/v5-transformation-bestiary.js) (lignes 54 et 204, Araignée géante), `Wallcrawler` a été saisi sous le nom **`Grimpeur`**.
+  - Dans `L05` p. 140 (phys. 142), le nom **`Grimpeur`** est déjà pris par le **Talent de personnage** `Scale Sheer Surface` (référencé sous `"name": "Grimpeur"` dans [`js/data/v5-talent-coverage.json`](../../../js/data/v5-talent-coverage.json)).
+  - Dans [`js/data/v5-transformation-bestiary.js`](../../../js/data/v5-transformation-bestiary.js) (lignes 54 et 204, Araignée géante), `Wallcrawler` a été saisi sous le nom **`Grimpeur`**.
 - **Proposition retenue** :
   - Retenir **`Grimpant`** (attesté `L05` p. 339) pour le Trait de créature `Wallcrawler` (`E0-T-067`), ce qui évite toute collision d'identifiant avec le Talent `Grimpeur` (`Scale Sheer Surface`).
   - Reconnaître **`Grimpeur`** comme alias de lecture sur un profil de créature afin de préserver la compatibilité avec `v5-transformation-bestiary.js`.
@@ -48,7 +48,7 @@ Le passage de la V4 (`L05`/`L11`) à la V5 (`L06` p. 361) a réorganisé deux m�
 2. **Aisance dans un terrain donné (`Arboreal` + `Swamp-strider` en V4 → `Striding Gait (Terrain)` en V5)** :
    - En V4 (`L05` pp. 338 et 340), l'aisance de terrain était divisée entre **`Arboricole`** (`Arboreal`, `E0-T-069`) et **`Limicole`** (`Swamp-strider`, `E0-T-085`). Parallèlement, le Talent de personnage `Strider (Terrain)` est traduit dans `L05` p. 141 par **`Marcheur (Terrain)`**.
    - En V5 (`L06` p. 361, `E0-T-051`), les Traits de terrain de créature sont unifiés sous **`Striding Gait (Terrain)`** (aucune pénalité de mouvement dans le terrain indiqué et `+1 DR` aux Tests d'Athlétisme et de Discrétion dans ce terrain).
-   - Dans le code actuel ([`js/data/v5-transformation-bestiary.js`](../../js/data/v5-transformation-bestiary.js) lignes 56, 96, 120, 192 et [`js/data/v5-spell-contracts.json`](../../js/data/v5-spell-contracts.json) lignes 6835, 7273, 8410), `Striding Gait (Terrain)` et le Talent `Strider` sont souvent appelés **`Foulée (Forêts)`** / **`Foulée (Marais)`**.
+   - Dans le code actuel ([`js/data/v5-transformation-bestiary.js`](../../../js/data/v5-transformation-bestiary.js) lignes 56, 96, 120, 192 et [`js/data/v5-spell-contracts.json`](../../../js/data/v5-spell-contracts.json) lignes 6835, 7273, 8410), `Striding Gait (Terrain)` et le Talent `Strider` sont souvent appelés **`Foulée (Forêts)`** / **`Foulée (Marais)`**.
 
 - **Proposition retenue** :
   - Pour **`Sprinter` (`E0-T-049`, L06 p. 361)** et son ancêtre V4 **`Stride` (`E0-T-084`)** : retenir **`Foulée`** (attesté `L05` p. 339 pour cette mécanique exacte), avec **`Sprinteur`** en première alternative si le MJ préfère calquer le renommage anglais V5.

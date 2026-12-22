@@ -17,7 +17,7 @@ Fausse alerte écartée à la recette du 18/11 : un PJ qui ne révèle pas le br
 ## 2. Chantier multi-jeux : où on en est
 
 - **Décision du MJ** : un chapeau d'infrastructure commune et un module par jeu, chacun avec ses règles et son écran. Jeux : Warhammer, L'Appel de Cthulhu 7e, plus tard Imperium Maledictum et L'Ombre du Seigneur Démon.
-- **Cadrage** : [docs/specs/multi-jeux/](specs/multi-jeux/spec.md) (`spec.md`, `plan.md`, `tasks.md`). Validé le 18/11 avec toutes les réponses par défaut de Q1 à Q9, avec une exception pour Q8 (voir ci-dessous).
+- **Cadrage** : [docs/specs/multi-jeux/](../../specs/multi-jeux/spec.md) (`spec.md`, `plan.md`, `tasks.md`). Validé le 18/11 avec toutes les réponses par défaut de Q1 à Q9, avec une exception pour Q8 (voir ci-dessous).
 - **Maquette d'exploration** : tag local `archive/maquette-cthulhu-18-11`. Elle contient le code dans `maquette-cthulhu/`, 51 tests dans `tests/unit/cthulhu/` et le rapport `docs/EXPLORATION_CTHULHU.md`. On lit un fichier avec `git show archive/maquette-cthulhu-18-11:<chemin>`.
 - **Livres de Cthulhu 7e** (fournis par le MJ) : `Y:\Chtulhu\Ouvrages\`.
   - `USB_V7-GARDIEN.pdf` : il fait foi pour les règles.

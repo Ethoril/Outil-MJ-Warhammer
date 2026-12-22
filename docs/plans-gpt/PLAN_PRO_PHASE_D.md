@@ -1,6 +1,6 @@
 # Plan de lots — Phase D (traditions de magie et compléments), exécutant : Claude Pro
 
-Contexte : `docs/plans-gpt/BRIEF_GPT_PHASE_D_MAGIE.md`, `docs/plans-gpt/REGLES_COMMUNES_GPT.md`, arbitrages `docs/ARBITRAGES_MJ_21_10.md`. Branche `pro/phase-d`. Inventaires : `docs/lot3/LOT4_TRADITIONS_BASE.json` (42 sorts), `docs/lot3/LOT4_TRADITIONS_SUPPLEMENTS.json` (144 + 114 du complément du 21/10, 90 runes, 28 règles de système). Compléments : commit `de56652`.
+Contexte : `docs/archives/plans-gpt/BRIEF_GPT_PHASE_D_MAGIE.md`, `docs/plans-gpt/REGLES_COMMUNES_GPT.md`, arbitrages `docs/ARBITRAGES_MJ_21_10.md`. Branche `pro/phase-d`. Inventaires : `docs/lot3/LOT4_TRADITIONS_BASE.json` (42 sorts), `docs/lot3/LOT4_TRADITIONS_SUPPLEMENTS.json` (144 + 114 du complément du 21/10, 90 runes, 28 règles de système). Compléments : commit `de56652`.
 
 ## Règles de travail (rappel)
 
@@ -36,7 +36,7 @@ Format : objectif — inventaire — comportements attendus (tests) — emplacem
 - Emplacements : `tools/v5-tradition-spell-contracts.mjs`, `js/data/v5-spell-contracts.json`. Acceptation : `node --test tests/pro-d2-*.test.js`. Risque : faible.
 
 ### D3 — Magie naturelle, 9 sorts d'AOTE3 convertis en V5
-- Source L02 pp.62-64 relue. Noms FR : propositions de Gemini (`docs/plans-gemini/PROPOSITIONS_CONVERSION_AOTE3.md`), vérifiées ; écarts consignés. Écarts déjà relevés : (a) Dague de l'Art : le texte parle des Traits Éthéré **ou Corrompu** → Éthéré et Corruption (tout degré) seulement, la liste élargie de Gemini (Mutation, Marque du Chaos, Démoniaque) n'est pas dans la source ; (b) Protection contre le wyrd : source = Sorcellerie, Nécromancie, Démonologie, Chaos ; l'ajout « tout sort de Focalisation (Dhar) » de Gemini est écarté ; (c) Borne sinistre, test d'Intuition : lecture littérale de la source (rappel) au lieu de l'inversion proposée ; (d) Expulsion : test fixe de Volonté (+0 DR), non opposé.
+- Source L02 pp.62-64 relue. Noms FR : propositions de Gemini (`docs/archives/plans-gemini/PROPOSITIONS_CONVERSION_AOTE3.md`), vérifiées ; écarts consignés. Écarts déjà relevés : (a) Dague de l'Art : le texte parle des Traits Éthéré **ou Corrompu** → Éthéré et Corruption (tout degré) seulement, la liste élargie de Gemini (Mutation, Marque du Chaos, Démoniaque) n'est pas dans la source ; (b) Protection contre le wyrd : source = Sorcellerie, Nécromancie, Démonologie, Chaos ; l'ajout « tout sort de Focalisation (Dhar) » de Gemini est écarté ; (c) Borne sinistre, test d'Intuition : lecture littérale de la source (rappel) au lieu de l'inversion proposée ; (d) Expulsion : test fixe de Volonté (+0 DR), non opposé.
 - Conversions : ±10→±1 DR ; Challenging (+0)→Intermédiaire +0 DR ; Exténué V4 (−10) → −1 DR (Revigorer ignore les pénalités, ne retire rien) ; yards→mètres ; Avantage n'apparaît pas.
 - Comportements : Dague de l'Art : attaque temporaire dague Magique, dégâts BF+8 contre Éthéré/Corruption, maintien par Focalisation +0/Round (saisie) ; Revigorer : `ignoreFatiguePenalties` pendant BFM Rounds, compteur d'Exténué intact ; Sachet de protection : +1 DR Calme contre Peur/Terreur surnaturelles, +1 DR Résistance contre maladies et Empoisonné, durée « 1 semaine + 1 par DR » ; Pas imperceptible : aura masquée (`magicAuraHidden`), +2 DR Discrétion contre Démoniaque/Éthéré, interdit incantation, Focalisation, dissipation ; Expulsion : cible Éthérée/Démoniaque uniquement, Volonté +0, échec = BFM Blessures directes, à 0 bannie (reçu 1d10 ans) ; Protection contre le wyrd : Force Mentale opposée, victoire = −2 DR Langue (Magick)/Focalisation pour les 6 traditions listées ; Marée d'argent, Philtre d'amour, Borne sinistre : rappels et reçus (1d10 sous ; engouement jusqu'à minuit).
 - Tests : `tests/pro-d3-magie-naturelle-aote3.test.js`. Acceptation idem. Risque : moyen (Pas imperceptible, Wyrd interagissent avec incantation).
@@ -88,7 +88,7 @@ Format : objectif — inventaire — comportements attendus (tests) — emplacem
 - `docs/plans-gpt/CONCEPTION_RUNES.md` : gravure, types, Runes de Maître, conversion V5 (±10→±1 DR, Avantage→Élan), interaction avec équipement/talents, 90 runes (82 + 8 du complément), seuils jamais inventés. Aucun code.
 
 ### D21 — Recette et rapport
-- `node tools/run-divine-recipe.mjs` verte ; `docs/plans-gpt/RAPPORT_PRO_PHASE_D.md`.
+- `node tools/run-divine-recipe.mjs` verte ; `docs/archives/plans-gpt/RAPPORT_PRO_PHASE_D.md`.
 
 ## Entrées d'inventaire non couvertes (exclusions motivées)
 

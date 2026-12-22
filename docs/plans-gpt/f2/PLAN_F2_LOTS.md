@@ -124,7 +124,7 @@ Complément du 25/10/2026, base `d737c5a` / 3.26.0. Le texte précédent et `F2_
 
 ### Repérage actuel et méthode
 
-Le repérage règle par règle est dans [T1](../F2_REPERAGE_T1.md) (45 entrées), [T2](../F2_REPERAGE_T2.md) (69 entrées) et [T3](../F2_REPERAGE_T3.md) (80 entrées). Les preuves sont celles du code 3.26.0 ; « partielle » ne vaut pas règle terminée. Une famille conserve ses clauses non couvertes même si certains de ses membres sont déjà calculés. Les doublons conservent leur identifiant de traçabilité et partagent une implémentation et des tests.
+Le repérage règle par règle est dans [T1](../../archives/plans-gpt/F2_REPERAGE_T1.md) (45 entrées), [T2](../../archives/plans-gpt/F2_REPERAGE_T2.md) (69 entrées) et [T3](../../archives/plans-gpt/F2_REPERAGE_T3.md) (80 entrées). Les preuves sont celles du code 3.26.0 ; « partielle » ne vaut pas règle terminée. Une famille conserve ses clauses non couvertes même si certains de ses membres sont déjà calculés. Les doublons conservent leur identifiant de traçabilité et partagent une implémentation et des tests.
 
 Déjà couvert : F-L06-0847 selon l'arbitrage qui impose de conserver le choix actuel des spécialités ; aucun changement de carrière ou de `suggestSkill` n'est demandé. F-L06-1134 est à préserver et à vérifier par non-régression sur la chaîne complète des profils imprimés. Le surnombre B12 couvre une partie de F-L06-0116, pas la famille entière : conserver `outnumbering.js`, les engagements MJ et leur branchement, sans second bonus. Les aides Très longue/Massive et bandes de portée restent à compléter ; exclure la mesure de distance ne les termine pas.
 

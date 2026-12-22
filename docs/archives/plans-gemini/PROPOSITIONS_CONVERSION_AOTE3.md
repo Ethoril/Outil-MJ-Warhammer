@@ -1,11 +1,11 @@
 # Propositions de conversion V5 des sorts d'AOTE3 et noms français des sorts sans traduction officielle
 
 21 octobre 2026 — Branche `gemini/lot2`.
-Document préparatoire : **toutes les conversions mécaniques V4 → V5 et toutes les traductions de noms ci-dessous sont des propositions soumises à l'arbitrage du MJ**, dans le cadre de [`docs/ARBITRAGES_MJ_21_10.md`](../ARBITRAGES_MJ_21_10.md). Aucun fichier existant n'est modifié.
+Document préparatoire : **toutes les conversions mécaniques V4 → V5 et toutes les traductions de noms ci-dessous sont des propositions soumises à l'arbitrage du MJ**, dans le cadre de [`docs/ARBITRAGES_MJ_21_10.md`](../../ARBITRAGES_MJ_21_10.md). Aucun fichier existant n'est modifié.
 
 ## Sources et principes directeurs
 
-- **Inventaire de référence** : [`docs/lot3/LOT4_TRADITIONS_BASE.md`](../lot3/LOT4_TRADITIONS_BASE.md) et [`docs/lot3/LOT4_TRADITIONS_BASE.json`](../lot3/LOT4_TRADITIONS_BASE.json).
+- **Inventaire de référence** : [`docs/lot3/LOT4_TRADITIONS_BASE.md`](../../lot3/LOT4_TRADITIONS_BASE.md) et [`docs/lot3/LOT4_TRADITIONS_BASE.json`](../../lot3/LOT4_TRADITIONS_BASE.json).
 - **Sources primaires vérifiées** :
   - `L02` (*Archives of the Empire 3.pdf*, V4 EN) : chapitre IV *Minor Gods, Folk Worship & Hedgecraft — The Lore of Hedgecraft*, pages imprimées **60 à 64** (sorts pp. **62 à 64**).
   - `L06` (*Livre de base V5 EN v2.pdf*) : chapitre VIII *Magic — Witch Magic, Dark Magic, Chaos Magic*, pages imprimées **255 à 260**.

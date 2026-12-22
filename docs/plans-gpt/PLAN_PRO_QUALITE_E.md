@@ -1,6 +1,6 @@
 # Plan Pro — lot qualité de la phase E (23/10/2026)
 
-Branche `pro/qualite-e`, partie de `codex/divin-v5` à `9c12613` (phase E et correctif du 22/10 fusionnés, recette verte, **non publiés**). Deux contrôleurs indépendants ont relu la phase E ; ce plan corrige ce qu'ils ont trouvé. Rapport à tenir : `docs/plans-gpt/RAPPORT_PRO_QUALITE_E.md` (tableau des lots, état, commit). Choix et questions : `docs/plans-gpt/CHOIX_EXECUTANT_QUALITE_E.md`.
+Branche `pro/qualite-e`, partie de `codex/divin-v5` à `9c12613` (phase E et correctif du 22/10 fusionnés, recette verte, **non publiés**). Deux contrôleurs indépendants ont relu la phase E ; ce plan corrige ce qu'ils ont trouvé. Rapport à tenir : `docs/archives/plans-gpt/RAPPORT_PRO_QUALITE_E.md` (tableau des lots, état, commit). Choix et questions : `docs/plans-gpt/CHOIX_EXECUTANT_QUALITE_E.md`.
 
 ## Règles propres à ce lot (en plus de `REGLES_COMMUNES_GPT.md`)
 

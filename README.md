@@ -91,9 +91,14 @@ js/
                           liaison map-link*, synchronisation sync*, persistance
   data/                   données statiques et contrats JSON (talents, sorts, prières, suppléments, bestiaire, mots-clés)
   ui/                     vues et composants (workspace, panneau de résolution, campagne, fiches, carte, dialogues v5-*)
+cthulhu/                  L’Appel de Cthulhu 7e : application autonome (index.html, app.js), règles, rencontre, séance
+imperium/                 Imperium Maledictum : même organisation, données dans donnees/, écrans ui-*.js
+ombre/                    L’Ombre du Seigneur Démon : même organisation, données dans donnees/
+assets/                   icônes et images
 tests/
   unit/<domaine>/         tests unitaires (node --test) : combat, magie, divin, creatures, sequelles, corruption,
-                          referentiel, stockage, ui, moteur, donnees, lot4, lot5, refactor
+                          referentiel, stockage, ui, interface, moteur, core, chapeau (accueil multi-jeux), cthulhu,
+                          imperium, ombre, donnees, outillage, audit-*, lot4, lot5, refactor
   helpers/, fixtures/     aides et jeux de données communs
   *-browser.mjs, *.browser.mjs   parcours navigateur Playwright (hors npm test)
 tools/                    générateurs, audits, bump-version.mjs, run-browser-journeys.mjs, serve-liaison.mjs
@@ -143,7 +148,7 @@ node --test "tests/unit/**/*.test.js"
 node --test "tests/unit/**/*.test.mjs"
 ```
 
-`npm test` enchaîne les deux. Ne jamais cibler un dossier (`node --test tests/unit/<dossier>` échoue sous Node 24) : cibler un fichier, par exemple `node --test tests/unit/combat/degats-et-armures.test.js`. Les parcours navigateur (Playwright, Chrome local) se lancent à part sous `timeout 120` : `npm run test:browser-all` ou le script `test:*` voulu de `package.json`.
+`npm test` enchaîne les deux. Ne jamais cibler un dossier (`node --test tests/unit/<dossier>` échoue sous Node 24) : cibler un fichier, par exemple `node --test tests/unit/combat/degats-et-armures.test.js`. Les parcours navigateur (Playwright ; Edge sur Windows, Chrome sur Mac) se lancent à part sous `timeout 120` : `npm run test:browser-all` ou le script `test:*` voulu de `package.json`.
 
 ## Version et publication
 

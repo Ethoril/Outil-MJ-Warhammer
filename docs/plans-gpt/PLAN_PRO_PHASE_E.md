@@ -1,6 +1,6 @@
 # Plan de lots — Phase E (Traits de créature, bestiaires, mots-clés), exécutant : Claude Pro
 
-Contexte : `docs/plans-gpt/BRIEF_GPT_PHASE_E_BESTIAIRES.md`, `docs/plans-gpt/REGLES_COMMUNES_GPT.md`, arbitrages `docs/ARBITRAGES_MJ_21_10.md` (section Bestiaires), **demande du MJ du 22/10 (référentiel de mots-clés)**. Branche `pro/phase-e`. Inventaire : `docs/BESTIAIRE_INVENTAIRE.json` (249 règles, 541 références E0) **+ complément du 21/10 (commit `7c124f6`)** : L18-L26, 443 profils (`E0-P-542` à `E0-P-984`) et 39 Traits ou capacités (`E0-T-250` à `E0-T-288`). Outils d'extraction : `tools/extract-bestiary-profiles.mjs`, `tools/lib/bestiary-*.mjs`.
+Contexte : `docs/archives/plans-gpt/BRIEF_GPT_PHASE_E_BESTIAIRES.md`, `docs/plans-gpt/REGLES_COMMUNES_GPT.md`, arbitrages `docs/ARBITRAGES_MJ_21_10.md` (section Bestiaires), **demande du MJ du 22/10 (référentiel de mots-clés)**. Branche `pro/phase-e`. Inventaire : `docs/BESTIAIRE_INVENTAIRE.json` (249 règles, 541 références E0) **+ complément du 21/10 (commit `7c124f6`)** : L18-L26, 443 profils (`E0-P-542` à `E0-P-984`) et 39 Traits ou capacités (`E0-T-250` à `E0-T-288`). Outils d'extraction : `tools/extract-bestiary-profiles.mjs`, `tools/lib/bestiary-*.mjs`.
 
 ## Règles de travail (rappel)
 
@@ -93,7 +93,7 @@ Chaque lot : cas de test précis sur de vrais profils importés, rappels pour to
 
 ## Bloc R — Clôture
 
-- **R1** : `node tools/run-divine-recipe.mjs` verte ; `docs/plans-gpt/RAPPORT_PRO_PHASE_E.md` (une ligne par lot : FAIT + hash ou BLOQUÉ + raison ; dernière suite complète ; assertions de tests modifiées ; choix d'interprétation ; note de précache `sw.js`).
+- **R1** : `node tools/run-divine-recipe.mjs` verte ; `docs/archives/plans-gpt/RAPPORT_PRO_PHASE_E.md` (une ligne par lot : FAIT + hash ou BLOQUÉ + raison ; dernière suite complète ; assertions de tests modifiées ; choix d'interprétation ; note de précache `sw.js`).
 
 ## Entrées d'inventaire non couvertes (exclusions motivées)
 

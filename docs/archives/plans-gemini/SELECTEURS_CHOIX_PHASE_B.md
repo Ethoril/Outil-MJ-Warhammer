@@ -1,7 +1,7 @@
 # Sélecteurs d'arbitrage MJ — Choix de l'exécutant de la Phase B (`B-C01` à `B-C04`)
 
 21 octobre 2026 — Branche `gemini/lot2`.
-Document préparatoire rédigé à partir de [`docs/plans-gpt/CHOIX_EXECUTANT_PHASE_B.md`](../plans-gpt/CHOIX_EXECUTANT_PHASE_B.md). Ce document présente les options d'arbitrage au MJ sans rien trancher.
+Document préparatoire rédigé à partir de [`docs/plans-gpt/CHOIX_EXECUTANT_PHASE_B.md`](../../plans-gpt/CHOIX_EXECUTANT_PHASE_B.md). Ce document présente les options d'arbitrage au MJ sans rien trancher.
 
 ---
 
@@ -39,6 +39,6 @@ Document préparatoire rédigé à partir de [`docs/plans-gpt/CHOIX_EXECUTANT_PH
 
 **Contexte** : Le test `sw.test.js` impose que tout module JavaScript importé au runtime soit déclaré dans la liste de précache de `sw.js`, fichier que les règles communes interdisent aux exécutants de modifier. L'ajout d'un nouveau fichier runtime pour les cultes elfes ferait donc échouer le test de précache.
 
-- **Option 1 (`choix actuel`)** : Héberger les fonctions pures d'identification et d'exemption des cultes elfes dans le module existant [`js/core/v5-divine-engine.js`](../../js/core/v5-divine-engine.js), déjà précaché et partagé entre le Store et l'interface.
+- **Option 1 (`choix actuel`)** : Héberger les fonctions pures d'identification et d'exemption des cultes elfes dans le module existant [`js/core/v5-divine-engine.js`](../../../js/core/v5-divine-engine.js), déjà précaché et partagé entre le Store et l'interface.
 - **Option 2** : Extraire ces fonctions dans un module dédié (par exemple `js/core/v5-elven-cults.js`) et mettre à jour la liste de précache de `sw.js` lors de l'intégration par l'orchestrateur.
 - **Option 3** : Conserver la table de reconnaissance des cultes elfes directement dans les fichiers consommateurs du Store et du panneau sans ajouter d'export partagé dans `v5-divine-engine.js`.

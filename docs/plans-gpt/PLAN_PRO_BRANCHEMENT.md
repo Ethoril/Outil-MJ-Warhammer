@@ -1,12 +1,12 @@
 # Plan Pro — brancher les Traits de créature et les familiers (24/10/2026)
 
-Branche `pro/branchement`, partie de `codex/divin-v5` à `d0c81fe` (prod 3.25.0). La phase E et le lot qualité ont livré des modules de Traits **écrits et testés mais appelés par rien** (`js/core/creature-*.js`, `slann.js`, une partie de `familiars.js`). Ce chantier les rend **utiles à la table**. Rapport : `docs/plans-gpt/RAPPORT_PRO_BRANCHEMENT.md` ; choix et questions : `docs/plans-gpt/CHOIX_EXECUTANT_BRANCHEMENT.md`. Règles générales : `docs/plans-gpt/REGLES_COMMUNES_GPT.md`.
+Branche `pro/branchement`, partie de `codex/divin-v5` à `d0c81fe` (prod 3.25.0). La phase E et le lot qualité ont livré des modules de Traits **écrits et testés mais appelés par rien** (`js/core/creature-*.js`, `slann.js`, une partie de `familiars.js`). Ce chantier les rend **utiles à la table**. Rapport : `docs/archives/plans-gpt/RAPPORT_PRO_BRANCHEMENT.md` ; choix et questions : `docs/plans-gpt/CHOIX_EXECUTANT_BRANCHEMENT.md`. Règles générales : `docs/plans-gpt/REGLES_COMMUNES_GPT.md`.
 
 ## Règles propres
 
 - **« Branché » = un appelant dans `js/` hors du module ET un chemin atteignable par le MJ, prouvé par un test de rendu qui part des onglets réels de l'application** (Préparer, Jouer, Bibliothèque) ou par un scénario de store passant par la même entrée que l'interface. Un regex sur le source ne prouve rien.
 - Une règle s'applique **dans le moteur** quand le livre la détermine ; sinon c'est un **rappel affiché au bon moment** (début de Round, choix de cible, résolution) via le moteur de rappels existant (`js/core/reminders.js`, rappels de participant sur la carte et sur « Personnage actif »). Jamais un texte que l'écran n'affiche pas.
-- Décisions et arbitrages faisant foi : `docs/ARBITRAGES_MJ_21_10.md`, `docs/DECISIONS_MJ_CHOIX_EXECUTANTS_22_10.md`, les décisions du MJ des 23-24/10 consignées dans `CHOIX_EXECUTANT_QUALITE_E.md` (attaques naturelles : formule V5 + Taille pour les livres V4, imprimé gardé pour les livres V5 L06, L09, L10 ; multiplicateurs = attaques gratuites). Règle maison : V5 partout, aucun ingrédient de magie.
+- Décisions et arbitrages faisant foi : `docs/ARBITRAGES_MJ_21_10.md`, `docs/archives/DECISIONS_MJ_CHOIX_EXECUTANTS_22_10.md`, les décisions du MJ des 23-24/10 consignées dans `CHOIX_EXECUTANT_QUALITE_E.md` (attaques naturelles : formule V5 + Taille pour les livres V4, imprimé gardé pour les livres V5 L06, L09, L10 ; multiplicateurs = attaques gratuites). Règle maison : V5 partout, aucun ingrédient de magie.
 - Les dés sont lancés à la table : l'outil demande le résultat quand il en faut un (régénération, Test de Peur…), il ne tire pas.
 - Une question de règle ouverte : consignée dans le fichier des choix avec ses alternatives, puis **BLOCKED** si elle empêche le lot ; ne jamais trancher à la place du MJ.
 - Aucun participant ancien à préserver (le MJ n'a que deux PJ enregistrés, remis à jour par le site des fiches à chaque usage).

@@ -1,6 +1,6 @@
 # Spec · Chantier H — écriture en retour de l'outil MJ vers les fiches des PJ
 
-Cadrage du 06/11/2026, à partir de `docs/PASSATION_CHANTIER_H.md` (`f842490`). Décision de principe du MJ du 21/10 : l'outil réécrit sur la fiche du site des fiches les valeurs **durables** qu'il modifie en jeu.
+Cadrage du 06/11/2026, à partir de `docs/archives/passations/PASSATION_CHANTIER_H.md` (`f842490`). Décision de principe du MJ du 21/10 : l'outil réécrit sur la fiche du site des fiches les valeurs **durables** qu'il modifie en jeu.
 
 ## Décisions du MJ (06/11/2026)
 
