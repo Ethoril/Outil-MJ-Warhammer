@@ -76,8 +76,8 @@ L'ordre va du plus utile à la table au moins urgent.
 |---|---|---|---|
 | 1 | Publier les corrections : la carte, puis l'outil | petite | **fait le 22/12** : carte `83df269`, outil 4.9.1 `cd7dca4e` |
 | 2 | Nettoyage sans risque : code et CSS morts, tests en double, documents périmés, README qui oublie trois jeux | petite | **fait et mis en ligne le 22/12** : outil 4.9.2, carte (demande de fusion n° 1) ; voir partie 5 bis |
-| 3 | Supprimer les copies de code testées à la place du vrai code (liaison carte, puis règles une par une) | moyenne | **fait en local le 22/12**, à mettre en ligne sur accord de David ; voir partie 5 ter |
-| 4 | Carte : une seule version de la gestion des étages empilés, aujourd'hui écrite deux fois (34 commits ont touché les deux fichiers) | moyenne | après le lot 1 |
+| 3 | Supprimer les copies de code testées à la place du vrai code (liaison carte, puis règles une par une) | moyenne | **fait en local le 22/12**, part avec la prochaine mise à jour de l'outil (David, 22/12) ; voir partie 5 ter |
+| 4 | Carte : une seule version de la gestion des étages empilés, aujourd'hui écrite deux fois (34 commits ont touché les deux fichiers) | moyenne | **fait le 22/12**, demande de fusion https://github.com/Ethoril/rpg-map-display/pull/2, à fusionner sur accord de David |
 | 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | **décidé et fait** : `CONVENTIONS.md` amendé, avec le lot 2 de la carte |
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
 | 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | avant toute nouveauté dans ces jeux |
@@ -122,9 +122,9 @@ Branche locale `claude/lot3-tests-vrai-code`, non poussée.
 - **Rebranché** : leurs tests jouent maintenant la règle du jeu. Chacune des 23 règles vérifiées a été cassée exprès, et le test est passé au rouge.
 - **Écart trouvé** : l'ancienne fin de Tour comptait un dégât de feu de trop par rapport au jeu (« + niveaux » au lieu de « + niveaux − 1 ») et posait Inconscient d'office à 0 Blessure. C'était la copie qui était fausse ; le jeu suit la V5.
 - **Reste** : le contrat de liaison (§9) cite encore `js/core/criticals.js` ; à corriger dans les deux copies au prochain changement du contrat.
-- **Autre différence, non changée** : si un personnage devient immunisé à la Peur alors qu'il en subit déjà une, la copie retirait cette Peur au Test suivant, même raté. Le jeu attend un Test réussi.
+- **Peur et immunité, corrigé le 22/12** (choix de David : suivre le livre). Livre de base V5 p. 119, talent Sans peur : « You are immune to fear from enemies in the chosen group » ; même immunité pour la Haine (p. 184), Belliqueux tant qu'il a l'Élan (p. 356) et Immunité à la psychologie (p. 358). Le jeu n'en tenait compte qu'à la rencontre : un personnage immunisé ensuite restait sans Élan et donnait l'Avantage. Désormais une Peur dont on est immunisé n'a plus aucun effet et ne demande plus de Test ; elle reprend si l'immunité cesse. Les immunités données par un sort ou un miracle et la Peur de taille suivent la même règle.
 
-**Règles écrites et testées, mais jamais branchées dans le jeu.** Ce ne sont pas des copies ; rien n'a été retiré :
+**Règles écrites et testées, mais jamais branchées dans le jeu.** Ce ne sont pas des copies ; rien n'a été retiré. Tri et conseils : `TRI_REGLES_NON_BRANCHEES_2026-12-22.md`.
 
 - créatures : division (`planSplit`), effets à la mort (`planDeathTriggers`, simples rappels aujourd'hui), réaction Ombrageux complète (`previewSkittishReaction`), gabarits de bestiaire (décision 6), `planCreatureAbility` ;
 - psychologie : intimidation en combat, hurlement fantomatique, Animosité neutralisée, Taille face à la Peur, catalogue des sources (`previewPsychologySource`) ;
