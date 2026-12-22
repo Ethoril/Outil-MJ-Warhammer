@@ -133,8 +133,8 @@ export function intimidationCandidates(actor, participants = []) {
   return participants.filter(row => row.id !== actor?.id && canBeEngaged(row) && outnumberSide(row) !== outnumberSide(actor));
 }
 
-const fearFrom = (target, authorId, encounterId) => (target.states || []).filter(state => state.key === 'fear-of-talent' && state.authorId === authorId && state.encounterId === encounterId && activeSource(state))
-  .sort((a, b) => b.rating - a.rating)[0] || null;
+const fearsFrom = (target, authorId, encounterId) => (target.states || []).filter(state => state.key === 'fear-of-talent' && state.authorId === authorId && state.encounterId === encounterId && activeSource(state))
+  .sort((a, b) => b.rating - a.rating);
 
 /**
  * Intimidation en combat (p. 169) : un seul Test opposé, puis Peur envers l'intimidateur pour chaque cible non immunisée. `input` : `targetIds`,
@@ -176,9 +176,9 @@ export function previewIntimidation({ participants = [], actorId, input = {}, cl
     const target = find(participants, id), pose = person => previewCombatIntimidation({ author: actor, target: person, authorTest, defenceTest, encounterId, resolutionId });
     const fear = pose(target);
     // Déjà effrayée par le même intimidateur : la Peur la plus haute reste (décision du MJ du 22/12) ; les DR déjà acquis contre elle aussi.
-    const held = fear.reason === 'already-encountered' ? fearFrom(target, actor.id, encounterId) : null;
+    const fears = fear.reason === 'already-encountered' ? fearsFrom(target, actor.id, encounterId) : [], held = fears[0];
     if (held) {
-      const [stronger] = pose({ ...target, states: target.states.filter(state => state !== held) }).addedStates;
+      const [stronger] = pose({ ...target, states: target.states.filter(state => !fears.includes(state)) }).addedStates;
       const raised = stronger?.rating > held.rating ? [{ ...held, name: stronger.name, rating: stronger.rating }] : [];
       return { id, name: nameOf(target), rating: raised[0]?.rating ?? held.rating, exempt: !raised.length, states: raised,
         text: raised.length ? `Peur portée de ${held.rating} à ${stronger.rating}` : `Peur (${held.rating}) déjà en cours, inchangée` };

@@ -1068,7 +1068,7 @@ const L12 = book('L12');
 const L06 = book('L06');
 const byId = (library, id) => library.find(profile => profile.id === id);
 
-test('T11 Massif troll sur le Troll commun de base : modificateurs signés, Taille remplacée, sans recalcul', () => {
+test('T11 Massif troll sur le Troll commun de base : modificateurs signés, Taille remplacée, Blessures recalculées à la nouvelle Taille', () => {
   const base = byId(L12, 'E0-P-403');
   const { record, errors } = applyBestiaryTemplates(base, byId(L12, 'E0-P-448'));
   assert.deepEqual(errors, []);
@@ -1078,7 +1078,7 @@ test('T11 Massif troll sur le Troll commun de base : modificateurs signés, Tail
   assert.equal(record.stats.I, base.stats.I - 3);
   assert.equal(record.stats.Ag, 10);
   assert.equal(record.stats.CC, base.stats.CC);
-  assert.equal(record.wounds, base.wounds);
+  assert.equal(record.wounds, (6 + 2 * 5 + 2) * 4, 'Énorme : (BF + 2 BE + BFM) × 4');
   assert.equal(record.size, 'enormous');
   const sizes = record.traits.filter(trait => trait.name === 'Size');
   assert.equal(sizes.length, 1);

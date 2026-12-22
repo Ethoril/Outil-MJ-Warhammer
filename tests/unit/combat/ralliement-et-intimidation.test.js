@@ -194,6 +194,17 @@ describe('Intimidation en combat (p. 169)', () => {
     assert.deepEqual(fears(), [['Intimidation (2)', 2]]);
   });
 
+  test('deux Peurs du même auteur sur la cible : la meilleure Intimidation l’emporte encore', async () => {
+    const store = await open([bully(), being('orc', 'ennemi', { skills: [skill('Calme', 50)] })]);
+    await store.applyIntimidation('brute', { ...single, roll: 31, defenseRoll: 42 });
+    const saved = JSON.parse(store.getFullJSON()), orc = saved.combat.participants.find(row => row.id === 'orc');
+    orc.states.push({ ...orc.states.find(row => row.key === 'fear-of-talent'), id: 'autre', rating: 1 });
+    saved.extensions.v5.standardTurnActions = [];
+    await store.loadFromJSON(saved);
+    await store.applyIntimidation('brute', { ...single, roll: 11, defenseRoll: 42 });
+    assert.equal(Math.max(...who(store, 'orc').states.filter(row => row.key === 'fear-of-talent').map(row => row.rating)), 4);
+  });
+
   test('échec et égalité : aucune Peur, mais l’Action est dépensée', async () => {
     for (const [roll, defenseRoll] of [[58, 12], [39, 19]]) {
       const store = await open([bully(), being('orc', 'ennemi')]);

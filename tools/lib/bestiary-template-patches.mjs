@@ -91,14 +91,14 @@ export const TEMPLATE_PATCHES = Object.freeze({
   'E0-P-443': record => { record.admits = UNTYPED_TROLLS; },
   'E0-P-444': record => {
     record.admits = UNTYPED_TROLLS;
-    record.rules = ['Bénédictions des Dieux sombres : lancer deux fois sur la table de Corruption physique (livre de base p. 184, ou colonne de Khorne d’Enemy in Shadows Companion p. 66) (p. 88).',
+    record.rules = ['Bénédictions des Dieux sombres : lancer deux fois sur la table de Corruption physique (livre de base p. 189, ou colonne de Khorne d’Enemy in Shadows Companion p. 66) (p. 88).',
       'Vomissement corrupteur : ceux que touche son Vomissement risquent aussi une exposition à la Corruption (Modérée) (p. 88).'];
   },
   'E0-P-445': record => {
     record.admits = UNTYPED_TROLLS;
     push(record, 'traits', { name: 'Disease', param: 'The Bloody Flux', ref: 'E0-T-019' }, { name: 'Distracting', ref: 'E0-T-020' });
     record.rules = ['Régénération putride : sa Régénération rend 1d10 Blessures divisé par 2, arrondi à l’inférieur (p. 88).',
-      'Vomissement de bile : son Vomissement suit les règles du sort Flot de corruption, Domaine de Nurgle (livre de base p. 257) (p. 88).'];
+      'Vomissement de bile : son Vomissement suit les règles du sort Flot de corruption, Domaine de Nurgle (livre de base p. 259) (p. 88).'];
   },
   'E0-P-446': record => {
     record.admits = TROLLS;
@@ -108,7 +108,7 @@ export const TEMPLATE_PATCHES = Object.freeze({
   'E0-P-447': record => {
     record.admits = TROLLS;
     record.rules = ['Repu : le gabarit cesse s’il dévore en paix une créature de Taille Moyenne ou plus (p. 89).',
-      'Affamé : sans manger dans les 24 heures, il commence à souffrir de la faim (livre de base p. 181) (p. 89).'];
+      'Affamé : sans manger dans les 24 heures, il commence à souffrir de la faim (livre de base p. 170) (p. 89).'];
   },
   'E0-P-448': record => { record.admits = TROLLS; },
   'E0-P-449': record => { record.withheld = 'ne s’applique qu’à un Troll passé d’abord par le gabarit Troll des rivières (p. 88), et la bibliothèque n’applique qu’un gabarit par copie ; prendre le profil complet E0-P-031 (L11).'; },

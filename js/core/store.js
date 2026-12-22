@@ -183,7 +183,7 @@ import { createV5CombatActionsApi } from './store/api-v5-combat-actions.js';
 import { createEngagementsApi, engageAfterMeleeAttack, withExpiredEngagements } from './store/api-engagements.js';
 import { createTraitButtonsApi } from './store/api-trait-buttons.js';
 import { createCommandIntimidateApi } from './store/api-command-intimidate.js';
-import { createDeathEffectsApi, withoutDeathMarks } from './store/api-death-effects.js';
+import { clearDeathMarksOnRecovery, createDeathEffectsApi, restartedParticipant, withoutDeathMarks } from './store/api-death-effects.js';
 import { createOptionalTraitsApi } from './store/api-optional-traits.js';
 import { applyOptionalChoices } from './optional-traits.js';
 import { withoutEngagements } from './engagements.js';
@@ -1805,6 +1805,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         const purgeScope = purgeEncounterId ? encounterJournalScope(fullBefore, purgeEncounterId) : null;
         if (purgeScope) next = purgeEncounterJournal(next, purgeScope);
         next = reconcileCriticalDeathOnParticipantTransitions(before,next);
+        if (type !== 'import-replace' && type !== 'restore-point') next = clearDeathMarksOnRecovery(before, next);
         validateCommandEnvelope(next);
         // Canonicalize through the same migration/sanitize pipeline used by
         // hydration.  The exact canonical value is what both IDB and the live
@@ -2248,7 +2249,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         });
       }
       assertEditRevision(expectedLocalRevision, localRevision);
+      const wasDown = p.hp <= 0;
       Object.assign(p, momentumAfterChange(p, assertMiscastConditionsKept(p, { ...p, ...patch, ...pickBaseLayers(p, patch) })));
+      if (wasDown && p.hp > 0) Object.assign(p, withoutDeathMarks(p));
       if (patch.zone === 'bench') {
         const dismounted = clearMountedRelation(p);
         Object.assign(p, dismounted);
@@ -3292,7 +3295,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           }
           sourceScene=staging.kind==='restart-scene'?{...rebuilt,id:staging.sceneId,startedAt:staging.startedAt}:{...rebuilt,status:'active'};
         }
-        if(staging?.kind==='restart-free')sourceParticipants=(draft.combat?.participants||[]).map(withoutDeathMarks).map(item=>{
+        if(staging?.kind==='restart-free')sourceParticipants=(draft.combat?.participants||[]).map(restartedParticipant).map(item=>{
           const reset=withMomentum({...item,hp:item.maxHp??item.hp,states:[],extensions:{...(item.extensions||{}),v5:{...(item.extensions?.v5||{}),combatInitiative:undefined}}},false);
           const extensions={...(reset.extensions||{})},v5={...(extensions.v5||{})};
           delete v5.grapples;
@@ -4465,7 +4468,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             extensions: { ...(draft.extensions || {}), v5: freshV5(draft) },
             combat: {
               ...draft.combat, round: 0, currentActorId: null,
-              participants: (draft.combat?.participants || []).map(item => (withMomentum(withoutPaviseDeployments(withoutGrapples(withoutDeathMarks({ ...item, hp: item.maxHp ?? item.hp }))), false)))
+              participants: (draft.combat?.participants || []).map(item => (withMomentum(withoutPaviseDeployments(withoutGrapples(restartedParticipant({ ...item, hp: item.maxHp ?? item.hp }))), false)))
             },
             log: [{ id: uid(), ts: Date.now(), kind: 'management', text: 'Combat recommencé : PV remis au maximum.' }, ...(draft.log || [])].slice(0, 300)
           };

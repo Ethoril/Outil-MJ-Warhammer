@@ -1,3 +1,4 @@
+import{feltFears}from'./v5-psychology-immunity.js';
 import{previewSmallActivation,previewSmallTerror}from'./v5-talent-small.js';
 /** Source-bound situational actions. Geometry and fictional triggers are explicit MJ inputs. */
 import {previewShieldAlly} from './v5-talent-shield.js';
@@ -101,7 +102,8 @@ export function warLeaderSubstitution(n,subject,action,settings){
  if((action.extensions?.fiche?.skillId??settings.context?.skillId)!==skillId('Calme')||settings.context?.psychologyKind!=='fear')return null;
  const state=(subject.states||[]).find(s=>s.key==='war-leader'&&activeSource(s));if(!state)return null;
  const author=n.v5State?.participants?.find(p=>p.id===state.authorId);
- return author&&Number(author.hp)>0&&!(author.states||[]).some(s=>['brise','inconscient','peur','fear'].includes(s.key))?state:null;
+ // « The effect ends if you die, or while you are subject to Broken or Unconscious Conditions or Fear » (p. 128) : la Peur ressentie compte, zéro Blessure non.
+ return author&&author.extensions?.v5?.dead!==true&&!(author.states||[]).some(s=>['brise','inconscient','peur','fear'].includes(s.key))&&!feltFears(author).some(s=>s.overcome!==true)?state:null;
 }
 export function preventIdentifiedSurprise(participant,states,eventId){
  const guard=(participant.states||[]).find(s=>s.key==='avoid-surprise'&&s.eventId===eventId&&activeSource(s));

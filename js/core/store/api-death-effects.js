@@ -59,12 +59,36 @@ function withBlastCritical(participant, hit, { squigId, resolutionId, round }) {
   return updated;
 }
 
-/** Combat recommencé : effets à la mort déjà tranchés et note de retour effacés, donc proposés de nouveau. */
+/**
+ * Créature relevée ou combat recommencé : effets à la mort déjà tranchés et note de retour effacés, donc proposés à la prochaine mort.
+ * Une scission déjà tranchée ne revient pas pour les Blessures Critiques que la créature garde, seulement à zéro Blessure.
+ */
 export function withoutDeathMarks(participant) {
   const v5 = participant.extensions?.v5, noted = (v5?.reminders || []).some(note => note?.id === 'death-return');
   if (!v5?.deathEffects && !noted) return participant;
-  const { deathEffects: _marks, ...rest } = v5;
+  const { deathEffects, ...others } = v5;
+  const rest = deathEffects?.split && (v5.criticalWounds || []).length ? { ...others, deathEffects: { split: { status: 'dismissed', trigger: 'critical', round: deathEffects.split.round ?? null } } } : others;
   return { ...participant, extensions: { ...participant.extensions, v5: { ...rest, ...(noted ? { reminders: v5.reminders.filter(note => note?.id !== 'death-return') } : {}) } } };
+}
+
+/** Combat recommencé sans rencontre d'origine : Blessures au maximum, donc plus de mort ni de décompte en cours. */
+export function restartedParticipant(participant) {
+  const clean = withoutDeathMarks(participant);
+  if (!clean.extensions?.v5) return clean;
+  const { dead: _dead, deathCause: _cause, pendingStateDeath: _pending, ...v5 } = clean.extensions.v5;
+  return { ...clean, extensions: { ...clean.extensions, v5 } };
+}
+
+/** Repasser au-dessus de zéro Blessure lève les marques : la mort suivante pose de nouveau la question. */
+export function clearDeathMarksOnRecovery(before, next) {
+  const fallen = new Set(people(before).filter(row => row.hp <= 0).map(row => row.id));
+  let changed = false;
+  const participants = people(next).map(row => {
+    const clean = fallen.has(row.id) && row.hp > 0 ? withoutDeathMarks(row) : row;
+    changed ||= clean !== row;
+    return clean;
+  });
+  return changed ? { ...next, combat: { ...next.combat, participants } } : next;
 }
 
 export function createDeathEffectsApi({ api, currentEnvelope, removeParticipantsFromDraft }) {

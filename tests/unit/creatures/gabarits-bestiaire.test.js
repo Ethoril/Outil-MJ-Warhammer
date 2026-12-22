@@ -91,12 +91,16 @@ test('choix du livre : Corps à corps, domaine, Talent, sorts ; refus en clair',
   assert.equal(apply(GOR, 'Spellcaster', { lore: ['nurgle'] }).record.talents[1].nameFr, 'Magie du Chaos (Nurgle)');
 });
 
-test('Blessures : seulement où le livre le dit ; Tribes and Tribulations p. 16 les recalcule, les Trolls p. 88-89 non', () => {
+test('Blessures : Tribes and Tribulations p. 16 les recalcule ; Trolls : Cragtooth 80 (p. 92) et Sog’Kog 76 (p. 108) ; sinon gardées', () => {
   const L12 = book('L12');
   const chief = applyBestiaryTemplates(GOR, L12.find(row => row.id === 'E0-P-408')).record;
   assert.equal(chief.wounds, 14 + 2 + 2 + 2, 'F 50, E 55, FM 55');
-  const troll = applyBestiaryTemplates(L12.find(row => row.id === 'E0-P-403'), L12.find(row => row.id === 'E0-P-448'));
-  assert.match(troll.reminders.join(' '), /n’imprime rien sur les Blessures/);
+  const troll = (...ids) => applyBestiaryTemplates(L12.find(row => row.id === 'E0-P-403'), ids.map(id => L12.find(row => row.id === id))).record;
+  assert.equal(troll('E0-P-442', 'E0-P-446').wounds, 80, 'Old Stone Troll');
+  assert.equal(troll('E0-P-444', 'E0-P-448').wounds, 76, 'Hulking Chaos Troll');
+  const plain = applyBestiaryTemplates(GOR, book('L09').find(row => row.id === 'E0-P-338'));
+  assert.equal(plain.record.wounds, GOR.wounds);
+  assert.match(plain.reminders.join(' '), /n’imprime rien sur les Blessures/);
 });
 
 test('43 gabarits sur 44 s’appliquent, chaque choix rempli, sans toucher au profil d’origine ; la Mégère troll n’est pas proposée', () => {
@@ -233,6 +237,13 @@ test('Up in Arms p. 115 : Infirme, toutes les compétences −10 ; Diamant brut,
   assert.match(copy(GOR, 'E0-P-471', { randomTalents: ['Rover', 'Rover', 'Sharp'] }).errors.join(' '), /3 choix différents attendus/);
   assert.deepEqual(added(bare(GOR), 'E0-P-471', { randomTalents: ['Rover', 'Sharp', 'Tinker'] }).talents, ['Rover', 'Sharp', 'Tinker']);
   assert.equal(templateChoices(GOR, SUPPLEMENTS['E0-P-471']).find(row => row.key === 'randomTalents').options.length, 40);
+  // « Gain +5 Initiative » (p. 125) ; « If you roll a Talent you already have, re-roll » (p. 23).
+  const plain = applyBestiaryTemplates(GOR, SUPPLEMENTS['E0-P-471'], { selections: { 'E0-P-471': { randomTalents: ['Rover', 'Tinker', 'Catfall'] } } }).record;
+  const sharp = applyBestiaryTemplates(GOR, SUPPLEMENTS['E0-P-471'], { selections: { 'E0-P-471': { randomTalents: ['Rover', 'Sharp', 'Very Strong'] } } }).record;
+  assert.deepEqual([sharp.stats.I - plain.stats.I, sharp.stats.F - plain.stats.F], [5, 5]);
+  const held = { ...structuredClone(GOR), talents: [{ name: 'Sharp' }] };
+  assert.equal(templateChoices(held, SUPPLEMENTS['E0-P-471']).find(row => row.key === 'randomTalents').options.some(item => item.value === 'Sharp'), false);
+  assert.match(copy(held, 'E0-P-471', { randomTalents: ['Rover', 'Sharp', 'Tinker'] }).errors.join(' '), /Talents aléatoires/);
 });
 
 test('Middenheim p. 116, Enfant d’Ulric : Arme BF +4, Morsure BF +3, Peau 2, Options proposées en Traits optionnels', () => {
@@ -302,4 +313,17 @@ test('Traits optionnels d’une copie : l’attaque facultative garde la valeur 
   assert.equal(record.attacks.find(row => row.optional).value, 60);
   assert.ok(optionalCandidates(record, readOptionalChoices(profile)).some(row => row.kind === 'attack' && row.checked));
   assert.equal(await templatedRecord(UNGOR, {}, async () => []), UNGOR);
+});
+
+test('aperçu de l’armure, attaque du profil gardée, Don en double refusé, spécialité et Orc sauvage rappelés', () => {
+  const L12 = book('L12'), troll = L12.find(row => row.id === 'E0-P-403');
+  assert.ok(copy(troll, 'E0-P-442').changes.some(row => row.field === 'Armure' && /3 PA/.test(row.after)), 'Troll de pierre');
+  const vampire = named('Vampire');
+  const bite = record => record.attacks.find(item => item.name === 'Bite');
+  const ulric = applyBestiaryTemplates(vampire, SUPPLEMENTS['E0-P-598']).record;
+  assert.ok(Number.isFinite(bite(ulric).value), 'valeur gardée');
+  assert.equal(bite(ulric).free, bite(vampire).free);
+  assert.match(copy(GOR, 'E0-P-337', { gifts: ['Cry of War', 'Cry of War'] }).errors.join(' '), /en double/);
+  assert.match(copy(GOR, 'E0-P-332').reminders.join(' '), /spécialité à choisir/);
+  assert.match(copy(L12.find(row => row.id === 'E0-P-398'), 'E0-P-404').reminders.join(' '), /Orc sauvage ne porte aucune armure/);
 });

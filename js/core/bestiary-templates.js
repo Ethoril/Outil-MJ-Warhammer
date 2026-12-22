@@ -122,6 +122,8 @@ const RANDOM_TALENTS = Object.freeze([['01-02', 'Acute Sense (Sight)'], ['03-05'
   ['43-45', 'Nimble Fingered'], ['46-47', 'Noble Blood'], ['48-50', 'Nose for Trouble'], ['51-52', 'Orientation'], ['53-55', 'Perfect Pitch'], ['56-57', 'Pure Soul'], ['58-60', 'Read/Write'], ['61-62', 'Resistant (Poison)'],
   ['63-65', 'Rover'], ['66-67', 'Savvy'], ['68-70', 'Sharp'], ['71-72', 'Stone Soup'], ['73-75', 'Strong Back'], ['76-77', 'Strong Legs'], ['78-80', 'Sturdy'], ['81-82', 'Suave'], ['83-85', 'Super Numerate'], ['86-87', 'Supportive'],
   ['88-90', 'Tinker'], ['91-92', 'Tunnel Fighter'], ['93-95', 'Very Resilient'], ['96-97', 'Very Strong'], ['98-00', 'Warrior Born']]);
+/** « Gain +5 … » (livre de base V5, p. 117-128) : Talents qui relèvent une caractéristique, comptés quand ils sont tirés au hasard. */
+const TALENT_BONUS = Object.freeze({ Coolheaded: 'FM', 'Lightning Reflexes': 'Ag', Marksman: 'CT', 'Nimble Fingered': 'Dex', Savvy: 'Int', Sharp: 'I', Suave: 'Soc', 'Very Resilient': 'E', 'Very Strong': 'F', 'Warrior Born': 'CC' });
 const roleOf = (template, selection) => (template.roles || []).find(role => role.key === (selection.role ? selection.role[0] : template.roles[0].key));
 /** Gabarit avec la variante choisie (« Knights only », « if spearman ») : sa compétence remplace celle du même nom, le reste s'ajoute. */
 function withRole(template, selection) {
@@ -155,7 +157,7 @@ export function templateChoices(base, printed, selection = {}) {
     }
   }
   if (template.gifts) out.push({ key: 'gifts', kind: 'checks', label: 'Dons de Khaine (1 à 3)', min: 1, max: 3, options: GIFTS_OF_KHAINE.map(value => ({ value, label: value })), initial: [] });
-  if (template.randomTalents) out.push({ key: 'randomTalents', kind: 'select', label: 'Talents aléatoires (d100, livre de base p. 23)', count: template.randomTalents, options: RANDOM_TALENTS.map(([range, name]) => ({ value: name, label: `${range} ${talentEntry(name).nameFr}` })), initial: [] });
+  if (template.randomTalents) out.push({ key: 'randomTalents', kind: 'select', label: 'Talents aléatoires (d100, livre de base p. 23 ; un Talent déjà possédé se relance)', count: template.randomTalents, options: RANDOM_TALENTS.filter(([, name]) => !(base.talents || []).some(item => sameTalent(item, { name }))).map(([range, name]) => ({ value: name, label: `${range} ${talentEntry(name).nameFr}` })), initial: [] });
   const allowance = spellAllowance(template);
   if (allowance) {
     const lore = selection.lore?.[0];
@@ -182,25 +184,28 @@ function choiceErrors(choices, selection, label) {
     if (picked.some(value => !choice.options.some(option => option.value === value))) errors.push(`${label} · ${choice.label} : choix absent de la liste.`);
     if (choice.count && new Set(picked).size !== choice.count) errors.push(`${label} · ${choice.label} : ${choice.count > 1 ? `${choice.count} choix différents attendus` : 'à choisir'}.`);
     if (choice.min && picked.length < choice.min) errors.push(`${label} · ${choice.label} : à choisir.`);
+    if (choice.max && new Set(picked).size !== picked.length) errors.push(`${label} · ${choice.label} : choix en double.`);
     if (choice.max && picked.length > choice.max) errors.push(`${label} · ${choice.label} : ${picked.length} choisis.`);
   }
   return errors;
 }
 
 // ── Application ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// Blessures à recalculer : astérisque du livre de base (p. 353-354) ; « Recalculate Wounds », Tribes and Tribulations p. 16 (gabarits p. 16-17).
-const recomputesWounds = template => (template.starred || []).includes('wounds') || (template.book === 'L12' && [16, 17].includes(template.page));
+// Blessures à recalculer : astérisque du livre de base (p. 353-354) ; « Recalculate Wounds », Tribes and Tribulations p. 16 ; mêmes
+// calculs pour les Trolls (p. 88-89) : Cragtooth, Taille Énorme, 80 Blessures (p. 92) ; Sog'Kog, 76 (p. 108).
+const recomputesWounds = template => (template.starred || []).includes('wounds') || (template.book === 'L12' && [16, 17, 88, 89].includes(template.page));
 const hardyOf = record => [...(record.traits || []), ...(record.talents || [])].reduce((sum, item) => (['hardy', 'dur a cuire'].includes(fold(nameOf(item))) ? sum + (Number(item?.rank) > 0 ? Number(item.rank) : 1) : sum), 0);
 const sizeOf = record => creatureSizeOf({ traits: (record.traits || []).map(traitText), size: record.size }).key;
 const isRanged = attack => isNumber(attack.rangeYards) || attack.ranged === true;
 
 function applyWounds(record, before, template, label, reminders) {
-  if (!['F', 'E', 'FM'].some(key => record.stats[key] !== before.stats[key]) || Object.hasOwn(template.modifiers || {}, 'W')) return;
+  const size = sizeOf(before), grown = (template.traits || []).some(isSize) ? sizeOf({ traits: template.traits.filter(isSize) }) : size;
+  if ((size === grown && !['F', 'E', 'FM'].some(key => record.stats[key] !== before.stats[key])) || Object.hasOwn(template.modifiers || {}, 'W')) return;
   if (!recomputesWounds(template)) { reminders.push(`${label} : ce gabarit n’imprime rien sur les Blessures, celles du profil sont gardées.`); return; }
   if (!isNumber(record.wounds)) { reminders.push(`${label} : Blessures non imprimées sur le profil, à fixer à la main.`); return; }
   try {
-    const wounds = source => creatureWounds({ caracs: source.stats, size: sizeOf(before), hardy: hardyOf(before) }).wounds;
-    record.wounds = Math.max(1, before.wounds + wounds(record) - wounds(before));
+    const wounds = (source, sizeKey) => creatureWounds({ caracs: source.stats, size: sizeKey, hardy: hardyOf(before) }).wounds;
+    record.wounds = Math.max(1, before.wounds + wounds(record, grown) - wounds(before, size));
   } catch { reminders.push(`${label} : Blessures inchangées, il manque F, E ou FM au profil pour les recalculer.`); }
 }
 
@@ -271,12 +276,12 @@ function applyArmour(record, template, label, reminders) {
   } else reminders.push(`${label} : armure ${template.armour.detail} non fusionnée avec celle du profil, à régler (p. ${template.page}).`);
 }
 
-/** Attaques imprimées « SB +N » (Bonus de Force du profil modifié) ; une attaque du même nom est remplacée. */
+/** Attaques imprimées « SB +N » (Bonus de Force du profil modifié) ; une attaque du même nom garde sa valeur et ses options, ses dégâts sont remplacés. */
 function applyStrengthAttacks(record, template) {
   for (const { name, bonus, trait } of template.strengthAttacks || []) {
     const attack = { name, damage: Math.floor(record.stats.F / 10) + bonus, ...(trait ? { trait } : {}) };
     const at = (record.attacks ||= []).findIndex(item => sameName(item, attack));
-    if (at >= 0) record.attacks[at] = attack; else record.attacks.push(attack);
+    if (at >= 0) record.attacks[at] = { ...record.attacks[at], ...attack }; else record.attacks.push(attack);
   }
 }
 
@@ -313,6 +318,10 @@ function applyOne(record, printed, wanted, reminders, errors) {
     record.stats[key] = Math.max(0, record.stats[key] + delta);
   }
   if (errors.length) return selection;
+  for (const name of selection.randomTalents || []) {
+    const key = TALENT_BONUS[name];
+    if (key && isNumber(record.stats[key])) record.stats[key] += 5;
+  }
 
   applyWounds(record, before, template, label, reminders);
   const rows = (template.skills || []).flatMap(skill => {
@@ -337,6 +346,10 @@ function applyOne(record, printed, wanted, reminders, errors) {
   for (const keyword of template.keywords || []) if (!(record.keywords ||= []).includes(keyword)) record.keywords.push(keyword);
   for (const text of [...(template.rules || []), ...(template.hints || [])]) reminders.push(`${label} : ${text}`);
   if (spellAllowance(template) && !selection.petty.length && !selection.spells.length) reminders.push(`${label} : aucun sort choisi, le combat proposera tout le catalogue.`);
+  for (const talent of record.talents) if (/\bany\b/i.test(nameOf(talent)) && !(before.talents || []).some(item => sameTalent(item, talent)))
+    reminders.push(`${label} : Talent ${talent.nameFr || nameOf(talent)}, spécialité à choisir avec le livre (p. ${template.page}).`);
+  // « a Savage Orc will use no armour other than a Shield » (Tribes and Tribulations p. 17).
+  if (record.id === 'E0-P-398' && (selection.trappings || []).some(item => /Armour/.test(item))) reminders.push(`${label} : un Orc sauvage ne porte aucune armure, hors un bouclier (Tribes and Tribulations p. 17) : décocher l’armure.`);
   if (template.book !== 'L06') reminders.push(`${label} : gabarit d’un supplément, à comparer avec le livre (${template.book} p. ${template.page}).`);
   record.appliedTemplates.push(template.id);
   record.name = `${record.name} (${template.name})`;
@@ -364,12 +377,15 @@ export function applyBestiaryTemplates(base, templates, { selections = {} } = {}
   return invalid.length ? { record: null, reminders, errors: invalid, selections: used } : { record, reminders, errors: [], selections: used };
 }
 
+const armourText = armour => [isNumber(armour?.ap) ? `${armour.ap} PA` : '', armour?.detail || '', ...(armour?.parts || []).map(part => `${gearLabel(part.name)}${isNumber(part.ap) ? ` ${part.ap}` : ''}`)].filter(Boolean).join(', ') || null;
+
 /** Valeurs changées par le gabarit, pour l'aperçu : `{ field, before, after }` (`before` null : ajouté). */
 export function templateChanges(base, record) {
   const out = [];
   const push = (field, before, after) => { if (before !== after) out.push({ field, before: before ?? null, after }); };
   for (const key of BESTIARY_STAT_KEYS) push(key, base.stats[key], record.stats[key]);
   push('Blessures', base.wounds, record.wounds);
+  push('Armure', armourText(base.armour), armourText(record.armour) ?? 'aucune');
   (record.attacks || []).forEach((attack, at) => {
     const name = attack.nameFr || gearLabel(attack.name);
     push(`Attaque ${name}`, base.attacks?.[at]?.value, attack.value);

@@ -22,8 +22,8 @@ const being = (id, camp, extra = {}) => ({ id, name: id, kind: 'PNJ', camp, zone
   skills: [], talents: [], equipment: [], traits: [], states: [], armor: { head: 1, body: 1, arms: 1, legs: 1 }, extensions: { v5: {} }, ...extra });
 const DEAD = { dead: true, deathCause: 'blood' };
 
-async function open(participants, { current = participants[0].id, v5 = {}, combat = {} } = {}) {
-  const store = createStore({ storage: null });
+async function open(participants, { current = participants[0].id, v5 = {}, combat = {} } = {}, persistence = undefined) {
+  const store = createStore({ storage: null, ...(persistence ? { persistence } : {}) });
   await store.ready;
   await store.loadFromJSON({ schemaVersion: 3, reserve: [], log: [], diceLines: [], extensions: { v5: { turnIndex: 1, combatId: 'lot-c', ...v5 } },
     combat: { round: 1, currentActorId: current, order: participants.map(row => row.id), participants, ...combat } });
@@ -306,7 +306,8 @@ describe('« Recommencer le combat » efface les effets à la mort tranchés', (
     assert.match(store.getParticipantReminders('gardien').map(row => row.text).join('\n'), /retour dans 6 jours/i);
     await store.restartCombat();
     assert.doesNotMatch(store.getParticipantReminders('gardien').map(row => row.text).join('\n'), /retour dans/i, 'note « death-return » effacée');
-    assert.deepEqual(due(store, 'gardien'), ['E0-T-259'], 'effet à la mort de nouveau proposé');
+    assert.equal(who(store, 'gardien').extensions.v5.dead, undefined, 'Blessures au maximum : plus mort');
+    assert.deepEqual(due(store, 'gardien'), [], 'vivant : rien à jouer');
   });
 });
 
@@ -340,6 +341,28 @@ describe('règle 7 : retours (Middenheim p. 115 ; Rough Nights & Hard Days p. 65
     // « Non » après un coup ne ferme pas une mort par Instable survenue ensuite.
     const later = inta({ ...DEAD, deathCause: 'unstable', deathEffects: { 'E0-T-286': { status: 'dismissed', trigger: 'blow', round: 1 } } });
     assert.deepEqual(dueDeathEffects(later).map(row => [row.trigger, row.ask]), [['unstable', undefined]]);
+  });
+
+  test('Inta-Dapesht relevé puis retombé : question de nouveau, note de retour effacée', async () => {
+    // Sans, puis avec sauvegarde : deux chemins d'écriture différents dans le Store.
+    for (const saving of [false, true]) for (const settle of ['dismissDeathEffect', 'noteDeathReturn']) {
+      const store = await open([being('otto', 'pj'), creature('L24', 'E0-P-867', 'inta', { v5: {}, hp: 0 })], {}, saving ? { load: async () => null, saveAtomic: async () => ({ ok: true }) } : undefined);
+      await store[settle]('inta', ...(settle === 'dismissDeathEffect' ? ['E0-T-286'] : []));
+      assert.deepEqual(due(store, 'inta'), []);
+      await store.updateParticipant('inta', { hp: 19 });
+      assert.doesNotMatch(store.getParticipantReminders('inta').map(row => row.text).join(' '), /retour dans/i);
+      await store.updateParticipant('inta', { hp: 0 });
+      assert.deepEqual(due(store, 'inta'), ['E0-T-286'], settle);
+    }
+  });
+
+  test('Horreur relevée avec une vieille Blessure Critique : scission seulement à zéro Blessure', async () => {
+    const store = await open([being('otto', 'pj'), creature('L23', 'E0-P-789', 'pink', { hp: 0, v5: { criticalWounds: [{ id: 'c1' }] } })]);
+    await store.dismissDeathEffect('pink', 'split');
+    await store.updateParticipant('pink', { hp: 5 });
+    assert.deepEqual(due(store, 'pink'), []);
+    await store.updateParticipant('pink', { hp: 0 });
+    assert.deepEqual(due(store, 'pink'), ['split']);
   });
 
   test('Inta-Dapesht : mort par Instable, retour proposé sans question', async () => {
