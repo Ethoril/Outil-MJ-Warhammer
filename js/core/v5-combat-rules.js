@@ -30,13 +30,14 @@ import { awakeningSpell, awakeningMessage } from './v5-spell-restrictions.js';
 export { conditionLevels };
 import { weaponHandsForParticipant } from './equipment.js';
 import { hasMomentum, withMomentum } from './v5-momentum-state.js';
+import { immuneToFearState } from './v5-psychology-immunity.js';
 import { CARAC_KEYS } from './carac-keys.js';
 import { parseNatureTrait } from './creature-natures.js';
 import { canonicalQualityId, hasQuality, isQuality } from './quality-normalization.js';
 export { hasMomentum, withMomentum } from './v5-momentum-state.js';
 export const V5_COMBAT_RULE_VERSION = 'v5-combat-2026-10-09.24.6';
 /** Un participant qui vient d'acquérir une restriction de Peur perd l'Élan qu'il avait. */
-export const isFrightened = actor => !(actor.states||[]).some(s=>s.key==='frenzy'&&sourceActive(s))&&(actor.states||[]).some(s=>s.restriction==='cannotGainMomentum'&&sourceActive(s));
+export const isFrightened = actor => (actor.states||[]).some(s=>s.restriction==='cannotGainMomentum'&&sourceActive(s)&&!immuneToFearState(actor,s));
 export const loseMomentumUnderFear = actor => hasMomentum(actor)&&isFrightened(actor)?withMomentum(actor,false):actor;
 /**
  * Compétence d'un profil imprimé (PNJ, bestiaire) : valeur finale sans augmentations ni fiche.

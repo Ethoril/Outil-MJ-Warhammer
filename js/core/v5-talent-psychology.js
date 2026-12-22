@@ -5,34 +5,13 @@ import{acquireV5Conditions,recoverV5Condition,previewDeliciousExcruciation}from'
 import{withMomentum,loseMomentumUnderFear}from'./v5-combat-rules.js';
 import{resolveV5Opposition}from'./v5-roll.js';
 import{willpowerBase}from'./creature-natures.js';
-import{activeReferential,keywordMatches,participantKeywords,specializationMatches,traitTargetMatches}from'./creature-keywords.js';
+import{activeReferential,keywordMatches,participantKeywords}from'./creature-keywords.js';
+import{feltFears,hasTrait,isPsychologyImmune}from'./v5-psychology-immunity.js';
+export{isPsychologyImmune}from'./v5-psychology-immunity.js';
 const calmId=()=>getReferenceCatalogue().skills.find(s=>s.nom==='Calme')?.id;
 export function genericPsychologyOrigin(sourceKind='trait',meta={}){
  const hash=currentV5TalentHashes()['talent-large'];
  return{talentId:'talent-large',source:{effectHash:hash,reference:meta.reference||'Livre de base V5, p. 183-184'},psychologySourceKind:sourceKind,...meta};
-}
-const hasTrait=(subject,pattern)=>[...(subject?.traits||[]),...(subject?.states||[]).map(s=>s?.name||s?.key||'')].some(t=>pattern.test(String(t?.name||t?.label||t||'')));
-/** Cible d'une spécialisation : saisie explicite du MJ (`enemyGroup`) ou mots-clés de l'ennemi (`enemy`, participant). */
-const enemyTarget=(enemyGroup,enemy)=>{const keywords=enemy?participantKeywords(enemy).ids:[];return{enemyGroup:enemyGroup||undefined,enemyKeywords:keywords.length?keywords:undefined};};
-export function isPsychologyImmune(subject,{kind='fear',enemyGroup=null,enemy=null,ignoreUndeadImmunity=false,ignorePsychologyImmunity=false}={}){
- if(!subject||ignorePsychologyImmunity===true)return false;
- if((subject.states||[]).some(s=>s.key==='frenzy'&&activeSource(s)))return true;
- const undead=hasTrait(subject,/mort[- ]vivant|undead/i);
- const psychImmune=hasTrait(subject,/immunit[eé].*psycholog|immune to psychology|nu[eé]e|swarm/i)||subject.extensions?.v5?.specialStates?.immuneToPsychology===true;
- if(psychImmune&&!(ignoreUndeadImmunity===true&&undead))return true;
- if((subject.states||[]).some(s=>['heart-of-the-wolf','ox-stands','beacon-of-virtue'].includes(s.key)))return true;
- if(kind==='fear'||kind==='intimidate'){
-  if(hasTrait(subject,/marque de slaanesh|mark of slaanesh|sans peur.*tout/i))return true;
-  if(hasTrait(subject,/belliqueux|belligerent/i)&&subject.extensions?.v5?.hasMomentum===true)return true;
-  const target=enemyTarget(enemyGroup,enemy);
-  if(target.enemyGroup||target.enemyKeywords){
-   const fearless=acquiredV5Talents(subject).some(t=>t.talentId==='talent-fearless'&&(!t.specialization||specializationMatches(t.specialization,target)));
-   const hatred=acquiredV5Talents(subject).some(t=>t.talentId==='talent-hatred'&&specializationMatches(t.specialization,target))||(subject.states||[]).some(s=>s.key==='hatred'&&specializationMatches(s.specialization,target));
-   const hatredTrait=enemy&&traitTargetMatches(subject,['hatred','haine'],enemy);
-   if(fearless||hatred||hatredTrait)return true;
-  }
- }
- return false;
 }
 export function previewGenericFearEncounter({author,target,rating,sourceKind='trait',sourceId=null,sourceLabel=null,knownAlly=false,enemyGroup=null,actorSize=null,targetSize=null,aggressive=null,ignoreUndeadImmunity=false,encounterId='default-encounter',resolutionId='generic-fear'}={}){
  if(!target||!author)return{ready:false,needsInput:[{field:'participants',label:'Auteur et cible de la Peur requis.'}],unresolved:['Auteur et cible de la Peur requis.'],addedStates:[]};
@@ -51,7 +30,7 @@ export function previewGenericFearEncounter({author,target,rating,sourceKind='tr
  if(already)return{ready:true,exempt:true,reason:'already-encountered',addedStates:[],unresolved:[],needsInput:[]};
  const origin=genericPsychologyOrigin(sourceKind,{sourceId,sourceLabel});
  const label=sourceLabel||(sourceKind==='afraid'?`Peureux (${effectiveRating})`:sourceKind==='v5-size'?`Peur de taille V5 (${effectiveRating})`:`Peur (${effectiveRating})`);
- const state={id:`${resolutionId}:fear:${author.id}:${target.id}`,key:'fear-of-talent',name:label,kind:'talent-pending',level:1,source:origin,authorId:author.id,targetId:target.id,rating:effectiveRating,mode:'sl',successes:0,lastAttemptRound:null,restriction:'cannotGainMomentum',encounterId,enemyGroup,enemyKeywords:participantKeywords(author).ids};
+ const state={id:`${resolutionId}:fear:${author.id}:${target.id}`,key:'fear-of-talent',name:label,kind:'talent-pending',level:1,source:origin,authorId:author.id,targetId:target.id,rating:effectiveRating,mode:'sl',successes:0,lastAttemptRound:null,restriction:'cannotGainMomentum',encounterId,enemyGroup,enemyKeywords:participantKeywords(author).ids,...(ignoreUndeadImmunity?{ignoreUndeadImmunity:true}:{})};
  return{ready:true,exempt:false,rating:effectiveRating,addedStates:[state],unresolved:[],needsInput:[]};
 }
 export function previewGenericTerrorEncounter({author,target,rating,sourceKind='trait',sourceId=null,sourceLabel=null,knownAlly=false,enemyGroup=null,ignoreUndeadImmunity=false,ignorePsychologyImmunity=false,encounterId='default-encounter',resolutionId='generic-terror'}={}){
@@ -68,7 +47,7 @@ export function previewGenericTerrorEncounter({author,target,rating,sourceKind='
  }
  const origin=genericPsychologyOrigin(sourceKind,{sourceId,sourceLabel});
  const label=sourceLabel||`Terreur (${rating})`;
- const state={id:`${resolutionId}:terror:${author.id}:${target.id}`,key:'terror-of-talent',name:label,kind:'talent-pending',level:1,source:origin,authorId:author.id,targetId:target.id,rating,mode:'sl',successes:0,restriction:null,encounterId,enemyGroup};
+ const state={id:`${resolutionId}:terror:${author.id}:${target.id}`,key:'terror-of-talent',name:label,kind:'talent-pending',level:1,source:origin,authorId:author.id,targetId:target.id,rating,mode:'sl',successes:0,restriction:null,encounterId,enemyGroup,enemyKeywords:participantKeywords(author).ids,...(ignoreUndeadImmunity?{ignoreUndeadImmunity:true}:{}),...(ignorePsychologyImmunity?{ignorePsychologyImmunity:true}:{})};
  return{ready:true,exempt:false,downgradedToFear:false,rating,addedStates:[state],unresolved:[],needsInput:[]};
 }
 export function resolveGenericTerrorTest({actor,terrorEffectId,test,encounterId='default-encounter',round=1,state=null,clock={}}={}){
@@ -99,11 +78,11 @@ export function resolveGenericTerrorTest({actor,terrorEffectId,test,encounterId=
  return{ready:true,passed:test.success,brokenAdded,followUpFearRating:effect.rating,participant:loseMomentumUnderFear(nextParticipant)};
 }
 export const PSYCHOLOGY_ACTIONS=[{id:'large-fear',owner:'large',name:'Grande taille : Peur',noTest:true},{id:'frightening',owner:'frightening',name:'Effrayant : rencontrer les adversaires',noTest:true},{id:'hatred',owner:'hatred',name:'Haine : se retenir',skill:'Calme',attr:'FM'},{id:'vice',owner:'vice',name:'Vice : résister ou mettre fin à l’excès',skill:'Calme',attr:'FM'},{id:'vice-exhausted',owner:'vice',name:'Vice : excès jusqu’à l’insensibilité',noTest:true},{id:'satisfy-vice',owner:'vice',name:'Vice : satisfaction confirmée',noTest:true}];
-export function fearAction(subject){return(subject.states||[]).some(s=>s.key==='fear-of-talent'&&activeSource(s))?{id:'activate:overcome-fear',note:'Surmonter la Peur (Test de Calme)',type:'skill',attr:'FM',base:subject.skills?.find(s=>s.id===calmId()&&s.status==='resolved')?.total??willpowerBase(subject).value,mod:0,qualities:[],extensions:{fiche:{skillId:calmId()},v5:{kind:'test',initialContext:{talentAction:'overcome-fear',psychologyKind:'fear'}}}}:null;}
+export function fearAction(subject){return feltFears(subject).length?{id:'activate:overcome-fear',note:'Surmonter la Peur (Test de Calme)',type:'skill',attr:'FM',base:subject.skills?.find(s=>s.id===calmId()&&s.status==='resolved')?.total??willpowerBase(subject).value,mod:0,qualities:[],extensions:{fiche:{skillId:calmId()},v5:{kind:'test',initialContext:{talentAction:'overcome-fear',psychologyKind:'fear'}}}}:null;}
 export function previewPsychologyActivation(n,test){
  const c=n.v5.context||{},id=c.talentAction,row=PSYCHOLOGY_ACTIONS.find(r=>r.id===id);if(!row&&id!=='overcome-fear')return null;
  // Peur à surmonter : celle désignée, sinon d'office celle de plus haut indice (on commence par elle).
- const activeFears=(n.actor.states||[]).filter(s=>s.key==='fear-of-talent'&&activeSource(s));
+ const activeFears=feltFears(n.actor);
  const existing=c.fearEffectId?activeFears.find(s=>s.id===c.fearEffectId):[...activeFears].sort((a,b)=>(b.rating||0)-(a.rating||0))[0];
  const plan=id==='overcome-fear'?{proposals:existing?[{op:'activateTalent',origins:[existing.source]}]:[],ready:true,unresolved:[]}:situationPlan(n.actor,id);
  const origin=plan.proposals[0]?.origins[0],changes=[],conditions=[],unresolved=[],reminders=[];
@@ -114,12 +93,12 @@ export function previewPsychologyActivation(n,test){
  if(id==='frightening'||id==='large-fear'){
   if(!Number.isSafeInteger(n.v5.actorSize)||!Array.isArray(c.frightenedIds)||!c.frightenedIds.length)unresolved.push('Effrayant : Taille et ennemis rencontrés explicites requis.');
   if(id==='large-fear'&&c.aggressive!==true)unresolved.push('Grande taille : attitude agressive confirmée requise.');
-  for(const pid of c.frightenedIds||[]){const p=n.v5State?.participants?.find(p=>p.id===pid);if(!p||p.camp===n.actor.camp||p.id===n.actor.id)unresolved.push('Effrayant : adversaire introuvable.');else if(id==='large-fear'&&(!Number.isSafeInteger(c.frightenedSizes?.[pid])||c.frightenedSizes[pid]>=n.v5.actorSize))unresolved.push('Grande taille : catégorie plus petite de chaque créature requise.');else if(!(p.states||[]).some(s=>['fear-of-talent','fear-overcome'].includes(s.key)&&s.authorId===n.actor.id&&s.encounterId===n.v5Clock.encounterId))changes.push({participantId:pid,add:[state('fear-of-talent',id==='large-fear'?'Peur de Grande taille (1)':'Peur d’Effrayant : '+(n.v5.actorSize===4?2:1)+' réussite(s)',p,{rating:id==='frightening'&&n.v5.actorSize===4?2:1,mode:id==='large-fear'?'sl':'successes',successes:0,restriction:'cannotGainMomentum',encounterId:n.v5Clock.encounterId})]});}
+  for(const pid of c.frightenedIds||[]){const p=n.v5State?.participants?.find(p=>p.id===pid);if(!p||p.camp===n.actor.camp||p.id===n.actor.id)unresolved.push('Effrayant : adversaire introuvable.');else if(id==='large-fear'&&(!Number.isSafeInteger(c.frightenedSizes?.[pid])||c.frightenedSizes[pid]>=n.v5.actorSize))unresolved.push('Grande taille : catégorie plus petite de chaque créature requise.');else if(!isPsychologyImmune(p,{kind:'fear',enemy:n.actor})&&!(p.states||[]).some(s=>['fear-of-talent','fear-overcome'].includes(s.key)&&s.authorId===n.actor.id&&s.encounterId===n.v5Clock.encounterId))changes.push({participantId:pid,add:[state('fear-of-talent',id==='large-fear'?'Peur de Grande taille (1)':'Peur d’Effrayant : '+(n.v5.actorSize===4?2:1)+' réussite(s)',p,{rating:id==='frightening'&&n.v5.actorSize===4?2:1,mode:id==='large-fear'?'sl':'successes',successes:0,restriction:'cannotGainMomentum',encounterId:n.v5Clock.encounterId,enemyKeywords:participantKeywords(n.actor).ids})]});}
  }
  if(id==='overcome-fear'){
   if(existing&&existing.mode!=='sl'&&!n.v5Clock.turnId?.endsWith(':'+n.actor.id))unresolved.push('Peur : ce Test se fait pendant le Tour du personnage.');
   const fears=(n.actor.states||[]).filter(s=>s.key==='fear-of-talent'&&activeSource(s));
-  if(existing&&fears.some(s=>s.rating>existing.rating))unresolved.push('Peur : commencer par la source au degré le plus élevé.');
+  if(existing&&activeFears.some(s=>s.rating>existing.rating))unresolved.push('Peur : commencer par la source au degré le plus élevé.');
   if(existing&&test.success&&!unresolved.length){const immunity=evaluateV5Talents(n.actor,{event:'test.beforeRoll',role:'actor',context:{skillId:calmId(),psychologyKind:'fear',enemyGroup:c.enemyGroup},includeTalents:['talent-fearless','talent-hatred']});plan.proposals.push(...immunity.proposals);const successes=existing.successes+(existing.mode==='sl'?Math.max(0,test.sl):1),overcome=immunity.proposals.some(p=>p.op==='forceTestSuccess')||successes>=existing.rating;const affected=overcome?fears.filter(s=>s.rating<=existing.rating):[existing];plan.proposals.push(...affected.map(s=>({origins:[s.source]})));changes.push({participantId:n.actor.id,removeIds:affected.map(s=>s.id),add:affected.map(s=>({...s,key:overcome?'fear-overcome':s.key,name:overcome?'Peur surmontée':s.name,successes:s.id===existing.id?successes:s.successes,restriction:overcome?null:s.restriction}))});}
  }
  if(['hatred','vice','satisfy-vice','vice-exhausted'].includes(id)){
@@ -149,8 +128,8 @@ export function psychologyTestRules(n,subject,action,settings,{kind,defending}){
  const c=settings.context||{},plans=[],modifiers=[],advantages=[],restrictions=[],unresolved=[];
  if((action.extensions?.fiche?.skillId??c.skillId)===calmId()&&hasTrait(subject,/[àa] sang[- ]froid|cold[- ]blooded/i))advantages.push({id:'trait:cold-blooded',label:'À Sang-froid : Avantage aux Tests de Calme'});
  const terror=(subject.states||[]).find(s=>s.key==='terror-of-talent'&&activeSource(s));if(terror&&!(subject.states||[]).some(s=>s.key==='frenzy'&&activeSource(s))&&c.talentAction!=='overcome-terror'&&c.mandatoryTest!==true)restrictions.push('Terreur : résoudre le Test de Calme initial avant cette Action.');
- const fear=(subject.states||[]).find(s=>s.key==='fear-of-talent'&&activeSource(s)),target=defending?n.actor:n.target;
- if(!defending&&kind==='melee'&&!(target?.states||[]).some(s=>s.key==='frenzy'&&activeSource(s))&&(target?.states||[]).some(s=>s.key==='fear-of-talent'&&s.authorId===subject.id&&activeSource(s)))advantages.push({id:'talent:frightening',label:`${target.name||'La cible'} a Peur (V5 p.183) : Avantage en mêlée`});
+ const fear=feltFears(subject)[0],target=defending?n.actor:n.target;
+ if(!defending&&kind==='melee'&&feltFears(target).some(s=>s.authorId===subject.id))advantages.push({id:'talent:frightening',label:`${target.name||'La cible'} a Peur (V5 p.183) : Avantage en mêlée`});
  if(fear)plans.push({proposals:[{origins:[fear.source]}]});
  const frenzy=(subject.states||[]).some(s=>s.key==='frenzy'&&activeSource(s));
  if(frenzy&&c.psychologyKind&&c.psychologyKind!=='none')restrictions.push('Frénésie : immunité aux autres Psychologies ; aucun Test de ce type à effectuer.');

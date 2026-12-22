@@ -3,6 +3,8 @@ import {hasV5Talent} from './v5-talents.js';
 import {situationPlan,activeSource} from './v5-talent-situations.js';
 import {getReferenceCatalogue} from './reference-catalog.js';
 import {creatureSizeOf} from './creature-size.js';
+import {participantKeywords} from './creature-keywords.js';
+import {isPsychologyImmune} from './v5-psychology-immunity.js';
 
 // G5-d (R13) : rangs de Taille saisis par le MJ, sinon la catégorie connue (Trait, champ `size`, espèce du PJ), sinon Moyenne
 // supposée, signalée par un rappel non bloquant (Taille des créatures, p. 360). Aucune fiche n'est réécrite.
@@ -58,12 +60,12 @@ export function previewSmallActivation(n){
     if(!n.noTestAction||c.aggressive!==true||n.actor.camp===n.target?.camp)unresolved.push('Petit : attitude agressive de la créature plus grande envers un adversaire requise.');
     if(!unresolved.length){
       const bigger=sizes[0]>sizes[1]?n.actor:n.target,smaller=bigger.id===n.actor.id?n.target:n.actor;
-      const immune=(smaller.states||[]).some(s=>s.key==='frenzy'&&activeSource(s));
       const encountered=(smaller.states||[]).some(s=>['fear-of-talent','fear-overcome','terror-of-talent','terror-resolved'].includes(s.key)&&s.authorId===bigger.id&&s.encounterId===n.v5Clock.encounterId);
-      if(!immune&&!encountered){
+      if(!encountered){
         const terrorImmune=(smaller.states||[]).some(s=>s.key==='terror-immunity'&&s.encounterId===n.v5Clock.encounterId&&activeSource(s));
         const terror=gap>=2&&!terrorImmune;
-        changes.push({participantId:smaller.id,add:[{id:n.resolutionId+':small-psychology',key:terror?'terror-of-talent':'fear-of-talent',name:(terror?'Terreur':'Peur')+' de taille ('+gap+')',kind:'talent-pending',level:1,source:origin,authorId:bigger.id,targetId:smaller.id,encounterId:n.v5Clock.encounterId,rating:gap,mode:'sl',successes:0,restriction:terror?null:'cannotGainMomentum'}]});
+        if(!isPsychologyImmune(smaller,{kind:terror?'terror':'fear',enemy:bigger}))
+          changes.push({participantId:smaller.id,add:[{id:n.resolutionId+':small-psychology',key:terror?'terror-of-talent':'fear-of-talent',name:(terror?'Terreur':'Peur')+' de taille ('+gap+')',kind:'talent-pending',level:1,source:origin,authorId:bigger.id,targetId:smaller.id,encounterId:n.v5Clock.encounterId,rating:gap,mode:'sl',successes:0,restriction:terror?null:'cannotGainMomentum',enemyKeywords:participantKeywords(bigger).ids}]});
       }
     }
   }

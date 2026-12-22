@@ -180,6 +180,8 @@ test('24 · arbitrage d’équipement : chargeur, protection', () => {
 test('25 · Peur en cours : la surmonter', () => {
   const entry = only(collectDecisions(ctx([person('a', 'Erich', { kind: 'PJ', states: [{ key: 'fear-of-talent', name: 'Peur', rating: 2, successes: 0 }] })]), quietStore()), 'peur');
   assert.equal(entry.participantId, 'a');
+  const immune = person('a', 'Erich', { kind: 'PJ', extensions: { v5: { specialStates: { fearImmune: true } } }, states: [{ key: 'fear-of-talent', name: 'Peur', rating: 2, successes: 0 }] });
+  assert.equal(collectDecisions(ctx([immune]), quietStore()).some(row => row.kind === 'peur'), false, 'immunisé : rien à surmonter');
 });
 
 test('26 · figurant à 0 PV, mort subite désactivée : l’activer ou non', () => {

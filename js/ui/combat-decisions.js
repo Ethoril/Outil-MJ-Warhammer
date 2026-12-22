@@ -25,6 +25,7 @@
  */
 import { familiarLinksOf, linkedFamiliars } from '../core/familiars.js';
 import { CONDITION_QUESTIONS } from '../core/condition-effects.js';
+import { immuneToFearState } from '../core/v5-psychology-immunity.js';
 
 /** Les 26 décisions du relevé §A, dans son ordre. */
 export const DECISION_KINDS = Object.freeze([
@@ -169,7 +170,7 @@ export function collectDecisions(context = {}, store = {}) {
       if (link?.system === 'animal' && familiar && !link.deathResolved && (Number(familiar.hp) <= 0 || isDead(familiar))) push({ id: `familier:${pid}:${link.id}`, kind: 'familier', participantId: pid, titre: `${name} · ${nameOf(familiar)} est mort : Test de Calme`, options: OPEN('Mort du familier') });
     }
     // 25 · Peur en cours, pas encore surmontée.
-    const fears = statesOf(participant).filter(row => row?.key === 'fear-of-talent' && row.overcome !== true);
+    const fears = statesOf(participant).filter(row => row?.key === 'fear-of-talent' && row.overcome !== true && !immuneToFearState(participant, row));
     if (fears.length && !isDead(participant)) push({ id: `peur:${pid}`, kind: 'peur', participantId: pid, titre: `${name} · Peur : ${fears.map(row => `${Number(row.successes) || 0}/${row.rating} DR`).join(', ')}`, options: OPEN('Surmonter la Peur') });
   }
 

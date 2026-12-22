@@ -12,6 +12,7 @@ import { renderObstinateChoice } from '../test-questions.js';
 import { actionHasDamage } from '../../core/damage.js';
 import { describeWeaponDamage } from '../../core/resolution.js';
 import { qualityLabel } from '../../core/quality-normalization.js';
+import { immuneToFearState } from '../../core/v5-psychology-immunity.js';
 
 const el = (tag, className = '', text = '') => {
   const node = document.createElement(tag);
@@ -131,7 +132,7 @@ export function actionBarModel({ actor, active, actions = [], actionKeys = [], p
   // Peur (Test étendu de Calme, en fin de Round) : DR cumulés contre l'indice de chaque Peur en cours.
   const fearIndex = actions.findIndex(action => action.id === 'activate:overcome-fear');
   if (fearIndex >= 0) {
-    const fears = (actor.states || []).filter(row => row.key === 'fear-of-talent' && row.overcome !== true);
+    const fears = (actor.states || []).filter(row => row.key === 'fear-of-talent' && row.overcome !== true && !immuneToFearState(actor, row));
     const name = id => active.find(row => row.id === id)?.name;
     rows.unshift({ id: 'overcome-fear', label: 'Surmonter la Peur', consequence: `Test de Calme étendu, une tentative par Round : ${fears.map(row => `${name(row.authorId) || row.name} ${Number(row.successes) || 0}/${row.rating} DR`).join(', ') || 'Peur en cours'}`,
       run: commands => commands.select({ actionKey: actionKeys[fearIndex], targetId: 'none' }) });

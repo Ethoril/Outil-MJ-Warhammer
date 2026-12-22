@@ -242,6 +242,7 @@ const ASSETS_TO_CACHE = [
   './js/core/v5-roll.js',
   './js/core/v5-combat-rules.js',
   './js/core/v5-momentum-state.js',
+  './js/core/v5-psychology-immunity.js',
   './js/core/v5-effects.js',
   './js/core/v5-timed-effect.js',
   './js/core/v5-leadership-rally.js',
