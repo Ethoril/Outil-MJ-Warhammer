@@ -5,8 +5,8 @@ import{participantKeywords,specializationMatches,traitTargetMatches}from'./creat
 export const hasTrait=(subject,pattern)=>[...(subject?.traits||[]),...(subject?.states||[]).map(s=>s?.name||s?.key||'')].some(t=>pattern.test(String(t?.name||t?.label||t||'')));
 /** Cible d'une spécialisation : saisie explicite du MJ (`enemyGroup`) ou mots-clés de l'ennemi (`enemy`, participant). */
 const enemyTarget=(enemyGroup,enemy)=>{const keywords=enemy?participantKeywords(enemy).ids:[];return{enemyGroup:enemyGroup||undefined,enemyKeywords:keywords.length?keywords:undefined};};
-export function isPsychologyImmune(subject,{kind='fear',enemyGroup=null,enemy=null,ignoreUndeadImmunity=false,ignorePsychologyImmunity=false}={}){
- if(!subject||ignorePsychologyImmunity===true)return false;
+export function isPsychologyImmune(subject,{kind='fear',enemyGroup=null,enemy=null,ignoreUndeadImmunity=false}={}){
+ if(!subject)return false;
  if((subject.states||[]).some(s=>s.key==='frenzy'&&sourceActive(s)))return true;
  const undead=hasTrait(subject,/mort[- ]vivant|undead/i);
  const psychImmune=hasTrait(subject,/immunit[eé].*psycholog|immune to psychology|nu[eé]e|swarm/i)||subject.extensions?.v5?.specialStates?.immuneToPsychology===true;
@@ -35,5 +35,5 @@ export function feltFears(subject){
  return(subject?.states||[]).filter(s=>s?.key==='fear-of-talent'&&sourceActive(s)&&!immuneToFearState(subject,s));
 }
 export function immuneToFearState(subject,s){
- return isPsychologyImmune(subject,{kind:'fear',enemyGroup:s.enemyGroup||null,enemy:s.enemyKeywords?.length?{keywords:s.enemyKeywords}:null,ignoreUndeadImmunity:s.ignoreUndeadImmunity===true,ignorePsychologyImmunity:s.ignorePsychologyImmunity===true});
+ return isPsychologyImmune(subject,{kind:'fear',enemyGroup:s.enemyGroup||null,enemy:s.enemyKeywords?.length?{keywords:s.enemyKeywords}:null,ignoreUndeadImmunity:s.ignoreUndeadImmunity===true});
 }

@@ -16,17 +16,6 @@ const rollD100 = (value, label = 'Jet de percentile') => {
 };
 const corruptionPoints = value => nonNegativeInt(value, 'Points de Corruption');
 
-/** Classify the duration of one declared source exposure; no source is inferred. */
-export function classifyCorruptionExposure({ contactTurns = 0, contactHours = 0, vicinityHours = 0 } = {}) {
-  if (!Number.isSafeInteger(contactTurns) || contactTurns < 0) throw new TypeError('Tours de contact doit être un entier positif ou nul');
-  for (const [value, label] of [[contactTurns, 'Tours de contact'], [contactHours, 'Heures de contact'], [vicinityHours, 'Heures de proximité']]) {
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) throw new TypeError(`${label} invalide`);
-  }
-  if (contactHours >= 1 || vicinityHours >= 6) return 'prolonged';
-  if (contactTurns >= 1 || contactHours > 0 || vicinityHours >= 1) return 'exposure';
-  return null;
-}
-
 /** An exposure is explicitly selected by the GM; the Test is always +0 DR. */
 export function prepareCorruptionTest({ influence, skillId, exposure } = {}) {
   if (!INFLUENCE_LEVELS.has(influence)) throw new TypeError('Influence de Corruption inconnue');

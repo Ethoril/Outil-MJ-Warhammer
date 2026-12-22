@@ -112,23 +112,6 @@ export function abilityDisposition(id) {
   return BY_ID.get(id) ?? null;
 }
 
-/** Plan d'une capacité : jamais d'effet posé ; le reçu dit qui la prend en charge, ou pourquoi elle reste un rappel. */
-export function planCreatureAbility(id) {
-  const entry = BY_ID.get(id);
-  if (!entry) {
-    return { key: id, label: id, available: false, effects: [], unresolved: [`${id} : capacité hors du périmètre T12.`], reminders: [], receipt: { ability: id, blocked: ['hors périmètre'] } };
-  }
-  const covered = entry.status === 'covered';
-  return {
-    key: entry.id, label: entry.name, available: covered, effects: [],
-    unresolved: covered ? [] : [`${entry.name} : rappel, à jouer par le MJ.`],
-    reminders: [entry.summaryFr],
-    receipt: covered
-      ? { ability: entry.name, coveredBy: entry.by, reminder: entry.summaryFr, blocked: [] }
-      : { ability: entry.name, motive: entry.motive, reminder: entry.summaryFr, blocked: [`${entry.name} : rappel seulement`] }
-  };
-}
-
 const refsOf = participant => {
   const refs = participant?.extensions?.v5?.bestiary?.abilityRefs;
   return Array.isArray(refs) ? [...new Set(refs)] : [];

@@ -18,27 +18,6 @@ const readRoll = (value, name) => {
 };
 const tableRow = (table, roll) => table.find(row => roll >= row.min && roll <= row.max) || null;
 
-/** Pure resource check used by the black-powder flows. It only proposes debits;
- * resolution must apply them atomically to the equipment instances. */
-export function previewV5BlackpowderResources({ projectileCount = 0, powderCharges = 0, projectileItemIds = [], powderItemIds = [], projectilesRequired = 1, powderRequired = 1 } = {}) {
-  const projectiles = Number(projectileCount), powder = Number(powderCharges);
-  const requiredProjectiles = Number(projectilesRequired), requiredPowder = Number(powderRequired);
-  const unresolved = [];
-  if (![projectiles, powder, requiredProjectiles, requiredPowder].every(Number.isSafeInteger) ||
-      projectiles < 0 || powder < 0 || requiredProjectiles < 0 || requiredPowder < 0) {
-    unresolved.push('Munitions et charges de poudre : quantités entières non négatives requises.');
-  } else {
-    if (projectiles < requiredProjectiles) unresolved.push(`Projectiles insuffisants : ${requiredProjectiles} requis, ${projectiles} disponibles.`);
-    if (powder < requiredPowder) unresolved.push(`Charges de poudre insuffisantes : ${requiredPowder} requises, ${powder} disponibles.`);
-  }
-  return unresolved.length ? { ready: false, unresolved, debits: [] } : {
-    ready: true, unresolved: [], debits: [
-      ...(requiredProjectiles ? [{ resource: 'projectile', amount: requiredProjectiles }] : []),
-      ...(requiredPowder ? [{ resource: 'powder-charge', amount: requiredPowder }] : [])
-    ]
-  };
-}
-
 /** Round deadline for a lit bomb. The caller must invoke this at the Round
  * boundary; a normal attack preview cannot itself guarantee detonation. */
 export function previewV5BombFuse({ currentRound, currentTurnIndex, currentActorId, fuseTurns, fuseLit } = {}) {

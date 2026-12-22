@@ -10,7 +10,7 @@ import { withMomentum } from './v5-momentum-state.js';
 import { armourProtection } from './equipment.js';
 import { isMiscastConditionLocked } from './v5-miscast-locks.js';
 import { bestiaryProfileStateImmunity } from './creature-abilities.js';
-import { PHASES, clone, integer, createV5TimedEffect } from './v5-timed-effect.js';
+import { PHASES, clone, integer } from './v5-timed-effect.js';
 import { isFlammable } from './trait-markers.js';
 export { createV5TimedEffect } from './v5-timed-effect.js';
 export const V5_EFFECT_RULE_VERSION = 'v5-effects-2026-10-09.1';
@@ -90,7 +90,6 @@ export function acquireV5Conditions(participant,acquisitions=[],context={}) {
     const key=keyOf(raw);
     if(key==='surpris' && next.extensions?.v5?.specialStates?.cannotBeSurprised){reminders.push('Ennemi Anticipé : Surpris refusé.');return;}
     if(isV5ConditionImmune(next,key)){reminders.push('Immunité : '+(typeof raw==='string'?raw:raw?.name||key)+' ignoré.');return;}
-    if(key==='brise'&&states.some(state=>state.key==='brise-immunity')){reminders.push('Immunité temporaire : Brisé ignoré.');return;}
     const meditation=activeMagicTalent(next,'mind-over-body');
     if(meditation && (context.painRelated===true || key==='aveugle' && meditation.magicTalentRank>=2))return;
     const amount=typeof raw==='string'?1:raw?.level??1;
@@ -282,17 +281,6 @@ export function previewLeadershipRallyAllies({leader,allies,test,distribution}={
     const cut=removeInstances(normalizeEffects(ally.states),'brise',n);ally.states=cut.states;removed.push(...cut.removed.map(r=>({...r,participantId:id})));
   }
   return {ready:true,budget,participants:out,removed,needsInput:[],reminders:[]};
-}
-/** Delicious Excruciation (L18 p.37) : purge de Brisé, puis immunité pendant BFM Rounds. */
-export function previewDeliciousExcruciation({caster,target,bfm,round}={}) {
-  const refuse=(error,field)=>({ready:false,error,participant:target?clone(target):null,needsInput:field?[{field,label:error}]:[]});
-  if(!caster||!target)return refuse('Lanceur et cible requis.','participants');
-  if(!Number.isSafeInteger(bfm)||bfm<1)return refuse('BFM du lanceur requis pour la durée.','bfm');
-  if(!Number.isSafeInteger(round)||round<0)return refuse('Round courant requis.','round');
-  const next=clone(target),purge=removeInstances(normalizeEffects(next.states),'brise',Number.MAX_SAFE_INTEGER);
-  const immunity=createV5TimedEffect({id:`delicious-excruciation:${caster.id}:${target.id}`,key:'brise-immunity',name:'Immunité à Brisé',kind:'talent-pending',level:1,duration:null},{authorId:caster.id,targetId:target.id,expiry:{phase:'endOfRound',round:round+bfm-1}});
-  next.states=[...purge.states.filter(s=>s.key!=='brise-immunity'),immunity];
-  return {ready:true,participant:next,removed:purge.removed,needsInput:[],reminders:[]};
 }
 function fireArmour(participant,input,needsInput) {
   if(input!==undefined)return integer(input,'PA contre le feu');

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { planNaturalAttack } from '../../../js/core/creature-combat.js';
 import { readCombatPosition } from '../../../js/core/v5-game-time.js';
+import { buildEncounterBlock } from '../../../js/ui/creature-states-block.js';
 
 const person = (id, extra = {}) => ({ id, name: id.toUpperCase(), kind: 'PNJ', camp: 'monstres', zone: 'active', initiative: 30, hp: 10, maxHp: 10,
   caracs: { E: 30, Int: 25, FM: 40, Ag: 30, I: 30, F: 50 }, states: [], traits: [], extensions: { v5: {} }, ...extra });
@@ -89,6 +90,20 @@ describe('Rencontre : Effrayé et Animosité (CA13, D9)', () => {
     assert.equal(result.ok, false);
     assert.notEqual(result.status, 'requires-input');
     assert.match(result.message, /Animosité/);
+  });
+
+  test('Animosité : la fiche rappelle que la Peur ou la Terreur l’emporte (livre de base V5 p. 183), avec ce Trait seulement', async () => {
+    const make = tag => {
+      const item = { tag, children: [], dataset: {}, append(...rows) { item.children.push(...rows); }, appendChild(row) { item.children.push(row); return row; }, setAttribute() {}, addEventListener() {} };
+      return item;
+    };
+    const store = await open([person('a', { traits: ['Animosity (Orc)'] }), person('b', { traits: ['Afraid (Orc)'] }), person('o', { camp: 'pj' })]);
+    const rows = id => buildEncounterBlock(make, who(store, id), store.listParticipants()).children;
+    const angry = rows('a');
+    const at = angry.findIndex(row => row.dataset.traitAction === 'animosity');
+    assert.ok(at >= 0, 'bouton Animosité présent');
+    assert.equal(angry[at + 1]?.textContent, 'La Peur ou la Terreur l’emporte sur l’Animosité (livre de base V5 p. 183).');
+    assert.equal(rows('b').some(row => /l’emporte/.test(row.textContent || '')), false);
   });
 
   test('porteur sans le Trait, ou clé inconnue : refus', async () => {

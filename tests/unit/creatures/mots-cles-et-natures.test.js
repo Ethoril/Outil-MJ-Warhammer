@@ -6,7 +6,7 @@ import { createStore } from '../../../js/core/store.js';
 import { Profile, Participant, normalizeKeywordList } from '../../../js/core/models.js';
 import { parseProfileJson } from '../../../js/core/json-profile-import.js';
 import { migrateSnapshot } from '../../../js/core/migrations.js';
-import { isPsychologyImmune, previewGenericFearEncounter, previewPsychologySource } from '../../../js/core/v5-talent-psychology.js';
+import { isPsychologyImmune, previewGenericFearEncounter } from '../../../js/core/v5-talent-psychology.js';
 import { previewV5TalentTestModifiers } from '../../../js/core/v5-talent-tests.js';
 import { isTargetUndead, isTargetDaemon, isTargetConstruct, isTargetEthereal, hasTargetNatureOrTrait, hasLivingMagicNature } from '../../../js/core/v5-magic-attributes.js';
 
@@ -436,21 +436,5 @@ test('K5 : « contre les X » d’un contrat (Trait ou nature demandé) accepte 
   assert.equal(hasTargetNatureOrTrait(person('m', { traits: ['Mutation (Griffes)'] }), 'mutation'), true, 'repli sur les Traits');
   assert.equal(hasTargetNatureOrTrait(person('r', { race: 'Haut Elfe' }), 'Elfe'), true, 'race de PJ déduite');
   assert.equal(hasTargetNatureOrTrait(person('w', { name: 'Chasseur de démons' }), 'demon'), false);
-});
-
-test('K5 : une source de Psychologie « contre les Peaux-vertes » ne touche que les porteurs du mot-clé ou d’un descendant', () => {
-  const broken = (id, keywords) => ({ ...person(id, keywords ? { keywords } : {}), states: [{ key: 'brise', name: 'Brisé', level: 2 }] });
-  const level = (result, id) => (result.participants.find(p => p.id === id).states || []).filter(s => s.key === 'brise').reduce((n, s) => n + (s.level || 1), 0);
-  const waaagh = previewPsychologySource('C0-L12-006', { author: person('a'), targets: [broken('orc', ['orque']), broken('gob', ['gobelin']), broken('nain', ['nain']), broken('inconnu')] });
-  assert.equal(level(waaagh, 'orc'), 0, 'Orque : Brisé retiré');
-  assert.equal(level(waaagh, 'gob'), 0);
-  assert.equal(level(waaagh, 'nain'), 2, 'Nain : inchangé');
-  assert.equal(level(waaagh, 'inconnu'), 0, 'sans mot-clé connu : comportement d’avant, avec rappel');
-  assert.ok(waaagh.reminders.some(text => /inconnu/.test(text) && /Peaux-vertes/.test(text)), 'rappel pour le participant sans mot-clé');
-  assert.ok(waaagh.reminders.some(text => /nain/i.test(text) && /Peaux-vertes/.test(text)), 'rappel : cible écartée, correction possible');
-  const forced = previewPsychologySource('C0-L12-006', { author: person('a'), targets: [broken('nain', ['nain'])], facts: { keywordTargets: { nain: true } } });
-  assert.equal(level(forced, 'nain'), 0, 'correction MJ : forcer l’effet');
-  const removed = previewPsychologySource('C0-L12-006', { author: person('a'), targets: [broken('orc', ['orque'])], facts: { keywordTargets: { orc: false } } });
-  assert.equal(level(removed, 'orc'), 2, 'correction MJ : retirer l’effet');
 });
 });

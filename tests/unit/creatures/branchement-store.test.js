@@ -5,7 +5,7 @@ import { createStore } from '../../../js/core/store.js';
 import { buildParticipantFromBestiary, createBestiaryLoader, buildReserveProfileFromBestiary, filterBestiary } from '../../../js/core/bestiary-profiles.js';
 import { engagedCandidates, outnumberTestRules, planOutnumbering, withoutOutnumberContext } from '../../../js/core/outnumbering.js';
 import { createGameClock } from '../../../js/core/v5-game-time.js';
-import { planFamiliarCreation, familiarCostBalance, companionTalents, withCompanionTalents, previewFamiliarHealing, validateFamiliarLink, linkedFamiliars, familiarSupport, previewFamiliarCondition, planFamiliarDeath, familiarDeathDamage, senseSharingRange, familiarIgnoresAblaze, familiarReminders, COMPANION_TRAITS } from '../../../js/core/familiars.js';
+import { planFamiliarCreation, familiarCostBalance, companionTalents, withCompanionTalents, previewFamiliarHealing, validateFamiliarLink, linkedFamiliars, familiarSupport, previewFamiliarCondition, planFamiliarDeath, familiarDeathDamage,familiarIgnoresAblaze, familiarReminders, COMPANION_TRAITS } from '../../../js/core/familiars.js';
 import { buildFamiliarBlock, readFamiliarInputs, readFamiliarDeathInputs } from '../../../js/ui/familiar-block.js';
 import { ficheSnapshot } from '../../../js/core/fiche-sync.js';
 import { magicActionsFor, creatureCastingBases } from '../../../js/core/creature-magic.js';
@@ -1767,9 +1767,7 @@ test('F2 : persistance des liens des deux côtés à l’export ; aucun lien cr�
   assert.equal(get(copy, 'seul').extensions?.v5?.familiarOf, undefined);
 });
 
-test('F2 : partage sensoriel (plus faible Volonté en miles), rappels, table des compagnons', () => {
-  assert.deepEqual(senseSharingRange(person('a', { caracs: { FM: 45 } }), person('b', { caracs: { FM: 30 } })), { ok: true, miles: 30 });
-  assert.equal(senseSharingRange(person('a'), person('b', { caracs: {} })).ok, false);
+test('F2 : rappels du familier, table des compagnons', () => {
   const spell = person('s', { extensions: { v5: { familiarOf: { system: 'homunculus', kind: 'spell' } } } });
   assert.ok(familiarReminders(spell).some(text => /4 sorts/.test(text)));
   assert.deepEqual(familiarReminders(person('x')), []);

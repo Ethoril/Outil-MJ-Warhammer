@@ -204,13 +204,6 @@ export function familiarDeathDamage(rolls) {
   return { ok: true, damage: rolls[0] + rolls[1] };
 }
 
-/** Portée du partage sensoriel : le plus faible des deux scores de Volonté, en miles. */
-export function senseSharingRange(master, familiar) {
-  const willpower = participant => Number(participant?.caracs?.FM);
-  const a = willpower(master), b = willpower(familiar);
-  return Number.isFinite(a) && Number.isFinite(b) ? { ok: true, miles: Math.min(a, b) } : { ok: false, message: 'Volonté du maître et du familier requise.' };
-}
-
 /** Un homoncule d'Aqshy (Imprégné) ne subit pas les dégâts d'Embrasé ; les autres Vents ne changent rien. */
 export const familiarIgnoresAblaze = participant => {
   const owner = familiarOfOf(participant);

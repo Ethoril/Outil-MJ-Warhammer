@@ -4,7 +4,7 @@ import { createStore } from '../../../js/core/store.js';
 import { previewResolution, applyResolution } from '../../../js/core/resolution.js';
 import { getReferenceCatalogue } from '../../../js/core/reference-catalog.js';
 import { initialV5ReloadState, consumeV5WeaponShot, beginV5Reload, advanceV5Reload, createV5ReloadState } from '../../../js/core/v5-reloading.js';
-import { previewCombatFailure, isBlackpowderIncidentEligible, previewV5BlackpowderResources, previewV5BombFuse, canUseV5Move } from '../../../js/core/v5-combat-fumbles.js';
+import { previewCombatFailure, isBlackpowderIncidentEligible,previewV5BombFuse, canUseV5Move } from '../../../js/core/v5-combat-fumbles.js';
 import { V5_BLACKPOWDER_INCIDENT_TABLE, V5_COMBAT_FUMBLE_TABLE } from '../../../js/data/v5-combat-fumbles.js';
 import { advanceV5NetEscape } from '../../../js/core/v5-weapon-qualities.js';
 import { previewV5Test } from '../../../js/core/v5-roll.js';
@@ -438,9 +438,6 @@ test('F2-E — cheville tordue pénalise seulement les Tests déclarés avec la 
 });
 
 test('F2-E — les stocks sont débités depuis une déclaration MJ confirmée et le Griffonsfoot consomme six unités au rechargement', () => {
-  assert.deepEqual(previewV5BlackpowderResources({projectileCount:6,powderCharges:6,projectilesRequired:6,powderRequired:6}),
-    {ready:true,unresolved:[],debits:[{resource:'projectile',amount:6},{resource:'powder-charge',amount:6}]});
-  assert.equal(previewV5BlackpowderResources({projectileCount:5,powderCharges:6,projectilesRequired:6,powderRequired:6}).ready,false);
   const shooter={...actor,equipment:[{id:'griffon',name:'Pistolet Griffonsfoot',extensions:{v5:{loadedCharges:0}}}]};
   const normalized={actor:shooter,action:{type:'test',note:'Pistolet Griffonsfoot',extensions:{fiche:{equipmentId:'griffon'}}},resolutionId:'griffon'};
   const missing=previewCombatFailure({normalized,context:{reloading:true,weaponReload:6,blackpowderStockInitial:{confirmed:true,projectiles:6,powderCharges:5}},success:true});

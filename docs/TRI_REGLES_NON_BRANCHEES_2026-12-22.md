@@ -1,5 +1,7 @@
 # Tri des règles écrites mais jamais branchées (22/12/2026)
 
+**Les huit règles de la section « À retirer » : retirées le 22/12** (décision de David : « Les huit, avec un rappel »). Le rappel « La Peur ou la Terreur l'emporte sur l'Animosité » s'affiche près du bouton Animosité.
+
 Demande de David du 22/12 : « Préparer un tri ». Rien n'est changé dans le code. Liste de départ : partie 5 ter de `AUDIT_ET_PLAN_2026-12-22.md`.
 
 « Écrite mais jamais branchée » : le calcul existe et ses tests passent, mais aucun bouton ni aucun moment du combat ne l'appelle. À la table, c'est comme s'il n'existait pas.

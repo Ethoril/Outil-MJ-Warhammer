@@ -123,7 +123,11 @@ export function buildEncounterBlock(make, participant, participants = [], { last
     row('Rencontre :');
     block.appendChild(targetSelect(make, 'encounter-target', 'Créature rencontrée', others));
     if (afraid) block.appendChild(action(make, 'btn-creature-encounter', 'Effrayé', 'afraid', 'Pose la Peur (2) venant de la créature rencontrée (annulable)'));
-    if (animosity) block.appendChild(action(make, 'btn-creature-encounter', 'Animosité', 'animosity', 'Demande le Test de Calme devant la créature rencontrée (annulable)'));
+    if (animosity) {
+      block.appendChild(action(make, 'btn-creature-encounter', 'Animosité', 'animosity', 'Demande le Test de Calme devant la créature rencontrée (annulable)'));
+      // « Becoming subject to Fear or Terror quickly outweighs even the most ardent Animosity » : au MJ de juger s'il clique.
+      row('La Peur ou la Terreur l’emporte sur l’Animosité (livre de base V5 p. 183).');
+    }
   }
   if (skittish) {
     row('Craintif :');

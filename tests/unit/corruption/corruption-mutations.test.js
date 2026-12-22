@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
-import { mutationDomainForSpecies, applyCorruptionAbsolution, calculateCorruptionThreshold, classifyCorruptionExposure, confirmCorruptionMutation, corruptionPointsFromTest, corruptionThresholdCheck, prepareCorruptionTest, resolveCorruptionExposure, resolveCorruptionThresholdTest, secretManifestationDelay } from '../../../js/core/v5-corruption.js';
+import { mutationDomainForSpecies, applyCorruptionAbsolution, calculateCorruptionThreshold,confirmCorruptionMutation, corruptionPointsFromTest, corruptionThresholdCheck, prepareCorruptionTest, resolveCorruptionExposure, resolveCorruptionThresholdTest, secretManifestationDelay } from '../../../js/core/v5-corruption.js';
 import { V5_L23_MUTATION_TABLES, V5_L23_MUTATION_COUNT } from '../../../js/data/v5-corruption-mutations-l23.js';
 import { V5_L17_ARCANE_MARKS, V5_L17_ARCANE_MARKS_COUNT, V5_L17_SOURCE_INCOMPLETE_IDS } from '../../../js/data/v5-corruption-mutations-l17.js';
 import { V5_L23_AUDIT_PROVENANCE } from '../../../js/data/v5-corruption-mutations-l23-audit.js';
@@ -115,17 +115,6 @@ test('F2-K characterization — participant extension edits are atomic, undoable
 });
 
 describe('Regles de corruption', () => {
-test('F2-K1 — exposure durations: contact and vicinity boundaries', () => {
-  assert.equal(classifyCorruptionExposure({ contactTurns: 1 }), 'exposure');
-  assert.equal(classifyCorruptionExposure({ vicinityHours: 1 }), 'exposure');
-  assert.equal(classifyCorruptionExposure({ contactHours: 1 }), 'prolonged');
-  assert.equal(classifyCorruptionExposure({ vicinityHours: 6 }), 'prolonged');
-  assert.equal(classifyCorruptionExposure({ vicinityHours: 0.99 }), null);
-  assert.equal(classifyCorruptionExposure({ vicinityHours: 5.99 }), 'exposure');
-  assert.equal(classifyCorruptionExposure({ contactTurns: 0 }), null);
-  assert.throws(() => classifyCorruptionExposure({ contactTurns: 0.5 }), /Tours de contact/);
-});
-
 test('F2-K1 — Corruption Test is GM-chosen Résistance or Calme at +0 DR', () => {
   assert.deepEqual(prepareCorruptionTest({ influence: 'minor', exposure: 'exposure', skillId: 'skill-52_e9_73_69_73_74_61_6e_63_65-base' }), {
     influence: 'minor', exposure: 'exposure', skillId: 'skill-52_e9_73_69_73_74_61_6e_63_65-base', skill: 'Résistance', difficultyDR: 0

@@ -18,7 +18,7 @@ import { startDieHard, advanceDieHard } from '../../../js/core/trait-effects.js'
 import { parseSizeTrait, creatureSizeOf, planCreatureSize, sizeReminders, SIZE_RANKS } from '../../../js/core/creature-size.js';
 import { applyBestiaryTemplates, buildParticipantFromTemplatedBestiary } from '../../../js/core/bestiary-templates.js';
 import { CREATURE_ABILITIES } from '../../../js/data/creature-abilities.js';
-import { abilityDisposition, planCreatureAbility, creatureAbilityReminders, uncoveredAbilityRefs } from '../../../js/core/creature-abilities.js';
+import { abilityDisposition,creatureAbilityReminders, uncoveredAbilityRefs } from '../../../js/core/creature-abilities.js';
 import { parseMovementTrait, movementTraits, planMovement, movementReminders } from '../../../js/core/creature-movement.js';
 import { parseSenseTrait, senseTraits, planSense, senseTestRules, senseReminders } from '../../../js/core/creature-senses.js';
 import { parseRegenerationTrait, hasRegeneration, planRegeneration, regenerationReminders } from '../../../js/core/creature-regeneration.js';
@@ -1173,18 +1173,6 @@ test('T12 raccordements par famille aux lots précédents', () => {
   assert.equal(by('E0-T-287'), 'T1 Bouclier');
   assert.equal(abilityDisposition('E0-T-104').status, 'reminder');
   assert.equal(abilityDisposition('E0-T-001'), null);
-});
-
-test('T12 reçu : une capacité en rappel dit pourquoi elle n\'est pas calculée, sans rien écrire', () => {
-  const plan = planCreatureAbility('E0-T-104');
-  assert.equal(plan.available, false);
-  assert.equal(plan.effects.length, 0);
-  assert.match(plan.receipt.reminder, /Avaler|englouti|Force opposée|entrave/i);
-  assert.ok(plan.receipt.motive.length > 20);
-  const covered = planCreatureAbility('E0-T-105');
-  assert.equal(covered.available, true);
-  assert.equal(covered.receipt.coveredBy, 'T4 Fouissage');
-  assert.equal(planCreatureAbility('E0-T-999').available, false);
 });
 
 test('T12 profils réels : Drakwald Mancatcher (Spiteful) et Forest Goblin Shaman (Snare \'Em Good)', () => {
