@@ -179,6 +179,7 @@ const diedOfUnstable = participant => [participant?.extensions?.v5?.deathCause, 
  * Companion p. 63), `zombies` (Necrofex Colossus, même livre p. 64) ou `return` (Gardien, Middenheim p. 115 ; Inta-Dapesht, Rough Nights & Hard Days p. 65).
  * La scission garde une seule clé `split`, mais la marque retient le déclencheur écarté (`trigger` : 'critical' ou 'zero') : écartée après un
  * Critique, elle est proposée de nouveau à zéro Blessure ; jouée (`applied`), jamais. Une ancienne marque sans `trigger` bloque, comme avant.
+ * `ask` : à 0 Blessure ou mort sans qu'Instable soit en cause, le MJ dit si Inta-Dapesht revient (`trigger` : 'blow', sinon 'unstable').
  */
 export function dueDeathEffects(participant) {
   if (!participant) return [];
@@ -192,12 +193,19 @@ export function dueDeathEffects(participant) {
     const settled = done && (done.status === 'applied' || done.trigger === undefined || done.trigger === trigger);
     if (!settled) due.push({ key: 'split', kind: 'split', label: RULES.split.fr, trigger });
   }
-  if (isDead(participant)) for (const plan of planDeathTriggers(participant, { causeUnstable: diedOfUnstable(participant) })) {
-    if (!plan.available) continue;
+  const unstable = diedOfUnstable(participant), dead = isDead(participant);
+  if (dead || (hp === 0 && !unstable)) for (const plan of planDeathTriggers(participant, { causeUnstable: unstable })) {
     const effect = plan.effects[0];
+    // Retour réservé à une mort par Instable (Inta-Dapesht) : tombé autrement, l'outil demande au MJ à chaque mort (sa décision du 22/12).
+    if (effect.reform?.onlyIf) {
+      const trigger = unstable ? 'unstable' : 'blow', done = v5.deathEffects?.[plan.key];
+      if (!done || (done.status !== 'applied' && done.trigger && done.trigger !== trigger)) due.push({ key: plan.key, kind: 'return', label: plan.label.replace(/\s*\(.*\)$/, ''), delay: effect.reform.delay, trigger, ...(unstable ? {} : { ask: true }) });
+      continue;
+    }
+    if (!dead || !plan.available) continue;
     due.push({ key: plan.key, kind: effect.area ? 'blast' : effect.spawn ? 'zombies' : 'return', label: plan.label.replace(/\s*\(.*\)$/, ''), ...(effect.reform ? { delay: effect.reform.delay } : {}) });
   }
-  return due.filter(row => row.key === 'split' || !v5.deathEffects?.[row.key]);
+  return due.filter(row => row.trigger || !v5.deathEffects?.[row.key]);
 }
 
 function receiptOf(plan) {

@@ -60,9 +60,9 @@ try {
       caracs: { CC: 45, CT: 40, F: 30, E: 30, I: 40, Ag: 40, Dex: 40, Int: 40, FM: 40, Soc: 40, M: 4 }, armor: { head: 1, body: 1, arms: 1, legs: 1 }, states: [], traits: [], equipment: [], talents: [], skills: [],
       actions: [{ id: 'blade', type: 'attack', attr: 'CC', base: 45, damage: 3 }], extensions: { v5: {} } });
     const dead = { dead: true, deathCause: 'blood' };
-    const participants = [fighter('otto', 'Otto', 60), fighter('lise', 'Lise', 50), fighter('karl', 'Karl', 45),
+    const participants = [fighter('otto', 'Otto', 60), fighter('lise', 'Lise', 50), { ...fighter('karl', 'Karl', 45), hp: 4 },
       await creature('L23', 'E0-P-789', 'pink', 0), await creature('L21', 'E0-P-692', 'squig', 0, dead), await creature('L21', 'E0-P-693', 'colosse', 0, dead),
-      await creature('L19', 'E0-P-597', 'gardien', 0, dead), await creature('L24', 'E0-P-867', 'inta', 0, { dead: true, deathCause: 'unstable' })];
+      await creature('L19', 'E0-P-597', 'gardien', 0, dead), await creature('L24', 'E0-P-867', 'inta', 0, { dead: true, deathCause: 'unstable' }), await creature('L24', 'E0-P-867', 'inta2', 0)];
     await Store.loadFromJSON({ schemaVersion: 3, reserve: [], diceLines: [], log: [], extensions: { v5: { turnIndex: 1, combatId: 'qa-lot-c' } },
       combat: { round: 1, currentActorId: 'otto', order: participants.map(row => row.id), participants } });
   });
@@ -119,12 +119,38 @@ try {
   await shot('regle7-squig-degats');
   await click(dialog, 'Confirmer les effets');
   const burst = await until(full => played(full, 'squig', 'E0-T-253') === 'applied', 'éclatement joué');
-  assert.deepEqual(['otto', 'lise', 'karl'].map(id => person(burst, id).hp), [20, 10, 20], '14 − BE 3 − PA 1');
+  assert.deepEqual(['otto', 'lise', 'karl'].map(id => person(burst, id).hp), [20, 10, 4], '14 − BE 3 − PA 1');
   await squig.waitFor({ state: 'detached' });
   await undo();
   await until(full => person(full, 'lise').hp === 20 && played(full, 'squig', 'E0-T-253') === null, '↶ : Blessures rendues, effet proposé');
   await squig.waitFor();
   console.log('PASS 2 — Squig colossal : présents cochés, « Annuler », d100 et 2d10 « Lancer », 14 → 10 Blessures, un seul ↶');
+
+  // Dégâts au-delà de 0 Blessure (livre de base V5 p. 171) : Blessure Critique, +10 par Blessure en trop.
+  for (const name of ['Otto', 'Lise']) await squig.getByLabel(name, { exact: true }).uncheck();
+  await squig.getByLabel('Karl', { exact: true }).check();
+  await click(squig, 'Résoudre les Esquives');
+  await dialog.waitFor();
+  await dialog.getByRole('button', { name: /^Lancer d100 : Karl/ }).click();
+  await dialog.getByLabel(/^Karl .*: résultat$/).selectOption('false');
+  await dialog.getByLabel(/^Karl .*: DR$/).fill('-1');
+  await click(dialog, 'Confirmer les effets');
+  await dialog.getByLabel('Karl · dégâts (2d10)', { exact: true }).fill('14');
+  await click(dialog, 'Confirmer les effets');
+  const severity = dialog.getByLabel(/^Karl · Blessure Critique \(.*\), gravité d100, \+60 ajoutés par l’outil$/);
+  await severity.waitFor();
+  await dialog.getByRole('button', { name: /^Lancer d100 : Karl · Blessure Critique/ }).click();
+  assert.ok(Number(await severity.inputValue()) >= 1 && Number(await severity.inputValue()) <= 100);
+  await severity.fill('5');
+  await shot('regle7-squig-critique');
+  await click(dialog, 'Confirmer les effets');
+  const crushed = await until(full => played(full, 'squig', 'E0-T-253') === 'applied', 'éclatement joué sur Karl');
+  assert.equal(person(crushed, 'karl').hp, 0);
+  assert.match(crushed.log[0].text, /Karl \(.*, 2d10 : 14\) −10 Blessure\(s\), Blessure Critique 65/);
+  await undo();
+  await until(full => person(full, 'karl').hp === 4 && played(full, 'squig', 'E0-T-253') === null, '↶ : Karl rendu');
+  await squig.waitFor();
+  console.log('PASS 2 bis — Squig colossal : 6 Blessures en trop, d100 de gravité « Lancer », +60, un seul ↶');
 
   // ── 7. Necrofex Colossus
   const colossus = card('colosse', 'E0-T-256');
@@ -174,6 +200,32 @@ try {
   await undo();
   await until(full => played(full, 'inta', 'E0-T-286') === null, '↶ : retour effacé');
   console.log('PASS 5 — Inta-Dapesht : mort par Instable, retour après 8 heures noté, un seul ↶');
+
+  // Tombé sous un coup : l'outil demande au MJ (sa décision du 22/12).
+  const fallen = card('inta2', 'E0-T-286');
+  await fallen.getByText(/Est-il mort à cause d’Instable/).waitFor();
+  await shot('regle7-inta-question');
+  await click(fallen, 'Non, il ne revient pas');
+  await until(full => played(full, 'inta2', 'E0-T-286') === 'dismissed', '« Non »');
+  await fallen.waitFor({ state: 'detached' });
+  await undo();
+  await fallen.waitFor();
+  await click(fallen, 'Oui, noter le retour');
+  const reborn = await until(full => played(full, 'inta2', 'E0-T-286') === 'applied', '« Oui »');
+  assert.match(reborn.log[0].text, /retour dans 8 heures/);
+  console.log('PASS 6 — Inta-Dapesht tombé sous un coup : question, « Non », ↶, « Oui »');
+
+  // « Recommencer le combat » efface les effets joués.
+  await page.locator('#btn-menu').click();
+  await page.locator('#workspace-restart-combat').click();
+  const sheet = page.locator('dialog.tool-sheet');
+  await sheet.waitFor();
+  let die = 9;
+  for (const field of await sheet.locator('input[name^="die:"]:not([readonly])').all()) await field.fill(String(die--));
+  await click(sheet, 'Calculer / actualiser l’ordre');
+  await click(sheet, 'Confirmer et appliquer');
+  await until(full => people(full).every(row => !row.extensions?.v5?.deathEffects && !(row.extensions?.v5?.reminders || []).some(note => note.id === 'death-return')), 'marques effacées');
+  console.log('PASS 7 — « Recommencer le combat » efface les effets joués et les retours notés');
 
   assert.deepEqual(errors, [], 'aucune erreur console');
   console.log('regles-lot-c-browser: OK');

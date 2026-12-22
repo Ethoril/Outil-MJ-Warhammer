@@ -861,6 +861,8 @@ export function renderResolutionPanel(options) {
       }
     }
     if (['channelling', 'cast', 'dispel'].includes(type)) {
+      // Sort, Focalisation, Dissipation : mêmes puces déduites que les autres Tests (monture non dressée, V5 p. 157).
+      compactFacts = { type, draft, target, riderMount: { actor: riderMountDisadvantage(actor, participants) ? (mountedRiderOf(actor, participants) || actor).name : null } };
       addCircumstance('magic-context', renderV5MagicContext({ actor, participants, target, type, draft, handlers, getObstinateStatus: options.getObstinateStatus, getObstinateIdentity: options.getObstinateIdentity }));
     } else {
       if(type === 'attack') {

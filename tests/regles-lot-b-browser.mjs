@@ -41,7 +41,7 @@ try {
 
   await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block');
-  const load = (current, leaderStates = []) => page.evaluate(async ([currentActorId, states]) => {
+  const load = (current, leaderStates = [], talents = [], orcStates = []) => page.evaluate(async ([currentActorId, states, talents, orcStates]) => {
     const { Store } = await import('/js/main.js');
     const { getReferenceCatalogue } = await import('/js/core/reference-catalog.js');
     const skill = (name, total) => ({ id: getReferenceCatalogue().skills.find(row => row.nom === name).id, name, status: 'resolved', total });
@@ -50,13 +50,13 @@ try {
       actions: [{ id: 'blade', type: 'attack', attr: 'CC', base: 45, damage: 3 }], extensions: { v5: {} }, ...extra });
     const shaken = level => [{ id: `b${level}`, key: 'brise', name: 'Brisé', level }];
     const people = [
-      fighter('otto', 'Otto', 'pj', 60, { states, skills: [skill('Commandement', 60), skill('Intimidation', 60)] }),
+      fighter('otto', 'Otto', 'pj', 60, { states, talents, skills: [skill('Commandement', 60), skill('Intimidation', 60)] }),
       fighter('lise', 'Lise', 'pj', 40, { states: shaken(3) }), fighter('karl', 'Karl', 'allie', 35, { states: shaken(1) }),
-      fighter('orc', 'Orc', 'ennemi', 50, { skills: [skill('Calme', 60)] }), fighter('gob', 'Gobelin', 'ennemi', 30, { skills: [skill('Calme', 20)] }),
+      fighter('orc', 'Orc', 'ennemi', 50, { states: orcStates, skills: [skill('Calme', 60)] }), fighter('gob', 'Gobelin', 'ennemi', 30, { skills: [skill('Calme', 20)] }),
       fighter('boss', 'Grokk', 'ennemi', 45, { skills: [skill('Calme', 30), skill('Commandement', 70)] })];
     await Store.loadFromJSON({ schemaVersion: 3, reserve: [], diceLines: [], log: [], extensions: { v5: { turnIndex: 1, combatId: 'qa-lot-b' } },
       combat: { round: 1, currentActorId, order: people.map(row => row.id), participants: people } });
-  }, [current, leaderStates]);
+  }, [current, leaderStates, talents, orcStates]);
 
   // ── 1. Rallier
   await load('otto');
@@ -171,6 +171,65 @@ try {
   const held = await until(full => spent(full) === 1, 'échec : l’Action est dépensée');
   assert.equal(fear(held, 'orc') + fear(held, 'gob'), 0);
   console.log('PASS 7 — ennemi bien commandé : Commandement du chef ; échec, Action dépensée, aucune Peur');
+
+  // ── 3. Présence imposante, Obstiné, question d'État
+  const talent = id => ({ id, status: 'resolved', rank: 1 });
+  await load('otto', [{ id: 'net', key: 'enchevetre', name: 'Enchevêtré', level: 1 }], [talent('talent-commanding-presence'), talent('talent-strong-minded')]);
+  await page.evaluate(async () => { const { Store } = await import('/js/main.js'); await Store.startTalentSession(); });
+  await page.waitForFunction(() => document.querySelector('[data-bar-action="rally"]')?.disabled === false);
+  await rally.click();
+  await form.waitFor();
+  await fill(/^d100 de Otto/, 48);
+  await shot('regle1-questions');
+  const question = form.getByLabel(/mouvement/i).first();
+  await question.selectOption('false');
+  const presence = form.getByLabel(/Présence imposante/);
+  assert.equal(await presence.inputValue(), 'units');
+  await form.getByText('Brisé à retirer : 0 sur 8').waitFor();
+  await presence.selectOption('sl');
+  await form.getByText('Brisé à retirer : 0 sur 2').waitFor();
+  const stubborn = form.getByLabel(/Obstiné/).first();
+  await stubborn.selectOption('strong-minded');
+  assert.equal(await stubborn.inputValue(), 'strong-minded');
+  await fill(/^Lise \(3 Brisé\)/, 1);
+  await applyRally.click();
+  await until(full => broken(full, 'lise') === 2, 'ralliement avec Obstiné');
+  await undo();
+  await until(full => broken(full, 'lise') === 3, '↶ du ralliement');
+  console.log('PASS 8 — meneur Enchevêtré : question d’État, Présence imposante et Obstiné choisis d’un clic');
+
+  // Ralliement raté : le jet va au journal, personne n'est rallié.
+  await load('otto');
+  await page.waitForFunction(() => document.querySelector('[data-bar-action="rally"]')?.disabled === false);
+  await rally.click();
+  await fill(/^d100 de Otto/, 95);
+  await applyRally.click();
+  const missed = await until(full => /^Commandement ·/.test(full.log[0]?.text ?? ''), 'jet raté au journal');
+  assert.equal(broken(missed, 'lise'), 3);
+  console.log('PASS 9 — ralliement raté : journal seul');
+
+  // Cible Surprise : Test simple, puis cible déjà effrayée : la Peur la plus haute reste.
+  await load('otto', [], [], [{ id: 'sur', key: 'surpris', name: 'Surpris', level: 1 }]);
+  const again = () => page.evaluate(async () => { const { Store } = await import('/js/main.js'); const saved = JSON.parse(Store.getFullJSON()); saved.extensions.v5.standardTurnActions = []; await Store.loadFromJSON(saved); });
+  const scare = async (dice, pattern) => {
+    await page.waitForFunction(() => document.querySelector('[data-bar-action="intimidate"]')?.disabled === false);
+    await intimidate.click();
+    for (const name of ['Orc', 'Gobelin', 'Grokk']) await check(name, name === 'Orc');
+    await fill(/^d100 de Otto/, dice);
+    await says(pattern);
+    await apply.click();
+    await form.waitFor({ state: 'detached' });
+  };
+  await scare(41, /sans opposition.*Orc : Peur \(2\)/);
+  await until(full => fear(full, 'orc') === 2, 'Peur (2)');
+  await again();
+  await scare(51, /Peur \(2\) déjà en cours, inchangée/);
+  await until(full => fear(full, 'orc') === 2 && spent(full) === 1, 'Peur inchangée, Action dépensée');
+  await again();
+  await scare(21, /Peur portée de 2 à 4/);
+  await until(full => fear(full, 'orc') === 4, 'Peur (4)');
+  await shot('regle2-peur-plus-haute');
+  console.log('PASS 10 — cible Surprise : Test simple ; de nouveau intimidée : la Peur la plus haute reste');
 
   assert.deepEqual(errors, [], 'aucune erreur console');
   console.log('regles-lot-b-browser: OK');

@@ -11,7 +11,7 @@ import { getReferenceCatalogue } from './reference-catalog.js';
 import { canBeEngaged } from './engagements.js';
 import { outnumberSide } from './outnumbering.js';
 import { hasV5Talent } from './v5-talents.js';
-import { situationPlan } from './v5-talent-situations.js';
+import { activeSource, situationPlan } from './v5-talent-situations.js';
 
 const CARAC = Object.freeze({ Commandement: 'Soc', Intimidation: 'F', Calme: 'FM' });
 /** Présence imposante (p. 117) : en combat, un Commandement réussi peut prendre les unités du dé comme DR. */
@@ -133,6 +133,9 @@ export function intimidationCandidates(actor, participants = []) {
   return participants.filter(row => row.id !== actor?.id && canBeEngaged(row) && outnumberSide(row) !== outnumberSide(actor));
 }
 
+const fearFrom = (target, authorId, encounterId) => (target.states || []).filter(state => state.key === 'fear-of-talent' && state.authorId === authorId && state.encounterId === encounterId && activeSource(state))
+  .sort((a, b) => b.rating - a.rating)[0] || null;
+
 /**
  * Intimidation en combat (p. 169) : un seul Test opposé, puis Peur envers l'intimidateur pour chaque cible non immunisée. `input` : `targetIds`,
  * `opposition` ('calm' : la cible ; 'rabble' : foule désorganisée ; 'led' : ennemi bien commandé, avec `leaderId`), `group` (−2 DR, d'office
@@ -170,7 +173,16 @@ export function previewIntimidation({ participants = [], actorId, input = {}, cl
   const authorTest = { sl: unopposed ? (own.result.success ? Math.max(1, actorSl) : 0) : actorSl }, defenceTest = { sl: unopposed ? 0 : defenseSl };
   const success = authorTest.sl > defenceTest.sl;
   const outcomes = targetIds.map(id => {
-    const target = find(participants, id), fear = previewCombatIntimidation({ author: actor, target, authorTest, defenceTest, encounterId, resolutionId });
+    const target = find(participants, id), pose = person => previewCombatIntimidation({ author: actor, target: person, authorTest, defenceTest, encounterId, resolutionId });
+    const fear = pose(target);
+    // Déjà effrayée par le même intimidateur : la Peur la plus haute reste (décision du MJ du 22/12) ; les DR déjà acquis contre elle aussi.
+    const held = fear.reason === 'already-encountered' ? fearFrom(target, actor.id, encounterId) : null;
+    if (held) {
+      const [stronger] = pose({ ...target, states: target.states.filter(state => state !== held) }).addedStates;
+      const raised = stronger?.rating > held.rating ? [{ ...held, name: stronger.name, rating: stronger.rating }] : [];
+      return { id, name: nameOf(target), rating: raised[0]?.rating ?? held.rating, exempt: !raised.length, states: raised,
+        text: raised.length ? `Peur portée de ${held.rating} à ${stronger.rating}` : `Peur (${held.rating}) déjà en cours, inchangée` };
+    }
     return { id, name: nameOf(target), rating: fear.addedStates[0]?.rating ?? 0, exempt: fear.exempt === true, states: fear.addedStates,
       text: fear.addedStates.length ? `Peur (${fear.addedStates[0].rating})` : fear.reason === 'already-encountered' ? 'déjà confronté à cette Peur, rien de plus' : fear.exempt ? 'immunisé, aucun effet' : fear.error || 'aucun effet' };
   });

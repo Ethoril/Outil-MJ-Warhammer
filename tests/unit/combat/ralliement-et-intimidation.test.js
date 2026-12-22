@@ -166,6 +166,22 @@ describe('Intimidation en combat (p. 169)', () => {
     assert.equal(actionsSpent(store), 0);
   });
 
+  test('cible déjà effrayée par le même intimidateur : la Peur la plus haute reste (décision du MJ du 22/12)', async () => {
+    const store = await open([bully(), being('orc', 'ennemi', { skills: [skill('Calme', 50)] }), being('gob', 'ennemi')]);
+    const again = async input => { const saved = JSON.parse(store.getFullJSON()); saved.extensions.v5.standardTurnActions = []; await store.loadFromJSON(saved); await store.applyIntimidation('brute', input); };
+    const fears = () => who(store, 'orc').states.filter(row => row.key === 'fear-of-talent').map(row => [row.name, row.rating]);
+    await store.applyIntimidation('brute', { ...single, roll: 31, defenseRoll: 42 });
+    assert.deepEqual(fears(), [['Intimidation (2)', 2]]);
+    await again({ ...single, roll: 41, defenseRoll: 42 });
+    assert.deepEqual(fears(), [['Intimidation (2)', 2]], '1 DR net : moins bon, rien ne change');
+    assert.match(store.getLog()[0].text, /orc : Peur \(2\) déjà en cours, inchangée/);
+    await again({ ...single, roll: 11, defenseRoll: 42 });
+    assert.deepEqual(fears(), [['Intimidation (4)', 4]], '4 DR nets : la même Peur monte');
+    assert.match(store.getLog()[0].text, /orc : Peur portée de 2 à 4/);
+    await store.undo();
+    assert.deepEqual(fears(), [['Intimidation (2)', 2]]);
+  });
+
   test('échec et égalité : aucune Peur, mais l’Action est dépensée', async () => {
     for (const [roll, defenseRoll] of [[58, 12], [39, 19]]) {
       const store = await open([bully(), being('orc', 'ennemi')]);

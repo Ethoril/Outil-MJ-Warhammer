@@ -183,7 +183,7 @@ import { createV5CombatActionsApi } from './store/api-v5-combat-actions.js';
 import { createEngagementsApi, engageAfterMeleeAttack, withExpiredEngagements } from './store/api-engagements.js';
 import { createTraitButtonsApi } from './store/api-trait-buttons.js';
 import { createCommandIntimidateApi } from './store/api-command-intimidate.js';
-import { createDeathEffectsApi } from './store/api-death-effects.js';
+import { createDeathEffectsApi, withoutDeathMarks } from './store/api-death-effects.js';
 import { createOptionalTraitsApi } from './store/api-optional-traits.js';
 import { applyOptionalChoices } from './optional-traits.js';
 import { withoutEngagements } from './engagements.js';
@@ -3292,7 +3292,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           }
           sourceScene=staging.kind==='restart-scene'?{...rebuilt,id:staging.sceneId,startedAt:staging.startedAt}:{...rebuilt,status:'active'};
         }
-        if(staging?.kind==='restart-free')sourceParticipants=(draft.combat?.participants||[]).map(item=>{
+        if(staging?.kind==='restart-free')sourceParticipants=(draft.combat?.participants||[]).map(withoutDeathMarks).map(item=>{
           const reset=withMomentum({...item,hp:item.maxHp??item.hp,states:[],extensions:{...(item.extensions||{}),v5:{...(item.extensions?.v5||{}),combatInitiative:undefined}}},false);
           const extensions={...(reset.extensions||{})},v5={...(extensions.v5||{})};
           delete v5.grapples;
@@ -4455,15 +4455,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         extensions.v5=v5;
         updated.extensions=extensions;
         return updated;
-      };
-      // Effets à la mort déjà tranchés (joués ou écartés) et note « death-return » : un combat recommencé les propose de nouveau.
-      const withoutDeathMarks=participant=>{
-        const v5=participant.extensions?.v5;
-        if(!v5||(!v5.deathEffects&&!(v5.reminders||[]).some(note=>note?.id==='death-return')))return participant;
-        const nextV5={...v5};
-        delete nextV5.deathEffects;
-        if((nextV5.reminders||[]).some(note=>note?.id==='death-return'))nextV5.reminders=nextV5.reminders.filter(note=>note?.id!=='death-return');
-        return {...participant,extensions:{...(participant.extensions||{}),v5:nextV5}};
       };
       return api.executeCommand('restart-combat', initial => {
         const draft = initial;

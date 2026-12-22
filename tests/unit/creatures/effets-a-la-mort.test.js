@@ -288,6 +288,18 @@ describe('« Recommencer le combat » efface les effets à la mort tranchés', (
     assert.deepEqual(due(store, 'pink'), ['split'], 'proposée de nouveau après le redémarrage');
   });
 
+  test('bouton réel « Recommencer » (feuille d’initiative) : marques et note effacées aussi', async () => {
+    const store = await open([being('otto', 'pj'), creature('L19', 'E0-P-597', 'gardien', { v5: DEAD, hp: 0 })]);
+    await store.noteDeathReturn('gardien', { days: 6 });
+    const staging = store.previewCombatRestart();
+    const preview = store.previewCombatInitialization({ staging, diceById: { otto: 3, gardien: 5 } });
+    assert.equal(preview.ready, true);
+    await store.applyCombatInitialization(preview);
+    const row = who(store, 'gardien');
+    assert.equal(row.extensions.v5.deathEffects, undefined);
+    assert.ok(!(row.extensions.v5.reminders || []).some(note => note.id === 'death-return'));
+  });
+
   test('note « retour » effacée de chaque participant au redémarrage', async () => {
     const store = await open([being('otto', 'pj'), creature('L19', 'E0-P-597', 'gardien', { v5: DEAD, hp: 0 })]);
     assert.equal((await store.noteDeathReturn('gardien', { days: 6 })).ok, true);
@@ -312,11 +324,26 @@ describe('règle 7 : retours (Middenheim p. 115 ; Rough Nights & Hard Days p. 65
     assert.doesNotMatch(store.getParticipantReminders('gardien').map(row => row.text).join('\n'), /retour dans/i);
   });
 
-  test('Inta-Dapesht : seulement si la mort vient d’Instable', async () => {
+  test('Inta-Dapesht tombé autrement que par Instable : question au MJ à chaque mort (sa décision du 22/12)', async () => {
+    const inta = (v5, hp = 0) => creature('L24', 'E0-P-867', 'inta', { v5, hp });
+    assert.deepEqual(due(await open([being('otto', 'pj'), inta({}, 3)]), 'inta'), [], 'debout : aucune question');
+    for (const v5 of [{}, DEAD]) {
+      const store = await open([being('otto', 'pj'), inta(v5)]), ask = () => dueDeathEffects(store.listParticipants().find(row => row.id === 'inta'));
+      assert.deepEqual(ask().map(row => [row.key, row.ask, row.trigger]), [['E0-T-286', true, 'blow']]);
+      assert.equal((await store.dismissDeathEffect('inta', 'E0-T-286')).ok, true);
+      assert.deepEqual(ask(), [], '« Non » : plus demandé pour ce coup');
+      await store.undo();
+      assert.equal((await store.noteDeathReturn('inta')).ok, true);
+      assert.match(lastLog(store), /retour dans 8 heures/i);
+      assert.deepEqual(ask(), []);
+    }
+    // « Non » après un coup ne ferme pas une mort par Instable survenue ensuite.
+    const later = inta({ ...DEAD, deathCause: 'unstable', deathEffects: { 'E0-T-286': { status: 'dismissed', trigger: 'blow', round: 1 } } });
+    assert.deepEqual(dueDeathEffects(later).map(row => [row.trigger, row.ask]), [['unstable', undefined]]);
+  });
+
+  test('Inta-Dapesht : mort par Instable, retour proposé sans question', async () => {
     const inta = v5 => creature('L24', 'E0-P-867', 'inta', { v5, hp: 0 });
-    const other = await open([being('otto', 'pj'), inta(DEAD)]);
-    assert.deepEqual(due(other, 'inta'), []);
-    assert.equal((await other.noteDeathReturn('inta')).ok, false);
     // Mort proposée par Instable, confirmée par le MJ dans la case « À décider ».
     const pendingStateDeath = { id: 'state-death:inta:1', cause: 'unstable', source: 'trait', round: 1, phase: 'endOfRound' };
     const store = await open([being('otto', 'pj'), inta({ pendingStateDeath })]);

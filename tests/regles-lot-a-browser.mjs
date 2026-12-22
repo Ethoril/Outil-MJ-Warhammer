@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
-import { closeCenterPanel, closeU1Drawer, openCenterPanel } from './helpers/u1-drawer.mjs';
+import { clickU1Magic, closeCenterPanel, closeU1Drawer, openCenterPanel, openU1Types } from './helpers/u1-drawer.mjs';
 
 // Lot A des règles à brancher, dans le vrai navigateur (application complète, vrai Store).
 //  1. Monture non dressée (livre de base V5 p. 157, 168, 363) : puce du cavalier attaquant et du cavalier défenseur, retirée puis rendue d'un
@@ -42,7 +42,7 @@ try {
       caracs: { CC: 45, CT: 40, F: 30, E: 30, I: 40, Ag: 40, Dex: 40, Int: 50, FM: 50, Soc: 60, M: 4 }, armor: { head: 0, body: 0, arms: 0, legs: 0 }, states: [], traits: [], equipment: [], talents: [], prayers: [],
       skills: [{ id: 'skill-50_72_69_e8_72_65-base', name: 'Prière', status: 'resolved', carac: 'Soc', total: 60 }], actions: [{ id: 'blade', type: 'attack', attr: 'CC', base: 45, damage: 3 }], extensions: { v5: {} }, ...extra });
     const people = [
-      fighter('knight', 'Otto', 'pj', 60, { talents: [{ id: 'talent-bless', status: 'resolved', rank: 1, specialization: 'Myrmidia' }], extensions: { v5: { mounted: true, mountId: 'nag' } } }),
+      fighter('knight', 'Otto', 'pj', 60, { actions: [{ id: 'blade', type: 'attack', attr: 'CC', base: 45, damage: 3 }, { id: 'bow', name: 'Arc', note: 'Arc', type: 'attack', attr: 'CT', base: 40, damage: 4, qualities: [] }], talents: [{ id: 'talent-petty-magic', status: 'resolved', rank: 1 }, { id: 'talent-bless', status: 'resolved', rank: 1, specialization: 'Myrmidia' }], extensions: { v5: { mounted: true, mountId: 'nag' } } }),
       fighter('orc', 'Orc', 'ennemi', 50),
       fighter('nag', 'Rosse', 'pj', 20, { kind: 'Créature', size: 'large', traits: ['Craintif'] }),
       fighter('steed', 'Destrier', 'pj', 15, { kind: 'Créature', size: 'large', traits: ['Craintif', 'Trained (War)'] }),
@@ -89,6 +89,29 @@ try {
   assert.match(attackDetail, /jet initial 12, jet final 21/);
   await shot('regle3-detail');
   console.log('PASS 2 — détail des calculs : Désavantage nommé, jet 12 → 21');
+
+  // La même puce pour un tir, un Test et un sort (« all Tests you make while riding », p. 157).
+  const toggled = async label => {
+    await chip.waitFor();
+    await pressed(chip, 'true');
+    await chip.click();
+    await pressed(chip, 'false');
+    await chip.click();
+    await pressed(chip, 'true');
+    console.log(`PASS 2 bis — ${label} : puce retirée puis rendue d’un clic`);
+  };
+  await load('knight');
+  await select('knight');
+  await bar.getByRole('button', { name: /Arc|^CT/ }).first().click();
+  await toggled('tir');
+  await openU1Types(page);
+  const types = page.locator('.workspace-resolution').getByLabel('Type', { exact: true }).or(page.locator('select').filter({ has: page.locator('option', { hasText: /^Attaque$/ }) })).first();
+  await types.selectOption({ label: 'Test' });
+  await toggled('Test');
+  await shot('regle3-test');
+  await clickU1Magic(page, 'cast');
+  await toggled('sort');
+  await shot('regle3-sort');
 
   // Rappel discret de la fiche.
   await page.locator('.workspace-sheet-actor').getByRole('button', { name: /^Rappels/ }).click();

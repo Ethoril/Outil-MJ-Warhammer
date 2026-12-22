@@ -84,6 +84,12 @@ export function buildDeathEffectForm({ Store, participant, effect, participants 
     field.appendChild(select);
     form.appendChild(field);
     button('Ajouter les zombies', 'workspace-primary', 'apply', () => Store.spawnDeathZombies(id, { count: draft.count, camp: draft.camp }));
+  } else if (effect.ask) {
+    line('Est-il mort à cause d’Instable ? Si oui, il revient après 8 heures avec toutes ses Blessures (Rough Nights & Hard Days p. 65).');
+    button('Oui, noter le retour', 'workspace-primary', 'apply', () => Store.noteDeathReturn(id));
+    button('Non, il ne revient pas', 'workspace-secondary', 'dismiss', () => Store.dismissDeathEffect(id, effect.key));
+    form.append(row, error);
+    return form;
   } else {
     const rolled = effect.delay === 'd10 jours';
     line(rolled ? 'Il revient, sauf précautions (dressage, drainage magique, corruption de la source). Si elles sont prises, écartez.' : 'Tué par Instable, il revient après 8 heures avec toutes ses Blessures.');

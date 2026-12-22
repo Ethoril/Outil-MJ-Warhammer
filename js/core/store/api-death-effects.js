@@ -59,6 +59,14 @@ function withBlastCritical(participant, hit, { squigId, resolutionId, round }) {
   return updated;
 }
 
+/** Combat recommencé : effets à la mort déjà tranchés et note de retour effacés, donc proposés de nouveau. */
+export function withoutDeathMarks(participant) {
+  const v5 = participant.extensions?.v5, noted = (v5?.reminders || []).some(note => note?.id === 'death-return');
+  if (!v5?.deathEffects && !noted) return participant;
+  const { deathEffects: _marks, ...rest } = v5;
+  return { ...participant, extensions: { ...participant.extensions, v5: { ...rest, ...(noted ? { reminders: v5.reminders.filter(note => note?.id !== 'death-return') } : {}) } } };
+}
+
 export function createDeathEffectsApi({ api, currentEnvelope, removeParticipantsFromDraft }) {
   const find = id => people(currentEnvelope()).find(row => row.id === id);
   /** Localisations déjà tirées de l'éclatement en cours : la même entre la demande du Critique et l'application. */
@@ -182,7 +190,7 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
       if (rolled && !(Number.isInteger(days) && days >= 1 && days <= 10)) return refuse('bad-days', 'Jours avant le retour : un entier de 1 à 10.');
       const text = rolled ? `retour dans ${days} jour${days > 1 ? 's' : ''} après sa mort, sauf précautions (au MJ)` : `retour dans ${due.delay} après sa mort, avec toutes ses Blessures`;
       return commit('creature-death-return', participantId, 'return', (draft, row) => {
-        const source = people(draft).find(item => item.id === participantId), next = mark(draft, participantId, row.key, 'applied');
+        const source = people(draft).find(item => item.id === participantId), next = mark(draft, participantId, row.key, 'applied', row.trigger);
         next.combat.participants = next.combat.participants.map(item => (item.id === participantId
           ? withV5(item, v5 => ({ ...v5, reminders: [...(v5.reminders || []).filter(note => note.id !== 'death-return'), { id: 'death-return', text }] })) : item));
         return withLog(next, source, `${nameOf(source)} · ${row.label} : ${text}`, { kind: 'creature-death-return', key: row.key, ...(rolled ? { days } : { hours: 8 }) });

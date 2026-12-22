@@ -54,7 +54,7 @@ export function createCommandIntimidateApi({ api, currentEnvelope }) {
       return api.executeCommand('intimidate-v5', draft => {
         const plan = ready(intimidation(draft, actorId, input, resolutionId)), fears = new Map(plan.outcomes.filter(row => row.states.length).map(row => [row.id, row.states]));
         const next = mapPeople(draft, row => {
-          if (fears.has(row.id)) return loseMomentumUnderFear({ ...row, states: [...(row.states || []), ...fears.get(row.id)] });
+          if (fears.has(row.id)) return loseMomentumUnderFear({ ...row, states: [...(row.states || []).filter(state => !fears.get(row.id).some(fear => fear.id === state.id)), ...fears.get(row.id)] });
           // Maladresse « −1 DR à la prochaine Action » : cette Action la consomme.
           const queued = row.id === actorId ? row.extensions?.v5?.combatEffects : null;
           return queued?.some(effect => effect.kind === 'next-action-sl')
