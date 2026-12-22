@@ -1460,11 +1460,6 @@ function sceneFromStore() {
   return storedScene();
 }
 
-function downloadText(filename, content, type) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
-  const link = document.createElement('a'); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
-}
-
 // Import de profils analysés (texte ou JSON) : refusé tant que les points à vérifier ne sont pas confirmés.
 async function storeParsedProfiles(parsed, confirmed) {
   if (parsed.status !== 'ready' && !confirmed) throw userError('Confirmez les champs absents ou ambigus avant import.');

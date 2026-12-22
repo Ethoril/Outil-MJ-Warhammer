@@ -57,7 +57,7 @@ export const ATTACK_OUTCOMES = Object.freeze(['hit', 'miss', 'critical', 'parrie
 const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
 
 /**
- * Les 16 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
+ * Les 23 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
  * un marqueur inconnu. Un jeu qui en veut d'autres passe d'abord par un lot dans la carte.
  */
 export const MARQUEURS_CARTE = Object.freeze(['prone', 'stunned', 'unconscious', 'blinded', 'deafened', 'bleeding', 'surprised',

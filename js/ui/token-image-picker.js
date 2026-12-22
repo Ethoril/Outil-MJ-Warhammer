@@ -20,8 +20,6 @@ export const tokenImageDisplaySrc = url => (typeof url === 'string' && url.start
 const missing = new Set();
 const loading = new Map(); // adresse → vignettes en attente
 const WAIT_MS = 2000;
-/** L'adresse a déjà échoué dans cette page. */
-export const isMissingImage = src => missing.has(src);
 
 const hide = img => { img.hidden = true; img.removeAttribute('src'); };
 function settle(src, ok) {

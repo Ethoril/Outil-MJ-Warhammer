@@ -397,16 +397,6 @@ export function readPrayerModifiers(actor) {
   return relevant.map(([key, amount]) => ({ id: `divine-test:${key}`, label: `Modificateur de Test : ${key}`, amount }));
 }
 
-function prayerStateBlocker(actor) {
-  if (actor?.states != null && !Array.isArray(actor.states)) return 'La liste d’États du personnage est invalide.';
-  const uncertain = new Set(['sonne', 'stunned', 'extenue', 'fatigued', 'empoisonne', 'poisoned']);
-  const active = (actor?.states || []).filter(state => uncertain.has(fold(state?.key || state?.name || state?.nom)));
-  if (!active.length) return null;
-  const invalid = active.some(state => state.level !== undefined && (finiteInteger(state.level) === null || finiteInteger(state.level) < 0));
-  if (invalid) return 'Le niveau d’un État pouvant modifier le Test de Prière est invalide.';
-  return 'Sonné, Exténué ou Empoisonné est présent; le modificateur applicable au Test de Prière doit être résolu avant de lancer.';
-}
-
 function accessError(actor, contract) {
   const required = contract.requiredTalent;
   if (!required?.id || !required?.specialization) return 'Le contrat ne déclare pas le talent d’accès et son culte.';

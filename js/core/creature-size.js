@@ -64,7 +64,6 @@ export function creatureSizeOf(participant) {
   return { ...describe('average'), assumed: true, source: 'assumed' };
 }
 
-const hasExplicitSize = participant => !creatureSizeOf(participant).assumed;
 const bonusForce = participant => {
   const force = participant?.caracs?.F;
   return force === null || force === undefined || force === '' || !Number.isFinite(Number(force)) ? null : Math.floor(Number(force) / 10);

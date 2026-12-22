@@ -44,7 +44,6 @@ const divineAccessState=state=>state.extensions?.v5?.divineAccess||emptyDivineAc
 const derogationDivineActive=(state,actor)=>getStoreDivineAccessGrants(state,actor?.id).some(row=>row.status==='active');
 function divineSubjectKey(state,actor){return v5ResourceIdentity(state,actor)|| (actor?.extensions?.v5?.divineSubjectId?'divine-local:'+actor.extensions.v5.divineSubjectId:'instance:'+actor?.id);}
 function storeActor(state,actorId){return parts(state).find(row=>row.id===actorId&&row.zone==='active')||null;}
-const prayerCaps=participant=>(participant?.extensions?.v5?.divineEffects||[]).filter(row=>row?.type==='prayer-sl-cap');
 const prayerNeeds=(path,message)=>({path,code:'unresolved-divine-prayer-cap',message});
 function wrathConditionRule(resultId){return (registry.wrathConditionRules||[]).find(row=>row.resultId===resultId)||null;}
 const wrathDamageRule=resultId=>(registry.wrathDamageRules||[]).find(row=>row.resultId===resultId)||null;

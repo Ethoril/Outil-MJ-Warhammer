@@ -9,7 +9,6 @@ import { V5_RULES } from './v5-rules.js';
 export const LIVRE_DE_BASE_V5 = 'Livre de base V5';
 
 const normaliser = valeur => String(valeur ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('fr-FR').trim();
-export const cleTerme = normaliser;
 
 // Résumés des États : repris tels quels de js/data/v5-rules.js (fiche « États V5 »), lignes « Nom : effet ».
 const resumesEtats = (() => {

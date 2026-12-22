@@ -900,15 +900,6 @@ test('caractérisation : le Jugement du Roi des Neiges (un effet de cibles, un d
   assert.equal(preview.error, 'Le contrat requiert une ou plusieurs cibles explicites.');
 });
 
-test('caractérisation : Œil de l’aigle et Yeux de chat refusent toujours une autre cible que le prêtre', async () => {
-  const store = await fixture();
-  for (const id of [EAGLE, CAT]) {
-    const preview = store.previewDivineExecution(id, withFacts(['foe']));
-    assert.equal(preview.ready, false, id);
-    assert.equal(preview.error, 'La prière se cible elle-même; choisissez uniquement le prêtre auteur.', id);
-  }
-});
-
 // --- La règle : exactement les contrats dont tous les effets sont des invocations du prêtre -------------------------------
 
 test('règle : seuls les quatre contrats d’invocation/capteur portent la cible implicite du prêtre', () => {

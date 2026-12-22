@@ -237,17 +237,3 @@ export const KADON_MONSTERS = Object.freeze({
     ]
   }
 });
-
-/** Descriptions courtes des traits dont le nom seul ne dit pas l'effet. */
-export const TRANSFORMATION_TRAIT_NOTES = Object.freeze({
-  'Pisteur': 'Compétence Pistage à Int +10.',
-  'Grimpeur': 'Mouvement normal sur les surfaces adaptées, Escalade réussie automatiquement.',
-  'Toile 40': 'Touché : 1 état Enchevêtré, Force 40.',
-  'Infecté': 'Adversaire blessé : Test d’Endurance Facile (+4 DR) ou Plaie infectée.',
-  'Vision nocturne': 'Voit à 20 mètres, éclairage prolongé de 20 mètres.',
-  'Craintif': '+3 états Brisé au bruit ou à la magie.',
-  'Venin (Difficile)': 'Adversaire blessé : Test d’Endurance Difficile (-1 DR) ou Empoisonné.',
-  'Régénération': 'Regagne 1d10 Blessures par round ; un 10 soigne une Blessure Critique ; pas contre le feu.',
-  'Stupide': 'Test d’Intelligence Facile (+4 DR) avant d’agir, sauf si dirigé.',
-  'Artificiel': 'Ne teste jamais Int, FM ni Soc ; Endurance pour la FM.'
-});
