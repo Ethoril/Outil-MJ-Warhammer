@@ -356,6 +356,25 @@ describe('règle 7 : retours (Middenheim p. 115 ; Rough Nights & Hard Days p. 65
     }
   });
 
+  test('scission refusée : la question revient à chaque nouvelle Blessure Critique (décision du MJ du 22/12), aussi après relecture', async () => {
+    const store = await open([being('otto', 'pj'), creature('L23', 'E0-P-789', 'pink', { v5: { criticalWounds: [{ id: 'c1' }] } })]);
+    const hurt = async (...ids) => { const saved = JSON.parse(store.getFullJSON()); saved.combat.participants.find(row => row.id === 'pink').extensions.v5.criticalWounds = ids.map(id => ({ id })); await store.loadFromJSON(saved); };
+    for (const ids of [['c1'], ['c1', 'c2'], ['c1', 'c2', 'c3']]) {
+      await hurt(...ids);
+      assert.deepEqual(due(store, 'pink'), ['split'], ids.at(-1));
+      await store.dismissDeathEffect('pink', 'split');
+      await hurt(...ids);
+      assert.deepEqual(due(store, 'pink'), [], `${ids.at(-1)} déjà refusée`);
+    }
+    await hurt('c2');
+    assert.deepEqual(due(store, 'pink'), [], 'une Blessure soignée ne repose rien');
+    await store.updateParticipant('pink', { hp: 0 });
+    assert.deepEqual(due(store, 'pink'), ['split'], 'zéro Blessure');
+    await store.dismissDeathEffect('pink', 'split');
+    await hurt('c2', 'c4');
+    assert.deepEqual(due(store, 'pink'), ['split'], 'nouvelle Blessure Critique à zéro Blessure');
+  });
+
   test('Horreur relevée avec une vieille Blessure Critique : scission seulement à zéro Blessure', async () => {
     const store = await open([being('otto', 'pj'), creature('L23', 'E0-P-789', 'pink', { hp: 0, v5: { criticalWounds: [{ id: 'c1' }] } })]);
     await store.dismissDeathEffect('pink', 'split');

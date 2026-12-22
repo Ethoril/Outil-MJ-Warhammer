@@ -3,7 +3,7 @@
 // Chaque effet dû vient de `dueDeathEffects` ; joué ou écarté, il est marqué dans `extensions.v5.deathEffects` et n'est plus proposé.
 // Une seule commande, donc un seul Annuler. Une demande de dé rend `requires-input` sans rien écrire (voir api-trait-buttons.js).
 import { uid } from '../models.js';
-import { dueDeathEffects } from '../creature-states.js';
+import { dueDeathEffects, splitCriticals } from '../creature-states.js';
 import { buildParticipantFromBestiary } from '../bestiary-profiles.js';
 import { sharedBestiaryLoader } from '../bestiary-loader.js';
 import { CAMP_LABELS, participantCamp } from '../encounters.js';
@@ -29,7 +29,7 @@ const bonusOf = value => (Number.isFinite(Number(value)) && value !== null && va
 const defaultLoader = book => sharedBestiaryLoader().book(book);
 
 const mark = (draft, id, key, status, trigger) => ({ ...draft, combat: { ...draft.combat, participants: people(draft).map(row => (row.id === id
-  ? withV5(row, v5 => ({ ...v5, deathEffects: { ...(v5.deathEffects || {}), [key]: { status, ...(trigger ? { trigger } : {}), round: readCombatPosition(draft).round ?? null } } })) : row)) } });
+  ? withV5(row, v5 => ({ ...v5, deathEffects: { ...(v5.deathEffects || {}), [key]: { status, ...(trigger ? { trigger } : {}), ...(key === 'split' ? { criticals: splitCriticals(v5) } : {}), round: readCombatPosition(draft).round ?? null } } })) : row)) } });
 const withLog = (draft, actor, text, detail) => ({ ...draft, log: [{ id: uid(), ts: Date.now(), kind: 'effect', actorId: actor.id, actorName: actor.name ?? null, targetId: null, text, detail }, ...(draft.log || [])].slice(0, 300) });
 
 /** Ajoute des créatures du bestiaire : numérotées à la suite des présentes, placées dans l'ordre comme tout nouveau participant. */
@@ -67,7 +67,7 @@ export function withoutDeathMarks(participant) {
   const v5 = participant.extensions?.v5, noted = (v5?.reminders || []).some(note => note?.id === 'death-return');
   if (!v5?.deathEffects && !noted) return participant;
   const { deathEffects, ...others } = v5;
-  const rest = deathEffects?.split && (v5.criticalWounds || []).length ? { ...others, deathEffects: { split: { status: 'dismissed', trigger: 'critical', round: deathEffects.split.round ?? null } } } : others;
+  const rest = deathEffects?.split && (v5.criticalWounds || []).length ? { ...others, deathEffects: { split: { status: 'dismissed', trigger: 'critical', criticals: splitCriticals(v5), round: deathEffects.split.round ?? null } } } : others;
   return { ...participant, extensions: { ...participant.extensions, v5: { ...rest, ...(noted ? { reminders: v5.reminders.filter(note => note?.id !== 'death-return') } : {}) } } };
 }
 

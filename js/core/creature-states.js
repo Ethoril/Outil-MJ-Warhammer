@@ -173,12 +173,15 @@ const isDead = participant => participant?.extensions?.v5?.dead === true || (par
 // « dies from the Unstable Trait » : cause de la mort, ou proposition d'Instable encore ouverte quand le MJ a tranché la mort autrement.
 const diedOfUnstable = participant => [participant?.extensions?.v5?.deathCause, participant?.extensions?.v5?.pendingStateDeath?.cause].includes('unstable');
 
+/** Blessures Critiques portées, pour savoir si une nouvelle est arrivée depuis le refus d'une scission. */
+export const splitCriticals = v5 => (v5?.criticalWounds || []).map((row, at) => row?.id ?? `#${at}`);
+
 /**
  * Effets à jouer maintenant, ni joués ni écartés (`extensions.v5.deathEffects`, absent = aucun) : `{ key, kind, label, delay?, trigger? }`,
  * `kind` valant `split` (Enemy in Shadows Companion p. 84 : Critique subi ou plus de Blessures), `blast` (Squig colossal, Empire in Ruins
  * Companion p. 63), `zombies` (Necrofex Colossus, même livre p. 64) ou `return` (Gardien, Middenheim p. 115 ; Inta-Dapesht, Rough Nights & Hard Days p. 65).
  * La scission garde une seule clé `split`, mais la marque retient le déclencheur écarté (`trigger` : 'critical' ou 'zero') : écartée après un
- * Critique, elle est proposée de nouveau à zéro Blessure ; jouée (`applied`), jamais. Une ancienne marque sans `trigger` bloque, comme avant.
+ * Critique, elle est proposée de nouveau à la Blessure Critique suivante (`criticals` : celles déjà vues) et à zéro Blessure ; jouée (`applied`), jamais. Une ancienne marque sans `trigger` bloque, comme avant.
  * `ask` : à 0 Blessure ou mort sans qu'Instable soit en cause, le MJ dit si Inta-Dapesht revient (`trigger` : 'blow', sinon 'unstable').
  */
 export function dueDeathEffects(participant) {
@@ -190,7 +193,9 @@ export function dueDeathEffects(participant) {
     // À zéro Blessure, le déclencheur est « zero » ; sinon c'est le Critique subi.
     const trigger = Number.isFinite(hp) && hp <= 0 ? 'zero' : 'critical';
     const done = v5.deathEffects?.split;
-    const settled = done && (done.status === 'applied' || done.trigger === undefined || done.trigger === trigger);
+    // Une Blessure Critique reçue depuis le refus repose la question (décision du MJ du 22/12) ; marque sans liste : Critiques d'alors inconnus.
+    const fresh = Array.isArray(done?.criticals) && splitCriticals(v5).some(id => !done.criticals.includes(id));
+    const settled = done && (done.status === 'applied' || (!fresh && (done.trigger === undefined || done.trigger === trigger)));
     if (!settled) due.push({ key: 'split', kind: 'split', label: RULES.split.fr, trigger });
   }
   const unstable = diedOfUnstable(participant), dead = isDead(participant);

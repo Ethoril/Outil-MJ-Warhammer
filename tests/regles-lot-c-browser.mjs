@@ -216,13 +216,19 @@ try {
   console.log('PASS 6 — Inta-Dapesht tombé sous un coup : question, « Non », ↶, « Oui »');
 
   // « Recommencer le combat » efface les effets joués.
-  await page.locator('#btn-menu').click();
-  await page.locator('#workspace-restart-combat').click();
-  const sheet = page.locator('dialog.tool-sheet');
-  await sheet.waitFor();
-  let die = 9;
-  for (const field of await sheet.locator('input[name^="die:"]:not([readonly])').all()) await field.fill(String(die--));
-  await click(sheet, 'Calculer / actualiser l’ordre');
+  // Les d10 des PNJ sont tirés par l'outil : en cas d'égalité, la feuille demande un ordre ; on rouvre pour un nouveau tirage.
+  const sheet = page.locator('dialog.tool-sheet'), confirm = sheet.getByRole('button', { name: 'Confirmer et appliquer', exact: true });
+  for (let attempt = 0; attempt < 12; attempt++) {
+    await page.locator('#btn-menu').click();
+    await page.locator('#workspace-restart-combat').click();
+    await sheet.waitFor();
+    let die = 9;
+    for (const field of await sheet.locator('input[name^="die:"]:not([readonly])').all()) await field.fill(String(die--));
+    await click(sheet, 'Calculer / actualiser l’ordre');
+    if (await confirm.waitFor({ timeout: 1000 }).then(() => true, () => false)) break;
+    await click(sheet, 'Annuler');
+    await sheet.waitFor({ state: 'hidden' });
+  }
   await click(sheet, 'Confirmer et appliquer');
   await until(full => people(full).every(row => !row.extensions?.v5?.deathEffects && !(row.extensions?.v5?.reminders || []).some(note => note.id === 'death-return')), 'marques effacées');
   console.log('PASS 7 — « Recommencer le combat » efface les effets joués et les retours notés');
