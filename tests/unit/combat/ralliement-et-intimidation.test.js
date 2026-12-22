@@ -15,10 +15,10 @@ const caracs = { CC: 40, CT: 40, F: 40, E: 30, I: 40, Ag: 40, Dex: 40, Int: 40, 
 const being = (id, camp, extra = {}) => ({ id, name: id, kind: 'PNJ', camp, zone: 'active', initiative: 40, hp: 20, maxHp: 20, caracs,
   skills: [], talents: [], equipment: [], traits: [], states: [], armor: { head: 0, body: 0, arms: 0, legs: 0 }, extensions: { v5: {} }, ...extra });
 const brise = (level, id = 'b') => ({ id: `${id}-${level}`, key: 'brise', name: 'Brisé', level });
-async function open(participants) {
+async function open(participants, v5extra = {}) {
   const store = createStore({ storage: null });
   await store.ready;
-  await store.loadFromJSON({ schemaVersion: 3, reserve: [], log: [], diceLines: [], extensions: { v5: { turnIndex: 1, combatId: 'lot-b' } },
+  await store.loadFromJSON({ schemaVersion: 3, reserve: [], log: [], diceLines: [], extensions: { v5: { turnIndex: 1, combatId: 'lot-b', ...v5extra } },
     combat: { round: 1, currentActorId: participants[0].id, order: participants.map(row => row.id), participants } });
   return store;
 }
@@ -99,6 +99,31 @@ describe('Ralliement par Commandement (p. 169)', () => {
     const store = await open(troop({ talents: [{ id: 'talent-commanding-presence', status: 'resolved', rank: 1 }] }));
     assert.equal(store.previewRally('chef', { roll: 48 }).budget, 8);
     assert.equal(store.previewRally('chef', { roll: 48, slChoice: 'sl' }).budget, 2);
+  });
+
+  test('double clic : un second « Appliquer » avec la même révision d’aperçu est refusé', async () => {
+    const store = await open(troop());
+    const plan = store.previewRally('chef', { roll: 60, distribution: { ana: 1 } });
+    assert.equal(plan.status, 'ready');
+    assert.equal(plan.budget, 1, '0 DR : 1 Brisé');
+    assert.equal(plan.baseRevision, store.getLocalRevision(), 'l’aperçu porte la révision');
+    const before = logs(store);
+    await store.applyRally('chef', { roll: 60, distribution: { ana: 1 }, baseRevision: plan.baseRevision });
+    assert.equal(broken(store, 'ana'), 2, '3 − 1 Brisé');
+    assert.equal(logs(store), before + 1, 'une seule ligne de journal');
+    await refused(() => store.applyRally('chef', { roll: 60, distribution: { ana: 1 }, baseRevision: plan.baseRevision }), /changé depuis l’aperçu|recalculez/i);
+    assert.equal(broken(store, 'ana'), 2, 'le second appliquer n’a rien retiré');
+    assert.equal(logs(store), before + 1, 'toujours une seule ligne de journal');
+    await store.undo();
+    assert.equal(broken(store, 'ana'), 3, 'un seul Annuler remet tout');
+  });
+
+  test('meneur mort : aucun ralliement, l’aperçu est refusé', async () => {
+    const store = await open(troop({ extensions: { v5: { dead: true } } }));
+    const plan = store.previewRally('chef', { roll: 11 });
+    assert.equal(plan.status, 'blocked');
+    assert.match(plan.reason, /mort/i);
+    await refused(() => store.applyRally('chef', { roll: 11, distribution: { ana: 1 } }), /mort/i);
   });
 });
 
@@ -201,5 +226,19 @@ describe('Intimidation en combat (p. 169)', () => {
     assert.equal(store.previewIntimidation('brute', { ...single, roll: 21 }).actorSl, 3);
     await store.applyIntimidation('brute', { ...single, roll: 21 });
     assert.equal(who(store, 'brute').extensions.v5.combatEffects.length, 0);
+  });
+
+  test('une Visée en cours est perdue avec l’Action d’Intimidation', async () => {
+    const store = await open([bully(), being('orc', 'ennemi')], { combatActions: { byActorId: { brute: { kind: 'aim', targetId: 'orc' } }, receipts: [] } });
+    assert.equal(JSON.parse(store.getFullJSON()).extensions.v5.combatActions.byActorId.brute.kind, 'aim');
+    await store.applyIntimidation('brute', { ...single, roll: 21 });
+    assert.equal(JSON.parse(store.getFullJSON()).extensions.v5.combatActions.byActorId.brute, undefined, 'Visée perdue');
+    assert.ok(fear(store, 'orc') > 0, 'l’Intimidation a bien eu lieu');
+  });
+
+  test('le message « Brisé » cite la p. 185 du livre de base V5', async () => {
+    const store = await open([bully({ states: [brise(1)] }), being('orc', 'ennemi')]);
+    await refused(() => store.applyIntimidation('brute', single), /p\. 185/);
+    await refused(() => store.applyIntimidation('brute', single), /Brisé : son Action sert à fuir ou à se cacher/);
   });
 });

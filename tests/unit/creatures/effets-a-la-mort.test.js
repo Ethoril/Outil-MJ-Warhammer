@@ -126,6 +126,35 @@ describe('règle 6 : scission de l’Horreur rose (Enemy in Shadows Companion p.
     const rows = collectDecisions({ participants: all(store), combat: { round: 1 }, resolution: null }, store);
     assert.deepEqual(rows.filter(row => /mort-subite/.test(row.kind)).map(row => row.participantId), ['gob']);
   });
+
+  test('scission écartée après un Critique : proposée de nouveau à zéro Blessure', async () => {
+    const store = await open([being('otto', 'pj'), pink({ v5: wound, hp: 30, maxHp: 30 })]);
+    assert.deepEqual(due(store, 'pink'), ['split'], 'Critique subi (p. 84)');
+    assert.equal((await store.dismissDeathEffect('pink', 'split')).ok, true);
+    assert.deepEqual(due(store, 'pink'), [], 'écartée pour le Critique');
+    await store.updateParticipant('pink', { hp: 0 });
+    assert.deepEqual(due(store, 'pink'), ['split'], 'zéro Blessure : le même effet revient (p. 84)');
+    assert.equal((await store.applySplit('pink', { loadBook })).ok, true);
+    assert.equal(named(store, /^Horreur bleue/).length, 2);
+  });
+
+  test('une scission jouée n’est jamais proposée de nouveau ; une ancienne marque sans déclencheur se charge', async () => {
+    const played = pink({ hp: 0 });
+    const withMark = mark => ({ ...played, extensions: { v5: { ...played.extensions.v5, deathEffects: { split: mark } } } });
+    assert.deepEqual(dueDeathEffects(withMark({ status: 'applied', round: 1 })), [], 'jouée : jamais rouverte');
+    assert.deepEqual(dueDeathEffects(withMark({ status: 'dismissed', round: 1 })), [], 'ancienne sauvegarde : la marque bloque encore');
+    const zeroAfterCritical = { ...pink({ hp: 0 }), extensions: { v5: { ...played.extensions.v5, deathEffects: { split: { status: 'dismissed', trigger: 'critical', round: 1 } } } } };
+    assert.deepEqual(dueDeathEffects(zeroAfterCritical).map(row => row.key), ['split'], 'écartée au Critique, revenue à zéro Blessure');
+  });
+
+  test('seule Horreur en jeu pendant son Tour : la main passe à la première Horreur bleue', async () => {
+    const store = await open([pink({ hp: 0 })], { current: 'pink' });
+    assert.equal(store.getCombat().currentActorId, 'pink');
+    assert.equal((await store.applySplit('pink', { loadBook })).ok, true);
+    const blues = named(store, /^Horreur bleue/);
+    assert.equal(blues.length, 2);
+    assert.equal(store.getCombat().currentActorId, blues[0].id, 'Tour rendu à la première Horreur bleue');
+  });
 });
 
 describe('règle 7 : Squig colossal (Empire in Ruins Companion p. 63)', () => {
@@ -201,6 +230,46 @@ describe('règle 7 : Necrofex Colossus (Empire in Ruins Companion p. 64)', () =>
     await store.undo();
     assert.equal(named(store, /^Zombie/).length, 0);
     assert.deepEqual(due(store, 'colosse'), ['E0-T-256']);
+  });
+
+  test('3d10 zombies (p. 64) : 3 à 30 acceptés, hors bornes refusés avec un message', async () => {
+    const store = await open([being('otto', 'pj'), colossus()]);
+    for (const bad of [0, 2, 2.5, 31, 100]) {
+      const result = await store.spawnDeathZombies('colosse', { count: bad, camp: 'ennemi', loadBook });
+      assert.equal(result.ok, false, JSON.stringify(bad));
+      assert.match(result.message, /3 à 30/, JSON.stringify(bad));
+      assert.match(result.message, /3d10|p\. 64/i);
+    }
+    assert.deepEqual(due(store, 'colosse'), ['E0-T-256'], 'rien d’écrit après les refus');
+    for (const good of [3, 30]) {
+      const fresh = await open([being('otto', 'pj'), colossus()]);
+      assert.equal((await fresh.spawnDeathZombies('colosse', { count: good, camp: 'ennemi', loadBook })).ok, true, String(good));
+      assert.equal(named(fresh, /^Zombie \d+$/).length, good);
+    }
+  });
+});
+
+describe('« Recommencer le combat » efface les effets à la mort tranchés', () => {
+  const pink = (extra = {}) => creature('L23', 'E0-P-789', 'pink', extra);
+
+  test('scission écartée puis combat recommencé : proposée de nouveau à zéro Blessure', async () => {
+    const store = await open([being('otto', 'pj'), pink({ hp: 0 })]);
+    assert.deepEqual(due(store, 'pink'), ['split']);
+    assert.equal((await store.dismissDeathEffect('pink', 'split')).ok, true);
+    assert.deepEqual(due(store, 'pink'), []);
+    await store.restartCombat();
+    assert.deepEqual(due(store, 'pink'), [], 'PV remis au maximum : plus rien à jouer');
+    await store.updateParticipant('pink', { hp: 0 });
+    assert.deepEqual(due(store, 'pink'), ['split'], 'proposée de nouveau après le redémarrage');
+  });
+
+  test('note « retour » effacée de chaque participant au redémarrage', async () => {
+    const store = await open([being('otto', 'pj'), creature('L19', 'E0-P-597', 'gardien', { v5: DEAD, hp: 0 })]);
+    assert.equal((await store.noteDeathReturn('gardien', { days: 6 })).ok, true);
+    assert.match(store.getParticipantReminders('gardien').map(row => row.text).join('\n'), /retour dans 6 jours/i);
+    await store.restartCombat();
+    assert.doesNotMatch(store.getParticipantReminders('gardien').map(row => row.text).join('\n'), /retour dans/i, 'note « death-return » effacée');
+    assert.deepEqual(due(store, 'gardien'), ['E0-T-259'], 'effet à la mort de nouveau proposé');
   });
 });
 

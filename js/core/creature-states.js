@@ -174,21 +174,30 @@ const isDead = participant => participant?.extensions?.v5?.dead === true || (par
 const diedOfUnstable = participant => [participant?.extensions?.v5?.deathCause, participant?.extensions?.v5?.pendingStateDeath?.cause].includes('unstable');
 
 /**
- * Effets à jouer maintenant, ni joués ni écartés (`extensions.v5.deathEffects`, absent = aucun) : `{ key, kind, label, delay? }`, `kind` valant
- * `split` (Enemy in Shadows Companion p. 84 : Critique subi ou plus de Blessures), `blast` (Squig colossal, Empire in Ruins Companion p. 63),
- * `zombies` (Necrofex Colossus, même livre p. 64) ou `return` (Gardien, Middenheim p. 115 ; Inta-Dapesht, Rough Nights & Hard Days p. 65).
+ * Effets à jouer maintenant, ni joués ni écartés (`extensions.v5.deathEffects`, absent = aucun) : `{ key, kind, label, delay?, trigger? }`,
+ * `kind` valant `split` (Enemy in Shadows Companion p. 84 : Critique subi ou plus de Blessures), `blast` (Squig colossal, Empire in Ruins
+ * Companion p. 63), `zombies` (Necrofex Colossus, même livre p. 64) ou `return` (Gardien, Middenheim p. 115 ; Inta-Dapesht, Rough Nights & Hard Days p. 65).
+ * La scission garde une seule clé `split`, mais la marque retient le déclencheur écarté (`trigger` : 'critical' ou 'zero') : écartée après un
+ * Critique, elle est proposée de nouveau à zéro Blessure ; jouée (`applied`), jamais. Une ancienne marque sans `trigger` bloque, comme avant.
  */
 export function dueDeathEffects(participant) {
   if (!participant) return [];
   const v5 = participant.extensions?.v5 || {}, due = [];
   const hp = Number(participant.maxHp) > 0 && Number.isFinite(participant.hp) ? participant.hp : undefined;
-  if (planSplit(participant, { critical: (v5.criticalWounds || []).length > 0, hp }).available) due.push({ key: 'split', kind: 'split', label: RULES.split.fr });
+  const critical = (v5.criticalWounds || []).length > 0;
+  if (planSplit(participant, { critical, hp }).available) {
+    // À zéro Blessure, le déclencheur est « zero » ; sinon c'est le Critique subi.
+    const trigger = Number.isFinite(hp) && hp <= 0 ? 'zero' : 'critical';
+    const done = v5.deathEffects?.split;
+    const settled = done && (done.status === 'applied' || done.trigger === undefined || done.trigger === trigger);
+    if (!settled) due.push({ key: 'split', kind: 'split', label: RULES.split.fr, trigger });
+  }
   if (isDead(participant)) for (const plan of planDeathTriggers(participant, { causeUnstable: diedOfUnstable(participant) })) {
     if (!plan.available) continue;
     const effect = plan.effects[0];
     due.push({ key: plan.key, kind: effect.area ? 'blast' : effect.spawn ? 'zombies' : 'return', label: plan.label.replace(/\s*\(.*\)$/, ''), ...(effect.reform ? { delay: effect.reform.delay } : {}) });
   }
-  return due.filter(row => !v5.deathEffects?.[row.key]);
+  return due.filter(row => row.key === 'split' || !v5.deathEffects?.[row.key]);
 }
 
 function receiptOf(plan) {

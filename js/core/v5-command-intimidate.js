@@ -76,6 +76,7 @@ export function rallyCandidates(leader, participants = []) {
 /** Raison qui interdit de rallier (p. 169 : « as long as you don't have the Broken Condition »), sinon `null`. */
 export function rallyRefusal(leader, participants = []) {
   if (!leader || leader.zone !== 'active') return 'Meneur introuvable dans le combat.';
+  if (leader.extensions?.v5?.dead === true) return `${nameOf(leader)} est mort : il ne peut rallier personne (p. 169).`;
   if (brokenLevel(leader) > 0) return `${nameOf(leader)} est Brisé : il ne peut rallier personne (p. 169).`;
   return rallyCandidates(leader, participants).length ? null : 'aucun allié Brisé';
 }
@@ -125,8 +126,8 @@ export function intimidationCandidates(actor, participants = []) {
 export function previewIntimidation({ participants = [], actorId, input = {}, clock = {}, encounterId = 'default-encounter', resolutionId = 'combat-intimidation' } = {}) {
   const actor = find(participants, actorId);
   if (!canBeEngaged(actor)) return blocked('Intimidateur introuvable ou hors de combat.');
-  // p. 186 : un Brisé emploie son Mouvement et son Action à fuir, puis à se cacher.
-  if (brokenLevel(actor) > 0) return blocked(`${nameOf(actor)} est Brisé : son Action sert à fuir ou à se cacher (p. 186).`);
+  // p. 185 : un Brisé emploie son Mouvement et son Action à fuir, puis à se cacher.
+  if (brokenLevel(actor) > 0) return blocked(`${nameOf(actor)} est Brisé : son Action sert à fuir ou à se cacher (p. 185).`);
   const candidates = intimidationCandidates(actor, participants), foes = candidates.map(row => ({ id: row.id, name: nameOf(row), calm: commandSkillScore(row, 'Calme'), command: commandSkillScore(row, 'Commandement') }));
   if (!foes.length) return blocked('aucun adversaire à intimider');
   const targetIds = [...new Set(input.targetIds || [])], many = targetIds.length > 1, group = typeof input.group === 'boolean' ? input.group : many;

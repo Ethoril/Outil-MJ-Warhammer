@@ -31,11 +31,13 @@ export function createCommandIntimidateApi({ api, currentEnvelope }) {
   };
   const ready = plan => (plan.status === 'ready' ? plan : fail(plan.reason || 'La situation a changé : recalculez.'));
   return {
-    previewRally: (leaderId, input = {}) => rally(currentEnvelope(), leaderId, input),
-    /** Ralliement : Action gratuite, l'Action du Tour n'est pas touchée. */
+    previewRally: (leaderId, input = {}) => ({ ...rally(currentEnvelope(), leaderId, input), baseRevision: currentEnvelope().localRevision || 0 }),
+    /** Ralliement : Action gratuite, l'Action du Tour n'est pas touchée. Double clic refusé : `input.baseRevision` est la révision de l'aperçu. */
     applyRally(leaderId, input = {}) {
+      const expected = Number.isInteger(input.baseRevision) ? input.baseRevision : currentEnvelope().localRevision || 0;
       ready(rally(currentEnvelope(), leaderId, input));
       return api.executeCommand('rally-allies-v5', draft => {
+        if (draft.localRevision !== expected) throw Object.assign(new Error('Le combat a changé depuis l’aperçu : recalculez le ralliement.'), { userFacing: true, code: 'RALLY_STALE' });
         const plan = ready(rally(draft, leaderId, input)), changed = new Map(plan.patches.map(row => [row.id, row]));
         const next = mapPeople(draft, row => (changed.has(row.id) ? assertMiscastConditionsKept(row, changed.get(row.id)) : row));
         consumeObstinate(next, find(next, leaderId), input.context);

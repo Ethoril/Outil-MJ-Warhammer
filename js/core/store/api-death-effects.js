@@ -18,7 +18,8 @@ import { registerNewV5Participants, withV5 } from './participant-registry.js';
 
 const BLUE_HORROR = Object.freeze({ book: 'L23', id: 'E0-P-790' });
 const ZOMBIE = Object.freeze({ book: 'L06', id: 'E0-P-094' });
-const MAX_ZOMBIES = 99;
+// Empire in Ruins Companion p. 64 : « 3d10 zombies spring forth ».
+const ZOMBIE_MIN = 3, ZOMBIE_MAX = 30;
 const refuse = (reason, message) => ({ ok: false, reason, message });
 const nameOf = row => row?.name || row?.id;
 const people = envelope => envelope.combat?.participants || [];
@@ -26,8 +27,8 @@ const dueOf = (envelope, id, kind) => dueDeathEffects(people(envelope).find(row 
 const bonusOf = value => (Number.isFinite(Number(value)) && value !== null && value !== '' ? Math.floor(Number(value) / 10) : 0);
 const defaultLoader = book => sharedBestiaryLoader().book(book);
 
-const mark = (draft, id, key, status) => ({ ...draft, combat: { ...draft.combat, participants: people(draft).map(row => (row.id === id
-  ? withV5(row, v5 => ({ ...v5, deathEffects: { ...(v5.deathEffects || {}), [key]: { status, round: readCombatPosition(draft).round ?? null } } })) : row)) } });
+const mark = (draft, id, key, status, trigger) => ({ ...draft, combat: { ...draft.combat, participants: people(draft).map(row => (row.id === id
+  ? withV5(row, v5 => ({ ...v5, deathEffects: { ...(v5.deathEffects || {}), [key]: { status, ...(trigger ? { trigger } : {}), round: readCombatPosition(draft).round ?? null } } })) : row)) } });
 const withLog = (draft, actor, text, detail) => ({ ...draft, log: [{ id: uid(), ts: Date.now(), kind: 'effect', actorId: actor.id, actorName: actor.name ?? null, targetId: null, text, detail }, ...(draft.log || [])].slice(0, 300) });
 
 /** Ajoute des créatures du bestiaire : numérotées à la suite des présentes, placées dans l'ordre comme tout nouveau participant. */
@@ -71,9 +72,11 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
       if (!dueOf(currentEnvelope(), participantId, 'split')) return notDue();
       const library = await profilesOf(BLUE_HORROR, loadBook);
       if (!library) return unreadable('Horreur bleue');
-      return commit('creature-split', participantId, 'split', draft => {
+      return commit('creature-split', participantId, 'split', (draft, due) => {
         const source = people(draft).find(row => row.id === participantId), wasCurrent = draft.combat?.currentActorId === participantId;
-        const { next, added } = withNewcomers(removeParticipantsFromDraft(draft, [participantId]), BLUE_HORROR.id, library, { count: 2, camp: participantCamp(source), zone: source.zone || 'active', ability: 'split' });
+        // Jouée : marquée `applied` avec son déclencheur, jamais proposée de nouveau.
+        const marked = mark(draft, participantId, due.key, 'applied', due.trigger);
+        const { next, added } = withNewcomers(removeParticipantsFromDraft(marked, [participantId]), BLUE_HORROR.id, library, { count: 2, camp: participantCamp(source), zone: source.zone || 'active', ability: 'split' });
         // Seule en jeu pendant son Tour : la main passe à la première Horreur bleue.
         if (wasCurrent && !next.combat.currentActorId) next.combat.currentActorId = next.combat.order[0] ?? null;
         return withLog(next, source, `Scission : ${nameOf(source)} est remplacée par ${added.map(nameOf).join(' et ')}, intactes`, { kind: 'creature-split', addedIds: added.map(row => row.id) });
@@ -124,7 +127,7 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
     /** Jardin de cadavres du Necrofex Colossus (p. 64) : 3d10 zombies. Le livre ne donne ni leur camp ni leur place : le MJ choisit. */
     async spawnDeathZombies(participantId, { count, camp, loadBook = defaultLoader } = {}) {
       if (!dueOf(currentEnvelope(), participantId, 'zombies')) return notDue();
-      if (!Number.isInteger(count) || count < 1 || count > MAX_ZOMBIES) return refuse('bad-count', `Nombre de zombies : un entier de 1 à ${MAX_ZOMBIES}.`);
+      if (!Number.isInteger(count) || count < ZOMBIE_MIN || count > ZOMBIE_MAX) return refuse('bad-count', `Nombre de zombies : un entier de ${ZOMBIE_MIN} à ${ZOMBIE_MAX} (3d10, Empire in Ruins Companion p. 64).`);
       if (!Object.hasOwn(CAMP_LABELS, String(camp))) return refuse('bad-camp', 'Choisissez le camp des zombies.');
       const library = await profilesOf(ZOMBIE, loadBook);
       if (!library) return unreadable('Zombie');
@@ -156,7 +159,8 @@ export function createDeathEffectsApi({ api, currentEnvelope, removeParticipants
       if (!due) return notDue();
       return commit('dismiss-death-effect', participantId, due.kind, draft => {
         const source = people(draft).find(row => row.id === participantId);
-        return withLog(mark(draft, participantId, key, 'dismissed'), source, `${nameOf(source)} · ${due.label} : écarté par le MJ`, { kind: 'death-effect-dismissed', key });
+        // Écartée : marquée avec le déclencheur qui l'a fait apparaître (p. 84 : Critique subi ou zéro Blessure).
+        return withLog(mark(draft, participantId, key, 'dismissed', due.trigger), source, `${nameOf(source)} · ${due.label} : écarté par le MJ`, { kind: 'death-effect-dismissed', key });
       });
     }
   };

@@ -4456,6 +4456,15 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         updated.extensions=extensions;
         return updated;
       };
+      // Effets à la mort déjà tranchés (joués ou écartés) et note « death-return » : un combat recommencé les propose de nouveau.
+      const withoutDeathMarks=participant=>{
+        const v5=participant.extensions?.v5;
+        if(!v5||(!v5.deathEffects&&!(v5.reminders||[]).some(note=>note?.id==='death-return')))return participant;
+        const nextV5={...v5};
+        delete nextV5.deathEffects;
+        if((nextV5.reminders||[]).some(note=>note?.id==='death-return'))nextV5.reminders=nextV5.reminders.filter(note=>note?.id!=='death-return');
+        return {...participant,extensions:{...(participant.extensions||{}),v5:nextV5}};
+      };
       return api.executeCommand('restart-combat', initial => {
         const draft = initial;
         const current = draft.activeScene?.status === 'active' ? draft.activeScene : null;
@@ -4465,7 +4474,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             extensions: { ...(draft.extensions || {}), v5: freshV5(draft) },
             combat: {
               ...draft.combat, round: 0, currentActorId: null,
-              participants: (draft.combat?.participants || []).map(item => (withMomentum(withoutPaviseDeployments(withoutGrapples({ ...item, hp: item.maxHp ?? item.hp })), false)))
+              participants: (draft.combat?.participants || []).map(item => (withMomentum(withoutPaviseDeployments(withoutGrapples(withoutDeathMarks({ ...item, hp: item.maxHp ?? item.hp }))), false)))
             },
             log: [{ id: uid(), ts: Date.now(), kind: 'management', text: 'Combat recommencé : PV remis au maximum.' }, ...(draft.log || [])].slice(0, 300)
           };

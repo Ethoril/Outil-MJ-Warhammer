@@ -74,7 +74,7 @@ export function buildDeathEffectForm({ Store, participant, effect, participants 
     button('Résoudre les Esquives', 'workspace-primary', 'apply', inputs => Store.applyDeathBlast(id, { presentIds: draft.presentIds, inputs }));
   } else if (effect.kind === 'zombies') {
     line('Des zombies surgissent et attaquent tout être vivant proche. Leur camp et leur place sont au MJ.');
-    form.appendChild(numberField('Zombies (3d10)', { min: 1, max: 99, draft, key: 'count', focusKey: `${focus}-count` }));
+    form.appendChild(numberField('Zombies (3d10)', { min: 3, max: 30, draft, key: 'count', focusKey: `${focus}-count` }));
     const field = el('label', 'workspace-type', 'Camp des zombies'), select = el('select');
     select.setAttribute('aria-label', 'Camp des zombies');
     select.dataset.focusKey = `${focus}-camp`;

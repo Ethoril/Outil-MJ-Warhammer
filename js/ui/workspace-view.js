@@ -910,11 +910,16 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     const plan = rally ? Store.previewRally(actor.id, input) : Store.previewIntimidation(actor.id, input);
     (rally ? renderRallyForm : renderIntimidateForm)(column, { actor, plan, state: input, active: context.active, getObstinateStatus: id => Store.getObstinateStatus?.(id),
       onChange: patch => { state.commandForm = { ...state.commandForm, input: { ...input, ...patch } }; render(); },
-      onApply: () => Promise.resolve().then(() => (rally ? Store.applyRally(actor.id, input) : Store.applyIntimidation(actor.id, input))).then(result => {
-        if (result?.ok === false) throw refusalError(result, rally ? 'Ralliement' : 'Intimidation');
-        state.commandForm = null;
-        import('./toast.js').then(({ showToast }) => showToast(plan.summary, 'info'));
-      }).catch(error => plateauToast(rally ? 'Ralliement impossible' : 'Intimidation impossible', error)).finally(() => render()),
+      onApply: () => {
+        // Double clic : les boutons du formulaire sont éteints au premier clic, et la révision de l'aperçu est passée au Store.
+        column.querySelectorAll('section[data-command-form] button').forEach(node => { node.disabled = true; });
+        const baseRevision = plan.baseRevision ?? Store.getLocalRevision?.();
+        return Promise.resolve().then(() => (rally ? Store.applyRally(actor.id, { ...input, baseRevision }) : Store.applyIntimidation(actor.id, input))).then(result => {
+          if (result?.ok === false) throw refusalError(result, rally ? 'Ralliement' : 'Intimidation');
+          state.commandForm = null;
+          import('./toast.js').then(({ showToast }) => showToast(plan.summary, 'info'));
+        }).catch(error => plateauToast(rally ? 'Ralliement impossible' : 'Intimidation impossible', error)).finally(() => render());
+      },
       onClose: () => { state.commandForm = null; render(); } });
   }
 
