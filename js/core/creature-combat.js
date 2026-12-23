@@ -38,6 +38,12 @@ const BREATH_TYPES = {
   smoke: { fr: 'Fumée', names: ['smoke', 'fumee'], reminder: 'Pas de dégâts : la zone se remplit de fumée, bloque la ligne de vue et cause l\'Asphyxie pendant BE Rounds.' }
 };
 const BREATH_BY_NAME = new Map(Object.entries(BREATH_TYPES).flatMap(([key, type]) => type.names.map(name => [name, key])));
+const BREATH_ELEMENTS = { acid: 'corrosion', cold: 'cold', electricity: 'lightning', fire: 'fire', poison: 'poison', smoke: 'smoke' };
+/** Nature du Souffle porté (`element`, contrat de liaison §9.3), lue comme dans `planNaturalAttack` ; `null` si le profil ne la donne pas. */
+export function breathElementOf(participant) {
+  const printed = fold(traitsOf(participant).find(trait => trait.key === 'breath')?.detail);
+  return BREATH_ELEMENTS[BREATH_BY_NAME.get(printed) ?? BREATH_BY_NAME.get(printed.split(/[\s-]+/)[0])] ?? null;
+}
 const bonusOf = value => (Number.isFinite(Number(value)) && value !== null && value !== '' ? Math.floor(Number(value) / 10) : null);
 
 const BY_NAME = new Map(Object.entries(RULES).flatMap(([key, rule]) => rule.names.map(name => [name, key])));

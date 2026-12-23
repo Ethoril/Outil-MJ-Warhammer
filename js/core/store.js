@@ -1784,11 +1784,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if (!canMutate()) throw new Error('Store non prêt');
       if (typeof mutator !== 'function') throw new TypeError('Mutateur de commande requis');
       // Commande validée et état en place, avant les événements `reserve`/`combat`/`log` : une erreur de l'abonné ne défait rien.
-      // `power()` rend les faits d'un pouvoir joué par la commande (sort, prière…) : `power:applied`, une fois, avec les états d'avant et
-      // d'après. Annuler et rétablir ne passent pas ici : ils ne montrent rien.
+      // `command:applied`, une fois par commande jouée, avec l'état d'avant et d'après et, si la commande les donne (`power()`), les
+      // faits du sort ou de la prière : la liaison en tire ce qu'elle montre aux joueurs. Annuler et rétablir ne passent pas ici.
       const committed = (before, after) => {
         if (typeof onCommitted === 'function') try { onCommitted(); } catch (error) { console.error(error); }
-        if (typeof power === 'function') try { const facts = power(); if (facts) emitBus('power:applied', { ...facts, before, after }); } catch (error) { console.error(error); }
+        try { emitBus('command:applied', { type, facts: typeof power === 'function' ? power() : null, before, after }); } catch (error) { console.error(error); }
       };
       const run = () => {
         // Build every value from a clone.  In the persistent path this function

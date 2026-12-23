@@ -65,13 +65,14 @@ export const ATTACK_OUTCOMES = Object.freeze(['hit', 'miss', 'critical', 'parrie
 const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
 /** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées, pour la vue joueurs de la carte. */
 export const ATTACK_DETAILS = Object.freeze({
-  weapon: Object.freeze(['arrow', 'powder', 'thrown', 'bomb', 'net', 'brawl']),
+  weapon: Object.freeze(['arrow', 'powder', 'thrown', 'bomb', 'net', 'brawl', 'breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles']),
+  element: Object.freeze(['fire', 'cold', 'poison', 'corrosion', 'lightning', 'smoke']),
   move: Object.freeze(['charge', 'sweep']),
   mishap: Object.freeze(['fumble', 'explosion']),
 });
 /**
- * Pouvoirs montrés aux joueurs (contrat §9.4) : pour chaque message, le champ de l'auteur et ses listes fermées. `outcome` est
- * la seule précision obligatoire de `fx.spell` ; les autres sont omises quand les données ne les disent pas.
+ * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
+ * listes fermées ; les autres sont omises quand les données ne les disent pas.
  */
 export const POWER_MESSAGES = Object.freeze({
   'fx.spell': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
@@ -81,6 +82,14 @@ export const POWER_MESSAGES = Object.freeze({
     form: Object.freeze(['channel', 'missile', 'area', 'wall', 'vortex', 'ward', 'boon', 'curse', 'heal', 'teleport', 'summon']),
     mishap: Object.freeze(['minor', 'major']),
   }) }),
+  'fx.prayer': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
+    outcome: Object.freeze(['granted', 'unanswered']),
+    god: Object.freeze(['sigmar', 'ulric', 'shallya', 'morr', 'manann', 'myrmidia', 'rhya', 'taal', 'verena', 'ranald', 'handrich', 'solkan', 'stromfels', 'mathlann']),
+    rite: Object.freeze(['blessing', 'miracle']),
+    wrath: Object.freeze([true]),
+  }) }),
+  'fx.trait': Object.freeze({ author: 'ref', required: 'trait', fields: Object.freeze({ trait: Object.freeze(['regeneration', 'corrosive', 'split', 'phoenix']) }) }),
+  'fx.point': Object.freeze({ author: 'ref', required: 'point', fields: Object.freeze({ point: Object.freeze(['fortune', 'fate', 'momentum', 'momentum-lost', 'rally', 'corruption']) }) }),
 });
 /** Cibles d'un même pouvoir : 24 au plus. */
 export const POWER_TARGETS_MAX = 24;
@@ -503,14 +512,14 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
 
   /**
    * Pouvoir joué (`POWER_MESSAGES`, §9.4) : `{ type, authorId, targets: [{ id, damage? }], impactId, ...précisions }`. Rien ne part
-   * sans auteur connu ou sans la précision obligatoire ; une cible sans `ref` sort de la liste. Rend vrai si envoyé.
+   * sans auteur connu ou sans la précision obligatoire ; `among` : participants d'avant la commande, quand elle retire l'auteur ; une cible sans `ref` sort de la liste. Rend vrai si envoyé.
    */
-  function power({ type, authorId, targets, impactId, ...details } = {}) {
+  function power({ type, authorId, targets, impactId, among = [], ...details } = {}) {
     const message = Object.hasOwn(POWER_MESSAGES, type) ? POWER_MESSAGES[type] : null;
     if (!message || !authorId) return false;
     const known = Object.entries(message.fields).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
     if (!known.some(([field]) => field === message.required)) return false;
-    const participants = getParticipants() || [];
+    const participants = [...(getParticipants() || []), ...among];
     const refById = id => { const participant = participants.find(row => row?.id === id); return participant ? refOf(participant) : null; };
     const authorRef = refById(authorId);
     if (!authorRef) return false;

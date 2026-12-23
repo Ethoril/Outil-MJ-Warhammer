@@ -208,7 +208,8 @@ export function tokenStateOf(participant, participants = [], { maxHp = null, ima
     mounted: false,
     rider: null,
     dead: v5Of(participant).dead === true,
-    deathCause: v5Of(participant).dead === true ? (v5Of(participant).deathCause ?? null) : null
+    // `unstable` (Trait Instable) se dit `banished` sur la carte (contrat §9.2).
+    deathCause: v5Of(participant).dead !== true ? null : v5Of(participant).deathCause === 'unstable' ? 'banished' : v5Of(participant).deathCause ?? null
   };
 }
 

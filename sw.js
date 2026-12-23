@@ -364,6 +364,7 @@ const ASSETS_TO_CACHE = [
   './js/data/auras-livres.js',
   './js/core/jeux.js',
   './js/core/map-link-run.js',
+  './js/core/map-link-effects.js',
   './js/core/map-link-feedback.js',
   './js/core/turn-order.js',
   './js/core/sanitize.js',
