@@ -247,13 +247,13 @@ function projectActions(next, layers) {
 // Talents injectés : seulement la liste blanche à contrat mécanique, rattachés à leur couche pour partir avec elle.
 function projectTalents(next, layers) {
   const wanted = layers.flatMap(layer => (Array.isArray(layer.grantedTalents) ? layer.grantedTalents : [])
-    .filter(row => injectableTalentIds.has(row.id)).map(row => ({ layerId: layer.id, ...row })));
+    .filter(row => injectableTalentIds.has(row.id)).map(row => ({ layerId: layer.id, ...row, ...(layer.consumeOn === 'critical' ? { criticalOnly: true } : {}) })));
   const talents = Array.isArray(next.talents) ? next.talents : [];
   const marked = row => typeof row?.divineEffectId === 'string';
   if (!wanted.length && !talents.some(marked)) return;
   const kept = talents.filter(row => !marked(row));
   const injected = wanted
     .filter(row => !kept.some(own => own?.status === 'resolved' && own.id === row.id && Number(own.rank) >= row.rank && (own.specialization || own.specialty || null) === (row.specialization || null)))
-    .map(row => ({ id: row.id, name: row.name || row.id, status: 'resolved', rank: row.rank, ...(row.specialization ? { specialization: row.specialization } : {}), divineEffectId: row.layerId, temporary: true }));
+    .map(row => ({ id: row.id, name: row.name || row.id, status: 'resolved', rank: row.rank, ...(row.specialization ? { specialization: row.specialization } : {}), divineEffectId: row.layerId, temporary: true, ...(row.criticalOnly ? { criticalOnly: true } : {}) }));
   next.talents = [...kept, ...injected];
 }

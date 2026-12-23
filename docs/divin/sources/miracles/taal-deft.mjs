@@ -14,7 +14,7 @@ export const miracles = [
     summary: 'Le prêtre prie Taal d’emplir un personnage de la constitution d’un bœuf sauvage : la cible gagne +Bonus de Sociabilité DR à tous les Tests d’Endurance jusqu’à la fin du miracle.',
     params: { range: { kind: 'touch' }, targets: one, duration: soc('characteristic-bonus', 'rounds') },
     status: 'assisted',
-    effects: [{ type: 'test-modifier', modifiers: { 'Résistance': { fromCharacteristicBonus: 'Soc' } }, durationBonus: 3 }],
+    effects: [{ type: 'test-modifier', modifiers: { 'carac:E': { fromCharacteristicBonus: 'Soc' } }, durationBonus: 3 }],
     targetRules: ['withinTouch'],
     needsInput: [
       { id: 'target', text: 'Quelle créature est touchée ?' }
@@ -23,7 +23,7 @@ export const miracles = [
       { id: 'toughness-bonus', mode: 'engine', text: 'La cible gagne +Bonus de Sociabilité du prêtre en DR à ses Tests d’Endurance jusqu’à la fin du miracle.' },
       { id: 'duration', mode: 'engine', text: 'Durée : Bonus de Sociabilité + 3 Rounds (échéance suivie par le moteur).' }
     ],
-    sourceDelta: 'Le bonus est « +Fellowship Bonus » en DR : valeur résolue à l’aperçu depuis le Bonus de Sociabilité du prêtre et figée. « Toughness Tests » : lu comme les Tests de la compétence Résistance (clé « Endurance » normalisée), le livre ne dit pas si cela inclut les Tests de caractéristique d’Endurance. Durée « Fellowship Bonus + 3 Rounds » : Bonus de Sociabilité du paramètre de durée + 3 (durationBonus), le +3 compté aussi dans chaque extension de durée.'
+    sourceDelta: 'Le bonus est « +Fellowship Bonus » en DR : valeur résolue à l’aperçu depuis le Bonus de Sociabilité du prêtre et figée. « Toughness Tests » : tout Test lié à la caractéristique Endurance, compétence Résistance comprise (décision de David, 23/12/2026). Durée « Fellowship Bonus + 3 Rounds » : Bonus de Sociabilité du paramètre de durée + 3 (durationBonus), le +3 compté aussi dans chaque extension de durée.'
   },
   {
     name: 'Tremblement de terre', canonicalName: 'Earthshudder', printedPage: 88,

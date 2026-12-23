@@ -52,10 +52,11 @@ describe('L1c — Rage de Rhya branchée, Grâce de Ranald et Un marché est un 
   test('Rage de Rhya : Force +2 DR, clé de caractéristique qui vise la Force et jamais l’Agilité', async () => {
     const store = await fixture('Rhya');
     await cast(store, RAGE);
-    assert.deepEqual(mods(store, 'priest'), { 'Corps à corps': 2, 'Résistance': 2, 'carac:F': 2 });
+    assert.deepEqual(mods(store, 'priest'), { 'Corps à corps': 2, 'carac:E': 2, 'carac:F': 2 });
     assert.deepEqual(mods(store, 'ally'), {});
     assert.equal(targetAppliesToTest('carac:F', { skill: 'Athlétisme', carac: 'F' }), true);
     assert.equal(targetAppliesToTest('carac:F', { skill: 'Esquive', carac: 'Ag' }), false);
+    for (const skill of ['Résistance', null]) assert.equal(targetAppliesToTest('carac:E', { skill, carac: 'E' }), true, 'Résistance et Test d’Endurance pur');
   });
 
   test('Rage de Rhya s’annule en un seul ↶ et se rejoue par ↷', async () => {

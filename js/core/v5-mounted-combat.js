@@ -125,6 +125,16 @@ export function mountedAdvantageClauses(plan, { ownerId = 'participant' } = {}) 
   ];
 }
 
+/**
+ * Parade d'un cavalier à l'arme de cavalerie contre plus petit que sa monture (V5 p. 168, « Any Melee Test ») : sources d'Avantage.
+ * Monture ou Taille inconnue : aucune source, une défense n'est jamais bloquée pour ce motif.
+ */
+export function planMountedParry({ defender, attacker, defenderMount = null, weapon, sizeChoices = {} } = {}) {
+  if (v5(defender).mounted !== true || !isRecord(defenderMount) || !['cavalerie', 'cavalry'].includes(fold(weapon?.category))) return [];
+  return sizeComparison(defenderMount, attacker, sizeChoices.targetMount, sizeChoices.actor).result === 1
+    ? [source('mounted:cavalry-against-smaller', 'Arme de cavalerie contre une cible plus petite que la monture')] : [];
+}
+
 /** V5 p. 168: Trick Rider is the sole mounted-Dodge exemption. */
 export function planMountedDodge(participant) {
   if (v5(participant).mounted !== true) return { disadvantageSources: [] };

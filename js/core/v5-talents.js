@@ -15,12 +15,15 @@ export const V5_TALENT_IDS = Object.freeze({
   accurateShot: 'talent-accurate-shot', mightyBlow: 'talent-strike-mighty-blow',
   ironJaw: 'talent-iron-jaw', beatBlade: 'talent-beat-blade', furiousAssault: 'talent-furious-assault'
 });
+/** Talent prêté par une bénédiction pour le seul prochain critique (Sauvagerie, V5 p. 221) : ses autres clauses ne jouent pas. */
+const lentForCriticalOnly = (participant, talentId, event) => !String(event).startsWith('critical.')
+  && (participant?.talents || []).some(row => row?.id === talentId && row.criticalOnly === true);
 /** Évaluation des talents d'un participant contre un registre donné (celui de l'application, ou un registre de test, U8 L7). */
 export function evaluateV5TalentsIn(talentRegistry, sourceHashes, participant, { event, role, context, choices = {}, state, clock = {}, actionId, includeTalents, excludeTalents = [] } = {}) {
   // The combat clock also carries UI/lifecycle fields (for example turnIndex).
   // Talent action-cost contracts consume only the canonical quota clock.
   const actionClock = quotaClock(clock);
-  return evaluateTalentContractsV2({ contracts: talentRegistry.contracts, acquisitions: acquiredV5Talents(participant).filter(row => (!includeTalents || includeTalents.includes(row.talentId)) && !excludeTalents.includes(row.talentId)),
+  return evaluateTalentContractsV2({ contracts: talentRegistry.contracts, acquisitions: acquiredV5Talents(participant).filter(row => !lentForCriticalOnly(participant, row.talentId, event) && (!includeTalents || includeTalents.includes(row.talentId)) && !excludeTalents.includes(row.talentId)),
     sourceHashes, event, role, context, choices, state, clock: actionClock, actionId, actorId: participant?.id });
 }
 export function evaluateV5Talents(participant, options = {}) { return evaluateV5TalentsIn(registry, currentV5TalentHashes(), participant, options); }

@@ -83,7 +83,7 @@ export function describeResolutionDetail(detail) {
   if (detail.location?.calledShot) parts.push('Coup ciblé : ' + detail.location.name);
   if (isRecord(detail.location) && present(detail.location.roll) && detail.location.name) parts.push(`Localisation : ${detail.location.roll} → ${detail.location.name}`);
   const damage = isRecord(detail.damage) ? formatDamageFormula(detail.damage) : '';
-  if (damage) parts.push(`Dégâts : ${damage}`);
+  if (damage) parts.push(`Dégâts : ${damage}${opposition && Number.isFinite(detail.damage.sl) && detail.damage.sl !== opposition.netSl ? ' (DR du tir seul, V5 p. 164)' : ''}`);
   const weapon = isRecord(detail.weapon) && detail.weapon.status === 'manual' ? formatWeaponDamage(detail.weapon) : '';
   if (weapon) parts.push(`Arme : ${weapon}`);
   parts.push(...describeCritical(detail));

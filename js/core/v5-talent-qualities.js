@@ -69,7 +69,7 @@ export function v5QualityMechanicalStatus(value, catalogue = getReferenceCatalog
   return { id, status: 'covered', word, engine: { engine: baseline.engine, scope: 'condition' },
     effectVersion: baseline.ruleVersion + ':' + baseline.effectHash, limitations: [] };
 }
-/** Pummel uses Wounds actually lost from the ordinary head hit, after protection. */
+/** Assommante (V5 p. 305, « deal Wounds ») : Blessures infligées par le coup à la tête, après protection, même au-delà de celles qui restaient (décision de David, 23/12/2026). */
 export function previewV5WeaponConditions({ qualities = [], hit, location, target, damage, resolutionId, actor, replaced = false, catalogue } = {}) {
   const proposed = [], unresolved = [], warnings = [], talentPlans=[];
   if (replaced || !hasQuality(qualities, 'assommante')) return { proposed, unresolved, warnings };
@@ -80,7 +80,7 @@ export function previewV5WeaponConditions({ qualities = [], hit, location, targe
   const toughness = target?.caracs?.E;
   if (toughness === null || toughness === undefined || toughness === '' || !Number.isFinite(Number(toughness)) || Number(toughness) < 0) unresolved.push('Assommante : Bonus d’Endurance de la cible requis.');
   if (unresolved.length) return { proposed, unresolved, warnings };
-  const woundsLost = Math.min(Math.max(0, Number(target.hp)), damage.finalDamage), toughnessBonus = Math.floor(Number(toughness) / 10);
+  const woundsLost = damage.finalDamage, toughnessBonus = Math.floor(Number(toughness) / 10);
   if (woundsLost >= toughnessBonus) proposed.push({ id: resolutionId + ':quality:assommante:sonne', key: 'sonne', name: 'Sonné', level: 1,
     source: { kind: 'quality', keywordId: 'assommante', ruleVersion: registry.qualityContracts[0].ruleVersion,
       effectVersion: status.effectVersion, effectHash: registry.qualityContracts[0].effectHash, reference: status.word.source, woundsLost, toughnessBonus } });

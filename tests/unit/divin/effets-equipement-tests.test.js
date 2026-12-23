@@ -853,11 +853,11 @@ test('statuts : les six miracles sont assistés, avec un effet test-modifier et 
   assert.ok(!manual(WIND).includes('prone-each-round') && !manual(WIND).includes('test-penalty')); // L3b : prone-each-round branchée (Test imposé `round`)
 });
 
-test('Cœur d’aurochs : Résistance +6 (Bonus de Sociabilité) sur la cible touchée, 9 Rounds', async () => {
+test('Cœur d’aurochs : Tests d’Endurance +6 (Bonus de Sociabilité) sur la cible touchée, 9 Rounds', async () => {
   const store = await fixture('Taal');
   const { preview } = await cast(store, AUROCHS, { ...touching, expiry: { phase: 'endOfTurn', round: 9, actorId: 'priest' } });
-  assert.deepEqual(preview.preview.effects[0].modifiers, { 'Résistance': 6 });
-  assert.deepEqual(mods(store, 'ally'), { 'Résistance': 6 });
+  assert.deepEqual(preview.preview.effects[0].modifiers, { 'carac:E': 6 });
+  assert.deepEqual(mods(store, 'ally'), { 'carac:E': 6 });
   assert.deepEqual(mods(store, 'priest'), {});
   await store.undo();
   assert.deepEqual(mods(store, 'ally'), {});
@@ -894,7 +894,7 @@ test('Ruissellement : Charme = DR du Test de Prière, sur le prêtre seul', asyn
 test('Rage de Rhya : +2 Corps à corps, Résistance et Force (Archives 3 p.74) en plus des Traits', async () => {
   const store = await fixture('Rhya');
   await cast(store, RAGE);
-  assert.deepEqual(mods(store, 'priest'), { 'Corps à corps': 2, 'Résistance': 2, 'carac:F': 2 });
+  assert.deepEqual(mods(store, 'priest'), { 'Corps à corps': 2, 'carac:E': 2, 'carac:F': 2 });
   assert.ok(person(store, 'priest').traits.includes('Impassible'));
 });
 

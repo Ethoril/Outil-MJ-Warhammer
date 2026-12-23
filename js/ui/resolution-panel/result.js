@@ -363,6 +363,7 @@ export function renderResult(preview, target, draft, handlers, participants=[], 
   }
   if (preview.opposition?.mode === 'opposed') calculations.appendChild(node('p', 'workspace-formula-notes', `DR net ${signed(preview.opposition.netSl)}${preview.opposition.tie ? ' · égalité : l’initiateur gagne' : ''}`));
   if (preview.damage) calculations.appendChild(node('p', 'workspace-formula num', formatDamageFormula(preview.damage)));
+  if (preview.damage && preview.opposition?.mode === 'opposed' && Number.isFinite(preview.damage.sl) && preview.damage.sl !== preview.opposition.netSl) calculations.appendChild(node('p', 'workspace-formula-notes', `Tir réussi : les Dégâts prennent le DR du tir, ${signed(preview.damage.sl)} (V5 p. 164)`));
   if (preview.protection) calculations.appendChild(node('p', 'workspace-formula-notes', `Protection retenue : ${preview.protection.ap ?? 'inconnue'} PA`));
   calculations.appendChild(node('p', 'workspace-muted', `Règle : ${preview.ruleVersion}`));
   const covered = new Set([...Object.values(V5_TALENT_IDS),...V5_TEST_TALENT_IDS,'talent-strike-to-stun']);

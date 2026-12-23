@@ -42,7 +42,7 @@ import { reiklandWeaponHitStates } from './reikland-weapon-effects.js';
 import { actionEntanglementLocks, advanceV5NetEscape, conditionalV5KnifeQualities, entanglementStrength, naturalWeaponDefaults, previewV5Blast, previewV5Fast, previewV5Hack, previewV5HookedNet, previewV5ImpaleProjectile, previewV5Inflict, previewV5Parry, previewV5PistolContact, previewV5Shield, previewV5Slash, previewV5Spread, previewV5TrapBlade, validateV5ShieldHands, V5_GENERIC_PROJECTILES } from './v5-weapon-qualities.js';
 import { consumeV5WeaponShot, initialV5ReloadState } from './v5-reloading.js';
 import { fleeTalentDisengageLine } from './v5-broken-escape.js';
-import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
+import { mountedRiderEventsFor, mountedRideAnswerFor, planMountedAttack, planMountedParry, planMountedChargeDamage, planMountedDodge, planMountedFall, resolveMountedMount, v5ReachRank, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { previewSupplementalEquipment } from './v5-supplemental-equipment.js';
 import { collectWoundTraitEffects, applyTraitPatches, shieldTraitOf } from './trait-effects.js';
 import { engagedWith } from './engagements.js';
@@ -321,6 +321,15 @@ function buildResolutionPreview(input) {
       normalized.defense = { ...normalized.defense, v5: { ...normalized.defense.v5,
         context: { ...context, penalties } } };
     }
+  }
+  // V5 p. 168 : « Any Melee Test made with a Cavalry weapon » — la parade aussi (décision de David, 23/12/2026).
+  if (normalized.defense && !isDodgeDefense && (normalized.defense.v5?.kind ?? 'melee') === 'melee') {
+    const defenseItemId = normalized.defense.extensions?.fiche?.equipmentId ?? normalized.defense.extensions?.equipment?.id;
+    const defenseItem = (normalized.target?.equipment || []).find(row => row?.id === defenseItemId) || normalized.defense.extensions?.equipment || null;
+    const parryAdvantage = planMountedParry({ defender: normalized.target, attacker: normalized.actor, defenderMount: targetMountLink.mount, weapon: defenseItem,
+      sizeChoices: normalized.v5?.context?.mountedSizeChoices || {} });
+    if (parryAdvantage.length) normalized.defense = { ...normalized.defense, v5: { ...normalized.defense.v5,
+      advantageSources: [...(normalized.defense.v5?.advantageSources || []).filter(row => !parryAdvantage.some(own => own.id === row.id)), ...parryAdvantage] } };
   }
   if (normalized.defense && mountedDodgePlan.disadvantageSources.length) {
     const existingDisadvantages = normalized.defense.v5?.disadvantageSources || [];
@@ -968,6 +977,8 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   }
   // S-06 : nature de l'attaque (contact ou distance, magique, feu ; métal, projectile organique, origine selon le MJ) pour filtrer Protections, réductions, immunités et PA conditionnels.
   const nature=weaponAttackNature({actor,action,ranged:normalized.attackContext?.ranged,kind:normalized.v5.kind,declared:normalized.v5.context?.attackNature});
+  // V5 p. 164 : en mêlée le DR final de l'opposition ; à distance « the SL of your successful Ranged Test », même esquivé (décision de David, 23/12/2026).
+  const damageSl=opposed&&!(nature.ranged===true&&success)?opposed.netSl:sl;
   // Normal damage always uses the final roll reversed, independently of critical dice.
   if (weapon) {
     protection = locationProtection(target, { ...normalized.protectionContext, ignoredArmourFlaws,
@@ -1024,7 +1035,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       weaponDamage:blastPlan?.ready?blastPlan.targets.find(row=>row.participantId===target.id)?.damage??weaponDamage:spreadPlan?.ready?spreadPlan.targets.find(row=>row.participantId===target.id)?.damage??weaponDamage:weaponDamage,
       strengthBonus,
       damageBonus:blastPlan?.ready?0:damageBonus+magicWeaponBonus(actor,action,nature.ranged,Number(action.damage) || 0),
-      sl: blastPlan?.ready?0:opposed ? opposed.netSl : sl,
+      sl: blastPlan?.ready?0:damageSl,
       roll,
       targetToughnessBonus: Math.floor((Number(target.caracs?.E) || 0) / 10),
       targetArmour,
@@ -1044,7 +1055,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   let magicProtection=null;
   if(damage && target){
     if(target.extensions?.v5?.damageCapToSlOnly && nature.magical!==true){
-      const capped=Math.max(0,(opposed ? opposed.netSl : sl));
+      const capped=Math.max(0,damageSl);
       damage={...damage,rawDamage:capped,net:capped,finalDamage:capped,absorption:0,be:0,paEffectif:0,targetArmour:0,magicDamageCap:true};
     }
     magicProtection=previewMagicProtection(target,damage.finalDamage,{wardRoll:normalized.v5.context?.magicWardRoll,nature,calm:normalized.v5.context?.reductionCalm});
@@ -1281,7 +1292,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   }
   // Reikland Miscellanea (L31) : Encensoir (+DR Enflammé) et Arachnéenne X (Web X) à la touche ; sans doublon avec la Toile naturelle choisie.
   if (hit && attackType(action.type) && target && !replacement) {
-    for (const state of reiklandWeaponHitStates({ qualities: action.qualities, resolutionId: normalized.resolutionId, authorId: actor?.id, dr: opposed ? opposed.netSl : sl }))
+    for (const state of reiklandWeaponHitStates({ qualities: action.qualities, resolutionId: normalized.resolutionId, authorId: actor?.id, dr: damageSl }))
       if (!naturalHitStates.some(row => row.id === state.id)) naturalHitStates.push(state);
   }
   const supplementalItemId=action?.extensions?.fiche?.equipmentId;
@@ -1822,7 +1833,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       unresolved.push(...guard.manual.map(message=>`${victim.name||victim.id} : ${message}`));
       if(guard.ap===null)continue;
       const dealt=computeDamage({weaponDamage:spreadTarget.damage,strengthBonus,damageBonus:damageBonus+magicWeaponBonus(actor,action,nature.ranged,Number(action.damage)||0),
-        sl:opposed?opposed.netSl:sl,roll,targetToughnessBonus:Math.floor((Number(victim.caracs?.E)||0)/10),targetArmour:guard.ap,
+        sl:damageSl,roll,targetToughnessBonus:Math.floor((Number(victim.caracs?.E)||0)/10),targetArmour:guard.ap,
         qualities:action.qualities,damageMultiplier:normalized.combatPrelude?.small?.multiplier||1,approvedQualities:normalized.combatPrelude?.small?.approvedQualities||[]});
       const secondaryWords=previewV5WeaponConditions({qualities:action.qualities.filter(row=>(typeof row==='string'?row:row?.id)!=='inflige'),hit:true,location:spreadLocation,target:victim,actor,damage:dealt,resolutionId:`${normalized.resolutionId}:${victim.id}`});
       secondaryWords.proposed.push(...secondaryInflictConditions(victim,dealt,spreadLocation,`${normalized.resolutionId}:${victim.id}`));

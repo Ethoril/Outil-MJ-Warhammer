@@ -466,8 +466,8 @@ test('Contrôle 2.4 — Assommante exige tête et seuil de Blessures perdues ré
  const body=await setup();const offHead=body.store.previewResolution(hitInput(body,'control24-off-head',{roll:23,defense:{base:20,roll:81,v5:{kind:'melee'}}}));assert.notEqual(offHead.location.name,'Tête');assert.equal((await body.store.applyResolution(offHead)).status,'applied');assert.equal(stun(person(body,body.targetId)),0);
 });
 
-test('Contrôle 2.4 — protection et PV restants ne peuvent provoquer un Sonné avec dégâts théoriques',async()=>{
- const ctx=await setup({target:{hp:2}});const p=ctx.store.previewResolution(hitInput(ctx,'control24-real-hp',{criticalRolls:{secondEffect:1}}));assert.equal(p.damage.finalDamage,3);assert.equal((await ctx.store.applyResolution(p)).status,'applied');assert.equal(person(ctx,ctx.targetId).hp,0);assert.equal(stun(person(ctx,ctx.targetId)),0);
+test('Contrôle 2.4 — les Blessures infligées comptent au-delà des PV restants (V5 p. 305, choix du 23/12/2026) ; un coup absorbé n’étourdit pas',async()=>{
+ const ctx=await setup({target:{hp:2}});const p=ctx.store.previewResolution(hitInput(ctx,'control24-real-hp',{criticalRolls:{secondEffect:1}}));assert.equal(p.damage.finalDamage,3);assert.equal((await ctx.store.applyResolution(p)).status,'applied');assert.equal(person(ctx,ctx.targetId).hp,0);assert.ok(p.targetConditionApplication.some(row=>row.source?.keywordId==='assommante'));
  const armored=await setup({target:{armor:{head:20,body:0,arms:0,legs:0}}});const zero=armored.store.previewResolution(hitInput(armored,'control24-absorbed',{action:{type:'attack',base:60,damage:3,qualities:['assommante','inoffensive']}}));assert.equal(zero.damage.finalDamage,0);assert.equal((await armored.store.applyResolution(zero)).status,'applied');assert.equal(stun(person(armored,armored.targetId)),0);
 });
 
@@ -677,12 +677,11 @@ test('2.4 a real head hit at the BE threshold acquires one sourced Sonné only w
   assert.equal(condition.authorId, 'a'); assert.equal(condition.targetId, 't'); assert.equal(condition.v5Timing.acquiredRound, 1);
   assert.equal(applyResolution(p, result.state).status, 'duplicate');
 });
-test('2.4 body hits, lost opposition, protected hits, capped real wounds and zero damage never add Pummel Sonné', () => {
+test('2.4 body hits, lost opposition, protected hits and zero damage never add Pummel Sonné', () => {
   const cases = [
     raw({ roll: 15 }),
     raw({ defense: { base: 80, roll: 23, v5: { kind: 'melee' } } }),
     raw({ target: target({ armor: { head: 1, body: 0, arms: 0, legs: 0 } }) }),
-    raw({ target: target({ hp: 2 }) }),
     raw({ target: target({ armor: { head: 6, body: 0, arms: 0, legs: 0 } }), action: { type: 'attack', base: 40, damage: 4, qualities: ['assommante', 'inoffensive'] } })
   ];
   for (const r of cases) assert.equal(previewResolution(r).weaponConditions.proposed.length, 0);

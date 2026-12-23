@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceFingerprint": "sha256:7b65685548607ce9d6d885af8f7f8eba7b2d55db2349c2727d6edea82190ed45",
+  "sourceFingerprint": "sha256:4a4f2253dfbf6385267846ae761d03ce44da41e85096ad9056bee92b580e5376",
   "counts": {
     "blessings": 60,
     "miracles": 15,
@@ -17328,7 +17328,7 @@
           "type": "test-modifier",
           "modifiers": {
             "Corps à corps": 2,
-            "Résistance": 2,
+            "carac:E": 2,
             "carac:F": 2
           },
           "duration": {
@@ -17360,7 +17360,7 @@
         {
           "id": "test-bonus",
           "mode": "engine",
-          "text": "+2 DR aux Tests de Mêlée (Corps à corps) et d’Endurance (Résistance) du prêtre pendant la durée.",
+          "text": "+2 DR aux Tests de Mêlée (Corps à corps) et d’Endurance (caractéristique, Résistance comprise) du prêtre pendant la durée.",
           "sourceRef": "v5-rhya-s-rage"
         },
         {
@@ -20691,7 +20691,7 @@
         {
           "type": "test-modifier",
           "modifiers": {
-            "Résistance": {
+            "carac:E": {
               "fromCharacteristicBonus": "Soc"
             }
           },

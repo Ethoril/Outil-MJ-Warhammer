@@ -62,7 +62,7 @@ test('R2 base : le talent seul = 1 Avantage, aucun modificateur de SL', async ()
 test('R1 talent + prière : le +2 de la prière s\'ajoute au SL du Test', async () => {
   const store = await fixture();
   await prayer(store);
-  assert.equal(mods(store).Résistance, 2);
+  assert.equal(mods(store)['carac:E'], 2);
   assert.equal(resist(store).sl, 1); // -1 + 2
 });
 
@@ -96,7 +96,7 @@ test('R4 la même prière invoquée deux fois : pas de bonus cumulé', async () 
   const store = await fixture();
   await prayer(store);
   try { await prayer(store); } catch { /* un refus est conforme */ }
-  assert.equal(mods(store).Résistance, 2);
+  assert.equal(mods(store)['carac:E'], 2);
   assert.equal(resist(store).sl, 1);
 });
 
