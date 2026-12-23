@@ -1,6 +1,13 @@
-# Lot 9 : lectures du livre à trancher par David
+# Lot 9 : lectures du livre tranchées par David
 
-Vingt points où le texte permet plusieurs lectures. Rien n'est changé dans l'outil tant que David n'a pas répondu. « Outil » : ce que fait l'outil aujourd'hui. Réponse possible en une ligne : « recommandations acceptées », ou la liste des numéros à changer.
+Vingt points où le texte permet plusieurs lectures. **David a choisi le 23/12/2026** (dans le chat du projet) :
+
+- **Changés et codés** : 1, 3, 9, 11, 13, 15, 17.
+- **L'outil reste comme il était** : 2, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 19, 20. Pour 2 et 6, c'est contre la recommandation : pas de minimum de 1 Blessure. Pour 20, la note de chute invisible est retirée.
+
+Les tableaux gardent la question telle qu'elle était posée ; « Outil » décrit l'outil avant ces choix.
+
+Précisions de code : la parade à l'arme de cavalerie ne bloque jamais le calcul, une Taille ou une monture inconnue ne donne simplement pas d'Avantage. Pour 17, un véhicule « a bougé » s'il a changé de zone depuis le début du dernier tour de son conducteur ; les passagers ne comptent pas dans l'équipage ; sans minimum renseigné, rien ne se passe. Pour 15, « Prendre le volant » réussi remet aussi le véhicule sous contrôle (MRG p. 71).
 
 ## Combat (livre de base V5)
 

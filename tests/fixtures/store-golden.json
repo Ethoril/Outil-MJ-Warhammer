@@ -836,12 +836,12 @@
    },
    {
     "label": "previewDivineAbsolution",
-    "result": "3a6b0f785fa2a35f",
+    "result": "8be9f11c8cf0cb82",
     "state": "d24e786087ed77ab"
    },
    {
     "label": "previewDivineWrathRecovery",
-    "result": "4492075cc4273142",
+    "result": "2d9dcc69f8c59d36",
     "state": "d24e786087ed77ab"
    },
    {
@@ -2301,7 +2301,7 @@
    },
    {
     "label": "sweep getAllDivineContracts",
-    "result": "aa2c561d7e36405b",
+    "result": "5b4409a8fafa8f95",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -2326,7 +2326,7 @@
    },
    {
     "label": "sweep previewDivineAbsolution",
-    "result": "772e14b70773bab3",
+    "result": "6c13027f3d7ce554",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -2451,7 +2451,7 @@
    },
    {
     "label": "sweep previewDivineWrathRecovery",
-    "result": "6b22fa071730c552",
+    "result": "db32e67f8091b4bf",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -3668,12 +3668,12 @@
    },
    {
     "label": "previewDivineAbsolution",
-    "result": "5b06e71f4b321294",
+    "result": "05c1a2345da30a59",
     "state": "27881163fdcb03ca"
    },
    {
     "label": "previewDivineWrathRecovery",
-    "result": "088d71467da94261",
+    "result": "2880733482e953b2",
     "state": "27881163fdcb03ca"
    },
    {
@@ -5133,7 +5133,7 @@
    },
    {
     "label": "sweep getAllDivineContracts",
-    "result": "aa2c561d7e36405b",
+    "result": "5b4409a8fafa8f95",
     "state": "fa4752bb7e9cbc90"
    },
    {
@@ -5158,7 +5158,7 @@
    },
    {
     "label": "sweep previewDivineAbsolution",
-    "result": "94235bb408ab3e56",
+    "result": "536ebbb65fc3d695",
     "state": "fa4752bb7e9cbc90"
    },
    {
@@ -5283,7 +5283,7 @@
    },
    {
     "label": "sweep previewDivineWrathRecovery",
-    "result": "e359498df6f77b9a",
+    "result": "38383ad8021af72a",
     "state": "fa4752bb7e9cbc90"
    },
    {
