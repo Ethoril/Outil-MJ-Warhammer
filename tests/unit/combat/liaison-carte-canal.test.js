@@ -37,6 +37,24 @@ test('annonce mj.hello, puis add / state / remove selon les instantanés ; PJ ja
   assert.deepEqual(t.channel.sent.slice(5).map(m => [m.type, m.payload.ref]), [['token.remove', 'p:g1']]);
 });
 
+test('ennemi à 0 Blessure retiré sans mort confirmée : il meurt sur la carte, puis part', () => {
+  const depuis = (avant, apres) => {
+    const t = setup(avant);
+    t.link.refresh();
+    const debut = t.channel.sent.length;
+    t.set(apres);
+    t.link.refresh();
+    return t.channel.sent.slice(debut).map(m => [m.type, m.payload.ref, m.payload.dead ?? m.payload.cause]);
+  };
+  const tombe = gob('g1', { hp: 0 });
+  assert.deepEqual(depuis([pj, tombe], [pj]), [['token.state', 'p:g1', true], ['fx.death', 'p:g1', 'blood'], ['token.remove', 'p:g1', undefined]]);
+  const retraitSeul = [['token.remove', 'p:g1', undefined]];
+  assert.deepEqual(depuis([pj, gob('g1', { hp: 3 })], [pj]), retraitSeul, 'encore debout : il quitte la scène');
+  assert.deepEqual(depuis([pj, gob('g1', { hp: 0, extensions: { v5: { dead: true, deathCause: 'fire' } } })], [pj]), retraitSeul, 'mort déjà jouée');
+  assert.deepEqual(depuis([pj, gob('g1', { hp: 0, camp: 'pj' })], [pj]), retraitSeul, 'un allié à terre n’est pas tué');
+  assert.deepEqual(depuis([pj, tombe], []), retraitSeul, 'fin du combat : rien ne se joue');
+});
+
 test('enveloppe : version, seq croissant, émetteur', () => {
   const t = setup([gob('g1')]);
   t.set([gob('g1', { hp: 1 })]);

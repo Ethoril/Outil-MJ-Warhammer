@@ -36,7 +36,8 @@
  * poste l'issue décidée par le jeu ; le protocole ne fait que résoudre les `ref` et refuser ce qui sort du contrat.
  *
  * Le cycle de vie se lit sur les instantanés : un `ref` qui apparaît part en `token.add`, un `ref` qui change en `token.state`,
- * un `ref` non PJ qui disparaît en `token.remove`. Mort et banc gardent le participant, donc le pion.
+ * un `ref` non PJ qui disparaît en `token.remove`, précédé de sa mort s'il est tombé à 0 Blessure (`fellBeforeRemoval`). Mort et banc
+ * gardent le participant, donc le pion.
  */
 import { LIAISON_CARTE } from '../data/donnees-communes.js';
 
@@ -149,6 +150,13 @@ export function effectsOf(prev, next, { formChanged = false } = {}) {
   if (next.dead && !prev.dead) effects.push(['fx.death', { ref: next.ref, cause: next.deathCause || 'blood' }]);
   return effects;
 }
+
+/**
+ * Ennemi à 0 Blessure retiré du combat sans mort confirmée (choix de David, 23/12/2026) : pour les joueurs, il meurt, puis son
+ * pion part. Jamais pour un allié ni pour un mort (sa mort est déjà jouée), ni à la fin du combat, qui vide la scène.
+ */
+const fellBeforeRemoval = (state, next) => state.dead !== true && state.camp !== 'pj' && state.hp?.max > 0 && state.hp.current <= 0
+  && Object.keys(next).length > 0;
 
 /**
  * `getParticipants()` rend la liste des participants de la scène (vide hors combat) ; `projection` les traduit en pions
@@ -297,7 +305,15 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     const [next, nextForms] = readScene();
     for (const split of splitsOf(states, next)) send('mount.split', split);
     for (const ref of diffTokenStates(states, next)) {
-      if (!next[ref]) { if (!ref.startsWith('pj:')) { send('token.remove', { ref }); placed.delete(ref); } }
+      if (!next[ref]) {
+        if (ref.startsWith('pj:')) continue;
+        if (fellBeforeRemoval(states[ref], next)) {
+          send('token.state', { ...states[ref], dead: true, deathCause: 'blood' });
+          send('fx.death', { ref, cause: 'blood' });
+        }
+        send('token.remove', { ref });
+        placed.delete(ref);
+      }
       else {
         send(states[ref] ? 'token.state' : 'token.add', next[ref]);
         const formChanged = (forms[ref] ?? '') !== (nextForms[ref] ?? '');
