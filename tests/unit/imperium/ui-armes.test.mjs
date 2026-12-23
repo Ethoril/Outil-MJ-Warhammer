@@ -10,8 +10,8 @@ import { REQUETES_ZONES } from '../../../imperium/ui-psychique.js';
 after(() => setTimeout(() => process.exit(), 50)); // la page garde des minuteries
 
 const BOUCLIER = PROTECTIONS_CATALOGUE.find(p => p.id === 'praesidium-protectiva');
-const options = id => [...rendreOptionsArme(trouverArmeCatalogue(id), 'vex', 'x').matchAll(/data-option-arme="([^"]+)"/g)].map(m => m[1]);
-const munitions = id => [...rendreOptionsArme(trouverArmeCatalogue(id), 'vex', 'tir').matchAll(/<option value="([^"]*)"/g)].map(m => m[1]);
+const options = id => [...rendreOptionsArme(trouverArmeCatalogue(id), 'vex', 'demon', 'x').matchAll(/data-option-arme="([^"]+)"/g)].map(m => m[1]);
+const munitions = id => [...rendreOptionsArme(trouverArmeCatalogue(id), 'vex', 'demon', 'tir').matchAll(/<option value="([^"]*)"/g)].map(m => m[1]);
 
 test('options affichées : seulement ce que l’arme choisie demande (IPG p. 77-89)', () => {
   assert.deepEqual(options('epee-tronconneuse'), []);
@@ -25,7 +25,11 @@ test('options affichées : seulement ce que l’arme choisie demande (IPG p. 77-
   assert.ok(munitions('arbalete-purgatus').includes('pieu-purgatus'));
   assert.ok(!munitions('arbalete-a-pieux').includes('pieu-purgatus')); // p. 88 : arbalète Purgatus seulement
   // le choix d'un combattant ne passe pas au suivant : l'id porte l'acteur et l'arme
-  assert.notEqual(rendreOptionsArme(trouverArmeCatalogue('bolter'), 'a', 'tir'), rendreOptionsArme(trouverArmeCatalogue('bolter'), 'b', 'tir'));
+  const rendu = (id, acteur, cible) => rendreOptionsArme(trouverArmeCatalogue(id), acteur, cible, 'x');
+  assert.notEqual(rendu('bolter', 'a', 'c'), rendu('bolter', 'b', 'c'));
+  // vrai nom, première touche et armure lourde dépendent aussi de la cible ; la munition chargée, non
+  for (const id of ['baton-de-vrai-nom', 'baton-null', 'fusil-graviton']) assert.notEqual(rendu(id, 'a', 'c'), rendu(id, 'a', 'd'), id);
+  assert.equal(rendu('bolter', 'a', 'c'), rendu('bolter', 'a', 'd'));
 });
 
 test('options lues : paramètres du moteur, rien quand rien n’est affiché', () => {

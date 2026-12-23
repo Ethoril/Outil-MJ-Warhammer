@@ -217,9 +217,9 @@ function lancerInterface() {
       ui.superiorite = 0; ui.surprise = ''; ui.filtreRound = 'tous';
     },
     resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`,
-    // Onglets : réservé aux vrais onglets [role=tab] — les boutons de la Bibliothèque portent aussi data-onglet
-    // (« armes », …) et ne doivent pas changer d'écran (bogue I32a).
-    estOnglet: b => b.matches('[role=tab]') && Boolean(b.dataset.onglet),
+    // Onglets et bouton « Aller à Préparer » ; les boutons de la Bibliothèque portent aussi data-onglet (« armes », …),
+    // avec leur propre data-action, et ne doivent pas changer d'écran (bogue I32a).
+    estOnglet: b => Boolean(b.dataset.onglet) && !b.dataset.action,
     surRefus: motifDuRefus,
     champs: { garder: garderChampsParticuliers, rendre: rendreChampParticulier, apres: recopierChampZone }
   });
@@ -939,15 +939,15 @@ function lancerInterface() {
     if (ids.has('supercharge')) opts.push({ id: 'surcharger', libelle: 'Surcharge' });
     return opts;
   }
-  /** Options propres à l'arme choisie (IPG p. 77-93) ; `gardees` rend les saisies d'avant le rendu. */
-  function majOptionsArme(gardees = new Map()) {
+  /** Options propres à l'arme choisie (IPG p. 77-93) ; les choix déjà faits reviennent par `choixOptionsArme`. */
+  function majOptionsArme() {
     const r = rencontre();
     const acteur = r && r.ordre.length ? R.acteurCourant(r) : null;
     for (const prefixe of ['melee', 'tir']) {
       const zone = $('#' + prefixe + '-options');
       if (!zone || !acteur) continue;
-      zone.innerHTML = rendreOptionsArme(r.armes[$('#' + prefixe + '-arme')?.value], acteur.id, prefixe);
-      rendreChamps(zone, gardees);
+      zone.innerHTML = rendreOptionsArme(r.armes[$('#' + prefixe + '-arme')?.value], acteur.id, $('#' + prefixe + '-cible')?.value, prefixe);
+      rendreChamps(zone, choixOptionsArme);
     }
   }
 
@@ -1316,11 +1316,15 @@ function lancerInterface() {
   // Pendant une décision, le moteur ne sonde plus les actions ordinaires.
   // Garder leurs dés non consommés uniquement dans l’interface de cette rencontre.
   let desSuspendus = null;
+  // Options d'arme choisies dans cette rencontre (munition, vrai nom…), par id de champ : combattant, arme, cible.
+  const choixOptionsArme = new Map();
+  let acteurRendu = null;
   function oublierSaisiesJouer() {
     const panneau = $('#panneau-jouer');
     panneau.replaceChildren();
     delete panneau.dataset.sourceCible;
     desSuspendus = null;
+    choixOptionsArme.clear();
   }
 
   function rendreJouer() {
@@ -1347,6 +1351,10 @@ function lancerInterface() {
     const focusId = panneau.contains(actif) && actif.id;
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
+    // La cible d'un pouvoir est le choix d'un psyker : elle ne passe pas à celui qui joue ensuite.
+    const acteurId = r.ordre.length ? R.acteurCourant(r)?.id ?? null : null;
+    if (acteurId !== acteurRendu) gardees.delete('psy-cible');
+    acteurRendu = acteurId;
     // RV4 : les cases « opt-jouer-* » du domaine Corruption reflètent l'état de la rencontre (champ
     // désactivé, lecture seule) — jamais restaurées depuis l'ancien rendu, qui écraserait l'état courant.
     // Idem pour les sélecteurs de Zone « zone-p-* » et les traits « traits-zone-* » : rendus depuis l'état
@@ -1396,7 +1404,7 @@ function lancerInterface() {
     rendreChamps(panneau, gardees);
     resyncConditionnels(panneau);
     majModesTir();
-    majOptionsArme(gardees);
+    majOptionsArme();
     for (const d of panneau.querySelectorAll('details.domaine')) {
       d.open = ouverts.includes(d.dataset.domaine);
       const retour = document.createElement('a');
@@ -1530,8 +1538,7 @@ function lancerInterface() {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.ouvrir) return ouvrirDomaine(b);
-    // Clics communs (socle) : onglets — réservés aux vrais onglets [role=tab], les boutons de la
-    // Bibliothèque portent aussi data-onglet (« armes », …) et ne doivent pas changer d'écran (bogue I32a) —,
+    // Clics communs (socle) : onglets (voir estOnglet),
     // Annuler/Rétablir, Fichiers, versions, effacer, fermer le formulaire.
     if (cliquer(b)) return;
     const id = b.dataset.id;
@@ -1867,8 +1874,11 @@ function lancerInterface() {
       return jouer('traits-zone', s => R.definirTraitsZone(s, el.dataset.traitsZone, lireTraits(el.value)));
     } else if (el.id === 'tir-arme') {
       majModesTir(); majOptionsArme(); majDesZones(); return;
-    } else if (el.id === 'melee-arme') {
+    } else if (['melee-arme', 'melee-cible', 'tir-cible'].includes(el.id)) {
       majOptionsArme(); majDesZones(); return;
+    } else if (el.dataset?.optionArme) {
+      choixOptionsArme.set(el.id, el.type === 'checkbox' ? el.checked : el.value);
+      majDesZones(); return;
     } else if (el.dataset?.destinBrule) {
       const jet = $('#destin-jet-' + el.dataset.destinBrule);
       if (jet) jet.hidden = el.value !== 'pourEmpereur';

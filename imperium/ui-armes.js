@@ -1,12 +1,13 @@
 /**
  * Imperium Maledictum : choix d'écran des armes de l'Inquisition (IPG p. 77-93), rendu PUR en chaîne HTML, sans DOM.
  *
- * - Jouer : `rendreOptionsArme(arme, acteurId, prefixe)` propose, pour l'arme choisie seulement, ce que le moteur ne peut pas
+ * - Jouer : `rendreOptionsArme(arme, acteurId, cibleId, prefixe)` propose, pour l'arme choisie seulement, ce que le moteur ne peut pas
  *   deviner (munition chargée, vrai nom gravé, bonus de Force ou d'Agilité, première touche du jour, armure lourde) ;
  *   une arme sans effet n'affiche rien. `lireOptionsArme(valeurDe)` en fait les paramètres de l'attaque.
  * - Préparer : cases « Effets » et rubrique d'une arme, cases « Protections anti-Warp » d'un profil.
  *
- * Les ids des champs portent l'acteur et l'arme : le choix d'un combattant ne passe jamais au suivant.
+ * Les ids des champs portent l'acteur et l'arme, et la cible quand le choix en dépend (vrai nom, première touche, armure
+ * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
 import { EFFETS_ARMES_INQUISITION, PROTECTIONS_INQUISITION_EFFETS, verifierMunition } from './regles.js';
@@ -35,9 +36,10 @@ export const ARMURES_ANTI_WARP = Object.freeze(PROTECTIONS_CATALOGUE.filter(p =>
 // Jouer : options de l'arme choisie
 // ---------------------------------------------------------------------------
 
-export function rendreOptionsArme(arme, acteurId, prefixe) {
+export function rendreOptionsArme(arme, acteurId, cibleId, prefixe) {
   if (!arme) return '';
-  const attributs = option => 'id="' + esc(`${prefixe}-${option}--${acteurId}--${arme.id}`) + '" data-option-arme="' + option + '"';
+  const parCible = ['lourde', 'vrai-nom', 'premiere'];
+  const attributs = option => 'id="' + esc([`${prefixe}-${option}`, acteurId, arme.id, ...(parCible.includes(option) ? [cibleId ?? ''] : [])].join('--')) + '" data-option-arme="' + option + '"';
   let html = '';
   if (arme.type === 'tir') {
     const psycannon = aEffet(arme, 'psycannon');
