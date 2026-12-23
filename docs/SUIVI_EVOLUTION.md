@@ -10,14 +10,14 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## À venir — Synchronisation de Cthulhu, d'Imperium et de L'Ombre entre postes (lot 8, non publiée)
+## 4.14.0 — Synchronisation de Cthulhu, d'Imperium et de L'Ombre entre postes (publiée le 23/12/2026)
 
 Choix de David du 23/12/2026 : séance entière, envoi automatique, question en cas de conflit. Spécification : `docs/specs/synchro-jeux/spec.md`. Par Claude.
 
 - **Ce qui voyage** : réserve, rencontre en cours, campagne d'Imperium. L'annulation et les préférences d'écran restent propres au poste ; recevoir une séance vide l'annulation.
 - **Envoi** après chaque action ; hors ligne, le travail continue et part au retour du réseau ou à la réouverture.
 - **Conflit** : l'outil demande quelle séance garder ; l'autre reste dans « Versions précédentes ». « Décider plus tard » laisse jouer sans rien envoyer.
-- **Règle d'accès** : nouvel emplacement `jeux-v1/<compte>/<jeu>` dans `firebase.database.rules.json`, **à mettre en place sur le projet Firebase**. Tant qu'elle manque, les jeux le disent et enregistrent sur le poste comme avant.
+- **Règle d'accès** : nouvel emplacement `jeux-v1/<compte>/<jeu>` dans `firebase.database.rules.json`, mis en place sur le projet Firebase le 23/12/2026. Si la règle manque, les jeux le disent et enregistrent sur le poste comme avant.
 - **Warhammer** : sa synchronisation n'est pas touchée.
 - **Limites** : deux postes doivent avoir la même version de l'outil (le plus ancien demande la mise à jour) ; une séance reçue pendant qu'une fiche est ouverte ferme cette fiche ; la saisie non enregistrée est perdue.
 - **Tests** : `tests/unit/chapeau/synchro-jeux.test.mjs`, `tests/synchro-jeux.browser.mjs`, `tests/synchro-jeux-emulator.mjs` (vrai SDK et vraies règles, sur l'émulateur local).
