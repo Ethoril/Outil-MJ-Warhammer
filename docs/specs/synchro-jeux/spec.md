@@ -45,4 +45,6 @@ Choix de David (23/12/2026) : 1A séance entière, 2A automatique, 3A la questio
 - Les postes doivent avoir la même version de l'outil : le plus ancien demande la mise à jour avant de synchroniser.
 - Une séance reçue pendant qu'une fiche est ouverte ferme cette fiche ; la saisie non enregistrée est perdue.
 - La séance enregistrée sur un poste est commune à tous les comptes qui s'y connectent.
-- Deux onglets hors ligne où l'on agit chacun de son côté : le dernier enregistré l'emporte sur le poste, comme avant ce lot.
+- Deux onglets du même poste où l'on agit (y compris importer, effacer, restaurer) avant que l'un ait reçu l'action de l'autre : le
+  dernier enregistré l'emporte sur le poste, comme avant ce lot.
+- Sans enregistrement local, l'import est refusé après une réception : il se fait depuis un autre poste.

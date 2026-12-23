@@ -127,7 +127,7 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
      */
     recevoir(recu, { curseur, date, raison = null, sansCopie = false }) {
       const marque = nouvelleModification(date);
-      return poser(sansCopie ? null : raison, () => recu, marque, { ...curseur, jeton: marque.jeton }, { garde: !sansCopie });
+      return poser(sansCopie ? null : raison, () => recu, marque, { ...curseur, jeton: marque.jeton }, { garde: !sansCopie, memeSansEcrire: sansCopie });
     },
     /** Garde la séance du poste. Celle du compte (`null` si illisible) passe dans les versions précédentes. */
     garderIci(autre, curseur, { sansCopie = false } = {}) {

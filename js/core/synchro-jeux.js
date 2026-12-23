@@ -80,10 +80,18 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
 
   const curseur = () => { const c = port.curseur(); return c?.uid === uid ? c : null; };
   const modifiee = () => curseur()?.jeton !== port.modification().jeton;
+  /** Séance d'un poste neuf, sans point commun : rien à envoyer. Calculé une fois par modification (coûteux pour L'Ombre). */
+  let vierge = {};
+  function posteNeuf() {
+    const { jeton } = port.modification();
+    if (vierge.jeton !== jeton) vierge = { jeton, vrai: port.vierge() };
+    return vierge.vrai;
+  }
+  const aEnvoyer = () => modifiee() && !(!distant && !curseur() && posteNeuf());
   const curseurDe = (document, jeton) => ({ uid, ecriture: cle(document), revision: document.revision, jeton });
 
   function annoncer(code, erreur) {
-    etat = { code, enAttente: modifiee(), ...(erreur ? { erreur } : {}) };
+    etat = { code, enAttente: aEnvoyer(), ...(erreur ? { erreur } : {}) };
     if (!fermee) surEtat(etat);
   }
   /** Au repos : hors ligne d'abord, puis ce qu'il reste à envoyer. */
@@ -92,7 +100,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
     if (conflit) annoncer('choix');
     else if (connecte === false) annoncer('hors-ligne');
     else if (distant === undefined) annoncer('connexion');
-    else annoncer(modifiee() && !(distant === null && !curseur() && port.vierge()) ? 'envoi' : 'a-jour');
+    else annoncer(aEnvoyer() ? 'envoi' : 'a-jour');
   }
   function poserConflit(suivant) {
     if (!suivant && !conflit) return;
@@ -138,7 +146,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
     if (distant && (!connu || cle(distant) !== connu.ecriture)) return accueillir(distant);
     poserConflit(null);
     if (!modifiee() && distant) return false;
-    if (!distant && !connu && port.vierge()) return false;
+    if (!distant && !connu && posteNeuf()) return false;
     return envoyer(connu);
   }
 
@@ -169,7 +177,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
       return true;
     }
     // Rien à perdre ici : rien de changé, séance d'un poste neuf, ou dernier état du poste déjà envoyé puis continué ailleurs.
-    if (!modifiee() || suiteDe(document).includes(jeton) || (!curseur() && port.vierge())) {
+    if (!modifiee() || suiteDe(document).includes(jeton) || (!curseur() && posteNeuf())) {
       try { await port.recevoir(recu, { curseur: curseurDe(document), date: document.date }); } catch (erreur) {
         if (erreur.code !== 'autre-onglet') throw erreur;
         await port.relire();
@@ -202,16 +210,19 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
       return { ...document, suite: [...suiteDe(actuel), cle(actuel)].filter(Boolean).slice(-SUITE_MAX).join(' '),
         revision: (Number.isInteger(actuel.revision) ? actuel.revision : 0) + 1 };
     });
-    // Un avis plus récent a pu arriver avant l'accusé.
-    if (!(distant && courant && distant.revision > courant.revision)) distant = courant ?? null;
+    // Un avis plus récent a pu arriver avant l'accusé. Un refus, lui, rend toujours l'état réel du serveur.
+    if (!ecrit || !depasse(courant)) distant = courant ?? null;
     if (ecrit) await port.poserCurseur(curseurDe(courant, jeton));
     return true;
   }
 
+  /** Écriture déjà suivie d'autres dans le document connu : avis en retard. (La révision ne suffit pas : elle repart à 1 après un retrait.) */
+  const depasse = document => Boolean(cle(document)) && cle(document) !== cle(distant) && suiteDe(distant).includes(cle(document));
+
   function recevoirDocument(document) {
     const suivant = document ?? null;
     // Un avis en retard sur un envoi déjà confirmé ne ramène pas en arrière.
-    if (suivant && distant && suivant.revision < distant.revision) return;
+    if (depasse(suivant)) return;
     distant = suivant;
     travailler();
   }

@@ -2,7 +2,7 @@
 // (fake-indexeddb), compte simulé en mémoire. Chaque « poste » a sa propre base.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { creerSynchroJeu, encoderEtat, decoderEtat, plusRecente } from '../../../js/core/synchro-jeux.js';
 import * as Cthulhu from '../../../cthulhu/seance.js';
 import * as Imperium from '../../../imperium/seance.js';
@@ -438,7 +438,7 @@ test('avis en retard sur un ancien envoi : ignoré, ni retour en arrière ni que
   const a = await poste(c, 'cthulhu');
   a.jouer(); await a.repos(); const ancien = json(c.document);
   a.retirer(1); await a.repos(); const contenu = a.contenu();
-  for (const p of c.postes) p.surDocument({ ...ancien, ecriture: 'autre-poste' });
+  for (const p of c.postes) p.surDocument(ancien);
   await pause(30);
   assert.deepEqual(a.contenu(), contenu); assert.equal(a.receptions, 0); assert.deepEqual(a.conflits, []);
   await a.fermer();
@@ -543,7 +543,7 @@ test('sans enregistrement local : un import après une réception est refusé au
   const b = await poste(c, 'imperium', { idb: null });
   await jusqua(() => b.receptions === 1, 'réception'); await b.repos();
   const avant = json(c.document), fichier = b.seance.exporter();
-  await assert.rejects(b.seance.importer(JSON.stringify({ ...fichier, contenu: { ...fichier.contenu, rencontre: null } })), /point de restauration/);
+  await assert.rejects(b.seance.importer(JSON.stringify({ ...fichier, contenu: { ...fichier.contenu, rencontre: null } })), /depuis un autre poste/);
   await pause(20); assert.deepEqual(c.document, avant);
   await a.fermer(); await b.fermer();
 });
@@ -672,4 +672,94 @@ test('onglet dormant en retard sur une réception de l’autre onglet : rattrapa
   await jusqua(() => t2.synchro.conflit || JSON.stringify(t2.contenu()) === JSON.stringify(b.contenu()), 'T2 rattrape');
   assert.deepEqual(t2.conflits, []); await t2.repos();
   await t2.fermer(); await b.fermer();
+});
+
+// --- Seconde contre-vérification ---
+
+test('séance retirée du compte puis recréée ailleurs pendant une coupure : question, sans boucle d’envoi', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu'); a.jouer(); await a.repos(); a.ranger(); await a.repos(); a.jouer(); await a.repos();
+  a.couper(); c.document = null;
+  const b = await poste(c, 'cthulhu'); b.retirer(1); await b.repos();
+  assert.equal(c.document.revision, 1);
+  a.retirer(2); const avant = json(c.document);
+  a.rebrancher();
+  await jusqua(() => a.synchro.conflit, 'question'); await pause(30);
+  assert.deepEqual(c.document, avant);
+  await a.fermer(); await b.fermer();
+});
+
+test('même cas sans action du poste : il reçoit la nouvelle séance', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu'); a.jouer(); await a.repos(); a.ranger(); await a.repos();
+  a.couper(); c.document = null;
+  const b = await poste(c, 'cthulhu'); b.retirer(1); await b.repos();
+  a.rebrancher();
+  await jusqua(() => a.receptions === 1, 'réception');
+  assert.deepEqual(a.contenu(), b.contenu());
+  await a.fermer(); await b.fermer();
+});
+
+const { createPersistence } = await import('../../../js/core/persistence.js');
+const baseImperium = idb => createPersistence({ indexedDB: idb, dbName: 'outil-mj-imperium-v1', contextId: 'local' });
+
+test('onglet resté sur un outil d’avant la synchronisation (sans jeton) : son travail n’est pas recouvert', async () => {
+  const c = compte();
+  const a = await poste(c, 'imperium'), b = await poste(c, 'imperium');
+  a.jouer(); await a.repos(); await jusqua(() => b.receptions === 1, 'B'); await b.repos();
+  const base = baseImperium(a.idb), { modification, ...ancien } = await base.load();
+  await base.saveAtomic({ state: { ...ancien, reserve: { ...ancien.reserve, profils: ancien.reserve.profils.slice(4) } } }); base.close();
+  b.retirer(1); await b.repos();
+  await jusqua(() => a.synchro.conflit, 'question');
+  assert.equal(a.contenu().reserve.profils.length, ancien.reserve.profils.length - 4);
+  await a.fermer(); await b.fermer();
+});
+
+function casserEcritures(idb, combien) {
+  const vraie = IDBObjectStore.prototype.put; let reste = combien;
+  IDBObjectStore.prototype.put = function (...args) { if (reste > 0 && this.name === 'contexts') { reste--; throw new DOMException('plein', 'QuotaExceededError'); } return vraie.apply(this, args); };
+  return () => { IDBObjectStore.prototype.put = vraie; };
+}
+
+test('écriture locale ratée une fois : l’accusé la répare', async () => {
+  const c = compte();
+  const a = await poste(c, 'imperium'); await a.repos();
+  const reparer = casserEcritures(a.idb, 1);
+  try { a.jouer(); await a.repos(); await a.seance.attendre(); } finally { reparer(); }
+  assert.equal(a.seance.etatSauvegarde().erreur, null); assert.equal(a.seance.etatSauvegarde().modifiee, false);
+  const base = baseImperium(a.idb); assert.ok((await base.load()).rencontre); base.close();
+  await a.fermer();
+});
+
+test('base locale pleine : « prendre celle du compte » aboutit en mémoire après l’accord, et l’erreur reste dite', async () => {
+  const { a, b } = await enConflit();
+  await b.seance.attendre();
+  const reparer = casserEcritures(b.idb, Infinity), { id } = b.synchro.conflit;
+  try {
+    await assert.rejects(b.synchro.resoudre('ailleurs', id), { code: 'sans-copie' });
+    assert.equal(await b.synchro.resoudre('ailleurs', id, { sansCopie: true }), true);
+    await b.repos();
+    assert.deepEqual(b.contenu(), a.contenu());
+    assert.ok(b.seance.etatSauvegarde().erreur); assert.equal(b.seance.etatSauvegarde().modifiee, true);
+  } finally { reparer(); }
+  await a.fermer(); await b.fermer();
+});
+
+test('poste neuf ouvert hors ligne : rien n’est annoncé en attente', async () => {
+  const c = compte();
+  const a = await poste(c, 'ombre', { enLigne: false });
+  assert.equal(a.code(), 'hors-ligne'); assert.equal(a.synchro.etat.enAttente, false);
+  a.retirer(1); assert.equal(a.synchro.etat.enAttente, true);
+  await a.fermer();
+});
+
+test('avis en retard d’une séance venue d’un autre poste : pas de retour en arrière', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu'), b = await poste(c, 'cthulhu');
+  b.jouer(); await b.repos(); await jusqua(() => a.receptions === 1, 'première'); const ancien = json(c.document);
+  b.retirer(1); await b.repos(); await jusqua(() => a.receptions === 2, 'seconde'); await a.repos();
+  for (const p of c.postes) p.surDocument(ancien);
+  await pause(30);
+  assert.equal(a.receptions, 2); assert.deepEqual(a.contenu(), b.contenu());
+  await a.fermer(); await b.fermer();
 });

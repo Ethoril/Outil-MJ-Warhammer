@@ -188,7 +188,7 @@ test('les trois jeux ne lancent leur interface qu’après la porte, et la page 
     const app = lire(`${jeu}/app.js`);
     const porte = app.slice(app.indexOf(`getElementById('${racineApp}')`));
     // Lot 7A : la sortie sûre est tenue par le socle commun, rendu par lancerInterface.
-    assert.ok(porte.includes('exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });'), jeu);
+    assert.ok(porte.includes('exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(compte => { socle = lancerInterface(compte); });'), jeu);
     assert.doesNotMatch(app, new RegExp(`getElementById\\('${racineApp}'\\)\\) lancerInterface\\(\\)`), jeu);
     const html = lire(`${jeu}/index.html`);
     assert.match(html, /<div id="ecran-connexion">/);

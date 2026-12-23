@@ -118,11 +118,12 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
       try {
         if (await synchro.resoudre(choix, conflit.id, { sansCopie }) && choix === 'ici') message('Séance de ce poste gardée. L’envoi au compte suit.');
       } catch (erreur) {
-        refuse = choix;
         console.warn('⚠️ Choix de synchronisation refusé :', erreur);
-        ecrire('[data-erreur]', 'Ce poste n’a pas pu garder une copie de la version écartée. Enregistrez-la d’abord dans un fichier, puis continuez.');
+        const sansSecours = erreur.code !== 'sans-copie';
+        if (!sansSecours) refuse = choix;
+        ecrire('[data-erreur]', sansSecours ? `Choix non appliqué, réessayez : ${erreur.message}` : 'Ce poste n’a pas pu garder une copie de la version écartée. Enregistrez-la d’abord dans un fichier, puis continuez.');
         boite.querySelector('[data-erreur]').hidden = false;
-        boite.querySelector('[data-secours]').hidden = false;
+        boite.querySelector('[data-secours]').hidden = sansSecours;
         for (const b of boutons) b.disabled = b.dataset.choix === 'sans-copie';
       }
     });

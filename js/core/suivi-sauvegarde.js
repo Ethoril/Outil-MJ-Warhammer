@@ -19,12 +19,15 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
 
   /**
    * Écriture venue de la synchronisation, pas du MJ : elle ne doit pas recouvrir ce qu'un autre onglet du poste a enregistré
-   * entre-temps. Le jeton enregistré est comparé à celui de cette page, dans la transaction même.
+   * entre-temps. Le jeton enregistré est comparé, dans la transaction même, au dernier que cette page a lu ou écrit (`enBase`).
+   * Un outil d'avant la synchronisation enregistre sans jeton : l'absence compte aussi.
    */
   const jetonDe = brut => brut?.modification?.jeton;
+  let enBase;
+  const autreOnglet = brut => Boolean(brut) && jetonDe(brut) !== enBase;
   function verifierOnglet(brut) {
     verifier(brut);
-    if (jetonDe(brut) && jetonDe(brut) !== jetonDe(instantane(false))) {
+    if (autreOnglet(brut)) {
       throw Object.assign(new Error('La séance a changé dans un autre onglet de ce poste.'), { code: 'autre-onglet' });
     }
   }
@@ -47,6 +50,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   async function enregistrer(donnees, numero) {
     try {
       await persistance.saveAtomic({ ...donnees, verifier });
+      enBase = jetonDe(donnees.state);
       confirmee = numero;
       erreur = null;
     } catch (e) {
@@ -69,36 +73,42 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   // `preparer` peut rendre un nouveau `curseur` et un `point` à garder à la place de la séance courante.
   // `garde` : remplacement demandé par la synchronisation. Sans `reason`, il échoue (code `autre-onglet`) si un autre onglet a
   // enregistré autre chose ; avec `reason`, cette autre séance passe elle aussi dans les versions précédentes.
-  async function remplacer(reason, preparer, { garde = false } = {}) {
+  // `memeSansEcrire` : le MJ a déjà mis l'autre version à l'abri ; si l'écriture échoue, la séance change en mémoire et l'erreur reste dite.
+  async function remplacer(reason, preparer, { garde = false, memeSansEcrire = false } = {}) {
     if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
     remplacement = true;
     try {
       return await ajouter(async () => {
-        const refus = 'La séance est conservée. Impossible de créer le point de restauration. Exportez-la avant de continuer.';
+        const refus = !persistance && curseur && reason === 'avant-import'
+          ? 'Ce poste n’enregistre rien : importer ici remplacerait la séance du compte sans en garder de copie. Importez ce fichier depuis un autre poste.'
+          : 'La séance est conservée. Impossible de créer le point de restauration. Exportez-la avant de continuer.';
+        const sansCopie = cause => Object.assign(new Error(refus, { cause }), { code: 'sans-copie' });
         // Une page vierge sans stockage peut encore ouvrir un premier fichier en mémoire.
-        if (!persistance && reason && (revision !== 0 || curseur || reason !== 'avant-import')) throw new Error(refus);
+        if (!persistance && reason && (revision !== 0 || curseur || reason !== 'avant-import')) throw sansCopie();
         const { state, appliquer, curseur: suivant = curseur, point } = await preparer();
         if (persistance) {
           const restore = reason ? { reason, state: point ?? instantane(false) } : null;
           try {
             if (garde && reason) {
               const enregistre = await persistance.load();
-              if (jetonDe(enregistre) && jetonDe(enregistre) !== jetonDe(instantane(false))) {
+              if (autreOnglet(enregistre)) {
                 await persistance.saveAtomic({ restore: { reason: 'autre-onglet', state: enregistre }, verifier });
               }
             }
             await persistance.saveAtomic({ state, session: suivant, restore, verifier: garde && !reason ? verifierOnglet : verifier });
+            enBase = jetonDe(state);
+            erreur = null;
           } catch (e) {
             if (e.code === 'autre-onglet') throw e;
             erreur = e;
             surSauvegarde(e);
-            throw e.message === FUTUR || !reason ? e : new Error(refus, { cause: e });
+            if (!memeSansEcrire) throw e.message === FUTUR || !reason ? e : sansCopie(e);
           }
         }
         curseur = suivant;
         appliquer();
         if (persistance || reason) revision++;
-        if (persistance) {
+        if (persistance && !(memeSansEcrire && erreur)) {
           confirmee = revision;
           erreur = null;
           surSauvegarde(null);
@@ -114,9 +124,10 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     curseur = suivant;
     if (!persistance) return Promise.resolve();
     return ajouter(async () => {
-      const numero = revision;
+      const numero = revision, state = instantane();
       try {
-        await persistance.saveAtomic({ state: instantane(), session: curseur, verifier: verifierOnglet });
+        await persistance.saveAtomic({ state, session: curseur, verifier: verifierOnglet });
+        enBase = jetonDe(state);
         confirmee = numero;
         erreur = null;
       } catch (e) {
@@ -136,6 +147,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
         const brut = await persistance.load(), session = await persistance.readSession();
         verifier(brut);
         reprendre(brut);
+        enBase = jetonDe(brut);
         curseur = session ?? null;
         confirmee = revision;
       });
@@ -153,6 +165,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
       const session = brut ? await base.readSession?.() : null;
       if (brut) {
         verifier(brut);
+        enBase = jetonDe(brut);
         // Ne pas écraser la séance locale ni celle déjà modifiée en mémoire.
         if (revision) throw new Error('Séance modifiée pendant la lecture de la sauvegarde.');
         try {
