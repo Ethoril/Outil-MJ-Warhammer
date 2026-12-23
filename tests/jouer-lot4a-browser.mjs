@@ -109,6 +109,7 @@ async function main() {
         },
         engageParticipants: async () => true,
         previewDisengage: () => ({ safe: true }),
+        previewIntimidation: () => ({ status: 'blocked', reason: 'Test UI.' }),
         applyDisengage: async () => true,
         canUndo: () => false,
         undo: () => false
