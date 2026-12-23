@@ -71,9 +71,16 @@ export function withoutDeathMarks(participant) {
   return { ...participant, extensions: { ...participant.extensions, v5: { ...rest, ...(noted ? { reminders: v5.reminders.filter(note => note?.id !== 'death-return') } : {}) } } };
 }
 
-/** Combat recommencé sans rencontre d'origine : Blessures au maximum, donc plus de mort ni de décompte en cours. */
+/**
+ * Combat recommencé sans rencontre d'origine : Blessures au maximum, donc plus de mort ni de décompte en cours, ni d'aura sur la
+ * carte (contrat de liaison §10.2 : sa durée compte des rounds du combat abandonné).
+ */
 export function restartedParticipant(participant) {
-  const clean = withoutDeathMarks(participant);
+  let clean = withoutDeathMarks(participant);
+  if (clean.extensions?.aurasCarte) {
+    const { aurasCarte: _auras, ...extensions } = clean.extensions;
+    clean = { ...clean, extensions };
+  }
   if (!clean.extensions?.v5) return clean;
   const { dead: _dead, deathCause: _cause, pendingStateDeath: _pending, ...v5 } = clean.extensions.v5;
   return { ...clean, extensions: { ...clean.extensions, v5 } };

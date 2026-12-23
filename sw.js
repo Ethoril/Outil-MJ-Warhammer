@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.10.0';
+const CACHE_NAME = 'wfrp-cache-v4.11.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -354,6 +354,8 @@ const ASSETS_TO_CACHE = [
   './js/core/map-link-state.js',
   './js/core/map-link.js',
   './js/core/map-link-protocol.js',
+  './js/core/auras-carte.js',
+  './js/data/auras-livres.js',
   './js/core/jeux.js',
   './js/core/map-link-run.js',
   './js/core/map-link-feedback.js',
@@ -389,6 +391,8 @@ const ASSETS_TO_CACHE = [
   './js/ui/journal-view.js',
   './js/ui/journal-turns.js',
   './js/ui/map-link-indicator.js',
+  './js/ui/auras-carte.js',
+  './js/ui/auras-carte.css',
   './js/ui/map-link-feedback.js',
   './js/ui/messages.js',
   './js/ui/reserve.js',

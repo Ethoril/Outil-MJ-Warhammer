@@ -12,11 +12,12 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
-  VERSION_LIAISON, TYPES_OUTIL_VERS_CARTE, TYPES_CARTE_VERS_OUTIL, MARQUEURS, ISSUES_ATTAQUE, LABEL_IMPACT_MAX,
+  VERSION_LIAISON, TYPES_OUTIL_VERS_CARTE, TYPES_CARTE_VERS_OUTIL, MARQUEURS, ISSUES_ATTAQUE, LABEL_IMPACT_MAX, LABEL_AURA_MAX, NATURES_AURA, OBSCURITES_AURA,
   EXEMPLES, EXEMPLES_INVALIDES, validerMessage
 } from '../../fixtures/liaison-carte-exemples.mjs';
 import { createMapLink, MOUNT_NOT_ADJACENT_MESSAGE } from '../../../js/core/map-link.js';
 import { MAP_LINK_VERSION, MARQUEURS_CARTE, ATTACK_OUTCOMES, IMPACT_LABEL_MAX } from '../../../js/core/map-link-protocol.js';
+import { payloadsDesAuras, NOM_AURA_MAX, NATURES_AURA as NATURES_MOTEUR, OBSCURITES_AURA as OBSCURITES_MOTEUR } from '../../../js/core/auras-carte.js';
 import { offScenePjParticipants, mapMaxHpOf } from '../../../js/core/map-link-state.js';
 import { BEAST_PROFILES, applyBeastForm, revertBeastForm } from '../../../js/core/v5-magic-arbitrations.js';
 import { LIAISON_CARTE } from '../../../js/data/donnees-communes.js';
@@ -67,6 +68,10 @@ test('jeu d’exemples et outil MJ partagent les mêmes constantes du contrat (v
   assert.deepEqual([...MARQUEURS], [...MARQUEURS_CARTE]);
   assert.deepEqual([...ISSUES_ATTAQUE], [...ATTACK_OUTCOMES]);
   assert.equal(LABEL_IMPACT_MAX, IMPACT_LABEL_MAX);
+  // Auras (§10.2) : libellé, natures et obscurité du moteur = celles du contrat
+  assert.equal(LABEL_AURA_MAX, NOM_AURA_MAX);
+  assert.deepEqual([...NATURES_AURA], [...NATURES_MOTEUR]);
+  assert.deepEqual([...OBSCURITES_AURA], [...OBSCURITES_MOTEUR]);
 });
 
 test('recopie : le jeu d’exemples part dans la carte seulement, en LF ; une copie modifiée fait échouer --check', () => {
@@ -121,6 +126,7 @@ function liaisonWarhammer({ scene: depart = [], onRan, onTurnReset } = {}) {
     channel: canal(envoyes),
     getParticipants: () => [...scene, ...offScenePjParticipants([{ id: 'c1', profileId: 'prof-r', name: 'Renaut', hp: 12, maxHp: 12, states: [] }], scene, id => profils[id] ?? null)],
     getActiveId: () => actif,
+    getAuras: () => payloadsDesAuras(scene, 1), // comme js/main.js : auras en cours des participants de la scène
     maxHpOf: participant => mapMaxHpOf(participant, profils[participant.profileId]),
     imageUrlOf: participant => (participant.id === 'h' ? 'maps/tokens/destrier.webp' : participant.kind === 'PNJ' ? 'maps/tokens/orc.webp' : null),
     formImageUrlOf: participant => (participant.extensions?.v5?.beastForm ? 'maps/tokens/loup.webp' : null),
@@ -154,6 +160,10 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
     defenderTest: { kind: 'melee' }, input: { actor: { id: 'o' }, target: { id: 'r', hp: 12 } } }, state: { participants: [] } });
   const orcBlesse = { ...orc, hp: 6 };
   t.poser([renaut, orcBlesse, destrier, sauteur]); // token.state + fx.wound
+  const torche = { id: 'aura-torche', nom: 'Éclat intérieur', rayonM: 6, nature: 'light', obscures: null, suit: true, depuisRound: 1, rounds: null, source: null };
+  const nuit = { id: 'aura-nuit', nom: 'Nuée de projectiles', rayonM: 1, nature: 'darkness', obscures: 'partial', suit: false, depuisRound: 1, rounds: null, source: null };
+  t.poser([{ ...renaut, extensions: { ...renaut.extensions, aurasCarte: [torche] } }, { ...orcBlesse, extensions: { ...orcBlesse.extensions, aurasCarte: [nuit] } }, destrier, sauteur]); // mj.aura
+  t.poser([{ ...renaut, extensions: { ...renaut.extensions, aurasCarte: [torche] } }, orcBlesse, destrier, sauteur]); // mj.auraEnd (l'Orc perd la sienne)
   const remonte = t.lien.requestMount({ rider: renaut, mount: destrier }); // mount.request
   t.carte('mount.accepted', { riderRef: 'pj:c1', mountRef: 'p:h' });
   assert.deepEqual(await remonte, { ok: true });
@@ -178,6 +188,8 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
   assert.ok(etats.some(etat => etat.mounted === true && etat.rider?.ref === 'p:h'), 'un pion monté a bien été émis');
   assert.ok(etats.some(etat => etat.formImageUrl === 'maps/tokens/loup.webp'), 'une Forme bestiale a bien été émise');
   assert.ok(etats.some(etat => etat.bondCells > 0), 'un porteur de Bond a bien été émis');
+  assert.deepEqual(t.envoyes.filter(message => message.type === 'mj.aura').map(message => message.payload.auraId), ['aura-torche', 'aura-nuit'], 'auras posées');
+  assert.deepEqual(t.envoyes.filter(message => message.type === 'mj.auraEnd').map(message => message.payload.auraId), ['aura-nuit', 'aura-torche'], 'auras finies');
   assert.ok(etats.some(etat => etat.markers.includes('fatigued') && !('fatigued' in etat.markerLevels)), 'niveau 1 : marqueur sans niveau');
 });
 

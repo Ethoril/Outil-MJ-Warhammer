@@ -8,6 +8,7 @@
   },
   "parcours": {
     "accessibilite-browser.mjs": {"famille":"general","socle":true},
+    "auras-carte.browser.mjs": {"famille":"general"},
     "auth-errors-browser.mjs": {"famille":"general"},
     "sans-mode-invite-browser.mjs": {"famille":"general","socle":true},
     "boot-client-block-browser.mjs": {"famille":"ticket","chantier":"correctif"},

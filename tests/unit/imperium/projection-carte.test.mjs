@@ -427,11 +427,12 @@ function modulesCommuns() {
   return [...bloc[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 }
 
-test('la projection d’Imperium n’importe que les cinq modules autorisés', () => {
+test('la projection d’Imperium n’importe que les six modules autorisés', () => {
   const source = readFileSync(join(ROOT, 'imperium/projection-carte.js'), 'utf8');
   const imports = [...source.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
   assert.deepEqual([...imports].sort(), [
-    '../js/core/map-link-protocol.js', '../js/core/participant-camp.js', '../js/core/token-library-path.js',
+    // `auras-carte.js` : les auras sur la carte (contrat §10.2), module commun du chapeau
+    '../js/core/auras-carte.js', '../js/core/map-link-protocol.js', '../js/core/participant-camp.js', '../js/core/token-library-path.js',
     './profils.js', './rencontre.js'
   ].sort());
 });
@@ -443,7 +444,7 @@ test('la projection elle-même ne charge que imperium/ et les modules communs du
   const dehors = fermee.filter(chemin => !chemin.startsWith('imperium/') && !communs.includes(chemin));
   assert.deepEqual(dehors, [], `hors de imperium/ et du chapeau : ${dehors.join(', ')}`);
   // I27 : la rencontre délègue aussi aux moteurs psychique, corruption et véhicules (toujours sous imperium/).
-  assert.deepEqual(fermee, ['imperium/corruption.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
+  assert.deepEqual(fermee, ['js/core/auras-carte.js', 'imperium/corruption.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
     'imperium/tables-critiques.js', 'imperium/vehicules.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
     'js/data/donnees-communes.js'].sort());
 });

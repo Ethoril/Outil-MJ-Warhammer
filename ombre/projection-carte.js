@@ -27,6 +27,7 @@
  *   (`nbAttaques` incrémenté) part avant le `token.state` du même coup.
  */
 import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
+import { payloadsDesAuras } from '../js/core/auras-carte.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { etatSante, penalitesArmure, vitesseEffective, peutSeDeplacer, ARMURES } from './regles.js';
@@ -227,6 +228,8 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     projection: ombreMapProjection({ imageUrlOf }),
     getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => getEtat()?.rencontre?.actif ?? null, // mj.turn : participant actif (p. 46)
+    // mj.aura (contrat §10.2) : auras en cours des participants, au round courant (`null` avant le combat : round 1)
+    getAuras: () => payloadsDesAuras(participantsPourLaCarte(getEtat() ?? {}), getEtat()?.rencontre?.round?.numero),
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });

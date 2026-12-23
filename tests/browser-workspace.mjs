@@ -72,6 +72,7 @@ async function main() {
         resolveDivineAccess: () => ({ allowed: false, code: 'DIVINE_DATA_REQUIRED', reason: 'Test UI.' }),
         getDivineAccessGrants: () => [],
         getDiceLines: () => diceLines,
+        previewIntimidation: () => ({ status: 'blocked', reason: 'Test UI.' }),
         previewAmputationShock: ({ participantId, criticalId }) => {
           const record = combat.participants.get(participantId)?.extensions?.v5?.criticalAftermath?.find(row => row.id === criticalId);
           return record ? { status: 'requires-input', requirements: record.requirements || [] } : { status: 'blocked' };

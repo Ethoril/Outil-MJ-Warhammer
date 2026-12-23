@@ -18,6 +18,13 @@
  * doublon) et `round` (entier ≥ 1 seulement), dans le même message que `ref` et à chaque changement de l'un des trois.
  * Sans `getTurnOrder`, le message reste exactement `{ ref }`.
  *
+ * Auras (`mj.aura`, `mj.auraEnd`, contrat §10.2, révision du 23/12/2026) : `getAuras()` (facultatif, même chemin d'injection que
+ * `getTurnOrder`) rend les auras en cours sous forme de charges de `mj.aura` sans `ref` mais avec leur `participant` :
+ * `[{ participant, auraId, label, radiusCells, kind, obscures?, fixed? }]` ; le protocole résout la `ref` par `refOf`, comme
+ * pour `attack`. `refresh()` envoie `mj.aura` pour chaque aura nouvelle ou changée, puis `mj.auraEnd` pour chaque aura
+ * disparue (finie, participant retiré), après les `token.*` ; `snapshot()` met la liste complète (même vide) dans le champ
+ * `auras` de `mj.snapshot` et n'envoie pas de `mj.aura` en plus. Sans `getAuras` : ni message ni champ `auras`.
+ *
  * Annulation du mouvement du tour sur la carte (`map.turnReset { ref }`, contrat §10, version 2 du 22/11/2026) : transmise
  * telle quelle à `onTurnReset(ref)`, comme `map.ran` à `onRan(ref)` ; le jeu décide de ce qu'elle rend.
  *
@@ -146,13 +153,14 @@ export function effectsOf(prev, next, { formChanged = false } = {}) {
 /**
  * `getParticipants()` rend la liste des participants de la scène (vide hors combat) ; `projection` les traduit en pions
  * (voir en tête) ; `getActiveId()` rend l'identifiant du participant actif (`mj.turn`, §10) ; `getTurnOrder()` rend
- * `{ ids, round }`, l'ordre du tour affiché au MJ (`order`/`round` de `mj.turn`, §10) ; `onStatus(status)` reçoit 'connected' | 'disconnected' | 'version-mismatch' ; `onRan(ref)` reçoit
+ * `{ ids, round }`, l'ordre du tour affiché au MJ (`order`/`round` de `mj.turn`, §10) ; `getAuras()` rend les auras en cours
+ * (`mj.aura`, §10.2, voir en tête) ; `onStatus(status)` reçoit 'connected' | 'disconnected' | 'version-mismatch' ; `onRan(ref)` reçoit
  * `map.ran` (palier Course franchi sur la carte, L6) ; `onTurnReset(ref)` reçoit `map.turnReset` (mouvement du tour annulé
  * sur la carte, version 2) ; `setTimer`/`clearTimer` servent aux délais de `mount.request` et
  * `mj.distanceQuery`. Retours de la carte (§10, L5) : `on('placement', fn)` reçoit `{ connected, placed, pending }` à
  * chaque changement, `on('adjacency', fn)` les paires de `map.adjacency` ; `queryDistance(de, vers)` interroge la carte.
  */
-export function createMapLinkProtocol({ channel, projection, getParticipants, getActiveId = null, getTurnOrder = null, now = () => Date.now(), onStatus = () => {},
+export function createMapLinkProtocol({ channel, projection, getParticipants, getActiveId = null, getTurnOrder = null, getAuras = null, now = () => Date.now(), onStatus = () => {},
   onRan = () => {}, onTurnReset = () => {}, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = id => clearTimeout(id) }) {
   if (typeof projection?.tokenStates !== 'function' || typeof projection?.refOf !== 'function') {
     throw new Error('Liaison carte : la projection du jeu doit fournir tokenStates et refOf.');
@@ -176,6 +184,8 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   let impactSeq = 0;
   let engagements = '[]';
   let turn = null;
+  /** Auras envoyées (§10.2) : `auraId` → charge JSON ; `null` sans `getAuras`. */
+  let auras = null;
   let placement = '';
   const listeners = { placement: new Set(), adjacency: new Set() };
   const emit = (event, value) => { for (const fn of listeners[event]) fn(value); };
@@ -256,6 +266,32 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     send('mj.turn', payload);
   };
 
+  /**
+   * Auras en cours (§10.2) : `auraId` → charge de `mj.aura` avec sa `ref`. Une entrée sans participant, sans `ref` ou sans
+   * `auraId` texte est ignorée ; un `auraId` n'est retenu qu'une fois. `null` sans `getAuras`.
+   */
+  const readAuras = () => {
+    if (typeof getAuras !== 'function') return null;
+    const out = new Map();
+    for (const entry of getAuras() || []) {
+      const { participant, auraId, label, ...others } = entry || {};
+      const ref = participant ? refOf(participant) : null;
+      if (!ref || typeof auraId !== 'string' || !auraId || out.has(auraId)) continue;
+      out.set(auraId, { auraId, ref, label, ...others });
+    }
+    return out;
+  };
+  const auraSignatures = map => new Map([...map].map(([id, payload]) => [id, JSON.stringify(payload)]));
+  /** Envoie les auras nouvelles ou changées, puis celles qui ont disparu (finies, participant retiré). */
+  const sendAuras = () => {
+    const next = readAuras();
+    if (!next) return;
+    const prev = auras ?? new Map();
+    for (const [id, payload] of next) if (prev.get(id) !== JSON.stringify(payload)) send('mj.aura', payload);
+    for (const id of prev.keys()) if (!next.has(id)) send('mj.auraEnd', { auraId: id });
+    auras = auraSignatures(next);
+  };
+
   /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */
   function refresh() {
     const [next, nextForms] = readScene();
@@ -268,6 +304,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
         for (const [type, payload] of effectsOf(states[ref], next[ref], { formChanged })) send(type, payload);
       }
     }
+    sendAuras();
     states = next;
     forms = nextForms;
     sendRoster();
@@ -279,7 +316,9 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   /** Instantané complet, en réponse à `map.hello`. */
   function snapshot() {
     [states, forms] = readScene();
-    send('mj.snapshot', { tokens: Object.values(states) });
+    const liveAuras = readAuras();
+    send('mj.snapshot', { tokens: Object.values(states), ...(liveAuras ? { auras: [...liveAuras.values()] } : {}) });
+    if (liveAuras) auras = auraSignatures(liveAuras);
     sendRoster(true);
     sendEngagements(true);
     sendTurn(true);
@@ -440,6 +479,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
 
   channel.onmessage = event => onMessage(event?.data ?? event);
   [states, forms] = readScene();
+  if (typeof getAuras === 'function') auras = auraSignatures(readAuras());
   send('mj.hello');
   return { refresh, snapshot, tick, onMessage, requestMount, queryDistance, queryImpact, cancelImpact, impactPending: () => impact?.queryId ?? null,
     attack, on, placement: placementView,

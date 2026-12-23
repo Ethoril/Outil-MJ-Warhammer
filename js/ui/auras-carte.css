@@ -1,0 +1,138 @@
+/* Fenêtre « Auras » (contrat de liaison §10.2), commune aux quatre jeux : jetons du chapeau (--panel, --text, --border, --muted, --danger),
+   donc thèmes sombre et clair compris. */
+.auras-bouton {
+  font-family: var(--font-ui, system-ui, sans-serif);
+  font-size: 12px;
+  padding: 1px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.auras-bouton[hidden] {
+  display: none;
+}
+
+.auras-bouton:focus-visible,
+.dialogue-auras button:focus-visible,
+.dialogue-auras input:focus-visible,
+.dialogue-auras select:focus-visible {
+  outline: 3px solid #e3a008;
+  outline-offset: 1px;
+}
+
+dialog.dialogue-auras {
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 14px 18px 16px;
+  background: var(--panel);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+
+dialog.dialogue-auras::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.dialogue-auras h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: var(--heading-color, var(--text));
+}
+
+.dialogue-auras .auras-aide {
+  margin: 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dialogue-auras .auras-liste {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.dialogue-auras .auras-ligne,
+.dialogue-auras .auras-vide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.dialogue-auras .auras-vide {
+  color: var(--muted);
+}
+
+.dialogue-auras .auras-formulaire {
+  display: grid;
+  gap: 8px;
+}
+
+.dialogue-auras .auras-champ {
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+
+.dialogue-auras .auras-champ[hidden] {
+  display: none;
+}
+
+.dialogue-auras .auras-champ {
+  text-align: left;
+}
+
+.dialogue-auras .auras-case {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialogue-auras .auras-case input {
+  margin: 0;
+}
+
+.dialogue-auras input[type="text"],
+.dialogue-auras select {
+  font: inherit;
+  padding: 4px 6px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.dialogue-auras .auras-erreur {
+  margin: 0;
+  padding: 6px 10px;
+  border-left: 4px solid var(--danger);
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.dialogue-auras .auras-message {
+  margin: 0;
+  min-height: 1em;
+  font-size: 13px;
+  color: var(--success, var(--text));
+}
+
+.dialogue-auras .auras-actions {
+  display: flex;
+  gap: 8px;
+}

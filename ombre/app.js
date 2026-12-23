@@ -25,6 +25,8 @@ import { brancherBibliotheque } from './bibliotheque-ui.js';
 import { rendreRepos, confirmerRepos } from './repos-ui.js';
 import { preparerMagiePJ } from './magie-pj.js';
 import { creerLiaisonCarte } from './projection-carte.js';
+import { creerAurasCarte } from '../js/ui/auras-carte.js';
+import { rencontreAvecAuras } from '../js/core/auras-carte.js';
 import { SORTS } from './donnees/sorts.js';
 import { choixSorts, choixDuSort } from './references-sorts.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
@@ -168,6 +170,7 @@ function lancerInterface() {
   let seance = null;
   let envelopper;
   let carte = null;
+  let auras = null;
   let delaiMessage = null;
 
   // --- Messages -------------------------------------------------------------------------------------------------------
@@ -1318,6 +1321,18 @@ function lancerInterface() {
       onStatus: statut => { if (renderMapLinkIndicator(indicateur, statut) && statut === 'disconnected') message('Carte déconnectée.'); }
     });
     lien.on('placement', vue => renderMapLinkPending(aPoser, vue));
+    // Fenêtre « Auras » (contrat §10.2) : l'aura se range sur le participant (`aurasCarte`) par l'action ordinaire de la séance,
+    // donc annulable, sauvegardée et exportée comme le reste de la rencontre.
+    auras = creerAurasCarte({
+      jeu: 'ombre',
+      apres: aPoser,
+      getParticipants: () => rencontre()?.participants ?? [],
+      getRound: () => rencontre()?.round?.numero,
+      enregistrer: (id, liste) => {
+        const r = surRencontre('aura-carte', rencontreCourante => rencontreAvecAuras(rencontreCourante, id, liste));
+        return r.erreur ? { ok: false, erreur: r.erreur.message } : { ok: true };
+      }
+    });
     setInterval(lien.tick, MAP_LINK_PING_MS);
     return lien;
   }
@@ -1326,6 +1341,7 @@ function lancerInterface() {
 
   function rendre() {
     carte?.refresh();
+    auras?.actualiser();
     const r = rencontre();
     $('#round').textContent = r ? (r.round ? `Round ${r.round.numero} — ${PHASE_LIB[r.round.phase] ?? r.round.phase}` : 'Avant le combat') : 'Aucune rencontre';
     $('#annuler').disabled = !seance.peutAnnuler();
