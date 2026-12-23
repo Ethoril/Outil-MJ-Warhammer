@@ -19,8 +19,12 @@ export function exigerConnexion(ecran = document.getElementById('ecran-connexion
   return Promise.resolve({ uid: 'compte-factice' });
 }`;
 
-/** Les deux bouchons : synchro de Warhammer et porte des autres jeux. */
+/** Sans dépôt en ligne : les jeux s'ouvrent sans synchronisation (tests/synchro-jeux.browser.mjs pose le sien). */
+export const DEPOT_JEUX_FACTICE = 'export const ouvrirDepot = async () => null;';
+
+/** Les bouchons : synchro de Warhammer, porte et dépôt en ligne des autres jeux. */
 export async function routeComptesConnectes(target) {
   await routeCompteConnecte(target);
   await target.route('**/js/core/connexion-requise.js*', route => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: CONNEXION_REQUISE_FACTICE }));
+  await target.route('**/js/core/depot-jeux.js*', route => route.fulfill({ contentType: 'text/javascript; charset=utf-8', body: DEPOT_JEUX_FACTICE }));
 }

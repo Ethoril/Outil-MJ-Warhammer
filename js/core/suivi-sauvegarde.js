@@ -7,6 +7,8 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   let revision = 0, confirmee = 0, enCours = 0;
   let erreur = null, persistance = null, ouverture = null;
   let remplacement = false;
+  /** Dernier point commun avec le compte (js/core/synchro-jeux.js), écrit avec la séance dans le même enregistrement. */
+  let curseur = null;
   let file = Promise.resolve();
 
   // Un état local d’une version entière plus récente, même méconnaissable, n’est jamais lu ni écrasé.
@@ -44,13 +46,15 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   function ecrire() {
     const numero = ++revision;
     if (!persistance) return file;
-    const donnees = { state: instantane() };
+    const donnees = { state: instantane(), session: curseur };
     ajouter(() => enregistrer(donnees, numero));
     return file;
   }
 
   // Réserver la séance dès le clic, y compris pendant la lecture du point à restaurer.
   // Une écriture ordinaire peut être rattrapée par la suivante. Un point manqué, non.
+  // Sans `reason` (séance reçue du compte sans rien à perdre ici), aucun point n'est créé.
+  // `preparer` peut rendre un nouveau `curseur` et un `point` à garder à la place de la séance courante.
   async function remplacer(reason, preparer) {
     if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
     remplacement = true;
@@ -58,20 +62,21 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
       return await ajouter(async () => {
         const refus = 'La séance est conservée. Impossible de créer le point de restauration. Exportez-la avant de continuer.';
         // Une page vierge sans stockage peut encore ouvrir un premier fichier en mémoire.
-        if (!persistance && (revision !== 0 || reason !== 'avant-import')) throw new Error(refus);
-        const { state, appliquer } = await preparer();
+        if (!persistance && reason && (revision !== 0 || reason !== 'avant-import')) throw new Error(refus);
+        const { state, appliquer, curseur: suivant = curseur, point } = await preparer();
         if (persistance) {
-          const restore = { reason, state: instantane(false) };
+          const restore = reason ? { reason, state: point ?? instantane(false) } : null;
           try {
             await persistance.saveAtomic({ state, restore, verifier });
           } catch (e) {
             erreur = e;
             surSauvegarde(e);
-            throw e.message === FUTUR ? e : new Error(refus, { cause: e });
+            throw e.message === FUTUR || !reason ? e : new Error(refus, { cause: e });
           }
         }
+        curseur = suivant;
         appliquer();
-        revision++;
+        if (persistance || reason) revision++;
         if (persistance) {
           confirmee = revision;
           erreur = null;
@@ -83,6 +88,13 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     }
   }
 
+  /** Déplace le point commun, avec la séance du moment, à son tour dans la file. */
+  function poserCurseur(suivant) {
+    curseur = suivant;
+    if (!persistance) return Promise.resolve();
+    return ajouter(() => enregistrer({ state: instantane(), session: curseur }, revision));
+  }
+
   async function ouvrir() {
     let base;
     let issue = 'neuve';
@@ -91,12 +103,14 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
       await candidate.open();
       base = candidate;
       const brut = await base.load();
+      const session = brut ? await base.readSession?.() : null;
       if (brut) {
         verifier(brut);
         // Ne pas écraser la séance locale ni celle déjà modifiée en mémoire.
         if (revision) throw new Error('Séance modifiée pendant la lecture de la sauvegarde.');
         try {
           reprendre(brut);
+          curseur = session ?? null;
           issue = 'reprise';
         } catch {
           await base.saveAtomic({ restore: { reason: 'illisible', state: brut }, verifier });
@@ -110,7 +124,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     }
     // Aucune écriture ni relecture implicite si l'ouverture ou la lecture a échoué.
     persistance = base;
-    if (issue !== 'reprise') await enregistrer({ state: instantane() }, revision);
+    if (issue !== 'reprise') await enregistrer({ state: instantane(), session: curseur }, revision);
     return issue;
   }
 
@@ -118,7 +132,8 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     etatSauvegarde,
     attendre: () => file,
     demarrer: () => ouverture ??= ajouter(ouvrir),
-    ecrire, remplacer,
+    ecrire, remplacer, poserCurseur,
+    curseur: () => curseur,
     remplacementEnCours: () => remplacement,
     points: async () => persistance ? persistance.listRestorePoints() : [],
     fermer: () => persistance?.close()

@@ -18,11 +18,13 @@ import { brancherSortieJeu } from './sortie-sure.js';
 import { initThemeManager } from './theme.js';
 import { renderMapLinkIndicator, renderMapLinkPending } from './map-link-indicator.js';
 import { creerAurasCarte } from './auras-carte.js';
+import { brancherSynchro } from './synchro-jeu.js';
 
 /** Échappement HTML des textes insérés dans les gabarits. */
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const LIBELLES_VERSIONS = { 'avant-import': 'avant un import', 'avant-effacement': 'avant un effacement', 'avant-restauration': 'avant une restauration', illisible: 'sauvegarde illisible' };
+const LIBELLES_VERSIONS = { 'avant-import': 'avant un import', 'avant-effacement': 'avant un effacement', 'avant-restauration': 'avant une restauration', illisible: 'sauvegarde illisible',
+  'avant-synchro': 'de ce poste, avant de prendre celle du compte', 'autre-poste': 'du compte, écartée au profit de celle de ce poste' };
 
 /**
  * @param {object} o
@@ -56,6 +58,7 @@ export function creerSocleJeu({
   let carte = null;
   let auras = null;
   let sortie = null;
+  let synchro = null;
   let delaiMessage = null;
 
   const rencontre = () => seance.etat.rencontre;
@@ -377,7 +380,17 @@ export function creerSocleJeu({
 
   // --- Démarrage --------------------------------------------------------------------------------------------------------
 
-  async function demarrer() {
+  /** Séance suivie d'un poste à l'autre par le compte connecté (js/ui/synchro-jeu.js). Sans compte, rien. */
+  async function brancherCompte(compte) {
+    if (!compte?.uid) return;
+    synchro = await brancherSynchro({
+      compte, jeu, seance, apres: $('#statut-sauvegarde'), message,
+      resume: bilan => `${resumeImport(bilan)}${bilan.rencontre ? ', rencontre en cours' : ''}`,
+      surReception: () => { remettreAZero(); rendre(); if (ui.versions) rendreVersions(); }
+    });
+  }
+
+  async function demarrer(compte = null) {
     seance = creerSeance({
       surSauvegarde: erreur => { $('#statut-sauvegarde').textContent = erreur ? `Sauvegarde impossible : ${erreur.message}` : `Sauvegardé à ${new Date().toLocaleTimeString('fr-FR')}`; }
     });
@@ -395,6 +408,7 @@ export function creerSocleJeu({
     carte = brancherCarte();
     rendre();
     document.body.dataset.pret = '1';
+    await brancherCompte(compte);
   }
 
   return {
@@ -403,6 +417,7 @@ export function creerSocleJeu({
     rencontre,
     get seance() { return seance; },
     get carte() { return carte; },
-    get sortie() { return sortie; }
+    get sortie() { return sortie; },
+    get synchro() { return synchro; }
   };
 }

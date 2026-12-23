@@ -65,7 +65,7 @@ const ETAT = { actif: 'actif', inconscient: 'inconscient', mourant: 'mourant', m
 const LIBELLE_KIND = { PJ: 'Investigateurs', PNJ: 'PNJ', CREATURE: 'Créatures' };
 const LIBELLE_CAMP = { pj: 'investigateurs', ennemi: 'adversaires', neutre: 'neutre' };
 
-function lancerInterface() {
+function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
   let seance = null;
@@ -849,12 +849,12 @@ function lancerInterface() {
     else if (ev.target.id === 'form-arme') enregistrerArme(ev.target);
   });
 
-  socle.demarrer();
+  socle.demarrer(compte);
   return socle;
 }
 
 // Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
 let socle;
 if (typeof document !== 'undefined' && document.getElementById('cthulhu-app')) {
-  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });
+  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(compte => { socle = lancerInterface(compte); });
 }

@@ -23,6 +23,8 @@ const MODULES_COMMUNS = Object.freeze([
   // Porte de connexion des jeux (10/12/2026) : le même compte Google que Warhammer, SDK embarqué.
   'js/core/connexion-requise.js', 'js/core/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js',
   // Socle commun d’interface des pages de Cthulhu, d’Imperium et de L’Ombre (lot 7A) et saisie commune des dés.
+  // Synchronisation de ces trois jeux entre postes (lot 8).
+  'js/core/synchro-jeux.js', 'js/core/depot-jeux.js', 'js/ui/synchro-jeu.js', 'vendor/firebase/firebase-database.js',
   'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/core/saisie-commune.js'
 ]);
 

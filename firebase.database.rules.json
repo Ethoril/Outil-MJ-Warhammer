@@ -30,6 +30,33 @@
           }
         }
       }
+    },
+    "jeux-v1": {
+      "$uid": {
+        "$jeu": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.hasChildren(['revision', 'version', 'ecriture', 'date', 'etat']) && (!data.exists() || !data.child('revision').isNumber() || newData.child('revision').val() === data.child('revision').val() + 1)",
+          ".validate": "$jeu === 'cthulhu' || $jeu === 'imperium' || $jeu === 'ombre'",
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+          },
+          "version": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+          },
+          "ecriture": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"
+          },
+          "date": {
+            ".validate": "newData.isNumber()"
+          },
+          "etat": {
+            ".validate": "newData.isString() && newData.val().length <= 8000000"
+          },
+          "$autre": {
+            ".validate": "false"
+          }
+        }
+      }
     }
   }
 }

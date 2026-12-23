@@ -160,7 +160,7 @@ export function supprimerProfilDeSeance(etat, id) {
   return { ...etat, reserve: supprimerProfil(etat.reserve, id) };
 }
 
-function lancerInterface() {
+function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false, epique: null };
   let seance = null;
@@ -1357,12 +1357,12 @@ function lancerInterface() {
     if (ev.target.id === 'form-profil') enregistrerProfil(ev.target);
   });
 
-  socle.demarrer();
+  socle.demarrer(compte);
   return socle;
 }
 
 // Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
 let socle;
 if (typeof document !== 'undefined' && document.getElementById('ombre-app')) {
-  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });
+  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(compte => { socle = lancerInterface(compte); });
 }

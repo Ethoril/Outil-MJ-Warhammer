@@ -1,4 +1,4 @@
-dialog.sortie-jeu {
+dialog.sortie-jeu, dialog.synchro-jeu {
   box-sizing: border-box;
   width: min(32rem, calc(100vw - 2rem));
   padding: 1.25rem;
@@ -9,9 +9,16 @@ dialog.sortie-jeu {
   box-shadow: 0 1rem 3rem #0005;
   line-height: 1.5;
 }
-dialog.sortie-jeu::backdrop { background: rgb(0 0 0 / 55%); }
-.sortie-jeu h2 { margin: 0; font-size: 1.15rem; }
-.sortie-jeu > div { display: flex; flex-wrap: wrap; gap: .6rem; }
-.sortie-jeu button { min-height: 2.5rem; padding: .5rem .75rem; }
-.sortie-jeu button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+dialog.sortie-jeu::backdrop, dialog.synchro-jeu::backdrop { background: rgb(0 0 0 / 55%); }
+.sortie-jeu h2, .synchro-jeu h2 { margin: 0; font-size: 1.15rem; }
+.sortie-jeu > div, .synchro-jeu > div { display: flex; flex-wrap: wrap; gap: .6rem; }
+.sortie-jeu button, .synchro-jeu button { min-height: 2.5rem; padding: .5rem .75rem; }
+.sortie-jeu button:focus-visible, .synchro-jeu button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sortie-jeu button.danger { margin-left: auto; color: var(--danger, #ac2525); }
+
+/* Question de synchronisation entre postes (js/ui/synchro-jeu.js) : même boîte que la sortie. */
+.synchro-jeu dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; margin: 0; }
+.synchro-jeu dt { font-weight: 600; }
+.synchro-jeu dd { margin: 0; }
+.synchro-jeu p { margin: 0; }
+dialog.synchro-jeu[open] { display: grid; gap: .8rem; }

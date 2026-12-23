@@ -28,26 +28,39 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
   let etat = etatInitial();
   let historique = createHistory();
   let compteur = 0;
+  // Chaque changement du poste tire un jeton : la synchronisation y lit ce qui reste à envoyer (js/core/synchro-jeux.js).
+  const nouveauJeton = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const nouvelleModification = (le = maintenant()) => ({ jeton: nouveauJeton(), le });
+  let modification = nouvelleModification(null);
+  const auditeurs = new Set();
+  const signaler = () => { for (const f of auditeurs) f(); };
 
   const suivi = creerSuiviSauvegarde({
     creerPersistance: () => createPersistence({ indexedDB, dbName: jeu.base, contextId: contexte }),
     version,
-    instantane: (avecHistorique = true) => ({ version, ...partDurable(etat), ...(avecHistorique ? { historique } : {}) }),
+    instantane: (avecHistorique = true) => ({ version, modification, ...partDurable(etat), ...(avecHistorique ? { historique } : {}) }),
     surSauvegarde,
     reprendre(brut) {
       etat = lireInstantane(brut);
       historique = brut.historique && typeof brut.historique === 'object' ? brut.historique : createHistory();
+      modification = typeof brut.modification?.jeton === 'string' ? brut.modification : nouvelleModification(null);
     }
   });
 
   /** Remplace tout l’état et repart d’un historique vide, après un point de restauration. */
-  function remplacer(reason, lireEtat) {
+  async function remplacer(reason, lireEtat) {
+    await poser(reason, lireEtat, nouvelleModification());
+    signaler();
+  }
+
+  function poser(reason, lireEtat, marque, curseur) {
     return suivi.remplacer(reason, async () => {
       const suivant = await lireEtat();
       const commandes = createHistory();
       return {
-        state: { version, ...suivant, historique: commandes },
-        appliquer() { etat = suivant; historique = commandes; }
+        curseur,
+        state: { version, modification: marque, ...suivant, historique: commandes },
+        appliquer() { etat = suivant; historique = commandes; modification = marque; }
       };
     });
   }
@@ -64,7 +77,9 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
     if (apres === avant || memeEtat(avant, apres)) return { change: false, erreur: null };
     historique = recordCommand(historique, createCompactStateCommand({ id: `c${maintenant()}-${++compteur}`, type, before: avant, after: apres }));
     etat = apres;
+    modification = nouvelleModification();
     suivi.ecrire();
+    signaler();
     return { change: true, erreur: null };
   }
 
@@ -75,11 +90,48 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
     if (!r.command) return false;
     historique = r.history;
     etat = applyStateChanges(etat, r.command[cote].changes);
+    modification = nouvelleModification();
     suivi.ecrire();
+    signaler();
     return true;
   }
 
+  const lire = contenu => lireInstantane({ ...contenu, version });
+  /** Contenu relu puis écrit clés triées : deux séances égales donnent le même texte, quel que soit leur chemin. */
+  const texteDe = e => JSON.stringify(partDurable(lire(JSON.parse(JSON.stringify(partDurable(e))))), (cle, v) =>
+    v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
+  let texteInitial = null;
+
+  /** Ce que la synchronisation entre postes voit de la séance (js/core/synchro-jeux.js). */
+  const synchro = {
+    version,
+    contenu: () => partDurable(etat),
+    modification: () => modification,
+    curseur: suivi.curseur,
+    poserCurseur: suivi.poserCurseur,
+    ecouter(f) { auditeurs.add(f); return () => auditeurs.delete(f); },
+    lire,
+    /** La séance est-elle encore celle d'un poste neuf ? */
+    vierge: () => texteDe(etat) === (texteInitial ??= texteDe(etatInitial())),
+    memeContenu: autre => texteDe(autre) === texteDe(etat),
+    bilan: (autre = etat) => bilanImport(autre),
+    /** Prend la séance du compte. Avec `raison`, celle du poste passe d'abord dans les versions précédentes. */
+    recevoir(recu, { curseur, date, raison = null }) {
+      const marque = nouvelleModification(date);
+      return poser(raison, () => recu, marque, { ...curseur, jeton: marque.jeton });
+    },
+    /** Garde la séance du poste. Celle du compte (`null` si illisible) passe dans les versions précédentes. */
+    garderIci(autre, curseur) {
+      if (!autre) return suivi.poserCurseur(curseur);
+      return suivi.remplacer('autre-poste', () => ({
+        curseur, point: { version, ...partDurable(autre) },
+        state: { version, modification, ...partDurable(etat), historique }, appliquer() {}
+      }));
+    }
+  };
+
   const seance = {
+    synchro,
     get etat() { return etat; },
     get historique() { return historique; },
     peutAnnuler: () => canUndo(historique),

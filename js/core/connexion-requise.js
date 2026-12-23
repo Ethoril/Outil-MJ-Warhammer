@@ -1,6 +1,6 @@
 // Porte de connexion de Cthulhu, Imperium et L'Ombre (10/12/2026, choix du MJ : tous les jeux derrière la connexion).
 // Le même compte Google que Warhammer ouvre la page ; sans compte, seul l'écran de connexion de la page est visible.
-// Les séances de ces jeux restent enregistrées sur le poste : la connexion n'ajoute pas de synchronisation.
+// Le compte rendu par `exigerConnexion` sert ensuite à suivre la séance d'un poste à l'autre (js/ui/synchro-jeu.js).
 import { FIREBASE_CONFIG } from './firebase-config.js';
 import { googleAuthErrorMessage } from './auth-errors.js';
 

@@ -81,7 +81,7 @@ L'ordre va du plus utile à la table au moins urgent.
 | 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | **décidé et fait** : `CONVENTIONS.md` amendé, avec le lot 2 de la carte |
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
 | 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | **fait le 23/12/2026, publié en 4.12.0** (avec les armes de l'Inquisition) |
-| 8 | Synchronisation entre postes de ces trois jeux | grosse | après le lot 7, à cadrer |
+| 8 | Synchronisation entre postes de ces trois jeux | grosse | cadré et codé le 23/12/2026, à publier avec sa règle Firebase |
 | 9 | Zones jamais auditées : cœur de la résolution, effets divins, véhicules d'Imperium | moyenne | quand le compte Team a du quota |
 
 **À ne pas lancer** : découper `store.js`, `workspace-view.js` et `main.js` pour eux-mêmes. Le risque dépasse le gain ; on sort un morceau quand un lot y touche déjà.

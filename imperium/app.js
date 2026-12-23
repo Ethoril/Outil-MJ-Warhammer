@@ -194,7 +194,7 @@ function lireTraits(texte) {
 }
 const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}` : t.id)).join(', ');
 
-function lancerInterface() {
+function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, zones: null, surprise: '', superiorite: 0, filtreRound: 'tous', versions: false,
     options: { ...OPTIONS_DEFAUT }, biblio: {} };
@@ -1990,12 +1990,12 @@ function lancerInterface() {
     if (n >= 1 && n <= 4 && String(n) === ev.key) { ui.onglet = onglets[n - 1]; rendre(); }
   });
 
-  socle.demarrer();
+  socle.demarrer(compte);
   return socle;
 }
 
 // Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
 let socle;
 if (typeof document !== 'undefined' && document.getElementById('imperium-app')) {
-  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });
+  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(compte => { socle = lancerInterface(compte); });
 }
