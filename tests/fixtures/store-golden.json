@@ -48,6 +48,7 @@
    "decideCriticalDeath/2",
    "decideImmediateCriticalDeath/3",
    "decideStateDeath/3",
+   "decideExcessCritical/2",
    "setSuddenDeathEnabled/1",
    "previewSuddenDeath/1",
    "decideSuddenDeath/2",
@@ -835,12 +836,12 @@
    },
    {
     "label": "previewDivineAbsolution",
-    "result": "4f471975940bbbb5",
+    "result": "3a6b0f785fa2a35f",
     "state": "d24e786087ed77ab"
    },
    {
     "label": "previewDivineWrathRecovery",
-    "result": "4b25325c3c02cdef",
+    "result": "4492075cc4273142",
     "state": "d24e786087ed77ab"
    },
    {
@@ -1325,6 +1326,11 @@
    },
    {
     "label": "sweep decideStateDeath",
+    "error": "TypeError: Participant introuvable",
+    "state": "9563716ee4a71b83"
+   },
+   {
+    "label": "sweep decideExcessCritical",
     "error": "TypeError: Participant introuvable",
     "state": "9563716ee4a71b83"
    },
@@ -2295,7 +2301,7 @@
    },
    {
     "label": "sweep getAllDivineContracts",
-    "result": "25b35900473b3d1c",
+    "result": "aa2c561d7e36405b",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -2320,7 +2326,7 @@
    },
    {
     "label": "sweep previewDivineAbsolution",
-    "result": "1f394d2d966cb86b",
+    "result": "772e14b70773bab3",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -2445,7 +2451,7 @@
    },
    {
     "label": "sweep previewDivineWrathRecovery",
-    "result": "3546df59cad9a5ac",
+    "result": "6b22fa071730c552",
     "state": "1ea77ce08b1ca9cb"
    },
    {
@@ -2874,6 +2880,7 @@
    "decideCriticalDeath/2",
    "decideImmediateCriticalDeath/3",
    "decideStateDeath/3",
+   "decideExcessCritical/2",
    "setSuddenDeathEnabled/1",
    "previewSuddenDeath/1",
    "decideSuddenDeath/2",
@@ -3661,12 +3668,12 @@
    },
    {
     "label": "previewDivineAbsolution",
-    "result": "1c681bf6783271e4",
+    "result": "5b06e71f4b321294",
     "state": "27881163fdcb03ca"
    },
    {
     "label": "previewDivineWrathRecovery",
-    "result": "9ae789a69513f12c",
+    "result": "088d71467da94261",
     "state": "27881163fdcb03ca"
    },
    {
@@ -4151,6 +4158,11 @@
    },
    {
     "label": "sweep decideStateDeath",
+    "error": "TypeError: Participant introuvable",
+    "state": "1d0c5ecbb71ea912"
+   },
+   {
+    "label": "sweep decideExcessCritical",
     "error": "TypeError: Participant introuvable",
     "state": "1d0c5ecbb71ea912"
    },
@@ -5121,7 +5133,7 @@
    },
    {
     "label": "sweep getAllDivineContracts",
-    "result": "25b35900473b3d1c",
+    "result": "aa2c561d7e36405b",
     "state": "fa4752bb7e9cbc90"
    },
    {
@@ -5146,7 +5158,7 @@
    },
    {
     "label": "sweep previewDivineAbsolution",
-    "result": "afdddf768e8c801a",
+    "result": "94235bb408ab3e56",
     "state": "fa4752bb7e9cbc90"
    },
    {
@@ -5271,7 +5283,7 @@
    },
    {
     "label": "sweep previewDivineWrathRecovery",
-    "result": "929735b128654e86",
+    "result": "e359498df6f77b9a",
     "state": "fa4752bb7e9cbc90"
    },
    {

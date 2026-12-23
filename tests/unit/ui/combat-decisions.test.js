@@ -21,10 +21,11 @@ const only = (entries, kind) => {
 };
 const labels = entry => entry.options.map(option => option.label);
 
-test('les 26 décisions du relevé §A et l’effet à la mort (22/12/2026) ont chacun un type', () => {
-  assert.equal(DECISION_KINDS.length, 27);
-  assert.equal(new Set(DECISION_KINDS.map(row => row.kind)).size, 27);
+test('les 26 décisions du relevé §A, l’effet à la mort (22/12/2026) et le critique d’excédent (23/12/2026) ont chacun un type', () => {
+  assert.equal(DECISION_KINDS.length, 28);
+  assert.equal(new Set(DECISION_KINDS.map(row => row.kind)).size, 28);
   assert.ok(DECISION_KINDS.some(row => row.kind === 'effet-mort'));
+  assert.ok(DECISION_KINDS.some(row => row.kind === 'critique-du'));
   assert.ok(DECISION_KINDS.every(row => row.label));
 });
 

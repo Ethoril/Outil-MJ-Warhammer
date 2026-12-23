@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceFingerprint": "sha256:be5b48817620af89d9da08584d72dce70dae476e53468e4f62f41ec2a78f63d7",
+  "sourceFingerprint": "sha256:7b65685548607ce9d6d885af8f7f8eba7b2d55db2349c2727d6edea82190ed45",
   "counts": {
     "blessings": 60,
     "miracles": 15,
@@ -17469,7 +17469,7 @@
         {
           "id": "area",
           "mode": "assisted",
-          "text": "Zone centrée sur vous, de rayon égal à la Sociabilité en mètres (p. 225 : « Fellowship yards »).",
+          "text": "Zone centrée sur vous, de rayon égal à la Sociabilité en mètres.",
           "sourceRef": "v5-rhya-s-children"
         },
         {
