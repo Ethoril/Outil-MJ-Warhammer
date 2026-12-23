@@ -94,3 +94,9 @@ test('CA21 — police système partout : aucune @font-face, aucune police décor
   for (const token of ['--j-serif', '--j-sans']) assert.equal(playLight[token], 'var(--font-ui)', `workspace.css : ${token} suit la police système`);
   assert.ok(!/@font-face|\.woff2?\b/.test(campaign), 'campaign-workspace.css ne charge aucune police');
 });
+
+test('Puce de contexte déduite et active : son fond de jeton impose sa propre encre (sinon celle du bouton choisi, foncée en thème sombre)', () => {
+  const rule = /\.workspace-deduced-chip\.is-on\s*\{([^}]*)\}/.exec(workspace)?.[1] || '';
+  assert.match(rule, /background:\s*var\(--j-token-bg/);
+  assert.match(rule, /(?:^|[;\s])color:\s*var\(--j-ink\)/);
+});

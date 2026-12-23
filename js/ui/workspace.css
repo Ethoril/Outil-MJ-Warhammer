@@ -2395,7 +2395,7 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-action-tools { grid-column: 2; justify-content: flex-start; }
   .workspace-distance-row .workspace-chip[disabled] { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
   .workspace-distance-explain { grid-column: 2; margin: 0; font-size: 12px; line-height: 1.3; color: var(--j-soft); }
-  .workspace-deduced-chip.is-on { border-color: var(--j-red-border, var(--accent)); background: var(--j-token-bg, var(--panel-2)); font-weight: 600; }
+  .workspace-deduced-chip.is-on { border-color: var(--j-red-border, var(--accent)); background: var(--j-token-bg, var(--panel-2)); color: var(--j-ink); font-weight: 600; }
   .workspace-deduced-chip.is-off { text-decoration: line-through; opacity: 0.7; }
   .workspace-deduced-chip.is-fixed { cursor: default; }
   .workspace-circumstances-toggle { border-style: dashed; }
