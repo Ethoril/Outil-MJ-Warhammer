@@ -10,6 +10,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.11.0 — Auras sur la carte (publiée le 23/12/2026)
+
+Lot 3 de G-7 (cadrage : dépôt de la carte, `docs/CADRAGE-G7-G8-2026-12-04.md`). Code par le compte Team ; contrat, données des livres et contre-vérification par Claude. La carte est publiée avant l'outil.
+
+- **Bouton « Auras »** dans les quatre jeux, visible dès qu'une rencontre existe : porteur, aura du livre ou libre, rayon en mètres (1 m = 1 case), nature (zone, lumière, ténèbres partielles ou totales), suit le porteur ou reste sur place, durée en rounds.
+- **34 auras des livres** préremplies (`js/data/auras-livres.js`), livre et page affichés. Ce que le livre ne chiffre pas reste vide et se saisit ; rappel quand une Zone d'Effet de Warhammer est un diamètre (livre de base p. 239).
+- **Durée** (choix du MJ du 23/12/2026) : l'aura s'efface seule à la fin du dernier round, celui de la déclaration comptant pour le premier. « Your Zone » d'Imperium Maledictum (Core Rulebook p. 183) : rayon saisi par le MJ.
+- **Contrat de liaison** §10.2 : `mj.aura`, `mj.auraEnd`, `auras` dans `mj.snapshot` ; version 3 inchangée.
+- **Recommencer le combat** sans rencontre d'origine efface les auras.
+- Limite : pas encore éprouvé à la table ni sur la tablette.
+
 ## 4.10.0 — Commandement, Intimidation, montures, effets à la mort et gabarits (préparée le 22/12/2026)
 
 Règles des livres écrites dans le code mais jamais branchées : huit branchées, huit retirées (tri : `docs/TRI_REGLES_NON_BRANCHEES_2026-12-22.md`). Lots faits par le compte Team, corrections par Claude et Mistral, contre-vérifications du code puis des livres.
