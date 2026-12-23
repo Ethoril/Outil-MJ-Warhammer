@@ -10,9 +10,9 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## À paraître — Grenades, lames démoniaques et zones Null (Imperium)
+## 4.13.0 — Grenades, lames démoniaques et zones Null (Imperium, publiée le 23/12/2026)
 
-Suite des armes de l'Inquisition, par Claude. En local sur `claude/project-thread-b702oo` ; numéro de version à la publication.
+Suite des armes de l'Inquisition, par Claude.
 
 - **Attaque d'une zone** (Explosion, Core p. 124, 134) : un seul test de Tir, chacun dans la zone esquive avec sa Réaction, alliés compris ; contourner un couvert. Les grenades n'étaient pas utilisables : l'outil les refusait faute de munitions. Leur nombre n'est pas suivi.
 - **Grenades de l'Inquisition** (IPG p. 89-91) : gaz hallucinogène (3 rounds) et psychotroke (5 rounds) dans la zone, rad, Psyk-out ; mine cérébrale. Les hallucinations se cumulent, chacune avec sa durée (le livre ne parle pas de remplacement) ; leurs états partent avec elles, pas ceux d'une autre cause ; ce que le MJ doit jouer lui-même est rappelé au journal. Protection contre les gaz dans la fiche (Core p. 144, 153).
