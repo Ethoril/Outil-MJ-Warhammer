@@ -946,7 +946,7 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'sangsue-mentale', libelle: 'Lame démoniaque, Sangsue mentale (Infliger Sonné)', page: 80 }),
   Object.freeze({ id: 'familier-demon', libelle: 'Lame démoniaque, Familier (+4 au Seuil Warp du porteur psyker)', page: 80 }),
   Object.freeze({ id: 'presomptueuse', libelle: 'Défaut, Présomptueuse (Désavantage pour se défendre)', page: 134 }),
-  Object.freeze({ id: 'enivrante', libelle: 'Défaut, Enivrante (-1 DR contre les gaz)', page: 134 }),
+  Object.freeze({ id: 'enivrante', libelle: 'Défaut, Enivrante (-1 DR contre les gaz et les poisons)', page: 134 }),
   Object.freeze({ id: 'oppressante', libelle: 'Défaut, Oppressante (+1 encombrement, à appliquer à la main)', page: 134 }),
   Object.freeze({ id: 'punitive', libelle: 'Défaut, Punitive (1 blessure à chaque attaque ratée)', page: 134 }),
   Object.freeze({ id: 'insoutenable', libelle: 'Défaut, Insoutenable (perte d’Influence, à appliquer à la main)', page: 134 }),
@@ -959,6 +959,7 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'mine-cerebrale', libelle: 'Mine cérébrale (Sonné 1d5 rounds)', page: 89 }),
   Object.freeze({ id: 'gaz-hallucinogene', libelle: 'Gaz hallucinogène dans la zone, 3 rounds', page: 89 }),
   Object.freeze({ id: 'gaz-psychotroke', libelle: 'Gaz psychotroke dans la zone, 5 rounds', page: 90 }),
+  Object.freeze({ id: 'bombe-incendiaire', libelle: 'Bombe incendiaire (une cible, ou une zone en danger mineur)', page: 135 }),
   Object.freeze({ id: 'psyk-out', libelle: 'Psyk-out (Seuil Warp -2, Sonné)', page: 91 }),
   Object.freeze({ id: 'rad', libelle: 'Rad (5 dégâts et Exténué)', page: 91 }),
   Object.freeze({ id: 'munition-benite', libelle: 'Munitions bénites (+ bonus de FM)', page: 88 }),
@@ -977,11 +978,29 @@ const INFLIGER_LAME_DEMON = Object.freeze({
   'venin-impie': 'empoisonne', 'sangsue-mentale': 'sonne'
 });
 
-/** Gaz laissés dans une zone par une grenade (IPG p. 89-90) : durée en rounds et test de qui y commence son tour ou y entre à son tour. */
-export const GAZ_INQUISITION = Object.freeze({
+/**
+ * Ce qu'une grenade laisse dans une zone, et pour combien de rounds : un gaz, avec le test de qui y commence son tour ou y
+ * entre à son tour (IPG p. 89-90), ou des flammes, danger mineur de 5 dégâts (Core p. 135, 206).
+ */
+export const NUAGES_DE_ZONE = Object.freeze({
   'gaz-hallucinogene': Object.freeze({ nom: 'Gaz hallucinogène', rounds: 3, competence: 'Endurance (Poison)', difficulte: 'difficile', page: 89 }),
-  'gaz-psychotroke': Object.freeze({ nom: 'Gaz psychotroke', rounds: 5, competence: 'Endurance (Résistance)', difficulte: 'tres-ardu', page: 90 })
+  'gaz-psychotroke': Object.freeze({ nom: 'Gaz psychotroke', rounds: 5, competence: 'Endurance (Résistance)', difficulte: 'tres-ardu', page: 90 }),
+  'bombe-incendiaire': Object.freeze({ nom: 'Flammes', rounds: 3, danger: 5, page: 135 })
 });
+
+/** Explosif de spécialisation Ingénierie : il se pose et se déclenche (Core p. 134, IPG p. 89), il ne se tire ni ne se lance.
+ * Tout explosif a le trait Instable : la fusée de secours, qui se lance, ne l'a pas (Macharian p. 58-59). */
+export const sePose = arme => (arme?.chargeur ?? null) === null && /^Tech\b/.test(arme?.specialisation ?? '') && (arme.traits ?? []).some(x => x.id === 'unstable');
+
+/** Grenades sans le trait Explosion dont le texte vise pourtant la zone : Core p. 135, Mechanicus Joueur p. 84, Macharian p. 59. */
+const GRENADES_DE_ZONE = Object.freeze(['grenade-suffocante', 'grenade-haywire', 'grenade-gaz-effroi']);
+
+/** Arme qui vise une zone : trait Explosion (Core p. 124), ou grenade dont le texte vise la zone. */
+export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((arme.traits ?? []).some(x => x.id === 'blast') || GRENADES_DE_ZONE.includes(arme.id));
+
+/** Peut-elle viser une cible seule ? Une grenade à Explosion, non, sauf la bombe incendiaire (Core p. 135). */
+export const viseUneCible = arme => !sePose(arme) && (!viseUneZone(arme) || (arme.chargeur ?? null) !== null
+  || (arme.effets ?? []).some(e => e?.id === 'bombe-incendiaire'));
 
 /** Protection d'un participant contre les gaz (Core p. 144, 153) : réussite automatique (respirateur), ou bonus de DR. */
 export function protectionContreGaz(p) {

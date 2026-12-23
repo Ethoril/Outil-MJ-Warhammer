@@ -7,7 +7,7 @@ import { creerReserve, ajouterArme, ajouterProfil, normaliserArme, normaliserPro
 import { trouverArmeCatalogue, copierProfilPourReserve, completerProfil, BESTIAIRE_CATALOGUE, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { ARMES_DIGITALES, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from '../../../imperium/donnees/armes-inquisition.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
-import { EFFETS_ARMES_INQUISITION, protectionContreGaz } from '../../../imperium/regles.js';
+import { EFFETS_ARMES_INQUISITION, protectionContreGaz, viseUneCible, viseUneZone } from '../../../imperium/regles.js';
 import { seuilWarpDe } from '../../../imperium/psychique.js';
 import { sondeAction } from '../../../imperium/saisie-des.js';
 import { tirageLame, lireEffetsArme, lireWarpProfil, rendreAttaqueZone, rendreNuages } from '../../../imperium/ui-armes.js';
@@ -31,7 +31,7 @@ const frag = Object.values(ARMES_CORE).find(a => a.traits.some(t => t.id === 'bl
 
 const RESERVE = (() => {
   let r = creerReserve();
-  const armes = [...['grenade-hallucinogene', 'grenade-psychotroke', 'grenade-psyk-out-ipg', 'grenade-rad', 'baton-null', 'epee-energetique', 'hache', 'epee'].map(trouverArmeCatalogue),
+  const armes = [...['grenade-hallucinogene', 'grenade-psychotroke', 'grenade-psyk-out-ipg', 'grenade-rad', 'baton-null', 'epee-energetique', 'hache', 'epee', 'bombe-incendiaire', 'grenade-suffocante', 'grenade-a-toile', 'grenade-cant', 'charge-demolition', 'pistolet-a-toile'].map(trouverArmeCatalogue),
     frag, ...Object.values(ARMES_DIGITALES), ...LAMES.map(e => lame(e, e)), lame('lame-nue')];
   for (const a of armes) { assert.ok(a); r = ajouterArme(r, a); }
   const base = {
@@ -55,6 +55,8 @@ function rencontre(ids, { acteur = 'vex', patch = {}, zonesDe = {} } = {}) {
   };
 }
 const P = (s, id) => R.participant(s, id);
+/** Effets temporaires en cours : « clé:rounds ». */
+const effets = (s, id) => (P(s, id).effetsTemporaires ?? []).map(e => `${e.cle}:${e.rounds}`);
 const etats = (s, id) => P(s, id).etats.map(e => e.id).sort();
 const dit = (s, re) => s.journal.some(l => re.test(l.texte));
 /** Mêlée sans défense : l'Avantage qui en découle demande un choix d'inversion, le jet d'origine est gardé. */
@@ -185,7 +187,12 @@ test('Punitive : une attaque ratée coûte 1 blessure au porteur, sans dépasser
   const jouer = (jet, blessures) => P(frappe(rencontre(['vex', 'gros'], { patch: { vex: { blessures } } }), 'punitive', 'gros', des({ 'attaque-melee': jet })), 'vex').blessures;
   const max = P(rencontre(['vex', 'gros']), 'vex').blessuresMax;
   assert.equal(jouer(97, 2), 3);
-  assert.equal(jouer(97, max), max);
+  assert.equal(jouer(97, max), max); // blessure « non critique »
+  // au maximum atteint, test d'Endurance (Douleur) comme pour tout dégât (Core p. 214)
+  const limite = rencontre(['vex', 'gros'], { patch: { vex: { blessures: max - 1 } } });
+  const vus = [];
+  frappe(limite, 'punitive', 'gros', { d100: m => { vus.push(m.competence); return m.motif === 'attaque-melee' ? 97 : 1; }, lancer: () => 1 });
+  assert.ok(vus.includes('Endurance (Douleur)'), vus.join());
   assert.equal(jouer(45, 2), 2);
 });
 
@@ -199,8 +206,8 @@ test('Familier : +4 au Seuil Warp d’un psyker qui porte la lame', () => {
 
 test('Toxine soporifique : première touche seulement, un tirage par tour de la victime, puis fin', () => {
   let s = frappe(rencontre(['vex', 'gros']), 'toxine-soporifique', 'gros', des({ 'attaque-melee': 45, 'duree-hallucination': 2 }));
-  assert.deepEqual([P(s, 'gros').hallucination.rounds, P(s, 'gros').hallucination.chaqueRound], [2, true]);
-  assert.equal(P(frappe(s, 'toxine-soporifique', 'gros', des({ 'attaque-melee': 45 })), 'gros').hallucination.rounds, 2);
+  assert.deepEqual(effets(s, 'gros'), ['toxine:2']);
+  assert.deepEqual(effets(frappe(s, 'toxine-soporifique', 'gros', des({ 'attaque-melee': 45 })), 'gros'), ['toxine:2']);
   s = R.passerTour(s, des({ 'effet-hallucinogene': 65 }));
   assert.deepEqual(etats(s, 'gros'), ['aveugle']);
   s = R.passerTour(s, des({})); // tour de Vex : rien ne change
@@ -208,7 +215,7 @@ test('Toxine soporifique : première touche seulement, un tirage par tour de la 
   s = R.passerTour(s, des({ 'effet-hallucinogene': 75 }));
   assert.deepEqual([etats(s, 'gros'), P(s, 'gros').vitesse], [[], 'lente']);
   s = R.passerTour(R.passerTour(s, des({})), des({}));
-  assert.deepEqual([P(s, 'gros').hallucination, P(s, 'gros').vitesse], [null, 'normale']);
+  assert.deepEqual([effets(s, 'gros'), P(s, 'gros').vitesse], [[], 'normale']);
 });
 
 // --- Attaque d'une zone ----------------------------------------------------------------------------------------
@@ -280,7 +287,7 @@ test('gaz hallucinogène (IPG p. 89) : 3 rounds dans la zone, test au début du 
   assert.deepEqual(etats(s, 'gros'), []);
   assert.equal(s.zones[1].nuages[0].rounds, 2);
   s = R.passerTour(s, des({ 'gaz-hallucinogene': 30 })); // 40 - 10 : réussi de justesse
-  assert.equal(P(s, 'gros').hallucination ?? null, null);
+  assert.deepEqual(effets(s, 'gros'), []);
   s = R.passerTour(R.passerTour(s, des({})), des({ 'gaz-hallucinogene': 1 }));
   s = R.passerTour(s, des({}));
   assert.deepEqual(s.zones[1].nuages, []);
@@ -289,8 +296,8 @@ test('gaz hallucinogène (IPG p. 89) : 3 rounds dans la zone, test au début du 
 test('gaz psychotroke (IPG p. 90) : 5 rounds, Endurance Très ardue', () => {
   const s = lancer(rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' } }), 'grenade-psychotroke', 'zone-2', des({ 'attaque-zone': 30 }));
   assert.equal(s.zones[1].nuages[0].rounds, 5);
-  assert.ok(!P(R.passerTour(s, des({ 'gaz-psychotroke': 10 })), 'gros').hallucination); // 40 - 30 = 10
-  assert.ok(P(R.passerTour(s, des({ 'gaz-psychotroke': 11, 'duree-hallucination': 4, 'effet-hallucinogene': 95 })), 'gros').hallucination);
+  assert.deepEqual(effets(R.passerTour(s, des({ 'gaz-psychotroke': 10 })), 'gros'), []); // 40 - 30 = 10
+  assert.equal(effets(R.passerTour(s, des({ 'gaz-psychotroke': 11, 'duree-hallucination': 4, 'effet-hallucinogene': 95 })), 'gros').length, 1);
 });
 
 test('gaz : entrer à son tour demande le test, être déplacé hors de son tour non', () => {
@@ -301,8 +308,8 @@ test('gaz : entrer à son tour demande le test, être déplacé hors de son tour
   const r = R.resoudreEntreeZone(entre, des({ 'gaz-hallucinogene': 90, 'duree-hallucination': 3, 'effet-hallucinogene': 15 }));
   assert.deepEqual([r.enAttente, etats(r, 'vex')], [null, ['effraye']]);
   assert.equal(R.deplacerZone(s, 'gros', 'zone-2').enAttente ?? null, null);
-  const fini = R.terminerHallucination(r, { id: 'vex' });
-  assert.deepEqual([P(fini, 'vex').hallucination, etats(fini, 'vex')], [null, []]);
+  const fini = R.terminerEffetTemporaire(r, { id: 'vex', cle: P(r, 'vex').effetsTemporaires[0].cle });
+  assert.deepEqual([effets(fini, 'vex'), etats(fini, 'vex')], [[], []]);
   assert.deepEqual(R.dissiperNuage(s, { zoneId: 'zone-2', nuage: 'gaz-hallucinogene' }).zones[1].nuages, []);
 });
 
@@ -311,7 +318,7 @@ test('gaz : bouchons +2 DR, augmétique +2 DR, respirateur protégé, défaut En
   assert.equal(protectionContreGaz({ protectionGaz: 'bouchons', augmetiques: ['systeme-respiratoire-augmetique'] }).bonusDR, 4);
   const epargne = (patch, jet) => {
     const s = { ...rencontre(['vex', 'gros'], { patch: { gros: patch } }), zones: ZONES.map((z, i) => (i ? z : { ...z, nuages: [{ id: 'gaz-hallucinogene', rounds: 3 }] })) };
-    return !P(R.passerTour(s, des({ ...(jet ? { 'gaz-hallucinogene': jet } : {}), 'duree-hallucination': 1, 'effet-hallucinogene': 95 })), 'gros').hallucination;
+    return !effets(R.passerTour(s, des({ ...(jet ? { 'gaz-hallucinogene': jet } : {}), 'duree-hallucination': 1, 'effet-hallucinogene': 95 })), 'gros').length;
   };
   assert.equal(epargne({}, 45), false); // seuil 30, DR -1
   assert.equal(epargne({ protectionGaz: 'bouchons' }, 45), true);
@@ -326,7 +333,7 @@ test('mine cérébrale (IPG p. 89) : Réflexes Difficile, sinon Sonné 1d5 round
   let r = R.mineCerebrale(s, { cibleId: 'gros' }, des({ 'mine-cerebrale': 31, 'duree-mine': 1 }));
   assert.deepEqual(etats(r, 'gros'), ['sonne']);
   r = R.passerTour(R.passerTour(r, des({})), des({}));
-  assert.deepEqual([etats(r, 'gros'), P(r, 'gros').mineCerebrale], [[], null]);
+  assert.deepEqual([etats(r, 'gros'), effets(r, 'gros')], [[], []]);
 });
 
 test('écran : l’attaque de zone n’apparaît qu’avec une arme à Explosion, et ses dés sont demandés un à un', () => {
@@ -338,4 +345,127 @@ test('écran : l’attaque de zone n’apparaît qu’avec une arme à Explosion
   assert.match(un.champs[0].libelle, /Attaque de zone/);
   const deux = sondeAction(s, requete, { parCle: new Map([[un.champs[0].cle, 30]]) });
   assert.ok(deux.champs.some(c => /Esquive de l’explosion/.test(c.libelle)));
+});
+
+// --- Constats de la contre-vérification ------------------------------------------------------------------------
+
+const gazSur = (s, ...ids) => ({ ...s, zones: ZONES.map((z, i) => (i ? z : { ...z, nuages: ids.map(id => ({ id, rounds: 3 })) })) });
+
+test('effets temporaires : deux hallucinations se cumulent, l’état commun part avec la dernière', () => {
+  const s = gazSur(rencontre(['vex', 'gros']), 'gaz-hallucinogene', 'gaz-psychotroke');
+  const r = R.passerTour(s, des({ 'gaz-hallucinogene': 90, 'gaz-psychotroke': 90, 'duree-hallucination': [1, 4], 'effet-hallucinogene': [15, 65] }));
+  assert.equal(effets(r, 'gros').length, 2);
+  assert.deepEqual(etats(r, 'gros'), ['aveugle', 'effraye']);
+  const fin = R.passerTour({ ...r, zones: ZONES }, des({}));
+  assert.deepEqual([effets(fin, 'gros').length, etats(fin, 'gros')], [1, ['aveugle']]);
+  // même effet tiré deux fois : une seule ligne, la durée la plus longue
+  const meme = R.passerTour(s, des({ 'gaz-hallucinogene': 90, 'gaz-psychotroke': 90, 'duree-hallucination': [5, 2], 'effet-hallucinogene': [15, 15] }));
+  assert.deepEqual([effets(meme, 'gros').map(e => e.split(':')[1]), etats(meme, 'gros')], [['5'], ['effraye']]);
+});
+
+test('effets temporaires : l’état d’une autre cause survit, un Inconscient reste à terre, la réserve ne garde rien', () => {
+  const mine = R.mineCerebrale(rencontre(['vex', 'gros']), { cibleId: 'gros' }, des({ 'mine-cerebrale': 31, 'duree-mine': 1 }));
+  const fin = s => R.terminerEffetTemporaire(s, { id: 'gros', cle: 'mine' });
+  assert.deepEqual([etats(fin(mine), 'gros'), P(fin(mine), 'gros').etatsTemporaires], [[], []]);
+  // deux effets temporaires pour le même état : il ne part qu'avec le second
+  const double = { ...mine, participants: mine.participants.map(p => (p.id === 'gros' ? { ...p, effetsTemporaires: [...p.effetsTemporaires, { ...p.effetsTemporaires[0], cle: 'autre' }] } : p)) };
+  assert.deepEqual(etats(fin(double), 'gros'), ['sonne']);
+  assert.deepEqual(etats(R.terminerEffetTemporaire(fin(double), { id: 'gros', cle: 'autre' }), 'gros'), []);
+  assert.deepEqual(P(fin(R.appliquerEtat(mine, { id: 'gros', etat: 'sonne' })), 'gros').etats, [{ id: 'sonne', niveau: 'majeur' }]);
+  const retire = R.appliquerEtat(R.retirerEtat(mine, { id: 'gros', etat: 'sonne' }), { id: 'gros', etat: 'sonne' });
+  assert.deepEqual(etats(fin(retire), 'gros'), ['sonne']);
+  const hallu = R.passerTour(gazSur(rencontre(['gros', 'vex'], { acteur: 'gros' }), 'gaz-hallucinogene'), des({ 'gaz-hallucinogene': 90, 'duree-hallucination': 3, 'effet-hallucinogene': 5 }));
+  assert.deepEqual(etats(hallu, 'vex'), ['a-terre', 'neutralise']);
+  const cle = P(hallu, 'vex').effetsTemporaires[0].cle;
+  const ko = { ...hallu, participants: hallu.participants.map(p => (p.id === 'vex' ? { ...p, etat: 'inconscient' } : p)) };
+  assert.deepEqual(etats(R.terminerEffetTemporaire(ko, { id: 'vex', cle }), 'vex'), ['a-terre', 'neutralise']);
+  assert.deepEqual(R.reporterSurReserve(RESERVE, hallu).profils.find(p => p.id === 'vex').suivi.etats, []);
+  assert.deepEqual(etats(hallu, 'vex'), ['a-terre', 'neutralise'], 'la rencontre reste telle quelle');
+});
+
+test('armes sans dégâts (Core p. 123-124) : toucher suffit pour infliger l’état, sans blessure', () => {
+  const s = rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' }, patch: { vex: { munitionsParArme: { 'pistolet-a-toile': 3 } } } });
+  const tir = (armeId, jet) => P(R.attaquerDistance(s, { id: 'vex', cibleId: 'gros', armeId, modeDefense: 'aucune' }, { d100: () => jet, lancer: () => 1 }), 'gros');
+  for (const [armeId, etat] of [['pistolet-a-toile', 'entrave'], ['bombe-incendiaire', 'enflamme'], ['grenade-cant', 'assourdi']]) {
+    assert.deepEqual([tir(armeId, 12).blessures, tir(armeId, 12).etats.map(e => e.id)], [0, [etat]], armeId);
+    assert.deepEqual(tir(armeId, 94).etats, [], armeId);
+  }
+  // esquivée : un double reste un critique (p. 213), mais l'arme n'a pas touché
+  const esquive = P(R.attaquerDistance(s, { id: 'vex', cibleId: 'gros', armeId: 'pistolet-a-toile', modeDefense: 'esquive' }, { d100: m => (m.motif === 'attaque-tir' ? 44 : 1), lancer: () => 1 }), 'gros');
+  assert.ok(esquive.critiques.length > 0);
+  assert.ok(!esquive.etats.some(e => e.id === 'entrave'));
+  const r = lancer(s, 'grenade-a-toile', 'zone-2', des({ 'attaque-zone': 12 }));
+  assert.deepEqual([P(r, 'gros').blessures, etats(r, 'gros'), dit(r, /à appliquer par le MJ/)], [0, [], true]);
+  assert.ok(dit(R.attaquerDistance(s, { id: 'vex', cibleId: 'gros', armeId: 'grenade-suffocante' }, des({})), /vise une zone/));
+});
+
+test('explosif d’Ingénierie (Core p. 134) : ni tiré, ni lancé, ni proposé', () => {
+  const s = rencontre(['vex', 'gros']);
+  assert.ok(dit(R.attaquerDistance(s, { id: 'vex', cibleId: 'gros', armeId: 'charge-demolition' }, des({})), /se pose et se déclenche/));
+  assert.ok(dit(lancer(s, 'charge-demolition', 'zone-1', des({})), /se pose et se déclenche/));
+  assert.equal(viseUneCible(trouverArmeCatalogue('charge-demolition')), false);
+  assert.equal(viseUneCible(trouverArmeCatalogue('fusee-de-secours')), true); // Macharian p. 59 : elle se lance
+  assert.deepEqual([viseUneZone(trouverArmeCatalogue('mines')), viseUneCible(trouverArmeCatalogue('multi-melta-mrg'))], [false, true]);
+});
+
+test('bombe incendiaire sur une zone (Core p. 135, 206) : danger mineur 3 rounds, 5 dégâts au début du tour et en entrant', () => {
+  const s = lancer(rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' } }), 'bombe-incendiaire', 'zone-2', des({ 'attaque-zone': 30 }));
+  assert.deepEqual([s.zones[1].nuages, P(s, 'gros').blessures], [[{ id: 'bombe-incendiaire', rounds: 3 }], 0]);
+  assert.equal(P(R.passerTour(s, des({})), 'gros').blessures, 5);
+  assert.equal(P(R.deplacerZone(s, 'vex', 'zone-2'), 'vex').blessures, 5);
+});
+
+test('zone : bouclier qui pare la zone du lanceur (p. 142), couvert trop lourd pour le lancer (p. 134)', () => {
+  const blessures = (patch, extra) => P(lancer(rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' }, patch: { gros: { reactionUtilisee: true, ...patch } } }), frag.id, 'zone-2', des({ 'attaque-zone': 12 }), extra), 'gros').blessures;
+  const nu = blessures({});
+  assert.ok(blessures({ bouclier: { rating: 2 }, bouclierZoneBloquee: 'zone-1' }) < nu);
+  assert.equal(blessures({ bouclier: { rating: 2 }, bouclierZoneBloquee: 'zone-3' }), nu);
+  const leger = blessures({}, { contournerCouvert: 'leger' });
+  assert.equal(blessures({ couvertActif: 'leger' }, { contournerCouvert: 'leger' }), leger);
+  assert.equal(blessures({ couvertActif: 'lourd' }, { contournerCouvert: 'leger' }), Math.max(0, leger - 6));
+});
+
+test('zone : une esquive ratée n’augmente pas les dégâts (Core p. 212) ; le lanceur n’est pas annoncé comme cible', () => {
+  const s = rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' } });
+  assert.equal(P(lancer(s, frag.id, 'zone-2', des({ 'attaque-zone': 30, 'esquive-zone': 95 })), 'gros').blessures, brut + 3);
+  const seul = lancer(s, frag.id, 'zone-1', des({ 'attaque-zone': 30, 'esquive-zone': 95 }));
+  assert.ok(P(seul, 'vex').blessures > 0);
+  assert.notEqual(seul.derniereAttaque?.cibleId, 'vex');
+});
+
+test('Psyk-out relancée avant la fin : la durée repart, le Seuil Warp ne baisse qu’une fois', () => {
+  const s = rencontre(['vex', 'psy'], { zonesDe: { psy: 'zone-2' } });
+  const d = { d100: m => (m.motif === 'attaque-zone' ? 30 : 1), lancer: () => 1 };
+  const deux = lancer({ ...lancer(s, 'grenade-psyk-out-ipg', 'zone-2', d), indexTour: 0 }, 'grenade-psyk-out-ipg', 'zone-2', d);
+  assert.equal(seuilWarpDe(P(s, 'psy')) - seuilWarpDe(P(deux, 'psy')), 2);
+});
+
+test('arme digitale (IPG p. 85) : un tir simple vide le chargeur, le second est refusé', () => {
+  const s = rencontre(['vex', 'gros'], { patch: { vex: { munitionsParArme: { 'arme-digitale-laser': 1 } } } });
+  const tirer = x => R.attaquerDistance(x, { id: 'vex', cibleId: 'gros', armeId: 'arme-digitale-laser', modeDefense: 'aucune' }, { d100: () => 12, lancer: () => 1 });
+  const r = tirer(s);
+  assert.equal(P(r, 'vex').munitionsParArme['arme-digitale-laser'], 0);
+  assert.ok(dit(tirer(r), /Munitions insuffisantes/));
+});
+
+test('Enivrante (IPG p. 134) : -1 DR aussi pour résister à Empoisonné (option p. 314)', () => {
+  const s = armes => ({ ...rencontre(['vex', 'gros'], { patch: { gros: { armes } } }), options: { resistanceEtats: true } });
+  const jet = x => etats(R.appliquerEtat(x, { id: 'gros', etat: 'empoisonne' }, des({ 'resistance-etat': 40 })), 'gros');
+  assert.deepEqual([jet(s([])), jet(s(['enivrante']))], [[], ['empoisonne']]);
+});
+
+test('véhicule : ses occupants subissent la zone où il entre ; avant le round 1, placer ne coûte rien', () => {
+  const s = rencontre(['sanguinaire', 'brann'], { acteur: 'sanguinaire', zonesDe: { brann: 'zone-2' }, patch: { sanguinaire: { armure: 0, vehiculeId: 'v1' } } });
+  const avec = { ...s, vehicules: [{ id: 'v1', nom: 'Char', zoneId: 'zone-1' }] };
+  assert.equal(P(R.deplacerVehicule(avec, { vehiculeId: 'v1', zoneId: 'zone-2' }), 'sanguinaire').blessures, 5);
+  assert.equal(P(R.deplacerZone({ ...s, ordre: [], round: 0 }, 'sanguinaire', 'zone-2'), 'sanguinaire').blessures, 0);
+});
+
+test('écran : plus de cinquante dés pour une grande zone', () => {
+  const s = rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' } });
+  const foule = Array.from({ length: 60 }, (_, i) => ({ ...P(s, 'gros'), id: `gros-${i}`, nom: `Gros ${i}` }));
+  const x = { ...s, participants: [...s.participants, ...foule] };
+  const requete = { action: 'attaquerZone', params: { id: 'vex', armeId: frag.id, zoneId: 'zone-2' } };
+  const cle = sondeAction(x, requete, {}).champs[0].cle;
+  assert.ok(sondeAction(x, requete, { parCle: new Map([[cle, 12]]) }).champs.length > 60);
 });

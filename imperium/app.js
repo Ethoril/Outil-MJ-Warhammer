@@ -21,7 +21,7 @@ import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
   ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil
 } from './profils.js';
-import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS } from './regles.js';
+import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS, viseUneCible } from './regles.js';
 import * as R from './rencontre.js';
 import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
 import { creerLiaisonCarte, verifierRemonte } from './projection-carte.js';
@@ -32,7 +32,7 @@ import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, trouverArmeCatalogue, completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP, tirageLame,
-  horsTirSurCible, rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires } from './ui-armes.js';
+  rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires } from './ui-armes.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -1178,7 +1178,7 @@ function lancerInterface() {
   }
   function optionsArmes(r, acteur, type) {
     if (!acteur) return '';
-    const liste = acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type && !horsTirSurCible(a));
+    const liste = acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type && (type !== 'tir' || viseUneCible(a)));
     // p. 128 : sans arme de mêlée, l'attaque à mains nues (0 + BF, Inefficace) est proposée.
     if (type === 'melee' && !liste.length) return '<option value="mains-nues">Mains nues (p. 128)</option>';
     return liste.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('');
@@ -1694,7 +1694,7 @@ function lancerInterface() {
       case 'mine-declencher': return jouerSaisi('mine-cerebrale', (s, d) => R.mineCerebrale(s, { cibleId: $('#mine-cible').value }, d), champsDeZone($('#des-mine')));
       case 'entree-zone': return jouerSaisi('entree-zone', (s, d) => R.resoudreEntreeZone(s, d), champsDeZone($('#des-entree-zone')));
       case 'dissiper-nuage': return jouer('dissiper-nuage', s => R.dissiperNuage(s, { zoneId: id, nuage: b.dataset.nuage }));
-      case 'terminer-hallucination': return jouer('hallucination', s => R.terminerHallucination(s, { id }));
+      case 'terminer-effet': return jouer('effet-temporaire', s => R.terminerEffetTemporaire(s, { id, cle: b.dataset.cle }));
       case 'soigner': return jouerSaisi('soins', (s, d) => R.premiersSoins(s, paramsSoins(), d), champsDeZone($('#des-soins')));
       case 'libre-lancer': return jouerSaisi('test-libre', (s, d) => R.testLibre(s, paramsLibre(), d), champsDeZone($('#des-libre')));
       case 'oppose-lancer': return jouerSaisi('test-oppose', (s, d) => R.testOppose(s, paramsOppose(), d), champsDeZone($('#des-oppose')));

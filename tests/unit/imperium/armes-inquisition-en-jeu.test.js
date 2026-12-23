@@ -135,10 +135,10 @@ test('catalogue (IPG p. 77-93) : chaque effet porté est connu du moteur, avec s
   }
   // aucune arme reconnue à son nom : sans `effets`, le moteur ne voit rien
   // les armes de force du livre de base et de son bestiaire portent le même effet (Core p. 128)
-  const horsInquisition = Object.values(ARMES_CATALOGUE).filter(a => a.effets && !ARMES_INQUISITION[a.id] && !ARMES_DIGITALES[a.id]);
+  const horsInquisition = Object.values(ARMES_CATALOGUE).filter(a => a.effets && !ARMES_INQUISITION[a.id] && !ARMES_DIGITALES[a.id] && a.id !== 'bombe-incendiaire'); // bombe incendiaire : Core p. 135
   assert.deepEqual(horsInquisition.map(a => a.id).sort(), ['baton-de-force', 'baton-de-force-primaris', 'baton-de-force-sanctionne', 'baton-du-chaos', 'epee-de-force']);
   for (const a of horsInquisition) assert.deepEqual(a.effets, [{ id: 'arme-de-force', page: 128 }], a.id);
-  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 25 + 3 + 5);
+  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 25 + 3 + 5 + 1);
 });
 
 test('familles (rubriques des tableaux d’armes) : toute arme à distance des quatre armureries en a une', () => {

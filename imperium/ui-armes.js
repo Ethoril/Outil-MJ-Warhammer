@@ -10,7 +10,7 @@
  * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
-import { EFFETS_ARMES_INQUISITION, GAZ_INQUISITION, PROTECTIONS_INQUISITION_EFFETS, verifierMunition } from './regles.js';
+import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone } from './regles.js';
 import { MUNITIONS_INQUISITION, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from './donnees/armes-inquisition.js';
 import { PROTECTIONS_CATALOGUE } from './donnees/catalogue.js';
 
@@ -73,13 +73,9 @@ export function lireOptionsArme(valeurDe) {
   return params;
 }
 
-/** Une grenade (Explosion, sans chargeur) ne vise qu'une zone (Core p. 124), une mine cérébrale attend sa victime (IPG p. 89) : ni l'une ni l'autre ne se propose au tir sur une cible. */
-const aExplosion = arme => arme?.type === 'tir' && (arme.traits ?? []).some(x => x.id === 'blast');
-export const horsTirSurCible = arme => aEffet(arme, 'mine-cerebrale') || (aExplosion(arme) && (arme.chargeur ?? null) === null);
-
 /** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion. */
 export function rendreAttaqueZone(r, acteur, superiorite) {
-  const armes = acteur.armes.map(id => r.armes[id]).filter(aExplosion);
+  const armes = acteur.armes.map(id => r.armes[id]).filter(viseUneZone);
   if (!armes.length) return '';
   return '<fieldset class="action-zone"><legend>Attaque d’une zone (Explosion, Core p. 124)</legend>' +
     '<label>Arme <select id="zone-arme">' + armes.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
@@ -113,15 +109,13 @@ export function rendreEntreeZone(r, e) {
 /** Gaz présents dans une zone, avec leur durée et de quoi les dissiper. */
 export function rendreNuages(zone) {
   return (zone.nuages ?? []).map(n => '<button type="button" class="badge etat" data-action="dissiper-nuage" data-id="' + esc(zone.id) + '" data-nuage="' + esc(n.id) +
-    '" title="Dissiper ce gaz (IPG p. ' + GAZ_INQUISITION[n.id].page + ')">' + esc(GAZ_INQUISITION[n.id].nom) + ', ' + n.rounds + ' round(s) ✕</button>').join('');
+    '" title="Mettre fin à cet effet (p. ' + NUAGES_DE_ZONE[n.id].page + ')">' + esc(NUAGES_DE_ZONE[n.id].nom) + ', ' + n.rounds + ' round(s) ✕</button>').join('');
 }
 
-/** Hallucination et mine cérébrale d'un participant. */
+/** Hallucinations, toxine et mine cérébrale d'un participant, avec de quoi y mettre fin. */
 export function rendreEffetsTemporaires(p) {
-  const h = p.hallucination;
-  return (h ? '<button type="button" class="badge etat" data-action="terminer-hallucination" data-id="' + esc(p.id) + '" title="' + esc(h.effet) + ' Cliquer pour y mettre fin.">' +
-    esc(h.nom) + ', ' + h.rounds + ' round(s) (IPG p. ' + (h.chaqueRound ? '80, ' : '') + '90) ✕</button>' : '') +
-    (p.mineCerebrale ? '<span class="badge etat">Mine cérébrale, ' + p.mineCerebrale.rounds + ' round(s) (IPG p. 89)</span>' : '');
+  return (p.effetsTemporaires ?? []).map(e => '<button type="button" class="badge etat" data-action="terminer-effet" data-id="' + esc(p.id) + '" data-cle="' + esc(e.cle) +
+    '" title="' + esc(e.effet) + ' Cliquer pour y mettre fin.">' + esc(e.nom) + ', ' + e.rounds + ' round(s) (IPG p. ' + e.page + ') ✕</button>').join('');
 }
 
 // ---------------------------------------------------------------------------

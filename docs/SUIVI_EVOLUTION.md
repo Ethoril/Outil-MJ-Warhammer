@@ -15,12 +15,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 Suite des armes de l'Inquisition, par Claude. En local sur `claude/project-thread-b702oo` ; numéro de version à la publication.
 
 - **Attaque d'une zone** (Explosion, Core p. 124, 134) : un seul test de Tir, chacun dans la zone esquive avec sa Réaction, alliés compris ; contourner un couvert. Les grenades n'étaient pas utilisables : l'outil les refusait faute de munitions. Leur nombre n'est pas suivi.
-- **Grenades de l'Inquisition** (IPG p. 89-91) : gaz hallucinogène (3 rounds) et psychotroke (5 rounds) dans la zone, rad, Psyk-out ; mine cérébrale. Les états d'une hallucination partent avec elle ; ce que le MJ doit jouer lui-même est rappelé au journal. Protection contre les gaz dans la fiche (Core p. 144, 153).
+- **Grenades de l'Inquisition** (IPG p. 89-91) : gaz hallucinogène (3 rounds) et psychotroke (5 rounds) dans la zone, rad, Psyk-out ; mine cérébrale. Les hallucinations se cumulent, chacune avec sa durée (le livre ne parle pas de remplacement) ; leurs états partent avec elles, pas ceux d'une autre cause ; ce que le MJ doit jouer lui-même est rappelé au journal. Protection contre les gaz dans la fiche (Core p. 144, 153).
 - **Lame démoniaque** (IPG p. 80, 134) : pouvoir, bizarrerie et défaut tirés ou cochés dans la fiche de l'arme ; effets appliqués en combat. Oppressante et Insoutenable sont seulement notées.
 - **Arme Null** (IPG p. 78) : Désavantage compté d'office ; la zone est un danger mineur pour les démons (5 dégâts, réduits par l'armure). Entrer dans une zone qui demande un dé ouvre une décision à résoudre.
 - **Forme éphémère** (Core p. 353-354, IGG p. 139) : les horreurs ignorent Pénétrant et Déchirant.
 - **Armes digitales** (IPG p. 85) : trois modèles selon le pistolet imité ; un tir, pas de recharge.
-- **Pas fait** : Corruption liée au Destin d'une arme souillée (bouton à la main dans « Corruption ») ; effets propres des grenades du livre de base (fumée, étouffante…), à appliquer par le MJ.
+- **Armes sans dégâts** (« — », Core p. 123-124) : elles ne blessent plus ; toucher suffit pour infliger leur état (pistolet à toile, toilleur…).
+- **Bombe incendiaire** (Core p. 135) : une cible, qui s'enflamme, ou une zone en danger mineur 3 rounds.
+- **Explosifs d'Ingénierie** (Core p. 134) : ils se posent ; l'outil ne les tire plus. Leurs dégâts restent à la main.
+- **Test de Douleur** (Core p. 214) : demandé aussi quand le feu, le poison ou le saignement mènent au maximum de Blessures. Il ne l'était que pour une attaque.
+- **Limites** : un Psyk-out ne touche que les présents au moment du lancer ; le +1 d'armure pare-éclats contre les explosions n'est pas compté ; une rencontre en cours garde ses anciennes armes.
+- **Pas fait** : Corruption liée au Destin d'une arme souillée (bouton à la main dans « Corruption ») ; effets propres des autres grenades (fumée, suffocante, photonique, toile, panique, haywire…), à appliquer par le MJ : le journal le rappelle.
 
 ## 4.12.0 — Socle commun et armes de l'Inquisition (publiée le 23/12/2026)
 

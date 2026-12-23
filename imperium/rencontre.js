@@ -22,7 +22,7 @@ import {
   resoudreBouclier, resoudreChampForce,
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
-  NOMS_PROTECTIONS_INQUISITION, GAZ_INQUISITION, protectionContreGaz
+  NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
@@ -352,7 +352,7 @@ function appliquerEtatInterne(s, id, etatId, niveau = 'mineur', des = null) {
       const cible = participant(s, id);
       const seuil = seuilDe(cible, resDef.competence, resDef.caracFallback);
       const jet = d100(des, { id, competence: resDef.competence, motif: 'resistance-etat', etat: etatId });
-      const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test' }); // p. 314 : Test Intermédiaire (+0)
+      const ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', bonusDR: etatId === 'empoisonne' ? malusEnivrante(s, cible) : 0, kind: 'test' }); // p. 314 : Test Intermédiaire (+0)
       const r0 = noter(s, `${cible.nom} — ${resDef.competence} ${jet} : ${ap.reussi ? 'succès' : 'échec'} (résistance à la condition « ${ETAT_DEFS[etatId]?.libelle ?? etatId} », option p. 314).`, 'test');
       if (ap.reussi) return r0; // p. 314 : la condition est évitée
       return appliquerEtatInterne(r0, id, etatId, niveau, null);
@@ -372,8 +372,11 @@ function appliquerEtatInterne(s, id, etatId, niveau = 'mineur', des = null) {
   } else {
     etats = p.etats.some(e => e.id === etatId) ? p.etats : [...p.etats, { id: etatId }];
   }
-  return maj(s, id, { etats });
+  return maj(s, id, { etats, ...sansEtatTemporaire(p, etatId) });
 }
+
+/** Une nouvelle cause, ou un retrait, détache l'état de l'effet temporaire qui l'avait posé (IPG p. 89-90). */
+const sansEtatTemporaire = (p, etatId) => (p.etatsTemporaires?.includes(etatId) ? { etatsTemporaires: p.etatsTemporaires.filter(e => e !== etatId) } : {});
 
 /** Applique une Condition à un participant (p. 356-357). */
 export function appliquerEtat(state, { id, etat, niveau = 'mineur' }, des = null) {
@@ -389,7 +392,7 @@ export function appliquerEtat(state, { id, etat, niveau = 'mineur' }, des = null
 
 function retirerEtatInterne(s, id, etatId) {
   const p = participant(s, id);
-  return maj(s, id, { etats: p.etats.filter(e => e.id !== etatId) });
+  return maj(s, id, { etats: p.etats.filter(e => e.id !== etatId), ...sansEtatTemporaire(p, etatId) });
 }
 
 /** Retire une Condition d'un participant. */
@@ -460,7 +463,7 @@ function enregistrerCritique(s, id, localisation, severite, des = null) {
  * champ actif, resoudreChampForce réduit les dégâts AVANT l'armure (Surcharge -> champ hors service,
  * flash aveuglant de la Zone pour un champ de conversion, p. 142, 356).
  */
-function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, armureEffective = null, coupCritique, retenirCoups = false, localisation = null, viaDouble = false, arme = null, des, champMoitie = false, doublerApresReductions = false }) {
+function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, armureEffective = null, coupCritique, retenirCoups = false, localisation = null, viaDouble = false, arme = null, des, champMoitie = false, doublerApresReductions = false, sansDegats = false }) {
   const c = participant(s, cibleId);
   if (!enJeu(c)) return { state: s, res: null };
   let r = s;
@@ -526,7 +529,8 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
     r = noter(r, `${cM.nom} (${cM.role}) est vaincu sur le coup, mort subite du rôle (p. 216, 317).`, 'alerte');
   }
   // p. 125 : Rend(X) réduit l'armure de la localisation touchée quand l'attaque a infligé des blessures
-  if (arme && res.degats > 0) {
+  // p. 123-124 : une arme sans dégâts (« — ») n'a qu'à toucher pour infliger son état
+  if (arme && (res.degats > 0 || sansDegats)) {
     // chaque trait Rend porté (ex. Déchirant gagné contre une créature à Seuil Warp, IPG p. 79, 88)
     for (const rend of (arme.traits ?? []).filter(t => t.id === 'rend')) {
       if (localisation) r = reduireArmure(r, cibleId, localisation, Number(rend.valeur) || 0);
@@ -596,6 +600,8 @@ function appliquerDegatsIgnorantArmure(s, id, degats, des, { arreterApresCritiqu
     r = maj(r, id, { etat: 'mourant' });
     r = noter(r, `${q.nom} est Mourant (critiques non traitées > ${q.critiquesMax}, p. 215).`, 'alerte');
   }
+  // p. 214 : au maximum de Blessures, test d'Endurance (Douleur), répété à chaque nouvelle Blessure, quelle qu'en soit la cause
+  if (avant + degats >= p.blessuresMax && enJeu(participant(r, id))) r = testEnduranceDouleur(r, id, des);
   // p. 203 : une monture qui vient d'être mise À terre fait tester la chute de son cavalier
   return chuteCavalierSiMontureATerre(r, id, des);
 }
@@ -902,7 +908,9 @@ export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 
 /** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech, possession, marquesChaos. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
-  for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
+  for (const fin of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
+    // Les états d'une hallucination ou d'une mine partent avec la rencontre (IPG p. 89-90)
+    const p = participant((fin.effetsTemporaires ?? []).reduce((s, e) => finEffetTemporaire(s, fin.id, e.cle), rencontre), fin.id);
     r = modifierProfil(r, p.profilId, {
       suivi: {
         blessures: p.blessures,
@@ -1387,6 +1395,8 @@ function porteeArmeEffective(p, arme) {
 function coutMode(arme, mode) {
   const aBurst = aTrait(arme, 'burst') || aTrait(arme, 'rapid-fire'); // p. 124-125
   const base = aBurst ? 0 : 1; // p. 123
+  // IPG p. 85 : chargeur 1, sans recharge -> chaque tir le vide, en rafale ou non (choix : le trait Rafale ne le rend pas gratuit)
+  if (effetDeArme(arme, 'digitale') && (mode === 'normal' || (mode === 'rafale' && aBurst))) return { cout: 1, bonusDR: mode === 'rafale' ? 1 : 0, bonusDegats: 0, avantages: [], spread: false };
   switch (mode) {
     case 'normal':
       return { cout: base, bonusDR: 0, bonusDegats: 0, avantages: [], spread: false };
@@ -1565,11 +1575,8 @@ function effetsSurFrappe(s, { p, arme, victimeId, etatsAvant = null, mods, degat
   }
   if (mods.toxine && enJeu(victime()) && !(victime().toxinesSubies ?? []).includes(arme.id)) {
     const rounds = lancerDes(des, '1d10', { id: victimeId, motif: 'duree-hallucination' });
-    r = finHallucination(r, victimeId);
-    r = maj(r, victimeId, {
-      toxinesSubies: [...(victime().toxinesSubies ?? []), arme.id],
-      hallucination: { nom: 'Toxine soporifique', effet: 'Tirage sur la table des hallucinations au début de chacun de ses tours.', rounds, chaqueRound: true, etats: [], vitesseAvant: null }
-    });
+    r = maj(r, victimeId, { toxinesSubies: [...(victime().toxinesSubies ?? []), arme.id] });
+    r = poserEffetTemporaire(r, victimeId, { cle: 'toxine', nom: 'Toxine soporifique', effet: 'Tirage sur la table des hallucinations au début de chacun de ses tours.', rounds, page: 80, etats: [], lente: false });
     r = noterEffet(r, 'toxine-soporifique', `Toxine soporifique : première touche sur ${victime().nom}, hallucinations pendant ${rounds} round(s), tirées au début de chacun de ses tours`, 'etat');
   }
   if (mods.graviton && degatsSubis > 0 && enJeu(victime())) {
@@ -1829,8 +1836,8 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   }
   if (!touche && !coupCritique && effetDeArme(arme, 'punitive') && participant(r, p.id).blessures < p.blessuresMax) {
     // IPG p. 134 : attaque ratée -> 1 blessure non critique (jamais au-delà du maximum)
-    r = maj(r, p.id, { blessures: participant(r, p.id).blessures + 1 });
     r = noterEffet(r, 'punitive', `${arme.nom}, défaut Punitive : ${p.nom} subit 1 blessure pour son attaque ratée`, 'degats');
+    r = appliquerDegatsIgnorantArmure(r, p.id, 1, des); // p. 214 : au maximum, test d'Endurance (Douleur)
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355 (même en gagnant le test opposé, p. 213)
   if (apD && apD.maladresse && modeDefense === 'opposition') r = appliquerMaladresse(r, cible.id, armeMeleeDe(r, participant(r, cible.id)), des); // p. 213, 355
@@ -1876,8 +1883,8 @@ export function attaquerDistance(state, params, des) {
   const mode = params.mode ?? 'normal';
   const cout = coutMode(arme, mode);
   if (!cout) return noter(state, `Mode « ${mode} » inutilisable avec « ${arme.nom} » (traits requis, p. 123-125).`, 'erreur');
-  if (effetDeArme(arme, 'mine-cerebrale')) return noter(state, `« ${arme.nom} » ne se tire pas : elle se déclenche (IPG p. 89).`, 'erreur');
-  if (arme.chargeur == null && aTrait(arme, 'blast')) return noter(state, `« ${arme.nom} » vise une zone, pas une cible : utilisez l'attaque d'une zone (p. 124).`, 'erreur');
+  if (sePose(arme)) return noter(state, `« ${arme.nom} » se pose et se déclenche : elle ne se tire pas (p. 134).`, 'erreur');
+  if (!viseUneCible(arme)) return noter(state, `« ${arme.nom} » vise une zone, pas une cible : utilisez l'attaque d'une zone (p. 124).`, 'erreur');
   const mun = arme.chargeur == null ? Infinity : p.munitionsParArme[arme.id] ?? 0; // p. 123 : sans chargeur (grenade, pouvoir de créature), rien à compter
   if (mun < cout.cout) return noter(state, `Munitions insuffisantes pour « ${arme.nom} » : ${mun}/${cout.cout} (p. 123, 125).`, 'erreur');
   if (p.viseeActive && mode !== 'normal' && mode !== 'surcharger') return noter(state, 'Un tir visé (Viser) ne se combine pas avec Rafale ou Tir rapide (p. 207).', 'erreur');
@@ -2001,7 +2008,9 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     annuleeParBouclier = bRend.annulee;
     if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier ${de(c.nom)} (p. 142).`, 'protection');
   }
-  const degats = touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
+  // p. 123 : dégâts « — », l'arme n'a que ses traits ; l'arme digitale sans modèle (« * », IPG p. 87) garde son calcul
+  const sansDegats = !(arme.degatsBase > 0) && !cout.bonusDegats && !effetDeArme(arme, 'digitale');
+  const degats = sansDegats ? 0 : touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
   // p. 213 : double + DR positif = critique, même en ratant ; p. 214-215 : le critique automatique
   // (attaque contre un ennemi surpris) exige une attaque qui touche
   const coupCritique = (touche && critiqueAuto) || apA.critique; // p. 213, 214-215
@@ -2024,7 +2033,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
       const armureV = armureApresDemon(armureDe(victime, loc), armDemonV);
       impactV = impactInquisition({ arme, victime, mods: modsV, armureLoc: armureV, armureBase: armureV, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
       armEffV = impactV.armureEffective; degatsBaseV = impactV.degatsBase; armeV = impactV.armeEff;
-      degatsV = resoudreDegats({ degatsBase: degatsBaseV, dr: drFinal, armureEffective: armEffV });
+      degatsV = sansDegats ? 0 : resoudreDegats({ degatsBase: degatsBaseV, dr: drFinal, armureEffective: armEffV });
     }
     const victimeId = (victime ?? c).id;
     if (armDemonV) r = noterArmureDemoniaque(r, armDemonV);
@@ -2032,7 +2041,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     const atteint = (touche && !annuleeParBouclier) || (ballePerdue && victime);
     if (atteint) r = noterImpact(r, impactV);
     const app = appliquerDegatsCible(r, victimeId, {
-      degats: degatsV, degatsBase: atteint ? degatsBaseV : null, dr: drFinal, armureEffective: armEffV,
+      degats: degatsV, degatsBase: atteint && !sansDegats ? degatsBaseV : null, dr: drFinal, armureEffective: armEffV, sansDegats: sansDegats && Boolean(atteint),
       coupCritique, retenirCoups: params.retenirCoups ?? false, localisation: loc, viaDouble: apA.critique, arme: armeV, des,
       champMoitie: modsV.xenophase, doublerApresReductions: modsV.doublerApresReductions
     });
@@ -2071,6 +2080,8 @@ const DIFFICULTE_CONTOURNER_COUVERT = Object.freeze({ leger: 'difficile', moyen:
 /** Test sans choix d'inversion à demander : avec Avantage, le jet inversé, plus bas, est toujours meilleur (p. 189). */
 const meilleurTest = ap => (ap.choixRequis ? selectionnerOptionTest(ap, 'reverse') : ap);
 
+const RANG_COUVERT = Object.freeze({ leger: 1, moyen: 2, lourd: 3 });
+
 const signe = n => `${n >= 0 ? '+' : ''}${n}`;
 
 /**
@@ -2087,7 +2098,8 @@ export function attaquerZone(state, params, des) {
   if (v.erreur) return noter(state, v.erreur, 'erreur');
   const p = v.p, arme = armeDe(state, params.armeId);
   if (!arme || !p.armes.includes(arme.id)) return noter(state, `Arme inconnue pour ${p.nom} : ${params.armeId}.`, 'erreur');
-  if (arme.type !== 'tir' || !aTrait(arme, 'blast')) return noter(state, `« ${arme.nom} » n'a pas le trait Explosion (p. 124).`, 'erreur');
+  if (sePose(arme)) return noter(state, `« ${arme.nom} » se pose et se déclenche : elle ne se lance pas (p. 134).`, 'erreur');
+  if (!viseUneZone(arme)) return noter(state, `« ${arme.nom} » n'a pas le trait Explosion (p. 124).`, 'erreur');
   const iZone = state.zones.findIndex(z => z.id === params.zoneId);
   if (iZone < 0) return noter(state, `Zone inconnue : ${params.zoneId}.`, 'erreur');
   if (arme.chargeur != null && (p.munitionsParArme[arme.id] ?? 0) < coutMode(arme, 'normal').cout) return noter(state, `Munitions insuffisantes pour « ${arme.nom} » (p. 123).`, 'erreur');
@@ -2115,13 +2127,13 @@ export function attaquerZone(state, params, des) {
 function finaliserAttaqueZone(s, params, ap, des) {
   const p = participant(s, params.id), arme = armeDe(s, params.armeId);
   const zone = s.zones.find(z => z.id === params.zoneId);
-  const gaz = Object.keys(GAZ_INQUISITION).find(id => effetDeArme(arme, id)) ?? null;
-  const special = gaz || effetDeArme(arme, 'rad') || effetDeArme(arme, 'psyk-out');
+  const gaz = Object.keys(NUAGES_DE_ZONE).find(id => effetDeArme(arme, id)) ?? null;
+  const connue = gaz || effetDeArme(arme, 'rad') || effetDeArme(arme, 'psyk-out');
   let r = maj(s, p.id, { viseeActive: false, ...(bonusSuperiorite(s, p, params).marquer ? { superioriteUtiliseeCeTour: true } : {}) }); // p. 196, 207
   r = noter(r, `${p.nom} — tir (${arme.nom}) ${ap.jet} : ${ap.reussi ? 'succès' : 'échec, la zone n’est pas atteinte'} DR ${signe(ap.dr)} (p. 124, 212).`, 'test');
   const dansZone = r.participants.filter(q => q.zoneId === zone.id && enJeu(q)).map(q => q.id);
   let premiere = null;
-  if (ap.reussi && !special) {
+  if (ap.reussi && arme.degatsBase > 0) { // p. 123 : une arme sans dégâts ne blesse pas, seul l'effet de son texte joue
     const loc = localisationDuJet(ap.jet); // p. 211
     for (const cid of dansZone) {
       const c = participant(r, cid);
@@ -2136,17 +2148,22 @@ function finaliserAttaqueZone(s, params, ap, des) {
         r = consommerBonusTest(r, cid);
         r = maj(r, cid, c.esquiveActive ? { esquiveActive: false } : { reactionUtilisee: true }); // p. 199, 208
         const res = resoudreTestOppose(ap, apD); // p. 124, 190
-        r = noter(r, `${c.nom} — Réflexes (Esquive) ${apD.jet} (DR ${signe(apD.dr)}) : ${res.gagnant === 'init' ? 'touché' : 'évite l’explosion'} (p. 124).`, 'test');
+        r = noter(r, `${c.nom} — Réflexes (Esquive) ${apD.jet} (DR ${signe(apD.dr)}) : ${res.gagnant === 'init' ? 'touché' : 'évite l’explosion'}${res.egaliteParfaite ? ' ; égalité parfaite, le MJ peut en décider autrement (p. 190)' : ''} (p. 124).`, 'test');
         if (res.gagnant !== 'init') continue;
-        dr = res.drNet;
+        dr = Math.min(ap.dr, res.drNet); // p. 212 : une esquive ratée n'augmente jamais les dégâts
       }
-      premiere ??= { cid, critique: ap.critique };
+      if (cid !== p.id) premiere ??= { cid, critique: ap.critique };
       const mods = modsInquisition(p, c, arme, params);
       const armDemon = armureDemoniaque(c, mods, arme, loc, des);
       const armure = armureApresDemon(armureDe(c, loc), armDemon);
+      let bonusBouclier = 0;
+      if ((c.bouclier?.rating ?? 0) > 0 && p.zoneId !== c.zoneId && c.bouclierZoneBloquee === p.zoneId) {
+        bonusBouclier = resoudreBouclier({ rating: c.bouclier.rating, attaqueDistanceHorsZone: true }).bonusArmure;
+        r = noter(r, `Bouclier ${de(c.nom)} : +${bonusBouclier} armure contre cette explosion (p. 142).`, 'protection');
+      }
       const impact = impactInquisition({
-        arme, victime: c, mods, armureLoc: armure, armureBase: armure, couvert: c.couvertActif ? (COUVERT[c.couvertActif] ?? 0) : 0,
-        ignoreCouvert: Boolean(params.contournerCouvert) || aTrait(arme, 'flamer'), degatsBase: arme.degatsBase ?? 0 // p. 134, 204
+        arme, victime: c, mods, armureLoc: armure, armureBase: armure + bonusBouclier, couvert: c.couvertActif ? (COUVERT[c.couvertActif] ?? 0) : 0,
+        ignoreCouvert: (RANG_COUVERT[params.contournerCouvert] ?? 0) >= (RANG_COUVERT[c.couvertActif] ?? 1) || aTrait(arme, 'flamer'), degatsBase: arme.degatsBase ?? 0 // p. 134, 204
       });
       if (armDemon) r = noterArmureDemoniaque(r, armDemon);
       r = noterImpact(r, impact);
@@ -2156,13 +2173,16 @@ function finaliserAttaqueZone(s, params, ap, des) {
       });
       r = effetsSurFrappe(app.state, { p, arme, victimeId: cid, etatsAvant: c.etats, mods, degatsSubis: app.res?.degats ?? 0, loc, params, des });
     }
-    if (!(arme.degatsBase > 0)) r = noter(r, `« ${arme.nom} » : l'effet propre de cette arme est à appliquer par le MJ.`, 'info');
+  }
+  if (ap.reussi && !connue && !(arme.degatsBase > 0)) {
+    r = noter(r, `« ${arme.nom} » atteint ${zone.nom} (${dansZone.map(i => participant(r, i).nom).join(', ') || 'personne'}) : aucun dégât (p. 123), son effet est à appliquer par le MJ (${arme.source || 'texte de l’arme'}).`, 'info');
   }
   if (ap.reussi && gaz) {
-    const g = GAZ_INQUISITION[gaz];
+    const g = NUAGES_DE_ZONE[gaz];
     const autres = (zone.nuages ?? []).filter(n => n.id !== gaz);
     r = { ...r, zones: r.zones.map(z => (z.id === zone.id ? { ...z, nuages: [...autres, { id: gaz, rounds: g.rounds }] } : z)) };
-    r = noter(r, `${g.nom} dans ${zone.nom} pendant ${g.rounds} rounds : test au début du tour ou en y entrant à son tour (IPG p. ${g.page}).`, 'zone');
+    r = noter(r, g.danger ? `${zone.nom} en flammes pendant ${g.rounds} rounds : danger mineur, ${g.danger} dégâts au début du tour ou en y entrant (p. ${g.page}, 206).`
+      : `${g.nom} dans ${zone.nom} pendant ${g.rounds} rounds : test au début du tour ou en y entrant à son tour (IPG p. ${g.page}).`, 'zone');
   }
   if (ap.reussi && effetDeArme(arme, 'psyk-out')) r = psykOutDansZone(r, zone.id, des); // IPG p. 91
   if (ap.reussi && effetDeArme(arme, 'rad')) {
@@ -2195,9 +2215,7 @@ export function mineCerebrale(state, { cibleId } = {}, des) {
   let r = noterEffet(consommerBonusTest(state, cibleId), 'mine-cerebrale', `Mine cérébrale empyrienne : ${c.nom} — Réflexes (Esquive) ${ap.jet} (Difficile -10) : ${ap.reussi ? 'succès, la mine est évitée' : 'échec, la mine se fixe'}`, 'test');
   if (ap.reussi) return r;
   const rounds = lancerDes(des, '1d5', { id: cibleId, motif: 'duree-mine' });
-  const deja = c.etats.some(e => e.id === 'sonne');
-  if (!deja) r = appliquerEtatInterne(r, cibleId, 'sonne', 'mineur', null); // le test du livre tient lieu de résistance
-  r = maj(r, cibleId, { mineCerebrale: { rounds: Math.max(rounds, c.mineCerebrale?.rounds ?? 0), etatPose: !deja || c.mineCerebrale?.etatPose === true } });
+  r = poserEffetTemporaire(r, cibleId, { cle: 'mine', nom: 'Mine cérébrale', effet: 'Sonné.', rounds, page: 89, etats: ['sonne'], lente: false });
   return noterEffet(r, 'mine-cerebrale', `${c.nom} est Sonné pendant ${rounds} round(s)`, 'etat');
 }
 
@@ -2218,38 +2236,64 @@ function degatsDanger(s, id, degats, des) {
   return appliquerDegatsCible(s, id, { degats: Math.max(0, degats - armureDe(p, loc ?? 'corps')), coupCritique: false, localisation: loc, des }).state;
 }
 
-/** Retire l'hallucination en cours : états qu'elle a posés (sauf aggravés depuis) et vitesse d'avant. */
-function finHallucination(s, id) {
-  const h = participant(s, id).hallucination;
-  if (!h) return s;
-  let r = maj(s, id, { hallucination: null, ...(h.vitesseAvant ? { vitesse: h.vitesseAvant } : {}) });
-  for (const e of h.etats) if (participant(r, id).etats.find(x => x.id === e)?.niveau !== 'majeur') r = retirerEtatInterne(r, id, e);
+/**
+ * Effets temporaires d'un participant (hallucinations, toxine, mine cérébrale) : `effetsTemporaires` = liste de
+ * `{ cle, nom, effet, rounds, page, etats, lente }`. Le livre ne dit pas qu'une hallucination remplace l'autre : elles se
+ * cumulent, chacune avec sa durée. `etatsTemporaires` = états que ces effets ont posés, donc à retirer avec le dernier d'entre
+ * eux ; un état venu d'ailleurs reste. `vitesseAvant` = vitesse à rendre après « Je coule ».
+ */
+function poserEffetTemporaire(s, id, effet) {
+  const p = participant(s, id), liste = p.effetsTemporaires ?? [];
+  const meme = liste.find(e => e.cle === effet.cle);
+  const poses = effet.etats.filter(e => !p.etats.some(x => x.id === e));
+  let r = s;
+  for (const e of poses) r = appliquerEtatInterne(r, id, e, 'mineur', null); // le test du livre tient lieu de résistance
+  return maj(r, id, {
+    effetsTemporaires: meme ? liste.map(e => (e === meme ? { ...e, rounds: Math.max(e.rounds, effet.rounds) } : e)) : [...liste, effet],
+    etatsTemporaires: [...(participant(r, id).etatsTemporaires ?? []), ...poses],
+    ...(effet.lente && p.vitesse !== 'lente' ? { vitesse: 'lente', vitesseAvant: p.vitesse } : {})
+  });
+}
+
+/** Met fin à un effet temporaire : ses états et sa vitesse partent, sauf si un autre effet ou une autre cause les garde. */
+function finEffetTemporaire(s, id, cle) {
+  const p = participant(s, id);
+  const fini = (p.effetsTemporaires ?? []).find(e => e.cle === cle);
+  if (!fini) return s;
+  const reste = p.effetsTemporaires.filter(e => e !== fini);
+  const inconscient = p.etat === 'inconscient' || p.etats.some(e => e.id === 'inconscient'); // p. 357 : Inconscient, donc À terre et Neutralisé
+  let r = maj(s, id, { effetsTemporaires: reste, ...(fini.lente && p.vitesseAvant && !reste.some(e => e.lente) ? { vitesse: p.vitesseAvant, vitesseAvant: null } : {}) });
+  for (const e of fini.etats) {
+    if (!p.etatsTemporaires?.includes(e) || reste.some(x => x.etats.includes(e))) continue;
+    r = inconscient && ['a-terre', 'neutralise'].includes(e) ? maj(r, id, sansEtatTemporaire(participant(r, id), e)) : retirerEtatInterne(r, id, e);
+  }
   return r;
 }
 
-/** Tire un effet hallucinogène (IPG p. 90) et pose ses états pour `rounds` rounds ; il remplace le précédent. */
-function halluciner(s, id, rounds, chaqueRound, des) {
+/** Tire un effet hallucinogène (IPG p. 90) pour `rounds` rounds ; `toxine` : tirage d'un seul round de la Toxine soporifique (p. 80). */
+function halluciner(s, id, rounds, des, toxine = false) {
   const jet = d100(des, { id, motif: 'effet-hallucinogene' });
   const entree = TABLE_EFFETS_HALLUCINOGENES.find(x => jet >= x.min && jet <= x.max);
-  let r = finHallucination(s, id);
-  const p = participant(r, id);
-  const etats = entree.etats.map(e => e.id).filter(e => !p.etats.some(x => x.id === e));
-  for (const e of etats) r = appliquerEtatInterne(r, id, e, 'mineur', null); // le test d'Endurance du livre tient lieu de résistance
-  const lente = entree.vitesseLente === true && p.vitesse !== 'lente';
-  r = maj(r, id, {
-    hallucination: { nom: entree.nom, effet: entree.effet, rounds, chaqueRound, etats, vitesseAvant: lente ? p.vitesse : null },
-    ...(lente ? { vitesse: 'lente' } : {})
+  const nom = participant(s, id).nom;
+  let r = poserEffetTemporaire(s, id, {
+    cle: toxine ? 'toxine' : `hallucination-${entree.min}`, nom: toxine ? `Toxine soporifique, ${entree.nom}` : entree.nom,
+    effet: entree.effet, rounds, page: 90, etats: entree.etats.map(e => e.id), lente: entree.vitesseLente === true
   });
-  r = noter(r, `${p.nom} hallucine (1d100=${jet}) : ${entree.nom}. ${entree.effet} ${chaqueRound ? 'Jusqu’à son prochain tour' : `Pendant ${rounds} round(s)`} (IPG p. 90).`, 'alerte');
+  r = noter(r, `${nom} hallucine (1d100=${jet}) : ${entree.nom}. ${entree.effet} ${toxine ? 'Jusqu’à son prochain tour' : `Pendant ${rounds} round(s)`} (IPG p. 90).`, 'alerte');
   return chuteCavalierSiMontureATerre(r, id, des);
 }
 
 /** Toxine soporifique (IPG p. 80) : un tirage par round, au début du tour de la victime, jusqu'à la fin de la durée. */
 function toxineDebutTour(s, id, des) {
-  const p = participant(s, id), h = p.hallucination;
-  if (!h?.chaqueRound || !enJeu(p)) return s;
-  if (h.rounds > 0) return halluciner(s, id, h.rounds - 1, true, des);
-  return noter(finHallucination(s, id), `La Toxine soporifique cesse d'agir sur ${p.nom} (IPG p. 80).`, 'info');
+  const p = participant(s, id), toxine = p.effetsTemporaires?.find(e => e.cle === 'toxine');
+  if (!toxine || !enJeu(p)) return s;
+  const r = finEffetTemporaire(s, id, 'toxine');
+  return toxine.rounds > 0 ? halluciner(r, id, toxine.rounds - 1, des, true) : noter(r, `La Toxine soporifique cesse d'agir sur ${p.nom} (IPG p. 80).`, 'info');
+}
+
+/** Défaut Enivrante d'une lame portée (IPG p. 134) : -1 DR pour résister aux drogues, gaz et poisons. */
+function malusEnivrante(s, p) {
+  return (p.armes ?? []).some(a => effetDeArme(s.armes[a], 'enivrante')) ? -1 : 0;
 }
 
 /** Effets de la zone sur qui y commence son tour ou y entre : danger mineur d'une arme Null pour un démon, puis gaz à son tour. */
@@ -2262,20 +2306,26 @@ function subirZone(s, id, des) {
     r = noter(r, `Arme Null ${de(porteur.nom)} : sa zone est un danger mineur pour le démon ${p.nom}, 5 dégâts (IPG p. 78, Core p. 206).`, 'effet');
     r = degatsDanger(r, id, 5, des);
   }
+  const nuages = r.zones.find(z => z.id === p.zoneId)?.nuages ?? [];
+  for (const n of nuages.filter(x => NUAGES_DE_ZONE[x.id].danger)) {
+    if (!enJeu(participant(r, id))) return r;
+    const { danger, nom, page } = NUAGES_DE_ZONE[n.id];
+    r = noter(r, `${nom} : ${p.nom} est dans une zone de danger mineur, ${danger} dégâts (p. ${page}, 206).`, 'effet');
+    r = degatsDanger(r, id, danger, des);
+  }
   if (acteurCourant(r)?.id !== id) return r; // IPG p. 89-90 : « starting their turn in the Zone, or who enters the Zone during their turn »
-  for (const n of r.zones.find(z => z.id === p.zoneId)?.nuages ?? []) {
-    const c = participant(r, id), g = GAZ_INQUISITION[n.id];
+  for (const n of nuages.filter(x => !NUAGES_DE_ZONE[x.id].danger)) {
+    const c = participant(r, id), g = NUAGES_DE_ZONE[n.id];
     if (!enJeu(c)) break;
     const protection = protectionContreGaz(c);
     if (protection.automatique) {
       r = noter(r, `${g.nom} : le respirateur ${de(c.nom)} le protège (Core p. 144, IPG p. ${g.page}).`, 'protection');
       continue;
     }
-    const enivrante = c.armes.some(a => effetDeArme(r.armes[a], 'enivrante')) ? -1 : 0; // IPG p. 134
     const jet = jetActeur(r, c, des, { id, competence: g.competence, motif: n.id });
-    const ap = meilleurTest(prevoirTest({ seuil: seuilDe(c, g.competence, 'E'), jet, difficulte: g.difficulte, avantages: collecterAvantages(c), desavantages: collecterDesavantages(c), bonusDR: protection.bonusDR + enivrante }));
+    const ap = meilleurTest(prevoirTest({ seuil: seuilDe(c, g.competence, 'E'), jet, difficulte: g.difficulte, avantages: collecterAvantages(c), desavantages: collecterDesavantages(c), bonusDR: protection.bonusDR + malusEnivrante(r, c) }));
     r = noter(consommerBonusTest(r, id), `${g.nom} : ${c.nom} — ${g.competence} ${ap.jet} (${DIFFICULTES[g.difficulte].libelle} ${DIFFICULTES[g.difficulte].modif}) : ${ap.reussi ? 'succès' : 'échec'} (DR ${signe(ap.dr)}, IPG p. ${g.page}).`, 'test');
-    if (!ap.reussi) r = halluciner(r, id, lancerDes(des, '1d10', { id, motif: 'duree-hallucination' }), false, des);
+    if (!ap.reussi) r = halluciner(r, id, lancerDes(des, '1d10', { id, motif: 'duree-hallucination' }), des);
   }
   return r;
 }
@@ -2286,6 +2336,7 @@ const SANS_DE = Object.freeze({ d100() { throw new DeRequis(); }, lancer() { thr
 
 /** Effets de la zone sur ceux qui viennent d'y entrer : tout de suite s'ils ne demandent aucun dé, sinon en attente. */
 function entrerDansZone(s, ids) {
+  if (!s.ordre.length) return s; // avant le round 1, le MJ place les combattants
   let r = s;
   for (const [i, id] of ids.entries()) {
     try {
@@ -2312,39 +2363,30 @@ export function dissiperNuage(state, { zoneId, nuage } = {}) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   const zone = state.zones.find(z => z.id === zoneId);
-  if (!zone?.nuages?.some(n => n.id === nuage)) return noter(state, 'Aucun gaz à dissiper dans cette zone.', 'erreur');
-  return noter({ ...state, zones: state.zones.map(z => (z.id === zoneId ? { ...z, nuages: z.nuages.filter(n => n.id !== nuage) } : z)) }, `${GAZ_INQUISITION[nuage].nom} dissipé dans ${zone.nom}.`, 'zone');
+  if (!zone?.nuages?.some(n => n.id === nuage)) return noter(state, 'Rien à dissiper dans cette zone.', 'erreur');
+  return noter({ ...state, zones: state.zones.map(z => (z.id === zoneId ? { ...z, nuages: z.nuages.filter(n => n.id !== nuage) } : z)) }, `${NUAGES_DE_ZONE[nuage].nom} dissipé dans ${zone.nom}.`, 'zone');
 }
 
-/** Met fin à une hallucination avant terme (choix du MJ). params : `{ id }`. */
-export function terminerHallucination(state, { id } = {}) {
+/** Met fin à une hallucination, une toxine ou une mine avant terme (choix du MJ). params : `{ id, cle }`. */
+export function terminerEffetTemporaire(state, { id, cle } = {}) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
-  const p = participant(state, id);
-  if (!p?.hallucination) return noter(state, 'Aucune hallucination à terminer.', 'erreur');
-  return noter(finHallucination(state, id), `${p.nom} n'hallucine plus.`, 'etat');
+  const p = participant(state, id), effet = p?.effetsTemporaires?.find(e => e.cle === cle);
+  if (!effet) return noter(state, 'Aucun effet temporaire à terminer.', 'erreur');
+  return noter(finEffetTemporaire(state, id, cle), `${effet.nom} : fin de l'effet sur ${p.nom}.`, 'etat');
 }
 
-/** Fin de round : durée des gaz, des hallucinations d'une grenade et de la mine cérébrale (IPG p. 89-90). */
+/** Fin de round : durée des gaz et des effets temporaires, sauf la toxine, qui suit les tours de sa victime (IPG p. 80, 89-90). */
 function decompterEffetsInquisition(s) {
   let r = s;
-  for (const p of s.participants) {
-    if (p.hallucination && !p.hallucination.chaqueRound) {
-      const rounds = p.hallucination.rounds - 1;
-      r = rounds > 0 ? maj(r, p.id, { hallucination: { ...p.hallucination, rounds } })
-        : noter(finHallucination(r, p.id), `${p.nom} n'hallucine plus (${p.hallucination.nom}, IPG p. 90).`, 'info');
-    }
-    if (p.mineCerebrale) {
-      const rounds = p.mineCerebrale.rounds - 1;
-      r = maj(r, p.id, { mineCerebrale: rounds > 0 ? { ...p.mineCerebrale, rounds } : null });
-      if (rounds <= 0) {
-        if (p.mineCerebrale.etatPose && participant(r, p.id).etats.find(e => e.id === 'sonne')?.niveau !== 'majeur') r = retirerEtatInterne(r, p.id, 'sonne');
-        r = noter(r, `La mine cérébrale de ${p.nom} se consume (IPG p. 89).`, 'info');
-      }
+  for (const { id, nom, effetsTemporaires } of s.participants) {
+    for (const e of (effetsTemporaires ?? []).filter(x => x.cle !== 'toxine')) {
+      r = e.rounds > 1 ? maj(r, id, { effetsTemporaires: participant(r, id).effetsTemporaires.map(x => (x.cle === e.cle ? { ...x, rounds: x.rounds - 1 } : x)) })
+        : noter(finEffetTemporaire(r, id, e.cle), `${e.nom} : fin de l'effet sur ${nom} (IPG p. ${e.page}).`, 'info');
     }
   }
   if (!r.zones.some(z => z.nuages?.length)) return r;
-  for (const z of r.zones) for (const n of z.nuages ?? []) if (n.rounds <= 1) r = noter(r, `${GAZ_INQUISITION[n.id].nom} : le gaz se dissipe dans ${z.nom}.`, 'zone');
+  for (const z of r.zones) for (const n of z.nuages ?? []) if (n.rounds <= 1) r = noter(r, `${NUAGES_DE_ZONE[n.id].nom} : fin de l'effet dans ${z.nom}.`, 'zone');
   return { ...r, zones: r.zones.map(z => (z.nuages ? { ...z, nuages: z.nuages.map(n => ({ ...n, rounds: n.rounds - 1 })).filter(n => n.rounds > 0) } : z)) };
 }
 
@@ -3504,7 +3546,8 @@ export function deplacerVehicule(state, { vehiculeId, zoneId }) {
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
   let r = remplacerVehicule(state, { ...v, zoneId });
   for (const p of occupantsDe(state, vehiculeId)) r = maj(r, p.id, { zoneId });
-  return noter(r, `« ${v.nom} » se déplace vers ${state.zones.find(z => z.id === zoneId).nom} (p. 225-226).`, 'vehicule');
+  r = noter(r, `« ${v.nom} » se déplace vers ${state.zones.find(z => z.id === zoneId).nom} (p. 225-226).`, 'vehicule');
+  return v.zoneId === zoneId ? r : entrerDansZone(r, occupantsDe(state, vehiculeId).map(p => p.id)); // IPG p. 78, 89-90
 }
 
 /**

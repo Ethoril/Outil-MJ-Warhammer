@@ -284,6 +284,8 @@ function executerActionSurCopie(copie, requete, des) {
  * comme manquants sans être listés — aucune logique de règle ici.
  */
 const PLAFOND_CHAMPS = 50;
+/** Une attaque de zone demande un dé ou plus par personnage de la zone (Core p. 124) : elle n'a pas de boucle à craindre. */
+const PLAFOND_CHAMPS_ZONE = 500;
 
 /**
  * Sonde le moteur sur une copie de `rencontre` pour déterminer exactement les dés demandés par `requete`,
@@ -294,6 +296,7 @@ const PLAFOND_CHAMPS = 50;
  */
 export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCle } = {}) {
   const copie = JSON.parse(JSON.stringify(rencontre));
+  const plafond = requete?.action === 'attaquerZone' || rencontre?.enAttente?.action === 'attaquerZone' ? PLAFOND_CHAMPS_ZONE : PLAFOND_CHAMPS;
   const jets = [...d100];
   const valeurs = [...lancers];
   const champs = [];
@@ -314,7 +317,7 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCl
 
   const des = {
     d100(meta = {}) {
-      if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return 50; }
+      if (champs.length >= plafond) { manquants += 1; return 50; }
       const cle = nouvelleCle('d100', meta);
       const libelle = libelleDeMeta(copie, 'd100', meta);
       const valeurSaisie = parCle ? parCle.get(cle) : jets.shift();
@@ -329,7 +332,7 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCl
     lancer(expression, meta = {}) {
       const expr = String(expression);
       if (!analyserExpression(expr).some(t => t.faces)) return lancerExpression(expr, () => 0);
-      if (champs.length >= PLAFOND_CHAMPS) { manquants += 1; return lancerExpression(expr, () => 0); }
+      if (champs.length >= plafond) { manquants += 1; return lancerExpression(expr, () => 0); }
       const cle = nouvelleCle('lancer', meta);
       const libelle = libelleDeMeta(copie, expr, meta);
       const valeurSaisie = parCle ? parCle.get(cle) : valeurs.shift();

@@ -80,9 +80,9 @@ try {
   await cases.nth(2).fill('65');
   await clic('#entree-zone');
   await expect(page.locator('#decision')).toHaveCount(0);
-  await expect(page.locator('[data-action="terminer-hallucination"]')).toContainText('3 round(s)');
+  await expect(page.locator('[data-action="terminer-effet"]')).toContainText('3 round(s)');
   await expect(page.locator('tr[data-participant="vex"]')).toContainText('Aveuglé');
-  await clic('[data-action="terminer-hallucination"]');
+  await clic('[data-action="terminer-effet"]');
   await expect(page.locator('tr[data-participant="vex"] [data-action="retirer-etat"]')).toHaveCount(0);
   await clic('[data-action="dissiper-nuage"]');
   await expect(page.locator('[data-action="dissiper-nuage"]')).toHaveCount(0);

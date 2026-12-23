@@ -395,7 +395,8 @@ export function resoudrePsykOutGrenade({ cible }, des) {
   let cible2 = { ...cible };
   if (etat) cible2 = appliquerEtats(cible2, [etat]);
   // p. 91 : Seuil Warp réduit de 2 (malus positif retranché par seuilWarpDe), effets persistants 3 rounds
-  cible2.malusSeuilWarp = (Number(cible.malusSeuilWarp ?? 0) || 0) + 2;
+  // Une seconde grenade avant la fin de la première prolonge l'effet, sans l'ajouter : l'expiration ne rend que 2
+  cible2.malusSeuilWarp = (Number(cible.malusSeuilWarp ?? 0) || 0) + (Number(cible.malusSeuilWarpRounds ?? 0) > 0 ? 0 : 2);
   cible2.malusSeuilWarpRounds = 3;
   return { test: ap, reussi: ap.reussi, etat, malusSeuilWarp: 2, dureeRounds: 3, cible: cible2, page: 91 };
 }
