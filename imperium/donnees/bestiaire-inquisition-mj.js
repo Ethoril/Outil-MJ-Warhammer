@@ -14,7 +14,7 @@
  * Schéma d'un profil (champs facultatifs absents = lus comme vides), identique aux autres
  * bestiaires : `{ id, nom, nomEn, dossier, kind: 'PNJ', role, camp: 'ennemi', taille, vitesse,
  *   vol?, montureLiee?, carac, competences, armure, armureVariable?, armes, armesProfil?,
- *   resolution, blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, demon?, traitsNoms,
+ *   resolution, blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, demon?, armureDes?, traitsNoms,
  *   traitsTexte, noteCoquille?, notes, source }`.
  * - `role` : 'troupe' | 'elite' | 'chef' (Troop / Elite / Leader).
  * - Armures aléatoires imprimées (« 1d5+2 »…) : base numérique fixe dans `armure` (pour
@@ -105,6 +105,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
   {
     id: 'gaazrek-weavemaster', nom: 'Gaazrek Weavemaster', nomEn: 'Gaazrek Weavemaster', dossier: 'Inquisition MJ / Menaces du secteur',
     demon: true, // IGG p. 139 : type « Medium (Daemon), Leader »
+    armureDes: '1d5', // trait Démon mineur, IGG p. 139 : « roll 1d5 + 2 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'chef', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 139 : CC 45 CT 40 F 30 E 30 Ag 35 Int 75 Per 30 FM 70 Soc 30 ; armure « 1d5+2 », blessures 16, critiques 3, initiative 6, vitesse normale, résolution 4
     carac: { CC: 45, CT: 40, F: 30, E: 30, Ag: 35, Int: 75, Per: 30, FM: 70, Soc: 30 },
@@ -199,6 +200,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
   {
     id: 'le-faucheur', nom: 'Le Faucheur', nomEn: 'The Reaper', dossier: 'Inquisition MJ / Menaces du secteur',
     demon: true, // IGG p. 149 : type « Medium Daemon (Nurgle), Leader »
+    armureDes: '1d5', // trait Démon mineur, IGG p. 149 : « roll 1d5 + 3 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'chef', camp: 'ennemi', taille: 'moyenne', vitesse: 'lente',
     // p. 149 : CC 50 CT 10 F 60 E 70 Ag 10 Int 20 Per 20 FM 40 Soc 20 ; armure « 3 + 1d5 », blessures 24, critiques 7, initiative 3, vitesse lente, résolution 3
     carac: { CC: 50, CT: 10, F: 60, E: 70, Ag: 10, Int: 20, Per: 20, FM: 40, Soc: 20 },
@@ -231,6 +233,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
   {
     id: 'valastra', nom: 'Valastra du Murmure sans fin', nomEn: 'Valastra', dossier: 'Inquisition MJ / Menaces du secteur',
     demon: true, // IGG p. 155 : type « Medium Daemon (Slaanesh), Leader »
+    armureDes: '1d5', // trait Démon mineur, IGG p. 155 : « roll 1d5 + 2 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'chef', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 155 : CC 50 CT 10 F 50 E 60 Ag 70 Int 60 Per 50 FM 60 Soc 70 ; armure « 1d5+2 », blessures 23, critiques 6, initiative 12, vitesse normale, résolution 3
     carac: { CC: 50, CT: 10, F: 50, E: 60, Ag: 70, Int: 60, Per: 50, FM: 60, Soc: 70 },
@@ -314,6 +317,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
   {
     id: 'disque-de-tzeentch', nom: 'Disque de Tzeentch', nomEn: 'Disc of Tzeentch', dossier: 'Inquisition MJ / Bestiaire',
     demon: true, // IGG p. 173 : type « Medium (Daemon), Elite »
+    armureDes: '1d5', // trait Démon mineur, IGG p. 173 : « roll 1d5 + 1 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'rapide',
     vol: true, montureLiee: true,
     // p. 173 : CC 40 CT 10 F 30 E 40 Ag 30 Int 40 Per 30 FM 40 Soc 20 ; armure « 1d5+1 », blessures 15, critiques 1, initiative 6, vitesse « Fast, Fly », résolution 2

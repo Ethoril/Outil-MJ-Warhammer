@@ -778,7 +778,8 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       bouclierZoneBloquee: null, evasionVehiculeDR: 0,
       // IPG p. 77-93 : champs facultatifs du profil, recopiés seulement s'ils sont présents (absents = vides)
       ...(profil.demon === true ? { demon: true } : {}),
-      ...(Array.isArray(profil.protections) && profil.protections.length ? { protections: [...profil.protections] } : {})
+      ...(Array.isArray(profil.protections) && profil.protections.length ? { protections: [...profil.protections] } : {}),
+      ...(profil.armureDes ? { armureDes: profil.armureDes } : {}) // Core p. 351-354 : trait Démon mineur
     };
   });
   // p. 199 : le camp surpris subit la condition 'surpris' pendant le round de surprise
@@ -1576,6 +1577,34 @@ function effetsSurFrappe(s, { p, arme, victimeId, mods, degatsSubis, loc, params
   return r;
 }
 
+/**
+ * Dé d'armure du trait Démon mineur (Core p. 351-354 : « Whenever [it] is attacked, roll 1d5 + N to
+ * determine its Armour ») pour une attaque qui touche `victime` : `armureDes` lancé (motif 'armure-demon')
+ * et ajouté à la partie fixe `armure`. Arme tueuse de démons : pas de dé, partie fixe seule (IPG p. 77-78).
+ * Psycannon : l'armure venue d'un trait démoniaque est ignorée, armure 0 (IPG p. 82). Sans `armureDes` :
+ * null, aucun dé. Rien n'est écrit : la ligne est notée par l'appelant (noterArmureDemoniaque).
+ */
+function armureDemoniaque(victime, mods, arme, loc, des) {
+  if (!victime?.armureDes) return null;
+  const fixe = armureDe(victime, loc);
+  if (mods.psycannon) {
+    return { bonus: 0, ignoree: true, effet: 'psycannon', texte: `Psycannon : l’armure démoniaque ${de(victime.nom)} (trait Démon mineur) est ignorée, armure ${fixe} + ${victime.armureDes} -> 0` };
+  }
+  if (mods.tueuseDeDemons) {
+    return { bonus: 0, ignoree: false, effet: 'tueuse-de-demons', texte: `${arme.nom} : pas de dé d’armure pour le démon ${victime.nom}, armure ${fixe} sans ${victime.armureDes}` };
+  }
+  const jet = lancerDes(des, victime.armureDes, { id: victime.id, motif: 'armure-demon', expression: victime.armureDes });
+  return { bonus: jet, ignoree: false, effet: null, texte: `Démon mineur : ${victime.nom} lance ${victime.armureDes} = ${jet}, armure ${fixe} + ${jet} = ${fixe + jet} contre cette attaque (Core p. 351-354).` };
+}
+
+/** Armure de la localisation après le dé du démon mineur (voir armureDemoniaque). */
+const armureApresDemon = (armure, armDemon) => (armDemon?.ignoree ? 0 : armure + (armDemon?.bonus ?? 0));
+
+/** Note la ligne du dé d'armure démoniaque (effet de l'Inquisition avec sa page, ou trait du profil). */
+function noterArmureDemoniaque(s, armDemon) {
+  return armDemon.effet ? noterEffet(s, armDemon.effet, armDemon.texte) : noter(s, armDemon.texte, 'protection');
+}
+
 /** L'arme porte-t-elle l'effet `id` (champ `effets`, absent = aucun) ? */
 const effetDeArme = (arme, id) => Array.isArray(arme?.effets) && arme.effets.some(e => e?.id === id);
 
@@ -1694,8 +1723,11 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   // IPG p. 79 : Épée aeldari -> bonus de Force OU d'Agilité aux dégâts (le meilleur, ou params.caracDegats)
   const caracBonus = arme.ajouteBF ? (mods.caracDegats ?? 'F') : null;
   const degatsArme = (arme.degatsBase ?? 0) + (caracBonus ? bonusCarac(p.carac[caracBonus]) : 0); // p. 211 : mêlée = dégâts de l'arme + BF
+  // Core p. 351-354 : dé d'armure d'un démon mineur, lancé si l'attaque touche
+  const armDemon = touche ? armureDemoniaque(cible, mods, arme, loc, des) : null;
+  const armureCible = armureApresDemon(armureDe(cible, loc), armDemon);
   // p. 204 : le couvert ne protège que contre les attaques à distance ; p. 210 : localisation ciblée ignore le couvert
-  const impact = impactInquisition({ arme, mods, armureLoc: armureDe(cible, loc), armureBase: armureDe(cible, loc), couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
+  const impact = impactInquisition({ arme, mods, armureLoc: armureCible, armureBase: armureCible, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
   const { armureEffective, degatsBase, armeEff } = impact;
   // p. 142 : un bouclier UTILISÉ contre une attaque Rend est détruit ; si Rend <= rating, l'attaque
   // est annulée. En mêlée, le bouclier ne s'utilise que si la cible oppose un test de Mêlée (défense
@@ -1719,6 +1751,7 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   r = noter(r, `${p.nom} — attaque de mêlée (${arme.specialisation ?? 'Mêlée'}) ${apA.jet} : ${apA.reussi ? 'succès' : 'échec'} DR ${apA.dr >= 0 ? '+' : ''}${apA.dr}${touche ? `, touche (${loc})` : ', rate'} (p. 211).`, 'test');
   // IPG p. 77-93 : l'arme « frappe » si elle touche sans être annulée, ou par un coup critique (p. 213)
   const frappe = (touche && !annuleeParBouclier) || coupCritique;
+  if (armDemon) r = noterArmureDemoniaque(r, armDemon);
   if (frappe && touche && !annuleeParBouclier) {
     if (mods.caracDegats) r = noterEffet(r, 'force-ou-agilite', `${arme.nom} : bonus ${mods.caracDegats === 'Ag' ? 'd’Agilité' : 'de Force'} ${bonusCarac(p.carac[mods.caracDegats])} aux dégâts`);
     r = noterImpact(r, impact);
@@ -1892,8 +1925,11 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   }
   const degatsArme = (arme.degatsBase ?? 0) + cout.bonusDegats; // p. 212 : dégâts de l'arme (+ mode de tir)
   const mods = modsInquisition(p, c, arme, params); // IPG p. 77-93, contre la cible visée
+  // Core p. 351-354 : dé d'armure d'un démon mineur, lancé si le tir le touche
+  const armDemon = touche ? armureDemoniaque(c, mods, arme, loc, des) : null;
+  const armureCible = armureApresDemon(armureDe(c, loc), armDemon);
   // IPG p. 83 : Graviton -> + armure de la cible (localisation touchée, sans bouclier ni couvert)
-  const impact = impactInquisition({ arme, mods, armureLoc: armureDe(c, loc), armureBase: armureDe(c, loc) + bonusBouclier, couvert, ignoreCouvert, degatsBase: degatsArme });
+  const impact = impactInquisition({ arme, mods, armureLoc: armureCible, armureBase: armureCible + bonusBouclier, couvert, ignoreCouvert, degatsBase: degatsArme });
   const { armureEffective, degatsBase, armeEff } = impact;
   // p. 142 : un bouclier UTILISÉ contre une attaque Rend est détruit ; si Rend <= rating, l'attaque
   // est annulée. À distance, le bouclier ne s'utilise que s'il pare la Zone de l'attaquant (brace).
@@ -1924,16 +1960,19 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   // p. 314 : balle perdue — un seul engagé éligible, ou choix du MJ fait (params.ballePerdueId)
   const victime = ballePerdue ? participant(r, params.ballePerdueId ?? tirMelee.candidats[0]) : c;
   if (touche || coupCritique || (ballePerdue && victime)) {
-    let armEffV = armureEffective, degatsV = degats, degatsBaseV = degatsBase, armeV = armeEff, modsV = mods, impactV = impact;
+    let armEffV = armureEffective, degatsV = degats, degatsBaseV = degatsBase, armeV = armeEff, modsV = mods, impactV = impact, armDemonV = armDemon;
     if (ballePerdue && victime && victime.id !== c.id) {
-      // IPG p. 77-93 : les effets se lisent contre la victime réellement touchée
+      r = noter(r, `Balle perdue (option p. 314) : ${victime.nom} est touché à la place ${de(c.nom)}.`, 'alerte');
+      // IPG p. 77-93 : les effets se lisent contre la victime réellement touchée (et son dé d'armure, Core p. 351-354)
       modsV = modsInquisition(p, victime, arme, params);
-      impactV = impactInquisition({ arme, mods: modsV, armureLoc: armureDe(victime, loc), armureBase: armureDe(victime, loc), couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
+      armDemonV = armureDemoniaque(victime, modsV, arme, loc, des);
+      const armureV = armureApresDemon(armureDe(victime, loc), armDemonV);
+      impactV = impactInquisition({ arme, mods: modsV, armureLoc: armureV, armureBase: armureV, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
       armEffV = impactV.armureEffective; degatsBaseV = impactV.degatsBase; armeV = impactV.armeEff;
       degatsV = resoudreDegats({ degatsBase: degatsBaseV, dr: drFinal, armureEffective: armEffV });
-      r = noter(r, `Balle perdue (option p. 314) : ${victime.nom} est touché à la place ${de(c.nom)}.`, 'alerte');
     }
     const victimeId = (victime ?? c).id;
+    if (armDemonV) r = noterArmureDemoniaque(r, armDemonV);
     // IPG p. 77-93 : l'arme « frappe » si elle touche sans être annulée, ou par un coup critique (p. 213)
     const atteint = (touche && !annuleeParBouclier) || (ballePerdue && victime);
     if (atteint) r = noterImpact(r, impactV);

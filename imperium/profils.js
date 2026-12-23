@@ -17,7 +17,8 @@
  * Troupe a des blessures critiques égales au bonus d'E).
  * `rouleauConsacre` (false ; Rouleau consacré, IPG p. 95 : relance une fois un jet de Phénomènes ou de
  * Périls du Warp, le rouleau est alors détruit) — champ facultatif, lu comme faux s'il est absent.
- * `demon` (absent = pas démon) et `protections` (absent = aucune), IPG p. 77-93 ; `bouclier.id` facultatif.
+ * `demon` (absent = pas démon) et `protections` (absent = aucune), IPG p. 77-93 ; `bouclier.id` facultatif ;
+ * `armureDes` (absent = aucun dé ; ex. '1d5', dé d'armure du trait Démon mineur, Core p. 351-354).
  * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source,
  *   famille?, effets? }` (`famille` et `effets` facultatifs, absents = vides).
  * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`, plus au
@@ -225,7 +226,10 @@ export function normaliserProfil(donnees = {}) {
     // `demon: true` (ligne de type « Daemon » du statblock : pas de Seuil Warp, Core p. 353-354) et
     // `protections` (ids des protections portées, ex. 'truesilver-weave', IPG p. 92-93).
     ...(donnees.demon === true ? { demon: true } : {}),
-    ...(Array.isArray(donnees.protections) ? { protections: donnees.protections.map(String) } : {})
+    ...(Array.isArray(donnees.protections) ? { protections: donnees.protections.map(String) } : {}),
+    // `armureDes` (ex. '1d5') : dé d'armure du trait Démon mineur, lancé à chaque attaque qui touche et
+    // ajouté à `armure` (Core p. 351-354 : « roll 1d5 + 2 to determine its Armour »). Absent = aucun dé.
+    ...(typeof donnees.armureDes === 'string' && donnees.armureDes.trim() ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {})
   };
 }
 
@@ -260,6 +264,9 @@ export function validerProfil(profil) {
   }
   // Champs facultatifs (I9+) : un champ absent (undefined) se lit comme vide — jamais requis et
   // jamais réécrit dans les données — et n'est validé que s'il est présent et rempli (réserve v1).
+  if (profil.armureDes !== undefined && !/^\d*d\d+$/.test(String(profil.armureDes))) {
+    erreurs.push('Le dé d’armure (armureDes) est une expression comme « 1d5 » (trait Démon mineur, Core p. 351).');
+  }
   const psyker = profil.psyker ?? null;
   if (psyker !== null && (typeof psyker !== 'object' || Array.isArray(psyker)
     || typeof psyker.assermente !== 'boolean' || !Array.isArray(psyker.pouvoirs)

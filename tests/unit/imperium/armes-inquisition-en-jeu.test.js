@@ -9,7 +9,7 @@ import {
   composerRencontre, attaquerMelee, attaquerDistance, choisirInversion, trancherEgalite,
   manifesterPouvoir, participant
 } from '../../../imperium/rencontre.js';
-import { creerReserve, ajouterArme, ajouterProfil, normaliserArme, normaliserProfil, validerArme } from '../../../imperium/profils.js';
+import { creerReserve, ajouterArme, ajouterProfil, normaliserArme, normaliserProfil, validerArme, validerProfil } from '../../../imperium/profils.js';
 import {
   trouverArmeCatalogue, copierProfilPourReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE, ARMES_CATALOGUE
 } from '../../../imperium/donnees/catalogue.js';
@@ -71,7 +71,7 @@ const RESERVE = (() => {
   // Variante « Faim éthérique » (IPG p. 80, bizarrerie de lame démoniaque) : effet ajouté par le MJ
   const lame = trouverArmeCatalogue('lame-corrompue');
   r = ajouterArme(r, { ...lame, id: 'lame-corrompue-affamee', effets: [...lame.effets, { id: 'faim-etheree', page: 80 }] });
-  for (const id of ['sanguinaire', 'primaris-psyker', 'arbitrator', 'nurgling']) r = copierProfilPourReserve(id, r).reserve;
+  for (const id of ['sanguinaire', 'portepeste', 'primaris-psyker', 'arbitrator', 'nurgling']) r = copierProfilPourReserve(id, r).reserve;
   const armesInq = [...ARMES, ...ARMES.map(SANS), 'lame-corrompue-affamee'];
   r = ajouterProfil(r, {
     id: 'inq', nom: 'Inquisitrice Vex', kind: 'PJ', camp: 'pj',
@@ -89,10 +89,15 @@ const RESERVE = (() => {
 
 const ZONES2 = [{ id: 'zone-1', nom: 'Zone 1', traits: [] }, { id: 'zone-2', nom: 'Zone 2', traits: [] }];
 
-/** Rencontre prête : `acteur` agit ; `patch` modifie des participants (Charge Warp, Corruption, protections…). */
-function rencontre(ids, { acteur = 'inq', patch = {}, zones = undefined, optionsRegles = null } = {}) {
+/**
+ * Rencontre prête : `acteur` agit ; `patch` modifie des participants (Charge Warp, Corruption, protections…).
+ * Le dé d'armure des démons mineurs (`armureDes`, Core p. 351-354) est retiré sauf `armureDes: true`, pour
+ * isoler chaque effet ; il a sa propre section plus bas.
+ */
+function rencontre(ids, { acteur = 'inq', patch = {}, zones = undefined, optionsRegles = null, armureDes = false } = {}) {
   let s = composerRencontre(RESERVE, ids, { ...(zones ? { zones } : {}), optionsRegles });
-  s = { ...s, round: 1, ordre: [acteur], indexTour: 0, participants: s.participants.map(p => (patch[p.id] ? { ...p, ...patch[p.id] } : p)) };
+  const sansDe = ({ armureDes: _d, ...p }) => p;
+  s = { ...s, round: 1, ordre: [acteur], indexTour: 0, participants: s.participants.map(p => (armureDes ? p : sansDe(p))).map(p => (patch[p.id] ? { ...p, ...patch[p.id] } : p)) };
   return s;
 }
 
@@ -601,4 +606,86 @@ test('dés étiquetés (saisie-des) : Graviton et anéantissement du démon ont 
   const g = rencontre(['inq', 'arbitrator'], { zones: ZONES2 });
   const graviton = sondeAction(g, { action: 'attaquerDistance', params: { id: 'inq', cibleId: 'arbitrator', armeId: 'fusil-graviton', modeDefense: 'aucune' } }, { d100: [45] });
   assert.equal(graviton.champs[1].libelle, 'Arbitre — Arme Graviton : résister à la chute (Endurance, IPG p. 83) (d100)');
+});
+
+// ---------------------------------------------------------------------------
+// §4 — Dé d'armure des démons mineurs (Core p. 351-354 ; IPG p. 77-78, 82)
+// ---------------------------------------------------------------------------
+
+test('armureDes (Core p. 351-354) : 11 démons au trait Démon mineur, « 1d5 » ; partie fixe dans `armure`', () => {
+  const avecDe = BESTIAIRE_CATALOGUE.filter(p => p.armureDes).map(p => p.id).sort();
+  assert.deepEqual(avecDe, ['demonette', 'disque-de-tzeentch', 'gaazrek-weavemaster', 'horreur-bleue', 'horreur-de-soufre',
+    'horreur-rose', 'le-faucheur', 'nurgling', 'portepeste', 'sanguinaire', 'valastra']);
+  assert.ok(BESTIAIRE_CATALOGUE.filter(p => p.armureDes).every(p => p.armureDes === '1d5' && p.demon === true));
+  assert.equal(BESTIAIRE_CATALOGUE.find(p => p.id === 'chaos-spawn').armureDes, undefined); // armure 2 fixe, sans le trait
+  assert.equal(normaliserProfil({ nom: 'X', armureDes: '1D5' }).armureDes, '1d5');
+  assert.equal('armureDes' in normaliserProfil({ nom: 'X' }), false);
+  const invalide = normaliserProfil({ nom: 'X', armureDes: 'beaucoup', carac: { CC: 1, CT: 1, F: 1, E: 1, Ag: 1, Int: 1, Per: 1, FM: 1, Soc: 1 } });
+  assert.ok(validerProfil(invalide).some(e => /armureDes/.test(e)));
+  assert.equal(cible(rencontre(['inq', 'sanguinaire'], { armureDes: true }), 'sanguinaire').armureDes, '1d5');
+});
+
+test('armureDes : lancé à chaque attaque qui touche et ajouté à l’armure ; rien si l’attaque rate', () => {
+  const s = rencontre(['inq', 'sanguinaire'], { zones: ZONES2, armureDes: true });
+  const d = desScriptes({ d100: [45], lancer: [['1d5', 3]] });
+  const avec = tir(s, 'bolter', 'sanguinaire', d);
+  const sansDe = tir(rencontre(['inq', 'sanguinaire'], { zones: ZONES2 }), 'bolter', 'sanguinaire', desScriptes({ d100: [45] }));
+  assert.deepEqual(d.motifs, ['attaque-tir', 'armure-demon']);
+  const pen = trouverArmeCatalogue('bolter').traits.find(t => t.id === 'penetrating')?.valeur ?? 0; // Core p. 132
+  assert.equal(cible(sansDe, 'sanguinaire').blessures - cible(avec, 'sanguinaire').blessures, Math.max(0, 2 + 3 - pen) - Math.max(0, 2 - pen));
+  assert.match(ligne(avec, /Démon mineur : Sanguinaire lance 1d5 = 3/).texte, /armure 2 \+ 3 = 5 .*\(Core p\. 351-354\)\.$/);
+  const rate = desScriptes({ d100: [94] });
+  tir(s, 'bolter', 'sanguinaire', rate);
+  assert.deepEqual(rate.motifs, ['attaque-tir']);
+  const m = desScriptes({ d100: [45], lancer: [['1d5', 5]] });
+  melee(rencontre(['inq', 'sanguinaire'], { armureDes: true }), SANS('marteau-daemoniaque-une-main'), 'sanguinaire', m);
+  assert.deepEqual(m.motifs, ['attaque-melee', 'armure-demon']);
+});
+
+test('armes tueuses de démons (IPG p. 77-78) : pas de dé d’armure, partie fixe seule', () => {
+  const s = () => rencontre(['inq', 'sanguinaire'], { armureDes: true });
+  const d = desScriptes({ d100: [45] });
+  const avec = melee(s(), 'marteau-daemoniaque-une-main', 'sanguinaire', d);
+  assert.deepEqual(d.motifs, ['attaque-melee']);
+  assert.match(ligne(avec, /pas de dé d’armure pour le démon Sanguinaire/).texte, /armure 2 sans 1d5 \(IPG p\. 77\)\.$/);
+  const sans = melee(s(), SANS('marteau-daemoniaque-une-main'), 'sanguinaire', desScriptes({ d100: [45], lancer: [['1d5', 4]] }));
+  assert.equal(cible(avec, 'sanguinaire').blessures, cible(sans, 'sanguinaire').blessures + 4);
+  // Nemesis et Bâton de vrai nom aussi (p. 78)
+  for (const arme of ['marteau-nemesis-une-main', 'baton-de-vrai-nom']) {
+    const dd = desScriptes({ d100: [45, 20] });
+    melee(s(), arme, 'sanguinaire', dd);
+    assert.ok(!dd.motifs.includes('armure-demon'), arme);
+  }
+});
+
+test('Psycannon (IPG p. 82) : ignore l’armure des traits démoniaques -> armure 0 contre un démon mineur', () => {
+  const s = () => rencontre(['inq', 'portepeste'], { zones: ZONES2, armureDes: true });
+  // Portepeste, « 1d5 + 3 » (Core p. 352) ; munitions ordinaires pour isoler l'effet du psybolt
+  const d = desScriptes({ d100: [45] });
+  const avec = tir(s(), 'psycannon', 'portepeste', d, { munitionOrdinaire: true });
+  assert.deepEqual(d.motifs, ['attaque-tir']);
+  assert.match(ligne(avec, /Psycannon : l’armure démoniaque/).texte, /-> 0 \(IPG p\. 82\)\.$/);
+  const sans = tir(s(), SANS('psycannon'), 'portepeste', desScriptes({ d100: [45], lancer: [['1d5', 5]] }));
+  // Pénétrant (5) : 3 + 5 = 8 -> 3 restants sans l'effet, 0 avec
+  assert.equal(cible(avec, 'portepeste').blessures, cible(sans, 'portepeste').blessures + 3);
+});
+
+test('armureDes et balle perdue (Core p. 314) : le dé est celui de la victime réellement touchée', () => {
+  const s = rencontre(['inq', 'sanguinaire', 'acolyte'], { zones: ZONES2, optionsRegles: { tirEnMelee: true }, armureDes: true });
+  const placee = {
+    ...s,
+    participants: s.participants.map(p => (p.id === 'inq' ? p : { ...p, zoneId: 'zone-2', ...(p.id === 'acolyte' ? { camp: 'ennemi' } : {}) })),
+    engages: [['acolyte', 'sanguinaire']]
+  };
+  const d = desScriptes({ d100: [60], lancer: [['1d5', 2]] });
+  const r = tir(placee, 'bolter', 'acolyte', d);
+  assert.ok(ligne(r, /Balle perdue/));
+  assert.deepEqual(d.motifs, ['attaque-tir', 'armure-demon']);
+  assert.ok(ligne(r, /Démon mineur : Sanguinaire lance 1d5 = 2/));
+});
+
+test('dés étiquetés (saisie-des) : le dé d’armure du démon mineur a un libellé français', () => {
+  const s = rencontre(['inq', 'sanguinaire'], { zones: ZONES2, armureDes: true });
+  const plan = sondeAction(s, { action: 'attaquerDistance', params: { id: 'inq', cibleId: 'sanguinaire', armeId: 'bolter', modeDefense: 'aucune' } }, { d100: [45] });
+  assert.match(plan.champs[1].libelle, /^Sanguinaire — Armure de démon mineur \(1d5, Core p\. 351-354\)/);
 });
