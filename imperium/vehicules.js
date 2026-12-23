@@ -373,7 +373,7 @@ export function verifierChuteMonture({ cavalier, arnachageSanglage = false, moti
 // ---------------------------------------------------------------------------
 
 /** Champs d'état facultatifs d'un véhicule, conservés par `normaliserVehicule` quand ils sont présents. */
-const CHAMPS_ETAT_VEHICULE = Object.freeze(['quirks', 'malusControle', 'chenillesBlindeesUtilisees', 'renverse', 'tombe', 'vitesseMax']);
+const CHAMPS_ETAT_VEHICULE = Object.freeze(['quirks', 'malusControle', 'chenillesBlindeesUtilisees', 'renverse', 'vitesseMax', 'deplace']);
 
 /**
  * Normalise un véhicule (profils p. 225-226) : champs facultatifs absents lus comme vides.
@@ -434,7 +434,7 @@ export const estVehicule = c => Boolean(
  *   'cargaison' (repli sur 'equipage' sans cargaison) ; 'arme' (arme choisie au hasard ou via
  *   `armeCible` : 1re fois endommagée, 2e détruite, repli sur 'equipage' sans arme disponible,
  *   p. 227) ; 'armureBrisee' -1d5 sur la face touchée ; 'mobilite' -1 cran de vitesse (sous
- *   « lente » → immobilisé ; aéronef qui tombe, p. 227) ; 'detruit' : 1d10+10 dégâts et état
+ *   « lente » → immobilisé, p. 227) ; 'detruit' : 1d10+10 dégâts et état
  *   `enflamme` pour tous les occupants (p. 227).
  * - Les replis de 10/11 vers 'equipage' se traitent comme un résultat 8-9 : test de Pilotage
  *   Intermédiaire (+0) exigé seulement si le conducteur a été touché (p. 227).
@@ -499,7 +499,7 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
  */
 export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null, occupants = [], parAttaque = false } = {}, des) {
   const v = normaliserVehicule(vehicule);
-  // Champs facultatifs (quirks, malusControle, chenillesBlindeesUtilisees, renverse, tombe) :
+  // Champs facultatifs (quirks, malusControle, chenillesBlindeesUtilisees, renverse) :
   // lus sur l'entrée brute, pas sur la copie normalisée (absents = vides), et recopiés en sortie.
   const quirks = quirksDe(vehicule);
   const occupantsL = occupants ?? [];
@@ -523,7 +523,7 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
   const nv = clone(v);
   nv.armesEndommagees = [...v.armesEndommagees];
   nv.armesDetruites = [...v.armesDetruites];
-  for (const k of ['quirks', 'malusControle', 'chenillesBlindeesUtilisees', 'renverse', 'tombe']) {
+  for (const k of ['quirks', 'malusControle', 'chenillesBlindeesUtilisees', 'renverse']) {
     if (vehicule?.[k] !== undefined) nv[k] = Array.isArray(vehicule[k]) ? [...vehicule[k]] : vehicule[k];
   }
 
@@ -677,7 +677,6 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
   } else if (effet === 'mobilite') {
     const i = VITESSES_VEHICULE.indexOf(nv.vitesse);
     nv.vitesse = i > 0 ? VITESSES_VEHICULE[Math.max(0, i - 1)] : 'immobilise'; // sous « lente » : immobilisé (p. 227)
-    if (nv.type === 'aeronef' || nv.type === 'antigrav') nv.tombe = true; // p. 227 : un aéronef touché tombe
     if (entree.malusPiloteControle) nv.malusControle = entree.malusPiloteControle; // MRG p. 72 : -10 aux contrôles/évasives ; le livre ne prévoit pas de cumul sur une 2e touche moteur/aile : on ne cumule pas (choix de l'outil), on remet -10
     if (entree.sousLenteHorsDeControle && nv.vitesse === 'immobilise') nv.horsDeControle = true; // MRG p. 72 : sous lente, hors de contrôle
     if (entree.chuteSiImmobilise && nv.vitesse === 'immobilise') {
@@ -690,9 +689,9 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
         difficulte: 'intermediaire', bonusDR: aTrait(v.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0, kind: 'test'
       });
       if (!testChute.reussi) nv.renverse = true;
-      detail = { vitesse: nv.vitesse, tombe: nv.tombe === true, testChute, renverse: nv.renverse === true };
+      detail = { vitesse: nv.vitesse, testChute, renverse: nv.renverse === true };
     } else {
-      detail = { vitesse: nv.vitesse, tombe: nv.tombe === true };
+      detail = { vitesse: nv.vitesse };
     }
   } else if (effet === 'detruit') {
     nv.detruit = true;
@@ -1416,7 +1415,8 @@ export function prendreLeVolant({ vehicule, nouveauConducteur, opposePar = null 
   }
   let vehiculeApres = v;
   if (reussi) {
-    vehiculeApres = { ...v, conducteur: nouveauConducteur?.id ?? nouveauConducteur?.nom ?? true };
+    // MRG p. 71 : « take control of the vehicle » — le véhicule n'est plus hors de contrôle.
+    vehiculeApres = { ...v, conducteur: nouveauConducteur?.id ?? nouveauConducteur?.nom ?? true, horsDeControle: false };
   } else if (!opposePar) {
     // p. 71 : échec (conducteur incapable/absent), le véhicule part hors de contrôle.
     vehiculeApres = { ...v, horsDeControle: true };

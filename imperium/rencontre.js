@@ -91,7 +91,10 @@ function jetActeur(s, p, des, meta) {
 // ---------------------------------------------------------------------------
 
 export const participant = (state, id) => state.participants.find(p => p.id === id);
-const maj = (state, id, changement) => ({ ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)) });
+const maj = (state, id, changement) => {
+  const suite = { ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)) };
+  return 'etat' in changement || 'etats' in changement || 'vehiculeId' in changement || 'posteVehicule' in changement ? perteEquipage(state, suite, participant(state, id)?.vehiculeId) : suite;
+};
 const noter = (state, texte, type = 'info') => ({ ...state, journal: [...state.journal, { round: state.round, texte, type }] });
 const armeDe = (state, id) => state.armes[id];
 const traitDe = (arme, id) => (arme?.traits ?? []).find(t => t.id === id);
@@ -1080,6 +1083,9 @@ function debutTour(s, id, des) {
     bouclierZoneBloquee: null, bouclierZoneBloqueeRound: null, evasionVehiculeDR: 0 // p. 142, 227 : valables jusqu'au prochain tour du porteur
   });
   const p = participant(r, id);
+  // Core p. 225 : le véhicule agit au tour de son conducteur ; ce qu'il a fait depuis devient « son dernier tour »
+  const conduit = p.posteVehicule === 'conducteur' ? vehiculeDe(r, p.vehiculeId) : null;
+  if (conduit?.deplace) r = remplacerVehicule(r, { ...conduit, deplace: conduit.deplace === 'cours' ? 'dernier' : null });
   const enflamme = p.etats.find(e => e.id === 'enflamme');
   if (enflamme) {
     // p. 356 : Enflammé fait 1d5 (mineur) / 1d10 (majeur) au début du tour, ignorant l'armure
@@ -3525,9 +3531,13 @@ export function descendreDeMonture(state, { id } = {}) {
 
 // repli v1 : une rencontre au format v1 n'a pas de champ `vehicules` (lu comme liste vide)
 const vehiculeDe = (state, vehiculeId) => (state.vehicules ?? []).find(v => v.id === vehiculeId) ?? null;
-const remplacerVehicule = (state, vehicule) => ({ ...state, vehicules: (state.vehicules ?? []).map(v => (v.id === vehicule.id ? vehicule : v)) });
+// Un changement de Zone marque le véhicule comme ayant bougé pendant ce tour (`deplace`, Core p. 225).
+const remplacerVehicule = (state, vehicule) => ({ ...state, vehicules: (state.vehicules ?? []).map(v => (v.id !== vehicule.id ? v
+  : (v.zoneId ?? null) !== (vehicule.zoneId ?? null) ? { ...vehicule, deplace: 'cours' } : vehicule)) });
 /** Participants embarqués sur un véhicule (poste conducteur/équipage/passager). */
 const occupantsDe = (state, vehiculeId) => state.participants.filter(p => p.vehiculeId === vehiculeId && enJeu(p));
+/** En état de tenir un poste : actif, et sans l'état Inconscient posé à la main (Core p. 357). */
+const auxCommandes = p => peutAgir(p) && !(p.etats ?? []).some(e => e.id === 'inconscient');
 /**
  * Le conducteur d'un véhicule : l'occupant au poste « conducteur » encore capable d'agir (Core p. 226).
  * Aucun repli sur un autre occupant : conducteur hors de combat ou inconscient, un passager doit
@@ -3535,7 +3545,46 @@ const occupantsDe = (state, vehiculeId) => state.participants.filter(p => p.vehi
  * le premier capable d'agir conduit.
  */
 const conducteurDe = (state, vehiculeId) =>
-  occupantsDe(state, vehiculeId).find(p => p.posteVehicule === 'conducteur' && peutAgir(p)) ?? null;
+  occupantsDe(state, vehiculeId).find(p => p.posteVehicule === 'conducteur' && auxCommandes(p)) ?? null;
+
+/** Effectif aux commandes : occupants aux postes conducteur et équipage en état d'agir (« Crew always includes the Driver », Core p. 226). */
+const effectifEquipage = (state, vehiculeId) =>
+  occupantsDe(state, vehiculeId).filter(p => ['conducteur', 'equipage'].includes(p.posteVehicule) && auxCommandes(p)).length;
+
+/** Le véhicule a-t-il bougé à son dernier tour ? `cours` : depuis le début du tour du conducteur ; `dernier` : au précédent, encore le dernier tant que le tour en cours n'est pas fini. */
+const aBougeAuDernierTour = (state, v) => v.deplace === 'cours'
+  || (v.deplace === 'dernier' && acteurCourant(state)?.id === (conducteurDe(state, v.id)?.id ?? null));
+
+const noteEquipage = v => `« ${v.nom} » n'a plus l'équipage minimum (${v.equipageMin}) et a bougé à son dernier tour : hors de contrôle (Core p. 225).`;
+
+/**
+ * Core p. 225 : « If insufficient crew remain in a vehicle and it moved during its last turn, it goes Out of
+ * Control » — appliqué dès que l'effectif passe sous le minimum (choix de David, 23/12/2026).
+ */
+function perteEquipage(avant, apres, vehiculeId) {
+  const v = vehiculeId ? vehiculeDe(apres, vehiculeId) : null;
+  if (!v || v.horsDeControle || v.detruit || !(v.equipageMin > 0) || !aBougeAuDernierTour(avant, v)) return apres;
+  if (effectifEquipage(avant, vehiculeId) < v.equipageMin || effectifEquipage(apres, vehiculeId) >= v.equipageMin) return apres;
+  return noter(remplacerVehicule(apres, { ...v, horsDeControle: true }), noteEquipage(v), 'alerte');
+}
+
+/** Changement de poste en une seule action : la perte d'équipage passagère du milieu de l'action ne compte pas. */
+function sansPertePassagere(avant, apres, vehiculeId) {
+  const v = vehiculeDe(apres, vehiculeId);
+  if (!v?.horsDeControle || vehiculeDe(avant, vehiculeId)?.horsDeControle || effectifEquipage(apres, vehiculeId) < v.equipageMin) return apres;
+  const note = noteEquipage(v);
+  return { ...remplacerVehicule(apres, { ...v, horsDeControle: false }), journal: apres.journal.filter((l, i) => i < avant.journal.length || l.texte !== note) };
+}
+
+/** Reprise en main décidée par le MJ : un véhicule hors de contrôle le reste jusque-là (Core p. 226 ; choix de David, 23/12/2026). */
+export function reprendreControleVehicule(state, { vehiculeId } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = vehiculeDe(state, vehiculeId);
+  if (!v) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
+  if (!v.horsDeControle) return noter(state, `« ${v.nom} » n'est pas hors de contrôle.`, 'erreur');
+  return noter(remplacerVehicule(state, { ...v, horsDeControle: false }), `« ${v.nom} » est repris en main (Core p. 226).`, 'vehicule');
+}
 
 /** Libellé français du résultat d'un critique de véhicule (table p. 227), jamais l'identifiant brut. */
 const libelleCritiqueVehicule = entree => entree?.libelle ?? entree?.effet ?? '';
@@ -3595,7 +3644,7 @@ export function embarquerVehicule(state, { id, vehiculeId, poste = 'passager' })
     vehicule = { ...vehicule, passagersIds: [...vehicule.passagersIds, id] };
   } else return noter(state, `Plus de place passager dans « ${v.nom} » (p. 225).`, 'erreur');
   let r = remplacerVehicule(depart, vehicule);
-  r = maj(r, id, { vehiculeId, posteVehicule: poste, zoneId: vehicule.zoneId });
+  r = sansPertePassagere(state, maj(r, id, { vehiculeId, posteVehicule: poste, zoneId: vehicule.zoneId }), vehiculeId);
   return noter(r, `${p.nom} embarque sur « ${v.nom} » (poste ${poste}, p. 225-226).`, 'vehicule');
 }
 
@@ -4049,7 +4098,7 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
         if (place) {
           vc = poste === 'conducteur' ? { ...vc, equipageIds: [...vc.equipageIds, perso.id] } : { ...vc, passagersIds: [...vc.passagersIds, perso.id] };
           r = remplacerVehicule(r, vc);
-          r = maj(r, perso.id, { vehiculeId: vc.id, posteVehicule: poste, zoneId: zoneCible });
+          r = sansPertePassagere(state, maj(r, perso.id, { vehiculeId: vc.id, posteVehicule: poste, zoneId: zoneCible }), vc.id);
           if (poste === 'conducteur') r = noter(r, `${perso.nom} devient le conducteur de « ${vc.nom} » (p. 70).`, 'vehicule');
         } else {
           // p. 70 : poussée ratée (ou aucun occupant désigné) -> accroché au flanc, sans place à bord

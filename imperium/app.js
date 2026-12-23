@@ -1763,6 +1763,8 @@ function lancerInterface(compte) {
         const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
         return jouer('descendre-vehicule', s => R.descendreVehicule(s, { id: fs?.querySelector('.veh-descendre-id')?.value ?? '' }));
       }
+      case 'reprendre-controle-vehicule':
+        return jouer('reprendre-controle-vehicule', s => R.reprendreControleVehicule(s, { vehiculeId: b.dataset.vehiculeid ?? '' }));
       case 'deplacer-vehicule': {
         const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
         return jouer('deplacer-vehicule', s => R.deplacerVehicule(s, { vehiculeId: b.dataset.vehiculeid ?? fs?.dataset.vehiculeId ?? '', zoneId: fs?.querySelector('.veh-deplacer-zone')?.value ?? '' }));

@@ -152,7 +152,7 @@ test('crit aeronef 14-15 : toucheMoteur, malusControle -10 et -1 cran de vitesse
   assert.equal(r.effet, 'mobilite');
   assert.equal(r.vehicule.malusControle, -10); // stocke pour les futurs tests de controle
   assert.equal(r.vehicule.vitesse, 'lente'); // -1 cran
-  assert.equal(r.vehicule.tombe, true); // p. 227 : un aeronef touche aux moteurs tombe
+  assert.equal('tombe' in r.vehicule, false); // aucune note invisible (choix de David, 23/12/2026)
   assert.equal(r.horsDeControle, false); // vitesse lente, pas encore immobilise
   assert.equal(r.controle.requis, true);
   assert.equal(r.controle.reussi, true); // Pilotage 50, Difficile (-10), jet 30

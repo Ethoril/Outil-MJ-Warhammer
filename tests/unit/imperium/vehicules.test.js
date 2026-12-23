@@ -430,7 +430,7 @@ test('attaquerVehicule : 12-13 armure brisée -1d5 sur la face touchée (p. 227)
   assert.equal(r.vehicule.armureAvant, 10);
 });
 
-test('attaquerVehicule : 14-15 mobilité -1 cran, immobilisé sous lente, aéronef qui tombe (p. 227)', () => {
+test('attaquerVehicule : 14-15 mobilité -1 cran, immobilisé sous lente, aéronef compris (p. 227)', () => {
   const pilote = { id: 'p1', competences: { Pilotage: 50 } };
   // rapide -> normale ; test Difficile (-10) : seuil 40, jet 30 -> réussi.
   let v = normaliserVehicule({ id: 'v1', armureAvant: 0, vitesse: 'rapide' });
@@ -445,12 +445,12 @@ test('attaquerVehicule : 14-15 mobilité -1 cran, immobilisé sous lente, aéron
   r = attaquerVehicule({ vehicule: v, degatsEntrants: 14, pilote }, des);
   assert.equal(r.vehicule.vitesse, 'immobilise');
   assert.equal(r.horsDeControle, true);
-  // Aéronef touché : il tombe (p. 227).
+  // Aéronef touché : un cran de moins, sans note invisible (règle MRG p. 72 gardée, choix de David du 23/12/2026).
   v = normaliserVehicule({ id: 'v3', armureAvant: 0, vitesse: 'veloce', type: 'aeronef' });
   des = desScriptes({ d100: [30], lancer: [['1d10', 1]] });
   r = attaquerVehicule({ vehicule: v, degatsEntrants: 14, pilote }, des);
   assert.equal(r.vehicule.vitesse, 'rapide');
-  assert.equal(r.vehicule.tombe, true);
+  assert.equal('tombe' in r.vehicule, false);
 });
 
 test('attaquerVehicule : 16+ détruit, 1d10+10 et enflammé pour les occupants (p. 227)', () => {

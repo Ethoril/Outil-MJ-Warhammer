@@ -352,6 +352,64 @@ test('panneau véhicule : bouton « Descendre » avec la liste des occupants, c�
 });
 
 // ---------------------------------------------------------------------------
+// Hors de contrôle (Core p. 225-226, MRG p. 71) : choix de David du 23/12/2026, points 15 et 17
+// ---------------------------------------------------------------------------
+
+const deuxAuPoste = () => embarquerVehicule(avecChenille({ ...CHENILLE, equipageMin: 1 }), { id: 'temoin', vehiculeId: 'v1', poste: 'equipage' });
+const hors = s => veh(s, 'v1').horsDeControle;
+
+test('équipage sous le minimum dans un véhicule qui a bougé à son dernier tour : hors de contrôle aussitôt (Core p. 225)', () => {
+  const roule = deplacerVehicule(avecChenille(), { vehiculeId: 'v1', zoneId: 'zone-2' });
+  const seul = descendreVehicule(roule, { id: 'psy' });
+  assert.equal(hors(seul), true);
+  assert.equal(seul.journal.filter(l => /hors de contrôle/.test(l.texte) && /équipage/.test(l.texte)).length, 1);
+  assert.equal(hors(descendreVehicule(avecChenille(), { id: 'psy' })), false, 'véhicule à l’arrêt : rien (« and it moved during its last turn »)');
+  assert.equal(hors(descendreVehicule(roule, { id: 'temoin' })), false, 'un passager ne compte pas dans l’équipage');
+  const deux = deplacerVehicule(deuxAuPoste(), { vehiculeId: 'v1', zoneId: 'zone-2' });
+  assert.equal(hors(descendreVehicule(deux, { id: 'temoin' })), false, 'il reste assez d’équipage');
+  assert.equal(hors(descendreVehicule(deplacerVehicule(avecChenille({ ...CHENILLE, equipageMin: 0 }), { vehiculeId: 'v1', zoneId: 'zone-2' }), { id: 'psy' })), false, 'minimum non renseigné : rien');
+});
+
+test('conducteur inconscient dans un véhicule en marche : hors de contrôle (Core p. 225)', () => {
+  const roule = deplacerVehicule(avecChenille(), { vehiculeId: 'v1', zoneId: 'zone-2' });
+  assert.equal(hors(appliquerEtat(roule, { id: 'psy', etat: 'inconscient' })), true);
+});
+
+test('changer de poste ou prendre le volant ne met pas hors de contrôle quand l’équipage suffit (Core p. 225)', () => {
+  const roule = deplacerVehicule(avecChenille(), { vehiculeId: 'v1', zoneId: 'zone-2' });
+  const change = embarquerVehicule(roule, { id: 'psy', vehiculeId: 'v1', poste: 'equipage' });
+  assert.equal(hors(change), false);
+  assert.equal(change.journal.some(l => /hors de contrôle/.test(l.texte)), false);
+  const pris = actionVehicule(roule, { vehiculeId: 'v1', action: 'prendre-le-volant', nouveauConducteurId: 'temoin', opposeParId: 'psy' }, des({ d100: [2, 95] }));
+  assert.equal(participant(pris, 'temoin').posteVehicule, 'conducteur');
+  assert.equal(hors(pris), false);
+  assert.equal(hors(embarquerVehicule(roule, { id: 'psy', vehiculeId: 'v1', poste: 'passager' })), true, 'le conducteur passe passager : plus d’équipage');
+});
+
+test('« dernier tour » : un véhicule resté sur place au tour suivant n’est plus en marche (Core p. 225)', () => {
+  let s = R.commencerRound(deplacerVehicule(avecChenille(), { vehiculeId: 'v1', zoneId: 'zone-2' }), { des: des() });
+  const auTourDe = id => { let n = 0; while (R.acteurCourant(s)?.id !== id && n++ < 6) s = R.passerTour(s, des()); assert.equal(R.acteurCourant(s)?.id, id); };
+  auTourDe('psy');
+  assert.equal(hors(descendreVehicule(s, { id: 'psy' })), true, 'pendant son tour : il a bougé au dernier');
+  auTourDe('temoin');
+  auTourDe('psy');
+  assert.equal(hors(descendreVehicule(s, { id: 'psy' })), false, 'un tour entier sans bouger');
+});
+
+test('hors de contrôle jusqu’à la reprise en main : bouton « Repris en main », ou « Prendre le volant » réussi (Core p. 226, MRG p. 71)', () => {
+  const perdu = descendreVehicule(deplacerVehicule(avecChenille(), { vehiculeId: 'v1', zoneId: 'zone-2' }), { id: 'psy' });
+  const repris = R.reprendreControleVehicule(perdu, { vehiculeId: 'v1' });
+  assert.equal(hors(repris), false);
+  assert.match(repris.journal.at(-1).texte, /repris en main/);
+  assert.equal(R.reprendreControleVehicule(repris, { vehiculeId: 'v1' }).journal.at(-1).type, 'erreur');
+  const volant = actionVehicule(perdu, { vehiculeId: 'v1', action: 'prendre-le-volant', nouveauConducteurId: 'temoin' }, des({ d100: [2] }));
+  assert.equal(hors(volant), false);
+  assert.match(rendrePanneauVehicules(perdu), /data-action="reprendre-controle-vehicule" data-vehiculeid="v1">Repris en main/);
+  assert.doesNotMatch(rendrePanneauVehicules(repris), /reprendre-controle-vehicule/);
+  assert.match(readFileSync(new URL('../../../imperium/app.js', import.meta.url), 'utf8'), /case 'reprendre-controle-vehicule'[^]*R\.reprendreControleVehicule/);
+});
+
+// ---------------------------------------------------------------------------
 // Montures (Core p. 203)
 // ---------------------------------------------------------------------------
 

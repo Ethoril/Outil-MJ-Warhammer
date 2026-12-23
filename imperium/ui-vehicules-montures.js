@@ -23,6 +23,7 @@
  * - `ajouter-vehicule` -> `ajouterVehicule(state, instancierVehicule(state, data-vehicule, data-zoneid))`
  *   (instance à id unique `<id>-<n>`, p. 225-226) ;
  * - `embarquer-vehicule` -> `embarquerVehicule(state, { id, vehiculeId, poste })` (p. 225-226) ;
+ * - `reprendre-controle-vehicule` -> `reprendreControleVehicule(state, { vehiculeId })` (p. 226) ;
  * - `descendre-vehicule` -> `descendreVehicule(state, { id })` (p. 225-226, ni test ni coût) ;
  * - `deplacer-vehicule` -> `deplacerVehicule(state, { vehiculeId, zoneId })` (p. 225-226) ;
  * - `monter` -> `monterSurCreature(state, { id, montureId, sanglage })` (p. 203) ;
@@ -462,7 +463,7 @@ export function rendrePanneauVehicules(etat, ui = {}) {
         ficheVehicule(etat, v) +
         '<div class="actions-vehicule-base">' + blocEmbarquement(etat, v) + blocAttaque(etat, v) + blocManoeuvreEvasive(v) + blocEperonner(etat, v) + '</div>' +
         '<div class="actions-vehicule-combat">' + blocReparer(etat, v) + blocCritique(v) + blocActionMRG(etat, v) + '</div>' +
-        (v.horsDeControle ? '<div class="actions-vehicule-ejection">' + blocEjection(etat, v) + '</div>' : '') +
+        (v.horsDeControle ? '<div class="actions-vehicule-ejection"><button type="button" data-action="reprendre-controle-vehicule" data-vehiculeid="' + esc(v.id) + '">Repris en main (p. 226)</button>' + blocEjection(etat, v) + '</div>' : '') +
         '</fieldset>';
     }
   } else {
