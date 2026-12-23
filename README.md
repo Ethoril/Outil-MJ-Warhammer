@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.14.0)
+# Outil MJ — Warhammer (v4.15.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -15,7 +15,9 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
-**Depuis la 4.13.0.** Cthulhu, Imperium et L'Ombre : la séance (réserve, rencontre en cours, campagne d'Imperium) suit le compte Google d'un poste à l'autre. L'envoi part après chaque action ; hors ligne, le travail continue et part au retour du réseau. Si deux postes ont changé chacun de leur côté, l'outil demande quelle séance garder ; l'autre reste dans « Versions précédentes ». L'annulation et les préférences d'écran restent propres à chaque poste. Les postes doivent avoir la même version de l'outil.
+**Depuis la 4.15.0.** 32 défauts corrigés dans la résolution, les prières et les véhicules d'Imperium. Une arme abîmée perd 1 Dégât par point (V5 p. 164), bouton « Réparée » dans la fiche complète ; un tir réussi garde son DR pour les Dégâts même esquivé ; la Blessure Critique d'excédent vaut aussi pour les explosions, l'empoignade et les sorts. Imperium : un véhicule part hors de contrôle quand l'équipage passe sous le minimum, jusqu'au bouton « Repris en main ».
+
+**Depuis la 4.14.0.** Cthulhu, Imperium et L'Ombre : la séance (réserve, rencontre en cours, campagne d'Imperium) suit le compte Google d'un poste à l'autre. L'envoi part après chaque action ; hors ligne, le travail continue et part au retour du réseau. Si deux postes ont changé chacun de leur côté, l'outil demande quelle séance garder ; l'autre reste dans « Versions précédentes ». L'annulation et les préférences d'écran restent propres à chaque poste. Les postes doivent avoir la même version de l'outil.
 
 **Depuis la 4.13.0.** Imperium : les grenades se lancent sur une zone, avec esquive de chacun, gaz et flammes qui durent ; pouvoirs et défauts des lames démoniaques, armes digitales, zone des armes Null et Forme éphémère des horreurs s'appliquent en combat. Une arme sans dégâts ne blesse plus, « Ignore l'armure » compte, un Inconscient soigné reprend conscience.
 

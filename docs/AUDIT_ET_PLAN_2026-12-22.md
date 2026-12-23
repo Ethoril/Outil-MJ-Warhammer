@@ -82,7 +82,7 @@ L'ordre va du plus utile à la table au moins urgent.
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
 | 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | **fait le 23/12/2026, publié en 4.12.0** (avec les armes de l'Inquisition) |
 | 8 | Synchronisation entre postes de ces trois jeux | grosse | **fait le 23/12/2026, publié en 4.14.0** |
-| 9 | Zones jamais auditées : cœur de la résolution, effets divins, véhicules d'Imperium | moyenne | **fait en local le 23/12/2026** (branche `claude/project-thread-8vupha`), à mettre en ligne sur accord ; vingt lectures à trancher dans `docs/DECISIONS_LOT_9_2026-12-23.md` |
+| 9 | Zones jamais auditées : cœur de la résolution, effets divins, véhicules d'Imperium | moyenne | **fait le 23/12/2026, publié en 4.15.0** ; vingt lectures tranchées par David, `docs/DECISIONS_LOT_9_2026-12-23.md` |
 
 **À ne pas lancer** : découper `store.js`, `workspace-view.js` et `main.js` pour eux-mêmes. Le risque dépasse le gain ; on sort un morceau quand un lot y touche déjà.
 

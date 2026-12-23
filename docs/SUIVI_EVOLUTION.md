@@ -10,7 +10,7 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## Lot 9 de l'audit — résolution, prières, véhicules (à publier)
+## 4.15.0 — Lot 9 de l'audit : résolution, prières, véhicules (publiée le 23/12/2026)
 
 Dernier lot de `docs/AUDIT_ET_PLAN_2026-12-22.md` : 30 défauts trouvés dans des zones jamais relues, chacun reproduit par un test rouge puis corrigé. Audit et véhicules par le compte Team, le reste par Claude ; relecture du code par Gemini, deux défauts de plus corrigés. Lectures tranchées par David : `docs/DECISIONS_LOT_9_2026-12-23.md`.
 
