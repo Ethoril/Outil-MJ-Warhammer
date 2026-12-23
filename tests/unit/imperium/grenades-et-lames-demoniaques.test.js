@@ -378,7 +378,12 @@ test('effets temporaires : l’état d’une autre cause survit, un Inconscient 
   assert.deepEqual(etats(hallu, 'vex'), ['a-terre', 'neutralise']);
   const cle = P(hallu, 'vex').effetsTemporaires[0].cle;
   const ko = { ...hallu, participants: hallu.participants.map(p => (p.id === 'vex' ? { ...p, etat: 'inconscient' } : p)) };
-  assert.deepEqual(etats(R.terminerEffetTemporaire(ko, { id: 'vex', cle }), 'vex'), ['a-terre', 'neutralise']);
+  assert.deepEqual(etats(R.terminerEffetTemporaire(ko, { id: 'vex', cle }), 'vex'), ['a-terre']);
+  assert.deepEqual(R.reporterSurReserve(RESERVE, ko).profils.find(p => p.id === 'vex').suivi.etats, [{ id: 'a-terre' }], 'pas Neutralisé à la rencontre suivante');
+  // moteur psychique : Sonné par une mine, puis par une grenade Psyk-out ratée
+  const psy = R.mineCerebrale(rencontre(['vex', 'psy']), { cibleId: 'psy' }, { d100: () => 99, lancer: () => 1 });
+  const deux = R.psykOutGrenade(psy, { zoneId: 'zone-1' }, { d100: () => 99, lancer: () => 1 });
+  assert.deepEqual(P(R.terminerEffetTemporaire(deux, { id: 'psy', cle: 'mine' }), 'psy').etats, [{ id: 'sonne', niveau: 'majeur' }]);
   assert.deepEqual(R.reporterSurReserve(RESERVE, hallu).profils.find(p => p.id === 'vex').suivi.etats, []);
   assert.deepEqual(etats(hallu, 'vex'), ['a-terre', 'neutralise'], 'la rencontre reste telle quelle');
 });
@@ -397,6 +402,31 @@ test('armes sans dégâts (Core p. 123-124) : toucher suffit pour infliger l’�
   const r = lancer(s, 'grenade-a-toile', 'zone-2', des({ 'attaque-zone': 12 }));
   assert.deepEqual([P(r, 'gros').blessures, etats(r, 'gros'), dit(r, /à appliquer par le MJ/)], [0, [], true]);
   assert.ok(dit(R.attaquerDistance(s, { id: 'vex', cibleId: 'gros', armeId: 'grenade-suffocante' }, des({})), /vise une zone/));
+});
+
+test('fioles chimiques (IGG p. 147) : « 0 » n’est pas « — », le DR fait les dégâts et l’armure ne compte pas', () => {
+  const s = rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' }, patch: { vex: { armes: ['fioles-chimiques'] }, gros: { reactionUtilisee: true, armure: 3 } } });
+  const r = lancer({ ...s, armes: { ...s.armes, 'fioles-chimiques': trouverArmeCatalogue('fioles-chimiques') } }, 'fioles-chimiques', 'zone-2', des({ 'attaque-zone': 30 }));
+  assert.deepEqual([P(r, 'gros').blessures, etats(r, 'gros')], [3, ['empoisonne']]);
+});
+
+test('réveil (Core p. 214) : un Inconscient soigné d’une blessure reprend conscience, à terre', () => {
+  const s = rencontre(['vex', 'gros'], { patch: { gros: { etat: 'inconscient', blessures: 60, etats: [{ id: 'a-terre' }] } } });
+  const soin = jet => P(R.premiersSoins(s, { id: 'vex', cibleId: 'gros' }, { d100: () => jet, lancer: () => 1 }), 'gros');
+  assert.deepEqual([soin(1).etat, soin(1).etats.map(e => e.id)], ['actif', ['a-terre']]);
+  assert.equal(soin(99).etat, 'inconscient');
+});
+
+test('« Je coule » puis une maladresse qui ralentit (Core p. 355) : la vitesse Lente reste', () => {
+  const s = gazSur(rencontre(['vex', 'gros']), 'gaz-hallucinogene');
+  const lent = R.passerTour(s, des({ 'gaz-hallucinogene': 90, 'duree-hallucination': 3, 'effet-hallucinogene': 75 }));
+  assert.deepEqual([P(lent, 'gros').vitesse, P(lent, 'gros').vitesseAvant], ['lente', 'normale']);
+  // maladresse 5 en mêlée de Gros contre Vex
+  const m = R.attaquerMelee(lent, { id: 'gros', cibleId: 'vex', armeId: 'epee', modeDefense: 'aucune' }, { d100: () => 99, lancer: () => 5 });
+  const fait = m.enAttente?.type === 'inversion' ? R.choisirInversion(m, 'keep', { d100: () => 99, lancer: () => 5 }) : m;
+  assert.ok(dit(fait, /[Mm]aladresse/));
+  assert.equal(P(R.terminerEffetTemporaire(fait, { id: 'gros', cle: P(fait, 'gros').effetsTemporaires[0].cle }), 'gros').vitesse, 'lente');
+  assert.equal(P(R.terminerEffetTemporaire(lent, { id: 'gros', cle: P(lent, 'gros').effetsTemporaires[0].cle }), 'gros').vitesse, 'normale');
 });
 
 test('explosif d’Ingénierie (Core p. 134) : ni tiré, ni lancé, ni proposé', () => {
@@ -420,6 +450,16 @@ test('zone : bouclier qui pare la zone du lanceur (p. 142), couvert trop lourd p
   const nu = blessures({});
   assert.ok(blessures({ bouclier: { rating: 2 }, bouclierZoneBloquee: 'zone-1' }) < nu);
   assert.equal(blessures({ bouclier: { rating: 2 }, bouclierZoneBloquee: 'zone-3' }), nu);
+  // Déchirant (p. 142) : bouclier détruit ; valeur au moins égale, l'explosion n'a aucun effet
+  const dechirant = rating => {
+    const s = rencontre(['vex', 'gros'], { zonesDe: { gros: 'zone-2' }, patch: { gros: { reactionUtilisee: true, bouclier: { rating }, bouclierZoneBloquee: 'zone-1' } } });
+    const r = lancer({ ...s, armes: { ...s.armes, [frag.id]: { ...frag, traits: [...frag.traits, { id: 'rend', valeur: 4 }] } } }, frag.id, 'zone-2', des({ 'attaque-zone': 12 }));
+    assert.equal(dit(r, /Gros subit [0-9]+ dégâts/), rating < 4);
+    return P(r, 'gros');
+  };
+  assert.deepEqual([dechirant(4).blessures, dechirant(4).bouclier.rating], [0, 0]);
+  assert.ok(dechirant(2).blessures > 0);
+  assert.equal(dechirant(2).bouclier.rating, 0);
   const leger = blessures({}, { contournerCouvert: 'leger' });
   assert.equal(blessures({ couvertActif: 'leger' }, { contournerCouvert: 'leger' }), leger);
   assert.equal(blessures({ couvertActif: 'lourd' }, { contournerCouvert: 'leger' }), Math.max(0, leger - 6));

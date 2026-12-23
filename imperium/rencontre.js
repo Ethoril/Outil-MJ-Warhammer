@@ -22,7 +22,7 @@ import {
   resoudreBouclier, resoudreChampForce,
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
-  NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose
+  NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
@@ -558,6 +558,12 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
   return { state: r, res };
 }
 
+/** Un Inconscient reprend conscience dès qu'il récupère au moins 1 Blessure (p. 214) ; il reste À terre. */
+function reveiller(s, id) {
+  const p = participant(s, id);
+  return p.etat === 'inconscient' ? noter(maj(s, id, { etat: 'actif' }), `${p.nom} reprend conscience (p. 214).`, 'soin') : s;
+}
+
 /** Test d'Endurance (Douleur) à blessures max (p. 214) : E Intermédiaire (+0) (p. 188). */
 function testEnduranceDouleur(s, id, des) {
   const p = participant(s, id);
@@ -656,7 +662,7 @@ function appliquerMaladresse(s, id, arme, des) {
       r = appliquerEtatInterne(r, id, 'a-terre', 'mineur', des);
       break;
     case 'vitesseLente': // p. 355 : vitesse Lente jusqu'à la fin de la rencontre
-      r = maj(r, id, { vitesse: 'lente' });
+      r = maj(r, id, { vitesse: 'lente', ...(participant(r, id).vitesseAvant ? { vitesseAvant: null } : {}) }); // une hallucination qui finit ne la rend plus
       break;
     case 'armeInstable': // p. 355 + p. 125 : l'arme gagne le trait Unstable jusqu'à réparation
       r = { ...r, armes: { ...r.armes, [arme.id]: { ...arme, traits: [...arme.traits.filter(t => t.id !== 'unstable'), { id: 'unstable' }] } } };
@@ -1538,6 +1544,8 @@ function impactInquisition({ arme, victime = null, mods, armureLoc, armureBase, 
     armeEff = { ...armeEff, traits: armeEff.traits.filter(t => t.id !== 'penetrating' && t.id !== 'rend') };
     lignes.push([null, `Forme éphémère : ${victime.nom}, immunité aux traits Pénétrant et Déchirant (Core p. 353-354, IGG p. 139).`]);
   }
+  // Châtiment, fioles chimiques (IGG p. 147) : l'armure portée ne compte pas ; couvert et bouclier restent
+  if (aTrait(arme, 'ignore-armure')) armureBase -= armureLoc;
   let { armureEffective } = calculerArmureEffective({ armureBase, couvert, traitsArme: armeEff.traits, ignoreCouvert });
   if (mods.xenophase) {
     const totale = calculerArmureEffective({ armureBase, couvert, traitsArme: armeEff.traits.filter(t => t.id !== 'penetrating'), ignoreCouvert }).armureEffective;
@@ -1936,6 +1944,20 @@ export function attaquerDistance(state, params, des) {
   return finaliserAttaqueDistance(s, params, apA, apD, des);
 }
 
+/** Bouclier utilisé contre une attaque Déchirante (p. 142) : détruit ; si Déchirant <= sa valeur, l'attaque est annulée. */
+function bouclierContreRend(s, c, armeEff) {
+  const rend = rendDe(armeEff), rating = c.bouclier?.rating ?? 0; // Rend de l'arme, ou gagné contre cette cible (IPG p. 79)
+  if (!rend || !(rating > 0)) return { state: s, annulee: false };
+  const b = resoudreBouclier({ rating, rend: Number(rend.valeur) || 0 });
+  let r = s;
+  if (b.detruit) {
+    r = maj(r, c.id, { bouclier: { ...c.bouclier, rating: 0 } });
+    r = noter(r, `Le bouclier ${de(c.nom)} est détruit par l'attaque Rend (${rend.valeur}) (p. 142).`, 'alerte');
+  }
+  if (b.annulee) r = noter(r, `L'attaque Rend (${rend.valeur}) est annulée par le bouclier ${de(c.nom)} (p. 142).`, 'protection');
+  return { state: r, annulee: b.annulee };
+}
+
 function finaliserAttaqueDistance(s, params, apA, apD, des) {
   const p = participant(s, params.id), cible = participant(s, params.cibleId), arme = armeDe(s, params.armeId);
   const mode = params.mode ?? 'normal';
@@ -1996,20 +2018,9 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   // p. 142 : un bouclier UTILISÉ contre une attaque Rend est détruit ; si Rend <= rating, l'attaque
   // est annulée. À distance, le bouclier ne s'utilise que s'il pare la Zone de l'attaquant (brace).
   let annuleeParBouclier = false;
-  const rendTrait = rendDe(armeEff); // Rend de l'arme, ou gagné contre cette cible (IPG p. 79)
-  const ratingBouclier = c.bouclier?.rating ?? 0;
   const bouclierUtilise = participant(r, p.id).zoneId !== c.zoneId && c.bouclierZoneBloquee === participant(r, p.id).zoneId;
-  if (touche && rendTrait && ratingBouclier > 0 && bouclierUtilise) {
-    const bRend = resoudreBouclier({ rating: ratingBouclier, rend: Number(rendTrait.valeur) || 0 });
-    if (bRend.detruit) {
-      r = maj(r, cible.id, { bouclier: { ...c.bouclier, rating: 0 } });
-      r = noter(r, `Le bouclier ${de(c.nom)} est détruit par l'attaque Rend (${rendTrait.valeur}) (p. 142).`, 'alerte');
-    }
-    annuleeParBouclier = bRend.annulee;
-    if (annuleeParBouclier) r = noter(r, `L'attaque Rend (${rendTrait.valeur}) est annulée par le bouclier ${de(c.nom)} (p. 142).`, 'protection');
-  }
-  // p. 123 : dégâts « — », l'arme n'a que ses traits ; l'arme digitale sans modèle (« * », IPG p. 87) garde son calcul
-  const sansDegats = !(arme.degatsBase > 0) && !cout.bonusDegats && !effetDeArme(arme, 'digitale');
+  if (touche && bouclierUtilise) ({ state: r, annulee: annuleeParBouclier } = bouclierContreRend(r, c, armeEff));
+  const sansDegats = sansDegatsPropres(arme) && !cout.bonusDegats; // p. 123
   const degats = sansDegats ? 0 : touche && !annuleeParBouclier ? resoudreDegats({ degatsBase, dr: drFinal, armureEffective }) : 0; // p. 212 : arme + DR du test - armure
   // p. 213 : double + DR positif = critique, même en ratant ; p. 214-215 : le critique automatique
   // (attaque contre un ennemi surpris) exige une attaque qui touche
@@ -2133,7 +2144,7 @@ function finaliserAttaqueZone(s, params, ap, des) {
   r = noter(r, `${p.nom} — tir (${arme.nom}) ${ap.jet} : ${ap.reussi ? 'succès' : 'échec, la zone n’est pas atteinte'} DR ${signe(ap.dr)} (p. 124, 212).`, 'test');
   const dansZone = r.participants.filter(q => q.zoneId === zone.id && enJeu(q)).map(q => q.id);
   let premiere = null;
-  if (ap.reussi && arme.degatsBase > 0) { // p. 123 : une arme sans dégâts ne blesse pas, seul l'effet de son texte joue
+  if (ap.reussi && !sansDegatsPropres(arme)) { // p. 123 : une arme sans dégâts ne blesse pas, seul l'effet de son texte joue
     const loc = localisationDuJet(ap.jet); // p. 211
     for (const cid of dansZone) {
       const c = participant(r, cid);
@@ -2166,6 +2177,12 @@ function finaliserAttaqueZone(s, params, ap, des) {
         ignoreCouvert: (RANG_COUVERT[params.contournerCouvert] ?? 0) >= (RANG_COUVERT[c.couvertActif] ?? 1) || aTrait(arme, 'flamer'), degatsBase: arme.degatsBase ?? 0 // p. 134, 204
       });
       if (armDemon) r = noterArmureDemoniaque(r, armDemon);
+      if (bonusBouclier > 0) {
+        const parade = bouclierContreRend(r, c, impact.armeEff);
+        r = parade.state;
+        if (parade.annulee && !ap.critique) continue;
+        if (parade.annulee) impact.armureEffective = Infinity; // le double reste un critique (p. 213), comme pour un tir
+      }
       r = noterImpact(r, impact);
       const app = appliquerDegatsCible(r, cid, {
         degats: resoudreDegats({ degatsBase: impact.degatsBase, dr, armureEffective: impact.armureEffective }), degatsBase: impact.degatsBase, dr,
@@ -2174,7 +2191,7 @@ function finaliserAttaqueZone(s, params, ap, des) {
       r = effetsSurFrappe(app.state, { p, arme, victimeId: cid, etatsAvant: c.etats, mods, degatsSubis: app.res?.degats ?? 0, loc, params, des });
     }
   }
-  if (ap.reussi && !connue && !(arme.degatsBase > 0)) {
+  if (ap.reussi && !connue && sansDegatsPropres(arme)) {
     r = noter(r, `« ${arme.nom} » atteint ${zone.nom} (${dansZone.map(i => participant(r, i).nom).join(', ') || 'personne'}) : aucun dégât (p. 123), son effet est à appliquer par le MJ (${arme.source || 'texte de l’arme'}).`, 'info');
   }
   if (ap.reussi && gaz) {
@@ -2261,11 +2278,11 @@ function finEffetTemporaire(s, id, cle) {
   const fini = (p.effetsTemporaires ?? []).find(e => e.cle === cle);
   if (!fini) return s;
   const reste = p.effetsTemporaires.filter(e => e !== fini);
-  const inconscient = p.etat === 'inconscient' || p.etats.some(e => e.id === 'inconscient'); // p. 357 : Inconscient, donc À terre et Neutralisé
+  const inconscient = p.etat === 'inconscient' || p.etats.some(e => e.id === 'inconscient'); // p. 357 : Inconscient, il reste À terre ; l'incapacité vient alors de `etat`
   let r = maj(s, id, { effetsTemporaires: reste, ...(fini.lente && p.vitesseAvant && !reste.some(e => e.lente) ? { vitesse: p.vitesseAvant, vitesseAvant: null } : {}) });
   for (const e of fini.etats) {
     if (!p.etatsTemporaires?.includes(e) || reste.some(x => x.etats.includes(e))) continue;
-    r = inconscient && ['a-terre', 'neutralise'].includes(e) ? maj(r, id, sansEtatTemporaire(participant(r, id), e)) : retirerEtatInterne(r, id, e);
+    r = inconscient && e === 'a-terre' ? maj(r, id, sansEtatTemporaire(participant(r, id), e)) : retirerEtatInterne(r, id, e);
   }
   return r;
 }
@@ -2690,6 +2707,7 @@ function finaliserPremiersSoins(s, params, ap, des) {
       r = maj(r, cible.id, { etat: 'actif' });
       r = noter(r, `${cible.nom} est stabilisé (p. 215, 219).`, 'soin');
     }
+    if (avant > 0) r = reveiller(r, cible.id);
     r = noter(r, `${cible.nom} récupère ${Math.min(soins, avant)} blessure(s) (${avant} -> ${Math.max(0, avant - soins)}, p. 219).`, 'soin');
   }
   return r;

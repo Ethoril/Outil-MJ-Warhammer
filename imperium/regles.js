@@ -1002,6 +1002,13 @@ export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((ar
 export const viseUneCible = arme => !sePose(arme) && (!viseUneZone(arme) || (arme.chargeur ?? null) !== null
   || (arme.effets ?? []).some(e => e?.id === 'bombe-incendiaire'));
 
+/**
+ * Arme sans dégâts (« — », Core p. 123) : elle n'a que ses traits. Le livre distingue « 0 », auquel s'ajoute le DR : les fioles
+ * chimiques, « 0 Damage » qui ignorent l'armure (IGG p. 147). L'arme digitale sans modèle (« * », IPG p. 87) garde son calcul.
+ */
+export const sansDegatsPropres = arme => !(arme?.degatsBase > 0) && !(arme?.traits ?? []).some(x => x.id === 'ignore-armure')
+  && !(arme?.effets ?? []).some(e => e?.id === 'digitale');
+
 /** Protection d'un participant contre les gaz (Core p. 144, 153) : réussite automatique (respirateur), ou bonus de DR. */
 export function protectionContreGaz(p) {
   if (p?.protectionGaz === 'respirateur') return { automatique: true, bonusDR: 0 };

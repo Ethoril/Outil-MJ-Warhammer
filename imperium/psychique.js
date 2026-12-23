@@ -188,7 +188,9 @@ function appliquerEtats(acteur, etats) {
       cur = [...cur, { id: e.id }];
     }
   }
-  return { ...acteur, etats: cur };
+  // Une nouvelle cause détache l'état de l'hallucination ou de la mine qui l'avait posé (IPG p. 89-90)
+  const poses = (etats ?? []).map(e => e.id);
+  return { ...acteur, etats: cur, ...(acteur.etatsTemporaires?.length ? { etatsTemporaires: acteur.etatsTemporaires.filter(e => !poses.includes(e)) } : {}) };
 }
 
 // ---------------------------------------------------------------------------

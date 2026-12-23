@@ -24,7 +24,9 @@ Suite des armes de l'Inquisition, par Claude. En local sur `claude/project-threa
 - **Bombe incendiaire** (Core p. 135) : une cible, qui s'enflamme, ou une zone en danger mineur 3 rounds.
 - **Explosifs d'Ingénierie** (Core p. 134) : ils se posent ; l'outil ne les tire plus. Leurs dégâts restent à la main.
 - **Test de Douleur** (Core p. 214) : demandé aussi quand le feu, le poison ou le saignement mènent au maximum de Blessures. Il ne l'était que pour une attaque.
-- **Limites** : un Psyk-out ne touche que les présents au moment du lancer ; le +1 d'armure pare-éclats contre les explosions n'est pas compté ; une rencontre en cours garde ses anciennes armes.
+- **« Ignore l'armure »** : le trait était écrit (Châtiment des PNJ, fioles chimiques) mais jamais appliqué à une attaque ; il l'est.
+- **Réveil** (Core p. 214) : un Inconscient soigné d'au moins 1 Blessure reprend conscience ; il restait inconscient.
+- **Limites** : les grenades cant et haywire, « 0 » au tableau (Mechanicus Joueur p. 83), sont lues comme sans dégâts ; un Psyk-out ne touche que les présents au moment du lancer ; le +1 d'armure pare-éclats contre les explosions n'est pas compté ; une rencontre en cours garde ses anciennes armes.
 - **Pas fait** : Corruption liée au Destin d'une arme souillée (bouton à la main dans « Corruption ») ; effets propres des autres grenades (fumée, suffocante, photonique, toile, panique, haywire…), à appliquer par le MJ : le journal le rappelle.
 
 ## 4.12.0 — Socle commun et armes de l'Inquisition (publiée le 23/12/2026)
