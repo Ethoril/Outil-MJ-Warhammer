@@ -42,6 +42,7 @@
     "ombre-repos.browser.mjs": {"famille":"general"},
     "ombre-sorts.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "ombre-recette-06-12.browser.mjs": {"famille":"ticket","chantier":"correctif"},
+    "critique-excedent.browser.mjs": {"famille":"general"},
     "divin-v5-a3-cibles-browser.mjs": {"famille":"ticket","chantier":"divin"},
     "divin-v5-a4-devotion-browser.mjs": {"famille":"ticket","chantier":"divin"},
     "divin-v5-a6-inversion-browser.mjs": {"famille":"ticket","chantier":"divin"},
