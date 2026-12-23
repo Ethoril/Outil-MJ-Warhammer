@@ -534,8 +534,8 @@ try {
   await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
   const darkBg = await workspaceEl.evaluate(el => getComputedStyle(el).backgroundColor);
   const darkInk = await workspaceEl.evaluate(el => getComputedStyle(el).color);
-  assert.equal(darkBg, 'rgb(28, 24, 21)', 'Fond sombre exact #1c1815 attendu');
-  assert.equal(darkInk, 'rgb(236, 228, 216)', 'Encre sombre exacte #ece4d8 attendue');
+  assert.equal(darkBg, 'rgb(23, 19, 15)', 'Fond sombre exact #17130f attendu (maquette, 4.0.0)');
+  assert.equal(darkInk, 'rgb(236, 227, 214)', 'Encre sombre exacte #ece3d6 attendue');
 
   const darkContrast = contrastRatio(darkInk, darkBg);
   assert.ok(darkContrast >= 11.0, `Contraste texte sombre / fond doit être >= 11:1 (WCAG AAA) : obtenu ${darkContrast.toFixed(2)}:1`);

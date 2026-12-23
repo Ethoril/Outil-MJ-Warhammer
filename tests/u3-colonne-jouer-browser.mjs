@@ -25,17 +25,23 @@ try {
   await page.evaluate(async s => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.ready; await Store.loadFromJSON(JSON.stringify(s)); },
     { schemaVersion: 3, reserve: [], diceLines: [], log: [], combat: { round: 1, currentActorId: 'a', orderMode: 'manual', order: ['a', 't', 'x'], participants: [actor, target, extra] }, extensions: { v5: { combatId: 'u3', turnIndex: 1, suddenDeathEnabled: true } } });
   await page.locator('#tab-combat').click();
-  await page.waitForSelector('.workspace-duel');
-  const center = page.locator('.workspace-duel').locator('xpath=..'), actorSheet = page.locator('.workspace-sheet-actor'), targetSheet = page.locator('.workspace-sheet-target');
+  await page.waitForSelector('.workspace-sheet-actor');
+  // Refonte E3 : les puces d’équipement sont dans la fiche complète (menu ⋯), une fiche ouverte à la fois.
+  const center = page.locator('[data-zone="centre"]'), full = page.locator('.workspace-fullsheet');
+  const openSheet = async role => { await page.locator(`.workspace-sheet-${role} [data-sheet-menu-button]`).click(); await page.getByRole('menuitem', { name: 'Fiche complète' }).click(); await full.waitFor(); };
+  const actorSheet = full, targetSheet = full;
+  await openSheet('target');
   const chips = sheet => sheet.locator('details.workspace-equipment-chip > summary').allInnerTexts();
   const norm = list => list.map(text => text.replace(/[▾▴]/g, '').trim());
-  assert.deepEqual(norm(await chips(actorSheet)), ['Pavois', 'Plate de léviathan', 'Rechargement', 'Projectiles fichés (1)'], 'puces de l’acteur');
   assert.deepEqual(await chips(targetSheet), [], 'aucune puce sur une cible sans équipement en jeu');
+  await full.getByRole('button', { name: 'Fermer' }).click();
+  await openSheet('actor');
+  assert.deepEqual(norm(await chips(actorSheet)), ['Pavois', 'Plate de léviathan', 'Rechargement', 'Projectiles fichés (1)'], 'puces de l’acteur');
   for (const selector of ['.workspace-pavise-setup', '.workspace-leviathan-encumbrance', '.workspace-weapon-reload'])
-    assert.equal(await center.locator(`:scope > ${selector}`).count(), 0, `${selector} n’est plus un bloc de la colonne`);
+    assert.equal(await center.locator(selector).count(), 0, `${selector} n’est plus un bloc de la colonne`);
   assert.equal(await actorSheet.locator('details.workspace-equipment-chip[open]').count(), 0, 'puces fermées par défaut');
   // Repli : le figurant hors duel garde son panneau de projectiles dans la colonne.
-  const fallback = center.locator(':scope > .workspace-impaled-projectiles');
+  const fallback = center.locator('.workspace-impaled-projectiles');
   assert.equal(await fallback.count(), 1, 'projectiles d’un combattant hors duel encore accessibles');
   assert.match(await fallback.innerText(), /Figurant · carreau/);
   assert.doesNotMatch(await fallback.innerText(), /Porteur/, 'pas de doublon pour l’acteur, servi par sa puce');
@@ -44,14 +50,14 @@ try {
   await open('Plate de léviathan');
   await actorSheet.getByLabel('Encombrement de la pièce métallique équivalente (MJ)').fill('4');
   await actorSheet.getByRole('button', { name: 'Enregistrer la référence métal' }).click();
-  await page.waitForFunction(() => document.querySelector('.workspace-sheet-actor .workspace-leviathan-encumbrance')?.textContent.includes('léviathan 3 Encombrement'));
+  await page.waitForFunction(() => document.querySelector('.workspace-fullsheet .workspace-leviathan-encumbrance')?.textContent.includes('léviathan 3 Encombrement'));
   assert.equal(await actorSheet.locator('.workspace-leviathan-encumbrance').isVisible(), true, 'la puce reste ouverte après le rendu');
   // Retrait d’un projectile depuis la puce de la fiche.
   await open('Projectiles fichés');
   const lodged = actorSheet.locator('.workspace-impaled-projectiles');
   await lodged.getByRole('checkbox').check();
   await lodged.getByRole('button', { name: 'Enregistrer le retrait' }).click();
-  await page.waitForFunction(() => ![...document.querySelectorAll('.workspace-sheet-actor details.workspace-equipment-chip > summary')].some(row => row.textContent.includes('Projectiles')));
+  await page.waitForFunction(() => ![...document.querySelectorAll('.workspace-fullsheet details.workspace-equipment-chip > summary')].some(row => row.textContent.includes('Projectiles')));
   const saved = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().find(row => row.id === 'a').extensions.v5.lodgedProjectiles; });
   assert.equal(saved.find(row => row.id === 'p1').removed, true, 'retrait enregistré par le Store');
   assert.deepEqual(errors, []);

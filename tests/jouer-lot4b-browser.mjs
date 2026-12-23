@@ -160,13 +160,11 @@ async function main() {
     await playTab.click();
     await expect(page.locator('#workspace-play')).toBeVisible();
 
-    const duel = page.locator('#workspace-play .workspace-duel');
     const actorSheet = page.locator('#workspace-play .workspace-sheet-actor');
     const targetSheet = page.locator('#workspace-play .workspace-sheet-target');
     const resolution = page.locator('#workspace-play .workspace-resolution');
 
     // 1. Structure duel et fiches
-    await expect(duel).toBeVisible();
     await expect(actorSheet).toBeVisible();
     await expect(targetSheet).toBeVisible();
 
@@ -182,7 +180,13 @@ async function main() {
     await expect(actorSheet.locator('.workspace-camp')).toContainText('PJ');
     await expect(actorSheet.locator('.workspace-caracs .workspace-carac')).toHaveCount(6);
     await expect(actorSheet.locator('.workspace-carac.is-key')).toHaveCount(1);
-    await expect(actorSheet.locator('.silhouette svg')).toBeVisible();
+    // Refonte E3 : la silhouette est dans la fiche complète (menu ⋯).
+    await actorSheet.locator('[data-sheet-menu-button]').click();
+    await page.getByRole('menuitem', { name: 'Fiche complète' }).click();
+    const fullSheet = page.getByRole('dialog', { name: 'Fiche complète de Elysia Valtieri' });
+    await expect(fullSheet.locator('.silhouette svg')).toBeVisible();
+    await fullSheet.getByRole('button', { name: 'Fermer' }).click();
+    await expect(fullSheet).toHaveCount(0);
 
     // 2. Progression en 3 étapes de résolution
     const steps = resolution.locator('.workspace-resolution-step');
@@ -194,8 +198,8 @@ async function main() {
     // Pied collant (footer)
     const footer = resolution.locator('.workspace-resolution-footer');
     await expect(footer).toBeVisible();
-    const footerPos = await footer.evaluate(el => getComputedStyle(el).position);
-    assert.equal(footerPos, 'sticky', 'Le pied d’action est en position sticky');
+    // Refonte E4b : la page ne défile plus ; le pied reste à l'écran sans être collant.
+    await expect(footer).toBeInViewport({ ratio: 1 });
 
     // Étape 1 : Puces d’action et de cible
     const actionChips = steps.nth(0).locator('.workspace-chip');
@@ -206,11 +210,11 @@ async function main() {
     // Étape 2 : Jets d'attaque et défense
     const attackInput = resolution.locator('[data-roll-input="attack"]');
     await expect(attackInput).toBeVisible();
-    await expect(steps.nth(1).locator('button[data-focus-key="calculate"]')).toBeVisible();
+    await expect(resolution.locator('button[data-focus-key="calculate"]')).toBeVisible();
 
     // Étape 3 : Résultat après calcul
     await attackInput.fill('24');
-    await steps.nth(1).locator('button[data-focus-key="calculate"]').click();
+    await resolution.locator('button[data-focus-key="calculate"]').click();
     const resultBox = resolution.locator('.workspace-result');
     await expect(resultBox).toBeVisible();
     await expect(resultBox.locator('.workspace-outcome')).toBeVisible();
@@ -245,13 +249,15 @@ async function main() {
       }
 
       const checks = await page.evaluate(() => {
+        // Fond réellement vu : un fond transparent laisse voir celui du premier parent opaque.
+        const seenBg = el => { for (let at = el; at; at = at.parentElement) { const bg = getComputedStyle(at).backgroundColor; if (!/^rgba\(.*, 0\)$|^transparent$/.test(bg)) return bg; } return 'rgb(255, 255, 255)'; };
         const sheet = document.querySelector('#workspace-play .workspace-actor-sheet');
         const sheetName = document.querySelector('#workspace-play .workspace-sheet-name');
         const sheetHp = document.querySelector('#workspace-play .workspace-sheet-hp');
         const caracDt = document.querySelector('#workspace-play .workspace-carac dt');
         const caracDd = document.querySelector('#workspace-play .workspace-carac dd');
         const caracCell = document.querySelector('#workspace-play .workspace-carac');
-        const stepHeader = document.querySelector('#workspace-play .workspace-resolution-step > h4');
+        const stepHeader = document.querySelector('#workspace-play .workspace-resolution-step .workspace-rubric');
         const stepCard = document.querySelector('#workspace-play .workspace-resolution-step');
         const chipSelected = document.querySelector('#workspace-play .workspace-chip[aria-pressed="true"]');
         const rollInput = document.querySelector('#workspace-play .workspace-roll-input');
@@ -262,20 +268,20 @@ async function main() {
         const fixture = document.querySelector('[data-contrast-fixture]');
         const sample = selector => {
           const el = fixture.querySelector(selector);
-          return { color: getComputedStyle(el).color, bg: getComputedStyle(el).backgroundColor };
+          return { color: getComputedStyle(el).color, bg: seenBg(el) };
         };
 
         return {
-          sheetText: { color: getComputedStyle(sheetName).color, bg: getComputedStyle(sheet).backgroundColor },
-          sheetHp: { color: getComputedStyle(sheetHp).color, bg: getComputedStyle(sheet).backgroundColor },
-          caracDt: { color: getComputedStyle(caracDt).color, bg: getComputedStyle(caracCell).backgroundColor },
-          caracDd: { color: getComputedStyle(caracDd).color, bg: getComputedStyle(caracCell).backgroundColor },
-          stepHeader: { color: getComputedStyle(stepHeader).color, bg: getComputedStyle(stepCard).backgroundColor },
-          chipSelected: { color: getComputedStyle(chipSelected).color, bg: getComputedStyle(chipSelected).backgroundColor },
-          rollInput: { color: getComputedStyle(rollInput).color, bg: getComputedStyle(rollInput).backgroundColor },
-          resultLine: resultCard ? { color: getComputedStyle(resultLine).color, bg: getComputedStyle(resultCard).backgroundColor } : null,
-          outcome: outcome ? { color: getComputedStyle(outcome).color, bg: getComputedStyle(outcome).backgroundColor } : null,
-          applyBtn: applyBtn ? { color: getComputedStyle(applyBtn).color, bg: getComputedStyle(applyBtn).backgroundColor } : null,
+          sheetText: { color: getComputedStyle(sheetName).color, bg: seenBg(sheet) },
+          sheetHp: { color: getComputedStyle(sheetHp).color, bg: seenBg(sheet) },
+          caracDt: { color: getComputedStyle(caracDt).color, bg: seenBg(caracCell) },
+          caracDd: { color: getComputedStyle(caracDd).color, bg: seenBg(caracCell) },
+          stepHeader: { color: getComputedStyle(stepHeader).color, bg: seenBg(stepCard) },
+          chipSelected: { color: getComputedStyle(chipSelected).color, bg: seenBg(chipSelected) },
+          rollInput: { color: getComputedStyle(rollInput).color, bg: seenBg(rollInput) },
+          resultLine: resultCard ? { color: getComputedStyle(resultLine).color, bg: seenBg(resultCard) } : null,
+          outcome: outcome ? { color: getComputedStyle(outcome).color, bg: seenBg(outcome) } : null,
+          applyBtn: applyBtn ? { color: getComputedStyle(applyBtn).color, bg: seenBg(applyBtn) } : null,
           calculateFixture: sample('[data-focus-key="calculate"]'),
           applyFixture: sample('[data-focus-key="apply"]'),
           enemyOwnerFixture: sample('.workspace-roll-owner:not(.is-pj)'),
@@ -402,10 +408,10 @@ async function main() {
     }
 
     // Duel en application réelle
-    const realDuel = realPage.locator('#workspace-play .workspace-duel');
-    await expect(realDuel).toBeVisible();
-    const realActor = realDuel.locator('.workspace-sheet-actor');
-    const realTarget = realDuel.locator('.workspace-sheet-target');
+    const realActor = playArea.locator('[data-zone="acteur"] .workspace-sheet-actor');
+    const realTarget = playArea.locator('[data-zone="droite"] .workspace-sheet-target');
+    await expect(realActor).toBeVisible();
+    await expect(realTarget).toBeVisible();
     const actorName = await realActor.locator('.workspace-sheet-name').innerText();
     const targetName = await realTarget.locator('.workspace-sheet-name').innerText();
     assert.ok(actorName, 'Nom de l’acteur affiché sur sa fiche');

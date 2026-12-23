@@ -87,7 +87,7 @@ try {
   await hilda.click();
   const detail = campaign.locator('.campaign-detail');
   await expect(detail).toContainText('PERSONNAGE SUIVI HORS RENCONTRE');
-  await expect(detail.locator('.campaign-detail-actions-box > h4')).toHaveText('Soins et décisions disponibles');
+  await expect(detail.locator('.campaign-detail-actions-box.is-open .campaign-fold-title')).toHaveText('Soins et décisions disponibles');
   const treat = detail.locator('details').filter({ hasText: 'Guérison' }).first();
   await treat.locator(':scope > summary').click();
   const healer = treat.locator('select[name$="-healer"]');

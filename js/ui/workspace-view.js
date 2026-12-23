@@ -1421,6 +1421,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   }
   function syncSheetLayer() {
     const layer = sheetLayer();
+    // Un rendu garde le défilement de la fiche complète déjà ouverte.
+    const shown = layer.querySelector('.workspace-fullsheet');
+    const kept = shown ? { owner: shown.dataset.detailsOwner, top: shown.querySelector('.workspace-fullsheet-body')?.scrollTop || 0 } : null;
     layer.replaceChildren();
     const people = readParticipants(Store);
     if (sheetMenu && !people.some(row => row.id === sheetMenu.id)) sheetMenu = null;
@@ -1437,7 +1440,8 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       const owner = people.find(row => row.id === fullSheet.id);
       const overlay = renderFullSheet(owner);
       layer.appendChild(overlay);
-      if (fullSheet.section) overlay.querySelector(`[data-fullsheet-section="${fullSheet.section}"]`)?.scrollIntoView?.({ block: 'nearest' });
+      if (!fullSheet.focus && kept?.owner === `participant:${owner.id}`) overlay.querySelector('.workspace-fullsheet-body').scrollTop = kept.top;
+      else if (fullSheet.section) overlay.querySelector(`[data-fullsheet-section="${fullSheet.section}"]`)?.scrollIntoView?.({ block: 'nearest' });
       if (fullSheet.focus) { fullSheet.focus = false; overlay.querySelector('.workspace-fullsheet-close')?.focus(); }
     }
     if (sheetMenu) {

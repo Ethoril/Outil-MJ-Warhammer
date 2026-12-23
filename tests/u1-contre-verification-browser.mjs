@@ -35,10 +35,10 @@ try {
   assert.equal(await drawer.isHidden(), true, 'panneau « autres… » replié par défaut');
   await page.locator('[data-circumstances-toggle]').click();
   assert.equal(await drawer.isVisible(), true, 'le bouton ouvre le panneau');
-  await page.getByRole('button', { name: /^Hallebarde/ }).first().click();
+  await page.getByRole('button', { name: /^Choisir l’action Hallebarde/ }).first().click();
   assert.equal(await drawer.isVisible(), true, 'toujours ouvert après le passage à une attaque');
   await drawer.getByRole('button', { name: 'Fermer', exact: true }).click();
-  await page.getByRole('button', { name: /^Perception/ }).first().click();
+  await page.getByRole('button', { name: /^Choisir l’action Perception/ }).first().click();
   assert.equal(await drawer.isHidden(), true, 'la fermeture par le MJ est mémorisée d’une action à l’autre');
   await page.locator('[data-circumstances-toggle]').click();
 
