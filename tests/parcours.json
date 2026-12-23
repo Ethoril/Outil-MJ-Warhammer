@@ -122,6 +122,7 @@
     "fiches-pj-reserve-browser.mjs": {"famille":"hors-serie","note":"module importé par browser-smoke, pas un parcours autonome"},
     "firebase-rules-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (voir le script npm test:firebase-emulators et tests/run-lot2-v5-25-emulators.ps1)"},
     "firebase-rules-v3-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (voir le script npm test:firebase-emulators et tests/run-lot2-v5-25-emulators.ps1)"},
+    "imperium-armes.browser.mjs": {"famille":"general"},
     "imperium-attentes.browser.mjs": {"famille":"general"},
     "imperium-campagne-pertes.browser.mjs": {"famille":"general"},
     "imperium-domaines.browser.mjs": {"famille":"general"},

@@ -80,7 +80,7 @@ L'ordre va du plus utile à la table au moins urgent.
 | 4 | Carte : une seule version de la gestion des étages empilés, aujourd'hui écrite deux fois (34 commits ont touché les deux fichiers) | moyenne | **fait le 22/12**, demande de fusion https://github.com/Ethoril/rpg-map-display/pull/2, à fusionner sur accord de David |
 | 5 | Carte : porte complète sur GitHub plutôt que sur ton PC | petite | **décidé et fait** : `CONVENTIONS.md` amendé, avec le lot 2 de la carte |
 | 6 | Auras déclarées par le MJ (G-7, lot 3) : carte d'abord, outil ensuite | moyenne | cadré |
-| 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | avant toute nouveauté dans ces jeux |
+| 7 | Socle commun d'interface pour Cthulhu, Imperium et L'Ombre | moyenne | **fait le 23/12/2026, non publié** (avec les armes de l'Inquisition) |
 | 8 | Synchronisation entre postes de ces trois jeux | grosse | après le lot 7, à cadrer |
 | 9 | Zones jamais auditées : cœur de la résolution, effets divins, véhicules d'Imperium | moyenne | quand le compte Team a du quota |
 
@@ -96,7 +96,7 @@ L'ordre va du plus utile à la table au moins urgent.
 2. **Nettoyer** : tout, code, copies de travail fusionnées et branche distante. Fait et mis en ligne (outil 4.9.2).
 3. **Vérification complète de la carte** : sur GitHub, chaque lot par une demande de fusion.
 4. **Frise et ténèbres** : garder le nom visible. Rien à coder, clos.
-5. **Armes de l'Inquisition** (Imperium) : brancher leurs effets, après le lot 7. Les fonctions cherchent des identifiants anglais, le catalogue en a de français : à accorder à ce moment-là (O3-02).
+5. **Armes de l'Inquisition** (Imperium) : brancher leurs effets, après le lot 7. Les fonctions cherchent des identifiants anglais, le catalogue en a de français : à accorder à ce moment-là (O3-02). **Fait le 23/12/2026, non publié.**
 6. **Gabarits du bestiaire** (Warhammer) : ajouter le bouton qui applique un gabarit à un profil (`js/core/bestiary-templates.js`). Pas commencé.
 7. **Cartes Czepeku noires** : garder les deux clics. Clos.
 
