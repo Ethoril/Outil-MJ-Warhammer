@@ -629,3 +629,47 @@ test('hors ligne sans rien à envoyer : rien n’est annoncé en attente', async
   a.retirer(1); assert.equal(a.synchro.etat.enAttente, true);
   await a.fermer();
 });
+
+test('séance trop récente puis remplacée par une lisible : la synchronisation reprend toute seule', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu', { outil: '4.14.0' }); a.jouer(); await a.repos();
+  const lisible = json(c.document);
+  c.poser({ ...lisible, revision: 2, ecriture: 'futur', outil: '9.0.0' });
+  await jusqua(() => a.code() === 'version', 'version');
+  c.poser({ ...lisible, revision: 3, ecriture: 'suite' });
+  await a.repos();
+  await a.fermer();
+});
+
+for (const choix of ['ici', 'ailleurs']) {
+  test(`deux onglets hors ligne et un conflit (${choix}) : ce que l’autre onglet avait enregistré reste restaurable`, async () => {
+    const c = compte();
+    const t1 = await poste(c, 'imperium'); t1.jouer(); await t1.repos();
+    const t2 = await poste(c, 'imperium', { idb: t1.idb }); await t2.repos();
+    const b = await poste(c, 'imperium'); await jusqua(() => b.receptions === 1, 'B'); await b.repos();
+    t1.couper(); t2.couper();
+    t2.retirer(1); await t2.seance.attendre();
+    t1.retirer(4); const deT1 = t1.contenu(); await t1.fermer();
+    b.ranger(); await b.repos(); t2.rebrancher();
+    await jusqua(() => t2.synchro.conflit, 'question');
+    await t2.synchro.resoudre(choix, t2.synchro.conflit.id); await t2.repos();
+    assert.deepEqual(await raisons(t2), ['autre-onglet', choix === 'ici' ? 'autre-poste' : 'avant-synchro']);
+    await t2.seance.restaurer((await t2.seance.versions()).find(v => v.reason === 'autre-onglet').id);
+    assert.deepEqual(t2.contenu(), deT1);
+    await t2.fermer(); await b.fermer();
+  });
+}
+
+test('onglet dormant en retard sur une réception de l’autre onglet : rattrapage sans question', async () => {
+  const c = compte();
+  const t1 = await poste(c, 'imperium'); t1.jouer(); await t1.repos();
+  const t2 = await poste(c, 'imperium', { idb: t1.idb }); await t2.repos();
+  const b = await poste(c, 'imperium'); await jusqua(() => b.receptions === 1, 'B'); await b.repos();
+  t2.couper();
+  b.retirer(1); await b.repos(); await jusqua(() => t1.receptions === 1, 'T1 reçoit'); await t1.repos(); await t1.fermer();
+  b.retirer(1); await b.repos();
+  t2.rebrancher();
+  await jusqua(() => t2.synchro.conflit || JSON.stringify(t2.contenu()) === JSON.stringify(b.contenu()), 'T2 rattrape');
+  assert.deepEqual(t2.conflits, []); await t2.repos();
+  await t2.fermer(); await b.fermer();
+});

@@ -150,7 +150,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
 
   /** Le compte contient une écriture que ce poste n'a pas. */
   async function accueillir(document) {
-    if (partis.has(document.ecriture) || document.ecriture === port.modification().jeton) { // notre propre envoi, dont l'accusé s'est perdu
+    if (partis.has(document.ecriture)) { // notre propre envoi, dont l'accusé s'est perdu
       await port.poserCurseur(curseurDe(document, document.ecriture));
       return true;
     }
@@ -231,8 +231,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
         surDocument: recevoirDocument,
         surConnexion(ouverte) {
           connecte = ouverte;
-          if (!enCours) annoncerRepos();
-          else if (!ouverte && !conflit) annoncer('hors-ligne');
+          annoncerRepos();
           if (ouverte) travailler();
         },
         surErreur(erreur) {
