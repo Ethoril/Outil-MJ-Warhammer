@@ -161,6 +161,7 @@ const LIBELLES_MOTIF = {
   // I27/I27b — véhicules (Core p. 225-227, MRG p. 69-73, 120, 84) et familiers (PL p. 112-114, IPG p. 101-103)
   'critique-vehicule': () => 'Critique de véhicule (1d10, p. 226-227, MRG p. 72-73)',
   'controle-vehicule': m => `Contrôle du véhicule (${m.competence ?? 'Pilotage'}, p. 226-227)`,
+  'tir-evasif': () => 'Jet du test de tir (manœuvre évasive, p. 226-227)',
   'manoeuvre-evasive': m => `Manœuvre évasive (${m.competence ?? 'Pilotage'}, p. 226-227)`,
   'spread-esquive': m => `Esquive de la dispersion (${m.competence ?? 'Réflexes (Esquive)'}, p. 125)`,
   'eperonner': m => `Éperonnage (${m.competence ?? 'Pilotage'}, p. 227)`,

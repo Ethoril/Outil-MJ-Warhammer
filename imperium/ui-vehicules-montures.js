@@ -23,6 +23,7 @@
  * - `ajouter-vehicule` -> `ajouterVehicule(state, instancierVehicule(state, data-vehicule, data-zoneid))`
  *   (instance à id unique `<id>-<n>`, p. 225-226) ;
  * - `embarquer-vehicule` -> `embarquerVehicule(state, { id, vehiculeId, poste })` (p. 225-226) ;
+ * - `descendre-vehicule` -> `descendreVehicule(state, { id })` (p. 225-226, ni test ni coût) ;
  * - `deplacer-vehicule` -> `deplacerVehicule(state, { vehiculeId, zoneId })` (p. 225-226) ;
  * - `monter` -> `monterSurCreature(state, { id, montureId, sanglage })` (p. 203) ;
  * - `descendre` -> `descendreDeMonture(state, { id })` (p. 203) ;
@@ -74,7 +75,8 @@ export function instancierVehicule(etat, idCatalogue, zoneId) {
 
 export const REQUETES_ZONES = Object.freeze({
   // Attaque contre un véhicule (p. 226-227) : data-vehiculeid, data-degats, data-face
-  // (avant|cote), data-type (melee|distance), data-armeid
+  // (avant|cote), data-type (melee|distance), data-armeid (traits Pénétrante/Inefficace, p. 124-125),
+  // data-seuiltir (seuil du test de tir, lu seulement si une manœuvre évasive est active, p. 226-227)
   'attaque-vehicule': dataset => ({
     action: 'attaquerVehicule',
     params: {
@@ -82,7 +84,8 @@ export const REQUETES_ZONES = Object.freeze({
       degats: Number(dataset?.degats ?? 0) || 0,
       face: dataset?.face === 'cote' ? 'cote' : 'avant',
       type: dataset?.type === 'distance' ? 'distance' : undefined,
-      armeId: vide(dataset?.armeid)
+      armeId: vide(dataset?.armeid),
+      ...(vide(dataset?.seuiltir) !== undefined ? { seuilTir: vide(dataset.seuiltir) } : {})
     }
   }),
   // Manœuvre évasive (p. 226-227) : data-vehiculeid
@@ -304,22 +307,42 @@ function ficheVehicule(etat, v) {
     '</p><p class="occupants-vehicule">Conducteur/équipage : ' + noms(equipage) + ' · Passagers : ' + noms(passagers) + '</p>';
 }
 
-/** Bloc « embarquement / déplacement » d'un véhicule (p. 225-226, sans dé). */
+/** Bloc « embarquement / descente / déplacement » d'un véhicule (p. 225-226, sans dé). */
 function blocEmbarquement(etat, v) {
+  const aBord = optionsParticipants(etat, p => p.vehiculeId === v.id);
   return '<label>Personnage <select class="veh-embarquer-id">' + optionsParticipants(etat, p => !p.vehiculeId) + '</select></label>' +
     '<label>Poste <select class="veh-embarquer-poste"><option value="conducteur">Conducteur</option><option value="equipage">Équipage</option><option value="passager">Passager</option></select></label>' +
     '<button type="button" data-action="embarquer-vehicule" data-vehiculeid="' + esc(v.id) + '">Embarquer (p. 225-226)</button>' +
+    '<label>Occupant <select class="veh-descendre-id">' + aBord + '</select></label>' +
+    '<button type="button" data-action="descendre-vehicule" data-vehiculeid="' + esc(v.id) + '"' + (aBord ? '' : ' disabled') + '>Descendre (p. 225-226)</button>' +
     '<label>Zone <select class="veh-deplacer-zone">' + optionsZones(etat) + '</select></label>' +
     '<button type="button" data-action="deplacer-vehicule" data-vehiculeid="' + esc(v.id) + '">Déplacer vers la zone (p. 225-226)</button>';
 }
 
-/** Bloc « attaque du véhicule » : dégâts saisis par le MJ, face Avant/Côté (p. 226-227). */
+/** Armes de la rencontre, avec leurs traits Pénétrante / Inefficace (armure du véhicule, p. 124-125). */
+function optionsArmesRencontre(etat) {
+  return Object.values(etat?.armes ?? {}).filter(Boolean).map(a => {
+    const pen = (a.traits ?? []).find(t => t.id === 'penetrating');
+    const traits = [pen ? 'Pénétrante (' + (pen.valeur ?? '') + ')' : '', (a.traits ?? []).some(t => t.id === 'ineffective') ? 'Inefficace' : ''].filter(Boolean).join(', ');
+    return '<option value="' + esc(a.id) + '">' + esc(a.nom ?? a.id) + (traits ? ' — ' + esc(traits) : '') + '</option>';
+  }).join('');
+}
+
+/**
+ * Bloc « attaque du véhicule » : dégâts saisis par le MJ, face Avant/Côté (p. 226-227), arme facultative
+ * (ses traits Pénétrante/Inefficace jouent sur l'armure, p. 124-125) et seuil du test de tir, demandé
+ * seulement si le conducteur a une manœuvre évasive active (le jet se saisit alors dans une case, p. 226-227).
+ */
 function blocAttaque(etat, v) {
+  const conducteur = (etat?.participants ?? []).find(p => p.vehiculeId === v.id && p.posteVehicule === 'conducteur' && Number(p.evasionVehiculeDR) > 0);
   return '<label>Dégâts de l’attaque <input type="number" min="0" max="99" class="veh-degats" value="0"> (arme + DR du test, p. 211)</label>' +
     '<label>Face <select class="veh-face"><option value="avant">Avant</option><option value="cote">Côté</option></select></label>' +
     '<label>Type <select class="veh-type-attaque"><option value="melee">Mêlée</option><option value="distance">Distance (tir, p. 226)</option></select></label>' +
+    '<label>Arme <select class="veh-arme-attaque"><option value="">aucune (dégâts saisis seuls)</option>' + optionsArmesRencontre(etat) + '</select></label>' +
+    '<label>Seuil du test de tir <input type="number" min="0" max="200" class="veh-seuil-tir" value=""> (si manœuvre évasive' +
+    (conducteur ? ' : <strong>-' + esc(conducteur.evasionVehiculeDR) + ' DR actif</strong>' : '') + ', p. 226-227)</label>' +
     '<span class="saisie-des" id="des-attaque-' + esc(v.id) + '" data-zone-des="attaque-vehicule" data-vehiculeid="' + esc(v.id) +
-    '" data-degats="0" data-face="avant" data-type="melee"></span>' +
+    '" data-degats="0" data-face="avant" data-type="melee" data-armeid="" data-seuiltir=""></span>' +
     '<button type="button" class="principal veh-attaquer">Attaquer le véhicule (p. 226-227)</button>';
 }
 
@@ -370,6 +393,10 @@ function blocActionMRG(etat, v) {
     '<label>Cible à pied <select class="veh-mrg-cible-id"><option value="">aucune</option>' + optionsParticipants(etat, p => !p.vehiculeId) + '</select></label>' +
     '<label>Cible véhicule <select class="veh-mrg-cible-vehicule"><option value="">aucune</option>' + optionsVehiculesEnJeu(etat, v.id) + '</select></label>' +
     '<label>Personne <select class="veh-mrg-personne"><option value="">aucune</option>' + optionsParticipants(etat) + '</select></label>' +
+    // « Prendre le volant » contre un conducteur qui résiste (test opposé, p. 71)
+    '<label>Opposé par <select class="veh-mrg-oppose"><option value="">personne</option>' + optionsParticipants(etat, p => p.vehiculeId === v.id && p.posteVehicule === 'conducteur') + '</select></label>' +
+    // « Sauter sur un véhicule » vers une cible pleine : l'occupant à pousser dehors (p. 70)
+    '<label>Occupant visé <select class="veh-mrg-occupant"><option value="">aucun</option>' + optionsParticipants(etat, p => Boolean(p.vehiculeId) && p.vehiculeId !== v.id) + '</select></label>' +
     '<label>Arme montée <select class="veh-mrg-arme"><option value="">aucune</option>' +
     (v.armes ?? []).map(a => '<option value="' + esc(typeof a === 'string' ? a : a.id) + '">' + esc(typeof a === 'string' ? a : a.nom) + '</option>').join('') + '</select></label>' +
     '<label>Au sol <input type="checkbox" class="veh-mrg-ausol"> · Conducteur <input type="checkbox" class="veh-mrg-conducteur"></label>' +

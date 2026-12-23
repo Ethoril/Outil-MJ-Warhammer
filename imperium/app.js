@@ -118,6 +118,8 @@ const CHAMPS_ZONES_CAMPAGNE = Object.freeze({
 /** Champs d'un `fieldset.vehicule` : classe -> [préfixe de zone, attribut data-*]. */
 const CHAMPS_VEHICULE = Object.freeze({
   'veh-degats': ['attaque', 'degats'], 'veh-face': ['attaque', 'face'], 'veh-type-attaque': ['attaque', 'type'],
+  'veh-arme-attaque': ['attaque', 'armeid'], 'veh-seuil-tir': ['attaque', 'seuiltir'],
+  'veh-mrg-oppose': ['action', 'opposeparid'], 'veh-mrg-occupant': ['action', 'occupantcible'],
   'veh-cible-id': ['eperonner', 'cibleid'], 'veh-cible-vehicule': ['eperonner', 'ciblevehiculeid'], 'veh-face-cible': ['eperonner', 'facecible'],
   'veh-technicien': ['reparer', 'technicienid'],
   'veh-bonus-critique': ['critique', 'bonus'], 'veh-face-critique': ['critique', 'face'],
@@ -1756,6 +1758,10 @@ function lancerInterface(compte) {
           vehiculeId: b.dataset.vehiculeid ?? fs?.dataset.vehiculeId ?? '',
           poste: fs?.querySelector('.veh-embarquer-poste')?.value ?? 'passager'
         }));
+      }
+      case 'descendre-vehicule': {
+        const fs = b.closest('fieldset.vehicule[data-vehicule-id]');
+        return jouer('descendre-vehicule', s => R.descendreVehicule(s, { id: fs?.querySelector('.veh-descendre-id')?.value ?? '' }));
       }
       case 'deplacer-vehicule': {
         const fs = b.closest('fieldset.vehicule[data-vehicule-id]');

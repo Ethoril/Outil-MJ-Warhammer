@@ -1201,7 +1201,11 @@ export function deplacerZone(state, id, zoneId, des = null) {
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
-  let s = maj(state, id, { zoneId, couvertActif: null, viseeActive: false });
+  let s = state;
+  // p. 225-226 : un occupant qui part seul vers une autre zone que son véhicule en descend
+  const vehicule = p.vehiculeId ? vehiculeDe(state, p.vehiculeId) : null;
+  if (p.vehiculeId && vehicule?.zoneId !== zoneId) s = descendreVehicule(s, { id });
+  s = maj(s, id, { zoneId, couvertActif: null, viseeActive: false });
   // p. 199-200 : un engagement exige d'être dans la même zone ; on ne garde que les engagements
   // dont les deux participants partagent encore une zone (les engagements inter-zones sont rompus)
   s = { ...s, engages: s.engages.filter(([a, b]) => participant(s, a)?.zoneId === participant(s, b)?.zoneId) };
@@ -1214,11 +1218,15 @@ export function deplacerZone(state, id, zoneId, des = null) {
   }
   // p. 203 : la monture déplacée contre son gré -> test de chute du cavalier (succès automatique si sanglé)
   const cavalierId = p.monteePar ?? null;
-  if (cavalierId && enJeu(participant(s, cavalierId)) && des) {
-    s = chuteCavalier(s, cavalierId, 'deplacee', des);
+  const cavalier = cavalierId ? participant(s, cavalierId) : null;
+  if (cavalier && enJeu(cavalier) && cavalier.montureId === p.id) {
+    // Avec des dés : monture déplacée contre son gré, test de chute (p. 203). Sans dés (sélecteur de
+    // zone de l'écran) : mouvement dirigé de la monture, le cavalier suit en selle sans test (p. 203).
+    if (des) s = chuteCavalier(s, cavalierId, 'deplacee', des);
     // p. 203 : le cavalier rejoint la Zone de sa monture dans les deux cas — succès : il reste en
     // selle et suit la monture ; échec : il tombe à portée Immédiate de la monture, donc dans sa Zone
     s = maj(s, cavalierId, { zoneId, couvertActif: null, viseeActive: false });
+    if (!des) s = noter(s, `${cavalier.nom} suit sa monture ${p.nom} (p. 203).`, 'action');
   }
   // p. 199-200 : après le déplacement de la monture ou du cavalier, seuls restent les engagements
   // dont les deux participants partagent encore une zone
@@ -1266,6 +1274,8 @@ function chuteCavalierSiMontureATerre(s, montureId, des) {
   const monture = participant(s, montureId);
   if (!monture || !monture.monteePar) return s;
   if (!enJeu(monture) || !monture.etats.some(e => e.id === 'a-terre')) return s;
+  // rencontre ancienne : `monteePar` d'une monture quittée sans être libérée ; le cavalier n'est plus dessus
+  if (participant(s, monture.monteePar)?.montureId !== monture.id) return s;
   return chuteCavalier(s, monture.monteePar, 'a-terre', des);
 }
 
@@ -3487,7 +3497,11 @@ export function monterSurCreature(state, { id, montureId, sanglage = false } = {
   if (!enJeu(p) || !enJeu(monture)) return noter(state, 'Cavalier et monture doivent être en jeu (p. 203).', 'erreur');
   const ok = peutMonter(p, monture);
   if (!ok.ok) return noter(state, `Impossible de monter ${monture.nom} : ${ok.erreur} (p. 203).`, 'erreur');
-  let r = maj(state, id, { montureId, sanglage: sanglage === true, zoneId: monture.zoneId });
+  let r = state;
+  // p. 203 : on ne monte qu'une créature à la fois -> l'ancienne monture est libérée
+  const ancienne = p.montureId && p.montureId !== montureId ? participant(state, p.montureId) : null;
+  if (ancienne?.monteePar === id) r = maj(r, ancienne.id, { monteePar: null });
+  r = maj(r, id, { montureId, sanglage: sanglage === true, zoneId: monture.zoneId });
   r = maj(r, montureId, { monteePar: id });
   return noter(r, `${p.nom} monte sur ${monture.nom}${sanglage ? ' (sanglé, arnachage)' : ''} (p. 203).`, 'action');
 }
@@ -3514,14 +3528,38 @@ const vehiculeDe = (state, vehiculeId) => (state.vehicules ?? []).find(v => v.id
 const remplacerVehicule = (state, vehicule) => ({ ...state, vehicules: (state.vehicules ?? []).map(v => (v.id === vehicule.id ? vehicule : v)) });
 /** Participants embarqués sur un véhicule (poste conducteur/équipage/passager). */
 const occupantsDe = (state, vehiculeId) => state.participants.filter(p => p.vehiculeId === vehiculeId && enJeu(p));
-/** Le conducteur d'un véhicule (poste 'conducteur', sinon premier équipage). */
-const conducteurDe = (state, vehiculeId) => {
-  const occ = occupantsDe(state, vehiculeId);
-  return occ.find(p => p.posteVehicule === 'conducteur') ?? occ[0] ?? null;
-};
+/**
+ * Le conducteur d'un véhicule : l'occupant au poste « conducteur » encore capable d'agir (Core p. 226).
+ * Aucun repli sur un autre occupant : conducteur hors de combat ou inconscient, un passager doit
+ * d'abord « Prendre le volant » (MRG p. 71). Plusieurs postes « conducteur » (rencontre ancienne) :
+ * le premier capable d'agir conduit.
+ */
+const conducteurDe = (state, vehiculeId) =>
+  occupantsDe(state, vehiculeId).find(p => p.posteVehicule === 'conducteur' && peutAgir(p)) ?? null;
 
 /** Libellé français du résultat d'un critique de véhicule (table p. 227), jamais l'identifiant brut. */
 const libelleCritiqueVehicule = entree => entree?.libelle ?? entree?.effet ?? '';
+
+/**
+ * Retire un participant du véhicule où il se trouve : listes d'équipage et de passagers, poste effacé
+ * (descente, éjection p. 226, saut ou poussée MRG p. 70). Sa zone ne change pas.
+ */
+function quitterVehicule(state, id) {
+  const p = participant(state, id);
+  const v = p?.vehiculeId ? vehiculeDe(state, p.vehiculeId) : null;
+  let r = state;
+  if (v) r = remplacerVehicule(r, { ...v, equipageIds: (v.equipageIds ?? []).filter(x => x !== id), passagersIds: (v.passagersIds ?? []).filter(x => x !== id) });
+  return p ? maj(r, id, { vehiculeId: null, posteVehicule: null }) : r;
+}
+
+/** Message d'un véhicule sans conducteur capable d'agir (Core p. 226, MRG p. 71). */
+const sansConducteur = v => `« ${v.nom} » n'a pas de conducteur en état d'agir : un passager doit d'abord « Prendre le volant » (MRG p. 71).`;
+
+/** Note au journal le test de contrôle exigé par la table des critiques (p. 226-227), s'il a eu lieu. */
+function noterControleVehicule(r, res, pilote, v) {
+  if (!res?.controle?.requis) return r;
+  return noter(r, `${pilote?.nom ?? 'Le conducteur'} — Pilotage (contrôle ${res.controle.difficulte}) ${res.controle.test.jet} : ${res.controle.reussi ? 'succès' : `échec — « ${v.nom} » part hors de contrôle`} (p. 226-227).`, res.controle.reussi ? 'test' : 'alerte');
+}
 
 /** Ajoute un véhicule à la rencontre (p. 225-226), placé dans une zone. */
 export function ajouterVehicule(state, vehicule) {
@@ -3531,7 +3569,8 @@ export function ajouterVehicule(state, vehicule) {
   if (vehiculeDe(state, vehicule.id)) return noter(state, `Véhicule déjà présent : ${vehicule.id}.`, 'erreur');
   const zoneId = vehicule.zoneId ?? state.zones[0]?.id;
   if (!state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
-  const v = { ...normaliserVehicule(vehicule), id: vehicule.id, zoneId };
+  // PL p. 103, MRG p. 71 : la réparation rend un cran de vitesse « jusqu'à sa vitesse d'origine », notée ici
+  const v = { ...normaliserVehicule(vehicule), id: vehicule.id, zoneId, vitesseMax: vehicule.vitesseMax ?? vehicule.vitesse ?? 'normale' };
   return noter({ ...state, vehicules: [...(state.vehicules ?? []), v] }, `Véhicule « ${v.nom} » ajouté (${v.type}, zone ${state.zones.find(z => z.id === zoneId)?.nom ?? zoneId}, p. 225-226).`, 'vehicule');
 }
 
@@ -3540,19 +3579,43 @@ export function embarquerVehicule(state, { id, vehiculeId, poste = 'passager' })
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   const p = participant(state, id);
-  const v = vehiculeDe(state, vehiculeId);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
-  if (!v) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
+  if (!vehiculeDe(state, vehiculeId)) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
   if (!['conducteur', 'equipage', 'passager'].includes(poste)) throw new RangeError(`poste inconnu : ${poste} (attendu : conducteur, equipage, passager, p. 225).`);
+  // Déjà à bord (ce véhicule ou un autre) : sa place précédente est libérée d'abord
+  const depart = p.vehiculeId ? quitterVehicule(state, id) : state;
+  const v = vehiculeDe(depart, vehiculeId);
+  // Core p. 226 : un seul conducteur ; s'il est en état d'agir, le volant se prend par « Prendre le volant » (MRG p. 71)
+  const enPlace = poste === 'conducteur' ? conducteurDe(depart, vehiculeId) : null;
+  if (enPlace) return noter(state, `« ${v.nom} » a déjà un conducteur (${enPlace.nom}) : embarquer comme équipage ou passager, puis « Prendre le volant » (MRG p. 71).`, 'erreur');
   let vehicule = { ...v };
   if (poste === 'conducteur' || poste === 'equipage') {
     if (!vehicule.equipageIds.includes(id)) vehicule = { ...vehicule, equipageIds: [...vehicule.equipageIds, id] };
   } else if (vehicule.passagersIds.length < (vehicule.passagersMax || Infinity)) {
     vehicule = { ...vehicule, passagersIds: [...vehicule.passagersIds, id] };
   } else return noter(state, `Plus de place passager dans « ${v.nom} » (p. 225).`, 'erreur');
-  let r = remplacerVehicule(state, vehicule);
+  let r = remplacerVehicule(depart, vehicule);
   r = maj(r, id, { vehiculeId, posteVehicule: poste, zoneId: vehicule.zoneId });
   return noter(r, `${p.nom} embarque sur « ${v.nom} » (poste ${poste}, p. 225-226).`, 'vehicule');
+}
+
+/**
+ * Descend d'un véhicule (p. 225-226), geste inverse de l'embarquement : l'occupant libère sa place et
+ * reste dans la Zone du véhicule. Ni test ni coût : le livre n'en donne pas. Si c'était le conducteur,
+ * un passager peut « Prendre le volant » (MRG p. 71).
+ */
+export function descendreVehicule(state, { id } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!p.vehiculeId) return noter(state, `${p.nom} n'est à bord d'aucun véhicule (p. 225-226).`, 'erreur');
+  const v = vehiculeDe(state, p.vehiculeId);
+  let r = noter(quitterVehicule(state, id), `${p.nom} descend de « ${v?.nom ?? p.vehiculeId} » (p. 225-226).`, 'vehicule');
+  if (v && p.posteVehicule === 'conducteur' && !conducteurDe(r, v.id)) {
+    r = noter(r, `« ${v.nom} » n'a plus de conducteur : un passager peut « Prendre le volant » (MRG p. 71).`, 'alerte');
+  }
+  return r;
 }
 
 /** Déplace un véhicule vers une autre zone (p. 225-226) ; les occupants suivent. */
@@ -3593,28 +3656,35 @@ export function attaquerVehicule(state, params, des) {
   let degatsEntrants = Number(params?.degats) || 0;
   let tirEvisé = false;
   let resEvasif = null;
-  if (evasion > 0) {
-    if (!params?.apAttaque) throw new RangeError('apAttaque ({ jet, seuilEffectif, dr, reussi }) requis pour appliquer la manœuvre évasive à un tir (p. 226-227).');
-    resEvasif = resoudreTirEvasif({ apAttaque: params.apAttaque, malusDR: evasion });
-    if (!resEvasif.reussi) { tirEvisé = true; degatsEntrants = 0; } // p. 226-227 : touche devenue échec
-    else degatsEntrants = Math.max(0, degatsEntrants - (Number(params.apAttaque.dr) || 0) + resEvasif.drFinal);
+  let apAttaque = params?.apAttaque ?? null;
+  if (evasion > 0 && !apAttaque) {
+    // Panneau véhicule : le MJ saisit le seuil du test de tir, le jet se saisit dans une case de dé.
+    const seuilTir = Number(params?.seuilTir);
+    if (params?.seuilTir === undefined || params?.seuilTir === null || String(params.seuilTir).trim() === '' || !Number.isFinite(seuilTir)) {
+      return noter(state, `Manœuvre évasive de « ${v.nom} » : -${evasion} DR aux tirs. Saisir le seuil du test de tir de l'attaquant (p. 226-227).`, 'erreur');
+    }
+    apAttaque = prevoirTest({ seuil: seuilTir, jet: d100(des, { motif: 'tir-evasif' }), difficulte: 'intermediaire', kind: 'tir' });
   }
+  if (evasion > 0) {
+    resEvasif = resoudreTirEvasif({ apAttaque, malusDR: evasion });
+    if (!resEvasif.reussi) { tirEvisé = true; degatsEntrants = 0; } // p. 226-227 : touche devenue échec
+    else degatsEntrants = Math.max(0, degatsEntrants - (Number(apAttaque.dr) || 0) + resEvasif.drFinal);
+  }
+  // p. 227 : ce résultat vient d'une attaque -> la victime d'« Équipage touché » prend le coup de l'attaque, pas 1d10
   const res = moteurAttaquerVehicule({
     vehicule: v, degatsEntrants, face: params?.face ?? 'avant', arme,
     pilote, conducteurTouche: params?.conducteurTouche === true, armeCible: params?.armeCible ?? null,
-    occupants
+    occupants, parAttaque: true
   }, des);
   let r = remplacerVehicule(state, res.vehicule);
   r = noter(r, `Attaque contre « ${v.nom} » (face ${res.face}) : ${res.degatsEntrants} dégâts, armure ${res.armureEffective} -> ${res.touche ? `touche, critique 1d10=${res.jetCritique} + excédent ${res.excedent} = ${res.total} : ${libelleCritiqueVehicule(res.entree)}` : 'aucun dégât'} (p. 226-227).`, res.touche ? 'degats' : 'info');
   if (evasion > 0) {
-    r = noter(r, `Manœuvre évasive (p. 226-227) : -${evasion} DR au test de tir (jet ${params.apAttaque.jet}) contre « ${v.nom} »${tirEvisé ? ' — le tir échoue' : ` — DR final ${resEvasif.drFinal >= 0 ? '+' : ''}${resEvasif.drFinal}, ${degatsEntrants} dégâts entrants`}.`, tirEvisé ? 'alerte' : 'test');
+    r = noter(r, `Manœuvre évasive (p. 226-227) : -${evasion} DR au test de tir (jet ${apAttaque.jet}) contre « ${v.nom} »${tirEvisé ? ' — le tir échoue' : ` — DR final ${resEvasif.drFinal >= 0 ? '+' : ''}${resEvasif.drFinal}, ${degatsEntrants} dégâts entrants`}.`, tirEvisé ? 'alerte' : 'test');
   }
   // colonne Contrôle (p. 226-227) : test de Pilotage du conducteur exigé par la table, lancé par le moteur
-  if (res.controle?.requis) {
-    r = noter(r, `${pilote?.nom ?? 'Le conducteur'} — Pilotage (contrôle ${res.controle.difficulte}) ${res.controle.test.jet} : ${res.controle.reussi ? 'succès' : `échec — « ${v.nom} » part hors de contrôle`} (p. 226-227).`, res.controle.reussi ? 'test' : 'alerte');
-  }
-  // Effets du critique sur les occupants (p. 227)
-  return appliquerEffetsOccupantsVehicule(r, res, { params, arme, occupants, des });
+  r = noterControleVehicule(r, res, pilote, v);
+  // Effets du critique sur les occupants (p. 227) : coup de l'attaque = dégâts entrants (après manœuvre évasive)
+  return appliquerEffetsOccupantsVehicule(r, res, { arme, occupants, des, degatsAttaque: res.degatsEntrants });
 }
 
 /**
@@ -3626,7 +3696,7 @@ export function attaquerVehicule(state, params, des) {
  *   véhicule (test d'Endurance déjà lancé, MRG p. 72) ;
  * - « détruit » (16+) : 1d10+10 à une localisation aléatoire pour chaque occupant, plus Enflammé.
  */
-function appliquerEffetsOccupantsVehicule(s, res, { params, arme, occupants, des }) {
+function appliquerEffetsOccupantsVehicule(s, res, { arme = null, occupants, des, degatsAttaque = null }) {
   const d = res.detail ?? {};
   const v = res.vehicule;
   const armureVehicule = (res.face === 'cote' ? v.armureCote : v.armureAvant) ?? 0;
@@ -3647,8 +3717,9 @@ function appliquerEffetsOccupantsVehicule(s, res, { params, arme, occupants, des
       if (o.degats > 0) r = degatsOccupant(r, o.id, o.degats, false, []);
     }
   } else if (d.victime) {
-    // p. 227 : si le résultat vient d'une attaque, la victime subit le coup de l'arme (traits compris) ; sinon 1d10
-    const degatsVictime = arme ? (Number(params?.degats) || 0) : (d.degatsEquipage ?? 0);
+    // p. 227 : si le résultat vient d'une attaque, la victime subit le coup de l'attaque (`degatsAttaque`,
+    // traits de l'arme compris) ; sinon le moteur a lancé 1d10 (`degatsEquipage`)
+    const degatsVictime = d.degatsEquipage ?? (Number(degatsAttaque) || 0);
     if (degatsVictime > 0) r = degatsOccupant(r, d.victime, degatsVictime, !d.ignoreArmureVehicule, arme ? (arme.traits ?? []) : []);
     if (d.etat) r = appliquerEtatInterne(r, d.victime, d.etat, d.niveau ?? 'mineur', des);
   }
@@ -3668,7 +3739,7 @@ export function manoeuvreEvasiveVehicule(state, params, des) {
   const v = vehiculeDe(state, params?.vehiculeId);
   if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
   const pilote = conducteurDe(state, v.id);
-  if (!pilote) return noter(state, `« ${v.nom} » n'a pas de conducteur (p. 227).`, 'erreur');
+  if (!pilote) return noter(state, sansConducteur(v), 'erreur');
   const res = manoeuvreEvasive({ vehicule: v, pilote }, des);
   let r = maj(state, pilote.id, { evasionVehiculeDR: res.bonusDR });
   r = noter(r, `${pilote.nom} — manœuvre évasive (Pilotage ${res.test.jet} : ${res.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; -${res.bonusDR} aux tirs contre « ${v.nom} » jusqu'à son prochain tour (p. 226-227).`, 'test');
@@ -3716,7 +3787,7 @@ export function eperonnerVehicule(state, params, des) {
   const v = vehiculeDe(state, params?.vehiculeId);
   if (!v) return noter(state, `Véhicule introuvable : ${params?.vehiculeId}.`, 'erreur');
   const pilote = conducteurDe(state, v.id);
-  if (!pilote) return noter(state, `« ${v.nom} » n'a pas de conducteur (p. 227).`, 'erreur');
+  if (!pilote) return noter(state, sansConducteur(v), 'erreur');
   const cible = params?.cibleId ? participant(state, params.cibleId) : null;
   const cibleVeh = params?.cibleVehiculeId ? vehiculeDe(state, params.cibleVehiculeId) : null;
   if (!cible && !cibleVeh) return noter(state, 'Cible introuvable pour l\'éperonnage (p. 227).', 'erreur');
@@ -3734,17 +3805,25 @@ export function eperonnerVehicule(state, params, des) {
   if (!res.reussi) return r;
   if (res.cibleEstVehicule && cibleVeh) {
     // p. 227 : les dégâts bruts du bélier frappent la face visée -> application via le moteur d'attaque
+    // Le choc est une attaque de mêlée (p. 227) : « Équipage touché » inflige ce coup, pas 1d10 ; les
+    // effets sur les occupants et le test de contrôle s'appliquent aux deux véhicules, comme pour un tir.
     const occCible = occupantsDe(state, cibleVeh.id);
     const resC = moteurAttaquerVehicule({
       vehicule: cibleVeh, degatsEntrants: res.degats.total, face: res.faceCible,
-      pilote: piloteCible, occupants: occCible
+      pilote: piloteCible, occupants: occCible, parAttaque: true
     }, des);
     r = remplacerVehicule(r, resC.vehicule);
     r = noter(r, `« ${cibleVeh.nom} » subit ${res.degats.total} dégâts bruts (face ${res.faceCible}, armure ${resC.armureEffective}) : ${resC.touche ? `critique 1d10=${resC.jetCritique} + excédent ${resC.excedent} = ${resC.total} : ${libelleCritiqueVehicule(resC.entree)}` : 'aucun dégât'} (p. 227).`, resC.touche ? 'degats' : 'info');
+    r = noterControleVehicule(r, resC, piloteCible, cibleVeh);
+    r = appliquerEffetsOccupantsVehicule(r, resC, { occupants: occCible, des, degatsAttaque: res.degats.total });
     if (res.degatsAttaquant !== null && res.degatsAttaquant >= 0) {
-      const resA = moteurAttaquerVehicule({ vehicule: v, degatsEntrants: res.degats.total, face: 'avant', pilote, occupants: occupantsDe(state, v.id) }, des);
+      const occBelier = occupantsDe(state, v.id);
+      // Le bélier part de son état après le test (champs d'état gardés), contre son armure frontale (p. 227)
+      const resA = moteurAttaquerVehicule({ vehicule: vehiculeDe(r, v.id), degatsEntrants: res.degats.total, face: 'avant', pilote, occupants: occBelier, parAttaque: true }, des);
       r = remplacerVehicule(r, resA.vehicule);
-      r = noter(r, `Le bélier « ${v.nom} » subit ${res.degats.total} dégâts bruts (armure frontale ${resA.armureEffective}, p. 227).`, 'degats');
+      r = noter(r, `Le bélier « ${v.nom} » subit ${res.degats.total} dégâts bruts (armure frontale ${resA.armureEffective}) : ${resA.touche ? `critique 1d10=${resA.jetCritique} + excédent ${resA.excedent} = ${resA.total} : ${libelleCritiqueVehicule(resA.entree)}` : 'aucun dégât'} (p. 227).`, 'degats');
+      r = noterControleVehicule(r, resA, pilote, v);
+      r = appliquerEffetsOccupantsVehicule(r, resA, { occupants: occBelier, des, degatsAttaque: res.degats.total });
     }
   } else if (cible) {
     // p. 227 + 211 : attaque de mêlée, dégâts de base + DR du test opposé, localisation = unités du jet
@@ -3780,6 +3859,7 @@ export function reparerVehicule(state, params, des) {
   if (!tech || !enJeu(tech)) return noter(state, `Technicien introuvable ou hors de combat : ${params?.technicienId}.`, 'erreur');
   if (tech.vehiculeId !== v.id) return noter(state, `${tech.nom} doit être à bord de « ${v.nom} » pour le réparer (PL p. 103).`, 'erreur');
   if (tech.posteVehicule === 'conducteur') return noter(state, 'Le conducteur ne peut pas réparer en conduisant (PL p. 103).', 'erreur');
+  // PL p. 103 : le moteur plafonne la vitesse à `v.vitesseMax`, vitesse d'origine notée par ajouterVehicule
   const res = reparerVehiculeEnCombat({ vehicule: v, technicien: tech, choix: params?.choix ?? [] }, des);
   let r = remplacerVehicule(state, res.vehicule);
   r = noter(r, `${tech.nom} — Tech (Ingénierie) ${res.test.jet} : ${res.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; réparations : ${res.reparationsAppliquees.join(', ') || 'aucune'} (PL p. 103).`, 'test');
@@ -3829,13 +3909,15 @@ export function critiqueVehicule(state, { vehiculeId, bonus = 0, face = 'avant',
   if (refus) return refus;
   const v = vehiculeDe(state, vehiculeId);
   if (!v) return noter(state, `Véhicule introuvable : ${vehiculeId}.`, 'erreur');
+  const pilote = conducteurDe(state, v.id);
   const res = roulerCritiqueVehicule({
     vehicule: v, bonus, face, arme: armeId ? armeDe(state, armeId) : null,
-    pilote: conducteurDe(state, v.id), conducteurTouche, armeCible, occupants: occupantsDe(state, v.id)
+    pilote, conducteurTouche, armeCible, occupants: occupantsDe(state, v.id)
   }, des);
   let r = remplacerVehicule(state, res.vehicule);
   r = noter(r, `Critique de « ${v.nom} » (1d10=${res.jetCritique} + ${bonus} = ${res.total}) : ${libelleCritiqueVehicule(res.entree)} (p. ${res.page}).`, 'degats');
-  return appliquerEffetsOccupantsVehicule(r, res, { params: {}, arme: armeId ? armeDe(state, armeId) : null, occupants: occupantsDe(state, v.id), des });
+  r = noterControleVehicule(r, res, pilote, v);
+  return appliquerEffetsOccupantsVehicule(r, res, { arme: armeId ? armeDe(state, armeId) : null, occupants: occupantsDe(state, v.id), des });
 }
 
 /**
@@ -3854,6 +3936,11 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
   const occupants = occupantsDe(state, v.id);
   const cibleVeh = params.cibleVehiculeId ? vehiculeDe(state, params.cibleVehiculeId) : null;
   const ciblePied = params.cibleId ? participant(state, params.cibleId) : null;
+  // Actions faites par le conducteur (MRG p. 69-71) : sans conducteur en état d'agir, un passager doit
+  // d'abord « Prendre le volant » (p. 71).
+  if (!pilote && ['ecraser-vehicule', 'atterrissage-urgence', 'se-rapprocher', 'faufiler-vehicule'].includes(action)) {
+    return noter(state, sansConducteur(v), 'erreur');
+  }
   let r = state;
   switch (action) {
     case 'abattre-aeronef': {
@@ -3869,7 +3956,10 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       }, des);
       r = remplacerVehicule(state, res.vehiculeCible);
       r = noter(r, `« Abattre un aéronef » : Tir ${res.test.jet} -> ${res.reussi ? 'succès, la cible descend d\'une Zone' : 'échec'} (p. 69).`, 'test');
-      if (res.critique) r = appliquerEffetsOccupantsVehicule(r, res.critique, { params, arme: null, occupants: occupantsDe(state, cibleVeh.id), des });
+      if (res.critique) {
+        r = noterControleVehicule(r, res.critique, conducteurDe(state, cibleVeh.id), cibleVeh);
+        r = appliquerEffetsOccupantsVehicule(r, res.critique, { occupants: occupantsDe(state, cibleVeh.id), des });
+      }
       return r;
     }
     case 'ecraser-vehicule': {
@@ -3886,7 +3976,9 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       if (res.cibleEstVehicule && cibleVeh) {
         if (res.critique) {
           r = remplacerVehicule(r, res.critique.vehicule);
-          r = appliquerEffetsOccupantsVehicule(r, res.critique, { params, arme: null, occupants: occupantsDe(state, cibleVeh.id), des });
+          r = noterControleVehicule(r, res.critique, conducteurDe(state, cibleVeh.id), cibleVeh);
+          // p. 69 : « Écraser » est une attaque de mêlée -> « Équipage touché » inflige ce coup, pas 1d10 (p. 227)
+          r = appliquerEffetsOccupantsVehicule(r, res.critique, { occupants: occupantsDe(state, cibleVeh.id), des, degatsAttaque: res.degats.total });
         }
         r = noter(r, `« ${cibleVeh.nom} » subit ${res.degatsCible} dégâts au-delà de son armure (+2 au crit par point, p. 69).`, 'degats');
       } else if (ciblePied) {
@@ -3902,7 +3994,10 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       const res = atterrissageUrgence({ vehicule: v, pilote, occupants, auSol: params.auSol === true, difficulte: params.difficulte ?? 'intermediaire' }, des);
       r = remplacerVehicule(state, res.descendUneZone ? { ...res.vehicule, descendUneZone: true } : res.vehicule);
       r = noter(r, `« Atterrissage d'urgence » de « ${v.nom} » : Pilotage ${res.test.jet} -> ${res.reussi ? 'succès, posé sans dégâts' : 'échec, descente d\'une Zone'} (p. 69).`, 'test');
-      if (res.critique) r = appliquerEffetsOccupantsVehicule(r, res.critique, { params, arme: null, occupants, des });
+      if (res.critique) {
+        r = noterControleVehicule(r, res.critique, pilote, v);
+        r = appliquerEffetsOccupantsVehicule(r, res.critique, { occupants, des });
+      }
       if (res.degatsPassagers) {
         for (const occId of res.degatsPassagers.passagers ?? []) {
           if (enJeu(participant(r, occId))) r = appliquerDegatsCible(r, occId, { degats: res.degatsPassagers.valeur, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state; // p. 69 : 1d5 par passager
@@ -3937,10 +4032,30 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
         r = appliquerDegatsCible(r, perso.id, { degats: degatsChuteNets, coupCritique: false, localisation: locChute, arme: null, des }).state;
       }
       if (res.reussi && cibleVeh) {
-        let vc = { ...res.vehiculeCible };
-        if (!vc.passagersIds.includes(perso.id) && vc.passagersIds.length < (vc.passagersMax || Infinity)) vc = { ...vc, passagersIds: [...vc.passagersIds, perso.id] };
-        r = remplacerVehicule(r, vc);
-        r = maj(r, perso.id, { vehiculeId: vc.id, posteVehicule: 'passager', zoneId: vc.zoneId ?? perso.zoneId });
+        // p. 70 : le sauteur quitte son véhicule d'origine (sa place se libère)
+        r = quitterVehicule(r, perso.id);
+        const zoneCible = cibleVeh.zoneId ?? perso.zoneId;
+        // p. 70 : cible pleine, poussée réussie -> l'occupant visé est poussé hors du véhicule ;
+        // « If they push out the Driver, the character becomes the new Driver »
+        const pousse = res.pousseDehors && params.occupantCible ? participant(r, params.occupantCible) : null;
+        const pousseConduisait = pousse?.posteVehicule === 'conducteur';
+        if (pousse && pousse.vehiculeId === cibleVeh.id) {
+          r = quitterVehicule(r, pousse.id);
+          r = noter(r, `${pousse.nom} est poussé hors de « ${cibleVeh.nom} » (p. 70).`, 'alerte');
+        }
+        let vc = vehiculeDe(r, cibleVeh.id);
+        const poste = pousseConduisait ? 'conducteur' : 'passager';
+        const place = poste === 'conducteur' || vc.passagersIds.length < (vc.passagersMax || Infinity);
+        if (place) {
+          vc = poste === 'conducteur' ? { ...vc, equipageIds: [...vc.equipageIds, perso.id] } : { ...vc, passagersIds: [...vc.passagersIds, perso.id] };
+          r = remplacerVehicule(r, vc);
+          r = maj(r, perso.id, { vehiculeId: vc.id, posteVehicule: poste, zoneId: zoneCible });
+          if (poste === 'conducteur') r = noter(r, `${perso.nom} devient le conducteur de « ${vc.nom} » (p. 70).`, 'vehicule');
+        } else {
+          // p. 70 : poussée ratée (ou aucun occupant désigné) -> accroché au flanc, sans place à bord
+          r = maj(r, perso.id, { zoneId: zoneCible });
+          r = noter(r, `${perso.nom} s'accroche au flanc de « ${vc.nom} » : un round de plus pour pousser le conducteur dehors, sinon il tombe (p. 70).`, 'alerte');
+        }
       }
       return r;
     }
@@ -3951,9 +4066,20 @@ export function actionVehicule(state, { vehiculeId, action, ...params }, des) {
       const res = prendreLeVolant({ vehicule: v, nouveauConducteur: nouveau, opposePar }, des);
       r = remplacerVehicule(state, res.vehicule);
       if (res.reussi) {
-        r = maj(r, nouveau.id, { vehiculeId: v.id, posteVehicule: 'conducteur' });
-        const ancien = v.conducteur && v.conducteur !== nouveau.id ? participant(r, v.conducteur) : null;
-        if (ancien) r = maj(r, ancien.id, { posteVehicule: 'passager' });
+        // MRG p. 71 : le gagnant prend le contrôle ; tout autre occupant au poste « conducteur » (y compris
+        // hors de combat, ou rencontre ancienne à deux conducteurs) devient passager. Les listes suivent.
+        const anciens = state.participants.filter(p => p.vehiculeId === v.id && p.posteVehicule === 'conducteur' && p.id !== nouveau.id);
+        if (nouveau.vehiculeId && nouveau.vehiculeId !== v.id) r = quitterVehicule(r, nouveau.id); // venu d'un autre véhicule
+        let vn = vehiculeDe(r, v.id);
+        const sansAnciens = vn.equipageIds.filter(x => x !== nouveau.id && !anciens.some(a => a.id === x));
+        vn = {
+          ...vn,
+          equipageIds: [...sansAnciens, nouveau.id],
+          passagersIds: [...vn.passagersIds.filter(x => x !== nouveau.id && !anciens.some(a => a.id === x)), ...anciens.map(a => a.id)]
+        };
+        r = remplacerVehicule(r, vn);
+        r = maj(r, nouveau.id, { vehiculeId: v.id, posteVehicule: 'conducteur', zoneId: vn.zoneId ?? nouveau.zoneId });
+        for (const a of anciens) r = maj(r, a.id, { posteVehicule: 'passager' });
       }
       return noter(r, `« Prendre le volant » de « ${v.nom} » par ${nouveau.nom} : Pilotage ${res.testAttaque.jet} -> ${res.reussi ? 'succès' : 'échec'}${!res.reussi && !opposePar ? ', hors de contrôle' : ''} (p. 71).`, 'test');
     }
@@ -4122,9 +4248,7 @@ export function testEjectionHorsDeControle(state, { occupantId, degatsEjection =
   const res = moteurTestEjectionHorsDeControle({ occupant: versActeur(p), degatsEjection, difficulte }, des);
   let r = noter(state, `${p.nom} : Réflexes ${res.test.jet} -> ${res.reussi ? 'succès, reste à bord' : 'échec, projeté hors du véhicule'} (p. 226, MRG p. 84).`, 'test');
   if (res.ejecte) {
-    const v = p.vehiculeId ? vehiculeDe(r, p.vehiculeId) : null;
-    if (v) r = remplacerVehicule(r, { ...v, equipageIds: (v.equipageIds ?? []).filter(x => x !== p.id), passagersIds: (v.passagersIds ?? []).filter(x => x !== p.id) });
-    r = maj(r, p.id, { vehiculeId: null, posteVehicule: null });
+    r = quitterVehicule(r, p.id);
     if (res.degats) {
       // p. 226 : le coup de 1d10 frappe une localisation aléatoire, réduit par l'armure de cette
       // localisation (dégâts p. 211), comme la chute d'un saut raté

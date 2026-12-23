@@ -372,6 +372,9 @@ export function verifierChuteMonture({ cavalier, arnachageSanglage = false, moti
 // Véhicules (Core p. 225-227, PL p. 103)
 // ---------------------------------------------------------------------------
 
+/** Champs d'état facultatifs d'un véhicule, conservés par `normaliserVehicule` quand ils sont présents. */
+const CHAMPS_ETAT_VEHICULE = Object.freeze(['quirks', 'malusControle', 'chenillesBlindeesUtilisees', 'renverse', 'tombe', 'vitesseMax']);
+
 /**
  * Normalise un véhicule (profils p. 225-226) : champs facultatifs absents lus comme vides.
  * `armes` : liste des armes montées (objets ou ids) ; `armesEndommagees` / `armesDetruites` :
@@ -402,7 +405,12 @@ export function normaliserVehicule(donnees = {}) {
     detruit: donnees.detruit === true,
     source: donnees.source ?? null,
     // Zone de la rencontre : conservée à chaque action (sinon la fiche perdait sa Zone) ; absente = lue vide.
-    ...(donnees.zoneId !== undefined ? { zoneId: donnees.zoneId } : {})
+    ...(donnees.zoneId !== undefined ? { zoneId: donnees.zoneId } : {}),
+    // Champs d'état facultatifs, gardés tels quels quand ils existent (absents = lus vides, jamais écrits) :
+    // une action sans effet ne doit pas les effacer (MRG p. 78 : Armoured Tracks consommé ; p. 72 : -10 au
+    // contrôle ; p. 73 : marcheur renversé ; p. 120 : quirks ; PL p. 103 : vitesse d'origine).
+    ...Object.fromEntries(CHAMPS_ETAT_VEHICULE.filter(k => donnees[k] !== undefined)
+      .map(k => [k, Array.isArray(donnees[k]) ? [...donnees[k]] : donnees[k]]))
   };
 }
 
@@ -432,7 +440,7 @@ export const estVehicule = c => Boolean(
  *   Intermédiaire (+0) exigé seulement si le conducteur a été touché (p. 227).
  * - Trait Manœuvrable : +1 DR à tous les tests de Pilotage (p. 226), y compris le contrôle.
  */
-export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null, occupants = [] } = {}, des) {
+export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null, occupants = [], parAttaque = false } = {}, des) {
   const v = normaliserVehicule(vehicule);
   if (face !== 'avant' && face !== 'cote') throw new RangeError(`Face inconnue : ${face}`);
   const armureBase = face === 'cote' ? v.armureCote : v.armureAvant;
@@ -449,7 +457,7 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
   }
   const excedent = degats - armureEffective; // p. 226 : +1 au jet par point au-delà de l'armure
   // Jet de critique et application sur la table DU TYPE du véhicule (MRG p. 72-73 ; roues = Core p. 227).
-  const crit = roulerCritiqueVehicule({ vehicule, bonus: excedent, face, arme, pilote, conducteurTouche, armeCible, occupants }, des);
+  const crit = roulerCritiqueVehicule({ vehicule, bonus: excedent, face, arme, pilote, conducteurTouche, armeCible, occupants, parAttaque }, des);
   return {
     vehicule: crit.vehicule, touche: true, face, armureBase, armureEffective,
     degatsEntrants: degats, excedent, jetCritique: crit.jetCritique, total: crit.total,
@@ -483,8 +491,13 @@ export function attaquerVehicule({ vehicule, degatsEntrants = 0, face = 'avant',
  *   toute la Zone (`detail.zoneEntiere`).
  * Champs facultatifs lus comme faux/0 si absents : `chenillesBlindeesUtilisees`, `malusControle`,
  * `renverse`, `quirks`.
+ * - « si le conducteur est touché » (Core p. 227, MRG p. 72-73) : le test de contrôle est exigé si
+ *   `conducteurTouche` est vrai, ou si la victime tirée au sort est le `pilote` (aéronef 8-9 : si le
+ *   pilote rate son test d'Endurance et prend le coup). Ce test se lance après le choix de la victime.
+ * - `parAttaque` : le résultat vient d'une attaque même sans `arme` connue (dégâts saisis par le MJ) ;
+ *   la victime d'« Équipage touché » subit alors le coup de l'attaque, pas 1d10 (p. 227).
  */
-export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null, occupants = [] } = {}, des) {
+export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', arme = null, pilote = null, conducteurTouche = false, armeCible = null, occupants = [], parAttaque = false } = {}, des) {
   const v = normaliserVehicule(vehicule);
   // Champs facultatifs (quirks, malusControle, chenillesBlindeesUtilisees, renverse, tombe) :
   // lus sur l'entrée brute, pas sur la copie normalisée (absents = vides), et recopiés en sortie.
@@ -559,16 +572,17 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
   // ligne, avec le malus Engine/Wing Hit (MRG p. 72 : -10) ; trait Manœuvrable : +1 DR (p. 226).
   if (!diffControle && conducteurTouche && controleSiConducteurTouche) diffControle = controleSiConducteurTouche;
   let controle = { requis: false, test: null };
-  if (diffControle) {
+  const testerControle = difficulte => {
     const seuil = seuilDe(pilote, 'Pilotage', 'Ag') + (Number(nv.malusControle) || 0); // MRG p. 72 : -10 au Pilotage
     const bonusDR = aTrait(v.traits, 'manoeuvrable', 'maneuverable') ? 1 : 0; // p. 226 : +1 DR
     const test = prevoirTest({
-      seuil, jet: d100(des, { motif: 'controle-vehicule', competence: 'Pilotage', difficulte: diffControle }),
-      difficulte: diffControle, bonusDR, kind: 'test'
+      seuil, jet: d100(des, { motif: 'controle-vehicule', competence: 'Pilotage', difficulte }),
+      difficulte, bonusDR, kind: 'test'
     });
-    controle = { requis: true, difficulte: diffControle, test, reussi: test.reussi };
+    controle = { requis: true, difficulte, test, reussi: test.reussi };
     if (!test.reussi) nv.horsDeControle = true; // p. 226-227 : test raté, le véhicule part hors de contrôle
-  }
+  };
+  if (diffControle) testerControle(diffControle);
 
   const appliquerQuirksDegatsOccupants = d => {
     let x = Number(d) || 0;
@@ -629,7 +643,7 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
         etat: sonne ? 'sonne' : null, niveau: sonne ? 'mineur' : null, dureeRounds: sonne ? 3 : 0
       };
     } else {
-      const degatsEquipage = arme ? null : appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'equipage-touche' })); // p. 227 : hors attaque, 1d10
+      const degatsEquipage = (arme || parAttaque) ? null : appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'equipage-touche' })); // p. 227 : hors attaque, 1d10
       detail = { equipageTouche: true, chaqueOccupant: entreeEff.chaqueOccupant === true, victime: victime?.id ?? null, degatsEquipage, ignoreArmureVehicule };
     }
   } else if (effet === 'cargaison') {
@@ -687,6 +701,15 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
       degatsOccupants, etat: 'enflamme',
       zoneEntiere: aTrait(v.traits, 'volatile-cargo', 'cargaison-volatile') // MRG p. 80 : l'explosion frappe toute la Zone
     };
+  }
+
+  // Core p. 227, MRG p. 72-73 : « Challenging (+0) if the driver was hit » — le conducteur est touché
+  // quand c'est lui la victime tirée au sort (aéronef 8-9 : quand il rate son Endurance et prend le coup).
+  if (!controle.requis && controleSiConducteurTouche && pilote?.id != null) {
+    const piloteTouche = detail?.chaqueOccupant
+      ? (detail.occupants ?? []).some(o => o.id === pilote.id && o.degats !== null)
+      : detail?.victime === pilote.id;
+    if (piloteTouche) testerControle(controleSiConducteurTouche);
   }
 
   return {
@@ -836,7 +859,10 @@ export function eperonner({ vehicule, pilote, cible, defenseMode = 'esquive', fa
  * `malusControle` de -10 d'une touche Engine/Wing Hit (MRG p. 71-72). Sur un échec, le réparateur
  * subit une blessure ignorant l'armure (PL p. 103).
  */
-export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vitesseMax = 'veloce' } = {}, des) {
+export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vitesseMax = null } = {}, des) {
+  // PL p. 103 : « up to its original Speed » — paramètre, sinon vitesse d'origine du véhicule ; véhicule
+  // ajouté avant ce champ (vitesse d'origine inconnue) : pas d'autre plafond que « véloce ».
+  const plafondVitesse = vitesseMax ?? vehicule?.vitesseMax ?? 'veloce';
   const v = normaliserVehicule(vehicule);
   const seuil = seuilDe(technicien, 'Tech (Ingénierie)', 'Int');
   const test = prevoirTest({
@@ -873,7 +899,7 @@ export function reparerVehiculeEnCombat({ vehicule, technicien, choix = [], vite
         }
       } else if (c === 'vitesse') {
         const i = VITESSES_VEHICULE.indexOf(nv.vitesse);
-        const j = VITESSES_VEHICULE.indexOf(vitesseMax);
+        const j = VITESSES_VEHICULE.indexOf(plafondVitesse);
         if (i >= 0 && i < j) {
           nv.vitesse = VITESSES_VEHICULE[i + 1];
           appliquees.push('vitesse');
@@ -1242,7 +1268,8 @@ export function ecraserVehicule({ vehicule, pilote, cible, piloteCible = null, f
   // aucun point de dégâts au-delà de l'armure -> aucun jet (comme attaquerVehicule, p. 226).
   // Véhicule BRUT transmis à la table (quirks p. 120, malusControle p. 72, chenillesBlindeesUtilisees p. 80).
   const critique = degatsCible > 0
-    ? roulerCritiqueVehicule({ vehicule: cible, bonus: degatsCible * 2, face: faceCible, pilote: piloteCible, occupants: occupantsCible }, des)
+    // p. 69 : traité comme une attaque de mêlée -> « Équipage touché » prend ce coup, pas 1d10 (p. 72-73)
+    ? roulerCritiqueVehicule({ vehicule: cible, bonus: degatsCible * 2, face: faceCible, pilote: piloteCible, occupants: occupantsCible, parAttaque: true }, des)
     : null;
   return {
     vehicule: v, reussi: true, touche: true, oppose, testAttaque, testDefense,

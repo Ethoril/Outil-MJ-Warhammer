@@ -710,9 +710,12 @@ test('véhicules : « équipage touché » avec arme + armure du véhicule, « a
   };
   // 8-9 « équipage touché » par une arme : la victime subit le coup de l'arme avec l'armure du véhicule ajoutée
   // degats 8, armure 5 -> excédent 3 ; critique 1d10=5 -> total 8 ; choix victime 1d2=1 ; loc 1d10=6 (corps)
-  let des = desScriptes({ d100: [], lancer: [['1d10', 5], ['1d2', 1], ['1d10', 6]] });
+  // La victime (1d2=1) est psy, le conducteur : contrôle Intermédiaire (+0) exigé (p. 227), Pilotage 50 jet 10 -> réussi
+  let des = desScriptes({ d100: [10], lancer: [['1d10', 5], ['1d2', 1], ['1d10', 6]] });
   let s = pur(mk(), st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 8, armeId: 'pistolet-laser', type: 'distance', face: 'avant' }, des));
   assert.equal(participant(s, 'psy').blessures + participant(s, 'temoin').blessures, 3); // 8 - (0 + 5), une seule victime (p. 227)
+  assert.ok(s.journal.some(j => /Pilotage \(contrôle intermediaire\) 10 : succès/.test(j.texte)), 'conducteur touché : contrôle +0 (p. 227)');
+  assert.equal(s.vehicules[0].horsDeControle, false);
   // 12-13 « armure brisée » : test de Pilotage du conducteur exigé (colonne Contrôle) ; échec -> hors de contrôle
   // degats 15 -> excédent 10 ; critique 1d10=2 -> total 12 ; Pilotage 50 jet 90 -> échec ; armure -1d5=2
   des = desScriptes({ d100: [90], lancer: [['1d10', 2], ['1d5', 2]] });
@@ -743,8 +746,10 @@ test('aéronef 8-9 : 1d10 par occupant SANS l\'armure du véhicule ; « détruit
   // 8-9 aéronef : degats 8, armure 3 -> excédent 5 ; critique 1d10=4 -> total 9 ; chaque occupant teste
   // Endurance (E 40) jet 90 -> échec -> 1d10 dégâts (psy 5, temoin 7), loc aléatoires (6, 2) ;
   // l'armure du véhicule (3) n'est JAMAIS ajoutée (MRG p. 72)
-  let des = desScriptes({ d100: [90, 90], lancer: [['1d10', 4], ['1d10', 5], ['1d10', 7], ['1d10', 6], ['1d10', 2]] });
+  // Le pilote (psy) rate son Endurance et prend le coup : contrôle +0 exigé (MRG p. 72), jet 95 -> hors de contrôle
+  let des = desScriptes({ d100: [90, 90, 95], lancer: [['1d10', 4], ['1d10', 5], ['1d10', 7], ['1d10', 6], ['1d10', 2]] });
   let s = pur(mk(), st => attaquerVehicule(st, { vehiculeId: 'v1', degats: 8, type: 'distance', face: 'avant' }, des));
+  assert.equal(s.vehicules[0].horsDeControle, true, 'pilote touché, contrôle raté : hors de contrôle (MRG p. 72)');
   assert.equal(participant(s, 'psy').blessures, 5, 'aéronef 8-9 : 1d10 sans l\'armure du véhicule (p. 72)');
   assert.equal(participant(s, 'temoin').blessures, 3, 'aéronef 8-9 : 7 - armure 4 du temoin, pas celle du véhicule (p. 72)');
   // 16+ « détruit » avec une arme Penetrating (5) : 1d10+10 = 13 sans appliquer le trait à l'armure

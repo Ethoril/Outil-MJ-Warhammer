@@ -120,7 +120,7 @@ const LIVRE_V = [
     [['cargo-8-autocanons-jumeles', 'Paired Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 2]]]],
     null],
   ['goliath-truck', 84, 'Goliath Truck', 'roues', 12, 8, 'normale', 2, 8, 'grande', 1500000, 'Rare',
-    [['rugged'], ['open', 'passagers']],
+    [['rugged'], ['open-passengers']], // p. 84 « Open (Passengers) » : variante du moteur, seul un passager n'ajoute pas l'armure
     [['goliath-truck-mitrailleuse-lourde', 'Heavy Stubber (Passenger)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4]]],
      ['goliath-truck-autocanons-jumeles', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 4], ['rapid-fire', 4]]]],
     null],
@@ -429,18 +429,25 @@ test('Marshstrider p. 81 : trait cargo présent ; marcheur, le critique 10 suit 
   assert.equal(r2.detail.equipageTouche, true);
 });
 
-test('Goliath Truck p. 84 : trait open (passagers) reconnu par le moteur, ignoreArmureVehicule vrai sur un critique équipage', () => {
+test('Goliath Truck p. 84 : trait « Open (Passengers) » = variante open-passengers ; seul un passager touché perd l’armure du véhicule', () => {
   const v = parIdV.get('goliath-truck');
-  const open = v.traits.find(tr => tr.id === 'open');
-  assert.ok(open, 'trait open présent (p. 84 : « Open (Passengers) »)');
-  assert.equal(open.valeur, 'passagers', 'précision passagers conservée en valeur');
+  assert.ok(v.traits.some(tr => tr.id === 'open-passengers'), 'trait open-passengers présent (p. 84 : « Open (Passengers) »)');
+  assert.ok(!v.traits.some(tr => tr.id === 'open'), 'pas de trait « open » complet : l’équipage reste protégé (p. 84)');
   assert.ok(!v.traits.some(tr => tr.id === 'open-passagers'), 'id franglais supprimé');
-  // Armure 12, dégâts 14 -> excédent 2 ; Rugged : deux 1d10, min(9,6)=6 -> total 8 -> effet 'equipage'.
-  const des = desScriptes({ lancer: [['1d10', 9], ['1d10', 6], ['1d10', 7]] }); // 2 jets Rugged + dégâts de la victime (1d10, p. 227)
-  const r = attaquerVehicule({ vehicule: v, degatsEntrants: 14, face: 'avant' }, des);
+  // Armure 12, dégâts 14 -> excédent 2 ; Rugged : deux 1d10, min(9,6)=6 -> total 8 -> effet 'equipage' ;
+  // victime 1d2 parmi [équipage, passager] ; dégâts de la victime 1d10 (hors arme, p. 227).
+  const avec = { ...v, equipageIds: ['chauffeur'], passagersIds: ['passager'] };
+  const occupants = [{ id: 'chauffeur' }, { id: 'passager' }];
+  let des = desScriptes({ lancer: [['1d10', 9], ['1d10', 6], ['1d2', 2], ['1d10', 7]] });
+  let r = attaquerVehicule({ vehicule: avec, degatsEntrants: 14, face: 'avant', occupants }, des);
   assert.equal(r.effet, 'equipage');
-  assert.equal(r.detail.ignoreArmureVehicule, true, 'compartiment ouvert (p. 84, 226) : pas d’armure du véhicule pour la victime');
+  assert.equal(r.detail.victime, 'passager');
+  assert.equal(r.detail.ignoreArmureVehicule, true, 'passager touché (p. 84) : pas d’armure du véhicule');
   assert.deepEqual(des.restants(), { d100: 0, lancer: 0 }, 'tous les dés scriptés consommés');
+  des = desScriptes({ lancer: [['1d10', 9], ['1d10', 6], ['1d2', 1], ['1d10', 7]] });
+  r = attaquerVehicule({ vehicule: avec, degatsEntrants: 14, face: 'avant', occupants }, des);
+  assert.equal(r.detail.victime, 'chauffeur');
+  assert.equal(r.detail.ignoreArmureVehicule, false, 'membre d’équipage touché (p. 84) : il ajoute l’armure du véhicule');
 });
 
 // ---------------------------------------------------------------------------

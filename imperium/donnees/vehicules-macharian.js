@@ -284,7 +284,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'goliath-truck', nom: 'Camion Goliath', nomEn: 'Goliath Truck', livre: LIVRE, page: 84, source: src(84),
     type: 'roues', armureAvant: 12, armureCote: 8, vitesse: 'normale', equipageMin: 2, passagersMax: 8, taille: 'grande',
     cout: 1500000, disponibilite: 'Rare', // tableau p. 71 : 1,500,000 Scarce
-    traits: [t('rugged'), t('open', 'passagers')], // p. 84 : « Open (Passengers) » — id reconnu par le moteur ('open'), la cible passager est précisée en valeur
+    traits: [t('rugged'), t('open-passengers')], // p. 84 : « Open (Passengers) » — variante du moteur : seul un PASSAGER touché n'ajoute pas l'armure du véhicule (l'équipage, si)
     armes: [
       arme('goliath-truck-mitrailleuse-lourde', 'Mitrailleuse lourde (passager)', 'Heavy Stubber (Passenger)', 'tir', 'Tir (Arme longue)', 8, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4)], 'Mitrailleuse lourde : 8 dégâts, portée extrême, bruyante, perforante (3), Tir rapide (4) (p. 84).'),
       arme('goliath-truck-autocanons-jumeles', 'Autocanons jumelés (équipage)', 'Twin-Autocannons (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 4), t('rapid-fire', 4)], 'Autocanons jumelés : 10 dégâts, portée extrême, bruyants, perforants (4), Tir rapide (4) (p. 84).')
