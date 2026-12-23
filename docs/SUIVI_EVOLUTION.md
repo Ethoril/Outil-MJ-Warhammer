@@ -12,7 +12,7 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 
 ## Lot 9 de l'audit — résolution, prières, véhicules (à publier)
 
-Dernier lot de `docs/AUDIT_ET_PLAN_2026-12-22.md` : 30 défauts trouvés dans des zones jamais relues, chacun reproduit par un test rouge puis corrigé. Audit et véhicules par le compte Team, le reste par Claude. Lectures à trancher : `docs/DECISIONS_LOT_9_2026-12-23.md`.
+Dernier lot de `docs/AUDIT_ET_PLAN_2026-12-22.md` : 30 défauts trouvés dans des zones jamais relues, chacun reproduit par un test rouge puis corrigé. Audit et véhicules par le compte Team, le reste par Claude ; relecture du code par Gemini, deux défauts de plus corrigés. Lectures à trancher : `docs/DECISIONS_LOT_9_2026-12-23.md`.
 
 - **Blessure Critique d'excédent** (livre de base V5 p. 171) : elle manquait pour les victimes secondaires d'une Explosion ou d'une Dispersion, l'allié touché par maladresse, l'arme qui explose, l'empoignade, le Sang corrosif, le piétinement d'une monture cabrée, les sorts et les miracles à Dégâts ordinaires. Quand le dé n'est pas connu sur le moment, la case « À décider » le demande (`extensions.v5.excessCriticals`, absent = aucun). Les Blessures perdues directement (hémorragie, poison, « perd N Blessures ») n'en donnent pas.
 - **Arme abîmée** (p. 153, 164) : −1 Dégât par point, jamais sous +0, affiché avec l'action ; bouton « Réparée » dans la fiche complète. Les armes déjà abîmées d'une ancienne partie perdent donc leurs Dégâts.
