@@ -146,7 +146,7 @@ const blessingContract = (cult, key, origin = null) => {
   ? { ...source, accessSource: { ...origin.ref, printedPage: origin.printedPage, section: `Bénédictions de ${cult}`, clauses: [] }, effectSource, catalogueSnapshotSha256: snapshotHash }
   : { ...effectSource, accessSource: { ...blessingAccess.source }, catalogueSnapshotSha256: snapshotHash };
  const choices = instant
-  ? [...(row.touch ? [] : [{range:{add:6,unit:'yards'}}]), {targets:{add:1}}]
+  ? [{range:{add:6,unit:'yards'}}, {targets:{add:1}}] // Contact compris : p.220, exemple de la Bénédiction de Guérison
   : [{range:{add:6,unit:'yards'}},{targets:{add:1}},{duration:{add:6,unit:'rounds'}}];
  return {
   id:`divine:blessing:${enc(cult)}:${key}`, type:'blessing', name:`Bénédiction de ${row.name}`, deity:cult, catalogueName:`Bénédiction de ${row.name}`, status:row.effect?'implemented':'manual', source, sourceReceipt, requiredTalent, requiredKnownPrayer:false,

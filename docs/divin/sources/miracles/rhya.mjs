@@ -10,12 +10,12 @@ export const miracles = [
   {
     name: 'Enfants de Rhya', canonicalName: "Rhya's Children", printedPage: 225,
     summary: 'Les mains posées sur le sol, vous percevez la présence et le passage de toutes les créatures vivantes dans la zone, tant que le miracle dure. Uniquement en extérieur, hors agglomération.',
-    params: { range: { kind: 'self' }, targets: { kind: 'area', characteristicBonus: 'Soc', unit: 'yards' }, duration: soc('characteristic-bonus', 'rounds') },
+    params: { range: { kind: 'self' }, targets: { kind: 'area', characteristic: 'Soc', unit: 'yards' }, duration: soc('characteristic-bonus', 'rounds') },
     status: 'manual', effect: null, targetRules: [],
     needsInput: [outdoorsNeed, { id: 'living-creatures', text: 'Créatures vivantes présentes dans la zone et leurs déplacements (information MJ).' }],
     clauses: [
       outdoors,
-      { id: 'area', mode: 'assisted', text: 'Zone centrée sur vous, de rayon égal au Bonus de Sociabilité en mètres.' },
+      { id: 'area', mode: 'assisted', text: 'Zone centrée sur vous, de rayon égal à la Sociabilité en mètres (p. 225 : « Fellowship yards »).' },
       { id: 'sense-living', mode: 'manual', text: 'Le prêtre sent la présence et le passage de toutes les créatures vivantes dans la zone pendant la durée.' },
       { id: 'duration', mode: 'engine', text: 'Durée : Bonus de Sociabilité en rounds.' }
     ]

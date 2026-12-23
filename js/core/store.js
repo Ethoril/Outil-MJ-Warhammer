@@ -91,6 +91,7 @@ import { advanceGameClock, campaignDurationSeconds, createGameClock, deriveTurnP
 import { advanceCampaignSnapshot } from './v5-campaign-time.js';
 import { proposeNewKeyword, referentialFromExtensions, setActiveReferential } from './creature-keywords.js';
 import { attacksAreMagical } from './creature-natures.js';
+import { syncDivineMagicSuppression } from './v5-divine-effects-zones.js';
 import { validateFamiliarLink, buildFamiliarLink, familiarBackLink, familiarLinksOf, planFamiliarCreation, familiarLinkLabel, previewFamiliarCondition, previewFamiliarHealing, planFamiliarDeath, familiarDeathDamage, linkDeclaredFamiliars } from './familiars.js';
 import { hasRegeneration, healRegeneratedCritical, planRegeneration } from './creature-regeneration.js';
 import { hasManyHeads, headRegistryOf, applyHeadCritical, restoreHead, HEAD_STATES } from './creature-heads.js';
@@ -163,7 +164,7 @@ import { convertLegacyV4Profile } from './v5-legacy-conversion.js';
 import { planMountedFall, V5_RIDE_SKILL_ID } from './v5-mounted-combat.js';
 import { declaredMountOf, linkDeclaredMounts, mountProfileId, buildMountProfile, planMountToggle, applyMountToggle, mountAbsentOf, linkedMountOf } from './mounts.js';
 import { createAftermathState, validateAftermathState, aftermathHealer, aftermathEnduranceScore, advanceAftermathCalendar } from './v5-aftermath.js';
-import { aftermathSubjects, mutableAftermathSubject, followedCharacters, followedCharacterConflicts, planEncounterEnd, planFollowedCharacterRemoval, settleAftermathSubjects, aftermathRowLabel, aftermathPlaceOf } from './aftermath-subjects.js';
+import { aftermathSubjects, mutableAftermathSubject, followedCharacters, followedCharacterConflicts, planEncounterEnd, planFollowedCharacterRemoval, settleAftermathSubjects, clearSessionDivineLayers, aftermathRowLabel, aftermathPlaceOf } from './aftermath-subjects.js';
 
 export const KEY = { SCHEMA: LEGACY_SCHEMA_KEY, EXTENSIONS: 'wfrp.extensions.v1', RESERVE: 'wfrp.reserve.v1', COMBAT: 'wfrp.combat.v1', LOG: 'wfrp.log.v1', DICE: 'wfrp.dice.v1', TS: 'wfrp.sync.ts.v1' };
 
@@ -1472,7 +1473,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     }
     return {
       ...draft,
-      combat: { ...draft.combat, participants, order, currentActorId },
+      // Un prêtre qui part emporte sa zone : la magie qu'elle suspendait revient aussitôt (Apaisez les vents, Archives of the Empire 3 p. 55).
+      combat: { ...draft.combat, participants: syncDivineMagicSuppression(participants), order, currentActorId },
       diceLines: (draft.diceLines || []).filter(line => !gone.has(line.participantId)).map(line => gone.has(line.targetId) ? { ...line, targetId: null } : line)
     };
   }
@@ -2428,11 +2430,12 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     startTalentSession(options = {}){
       const sessionId = uid();
       return magicCommand('start-talent-session', draft => {
-        const cleanScene = scene => scene ? { ...scene, participants: (scene.participants || []).map(clearSessionClairvoyance),
-          ...(scene.combat ? { combat: { ...scene.combat, participants: (scene.combat.participants || []).map(clearSessionClairvoyance) } } : {}) } : scene;
-        return { ...draft, reserve: (draft.reserve || []).map(clearSessionClairvoyance),
-          persistentCharacters: (draft.persistentCharacters || []).map(clearSessionClairvoyance),
-          combat: { ...draft.combat, participants: (draft.combat?.participants || []).map(clearSessionClairvoyance) },
+        const cleanSubject = row => clearSessionDivineLayers(clearSessionClairvoyance(row));
+        const cleanScene = scene => scene ? { ...scene, participants: (scene.participants || []).map(cleanSubject),
+          ...(scene.combat ? { combat: { ...scene.combat, participants: (scene.combat.participants || []).map(cleanSubject) } } : {}) } : scene;
+        return { ...draft, reserve: (draft.reserve || []).map(cleanSubject),
+          persistentCharacters: (draft.persistentCharacters || []).map(cleanSubject),
+          combat: { ...draft.combat, participants: (draft.combat?.participants || []).map(cleanSubject) },
           ...(draft.activeScene ? { activeScene: cleanScene(draft.activeScene) } : {}),
           suspendedScenes: (draft.suspendedScenes || []).map(cleanScene),
           extensions: { ...draft.extensions, v5: { ...draft.extensions?.v5, talentSessionId: sessionId } },

@@ -241,11 +241,30 @@ export function reconcileAftermathOwners(envelope) {
 }
 
 const criticalsOf = participant => Object.fromEntries(CRITICAL_FIELDS.filter(key => Array.isArray(participant?.extensions?.v5?.[key]) && participant.extensions.v5[key].length).map(key => [key, cloneValue(participant.extensions.v5[key])]));
-/** Report d'un participant sur son personnage suivi : PV, États et Blessures Critiques (CA6). */
+/**
+ * Couches divines qui survivent à la rencontre et suivent le personnage : celles de la séance (Chance temporaire et compteurs de
+ * miracle, livre de base p. 224) et celles datées en temps de jeu qui portent un État reporté (Main de Morr, p. 223), sans quoi
+ * l'État resterait sur la fiche sans échéance. Les couches en Rounds finissent avec la rencontre.
+ */
+export const isLastingDivineLayer = layer => layer?.duration?.unit === 'session'
+  || (layer?.deadline?.kind === 'campaign-time' && Array.isArray(layer.conditionStateIds) && layer.conditionStateIds.length > 0);
+const divineLayersOf = row => (Array.isArray(row?.extensions?.v5?.divineEffects) ? row.extensions.v5.divineEffects : []);
+/** Couches durables d'un personnage suivi, rattachées à son nouvel exemplaire `participantId` (lancement d'une rencontre). */
+export const lastingDivineLayersFor = (character, participantId) => divineLayersOf(character).filter(isLastingDivineLayer)
+  .map(layer => ({ ...cloneValue(layer), targetId: participantId, ...(layer.casterId === layer.targetId ? { casterId: participantId } : {}) }));
+/** Nouvelle séance : les couches divines « jusqu'à la fin de la séance » tombent, dans le combat comme sur le personnage. */
+export function clearSessionDivineLayers(row) {
+  const layers = divineLayersOf(row), kept = layers.filter(layer => layer?.duration?.unit !== 'session');
+  return kept.length === layers.length ? row : { ...row, extensions: { ...row.extensions, v5: { ...row.extensions.v5, divineEffects: kept } } };
+}
+/** Report d'un participant sur son personnage suivi : PV, États, Blessures Critiques (CA6) et couches divines durables. */
 function reportOnCharacter(character, participant) {
   const v5 = { ...(character.extensions?.v5 || {}) };
   for (const key of CRITICAL_FIELDS) delete v5[key];
   Object.assign(v5, criticalsOf(participant));
+  const own = divineLayersOf(character), kept = own.filter(layer => !isLastingDivineLayer(layer));
+  const lasting = divineLayersOf(participant).filter(isLastingDivineLayer);
+  if (lasting.length || kept.length !== own.length) v5.divineEffects = [...kept, ...cloneValue(lasting)];
   const extensions = { ...(character.extensions || {}) };
   if (Object.keys(v5).length) extensions.v5 = v5; else delete extensions.v5;
   return { ...character, hp: Number(participant.hp) || 0, ...(participant.maxHp != null && character.maxHp !== null ? { maxHp: participant.maxHp } : {}), states: cloneValue(participant.states || []), extensions };

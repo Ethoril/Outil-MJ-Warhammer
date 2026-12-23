@@ -156,6 +156,8 @@ export function extensionFields(contract) {
   const youLocked = row => row.restrictions?.youAndYouCannotIncreaseRangeOrTargets === true;
   const allowed = (key, row) => {
     if (key === 'effect') return true;
+    // Bénédiction au Contact : +6 m par palier à partir du Contact (p. 220, exemple de la Guérison) ; un miracle au Contact ne s'étend pas (p. 222).
+    if (key === 'range' && contract.type === 'blessing' && params.range?.sourceText === 'Touch') return true;
     if (!NUMERIC_KINDS.has(params[key]?.kind)) return false;
     if (key === 'range' && youLocked(row) && params.range?.kind === 'self') return false;
     if (key === 'targets' && youLocked(row) && (params.targets?.kind === 'self' || params.targets?.kind === 'special')) return false;

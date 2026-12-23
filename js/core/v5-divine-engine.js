@@ -64,6 +64,9 @@ function sourceError(contract, input = {}) {
   return null;
 }
 
+/** Bénédiction au Contact (Guérison, Convalescence) : « Range: +6 yards » par palier s'ajoute au Contact (exemple du livre de base p. 220). */
+const blessingTouch = (contract, key) => key === 'range' && contract.type === 'blessing' && contract.params?.range?.kind === 'special' && contract.params.range.sourceText === 'Touch';
+
 function numericParam(value, actor) {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? { value, unit: null } : null;
   if (!objectValue(value)) return null;
@@ -143,7 +146,7 @@ function resolvePrayerChoices(contract, prayer, actor, input, targets = []) {
       increments.effect = { ...clone(ruleEffect), count };
       continue;
     }
-    const base = numericParam(contract.params?.[key], actor);
+    const base = blessingTouch(contract, key) ? { value: 0, unit: 'yards' } : numericParam(contract.params?.[key], actor);
     if (!base || base.value === null) return { error: `La valeur de base ${key} est inconnue ou spéciale.`, needs: [need(`params.${key}`, 'Fait ou valeur de base requis')] };
     const amount = specification?.addBaseValue === true || declaration?.addBaseValue === true ? base.value : finiteInteger(step);
     if (amount === null || amount < 0) return { error: `Pas d’extension numérique résolue pour ${key}.`, needs: [need(`params.${key}`, 'Valeur de base entière sourcée')] };
@@ -151,7 +154,7 @@ function resolvePrayerChoices(contract, prayer, actor, input, targets = []) {
   }
   const resolvedParams = {};
   for (const key of ['range', 'targets', 'duration']) {
-    const base = numericParam(contract.params?.[key], actor);
+    const base = increments[key] && blessingTouch(contract, key) ? { value: 0, unit: 'yards' } : numericParam(contract.params?.[key], actor);
     if (!base && contract.params?.[key] !== undefined && contract.status !== 'manual') return { error: `La valeur de base ${key} ne peut être résolue.`, needs: [need(`params.${key}`, 'Caractéristique ou fait nécessaire')] };
     if (base) resolvedParams[key] = { ...base, value: base.value === null ? null : base.value + (increments[key]?.value || 0), unit: base.unit || increments[key]?.unit || null };
     else if (contract.params?.[key] !== undefined) resolvedParams[key] = { value: null, unit: 'source-text-only', source: clone(contract.params[key]) };
@@ -526,8 +529,10 @@ export function previewDivineExecution(actor, contract, targets = [], input = {}
   const sin = sinPolicy.exempt ? 0 : readSin(actor);
   if (sin === null) return fail('needs-input', 'Le score de Péché doit être enregistré dans la fiche.', [need('actor.extensions.v5.divine.sin', 'Péché courant')]);
   if (input.roll === undefined) return fail('needs-input', 'Jet de Prière d100 explicite requis.', [need('roll', 'Résultat du jet d100')]);
+  // Une Chance temporaire dépensée ne laisse qu'une couche vide jusqu'à la fin de la séance : à 0 point, le miracle se réinvoque (p. 224).
+  const spentFortune = effect => effect.type === 'temporary-fortune' && !(effect.remainingTempFortune > 0);
   const activePrayer = [actor, ...(input.participants || [])].some(participant =>
-    (participant?.extensions?.v5?.divineEffects || []).some(effect => effect.prayerId === contract.id && effect.casterId === actor.id));
+    (participant?.extensions?.v5?.divineEffects || []).some(effect => effect.prayerId === contract.id && effect.casterId === actor.id && !spentFortune(effect)));
   if (activePrayer) return fail('blocked', 'Cette prière est déjà active; attendre sa fin avant de la réutiliser.', [need('prayerExpiry', 'Expiration de la prière déjà active')]);
   let testPreview;
   try {
@@ -701,7 +706,8 @@ export function applyDivineExecution(state, contract, input = {}) {
       return { ...fail('needs-input', 'Horloge de jeu requise pour dater cette durée en minutes, heures ou jours.', [need('clockAnchor', 'Horloge de jeu de la partie')]), state: clone(state), receipt: null, executionId: input.executionId };
     if (!input.expiry && layerEffects.some(effect => !isCalendarEffect(effect) && ((effect.duration && !['instant', 'session'].includes(effect.duration.unit)) || Number.isSafeInteger(effect.durationRounds))))
       return { ...fail('needs-input', 'Échéance explicite requise pour une prière temporaire.', [need('expiry', 'Instant d’expiration choisi')]), state: clone(state), receipt: null, executionId: input.executionId };
-    if (timedManual && !manualCalendarDuration && !input.expiry) return { ...fail('needs-input', 'Échéance explicite requise pour suivre cette prière manuelle active.', [need('expiry', 'Instant d’expiration choisi')]), state: clone(state), receipt: null, executionId: input.executionId };
+    // Durée « spéciale » (Abri de Rhya p. 225, Seuil du portail p. 223) : aucune échéance à inventer, le MJ termine la prière à la main.
+    if (timedManual && !manualCalendarDuration && !input.expiry && preview.resolvedParams.duration?.unit !== 'special') return { ...fail('needs-input', 'Échéance explicite requise pour suivre cette prière manuelle active.', [need('expiry', 'Instant d’expiration choisi')]), state: clone(state), receipt: null, executionId: input.executionId };
     const expiryError = validateExpiry(input.expiry);
     if (input.expiry && expiryError) return { ...fail('invalid', expiryError, [need('expiry', 'Échéance explicite valide')]), state: clone(state), receipt: null, executionId: input.executionId };
     next = replaceParticipants(next, participants.map(participant => {
@@ -712,7 +718,7 @@ export function applyDivineExecution(state, contract, input = {}) {
       // L'ordinal reste calculé sur tous les effets à couche : l'identifiant d'une couche ne dépend pas du filtre de portée.
       const layered = layerEffects.map((effect, index) => ({ effect, index })).filter(({ effect }) => effectApplies(effect, participant, appliesContext));
       const layers = layered.map(({ effect, index }) => effectLayer(effect, { contract, actorId, targetId: participant.id, executionId: input.executionId, expiry: input.expiry || null, clockAnchor: input.clockAnchor, ordinal: sameTypeOrdinal(layerEffects, index), input }));
-      if (timedManual && !layers.length) layers.push(withReminder(effectLayer({ type: 'manual-prayer-reminder', duration: manualCalendarDuration || clone(activeDuration) }, { contract, actorId, targetId: participant.id, executionId: input.executionId, expiry: input.expiry, clockAnchor: input.clockAnchor })));
+      if (timedManual && !layers.length) layers.push(withReminder(effectLayer({ type: 'manual-prayer-reminder', duration: manualCalendarDuration || clone(activeDuration) }, { contract, actorId, targetId: participant.id, executionId: input.executionId, expiry: input.expiry || null, clockAnchor: input.clockAnchor })));
       else if (reminderInfo && contract.status === 'assisted' && layers.length) (layers.find(row => row.expiry || row.deadline) || layers[0]).reminder = clone(reminderInfo);
       else if (assistedReminderDuration) layers.push(withReminder(effectLayer({ type: 'manual-prayer-reminder', duration: assistedReminderDuration }, { contract, actorId, targetId: participant.id, executionId: input.executionId, expiry: input.expiry, clockAnchor: input.clockAnchor })));
       const updated = clone(participant);

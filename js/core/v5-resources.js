@@ -74,7 +74,9 @@ function temporaryOfSubject(subject, kind) {
  */
 function carriersOf(envelope, subject, characterId, participants = envelope?.combat?.participants || []) {
   const carriers = [], seen = new Set();
-  for (const p of [subject, ...participants]) {
+  // Personnage suivi présent en combat : son exemplaire porte les couches à jour, la fiche n'en garde que la copie d'avant la rencontre.
+  const present = !subject?.persistentCharacterId && participants.some(p => p?.id !== subject?.id && subject?.id && p?.persistentCharacterId === subject.id);
+  for (const p of [...(present ? [] : [subject]), ...participants]) {
     if (!record(p) || seen.has(p.id)) continue;
     if (p === subject || p.id === subject?.id || (characterId && v5ResourceIdentity(envelope, p) === characterId)) { seen.add(p.id); carriers.push(p); }
   }

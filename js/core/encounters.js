@@ -3,6 +3,7 @@ import { cloneValue, normalizeAction, normalizeCaracs, normalizeFicheFields, nor
 export { normalizeCamp, participantCamp } from './participant-camp.js';
 import { normalizeEffects } from './effects.js';
 import { declaredMountOf, linkDeclaredMounts } from './mounts.js';
+import { lastingDivineLayersFor } from './aftermath-subjects.js';
 
 const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const statuses = new Set(['prepared', 'active', 'suspended']);
@@ -19,14 +20,20 @@ function withFollowedCriticals(extensions, persistent) {
   const carried = Object.fromEntries(['criticalAftermath', 'criticalWounds'].filter(key => Array.isArray(v5[key]) && v5[key].length).map(key => [key, cloneValue(v5[key])]));
   return Object.keys(carried).length ? { ...extensions, v5: { ...(extensions.v5 || {}), ...carried } } : extensions;
 }
+/** Ses couches divines durables (Chance de la séance, État daté en heures) reviennent aussi sur l'exemplaire. */
+function withFollowedDivineLayers(extensions, persistent, participantId) {
+  const lasting = persistent ? lastingDivineLayersFor(persistent, participantId) : [];
+  return lasting.length ? { ...extensions, v5: { ...(extensions.v5 || {}), divineEffects: [...(extensions.v5?.divineEffects || []), ...lasting] } } : extensions;
+}
 const ficheIdOf = row => (typeof row?.extensions?.ficheId === 'string' && row.extensions.ficheId.trim()) || '';
 
 function cloneParticipant(profile, options, idFactory) {
   const persistent = options.persistentCharacter || null;
   const baseHp = persistent ? Number(persistent.hp) || 0 : Number(profile.hp) || 0;
   const states = persistent ? normalizeEffects(persistent.states) : [];
+  const id = idFactory();
   return {
-    id: idFactory(),
+    id,
     profileId: profile.id || null,
     // CA26 : seul l'exemplaire qui représente le personnage suivi en porte le lien.
     persistentCharacterId: persistent?.id || null,
@@ -42,7 +49,7 @@ function cloneParticipant(profile, options, idFactory) {
     color: options.color || 'default',
     armor: cloneValue(profile.armor || {}),
     ...normalizeFicheFields(profile),
-    extensions: withFollowedCriticals(cloneValue(profile.extensions || {}), persistent),
+    extensions: withFollowedDivineLayers(withFollowedCriticals(cloneValue(profile.extensions || {}), persistent), persistent, id),
     caracs: normalizeCaracs(profile.caracs),
     tags: normalizeTags(profile.tags),
     notes: typeof profile.notes === 'string' ? profile.notes : '',

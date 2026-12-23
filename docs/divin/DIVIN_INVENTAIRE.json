@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "sourceFingerprint": "sha256:71ed32aaa3c6a8dd0ff429a7b2ad6ce017932c2fa09de3a7decdc64c8c458421",
+  "sourceFingerprint": "sha256:be5b48817620af89d9da08584d72dce70dae476e53468e4f62f41ec2a78f63d7",
   "counts": {
     "blessings": 60,
     "miracles": 15,
@@ -3094,6 +3094,12 @@
           "everySuccessLevels": 2,
           "choices": [
             {
+              "range": {
+                "add": 6,
+                "unit": "yards"
+              }
+            },
+            {
               "targets": {
                 "add": 1
               }
@@ -3298,6 +3304,12 @@
         {
           "everySuccessLevels": 2,
           "choices": [
+            {
+              "range": {
+                "add": 6,
+                "unit": "yards"
+              }
+            },
             {
               "targets": {
                 "add": 1
@@ -3596,6 +3608,12 @@
           "everySuccessLevels": 2,
           "choices": [
             {
+              "range": {
+                "add": 6,
+                "unit": "yards"
+              }
+            },
+            {
               "targets": {
                 "add": 1
               }
@@ -3800,6 +3818,12 @@
         {
           "everySuccessLevels": 2,
           "choices": [
+            {
+              "range": {
+                "add": 6,
+                "unit": "yards"
+              }
+            },
             {
               "targets": {
                 "add": 1
@@ -17392,7 +17416,7 @@
         },
         "targets": {
           "kind": "area",
-          "characteristicBonus": "Soc",
+          "characteristic": "Soc",
           "unit": "yards"
         },
         "duration": {
@@ -17445,7 +17469,7 @@
         {
           "id": "area",
           "mode": "assisted",
-          "text": "Zone centrée sur vous, de rayon égal au Bonus de Sociabilité en mètres.",
+          "text": "Zone centrée sur vous, de rayon égal à la Sociabilité en mètres (p. 225 : « Fellowship yards »).",
           "sourceRef": "v5-rhya-s-children"
         },
         {
