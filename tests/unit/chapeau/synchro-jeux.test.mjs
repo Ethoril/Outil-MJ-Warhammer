@@ -480,3 +480,14 @@ test('deux onglets du même poste, l’un resté hors ligne : à la réouverture
   assert.deepEqual(c.document, avant);
   await t3.fermer();
 });
+
+test('poste fermé juste après une réception, puis l’autre continue : rattrapage sans question', async () => {
+  const c = compte();
+  const a = await poste(c, 'imperium'), b = await poste(c, 'imperium');
+  a.jouer(); await a.repos(); await jusqua(() => b.receptions === 1, 'B'); await b.repos(); await b.fermer();
+  a.retirer(1); await a.repos();
+  const b2 = await poste(c, 'imperium', { idb: b.idb });
+  await jusqua(() => b2.receptions === 1 || b2.synchro.conflit, 'réouverture');
+  assert.deepEqual(b2.conflits, []); assert.deepEqual(b2.contenu(), a.contenu());
+  await a.fermer(); await b2.fermer();
+});

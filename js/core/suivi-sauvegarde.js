@@ -67,7 +67,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
         if (persistance) {
           const restore = reason ? { reason, state: point ?? instantane(false) } : null;
           try {
-            await persistance.saveAtomic({ state, restore, verifier });
+            await persistance.saveAtomic({ state, session: suivant, restore, verifier });
           } catch (e) {
             erreur = e;
             surSauvegarde(e);
