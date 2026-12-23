@@ -10,6 +10,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## Lot 9 de l'audit — résolution, prières, véhicules (à publier)
+
+Dernier lot de `docs/AUDIT_ET_PLAN_2026-12-22.md` : 30 défauts trouvés dans des zones jamais relues, chacun reproduit par un test rouge puis corrigé. Audit et véhicules par le compte Team, le reste par Claude. Lectures à trancher : `docs/DECISIONS_LOT_9_2026-12-23.md`.
+
+- **Blessure Critique d'excédent** (livre de base V5 p. 171) : elle manquait pour les victimes secondaires d'une Explosion ou d'une Dispersion, l'allié touché par maladresse, l'arme qui explose, l'empoignade, le Sang corrosif, le piétinement d'une monture cabrée, les sorts et les miracles à Dégâts ordinaires. Quand le dé n'est pas connu sur le moment, la case « À décider » le demande (`extensions.v5.excessCriticals`, absent = aucun). Les Blessures perdues directement (hémorragie, poison, « perd N Blessures ») n'en donnent pas.
+- **Arme abîmée** (p. 153, 164) : −1 Dégât par point, jamais sous +0, affiché avec l'action ; bouton « Réparée » dans la fiche complète. Les armes déjà abîmées d'une ancienne partie perdent donc leurs Dégâts.
+- **Maladresse 10** : l'allié touché perd au moins 1 Blessure ; sans allié, le Sonné suit les règles des États. **Empoignade** : la Taille décide du vainqueur (p. 360). **Tir dans une mêlée** : dévié aussi quand la mêlée annule un Avantage (p. 167). **Élan** perdu par les victimes secondaires.
+- **Prières** : durée au-delà de la rencontre, portée étendue des bénédictions au Contact, réinvocation à 0 Chance, zone d'Enfants de Rhya, durée spéciale sans nombre de Rounds, zone d'un prêtre retiré.
+- **Véhicules et montures d'Imperium** : 14 défauts (conducteur touché, dégâts de l'attaque, éperonnage qui détruit, états effacés, volant, passagers, réparation, saut, zone, changement de monture).
+- **Tests** : `tests/unit/combat/maladresses-et-explosion.test.js`, `critique-excedent-et-empoignade.test.js`, `tests/unit/imperium/vehicules-occupants-et-montures.test.js`, `tests/unit/divin/prieres-apres-la-rencontre.test.js`, `prieres-portee-duree-reinvocation.test.js`, `tests/critique-excedent.browser.mjs`.
+
 ## 4.14.0 — Synchronisation de Cthulhu, d'Imperium et de L'Ombre entre postes (publiée le 23/12/2026)
 
 Choix de David du 23/12/2026 : séance entière, envoi automatique, question en cas de conflit. Spécification : `docs/specs/synchro-jeux/spec.md`. Par Claude.
