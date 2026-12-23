@@ -243,8 +243,16 @@ function completerChamps(objet, modele, cles) {
 /** Arme telle que l'outil la lit : `famille` et `effets` absents d'une copie ancienne viennent du catalogue. */
 export const completerArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']);
 
+/** Bouclier choisi avant que la fiche garde son id : retrouvé par son nom et sa valeur (IPG p. 92-93). */
+function completerBouclier(profil) {
+  const b = profil.bouclier;
+  const modele = b && b.id === undefined ? PROTECTIONS_CATALOGUE.find(x => x.nom === b.nom && x.bouclierRating === b.rating) : null;
+  return modele ? { ...profil, bouclier: { ...b, id: modele.id } } : profil;
+}
+
 /** Profil tel que l'outil le lit : `demon` et `armureDes` absents d'une copie ancienne viennent du bestiaire. */
-export const completerProfil = profil => completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes']);
+export const completerProfil = profil => completerBouclier(
+  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes']));
 
 /**
  * Réserve lue au moment de composer une rencontre : les copies du catalogue faites avant l'arrivée de ces champs

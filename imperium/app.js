@@ -30,7 +30,8 @@ import { AUGMETIQUES_MECHANICUS } from './donnees/protections-mechanicus.js';
 import { AUGMETIQUES_MACHARIAN } from './donnees/protections-macharian.js';
 import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
-import { copierProfilPourReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
+import { copierProfilPourReserve, trouverArmeCatalogue, completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
+import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP } from './ui-armes.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -59,7 +60,7 @@ const OPTIONS_DEFAUT = Object.freeze({ tirEnMelee: false, resistanceEtats: false
 
 /** Panneau Jouer : champs des sous-vues Psychique / Corruption / Montures vers leurs zones `data-zone-des`. */
 const CHAMPS_ZONES_JOUER = Object.freeze({
-  'psy-pouvoir': ['des-manifester', 'pouvoir'], 'psy-pousser': ['des-manifester', 'pousser'],
+  'psy-pouvoir': ['des-manifester', 'pouvoir'], 'psy-cible': ['des-manifester', 'cible'], 'psy-pousser': ['des-manifester', 'pousser'],
   'psy-bonusdr': ['des-manifester', 'bonusdr'], 'psy-avantages': ['des-manifester', 'avantages'], 'psy-desavantages': ['des-manifester', 'desavantages'],
   'psy-horscombat': ['des-purgation', 'horscombat'], 'psy-scroll': ['des-purgation', 'scroll'], 'psy-aide': ['des-purgation', 'aide'],
   'psy-subtle': ['des-purgation', 'subtle'], 'psy-relancesur': ['des-purgation', 'relancesur'],
@@ -423,7 +424,8 @@ function lancerInterface() {
   const augmetiques = AUGMETIQUES_PAR_LIVRE.flatMap(g => g.augmetiques);
 
   function formulaireProfil(reserve) {
-    const p = ui.edition.id ? trouverProfil(reserve, ui.edition.id) : null;
+    const enReserve = ui.edition.id ? trouverProfil(reserve, ui.edition.id) : null;
+    const p = enReserve && completerProfil(enReserve);
     const nombre = (nom, valeur) => `<label>${nom} <input type="number" min="0" max="999" name="carac-${nom}" value="${valeur ?? ''}"></label>`;
     const options = (liste, choisi, libelles) => liste.map(v => `<option value="${esc(v)}"${choisi === v ? ' selected' : ''}>${libelles[v] ?? v}</option>`).join('');
     const armureGlobale = typeof p?.armure === 'number' ? p.armure : '';
@@ -479,6 +481,7 @@ function lancerInterface() {
             '<label><input type="checkbox" name="rouleauConsacre"' + (p?.rouleauConsacre ? ' checked' : '') + '> Rouleau consacré (relance Phénomènes/Périls du Warp, IPG p. 95)</label>';
         })()}
       </fieldset>
+      ${champsWarpProfil(p)}
       <div class="champs">
         <label>Résolution <input type="number" min="0" name="resolution" value="${p?.resolution ?? ''}"></label>
         <label>Destin max <input type="number" min="0" name="destinMax" value="${p?.destinMax ?? ''}"></label>
@@ -513,7 +516,8 @@ function lancerInterface() {
   function lireFormulaireProfil(form) {
     const f = new FormData(form);
     const texte = k => String(f.get(k) ?? '').trim();
-    const ancien = ui.edition.id ? trouverProfil(seance.etat.reserve, ui.edition.id) : null;
+    const enReserve = ui.edition.id ? trouverProfil(seance.etat.reserve, ui.edition.id) : null;
+    const ancien = enReserve && completerProfil(enReserve);
     // Les cases sont présentées dans l’ordre du catalogue. Garder l’ordre de la fiche et les
     // valeurs non proposées, retirer les valeurs décochées et ajouter les nouvelles à la fin.
     const selection = (nom, precedents = [], choix) => {
@@ -543,7 +547,8 @@ function lancerInterface() {
         ? ancien.champForce
         : champ ? { id: champ.id, nom: champ.nom, protection: champ.protection, overload: champ.overload, actif: true, horsService: false } : null,
       bouclier: texte('bouclier') === 'du-profil' ? ancien.bouclier
-        : bouclier ? { nom: bouclier.nom, rating: bouclier.bouclierRating } : null,
+        : bouclier ? { id: bouclier.id, nom: bouclier.nom, rating: bouclier.bouclierRating } : null,
+      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP) }),
       rouleauConsacre: f.get('rouleauConsacre') === 'on' // IPG p. 95 ; case absente -> false
     };
   }
@@ -570,7 +575,8 @@ function lancerInterface() {
   }
 
   function formulaireArme() {
-    const a = ui.edition.id ? seance.etat.reserve.armes[ui.edition.id] : null;
+    const enReserve = ui.edition.id ? seance.etat.reserve.armes[ui.edition.id] : null;
+    const a = enReserve && completerArme(enReserve);
     // Une arme de mêlée neuve a une portée Immédiate (contact, p. 201-202) ; une arme de tir neuve, Moyenne.
     const porteeDefaut = a?.portee ?? (a?.type === 'tir' ? 'moyenne' : 'immediate');
     return `<form id="form-arme" class="formulaire" aria-label="${a ? `Modifier ${esc(a.nom)}` : 'Nouvelle arme'}">
@@ -585,6 +591,7 @@ function lancerInterface() {
         <label>Chargeur <input type="number" min="1" name="chargeur" value="${a?.chargeur ?? ''}" placeholder="aucun"></label>
       </div>
       <label class="large">Traits, séparés par des virgules (« burst, penetrating 2, inflict sonne »)<textarea name="traits" rows="2">${esc(ecrireTraits(a?.traits))}</textarea></label>
+      ${champsEffetsArme(a)}
       <label>Source <input type="text" name="source" value="${esc(a?.source)}" placeholder="Livre de base p. …"></label>
       <p><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
@@ -603,7 +610,8 @@ function lancerInterface() {
     const donnees = {
       nom: texte('nom'), type: texte('type'), specialisation: texte('specialisation'),
       degatsBase: f.get('degatsBase'), ajouteBF: f.get('ajouteBF') === 'on',
-      portee: texte('portee'), chargeur: f.get('chargeur'), traits: lireTraits(f.get('traits')), source: texte('source')
+      portee: texte('portee'), chargeur: f.get('chargeur'), traits: lireTraits(f.get('traits')), source: texte('source'),
+      ...lireEffetsArme(ui.edition.id ? completerArme(seance.etat.reserve.armes[ui.edition.id]) : null, texte('famille'), f.getAll('effets').map(String))
     };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
@@ -693,7 +701,7 @@ function lancerInterface() {
       if (p.kind === 'PJ') { if (c.n) entrees.push({ id: p.id, zoneId }); continue; }
       for (let i = 0; i < c.n; i++) entrees.push({ id: p.id, zoneId });
     }
-    const r = agir('composition', etat => ({ ...etat, rencontre: R.composerRencontre(etat.reserve, entrees, { zones, superioriteInitiale, surprise, optionsRegles: { ...ui.options } }) }));
+    const r = agir('composition', etat => ({ ...etat, rencontre: R.composerRencontre(completerReserve(etat.reserve), entrees, { zones, superioriteInitiale, surprise, optionsRegles: { ...ui.options } }) }));
     if (r.change) { ui.onglet = 'jouer'; rendre(); message('Rencontre composée.'); }
   }
 
@@ -707,6 +715,13 @@ function lancerInterface() {
   function avantagesDe(n) { return Array.from({ length: Math.max(0, n) }, () => 'manuel'); }
   function enJeuListe(r) { return r.participants.filter(p => R.enJeu(p)); }
 
+  /** Options de l'arme choisie (munition, vrai nom…), affichées par `majOptionsArme`. */
+  function optionsArmeSaisies(zone) {
+    return lireOptionsArme(option => {
+      const el = $(zone + ' [data-option-arme="' + option + '"]');
+      return el ? (el.type === 'checkbox' ? el.checked : el.value) : null;
+    });
+  }
   function paramsMelee() {
     const acteur = R.acteurCourant(rencontre());
     return {
@@ -720,6 +735,7 @@ function lancerInterface() {
       retenirCoups: $('#melee-retenir').checked,
       avantages: avantagesDe(nb('#melee-avantages', 0)),
       desavantages: avantagesDe(nb('#melee-desavantages', 0)),
+      ...optionsArmeSaisies('#melee-options'),
     };
   }
   function paramsTir() {
@@ -735,6 +751,7 @@ function lancerInterface() {
       retenirCoups: $('#tir-retenir').checked,
       avantages: avantagesDe(nb('#tir-avantages', 0)),
       desavantages: avantagesDe(nb('#tir-desavantages', 0)),
+      ...optionsArmeSaisies('#tir-options'),
     };
   }
   function paramsSoins() {
@@ -922,6 +939,18 @@ function lancerInterface() {
     if (ids.has('supercharge')) opts.push({ id: 'surcharger', libelle: 'Surcharge' });
     return opts;
   }
+  /** Options propres à l'arme choisie (IPG p. 77-93) ; `gardees` rend les saisies d'avant le rendu. */
+  function majOptionsArme(gardees = new Map()) {
+    const r = rencontre();
+    const acteur = r && r.ordre.length ? R.acteurCourant(r) : null;
+    for (const prefixe of ['melee', 'tir']) {
+      const zone = $('#' + prefixe + '-options');
+      if (!zone || !acteur) continue;
+      zone.innerHTML = rendreOptionsArme(r.armes[$('#' + prefixe + '-arme')?.value], acteur.id, prefixe);
+      rendreChamps(zone, gardees);
+    }
+  }
+
   function majModesTir() {
     const sel = $('#tir-mode');
     if (!sel) return;
@@ -1168,6 +1197,7 @@ function lancerInterface() {
 
     html += '<fieldset class="action-melee"><legend>Attaque de mêlée</legend>' +
       '<label>Arme <select id="melee-arme">' + optionsArmes(r, acteur, 'melee') + '</select></label>' +
+      '<span id="melee-options"></span>' +
       '<label>Cible <select id="melee-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
       '<label>Défense <select id="melee-defense">' + Object.entries(LIBELLE_DEFENSE_MELEE).map(([id, lib]) => '<option value="' + esc(id) + '">' + esc(lib) + '</option>').join('') + '</select></label>' +
       '<label>Localisation <select id="melee-localisation">' + optsLoc + '</select></label>' +
@@ -1185,6 +1215,7 @@ function lancerInterface() {
     if (optsArmesTir) {
       html +=
       '<label>Arme <select id="tir-arme">' + optsArmesTir + '</select></label>' +
+      '<span id="tir-options"></span>' +
       '<label>Mode <select id="tir-mode"></select></label>' +
       '<label>Cible <select id="tir-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
       '<label>Défense <select id="tir-defense"><option value="esquive">Esquive</option><option value="aucune">Aucune</option></select></label>' +
@@ -1365,6 +1396,7 @@ function lancerInterface() {
     rendreChamps(panneau, gardees);
     resyncConditionnels(panneau);
     majModesTir();
+    majOptionsArme(gardees);
     for (const d of panneau.querySelectorAll('details.domaine')) {
       d.open = ouverts.includes(d.dataset.domaine);
       const retour = document.createElement('a');
@@ -1483,7 +1515,7 @@ function lancerInterface() {
       // Zone d'arrivée choisie dans la Bibliothèque (décision MJ 30/11), première Zone par défaut.
       const champZone = document.querySelector(`[data-biblio-zone-arrivee="${CSS.escape(profilId)}"]`);
       const zoneId = champZone?.value || etat.rencontre.zones[0]?.id || null;
-      return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, copie.reserve, profilId, { zoneId, n }) };
+      return { ...etat, reserve: copie.reserve, rencontre: R.ajouterRenfort(etat.rencontre, completerReserve(copie.reserve), profilId, { zoneId, n }) };
     });
     if (r.change) message(`Renfort : « ${nomProfilBiblio(profilId)} » × ${n} rejoint la rencontre (round ${r0.round}).`);
     return r;
@@ -1706,6 +1738,12 @@ function lancerInterface() {
         if (r.change) message(`« ${b.dataset.profil ?? id} » copié dans la réserve.`);
         return r;
       }
+      case 'copier-arme': {
+        const arme = trouverArmeCatalogue(id);
+        const r = agir('biblio-arme', etat => ({ ...etat, reserve: ajouterArme(etat.reserve, arme) }));
+        if (r.change) message(`« ${arme.nom} » copiée dans la réserve : à cocher dans la fiche du personnage (onglet Préparer).`);
+        return r;
+      }
       case 'ajouter-rencontre': return ajouterDepuisBibliotheque(b.dataset.profil ?? id);
       // --- Onglet Campagne : actions sans dé ---
       case 'patron-predefini': return agir('patron-predefini', etat => ({ ...etat, campagne: C.definirPatronPredefini(etat.campagne ?? C.creerCampagne(), $('#camp-patron-predef')?.value ?? b.dataset.patronId) }));
@@ -1828,7 +1866,9 @@ function lancerInterface() {
     } else if (el.dataset?.traitsZone) {
       return jouer('traits-zone', s => R.definirTraitsZone(s, el.dataset.traitsZone, lireTraits(el.value)));
     } else if (el.id === 'tir-arme') {
-      majModesTir(); majDesZones(); return;
+      majModesTir(); majOptionsArme(); majDesZones(); return;
+    } else if (el.id === 'melee-arme') {
+      majOptionsArme(); majDesZones(); return;
     } else if (el.dataset?.destinBrule) {
       const jet = $('#destin-jet-' + el.dataset.destinBrule);
       if (jet) jet.hidden = el.value !== 'pourEmpereur';

@@ -61,6 +61,12 @@ function abjurationsDuRound(rencontre) {
   return (rencontre?.abjurationsEnCours ?? []).filter(a => (a?.round ?? null) === round);
 }
 
+/** Participant (« p: ») ou zone (« z: ») visés par le pouvoir, pour les protections portées (IPG p. 92-93) ; vide = aucun. */
+function cibleDuPouvoir(dataset) {
+  const v = String(dataset?.cible ?? '');
+  return v.startsWith('p:') ? { cibleId: v.slice(2) } : v.startsWith('z:') ? { zoneCibleId: v.slice(2) } : {};
+}
+
 /** Sources anti-psychiques cochées (IPG p. 78, 93, 95-96, 108) -> objet `antiPsy` transmis au moteur. */
 const ANTIPSY = Object.freeze({
   'null-zone': ['nullWeaponDansZoneCible', true],       // p. 78 : arme Null dans la zone cible
@@ -91,7 +97,7 @@ function lireAntiPsy(dataset) {
 
 export const REQUETES_ZONES = Object.freeze({
   // Manifester un pouvoir (p. 161-163) : dataset = data-id, data-pouvoir, data-pousser,
-  // data-abjurations, data-antipsy, data-bonusdr, data-avantages, data-desavantages
+  // data-abjurations, data-cible, data-antipsy, data-bonusdr, data-avantages, data-desavantages
   'manifester': (dataset, rencontre) => ({
     action: 'manifesterPouvoir',
     params: {
@@ -102,7 +108,8 @@ export const REQUETES_ZONES = Object.freeze({
       antiPsy: lireAntiPsy(dataset),
       bonusDR: Number(dataset?.bonusdr ?? 0) || 0,
       avantages: repeter(dataset?.avantages),
-      desavantages: repeter(dataset?.desavantages)
+      desavantages: repeter(dataset?.desavantages),
+      ...cibleDuPouvoir(dataset)
     }
   }),
   // Purgation (p. 163-164) : data-id, data-horscombat, data-scroll, data-aide, data-subtle, data-relancesur
@@ -229,6 +236,9 @@ export function rendrePanneauPsychique(etat, ui = {}) {
     const premier = ui.pouvoir ?? POUVOIRS_CATALOGUE[0]?.id ?? '';
     html += '<fieldset class="action-manifester"><legend>Manifester un pouvoir (p. 161-163)</legend>' +
       '<label>Pouvoir <select id="psy-pouvoir">' + optionsPouvoirs(premier) + '</select></label>' +
+      '<label>Cible <select id="psy-cible"><option value="">sans protection à compter</option>' +
+      '<optgroup label="Personnages">' + etat.participants.filter(p => enJeu(p) && p.id !== acteur.id).map(p => '<option value="p:' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('') + '</optgroup>' +
+      '<optgroup label="Zones entières">' + (etat.zones ?? []).map(z => '<option value="z:' + esc(z.id) + '">' + esc(z.nom) + '</option>').join('') + '</optgroup></select></label>' +
       '<label><input type="checkbox" id="psy-pousser"> Pousser (Avantage + 1d10 Charge Warp, p. 162)</label>' +
       '<fieldset class="antipsy"><legend>Anti-psychique en jeu (IPG p. 78, 93, 95-96, 108)</legend>' +
       '<label><input type="checkbox" id="psy-antipsy-null-zone" value="null-zone"> Arme Null dans la zone cible (p. 78)</label>' +
@@ -248,7 +258,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
         : '<p class="abjurations-adverses">Aucune abjuration adverse en cours (p. 163).</p>') +
       '<span class="saisie-des" id="des-manifester" data-zone-des="manifester" data-id="' + esc(acteur.id) +
       '" data-pouvoir="' + esc(premier) + '" data-pousser="0" data-abjurations="' + esc(drs) +
-      '" data-antipsy="" data-bonusdr="0" data-avantages="0" data-desavantages="0"></span>' +
+      '" data-cible="" data-antipsy="" data-bonusdr="0" data-avantages="0" data-desavantages="0"></span>' +
       '<button type="button" id="manifester" class="principal">Manifester le pouvoir</button></fieldset>';
   }
 

@@ -12,6 +12,7 @@
  *   - `biblio-dossier` -> fixe `ui.biblio.dossier = data-dossier` (fil d'Ariane, vide = racine) ;
  *   - `biblio-fiche` -> fixe `ui.biblio.fiche = data-profil` (fiche lecture seule) ;
  *   - `copier-reserve` -> `seance.agir('reserve', etat => ({ ...etat, reserve: copierProfilPourReserve(data-profil, etat.reserve).reserve }))` ;
+ *   - `copier-arme` -> ajoute l'arme du catalogue à la réserve (`ajouterArme`), une seule fois ;
  *   - `ajouter-rencontre` -> copie en réserve via `copierProfilPourReserve(data-profil, …)`
  *     puis fixe `ui.compo[data-profil].n = Number(data-n)` (composition, branchée en I32) ;
  *     aucune fonction moteur n'est inventée ici.
@@ -42,7 +43,7 @@ import { seuilWarpDe } from './psychique.js';
 import { MUNITIONS_MECHANICUS } from './donnees/armes-mechanicus.js';
 import { MUNITIONS_MACHARIAN, MODIFICATIONS_ARMES_MACHARIAN } from './donnees/armes-macharian.js';
 import { MUNITIONS_INQUISITION } from './donnees/armes-inquisition.js';
-import { TALENTS_MRG, TALENTS_INQUISITION_JOUEUR, SPECIALISATIONS_INQUISITION, DIFFICULTES, ETATS } from './regles.js';
+import { TALENTS_MRG, TALENTS_INQUISITION_JOUEUR, SPECIALISATIONS_INQUISITION, DIFFICULTES, ETATS, libelleEffetInquisition } from './regles.js';
 import { TALENTS_FAMILIERS_INQUISITION, AUGMETIQUES_CYBER_FAMILIER } from './donnees/bestiaire-inquisition-joueur.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -152,15 +153,15 @@ function noteCoquille(entree) {
   return `<p class="note-coquille">Note (coquille du livre, texte prioritaire) : ${esc(note)}${entree.source ? ` — ${esc(entree.source)}` : ''}</p>`;
 }
 
-/** Ligne de catalogue : nom (infobulle anglais), source, détails, économie, résumé, coquille. */
-function ligneCatalogue(entree, details) {
+/** Ligne de catalogue : nom (infobulle anglais), source, détails, économie, résumé, coquille, puis `actions` (HTML). */
+function ligneCatalogue(entree, details, actions = '') {
   return '<li class="biblio-ligne" data-id="' + esc(entree.id) + '">' +
     '<p class="biblio-titre"><strong title="' + esc(entree.nomEn ?? '') + '">' + esc(entree.nom) + '</strong>' +
     (entree.source ? ' <small>· ' + esc(entree.source) + '</small>' : '') + '</p>' +
     (details ? '<p class="biblio-details"><small>' + details + '</small></p>' : '') +
     '<p class="biblio-economie"><small>' + esc(economie(entree)).replace(/^ · /, '') + '</small></p>' +
     (entree.resume ? '<p class="biblio-resume"><small>' + esc(entree.resume) + '</small></p>' : '') +
-    noteCoquille(entree) +
+    noteCoquille(entree) + actions +
     '</li>';
 }
 
@@ -302,13 +303,17 @@ function rendreBestiaire(etat, biblio) {
 // ---------------------------------------------------------------------------
 
 /** Armurerie complète (`ARMES_CATALOGUE`, 312 armes des 6 livres + départ). */
-function rendreArmes() {
+function rendreArmes(etat) {
   const armes = Object.values(ARMES_CATALOGUE);
   return '<section class="biblio-armes" data-onglet="armes"><p class="biblio-statut" role="status">' + plural(armes.length, 'arme') + '.</p><ul class="biblio-liste">' +
     armes.map(a => ligneCatalogue(a,
       [LIBELLE_TYPE_ARME[a.type] ?? a.type, a.specialisation, `dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}`,
        'portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee), a.chargeur !== null && a.chargeur !== undefined ? `chargeur ${a.chargeur}` : '',
-       a.traits?.length ? 'Traits : ' + ecrireTraits(a.traits) : ''].filter(Boolean).join(' · ')
+       a.traits?.length ? 'Traits : ' + ecrireTraits(a.traits) : '',
+       a.effets?.length ? 'Effets appliqués : ' + a.effets.map(e => esc(libelleEffetInquisition(e.id).libelle)).join(', ') : ''].filter(Boolean).join(' · '),
+      etat?.reserve?.armes?.[a.id]
+        ? '<p class="biblio-actions"><small>Déjà en réserve</small></p>'
+        : '<p class="biblio-actions"><button type="button" data-action="copier-arme" data-id="' + esc(a.id) + '">Copier dans la réserve</button></p>'
     )).join('') + '</ul>' + '</section>';
 }
 
@@ -405,7 +410,7 @@ export function rendreBibliotheque(etat, ui = {}) {
     ONGLETS_BIBLIOTHEQUE.map(o =>
       '<button type="button" data-action="biblio-onglet" data-onglet="' + esc(o.id) + '"' + (biblio.onglet === o.id ? ' class="actif" aria-pressed="true"' : ' aria-pressed="false"') + '>' + esc(o.libelle) + '</button>'
     ).join('') + '</nav>';
-  if (biblio.onglet === 'armes') html += rendreArmes();
+  if (biblio.onglet === 'armes') html += rendreArmes(etat);
   else if (biblio.onglet === 'protections') html += rendreProtections();
   else if (biblio.onglet === 'pouvoirs') html += rendrePouvoirs();
   else if (biblio.onglet === 'vehicules') html += rendreVehicules();
