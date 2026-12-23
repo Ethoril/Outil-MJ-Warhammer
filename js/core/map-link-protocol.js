@@ -332,6 +332,9 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     auras = auraSignatures(next);
   };
 
+  /** Pions partis dans une scission (`fx.trait`) : leur retrait qui suit n'est pas une mort. */
+  const torn = new Set();
+
   /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */
   function refresh() {
     const [next, nextForms] = readScene();
@@ -339,7 +342,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     for (const ref of diffTokenStates(states, next)) {
       if (!next[ref]) {
         if (ref.startsWith('pj:')) continue;
-        if (fellBeforeRemoval(states[ref], next)) {
+        if (!torn.has(ref) && fellBeforeRemoval(states[ref], next)) {
           send('token.state', { ...states[ref], dead: true, deathCause: 'blood' });
           send('fx.death', { ref, cause: 'blood' });
         }
@@ -352,6 +355,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
         for (const [type, payload] of effectsOf(states[ref], next[ref], { formChanged })) send(type, payload);
       }
     }
+    torn.clear();
     sendAuras();
     states = next;
     forms = nextForms;
@@ -526,6 +530,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     const aimed = (Array.isArray(targets) ? targets : []).map(row => ({ ref: refById(row?.id),
       ...(Number.isFinite(row?.damage) && row.damage >= 0 ? { damage: row.damage } : {}) })).filter(row => row.ref).slice(0, POWER_TARGETS_MAX);
     send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
+    if (details.trait === 'split') torn.add(authorRef);
     return true;
   }
 

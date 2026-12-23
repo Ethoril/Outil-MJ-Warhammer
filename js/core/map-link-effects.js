@@ -137,7 +137,7 @@ function pointEffectsOf(type, before, after) {
 
 /** `command:applied` (`{ type, facts, before, after }`) → arguments de `link.power`, dans l'ordre ; `late` : à envoyer après `refresh`. */
 export function commandEffectsOf({ type = '', facts = null, before, after } = {}) {
-  if (REPLACING.has(type) || !before || !after) return [];
+  if (REPLACING.has(type) || type.startsWith('fiche-writeback') || !before || !after) return [];
   const power = powerEffectOf(facts, before, after);
   return [...(power ? [power] : []), ...traitEffectsOf(before, after), ...pointEffectsOf(type, before, after)];
 }

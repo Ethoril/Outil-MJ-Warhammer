@@ -207,6 +207,10 @@ test('fx.trait : Régénération et Scission, celle-ci avant le retrait du pion'
   const types = horror.sent.map(message => message.type);
   assert.deepEqual(of(horror, 'fx.trait'), [{ ref: 'p:orc', trait: 'split' }]);
   assert.ok(types.indexOf('fx.trait') < types.indexOf('token.remove'), types.join(' '));
+  assert.equal(of(horror, 'fx.death').length, 0, 'elle se scinde, elle ne meurt pas');
+  await horror.store.undo();
+  await horror.store.removeParticipant('orc');
+  assert.equal(of(horror, 'fx.death').length, 1, 'scission annulée, puis retrait à 0 Blessure : elle meurt');
 });
 
 test('fx.trait : sang corrosif sur les éclaboussés, renaissance du phénix', () => {
@@ -263,4 +267,5 @@ test('fx.point : un point temporaire dépensé se voit, expiré ou retiré non ;
   assert.deepEqual(points(hero(2, layer(1)), hero(1, layer(0))), ['fate']);
   assert.deepEqual(points(hero(3), hero(1), 'update-participant'), [], 'correction du MJ');
   assert.deepEqual(points(hero(2), hero(1), 'sync-fiches'), [], 'lecture des fiches');
+  assert.deepEqual(points(hero(2), hero(1), 'fiche-writeback-conflict'), [], 'conflit tranché pour la fiche');
 });
