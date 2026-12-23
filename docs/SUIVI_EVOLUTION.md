@@ -10,6 +10,10 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.15.1 — Un ennemi retiré à 0 Blessure meurt sur la carte
+
+Choix de David du 23/12/2026. « Retirer du combat » sur un ennemi à 0 Blessure, sans « Confirmer la mort », n'envoyait qu'un retrait : les joueurs voyaient le pion se défaire. L'outil envoie maintenant sa mort juste avant (contrat §7, version 3 inchangée) ; la carte la joue en entier, puis retire le pion. Ni pour un allié, ni à la fin du combat. Par Claude. Test : `tests/unit/combat/liaison-carte-canal.test.js`.
+
 ## 4.15.0 — Lot 9 de l'audit : résolution, prières, véhicules (publiée le 23/12/2026)
 
 Dernier lot de `docs/AUDIT_ET_PLAN_2026-12-22.md` : 30 défauts trouvés dans des zones jamais relues, chacun reproduit par un test rouge puis corrigé. Audit et véhicules par le compte Team, le reste par Claude ; relecture du code par Gemini, deux défauts de plus corrigés. Lectures tranchées par David : `docs/DECISIONS_LOT_9_2026-12-23.md`.
