@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
 import { wornWeaponDamage } from '../../../js/core/damage.js';
 import { equipmentWithWeaponRepaired } from '../../../js/core/armour-worn.js';
-import { excessCriticalsOf } from '../../../js/core/v5-excess-critical.js';
+import { decideExcessCritical, excessCriticalsOf, noteExcessCritical } from '../../../js/core/v5-excess-critical.js';
 import { excessCriticalFormId } from '../../../js/ui/workspace/excess-critical.js';
 import { collectDecisions } from '../../../js/ui/combat-decisions.js';
 
@@ -138,4 +138,15 @@ test('Maladresse 10 : l’allié passé sous 0 doit une Blessure Critique, lanc�
   assert.equal(excessCriticalsOf(live(store, 'al')).length, 1, 'un seul ↶ rend la dette');
   await store.decideExcessCritical('al', due.id, { decision: 'dismiss' });
   assert.equal(live(store, 'al').extensions.v5.criticalWounds, undefined);
+});
+
+test('Critiques d’excédent d’une même source : identifiants uniques, même après en avoir soldé un', () => {
+  let person = { id: 'p', hp: 0, extensions: { v5: {} } };
+  const hit = () => noteExcessCritical(person, 1, { id: 'sort' });
+  hit(); hit();
+  person = decideExcessCritical(person, { id: 'sort:excess:p', decision: 'dismiss' }).participant;
+  hit(); hit();
+  const ids = excessCriticalsOf(person).map(row => row.id);
+  assert.equal(ids.length, 3);
+  assert.equal(new Set(ids).size, 3);
 });

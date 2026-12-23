@@ -37,10 +37,11 @@ export function excessLocationOfName(name) {
 export function noteExcessCritical(participant, excess, { id, cause = 'Dégâts', location = null, authorId = null, round = null, severityBonus = 0 } = {}) {
   if (!id || !(excess > 0) || participant.extensions?.v5?.dead === true) return participant;
   const rows = excessCriticalsOf(participant), key = `${id}:excess:${participant.id}`;
-  const count = rows.filter(row => row.id === key || String(row.id).startsWith(`${key}#`)).length;
+  let unique = key;
+  for (let rank = 2; rows.some(row => row.id === unique); rank += 1) unique = `${key}#${rank}`;
   participant.extensions = { ...(participant.extensions || {}) };
   participant.extensions.v5 = { ...(participant.extensions.v5 || {}),
-    [EXCESS_CRITICAL_FIELD]: [...rows, { id: count ? `${key}#${count + 1}` : key, excess, cause, location: location ? clone(location) : null, authorId, round, severityBonus: Number(severityBonus) || 0 }] };
+    [EXCESS_CRITICAL_FIELD]: [...rows, { id: unique, excess, cause, location: location ? clone(location) : null, authorId, round, severityBonus: Number(severityBonus) || 0 }] };
   return participant;
 }
 

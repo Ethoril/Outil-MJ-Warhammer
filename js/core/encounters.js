@@ -23,7 +23,7 @@ function withFollowedCriticals(extensions, persistent) {
 /** Ses couches divines durables (Chance de la séance, État daté en heures) reviennent aussi sur l'exemplaire. */
 function withFollowedDivineLayers(extensions, persistent, participantId) {
   const lasting = persistent ? lastingDivineLayersFor(persistent, participantId) : [];
-  return lasting.length ? { ...extensions, v5: { ...(extensions.v5 || {}), divineEffects: [...(extensions.v5?.divineEffects || []), ...lasting] } } : extensions;
+  return lasting.length ? { ...extensions, v5: { ...(extensions.v5 || {}), divineEffects: [...(extensions.v5?.divineEffects || []).filter(layer => !lasting.some(row => row.id === layer?.id)), ...lasting] } } : extensions;
 }
 const ficheIdOf = row => (typeof row?.extensions?.ficheId === 'string' && row.extensions.ficheId.trim()) || '';
 

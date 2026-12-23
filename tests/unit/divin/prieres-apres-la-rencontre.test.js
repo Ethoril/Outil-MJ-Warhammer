@@ -5,6 +5,7 @@ import { createStore } from '../../../js/core/store.js';
 import { createGameClock } from '../../../js/core/v5-game-time.js';
 import { getAllDivineContracts } from '../../../js/core/v5-divine-store.js';
 import { setDivineZoneMembersOnState } from '../../../js/core/v5-divine-effects-zones.js';
+import { launchEncounter } from '../../../js/core/encounters.js';
 import { previewCasting } from '../../../js/core/v5-magic-casting.js';
 
 const clone = value => structuredClone(value);
@@ -109,4 +110,12 @@ test('Que la chance persiste : la Chance de la séance revient dans la rencontre
   assert.equal(store.getFortune('pc-priest').temporary, during.temporary - 1, 'le point dépensé ne revient pas');
   await store.startTalentSession({ baseRevision: full(store).localRevision });
   assert.equal(store.getFortune('pc-priest').temporary, 0, 'nouvelle séance');
+});
+
+test('Lancement d’une rencontre : une couche durable présente sur le profil et sur le personnage suivi ne revient qu’une fois', () => {
+  const layer = { id: 'couche', type: 'temporary-fortune', targetId: 'pc', casterId: 'pc', duration: { unit: 'session' }, remainingTempFortune: 1 };
+  const profile = { ...person('profil'), extensions: { v5: { divineEffects: [layer] } } };
+  const character = { id: 'pc', name: 'Prêtre', kind: 'PJ', profileId: 'profil', hp: 12, maxHp: 20, states: [], extensions: { v5: { divineEffects: [layer] } } };
+  const { participants } = launchEncounter({ id: 'r', title: 'r', entries: [{ id: 'e', profileId: 'profil', quantity: 1, persistentCharacterId: 'pc' }] }, { profiles: [profile], persistentCharacters: [character] });
+  assert.equal(participants[0].extensions.v5.divineEffects.length, 1);
 });
