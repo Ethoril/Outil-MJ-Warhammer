@@ -6,9 +6,10 @@ export const TEXTES_SYNCHRO = Object.freeze({
   connexion: 'Synchronisation : connexion…',
   'a-jour': 'Synchronisé avec le compte',
   envoi: 'Envoi au compte…',
-  'hors-ligne': 'Hors ligne : envoi au retour du réseau',
+  'hors-ligne': 'Hors ligne',
   choix: 'Deux versions de la séance : choisir',
-  version: 'Séance du compte plus récente que l’outil : mettez l’outil à jour',
+  version: 'Séance écrite par un outil plus récent : mettez l’outil à jour pour synchroniser',
+  navigateur: 'Navigateur trop ancien pour synchroniser : séance gardée sur ce poste',
   refus: 'Synchronisation refusée par le serveur : séance gardée sur ce poste',
   erreur: 'Synchronisation en échec : nouvel essai automatique'
 });
@@ -23,9 +24,10 @@ const quand = date => (Number.isFinite(date) && date > 0 ? `modifiée le ${new D
  * @param {HTMLElement} o.apres - l'état s'affiche juste après cet élément.
  * @param {(bilan: object) => string} o.resume - « 3 profil(s), rencontre en cours ».
  * @param {(texte: string, type?: string) => void} o.message
+ * @param {(contenu: object, suffixe: string) => void} o.telecharger - enregistre une séance écartée dans un fichier.
  * @param {() => void} o.surReception - la séance vient d'être remplacée : écran à refaire.
  */
-export async function brancherSynchro({ compte, jeu, seance, apres, resume, message, surReception, ouvrir = ouvrirDepot, doc = document }) {
+export async function brancherSynchro({ compte, jeu, seance, apres, resume, message, telecharger, surReception, ouvrir = ouvrirDepot, doc = document }) {
   const statut = doc.createElement('span');
   statut.id = 'statut-synchro';
   statut.className = 'statut';
@@ -36,9 +38,11 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
   bouton.hidden = true;
   apres.after(statut, bouton);
 
-  const montrer = ({ code, erreur }) => {
+  const montrer = ({ code, erreur, enAttente }) => {
     statut.dataset.etat = code;
-    statut.textContent = TEXTES_SYNCHRO[code] ?? '';
+    // Les envois ordinaires ne sont pas lus à voix haute ; une coupure, un refus ou un échec, oui.
+    statut.setAttribute('aria-live', ['connexion', 'envoi', 'a-jour'].includes(code) ? 'off' : 'polite');
+    statut.textContent = `${TEXTES_SYNCHRO[code] ?? ''}${code === 'hors-ligne' && enAttente ? ' : envoi au retour du réseau' : ''}`;
     statut.title = erreur?.message ?? '';
     statut.hidden = code === 'choix';
     bouton.hidden = code !== 'choix';
@@ -55,10 +59,18 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
   if (!depot) { statut.remove(); bouton.remove(); return null; }
 
   let dialogue = null;
+  let reporte = false; // « Décider plus tard » : la question ne se rouvre que par le bouton
   const synchro = creerSynchroJeu({
     uid: compte.uid, port: seance.synchro, depot, surEtat: montrer,
-    surConflit: conflit => { dialogue?.close(); if (conflit) demander(conflit); },
-    surReception: () => { surReception(); message('Séance reçue de votre compte.'); }
+    surConflit(conflit) {
+      if (!conflit) reporte = false;
+      const ouverte = dialogue;
+      dialogue = null;
+      ouverte?.close();
+      if (conflit && !reporte) demander(conflit);
+    },
+    surReception: () => { surReception(); message('Séance reçue de votre compte.'); },
+    surRelecture: () => { surReception(); message('Séance reprise : un autre onglet de ce poste l’avait changée.'); }
   });
 
   function demander(conflit) {
@@ -66,12 +78,15 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
     dialogue = boite;
     boite.className = 'synchro-jeu';
     boite.setAttribute('aria-labelledby', 'synchro-titre');
+    boite.setAttribute('aria-describedby', 'synchro-texte');
     boite.innerHTML = `
       <h2 id="synchro-titre"></h2>
-      <p data-texte></p>
+      <p id="synchro-texte" data-texte></p>
       <dl><dt>Sur ce poste</dt><dd data-local></dd><dt>Sur le compte</dt><dd data-en-ligne></dd></dl>
       <p data-suite></p>
       <p role="alert" data-erreur hidden></p>
+      <div data-secours hidden><button type="button" data-choix="fichier">Enregistrer la version écartée dans un fichier</button>
+      <button type="button" data-choix="sans-copie" class="danger" disabled>Continuer sans copie sur ce poste</button></div>
       <div><button type="button" data-choix="ici">Garder celle de ce poste</button>
       <button type="button" data-choix="ailleurs">Prendre celle du compte</button>
       <button type="button" data-choix="tard" autofocus>Décider plus tard</button></div>`;
@@ -86,21 +101,37 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
     ecrire('[data-suite]', illisible ? 'Garder celle de ce poste remplacera définitivement celle du compte.'
       : 'L’autre restera dans « Fichiers », « Versions précédentes » de ce poste. Rien n’est envoyé tant que vous n’avez pas choisi.');
     boite.querySelector('[data-choix=ailleurs]').hidden = illisible;
+    let refuse = null; // choix dont la copie de secours a échoué
     boite.addEventListener('click', async ev => {
-      const choix = ev.target.closest('[data-choix]')?.dataset.choix;
+      let choix = ev.target.closest('[data-choix]')?.dataset.choix;
       if (!choix) return;
+      if (choix === 'fichier') {
+        telecharger(synchro.fichierEcarte(refuse), 'ecartee');
+        boite.querySelector('[data-choix="sans-copie"]').disabled = false;
+        return;
+      }
+      const sansCopie = choix === 'sans-copie';
+      if (sansCopie) choix = refuse;
       if (choix === 'tard') return boite.close();
       const boutons = boite.querySelectorAll('button');
       for (const b of boutons) b.disabled = true;
       try {
-        if (await synchro.resoudre(choix, conflit.id) && choix === 'ici') message('Séance de ce poste gardée et envoyée au compte.');
+        if (await synchro.resoudre(choix, conflit.id, { sansCopie }) && choix === 'ici') message('Séance de ce poste gardée. L’envoi au compte suit.');
       } catch (erreur) {
-        ecrire('[data-erreur]', erreur.message);
+        refuse = choix;
+        console.warn('⚠️ Choix de synchronisation refusé :', erreur);
+        ecrire('[data-erreur]', 'Ce poste n’a pas pu garder une copie de la version écartée. Enregistrez-la d’abord dans un fichier, puis continuez.');
         boite.querySelector('[data-erreur]').hidden = false;
-        for (const b of boutons) b.disabled = false;
+        boite.querySelector('[data-secours]').hidden = false;
+        for (const b of boutons) b.disabled = b.dataset.choix === 'sans-copie';
       }
     });
-    boite.addEventListener('close', () => { boite.remove(); if (dialogue === boite) dialogue = null; });
+    boite.addEventListener('close', () => {
+      boite.remove();
+      if (dialogue !== boite) return; // fermée par la synchronisation
+      dialogue = null;
+      reporte = Boolean(synchro.conflit);
+    });
     doc.body.append(boite);
     boite.showModal();
   }

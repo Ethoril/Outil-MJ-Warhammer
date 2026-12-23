@@ -17,6 +17,18 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     if (Number.isInteger(brut?.version) && brut.version > version) throw new Error(FUTUR);
   }
 
+  /**
+   * Écriture venue de la synchronisation, pas du MJ : elle ne doit pas recouvrir ce qu'un autre onglet du poste a enregistré
+   * entre-temps. Le jeton enregistré est comparé à celui de cette page, dans la transaction même.
+   */
+  const jetonDe = brut => brut?.modification?.jeton;
+  function verifierOnglet(brut) {
+    verifier(brut);
+    if (jetonDe(brut) && jetonDe(brut) !== jetonDe(instantane(false))) {
+      throw Object.assign(new Error('La séance a changé dans un autre onglet de ce poste.'), { code: 'autre-onglet' });
+    }
+  }
+
   function etatSauvegarde() {
     return { revision, confirmee, modifiee: revision > confirmee,
       disponible: persistance !== null, enAttente: enCours > 0, erreur };
@@ -55,20 +67,29 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   // Une écriture ordinaire peut être rattrapée par la suivante. Un point manqué, non.
   // Sans `reason` (séance reçue du compte sans rien à perdre ici), aucun point n'est créé.
   // `preparer` peut rendre un nouveau `curseur` et un `point` à garder à la place de la séance courante.
-  async function remplacer(reason, preparer) {
+  // `garde` : remplacement demandé par la synchronisation. Sans `reason`, il échoue (code `autre-onglet`) si un autre onglet a
+  // enregistré autre chose ; avec `reason`, cette autre séance passe elle aussi dans les versions précédentes.
+  async function remplacer(reason, preparer, { garde = false } = {}) {
     if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
     remplacement = true;
     try {
       return await ajouter(async () => {
         const refus = 'La séance est conservée. Impossible de créer le point de restauration. Exportez-la avant de continuer.';
         // Une page vierge sans stockage peut encore ouvrir un premier fichier en mémoire.
-        if (!persistance && reason && (revision !== 0 || reason !== 'avant-import')) throw new Error(refus);
+        if (!persistance && reason && (revision !== 0 || curseur || reason !== 'avant-import')) throw new Error(refus);
         const { state, appliquer, curseur: suivant = curseur, point } = await preparer();
         if (persistance) {
           const restore = reason ? { reason, state: point ?? instantane(false) } : null;
           try {
-            await persistance.saveAtomic({ state, session: suivant, restore, verifier });
+            if (garde && reason) {
+              const enregistre = await persistance.load();
+              if (jetonDe(enregistre) && jetonDe(enregistre) !== jetonDe(instantane(false))) {
+                await persistance.saveAtomic({ restore: { reason: 'autre-onglet', state: enregistre }, verifier });
+              }
+            }
+            await persistance.saveAtomic({ state, session: suivant, restore, verifier: garde && !reason ? verifierOnglet : verifier });
           } catch (e) {
+            if (e.code === 'autre-onglet') throw e;
             erreur = e;
             surSauvegarde(e);
             throw e.message === FUTUR || !reason ? e : new Error(refus, { cause: e });
@@ -92,7 +113,33 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   function poserCurseur(suivant) {
     curseur = suivant;
     if (!persistance) return Promise.resolve();
-    return ajouter(() => enregistrer({ state: instantane(), session: curseur }, revision));
+    return ajouter(async () => {
+      const numero = revision;
+      try {
+        await persistance.saveAtomic({ state: instantane(), session: curseur, verifier: verifierOnglet });
+        confirmee = numero;
+        erreur = null;
+      } catch (e) {
+        if (e.code === 'autre-onglet') return; // l'enregistrement de l'autre onglet reste entier, avec son propre point commun
+        erreur = e;
+      }
+      surSauvegarde(erreur);
+    });
+  }
+
+  /** Reprend la séance enregistrée par un autre onglet du poste. À n'appeler que si cette page n'a rien à perdre. */
+  async function relire() {
+    if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
+    remplacement = true;
+    try {
+      await ajouter(async () => {
+        const brut = await persistance.load(), session = await persistance.readSession();
+        verifier(brut);
+        reprendre(brut);
+        curseur = session ?? null;
+        confirmee = revision;
+      });
+    } finally { remplacement = false; }
   }
 
   async function ouvrir() {
@@ -132,7 +179,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     etatSauvegarde,
     attendre: () => file,
     demarrer: () => ouverture ??= ajouter(ouvrir),
-    ecrire, remplacer, poserCurseur,
+    ecrire, remplacer, poserCurseur, relire,
     curseur: () => curseur,
     remplacementEnCours: () => remplacement,
     points: async () => persistance ? persistance.listRestorePoints() : [],

@@ -19,7 +19,7 @@ Choix de David du 23/12/2026 : séance entière, envoi automatique, question en 
 - **Conflit** : l'outil demande quelle séance garder ; l'autre reste dans « Versions précédentes ». « Décider plus tard » laisse jouer sans rien envoyer.
 - **Règle d'accès** : nouvel emplacement `jeux-v1/<compte>/<jeu>` dans `firebase.database.rules.json`, **à mettre en place sur le projet Firebase**. Tant qu'elle manque, les jeux le disent et enregistrent sur le poste comme avant.
 - **Warhammer** : sa synchronisation n'est pas touchée.
-- **Limite** : une séance reçue pendant qu'une fiche est ouverte ferme cette fiche ; la saisie non enregistrée est perdue.
+- **Limites** : deux postes doivent avoir la même version de l'outil (le plus ancien demande la mise à jour) ; une séance reçue pendant qu'une fiche est ouverte ferme cette fiche ; la saisie non enregistrée est perdue.
 - **Tests** : `tests/unit/chapeau/synchro-jeux.test.mjs`, `tests/synchro-jeux.browser.mjs`, `tests/synchro-jeux-emulator.mjs` (vrai SDK et vraies règles, sur l'émulateur local).
 
 ## 4.13.0 — Grenades, lames démoniaques et zones Null (Imperium, publiée le 23/12/2026)

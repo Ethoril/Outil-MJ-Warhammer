@@ -39,7 +39,7 @@ const a = await appareil('alice@control.test'), a2 = await appareil('alice@contr
 const b = await appareil('bob@control.test'), personne = await appareil(null);
 assert.equal(a.uid, a2.uid);
 const lieu = (p, uid = a.uid, jeu = 'cthulhu') => Base.ref(p.base, `${RACINE}/${uid}/${jeu}`);
-const doc = (plus = {}) => ({ revision: 1, version: 1, ecriture: 'e1', date: 1, etat: 'js:{}', ...plus });
+const doc = (plus = {}) => ({ revision: 1, version: 1, outil: '1.0.0', suite: '', ecriture: 'e1', date: 1, etat: 'js:{}', ...plus });
 
 // --- Règles ---
 await Base.set(lieu(a), doc());
@@ -51,7 +51,7 @@ await refuse(Base.set(lieu(personne), doc({ revision: 2 })), 'écriture sans com
 await refuse(Base.set(lieu(a), null), 'effacement');
 await refuse(Base.set(lieu(a, a.uid, 'autre-jeu'), doc()), 'jeu inconnu');
 for (const [quoi, plus] of [['révision sautée', { revision: 3 }], ['révision identique', { revision: 1 }], ['révision décimale', { revision: 1.5 }],
-  ['version en texte', { revision: 2, version: '1' }], ['écriture vide', { revision: 2, ecriture: '' }], ['état absent', { revision: 2, etat: null }],
+  ['version en texte', { revision: 2, version: '1' }], ['outil absent', { revision: 2, outil: null }], ['suite en nombre', { revision: 2, suite: 3 }], ['écriture vide', { revision: 2, ecriture: '' }], ['état absent', { revision: 2, etat: null }],
   ['état en objet', { revision: 2, etat: { a: 1 } }], ['date absente', { revision: 2, date: null }], ['champ inconnu', { revision: 2, intrus: 1 }]]) {
   await refuse(Base.set(lieu(a), doc(plus)), quoi);
 }

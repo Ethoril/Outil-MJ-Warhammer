@@ -53,7 +53,7 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
     signaler();
   }
 
-  function poser(reason, lireEtat, marque, curseur) {
+  function poser(reason, lireEtat, marque, curseur, options) {
     return suivi.remplacer(reason, async () => {
       const suivant = await lireEtat();
       const commandes = createHistory();
@@ -62,7 +62,7 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
         state: { version, modification: marque, ...suivant, historique: commandes },
         appliquer() { etat = suivant; historique = commandes; modification = marque; }
       };
-    });
+    }, options);
   }
 
   /**
@@ -96,7 +96,9 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
     return true;
   }
 
-  const lire = contenu => lireInstantane({ ...contenu, version });
+  const lire = (contenu, format = version) => lireInstantane({ ...contenu, version: format });
+  const fichier = contenu => ({ format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, jeu: jeu.id, nomJeu: jeu.nom,
+    exporteLe: new Date(maintenant()).toISOString(), contenu: partDurable(contenu) });
   /** Contenu relu puis écrit clés triées : deux séances égales donnent le même texte, quel que soit leur chemin. */
   const texteDe = e => JSON.stringify(partDurable(lire(JSON.parse(JSON.stringify(partDurable(e))))), (cle, v) =>
     v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, v[k]])) : v);
@@ -115,18 +117,25 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
     vierge: () => texteDe(etat) === (texteInitial ??= texteDe(etatInitial())),
     memeContenu: autre => texteDe(autre) === texteDe(etat),
     bilan: (autre = etat) => bilanImport(autre),
-    /** Prend la séance du compte. Avec `raison`, celle du poste passe d'abord dans les versions précédentes. */
-    recevoir(recu, { curseur, date, raison = null }) {
+    /** Contenu d'un fichier d'export, pour une version qu'on va écarter. */
+    fichier: (autre = etat) => fichier(autre),
+    /** Reprend ce qu'un autre onglet du poste a enregistré. */
+    relire: suivi.relire,
+    /**
+     * Prend la séance du compte. Avec `raison`, celle du poste passe d'abord dans les versions précédentes ; sans elle, l'appel
+     * échoue (code `autre-onglet`) si un autre onglet a enregistré autre chose. `sansCopie` : le MJ a accepté de s'en passer.
+     */
+    recevoir(recu, { curseur, date, raison = null, sansCopie = false }) {
       const marque = nouvelleModification(date);
-      return poser(raison, () => recu, marque, { ...curseur, jeton: marque.jeton });
+      return poser(sansCopie ? null : raison, () => recu, marque, { ...curseur, jeton: marque.jeton }, { garde: !sansCopie });
     },
     /** Garde la séance du poste. Celle du compte (`null` si illisible) passe dans les versions précédentes. */
-    garderIci(autre, curseur) {
-      if (!autre) return suivi.poserCurseur(curseur);
+    garderIci(autre, curseur, { sansCopie = false } = {}) {
+      if (!autre || sansCopie) return suivi.poserCurseur(curseur);
       return suivi.remplacer('autre-poste', () => ({
         curseur, point: { version, ...partDurable(autre) },
         state: { version, modification, ...partDurable(etat), historique }, appliquer() {}
-      }));
+      }), { garde: true });
     }
   };
 
@@ -146,8 +155,7 @@ export function creerSeanceLocale({ indexedDB, jeu, contexte, version, etatIniti
 
     /** Fichier d'export : il nomme son jeu, pour que l'autre jeu le refuse en le nommant. Aucune clé de premier niveau `reserve` ni `combat` (Warhammer le refuse). */
     exporter() {
-      return { format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, jeu: jeu.id, nomJeu: jeu.nom,
-        exporteLe: new Date(maintenant()).toISOString(), contenu: partDurable(etat) };
+      return fichier(etat);
     },
 
     /** Remplace la séance par le contenu d'un fichier (la séance précédente reste dans les versions précédentes). */

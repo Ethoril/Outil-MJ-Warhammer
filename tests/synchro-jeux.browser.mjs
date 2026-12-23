@@ -81,7 +81,7 @@ try {
 
     // B hors ligne, chacun change de son côté : la question se pose sur B
     await b.evaluate(() => window.reseau(false));
-    await statut(b, 'Hors ligne : envoi au retour du réseau');
+    await statut(b, 'Hors ligne');
     await charger(b, jeu, sans(depart, 2));
     await charger(a, jeu, sans(depart, 3));
     await statut(a, 'Synchronisé avec le compte');
@@ -97,14 +97,21 @@ try {
     await b.keyboard.press('Escape');
     await expect(boite).toHaveCount(0);
     assert.equal(enLigne[jeu], deA);
+    // reportée, la question ne se rouvre pas quand l'autre poste continue
+    await charger(a, jeu, sans(depart, 4)); await statut(a, 'Synchronisé avec le compte');
+    await charger(a, jeu, sans(depart, 3)); await statut(a, 'Synchronisé avec le compte');
+    await b.waitForTimeout(300);
+    await expect(boite).toHaveCount(0);
+    const dernier = enLigne[jeu];
     await b.locator('#synchro-choisir').click();
     await expect(boite).toBeVisible();
+    await expect(boite.locator('[data-en-ligne]')).toContainText(`${depart.reserve.profils.length - 3} profil`);
     if (jeu === 'cthulhu') {
       await boite.getByRole('button', { name: 'Prendre celle du compte' }).click();
       await expect(boite).toHaveCount(0);
       await statut(b, 'Synchronisé avec le compte');
       assert.equal((await exporte(b)).reserve.profils.length, depart.reserve.profils.length - 3);
-      assert.equal(enLigne[jeu], deA);
+      assert.equal(enLigne[jeu], dernier);
       await b.locator('[data-action="versions"]').click();
       await expect(b.locator('#versions')).toContainText('de ce poste, avant de prendre celle du compte');
     } else {
@@ -126,6 +133,32 @@ try {
     await a.close(); await b.close();
     console.log(`${jeu} : ok`);
   }
+  // Poste sans enregistrement local : le choix demande d'abord un fichier de la version écartée, puis aboutit
+  const C = await poste(navigateurs[1]);
+  await C.addInitScript(() => Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('refusé', 'SecurityError'); } }));
+  const a = await ouvrir(A, 'cthulhu'), c = await ouvrir(C, 'cthulhu');
+  await statut(c, 'Synchronisé avec le compte');
+  await c.evaluate(() => window.reseau(false));
+  await statut(c, 'Hors ligne');
+  await c.locator('[data-action="supprimer-profil"], [data-action="supprimer"]').first().click();
+  const encore = c.locator('[data-confirmer="1"]'); if (await encore.count()) await encore.first().click();
+  await statut(c, 'Hors ligne : envoi au retour du réseau');
+  const base = await exporte(a);
+  await charger(a, 'cthulhu', sans(base, 2)); await statut(a, 'Synchronisé avec le compte');
+  await c.evaluate(() => window.reseau(true));
+  const boite = c.locator('dialog.synchro-jeu');
+  await expect(boite).toBeVisible();
+  await expect(boite.locator('[data-secours]')).toBeHidden();
+  await boite.getByRole('button', { name: 'Garder celle de ce poste' }).click();
+  await expect(boite.locator('[data-erreur]')).toBeVisible();
+  await expect(boite.locator('[data-choix="sans-copie"]')).toBeDisabled();
+  const [ecartee] = await Promise.all([c.waitForEvent('download'), boite.locator('[data-choix="fichier"]').click()]);
+  assert.match(ecartee.suggestedFilename(), /ecartee/);
+  await boite.locator('[data-choix="sans-copie"]').click();
+  await expect(boite).toHaveCount(0);
+  await statut(c, 'Synchronisé avec le compte');
+  await expect.poll(async () => (await exporte(a)).reserve.profils.length).toBe(base.reserve.profils.length - 1);
+  console.log('sans enregistrement local : ok');
   assert.deepEqual(erreurs, []);
   console.log('PASS synchronisation des jeux entre postes');
 } finally {

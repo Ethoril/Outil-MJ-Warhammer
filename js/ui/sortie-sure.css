@@ -16,7 +16,7 @@ dialog.sortie-jeu::backdrop, dialog.synchro-jeu::backdrop { background: rgb(0 0 
 .sortie-jeu button:focus-visible, .synchro-jeu button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .sortie-jeu button.danger { margin-left: auto; color: var(--danger, #ac2525); }
 
-/* Question de synchronisation entre postes (js/ui/synchro-jeu.js) : même boîte que la sortie. */
+/* Question de synchronisation entre postes (js/ui/synchro-jeu.js) : mÃªme boÃ®te que la sortie. */
 .synchro-jeu dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .8rem; margin: 0; }
 .synchro-jeu dt { font-weight: 600; }
 .synchro-jeu dd { margin: 0; }

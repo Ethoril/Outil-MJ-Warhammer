@@ -35,13 +35,19 @@
       "$uid": {
         "$jeu": {
           ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid && newData.hasChildren(['revision', 'version', 'ecriture', 'date', 'etat']) && (!data.exists() || !data.child('revision').isNumber() || newData.child('revision').val() === data.child('revision').val() + 1)",
+          ".write": "auth != null && auth.uid === $uid && newData.hasChildren(['revision', 'version', 'outil', 'ecriture', 'suite', 'date', 'etat']) && (!data.exists() || !data.child('revision').isNumber() || newData.child('revision').val() === data.child('revision').val() + 1)",
           ".validate": "$jeu === 'cthulhu' || $jeu === 'imperium' || $jeu === 'ombre'",
           "revision": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
           },
           "version": {
             ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+          },
+          "outil": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 32"
+          },
+          "suite": {
+            ".validate": "newData.isString() && newData.val().length <= 8000"
           },
           "ecriture": {
             ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 64"

@@ -3,10 +3,12 @@
  * Ce module décide : il ne connaît ni Firebase (`depot`), ni la page (`surEtat`, `surConflit`, `surReception`),
  * ni les règles d'un jeu (`port`, rendu par `js/core/seance-locale.js`).
  *
- * Document en ligne : `{ revision, version, ecriture, date, etat }`. `ecriture` identifie un envoi ; le curseur du poste
- * garde celle du dernier point commun. Rien n'est écrasé si l'écriture en ligne n'est plus celle du curseur.
+ * Document en ligne : `{ revision, version, outil, ecriture, suite, date, etat }`. `ecriture` est le jeton de la modification
+ * envoyée ; le curseur du poste garde celle du dernier point commun. Rien n'est écrasé si l'écriture en ligne n'est plus
+ * celle du curseur. `suite` rappelle les écritures précédentes : un poste qui y retrouve son jeton n'a rien à perdre.
+ * `outil` est la version de l'outil qui a écrit : un outil plus ancien pourrait perdre ce qu'il ne connaît pas, il s'abstient.
  */
-const identifiant = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+import { APP_VERSION } from '../version.js';
 
 const octetsVersTexte = octets => {
   let binaire = '';
@@ -26,6 +28,9 @@ export async function encoderEtat(contenu) {
   return `gz:${octetsVersTexte(new Uint8Array(await reponse.arrayBuffer()))}`;
 }
 
+/** Le navigateur sait-il lire ce texte ? */
+const lisibleIci = texte => !(typeof texte === 'string' && texte.startsWith('gz:') && typeof DecompressionStream !== 'function');
+
 export async function decoderEtat(texte) {
   if (typeof texte !== 'string') throw new RangeError('Séance en ligne illisible.');
   if (texte.startsWith('js:')) return JSON.parse(texte.slice(3));
@@ -36,6 +41,17 @@ export async function decoderEtat(texte) {
 
 const cle = document => document?.ecriture ?? null;
 const estRefus = erreur => /permission.?denied/i.test(`${erreur?.code ?? ''} ${erreur?.message ?? ''}`);
+const nombres = version => String(version ?? '').split('.').map(n => Number(n) || 0);
+/** `a` est-elle une version de l'outil plus récente que `b` ? */
+export function plusRecente(a, b) {
+  const [x, y] = [nombres(a), nombres(b)];
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+}
+const SUITE_MAX = 50;
+const suiteDe = document => (typeof document?.suite === 'string' ? document.suite.split(' ').filter(Boolean) : []);
+/** États où l'outil s'abstient de lire et d'écrire en ligne, jusqu'à un nouveau document. */
+const ABSTENTIONS = ['version', 'navigateur'];
 const DELAIS_REPRISE = [5_000, 15_000, 60_000];
 
 /**
@@ -44,11 +60,12 @@ const DELAIS_REPRISE = [5_000, 15_000, 60_000];
  * @param {object} o.port - `seance.synchro`.
  * @param {object} o.depot - `{ observer({ surDocument, surConnexion, surErreur }) => arrêter, transaction(fn) => { ecrit, document } }`.
  * @param {(etat: { code: string, erreur?: Error }) => void} [o.surEtat] - codes : `connexion`, `a-jour`, `envoi`, `hors-ligne`,
- *   `choix`, `version`, `refus`, `erreur`.
+ *   `choix`, `version`, `navigateur`, `refus`, `erreur` ; `enAttente` : il reste quelque chose à envoyer.
  * @param {(conflit: object | null) => void} [o.surConflit] - conflit ouvert, remplacé ou clos (`null`).
  * @param {() => void} [o.surReception] - la séance du poste vient d'être remplacée par celle du compte.
+ * @param {() => void} [o.surRelecture] - elle vient d'être relue : un autre onglet du poste l'avait changée.
  */
-export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConflit = () => {}, surReception = () => {},
+export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConflit = () => {}, surReception = () => {}, surRelecture = surReception, outil = APP_VERSION,
   delai = 800, maintenant = () => Date.now(), minuterie = globalThis }) {
   let distant; // undefined : pas encore lu ; null : rien en ligne
   let connecte = null;
@@ -58,21 +75,22 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
   let fermee = false, refusee = false;
   let enCours = null, encore = false;
   let minuteur = null, echecs = 0;
-  /** Envois partis de cette page : écriture → jeton. Un accusé perdu se reconnaît quand le document revient. */
-  const partis = new Map();
+  /** Envois partis de cette page. Un accusé perdu se reconnaît quand le document revient. */
+  const partis = new Set();
 
   const curseur = () => { const c = port.curseur(); return c?.uid === uid ? c : null; };
   const modifiee = () => curseur()?.jeton !== port.modification().jeton;
   const curseurDe = (document, jeton) => ({ uid, ecriture: cle(document), revision: document.revision, jeton });
 
   function annoncer(code, erreur) {
-    etat = erreur ? { code, erreur } : { code };
+    etat = { code, enAttente: modifiee(), ...(erreur ? { erreur } : {}) };
     if (!fermee) surEtat(etat);
   }
   /** Au repos : hors ligne d'abord, puis ce qu'il reste à envoyer. */
   function annoncerRepos() {
-    if (refusee || conflit || etat.code === 'version') return;
-    if (connecte === false) annoncer('hors-ligne');
+    if (refusee || ABSTENTIONS.includes(etat.code)) return;
+    if (conflit) annoncer('choix');
+    else if (connecte === false) annoncer('hors-ligne');
     else if (distant === undefined) annoncer('connexion');
     else annoncer(modifiee() && !(distant === null && !curseur() && port.vierge()) ? 'envoi' : 'a-jour');
   }
@@ -103,7 +121,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
         annoncerRepos();
       } catch (erreur) {
         // La lecture passe (sinon `surErreur` aurait tout arrêté) : un envoi refusé se retente, moins souvent à chaque fois.
-        annoncer(connecte === false ? 'hors-ligne' : estRefus(erreur) ? 'refus' : 'erreur', erreur);
+        annoncer(conflit ? 'choix' : connecte === false ? 'hors-ligne' : estRefus(erreur) ? 'refus' : 'erreur', erreur);
         planifier(DELAIS_REPRISE[Math.min(echecs++, DELAIS_REPRISE.length - 1)]);
       } finally { enCours = null; }
     })();
@@ -114,6 +132,9 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
   async function passage() {
     if (distant === undefined) return false;
     const connu = curseur();
+    if (distant && ((Number.isInteger(distant.version) && distant.version > port.version) || plusRecente(distant.outil, outil))) return abstenir('version');
+    if (distant && !lisibleIci(distant.etat)) return abstenir('navigateur');
+    if (ABSTENTIONS.includes(etat.code)) annoncer('connexion');
     if (distant && (!connu || cle(distant) !== connu.ecriture)) return accueillir(distant);
     poserConflit(null);
     if (!modifiee() && distant) return false;
@@ -121,22 +142,22 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
     return envoyer(connu);
   }
 
+  function abstenir(code) {
+    poserConflit(null);
+    annoncer(code);
+    return false;
+  }
+
   /** Le compte contient une écriture que ce poste n'a pas. */
   async function accueillir(document) {
-    if (partis.has(document.ecriture)) { // notre propre envoi, dont l'accusé s'est perdu
-      await port.poserCurseur(curseurDe(document, partis.get(document.ecriture)));
+    if (partis.has(document.ecriture) || document.ecriture === port.modification().jeton) { // notre propre envoi, dont l'accusé s'est perdu
+      await port.poserCurseur(curseurDe(document, document.ecriture));
       return true;
     }
-    if (Number.isInteger(document.version) && document.version > port.version) {
-      poserConflit(null);
-      annoncer('version');
-      return false;
-    }
-    if (etat.code === 'version') annoncer('connexion');
     let recu;
     try {
       if (!document.ecriture || !Number.isInteger(document.version)) throw new RangeError('Séance en ligne illisible.');
-      recu = port.lire(await decoderEtat(document.etat));
+      recu = port.lire(await decoderEtat(document.etat), document.version);
     } catch (erreur) {
       poserConflit({ id: cle(document) ?? 'illisible', illisible: true, erreur, document, get local() { return decrireLocal(); } });
       return false;
@@ -147,8 +168,14 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
       await port.poserCurseur(curseurDe(document, jeton));
       return true;
     }
-    if (!modifiee() || (!curseur() && port.vierge())) {
-      await port.recevoir(recu, { curseur: curseurDe(document), date: document.date });
+    // Rien à perdre ici : rien de changé, séance d'un poste neuf, ou dernier état du poste déjà envoyé puis continué ailleurs.
+    if (!modifiee() || suiteDe(document).includes(jeton) || (!curseur() && port.vierge())) {
+      try { await port.recevoir(recu, { curseur: curseurDe(document), date: document.date }); } catch (erreur) {
+        if (erreur.code !== 'autre-onglet') throw erreur;
+        await port.relire();
+        if (!fermee) surRelecture();
+        return true;
+      }
       poserConflit(null);
       if (!fermee) surReception();
       return true;
@@ -164,18 +191,20 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
     const { jeton } = port.modification();
     const texte = await encoderEtat(port.contenu());
     if (texte.length > TAILLE_MAX) throw new RangeError('La séance est trop volumineuse pour être synchronisée.');
-    const document = { revision: 0, version: port.version, ecriture: identifiant(), date: maintenant(), etat: texte };
-    partis.set(document.ecriture, jeton);
-    if (partis.size > 20) partis.delete(partis.keys().next().value);
+    const document = { revision: 0, version: port.version, outil, ecriture: jeton, suite: '', date: maintenant(), etat: texte };
+    partis.add(jeton);
+    if (partis.size > 20) partis.delete(partis.values().next().value);
     const attendue = connu?.ecriture ?? null;
     const { ecrit, document: courant } = await depot.transaction(actuel => {
       // Firebase propose parfois `null` avant d'avoir lu la vraie valeur : proposer l'envoi, le serveur le refuse et rappelle.
       if (!actuel) return { ...document, revision: (connu?.revision ?? 0) + 1 };
       if (cle(actuel) !== attendue) return undefined;
-      return { ...document, revision: (Number.isInteger(actuel.revision) ? actuel.revision : 0) + 1 };
+      return { ...document, suite: [...suiteDe(actuel), cle(actuel)].filter(Boolean).slice(-SUITE_MAX).join(' '),
+        revision: (Number.isInteger(actuel.revision) ? actuel.revision : 0) + 1 };
     });
-    distant = courant ?? null;
-    if (ecrit) await port.poserCurseur(curseurDe(distant, jeton));
+    // Un avis plus récent a pu arriver avant l'accusé.
+    if (!(distant && courant && distant.revision > courant.revision)) distant = courant ?? null;
+    if (ecrit) await port.poserCurseur(curseurDe(courant, jeton));
     return true;
   }
 
@@ -203,7 +232,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
         surConnexion(ouverte) {
           connecte = ouverte;
           if (!enCours) annoncerRepos();
-          else if (!ouverte) annoncer('hors-ligne');
+          else if (!ouverte && !conflit) annoncer('hors-ligne');
           if (ouverte) travailler();
         },
         surErreur(erreur) {
@@ -218,21 +247,24 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
      * Réponse du MJ : `ici` garde la séance du poste (celle du compte passe dans les versions précédentes, puis l'envoi part),
      * `ailleurs` prend celle du compte (celle du poste passe dans les versions précédentes).
      * `id` : conflit affiché ; s'il a changé entre-temps, rien n'est fait et la nouvelle question est déjà ouverte.
+     * `sansCopie` : le poste n'a pas pu garder la version écartée, le MJ accepte de continuer sans elle.
      */
-    async resoudre(choix, id) {
+    async resoudre(choix, id, { sansCopie = false } = {}) {
       if (!conflit || conflit.id !== id) return false;
       const { document, recu, illisible } = conflit;
       if (choix === 'ailleurs') {
         if (illisible) return false;
-        await port.recevoir(recu, { curseur: curseurDe(document), date: document.date, raison: 'avant-synchro' });
+        await port.recevoir(recu, { curseur: curseurDe(document), date: document.date, raison: 'avant-synchro', sansCopie });
         if (!fermee) surReception();
       } else {
-        await port.garderIci(illisible ? null : recu, { uid, ecriture: cle(document), revision: document.revision, jeton: null });
+        await port.garderIci(illisible ? null : recu, { uid, ecriture: cle(document), revision: document.revision, jeton: null }, { sansCopie });
       }
       poserConflit(null);
       travailler();
       return true;
     },
+    /** Contenu, prêt à télécharger, de la version que ce choix écarterait. */
+    fichierEcarte: choix => (choix === 'ici' ? port.fichier(conflit.recu) : port.fichier()),
     fermer() {
       fermee = true;
       minuterie.clearTimeout(minuteur);

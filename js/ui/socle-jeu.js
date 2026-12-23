@@ -24,7 +24,7 @@ import { brancherSynchro } from './synchro-jeu.js';
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const LIBELLES_VERSIONS = { 'avant-import': 'avant un import', 'avant-effacement': 'avant un effacement', 'avant-restauration': 'avant une restauration', illisible: 'sauvegarde illisible',
-  'avant-synchro': 'de ce poste, avant de prendre celle du compte', 'autre-poste': 'du compte, écartée au profit de celle de ce poste' };
+  'avant-synchro': 'de ce poste, avant de prendre celle du compte', 'autre-poste': 'du compte, écartée au profit de celle de ce poste', 'autre-onglet': 'd’un autre onglet de ce poste' };
 
 /**
  * @param {object} o
@@ -315,16 +315,20 @@ export function creerSocleJeu({
 
   // --- Fichiers ---------------------------------------------------------------------------------------------------------
 
-  function exporter() {
-    const blob = new Blob([JSON.stringify(seance.exporter(), null, 2)], { type: 'application/json' });
+  function telecharger(contenu, suffixe = '') {
+    const blob = new Blob([JSON.stringify(contenu, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${jeu}-sauvegarde-${new Date().toISOString().split('T')[0]}.json`;
+    a.download = `${jeu}-sauvegarde-${suffixe ? `${suffixe}-` : ''}${new Date().toISOString().split('T')[0]}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  function exporter() {
+    telecharger(seance.exporter());
     message('Téléchargement demandé. Vérifiez le fichier de sauvegarde.');
   }
 
@@ -384,7 +388,7 @@ export function creerSocleJeu({
   async function brancherCompte(compte) {
     if (!compte?.uid) return;
     synchro = await brancherSynchro({
-      compte, jeu, seance, apres: $('#statut-sauvegarde'), message,
+      compte, jeu, seance, apres: $('#statut-sauvegarde'), message, telecharger,
       resume: bilan => `${resumeImport(bilan)}${bilan.rencontre ? ', rencontre en cours' : ''}`,
       surReception: () => { remettreAZero(); rendre(); if (ui.versions) rendreVersions(); }
     });

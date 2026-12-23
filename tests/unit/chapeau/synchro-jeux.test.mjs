@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { IDBFactory } from 'fake-indexeddb';
-import { creerSynchroJeu, encoderEtat, decoderEtat } from '../../../js/core/synchro-jeux.js';
+import { creerSynchroJeu, encoderEtat, decoderEtat, plusRecente } from '../../../js/core/synchro-jeux.js';
 import * as Cthulhu from '../../../cthulhu/seance.js';
 import * as Imperium from '../../../imperium/seance.js';
 import * as Ombre from '../../../ombre/seance.js';
@@ -60,12 +60,12 @@ function depotDe(c, poste) {
 }
 
 let horloge = 1_700_000_000_000;
-async function poste(c, jeu, { idb = new IDBFactory(), uid = 'david', enLigne = true, avant = null, minuterie = globalThis } = {}) {
+async function poste(c, jeu, { idb = new IDBFactory(), uid = 'david', enLigne = true, avant = null, minuterie = globalThis, outil } = {}) {
   const p = { idb, enLigne, conflits: [], receptions: 0, etats: [] };
   p.seance = JEUX[jeu].module.creerSeance({ indexedDB: idb, stockage: null, maintenant: () => ++horloge });
   await p.seance.demarrer().catch(e => { p.sansBase = e; });
   avant?.(p);
-  p.synchro = creerSynchroJeu({ uid, port: p.seance.synchro, depot: depotDe(c, p), delai: 1, minuterie, maintenant: () => ++horloge,
+  p.synchro = creerSynchroJeu({ uid, port: p.seance.synchro, depot: depotDe(c, p), delai: 1, minuterie, outil, maintenant: () => ++horloge,
     surEtat: e => p.etats.push(e.code), surConflit: x => p.conflits.push(x), surReception: () => p.receptions++ });
   p.synchro.demarrer();
   p.code = () => p.synchro.etat.code;
@@ -490,4 +490,142 @@ test('poste fermé juste après une réception, puis l’autre continue : rattra
   await jusqua(() => b2.receptions === 1 || b2.synchro.conflit, 'réouverture');
   assert.deepEqual(b2.conflits, []); assert.deepEqual(b2.contenu(), a.contenu());
   await a.fermer(); await b2.fermer();
+});
+
+// --- Première contre-vérification du 23/12/2026 ---
+
+test('onglet dormant : il ne recouvre pas le travail non envoyé d’un autre onglet du poste, la question se pose', async () => {
+  const c = compte();
+  const t1 = await poste(c, 'imperium'); t1.jouer(); await t1.repos();
+  const t2 = await poste(c, 'imperium', { idb: t1.idb }); await t2.repos();
+  const b = await poste(c, 'imperium'); await jusqua(() => b.receptions === 1, 'B'); await b.repos();
+  t1.couper(); t2.couper();
+  t1.retirer(1); const travail = t1.contenu(); await t1.fermer();
+  b.retirer(3); await b.repos();
+  t2.rebrancher();
+  await jusqua(() => t2.synchro.conflit, 'question');
+  assert.deepEqual(t2.contenu(), travail, 'l’onglet a repris le travail de l’autre');
+  assert.equal(t2.seance.peutAnnuler(), true);
+  await t2.synchro.resoudre('ailleurs', t2.synchro.conflit.id); await t2.repos();
+  assert.deepEqual(t2.contenu(), b.contenu());
+  assert.deepEqual(await raisons(t2), ['avant-synchro']);
+  await t2.fermer(); await b.fermer();
+});
+
+test('deux onglets ouverts et en ligne : une action de l’un passe à l’autre, et l’accusé ne recouvre rien', async () => {
+  const c = compte();
+  const t1 = await poste(c, 'cthulhu'), t2 = await poste(c, 'cthulhu', { idb: t1.idb });
+  await t1.repos(); await t2.repos();
+  t1.jouer(); await t1.repos();
+  await jusqua(() => JSON.stringify(t2.contenu()) === JSON.stringify(t1.contenu()), 'T2 suit'); await t2.repos();
+  t2.retirer(1); await t2.repos();
+  await jusqua(() => JSON.stringify(t2.contenu()) === JSON.stringify(t1.contenu()), 'T1 suit');
+  for (const t of [t1, t2]) { assert.deepEqual(t.conflits, []); await t.fermer(); }
+  assert.equal(c.ecritures, 2);
+});
+
+test('accusé d’un onglet arrivé après l’enregistrement d’un autre : la séance de l’autre reste sur le poste', async () => {
+  const idb = new IDBFactory();
+  const un = Imperium.creerSeance({ indexedDB: idb, stockage: null }), deux = Imperium.creerSeance({ indexedDB: idb, stockage: null });
+  await un.demarrer(); await deux.demarrer();
+  deux.agir('x', e => ({ ...e, reserve: { ...e.reserve, profils: e.reserve.profils.slice(2) } })); await deux.attendre();
+  await un.synchro.poserCurseur({ uid: 'david', ecriture: 'k', revision: 1, jeton: un.synchro.modification().jeton });
+  assert.equal(un.etatSauvegarde().erreur, null);
+  const relu = Imperium.creerSeance({ indexedDB: idb, stockage: null }); await relu.demarrer();
+  assert.deepEqual(json(relu.exporter().contenu), json(deux.exporter().contenu));
+  assert.equal(relu.synchro.curseur(), null);
+  for (const s of [un, deux, relu]) s.fermer();
+});
+
+test('sans enregistrement local : un import après une réception est refusé au lieu d’effacer la séance du compte', async () => {
+  const c = compte();
+  const a = await poste(c, 'imperium'); a.jouer(); await a.repos();
+  const b = await poste(c, 'imperium', { idb: null });
+  await jusqua(() => b.receptions === 1, 'réception'); await b.repos();
+  const avant = json(c.document), fichier = b.seance.exporter();
+  await assert.rejects(b.seance.importer(JSON.stringify({ ...fichier, contenu: { ...fichier.contenu, rencontre: null } })), /point de restauration/);
+  await pause(20); assert.deepEqual(c.document, avant);
+  await a.fermer(); await b.fermer();
+});
+
+for (const choix of ['ici', 'ailleurs']) {
+  test(`sans enregistrement local, conflit (${choix}) : la version écartée se télécharge, puis le choix aboutit`, async () => {
+    const c = compte();
+    const a = await poste(c, 'imperium'); a.jouer(); await a.repos();
+    const b = await poste(c, 'imperium', { idb: null });
+    await jusqua(() => b.receptions === 1, 'réception'); await b.repos();
+    b.couper(); b.retirer(1); a.ranger(); await a.repos(); b.rebrancher();
+    await jusqua(() => b.synchro.conflit, 'question');
+    const deA = a.contenu(), deB = b.contenu(), { id } = b.synchro.conflit;
+    await assert.rejects(b.synchro.resoudre(choix, id), /point de restauration/);
+    assert.equal(b.synchro.conflit.id, id);
+    assert.deepEqual(json(b.synchro.fichierEcarte(choix).contenu), choix === 'ici' ? deA : deB);
+    assert.equal(await b.synchro.resoudre(choix, id, { sansCopie: true }), true);
+    await b.repos();
+    assert.deepEqual(b.contenu(), choix === 'ici' ? deB : deA);
+    await jusqua(() => JSON.stringify(a.contenu()) === JSON.stringify(b.contenu()), 'A suit');
+    await a.fermer(); await b.fermer();
+  });
+}
+
+test('outil plus récent en ligne : l’ancien ne lit ni n’écrit ; le même ou un plus ancien, si', async () => {
+  assert.equal(plusRecente('4.14.0', '4.9.9'), true);
+  assert.equal(plusRecente('4.9.9', '4.14.0'), false);
+  assert.equal(plusRecente('4.14.0', '4.14.0'), false);
+  assert.equal(plusRecente(undefined, '4.14.0'), false);
+  const c = compte();
+  const a = await poste(c, 'cthulhu', { outil: '4.15.0' }), b = await poste(c, 'cthulhu', { outil: '4.14.0' });
+  a.jouer(); await a.repos();
+  await jusqua(() => b.code() === 'version', 'version');
+  const avant = json(c.document);
+  b.retirer(1); await pause(30); b.couper(); b.rebrancher(); await pause(10);
+  assert.equal(b.code(), 'version'); assert.deepEqual(c.document, avant); assert.equal(b.receptions, 0);
+  await b.fermer();
+  // l'outil mis à jour : la question se pose alors, rien n'a été perdu
+  const b2 = await poste(c, 'cthulhu', { idb: b.idb, outil: '4.15.0' });
+  await jusqua(() => b2.synchro.conflit, 'question');
+  const n = await poste(c, 'cthulhu', { outil: '4.16.0' }); await jusqua(() => n.receptions === 1, 'plus récent : lit');
+  for (const p of [a, b2, n]) await p.fermer();
+});
+
+test('page fermée avant l’accusé, puis l’autre poste continue : rattrapage sans question', async () => {
+  const c = compte();
+  const a = await poste(c, 'imperium');
+  await a.repos();
+  a.seance.synchro.poserCurseur = () => new Promise(() => {});
+  a.jouer(); await jusqua(() => c.ecritures === 1, 'écrit'); await a.fermer();
+  const b = await poste(c, 'imperium'); await jusqua(() => b.receptions === 1, 'B'); await b.repos();
+  b.retirer(1); await b.repos(); b.retirer(1); await b.repos();
+  const a2 = await poste(c, 'imperium', { idb: a.idb });
+  await jusqua(() => a2.receptions === 1 || a2.synchro.conflit, 'A rattrape'); await a2.repos();
+  assert.deepEqual(a2.conflits, []); assert.deepEqual(a2.contenu(), b.contenu());
+  await a2.fermer(); await b.fermer();
+});
+
+test('coupure pendant un conflit : l’état reste « choix », la question reste accessible', async () => {
+  const { a, b } = await enConflit();
+  const passage = b.synchro.pousser(); b.couper(); b.rebrancher(); await passage; await b.synchro.pousser();
+  assert.equal(b.code(), 'choix'); assert.ok(b.synchro.conflit);
+  b.couper(); assert.equal(b.code(), 'choix');
+  await a.fermer(); await b.fermer();
+});
+
+test('navigateur sans décompression : le dit, sans déclarer la séance illisible ni proposer de l’écraser', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu'); a.jouer(); await a.repos(); await a.fermer();
+  const avant = json(c.document), garde = globalThis.DecompressionStream;
+  delete globalThis.DecompressionStream;
+  try {
+    const b = await poste(c, 'cthulhu'); b.retirer(1); await pause(30);
+    assert.equal(b.code(), 'navigateur'); assert.deepEqual(b.conflits, []); assert.deepEqual(c.document, avant);
+    await b.fermer();
+  } finally { globalThis.DecompressionStream = garde; }
+});
+
+test('hors ligne sans rien à envoyer : rien n’est annoncé en attente', async () => {
+  const c = compte();
+  const a = await poste(c, 'cthulhu'); a.jouer(); await a.repos();
+  a.couper(); assert.equal(a.synchro.etat.enAttente, false);
+  a.retirer(1); assert.equal(a.synchro.etat.enAttente, true);
+  await a.fermer();
 });
