@@ -39,19 +39,8 @@ import {
 // Validation d'une saisie
 // ---------------------------------------------------------------------------
 
-/**
- * Valide une saisie d'entier. Rejette la chaîne vide, les espaces seuls, les décimaux, NaN et le hors-bornes.
- * Retourne `{ ok: true, valeur }` ou `{ ok: false, message }` en français avec le libellé du champ.
- */
-export function validerEntier(brut, { min, max, libelle }) {
-  const borne = max === Infinity ? `un entier d’au moins ${min}` : `un entier de ${min} à ${max}`;
-  const t = String(brut ?? '').trim();
-  if (!t) return { ok: false, message: `${libelle} : aucune valeur saisie (${borne} attendu).` };
-  if (!/^[+-]?\d+$/.test(t)) return { ok: false, message: `${libelle} : « ${t} » n’est pas un entier (${borne} attendu).` };
-  const valeur = Number(t);
-  if (valeur < min || valeur > max) return { ok: false, message: `${libelle} : ${valeur} est hors limites (${borne} attendu).` };
-  return { ok: true, valeur };
-}
+/** Validation commune aux trois jeux (js/core/saisie-commune.js), réexportée pour les imports existants. */
+export { validerEntier } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
 // Tirage d'une case de dé (bouton « Lancer »)

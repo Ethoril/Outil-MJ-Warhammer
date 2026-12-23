@@ -5,10 +5,11 @@
  *
  * Source : Imperium Maledictum Core Book, qui fait foi. Les commentaires citent la page imprimée
  * du livre (page du PDF = page imprimée). Yards = mètres, même valeur sans conversion.
- * Seul import autorisé : ./tables-critiques.js.
+ * Imports autorisés : ./tables-critiques.js et l'analyse commune des expressions de dés (js/core/saisie-commune.js).
  */
 
 import { TABLE_MALADRESSE, TABLES_CRITIQUES, consulterMaladresse, consulterCritique } from './tables-critiques.js';
+import { analyserExpression, lancerExpression } from '../js/core/saisie-commune.js';
 
 export { TABLE_MALADRESSE, TABLES_CRITIQUES, consulterMaladresse, consulterCritique };
 
@@ -613,30 +614,9 @@ export function resoudreChampForce({ champ, degatsEntrants, lancer = null, porte
 // Expressions de dés
 // ---------------------------------------------------------------------------
 
-const TERME = /([+-]?)\s*(?:(\d*)\s*[dD]\s*(\d+)|(\d+))/g;
-
-/** « 1d10+2 », « 2d10 », « -1 », « 0 » → termes `{ signe, n, faces }` (faces 0 = constante n). */
-export function analyserExpression(expr) {
-  const texte = String(expr ?? '0').replace(/\s+/g, '');
-  if (!texte || texte === '0') return [];
-  const termes = [];
-  for (const m of texte.matchAll(TERME)) {
-    const signe = m[1] === '-' ? -1 : 1;
-    if (m[3]) termes.push({ signe, n: m[2] ? Number(m[2]) : 1, faces: Number(m[3]) });
-    else termes.push({ signe, n: Number(m[4]), faces: 0 });
-  }
-  return termes;
-}
-
-/** Jette une expression de dés avec `rng` (() => [0, 1[). */
-export function lancerExpression(expr, rng = Math.random) {
-  return analyserExpression(expr).reduce((s, t) => {
-    if (!t.faces) return s + t.signe * t.n;
-    let total = 0;
-    for (let i = 0; i < t.n; i++) total += 1 + Math.floor(rng() * t.faces);
-    return s + t.signe * total;
-  }, 0);
-}
+// « 1d10+2 », « 2d10 », « -1 », « 0 » → termes `{ signe, n, faces }` (faces 0 = constante n), et leur tirage avec
+// `rng` (() => [0, 1[) : analyse tolérante du module commun (js/core/saisie-commune.js), réexportée ici.
+export { analyserExpression, lancerExpression };
 
 /**
  * Dégâts subis par tour à cause d'un état (p. 356) : `enflamme` fait 1d5 (mineur) ou 1d10 (majeur)

@@ -59,7 +59,8 @@ for (const [fichier, attendu] of [
   ['vehicules.js', ['./regles.js']],
   ['psychique.js', ['./regles.js']],
   ['corruption.js', ['./regles.js']],
-  ['regles.js', ['./tables-critiques.js']]
+  // Lot 7A : l'analyse des expressions de dés vient du module commun pur js/core/saisie-commune.js.
+  ['regles.js', ['./tables-critiques.js', '../js/core/saisie-commune.js']]
 ]) {
   test(`module pur : imperium/${fichier} importe uniquement ${attendu.join(', ')} et n'accède pas au DOM`, () => {
     const src = readFileSync(new URL(`../../../imperium/${fichier}`, import.meta.url), 'utf8');

@@ -223,20 +223,28 @@ export async function ouvrir(jeu) {
     document: doc, window: globalThis, Element: El, HTMLElement: El, HTMLDetailsElement: El, FormData: FormulaireLu,
     confirm: () => true, BroadcastChannel: undefined, CSS: { escape: s => String(s).replace(/[^\w-]/g, c => '\\' + c) }
   });
+  // Lot 7A : la sortie sûre et le thème sont branchés par le socle commun (js/ui/socle-jeu.js) ; on les retire de sa copie.
+  const suffixe = jeu + '-' + process.pid + '-' + Date.now() + '.mjs';
+  const socleReel = new URL('js/ui/socle-jeu.js', RACINE);
+  const copieSocle = new URL('./socle-gen-' + suffixe, import.meta.url);
+  const srcSocle = readFileSync(socleReel, 'utf8')
+    .replace(/from '(\.[^']+)'/g, (_, p) => "from '" + new URL(p, socleReel).href + "'")
+    .replace('sortie = brancherSortieJeu(seance, exporter);', '')
+    .replace('initThemeManager();', '');
   const src = readFileSync(new URL(jeu + '/app.js', RACINE), 'utf8')
     .replace(/from '(\.[^']+)'/g, (_, p) => "from '" + new URL(p, RACINE + jeu + '/').href + "'")
-    .replace(/exigerConnexion\(undefined.*/, 'globalThis.__lancer = lancerInterface;')
-    .replace('sortie = brancherSortieJeu(seance, exporter);', 'globalThis.__seance = seance;')
-    .replace('initThemeManager();', '');
-  const copie = new URL('./page-gen-' + jeu + '-' + process.pid + '-' + Date.now() + '.mjs', import.meta.url);
-  writeFileSync(copie, src); // copie temporaire à côté de ce script, retirée aussitôt chargée
-  try { await import(copie.href); } finally { rmSync(copie); }
-  globalThis.__lancer();
+    .replace("from '" + socleReel.href + "'", "from '" + copieSocle.href + "'")
+    .replace(/exigerConnexion\(undefined.*/, 'globalThis.__lancer = lancerInterface;');
+  const copie = new URL('./page-gen-' + suffixe, import.meta.url);
+  writeFileSync(copieSocle, srcSocle);
+  writeFileSync(copie, src); // copies temporaires à côté de ce script, retirées aussitôt chargées
+  try { await import(copie.href); } finally { rmSync(copie); rmSync(copieSocle); }
+  const socle = globalThis.__lancer();
   for (let i = 0; i < 400 && body.dataset.pret !== '1'; i++) await new Promise(r => setTimeout(r, 5));
   if (body.dataset.pret !== '1') throw new Error('page non prête');
   const $ = s => { const e = doc.querySelector(s); if (!e) throw new Error('introuvable : ' + s); return e; };
   return {
-    doc, $, seance: globalThis.__seance, message: () => doc.querySelector('#message').textContent,
+    doc, $, seance: socle.seance, message: () => doc.querySelector('#message').textContent,
     clic: s => (typeof s === 'string' ? $(s) : s).click(),
     saisir: (s, v) => {
       const e = $(s);

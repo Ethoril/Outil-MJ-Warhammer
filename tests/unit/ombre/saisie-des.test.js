@@ -92,9 +92,13 @@ test('sonde : actions couvertes (test, sort, Folie, Corruption, Concentration, f
   assert.throws(() => sondeAction(s, { action: 'inconnue', params: {} }), RangeError);
 });
 
-test('module sans DOM ; seuls imports permis : modules du jeu', () => {
+test('module sans DOM ; seuls imports permis : modules du jeu et la saisie commune (pure, sans import)', () => {
   const src = readFileSync(new URL('../../../ombre/saisie-des.js', import.meta.url), 'utf8');
-  const imports = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);
-  for (const i of imports) assert.ok(['./regles.js', './rencontre.js', './tour.js', './magie.js'].includes(i), i);
+  const imports = [...src.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);
+  for (const i of imports) assert.ok(['./regles.js', './rencontre.js', './tour.js', './magie.js', '../js/core/saisie-commune.js'].includes(i), i);
   assert.equal(/document\.|window\./.test(src), false);
+  // Lot 7A : l'analyse stricte des expressions et la validation viennent du module commun, lui-même pur et sans import.
+  const commune = readFileSync(new URL('../../../js/core/saisie-commune.js', import.meta.url), 'utf8');
+  assert.equal(/^\s*(?:import|export)\s[^;]*?from\s/m.test(commune), false, 'saisie-commune.js n’importe rien');
+  assert.equal(/document\.|window\./.test(commune), false);
 });

@@ -9,6 +9,7 @@
  */
 import { lireIndexedDb } from '../js/core/persistence.js';
 import { creerSeanceLocale } from '../js/core/seance-locale.js';
+import { lireCompetences as lireCompetencesCommune, ecrireCompetences } from '../js/core/saisie-commune.js';
 import { safeLocalStorage } from '../js/core/safe-storage.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, trouverProfil, verifierTypePJ } from './profils.js';
@@ -122,20 +123,9 @@ export function corrigerDestin(reserve, id, destin) {
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
 }
 
-/** « Mêlée 40 » ou « Mêlée : 40 », une compétence par ligne. */
-export function lireCompetences(texte) {
-  const competences = {};
-  for (const ligne of String(texte ?? '').split(/\r?\n/)) {
-    const t = ligne.trim();
-    if (!t) continue;
-    const m = t.match(/^(.+?)\s*[:=]?\s*(\d{1,3})\s*%?$/);
-    if (!m) throw new RangeError(`Compétence illisible : « ${t} » (forme attendue : Mêlée 40).`);
-    competences[m[1].trim()] = Number(m[2]);
-  }
-  return competences;
-}
-export const ecrireCompetences = competences => Object.entries(competences ?? {})
-  .filter(([, valeur]) => valeur !== null && valeur !== undefined).map(([nom, valeur]) => `${nom} : ${valeur}`).join('\n');
+/** « Mêlée 40 » ou « Mêlée : 40 », une compétence par ligne (lecture commune, js/core/saisie-commune.js). */
+export const lireCompetences = texte => lireCompetencesCommune(texte, { exemple: 'Mêlée 40' });
+export { ecrireCompetences };
 
 // ---------------------------------------------------------------------------
 // Séance : état, historique, sauvegarde, fichiers

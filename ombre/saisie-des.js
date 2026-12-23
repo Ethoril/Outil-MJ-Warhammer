@@ -31,42 +31,20 @@ import {
   testerConcentration, finirRound, commencerCombat,
   lancerDegats, premiereVue, stabiliser
 } from './rencontre.js';
+import { analyserExpression as analyserExpressionCommune, lancerExpression as lancerExpressionCommune } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
-// Expressions de dés (« 1d6 + 2 », « 2d6 », « 4 »…) : analyse locale, sans règle de jeu
+// Expressions de dés (« 1d6 + 2 », « 2d6 », « 4 »…) : analyse stricte du module commun, sans règle de jeu
 // ---------------------------------------------------------------------------
-
-const TERME = /([+-]?)\s*(?:(\d*)\s*[dD]\s*(\d+)|(\d+))/g;
 
 /**
- * Découpe une expression de dés en termes `{ signe, n, faces }` (`faces` 0 = constante).
- * Lève `RangeError` si l'expression n'est pas entièrement couverte par des termes valides.
+ * Découpe une expression de dés en termes `{ signe, n, faces }` (`faces` 0 = constante) : analyse stricte du
+ * module commun, qui lève `RangeError` si l'expression n'est pas entièrement couverte par des termes valides.
  */
-function analyserExpression(expr) {
-  const texte = String(expr ?? '').replace(/\s+/g, '');
-  const termes = [];
-  let consomme = '';
-  for (const m of texte.matchAll(TERME)) {
-    consomme += m[0];
-    const signe = m[1] === '-' ? -1 : 1;
-    if (m[3]) termes.push({ signe, n: m[2] ? Number(m[2]) : 1, faces: Number(m[3]) });
-    else termes.push({ signe, n: Number(m[4]), faces: 0 });
-  }
-  if (!texte || consomme !== texte || termes.length === 0) {
-    throw new RangeError(`Expression de dés invalide : « ${expr} ».`);
-  }
-  return termes;
-}
+const analyserExpression = expr => analyserExpressionCommune(expr, { stricte: true });
 
-/** Tirage d'une expression de dés (bouton « Lancer »). */
-function lancerExpression(expr, rng = Math.random) {
-  return analyserExpression(expr).reduce((s, t) => {
-    if (!t.faces) return s + t.signe * t.n;
-    let total = 0;
-    for (let i = 0; i < t.n; i++) total += 1 + Math.floor(rng() * t.faces);
-    return s + t.signe * total;
-  }, 0);
-}
+/** Tirage d'une expression de dés (bouton « Lancer »), analyse stricte. */
+const lancerExpression = (expr, rng = Math.random) => lancerExpressionCommune(expr, rng, { stricte: true });
 
 /** Minimum d'une expression de dés (chaque dé vaut 1) : valeur purement technique. */
 function minimumExpression(expr) {
@@ -82,20 +60,8 @@ function estConstante(expr) {
 // Validation d'une saisie
 // ---------------------------------------------------------------------------
 
-/**
- * Valide une saisie d'entier. Rejette la chaîne vide, les espaces seuls, les décimaux, NaN et le
- * hors-bornes. Retourne `{ ok: true, valeur }` ou `{ ok: false, message }` en français avec le
- * libellé du champ.
- */
-export function validerEntier(brut, { min, max, libelle }) {
-  const borne = max === Infinity ? `un entier d’au moins ${min}` : `un entier de ${min} à ${max}`;
-  const t = String(brut ?? '').trim();
-  if (!t) return { ok: false, message: `${libelle} : aucune valeur saisie (${borne} attendu).` };
-  if (!/^[+-]?\d+$/.test(t)) return { ok: false, message: `${libelle} : « ${t} » n’est pas un entier (${borne} attendu).` };
-  const valeur = Number(t);
-  if (valeur < min || valeur > max) return { ok: false, message: `${libelle} : ${valeur} est hors limites (${borne} attendu).` };
-  return { ok: true, valeur };
-}
+/** Validation commune aux trois jeux (js/core/saisie-commune.js), réexportée pour les imports existants. */
+export { validerEntier } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
 // Tirage d'une case de dé (bouton « Lancer »)

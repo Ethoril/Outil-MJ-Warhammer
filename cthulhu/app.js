@@ -10,13 +10,8 @@
  * registre `js/core/jeux.js` : aucune base ni clé `wfrp` n'est lue, écrite ni supprimée.
  */
 import { participantCamp } from '../js/core/participant-camp.js';
-import { MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from '../js/core/map-link-protocol.js';
-import { brancherSortieJeu } from '../js/ui/sortie-sure.js';
-import { initThemeManager } from '../js/ui/theme.js';
-import { renderMapLinkIndicator, renderMapLinkPending } from '../js/ui/map-link-indicator.js';
+import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
 import { creerLiaisonCarte } from './projection-carte.js';
-import { creerAurasCarte } from '../js/ui/auras-carte.js';
-import { rencontreAvecAuras } from '../js/core/auras-carte.js';
 import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuils } from './regles.js';
 import { validerEntier, tirerCase, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan } from './saisie-des.js';
 import {
@@ -69,89 +64,28 @@ const SOURCES = Object.fromEntries(CREATURES_DEPART.map(c => [c.id, c.source]));
 const ETAT = { actif: 'actif', inconscient: 'inconscient', mourant: 'mourant', mort: 'mort' };
 const LIBELLE_KIND = { PJ: 'Investigateurs', PNJ: 'PNJ', CREATURE: 'Créatures' };
 const LIBELLE_CAMP = { pj: 'investigateurs', ennemi: 'adversaires', neutre: 'neutre' };
-const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function lancerInterface() {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
   let seance = null;
-  let carte = null;
-  let auras = null;
-  let delaiMessage = null;
 
-  // --- Messages -------------------------------------------------------------------------------------------------------
-
-  function message(texte, type = 'info') {
-    const el = $('#message');
-    el.textContent = texte;
-    el.dataset.type = type;
-    el.hidden = false;
-    clearTimeout(delaiMessage);
-    delaiMessage = setTimeout(() => { el.hidden = true; }, type === 'erreur' ? 9000 : 5000);
-  }
-
-  // --- Dés : saisis par le MJ dans chaque action, avec un bouton « Lancer » à côté de chaque case ---------------------
-
-  /**
-   * Bouton « Lancer » ajouté à côté de chaque case de dé (`input[data-champ-des]`, attribut `data-des`) : au clic,
-   * la case reçoit la valeur tirée par `tirerCase` puis les événements `input` et `change` sont déclenchés, comme
-   * une saisie clavier (les cases suivantes apparaissent alors normalement). Le bouton ne valide aucune action :
-   * le MJ clique ensuite sur le bouton de l'action. `aria-label` « Lancer (<dé>) », `title` = libellé du champ.
-   * Sans effet sur une case déjà équipée.
-   */
-  function ajouterBoutonsLancer(root) {
-    for (const input of root?.querySelectorAll?.('input[data-champ-des]') || []) {
-      if (input.dataset.boutonLancer) continue;
-      const des = input.dataset.des || (input.dataset.champDes === 'd100' ? 'd100' : '');
-      if (!des) continue;
-      input.dataset.boutonLancer = '1';
-      const libelle = (input.getAttribute('aria-label') || input.closest('label')?.textContent || input.placeholder || '').trim();
-      const bouton = document.createElement('button');
-      bouton.type = 'button';
-      bouton.className = 'bouton-lancer';
-      bouton.textContent = 'Lancer';
-      bouton.disabled = input.disabled;
-      bouton.setAttribute('aria-label', `Lancer (${des})`);
-      bouton.title = libelle;
-      bouton.addEventListener('click', () => {
-        input.value = String(tirerCase(des));
-        input.dispatchEvent(new Event('input', { bubbles: true }));
-        input.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      input.insertAdjacentElement('afterend', bouton);
-    }
-  }
+  // Socle commun (js/ui/socle-jeu.js) : messages, dés saisis, actions, carte et auras, rendu commun, fichiers, démarrage.
+  const socle = creerSocleJeu({
+    jeu: 'cthulhu', ui, creerSeance, creerLiaisonCarte, tirerCase, fournisseurStrict,
+    apresCreerSeance: s => { seance = s; },
+    texteRound: r => !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat',
+    rendrePanneaux: () => { rendrePreparer(); rendreJouer(); majBoutonsEnquete(); },
+    remettreAZero: () => { ui.edition = null; ui.compo = {}; },
+    resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`
+  });
+  const {
+    message, ajouterBoutonsLancer, champsAVider, lireChamps, bloquerSaisie, agir, jouerSaisi, confirmer,
+    garderChamps, rendreChamps, rendre, importerFichier, cliquer, rencontre
+  } = socle;
 
   /** Plan de la résolution en attente affiché dans la fenêtre « Résoudre » (mis à jour à chaque rendu). */
   let planRes = null;
-  /** Ids des champs de dés consommés par la dernière action réussie : vidés au rendu suivant. */
-  const champsAVider = new Set();
-
-  /**
-   * Lit et valide une liste de champs de saisie. `champs` : `[{ sel, id, type: 'd100' | 'lancer', libelle }]` ;
-   * `type` dit dans quelle file va la valeur (les d100 d'abord, dans l'ordre des champs, comme le moteur les
-   * demande). Toute case vide ou invalide bloque l'action : `{ ok: false, el, message }`, message en français.
-   */
-  function lireChamps(champs) {
-    const d100 = [], lancers = [];
-    for (const c of champs) {
-      const el = document.querySelector(c.sel);
-      if (!el) return { ok: false, el: null, message: `${c.libelle} : champ de saisie introuvable.` };
-      const r = validerEntier(el.value, c.type === 'd100'
-        ? { min: 1, max: 100, libelle: c.libelle }
-        : { min: 0, max: Infinity, libelle: c.libelle });
-      if (!r.ok) return { ok: false, el, message: r.message };
-      (c.type === 'd100' ? d100 : lancers).push(r.valeur);
-    }
-    return { ok: true, d100, lancers };
-  }
-
-  /** Refus de validation : message en français, `aria-invalid` et focus sur le premier champ en défaut, aucun tirage. */
-  function bloquerSaisie(el, texte) {
-    for (const e of document.querySelectorAll('[aria-invalid="true"]')) e.removeAttribute('aria-invalid');
-    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
-    message(texte, 'erreur');
-  }
 
   /**
    * Champs d'un jet de SAN pour un investigateur : d100 SAN, puis la perte (si la branche prédite par
@@ -176,63 +110,6 @@ function lancerInterface() {
     if (plan.jetIntRequis) champs.push({ sel: sels.int, id: sels.idInt ?? null, type: 'd100', libelle: `d100 INT (${pj.nom})` });
     return { ok: true, champs };
   }
-
-  // --- Actions --------------------------------------------------------------------------------------------------------
-
-  const rencontre = () => seance.etat.rencontre;
-
-  function agir(type, fn, { avecDes = true, des = null, avantRendre = null } = {}) {
-    const r = seance.agir(type, fn, avecDes ? (des ?? fournisseurStrict()) : null);
-    if (r.erreur) message(`Impossible : ${r.erreur.message}`, 'erreur');
-    if (avantRendre) avantRendre(r);
-    rendre();
-    return r;
-  }
-
-  /** Action sur la rencontre en cours ; une ligne d'erreur ajoutée au journal par le moteur s'affiche aussi en message. */
-  function jouer(type, fn, des = null, opts = {}) {
-    const avant = rencontre().journal.length;
-    const rencontreAvant = rencontre(); // §9.3 : état avant l'action, pour la liaison carte
-    const r = agir(type, (etat, d) => {
-      const suivante = fn(etat.rencontre, d);
-      return suivante === etat.rencontre ? etat : { ...etat, rencontre: suivante };
-    }, { ...opts, des, avantRendre: r => {
-      opts.avantRendre?.(r);
-      // §9.3 : une attaque résolue part en fx.attack avant le token.state du même coup (avantRendre tourne avant rendre).
-      if (r.change) carte?.apresAction?.(rencontreAvant, rencontre());
-    } });
-    const derniere = rencontre().journal.at(-1);
-    if (r.change && derniere?.type === 'erreur' && rencontre().journal.length > avant) message(derniere.texte, 'erreur');
-    return r;
-  }
-
-  /**
-   * Action du moteur avec les dés saisis. `champs` est lu et validé avant tout appel à `seance.agir` (case vide ou
-   * invalide → refus, aucune action, aucun tirage) puis joué avec un `fournisseurStrict` : si le moteur demande un dé
-   * qui n'a pas été saisi, il lève et le message d'erreur français s'affiche, sans tirer au hasard. Les champs
-   * consommés sont vidés au rendu suivant si l'action réussit.
-   */
-  function jouerSaisi(type, fn, champs, opts = {}) {
-    const lu = lireChamps(champs);
-    if (!lu.ok) { bloquerSaisie(lu.el, lu.message); return { change: false, erreur: null }; }
-    const des = fournisseurStrict({ d100: lu.d100, lancers: lu.lancers });
-    return jouer(type, fn, des, {
-      ...opts,
-      avantRendre: r => { if (r.change) for (const c of champs) if (c.id) champsAVider.add(c.id); }
-    });
-  }
-
-  const confirmer = (bouton, texte, action) => {
-    if (bouton.dataset.confirmer !== '1') {
-      bouton.dataset.confirmer = '1';
-      bouton.dataset.libelle = bouton.textContent;
-      bouton.textContent = texte;
-      return;
-    }
-    bouton.dataset.confirmer = '';
-    bouton.textContent = bouton.dataset.libelle;
-    action();
-  };
 
   // --- Rendu : préparer -----------------------------------------------------------------------------------------------
 
@@ -426,7 +303,7 @@ function lancerInterface() {
     try { donnees = lireFormulaireProfil(form); } catch (erreur) { return message(erreur.message, 'erreur'); }
     const id = ui.edition.id;
     const r = agir(id ? 'profil-modifie' : 'profil-cree', etat => ({ ...etat,
-      reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }), { avecDes: false });
+      reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }));
     if (r.change) { ui.edition = null; rendre(); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
   }
 
@@ -437,13 +314,13 @@ function lancerInterface() {
       portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on' };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
-      reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }), { avecDes: false });
+      reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
     if (r.change) { ui.edition = null; rendre(); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
   }
 
   function composer(enquete = false) {
     agir('composition', etat => composerSelection(etat, ui.compo, { enquete }), {
-      avecDes: false, avantRendre: r => { if (r.change) ui.onglet = 'jouer'; }
+      avantRendre: r => { if (r.change) ui.onglet = 'jouer'; }
     });
   }
 
@@ -740,25 +617,6 @@ function lancerInterface() {
     return enquete ? tests + horreur : horreur + tests;
   }
 
-  /** Les champs identifiés d'une zone gardent leur valeur d'un rendu à l'autre (cible, distance, dés saisis…). */
-  function garderChamps(zone) {
-    const valeurs = new Map();
-    for (const el of zone.querySelectorAll('[id]')) {
-      if (el.matches('input[type=checkbox]')) valeurs.set(el.id, el.checked);
-      else if (el.matches('input, select, textarea')) valeurs.set(el.id, el.value);
-    }
-    return valeurs;
-  }
-  function rendreChamps(zone, valeurs) {
-    for (const [id, valeur] of valeurs) {
-      const el = zone.querySelector(`#${CSS.escape(id)}`);
-      if (!el) continue;
-      if (el.matches('input[type=checkbox]')) el.checked = valeur;
-      else if (el.matches('select')) { if ([...el.options].some(o => o.value === valeur || o.text === valeur)) el.value = valeur; }
-      else el.value = valeur;
-    }
-  }
-
   function rendreChoixEnquete() {
     const { profils } = seance.etat.reserve;
     const pj = profils.filter(p => p.kind === 'PJ');
@@ -786,9 +644,9 @@ function lancerInterface() {
       return;
     }
     const gardees = garderChamps(panneau);
-    // Les champs de dés consommés par l’action qui vient de réussir ne sont pas recopiés : un jet joué ne reste pas prérempli.
+    // Les champs de dés consommés par l’action qui vient de réussir ne sont pas recopiés : un jet joué ne reste pas prérempli
+    // (le socle vide la liste à la fin du rendu).
     for (const id of champsAVider) gardees.delete(id);
-    champsAVider.clear();
     const attente = R.decisionEgalite(r) !== null;
     const enquete = estEnquete(r);
     const action = `<div id="action">${rendreAction(r)}</div>
@@ -834,83 +692,6 @@ function lancerInterface() {
     comp.innerHTML = noms.map(n => `<option${n === avant ? ' selected' : ''}>${esc(n)}</option>`).join('');
   }
 
-  const rendreFichiers = () => { $('#versions').hidden = !ui.versions; };
-
-  async function rendreVersions() {
-    const liste = await seance.versions();
-    const libelles = { 'avant-import': 'avant un import', 'avant-effacement': 'avant un effacement', 'avant-restauration': 'avant une restauration', illisible: 'sauvegarde illisible' };
-    $('#versions').innerHTML = liste.length
-      ? `<ul>${liste.map(v => `<li>${new Date(v.createdAt).toLocaleString('fr-FR')} — ${esc(libelles[v.reason] ?? v.reason)}
-          <button type="button" data-action="restaurer" data-id="${esc(v.id)}">Restaurer</button></li>`).join('')}</ul>`
-      : '<p>Aucune version précédente.</p>';
-  }
-
-  // --- Liaison avec RPG Map Display (lot C4) ----------------------------------------------------------------------------
-  // Même canal et même protocole que Warhammer (js/core/map-link-protocol.js) ; la projection des pions est celle de Cthulhu
-  // (projection-carte.js). L'indicateur « Carte connectée » et le compte « À poser (N) » sont créés ici, à côté de l'état de la sauvegarde.
-
-  function indicateurCarte() {
-    // Les styles de l’indicateur et du compte « À poser » sont dans js/ui/chapeau-theme.css (chargé par la page).
-    const indicateur = document.createElement('span');
-    indicateur.id = 'map-link-indicator';
-    indicateur.className = 'map-link-indicator';
-    indicateur.setAttribute('role', 'status');
-    indicateur.setAttribute('aria-live', 'polite');
-    indicateur.title = 'Liaison avec RPG Map Display';
-    indicateur.innerHTML = '<span class="status-dot" aria-hidden="true"></span><span class="map-link-label"></span>';
-    const aPoser = document.createElement('span');
-    aPoser.id = 'map-link-pending';
-    aPoser.className = 'map-link-pending';
-    aPoser.hidden = true;
-    $('#statut-sauvegarde').after(indicateur, aPoser);
-    renderMapLinkIndicator(indicateur, 'disconnected');
-    return { indicateur, aPoser };
-  }
-
-  /** Branche la séance sur la carte ; rien si le navigateur n'a pas de BroadcastChannel. */
-  function brancherCarte() {
-    if (typeof BroadcastChannel !== 'function') return null;
-    const { indicateur, aPoser } = indicateurCarte();
-    const lien = creerLiaisonCarte({
-      channel: new BroadcastChannel(MAP_LINK_CHANNEL),
-      getEtat: () => seance.etat,
-      onStatus: statut => { if (renderMapLinkIndicator(indicateur, statut) && statut === 'disconnected') message('Carte déconnectée.'); }
-    });
-    lien.on('placement', vue => renderMapLinkPending(aPoser, vue));
-    // Fenêtre « Auras » (contrat §10.2) : l'aura se range sur le participant (`aurasCarte`) par l'action ordinaire de la séance,
-    // donc annulable, sauvegardée et exportée comme le reste de la rencontre.
-    auras = creerAurasCarte({
-      jeu: 'cthulhu',
-      apres: aPoser,
-      getParticipants: () => rencontre()?.participants ?? [],
-      getRound: () => rencontre()?.round,
-      enregistrer: (id, liste) => {
-        const r = jouer('aura-carte', rencontreCourante => rencontreAvecAuras(rencontreCourante, id, liste), null, { avecDes: false });
-        return r.erreur ? { ok: false, erreur: r.erreur.message } : { ok: true };
-      }
-    });
-    setInterval(lien.tick, MAP_LINK_PING_MS);
-    return lien;
-  }
-
-  function rendre() {
-    carte?.refresh();
-    auras?.actualiser();
-    const r = rencontre();
-    $('#round').textContent = !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat';
-    $('#annuler').disabled = !seance.peutAnnuler();
-    $('#retablir').disabled = !seance.peutRetablir();
-    for (const onglet of document.querySelectorAll('[role=tab]')) {
-      const actif = onglet.dataset.onglet === ui.onglet;
-      onglet.setAttribute('aria-selected', String(actif));
-      $(`#panneau-${onglet.dataset.onglet}`).hidden = !actif;
-    }
-    rendrePreparer();
-    rendreJouer();
-    majBoutonsEnquete();
-    rendreFichiers();
-  }
-
   // --- Événements -----------------------------------------------------------------------------------------------------
 
   const nombre = id => Number($(id).value) || 0;
@@ -918,7 +699,7 @@ function lancerInterface() {
   document.addEventListener('click', ev => {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
-    if (b.dataset.onglet) { ui.onglet = b.dataset.onglet; return rendre(); }
+    if (cliquer(b)) return; // onglets, Annuler, Rétablir, fichiers, fermeture du formulaire (socle)
     if (b.dataset.egalite) {
       const decision = R.decisionEgalite(rencontre());
       const nomA = decision ? R.participant(rencontre(), decision.a.id).nom : 'A';
@@ -946,18 +727,17 @@ function lancerInterface() {
       case 'modifier-profil': ui.edition = { cible: 'profil', id }; return rendre();
       case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
       case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
-      case 'fermer-formulaire': ui.edition = null; return rendre();
-      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id), { avecDes: false }));
-      case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }), { avecDes: false });
+      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id)));
+      case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }));
       case 'corriger-suivi': {
         const champ = nom => b.closest('.corriger-suivi').querySelector(`[data-suivi="${nom}"]`);
         const changements = { pv: champ('pv').value, etat: champ('etat').value, folie: champ('folie').value, blessureGrave: champ('blessureGrave').checked };
         if (champ('chance').value !== '') changements.chance = champ('chance').value;
-        return agir('suivi-corrige', etat => ({ ...etat, reserve: corrigerSuivi(etat.reserve, id, changements) }), { avecDes: false });
+        return agir('suivi-corrige', etat => ({ ...etat, reserve: corrigerSuivi(etat.reserve, id, changements) }));
       }
-      case 'nouvelle-journee': return agir('journee', etat => ({ ...etat, reserve: nouvelleJournee(etat.reserve) }), { avecDes: false });
-      case 'terminer-rencontre': return agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }), { avecDes: false });
-      case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null }), { avecDes: false }); });
+      case 'nouvelle-journee': return agir('journee', etat => ({ ...etat, reserve: nouvelleJournee(etat.reserve) }));
+      case 'terminer-rencontre': return agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
+      case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
       case 'commencer': return jouerSaisi('round', s => R.commencerRound(s), []);
       case 'fin-tour': return jouerSaisi('tour', s => R.passerTour(s), []);
       case 'jet-mourant': return jouerSaisi('mourant', (s, des) => R.jetMourant(s, { id }, des), [
@@ -1035,16 +815,6 @@ function lancerInterface() {
             { sel: '#oppose-b-d100', id: 'oppose-b-d100', type: 'd100', libelle: `d100 B (${nomB})` }
           ]);
       }
-      case 'annuler': if (seance.annuler()) rendre(); return;
-      case 'retablir': if (seance.retablir()) rendre(); return;
-      case 'exporter': return exporter();
-      case 'versions': ui.versions = !ui.versions; rendre(); if (ui.versions) rendreVersions(); return;
-      case 'restaurer': return seance.restaurer(id).then(() => { ui.versions = false; rendre(); message('Version précédente restaurée.'); }, e => message(e.message, 'erreur'));
-      case 'effacer': return confirmer(b, 'Confirmer : repartir de la réserve de départ', async () => {
-        try { await seance.effacer(); } catch (erreur) { return message(erreur.message, 'erreur'); }
-        ui.edition = null; ui.compo = {}; ui.onglet = 'preparer'; rendre();
-        message('Séance effacée. L’ancienne reste dans « Versions précédentes ».'); });
-      case 'importer': return $('#fichier-import').click();
       default:
     }
   });
@@ -1079,59 +849,12 @@ function lancerInterface() {
     else if (ev.target.id === 'form-arme') enregistrerArme(ev.target);
   });
 
-  function exporter() {
-    const blob = new Blob([JSON.stringify(seance.exporter(), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cthulhu-sauvegarde-${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    message('Téléchargement demandé. Vérifiez le fichier de sauvegarde.');
-  }
-
-  function importerFichier(input) {
-    const fichier = input.files[0];
-    if (!fichier) return;
-    const lecteur = new FileReader();
-    lecteur.onload = async () => {
-      try {
-        const bilan = await seance.importer(String(lecteur.result));
-        ui.edition = null; ui.compo = {}; rendre();
-        message(`Sauvegarde chargée : ${bilan.profils} profil(s), ${bilan.armes} arme(s)${bilan.rencontre ? ', rencontre en cours' : ''}. ${seance.etatSauvegarde().disponible ? 'La séance précédente reste dans « Versions précédentes ».' : 'En mémoire uniquement. Exportez avant de quitter.'}`);
-      } catch (erreur) { message(`Sauvegarde non chargée : ${erreur.message}`, 'erreur'); }
-    };
-    lecteur.readAsText(fichier);
-    input.value = '';
-  }
-
-  // --- Démarrage ------------------------------------------------------------------------------------------------------
-
-  async function demarrer() {
-    seance = creerSeance({
-      surSauvegarde: erreur => { $('#statut-sauvegarde').textContent = erreur ? `Sauvegarde impossible : ${erreur.message}` : `Sauvegardé à ${new Date().toLocaleTimeString('fr-FR')}`; }
-    });
-    sortie = brancherSortieJeu(seance, exporter);
-    initThemeManager();
-    let issue;
-    try { issue = await seance.demarrer(); } catch (erreur) {
-      issue = 'sans';
-      $('#statut-sauvegarde').textContent = `Sans sauvegarde : ${erreur.message}`;
-    }
-    if (issue === 'illisible') message('La sauvegarde était illisible : repartie de la réserve de départ (l’ancienne reste dans « Versions précédentes »).', 'erreur');
-    $('#statut-sauvegarde').textContent ||= issue === 'reprise' ? 'Séance reprise depuis la sauvegarde' : 'Nouvelle séance';
-    ui.onglet = rencontre() ? 'jouer' : 'preparer';
-    carte = brancherCarte();
-    rendre();
-    document.body.dataset.pret = '1';
-  }
-  demarrer();
+  socle.demarrer();
+  return socle;
 }
 
 // Porte de connexion (10/12/2026) : l'interface ne se lance qu'une fois le compte Google connecté.
-let sortie;
+let socle;
 if (typeof document !== 'undefined' && document.getElementById('cthulhu-app')) {
-  exigerConnexion(undefined, () => sortie?.fermer()).then(lancerInterface);
+  exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });
 }

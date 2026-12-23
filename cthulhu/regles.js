@@ -9,6 +9,8 @@
  * tests/unit/cthulhu/arbitrages.test.js.
  */
 
+import { analyserExpression, lancerExpression } from '../js/core/saisie-commune.js';
+
 // ---------------------------------------------------------------------------
 // Niveaux de réussite
 // ---------------------------------------------------------------------------
@@ -265,34 +267,13 @@ export function preparerTir({ distance, porteeBase, dexTireur, dansMelee = false
 // Dés de dégâts
 // ---------------------------------------------------------------------------
 
-const TERME = /([+-]?)\s*(?:(\d*)\s*[dD]\s*(\d+)|(\d+))/g;
-
-/** « 1D10+2 », « +1D4 », « -1 », « 0 » → termes `{ signe, n, faces }` (faces 0 = constante n). */
-export function analyserExpression(expression) {
-  const texte = String(expression ?? '0').replace(/\s+/g, '');
-  if (!texte || texte === '0') return [];
-  const termes = [];
-  for (const m of texte.matchAll(TERME)) {
-    const signe = m[1] === '-' ? -1 : 1;
-    if (m[3]) termes.push({ signe, n: m[2] ? Number(m[2]) : 1, faces: Number(m[3]) });
-    else termes.push({ signe, n: Number(m[4]), faces: 0 });
-  }
-  return termes;
-}
+// « 1D10+2 », « +1D4 », « -1 », « 0 » → termes `{ signe, n, faces }` (faces 0 = constante n), et leur tirage avec `rng` :
+// analyse tolérante du module commun (js/core/saisie-commune.js), réexportée pour les imports existants.
+export { analyserExpression, lancerExpression };
 
 /** Maximum d'une expression (les dés négatifs comptent à leur minimum). */
 export function maxExpression(expression) {
   return analyserExpression(expression).reduce((s, t) => s + t.signe * (t.faces ? (t.signe > 0 ? t.n * t.faces : t.n) : t.n), 0);
-}
-
-/** Jette une expression avec `rng`. */
-export function lancerExpression(expression, rng = Math.random) {
-  return analyserExpression(expression).reduce((s, t) => {
-    if (!t.faces) return s + t.signe * t.n;
-    let total = 0;
-    for (let i = 0; i < t.n; i++) total += 1 + Math.floor(rng() * t.faces);
-    return s + t.signe * total;
-  }, 0);
 }
 
 /** Impact (bonus aux dégâts) et Carrure selon FOR + TAI. */
