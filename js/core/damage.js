@@ -70,6 +70,21 @@ export function actionWeaponDamage(action) {
   return damageFormula ?? damage;
 }
 
+/** Points de Dégât subis par l'arme reliée à l'action (V5 p. 164, « Damaged Weapons ») ; absents, ils se lisent comme 0. */
+export function weaponWear(participant, action) {
+  const id = action?.extensions?.fiche?.equipmentId ?? action?.extensions?.equipment?.id;
+  const item = id ? (participant?.equipment || []).find(row => row?.id === id) : null;
+  return Math.max(0, Number(item?.extensions?.v5?.damage) || 0);
+}
+
+/** Dégâts d'une arme moins ses points de Dégât, sans descendre sous +0 (ou BF+0) : V5 p. 164. `value` : dégâts imprimés déjà choisis. */
+export function wornWeaponDamage(participant, action, value = actionWeaponDamage(action)) {
+  const wear = weaponWear(participant, action), parsed = wear ? parseWeaponDamage(value) : null;
+  if (!parsed || !['fixed', 'strength'].includes(parsed.kind) || !(parsed.bonus > 0)) return value;
+  const bonus = Math.max(0, parsed.bonus - wear);
+  return parsed.kind === 'fixed' ? bonus : `BF+${bonus}`;
+}
+
 /** An action carries damage when it has a formula or a non-zero amount (normalizeAction stores « none » as 0). */
 export function actionHasDamage(action) {
   const { damage, damageFormula } = normalizeDamageFields(action || {});
@@ -110,8 +125,9 @@ export function formatWeaponDamage(evaluation) {
 }
 
 /** Label of an action's damage for an attacker's characteristics (see formatWeaponDamage). */
-export function describeWeaponDamage(action, caracs) {
-  return formatWeaponDamage(evaluateWeaponDamage(actionWeaponDamage(action), strengthBonusOf(caracs)));
+export function describeWeaponDamage(action, caracs, participant = null) {
+  const wear = weaponWear(participant, action);
+  return `${formatWeaponDamage(evaluateWeaponDamage(wornWeaponDamage(participant, action), strengthBonusOf(caracs)))}${wear ? ` (arme abîmée : ${wear} point${wear > 1 ? 's' : ''})` : ''}`;
 }
 
 /**

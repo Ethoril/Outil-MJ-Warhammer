@@ -31,3 +31,12 @@ export function extensionsWithArmourWorn(participant, itemId, worn) {
   if (removed.length) v5.removedArmour = removed; else delete v5.removedArmour;
   return { ...extensions, v5 };
 }
+
+/** Équipement après réparation d'une arme : ses points de Dégât (`extensions.v5.damage`, V5 p. 164) disparaissent. Pur. */
+export function equipmentWithWeaponRepaired(participant, itemId) {
+  return (participant?.equipment || []).map(item => {
+    if (item?.id !== itemId || !item.extensions?.v5) return item;
+    const { damage: _damage, ...v5 } = item.extensions.v5;
+    return { ...item, extensions: { ...item.extensions, v5 } };
+  });
+}

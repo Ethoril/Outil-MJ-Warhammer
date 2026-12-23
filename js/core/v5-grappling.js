@@ -110,7 +110,7 @@ export function previewGrappleTurnActionGate({actor,action,skillName,alreadySpen
 
 /** Resolve a participant's declared Action during an active grapple. */
 export function previewGrappleAction({
-  actor, target, link, action, actorTest, opponentTest, resolutionId, round, actorIsInitiator = link?.initiatorId === actor?.id
+  actor, target, link, action, actorTest, opponentTest, resolutionId, round, sizeWinner = null, actorIsInitiator = link?.initiatorId === actor?.id
 } = {}) {
   const unresolved = [];
   if (!isRecord(link) || link.status !== 'active' || !link.id) unresolved.push('Empoignade active requise.');
@@ -125,8 +125,11 @@ export function previewGrappleAction({
   if (opponentTestError) unresolved.push(opponentTestError);
   if (unresolved.length) return blocked([...new Set(unresolved)]);
 
-  const netSL = actorTest.sl - opponentTest.sl;
-  const won = netSL >= 0;
+  // V5 p. 360 : deux Tailles d'écart, ou une sans Critique du plus petit, donnent la victoire au plus grand (`sizeWinner`) ; les DR
+  // comparés ne descendent alors pas sous 0 pour lui.
+  const comparedSL = actorTest.sl - opponentTest.sl;
+  const won = sizeWinner ? sizeWinner === 'attacker' : comparedSL >= 0;
+  const netSL = won ? Math.max(0, comparedSL) : comparedSL;
   const base = {
     ruleVersion: V5_GRAPPLING_RULE_VERSION,
     status: won ? 'ready' : 'opposition-lost',

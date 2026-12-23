@@ -83,6 +83,7 @@ import { normalizeEffects } from './effects.js';
 import { buildV5StoreActionInput, annotateV5StoreActionPreview, applyV5StoreAction, v5StoreActionState, v5StoreActionResult, v5StoreActionClock, commitV5StoreTalentUsages } from './v5-store-action.js';
 import { getV5Fortune, getV5Fate, v5ResourceIdentity, consumeTemporaryFortune as consumeParticipantTempFortune, consumeTemporaryFate as consumeParticipantTempFate, projectV5Resources, projectV5ResourceEnvelope, commitV5Resources, creditFortuneCorruption, setV5Fortune, refreshV5Fortune, reconcileV5ResourceBindings, settleCharacterCounters } from './v5-resources.js';
 import { acquireV5Conditions, recoverV5Condition, healV5Wounds } from './v5-effects.js';
+import { decideExcessCritical } from './v5-excess-critical.js';
 import { decideCriticalDeath as decideV5CriticalDeath, decideImmediateCriticalDeath as decideV5ImmediateCriticalDeath, decideStateDeath as decideV5StateDeath,previewSuddenDeath as previewV5SuddenDeath, decideSuddenDeath as decideV5SuddenDeath, updateCriticalDeathCountdown, previewAmputationShock as previewV5AmputationShock, applyAmputationShock as applyV5AmputationShock, amputationShockRequirements } from './v5-critical-aftermath.js';
 import { encounterJournalScope, purgeEncounterJournal, purgeEncounterJournalHistory, tagNewEncounterLogs } from './encounter-journal.js';
 import { momentumAfterChange, withMomentum, loseMomentumUnderFear } from './v5-combat-rules.js';
@@ -2885,6 +2886,23 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         if(!['dead','declined'].includes(result.status))throw Object.assign(new Error(result.reason||'Confirmation MJ requise.'),{userFacing:true,code:'STATE_DEATH_CONFIRMATION'});
         draft.combat.participants[index]=result.participant;
         if(result.status==='dead')draft.combat.participants=fallFromSaddle(draft.combat.participants,participantId);
+        return draft;
+      });
+    },
+    /** Critique d'excédent dû (V5 p. 171) : d100 de gravité saisi, ou dette écartée par le MJ. Une commande, un seul ↶. */
+    decideExcessCritical(participantId, id, { decision = 'apply', roll = null, locationRoll = null } = {}) {
+      return api.executeCommand('decide-excess-critical-v5', draft => {
+        const index = (draft.combat?.participants || []).findIndex(row => row.id === participantId);
+        if (index < 0) throw new TypeError('Participant introuvable');
+        const before = draft.combat.participants[index];
+        const result = decideExcessCritical(before, { id, decision, roll, locationRoll, round: draft.combat?.round ?? null });
+        if (!['applied', 'dismissed'].includes(result.status)) throw Object.assign(new Error(result.reason), { userFacing: true, code: 'EXCESS_CRITICAL' });
+        draft.combat.participants[index] = result.status === 'applied' ? momentumAfterChange(before, result.participant) : result.participant;
+        const { row, critical } = result;
+        draft.log = [{ id: uid(), kind: 'effect', actorId: row.authorId, targetId: participantId,
+          text: critical ? `${before.name} · Blessure Critique (${row.cause}, ${critical.location.name}) : ${roll} + ${row.excess * 10 + (Number(row.severityBonus) || 0)} = ${critical.effectRoll}, ${critical.effect.name}. ${critical.effect.eff}`
+            : `${before.name} · Blessure Critique écartée par le MJ (${row.cause})`,
+          detail: { kind: 'excess-critical', cause: row.cause, excess: row.excess, decision, roll, effectRoll: critical?.effectRoll ?? null } }, ...(draft.log || [])].slice(0, 300);
         return draft;
       });
     },

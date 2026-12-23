@@ -6,7 +6,7 @@ import {
   V5_MISFIRE_TABLE_VERSION
 } from '../data/v5-combat-fumbles.js';
 import { getV5CriticalEffect } from '../data/v5-crits.js';
-import { evaluateWeaponDamage, strengthBonusOf } from './damage.js';
+import { evaluateWeaponDamage, strengthBonusOf, wornWeaponDamage } from './damage.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from './v5-test-modifiers.js';
 
 const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
@@ -91,7 +91,7 @@ function participantEffects(normalized, context, resolution = {}) {
 
   if (context.reloading === true && isHandMortar && resolution.fumble===true) {
     const profileDamage=item?.damage??item?.damageFormula??normalized.action?.damageFormula??normalized.action?.damage;
-    const evaluated=evaluateWeaponDamage(profileDamage,strengthBonusOf(normalized.actor?.caracs));
+    const evaluated=evaluateWeaponDamage(wornWeaponDamage(normalized.actor,normalized.action,profileDamage),strengthBonusOf(normalized.actor?.caracs));
     const damage=evaluated.status==='resolved'&&evaluated.value>=0?evaluated.value:null;
     if(damage===null)unresolved.push('Mortier de main : les dégâts du profil d’arme à +0 DR sont requis pour résoudre l’explosion du rechargement (L13-0112).');
     else if(!['left','right'].includes(context.weaponExplosionArmSide)) unresolved.push('Mortier à main : le MJ doit indiquer le bras directeur touché (gauche ou droit).');
@@ -214,7 +214,7 @@ export function previewCombatFailure({ normalized, roll, fumble, context = {}, h
       result.misfire.roll = selected.roll;
       result.misfire.outcome=tableRow(V5_BLACKPOWDER_INCIDENT_TABLE,selected.roll);
       const profileDamage=weapon?.damage??weapon?.damageFormula??normalized?.action?.damageFormula??normalized?.action?.damage;
-      const evaluated=evaluateWeaponDamage(profileDamage,strengthBonusOf(normalized?.actor?.caracs));
+      const evaluated=evaluateWeaponDamage(wornWeaponDamage(normalized?.actor,normalized?.action,profileDamage),strengthBonusOf(normalized?.actor?.caracs));
       if(result.misfire.outcome.id==='catastrophe'){
         if(evaluated.status!=='resolved'||evaluated.value<0)result.unresolved.push('Incident de poudre catastrophique : dégâts du profil d’arme à +0 DR requis (V5 p. 165).');
         else if(!['left','right'].includes(context.weaponExplosionArmSide))result.unresolved.push('Incident de poudre catastrophique : le MJ doit indiquer le bras directeur touché (gauche ou droit).');
@@ -310,7 +310,7 @@ export function previewCombatFailure({ normalized, roll, fumble, context = {}, h
           else if(!Number.isInteger(Number(context.fumbleAllyUnitsRoll))||Number(context.fumbleAllyUnitsRoll)<0||Number(context.fumbleAllyUnitsRoll)>9) result.unresolved.push('Maladresse 10 : indiquez le dé des unités du jet (0–9) pour les DR de la cible tirée au sort.');
           else {
             const index=Math.floor((selection-1)*candidates.length/100);
-              const evaluatedDamage=evaluateWeaponDamage(normalized?.action?.damage,strengthBonusOf(normalized?.actor?.caracs));
+              const evaluatedDamage=evaluateWeaponDamage(wornWeaponDamage(normalized?.actor,normalized?.action),strengthBonusOf(normalized?.actor?.caracs));
               if(evaluatedDamage.status!=='resolved') result.unresolved.push('Maladresse 10 : dégâts de l’attaque à confirmer (formule ou Force inconnue).');
               else result.effects.push({ type: 'hit-ally', targetId: candidates[index], selectionRoll:selection, candidateIds:candidates, unitsRoll: Number(context.fumbleAllyUnitsRoll), damage:evaluatedDamage.value, sourceActorId: normalized?.actor?.id });
           }

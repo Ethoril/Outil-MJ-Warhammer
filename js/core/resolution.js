@@ -13,7 +13,7 @@ import { getReferenceStatus, getReferenceCatalogue } from './reference-catalog.j
 import { ENGINES } from '../data/keyword-engines.js';
 /** Pure E12 action resolution. It never reads DOM, mutates a Store or rolls implicitly. */
 import { isCriticalRoll, isFumbleRoll } from './roll-qualities.js';
-import { actionWeaponDamage, computeDamage, evaluateWeaponDamage, strengthBonusOf } from './damage.js';
+import { computeDamage, wornWeaponDamage, evaluateWeaponDamage, strengthBonusOf } from './damage.js';
 import { normalizeQualities, canonicalQualityId, isQuality } from './quality-normalization.js';
 import { bestiaryProfileStateImmunity, planBestiaryProfileAbilities } from './creature-abilities.js';
 import { applyHeadCriticals } from './creature-heads.js';
@@ -101,6 +101,7 @@ import {
   incidentalArmour
 } from './resolution/criticals.js';
 export { previewHpLoss } from './resolution/criticals.js';
+import { excessLocation, loseDamageWounds } from './v5-excess-critical.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from './v5-test-modifiers.js';
 
 /**
@@ -449,7 +450,7 @@ function buildResolutionPreview(input) {
       result.unresolved.push(...result.grapple.unresolved);
     }else{
       const plan=previewGrappleAction({actor:normalized.actor,target:normalized.target,link:activeGrapple,action:grappleContext.grappleAction,
-        actorIsInitiator,actorTest:{roll:actorTest.roll,sl:actorTest.sl,success:actorTest.success},opponentTest:{roll:defenderTest?.roll,sl:defenderTest?.sl,success:defenderTest?.success},resolutionId:normalized.resolutionId,round:normalized.round});
+        actorIsInitiator,actorTest:{roll:actorTest.roll,sl:actorTest.sl,success:actorTest.success},opponentTest:{roll:defenderTest?.roll,sl:defenderTest?.sl,success:defenderTest?.success},sizeWinner:result.opposition?.sizeAutomatic===true?result.opposition.winner:null,resolutionId:normalized.resolutionId,round:normalized.round});
       result.grapple={...plan,actorIsInitiator};
       result.unresolved.push(...(plan.unresolved||[]));
       if(plan.ready){
@@ -580,10 +581,13 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   let engagedShot=null,engagedDeflect=false,engagedUnresolved=[],lethalDeath=null,lethalUnresolved=[];
   // Une arme qui ne tire pas (raté d'arme) ne peut pas non plus dévier vers un autre combattant de la mêlée.
   const weaponMisfired=combatFailure.effects.some(effect=>effect.type==='weapon-misfire');
-  if(actorPlan.kind==='ranged'&&context.targetEngaged===true&&context.engagedWithShooter!==true&&actorTest.advantage?.net<0&&actorTest.optionId==='reverse'&&!hit&&!weaponMisfired){
-    const ordinaryPlan=previewV5Test({score:actorTest.score,roll:normalized.roll,kind:actorTest.kind,slModifiers:actorTest.details.modifiers,advantageSources:actorTest.advantage.advantage,disadvantageSources:actorTest.advantage.disadvantage.filter(row=>row.id!=='target-engaged')}),ordinary=selectV5Test(ordinaryPlan,ordinaryPlan.options[0].id);
-    const wouldHit=defenderTest?resolveV5Opposition(ordinary,defenderTest).winner==='initiator':ordinary.success;
-    if(wouldHit){
+  // V5 p. 167 : c'est le Désavantage de la mêlée qui fait rater, par l'inversion forcée, par l'Avantage qu'il annule ou par le DR qu'il
+  // retire. On refait donc le Test sans lui ; si un jet encore permis touchait, le tireur avait choisi de rater : rien n'est dévié.
+  const lands=test=>defenderTest?resolveV5Opposition(test,defenderTest).winner==='initiator':test.success;
+  if(actorPlan.kind==='ranged'&&context.targetEngaged===true&&context.engagedWithShooter!==true&&actorTest.advantage?.disadvantage?.some(row=>row.id==='target-engaged')&&!hit&&!weaponMisfired&&!actorPlan.test.options.some(option=>lands(option.result))){
+    const ordinaryPlan=previewV5Test({score:actorTest.score,roll:normalized.roll,kind:actorTest.kind,slModifiers:actorTest.details.modifiers,advantageSources:actorTest.advantage.advantage,disadvantageSources:actorTest.advantage.disadvantage.filter(row=>row.id!=='target-engaged')}),landing=ordinaryPlan.options.find(option=>lands(option.result));
+    if(landing){
+      const ordinary=selectV5Test(ordinaryPlan,landing.id);
       engagedDeflect=true;
       const ids=context.engagedTargetIds,die=Number(context.engagedTargetRoll),participants=normalized.v5State?.participants||[];
       if(!Array.isArray(ids)||ids.length<2||new Set(ids).size!==ids.length||!ids.includes(normalized.target?.id)||!ids.every(id=>typeof id==='string'&&participants.some(row=>row.id===id&&row.zone==='active')))engagedUnresolved.push('Tir engagé : désigner tous les combattants actifs de la mêlée (cible initiale comprise).');
@@ -928,7 +932,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   supplementaryTalentPlans.push(protectionTalent);
   const ignoredArmourFlaws=protectionTalent.proposals.filter(row=>row.op==='ignoreArmourFlaw').map(row=>row.key);
   if(frenzyDamage)supplementaryTalentPlans.push({proposals:[{op:'modifyDamage',amount:1,origins:[actor.states.find(s=>s.key==='frenzy').source]}]});
-  const weaponDamage = actionWeaponDamage(action);
+  const weaponDamage = wornWeaponDamage(actor, action);
   const strengthBonus = mountedChargePlan?.useMountStrengthBonus ? mountedChargePlan.strengthBonus : strengthBonusOf(actor?.caracs);
   let blastPlan=null;
   if(action.qualities.some(row=>isQuality(row,'explosion'))&&attackType(action.type)&&hit){
@@ -1151,7 +1155,7 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
   if(riposteDue){
     // Défense sans arme (CC nue) : la riposte se fait à mains nues, comme toute attaque sans arme
     // (Bagarre, arme « Mains nues » = BF +0), au lieu de bloquer (audit 3.12b).
-    const riposteWeaponDamage=normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula?'BF +0':actionWeaponDamage(normalized.defense);
+    const riposteWeaponDamage=normalized.defense?.damage===undefined&&!normalized.defense?.damageFormula?'BF +0':wornWeaponDamage(target,normalized.defense);
     if(!knownHp(actor))unresolved.push('Riposte : Blessures de l’attaquant requises.');
     else {
       const loc=creatureLocationOf(reverseV5Roll(defenderTest.roll),actor,normalized.defense?.v5?.context||{});
@@ -1699,6 +1703,19 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
     return conditions.map((condition,index)=>({id:`${resolutionKey}:quality:inflige${index?`:${index}`:''}`,...condition,
       source:{kind:'quality',keywordId:'inflige',authorId:actor?.id}}));
   };
+  // V5 p. 164 et 171 : les Dégâts au-delà des Blessures restantes infligent une Blessure Critique, à chaque victime. Même carte et même
+  // saisie du d100 que le Tourbillon (`whirlwindRolls`, `whirlwindChoices`, `whirlwindDeclined`).
+  const secondaryExcess=(victim,dealt,hitLocation)=>{
+    const excess=Math.max(0,dealt.finalDamage-Number(victim.hp));
+    if(!excess)return null;
+    const settings={...normalized.v5,talentChoices:{...normalized.v5.talentChoices,...context.whirlwindChoices?.[victim.id]}};
+    const second=secondCritical(reverseV5Roll(roll),prepareCritical(actor,normalizeCriticalRolls(context.whirlwindRolls?.[victim.id]||{}),settings,'attacker',inoffensive,['second']),excess*10+divineCriticalSeverityBonus(actor),inoffensive,hitLocation);
+    if(second.pending)unresolved.push(`${victim.name||victim.id} : gravité réelle du critique d’excédent requise.`);
+    const items=criticalItems(null,second,context.whirlwindDeclined?.[victim.id]||[]),critical={kind:'Critique',second,excessWounds:excess,items,application:criticalApplication(items)};
+    refuseFamiliarConditions(victim,critical.application.states,nature?.magical===true,familiarConditionRefusals);
+    return critical;
+  };
+  const criticalStates=critical=>(critical?.application.states||[]).map(row=>({...row,source:{...row.source,kind:'critical'}}));
   if(blastPlan?.ready&&hit&&!unresolved.some(message=>message.startsWith('Explosion :'))){
     for(const blastTarget of blastPlan.targets.filter(row=>row.participantId!==target?.id)){
       const victim=(normalized.v5State?.participants||[]).find(person=>person.id===blastTarget.participantId&&person.zone==='active');
@@ -1725,13 +1742,16 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       words.proposed.push(...secondaryInflictConditions(victim,dealt,blastLocation,`${normalized.resolutionId}:${victim.id}`));
       unresolved.push(...words.unresolved);
       mechanicalWarnings.push(...words.warnings);
+      const critical=secondaryExcess(victim,dealt,blastLocation),incoming=[...criticalStates(critical),...words.proposed];
       let after=clone(victim);
-      if(words.proposed.length){
-        const receipt=acquireV5Conditions(after,words.proposed,{resolutionId:normalized.resolutionId,authorId:actor.id,targetId:victim.id,round:normalized.round,source:{}});
+      if(incoming.length){
+        const receipt=acquireV5Conditions(after,incoming,{resolutionId:normalized.resolutionId,authorId:actor.id,targetId:victim.id,round:normalized.round,source:{}});
         if(!receipt.ready)unresolved.push(...receipt.needsInput.map(row=>`${victim.name||victim.id} : ${row.label}`));else after=receipt.participant;
       }
-      after.hp=Math.max(0,(Number(after.hp)||0)-dealt.finalDamage);
-      secondaryTargets.push({participantId:victim.id,name:victim.name,before:clone(victim),participant:after,damage:dealt,location:blastLocation,critical:null,conditions:words.proposed});
+      after.hp=Math.max(0,(Number(after.hp)||0)-dealt.finalDamage-(critical?.application.extraWounds||0));
+      // V5 p. 168 : subir des Dégâts ou un État fait perdre l'Élan.
+      after=momentumAfterChange(victim,after);
+      secondaryTargets.push({participantId:victim.id,name:victim.name,before:clone(victim),participant:after,damage:dealt,location:blastLocation,critical,conditions:words.proposed});
     }
   }
   if(normalized.combatPrelude?.whirlwind?.active&&hit&&damage){
@@ -1808,13 +1828,14 @@ function resolvedV5Action(normalized, actorPlan, actorTest, defenderPlan, defend
       secondaryWords.proposed.push(...secondaryInflictConditions(victim,dealt,spreadLocation,`${normalized.resolutionId}:${victim.id}`));
       unresolved.push(...secondaryWords.unresolved);
       mechanicalWarnings.push(...secondaryWords.warnings);
+      const critical=secondaryExcess(victim,dealt,spreadLocation),incoming=[...criticalStates(critical),...secondaryWords.proposed];
       const after=clone(victim);
-      if(secondaryWords.proposed.length){
-        const receipt=acquireV5Conditions(after,secondaryWords.proposed,{resolutionId:normalized.resolutionId,authorId:actor.id,targetId:victim.id,round:normalized.round,source:{}});
+      if(incoming.length){
+        const receipt=acquireV5Conditions(after,incoming,{resolutionId:normalized.resolutionId,authorId:actor.id,targetId:victim.id,round:normalized.round,source:{}});
         if(!receipt.ready)unresolved.push(...receipt.needsInput.map(row=>`${victim.name||victim.id} : ${row.label}`));else Object.assign(after,receipt.participant);
       }
-      after.hp=Math.max(0,(Number(after.hp)||0)-dealt.finalDamage);
-      secondaryTargets.push({participantId:victim.id,name:victim.name,before:clone(victim),participant:after,damage:dealt,location:spreadLocation,critical:null,conditions:secondaryWords.proposed});
+      after.hp=Math.max(0,(Number(after.hp)||0)-dealt.finalDamage-(critical?.application.extraWounds||0));
+      secondaryTargets.push({participantId:victim.id,name:victim.name,before:clone(victim),participant:momentumAfterChange(victim,after),damage:dealt,location:spreadLocation,critical,conditions:secondaryWords.proposed});
     }
   }
 
@@ -2153,8 +2174,7 @@ export function applyResolution(preview, currentState) {
   if (preview.damageTransfer && preview.damage) {
     const transfer = preview.damageTransfer, live = participantById(nextState, transfer.toId);
     if (!live || JSON.stringify(participantById(currentState, transfer.toId)) !== JSON.stringify(transfer.before)) return { status: 'stale', requiresPreview: true, state: clone(currentState), resolution: clone(preview) };
-    const updated = clone(live);
-    updated.hp = Math.max(0, (Number(updated.hp) || 0) - transfer.wounds);
+    const updated = loseDamageWounds(live, transfer.wounds, { id: `${preview.resolutionId}:martyr`, cause: 'Martyr', location: preview.location || null, authorId: preview.input.actor?.id, round: preview.input.round });
     nextState.participants = participantListWithUpdate(nextState, live.id, momentumAfterChange(live, updated));
   }
   if (preview.projectileLodging && preview.targetId) {
@@ -2353,7 +2373,8 @@ export function applyResolution(preview, currentState) {
     if(applied.status==='stale'||applied.status==='blocked')return{status:'stale',requiresPreview:true,state:clone(currentState),resolution:clone(preview)};
     actor=clone(applied.actor||actor);
     victim=clone(applied.target||victim);
-    if(applied.damage){victim.hp=Math.max(0,(Number(victim.hp)||0)-applied.damage.amount);}
+    // V5 p. 171 : des Dégâts d'empoignade au-delà de 0 Blessure doivent aussi leur Blessure Critique.
+    if(applied.damage)victim=loseDamageWounds(victim,applied.damage.amount,{id:preview.resolutionId,cause:'Empoignade',location:applied.damage.location?creatureLocationOf(applied.damage.location.roll,victim):null,authorId:actor.id,round:preview.input.round,severityBonus:divineCriticalSeverityBonus(actor)});
     const nextLink=applied.link;
     const replace=subject=>{
       const updated=clone(subject);
@@ -2406,6 +2427,8 @@ export function applyResolution(preview, currentState) {
     let updated=clone(live);
     updated.extensions??={};
     updated.extensions.v5={...(updated.extensions.v5||{})};
+    // Dégâts d'un incident : la perte s'arrête à 0, l'excédent doit une Blessure Critique (V5 p. 171).
+    const loseTo=(amount,location,cause)=>{updated=loseDamageWounds(updated,amount,{id:`${preview.resolutionId}:${effect.type}:${(preview.combatFailure.effects).indexOf(effect)}`,cause,location,authorId:effect.sourceActorId||preview.input.actor?.id,round:preview.input.round});};
     const addPending=entry=>{
       const rows=updated.extensions.v5.combatEffects||[];
       updated.extensions.v5.combatEffects=[...rows,{...entry,id:`${preview.resolutionId}:fumble:${rows.length}`}];
@@ -2413,7 +2436,7 @@ export function applyResolution(preview, currentState) {
     if(effect.type==='bomb-explosion-target'){
       if(JSON.stringify(live)!==JSON.stringify(effect.targetSnapshot))return {status:'stale',requiresPreview:true,state:clone(currentState),resolution:clone(preview)};
       const damage=Math.max(0,Number(effect.damage)||0),toughness=Math.floor((Number(updated.caracs?.E)||0)/10),armour=incidentalArmour(updated,{key:'BODY'});
-      updated.hp=Math.max(0,(Number(updated.hp)||0)-Math.max(0,damage-toughness-armour));
+      loseTo(Math.max(0,damage-toughness-armour),CALLED_SHOT_LOCATIONS.body,'Explosion d’une bombe');
       const historyEntry={resolutionId:preview.resolutionId,equipmentId:preview.input.v5?.context?.bombEquipmentId||null,targetId:effect.targetId,damage,appliedDamage:Math.max(0,damage-toughness-armour),round:preview.input.round||null,source:'L13-0117'};
       if(effect.sourceActorId===updated.id){
         updated.extensions.v5.combatEffects=(updated.extensions.v5.combatEffects||[]).filter(row=>row.id!==effect.bombEffectId);
@@ -2436,7 +2459,15 @@ export function applyResolution(preview, currentState) {
       updated.extensions.v5.blackpowderStock={version:1,...effect.after,history:[...history,{resolutionId:preview.resolutionId,source:effect.source,before:effect.before,after:effect.after,debits:effect.debits,round:preview.input.round||null}].slice(-200)};
     }
     else if(effect.type==='wound-loss')updated.hp=Math.max(0,(Number(updated.hp)||0)-effect.amount);
-    else if(effect.type==='condition')updated.states=[...(updated.states||[]),{...effect.condition,source:{kind:'fumble',resolutionId:preview.resolutionId,authorId:preview.input.actor?.id}}];
+    // Règle commune des États : immunité, Sonné au-delà du Bonus d'Endurance = Inconscient (V5 p. 186), Élan perdu (p. 168).
+    else if(effect.type==='condition'){
+      if(!updated.states?.some(row=>row.id===effect.condition.id)){
+        const source={kind:'fumble',resolutionId:preview.resolutionId,authorId:preview.input.actor?.id,...(effect.convertedFrom?{ruleId:effect.convertedFrom}:{})};
+        const receipt=acquireV5Conditions(updated,[{...effect.condition,source}],{resolutionId:preview.resolutionId,authorId:source.authorId,targetId:updated.id,round:preview.input.round,source});
+        if(!receipt.ready)return{status:'manual',reason:receipt.needsInput[0].label,state:clone(currentState),resolution:clone(preview)};
+        updated=momentumAfterChange(updated,receipt.participant);
+      }
+    }
     else if(effect.type==='weapon-damage'||effect.type==='weapon-misfire'){
       const equipmentId=effect.equipmentId||preview.input.action?.extensions?.fiche?.equipmentId;
       const item=updated.equipment?.find(row=>row.id===equipmentId);
@@ -2451,13 +2482,13 @@ export function applyResolution(preview, currentState) {
       const damage=Math.max(0,Number(effect.damage??preview.input.action?.damage)||0);
       if(!location)return {status:'manual',reason:'bras-directeur-inconnu',state:clone(currentState),resolution:clone(preview)};
       const toughness=Math.floor((Number(updated.caracs?.E)||0)/10), armour=incidentalArmour(updated,location);
-      updated.hp=Math.max(0,(Number(updated.hp)||0)-Math.max(0,damage-toughness-armour));
+      loseTo(Math.max(0,damage-toughness-armour),excessLocation(location.key,location.side??null),'Explosion de l’arme');
     } else if(effect.type==='salvo-hit'){
       const locationMap={head:{key:'HEAD'},body:{key:'BODY'},left:{key:'ARM',side:'left'},right:{key:'ARM',side:'right'},'left-arm':{key:'ARM',side:'left'},'right-arm':{key:'ARM',side:'right'},'left-leg':{key:'LEG',side:'left'},'right-leg':{key:'LEG',side:'right'}};
       const location=locationMap[effect.location];
       if(!location)return{status:'manual',reason:'salvo-hit-location-required',state:clone(currentState),resolution:clone(preview)};
       const damage=Math.max(0,Number(effect.damage)||0)+Math.max(0,Number(effect.effectiveSL)||0),toughness=Math.floor((Number(updated.caracs?.E)||0)/10),armour=incidentalArmour(updated,location),appliedDamage=Math.max(0,damage-toughness-armour);
-      updated.hp=Math.max(0,(Number(updated.hp)||0)-appliedDamage);
+      loseTo(appliedDamage,excessLocation(location.key,location.side??null),'Incident de Salve');
     } else if(effect.type==='salvo-artillery-destroyed'){
       const equipmentId=effect.equipmentId||preview.input.action?.extensions?.fiche?.equipmentId,item=updated.equipment?.find(row=>row.id===equipmentId);
       if(item)updated.equipment=updated.equipment.map(row=>row.id===equipmentId?{...row,extensions:{...(row.extensions||{}),v5:{...(row.extensions?.v5||{}),destroyed:true,misfire:{resolutionId:preview.resolutionId,table:'salvo-artillery'}}}}:row);
@@ -2487,8 +2518,6 @@ export function applyResolution(preview, currentState) {
         return {...row,extensions:{...(row.extensions||{}),v5:{...(row.extensions?.v5||{}),reloadProgress:progress,reloadRequiredSuccesses:effect.requiredSuccesses,reloaded:done,
           ...(synchronizedReloadState?{reloadState:synchronizedReloadState}:{})}}};
       });
-    } else if(effect.type==='condition'){
-      if(!updated.states?.some(row=>row.id===effect.condition.id))updated.states=[...(updated.states||[]),{...effect.condition,source:{kind:'fumble',resolutionId:preview.resolutionId,authorId:preview.input.actor?.id,...(effect.convertedFrom?{ruleId:effect.convertedFrom}:{})}}];
     } else if(effect.type==='light-fuse'||effect.type==='extinguish-fuse'||effect.type==='bomb-fuse'){
       const equipmentId=effect.equipmentId,item=updated.equipment?.find(row=>row.id===equipmentId);
       if(item){updated.equipment=updated.equipment.map(row=>row.id===equipmentId?{...row,extensions:{...(row.extensions||{}),v5:{...(row.extensions?.v5||{}),fuseLit:effect.type!=='extinguish-fuse',...(effect.type==='bomb-fuse'?{fuseLit:true,bombFuse:true,fuseDueRound:effect.dueRound??((preview.input.round||1)+effect.dueInRounds-1),fuseDueTurnIndex:effect.dueTurnIndex,bombFuseOwnerId:effect.dueActorId||preview.input.actor?.id||null,fuseTurnsRemaining:effect.fuseTurnsRemaining??effect.dueInRounds}:{}),...(effect.type==='light-fuse'?{fuseLit:true}:{}),...(effect.type==='extinguish-fuse'?{fuseDueRound:null,fuseDueTurnIndex:null,bombFuse:false,bombFuseOwnerId:null,fuseTurnsRemaining:null}:{})}}}:row);}
@@ -2504,7 +2533,9 @@ export function applyResolution(preview, currentState) {
       }
     } else if(effect.type==='hit-ally'){
       const damage=Math.max(0,Number(effect.damage)||0), toughness=Math.floor((Number(updated.caracs?.E)||0)/10), armour=incidentalArmour(updated,{key:'BODY'});
-      updated.hp=Math.max(0,(Number(updated.hp)||0)-Math.max(0,damage+effect.unitsRoll-toughness-armour));
+      // V5 p. 164 : une touche qui inflige des Dégâts cause toujours au moins 1 Blessure (sauf arme Inoffensive, p. 305).
+      const least=(preview.input.action?.qualities||[]).some(row=>isQuality(row,'inoffensive'))?0:1;
+      loseTo(Math.max(least,damage+effect.unitsRoll-toughness-armour),CALLED_SHOT_LOCATIONS.body,'Maladresse d’un allié');
     } else addPending({kind:effect.type,...effect,createdRound:preview.input.round||null});
     nextState.participants=participantListWithUpdate(nextState,updated.id,updated);
   }

@@ -152,7 +152,7 @@ export function createTraitButtonsApi({ api, currentEnvelope }) {
       const location = creatureLocationOf(rollLocation(target), target), armour = Number(incidentalArmour(target, location)) || 0;
       const amount = Math.max(1, printed - bonusOf(target.caracs?.E) - armour);
       return finish(api.executeCommand('creature-rear-up', draft => {
-        let next = { ...draft, combat: { ...draft.combat, participants: applyTraitPatches(draft.combat?.participants || [], [{ type: 'wounds', participantId: targetId, amount, cause: 'rear-up' }]) } };
+        let next = { ...draft, combat: { ...draft.combat, participants: applyTraitPatches(draft.combat?.participants || [], [{ type: 'wounds', participantId: targetId, amount, cause: 'rear-up', excess: { id: `rear-up:${uid()}`, cause: 'Piétinement', location, authorId: participantId, round: draft.combat?.round ?? null } }]) } };
         if (key) {
           const ledger = ledgerOf(draft), row = moveRow(ledger, participantId, key);
           if (row) row.used = 1; else ledger.quotaUsage.push({ actorId: participantId, quotaId: 'system:turn-move', scope: 'turn', scopeKey: key, used: 1 });

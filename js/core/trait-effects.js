@@ -13,6 +13,7 @@ import { d100 } from './dice.js';
 import { creatureLocationOf, incidentalArmour } from './resolution/criticals.js';
 import { participantCamp } from './participant-camp.js';
 import { withMomentum } from './v5-momentum-state.js';
+import { loseDamageWounds } from './v5-excess-critical.js';
 import { isFlammable, startDieHard } from './trait-markers.js';
 
 export { isFlammable, startDieHard };
@@ -189,8 +190,9 @@ export function applyTraitPatches(participants, patches = []) {
     const current = next[index];
     if (patch.type === 'wounds') {
       // Comme toute perte de Blessures du moteur (`advanceV5Effects`) : l'Élan tombe.
-      const hp = Math.max(0, (Number(current.hp) || 0) - Math.max(0, Number(patch.amount) || 0));
-      next[index] = hp < (Number(current.hp) || 0) ? withMomentum({ ...current, hp }, false) : { ...current, hp };
+      // `excess` : ce sont des Dégâts, l'excédent au-delà de 0 doit une Blessure Critique (V5 p. 171) ; une simple perte n'en doit pas.
+      const lost = loseDamageWounds(current, patch.amount, patch.excess || {});
+      next[index] = lost.hp < (Number(current.hp) || 0) ? withMomentum(lost, false) : lost;
     } else if (patch.type === 'lost-turn') next[index] = markLostTurn(current, patch);
     else if (patch.type === 'lift-lost-turn') next[index] = liftLostTurn(current, patch);
     else if (patch.type === 'state-death') {
@@ -243,9 +245,13 @@ export function collectWoundTraitEffects({ actor = null, target = null, particip
       else {
         const hits = engaged.map(row => {
           const locationRoll = rollLocation(row), location = creatureLocationOf(locationRoll, row), ap = Number(incidentalArmour(row, location)) || 0;
-          return { id: row.id, name: nameOf(row), locationRoll, location: location.name, ap, amount: Math.max(1, answer.value - (bonusOf(row.caracs?.E) ?? 0) - ap) };
+          return { id: row.id, name: nameOf(row), locationRoll, location: location.name, struck: location, ap, amount: Math.max(1, answer.value - (bonusOf(row.caracs?.E) ?? 0) - ap) };
         });
-        for (const hit of hits) out.patches.push({ type: 'wounds', participantId: hit.id, amount: hit.amount, cause: 'corrosive' });
+        for (const hit of hits) {
+          out.patches.push({ type: 'wounds', participantId: hit.id, amount: hit.amount, cause: 'corrosive',
+            excess: { id: `trait:${scope}:corrosive:${target.id}`, cause: 'Sang corrosif', location: hit.struck, authorId: target.id, round } });
+          delete hit.struck;
+        }
         out.plans.push({ key: 'corrosive', participantId: target.id, status: 'applied', d10: answer.value, hits });
         out.logs.push(makeLog(`trait:${scope}:corrosive:${target.id}`, target, `${nameOf(target)} · Sang corrosif (d10 ${answer.value}) : ${hits.map(hit => `${hit.name} (${hit.location}) −${hit.amount}`).join(', ')} Blessure(s)`,
           { kind: 'trait-effect', key: 'corrosive', d10: answer.value, hits }));

@@ -27,10 +27,12 @@ import { familiarLinksOf, linkedFamiliars } from '../core/familiars.js';
 import { CONDITION_QUESTIONS } from '../core/condition-effects.js';
 import { immuneToFearState } from '../core/v5-psychology-immunity.js';
 import { dueDeathEffects } from '../core/creature-states.js';
+import { excessCriticalsOf } from '../core/v5-excess-critical.js';
 
-/** Les 26 décisions du relevé §A, dans son ordre, plus la scission et les effets à la mort d'une créature (22/12/2026). */
+/** Les 26 décisions du relevé §A, dans son ordre, plus la scission et les effets à la mort d'une créature (22/12/2026), et le critique d'excédent dû (23/12/2026). */
 export const DECISION_KINDS = Object.freeze([
   { kind: 'mort-subite', label: 'Mort subite d’un figurant' },
+  { kind: 'critique-du', label: 'Blessure Critique à lancer' },
   { kind: 'mort-critique', label: 'Mort par critique' },
   { kind: 'effet-mort', label: 'Scission ou effet à la mort' },
   { kind: 'choc-amputation', label: 'Choc d’amputation' },
@@ -142,6 +144,8 @@ export function collectDecisions(context = {}, store = {}) {
       if (suddenDeathEnabled) push({ id: `mort-subite:${pid}`, kind: 'mort-subite', participantId: pid, titre: `${name} · 0 Blessure : mort subite`, options: [{ key: 'dead', label: 'Mort' }, { key: 'unconscious', label: 'Inconscient' }, { key: 'later', label: 'Plus tard' }, { key: 'declined', label: 'Pas un figurant' }] });
       else push({ id: `reglage-mort-subite:${pid}`, kind: 'reglage-mort-subite', participantId: pid, titre: `${name} · 0 Blessure`, detail: 'Mort subite des figurants désactivée.', options: [{ key: 'enable', label: 'Activer la mort subite' }, { key: 'dismiss', label: 'Non' }] });
     }
+    // Critique d'excédent dû par un incident, un Trait ou une empoignade (V5 p. 171) : le formulaire vient de workspace-view.
+    if (!isDead(participant)) for (const row of excessCriticalsOf(participant)) push({ id: `critique-du:${pid}:${row.id}`, kind: 'critique-du', participantId: pid, titre: `${name} · Blessure Critique : ${row.cause}${row.location?.name ? ` (${row.location.name})` : ''}`, options: OPEN('Lancer le critique') });
     // 2 · morts critiques : table, décompte, État.
     for (const record of Array.isArray(v5.criticalAftermath) ? v5.criticalAftermath : []) {
       if (record?.sequela?.criticalDeath !== true || record.deathDecision) continue;

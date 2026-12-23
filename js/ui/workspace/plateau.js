@@ -56,7 +56,7 @@ export function preparedActionRows({ actor, actions = [], actionKeys = [], selec
     const key = actionKeys[index];
     if (key == null) return;
     const qualities = (action.qualities || []).map(quality => qualityLabel(quality)).filter(Boolean);
-    const facts = [action.base != null && action.base !== '' ? `${action.attr ? `${action.attr} ` : ''}${action.base}` : '', ...(actionHasDamage(action) ? [`dégâts ${describeWeaponDamage(action, actor.caracs)}`] : []), ...qualities].filter(Boolean);
+    const facts = [action.base != null && action.base !== '' ? `${action.attr ? `${action.attr} ` : ''}${action.base}` : '', ...(actionHasDamage(action) ? [`dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`] : []), ...qualities].filter(Boolean);
     rows.push({ id: `prepared-${key}`, group: 'actor', label: String(action.note || action.name || action.attr || 'Action'), consequence: facts.join(' · ') || 'action préparée',
       pressed: key === selectedKey, run: commands => commands.select({ actionKey: key }) });
   });

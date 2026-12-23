@@ -163,6 +163,8 @@ const ASSETS_TO_CACHE = [
   './js/ui/workspace/command-forms.js',
   './js/core/store/api-death-effects.js',
   './js/ui/workspace/death-effects.js',
+  './js/core/v5-excess-critical.js',
+  './js/ui/workspace/excess-critical.js',
   './js/core/bestiary-templates.js',
   './js/core/creature-abilities.js',
   './js/core/creature-senses.js',

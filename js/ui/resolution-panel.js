@@ -507,7 +507,7 @@ export function renderResolutionPanel(options) {
     const qualities = (action.qualities || []).map(quality => [qualityLabel(quality), quality]).filter(([label]) => label);
     const item = chip('', { pressed: key === selectedKey, key: `action-${key}`, attrs: { 'data-action-key': key } });
     item.append(node('span', '', actionLabel(action)));
-    if (actionHasDamage(action)) item.append(node('span', 'workspace-chip-note', ` · dégâts ${describeWeaponDamage(action, actor.caracs)}`));
+    if (actionHasDamage(action)) item.append(node('span', 'workspace-chip-note', ` · dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`));
     if (qualities.length) {
       const note = node('span', 'workspace-chip-note', ' · ');
       // Qualités dans un bouton : le bouton porte le focus, l'infobulle s'affiche aussi à son focus (CSS), d'où pas de tabindex.

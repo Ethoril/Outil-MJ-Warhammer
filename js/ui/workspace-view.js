@@ -30,7 +30,7 @@ import { withoutOutnumberContext as withoutOutnumberKeys, outnumberSide } from '
 const TARGET_ENGAGEMENT_KEYS = ['targetEngaged', 'engagedWithShooter', 'engagedTargetIds', 'engagedTargetRoll', 'engagedDefensesById', 'shooterEngagedElsewhere', 'engagementForced'];
 const withoutOutnumberContext = context => { const rest = withoutOutnumberKeys(context); for (const key of TARGET_ENGAGEMENT_KEYS) delete rest[key]; return rest; };
 import { equipmentAttackContext, weaponSkillGroupInfo, HIT_LOCATIONS } from '../core/equipment.js';
-import { isArmourWorn, extensionsWithArmourWorn } from '../core/armour-worn.js';
+import { isArmourWorn, extensionsWithArmourWorn, equipmentWithWeaponRepaired } from '../core/armour-worn.js';
 import { createMagicListPicker } from './magic-list-picker.js';
 // Listes de sorts dépliées, gardées d'un rendu à l'autre (état d'affichage seulement).
 const magicListOpen = new Set();
@@ -44,6 +44,7 @@ import { inferActionType, previewHpLoss, ResolutionError } from '../core/resolut
 import { userMessage, userError, contextMessage, refusalError } from './messages.js';
 import { describeV5ReloadState, initialV5ReloadState, V5_RELOAD_REASON_LABELS } from '../core/v5-reloading.js';
 import { addRollButtons } from './dice-buttons.js';
+import { buildExcessCriticalForm, excessCriticalFormId, excessCriticalsOf } from './workspace/excess-critical.js';
 import { buildPsychologyBlock, readPsychologyInputs } from './psychology-block.js';
 import { buildFamiliarBlock, readFamiliarInputs, readFamiliarDeathInputs } from './familiar-block.js';
 import { buildHeadsBlock, nextHeadState } from './heads-block.js';
@@ -1266,9 +1267,10 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   // Armure portée pour cette rencontre seulement : la fiche n'est pas modifiée.
   function armourWornBlock(participant) {
     const armourPieces = (participant.equipment || []).filter(item => item?.kind === 'armour');
-    if (!armourPieces.length) return null;
+    const damagedWeapons = (participant.equipment || []).filter(item => item?.kind === 'weapon' && Number(item.extensions?.v5?.damage) > 0);
+    if (!armourPieces.length && !damagedWeapons.length) return null;
     const worn = node('div', 'workspace-armour-worn');
-    worn.appendChild(rubric('Armure portée', 'p'));
+    if (armourPieces.length) worn.appendChild(rubric('Armure portée', 'p'));
     const error = node('p', 'workspace-error');
     for (const item of armourPieces) {
       const label = node('label', 'workspace-type'), check = document.createElement('input');
@@ -1293,6 +1295,26 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       });
       label.append(check, ` ${item.name}${zones ? ` (${zones})` : ''}${Number.isInteger(item.ap) ? ` · PA ${item.ap}` : ''}`);
       worn.appendChild(label);
+    }
+    // Arme abîmée (V5 p. 164) : −1 Dégât par point ; la réparation se joue à la table (p. 153), le MJ la constate ici.
+    for (const item of damagedWeapons) {
+      const wear = Number(item.extensions.v5.damage), row = node('p', 'workspace-type', `${item.name} abîmée : −${wear} aux Dégâts `);
+      const repair = node('button', 'workspace-secondary', 'Réparée');
+      repair.type = 'button';
+      repair.dataset.focusKey = `weapon-repair-${participant.id}-${item.id}`;
+      repair.setAttribute('aria-label', `${item.name} de ${participant.name} réparée`);
+      repair.addEventListener('click', async () => {
+        repair.disabled = true;
+        error.textContent = '';
+        try {
+          const fresh = readParticipants(Store).find(entry => entry.id === participant.id) || participant;
+          const result = await Store.updateParticipant(fresh.id, { equipment: equipmentWithWeaponRepaired(fresh, item.id) });
+          if (result === false || result?.ok === false) throw new Error(result?.error || 'Réparation non enregistrée.');
+          render();
+        } catch (cause) { error.textContent = userMessage(cause, 'Réparation non enregistrée.'); repair.disabled = false; }
+      });
+      row.append(repair);
+      worn.appendChild(row);
     }
     worn.appendChild(error);
     return worn;
@@ -3265,6 +3287,13 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         }
         decisionForms.set(item.kind==='state'?`mort-critique:${participant.id}:etat:${item.pending.id}`:item.kind==='table'?`mort-critique:${participant.id}:${item.record.id}`:`mort-critique:${participant.id}:decompte`,row);
       }
+    }
+    // Critiques d'excédent dus : même case, saisie gardée d'un rendu à l'autre.
+    for(const participant of context.participants||[])for(const row of excessCriticalsOf(participant)){
+      const formId=excessCriticalFormId(participant.id,row);
+      if(!state.deathEffects.has(formId))state.deathEffects.set(formId,{});
+      decisionForms.set(formId,buildExcessCriticalForm({Store,participant,row,draft:state.deathEffects.get(formId),
+        messageOf:error=>userMessage(error,'Critique non enregistré : réessayez.'),refresh:()=>{state.deathEffects.delete(formId);render();}}));
     }
     // Scission et effets à la mort : un formulaire par effet dû, saisie gardée d'un rendu à l'autre.
     for(const participant of context.participants||[])for(const effect of dueDeathEffects(participant)){
