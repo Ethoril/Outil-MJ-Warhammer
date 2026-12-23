@@ -106,6 +106,7 @@ export const BESTIAIRE_INQUISITION_MJ = Object.freeze([
     id: 'gaazrek-weavemaster', nom: 'Gaazrek Weavemaster', nomEn: 'Gaazrek Weavemaster', dossier: 'Inquisition MJ / Menaces du secteur',
     demon: true, // IGG p. 139 : type « Medium (Daemon), Leader »
     armureDes: '1d5', // trait Démon mineur, IGG p. 139 : « roll 1d5 + 2 to determine its Armour » ; partie fixe dans `armure`
+    formeEphemere: true, // trait Forme éphémère, IGG p. 139 : immunisée aux traits Pénétrant et Déchirant
     kind: 'PNJ', role: 'chef', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 139 : CC 45 CT 40 F 30 E 30 Ag 35 Int 75 Per 30 FM 70 Soc 30 ; armure « 1d5+2 », blessures 16, critiques 3, initiative 6, vitesse normale, résolution 4
     carac: { CC: 45, CT: 40, F: 30, E: 30, Ag: 35, Int: 75, Per: 30, FM: 70, Soc: 30 },

@@ -18,7 +18,7 @@ import { analyserExpression, lancerExpression } from './regles.js';
 import {
   participant,
   commencerRound, resoudreEgaliteInitiative, passerTour,
-  attaquerMelee, attaquerDistance, choisirInversion, trancherEgalite,
+  attaquerMelee, attaquerDistance, attaquerZone, mineCerebrale, resoudreEntreeZone, choisirInversion, trancherEgalite,
   premiersSoins, traiterCritique, testLibre, testOppose, depenserDestin,
   appliquerEtat, deplacerZone, choisirTirEnMelee, relancerScroll,
   manifesterPouvoir, purgerWarp,
@@ -120,6 +120,16 @@ const LIBELLES_MOTIF = {
   // Lot 7B — armes de l'Inquisition (IPG p. 78, 83)
   'graviton': m => `Arme Graviton : résister à la chute (${m.competence ?? 'Endurance'}, IPG p. 83)`,
   'aneantissement-demon': m => `Démon frappé : résister à l’anéantissement (${m.competence ?? 'Discipline'}, IPG p. 78)`,
+  'attaque-zone': m => `Attaque de zone (${m.competence ?? 'Tir'}, p. 124)`,
+  'esquive-zone': () => 'Esquive de l’explosion (Réflexes (Esquive), p. 124)',
+  'grenade-rad': m => `Grenade rad (${m.competence}, IPG p. 91)`,
+  'gaz-hallucinogene': m => `Gaz hallucinogène (${m.competence}, IPG p. 89)`,
+  'gaz-psychotroke': m => `Gaz psychotroke (${m.competence}, IPG p. 90)`,
+  'effet-hallucinogene': () => 'Effet hallucinogène (table 1d100, IPG p. 90)',
+  'duree-hallucination': () => 'Durée des hallucinations, en rounds (IPG p. 80, 89-90)',
+  'mine-cerebrale': m => `Mine cérébrale (${m.competence}, IPG p. 89)`,
+  'duree-mine': () => 'Durée de Sonné, en rounds (IPG p. 89)',
+  'localisation-danger': () => 'Localisation touchée par le danger (p. 206, 211)',
   'armure-demon': m => `Armure de démon mineur (${m.expression ?? '1d5'}, Core p. 351-354)`,
   // I27 — options p. 314 et Corruption/Mechanicus (Core p. 220-224, PL p. 125-131)
   'champ-force': () => 'Champ de force (réduction, p. 142)',
@@ -219,6 +229,9 @@ function executerActionSurCopie(copie, requete, des) {
   switch (action) {
     case 'attaquerMelee': return attaquerMelee(copie, params, des);
     case 'attaquerDistance': return attaquerDistance(copie, params, des);
+    case 'attaquerZone': return attaquerZone(copie, params, des);
+    case 'mineCerebrale': return mineCerebrale(copie, params, des);
+    case 'resoudreEntreeZone': return resoudreEntreeZone(copie, des);
     case 'choisirInversion': return choisirInversion(copie, requete.optionId ?? params.optionId, des);
     case 'trancherEgalite': return trancherEgalite(copie, requete.decision ?? params.decision, des);
     case 'passerTour': return passerTour(copie, des);

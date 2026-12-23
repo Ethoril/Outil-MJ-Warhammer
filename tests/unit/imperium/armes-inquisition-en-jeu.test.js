@@ -13,7 +13,7 @@ import { creerReserve, ajouterArme, ajouterProfil, normaliserArme, normaliserPro
 import {
   trouverArmeCatalogue, copierProfilPourReserve, completerReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE, ARMES_CATALOGUE
 } from '../../../imperium/donnees/catalogue.js';
-import { ARMES_INQUISITION, MUNITIONS_INQUISITION } from '../../../imperium/donnees/armes-inquisition.js';
+import { ARMES_DIGITALES, ARMES_INQUISITION, MUNITIONS_INQUISITION } from '../../../imperium/donnees/armes-inquisition.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 import { ARMES_MECHANICUS } from '../../../imperium/donnees/armes-mechanicus.js';
 import { ARMES_MACHARIAN } from '../../../imperium/donnees/armes-macharian.js';
@@ -119,7 +119,7 @@ test('catalogue (IPG p. 77-93) : chaque effet porté est connu du moteur, avec s
   const connus = new Map(EFFETS_ARMES_INQUISITION.map(e => [e.id, e.page]));
   const porteurs = [...Object.values(ARMES_INQUISITION), ...MUNITIONS_INQUISITION, ...ARMURES_INQUISITION, ...CHAMPS_FORCE_INQUISITION]
     .filter(o => o.effets);
-  assert.equal(porteurs.length, 19 + 6 + 5);
+  assert.equal(porteurs.length, 25 + 6 + 5); // dont 5 grenades et explosifs p. 89-91 et les armes digitales p. 85
   for (const o of porteurs) {
     for (const e of o.effets) {
       assert.ok(connus.has(e.id), `${o.id} : effet inconnu ${e.id}`);
@@ -135,10 +135,10 @@ test('catalogue (IPG p. 77-93) : chaque effet porté est connu du moteur, avec s
   }
   // aucune arme reconnue à son nom : sans `effets`, le moteur ne voit rien
   // les armes de force du livre de base et de son bestiaire portent le même effet (Core p. 128)
-  const horsInquisition = Object.values(ARMES_CATALOGUE).filter(a => a.effets && !ARMES_INQUISITION[a.id]);
+  const horsInquisition = Object.values(ARMES_CATALOGUE).filter(a => a.effets && !ARMES_INQUISITION[a.id] && !ARMES_DIGITALES[a.id]);
   assert.deepEqual(horsInquisition.map(a => a.id).sort(), ['baton-de-force', 'baton-de-force-primaris', 'baton-de-force-sanctionne', 'baton-du-chaos', 'epee-de-force']);
   for (const a of horsInquisition) assert.deepEqual(a.effets, [{ id: 'arme-de-force', page: 128 }], a.id);
-  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 19 + 5);
+  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 25 + 3 + 5);
 });
 
 test('familles (rubriques des tableaux d’armes) : toute arme à distance des quatre armureries en a une', () => {

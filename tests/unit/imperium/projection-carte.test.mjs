@@ -445,7 +445,8 @@ test('la projection elle-même ne charge que imperium/ et les modules communs du
   assert.deepEqual(dehors, [], `hors de imperium/ et du chapeau : ${dehors.join(', ')}`);
   // I27 : la rencontre délègue aussi aux moteurs psychique, corruption et véhicules (toujours sous imperium/).
   // Lot 7A : regles.js prend l'analyse des expressions de dés dans js/core/saisie-commune.js (module commun, pur).
-  assert.deepEqual(fermee, ['js/core/auras-carte.js', 'imperium/corruption.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
+  // rencontre.js lit la table des effets hallucinogènes (IPG p. 90) dans donnees/armes-inquisition.js, module de données pur.
+  assert.deepEqual(fermee, ['js/core/auras-carte.js', 'imperium/corruption.js', 'imperium/donnees/armes-inquisition.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
     'imperium/tables-critiques.js', 'imperium/vehicules.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
     'js/core/saisie-commune.js', 'js/data/donnees-communes.js'].sort());
 });

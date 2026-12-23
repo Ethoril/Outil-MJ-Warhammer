@@ -14,7 +14,7 @@
  * resoudreEgaliteInitiative est refusée (note 'erreur' au journal, état inchangé par ailleurs).
  */
 import {
-  COUVERT, PORTEES, ETATS,
+  COUVERT, PORTEES, ETATS, DIFFICULTES,
   bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet, palierResultat,
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
   verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
@@ -22,8 +22,9 @@ import {
   resoudreBouclier, resoudreChampForce,
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
-  NOMS_PROTECTIONS_INQUISITION
+  NOMS_PROTECTIONS_INQUISITION, GAZ_INQUISITION, protectionContreGaz
 } from './regles.js';
+import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
@@ -768,7 +769,9 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       champForce: clone(profil.champForce) ?? null, bouclier: clone(profil.bouclier) ?? null,
       rouleauConsacre: profil.rouleauConsacre === true, // IPG p. 95 : lu par les Périls du Warp (début de tour, p. 165-166)
       // statut psyker du profil (Seuil Warp, pouvoirs, Psyk-out, abjuration : Core p. 161-163, IPG p. 91)
-      psyker: clone(profil.psyker) ?? null,
+      // IPG p. 80 : une lame démoniaque « Familier » portée donne +4 au Seuil Warp
+      psyker: profil.psyker && (profil.armes ?? []).some(a => effetDeArme(reserve.armes[a], 'familier-demon'))
+        ? { ...clone(profil.psyker), bonusSeuilWarpObjet: 4 } : clone(profil.psyker) ?? null,
       // Tech-thralls (PL p. 112-114), familiers d'Inquisition (IPG p. 101-110), monture liée (IGG p. 173)
       techThrall: profil.techThrall === true,
       modeFamilier: profil.modeFamilier ?? null,
@@ -779,7 +782,9 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       // IPG p. 77-93 : champs facultatifs du profil, recopiés seulement s'ils sont présents (absents = vides)
       ...(profil.demon === true ? { demon: true } : {}),
       ...(Array.isArray(profil.protections) && profil.protections.length ? { protections: [...profil.protections] } : {}),
-      ...(profil.armureDes ? { armureDes: profil.armureDes } : {}) // Core p. 351-354 : trait Démon mineur
+      ...(profil.armureDes ? { armureDes: profil.armureDes } : {}), // Core p. 351-354 : trait Démon mineur
+      ...(profil.formeEphemere === true ? { formeEphemere: true } : {}), // Core p. 353-354, IGG p. 139
+      ...(profil.protectionGaz ? { protectionGaz: profil.protectionGaz } : {}) // Core p. 144
     };
   });
   // p. 199 : le camp surpris subit la condition 'surpris' pendant le round de surprise
@@ -1049,6 +1054,7 @@ function finDeRound(s) {
     r = maj(r, p.id, res.cible);
     if (res.expire) r = noter(r, `L'effet de la grenade Psyk-out sur ${p.nom} expire (3 rounds, p. 91).`, 'info');
   }
+  r = decompterEffetsInquisition(r);
   return r;
 }
 
@@ -1067,6 +1073,8 @@ function debutTour(s, id, des) {
     const deg = lancerDes(des, expr, { id, etat: 'enflamme', phase: 'debut-tour' });
     r = appliquerDegatsIgnorantArmure(r, id, deg, des);
   }
+  r = toxineDebutTour(r, id, des); // IPG p. 80
+  r = subirZone(r, id, des); // IPG p. 78, 89-90 : zone d'une arme Null, gaz
   // p. 165-166 : Périls du Warp en attente (test de contrôle raté à la fin du tour précédent)
   let q = participant(r, id);
   if (enJeu(q) && q.perilsEnAttente) {
@@ -1201,7 +1209,8 @@ export function deplacerZone(state, id, zoneId, des = null) {
   // p. 199-200 : après le déplacement de la monture ou du cavalier, seuls restent les engagements
   // dont les deux participants partagent encore une zone
   s = { ...s, engages: s.engages.filter(([a, b]) => participant(s, a)?.zoneId === participant(s, b)?.zoneId) };
-  return s;
+  // IPG p. 78, 89-90 : ceux qui viennent d'entrer dans la zone en subissent les effets
+  return entrerDansZone(s, s.participants.filter(q => q.zoneId === zoneId && participant(state, q.id).zoneId !== zoneId).map(q => q.id));
 }
 
 /**
@@ -1500,7 +1509,7 @@ function rendDe(arme) {
  * `[effetId, texte]` sont notées par l'appelant si l'attaque touche. Sans effet, rend exactement
  * l'armure et les dégâts de base d'avant.
  */
-function impactInquisition({ arme, mods, armureLoc, armureBase, couvert = 0, ignoreCouvert = true, degatsBase }) {
+function impactInquisition({ arme, victime = null, mods, armureLoc, armureBase, couvert = 0, ignoreCouvert = true, degatsBase }) {
   const lignes = [];
   let bonus = 0;
   for (const b of mods.bonusDegats) {
@@ -1512,9 +1521,13 @@ function impactInquisition({ arme, mods, armureLoc, armureBase, couvert = 0, ign
     bonus += g.bonusDegats;
     lignes.push(['graviton', `Graviton : +${g.bonusDegats} dégâts, égaux à l'armure de la cible`]);
   }
-  const armeEff = armeEffective(arme, mods);
+  let armeEff = armeEffective(arme, mods);
   for (const x of mods.rend) lignes.push([x.effet, `${libelleEffetInquisition(x.effet).libelle} : l'attaque gagne Déchirant (${x.valeur})`]);
   for (const x of mods.inflict) lignes.push([x.effet, `${libelleEffetInquisition(x.effet).libelle} : l'attaque gagne Infliger (${ETAT_DEFS[x.etat]?.libelle ?? x.etat})`]);
+  if (victime?.formeEphemere && (armeEff.traits ?? []).some(t => t.id === 'penetrating' || t.id === 'rend')) {
+    armeEff = { ...armeEff, traits: armeEff.traits.filter(t => t.id !== 'penetrating' && t.id !== 'rend') };
+    lignes.push([null, `Forme éphémère : ${victime.nom}, immunité aux traits Pénétrant et Déchirant (Core p. 353-354, IGG p. 139).`]);
+  }
   let { armureEffective } = calculerArmureEffective({ armureBase, couvert, traitsArme: armeEff.traits, ignoreCouvert });
   if (mods.xenophase) {
     const totale = calculerArmureEffective({ armureBase, couvert, traitsArme: armeEff.traits.filter(t => t.id !== 'penetrating'), ignoreCouvert }).armureEffective;
@@ -1528,7 +1541,7 @@ function impactInquisition({ arme, mods, armureLoc, armureBase, couvert = 0, ign
 /** Note les lignes d'un impact (voir impactInquisition). */
 function noterImpact(s, impact) {
   let r = s;
-  for (const [effet, texte] of impact.lignes) r = noterEffet(r, effet, texte);
+  for (const [effet, texte] of impact.lignes) r = effet ? noterEffet(r, effet, texte) : noter(r, texte, 'effet');
   return r;
 }
 
@@ -1538,9 +1551,27 @@ function noterImpact(s, impact) {
  * vrai nom (Discipline ou anéanti, même sans blessure), bâton de Null contre un psyker (Maîtrise
  * psychique ou Périls du Warp, une fois par cible et par rencontre sauf `premiereToucheDuJour === false`).
  */
-function effetsSurFrappe(s, { p, arme, victimeId, mods, degatsSubis, loc, params, des }) {
+function effetsSurFrappe(s, { p, arme, victimeId, etatsAvant = null, mods, degatsSubis, loc, params, des }) {
   let r = s;
   const victime = () => participant(r, victimeId);
+  if (mods.siphon && etatsAvant) {
+    // p. 80 : le porteur récupère 1 blessure non critique quand la lame inflige Hémorragique
+    const niveau = etats => etats.find(e => e.id === 'hemorragique')?.niveau ?? null;
+    const porteur = participant(r, p.id);
+    if (niveau(victime().etats) && niveau(victime().etats) !== niveau(etatsAvant) && porteur.blessures > 0) {
+      r = maj(r, p.id, { blessures: porteur.blessures - 1 });
+      r = noterEffet(r, 'siphon', `Siphon : ${p.nom} récupère 1 blessure (${porteur.blessures} -> ${porteur.blessures - 1})`);
+    }
+  }
+  if (mods.toxine && enJeu(victime()) && !(victime().toxinesSubies ?? []).includes(arme.id)) {
+    const rounds = lancerDes(des, '1d10', { id: victimeId, motif: 'duree-hallucination' });
+    r = finHallucination(r, victimeId);
+    r = maj(r, victimeId, {
+      toxinesSubies: [...(victime().toxinesSubies ?? []), arme.id],
+      hallucination: { nom: 'Toxine soporifique', effet: 'Tirage sur la table des hallucinations au début de chacun de ses tours.', rounds, chaqueRound: true, etats: [], vitesseAvant: null }
+    });
+    r = noterEffet(r, 'toxine-soporifique', `Toxine soporifique : première touche sur ${victime().nom}, hallucinations pendant ${rounds} round(s), tirées au début de chacun de ses tours`, 'etat');
+  }
   if (mods.graviton && degatsSubis > 0 && enJeu(victime())) {
     const c = victime();
     const lourde = params.armureLourdeCible === true || porteArmureLourde(c); // p. 83 : armure Heavy -> -2 DR
@@ -1652,6 +1683,8 @@ export function attaquerMelee(state, params, des) {
     const defDes = collecterDesavantages(cible, []);
     if (estAveugle(cible)) defDes.push('aveugle'); // p. 356 : Désavantage aussi en défense (Mêlée ou Réflexes (Esquive))
     const defArme = armeMeleeDe(state, cible);
+    if (mods.desavantageDefense) defDes.push('miroir'); // IPG p. 80 : défense ou esquive contre une lame « Miroir »
+    if (effetDeArme(defArme, 'presomptueuse')) defDes.push('presomptueuse'); // IPG p. 134 : défaut de la lame du défenseur
     const aBouclier = (cible.armes ?? []).map(a => state.armes[a]).some(a => a && (a.traits ?? []).some(t => t.id === 'shield'));
     // p. 142 : bouclier (équipement) — rating > 0 annule le Désavantage « sans arme de mêlée » et
     // donne Defensive à l'arme de mêlée portée en même temps
@@ -1727,7 +1760,7 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   const armDemon = touche ? armureDemoniaque(cible, mods, arme, loc, des) : null;
   const armureCible = armureApresDemon(armureDe(cible, loc), armDemon);
   // p. 204 : le couvert ne protège que contre les attaques à distance ; p. 210 : localisation ciblée ignore le couvert
-  const impact = impactInquisition({ arme, mods, armureLoc: armureCible, armureBase: armureCible, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
+  const impact = impactInquisition({ arme, victime: cible, mods, armureLoc: armureCible, armureBase: armureCible, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
   const { armureEffective, degatsBase, armeEff } = impact;
   // p. 142 : un bouclier UTILISÉ contre une attaque Rend est détruit ; si Rend <= rating, l'attaque
   // est annulée. En mêlée, le bouclier ne s'utilise que si la cible oppose un test de Mêlée (défense
@@ -1768,7 +1801,7 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
     r = app.state;
     degatsSubis = app.res?.degats ?? 0;
   }
-  if (frappe) r = effetsSurFrappe(r, { p, arme, victimeId: cible.id, mods, degatsSubis, loc, params, des });
+  if (frappe) r = effetsSurFrappe(r, { p, arme, victimeId: cible.id, etatsAvant: cible.etats, mods, degatsSubis, loc, params, des });
   // p. 213 : défense avec la compétence Mêlée et critique -> riposte par un coup critique
   if (modeDefense === 'opposition' && apD && apD.critique) {
     const defArme = armeMeleeDe(r, participant(r, cible.id));
@@ -1781,7 +1814,7 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
     if (armDemonD) r = noterArmureDemoniaque(r, armDemonD);
     const armureP = armureApresDemon(armureDe(touchee, locD), armDemonD);
     const impactD = impactInquisition({
-      arme: defArme ?? {}, mods: modsD, armureLoc: armureP, armureBase: armureP, couvert: 0, ignoreCouvert: true,
+      arme: defArme ?? {}, victime: touchee, mods: modsD, armureLoc: armureP, armureBase: armureP, couvert: 0, ignoreCouvert: true,
       degatsBase: (defArme?.degatsBase ?? 0) + (defArme?.ajouteBF ? bonusCarac(riposteur.carac[modsD.caracDegats ?? 'F']) : 0)
     });
     if (modsD.caracDegats && defArme?.ajouteBF) r = noterEffet(r, 'force-ou-agilite', `${defArme.nom} : bonus ${modsD.caracDegats === 'Ag' ? 'd’Agilité' : 'de Force'} ${bonusCarac(riposteur.carac[modsD.caracDegats])} aux dégâts`);
@@ -1792,7 +1825,12 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
       champMoitie: modsD.xenophase, doublerApresReductions: modsD.doublerApresReductions
     });
     r = appD.state;
-    if (defArme) r = effetsSurFrappe(r, { p: riposteur, arme: defArme, victimeId: p.id, mods: modsD, degatsSubis: appD.res?.degats ?? 0, loc: locD, params: {}, des });
+    if (defArme) r = effetsSurFrappe(r, { p: riposteur, arme: defArme, victimeId: p.id, etatsAvant: touchee.etats, mods: modsD, degatsSubis: appD.res?.degats ?? 0, loc: locD, params: {}, des });
+  }
+  if (!touche && !coupCritique && effetDeArme(arme, 'punitive') && participant(r, p.id).blessures < p.blessuresMax) {
+    // IPG p. 134 : attaque ratée -> 1 blessure non critique (jamais au-delà du maximum)
+    r = maj(r, p.id, { blessures: participant(r, p.id).blessures + 1 });
+    r = noterEffet(r, 'punitive', `${arme.nom}, défaut Punitive : ${p.nom} subit 1 blessure pour son attaque ratée`, 'degats');
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355 (même en gagnant le test opposé, p. 213)
   if (apD && apD.maladresse && modeDefense === 'opposition') r = appliquerMaladresse(r, cible.id, armeMeleeDe(r, participant(r, cible.id)), des); // p. 213, 355
@@ -1838,7 +1876,9 @@ export function attaquerDistance(state, params, des) {
   const mode = params.mode ?? 'normal';
   const cout = coutMode(arme, mode);
   if (!cout) return noter(state, `Mode « ${mode} » inutilisable avec « ${arme.nom} » (traits requis, p. 123-125).`, 'erreur');
-  const mun = p.munitionsParArme[arme.id] ?? 0;
+  if (effetDeArme(arme, 'mine-cerebrale')) return noter(state, `« ${arme.nom} » ne se tire pas : elle se déclenche (IPG p. 89).`, 'erreur');
+  if (arme.chargeur == null && aTrait(arme, 'blast')) return noter(state, `« ${arme.nom} » vise une zone, pas une cible : utilisez l'attaque d'une zone (p. 124).`, 'erreur');
+  const mun = arme.chargeur == null ? Infinity : p.munitionsParArme[arme.id] ?? 0; // p. 123 : sans chargeur (grenade, pouvoir de créature), rien à compter
   if (mun < cout.cout) return noter(state, `Munitions insuffisantes pour « ${arme.nom} » : ${mun}/${cout.cout} (p. 123, 125).`, 'erreur');
   if (p.viseeActive && mode !== 'normal' && mode !== 'surcharger') return noter(state, 'Un tir visé (Viser) ne se combine pas avec Rafale ou Tir rapide (p. 207).', 'erreur');
   if (params.modeDefense !== undefined && !['esquive', 'aucune'].includes(params.modeDefense)) throw new RangeError(`modeDefense inconnu : ${params.modeDefense} (p. 212 : esquive ou aucune).`);
@@ -1944,7 +1984,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   const armDemon = touche ? armureDemoniaque(c, mods, arme, loc, des) : null;
   const armureCible = armureApresDemon(armureDe(c, loc), armDemon);
   // IPG p. 83 : Graviton -> + armure de la cible (localisation touchée, sans bouclier ni couvert)
-  const impact = impactInquisition({ arme, mods, armureLoc: armureCible, armureBase: armureCible + bonusBouclier, couvert, ignoreCouvert, degatsBase: degatsArme });
+  const impact = impactInquisition({ arme, victime: c, mods, armureLoc: armureCible, armureBase: armureCible + bonusBouclier, couvert, ignoreCouvert, degatsBase: degatsArme });
   const { armureEffective, degatsBase, armeEff } = impact;
   // p. 142 : un bouclier UTILISÉ contre une attaque Rend est détruit ; si Rend <= rating, l'attaque
   // est annulée. À distance, le bouclier ne s'utilise que s'il pare la Zone de l'attaquant (brace).
@@ -1982,7 +2022,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
       modsV = modsInquisition(p, victime, arme, params);
       armDemonV = armureDemoniaque(victime, modsV, arme, loc, des);
       const armureV = armureApresDemon(armureDe(victime, loc), armDemonV);
-      impactV = impactInquisition({ arme, mods: modsV, armureLoc: armureV, armureBase: armureV, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
+      impactV = impactInquisition({ arme, victime, mods: modsV, armureLoc: armureV, armureBase: armureV, couvert: 0, ignoreCouvert: true, degatsBase: degatsArme });
       armEffV = impactV.armureEffective; degatsBaseV = impactV.degatsBase; armeV = impactV.armeEff;
       degatsV = resoudreDegats({ degatsBase: degatsBaseV, dr: drFinal, armureEffective: armEffV });
     }
@@ -2001,9 +2041,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355
   // p. 212 : les munitions sont notées même si le tir rate ; p. 123-125 : coût du mode
-  const mun = Math.max(0, (participant(r, p.id).munitionsParArme[arme.id] ?? 0) - cout.cout);
-  r = maj(r, p.id, { munitionsParArme: { ...participant(r, p.id).munitionsParArme, [arme.id]: mun } });
-  r = noter(r, `Munitions de « ${arme.nom} » : ${mun} (p. 123-125).`, 'info');
+  r = depenserMunitions(r, p.id, arme, cout.cout);
   // contrat §9.3 : l'issue de l'attaque finalisée part vers la carte (fx.attack) — p. 213-214 (critique), 212 (touché),
   // p. 142 (bouclier), 212 (esquive), p. 314 (balle perdue : le trait vise la victime)
   const cibleAttaque = ballePerdue && victime ? victime : cible;
@@ -2014,6 +2052,300 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     : toucheAvantEsquive && apD && modeDefense === 'esquive' ? 'dodged' // p. 212
     : 'miss';
   return { ...r, derniereAttaque: { attaquantId: p.id, cibleId: cibleAttaque.id, issue } };
+}
+
+/** Munitions dépensées après un tir ; une arme sans chargeur n'a rien à compter (p. 123). */
+function depenserMunitions(s, id, arme, cout) {
+  if (arme.chargeur == null) return s;
+  const { munitionsParArme } = participant(s, id);
+  const mun = Math.max(0, (munitionsParArme[arme.id] ?? 0) - cout);
+  return noter(maj(s, id, { munitionsParArme: { ...munitionsParArme, [arme.id]: mun } }), `Munitions de « ${arme.nom} » : ${mun} (p. 123-125).`, 'info');
+}
+
+// ---------------------------------------------------------------------------
+// Attaque d'une zone : trait Explosion (Core p. 124, 134) et grenades de l'Inquisition (IPG p. 89-91)
+// ---------------------------------------------------------------------------
+
+const DIFFICULTE_CONTOURNER_COUVERT = Object.freeze({ leger: 'difficile', moyen: 'ardu', lourd: 'tres-ardu' }); // Core p. 134
+
+/** Test sans choix d'inversion à demander : avec Avantage, le jet inversé, plus bas, est toujours meilleur (p. 189). */
+const meilleurTest = ap => (ap.choixRequis ? selectionnerOptionTest(ap, 'reverse') : ap);
+
+const signe = n => `${n >= 0 ? '+' : ''}${n}`;
+
+/**
+ * Attaque d'une zone avec une arme à Explosion (Core p. 124) : un seul test de Tir ; chaque personnage de la zone, allié ou
+ * lanceur compris, peut dépenser sa Réaction pour s'opposer en Réflexes (Esquive). Une grenade de l'Inquisition agit sur toute
+ * la zone, sans esquive (IPG p. 89-91). Les grenades sont à usage unique : leur nombre n'est pas suivi.
+ * params : `{ id, armeId, zoneId, esquive = 'reaction'|'aucune', contournerCouvert?: 'leger'|'moyen'|'lourd',
+ * utiliserSuperiorite?, avantages?, desavantages? }`.
+ */
+export function attaquerZone(state, params, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const v = acteurAgissant(state, params?.id);
+  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const p = v.p, arme = armeDe(state, params.armeId);
+  if (!arme || !p.armes.includes(arme.id)) return noter(state, `Arme inconnue pour ${p.nom} : ${params.armeId}.`, 'erreur');
+  if (arme.type !== 'tir' || !aTrait(arme, 'blast')) return noter(state, `« ${arme.nom} » n'a pas le trait Explosion (p. 124).`, 'erreur');
+  const iZone = state.zones.findIndex(z => z.id === params.zoneId);
+  if (iZone < 0) return noter(state, `Zone inconnue : ${params.zoneId}.`, 'erreur');
+  if (arme.chargeur != null && (p.munitionsParArme[arme.id] ?? 0) < coutMode(arme, 'normal').cout) return noter(state, `Munitions insuffisantes pour « ${arme.nom} » (p. 123).`, 'erreur');
+  const contourner = params.contournerCouvert || null;
+  if (contourner && !DIFFICULTE_CONTOURNER_COUVERT[contourner]) throw new RangeError(`Couvert inconnu : ${contourner} (p. 134).`);
+  const avantages = collecterAvantages(p, params.avantages ?? []);
+  const desavantages = collecterDesavantages(p, params.desavantages ?? []);
+  const rang = Math.min(1 + Math.abs(iZone - state.zones.findIndex(z => z.id === p.zoneId)), PORTEES.length - 1); // p. 201-202, comme distanceEntre
+  if (rang > PORTEES.indexOf(porteeArmeEffective(p, arme))) desavantages.push('hors-portee'); // p. 212
+  const heavy = traitDe(arme, 'heavy');
+  if (heavy && bonusCarac(p.carac.F) < (Number(heavy.valeur) || 0)) desavantages.push('heavy'); // p. 124
+  const competence = arme.specialisation || 'Tir';
+  const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'attaque-zone', arme: arme.id });
+  let ap = prevoirTest({
+    seuil: seuilDe(p, competence, 'CT'), jet, difficulte: contourner ? DIFFICULTE_CONTOURNER_COUVERT[contourner] : 'intermediaire',
+    avantages, desavantages, bonusDR: bonusSuperiorite(state, p, params).bonusDR, kind: 'tir' // p. 196
+  });
+  if (estAveugle(p)) ap = aveugleTestVue(ap); // p. 356
+  let s = noter(state, `Attaque de zone : ${p.nom} (${arme.nom}) vise ${state.zones[iZone].nom} (Explosion, p. 124).`, 'action');
+  s = consommerBonusTest(s, p.id);
+  if (ap.choixRequis) return enAttenteInversion(s, 'attaquerZone', params, { attaque: ap }, [{ cote: 'attaque', apercu: ap }]);
+  return finaliserAttaqueZone(s, params, ap, des);
+}
+
+function finaliserAttaqueZone(s, params, ap, des) {
+  const p = participant(s, params.id), arme = armeDe(s, params.armeId);
+  const zone = s.zones.find(z => z.id === params.zoneId);
+  const gaz = Object.keys(GAZ_INQUISITION).find(id => effetDeArme(arme, id)) ?? null;
+  const special = gaz || effetDeArme(arme, 'rad') || effetDeArme(arme, 'psyk-out');
+  let r = maj(s, p.id, { viseeActive: false, ...(bonusSuperiorite(s, p, params).marquer ? { superioriteUtiliseeCeTour: true } : {}) }); // p. 196, 207
+  r = noter(r, `${p.nom} — tir (${arme.nom}) ${ap.jet} : ${ap.reussi ? 'succès' : 'échec, la zone n’est pas atteinte'} DR ${signe(ap.dr)} (p. 124, 212).`, 'test');
+  const dansZone = r.participants.filter(q => q.zoneId === zone.id && enJeu(q)).map(q => q.id);
+  let premiere = null;
+  if (ap.reussi && !special) {
+    const loc = localisationDuJet(ap.jet); // p. 211
+    for (const cid of dansZone) {
+      const c = participant(r, cid);
+      if (!enJeu(c)) continue;
+      let dr = ap.dr;
+      if (params.esquive !== 'aucune' && !estCibleIncapable(c) && (!c.reactionUtilisee || c.esquiveActive)) {
+        const desavantages = collecterDesavantages(c, []);
+        if (estAveugle(c)) desavantages.push('aveugle'); // p. 356
+        if (c.chargeMalusDefense) desavantages.push('charge'); // p. 207
+        const jetD = jetActeur(r, c, des, { id: cid, competence: 'Réflexes (Esquive)', motif: 'esquive-zone' });
+        const apD = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Réflexes (Esquive)', 'Ag'), jet: jetD, avantages: collecterAvantages(c, c.esquiveActive ? ['esquive'] : []), desavantages }));
+        r = consommerBonusTest(r, cid);
+        r = maj(r, cid, c.esquiveActive ? { esquiveActive: false } : { reactionUtilisee: true }); // p. 199, 208
+        const res = resoudreTestOppose(ap, apD); // p. 124, 190
+        r = noter(r, `${c.nom} — Réflexes (Esquive) ${apD.jet} (DR ${signe(apD.dr)}) : ${res.gagnant === 'init' ? 'touché' : 'évite l’explosion'} (p. 124).`, 'test');
+        if (res.gagnant !== 'init') continue;
+        dr = res.drNet;
+      }
+      premiere ??= { cid, critique: ap.critique };
+      const mods = modsInquisition(p, c, arme, params);
+      const armDemon = armureDemoniaque(c, mods, arme, loc, des);
+      const armure = armureApresDemon(armureDe(c, loc), armDemon);
+      const impact = impactInquisition({
+        arme, victime: c, mods, armureLoc: armure, armureBase: armure, couvert: c.couvertActif ? (COUVERT[c.couvertActif] ?? 0) : 0,
+        ignoreCouvert: Boolean(params.contournerCouvert) || aTrait(arme, 'flamer'), degatsBase: arme.degatsBase ?? 0 // p. 134, 204
+      });
+      if (armDemon) r = noterArmureDemoniaque(r, armDemon);
+      r = noterImpact(r, impact);
+      const app = appliquerDegatsCible(r, cid, {
+        degats: resoudreDegats({ degatsBase: impact.degatsBase, dr, armureEffective: impact.armureEffective }), degatsBase: impact.degatsBase, dr,
+        armureEffective: impact.armureEffective, coupCritique: ap.critique, localisation: loc, viaDouble: ap.critique, arme: impact.armeEff, des
+      });
+      r = effetsSurFrappe(app.state, { p, arme, victimeId: cid, etatsAvant: c.etats, mods, degatsSubis: app.res?.degats ?? 0, loc, params, des });
+    }
+    if (!(arme.degatsBase > 0)) r = noter(r, `« ${arme.nom} » : l'effet propre de cette arme est à appliquer par le MJ.`, 'info');
+  }
+  if (ap.reussi && gaz) {
+    const g = GAZ_INQUISITION[gaz];
+    const autres = (zone.nuages ?? []).filter(n => n.id !== gaz);
+    r = { ...r, zones: r.zones.map(z => (z.id === zone.id ? { ...z, nuages: [...autres, { id: gaz, rounds: g.rounds }] } : z)) };
+    r = noter(r, `${g.nom} dans ${zone.nom} pendant ${g.rounds} rounds : test au début du tour ou en y entrant à son tour (IPG p. ${g.page}).`, 'zone');
+  }
+  if (ap.reussi && effetDeArme(arme, 'psyk-out')) r = psykOutDansZone(r, zone.id, des); // IPG p. 91
+  if (ap.reussi && effetDeArme(arme, 'rad')) {
+    for (const cid of dansZone) {
+      const c = participant(r, cid);
+      if (!enJeu(c)) continue;
+      const jetR = jetActeur(r, c, des, { id: cid, competence: 'Endurance (Résistance)', motif: 'grenade-rad' });
+      const apR = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Endurance (Résistance)', 'E'), jet: jetR, difficulte: 'difficile', avantages: collecterAvantages(c), desavantages: collecterDesavantages(c) }));
+      r = consommerBonusTest(r, cid);
+      r = noterEffet(r, 'rad', `Grenade rad : ${c.nom} — Endurance (Résistance) ${apR.jet} (Difficile -10) : ${apR.reussi ? 'succès' : 'échec, 5 dégâts et Exténué'}`, 'test');
+      if (apR.reussi) continue;
+      r = degatsDanger(r, cid, 5, des);
+      if (enJeu(participant(r, cid))) r = appliquerEtatInterne(r, cid, 'extenue', 'mineur', null); // le test du livre tient lieu de résistance
+    }
+  }
+  if (ap.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 134, 213, 355 : Instable
+  r = depenserMunitions(r, p.id, arme, coutMode(arme, 'normal').cout);
+  return premiere ? { ...r, derniereAttaque: { attaquantId: p.id, cibleId: premiere.cid, issue: premiere.critique ? 'critical' : 'hit' } } : r;
+}
+
+/** Mine cérébrale empyrienne (IPG p. 89), déclenchée par qui entre dans sa zone ou fixée après une Lutte. params : `{ cibleId }`. */
+export function mineCerebrale(state, { cibleId } = {}, des) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const c = participant(state, cibleId);
+  if (!c || !enJeu(c)) return noter(state, `Cible introuvable ou hors de combat : ${cibleId}.`, 'erreur');
+  const jet = jetActeur(state, c, des, { id: cibleId, competence: 'Réflexes (Esquive)', motif: 'mine-cerebrale' });
+  const desavantages = collecterDesavantages(c, estAveugle(c) ? ['aveugle'] : []);
+  const ap = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Réflexes (Esquive)', 'Ag'), jet, difficulte: 'difficile', avantages: collecterAvantages(c), desavantages }));
+  let r = noterEffet(consommerBonusTest(state, cibleId), 'mine-cerebrale', `Mine cérébrale empyrienne : ${c.nom} — Réflexes (Esquive) ${ap.jet} (Difficile -10) : ${ap.reussi ? 'succès, la mine est évitée' : 'échec, la mine se fixe'}`, 'test');
+  if (ap.reussi) return r;
+  const rounds = lancerDes(des, '1d5', { id: cibleId, motif: 'duree-mine' });
+  const deja = c.etats.some(e => e.id === 'sonne');
+  if (!deja) r = appliquerEtatInterne(r, cibleId, 'sonne', 'mineur', null); // le test du livre tient lieu de résistance
+  r = maj(r, cibleId, { mineCerebrale: { rounds: Math.max(rounds, c.mineCerebrale?.rounds ?? 0), etatPose: !deja || c.mineCerebrale?.etatPose === true } });
+  return noterEffet(r, 'mine-cerebrale', `${c.nom} est Sonné pendant ${rounds} round(s)`, 'etat');
+}
+
+// --- Danger mineur, gaz et hallucinations (Core p. 206, IPG p. 78, 80, 89-90) ------------------------------------
+
+/** Porteur en jeu d'une arme Null dans la zone, ou null (IPG p. 78). */
+function porteurArmeNull(s, zoneId) {
+  return s.participants.find(q => q.zoneId === zoneId && enJeu(q) && (q.armes ?? []).some(a => effetDeArme(s.armes[a], 'arme-null'))) ?? null;
+}
+
+/**
+ * Dégâts d'un danger (Core p. 206) : réduits par l'armure, le livre ne dit pas qu'ils l'ignorent (Core p. 139). Armure par
+ * localisation : 1d10. Ce n'est pas une attaque : ni champ de force (p. 142), ni dé d'armure de démon (p. 351).
+ */
+function degatsDanger(s, id, degats, des) {
+  const p = participant(s, id);
+  const loc = typeof p.armure === 'number' ? null : localisationDuJet(lancerDes(des, '1d10', { id, motif: 'localisation-danger' }));
+  return appliquerDegatsCible(s, id, { degats: Math.max(0, degats - armureDe(p, loc ?? 'corps')), coupCritique: false, localisation: loc, des }).state;
+}
+
+/** Retire l'hallucination en cours : états qu'elle a posés (sauf aggravés depuis) et vitesse d'avant. */
+function finHallucination(s, id) {
+  const h = participant(s, id).hallucination;
+  if (!h) return s;
+  let r = maj(s, id, { hallucination: null, ...(h.vitesseAvant ? { vitesse: h.vitesseAvant } : {}) });
+  for (const e of h.etats) if (participant(r, id).etats.find(x => x.id === e)?.niveau !== 'majeur') r = retirerEtatInterne(r, id, e);
+  return r;
+}
+
+/** Tire un effet hallucinogène (IPG p. 90) et pose ses états pour `rounds` rounds ; il remplace le précédent. */
+function halluciner(s, id, rounds, chaqueRound, des) {
+  const jet = d100(des, { id, motif: 'effet-hallucinogene' });
+  const entree = TABLE_EFFETS_HALLUCINOGENES.find(x => jet >= x.min && jet <= x.max);
+  let r = finHallucination(s, id);
+  const p = participant(r, id);
+  const etats = entree.etats.map(e => e.id).filter(e => !p.etats.some(x => x.id === e));
+  for (const e of etats) r = appliquerEtatInterne(r, id, e, 'mineur', null); // le test d'Endurance du livre tient lieu de résistance
+  const lente = entree.vitesseLente === true && p.vitesse !== 'lente';
+  r = maj(r, id, {
+    hallucination: { nom: entree.nom, effet: entree.effet, rounds, chaqueRound, etats, vitesseAvant: lente ? p.vitesse : null },
+    ...(lente ? { vitesse: 'lente' } : {})
+  });
+  r = noter(r, `${p.nom} hallucine (1d100=${jet}) : ${entree.nom}. ${entree.effet} ${chaqueRound ? 'Jusqu’à son prochain tour' : `Pendant ${rounds} round(s)`} (IPG p. 90).`, 'alerte');
+  return chuteCavalierSiMontureATerre(r, id, des);
+}
+
+/** Toxine soporifique (IPG p. 80) : un tirage par round, au début du tour de la victime, jusqu'à la fin de la durée. */
+function toxineDebutTour(s, id, des) {
+  const p = participant(s, id), h = p.hallucination;
+  if (!h?.chaqueRound || !enJeu(p)) return s;
+  if (h.rounds > 0) return halluciner(s, id, h.rounds - 1, true, des);
+  return noter(finHallucination(s, id), `La Toxine soporifique cesse d'agir sur ${p.nom} (IPG p. 80).`, 'info');
+}
+
+/** Effets de la zone sur qui y commence son tour ou y entre : danger mineur d'une arme Null pour un démon, puis gaz à son tour. */
+function subirZone(s, id, des) {
+  const p = participant(s, id);
+  if (!enJeu(p)) return s;
+  let r = s;
+  const porteur = p.demon === true ? porteurArmeNull(r, p.zoneId) : null;
+  if (porteur) {
+    r = noter(r, `Arme Null ${de(porteur.nom)} : sa zone est un danger mineur pour le démon ${p.nom}, 5 dégâts (IPG p. 78, Core p. 206).`, 'effet');
+    r = degatsDanger(r, id, 5, des);
+  }
+  if (acteurCourant(r)?.id !== id) return r; // IPG p. 89-90 : « starting their turn in the Zone, or who enters the Zone during their turn »
+  for (const n of r.zones.find(z => z.id === p.zoneId)?.nuages ?? []) {
+    const c = participant(r, id), g = GAZ_INQUISITION[n.id];
+    if (!enJeu(c)) break;
+    const protection = protectionContreGaz(c);
+    if (protection.automatique) {
+      r = noter(r, `${g.nom} : le respirateur ${de(c.nom)} le protège (Core p. 144, IPG p. ${g.page}).`, 'protection');
+      continue;
+    }
+    const enivrante = c.armes.some(a => effetDeArme(r.armes[a], 'enivrante')) ? -1 : 0; // IPG p. 134
+    const jet = jetActeur(r, c, des, { id, competence: g.competence, motif: n.id });
+    const ap = meilleurTest(prevoirTest({ seuil: seuilDe(c, g.competence, 'E'), jet, difficulte: g.difficulte, avantages: collecterAvantages(c), desavantages: collecterDesavantages(c), bonusDR: protection.bonusDR + enivrante }));
+    r = noter(consommerBonusTest(r, id), `${g.nom} : ${c.nom} — ${g.competence} ${ap.jet} (${DIFFICULTES[g.difficulte].libelle} ${DIFFICULTES[g.difficulte].modif}) : ${ap.reussi ? 'succès' : 'échec'} (DR ${signe(ap.dr)}, IPG p. ${g.page}).`, 'test');
+    if (!ap.reussi) r = halluciner(r, id, lancerDes(des, '1d10', { id, motif: 'duree-hallucination' }), false, des);
+  }
+  return r;
+}
+
+/** Signale qu'un dé est nécessaire : l'entrée dans la zone attend alors sa résolution par le MJ. */
+class DeRequis extends Error {}
+const SANS_DE = Object.freeze({ d100() { throw new DeRequis(); }, lancer() { throw new DeRequis(); } });
+
+/** Effets de la zone sur ceux qui viennent d'y entrer : tout de suite s'ils ne demandent aucun dé, sinon en attente. */
+function entrerDansZone(s, ids) {
+  let r = s;
+  for (const [i, id] of ids.entries()) {
+    try {
+      r = subirZone(r, id, SANS_DE);
+    } catch (e) {
+      if (!(e instanceof DeRequis)) throw e;
+      return noter({ ...r, enAttente: { type: 'entree-zone', action: 'resoudreEntreeZone', params: { id }, ids: ids.slice(i) } },
+        `${participant(r, id).nom} entre dans une zone qui l'affecte : à résoudre.`, 'alerte');
+    }
+  }
+  return r;
+}
+
+/** Résout l'entrée dans une zone (arme Null, gaz) avec ses dés. */
+export function resoudreEntreeZone(state, des) {
+  const e = state.enAttente;
+  if (!e || e.type !== 'entree-zone') return noter(state, 'Aucune entrée dans une zone en attente.', 'erreur');
+  const [id, ...suite] = e.ids;
+  return entrerDansZone(subirZone({ ...state, enAttente: null }, id, des), suite);
+}
+
+/** Dissipe un gaz avant terme (choix du MJ : vent, ventilation). params : `{ zoneId, nuage }`. */
+export function dissiperNuage(state, { zoneId, nuage } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const zone = state.zones.find(z => z.id === zoneId);
+  if (!zone?.nuages?.some(n => n.id === nuage)) return noter(state, 'Aucun gaz à dissiper dans cette zone.', 'erreur');
+  return noter({ ...state, zones: state.zones.map(z => (z.id === zoneId ? { ...z, nuages: z.nuages.filter(n => n.id !== nuage) } : z)) }, `${GAZ_INQUISITION[nuage].nom} dissipé dans ${zone.nom}.`, 'zone');
+}
+
+/** Met fin à une hallucination avant terme (choix du MJ). params : `{ id }`. */
+export function terminerHallucination(state, { id } = {}) {
+  const refus = refuserSiEnAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p?.hallucination) return noter(state, 'Aucune hallucination à terminer.', 'erreur');
+  return noter(finHallucination(state, id), `${p.nom} n'hallucine plus.`, 'etat');
+}
+
+/** Fin de round : durée des gaz, des hallucinations d'une grenade et de la mine cérébrale (IPG p. 89-90). */
+function decompterEffetsInquisition(s) {
+  let r = s;
+  for (const p of s.participants) {
+    if (p.hallucination && !p.hallucination.chaqueRound) {
+      const rounds = p.hallucination.rounds - 1;
+      r = rounds > 0 ? maj(r, p.id, { hallucination: { ...p.hallucination, rounds } })
+        : noter(finHallucination(r, p.id), `${p.nom} n'hallucine plus (${p.hallucination.nom}, IPG p. 90).`, 'info');
+    }
+    if (p.mineCerebrale) {
+      const rounds = p.mineCerebrale.rounds - 1;
+      r = maj(r, p.id, { mineCerebrale: rounds > 0 ? { ...p.mineCerebrale, rounds } : null });
+      if (rounds <= 0) {
+        if (p.mineCerebrale.etatPose && participant(r, p.id).etats.find(e => e.id === 'sonne')?.niveau !== 'majeur') r = retirerEtatInterne(r, p.id, 'sonne');
+        r = noter(r, `La mine cérébrale de ${p.nom} se consume (IPG p. 89).`, 'info');
+      }
+    }
+  }
+  if (!r.zones.some(z => z.nuages?.length)) return r;
+  for (const z of r.zones) for (const n of z.nuages ?? []) if (n.rounds <= 1) r = noter(r, `${GAZ_INQUISITION[n.id].nom} : le gaz se dissipe dans ${z.nom}.`, 'zone');
+  return { ...r, zones: r.zones.map(z => (z.nuages ? { ...z, nuages: z.nuages.map(n => ({ ...n, rounds: n.rounds - 1 })).filter(n => n.rounds > 0) } : z)) };
 }
 
 // ---------------------------------------------------------------------------
@@ -2049,6 +2381,7 @@ export function choisirInversion(state, optionId, des) {
   switch (e.action) {
     case 'attaquerMelee': return finaliserAttaqueMelee(s, e.params, apercus.attaque, apercus.defense ?? null, des);
     case 'attaquerDistance': return finaliserAttaqueDistance(s, e.params, apercus.attaque, apercus.defense ?? null, des);
+    case 'attaquerZone': return finaliserAttaqueZone(s, e.params, apercus.attaque, des);
     case 'testLibre': return finaliserTestLibre(s, e.params, apercus.test, des);
     case 'testOppose': return finaliserTestOppose(s, e.params, apercus.a, apercus.b, des);
     case 'premiersSoins': return finaliserPremiersSoins(s, e.params, apercus.test, des);
@@ -2217,6 +2550,7 @@ export function recharger(state, { id, armeId }) {
   const arme = armeDe(state, armeId);
   if (!arme || !v.p.armes.includes(armeId)) return noter(state, `Arme inconnue pour ${v.p.nom} : ${armeId}.`, 'erreur');
   if (arme.chargeur === null || arme.chargeur === undefined) return noter(state, `« ${arme.nom} » n'a pas de chargeur à recharger (p. 123).`, 'erreur');
+  if (effetDeArme(arme, 'digitale')) return noter(state, `« ${arme.nom} » ne se recharge pas : elle se régénère en une heure (IPG p. 85).`, 'erreur');
   const s = maj(state, id, { munitionsParArme: { ...v.p.munitionsParArme, [armeId]: arme.chargeur } });
   return noter(s, `${v.p.nom} recharge « ${arme.nom} » (chargeur ${arme.chargeur}, p. 207, 123).`, 'action');
 }
@@ -2569,6 +2903,10 @@ export function manifesterPouvoir(state, params, des) {
   // IPG p. 92-93 : protections du participant visé (`cibleId`) ou des participants de la zone visée
   // (`zoneCibleId`) — malus anti-Warp au test (le plus fort), Armure gravée -> Désavantage.
   const protection = protectionsContrePouvoir(state, p, cibleId, zoneCibleId);
+  // IPG p. 78 : pouvoir visant la zone d'un porteur d'arme Null, un individu de cette zone, ou manifesté à Courte portée d'un porteur
+  const zoneVisee = zoneCibleId ?? (cibleId ? participant(state, cibleId)?.zoneId : null);
+  const porteurNull = porteurArmeNull(state, p.zoneId) ?? (zoneVisee ? porteurArmeNull(state, zoneVisee) : null);
+  if (porteurNull) reste.antiPsy = { ...(reste.antiPsy ?? {}), nullWeaponDansZoneCible: true };
   if (protection.desavantage) reste.antiPsy = { ...(reste.antiPsy ?? {}), wardedArmourPortee: true };
   if (protection.malus) reste.modifDifficulte = (Number(reste.modifDifficulte) || 0) + protection.malus.malus;
   const res = moteurManifesterPouvoir({ acteur: versActeur(p), pouvoir, ...reste }, des);
@@ -2580,6 +2918,7 @@ export function manifesterPouvoir(state, params, des) {
   }
   let r = majActeur(sConsomme, id, res.acteur);
   if (protection.malus) r = noter(r, `${NOMS_PROTECTIONS_INQUISITION[protection.malus.protectionId] ?? protection.malus.protectionId} ${de(protection.malus.porteur.nom)} : ${protection.malus.malus} au test de manifestation ${de(p.nom)} (IPG p. ${protection.malus.page}).`, 'effet');
+  if (porteurNull) r = noter(r, `Arme Null ${de(porteurNull.nom)} : Désavantage à la manifestation (IPG p. 78).`, 'effet');
   if (protection.desavantage) r = noter(r, `Armure gravée ${de(protection.desavantage.nom)} : Désavantage à la manifestation qui la vise, elle ou sa zone (IPG p. 93).`, 'effet');
   r = noter(r, `${p.nom} manifeste « ${pouvoir.nom ?? pouvoir.id ?? ''} » : ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp +${res.gainWarp} = ${res.chargeWarp} (p. 161-163).`, 'test');
   if (res.perils) {
@@ -3656,7 +3995,11 @@ export function psykOutGrenade(state, { zoneId } = {}, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
   if (!zoneId || !state.zones.some(z => z.id === zoneId)) return noter(state, `Zone inconnue : ${zoneId}.`, 'erreur');
-  let r = state;
+  return psykOutDansZone(state, zoneId, des);
+}
+
+function psykOutDansZone(s, zoneId, des) {
+  let r = s;
   for (const p of r.participants.filter(p => enJeu(p) && p.zoneId === zoneId && aSeuilWarp(versActeur(p)))) { // IPG p. 91 : « All creatures with a Warp Threshold »
     const res = moteurResoudrePsykOutGrenade({ cible: versActeur(p) }, des);
     r = majActeur(r, p.id, res.cible);

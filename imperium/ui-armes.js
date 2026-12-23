@@ -10,8 +10,8 @@
  * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
-import { EFFETS_ARMES_INQUISITION, PROTECTIONS_INQUISITION_EFFETS, verifierMunition } from './regles.js';
-import { MUNITIONS_INQUISITION } from './donnees/armes-inquisition.js';
+import { EFFETS_ARMES_INQUISITION, GAZ_INQUISITION, PROTECTIONS_INQUISITION_EFFETS, verifierMunition } from './regles.js';
+import { MUNITIONS_INQUISITION, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from './donnees/armes-inquisition.js';
 import { PROTECTIONS_CATALOGUE } from './donnees/catalogue.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -73,6 +73,57 @@ export function lireOptionsArme(valeurDe) {
   return params;
 }
 
+/** Une grenade (Explosion, sans chargeur) ne vise qu'une zone (Core p. 124), une mine cérébrale attend sa victime (IPG p. 89) : ni l'une ni l'autre ne se propose au tir sur une cible. */
+const aExplosion = arme => arme?.type === 'tir' && (arme.traits ?? []).some(x => x.id === 'blast');
+export const horsTirSurCible = arme => aEffet(arme, 'mine-cerebrale') || (aExplosion(arme) && (arme.chargeur ?? null) === null);
+
+/** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion. */
+export function rendreAttaqueZone(r, acteur, superiorite) {
+  const armes = acteur.armes.map(id => r.armes[id]).filter(aExplosion);
+  if (!armes.length) return '';
+  return '<fieldset class="action-zone"><legend>Attaque d’une zone (Explosion, Core p. 124)</legend>' +
+    '<label>Arme <select id="zone-arme">' + armes.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
+    '<label>Zone visée <select id="zone-visee">' + r.zones.map(z => '<option value="' + esc(z.id) + '">' + esc(z.nom) + '</option>').join('') + '</select></label>' +
+    '<label>Esquive <select id="zone-esquive"><option value="reaction">Chacun dépense sa Réaction</option><option value="aucune">Aucune</option></select></label>' +
+    '<label>Contourner un couvert (Core p. 134) <select id="zone-couvert"><option value="">non</option><option value="leger">léger, Difficile</option><option value="moyen">moyen, Ardu</option><option value="lourd">lourd, Très ardu</option></select></label>' +
+    (superiorite ? '<label><input type="checkbox" id="zone-superiorite"> Utiliser la supériorité</label>' : '') +
+    '<label>Avantages <input type="number" min="0" max="5" id="zone-avantages" value="0"></label>' +
+    '<label>Désavantages <input type="number" min="0" max="5" id="zone-desavantages" value="0"></label>' +
+    '<span class="saisie-des" id="des-zone" data-zone-des="attaque-zone"></span>' +
+    '<button type="button" id="attaquer-zone" class="principal">Attaquer la zone</button></fieldset>';
+}
+
+/** Mine cérébrale (IPG p. 89), proposée si l'arme est dans la rencontre. */
+export function rendreMine(r, options) {
+  if (!Object.values(r.armes ?? {}).some(a => aEffet(a, 'mine-cerebrale'))) return '';
+  return '<fieldset class="outil-mine"><legend>Mine cérébrale (IPG p. 89)</legend>' +
+    '<label>Qui la déclenche, ou est immobilisé en Lutte <select id="mine-cible">' + options + '</select></label>' +
+    '<span class="saisie-des" id="des-mine" data-zone-des="mine-cerebrale"></span>' +
+    '<button type="button" id="mine-declencher" class="principal">Déclencher la mine</button></fieldset>';
+}
+
+/** Décision en attente : quelqu'un vient d'entrer dans une zone qui l'affecte (IPG p. 78, 89-90). */
+export function rendreEntreeZone(r, e) {
+  const nom = r.participants.find(p => p.id === e.ids?.[0])?.nom ?? '';
+  return '<p>' + esc(nom) + ' entre dans une zone qui l’affecte (arme Null, IPG p. 78 ; gaz, IPG p. 89-90).</p>' +
+    '<span class="saisie-des" id="des-entree-zone" data-zone-des="entree-zone"></span>' +
+    '<button type="button" id="entree-zone" class="principal">Résoudre l’entrée</button>';
+}
+
+/** Gaz présents dans une zone, avec leur durée et de quoi les dissiper. */
+export function rendreNuages(zone) {
+  return (zone.nuages ?? []).map(n => '<button type="button" class="badge etat" data-action="dissiper-nuage" data-id="' + esc(zone.id) + '" data-nuage="' + esc(n.id) +
+    '" title="Dissiper ce gaz (IPG p. ' + GAZ_INQUISITION[n.id].page + ')">' + esc(GAZ_INQUISITION[n.id].nom) + ', ' + n.rounds + ' round(s) ✕</button>').join('');
+}
+
+/** Hallucination et mine cérébrale d'un participant. */
+export function rendreEffetsTemporaires(p) {
+  const h = p.hallucination;
+  return (h ? '<button type="button" class="badge etat" data-action="terminer-hallucination" data-id="' + esc(p.id) + '" title="' + esc(h.effet) + ' Cliquer pour y mettre fin.">' +
+    esc(h.nom) + ', ' + h.rounds + ' round(s) (IPG p. ' + (h.chaqueRound ? '80, ' : '') + '90) ✕</button>' : '') +
+    (p.mineCerebrale ? '<span class="badge etat">Mine cérébrale, ' + p.mineCerebrale.rounds + ' round(s) (IPG p. 89)</span>' : '');
+}
+
 // ---------------------------------------------------------------------------
 // Préparer : formulaires
 // ---------------------------------------------------------------------------
@@ -81,13 +132,29 @@ export function lireOptionsArme(valeurDe) {
 export function champsEffetsArme(arme) {
   return '<label>Rubrique (arme à distance) <select name="famille"><option value="">aucune</option>' +
     Object.entries(LIBELLE_FAMILLE).map(([id, lib]) => '<option value="' + id + '"' + (arme?.famille === id ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></label>' +
-    '<fieldset><legend>Effets spéciaux (Core p. 128, IPG p. 77-84)</legend>' +
+    '<fieldset><legend>Effets spéciaux (Core p. 128, IPG p. 77-91, 134)</legend>' +
     EFFETS_D_ARME.map(e => '<label><input type="checkbox" name="effets" value="' + e.id + '"' + (aEffet(arme, e.id) ? ' checked' : '') + '> ' + esc(e.libelle) + ' (IPG p. ' + e.page + ')</label>').join('') +
-    '</fieldset>';
+    '</fieldset>' +
+    '<fieldset class="tirage-lame"><legend>Lame démoniaque : tirer ou cocher (IPG p. 80, 134)</legend>' +
+    [['pouvoir', 'Pouvoir (1d100, p. 80)'], ['bizarrerie', 'Bizarrerie (1d100, p. 80)'], ['defaut', 'Défaut de fabrication (1d100, p. 134)']].map(([id, lib]) =>
+      '<label>' + lib + ' <input type="number" class="d100-inline" id="demon-' + id + '" data-tirage-lame="' + id + '" data-champ-des="d100" data-des="d100" min="1" max="100" aria-label="' + lib + '"></label>').join('') +
+    '<label class="large">Bizarrerie de la lame <input type="text" name="bizarrerie" value="' + esc(arme?.bizarrerie ?? '') + '"></label></fieldset>';
+}
+
+/**
+ * Tirage d'une lame démoniaque (IPG p. 80, 134) : `colonne` = 'pouvoir', 'bizarrerie' ou 'defaut'. Rend
+ * `{ coche, decoche }` (un pouvoir ou un défaut remplace le précédent) ou `{ bizarrerie }` ; null hors de 1-100.
+ */
+export function tirageLame(colonne, jet) {
+  const table = colonne === 'defaut' ? TABLE_DEFAUTS_DAEMONBLADE : TABLE_DAEMONBLADE_FEATURES;
+  const entree = table.find(x => Number.isInteger(jet) && jet >= x.min && jet <= x.max);
+  if (!entree) return null;
+  if (colonne === 'bizarrerie') return { bizarrerie: entree.quirk };
+  return { coche: entree.effetId, decoche: table.map(x => x.effetId).filter(id => id !== entree.effetId) };
 }
 
 /** Champs `famille` et `effets` saisis ; absents s'ils sont vides et que l'arme ne les avait pas. `arme` = l'arme lue avant la saisie. */
-export function lireEffetsArme(arme, famille, coches) {
+export function lireEffetsArme(arme, famille, coches, bizarrerie = '') {
   const connus = arme?.effets ?? [];
   // Un effet que le formulaire ne propose pas est gardé tel quel
   const effets = [
@@ -96,25 +163,36 @@ export function lireEffetsArme(arme, famille, coches) {
   ];
   return {
     ...(famille || arme?.famille !== undefined ? { famille } : {}),
-    ...(effets.length || arme?.effets !== undefined ? { effets } : {})
+    ...(effets.length || arme?.effets !== undefined ? { effets } : {}),
+    ...(bizarrerie || arme?.bizarrerie !== undefined ? { bizarrerie } : {})
   };
 }
+
+/** Protection contre les gaz (Core p. 144 ; l'augmétique respiratoire, p. 153, se coche avec les augmétiques). */
+const LIBELLE_PROTECTION_GAZ = Object.freeze({
+  '': 'aucune', bouchons: 'Bouchons filtrants, +2 DR (Core p. 144)', respirateur: 'Masque à gaz ou armure scellée, protection complète (Core p. 144)'
+});
 
 /** « Démon », dé d'armure et armures anti-Warp d'un profil, dans son formulaire (`demon`, `armureDes`, `protections`). */
 export function champsWarpProfil(profil) {
   return '<fieldset><legend>Démon et protections anti-Warp</legend>' +
     '<label><input type="checkbox" name="demon"' + (profil?.demon === true ? ' checked' : '') + '> Démon (Core p. 351-354)</label>' +
     '<label>Dé d’armure de démon mineur <input type="text" name="armureDes" size="4" placeholder="1d5" value="' + esc(profil?.armureDes ?? '') + '"></label>' +
+    '<label><input type="checkbox" name="formeEphemere"' + (profil?.formeEphemere === true ? ' checked' : '') + '> Forme éphémère, immunité à Pénétrant et Déchirant (Core p. 353-354)</label>' +
+    '<label>Protection contre les gaz <select name="protectionGaz">' + Object.entries(LIBELLE_PROTECTION_GAZ).map(([id, lib]) =>
+      '<option value="' + id + '"' + ((profil?.protectionGaz ?? '') === id ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></label>' +
     ARMURES_ANTI_WARP.map(p => '<label title="' + esc(p.nomEn) + '"><input type="checkbox" name="protections" value="' + esc(p.id) + '"' +
       ((profil?.protections ?? []).includes(p.id) ? ' checked' : '') + '> ' + esc(p.nom) + ' (IPG p. 93)</label>').join('') +
     '</fieldset>';
 }
 
 /** Champs `demon`, `armureDes` et `protections` saisis ; absents s'ils sont vides et que le profil ne les avait pas. */
-export function lireWarpProfil(profil, { demon, armureDes, protections }) {
+export function lireWarpProfil(profil, { demon, armureDes, protections, formeEphemere = false, protectionGaz = '' }) {
   return {
     ...(demon || profil?.demon !== undefined ? { demon } : {}),
     ...(armureDes || profil?.armureDes !== undefined ? { armureDes } : {}),
+    ...(formeEphemere || profil?.formeEphemere !== undefined ? { formeEphemere } : {}),
+    ...(protectionGaz || profil?.protectionGaz !== undefined ? { protectionGaz } : {}),
     ...(protections.length || profil?.protections !== undefined ? { protections } : {})
   };
 }

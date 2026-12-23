@@ -241,8 +241,8 @@ export function rendrePanneauPsychique(etat, ui = {}) {
       '<optgroup label="Zones entières">' + (etat.zones ?? []).map(z => '<option value="z:' + esc(z.id) + '">' + esc(z.nom) + '</option>').join('') + '</optgroup></select></label>' +
       '<label><input type="checkbox" id="psy-pousser"> Pousser (Avantage + 1d10 Charge Warp, p. 162)</label>' +
       '<fieldset class="antipsy"><legend>Anti-psychique en jeu (IPG p. 78, 93, 95-96, 108)</legend>' +
-      '<label><input type="checkbox" id="psy-antipsy-null-zone" value="null-zone"> Arme Null dans la zone cible (p. 78)</label>' +
-      '<label><input type="checkbox" id="psy-antipsy-null-courte" value="null-courte"> Arme Null à Courte portée (p. 78)</label>' +
+      '<label><input type="checkbox" id="psy-antipsy-null-zone" value="null-zone"> Autre arme Null dans la zone cible (p. 78 ; comptée d’office si un combattant la porte)</label>' +
+      '<label><input type="checkbox" id="psy-antipsy-null-courte" value="null-courte"> Autre arme Null à Courte portée (p. 78)</label>' +
       '<label><input type="checkbox" id="psy-antipsy-null-hood" value="null-hood"> Capuche de Null portée (p. 96)</label>' +
       '<label><input type="checkbox" id="psy-antipsy-armure-gravee" value="armure-gravee"> Armure gravée portée (p. 93)</label>' +
       '<label><input type="checkbox" id="psy-antipsy-sceaux" value="sceaux"> Sceaux hexagrammiques actifs (p. 95)</label>' +

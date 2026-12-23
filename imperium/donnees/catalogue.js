@@ -22,7 +22,7 @@ import { ajouterArme, ajouterProfil } from '../profils.js';
 import { ARMES_CORE } from './armes-core.js';
 import { ARMES_MECHANICUS } from './armes-mechanicus.js';
 import { ARMES_MACHARIAN } from './armes-macharian.js';
-import { ARMES_INQUISITION } from './armes-inquisition.js';
+import { ARMES_INQUISITION, ARMES_DIGITALES } from './armes-inquisition.js';
 import { ARMES_BESTIAIRE_CORE_1, BESTIAIRE_CORE_1 } from './bestiaire-core-1.js';
 import { ARMES_BESTIAIRE_CORE_2, BESTIAIRE_CORE_2 } from './bestiaire-core-2.js';
 import { ARMES_BESTIAIRE_CORE_3, BESTIAIRE_CORE_3 } from './bestiaire-core-3.js';
@@ -61,7 +61,7 @@ export const POUVOIRS_CATALOGUE = Object.freeze([...POUVOIRS_CORE_1, ...POUVOIRS
 // ---------------------------------------------------------------------------
 
 const GROUPES_ARMES = [
-  ARMES_CORE, ARMES_MECHANICUS, ARMES_MACHARIAN, ARMES_INQUISITION,
+  ARMES_CORE, ARMES_MECHANICUS, ARMES_MACHARIAN, ARMES_INQUISITION, ARMES_DIGITALES,
   ARMES_BESTIAIRE_CORE_1, ARMES_BESTIAIRE_CORE_2, ARMES_BESTIAIRE_CORE_3, ARMES_BESTIAIRE_CORE_4,
   ARMES_BESTIAIRE_MECHANICUS_JOUEUR, ARMES_BESTIAIRE_MECHANICUS_MJ, ARMES_BESTIAIRE_MACHARIAN,
   ARMES_BESTIAIRE_INQUISITION_JOUEUR, ARMES_BESTIAIRE_INQUISITION_MJ,
@@ -250,9 +250,9 @@ function completerBouclier(profil) {
   return modele ? { ...profil, bouclier: { ...b, id: modele.id } } : profil;
 }
 
-/** Profil tel que l'outil le lit : `demon` et `armureDes` absents d'une copie ancienne viennent du bestiaire. */
+/** Profil tel que l'outil le lit : `demon`, `armureDes` et `formeEphemere` absents d'une copie ancienne viennent du bestiaire. */
 export const completerProfil = profil => completerBouclier(
-  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes']));
+  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes', 'formeEphemere']));
 
 /**
  * Réserve lue au moment de composer une rencontre : les copies du catalogue faites avant l'arrivée de ces champs

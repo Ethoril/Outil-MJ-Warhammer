@@ -936,11 +936,31 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'xenophase', libelle: 'Xenophase (moitié de l’armure et du champ)', page: 79 }),
   Object.freeze({ id: 'corrompue', libelle: 'Arme corrompue (+ Corruption)', page: 80 }),
   Object.freeze({ id: 'faim-etheree', libelle: 'Faim éthérique (bonus corrompu doublé)', page: 80 }),
+  Object.freeze({ id: 'flamme-warp', libelle: 'Lame démoniaque, Flamme warp (Infliger Enflammé)', page: 80 }),
+  Object.freeze({ id: 'toucher-fetide', libelle: 'Lame démoniaque, Toucher fétide (Infliger Exténué)', page: 80 }),
+  Object.freeze({ id: 'toxine-soporifique', libelle: 'Lame démoniaque, Toxine soporifique (hallucinations à la première touche)', page: 80 }),
+  Object.freeze({ id: 'miroir', libelle: 'Lame démoniaque, Miroir (Désavantage à la défense)', page: 80 }),
+  Object.freeze({ id: 'horreur-hurlante', libelle: 'Lame démoniaque, Horreur hurlante (Infliger Effrayé)', page: 80 }),
+  Object.freeze({ id: 'siphon', libelle: 'Lame démoniaque, Siphon (Infliger Hémorragique, rend 1 blessure)', page: 80 }),
+  Object.freeze({ id: 'venin-impie', libelle: 'Lame démoniaque, Venin impie (Infliger Empoisonné)', page: 80 }),
+  Object.freeze({ id: 'sangsue-mentale', libelle: 'Lame démoniaque, Sangsue mentale (Infliger Sonné)', page: 80 }),
+  Object.freeze({ id: 'familier-demon', libelle: 'Lame démoniaque, Familier (+4 au Seuil Warp du porteur psyker)', page: 80 }),
+  Object.freeze({ id: 'presomptueuse', libelle: 'Défaut, Présomptueuse (Désavantage pour se défendre)', page: 134 }),
+  Object.freeze({ id: 'enivrante', libelle: 'Défaut, Enivrante (-1 DR contre les gaz)', page: 134 }),
+  Object.freeze({ id: 'oppressante', libelle: 'Défaut, Oppressante (+1 encombrement, à appliquer à la main)', page: 134 }),
+  Object.freeze({ id: 'punitive', libelle: 'Défaut, Punitive (1 blessure à chaque attaque ratée)', page: 134 }),
+  Object.freeze({ id: 'insoutenable', libelle: 'Défaut, Insoutenable (perte d’Influence, à appliquer à la main)', page: 134 }),
   Object.freeze({ id: 'psycannon', libelle: 'Psycannon (ignore l’armure warp)', page: 82 }),
   Object.freeze({ id: 'graviton', libelle: 'Graviton (+ armure, à terre)', page: 83 }),
   Object.freeze({ id: 'incinerateur', libelle: 'Psyflamme (+ bonus de FM)', page: 83 }),
   Object.freeze({ id: 'shuriken', libelle: 'Shuriken (+1 DR)', page: 84 }),
   Object.freeze({ id: 'malefique', libelle: 'Arme maléfique (+ Corruption)', page: 84 }),
+  Object.freeze({ id: 'digitale', libelle: 'Arme digitale (ne se recharge pas)', page: 85 }),
+  Object.freeze({ id: 'mine-cerebrale', libelle: 'Mine cérébrale (Sonné 1d5 rounds)', page: 89 }),
+  Object.freeze({ id: 'gaz-hallucinogene', libelle: 'Gaz hallucinogène dans la zone, 3 rounds', page: 89 }),
+  Object.freeze({ id: 'gaz-psychotroke', libelle: 'Gaz psychotroke dans la zone, 5 rounds', page: 90 }),
+  Object.freeze({ id: 'psyk-out', libelle: 'Psyk-out (Seuil Warp -2, Sonné)', page: 91 }),
+  Object.freeze({ id: 'rad', libelle: 'Rad (5 dégâts et Exténué)', page: 91 }),
   Object.freeze({ id: 'munition-benite', libelle: 'Munitions bénites (+ bonus de FM)', page: 88 }),
   Object.freeze({ id: 'munition-psybolt', libelle: 'Munitions psybolt (dégâts doublés)', page: 88 }),
   Object.freeze({ id: 'pieu-empoisonne', libelle: 'Pieu empoisonné (Empoisonné)', page: 88 }),
@@ -950,6 +970,24 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'anti-warp', libelle: 'Protection anti-Warp (malus aux tests contre le porteur)', page: 92 }), // p. 92-93
   Object.freeze({ id: 'anti-manifestation', libelle: 'Désavantage aux pouvoirs visant le porteur', page: 93 })
 ]);
+
+/** Pouvoirs de lame démoniaque qui donnent Infliger (IPG p. 80) : effet -> état. */
+const INFLIGER_LAME_DEMON = Object.freeze({
+  'flamme-warp': 'enflamme', 'toucher-fetide': 'extenue', 'horreur-hurlante': 'effraye', siphon: 'hemorragique',
+  'venin-impie': 'empoisonne', 'sangsue-mentale': 'sonne'
+});
+
+/** Gaz laissés dans une zone par une grenade (IPG p. 89-90) : durée en rounds et test de qui y commence son tour ou y entre à son tour. */
+export const GAZ_INQUISITION = Object.freeze({
+  'gaz-hallucinogene': Object.freeze({ nom: 'Gaz hallucinogène', rounds: 3, competence: 'Endurance (Poison)', difficulte: 'difficile', page: 89 }),
+  'gaz-psychotroke': Object.freeze({ nom: 'Gaz psychotroke', rounds: 5, competence: 'Endurance (Résistance)', difficulte: 'tres-ardu', page: 90 })
+});
+
+/** Protection d'un participant contre les gaz (Core p. 144, 153) : réussite automatique (respirateur), ou bonus de DR. */
+export function protectionContreGaz(p) {
+  if (p?.protectionGaz === 'respirateur') return { automatique: true, bonusDR: 0 };
+  return { automatique: false, bonusDR: (p?.protectionGaz === 'bouchons' ? 2 : 0) + ((p?.augmetiques ?? []).includes('systeme-respiratoire-augmetique') ? 2 : 0) };
+}
 
 const PAGE_EFFET = Object.freeze(Object.fromEntries(EFFETS_ARMES_INQUISITION.map(e => [e.id, e.page])));
 const LIBELLE_EFFET = Object.freeze(Object.fromEntries(EFFETS_ARMES_INQUISITION.map(e => [e.id, e.libelle])));
@@ -1215,6 +1253,7 @@ export function modificateursCombatInquisition({ arme = null, munitionId = null,
   }
   if (m('pieu-purgatus') && cibleDemonOuWarp && bfm > 0) rend.push({ effet: 'pieu-purgatus', valeur: bfm, page: 88 }); // p. 88
   const inflict = [];
+  for (const [effet, etat] of Object.entries(INFLIGER_LAME_DEMON)) if (a(effet)) inflict.push({ effet, etat, page: 80 });
   if (m('pieu-empoisonne')) inflict.push({ effet: 'pieu-empoisonne', etat: 'empoisonne', page: 88 }); // p. 88
   if (m('pieu-argent') && cibleDemonOuWarp) inflict.push({ effet: 'pieu-argent', etat: 'sonne', page: 88 }); // p. 88
   // p. 79 : Épée aeldari -> bonus de Force OU d'Agilité ; le meilleur par défaut
@@ -1234,6 +1273,9 @@ export function modificateursCombatInquisition({ arme = null, munitionId = null,
     enflammeSurTouche: a('enflamme-seuil-warp') && aSeuilWarp(cible), // p. 79 : pas un démon (sans Seuil Warp)
     perilsNull: a('arme-null') && estPsyker(cible), // p. 79 : « strikes a psyker »
     graviton: a('graviton'), // p. 83
+    desavantageDefense: a('miroir'), // p. 80 : défense ou esquive contre cette arme
+    toxine: a('toxine-soporifique'), // p. 80
+    siphon: a('siphon'), // p. 80
     xenophase: a('xenophase'), // p. 79
     psycannon: a('psycannon'), // p. 82
     tueuseDeDemons: daemonbane.annuleBonusArmureDaemon, // p. 77-78

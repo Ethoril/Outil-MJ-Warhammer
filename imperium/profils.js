@@ -85,7 +85,8 @@ export function normaliserArme(donnees = {}) {
     // (rubrique du tableau d'armes : bolter, arbalete, projectiles-solides…) et `effets`
     // (`[{ id, … }]`, voir EFFETS_ARMES_INQUISITION de regles.js). Absents = vides, jamais réécrits.
     ...(donnees.famille !== undefined && donnees.famille !== null ? { famille: String(donnees.famille) } : {}),
-    ...(Array.isArray(donnees.effets) ? { effets: copie(donnees.effets) } : {})
+    ...(Array.isArray(donnees.effets) ? { effets: copie(donnees.effets) } : {}),
+    ...(donnees.bizarrerie ? { bizarrerie: String(donnees.bizarrerie) } : {}) // apparence d'une lame démoniaque (IPG p. 80)
   };
 }
 
@@ -230,7 +231,11 @@ export function normaliserProfil(donnees = {}) {
     ...(Array.isArray(donnees.protections) ? { protections: donnees.protections.map(String) } : {}),
     // `armureDes` (ex. '1d5') : dé d'armure du trait Démon mineur, lancé à chaque attaque qui touche et
     // ajouté à `armure` (Core p. 351-354 : « roll 1d5 + 2 to determine its Armour »). Absent = aucun dé.
-    ...(typeof donnees.armureDes === 'string' ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {})
+    ...(typeof donnees.armureDes === 'string' ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {}),
+    // `formeEphemere` : immunisé aux traits Pénétrant et Déchirant (horreurs de Tzeentch, Core p. 353-354, IGG p. 139).
+    // `protectionGaz` : 'bouchons' (+2 DR) ou 'respirateur' (réussite automatique) aux tests contre les gaz (Core p. 144).
+    ...(typeof donnees.formeEphemere === 'boolean' ? { formeEphemere: donnees.formeEphemere } : {}),
+    ...(typeof donnees.protectionGaz === 'string' ? { protectionGaz: donnees.protectionGaz } : {})
   };
 }
 

@@ -214,6 +214,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
     id: 'horreur-rose', nom: 'Horreur rose', nomEn: 'Pink Horror', dossier: 'Livre de base / Démons du Chaos',
     demon: true, // Core p. 353 : type « Medium Daemon (Tzeentch), Elite »
     armureDes: '1d5', // trait Démon mineur, Core p. 353 : « roll 1d5 +2 to determine its Armour » ; partie fixe dans `armure`
+    formeEphemere: true, // trait Forme éphémère, Core p. 353 : immunisée aux traits Pénétrant et Déchirant
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 353 : CC 40 CT 40 F 30 E 30 Ag 30 Int 70 Per 30 FM 70 Soc 20 ; armure « 2 + 1d5 » (partie fixe 2), blessures 16, critiques 1, initiative 6, vitesse normale, résolution 3
     carac: { CC: 40, CT: 40, F: 30, E: 30, Ag: 30, Int: 70, Per: 30, FM: 70, Soc: 20 },
@@ -233,6 +234,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
     id: 'horreur-bleue', nom: 'Horreur bleue', nomEn: 'Blue Horror', dossier: 'Livre de base / Démons du Chaos',
     demon: true, // Core p. 354 : type « Medium Daemon (Tzeentch), Elite »
     armureDes: '1d5', // trait Démon mineur, Core p. 354 : « roll 1d5 +1 to determine its Armour » ; partie fixe dans `armure`
+    formeEphemere: true, // trait Forme éphémère, Core p. 354 : immunisée aux traits Pénétrant et Déchirant
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 354 : CC 30 CT 30 F 20 E 20 Ag 20 Int 50 Per 20 FM 50 Soc 20 ; armure « 1 + 1d5 » (partie fixe 1), blessures 12 imprimées (formule p. 88 : 2+2x2+5 = 11 -> blessuresMaxFixe), critiques 1, initiative 4, vitesse normale, résolution 2
     carac: { CC: 30, CT: 30, F: 20, E: 20, Ag: 20, Int: 50, Per: 20, FM: 50, Soc: 20 },
@@ -253,6 +255,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
     id: 'horreur-de-soufre', nom: 'Horreur de soufre', nomEn: 'Brimstone Horror', dossier: 'Livre de base / Démons du Chaos',
     demon: true, // Core p. 354 : type « Small Daemon (Tzeentch), Troop »
     armureDes: '1d5', // trait Démon mineur, Core p. 354 : « roll 1d5 to determine its Armour » ; partie fixe dans `armure`
+    formeEphemere: true, // trait Forme éphémère, Core p. 354 : immunisée aux traits Pénétrant et Déchirant
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'petite', vitesse: 'normale',
     // p. 354 : CC 20 CT 20 F 10 E 10 Ag 10 Int 30 Per 10 FM 30 Soc 10 ; armure « 1d5 » (partie fixe 0), blessures 6, critiques 0, initiative 2, vitesse normale, résolution 1 ; taille Petite (Small)
     carac: { CC: 20, CT: 20, F: 10, E: 10, Ag: 10, Int: 30, Per: 10, FM: 30, Soc: 10 },

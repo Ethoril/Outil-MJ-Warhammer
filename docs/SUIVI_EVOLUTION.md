@@ -10,6 +10,18 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## À paraître — Grenades, lames démoniaques et zones Null (Imperium)
+
+Suite des armes de l'Inquisition, par Claude. En local sur `claude/project-thread-b702oo` ; numéro de version à la publication.
+
+- **Attaque d'une zone** (Explosion, Core p. 124, 134) : un seul test de Tir, chacun dans la zone esquive avec sa Réaction, alliés compris ; contourner un couvert. Les grenades n'étaient pas utilisables : l'outil les refusait faute de munitions. Leur nombre n'est pas suivi.
+- **Grenades de l'Inquisition** (IPG p. 89-91) : gaz hallucinogène (3 rounds) et psychotroke (5 rounds) dans la zone, rad, Psyk-out ; mine cérébrale. Les états d'une hallucination partent avec elle ; ce que le MJ doit jouer lui-même est rappelé au journal. Protection contre les gaz dans la fiche (Core p. 144, 153).
+- **Lame démoniaque** (IPG p. 80, 134) : pouvoir, bizarrerie et défaut tirés ou cochés dans la fiche de l'arme ; effets appliqués en combat. Oppressante et Insoutenable sont seulement notées.
+- **Arme Null** (IPG p. 78) : Désavantage compté d'office ; la zone est un danger mineur pour les démons (5 dégâts, réduits par l'armure). Entrer dans une zone qui demande un dé ouvre une décision à résoudre.
+- **Forme éphémère** (Core p. 353-354, IGG p. 139) : les horreurs ignorent Pénétrant et Déchirant.
+- **Armes digitales** (IPG p. 85) : trois modèles selon le pistolet imité ; un tir, pas de recharge.
+- **Pas fait** : Corruption liée au Destin d'une arme souillée (bouton à la main dans « Corruption ») ; effets propres des grenades du livre de base (fumée, étouffante…), à appliquer par le MJ.
+
 ## 4.12.0 — Socle commun et armes de l'Inquisition (publiée le 23/12/2026)
 
 Code par le compte Team jusqu'à sa limite d'usage, puis par Claude.

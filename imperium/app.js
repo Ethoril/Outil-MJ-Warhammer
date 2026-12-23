@@ -31,7 +31,8 @@ import { AUGMETIQUES_MACHARIAN } from './donnees/protections-macharian.js';
 import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, trouverArmeCatalogue, completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
-import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP } from './ui-armes.js';
+import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP, tirageLame,
+  horsTirSurCible, rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires } from './ui-armes.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -548,7 +549,8 @@ function lancerInterface() {
         : champ ? { id: champ.id, nom: champ.nom, protection: champ.protection, overload: champ.overload, actif: true, horsService: false } : null,
       bouclier: texte('bouclier') === 'du-profil' ? ancien.bouclier
         : bouclier ? { id: bouclier.id, nom: bouclier.nom, rating: bouclier.bouclierRating } : null,
-      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP) }),
+      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP),
+        formeEphemere: f.get('formeEphemere') === 'on', protectionGaz: texte('protectionGaz') }),
       rouleauConsacre: f.get('rouleauConsacre') === 'on' // IPG p. 95 ; case absente -> false
     };
   }
@@ -611,7 +613,7 @@ function lancerInterface() {
       nom: texte('nom'), type: texte('type'), specialisation: texte('specialisation'),
       degatsBase: f.get('degatsBase'), ajouteBF: f.get('ajouteBF') === 'on',
       portee: texte('portee'), chargeur: f.get('chargeur'), traits: lireTraits(f.get('traits')), source: texte('source'),
-      ...lireEffetsArme(ui.edition.id ? completerArme(seance.etat.reserve.armes[ui.edition.id]) : null, texte('famille'), f.getAll('effets').map(String))
+      ...lireEffetsArme(ui.edition.id ? completerArme(seance.etat.reserve.armes[ui.edition.id]) : null, texte('famille'), f.getAll('effets').map(String), texte('bizarrerie'))
     };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
@@ -686,6 +688,7 @@ function lancerInterface() {
       neuf.after(brouillon);
       neuf.remove();
     }
+    ajouterBoutonsLancer($('#panneau-preparer')); // tirage d'une lame démoniaque (IPG p. 80)
     majDerives();
   }
 
@@ -754,6 +757,18 @@ function lancerInterface() {
       ...optionsArmeSaisies('#tir-options'),
     };
   }
+  function paramsZone() {
+    return {
+      id: R.acteurCourant(rencontre()).id,
+      armeId: $('#zone-arme').value,
+      zoneId: $('#zone-visee').value,
+      esquive: $('#zone-esquive').value,
+      contournerCouvert: $('#zone-couvert').value || null,
+      utiliserSuperiorite: !!$('#zone-superiorite')?.checked,
+      avantages: avantagesDe(nb('#zone-avantages', 0)),
+      desavantages: avantagesDe(nb('#zone-desavantages', 0)),
+    };
+  }
   function paramsSoins() {
     const acteur = R.acteurCourant(rencontre());
     return { id: acteur.id, cibleId: $('#soins-cible').value, mode: $('#soins-mode').value || 'soin', competence: $('#soins-competence').value };
@@ -795,6 +810,9 @@ function lancerInterface() {
       case 'egalite': return { action: 'trancherEgalite', decision: zone.dataset.decision || 'relancer' };
       case 'melee': return { action: 'attaquerMelee', params: paramsMelee() };
       case 'tir': return { action: 'attaquerDistance', params: paramsTir() };
+      case 'attaque-zone': return { action: 'attaquerZone', params: paramsZone() };
+      case 'mine-cerebrale': return { action: 'mineCerebrale', params: { cibleId: $('#mine-cible').value } };
+      case 'entree-zone': return { action: 'resoudreEntreeZone', params: {} };
       case 'tour': return { action: 'passerTour', params: {} };
       case 'soins': return { action: 'premiersSoins', params: paramsSoins() };
       case 'libre': return { action: 'testLibre', params: paramsLibre() };
@@ -993,7 +1011,7 @@ function lancerInterface() {
     r.zones.forEach(z => {
       const courante = r.participants.some(p => p.etat === 'actif' && p.zoneId === z.id && r.ordre[r.indexTour] === p.id);
       html += '<span class="zone' + (courante ? ' courante' : '') + '" data-zone-id="' + esc(z.id) + '">' + esc(z.nom) +
-        ' <input type="text" class="traits" id="traits-zone-' + esc(z.id) + '" data-traits-zone="' + esc(z.id) + '" value="' + esc(ecrireTraits(z.traits || [])) + '" aria-label="Traits de ' + esc(z.nom) + '"></span>';
+        ' <input type="text" class="traits" id="traits-zone-' + esc(z.id) + '" data-traits-zone="' + esc(z.id) + '" value="' + esc(ecrireTraits(z.traits || [])) + '" aria-label="Traits de ' + esc(z.nom) + '">' + rendreNuages(z) + '</span>';
     });
     html += '</div>';
     html += '<div class="engagements">';
@@ -1065,7 +1083,7 @@ function lancerInterface() {
       etats += '<select id="etat-add-' + esc(p.id) + '" data-etat-add="' + esc(p.id) + '" aria-label="Ajouter un état à ' + esc(p.nom) + '">' + optsEtats + '</select>' +
         '<select id="etat-niveau-' + esc(p.id) + '" class="cachee"' + (defAjout.niveaux ? '' : ' hidden') + '><option value="mineur">mineur</option><option value="majeur">majeur</option></select>' +
         '<button type="button" data-action="ajouter-etat" data-id="' + esc(p.id) + '">Ajouter</button>';
-      html += '<td>' + etats + '</td>';
+      html += '<td>' + rendreEffetsTemporaires(p) + etats + '</td>';
       if (p.kind === 'PJ') {
         // Au rendu, l'effet / la brûlure sélectionnés sont les premiers de leur liste.
         const effetDestinDefaut = Object.keys(LIBELLE_EFFET_DESTIN)[0];
@@ -1160,7 +1178,7 @@ function lancerInterface() {
   }
   function optionsArmes(r, acteur, type) {
     if (!acteur) return '';
-    const liste = acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type);
+    const liste = acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === type && !horsTirSurCible(a));
     // p. 128 : sans arme de mêlée, l'attaque à mains nues (0 + BF, Inefficace) est proposée.
     if (type === 'melee' && !liste.length) return '<option value="mains-nues">Mains nues (p. 128)</option>';
     return liste.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('');
@@ -1181,6 +1199,7 @@ function lancerInterface() {
       else if (e.type === 'egalite') html += rendreEgalite(r, e);
       else if (e.type === 'relance-scroll') html += rendreRelanceScroll(r, ui); // Rouleau consacré (IPG p. 95)
       else if (e.type === 'tir-en-melee') html += rendreTirEnMelee(r, e); // Balle perdue (option p. 314)
+      else if (e.type === 'entree-zone') html += rendreEntreeZone(r, e); // Arme Null, gaz (IPG p. 78, 89-90)
       else if (e.type === 'forger-ame') html += rendreForgerAme(r, ui); // Forger son âme après le tirage (Core p. 220)
       const concerne = r.participants.find(p => p.id === e.params?.id);
       const precision = concerne && e.type !== 'egalite' ? ' · ' + esc(concerne.nom) : '';
@@ -1230,6 +1249,7 @@ function lancerInterface() {
       html += '<p class="avis">Aucune arme à distance pour ' + esc(acteur.nom) + '.</p>';
     }
     html += '</fieldset>';
+    html += rendreAttaqueZone(r, acteur, !!optsSup);
 
     html += '<fieldset class="action-tactiques"><legend>Actions tactiques</legend>' +
       '<button type="button" data-action="viser">Viser</button>' +
@@ -1238,7 +1258,7 @@ function lancerInterface() {
       '<button type="button" data-action="se-couvrir">Se mettre à couvert</button>' +
       '<button type="button" data-action="se-desengager">Se désengager</button>' +
       '<button type="button" data-action="prendre-initiative">Prendre l’initiative</button>' +
-      '<label>Recharger <select id="tactique-recharger">' + acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === 'tir' && a.chargeur).map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
+      '<label>Recharger <select id="tactique-recharger">' + acteur.armes.map(id => r.armes[id]).filter(a => a && a.type === 'tir' && a.chargeur && !(a.effets ?? []).some(x => x.id === 'digitale')).map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
       '<button type="button" data-action="recharger">Recharger</button>' +
       '<label>Aider <select id="tactique-aider">' + optionsParticipants(r, p => p.camp === acteur.camp && p.id !== acteur.id) + '</select></label>' +
       '<button type="button" data-action="aider">Aider</button>' +
@@ -1279,7 +1299,7 @@ function lancerInterface() {
       '<label>Difficulté <select id="oppose-difficulte">' + diffOpts + '</select></label>' +
       '<span class="saisie-des" id="des-oppose" data-zone-des="oppose"></span>' +
       '<button type="button" id="oppose-lancer" class="principal">Lancer le test opposé</button></fieldset>';
-    return html;
+    return html + rendreMine(r, quiOpts);
   }
 
   function rendreJournal() {
@@ -1670,6 +1690,11 @@ function lancerInterface() {
       case 'attaquer': return jouerSaisi('attaque-melee', (s, d) => R.attaquerMelee(s, paramsMelee(), d), champsDeZone($('#des-melee')));
       case 'tirer': return jouerSaisi('attaque-distance', (s, d) => R.attaquerDistance(s, paramsTir(), d), champsDeZone($('#des-tir')));
       case 'fin-tour': return jouerSaisi('tour', (s, d) => R.passerTour(s, d), champsDeZone($('#des-tour')));
+      case 'attaquer-zone': return jouerSaisi('attaque-zone', (s, d) => R.attaquerZone(s, paramsZone(), d), champsDeZone($('#des-zone')));
+      case 'mine-declencher': return jouerSaisi('mine-cerebrale', (s, d) => R.mineCerebrale(s, { cibleId: $('#mine-cible').value }, d), champsDeZone($('#des-mine')));
+      case 'entree-zone': return jouerSaisi('entree-zone', (s, d) => R.resoudreEntreeZone(s, d), champsDeZone($('#des-entree-zone')));
+      case 'dissiper-nuage': return jouer('dissiper-nuage', s => R.dissiperNuage(s, { zoneId: id, nuage: b.dataset.nuage }));
+      case 'terminer-hallucination': return jouer('hallucination', s => R.terminerHallucination(s, { id }));
       case 'soigner': return jouerSaisi('soins', (s, d) => R.premiersSoins(s, paramsSoins(), d), champsDeZone($('#des-soins')));
       case 'libre-lancer': return jouerSaisi('test-libre', (s, d) => R.testLibre(s, paramsLibre(), d), champsDeZone($('#des-libre')));
       case 'oppose-lancer': return jouerSaisi('test-oppose', (s, d) => R.testOppose(s, paramsOppose(), d), champsDeZone($('#des-oppose')));
@@ -1872,6 +1897,14 @@ function lancerInterface() {
       return jouer('deplacer-zone', s => R.deplacerZone(s, el.dataset.zoneP, el.value));
     } else if (el.dataset?.traitsZone) {
       return jouer('traits-zone', s => R.definirTraitsZone(s, el.dataset.traitsZone, lireTraits(el.value)));
+    } else if (el.dataset?.tirageLame) {
+      // Lame démoniaque (IPG p. 80, 134) : le tirage coche l'effet ou écrit la bizarrerie, que le MJ peut encore changer
+      const form = el.closest('form');
+      const res = tirageLame(el.dataset.tirageLame, Number(el.value));
+      if (!res) return;
+      if (res.bizarrerie) form.elements.bizarrerie.value = res.bizarrerie;
+      for (const c of form.querySelectorAll('[name=effets]')) if (res.coche === c.value) c.checked = true; else if (res.decoche?.includes(c.value)) c.checked = false;
+      return;
     } else if (el.id === 'tir-arme') {
       majModesTir(); majOptionsArme(); majDesZones(); return;
     } else if (['melee-arme', 'melee-cible', 'tir-cible'].includes(el.id)) {

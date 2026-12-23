@@ -34,8 +34,8 @@ test('catalogue agrégé : 112 profils de bestiaire, 91 pouvoirs, 6 livres, ids 
   for (const profil of BESTIAIRE_CATALOGUE) assert.ok(LIVRES_BESTIAIRE.includes(livreDeProfil(profil)), profil.id);
 });
 
-test('armes : l’union de tous les fichiers ne perd rien (312 ids), priorité Core, ARMES_DEPART en complément', () => {
-  assert.equal(Object.keys(ARMES_CATALOGUE).length, 312);
+test('armes : l’union de tous les fichiers ne perd rien (315 ids), priorité Core, ARMES_DEPART en complément', () => {
+  assert.equal(Object.keys(ARMES_CATALOGUE).length, 315); // dont 3 armes digitales selon le pistolet imité (IPG p. 85)
   for (const id of Object.keys(ARMES_CORE)) assert.ok(ARMES_CATALOGUE[id], `arme Core présente : ${id}`);
   for (const id of Object.keys(ARMES_DEPART)) assert.ok(ARMES_CATALOGUE[id], `arme de départ présente : ${id}`);
   for (const id of Object.keys(ARMES_DEPART)) assert.equal(ARMES_CATALOGUE[id], ARMES_CORE[id] ?? ARMES_DEPART[id], 'Core prioritaire sur ARMES_DEPART');

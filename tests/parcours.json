@@ -127,6 +127,7 @@
     "imperium-campagne-pertes.browser.mjs": {"famille":"general"},
     "imperium-domaines.browser.mjs": {"famille":"general"},
     "imperium-extension.browser.mjs": {"famille":"ticket","chantier":"i32"},
+    "imperium-grenades.browser.mjs": {"famille":"general"},
     "imperium-reedition.browser.mjs": {"famille":"general"},
     "imperium-rencontre.browser.mjs": {"famille":"general","socle":true},
     "jouer-lot4a-browser.mjs": {"famille":"general","socle":true},
