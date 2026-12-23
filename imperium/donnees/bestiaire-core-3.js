@@ -14,7 +14,7 @@
  * Schéma d'un profil (champs facultatifs absents = lus comme vides) :
  * `{ id, nom, nomEn, dossier, kind: 'PNJ', role, camp: 'ennemi', taille, vitesse,
  *    carac, competences, armure, armes, armesProfil?, resolution,
- *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, traitsTexte, notes, source }`.
+ *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, demon?, traitsTexte, notes, source }`.
  * - `role` : 'troupe' | 'elite' | 'chef' (Troop / Elite / Leader, p. 317).
  * - `taille` : 'moyenne' (Medium) ou 'grande' (Large Daemon, p. 345).
  * - `vitesse` : 'normale' | 'lente' (Slow) | 'rapide' (Fast), p. 202.
@@ -40,6 +40,7 @@
  *   de `poings-citoyen`/`griffes-du-warp` dans `donnees-depart.js`.
  * - Chaos Spawn p. 345 : vitesse imprimée « — » (tiret, voir Mouvement muté) -> `vitesse: 'normale'`,
  *   noté dans `notes`.
+ * `demon: true` : ligne de type « Daemon » du statblock (pas de Seuil Warp, Core p. 353-354 ; IPG p. 77-93).
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
 const figer = o => {
@@ -207,6 +208,7 @@ export const BESTIAIRE_CORE_3 = Object.freeze([
   },
   {
     id: 'chaos-spawn', nom: 'Progéniture du Chaos', nomEn: 'Chaos Spawn', dossier: 'Livre de base / Hérétiques',
+    demon: true, // Core p. 345 : type « Large Daemon (Heretic), Elite »
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'grande', vitesse: 'normale',
     // p. 345 : CC 50 CT 10 F 90 E 90 Ag 20 Int 10 Per 10 FM 10 Soc 10 ; armure 2, blessures 14 imprimées (formule p. 88 : 9 + 2x9 + 1 = 28 -> blessuresMaxFixe), critiques 1, initiative 3, vitesse « — » (tiret, voir Mouvement muté -> 'normale' notée), résolution 1
     carac: { CC: 50, CT: 10, F: 90, E: 90, Ag: 20, Int: 10, Per: 10, FM: 10, Soc: 10 },
