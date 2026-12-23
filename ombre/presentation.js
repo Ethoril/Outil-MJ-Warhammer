@@ -2,7 +2,9 @@
 
 export const LIBELLE_LIVRE = { LDB: 'Livre de base', PHI: 'Philosophie occulte', VIC: 'Victimes du Seigneur Démon', SEC: 'Secrets du Seigneur Démon', CMP: 'Compagnon du Seigneur Démon', AT2: 'Atlas du Seigneur Démon vol. 2', ARC: 'Arcanes du Seigneur Démon', ATL: 'Atlas du Seigneur Démon', NEC: 'L’Appel du Nécromancien', TEM: 'Avis de tempête', EPR: 'L’Épreuve de la foi' };
 
-export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Échappement HTML commun aux trois jeux (js/ui/socle-jeu.js), réexporté pour les imports existants.
+import { esc } from '../js/ui/socle-jeu.js';
+export { esc };
 
 /** « <Livre> p. <page> » d'une source (sort, créature…) ; vide sans page. Livre inconnu : son code, échappé. */
 export const libelleSource = source =>

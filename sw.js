@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.11.0';
+const CACHE_NAME = 'wfrp-cache-v4.12.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -79,6 +79,7 @@ const ASSETS_TO_CACHE = [
   './imperium/ui-corruption.js',
   './imperium/ui-campagne.js',
   './imperium/ui-bibliotheque.js',
+  './imperium/ui-armes.js',
   './imperium/campagne.js',
   './imperium/donnees/pouvoirs-core-1.js',
   './imperium/donnees/pouvoirs-core-2.js',
@@ -355,6 +356,7 @@ const ASSETS_TO_CACHE = [
   './js/core/map-link.js',
   './js/core/map-link-protocol.js',
   './js/core/auras-carte.js',
+  './js/core/saisie-commune.js',
   './js/data/auras-livres.js',
   './js/core/jeux.js',
   './js/core/map-link-run.js',
@@ -393,6 +395,8 @@ const ASSETS_TO_CACHE = [
   './js/ui/map-link-indicator.js',
   './js/ui/auras-carte.js',
   './js/ui/auras-carte.css',
+  './js/ui/socle-jeu.js',
+  './js/ui/socle-jeu.css',
   './js/ui/map-link-feedback.js',
   './js/ui/messages.js',
   './js/ui/reserve.js',

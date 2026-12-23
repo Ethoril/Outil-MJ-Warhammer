@@ -17,7 +17,10 @@
  * Troupe a des blessures critiques égales au bonus d'E).
  * `rouleauConsacre` (false ; Rouleau consacré, IPG p. 95 : relance une fois un jet de Phénomènes ou de
  * Périls du Warp, le rouleau est alors détruit) — champ facultatif, lu comme faux s'il est absent.
- * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source }`.
+ * `demon` (absent = pas démon) et `protections` (absent = aucune), IPG p. 77-93 ; `bouclier.id` facultatif ;
+ * `armureDes` (absent = aucun dé ; ex. '1d5', dé d'armure du trait Démon mineur, Core p. 351-354).
+ * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source,
+ *   famille?, effets? }` (`famille` et `effets` facultatifs, absents = vides).
  * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`, plus au
  * choix `corruption`, `mutations`, `malignites`, `perilsTech` (passés tels quels, sans réécrire les données).
  *
@@ -77,7 +80,12 @@ export function normaliserArme(donnees = {}) {
       id: String(t?.id ?? '').toLowerCase(),
       ...(t?.valeur !== undefined ? { valeur: t.valeur } : {})
     })),
-    source: String(donnees.source ?? '')
+    source: String(donnees.source ?? ''),
+    // Champs facultatifs (IPG p. 77-93), conservés seulement s'ils sont présents : `famille`
+    // (rubrique du tableau d'armes : bolter, arbalete, projectiles-solides…) et `effets`
+    // (`[{ id, … }]`, voir EFFETS_ARMES_INQUISITION de regles.js). Absents = vides, jamais réécrits.
+    ...(donnees.famille !== undefined && donnees.famille !== null ? { famille: String(donnees.famille) } : {}),
+    ...(Array.isArray(donnees.effets) ? { effets: copie(donnees.effets) } : {})
   };
 }
 
@@ -90,6 +98,9 @@ export function validerArme(arme) {
   if (!PORTEES.includes(arme.portee)) erreurs.push(`Portée inconnue : ${arme.portee}.`);
   if (arme.chargeur !== null && (!Number.isInteger(arme.chargeur) || arme.chargeur < 1)) erreurs.push('Le chargeur est null ou un entier d’au moins 1.');
   for (const t of arme.traits ?? []) if (!t.id) erreurs.push('Chaque trait d’arme a un id.');
+  if (arme.effets !== undefined && (!Array.isArray(arme.effets) || arme.effets.some(e => !e || typeof e.id !== 'string' || !e.id))) {
+    erreurs.push('Les effets de l’arme sont une liste d’objets `{ id }` (IPG p. 77-93).');
+  }
   return erreurs;
 }
 
@@ -167,7 +178,8 @@ function normaliserChampForce(v) {
 /** Bouclier facultatif : `null | { nom, rating }` (trait Bouclier X, p. 141-142). Absent → null. */
 function normaliserBouclier(v) {
   if (v === null || v === undefined) return null;
-  return { nom: String(v.nom ?? ''), rating: nombreOuNull(v.rating) ?? 0 };
+  // `id` facultatif (id du catalogue, ex. 'crusader-storm-shield', IPG p. 92-93) : conservé s'il est présent
+  return { ...(v.id ? { id: String(v.id) } : {}), nom: String(v.nom ?? ''), rating: nombreOuNull(v.rating) ?? 0 };
 }
 
 /** Profil complet à partir de données saisies : champs facultatifs absents remplacés par leur valeur vide. */
@@ -209,7 +221,16 @@ export function normaliserProfil(donnees = {}) {
     modeFamilier: donnees.modeFamilier ? String(donnees.modeFamilier) : null,
     categorieFamilier: donnees.categorieFamilier ? String(donnees.categorieFamilier) : null,
     montureLiee: donnees.montureLiee === true,
-    suivi: kind === 'PJ' ? copie(donnees.suivi) ?? null : null
+    suivi: kind === 'PJ' ? copie(donnees.suivi) ?? null : null,
+    // Champs facultatifs (IPG p. 77-93), conservés seulement s'ils sont présents, absents = vides :
+    // `demon: true` (ligne de type « Daemon » du statblock : pas de Seuil Warp, Core p. 353-354) et
+    // `protections` (ids des protections portées, ex. 'truesilver-weave', IPG p. 92-93).
+    // Une valeur présente, même « non » ou vide, est gardée : c'est le choix du MJ (voir completerReserve, catalogue.js).
+    ...(typeof donnees.demon === 'boolean' ? { demon: donnees.demon } : {}),
+    ...(Array.isArray(donnees.protections) ? { protections: donnees.protections.map(String) } : {}),
+    // `armureDes` (ex. '1d5') : dé d'armure du trait Démon mineur, lancé à chaque attaque qui touche et
+    // ajouté à `armure` (Core p. 351-354 : « roll 1d5 + 2 to determine its Armour »). Absent = aucun dé.
+    ...(typeof donnees.armureDes === 'string' ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {})
   };
 }
 
@@ -244,6 +265,9 @@ export function validerProfil(profil) {
   }
   // Champs facultatifs (I9+) : un champ absent (undefined) se lit comme vide — jamais requis et
   // jamais réécrit dans les données — et n'est validé que s'il est présent et rempli (réserve v1).
+  if (profil.armureDes && !/^\d*d\d+$/.test(String(profil.armureDes))) {
+    erreurs.push('Le dé d’armure (armureDes) est une expression comme « 1d5 » (trait Démon mineur, Core p. 351).');
+  }
   const psyker = profil.psyker ?? null;
   if (psyker !== null && (typeof psyker !== 'object' || Array.isArray(psyker)
     || typeof psyker.assermente !== 'boolean' || !Array.isArray(psyker.pouvoirs)

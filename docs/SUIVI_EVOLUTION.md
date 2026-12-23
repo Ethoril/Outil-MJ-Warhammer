@@ -10,6 +10,21 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.12.0 — Socle commun et armes de l'Inquisition (publiée le 23/12/2026)
+
+Code par le compte Team jusqu'à sa limite d'usage, puis par Claude.
+
+- **Socle commun** : `js/ui/socle-jeu.js` (messages, bouton « Lancer », saisies refusées, actions, confirmation, champs gardés, carte et auras, fichiers, démarrage), `js/ui/socle-jeu.css` et `js/core/saisie-commune.js` servent aux trois jeux Cthulhu, Imperium et L'Ombre. Ce qui diffère arrive en paramètre ; le socle ne teste jamais le nom du jeu.
+- **Deux changements visibles** : après « Restaurer » une version, l'écran repart propre dans les trois jeux ; les onglets de L'Ombre sont annoncés comme des onglets aux lecteurs d'écran.
+- **Armes de l'Inquisition** (Imperium, IPG p. 77-93) : leurs effets s'appliquent en combat, avec une ligne de journal et sa page. L'arme porte ses effets dans le champ `effets` ; elle n'est plus reconnue à son nom. La riposte critique (Core p. 213) les applique aussi.
+- **À l'écran** : « Copier dans la réserve » dans l'Armurerie, munition au moment du tir, vrai nom gravé, Force ou Agilité, première touche du jour ; dans les fiches, effets d'une arme, démon et armures anti-Warp ; cible d'un pouvoir psychique. Munition et options restent choisies d'un round à l'autre, par combattant et par arme.
+- **Corrigé en passant** : sans rencontre, le bouton « Aller à Préparer » de Jouer (Imperium) ne faisait rien.
+- **Choix du MJ du 23/12/2026** : l'armure en dés des démons mineurs (Core p. 351-354) est lancée à chaque coup qui touche, sauf arme tueuse de démons ; les protections anti-Warp pénalisent les attaques et les pouvoirs du démon, pas sa défense.
+- **Munitions corrompues** (choix du MJ du 23/12/2026) : permises dans les fusils à pompe, selon le texte p. 88 et malgré le tableau p. 89.
+- **Armes de force du livre de base** (Core p. 128) : la Charge Warp s'ajoute aux dégâts, doublée contre un démon. Elle ne l'était pas.
+- **Réserves déjà faites** : les copies du catalogue retrouvent leurs effets au moment de composer une rencontre, sans être réécrites. Une rencontre déjà en cours garde ses anciennes armes. Un renfort ajouté à cette rencontre a, lui, les nouveaux effets : pour les avoir partout, recomposer.
+- **Pas fait** : tables de la lame démoniaque, Corruption liée au Destin, grenades et armes digitales de l'Inquisition ; Forme éphémère des horreurs ; Désavantage de zone des armes Null (à cocher à la main dans « Anti-psychique »).
+
 ## 4.11.0 — Auras sur la carte (publiée le 23/12/2026)
 
 Lot 3 de G-7 (cadrage : dépôt de la carte, `docs/CADRAGE-G7-G8-2026-12-04.md`). Code par le compte Team ; contrat, données des livres et contre-vérification par Claude. La carte est publiée avant l'outil.

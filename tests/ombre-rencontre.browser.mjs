@@ -118,7 +118,7 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#round')).toContainText('Round 2');
 
   // Bibliothèque : sorts du livre avec tradition, rang et page.
-  await page.getByRole('button', { name: 'Bibliothèque' }).click();
+  await page.getByRole('tab', { name: 'Bibliothèque' }).click();
   await page.locator('#biblio-recherche').fill('Immolation');
   await expect(page.locator('#panneau-bibliotheque')).toContainText('Feu');
   await expect(page.locator('#panneau-bibliotheque')).toContainText('p. 127');

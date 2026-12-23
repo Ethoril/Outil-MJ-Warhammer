@@ -21,7 +21,9 @@ const MODULES_COMMUNS = Object.freeze([
   // Auras sur la carte (contrat de liaison §10.2) : moteur, fenêtre et auras du livre, communs aux quatre jeux.
   'js/core/auras-carte.js', 'js/ui/auras-carte.js', 'js/data/auras-livres.js',
   // Porte de connexion des jeux (10/12/2026) : le même compte Google que Warhammer, SDK embarqué.
-  'js/core/connexion-requise.js', 'js/core/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js'
+  'js/core/connexion-requise.js', 'js/core/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js',
+  // Socle commun d’interface des pages de Cthulhu, d’Imperium et de L’Ombre (lot 7A) et saisie commune des dés.
+  'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/core/saisie-commune.js'
 ]);
 
 function fermeture(entree) {

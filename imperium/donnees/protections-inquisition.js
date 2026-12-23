@@ -25,6 +25,8 @@
  *   - `armure` : valeur du livre, null pour les boucliers (colonne « - »).
  *   - `penaliteDemons` : malus imprimé (-10 ou -20) applique aux démons et créatures
  *     avec un Seuil Warp pour tous leurs tests contre le porteur (p. 92-93).
+ *   - `effets` : effets lus par le moteur (PROTECTIONS_INQUISITION_EFFETS de regles.js) —
+ *     `anti-warp` (malus, `demonsSeulement` pour l'Armure gravée), `anti-manifestation` (p. 93).
  * - Champ de force (`CHAMPS_FORCE_INQUISITION`, tableau p. 92) :
  *   `{ id, nom, nomEn, protection, overload, typeChamp, encombrement, cout,
  *      disponibilite, penaliteDemons, resume, source }` ; `typeChamp` reprend le type
@@ -61,28 +63,28 @@ export const ARMURES_INQUISITION = Object.freeze([
   figer({
     id: 'crusader-storm-shield', nom: 'Bouclier tempête de Croisé', nomEn: 'Crusader Storm Shield',
     localisations: [], armure: null, bouclierRating: 4, traits: [], encombrement: 4,
-    cout: 1000, disponibilite: 'Exotique', penaliteDemons: -10,
+    cout: 1000, disponibilite: 'Exotique', penaliteDemons: -10, effets: [{ id: 'anti-warp', malus: -10, page: 92 }],
     resume: 'Pavois de plasteel et céramite sanctifié, gravé de sceaux hexagrammiques contre l’Immaterium : bouclier rating 4 (p. 142 du livre de base), encombrement 4, 1 000 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -10 à tous ses tests contre le porteur (p. 92).',
     source: src(92)
   }),
   figer({
     id: 'praesidium-protectiva', nom: 'Praesidium Protectiva', nomEn: 'Praesidium Protectiva',
     localisations: [], armure: null, bouclierRating: 6, traits: [], encombrement: 4,
-    cout: 1500, disponibilite: 'Exotique', penaliteDemons: -20,
+    cout: 1500, disponibilite: 'Exotique', penaliteDemons: -20, effets: [{ id: 'anti-warp', malus: -20, page: 93 }],
     resume: 'Bouclier contenant selon la rumeur un éclat de l’armure de l’Empereur, en armaplas et céramite (protection égale à une armure de puissance) : ne peut être porté que par un personnage en armure de puissance, bouclier rating 6 (p. 142 du livre de base), encombrement 4, 1 500 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -20 à tous ses tests contre le porteur (p. 92-93).',
     source: src(93)
   }),
   figer({
     id: 'truesilver-weave', nom: 'Tissage de vrai-argent', nomEn: 'Truesilver Weave',
     localisations: ['bras', 'corps', 'jambe'], armure: 3, bouclierRating: null, traits: [], encombrement: 3,
-    cout: 5000, disponibilite: 'Exotique', penaliteDemons: -10,
+    cout: 5000, disponibilite: 'Exotique', penaliteDemons: -10, effets: [{ id: 'anti-warp', malus: -10, page: 93 }],
     resume: 'Bandes d’argent sanctifié (vrai-argent) et de fer tissées dans le tissu des manteaux et filigranées dans les plaques de plasteel : armure 3 sur bras, corps et jambes, encombrement 3, 5 000 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -10 à tous ses tests contre le porteur (p. 92-93).',
     source: src(93)
   }),
   figer({
     id: 'warded-armour', nom: 'Armure gravée de sceaux', nomEn: 'Warded Armour',
     localisations: ['bras', 'corps', 'jambe'], armure: 5, bouclierRating: null, traits: [t('heavy', 4), t('loud')], encombrement: 4,
-    cout: 8000, disponibilite: 'Exotique', penaliteDemons: -10,
+    cout: 8000, disponibilite: 'Exotique', penaliteDemons: -10, effets: [{ id: 'anti-warp', malus: -10, demonsSeulement: true, page: 93 }, { id: 'anti-manifestation', page: 93 }],
     resume: 'Couches de plasteel et céramite semblables à la carapace, gravées de sceaux hexagrammiques bénis : armure 5 sur bras, corps et jambes, lourd (Heavy 4) et bruyante (Loud), encombrement 4, 8 000 solars, Exotique ; toute tentative de manifestation d’un pouvoir psychique ciblant le porteur ou sa zone est à Désavantage, et un démon subit -10 à tous ses tests contre le porteur (p. 92-93).',
     source: src(93)
   })
@@ -93,7 +95,7 @@ export const CHAMPS_FORCE_INQUISITION = Object.freeze([
   figer({
     id: 'icon-of-the-just', nom: 'Icône du Juste', nomEn: 'Icon of the Just',
     protection: '1d10+5', overload: 15, typeChamp: 'conversion', encombrement: 0,
-    cout: 7000, disponibilite: 'Exotique', penaliteDemons: -20,
+    cout: 7000, disponibilite: 'Exotique', penaliteDemons: -20, effets: [{ id: 'anti-warp', malus: -20, page: 92 }],
     resume: 'Symbole de l’Inquisition ou sigillo-sceptre de l’Ordo Malleus intégrant un générateur de champ de force sanctifié : compte comme un champ de conversion (livre de base p. 142) avec protection 1d10+5 et surcharge 15, encombrement 0, 7 000 solars, Exotique ; un démon ou une créature avec un Seuil Warp subit -20 à tous ses tests contre le porteur (p. 92).',
     source: src(92)
   })

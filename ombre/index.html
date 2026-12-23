@@ -8,6 +8,7 @@
   <title>L’Ombre du Seigneur Démon — Outil MJ</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../js/ui/chapeau-theme.css">
+  <link rel="stylesheet" href="../js/ui/socle-jeu.css">
   <link rel="stylesheet" href="./ombre.css">
   <link rel="stylesheet" href="../js/ui/sortie-sure.css">
   <link rel="stylesheet" href="../js/ui/auras-carte.css">
@@ -44,10 +45,10 @@
       <span id="app-menu-h-jeux">Jeu</span>
       <span id="app-menu-jeux-liste" class="liste-jeux"></span>
     </div>
-    <nav class="onglets" aria-label="Écrans">
-      <button type="button" id="onglet-preparer" data-onglet="preparer" aria-controls="panneau-preparer" aria-selected="true">Préparer</button>
-      <button type="button" id="onglet-jouer" data-onglet="jouer" aria-controls="panneau-jouer" aria-selected="false">Jouer</button>
-      <button type="button" id="onglet-bibliotheque" data-onglet="bibliotheque" aria-controls="panneau-bibliotheque" aria-selected="false">Bibliothèque</button>
+    <nav class="onglets" role="tablist" aria-label="Écrans">
+      <button type="button" role="tab" id="onglet-preparer" data-onglet="preparer" aria-controls="panneau-preparer" aria-selected="true">Préparer</button>
+      <button type="button" role="tab" id="onglet-jouer" data-onglet="jouer" aria-controls="panneau-jouer" aria-selected="false">Jouer</button>
+      <button type="button" role="tab" id="onglet-bibliotheque" data-onglet="bibliotheque" aria-controls="panneau-bibliotheque" aria-selected="false">Bibliothèque</button>
     </nav>
     <span id="round" class="round"></span>
     <button type="button" id="annuler" disabled>↶ Annuler</button>

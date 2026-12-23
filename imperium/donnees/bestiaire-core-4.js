@@ -15,7 +15,7 @@
  * Schéma d'un profil (champs facultatifs absents = lus comme vides), identique à la tranche 1 :
  * `{ id, nom, nomEn, dossier, kind: 'PNJ', role, camp: 'ennemi', taille, vitesse,
  *    carac, competences, armure, armes, armesProfil?, resolution,
- *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, traitsTexte, notes, source }`.
+ *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, demon?, armureDes?, traitsTexte, notes, source }`.
  * - `role` : 'troupe' | 'elite' (Troop / Elite, p. 317).
  * - `taille` : 'moyenne' (Medium) ou 'petite' (Small, p. 201).
  * - `vitesse` : 'normale' | 'lente' (Slow) | 'rapide' (Fast), p. 202.
@@ -37,6 +37,9 @@
  * - `psyker` (Horreurs de Tzeentch) : `{ assermente: false, seuilWarpBonus: null, pouvoirs: ['chatiment'] }`
  *   — le livre imprime « Psyker : connaît Châtiment ; en tant que démon, pas de Seuil Warp » (p. 353-354) ;
  *   l'attaque Châtiment du statblock (dégâts imprimés propres à chaque Horreur) est dans `armesProfil`.
+ * `demon: true` : ligne de type « Daemon » du statblock (pas de Seuil Warp, Core p. 353-354 ; IPG p. 77-93).
+ * `armureDes` : dé du trait Démon mineur (« roll 1d5 + N to determine its Armour »), lancé à chaque attaque qui
+ * touche et ajouté à la partie fixe `armure` (Core p. 351-354).
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
 const figer = o => {
@@ -144,6 +147,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'nurgling', nom: 'Nurgling', nomEn: 'Nurgling', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 351 : type « Small Daemon (Nurgle), Troop »
+    armureDes: '1d5', // trait Démon mineur, Core p. 351 : « roll 1d5 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'petite', vitesse: 'normale',
     // p. 351 : CC 20 CT 10 F 10 E 20 Ag 20 Int 10 Per 20 FM 20 Soc 10 ; armure « 1d5 » (partie fixe 0), blessures 7, critiques 0, initiative 4, vitesse normale, résolution 1 ; taille Petite (Small)
     carac: { CC: 20, CT: 10, F: 10, E: 20, Ag: 20, Int: 10, Per: 20, FM: 20, Soc: 10 },
@@ -158,6 +163,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'sanguinaire', nom: 'Sanguinaire', nomEn: 'Bloodletter', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 351 : type « Medium Daemon (Khorne), Elite »
+    armureDes: '1d5', // trait Démon mineur, Core p. 351 : « roll 1d5 + 2 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 351 : CC 70 CT 10 F 60 E 50 Ag 40 Int 10 Per 40 FM 40 Soc 10 ; armure « 2 + 1d5 » (partie fixe 2), blessures 20, critiques 1, initiative 8, vitesse normale, résolution 3
     carac: { CC: 70, CT: 10, F: 60, E: 50, Ag: 40, Int: 10, Per: 40, FM: 40, Soc: 10 },
@@ -172,6 +179,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'portepeste', nom: 'Portepeste', nomEn: 'Plaguebearer', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 352 : type « Medium Daemon (Nurgle), Elite »
+    armureDes: '1d5', // trait Démon mineur, Core p. 352 : « roll 1d5 + 3 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'lente',
     // p. 352 : CC 30 CT 10 F 50 E 70 Ag 10 Int 20 Per 20 FM 40 Soc 20 ; armure « 3 + 1d5 » (partie fixe 3), blessures 23, critiques 1, initiative 3, vitesse lente, résolution 3
     carac: { CC: 30, CT: 10, F: 50, E: 70, Ag: 10, Int: 20, Per: 20, FM: 40, Soc: 20 },
@@ -186,6 +195,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'demonette', nom: 'Démonette', nomEn: 'Daemonette', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 352 : type « Medium Daemon (Slaanesh), Elite »
+    armureDes: '1d5', // trait Démon mineur, Core p. 352 : « roll 1 + 1d5 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'rapide',
     // p. 352 : CC 40 CT 10 F 30 E 30 Ag 60 Int 40 Per 60 FM 40 Soc 60 ; armure « 1 + 1d5 » (partie fixe 1), blessures 13, critiques 1, initiative 16 imprimée (formule Per 60 + Ag 60 -> 12, +4 du trait inclus : initiativeFixe), vitesse rapide, résolution 3
     carac: { CC: 40, CT: 10, F: 30, E: 30, Ag: 60, Int: 40, Per: 60, FM: 40, Soc: 60 },
@@ -201,6 +212,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'horreur-rose', nom: 'Horreur rose', nomEn: 'Pink Horror', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 353 : type « Medium Daemon (Tzeentch), Elite »
+    armureDes: '1d5', // trait Démon mineur, Core p. 353 : « roll 1d5 +2 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 353 : CC 40 CT 40 F 30 E 30 Ag 30 Int 70 Per 30 FM 70 Soc 20 ; armure « 2 + 1d5 » (partie fixe 2), blessures 16, critiques 1, initiative 6, vitesse normale, résolution 3
     carac: { CC: 40, CT: 40, F: 30, E: 30, Ag: 30, Int: 70, Per: 30, FM: 70, Soc: 20 },
@@ -218,6 +231,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'horreur-bleue', nom: 'Horreur bleue', nomEn: 'Blue Horror', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 354 : type « Medium Daemon (Tzeentch), Elite »
+    armureDes: '1d5', // trait Démon mineur, Core p. 354 : « roll 1d5 +1 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 354 : CC 30 CT 30 F 20 E 20 Ag 20 Int 50 Per 20 FM 50 Soc 20 ; armure « 1 + 1d5 » (partie fixe 1), blessures 12 imprimées (formule p. 88 : 2+2x2+5 = 11 -> blessuresMaxFixe), critiques 1, initiative 4, vitesse normale, résolution 2
     carac: { CC: 30, CT: 30, F: 20, E: 20, Ag: 20, Int: 50, Per: 20, FM: 50, Soc: 20 },
@@ -236,6 +251,8 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
   },
   {
     id: 'horreur-de-soufre', nom: 'Horreur de soufre', nomEn: 'Brimstone Horror', dossier: 'Livre de base / Démons du Chaos',
+    demon: true, // Core p. 354 : type « Small Daemon (Tzeentch), Troop »
+    armureDes: '1d5', // trait Démon mineur, Core p. 354 : « roll 1d5 to determine its Armour » ; partie fixe dans `armure`
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'petite', vitesse: 'normale',
     // p. 354 : CC 20 CT 20 F 10 E 10 Ag 10 Int 30 Per 10 FM 30 Soc 10 ; armure « 1d5 » (partie fixe 0), blessures 6, critiques 0, initiative 2, vitesse normale, résolution 1 ; taille Petite (Small)
     carac: { CC: 20, CT: 20, F: 10, E: 10, Ag: 10, Int: 30, Per: 10, FM: 30, Soc: 10 },

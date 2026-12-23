@@ -39,19 +39,8 @@ import {
 // Validation d'une saisie
 // ---------------------------------------------------------------------------
 
-/**
- * Valide une saisie d'entier. Rejette la chaîne vide, les espaces seuls, les décimaux, NaN et le hors-bornes.
- * Retourne `{ ok: true, valeur }` ou `{ ok: false, message }` en français avec le libellé du champ.
- */
-export function validerEntier(brut, { min, max, libelle }) {
-  const borne = max === Infinity ? `un entier d’au moins ${min}` : `un entier de ${min} à ${max}`;
-  const t = String(brut ?? '').trim();
-  if (!t) return { ok: false, message: `${libelle} : aucune valeur saisie (${borne} attendu).` };
-  if (!/^[+-]?\d+$/.test(t)) return { ok: false, message: `${libelle} : « ${t} » n’est pas un entier (${borne} attendu).` };
-  const valeur = Number(t);
-  if (valeur < min || valeur > max) return { ok: false, message: `${libelle} : ${valeur} est hors limites (${borne} attendu).` };
-  return { ok: true, valeur };
-}
+/** Validation commune aux trois jeux (js/core/saisie-commune.js), réexportée pour les imports existants. */
+export { validerEntier } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
 // Tirage d'une case de dé (bouton « Lancer »)
@@ -128,6 +117,10 @@ const LIBELLES_MOTIF = {
   'abjurer-sorcier': m => `Abjuration du sorcier (${m.competence ?? 'Maîtrise psychique'}, p. 163)`,
   'psyk-out': m => `Grenade Psyk-out (${m.competence ?? 'Maîtrise psychique'}, p. 91)`,
   'null-rod': m => `Bâton de Null (${m.competence ?? 'Maîtrise psychique'}, p. 79)`,
+  // Lot 7B — armes de l'Inquisition (IPG p. 78, 83)
+  'graviton': m => `Arme Graviton : résister à la chute (${m.competence ?? 'Endurance'}, IPG p. 83)`,
+  'aneantissement-demon': m => `Démon frappé : résister à l’anéantissement (${m.competence ?? 'Discipline'}, IPG p. 78)`,
+  'armure-demon': m => `Armure de démon mineur (${m.expression ?? '1d5'}, Core p. 351-354)`,
   // I27 — options p. 314 et Corruption/Mechanicus (Core p. 220-224, PL p. 125-131)
   'champ-force': () => 'Champ de force (réduction, p. 142)',
   'resistance-etat': m => `Résistance à la condition ${m.etat ?? ''} (option p. 314)`,

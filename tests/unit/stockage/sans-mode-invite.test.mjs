@@ -187,7 +187,8 @@ test('les trois jeux ne lancent leur interface qu’après la porte, et la page 
   for (const [jeu, racineApp] of [['cthulhu', 'cthulhu-app'], ['imperium', 'imperium-app'], ['ombre', 'ombre-app']]) {
     const app = lire(`${jeu}/app.js`);
     const porte = app.slice(app.indexOf(`getElementById('${racineApp}')`));
-    assert.ok(porte.includes('exigerConnexion(undefined, () => sortie?.fermer()).then(lancerInterface);'), jeu);
+    // Lot 7A : la sortie sûre est tenue par le socle commun, rendu par lancerInterface.
+    assert.ok(porte.includes('exigerConnexion(undefined, () => socle?.sortie?.fermer()).then(() => { socle = lancerInterface(); });'), jeu);
     assert.doesNotMatch(app, new RegExp(`getElementById\\('${racineApp}'\\)\\) lancerInterface\\(\\)`), jeu);
     const html = lire(`${jeu}/index.html`);
     assert.match(html, /<div id="ecran-connexion">/);

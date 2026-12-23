@@ -372,5 +372,6 @@ test('validerProfil : les champs facultatifs I9 invalides sont rejetés (tests n
 test('regles.js n’importe que ./tables-critiques.js (moteur pur)', () => {
   const code = readFileSync(new URL('../../../imperium/regles.js', import.meta.url), 'utf8');
   const imports = [...code.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]);
-  assert.deepEqual(imports, ['./tables-critiques.js']);
+  // Lot 7A : plus l'analyse commune des expressions de dés (js/core/saisie-commune.js, pure, sans import).
+  assert.deepEqual(imports, ['./tables-critiques.js', '../js/core/saisie-commune.js']);
 });
