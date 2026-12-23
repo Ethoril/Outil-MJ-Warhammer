@@ -119,7 +119,8 @@ async function verifier(page) {
   await expect(de(1)).toHaveValue('3');
   await expect(de(2)).toHaveValue('6');
   await el('#des-attaque-cargo-hauler-1 [data-champ-des]').nth(1).fill('3');
-  await el('#des-attaque-cargo-hauler-1 [data-cle="equipage-touche"]').fill('3');
+  // Équipage touché par une attaque : les Dégâts sont ceux du coup (Core p. 227), aucun 1d10 à saisir.
+  await expect(el('#des-attaque-cargo-hauler-1 [data-cle="equipage-touche"]')).toHaveCount(0);
   await veh(1).locator('.veh-attaquer').click();
   await expect(el('#journal')).toContainText('15 dégâts');
   await expect(de(1)).toHaveValue('');

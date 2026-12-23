@@ -431,6 +431,11 @@ async function vehicules(browser, origin, port) {
   // Action MRG « Se rapprocher » de cargo-hauler-2 vers cargo-hauler-1 (p. 70).
   await ouvrirDomaine(page, 'vehicules');
   const fs2 = page.locator('fieldset.vehicule[data-vehicule-id="cargo-hauler-2"]');
+  // Sans conducteur, la manœuvre est refusée (MRG p. 71) : Rider prend d'abord le poste.
+  await fs2.locator('.veh-embarquer-id').selectOption({ label: 'Rider' });
+  await fs2.locator('.veh-embarquer-poste').selectOption('conducteur');
+  await fs2.locator('[data-action="embarquer-vehicule"]').click();
+  await ouvrirDomaine(page, 'vehicules');
   await fs2.locator('.veh-action').selectOption('se-rapprocher');
   await fs2.locator('.veh-mrg-cible-vehicule').selectOption('cargo-hauler-1');
   await remplirZone(page, page.locator('#des-action-cargo-hauler-2'), 0.24); // d100 -> 25
