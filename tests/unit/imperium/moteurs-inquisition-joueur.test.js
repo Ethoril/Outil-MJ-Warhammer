@@ -8,9 +8,12 @@ import { readFileSync } from 'node:fs';
 import {
   SPECIALISATIONS_INQUISITION, TALENTS_INQUISITION_JOUEUR, bonusFMUnwaveringWill,
   CHAMPS_FORCE, resoudreChampForce, critiquesMax,
-  bonusDegatsTaintedMalefic, resoudreArmeGraviton, resoudreArmeXenophase,
-  resoudreArmeDaemonbane, modificateursCombatInquisition, MALUS_PROTECTIONS_ANTIWARP
+  bonusDegatsTaintedMalefic, resoudreArmeGraviton, resoudreArmeXenophase, armureXenophase,
+  resoudreArmeDaemonbane, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation
 } from '../../../imperium/regles.js';
+import { ARMES_INQUISITION } from '../../../imperium/donnees/armes-inquisition.js';
+import { BESTIAIRE_CORE_1 } from '../../../imperium/donnees/bestiaire-core-1.js';
+import { BESTIAIRE_CORE_4 } from '../../../imperium/donnees/bestiaire-core-4.js';
 import {
   TABLE_MUTATIONS, TABLE_MALIGNITES, TABLE_MUTATIONS_SUBTILES, consulterMutationSubtile,
   resoudreExpositionCorruption, resoudreTestSeuilCorruption,
@@ -815,104 +818,125 @@ test('bonusDegatsTaintedMalefic (p. 80, 84, 88) : +min(Corruption, BFM), doublé
   assert.equal(bonusDegatsTaintedMalefic({ carac: { FM: 45 } }).bonus, 0); // Corruption absente = 0
 });
 
-test('resoudreArmeGraviton (p. 83) : +armure en dégâts (inconditionnel), Endurance +0 si la cible subit des dégâts, -1/-2 DR armure/Heavy', () => {
+// Armes de l'Inquisition (lot 7B) : effets lus dans le champ `effets` des objets du catalogue, jamais
+// dans un nom ; démons = champ `demon` (sans Seuil Warp, Core p. 353-354). Ids réels du catalogue.
+const ARME = id => ARMES_INQUISITION[id];
+const SANGUINAIRE = BESTIAIRE_CORE_4.find(p => p.id === 'sanguinaire'); // Core p. 351, « Medium Daemon (Khorne) »
+const PRIMARIS = BESTIAIRE_CORE_1.find(p => p.id === 'primaris-psyker'); // Core p. 321, psyker
+const ARBITRE = BESTIAIRE_CORE_1.find(p => p.id === 'arbitrator'); // Core p. 327
+
+test('resoudreArmeGraviton (p. 83) : +armure en dégâts (inconditionnel), Endurance +0 seulement si la cible SUBIT des dégâts, -1/-2 DR armure/Heavy', () => {
   const cible = { competences: { Endurance: 50 }, carac: { E: 40 } };
-  const r = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 3, jet: 90 });
+  const r = resoudreArmeGraviton({ cible, armureCible: 4, degatsSubis: 3, jet: 90 });
   assert.equal(r.bonusDegats, 4); // +dégâts = armure de la cible, p. 83
-  assert.equal(r.degatsApresBonus, 7);
   assert.equal(r.malusTest, -1); // armure -> -1 DR au test
+  assert.equal(r.testRequis, true);
   assert.equal(r.aTerre, true); // échec -> à terre, p. 83
-  const lourd = resoudreArmeGraviton({ cible, armureCible: 4, armureLourde: true, degatsInfliges: 3, jet: 90 });
-  assert.equal(lourd.malusTest, -2); // Heavy -> -2 DR, p. 83
-  const ok = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 3, jet: 30 });
-  assert.equal(ok.aTerre, false);
-  // p. 83 : le bonus de dégâts = armure n'est PAS conditionné (le livre ne le conditionne pas) ;
-  // seuls le test d'Endurance et « à terre » exigent que la cible subisse des dégâts (degatsInfliges = dégâts bruts)
-  const sansDegats = resoudreArmeGraviton({ cible, armureCible: 4, degatsInfliges: 0, jet: 90 });
-  assert.equal(sansDegats.bonusDegats, 4); // bonus = armure même sans dégâts subis, p. 83
-  assert.equal(sansDegats.degatsApresBonus, 4);
-  assert.equal(sansDegats.test, null); // mais pas de test d'Endurance si la cible ne subit aucun dégât, p. 83
+  assert.equal(resoudreArmeGraviton({ cible, armureCible: 4, armureLourde: true, degatsSubis: 3, jet: 90 }).malusTest, -2); // Heavy -> -2 DR
+  assert.equal(resoudreArmeGraviton({ cible, armureCible: 4, degatsSubis: 3, jet: 30 }).aTerre, false);
+  assert.equal(resoudreArmeGraviton({ cible, armureCible: 0, degatsSubis: 3, jet: 90 }).malusTest, 0); // sans armure : pas de malus
+  // « Any creature that takes damage » : 0 dégât subi (après réductions) -> pas de test, bonus quand même
+  const sansDegats = resoudreArmeGraviton({ cible, armureCible: 4, degatsSubis: 0, jet: 90 });
+  assert.equal(sansDegats.bonusDegats, 4);
+  assert.equal(sansDegats.testRequis, false);
+  assert.equal(sansDegats.test, null);
   assert.equal(sansDegats.aTerre, false);
 });
 
-test('resoudreArmeXenophase (p. 79) : ignore au moins la moitié de armure/champ/pouvoir', () => {
+test('resoudreArmeXenophase / armureXenophase (p. 79, 81) : ignore au moins la moitié de armure/champ/pouvoir', () => {
   const r = resoudreArmeXenophase({ armure: 5, champForce: 4, pouvoirPsychique: 7 });
   assert.equal(r.armureRestante, 2);
   assert.equal(r.champForceRestant, 2);
   assert.equal(r.pouvoirPsychiqueRestant, 3);
   assert.equal(r.page, 79);
+  assert.equal(armureXenophase({ armureTotale: 12, armureApresPenetrant: 8 }), 6); // moitié de 12
+  assert.equal(armureXenophase({ armureTotale: 5, armureApresPenetrant: 1 }), 1); // Pénétrant (4) fait mieux
 });
 
-test('resoudreArmeDaemonbane (p. 77-78) : pas de dé d’armure démoniaque, +Charge Warp (Nemesis toujours, Truename seulement si arme de force), Discipline ou anéanti', () => {
-  const attaquant = { psyker: true, chargeWarp: 3, talents: [] };
-  const cible = { competences: { Discipline: 50 }, carac: { FM: 40 } };
-  const r = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, jetDiscipline: 90, estDaemon: true });
-  assert.equal(r.annuleBonusArmureDaemon, true); // p. 77-78
-  assert.equal(r.bonusDegatsWarp, 6); // 3 x 2 contre un démon, p. 78 (Nemesis = toujours arme de force)
-  assert.equal(r.testDisciplineRequis, true);
-  assert.equal(r.detruit, true); // échec au Discipline +0 -> le démon est anéanti, p. 77-78
-  const ok = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, jetDiscipline: 30, estDaemon: true });
-  assert.equal(ok.detruit, false);
-  const marteau = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'daemonhammer', degats: 5, estDaemon: true });
+test('resoudreArmeDaemonbane (p. 77-78) : effets du catalogue — Nemesis, Marteau démoniaque, Bâton de vrai nom', () => {
+  const psyker = { psyker: { assermente: false }, chargeWarp: 3 };
+  const demon = { ...SANGUINAIRE }; // Discipline absente -> FM 40
+  const nemesis = resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: ARME('marteau-nemesis-une-main'), jetDiscipline: 90 });
+  assert.equal(nemesis.annuleBonusArmureDaemon, true); // p. 77-78
+  assert.equal(nemesis.bonusDegatsWarp, 6); // 3 x 2 contre un démon, p. 78
+  assert.equal(nemesis.testDisciplineRequis, true);
+  assert.equal(nemesis.detruit, true);
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: ARME('marteau-nemesis-une-main'), jetDiscipline: 30 }).detruit, false);
+  // l'ancien moteur exigeait `psyker === true` : un statut psyker objet (profils réels) ou le talent Psyker suffisent
+  assert.equal(resoudreArmeDaemonbane({ attaquant: { talents: ['psyker'], chargeWarp: 2 }, cible: ARBITRE, arme: ARME('marteau-nemesis-une-main') }).bonusDegatsWarp, 2);
+  assert.equal(resoudreArmeDaemonbane({ attaquant: { chargeWarp: 3 }, cible: demon, arme: ARME('marteau-nemesis-une-main') }).bonusDegatsWarp, 0); // non-psyker
+  const marteau = resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: ARME('marteau-daemoniaque-une-main') });
   assert.equal(marteau.annuleBonusArmureDaemon, true); // p. 77
-  assert.equal(marteau.bonusDegatsWarp, 0); // pas Nemesis/Truename -> pas de bonus Warp
-  assert.equal(marteau.testDisciplineRequis, false); // pas de test de destruction pour le Daemonhammer
-  const pasDaemon = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'nemesis-daemonhammer', degats: 5, estDaemon: false });
-  assert.equal(pasDaemon.annuleBonusArmureDaemon, false);
-  assert.equal(pasDaemon.bonusDegatsWarp, 3); // psyker, pas un démon -> x1, p. 78
-  // p. 78 : « Some Truename Staves can be Force Weapons » -> bonus de Charge Warp SEULEMENT si `armeDeForce: true`
-  const truenameOrdinaire = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: true, nomTruename: true, jetDiscipline: 90 });
-  assert.equal(truenameOrdinaire.detruit, true); // nom gravé sur le bâton, p. 78
-  assert.equal(truenameOrdinaire.bonusDegatsWarp, 0); // bâton non arme de force -> pas de bonus de Charge Warp, p. 78
-  assert.equal(truenameOrdinaire.armeDeForce, false);
-  const truenameForce = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: true, armeDeForce: true });
-  assert.equal(truenameForce.bonusDegatsWarp, 6); // arme de force + psyker -> Charge x2 contre un démon, p. 78
-  assert.equal(truenameForce.armeDeForce, true);
-  const truenameForceHumain = resoudreArmeDaemonbane({ attaquant, cible, armeId: 'truename-staff', degats: 5, estDaemon: false, armeDeForce: true });
-  assert.equal(truenameForceHumain.bonusDegatsWarp, 3); // x1 hors démon, p. 78
+  assert.equal(marteau.bonusDegatsWarp, 0);
+  assert.equal(marteau.testDisciplineRequis, false);
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: ARBITRE, arme: ARME('marteau-nemesis-une-main') }).annuleBonusArmureDaemon, false);
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: ARBITRE, arme: ARME('marteau-nemesis-une-main') }).bonusDegatsWarp, 3); // x1 hors démon
+  // Bâton de vrai nom : test seulement si le nom du démon est gravé ; arme de force seulement avec l'effet
+  const baton = ARME('baton-de-vrai-nom');
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: baton, jetDiscipline: 90 }).testDisciplineRequis, false);
+  const grave = resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: baton, jetDiscipline: 90, vraiNomGrave: true });
+  assert.equal(grave.detruit, true);
+  assert.equal(grave.bonusDegatsWarp, 0); // p. 78 : « Some Truename Staves can be Force Weapons »
+  const batonDeForce = { ...baton, effets: [...baton.effets, { id: 'arme-de-force', page: 78 }] };
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: batonDeForce }).bonusDegatsWarp, 6);
+  // une arme sans `effets` n'a aucun effet, quel que soit son nom
+  assert.equal(resoudreArmeDaemonbane({ attaquant: psyker, cible: demon, arme: { id: 'marteau-nemesis-une-main', nom: 'Marteau nemesis' } }).bonusDegatsWarp, 0);
 });
 
-test('modificateursCombatInquisition (p. 77-93) : Shuriken, Blink-Blade, Aeldari, Incinerator/Blessed, Psybolt, Psycannon, Stakes, protections', () => {
-  const att = { carac: { FM: 45 } };
-  assert.equal(modificateursCombatInquisition({ arme: 'shuriken-catapult', attaquant: att, cible: {} }).bonusDR, 1); // +1 DR, p. 84
-  assert.equal(modificateursCombatInquisition({ arme: 'blink-blade', attaquant: att, cible: {} }).ignoreDefensive, true); // p. 77
-  assert.deepEqual(modificateursCombatInquisition({ arme: 'aeldari-power-sword', attaquant: att, cible: {} }).caracDegats, ['F', 'Ag']); // p. 79
-  assert.equal(modificateursCombatInquisition({ arme: 'incinerator', attaquant: att, cible: { estDaemon: true } }).bonusDegatsWarp, 4); // +BFM, p. 83
-  assert.equal(modificateursCombatInquisition({ munition: 'blessed-rounds', attaquant: att, cible: { seuilWarp: 5 } }).bonusDegatsWarp, 4); // +BFM, p. 88
-  assert.equal(modificateursCombatInquisition({ munition: 'blessed-rounds', attaquant: att, cible: { estDaemon: false } }).bonusDegatsWarp, 0);
-  assert.equal(modificateursCombatInquisition({ munition: 'psybolt-rounds', attaquant: att, cible: { psyker: true } }).doubleDegatsApresReductions, true); // x2 après réductions, p. 88
-  assert.equal(modificateursCombatInquisition({ arme: 'psycannon', attaquant: att, cible: {} }).ignoreArmurePsyDaemon, true); // p. 82
-  // p. 79 : Power Stake n'enflamme que si la CIBLE a un Seuil Warp (comme les autres effets conditionnés à la cible)
-  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: { seuilWarp: 5 } }).enflammeSiSeuilWarp, true); // Enflammé, p. 79
-  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: { psyker: true } }).enflammeSiSeuilWarp, true);
-  assert.equal(modificateursCombatInquisition({ arme: 'power-stake', attaquant: att, cible: {} }).enflammeSiSeuilWarp, false); // cible sans Seuil Warp, p. 79
-  assert.equal(modificateursCombatInquisition({ munition: 'purgatus-stakes', attaquant: att, cible: { estDaemon: true } }).rendBFM, 4); // Rend (BFM), p. 88
-  // p. 92-93 : malus anti-Warp seulement pour un démon ou une créature à Seuil Warp contre le porteur ;
-  // Warded Armour : démons seulement (p. 93)
-  const demon = { estDaemon: true };
-  const psykerAtt = { psyker: true };
-  const humain = { carac: { FM: 45 } };
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'], attaquant: demon }).malusAntiWarp, -10); // p. 92
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'], attaquant: { seuilWarp: 5 } }).malusAntiWarp, -10); // créature à Seuil Warp, p. 92
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield', 'praesidium-protectiva'], attaquant: psykerAtt }).malusAntiWarp, -20); // le plus fort, p. 92-93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour', 'truesilver-weave'], attaquant: demon }).malusAntiWarp, -10); // p. 93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour'], attaquant: { seuilWarp: 5 } }).malusAntiWarp, 0); // Warded Armour : démons seulement, p. 93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['warded-armour'], attaquant: psykerAtt }).malusAntiWarp, 0); // psyker sans démon -> 0, p. 93
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['icon-of-the-just'], attaquant: demon }).malusAntiWarp, -20); // p. 92
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['icon-of-the-just'], attaquant: humain }).malusAntiWarp, 0); // attaquant ordinaire : pas de malus, p. 92
-  assert.equal(modificateursCombatInquisition({ protectionsCible: ['crusader-storm-shield'] }).malusAntiWarp, 0); // sans attaquant démon/Warp : 0, p. 92-93
-  assert.equal(modificateursCombatInquisition({}).malusAntiWarp, 0);
-  const vide = modificateursCombatInquisition({});
-  assert.equal(vide.bonusDR, 0);
-  assert.equal(vide.ignoreDefensive, false);
-  assert.equal(vide.caracDegats, null);
-  assert.equal(vide.bonusDegatsWarp, 0);
-  assert.equal(vide.doubleDegatsApresReductions, false);
-  assert.equal(vide.ignoreArmurePsyDaemon, false);
-  assert.equal(vide.enflammeSiSeuilWarp, false);
-  assert.equal(vide.rendBFM, 0);
-  assert.deepEqual(MALUS_PROTECTIONS_ANTIWARP, {
-    'crusader-storm-shield': -10, 'praesidium-protectiva': -20, 'truesilver-weave': -10,
-    'warded-armour': -10, 'icon-of-the-just': -20
-  });
+test('modificateursCombatInquisition (p. 77-93) : lu dans `effets` (armes) et la munition choisie', () => {
+  const att = { carac: { FM: 45, F: 40, Ag: 50 }, corruption: 7, chargeWarp: 0 };
+  const m = (arme, cible = ARBITRE, extra = {}) => modificateursCombatInquisition({ arme: arme && ARMES_INQUISITION[arme], attaquant: att, cible, ...extra });
+  assert.equal(m('fusil-shuriken').bonusDR, 1); // p. 84
+  assert.equal(m('pistolet-shuriken-ipg').bonusDR, 1);
+  assert.equal(m('lame-teleportee').ignoreDefensif, true); // p. 77
+  assert.equal(m('epee-de-pouvoir-aeldari').caracDegats, 'Ag'); // p. 79 : la meilleure (BAg 5 > BF 4)
+  assert.equal(m('epee-de-pouvoir-aeldari', ARBITRE, { caracDegats: 'F' }).caracDegats, 'F');
+  assert.deepEqual(m('incinerateur', SANGUINAIRE).bonusDegats.map(b => [b.effet, b.valeur]), [['incinerateur', 4]]); // +BFM, p. 83
+  assert.deepEqual(m('incinerateur', PRIMARIS).bonusDegats.map(b => b.valeur), [4]); // Seuil Warp
+  assert.deepEqual(m('incinerateur').bonusDegats, []);
+  assert.deepEqual(m('lame-corrompue').bonusDegats.map(b => [b.effet, b.valeur]), [['corrompue', 4]]); // min(7, BFM 4), p. 80
+  assert.deepEqual(m('fusil-hell').bonusDegats.map(b => [b.effet, b.valeur]), [['malefique', 4]]); // p. 84
+  assert.equal(m('pieu-de-pouvoir', PRIMARIS).enflammeSurTouche, true); // p. 79
+  assert.equal(m('pieu-de-pouvoir', SANGUINAIRE).enflammeSurTouche, false); // un démon n'a pas de Seuil Warp
+  assert.equal(m('pieu-de-pouvoir').enflammeSurTouche, false);
+  assert.deepEqual(m('baton-null', { ...PRIMARIS, chargeWarp: 4 }).rend.map(r => r.valeur), [4]); // p. 79
+  assert.equal(m('baton-null', PRIMARIS).perilsNull, true);
+  assert.deepEqual(m('baton-null', SANGUINAIRE).rend, []);
+  assert.equal(m('fusil-graviton').graviton, true);
+  assert.equal(m('lame-xenophase').xenophase, true);
+  assert.equal(m('psycannon').psycannon, true);
+  // munitions (p. 88)
+  const bolter = { id: 'bolter', famille: 'bolter' };
+  const tirM = (munitionId, cible) => modificateursCombatInquisition({ arme: bolter, munitionId, attaquant: att, cible });
+  assert.deepEqual(tirM('munitions-benites', SANGUINAIRE).bonusDegats.map(b => b.valeur), [4]);
+  assert.deepEqual(tirM('munitions-benites', ARBITRE).bonusDegats, []);
+  assert.equal(tirM('munitions-psybolt', PRIMARIS).doublerApresReductions, true);
+  assert.equal(tirM('munitions-psybolt', SANGUINAIRE).doublerApresReductions, true);
+  assert.equal(tirM('munitions-psybolt', ARBITRE).doublerApresReductions, false);
+  assert.deepEqual(tirM('pieu-purgatus', SANGUINAIRE).rend.map(r => r.valeur), [4]); // Déchirant = BFM
+  assert.deepEqual(tirM('pieu-argente', SANGUINAIRE).inflict.map(i => i.etat), ['sonne']);
+  assert.deepEqual(tirM('pieu-argente', ARBITRE).inflict, []);
+  assert.deepEqual(tirM('pieu-empoisonne', ARBITRE).inflict.map(i => i.etat), ['empoisonne']);
+  assert.deepEqual(tirM('munitions-corrompues', ARBITRE).bonusDegats.map(b => b.valeur), [4]);
+  // aucun effet : tout neutre
+  const vide = modificateursCombatInquisition({ arme: { id: 'fusil-shuriken', nom: 'Fusil shuriken' }, attaquant: att, cible: SANGUINAIRE });
+  assert.deepEqual([vide.bonusDR, vide.ignoreDefensif, vide.caracDegats, vide.bonusDegats, vide.doublerApresReductions, vide.rend, vide.inflict, vide.enflammeSurTouche, vide.perilsNull, vide.graviton, vide.xenophase, vide.psycannon],
+    [0, false, null, [], false, [], [], false, false, false, false, false]);
+});
+
+test('malusProtectionsAntiWarp (p. 92-93) : démon ou créature à Seuil Warp contre le porteur, le plus fort ; Armure gravée démons seulement', () => {
+  const porteur = protections => ({ protections });
+  const psy = PRIMARIS;
+  assert.equal(malusProtectionsAntiWarp(SANGUINAIRE, porteur(['crusader-storm-shield'])).malus, -10); // p. 92
+  assert.equal(malusProtectionsAntiWarp(psy, porteur(['crusader-storm-shield'])).malus, -10); // Seuil Warp
+  assert.equal(malusProtectionsAntiWarp(psy, porteur(['crusader-storm-shield', 'praesidium-protectiva'])).malus, -20); // le plus fort
+  assert.equal(malusProtectionsAntiWarp(psy, porteur(['praesidium-protectiva', 'crusader-storm-shield'])).malus, -20); // quel que soit l'ordre, jamais cumulés
+  assert.equal(malusProtectionsAntiWarp(SANGUINAIRE, porteur(['warded-armour', 'truesilver-weave'])).malus, -10);
+  assert.equal(malusProtectionsAntiWarp(psy, porteur(['warded-armour'])).malus, 0); // démons seulement, p. 93
+  assert.equal(malusProtectionsAntiWarp(SANGUINAIRE, { champForce: { id: 'icon-of-the-just' } }).malus, -20); // p. 92
+  assert.equal(malusProtectionsAntiWarp(SANGUINAIRE, { bouclier: { id: 'praesidium-protectiva', rating: 6 } }).protectionId, 'praesidium-protectiva');
+  assert.equal(malusProtectionsAntiWarp(ARBITRE, porteur(['icon-of-the-just'])).malus, 0); // attaquant ordinaire
+  assert.equal(malusProtectionsAntiWarp(SANGUINAIRE, {}).malus, 0); // absent = rien
+  assert.equal(imposeDesavantageManifestation(porteur(['warded-armour'])), true); // p. 93
+  assert.equal(imposeDesavantageManifestation(porteur(['truesilver-weave'])), false);
 });

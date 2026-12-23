@@ -117,6 +117,10 @@ const LIBELLES_MOTIF = {
   'abjurer-sorcier': m => `Abjuration du sorcier (${m.competence ?? 'Maîtrise psychique'}, p. 163)`,
   'psyk-out': m => `Grenade Psyk-out (${m.competence ?? 'Maîtrise psychique'}, p. 91)`,
   'null-rod': m => `Bâton de Null (${m.competence ?? 'Maîtrise psychique'}, p. 79)`,
+  // Lot 7B — armes de l'Inquisition (IPG p. 78, 83)
+  'graviton': m => `Arme Graviton : résister à la chute (${m.competence ?? 'Endurance'}, IPG p. 83)`,
+  'aneantissement-demon': m => `Démon frappé : résister à l’anéantissement (${m.competence ?? 'Discipline'}, IPG p. 78)`,
+  'armure-demon': m => `Armure de démon mineur (${m.expression ?? '1d5'}, Core p. 351-354)`,
   // I27 — options p. 314 et Corruption/Mechanicus (Core p. 220-224, PL p. 125-131)
   'champ-force': () => 'Champ de force (réduction, p. 142)',
   'resistance-etat': m => `Résistance à la condition ${m.etat ?? ''} (option p. 314)`,

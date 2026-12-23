@@ -14,7 +14,7 @@
  * Schéma d'un profil (champs facultatifs absents = lus comme vides) :
  * `{ id, nom, nomEn, dossier, kind: 'PNJ', role, camp: 'ennemi', taille, vitesse,
  *    carac, competences, armure, armes, armesProfil?, resolution,
- *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, traitsTexte, notes, source }`.
+ *    blessuresMaxFixe?, critiquesMaxFixe?, initiativeFixe?, psyker?, demon?, traitsTexte, notes, source }`.
  * - `role` : 'troupe' | 'elite' | 'chef' (Troop / Elite / Leader, p. 317).
  * - `taille` : 'moyenne' (Medium) ou 'grande' (Large Daemon, p. 345).
  * - `vitesse` : 'normale' | 'lente' (Slow) | 'rapide' (Fast), p. 202.
@@ -40,6 +40,7 @@
  *   de `poings-citoyen`/`griffes-du-warp` dans `donnees-depart.js`.
  * - Chaos Spawn p. 345 : vitesse imprimée « — » (tiret, voir Mouvement muté) -> `vitesse: 'normale'`,
  *   noté dans `notes`.
+ * `demon: true` : ligne de type « Daemon » du statblock (pas de Seuil Warp, Core p. 353-354 ; IPG p. 77-93).
  */
 const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
 const figer = o => {
@@ -67,7 +68,7 @@ export const ARMES_BESTIAIRE_CORE_3 = Object.freeze({
   'griffes-warp': figer({ id: 'griffes-warp', nom: 'Griffes du Warp', nomEn: 'Warp Claws', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 0, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('rend', 1)], resume: 'Attaques mains nues du cultiste maudit : 0 + bonus de F + DR (3 + DR pour F 30), Déchirant (1), perdent Inefficace (p. 344).', source: src(344) }),
   'tentacule-flagellant': figer({ id: 'tentacule-flagellant', nom: 'Tentacule cinglant', nomEn: 'Lashing Tentacle (Warp Claws)', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 0, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('inflict', 'entrave'), t('reach'), t('rend', 1)], resume: 'Tentacule cinglant du cultiste maudit : 0 + bonus de F + DR, Allonge, Inflige (Entravé), Déchirant (1) (p. 344).', source: src(344) }),
   'mutations-hideuses': figer({ id: 'mutations-hideuses', nom: 'Mutations hideuses', nomEn: 'Hideous Mutations', type: 'melee', specialisation: 'Mêlée (Mains nues)', degatsBase: 0, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [], resume: 'Mutations hideuses de la progéniture du Chaos : 0 + bonus de F + DR (9 + DR pour F 90) ; à chaque attaque, 1d10 détermine le trait d’arme appliqué (p. 345).', source: src(345) }),
-  'baton-du-chaos': figer({ id: 'baton-du-chaos', nom: 'Bâton du Chaos', nomEn: 'Chaos Stave (Force Staff, Psy Focus)', type: 'melee', specialisation: 'Mêlée (Deux mains)', degatsBase: 2, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('defensive'), t('two-handed')], resume: 'Bâton du Chaos du psyker renégat, aussi focus psy (+1 DR aux tests de Maîtrise psychique, p. 150) : 2 + bonus de F + Charge Warp + DR (5 + Charge Warp + DR pour F 30), Défensif, Deux mains ; écart avec le bâton de force du tableau d’armurerie (1 + BF, p. 128) : le statblock p. 346 imprime 2 + BF (p. 346).', source: src(346) }),
+  'baton-du-chaos': figer({ id: 'baton-du-chaos', nom: 'Bâton du Chaos', nomEn: 'Chaos Stave (Force Staff, Psy Focus)', type: 'melee', specialisation: 'Mêlée (Deux mains)', degatsBase: 2, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('defensive'), t('two-handed')], effets: [{ id: 'arme-de-force', page: 128 }], resume: 'Bâton du Chaos du psyker renégat, aussi focus psy (+1 DR aux tests de Maîtrise psychique, p. 150) : 2 + bonus de F + Charge Warp + DR (5 + Charge Warp + DR pour F 30), Défensif, Deux mains ; écart avec le bâton de force du tableau d’armurerie (1 + BF, p. 128) : le statblock p. 346 imprime 2 + BF (p. 346).', source: src(346) }),
   'pistolet-laser-renegat': figer({ id: 'pistolet-laser-renegat', nom: 'Pistolet laser du psyker renégat', nomEn: 'Laspistol (Rogue Psyker)', type: 'tir', specialisation: 'Tir (Pistolet)', degatsBase: 5, ajouteBF: false, portee: 'moyenne', chargeur: 4, traits: [t('close'), t('loud'), t('reliable')], resume: 'Pistolet laser du psyker renégat : 5 + DR, portée moyenne, chargeur 4, Rapprochée, Bruyant, Fiable ; le statblock p. 346 omet le trait Rafale (Burst) imprimé au tableau d’armurerie p. 132, le statblock prime (p. 346).', source: src(346) })
 });
 
@@ -207,6 +208,7 @@ export const BESTIAIRE_CORE_3 = Object.freeze([
   },
   {
     id: 'chaos-spawn', nom: 'Progéniture du Chaos', nomEn: 'Chaos Spawn', dossier: 'Livre de base / Hérétiques',
+    demon: true, // Core p. 345 : type « Large Daemon (Heretic), Elite »
     kind: 'PNJ', role: 'elite', camp: 'ennemi', taille: 'grande', vitesse: 'normale',
     // p. 345 : CC 50 CT 10 F 90 E 90 Ag 20 Int 10 Per 10 FM 10 Soc 10 ; armure 2, blessures 14 imprimées (formule p. 88 : 9 + 2x9 + 1 = 28 -> blessuresMaxFixe), critiques 1, initiative 3, vitesse « — » (tiret, voir Mouvement muté -> 'normale' notée), résolution 1
     carac: { CC: 50, CT: 10, F: 90, E: 90, Ag: 20, Int: 10, Per: 10, FM: 10, Soc: 10 },
