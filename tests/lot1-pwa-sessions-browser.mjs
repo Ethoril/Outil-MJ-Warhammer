@@ -18,8 +18,10 @@ const server = createServer(async (req, res) => {
     if (cachedIdentityFixture && route === '/vendor/firebase/firebase-auth.js') {
       res.writeHead(200, { 'Content-Type': types['.js'] });
       res.end(`export class GoogleAuthProvider {};
-        export const getAuth = () => ({currentUser:JSON.parse(localStorage.getItem('qa-persisted-auth')||'null')});
+        const compte = JSON.parse(localStorage.getItem('qa-persisted-auth')||'null');
+        export const getAuth = () => ({currentUser:compte && {...compte, getIdToken:async()=>'qa-jeton'}});
         export const onAuthStateChanged = (auth,callback) => {localStorage.setItem('qa-auth-restores',String(Number(localStorage.getItem('qa-auth-restores')||0)+1));queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
+        export const onIdTokenChanged = (auth,callback) => {queueMicrotask(()=>callback(auth.currentUser));return ()=>{};};
         export const signInWithPopup = async()=>{throw new Error('Not a login test');};
         export const signOut = async()=>{};`); return;
     }
@@ -154,7 +156,8 @@ try {
   // Cold offline startup with a persisted identity: application, service worker and IDB
   // are real; Auth's cached identity and the unavailable remote SDK are explicit fixtures.
   cachedIdentityFixture = true;
-  const accountContext = await browser.newContext({ serviceWorkers: 'allow' });
+  // `compteFactice: false` : cette étape exerce le vrai js/core/sync.js, seul le SDK Firebase est simulé (fixtures ci-dessus).
+  const accountContext = await browser.newContext({ serviceWorkers: 'allow', compteFactice: false });
   await accountContext.addInitScript(()=>{ if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{})); }); // index.html n'enregistre plus le service worker sur localhost/127.0.0.1 (d17639e) : le test le fait à sa place
   const accountPage = await accountContext.newPage();
   await accountPage.goto(origin + '/qa-session.html');
