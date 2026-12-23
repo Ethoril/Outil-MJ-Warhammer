@@ -5,6 +5,7 @@
  * ordinaires : input.locationRolls[targetId] (d100) ou input.locationChoices[targetId], comme les sorts).
  */
 import { acquireV5Conditions, healV5Wounds } from './v5-effects.js';
+import { excessLocationOfName, noteExcessCritical } from './v5-excess-critical.js';
 import { momentumAfterChange } from './v5-combat-rules.js';
 import { resolveSpellDamage, spellFormulaValue, STANDARD_CARACS } from './v5-magic-effects.js';
 import { hasTargetNatureOrTrait, isTargetDaemon, isTargetUndead } from './v5-magic-attributes.js';
@@ -273,6 +274,9 @@ const ordinaryDamage = {
     const before = clone(participant);
     const computed = strike(participant, effect, ctx);
     participant.hp = computed.resolved.targetNewHp;
+    // V5 p. 171 : l'excédent au-delà de 0 doit une Blessure Critique (les Blessures directes, « perd N Blessures », n'en doivent pas).
+    noteExcessCritical(participant, computed.resolved.finalDamage - computed.resolved.targetCurrentHp, { id: `divine:${ctx.executionId}:${ctx.index}`, cause: ctx.contract?.name || 'Miracle',
+      location: excessLocationOfName(computed.resolved.location), authorId: ctx.actor?.id ?? null, round: ctx.round ?? null });
     const conditions = acquireConditions(participant, effect, ctx);
     Object.assign(participant, momentumAfterChange(before, participant));
     return damageResult(computed, participant, effect, input, conditions.length ? { conditions } : {});

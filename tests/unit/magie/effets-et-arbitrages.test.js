@@ -1,5 +1,7 @@
 import test, { describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { excessCriticalsOf } from '../../../js/core/v5-excess-critical.js';
+import { recurringSpellHits } from '../../../js/core/v5-magic-turn.js';
 import { actor, setup, person } from '../../helpers/relecture2-fixture.js';
 import { createStore } from '../../../js/core/store.js';
 import { createCombatEngine } from '../../../js/core/combat.js';
@@ -1096,6 +1098,38 @@ test('Poussée : les créatures désignées tombent et subissent 1d10 ; pas le l
   assert.ok(!hasState(person(store, 'mage'), 'a-terre'));
   assert.equal(person(store, 'enemy').hp, 30 - (9 - 3));
   assert.ok(hasState(person(store, 'enemy'), 'a-terre'));
+});
+
+test('Sort : les Dégâts au-delà de 0 Blessure doivent une Blessure Critique, à la localisation touchée (V5 p. 171)', async () => {
+  const store = await combat(wizard('mage'), wizard('enemy', { camp: 'ennemi', hp: 2 }));
+  const preview = store.previewSpellExecution('Carreau', { actorId: 'mage', targetIds: ['enemy'], roll: 25 });
+  assert.equal(preview.ready, true, preview.error);
+  await cast(store, 'Carreau', { targetIds: ['enemy'] });
+  assert.equal(person(store, 'enemy').hp, 0);
+  const [due, ...others] = excessCriticalsOf(person(store, 'enemy'));
+  assert.equal(others.length, 0);
+  assert.equal(due.excess, preview.targetResults[0].missile.finalDamage - 2);
+  assert.equal(due.location.key, 'BODY', 'jet 25 inversé en 52 : le corps');
+  const pushed = await combat(wizard('mage'), wizard('enemy', { camp: 'ennemi', hp: 2 }));
+  await cast(pushed, 'Poussée', { targetIds: ['enemy'], damageRoll: 9, domainFacts: { collisionDeclared: true } });
+  assert.equal(excessCriticalsOf(person(pushed, 'enemy'))[0].excess, 4);
+  const spared = await combat(wizard('mage'), wizard('enemy', { camp: 'ennemi', hp: 6 }));
+  await cast(spared, 'Poussée', { targetIds: ['enemy'], damageRoll: 9, domainFacts: { collisionDeclared: true } });
+  assert.equal(person(spared, 'enemy').hp, 0);
+  assert.equal(excessCriticalsOf(person(spared, 'enemy')).length, 0, '0 pile : pas de critique');
+});
+
+test('Lames Azurées : chaque coup qui passe sous 0 doit son propre critique (V5 p. 171)', async () => {
+  const store = await combat(wizard('mage'), wizard('enemy', { camp: 'ennemi', hp: 6 }));
+  await cast(store, 'Lames Azurées', { secondaryTargets: { engaged: ['enemy'] } });
+  const effect = person(store, 'mage').extensions.v5.spellEffects.find(row => row.recurringHits);
+  const inputs = { enemy: Object.fromEntries([11, 25, 25].map((roll, i) => [`recurringHit:${effect.id}:${i + 1}`, roll])) };
+  const receipt = recurringSpellHits(store.listParticipants(), 'enemy', inputs, 1);
+  assert.deepEqual(receipt.requests, []);
+  const struck = receipt.participants.find(row => row.id === 'enemy');
+  assert.equal(struck.hp, 0);
+  assert.deepEqual(excessCriticalsOf(struck).map(row => row.excess), [4, 5], 'trois coups de 8 − BE 3 = 5 sur 6 Blessures');
+  assert.equal(new Set(excessCriticalsOf(struck).map(row => row.id)).size, 2);
 });
 
 test('Esprit du Foyer : le lanceur subit 6 Dégâts moins son Bonus d’Endurance (clause selfHarm)', async () => {

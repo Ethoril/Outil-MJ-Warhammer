@@ -5,6 +5,7 @@ import { expireSpellEffects, endBeastForm, resolveSpellDamage,spellFormulaValue,
 import { normalizeCamp } from './encounters.js';
 import { reverseV5Roll } from './v5-roll.js';
 import { attackNature, previewMagicProtection, wardDiceCount,natureTagLabel } from './v5-magic-combat.js';
+import { excessLocationOfName, noteExcessCritical } from './v5-excess-critical.js';
 import { acquireV5Conditions } from './v5-effects.js';
 import { criticalWoundFireOrigin, healRegeneratedCritical } from './creature-regeneration.js';
 import { previewV5Test, selectV5Test } from './v5-roll.js';
@@ -182,12 +183,12 @@ export function previewSpellInteraction(state, { effectId, targetId, kind, roll,
       test=secondary(target,controlValue==='grab'?'Calme':'Esquive',controlValue==='grab'?'FM':'Ag',roll,controlValue==='grab'?-2:0);if(test.pending)return waiting(target,test);
       if(controlValue==='blood'){formula=String(Math.floor(caster.caracs.FM/10)+spec.bloodMissile);ignoreAp=true;}
     }
-    if(controlValue!=='blood' || !test.success){if(!ignoreAp&&!d100(locationRoll))return block('Corps de Feu : localisation d100 requise.');const raw=resolveSpellDamage({caster,target,formula,roll:locationRoll?reverseV5Roll(locationRoll):undefined,ignoreAp,spell:{name:effect.spellName}}),protectedHit=previewMagicProtection(target,raw.finalDamage,{wardRoll,nature:attackNature({magical:true,spell:true,ranged:controlValue==='blood',fire:true})});if(!protectedHit.ready)return block(protectedHit.error);damage=Math.min(target.hp,protectedHit.amount);target.hp-=damage;}
+    if(controlValue!=='blood' || !test.success){if(!ignoreAp&&!d100(locationRoll))return block('Corps de Feu : localisation d100 requise.');const raw=resolveSpellDamage({caster,target,formula,roll:locationRoll?reverseV5Roll(locationRoll):undefined,ignoreAp,spell:{name:effect.spellName}}),protectedHit=previewMagicProtection(target,raw.finalDamage,{wardRoll,nature:attackNature({magical:true,spell:true,ranged:controlValue==='blood',fire:true})});if(!protectedHit.ready)return block(protectedHit.error);damage=spellWounds(target,protectedHit.amount,raw,effect,caster,next.combat.round);}
     if(controlValue==='grapple'){conditions=['Enflammé'];Object.assign(target,acquireV5Conditions(target,conditions,{round:next.combat.round}).participant);}
     summary='Corps de Feu : −'+damage+' B'+(controlValue==='grab' && !test.success?' ; Calme −2 raté, doit lâcher':'')+(conditions.length?', +1 Enflammé':'')+'.';
   } else if(kind==='death-burst' && effect.specialState?.deathBurst){
     if(owner.hp!==0 || !effect.spellDamageAtZero || effect.deathBurstDone || deathConfirmed!==true || targetsDeclared!==true || !Array.isArray(targetIds))return block('Mort due au sort confirmée, tous les destinataires dans 2 mètres déclarés et explosion non utilisée requis.');
-    for(const id of new Set(targetIds)){const victim=participants.find(p=>p.id===id),answer=targetTests[id];if(!victim || victim.id===owner.id || !Number.isFinite(answer?.distance)||answer.distance<0||answer.distance>effect.specialState.deathBurst.radius || !d100(answer.locationRoll))return block('Explosion : participant réel, distance ≤2 mètres et localisation d100 requis.');const raw=resolveSpellDamage({caster,target:victim,formula:String(Math.floor(caster.caracs.FM/10)+effect.specialState.deathBurst.missile),roll:reverseV5Roll(answer.locationRoll),spell:{name:'Explosion de Sang Bouillonnant'}}),protectedHit=previewMagicProtection(victim,raw.finalDamage,{wardRoll:answer.wardRoll,nature:attackNature({magical:true,spell:true,ranged:true,fire:true})});if(!protectedHit.ready)return block(protectedHit.error);const lost=Math.min(victim.hp,protectedHit.amount);victim.hp-=lost;damage+=lost;}
+    for(const id of new Set(targetIds)){const victim=participants.find(p=>p.id===id),answer=targetTests[id];if(!victim || victim.id===owner.id || !Number.isFinite(answer?.distance)||answer.distance<0||answer.distance>effect.specialState.deathBurst.radius || !d100(answer.locationRoll))return block('Explosion : participant réel, distance ≤2 mètres et localisation d100 requis.');const raw=resolveSpellDamage({caster,target:victim,formula:String(Math.floor(caster.caracs.FM/10)+effect.specialState.deathBurst.missile),roll:reverseV5Roll(answer.locationRoll),spell:{name:'Explosion de Sang Bouillonnant'}}),protectedHit=previewMagicProtection(victim,raw.finalDamage,{wardRoll:answer.wardRoll,nature:attackNature({magical:true,spell:true,ranged:true,fire:true})});if(!protectedHit.ready)return block(protectedHit.error);damage+=spellWounds(victim,protectedHit.amount,raw,effect,caster,next.combat.round);}
     effect.deathBurstDone=true;if(owner.extensions.v5.dead!==true)owner.extensions.v5.deathCause='fire';owner.extensions.v5.dead=true;summary='Explosion +1 : −'+damage+' B sur les destinataires déclarés, mort enregistrée.';
   } else if(kind==='zone'  && effect.specialState?.zoneModifiers){
     if(target.id!==owner.id || !['inside','outside'].includes(controlValue))return block('Choisir la présence dans la zone du destinataire de cette couche.');
@@ -212,7 +213,7 @@ export function previewSpellInteraction(state, { effectId, targetId, kind, roll,
     if(test.success && test.sl>=defence.sl){
       if(spec.requiresStrengthBonus && (!Number.isInteger(strengthBonus)||strengthBonus<0))return block('Chiens : Bonus de Force du profil MJ requis pour Arme (Morsure) +8.');
       const raw=spec.damage+(spec.requiresStrengthBonus?strengthBonus:0),receipt=resolveSpellDamage({caster,target,formula:String(raw),roll:reverseV5Roll(locationRoll),spell:{name:effect.spellName}}),protectedHit=previewMagicProtection(target,receipt.finalDamage,{wardRoll,nature:attackNature({magical:true,ranged:false,spell:true})});
-      if(!protectedHit.ready)return block(protectedHit.error);damage=Math.min(target.hp,protectedHit.amount);target.hp-=damage;if(damage>0 && spec.hitConditions?.length){conditions=[...spec.hitConditions];Object.assign(target,acquireV5Conditions(target,conditions,{round:next.combat.round}).participant);}
+      if(!protectedHit.ready)return block(protectedHit.error);damage=spellWounds(target,protectedHit.amount,receipt,effect,caster,round);if(damage>0 && spec.hitConditions?.length){conditions=[...spec.hitConditions];Object.assign(target,acquireV5Conditions(target,conditions,{round:next.combat.round}).participant);}
     }
     effect.summonAttacksRound=round;effect.summonAttacks=[...used,target.id];summary='Attaque CC '+test.sl+' contre défense '+defence.sl+' : −'+damage+' B, sans Élan.';
   } else if (kind === 'end'  || ['noise','jostle','immersion'].includes(kind) && (effect.specialState?.endsOnEvents?.includes(kind) || kind==='noise' && effect.specialState?.endsOnAttackOrNoise) || kind==='eye-refocus' && effect.specialState?.invisibleEyeActive) {
@@ -271,7 +272,7 @@ export function previewSpellInteraction(state, { effectId, targetId, kind, roll,
       const raw=resolveSpellDamage({caster:owner,target:victim,formula:String(damageRoll),roll:reverseV5Roll(answer.locationRoll),spell:{name:effect.spellName}});
       const protection=previewMagicProtection(victim,raw.finalDamage,{wardRoll:answer.wardRoll,nature:attackNature({magical:true,spell:true,ranged:false})});
       if(!protection.ready)return block(protection.error);
-      const lost=Math.min(victim.hp,protection.amount);victim.hp-=lost;damage+=lost;
+      damage+=spellWounds(victim,protection.amount,raw,effect,owner,next.combat.round);
     }
     summary='Sang corrosif après Blessures déclarées : même d10 ('+damageRoll+') pour '+targetIds.length+' engagé(s), '+damage+' B perdues après BE, PA et Protection.';
   } else if (kind === 'detect' && effect.specialState?.detection) {
@@ -304,15 +305,14 @@ export function previewSpellInteraction(state, { effectId, targetId, kind, roll,
       if(!failed && spec.endsOnSuccess)Object.assign(owner,expireSpellEffects(owner,{effectId}).participant);
       if(!failed && spec.damageOnTestSuccess){
         const damageSpec=spec.damageOnTestSuccess,raw=resolveSpellDamage({caster,target,formula:damageSpec.formula,sl:spec.castingSl,ignoreAp:damageSpec.ignoreAp,ignoreBe:damageSpec.ignoreBe,spell:{name:effect.spellName}}),protection=previewMagicProtection(target,raw.finalDamage,{wardRoll,nature:attackNature({magical:true,spell:true,ranged:false})});
-        if(!protection.ready)return block(protection.error);damage=Math.min(Number(target.hp),protection.amount);target.hp-=damage;
+        if(!protection.ready)return block(protection.error);damage=spellWounds(target,protection.amount,raw,effect,caster,next.combat.round);
       }
       if (spec.missile) {
         if (!Number.isInteger(locationRoll)||locationRoll<1||locationRoll>100) return block('Localisation du projectile déclenché : saisir le d100.');
         const raw=resolveSpellDamage({caster,target,formula:`BFM + ${spec.missile}`,roll:reverseV5Roll(locationRoll),spell:{magicMissile:true},ignoreAp:spec.ignoreAp});
         const protectedDamage=previewMagicProtection(target,raw.finalDamage,{wardRoll,nature:attackNature({magical:true,spell:true,ranged:true,fire:effect.domain==='fire'})});
         if (!protectedDamage.ready) return block(protectedDamage.error);
-        damage=Math.min(Number(target.hp),protectedDamage.amount);
-        target.hp=Math.max(0,target.hp-damage);
+        damage=spellWounds(target,protectedDamage.amount,raw,effect,caster,next.combat.round);
       }
       if (conditions.length) {
         const enriched=conditions.map(name=>name==='Enchevêtré'?{name,source:{strength:Number(caster.caracs.FM)}}:name);
@@ -417,7 +417,8 @@ export function randomVortexStep(participants,caster,effect,{inputs={},initial=n
     }
     collisionDamage=p.amount;
    }
-   const amount=protectedHit.amount+collisionDamage;target.hp=Math.max(0,target.hp-amount);
+   const amount=protectedHit.amount+collisionDamage;
+   spellWounds(target,protectedHit.amount,raw,effect,caster,round);if(collisionDamage)spellWounds(target,collisionDamage,raw,{...effect,spellName:'Collision ('+effect.spellName+')'},caster,round);
    if(sun && !sun.success){target.hp=0;if(target.extensions.v5.dead!==true)target.extensions.v5.deathCause='magic';target.extensions.v5.dead=true;}
    const conditions=[...(stage.profile.conditions || []),...(thrown?['À Terre']:[])];
    if(conditions.length)Object.assign(target,acquireV5Conditions(target,conditions,{round}).participant);
@@ -543,7 +544,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
       const bfm=Math.floor(Number(caster.caracs.FM)/10),multiplier=spec.doubleOnTrait && hasTargetNatureOrTrait(target,spec.doubleOnTrait)?2:1;
       damageSpec={formula:String((bfm+base)*multiplier),magicMissile:true};
     }
-    let lost = 0, healed = 0;
+    let lost = 0, healed = 0, excess = null;
     // Bénédiction de Souffle (`doesNotBreathe`) : la cible ignore l'Étouffement, la couche reste posée et reprend à l'expiration de la bénédiction.
     if (spec.suffocation && phase!=='expiry' && !doesNotBreathe(target)) {
       lost = Math.min(1,Number(target.hp));
@@ -574,6 +575,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
         else for(let i=0;i<Math.max(1,wardCount);i++)if(!Number.isInteger(wardRolls[i]))ask('ward'+i,'d10','Protection '+(i+1)+' (d10)');
         continue;
       }
+      if(!damageSpec.directWounds)excess={amount:protection.amount-Math.max(0,Number(target.hp)-lost),location:damage.location ?? damageSpec.location};
       lost=Math.min(Number(target.hp),lost+protection.amount);
     }
     if(tempestFailed){
@@ -612,6 +614,7 @@ export function roundSpellEffects(participants, phase, round, inputs = {}, actor
     }
     if(effect.specialState?.deathBurst && target.hp>0 && lost>=target.hp)effect.spellDamageAtZero=true;
     target.hp=Math.max(0,Math.min(Number(target.maxHp),Number(target.hp)-lost+healed));
+    if(excess)noteExcessCritical(target,excess.amount,{id:`spell-effect:${effect.id}:${round}`,cause:effect.spellName || 'Sort',location:excessLocationOfName(excess.location),authorId:caster.id,round});
     if (spec.suffocation && target.hp === 0) Object.assign(target,acquireV5Conditions(target,['Inconscient'],{round}).participant);
     if (secondaryFailed && spec.failConditions) Object.assign(target,acquireV5Conditions(target,spec.failConditions,{round}).participant);
     // Points de Corruption sur Test raté de la clause (ex. Transformation de Tzeentch).
@@ -644,7 +647,7 @@ export function shieldAtTurnStart(participants, actorId) {
  * n'est appliqué. Chaque coup rejoue les Protections magiques de la cible (immunité, réduction, Protection au d10 saisi) comme
  * tout dégât de sort ; un d10 manquant est demandé.
  */
-export function recurringSpellHits(participants, currentActorId, inputs = {}) {
+export function recurringSpellHits(participants, currentActorId, inputs = {}, round = null) {
   const requests = [], logs = [], performedTests = [];
   let result = participants;
   const target = participants.find(p => p.id === currentActorId);
@@ -663,9 +666,10 @@ export function recurringSpellHits(participants, currentActorId, inputs = {}) {
       const current = result.find(p => p.id === target.id);
       const nature = attackNature({ ranged: false, magical: true, spell: true });
       const wardRequests = [], protectedHits = [];
+      const wounded = [];
       let total = 0, unresolvedNature = false;
       rolls.forEach((roll, i) => {
-        const damage = resolveSpellDamage({ caster, target: current, formula: hits.formula, spell: { name: effect.spellName }, roll: reverseV5Roll(roll) }).finalDamage;
+        const struck = resolveSpellDamage({ caster, target: current, formula: hits.formula, spell: { name: effect.spellName }, roll: reverseV5Roll(roll) }), damage = struck.finalDamage;
         const field = `recurringWard:${effect.id}:${i + 1}`;
         const naturePrefix='recurringNature:'+effect.id+':'+(i+1)+':',declared=Object.fromEntries(Object.entries(data).filter(([name,value])=>name.startsWith(naturePrefix)&&typeof value==='boolean').map(([name,value])=>[name.slice(naturePrefix.length),value]));
         const calmField='recurringCalm:'+effect.id+':'+(i+1),calmDie=data[calmField],skill=(current.skills || []).find(s=>/calme|cool/i.test(s.name || ''));
@@ -683,14 +687,18 @@ export function recurringSpellHits(participants, currentActorId, inputs = {}) {
           wardFields.forEach((name, k) => { if (wardDice[k] === null) wardRequests.push({ participantId: target.id, participantName: target.name, field: name, kind: 'd10', label: `${effect.spellName} : Protection ${protection.wards?.[k] ?? protection.ward}+ de ${target.name} contre le coup ${i + 1} (1d10)` }); });
           return;
         }
-        if (!protection.ready) { unresolvedNature = true; total += damage; return; }
+        if (!protection.ready) { unresolvedNature = true; total += damage; wounded.push({ amount: damage, struck }); return; }
         total += protection.amount;
+        wounded.push({ amount: protection.amount, struck });
         if (protection.wardSaved || protection.immune) protectedHits.push(i + 1);
       });
       if (wardRequests.length) { requests.push(...wardRequests); continue; }
       const hpBefore = Number(current.hp) || 0, hpAfter = Math.max(0, hpBefore - total);
       const text = `${effect.spellName} · ${hits.hits} coups de ${hits.formula} sur ${target.name} : ${hpBefore - hpAfter} Blessures perdues.${protectedHits.length ? ` Protection magique : coup(s) ${protectedHits.join(', ')} annulé(s).` : ''}${unresolvedNature ? ` Protections de ${target.name} dont la nature de l'attaque reste à préciser : non appliquées.` : ''} Armes Très Longues ou Massives : hors des lames ; armes Longues : en même temps.`;
-      result = result.map(p => p.id === target.id ? { ...p, hp: hpAfter } : p);
+      // Coup par coup : chacun de ceux qui passent sous 0 doit son propre critique (V5 p. 171).
+      const wounds = { ...current };
+      for (const hit of wounded) spellWounds(wounds, hit.amount, hit.struck, effect, caster, round);
+      result = result.map(p => p.id === target.id ? wounds : p);
       logs.push({ id: `recurring-hits:${effect.id}:${target.id}:${currentActorId}`, kind: 'effect', actorId: caster.id, actorName: caster.name, text, detail: { spellName: effect.spellName, rolls, total, hpBefore, hpAfter } });
     }
   }
@@ -733,4 +741,12 @@ export function processCombatTurnSpells(participants, round, currentActorId, end
     }
     return p;
   }).filter(p => p.extensions?.v5?.summonCastExecutionId || p.extensions?.v5?.summonedUntilRound === undefined || round < p.extensions.v5.summonedUntilRound);
+}
+
+/** Dégâts de sort subis (après BE, PA et Protection), sur place ; au-delà de 0 Blessure, le critique dû est noté (V5 p. 171). Rend les Blessures perdues. */
+function spellWounds(person,amount,receipt,effect,caster,round){
+  const before=Math.max(0,Number(person.hp)||0),lost=Math.min(before,Math.max(0,Number(amount)||0));
+  person.hp=before-lost;
+  noteExcessCritical(person,Math.max(0,Number(amount)||0)-before,{id:`spell-effect:${effect.id}:${round ?? ''}`,cause:effect.spellName || 'Sort',location:excessLocationOfName(receipt?.location),authorId:caster?.id ?? null,round:round ?? null});
+  return lost;
 }

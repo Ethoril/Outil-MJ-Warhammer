@@ -218,7 +218,7 @@ export function previewV5Turn(state, { inputs = {}, playNow = null } = {}) {
   const startSpells=roundSpellEffects(participants,starting.phase,starting.round,inputs,starting.actorId);participants=startSpells.participants;requests.push(...startSpells.requests);effectLogs.push(...startSpells.logs);noteTests(startSpells);
   participants = shieldAtTurnStart(participants, transition.currentActorId);
   // Sorts à coups récurrents (Lames Azurées) : portés au début du Tour de l'adversaire désigné.
-  const recurring = recurringSpellHits(participants, transition.currentActorId, inputs);
+  const recurring = recurringSpellHits(participants, transition.currentActorId, inputs, transition.round);
   participants = recurring.participants;
   requests.push(...recurring.requests);
   effectLogs.push(...recurring.logs);

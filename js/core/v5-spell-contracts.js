@@ -42,6 +42,7 @@ import {
 import {spellFormulaValue} from './v5-magic-effects.js';
 import {conjuredWeaponSkillScore} from './equipment.js';
 import { acquireV5Conditions } from './v5-effects.js';
+import { excessCriticalsOf, excessLocationOfName, noteExcessCritical } from './v5-excess-critical.js';
 import {
   previewLoreAttribute,
   normalizeLoreId,
@@ -911,6 +912,7 @@ function previewSecondaryRecipients(contract, actor, options, spellNature, sl, p
         if (!protection.ready) return { blocked: { error: `${row.targetName} : ${protection.error}` } };
         row.magicProtection = protection;
         row.woundsLost = Math.min(Number(target.hp) || 0, protection.amount);
+        if (!damage.directWounds) row.excessDamage = Math.max(0, protection.amount - (Number(target.hp) || 0));
       }
       results.push(row);
     }
@@ -3180,6 +3182,10 @@ function previewSpellExecutionWithQuestions(actor, contractOrId, targets = [], o
       const protection=previewMagicProtection(target,protectedDamage,{wardRoll:options.targetTests?.[target.id]?.wardRoll,nature:spellNature(options.targetTests?.[target.id]?.attackNature)});
       if(!protection.ready)return {ready:false,valid:false,error:target.name+' : '+protection.error,contract};
       targetReceipt.magicProtection=protection;
+      // V5 p. 171 : Dégâts au-delà de 0 Blessure → Blessure Critique due. Les Blessures directes (attribut, sort « directWounds ») n'en doivent pas.
+      const hits=[targetReceipt.missile,damageConf.directWounds?null:targetReceipt.damage].filter(Boolean),dealt=Math.min(protection.amount,hits.reduce((sum,hit)=>sum+(Number(hit.finalDamage)||0),0));
+      const excess=dealt-Math.max(0,Number(target.hp)||0);
+      if(excess>0)targetReceipt.excessDamage={excess,location:hits.length===1?hits[0].location ?? (targetReceipt.arcaneUnforgiving?'Corps':null):null};
       targetReceipt.woundsLost=Math.min(Math.max(0,Number(target.hp)||0),protection.amount+direct);targetReceipt.finalHp=Math.max(0,(Number(target.hp)||0)-targetReceipt.woundsLost);
       if(protection.wardSaved||protection.immune){
         if(targetReceipt.criticalWound){delete targetReceipt.criticalWound;targetReceipt.criticalWoundTriggered=false;targetReceipt.actions=targetReceipt.actions.filter(a=>a.kind!=='critical-wound');}
@@ -3620,6 +3626,7 @@ export function applySpellExecution(draft, contractOrId, input = {}) {
 
     if(tRes.vortexParticipant){
       const next=tRes.vortexParticipant,ids=new Set((target.extensions?.v5?.spellEffects || []).map(e=>e.id));target.hp=next.hp;target.states=structuredClone(next.states || []);
+      if(excessCriticalsOf(next).length)target.extensions.v5.excessCriticals=structuredClone(excessCriticalsOf(next));
       if(next.extensions?.v5?.dead){if(target.extensions.v5.dead!==true)target.extensions.v5.deathCause=next.extensions.v5.deathCause || 'magic';target.extensions.v5.dead=true;}
       if(tRes.criticalWound){target.extensions.v5.criticalWounds=[...(target.extensions.v5.criticalWounds || []),{...tRes.criticalWound,id:`${opKey}:crit:${target.id}`,source:'spell',round:currentRound}];criticalWoundInflicted=true;}
       for(const layer of next.extensions?.v5?.spellEffects || [])if(!ids.has(layer.id))Object.assign(target,applySpellEffects(target,layer,{round:currentRound,caster:actor}).participant);
@@ -3630,6 +3637,7 @@ export function applySpellExecution(draft, contractOrId, input = {}) {
     if (nonVortexWounds > 0) {
       target.hp = Math.max(0, (Number(target.hp) || 0) - nonVortexWounds);
     }
+    if (tRes.excessDamage) noteExcessCritical(target, tRes.excessDamage.excess, { id: `spell:${opKey}`, cause: contract.name, location: excessLocationOfName(tRes.excessDamage.location), authorId: actor.id, round: currentRound });
     if (tRes.permanentMaxHpReduction && tRes.newMaxHp !== undefined) {
       target.maxHp = tRes.newMaxHp;
       if (target.hp > target.maxHp) target.hp = target.maxHp;
@@ -3829,6 +3837,7 @@ export function applySpellExecution(draft, contractOrId, input = {}) {
     if (sIdx === -1) continue;
     let secondaryTarget = participants[sIdx];
     if (sRes.woundsLost > 0) secondaryTarget.hp = Math.max(0, (Number(secondaryTarget.hp) || 0) - sRes.woundsLost);
+    if (sRes.excessDamage > 0) noteExcessCritical(secondaryTarget, sRes.excessDamage, { id: `spell:${opKey}`, cause: contract.name, authorId: actor.id, round: currentRound });
     if (sRes.conditions.length) secondaryTarget = acquireV5Conditions(secondaryTarget, sRes.conditions, { round: currentRound }).participant;
     if(sRes.testModifiers)secondaryTarget=applySpellEffects(secondaryTarget,{id:opKey+':secondary:'+sRes.targetId,spellId:contract.id,spellName:contract.name,casterId:actor.id,cn:contract.cn,castExecutionId:opKey,duration:contract.duration,testModifiers:sRes.testModifiers},{round:currentRound,caster:actor,overcastDurationMultiplier:preview.overcast?.durationMultiplier || 1}).participant;
     participants[sIdx] = secondaryTarget;

@@ -1,6 +1,7 @@
 import test, { after, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
+import { excessCriticalsOf } from '../../../js/core/v5-excess-critical.js';
 import { createGameClock } from '../../../js/core/v5-game-time.js';
 import { getDivineContract, getAllDivineContracts } from '../../../js/core/v5-divine-store.js';
 import { validateEffect, effectNeeds, effectHandlers } from '../../../js/core/v5-divine-effect-handlers.js';
@@ -1022,6 +1023,13 @@ test('Poing de vengeance : 1d10 + Bonus de Volonté, PA ignorés, BE déduit, Ha
   const hateful = await fixture('Solkan', [fighter('foe')], { talents: talents('Solkan') });
   await cast(hateful, FIST, input(['foe'], { damageRoll: 6 }));
   assert.equal(person(hateful, 'foe').hp, 20 - (6 + 5 - 3 + 2));
+});
+
+test('Poing de vengeance : les Dégâts au-delà de 0 Blessure doivent une Blessure Critique (V5 p. 171)', async () => {
+  const store = await fixture('Solkan', [fighter('foe', { hp: 3 })]);
+  await cast(store, FIST, input(['foe'], { damageRoll: 6 }));
+  assert.equal(person(store, 'foe').hp, 0);
+  assert.deepEqual(excessCriticalsOf(person(store, 'foe')).map(row => row.excess), [6 + 5 - 3 - 3]);
 });
 
 test('Tempête de glace : Dégâts +5 ordinaires, BE et PA de la Localisation, minimum 1, par cible', async () => {
