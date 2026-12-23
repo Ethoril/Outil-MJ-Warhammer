@@ -58,11 +58,19 @@ export const DISTANCE_QUERY_TIMEOUT_MS = 3000;
 /** `label` de `mj.impactQuery` (contrat §10.1) : 40 caractères au plus. */
 export const IMPACT_LABEL_MAX = 40;
 /**
- * Issues de `fx.attack` (contrat §9.3, révision du 27/11/2026), liste fermée. Pas de `fumble` : une maladresse se lit `miss`,
- * la blessure éventuelle de l'attaquant part en `fx.wound`.
+ * Issues de `fx.attack` (contrat §9.3, révision du 27/11/2026), liste fermée. Pas de `fumble` : une maladresse garde son issue
+ * (`miss` le plus souvent) et se dit dans `mishap` ; la blessure éventuelle de l'attaquant part en `fx.wound`.
  */
 export const ATTACK_OUTCOMES = Object.freeze(['hit', 'miss', 'critical', 'parried', 'dodged']);
 const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
+/** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées, pour la vue joueurs de la carte. */
+export const ATTACK_DETAILS = Object.freeze({
+  weapon: Object.freeze(['arrow', 'powder', 'thrown', 'bomb', 'net', 'brawl']),
+  move: Object.freeze(['charge', 'sweep']),
+  mishap: Object.freeze(['fumble', 'explosion']),
+});
+/** Autres cibles d'un même coup : 12 au plus. */
+export const ATTACK_OTHERS_MAX = 12;
 
 /**
  * Les 23 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
@@ -462,15 +470,19 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
    * Issue d'une attaque (`fx.attack`, §9.3) : le jeu a résolu, la liaison montre. Les deux participants se résolvent dans
    * la scène par leur identifiant ; `damage` ne part que s'il est un nombre fini ≥ 0 (absent, la carte ne chiffre rien).
    * Rien ne part si un participant est inconnu ou sans `ref`, ou si l'issue n'est pas une des cinq. Rend vrai si envoyé.
+   * `weapon`, `move`, `mishap` hors de leur liste et `others` (`[{ id, damage? }]`) sans `ref` sont omis, le coup part quand même.
    */
-  function attack({ attackerId, targetId, outcome, damage } = {}) {
+  function attack({ attackerId, targetId, outcome, damage, others, ...details } = {}) {
     if (!KNOWN_OUTCOMES.has(outcome) || !attackerId || !targetId) return false;
     const participants = getParticipants() || [];
     const refById = id => { const participant = participants.find(row => row?.id === id); return participant ? refOf(participant) : null; };
     const attackerRef = refById(attackerId), targetRef = refById(targetId);
     if (!attackerRef || !targetRef) return false;
-    const counted = typeof damage === 'number' && Number.isFinite(damage) && damage >= 0;
-    send('fx.attack', { attackerRef, targetRef, outcome, ...(counted ? { damage } : {}) });
+    const counted = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? { damage: value } : {};
+    const known = Object.entries(ATTACK_DETAILS).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
+    const struck = (Array.isArray(others) ? others : []).map(row => ({ ref: refById(row?.id), ...counted(row?.damage) }))
+      .filter(row => row.ref && row.ref !== attackerRef && row.ref !== targetRef).slice(0, ATTACK_OTHERS_MAX);
+    send('fx.attack', { attackerRef, targetRef, outcome, ...counted(damage), ...Object.fromEntries(known), ...(struck.length ? { others: struck } : {}) });
     return true;
   }
 

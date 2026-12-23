@@ -8,6 +8,7 @@ import { warhammerMapProjection } from './map-link-state.js';
 import { engagementPairsOf } from './map-link-feedback.js';
 import { createMapLinkProtocol } from './map-link-protocol.js';
 import { isDodgeDefenseInput } from './resolution.js';
+import { weaponSkillGroupInfo } from './equipment.js';
 
 export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_MS, MOUNT_REQUEST_TIMEOUT_MS, MOUNT_NOT_ADJACENT_MESSAGE,
   splitsOf, effectsOf } from './map-link-protocol.js';
@@ -39,10 +40,35 @@ export function attackOutcomeOf(applied) {
   return 'miss';
 }
 
+const RANGED_FAMILIES = { Arc: 'arrow', 'Arbalète': 'arrow', 'Poudre noire': 'powder', Lancer: 'thrown', Explosifs: 'bomb', Entraves: 'net' };
+const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/**
+ * Famille d'arme montrée aux joueurs (`weapon`, contrat §9.3), lue sur le groupe de l'arme liée à l'attaque ; `null` quand
+ * les données ne la donnent pas (attaque sans arme liée, fronde, sarbacane, arme de mêlée ordinaire) : la carte garde alors
+ * son rendu de base. Une arme à deux usages (hallebarde-fusil) suit l'attaque choisie, tir ou mêlée.
+ */
+export function weaponFamilyOf(resolution) {
+  const { action, actor, v5 } = resolution?.input || {};
+  if (resolution?.grapple?.ready) return 'brawl';
+  const linkedId = action?.extensions?.fiche?.equipmentId;
+  const item = (actor?.equipment || []).find(row => row.id === linkedId) || action?.extensions?.equipment || null;
+  const specialty = item ? weaponSkillGroupInfo(item.category, item)?.specialty : null;
+  if (v5?.kind === 'ranged') {
+    const words = [...(action?.qualities || []), ...(item?.keywords || [])].map(row => typeof row === 'string' ? row : row?.id);
+    return RANGED_FAMILIES[specialty] || (words.includes('a-poudre-noire') ? 'powder' : null);
+  }
+  if (v5?.kind !== 'melee') return null;
+  if (item) return specialty === 'Bagarre' ? 'brawl' : specialty === 'Entraves' || /^(fouet|filet)\b/.test(plain(item.name)) ? 'net' : null;
+  const skill = (actor?.skills || []).find(row => row.id === action?.extensions?.fiche?.skillId);
+  return /bagarre/.test(plain(skill?.name || skill?.nom || action?.skill)) ? 'brawl' : null;
+}
+
 /**
  * Charge de `fx.attack` pour une résolution appliquée : participants, issue, et `damage` = Blessures réellement perdues par la
  * cible principale (PV avant l'aperçu moins PV après l'application), seulement pour un coup qui porte et deux PV connus.
- * `null` sans attaque, sans attaquant ou sans cible. Une seule cible : souffle et propagation n'en émettent pas d'autre.
+ * `null` sans attaque, sans attaquant ou sans cible. Précisions facultatives, omises quand rien ne les donne : famille d'arme
+ * (`weapon`), charge ou Tourbillon (`move`), maladresse ou arme qui éclate (`mishap`), autres pions touchés (`others`).
  */
 export function attackEffectOf(applied) {
   const outcome = attackOutcomeOf(applied);
@@ -57,6 +83,18 @@ export function attackEffectOf(applied) {
     const after = (state?.participants || []).find(row => row?.id === targetId)?.hp;
     if (Number.isFinite(before) && Number.isFinite(after)) effect.damage = Math.max(0, before - after);
   }
+  const input = resolution.input || {};
+  const weapon = weaponFamilyOf(resolution);
+  if (weapon) effect.weapon = weapon;
+  if (input.combatPrelude?.whirlwind?.active) effect.move = 'sweep';
+  else if (input.v5?.kind === 'melee' && (input.v5.charging === true || input.v5.context?.charged === true)) effect.move = 'charge';
+  if ((resolution.combatFailure?.effects || []).some(row => row.type === 'weapon-explosion' && row.targetId === attackerId)) effect.mishap = 'explosion';
+  else if (resolution.fumble) effect.mishap = 'fumble';
+  const others = (resolution.secondaryTargets || []).map(row => {
+    const lost = Number(row.before?.hp) - Number((state?.participants || []).find(person => person?.id === row.participantId)?.hp);
+    return { id: row.participantId, ...(Number.isFinite(lost) ? { damage: Math.max(0, lost) } : {}) };
+  });
+  if (others.length) effect.others = others;
   return effect;
 }
 

@@ -7,7 +7,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../../js/core/store.js';
-import { createMapLink, attackOutcomeOf } from '../../../js/core/map-link.js';
+import { getReferenceCatalogue } from '../../../js/core/reference-catalog.js';
+import { createMapLink, attackOutcomeOf, attackEffectOf, weaponFamilyOf } from '../../../js/core/map-link.js';
 
 const person = (id, extra = {}) => ({
   id, name: id, kind: 'PNJ', camp: id === 'a' ? 'pj' : 'ennemi', zone: 'active', initiative: 60,
@@ -104,12 +105,12 @@ test('fx.attack Warhammer — raté sans défense (tir) : miss, sans damage', as
   assert.deepEqual(ctx.attacks().map(message => message.payload), [{ attackerRef: 'p:a', targetRef: 'p:b', outcome: 'miss' }]);
 });
 
-test('fx.attack Warhammer — maladresse : miss, jamais fumble', async () => {
+test('fx.attack Warhammer — maladresse : miss, et `mishap` la dit', async () => {
   const ctx = await setup();
   const result = await play(ctx, shot('fumble', 99, { v5: { kind: 'ranged', context: { fumbleRoll: 1 } } }));
   assert.equal(result.status, 'applied');
   assert.ok(result.resolution.fumble, 'aperçu de maladresse');
-  assert.deepEqual(ctx.attacks().map(message => message.payload), [{ attackerRef: 'p:a', targetRef: 'p:b', outcome: 'miss' }]);
+  assert.deepEqual(ctx.attacks().map(message => message.payload), [{ attackerRef: 'p:a', targetRef: 'p:b', outcome: 'miss', mishap: 'fumble' }]);
 });
 
 test('fx.attack Warhammer — défense de Corps à corps gagnante : parried (arme comme bouclier)', async () => {
@@ -164,4 +165,54 @@ test('attackOutcomeOf — rien pour ce qui n’est pas une résolution d’attaq
     { status: 'duplicate', resolution: { attack: true, hit: true } }, { status: 'applied', resolution: { attack: false, hit: true } }]) {
     assert.equal(attackOutcomeOf(value), null, JSON.stringify(value));
   }
+});
+
+// Précisions pour la vue joueurs (contrat §9.3, révision du 23/12/2026)
+const detailsOf = ({ weapon, move, mishap, others }) => JSON.parse(JSON.stringify({ weapon, move, mishap, others }));
+
+test('fx.attack Warhammer — la famille vient du groupe de l’arme du catalogue, jamais inventée', () => {
+  const items = getReferenceCatalogue().items.filter(row => row.kind === 'weapon');
+  const family = (name, kind) => {
+    const item = items.find(row => row.name === name);
+    assert.ok(item, `${name} au catalogue`);
+    return weaponFamilyOf({ input: { v5: { kind }, action: { extensions: { fiche: { equipmentId: item.id } } }, actor: { equipment: [item] } } });
+  };
+  for (const [name, expected] of [['Arc long (2M)', 'arrow'], ['Arbalète (2M)', 'arrow'], ['Pistolet', 'powder'], ['Arquebuse à répétition (2M)', 'powder'],
+    ['Hache de lancer', 'thrown'], ['Bombe', 'bomb'], ['Lasso (2M)', 'net'], ['Fronde', null]]) assert.equal(family(name, 'ranged'), expected, name);
+  for (const [name, expected] of [['Épée', null], ['Mains nues', 'brawl'], ['Fouet', 'net'], ['Filet', 'net'], ['Hallebarde-Fusil (2M)', null]]) assert.equal(family(name, 'melee'), expected, name);
+  assert.equal(weaponFamilyOf({ input: { v5: { kind: 'ranged' }, action: {}, actor: {} } }), null, 'attaque sans arme liée');
+  assert.equal(weaponFamilyOf({ grapple: { ready: true }, input: { v5: { kind: 'melee' } } }), 'brawl', 'empoignade');
+});
+
+test('fx.attack Warhammer — charge et arme liée, par le Store', async () => {
+  const fists = { ...structuredClone(getReferenceCatalogue().items.find(row => row.name === 'Mains nues')), id: 'poings' };
+  const ctx = await setup({ actor: person('a', { equipment: [fists] }) });
+  const input = melee('charge', { roll: 25, defense: parry(80) });
+  await play(ctx, { ...input, action: { ...input.action, extensions: { fiche: { equipmentId: 'poings' } } }, v5: { kind: 'melee', charging: true } });
+  assert.deepEqual(ctx.attacks().map(message => detailsOf(message.payload)), [{ weapon: 'brawl', move: 'charge' }]);
+});
+
+test('fx.attack Warhammer — Explosion : l’autre victime part avec les Blessures qu’elle a perdues', async () => {
+  const ctx = await setup();
+  await ctx.store.addParticipant(person('c', { zone: 'active' }));
+  ctx.sent.length = 0;
+  await play(ctx, shot('blast', 21, { attackContext: { ranged: true }, action: { type: 'attack', attr: 'CT', base: 60, damage: 8, qualities: [{ id: 'explosion', parameter: '3' }] },
+    v5: { kind: 'ranged', context: { explosionTargetIds: ['b', 'c'], explosionLocationRollsById: { c: 35 } } } }));
+  const lost = 40 - ctx.hpOf('c');
+  assert.ok(lost > 0);
+  assert.deepEqual(ctx.attacks().map(message => detailsOf(message.payload)), [{ others: [{ ref: 'p:c', damage: lost }] }]);
+});
+
+test('fx.attack Warhammer — Tourbillon et arme qui éclate, lus sur la résolution', () => {
+  const effect = (extra, input = {}) => detailsOf(attackEffectOf({ status: 'applied', state: { participants: [] },
+    resolution: { attack: true, hit: false, targetId: 'b', input: { actor: { id: 'a' }, v5: { kind: 'melee' }, ...input }, ...extra } }));
+  assert.deepEqual(effect({}, { combatPrelude: { whirlwind: { active: true } }, v5: { kind: 'melee', charging: true } }), { move: 'sweep' });
+  assert.deepEqual(effect({ fumble: {}, combatFailure: { effects: [{ type: 'weapon-explosion', targetId: 'a' }] } }), { mishap: 'explosion' });
+  assert.deepEqual(effect({ fumble: {}, combatFailure: { effects: [{ type: 'weapon-explosion', targetId: 'b' }] } }), { mishap: 'fumble' }, 'l’arme du défenseur ne se montre pas chez l’attaquant');
+});
+
+test('fx.attack — le protocole omet une précision hors contrat et une cible sans pion, le coup part', async () => {
+  const ctx = await setup();
+  ctx.link.attack({ attackerId: 'a', targetId: 'b', outcome: 'hit', weapon: 'Arc long', move: 'saut', mishap: 'explosion', others: [{ id: 'fantome' }, { id: 'a' }, null] });
+  assert.deepEqual(ctx.attacks().map(message => message.payload), [{ attackerRef: 'p:a', targetRef: 'p:b', outcome: 'hit', mishap: 'explosion' }]);
 });
