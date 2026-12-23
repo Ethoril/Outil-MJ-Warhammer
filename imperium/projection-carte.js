@@ -30,6 +30,7 @@
  *   participants est passée à `etatPionDe` par `tokenStates`.
  */
 import { createMapLinkProtocol, MOUNT_NOT_ADJACENT_MESSAGE } from '../js/core/map-link-protocol.js';
+import { payloadsDesAuras } from '../js/core/auras-carte.js';
 import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
@@ -240,6 +241,8 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
       if (!r || !Array.isArray(r.ordre) || !r.ordre.length) return null;
       return { ids: r.ordre.filter(id => typeof id === 'string' && id), round: Number.isInteger(r.round) && r.round >= 1 ? r.round : null };
     },
+    // mj.aura (contrat §10.2) : auras en cours des participants, au round courant (0 avant le premier round : round 1)
+    getAuras: () => payloadsDesAuras(participantsPourLaCarte(getEtat() ?? {}), getEtat()?.rencontre?.round),
     ...(now ? { now } : {}), ...(onStatus ? { onStatus } : {}), ...(onRan ? { onRan } : {}), ...(onTurnReset ? { onTurnReset } : {}),
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {})
   });

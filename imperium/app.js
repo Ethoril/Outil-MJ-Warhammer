@@ -28,6 +28,8 @@ import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUV
 import * as R from './rencontre.js';
 import { validerEntier, tirerCase, fournisseurStrict, sondeAction, sondeCampagne } from './saisie-des.js';
 import { creerLiaisonCarte, verifierRemonte } from './projection-carte.js';
+import { creerAurasCarte } from '../js/ui/auras-carte.js';
+import { rencontreAvecAuras } from '../js/core/auras-carte.js';
 import { AUGMETIQUES_CORE } from './donnees/protections-core.js';
 import { AUGMETIQUES_MECHANICUS } from './donnees/protections-mechanicus.js';
 import { AUGMETIQUES_MACHARIAN } from './donnees/protections-macharian.js';
@@ -202,6 +204,7 @@ function lancerInterface() {
     options: { ...OPTIONS_DEFAUT }, biblio: {} };
   let seance = null;
   let carte = null;
+  let auras = null;
   let delaiMessage = null;
 
   // --- Messages -------------------------------------------------------------------------------------------------------
@@ -1607,12 +1610,25 @@ function lancerInterface() {
       onStatus: statut => { if (renderMapLinkIndicator(indicateur, statut) && statut === 'disconnected') message('Carte déconnectée.'); }
     });
     lien.on('placement', vue => renderMapLinkPending(aPoser, vue));
+    // Fenêtre « Auras » (contrat §10.2) : l'aura se range sur le participant (`aurasCarte`) par l'action ordinaire de la séance,
+    // donc annulable, sauvegardée et exportée comme le reste de la rencontre.
+    auras = creerAurasCarte({
+      jeu: 'imperium',
+      apres: aPoser,
+      getParticipants: () => rencontre()?.participants ?? [],
+      getRound: () => rencontre()?.round,
+      enregistrer: (id, liste) => {
+        const r = jouer('aura-carte', rencontreCourante => rencontreAvecAuras(rencontreCourante, id, liste), null);
+        return r.erreur ? { ok: false, erreur: r.erreur.message } : { ok: true };
+      }
+    });
     setInterval(lien.tick, MAP_LINK_PING_MS);
     return lien;
   }
 
   function rendre() {
     carte?.refresh?.();
+    auras?.actualiser();
     const r = rencontre();
     $('#round').textContent = !r ? 'Aucune rencontre'
       : (r.round === 0 && !r.ordre.length) ? 'Avant le combat'

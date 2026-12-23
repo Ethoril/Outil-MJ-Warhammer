@@ -51,6 +51,8 @@ import { previewHpLoss, inferActionType } from './core/resolution.js';
 import { initCombatBanner } from './ui/combat-banner.js';
 import { openCampaignTimeDialog } from './ui/v5-campaign-time-dialog.js';
 import { renderMapLinkIndicator } from './ui/map-link-indicator.js';
+import { payloadsDesAuras } from './core/auras-carte.js';
+import { creerAurasCarte } from './ui/auras-carte.js';
 import { createMapLink, MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from './core/map-link.js';
 import { offScenePjParticipants, mapMaxHpOf } from './core/map-link-state.js';
 import { participantTokenImageUrl, formImageOf } from './core/token-image.js';
@@ -2323,6 +2325,8 @@ demarrerLiaisonCarte = () => {
       if (!Array.isArray(order) || !order.length) return null;
       return { ids: order, round: Number.isInteger(combat.round) && combat.round >= 1 ? combat.round : null };
     },
+    // Auras (§10.2) : auras en cours des participants de la scène (`extensions.aurasCarte`), au round courant.
+    getAuras: () => payloadsDesAuras(Store.listParticipants(), Store.getCombat()?.round),
     // Image importée, sinon choisie dans la bibliothèque, sinon automatique du bestiaire (docs/specs/images-pions), y compris pour
     // une monture (profil `monture-<id>`) et un participant ajouté depuis le bestiaire sans profil. Un PJ n'envoie rien (map-link-state).
     imageUrlOf: participant => participantTokenImageUrl(participant, id => Store.getProfile(id)),
@@ -2352,6 +2356,24 @@ demarrerLiaisonCarte = () => {
   Bus.on('reserve', mapLink.refresh);
   Bus.on('combat', mapLink.refresh);
   Bus.on('combat:update', mapLink.refresh);
+  // Fenêtre « Auras » (contrat §10.2) : le bouton suit la scène ; l'aura se range sur le participant (`extensions.aurasCarte`) par
+  // `Store.updateParticipant`, donc annulable, sauvegardée et synchronisée comme toute modification de participant.
+  const aurasCarte = creerAurasCarte({
+    jeu: 'warhammer',
+    apres: qs('#map-link-pending'),
+    getParticipants: () => Store.listParticipants(),
+    getRound: () => Store.getCombat()?.round,
+    nomDe: participant => participant.name,
+    enregistrer: async (id, liste) => {
+      const live = Store.listParticipants().find(participant => participant.id === id);
+      if (!live) return { ok: false, erreur: 'Ce participant n’est plus dans la scène.' };
+      try {
+        await awaitStore(Store.updateParticipant(id, { extensions: { ...(live.extensions || {}), aurasCarte: liste } }), 'Aura');
+        return { ok: true };
+      } catch (error) { return { ok: false, erreur: error?.message || 'L’aura n’a pas pu être enregistrée.' }; }
+    }
+  });
+  ['reserve', 'combat', 'combat:update'].forEach(event => Bus.on(event, aurasCarte.actualiser));
   // Remonte (contrat §8.2) : la carte vérifie l'adjacence avant la bascule ; refus → message du cartouche ou du formulaire.
   Store.setMountGate(mapLink.requestMount);
   // Point d'impact d'un sort de zone (contrat §10.1, version 3 ; passe G, G4) : demande, attente et annulation exposées au

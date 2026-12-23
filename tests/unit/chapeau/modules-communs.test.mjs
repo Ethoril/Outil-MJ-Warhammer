@@ -18,6 +18,8 @@ const MODULES_COMMUNS = Object.freeze([
   'js/core/suivi-sauvegarde.js', 'js/core/seance-locale.js', 'js/ui/sortie-sure.js', 'js/ui/recherche-mise-a-jour.js',
   'js/data/donnees-communes.js',
   'js/core/map-link-protocol.js', 'js/core/jeux.js', 'js/ui/selecteur-jeu.js',
+  // Auras sur la carte (contrat de liaison §10.2) : moteur, fenêtre et auras du livre, communs aux quatre jeux.
+  'js/core/auras-carte.js', 'js/ui/auras-carte.js', 'js/data/auras-livres.js',
   // Porte de connexion des jeux (10/12/2026) : le même compte Google que Warhammer, SDK embarqué.
   'js/core/connexion-requise.js', 'js/core/firebase-config.js', 'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js'
 ]);
