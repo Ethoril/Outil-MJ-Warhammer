@@ -10,7 +10,7 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## Lot 7 de l'audit — Socle commun et armes de l'Inquisition (fait le 23/12/2026, non publié)
+## 4.12.0 — Socle commun et armes de l'Inquisition (publiée le 23/12/2026)
 
 Code par le compte Team jusqu'à sa limite d'usage, puis par Claude.
 
@@ -20,6 +20,7 @@ Code par le compte Team jusqu'à sa limite d'usage, puis par Claude.
 - **À l'écran** : « Copier dans la réserve » dans l'Armurerie, munition au moment du tir, vrai nom gravé, Force ou Agilité, première touche du jour ; dans les fiches, effets d'une arme, démon et armures anti-Warp ; cible d'un pouvoir psychique. Munition et options restent choisies d'un round à l'autre, par combattant et par arme.
 - **Corrigé en passant** : sans rencontre, le bouton « Aller à Préparer » de Jouer (Imperium) ne faisait rien.
 - **Choix du MJ du 23/12/2026** : l'armure en dés des démons mineurs (Core p. 351-354) est lancée à chaque coup qui touche, sauf arme tueuse de démons ; les protections anti-Warp pénalisent les attaques et les pouvoirs du démon, pas sa défense.
+- **Munitions corrompues** (choix du MJ du 23/12/2026) : permises dans les fusils à pompe, selon le texte p. 88 et malgré le tableau p. 89.
 - **Armes de force du livre de base** (Core p. 128) : la Charge Warp s'ajoute aux dégâts, doublée contre un démon. Elle ne l'était pas.
 - **Réserves déjà faites** : les copies du catalogue retrouvent leurs effets au moment de composer une rencontre, sans être réécrites. Une rencontre déjà en cours garde ses anciennes armes. Un renfort ajouté à cette rencontre a, lui, les nouveaux effets : pour les avoir partout, recomposer.
 - **Pas fait** : tables de la lame démoniaque, Corruption liée au Destin, grenades et armes digitales de l'Inquisition ; Forme éphémère des horreurs ; Désavantage de zone des armes Null (à cocher à la main dans « Anti-psychique »).
