@@ -69,6 +69,21 @@ export const ATTACK_DETAILS = Object.freeze({
   move: Object.freeze(['charge', 'sweep']),
   mishap: Object.freeze(['fumble', 'explosion']),
 });
+/**
+ * Pouvoirs montrés aux joueurs (contrat §9.4) : pour chaque message, le champ de l'auteur et ses listes fermées. `outcome` est
+ * la seule précision obligatoire de `fx.spell` ; les autres sont omises quand les données ne les disent pas.
+ */
+export const POWER_MESSAGES = Object.freeze({
+  'fx.spell': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
+    outcome: Object.freeze(['cast', 'failed', 'dispelled']),
+    domain: Object.freeze(['petty', 'fire', 'heavens', 'metal', 'beasts', 'life', 'light', 'death', 'shadow', 'high', 'sea', 'elven', 'witchcraft', 'hedgecraft',
+      'necromancy', 'daemonology', 'nurgle', 'slaanesh', 'tzeentch', 'waaagh', 'maw']),
+    form: Object.freeze(['channel', 'missile', 'area', 'wall', 'vortex', 'ward', 'boon', 'curse', 'heal', 'teleport', 'summon']),
+    mishap: Object.freeze(['minor', 'major']),
+  }) }),
+});
+/** Cibles d'un même pouvoir : 24 au plus. */
+export const POWER_TARGETS_MAX = 24;
 /** Autres cibles d'un même coup : 12 au plus. */
 export const ATTACK_OTHERS_MAX = 12;
 
@@ -486,6 +501,25 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     return true;
   }
 
+  /**
+   * Pouvoir joué (`POWER_MESSAGES`, §9.4) : `{ type, authorId, targets: [{ id, damage? }], impactId, ...précisions }`. Rien ne part
+   * sans auteur connu ou sans la précision obligatoire ; une cible sans `ref` sort de la liste. Rend vrai si envoyé.
+   */
+  function power({ type, authorId, targets, impactId, ...details } = {}) {
+    const message = Object.hasOwn(POWER_MESSAGES, type) ? POWER_MESSAGES[type] : null;
+    if (!message || !authorId) return false;
+    const known = Object.entries(message.fields).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
+    if (!known.some(([field]) => field === message.required)) return false;
+    const participants = getParticipants() || [];
+    const refById = id => { const participant = participants.find(row => row?.id === id); return participant ? refOf(participant) : null; };
+    const authorRef = refById(authorId);
+    if (!authorRef) return false;
+    const aimed = (Array.isArray(targets) ? targets : []).map(row => ({ ref: refById(row?.id),
+      ...(Number.isFinite(row?.damage) && row.damage >= 0 ? { damage: row.damage } : {}) })).filter(row => row.ref).slice(0, POWER_TARGETS_MAX);
+    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
+    return true;
+  }
+
   /** Abonnement aux retours de la carte : 'placement' ou 'adjacency' ; rend la fonction de désabonnement. */
   function on(event, fn) {
     if (!listeners[event]) throw new Error(`Événement de liaison inconnu : ${event}`);
@@ -510,6 +544,6 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   if (typeof getAuras === 'function') auras = auraSignatures(readAuras());
   send('mj.hello');
   return { refresh, snapshot, tick, onMessage, requestMount, queryDistance, queryImpact, cancelImpact, impactPending: () => impact?.queryId ?? null,
-    attack, on, placement: placementView,
+    attack, power, on, placement: placementView,
     isPlaced: participant => isRefPlaced(refOf(participant), states, placed), status: () => status, close: () => channel.close?.() };
 }

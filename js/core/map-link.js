@@ -9,6 +9,7 @@ import { engagementPairsOf } from './map-link-feedback.js';
 import { createMapLinkProtocol } from './map-link-protocol.js';
 import { isDodgeDefenseInput } from './resolution.js';
 import { weaponSkillGroupInfo } from './equipment.js';
+import { powerEffectOf } from './map-link-effects.js';
 
 export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_MS, MOUNT_REQUEST_TIMEOUT_MS, MOUNT_NOT_ADJACENT_MESSAGE,
   splitsOf, effectsOf } from './map-link-protocol.js';
@@ -117,5 +118,7 @@ export function createMapLink({ channel, getParticipants, getActiveId = null, ge
    * `combat`, donc `fx.attack` part avant le `token.state` et le `fx.wound` du même coup (le trait, puis la blessure).
    */
   const onResolutionApplied = applied => { const effect = attackEffectOf(applied); if (effect) link.attack(effect); };
-  return { ...link, onResolutionApplied };
+  /** À brancher sur `Bus.on('power:applied')` : même moment, pour un sort, une focalisation ou une dissipation (§9.4). */
+  const onPowerApplied = applied => { const effect = powerEffectOf(applied); if (effect) link.power(effect); };
+  return { ...link, onResolutionApplied, onPowerApplied };
 }

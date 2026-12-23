@@ -506,7 +506,7 @@ export function applyCasting(target, preview, options = {}) {
       const logText = `Lancement ${preview.spell?.name || 'Sort'} : ${preview.spellSuccess ? `Réussi (Total ${preview.totalCastingSl} vs NI ${preview.cn})${preview.overcast.totalSpent > 0 ? ` · Surpuissance : ${preview.overcast.totalSpent} DR` : ''}` : `Échec (Total ${preview.totalCastingSl} vs NI ${preview.cn})`}${preview.miscast ? ` · Incident : ${preview.miscast.name} (${preview.miscast.details?.summary || preview.miscast.description})` : ''}`;
       draft.log = [{ id: uid(), ts: Date.now(), kind: 'magic', text: logText }, ...(draft.log || [])].slice(0, 300);
       return draft;
-    });
+    }, { power: () => ({ power: 'spell', actorId, contract: null, result: preview, targetIds: [] }) });
   }
 
   // Participant simple

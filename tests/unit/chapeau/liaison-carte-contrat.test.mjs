@@ -158,6 +158,9 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
     state: { participants: [{ id: 'o', hp: 6 }] } });
   t.lien.onResolutionApplied({ status: 'applied', resolution: { attack: true, hit: false, targetId: 'r', opposition: { winner: 'defender' },
     defenderTest: { kind: 'melee' }, input: { actor: { id: 'o' }, target: { id: 'r', hp: 12 } } }, state: { participants: [] } });
+  // Sort appliqué par le Store (Bus 'power:applied') : fx.spell, projectile chiffré.
+  t.lien.onPowerApplied({ power: 'spell', actorId: 'r', targetIds: ['o'], contract: { domain: 'fire', effects: { type: 'magic-missile' } }, result: { spellSuccess: true },
+    before: { combat: { participants: [renaut, orc] } }, after: { combat: { participants: [renaut, { ...orc, hp: orc.hp - 2 }] } } });
   const orcBlesse = { ...orc, hp: 6 };
   t.poser([renaut, orcBlesse, destrier, sauteur]); // token.state + fx.wound
   const torche = { id: 'aura-torche', nom: 'Éclat intérieur', rayonM: 6, nature: 'light', obscures: null, suit: true, depuisRound: 1, rounds: null, source: null };
