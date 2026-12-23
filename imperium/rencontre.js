@@ -1773,11 +1773,26 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
   if (modeDefense === 'opposition' && apD && apD.critique) {
     const defArme = armeMeleeDe(r, participant(r, cible.id));
     const locD = localisationDuJet(apD.jet);
-    const degatsBaseD = (defArme?.degatsBase ?? 0) + (defArme?.ajouteBF ? bonusCarac(participant(r, cible.id).carac.F) : 0);
-    const { armureEffective: aeD } = calculerArmureEffective({ armureBase: armureDe(p, locD), couvert: 0, traitsArme: defArme?.traits ?? [], ignoreCouvert: true });
-    const degD = resoudreDegats({ degatsBase: degatsBaseD, dr: 0, armureEffective: aeD });
+    const riposteur = participant(r, cible.id), touchee = participant(r, p.id);
     r = noter(r, `${cible.nom} riposte par un coup critique (p. 213).`, 'critique');
-    r = appliquerDegatsCible(r, p.id, { degats: degD, coupCritique: true, localisation: locD, viaDouble: true, arme: defArme, des }).state;
+    // La riposte est un coup de l'arme du défenseur : mêmes effets d'arme et même dé d'armure du démon que l'attaque
+    const modsD = modsInquisition(riposteur, touchee, defArme, {});
+    const armDemonD = armureDemoniaque(touchee, modsD, defArme, locD, des);
+    if (armDemonD) r = noterArmureDemoniaque(r, armDemonD);
+    const armureP = armureApresDemon(armureDe(touchee, locD), armDemonD);
+    const impactD = impactInquisition({
+      arme: defArme ?? {}, mods: modsD, armureLoc: armureP, armureBase: armureP, couvert: 0, ignoreCouvert: true,
+      degatsBase: (defArme?.degatsBase ?? 0) + (defArme?.ajouteBF ? bonusCarac(riposteur.carac[modsD.caracDegats ?? 'F']) : 0)
+    });
+    if (modsD.caracDegats && defArme?.ajouteBF) r = noterEffet(r, 'force-ou-agilite', `${defArme.nom} : bonus ${modsD.caracDegats === 'Ag' ? 'd’Agilité' : 'de Force'} ${bonusCarac(riposteur.carac[modsD.caracDegats])} aux dégâts`);
+    r = noterImpact(r, impactD);
+    const degD = resoudreDegats({ degatsBase: impactD.degatsBase, dr: 0, armureEffective: impactD.armureEffective });
+    const appD = appliquerDegatsCible(r, p.id, {
+      degats: degD, coupCritique: true, localisation: locD, viaDouble: true, arme: defArme ? impactD.armeEff : defArme, des,
+      champMoitie: modsD.xenophase, doublerApresReductions: modsD.doublerApresReductions
+    });
+    r = appD.state;
+    if (defArme) r = effetsSurFrappe(r, { p: riposteur, arme: defArme, victimeId: p.id, mods: modsD, degatsSubis: appD.res?.degats ?? 0, loc: locD, params: {}, des });
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355 (même en gagnant le test opposé, p. 213)
   if (apD && apD.maladresse && modeDefense === 'opposition') r = appliquerMaladresse(r, cible.id, armeMeleeDe(r, participant(r, cible.id)), des); // p. 213, 355

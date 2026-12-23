@@ -11,7 +11,7 @@ import {
 } from '../../../imperium/rencontre.js';
 import { creerReserve, ajouterArme, ajouterProfil, normaliserArme, normaliserProfil, validerArme, validerProfil } from '../../../imperium/profils.js';
 import {
-  trouverArmeCatalogue, copierProfilPourReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE, ARMES_CATALOGUE
+  trouverArmeCatalogue, copierProfilPourReserve, completerReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE, ARMES_CATALOGUE
 } from '../../../imperium/donnees/catalogue.js';
 import { ARMES_INQUISITION, MUNITIONS_INQUISITION } from '../../../imperium/donnees/armes-inquisition.js';
 import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
@@ -134,7 +134,11 @@ test('catalogue (IPG p. 77-93) : chaque effet porté est connu du moteur, avec s
     assert.equal(p.effets.find(e => e.id === 'anti-warp').malus, p.penaliteDemons, p.id); // p. 92-93
   }
   // aucune arme reconnue à son nom : sans `effets`, le moteur ne voit rien
-  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 19);
+  // les armes de force du livre de base et de son bestiaire portent le même effet (Core p. 128)
+  const horsInquisition = Object.values(ARMES_CATALOGUE).filter(a => a.effets && !ARMES_INQUISITION[a.id]);
+  assert.deepEqual(horsInquisition.map(a => a.id).sort(), ['baton-de-force', 'baton-de-force-primaris', 'baton-de-force-sanctionne', 'baton-du-chaos', 'epee-de-force']);
+  for (const a of horsInquisition) assert.deepEqual(a.effets, [{ id: 'arme-de-force', page: 128 }], a.id);
+  assert.equal(Object.values(ARMES_CATALOGUE).filter(a => a.effets).length, 19 + 5);
 });
 
 test('familles (rubriques des tableaux d’armes) : toute arme à distance des quatre armureries en a une', () => {
@@ -688,4 +692,92 @@ test('dés étiquetés (saisie-des) : le dé d’armure du démon mineur a un li
   const s = rencontre(['inq', 'sanguinaire'], { zones: ZONES2, armureDes: true });
   const plan = sondeAction(s, { action: 'attaquerDistance', params: { id: 'inq', cibleId: 'sanguinaire', armeId: 'bolter', modeDefense: 'aucune' } }, { d100: [45] });
   assert.match(plan.champs[1].libelle, /^Sanguinaire — Armure de démon mineur \(1d5, Core p\. 351-354\)/);
+});
+
+// ---------------------------------------------------------------------------
+// Corrections de la contre-vérification : riposte critique, copies anciennes, bouclier détruit, armes de force
+// ---------------------------------------------------------------------------
+
+/** Le Sanguinaire attaque l'Inquisitrice, qui défend sur un double réussi : riposte critique (Core p. 213). */
+function riposte(armeInq, lancer, d100 = []) {
+  const s = rencontre(['inq', 'sanguinaire'], { acteur: 'sanguinaire', armureDes: true, patch: { inq: { chargeWarp: 3, armes: [armeInq] } } });
+  const d = desScriptes({ d100: [30, 11, ...d100], lancer });
+  const params = { id: 'sanguinaire', cibleId: 'inq', armeId: participant(s, 'sanguinaire').armes[0], modeDefense: 'opposition' };
+  return { r: attaquerMelee(s, params, d), d, s, params };
+}
+
+test('riposte critique (Core p. 213) : le Nemesis y garde sa Charge Warp doublée et l’anéantissement (IPG p. 78)', () => {
+  const crit = [['1d10', 3], ['1d10', 5]];
+  const avec = riposte('marteau-nemesis-une-main', crit, [90]);
+  assert.ok(ligne(avec.r, /riposte par un coup critique/));
+  assert.ok(ligne(avec.r, /Arme de force .* \+6 dégâts \(Charge Warp 3 x2 contre un démon\)/));
+  assert.equal(cible(avec.r, 'sanguinaire').etat, 'mort'); // Discipline ratée
+  assert.deepEqual(avec.d.restants(), { d100: 0, lancer: 0 });
+  // sans ses effets, la même riposte lance le dé d'armure du démon et n'anéantit rien
+  const sans = riposte(SANS('marteau-nemesis-une-main'), [['1d5', 1], ...crit]);
+  assert.equal(cible(sans.r, 'sanguinaire').blessures, cible(avec.r, 'sanguinaire').blessures - 6); // Pénétrant absorbe l'armure 2 + 1
+  assert.notEqual(cible(sans.r, 'sanguinaire').etat, 'mort');
+});
+
+test('riposte critique : le dé d’armure du démon touché compte et la sonde le demande (Core p. 351)', () => {
+  const crit = [['1d10', 3], ['1d10', 5]];
+  const bas = riposte('lame-teleportee', [['1d5', 1], ...crit]), haut = riposte('lame-teleportee', [['1d5', 3], ...crit]);
+  assert.equal(cible(bas.r, 'sanguinaire').blessures, cible(haut.r, 'sanguinaire').blessures + 2);
+  const plan = sondeAction(bas.s, { action: 'attaquerMelee', params: bas.params }, { d100: [30, 11] });
+  assert.ok(plan.champs.some(c => /Sanguinaire — Armure de démon mineur \(1d5/.test(c.libelle)), plan.champs.map(c => c.libelle).join(' | '));
+});
+
+test('copies du catalogue d’avant ces champs : complétées à la lecture, sans réécrire la réserve ; la clé du MJ l’emporte', () => {
+  const nue = ({ effets: _e, famille: _f, ...a }) => a, profilNu = ({ demon: _d, armureDes: _a, ...p }) => p;
+  const ancienne = {
+    ...RESERVE,
+    armes: { ...RESERVE.armes, bolter: nue(RESERVE.armes.bolter), psycannon: nue(RESERVE.armes.psycannon),
+      'baton-null': { ...RESERVE.armes['baton-null'], effets: [] }, 'fusil-hell': { ...nue(RESERVE.armes['fusil-hell']), nom: 'Fusil de Vex' } },
+    profils: RESERVE.profils.map(p => (p.id === 'sanguinaire' ? profilNu(p) : p.id === 'portepeste' ? normaliserProfil({ ...p, demon: false, armureDes: '' }) : p))
+  };
+  const avant = structuredClone(ancienne);
+  const lue = completerReserve(ancienne);
+  assert.deepEqual(ancienne, avant); // rien n'est réécrit
+  assert.equal(lue.armes.bolter.famille, 'bolter');
+  assert.deepEqual(lue.armes.psycannon.effets, trouverArmeCatalogue('psycannon').effets);
+  assert.deepEqual(lue.armes['baton-null'].effets, []); // choix du MJ
+  assert.equal(lue.armes['fusil-hell'].effets, undefined); // renommée : création du MJ
+  const profil = id => lue.profils.find(p => p.id === id);
+  assert.equal(profil('sanguinaire').demon, true);
+  assert.equal(profil('sanguinaire').armureDes, '1d5');
+  assert.equal(profil('portepeste').demon, false);
+  assert.equal(profil('portepeste').armureDes, '');
+  assert.equal(profil('inq'), ancienne.profils.find(p => p.id === 'inq'));
+  // en jeu : le psybolt est accepté par le bolter ancien une fois la réserve lue ainsi
+  const s = composerRencontre(lue, ['inq', 'sanguinaire'], {});
+  assert.equal(verifierMunition(s.armes.bolter, 'munitions-psybolt').ok, true);
+  assert.equal(participant(s, 'sanguinaire').armureDes, '1d5');
+});
+
+test('bouclier détruit (valeur 0, Core p. 142) : il ne protège plus contre le Warp (IPG p. 92-93)', () => {
+  const malus = bouclier => ligne(attaquerMelee(
+    rencontre(['inq', 'sanguinaire'], { acteur: 'sanguinaire', patch: { inq: { bouclier, protections: ['praesidium-protectiva'] } } }),
+    { id: 'sanguinaire', cibleId: 'inq', armeId: participant(rencontre(['sanguinaire'], { acteur: 'sanguinaire' }), 'sanguinaire').armes[0], modeDefense: 'aucune' },
+    desScriptes({ d100: [45] })
+  ), /Praesidium Protectiva.*-20 au test/);
+  assert.ok(malus({ id: 'praesidium-protectiva', nom: 'Praesidium', rating: 6 }));
+  assert.equal(malus({ id: 'praesidium-protectiva', nom: 'Praesidium', rating: 0 }), undefined);
+});
+
+test('Épée et bâton de force du livre de base (Core p. 128) : + Charge Warp pour un psyker, doublée contre un démon', () => {
+  let res = RESERVE;
+  for (const id of ['epee-de-force', 'baton-de-force']) {
+    const a = trouverArmeCatalogue(id), { effets: _e, ...sans } = a;
+    res = ajouterArme(ajouterArme(res, a), { ...sans, id: SANS(id) });
+  }
+  for (const id of ['epee-de-force', 'baton-de-force']) {
+    for (const [victime, bonus] of [['sanguinaire', 6], ['arbitrator', 3]]) {
+      const coup = armeId => {
+        let s = composerRencontre({ ...res, profils: res.profils.map(p => (p.id === 'inq' ? { ...p, armes: [id, SANS(id)] } : p)) }, ['inq', victime], {});
+        s = { ...s, round: 1, ordre: ['inq'], indexTour: 0, participants: s.participants.map(p => ({ ...p, ...(p.id === 'inq' ? { chargeWarp: 3 } : { armure: 0, armureDes: undefined, armureParLocalisation: undefined }) })) };
+        return cible(melee(s, armeId, victime, desScriptes({ d100: [45] })), victime).blessures;
+      };
+      assert.equal(coup(id) - coup(SANS(id)), bonus, `${id} contre ${victime}`);
+    }
+  }
 });

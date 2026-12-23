@@ -1053,11 +1053,14 @@ const PROTECTIONS_LOURDES = Object.freeze(['warded-armour']);
 
 /**
  * Ids des protections portées par un participant : champ facultatif `protections` (ids), plus le
- * champ de force et le bouclier du profil s'ils portent un id (absent = rien).
+ * champ de force et le bouclier du profil s'ils portent un id (absent = rien). Un bouclier détruit
+ * par une attaque Déchirant (valeur 0, Core p. 142) ne protège plus.
  */
 export function protectionsDe(p) {
-  const ids = [...(Array.isArray(p?.protections) ? p.protections : [])];
-  for (const id of [p?.champForce?.id, p?.bouclier?.id]) if (id && !ids.includes(id)) ids.push(id);
+  const bouclier = p?.bouclier?.rating > 0 ? p.bouclier.id : null;
+  const detruit = p?.bouclier?.id && !bouclier ? String(p.bouclier.id) : null;
+  const ids = (Array.isArray(p?.protections) ? p.protections : []).filter(id => String(id) !== detruit);
+  for (const id of [p?.champForce?.id, bouclier]) if (id && !ids.includes(id)) ids.push(id);
   return ids.map(String);
 }
 

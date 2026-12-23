@@ -225,11 +225,12 @@ export function normaliserProfil(donnees = {}) {
     // Champs facultatifs (IPG p. 77-93), conservés seulement s'ils sont présents, absents = vides :
     // `demon: true` (ligne de type « Daemon » du statblock : pas de Seuil Warp, Core p. 353-354) et
     // `protections` (ids des protections portées, ex. 'truesilver-weave', IPG p. 92-93).
-    ...(donnees.demon === true ? { demon: true } : {}),
+    // Une valeur présente, même « non » ou vide, est gardée : c'est le choix du MJ (voir completerReserve, catalogue.js).
+    ...(typeof donnees.demon === 'boolean' ? { demon: donnees.demon } : {}),
     ...(Array.isArray(donnees.protections) ? { protections: donnees.protections.map(String) } : {}),
     // `armureDes` (ex. '1d5') : dé d'armure du trait Démon mineur, lancé à chaque attaque qui touche et
     // ajouté à `armure` (Core p. 351-354 : « roll 1d5 + 2 to determine its Armour »). Absent = aucun dé.
-    ...(typeof donnees.armureDes === 'string' && donnees.armureDes.trim() ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {})
+    ...(typeof donnees.armureDes === 'string' ? { armureDes: donnees.armureDes.trim().toLowerCase() } : {})
   };
 }
 
@@ -264,7 +265,7 @@ export function validerProfil(profil) {
   }
   // Champs facultatifs (I9+) : un champ absent (undefined) se lit comme vide — jamais requis et
   // jamais réécrit dans les données — et n'est validé que s'il est présent et rempli (réserve v1).
-  if (profil.armureDes !== undefined && !/^\d*d\d+$/.test(String(profil.armureDes))) {
+  if (profil.armureDes && !/^\d*d\d+$/.test(String(profil.armureDes))) {
     erreurs.push('Le dé d’armure (armureDes) est une expression comme « 1d5 » (trait Démon mineur, Core p. 351).');
   }
   const psyker = profil.psyker ?? null;
