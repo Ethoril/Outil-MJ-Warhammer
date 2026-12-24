@@ -218,6 +218,26 @@ h4 { font-family: var(--font-ui); font-weight: 700; color: var(--accent); margin
 .topbar-main:has(> .combat-banner:not([hidden])) > .spacer { display: none; }
 .topbar .combat-banner-primary { padding: 5px 14px; }
 
+/* K6 : la barre passe à la ligne au lieu de se chevaucher quand elle ne tient pas (vers 1400 px pendant un combat, 1024 px
+   avant). Quand tout tient sur une ligne, rien ne bouge (1920 px) : le bandeau part d'une base nulle et prend la place libre.
+   Sa largeur minimale est celle de ses libellés entiers (round et tour, décisions, boutons) ; seul l'ordre du tour rétrécit,
+   en retirant des pastilles (« +n »). Les éléments repoussés sur la ligne suivante se rangent à droite ; les onglets, à gauche. */
+@media (min-width: 901px) {
+  .topbar .topbar-main { flex-wrap: wrap; row-gap: 6px; justify-content: flex-end; }
+  .topbar-main > .tabs { margin-right: auto; }
+  .topbar-main > .combat-banner { flex: 1 1 0%; min-width: min-content; }
+  .combat-banner-status, .combat-banner-offturn { flex: none; }
+  .combat-banner-track { contain: inline-size; min-width: 13rem; }
+}
+/* K6 : sous 1600 px, pendant un combat, espacements resserrés pour garder une seule ligne le plus souvent (l'écran de combat
+   garde sa hauteur) ; 1600 px et plus : inchangé. */
+@media (min-width: 901px) and (max-width: 1599.98px) {
+  :root .topbar .topbar-main:has(> .combat-banner:not([hidden])) { column-gap: 6px; }
+  :root .topbar .topbar-main:has(> .combat-banner:not([hidden])) .tabs > .tab { padding-inline: 8px; }
+  .topbar-main:has(> .combat-banner:not([hidden])) .combat-banner-inner:not(.is-stacked) { gap: 6px; }
+  :root .topbar .topbar-main:has(> .combat-banner:not([hidden])) .topbar-tool { padding-inline: 5px; }
+}
+
 /* Barre du haut d'une seule ligne quand le bandeau de combat y est fondu (refonte, lot E0), dans tous les espaces. */
 @media (min-width: 901px) {
   .topbar-main:has(> .combat-banner:not([hidden])) { gap: 10px; }
@@ -233,9 +253,10 @@ h4 { font-family: var(--font-ui); font-weight: 700; color: var(--accent); margin
    la barre du haut a une hauteur fixe et l'espace de travail prend exactement le reste de la fenêtre. */
 @media (min-width: 1000px) {
   :root { --topbar-height: 52px; }
-  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) .topbar { height: var(--topbar-height); }
-  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) .topbar .topbar-main { height: 100%; padding-block: 0; }
-  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) main.wrap { height: calc(100dvh - var(--topbar-height)); padding: 0; }
+  /* K6 : hauteur minimale fixe ; si la barre passe à la ligne, elle grandit et l'écran suit sa vraie hauteur (--header-h, main.js). */
+  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) .topbar { min-height: var(--topbar-height); display: flex; flex-direction: column; }
+  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) .topbar .topbar-main { flex: 1 0 auto; width: 100%; padding-block: 0; }
+  body:has(#panel-workspace.is-active #workspace-play:not([hidden])) main.wrap { height: calc(100dvh - var(--header-h, var(--topbar-height))); padding: 0; }
   body:has(#panel-workspace.is-active #workspace-play:not([hidden])) #panel-workspace { height: 100%; margin: 0; }
   body:has(#panel-workspace.is-active #workspace-play:not([hidden])) #workspace-root { height: 100%; }
 }
@@ -466,6 +487,8 @@ body:has(dialog.tool-sheet[open]) #toast-container { right: calc(clamp(480px, 50
   .topbar-main > .spacer { display: none; }
   .topbar-main .tabs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .topbar-main .tab { padding-inline: 4px; min-width: 0; font-size: 14px; }
+  /* Vu en passant (K6) : la règle de style-maquette.css (padding 5px 10px), plus forte, rognait « Bibliothèque » à 390 px. */
+  :root .topbar .wrap.topbar-main .tabs > .tab { padding-inline: 4px; }
   /* Outils de séance et voyant de la carte (05/11) : une ligne pleine chacun, sinon la barre déborde à 390 px. */
   .topbar-main .topbar-tools { grid-column: 1 / -1; flex-wrap: wrap; }
   .topbar-main .map-link-indicator { grid-column: 1 / -1; }

@@ -2603,9 +2603,10 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 .workspace-prepare-area > .workspace-rubric { margin: 0; }
 
 @media (min-width: 1000px) {
-  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) .topbar { height: var(--topbar-height); }
-  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) .topbar .topbar-main { height: 100%; padding-block: 0; }
-  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) main.wrap { height: calc(100dvh - var(--topbar-height)); padding: 0; }
+  /* K6 : même règle que Jouer (MJ.css) : hauteur minimale, l'écran suit la vraie hauteur de la barre (--header-h). */
+  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) .topbar { min-height: var(--topbar-height); display: flex; flex-direction: column; }
+  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) .topbar .topbar-main { flex: 1 0 auto; width: 100%; padding-block: 0; }
+  body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) main.wrap { height: calc(100dvh - var(--header-h, var(--topbar-height))); padding: 0; }
   body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) #panel-workspace { height: 100%; margin: 0; }
   body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) #workspace-root { height: 100%; }
   body:has(#panel-workspace.is-active #workspace-prepare:not([hidden])) .workspace-view { height: 100%; margin: 0; padding-block: 8px; grid-template-rows: auto minmax(0, 1fr); }

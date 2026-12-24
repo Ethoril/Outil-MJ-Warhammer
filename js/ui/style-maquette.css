@@ -83,7 +83,9 @@
 /* Bandeau à deux rangées (lot E9) : le statut en haut, tout le reste sur UNE rangée en dessous, « Tour suivant » au bord droit.
    En flex, « Tour suivant » passait à une troisième rangée et la barre de 52 px rognait le statut. */
 :root .topbar .combat-banner-inner.is-stacked {
-  display: grid; grid-template-columns: minmax(0, max-content) max-content max-content minmax(0, 1fr) max-content;
+  /* K6 : première colonne à la largeur de son libellé (« 2 à décider », « X agit hors de son tour ») : la barre passe à la ligne
+     plutôt que de le couper. */
+  display: grid; grid-template-columns: max-content max-content max-content minmax(0, 1fr) max-content;
   grid-template-rows: auto auto; align-items: center; align-content: center; gap: 2px 8px;
 }
 :root .topbar .combat-banner-inner.is-stacked > .combat-banner-status { grid-column: 1 / -1; grid-row: 1; }
