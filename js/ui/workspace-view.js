@@ -69,6 +69,7 @@ import { initSidePanel } from './side-panel.js';
 import { rollMisfortuneDie } from './resolution-panel/dom.js';
 import { castTargetIds } from './resolution-panel/magic.js';
 import { retargetMultiTargets, withMultiTargetDefaults } from './resolution-panel/multi-targets.js';
+import { deduceV5GenericProjectile, V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
 import { getSpellContract, getAllSpellContracts, divineCastingModifiers } from '../core/v5-spell-contracts.js';
 import { magicGrantedActions, beastFormActions } from '../core/v5-magic-combat.js';
 import { transformationOvercastCost } from '../core/v5-magic-arbitrations.js';
@@ -2950,7 +2951,10 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       panel.appendChild(node('h3','workspace-card-title','Projectiles fichés — Empaleuse'));
       for(const {participant,projectile} of lodged){
         const wrap=node('div','workspace-v5-context');
-        wrap.appendChild(node('p','workspace-result-line',`${participant.name||participant.id} · ${projectile.ammunitionId} · ${projectile.removal==='surgery'?'chirurgie requise':'Test de Guérison requis'} · 1 Blessure bloquée`));
+        // K3 : le projectile est nommé (Flèche, Carreau, Balle…), pas par l'identifiant de la munition suivie.
+        const ammoType=projectile.ammunitionType||String(projectile.ammunitionId||'').split(':').pop();
+        const ammo=V5_GENERIC_PROJECTILES.find(row=>row.id===ammoType||row.id===deduceV5GenericProjectile(ammoType))?.label||projectile.ammunitionType||'Projectile';
+        wrap.appendChild(node('p','workspace-result-line',`${participant.name||participant.id} · ${ammo} · ${projectile.removal==='surgery'?'chirurgie requise':'Test de Guérison requis'} · 1 Blessure bloquée`));
         const error=node('p','workspace-error');
         let surgeryConfirmed=false,skillId='',testRoll='',conditionContext={...(extractionContexts.get(projectile.id)||{})};
         let healerId='',externalHealer=false,extName='',extScore='';

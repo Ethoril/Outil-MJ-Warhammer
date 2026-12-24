@@ -43,7 +43,8 @@ try {
   // Repli : le figurant hors duel garde son panneau de projectiles dans la colonne.
   const fallback = center.locator('.workspace-impaled-projectiles');
   assert.equal(await fallback.count(), 1, 'projectiles d’un combattant hors duel encore accessibles');
-  assert.match(await fallback.innerText(), /Figurant · carreau/);
+  // K3 : le projectile est nommé par son libellé (Carreau), plus par l'identifiant de la munition.
+  assert.match(await fallback.innerText(), /Figurant · Carreau/);
   assert.doesNotMatch(await fallback.innerText(), /Porteur/, 'pas de doublon pour l’acteur, servi par sa puce');
   // La puce ouverte reste ouverte après l’enregistrement (rendu complet).
   const open = async label => actorSheet.locator('details.workspace-equipment-chip > summary', { hasText: label }).click();

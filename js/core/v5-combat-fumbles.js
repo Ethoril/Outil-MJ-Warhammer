@@ -260,10 +260,10 @@ export function previewCombatFailure({ normalized, roll, fumble, context = {}, h
             const targets=Array.isArray(shot?.targets)?shot.targets:[];
             for(const targetRow of targets){
               if(!participants.some(row=>row.id===targetRow?.participantId&&row.zone==='active')){result.unresolved.push(`Incident de Salve : le MJ désigne une personne active sur la trajectoire ${i+1}.`);continue;}
-              const dodge=targetRow.dodge||{};
-              if(!Number.isInteger(Number(dodge.base))||!Number.isInteger(Number(dodge.roll))||Number(dodge.base)<1||Number(dodge.base)>100||Number(dodge.roll)<1||Number(dodge.roll)>100){result.unresolved.push(`Incident de Salve : saisissez le seuil d’Esquive et le d100 de ${targetRow.participantId} (Très Difficile, −30) sur le tir ${i+1}.`);continue;}
+              const dodge=targetRow.dodge||{},who=participants.find(row=>row.id===targetRow.participantId)?.name||'la personne désignée';
+              if(!Number.isInteger(Number(dodge.base))||!Number.isInteger(Number(dodge.roll))||Number(dodge.base)<1||Number(dodge.base)>100||Number(dodge.roll)<1||Number(dodge.roll)>100){result.unresolved.push(`Incident de Salve : saisissez le seuil d’Esquive et le d100 de ${who} (Très Difficile, −30) sur le tir ${i+1}.`);continue;}
               const dodgeRoll=Number(dodge.roll),sl=Math.floor(Number(dodge.base)/10)-Math.floor(dodgeRoll/10)-3;
-              if(!['head','body','left','right','left-arm','right-arm','left-leg','right-leg'].includes(targetRow.location))result.unresolved.push(`Incident de Salve : le MJ indique la localisation touchée de ${targetRow.participantId}.`);
+              if(!['head','body','left','right','left-arm','right-arm','left-leg','right-leg'].includes(targetRow.location))result.unresolved.push(`Incident de Salve : le MJ indique la localisation touchée de ${who}.`);
               else if(dodgeRoll>=96||dodgeRoll>5&&sl<0)result.effects.push({type:'salvo-hit',targetId:targetRow.participantId,location:targetRow.location,effectiveSL:0,damage:evaluated.value,sourceActorId:normalized?.actor?.id,trajectory:{direction:shot.direction,distanceYards:Number(number),dodge:{...dodge,sl}}});
             }
           }
