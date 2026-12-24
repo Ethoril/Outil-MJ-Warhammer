@@ -20,7 +20,7 @@ export function refreshMapDistance() { if (mapDistanceRefresh) mapDistanceRefres
 // Paire tireur→cible déjà préremplie dans ce round : si le MJ efface la bande, on ne la remet pas.
 const mapRangePrefilled = new Set();
 const SHOT_RANGE_LABELS = { 'point-blank': 'Bout portant', short: 'Courte', medium: 'Moyenne', long: 'Longue', extreme: 'Extrême' };
-import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic, isPrintedFinalSkill } from '../core/v5-combat-rules.js';
+import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic, isPrintedFinalSkill, currentActionScore } from '../core/v5-combat-rules.js';
 import { naturalCombatTraits, naturalAttackNeedsSize } from '../core/creature-combat.js';
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { planBestiaryProfileAbilities } from '../core/creature-abilities.js';
@@ -339,8 +339,17 @@ export function defenseOptions(target, actions = [], { includeEndurance = false 
     if(!skill||skills.some(s=>s.extensions?.fiche?.skillId===skill.id))return[];
     return[{value,label:name+' · '+(target?.caracs?.[attr]??'—'),statLabel:name,attr,group:'skills',base:finiteBase(target?.caracs?.[attr]),type:'skill',extensions:{fiche:{skillId:skill.id},v5:{scoreIsCurrent:true}},v5:{kind:'test'}}];
   }):[];
-  return [...caracs, ...skills, ...perceptionOption, ...jets, { value: 'Autre', label: 'Autre (valeur libre)', statLabel: 'Autre', group: 'autre', base: null }];
+  // K4 : compétences et jets enregistrés montrent le score que le calcul prend (Caractéristique effective : prières, sorts, malus),
+  // tiré de `currentActionScore` comme le calcul ; marqués courants, le calcul ne le recompte pas.
+  const current = option => {
+    const base = currentActionScore(target, option);
+    return { ...option, base, label: `${option.statLabel} · ${base}`, extensions: { ...(option.extensions || {}), v5: { ...(option.extensions?.v5 || {}), scoreIsCurrent: true } } };
+  };
+  return [...caracs, ...skills.map(current), ...perceptionOption, ...jets.map(current), { value: 'Autre', label: 'Autre (valeur libre)', statLabel: 'Autre', group: 'autre', base: null }];
 }
+
+/** K4 : score affiché d'une action de l'acteur, celui que le calcul prend ; une base absente reste affichée telle quelle. */
+const shownScore = (actor, action) => (finiteBase(action?.base) === null || !actor ? action?.base : currentActionScore(actor, action));
 
 /** G2-a : option d'Esquive de la cible (compétence importée, jet enregistré « Esquive », sinon Ag), ou null. */
 export function dodgeOptionValue(options = []) {
@@ -362,8 +371,8 @@ export function defaultDefenseValue(options, { dodgeOnly = false, preferMeleeWea
   return options.find(option => option.group === 'jets' && option.type === 'defense')?.value || 'CC';
 }
 
-export function actionLabel(action = {}) {
-  return `${action.note || action.name || action.attr || 'Action'} · ${action.base ?? '—'}`;
+export function actionLabel(action = {}, actor = null) {
+  return `${action.note || action.name || action.attr || 'Action'} · ${shownScore(actor, action) ?? '—'}`;
 }
 
 /**
@@ -508,7 +517,7 @@ export function renderResolutionPanel(options) {
     if (['channelling','cast','dispel'].includes(action.type)) return;
     const qualities = (action.qualities || []).map(quality => [qualityLabel(quality), quality]).filter(([label]) => label);
     const item = chip('', { pressed: key === selectedKey, key: `action-${key}`, attrs: { 'data-action-key': key } });
-    item.append(node('span', '', actionLabel(action)));
+    item.append(node('span', '', actionLabel(action, actor)));
     if (actionHasDamage(action)) item.append(node('span', 'workspace-chip-note', ` · dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`));
     if (qualities.length) {
       const note = node('span', 'workspace-chip-note', ' · ');
@@ -3376,7 +3385,7 @@ export function renderResolutionPanel(options) {
   if(noTestAction)rolls.append(node('p','workspace-muted','Choix de talent sans jet.'));
   else rolls.appendChild(rollField({
     field: 'attack',
-    label: `${ROLL_LABELS[type] || 'Jet'} (${attr}${dispelSkill ? dispelSkill.score : action.base ?? '—'})`,
+    label: `${ROLL_LABELS[type] || 'Jet'} (${attr}${dispelSkill ? dispelSkill.score : shownScore(actor, action) ?? '—'})`,
     value: draft.attackRoll,
     error: draft.error?.field === 'attack' ? draft.error.message : '',
     handlers,
