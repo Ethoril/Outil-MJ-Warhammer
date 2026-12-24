@@ -10,6 +10,18 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.16.1 — Six défauts relevés en préparant la recette du 24/12
+
+Relevés le 24/12/2026 en écrivant la recette des nouveautés (K1 à K6). Reproduits puis corrigés par le compte Team, contre-vérifiés à part, K6 terminé par Claude. Aucune règle ni aucun calcul de dégâts ne change.
+
+- **K1, Explosion et Dispersion** : la liste entière des cibles est à l'écran principal, la cible de l'attaque en tête et déjà cochée ; changer de cible déplace cette coche et garde les autres. Les messages « trop de cibles » mènent à la liste.
+- **K2, attaques naturelles** : le Vomissement, et les autres attaques naturelles imprimées des livres V4 et V5, se montrent sur la carte des joueurs. Affichage seul (`js/core/map-link.js`).
+- **K3, noms** : le panneau d'un Brisé et cinq autres textes donnent le nom du combattant, plus son identifiant.
+- **K4, scores** : défenses, jet d'attaque et barre d'actions montrent le score que le calcul prend (Bénédiction de Bataille : 70, plus 60).
+- **K5, dés** : un dé saisi hors de ses bornes est refusé dans Imperium, Cthulhu et L'Ombre, à la saisie et dans le moteur.
+- **K6, en-tête** : ni recouvrement ni libellé coupé de 1024 à 1600 px. Vers 1400 px, avec des noms longs, « X agit hors de son tour » devient « X hors tour », nom abrégé, texte entier au survol.
+- **Tests** : `tests/unit/combat/k1-…`, `k2-…`, `k4-…`, `tests/unit/ui/k3-…`, `tests/unit/imperium/k5-des-bornes.test.mjs`, et `tests/k1-…` à `k6-….browser.mjs`.
+
 ## 4.16.0 — Armes, magie, prières, Traits et points sur la carte des joueurs
 
 Lot 2 du rendu « Arcane », lancé par David le 23/12/2026. L'outil dit ce qui se joue, la carte le dessine (contrat §9.2 à §9.7, version 3 inchangée ; ajouts facultatifs, une carte plus ancienne les ignore). **Publier la carte avant l'outil.** Par Claude ; passation : `docs/CADRAGE-RENDU-ARCANE-LOT2-2026-12-23.md` du dépôt de la carte.
