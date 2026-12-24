@@ -60,7 +60,7 @@ try {
       const nom = el => el.id ? `#${el.id}` : `${el.tagName.toLowerCase()}.${[...el.classList].join('.')}${el.textContent.trim() ? ` « ${el.textContent.trim().slice(0, 30)} »` : ''}`;
       const bar = document.querySelector('.topbar-main');
       const feuilles = [
-        ...bar.querySelectorAll(':scope > .topbar-title, .tabs > .tab, .combat-banner-inner > :not(.spacer):not(.combat-banner-track), .combat-banner-chip, .topbar-tools > .topbar-tool, :scope > #map-link-indicator, :scope > #map-link-pending, :scope > #status-indicator, :scope > #btn-undo, :scope > #btn-menu')
+        ...bar.querySelectorAll(':scope > .topbar-title, .tabs > .tab, .combat-banner-inner > :not(.spacer):not(.combat-banner-track):not(.combat-banner-head), .combat-banner-head > *, .combat-banner-chip, .topbar-tools > .topbar-tool, :scope > #map-link-indicator, :scope > #map-link-pending, :scope > #status-indicator, :scope > #btn-undo, :scope > #btn-menu')
       ].filter(visible);
       const out = [];
       const barRect = bar.getBoundingClientRect();
@@ -124,6 +124,15 @@ try {
         await page.evaluate(() => document.dispatchEvent(new CustomEvent('workspace-actor-change', { detail: { actorId: 'pre', name: 'Prêtre de Sigmar', turnActorId: 'tir', round: 1 } })));
         await page.locator('.combat-banner-offturn:visible').waitFor();
       }],
+      // Deux noms longs (cas de la campagne) : l'en-tête garde une seule rangée à 1440 px, voir la hauteur contrôlée plus bas.
+      ['horstour-noms-longs', async () => {
+        await page.evaluate(async () => {
+          const { Store } = await import('/js/main.js');
+          await Store.updateParticipant('tir', { name: 'Père Pedragar, prêtre de Taal' });
+          document.dispatchEvent(new CustomEvent('workspace-actor-change', { detail: { actorId: 'pre', name: 'Guzgog — Tirailleur ungor', turnActorId: 'tir', round: 1 } }));
+        });
+        await page.locator('.combat-banner-status', { hasText: 'Pedragar' }).waitFor();
+      }],
       ['combat-preparer', async () => { await page.getByRole('tab', { name: 'Préparer', exact: true }).click(); await page.locator('.combat-banner-back:visible').waitFor(); }]
     ];
     for (const [phase, preparer] of phases) {
@@ -132,6 +141,11 @@ try {
         await page.setViewportSize({ width: largeur, height: 900 });
         await page.waitForTimeout(150); // ResizeObserver (--header-h) et nouveau rendu du bandeau
         for (const p of await mesurer()) problemes.push(`${largeur} px · ${theme} · ${phase} : ${p}`);
+        if (phase.startsWith('horstour') && largeur >= 1440) {
+          const mention = await page.locator('.combat-banner-offturn').evaluate(el => ({ texte: el.textContent, titre: el.title, barre: document.querySelector('.topbar').getBoundingClientRect().height }));
+          if (mention.barre > 52.5) problemes.push(`${largeur} px · ${theme} · ${phase} : l'en-tête prend ${mention.barre} px au lieu de 52`);
+          if (!/hors (de son )?tour/.test(mention.texte) || !/ agit hors de son tour/.test(mention.titre)) problemes.push(`${largeur} px · ${theme} · ${phase} : mention hors tour illisible`);
+        }
         if (capture && (largeur === 1400 || largeur === 1920)) {
           await page.locator('.topbar').screenshot({ path: fileURLToPath(new URL(`../tmp/k6/${largeur}-${theme}-${phase}-${capture}.png`, import.meta.url)) });
         }
