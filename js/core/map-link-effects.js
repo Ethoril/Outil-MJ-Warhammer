@@ -112,9 +112,9 @@ const drewTemporary = (old, person, key) => layersOf(person).some(layer => layer
   && layersOf(old).some(row => row?.id === layer.id && Number(row[LAYER_POINTS[key]]) > (Number(layer[LAYER_POINTS[key]]) || 0)));
 
 /**
- * Points gagnés ou dépensés, lus en comparant les deux états : Élan pris ou perdu, Chance et Destin en baisse. Une saisie du MJ
- * (`set-…`, `update-…`) d'un point de moins est une dépense ; un autre écart est une correction, qui ne se montre pas.
- * La Corruption gagnée n'est pas envoyée : David n'a pas encore dit si les joueurs doivent la voir.
+ * Points gagnés ou dépensés, lus en comparant les deux états : Élan pris ou perdu, Chance et Destin en baisse. Corruption en hausse,
+ * pour les PJ seulement (choix de David, 24/12/2026). Une saisie du MJ (`set-…`, `update-…`) d'un seul point, dépensé ou gagné, se
+ * montre ; un autre écart est une correction, qui ne se montre pas.
  */
 function pointEffectsOf(type, before, after) {
   const byHand = /^(set|update)-/.test(type);
@@ -122,6 +122,12 @@ function pointEffectsOf(type, before, after) {
     const from = read(before, old).permanent, to = read(after, person).permanent;
     const lost = Number.isFinite(from) && Number.isFinite(to) ? from - to : 0;
     return (byHand ? lost === 1 : lost > 0) || drewTemporary(old, person, key);
+  };
+  const corrupted = (person, old) => {
+    const from = old.extensions?.v5?.corruptionPoints, to = person.extensions?.v5?.corruptionPoints;
+    // Solde encore inconnu : le saisir n'est pas un gain.
+    const gain = Number.isFinite(from) && Number.isFinite(to) ? to - from : 0;
+    return person.kind === 'PJ' && (byHand ? gain === 1 : gain > 0);
   };
   return peopleOf(after).flatMap(person => {
     const old = findIn(before, person.id);
@@ -131,6 +137,7 @@ function pointEffectsOf(type, before, after) {
     if (spent('fate', getV5Fate, person, old)) points.push('fate');
     else if (spent('fortune', getV5Fortune, person, old)) points.push('fortune');
     if (hasMomentum(person) !== hasMomentum(old)) points.push(hasMomentum(person) ? 'momentum' : 'momentum-lost');
+    if (corrupted(person, old)) points.push('corruption');
     return points.map(point => ({ type: 'fx.point', point, authorId: person.id, late: true }));
   });
 }

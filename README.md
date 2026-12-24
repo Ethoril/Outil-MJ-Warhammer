@@ -15,7 +15,7 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
-**Depuis la 4.16.0.** La carte des joueurs montre avec quoi on frappe (flèche, poudre, bombe, filet, souffle, toile…), la charge et la maladresse, les sorts selon leur domaine et leur effet, les prières, les Traits (Régénération, Sang corrosif, Scission) et les points d'Élan, de Chance et de Destin. Demande la version de la carte du même lot.
+**Depuis la 4.16.0.** La carte des joueurs montre avec quoi on frappe (flèche, poudre, bombe, filet, souffle, toile…), la charge et la maladresse, les sorts selon leur domaine et leur effet, les prières, les Traits (Régénération, Sang corrosif, Scission) et les points d'Élan, de Chance, de Destin et de Corruption (celle-ci pour les PJ seulement). Demande la version de la carte du même lot.
 
 **Depuis la 4.15.1.** Retirer du combat un ennemi à 0 Blessure joue sa mort sur la carte des joueurs avant de retirer son pion.
 

@@ -18,7 +18,8 @@ Lot 2 du rendu « Arcane », lancé par David le 23/12/2026. L'outil dit ce qui 
 - **Sorts, focalisations, dissipations, prières, Traits, ralliement, Élan, Chance, Destin** : un seul événement du Store, `command:applied`, traduit par `js/core/map-link-effects.js`. Ni l'aperçu, ni l'annulation, ni le rétablissement, ni une relecture des fiches ne montrent rien.
 - **Choix à éprouver** : une saisie du MJ qui retire un seul point de Chance ou de Destin est montrée comme une dépense, un autre écart non.
 - **Corrigé en passant** : un démon Instable qui disparaît envoyait une cause de mort hors contrat (`unstable`) ; c'est `banished`.
-- **Non envoyé** : la Corruption gagnée, tant que David n'a pas tranché ; l'Éthéré, que rien ne déclenche dans l'outil.
+- **Corruption gagnée** : montrée pour les PJ seulement (choix de David, 24/12/2026).
+- **Non envoyé** : l'Éthéré, que rien ne déclenche dans l'outil.
 - **Tests** : `tests/unit/combat/liaison-carte-attaque.test.mjs`, `liaison-carte-pouvoirs.test.mjs`, `tests/unit/chapeau/liaison-carte-contrat.test.mjs`.
 
 ## 4.15.1 — Un ennemi retiré à 0 Blessure meurt sur la carte

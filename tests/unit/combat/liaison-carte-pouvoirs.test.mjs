@@ -27,7 +27,7 @@ async function setup(people = [person('mage', 'pj'), person('ami', 'allie'), per
   const bus = { on: (event, fn) => (handlers.get(event) || handlers.set(event, new Set()).get(event)).add(fn), emit: (event, payload) => handlers.get(event)?.forEach(fn => fn(payload)) };
   const store = createStore({ persistence, storage: null, bus });
   await store.ready;
-  await store.loadFromJSON({ schemaVersion: 3, reserve: [], log: [], diceLines: [], extensions: { v5: { combatId: 'fx-spell', turnIndex: 1 } },
+  await store.loadFromJSON({ schemaVersion: 3, reserve: [], log: [], diceLines: [], extensions: { v5: { combatId: 'fx-spell', turnIndex: 1, talentSessionId: 'seance' } },
     combat: { round: 1, currentActorId: 'mage', order: people.map(row => row.id), participants: people } });
   const sent = [];
   const link = createMapLink({ channel: { postMessage: message => sent.push(structuredClone(message)), onmessage: null },
@@ -238,6 +238,28 @@ test('fx.point : ralliement, Élan, Chance ; une correction du MJ ne se montre p
   assert.deepEqual(point().slice(1), [['p:orc', 'momentum'], ['p:orc', 'momentum-lost']]);
   const rallied = commandEffectsOf({ type: 'rally-allies-v5', before: { log: [] }, after: { log: [{ id: 'r', actorId: 'mage', detail: { kind: 'leadership-rally', targetIds: ['ami'] } }] } });
   assert.deepEqual(rallied.map(row => [row.point, row.targets]), [['rally', [{ id: 'ami' }]]]);
+  conforme(ctx);
+});
+
+test('fx.point : un point de Corruption gagné se voit pour un PJ, jamais pour un PNJ', async () => {
+  const ctx = await setup([person('mage', 'pj', { kind: 'PJ' }), person('ami', 'allie'), person('orc', 'ennemi')]);
+  const seen = () => of(ctx, 'fx.point').filter(row => row.point === 'corruption').map(row => row.ref);
+  const set = async (id, amount) => ctx.store.setCorruptionPoints(id, amount, { reason: 'test' });
+  for (const id of ['ami', 'orc', 'mage']) await set(id, 1);
+  assert.deepEqual(seen(), [], 'premier solde saisi : rien');
+  await set('ami', 2);
+  await set('orc', 2);
+  assert.deepEqual(seen(), [], 'PNJ : rien');
+  await set('mage', 2);
+  assert.deepEqual(seen(), ['p:mage']);
+  await set('mage', 5);
+  await set('mage', 1);
+  assert.equal(seen().length, 1, 'correction du MJ ou points retirés : rien');
+  const preview = ctx.store.previewCorruptionExposure('mage', { influence: 'moderate', exposure: 'exposure', skillId: 'skill-52_e9_73_69_73_74_61_6e_63_65-base', roll: 99, manualScore: 30, manualScoreReason: 'test', declaredSources: 'malepierre' });
+  assert.equal(preview.status, 'ready', JSON.stringify(preview));
+  assert.ok(preview.gainedPoints > 0);
+  await ctx.store.applyCorruptionExposure('mage', preview);
+  assert.equal(seen().length, 2, 'exposition ratée');
   conforme(ctx);
 });
 
