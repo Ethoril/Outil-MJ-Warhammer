@@ -2705,6 +2705,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
               targetIds: draft.preview.targetIds,
               baseRevision: draft.preview.baseRevision,
               operationId: draft.preview.operationId,
+              impactId: draft.magicImpactMode === true && draft.magicImpact?.status === 'placed' ? draft.magicImpact.queryId : null,
               preview: draft.preview.spellPreview
             });
           } else {

@@ -58,11 +58,43 @@ export const DISTANCE_QUERY_TIMEOUT_MS = 3000;
 /** `label` de `mj.impactQuery` (contrat §10.1) : 40 caractères au plus. */
 export const IMPACT_LABEL_MAX = 40;
 /**
- * Issues de `fx.attack` (contrat §9.3, révision du 27/11/2026), liste fermée. Pas de `fumble` : une maladresse se lit `miss`,
- * la blessure éventuelle de l'attaquant part en `fx.wound`.
+ * Issues de `fx.attack` (contrat §9.3, révision du 27/11/2026), liste fermée. Pas de `fumble` : une maladresse garde son issue
+ * (`miss` le plus souvent) et se dit dans `mishap` ; la blessure éventuelle de l'attaquant part en `fx.wound`.
  */
 export const ATTACK_OUTCOMES = Object.freeze(['hit', 'miss', 'critical', 'parried', 'dodged']);
 const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
+/** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées, pour la vue joueurs de la carte. */
+export const ATTACK_DETAILS = Object.freeze({
+  weapon: Object.freeze(['arrow', 'powder', 'thrown', 'bomb', 'net', 'brawl', 'breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles']),
+  element: Object.freeze(['fire', 'cold', 'poison', 'corrosion', 'lightning', 'smoke']),
+  move: Object.freeze(['charge', 'sweep']),
+  mishap: Object.freeze(['fumble', 'explosion']),
+});
+/**
+ * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
+ * listes fermées ; les autres sont omises quand les données ne les disent pas.
+ */
+export const POWER_MESSAGES = Object.freeze({
+  'fx.spell': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
+    outcome: Object.freeze(['cast', 'failed', 'dispelled']),
+    domain: Object.freeze(['petty', 'fire', 'heavens', 'metal', 'beasts', 'life', 'light', 'death', 'shadow', 'high', 'sea', 'elven', 'witchcraft', 'hedgecraft',
+      'necromancy', 'daemonology', 'nurgle', 'slaanesh', 'tzeentch', 'waaagh', 'maw']),
+    form: Object.freeze(['channel', 'missile', 'area', 'wall', 'vortex', 'ward', 'boon', 'curse', 'heal', 'teleport', 'summon']),
+    mishap: Object.freeze(['minor', 'major']),
+  }) }),
+  'fx.prayer': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
+    outcome: Object.freeze(['granted', 'unanswered']),
+    god: Object.freeze(['sigmar', 'ulric', 'shallya', 'morr', 'manann', 'myrmidia', 'rhya', 'taal', 'verena', 'ranald', 'handrich', 'solkan', 'stromfels', 'mathlann']),
+    rite: Object.freeze(['blessing', 'miracle']),
+    wrath: Object.freeze([true]),
+  }) }),
+  'fx.trait': Object.freeze({ author: 'ref', required: 'trait', fields: Object.freeze({ trait: Object.freeze(['regeneration', 'corrosive', 'split', 'phoenix']) }) }),
+  'fx.point': Object.freeze({ author: 'ref', required: 'point', fields: Object.freeze({ point: Object.freeze(['fortune', 'fate', 'momentum', 'momentum-lost', 'rally', 'corruption']) }) }),
+});
+/** Cibles d'un même pouvoir : 24 au plus. */
+export const POWER_TARGETS_MAX = 24;
+/** Autres cibles d'un même coup : 12 au plus. */
+export const ATTACK_OTHERS_MAX = 12;
 
 /**
  * Les 23 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
@@ -300,6 +332,9 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     auras = auraSignatures(next);
   };
 
+  /** Pions partis dans une scission (`fx.trait`) : leur retrait qui suit n'est pas une mort. */
+  const torn = new Set();
+
   /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */
   function refresh() {
     const [next, nextForms] = readScene();
@@ -307,7 +342,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     for (const ref of diffTokenStates(states, next)) {
       if (!next[ref]) {
         if (ref.startsWith('pj:')) continue;
-        if (fellBeforeRemoval(states[ref], next)) {
+        if (!torn.has(ref) && fellBeforeRemoval(states[ref], next)) {
           send('token.state', { ...states[ref], dead: true, deathCause: 'blood' });
           send('fx.death', { ref, cause: 'blood' });
         }
@@ -320,6 +355,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
         for (const [type, payload] of effectsOf(states[ref], next[ref], { formChanged })) send(type, payload);
       }
     }
+    torn.clear();
     sendAuras();
     states = next;
     forms = nextForms;
@@ -462,15 +498,39 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
    * Issue d'une attaque (`fx.attack`, §9.3) : le jeu a résolu, la liaison montre. Les deux participants se résolvent dans
    * la scène par leur identifiant ; `damage` ne part que s'il est un nombre fini ≥ 0 (absent, la carte ne chiffre rien).
    * Rien ne part si un participant est inconnu ou sans `ref`, ou si l'issue n'est pas une des cinq. Rend vrai si envoyé.
+   * `weapon`, `move`, `mishap` hors de leur liste et `others` (`[{ id, damage? }]`) sans `ref` sont omis, le coup part quand même.
    */
-  function attack({ attackerId, targetId, outcome, damage } = {}) {
+  function attack({ attackerId, targetId, outcome, damage, others, ...details } = {}) {
     if (!KNOWN_OUTCOMES.has(outcome) || !attackerId || !targetId) return false;
     const participants = getParticipants() || [];
     const refById = id => { const participant = participants.find(row => row?.id === id); return participant ? refOf(participant) : null; };
     const attackerRef = refById(attackerId), targetRef = refById(targetId);
     if (!attackerRef || !targetRef) return false;
-    const counted = typeof damage === 'number' && Number.isFinite(damage) && damage >= 0;
-    send('fx.attack', { attackerRef, targetRef, outcome, ...(counted ? { damage } : {}) });
+    const counted = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? { damage: value } : {};
+    const known = Object.entries(ATTACK_DETAILS).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
+    const struck = (Array.isArray(others) ? others : []).map(row => ({ ref: refById(row?.id), ...counted(row?.damage) }))
+      .filter(row => row.ref && row.ref !== attackerRef && row.ref !== targetRef).slice(0, ATTACK_OTHERS_MAX);
+    send('fx.attack', { attackerRef, targetRef, outcome, ...counted(damage), ...Object.fromEntries(known), ...(struck.length ? { others: struck } : {}) });
+    return true;
+  }
+
+  /**
+   * Pouvoir joué (`POWER_MESSAGES`, §9.4) : `{ type, authorId, targets: [{ id, damage? }], impactId, ...précisions }`. Rien ne part
+   * sans auteur connu ou sans la précision obligatoire ; `among` : participants d'avant la commande, quand elle retire l'auteur ; une cible sans `ref` sort de la liste. Rend vrai si envoyé.
+   */
+  function power({ type, authorId, targets, impactId, among = [], ...details } = {}) {
+    const message = Object.hasOwn(POWER_MESSAGES, type) ? POWER_MESSAGES[type] : null;
+    if (!message || !authorId) return false;
+    const known = Object.entries(message.fields).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
+    if (!known.some(([field]) => field === message.required)) return false;
+    const participants = [...(getParticipants() || []), ...among];
+    const refById = id => { const participant = participants.find(row => row?.id === id); return participant ? refOf(participant) : null; };
+    const authorRef = refById(authorId);
+    if (!authorRef) return false;
+    const aimed = (Array.isArray(targets) ? targets : []).map(row => ({ ref: refById(row?.id),
+      ...(Number.isFinite(row?.damage) && row.damage >= 0 ? { damage: row.damage } : {}) })).filter(row => row.ref).slice(0, POWER_TARGETS_MAX);
+    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
+    if (details.trait === 'split') torn.add(authorRef);
     return true;
   }
 
@@ -498,6 +558,6 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   if (typeof getAuras === 'function') auras = auraSignatures(readAuras());
   send('mj.hello');
   return { refresh, snapshot, tick, onMessage, requestMount, queryDistance, queryImpact, cancelImpact, impactPending: () => impact?.queryId ?? null,
-    attack, on, placement: placementView,
+    attack, power, on, placement: placementView,
     isPlaced: participant => isRefPlaced(refOf(participant), states, placed), status: () => status, close: () => channel.close?.() };
 }

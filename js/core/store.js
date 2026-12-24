@@ -1732,7 +1732,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     return api.executeCommand(type, draft => {
       if (draft.localRevision !== expected) throw Object.assign(new Error('État modifié depuis l’aperçu : la partie a changé. Recalculez avant d’appliquer cette action magique.'), { code: 'V5_MAGIC_STALE', userFacing: true });
       return mutator(draft);
-    });
+    }, { power: options.power });
   }
 
   // Bascule monté / à pied validée (`planMountToggle`) : écrite d'un coup, annulable.
@@ -1780,11 +1780,16 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       // nouvelle commande peut arriver. L’envoi réseau reste indépendant.
       await Promise.all([commandQueue, persistenceQueue, hydrationInFlight, changementContexte]);
     },
-    executeCommand(type, mutator, { restore = null, recordHistory = true, purgeEncounterId = null, externalBoundary = null, onCommitted = null } = {}) {
+    executeCommand(type, mutator, { restore = null, recordHistory = true, purgeEncounterId = null, externalBoundary = null, onCommitted = null, power = null } = {}) {
       if (!canMutate()) throw new Error('Store non prêt');
       if (typeof mutator !== 'function') throw new TypeError('Mutateur de commande requis');
       // Commande validée et état en place, avant les événements `reserve`/`combat`/`log` : une erreur de l'abonné ne défait rien.
-      const committed = () => { if (typeof onCommitted === 'function') try { onCommitted(); } catch (error) { console.error(error); } };
+      // `command:applied`, une fois par commande jouée, avec l'état d'avant et d'après et, si la commande les donne (`power()`), les
+      // faits du sort ou de la prière : la liaison en tire ce qu'elle montre aux joueurs. Annuler et rétablir ne passent pas ici.
+      const committed = (before, after) => {
+        if (typeof onCommitted === 'function') try { onCommitted(); } catch (error) { console.error(error); }
+        try { emitBus('command:applied', { type, facts: typeof power === 'function' ? power() : null, before, after }); } catch (error) { console.error(error); }
+      };
       const run = () => {
         // Build every value from a clone.  In the persistent path this function
         // does not mutate the live Store until IDB has committed the candidate.
@@ -1905,7 +1910,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               applyDataToState(after, { includeLog: true, includeHistory: false });
               settleSandbox(type === 'reset-combat');
               for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
-              committed();
+              committed(before, after);
               emitBus('reserve');
               emitBus('combat');
               emitBus('log');
@@ -1947,7 +1952,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
           const persisted = save(true);
           settleSandbox(type === 'reset-combat');
-          committed();
+          committed(before, after);
           emitBus('reserve');
           emitBus('combat');
           emitBus('log');
@@ -5891,7 +5896,9 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           if(!tracked.ok)throw Object.assign(new Error(tracked.reason),{userFacing:true});
         }
         return projectV5ResourceEnvelope(draft);
-      }, input, input.preview);
+      }, { baseRevision: input.baseRevision, power: () => execResult?.ready === false ? null : { power: 'spell', actorId: input.actorId || input.casterId || combat.currentActorId,
+        contract: typeof contractOrId === 'object' && contractOrId?.id ? contractOrId : getSpellContract(contractOrId), result: execResult, impactId: input.impactId ?? null,
+        targetIds: input.targetIds || input.options?.targetIds || input.options?.targetsCrossed?.map(row => row.id) || (input.targetId ? [input.targetId] : (input.preview?.targets || []).map(row => row.id)) } }, input.preview);
       const result = persisted => persisted?.ok === false ? persisted : execResult;
       return command && typeof command.then === 'function' ? command.then(result) : result(command);
     },

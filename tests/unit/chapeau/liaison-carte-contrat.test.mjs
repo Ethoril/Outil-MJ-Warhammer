@@ -158,6 +158,13 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
     state: { participants: [{ id: 'o', hp: 6 }] } });
   t.lien.onResolutionApplied({ status: 'applied', resolution: { attack: true, hit: false, targetId: 'r', opposition: { winner: 'defender' },
     defenderTest: { kind: 'melee' }, input: { actor: { id: 'o' }, target: { id: 'r', hp: 12 } } }, state: { participants: [] } });
+  // Commandes appliquées par le Store (Bus 'command:applied') : sort chiffré, prière, Régénération, Élan pris.
+  const etat = (...participants) => ({ combat: { participants }, log: [] });
+  t.lien.onCommandApplied({ type: 'v5-spell-execution-apply', facts: { power: 'spell', actorId: 'r', targetIds: ['o'], contract: { domain: 'fire', effects: { type: 'magic-missile' } }, result: { spellSuccess: true } },
+    before: etat(renaut, orc), after: etat(renaut, { ...orc, hp: orc.hp - 2 }) }); // fx.spell
+  t.lien.onCommandApplied({ type: 'v5-divine-prayer', facts: { power: 'prayer', actorId: 'r', targetIds: ['r'], contract: { deity: 'Sigmar', type: 'blessing' }, result: { success: true, wrath: { triggered: false } } },
+    before: etat(renaut, orc), after: etat(renaut, orc) }); // fx.prayer
+  t.lien.onCommandApplied({ type: 'regeneration', before: etat(orc), after: { ...etat(avecV5(orc, { hasMomentum: true })), log: [{ id: 'l1', actorId: 'o', detail: { kind: 'regeneration', healed: 3 } }] } }); // fx.trait, fx.point
   const orcBlesse = { ...orc, hp: 6 };
   t.poser([renaut, orcBlesse, destrier, sauteur]); // token.state + fx.wound
   const torche = { id: 'aura-torche', nom: 'Éclat intérieur', rayonM: 6, nature: 'light', obscures: null, suit: true, depuisRound: 1, rounds: null, source: null };

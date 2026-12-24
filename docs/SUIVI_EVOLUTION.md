@@ -10,6 +10,18 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.16.0 — Armes, magie, prières, Traits et points sur la carte des joueurs
+
+Lot 2 du rendu « Arcane », lancé par David le 23/12/2026. L'outil dit ce qui se joue, la carte le dessine (contrat §9.2 à §9.7, version 3 inchangée ; ajouts facultatifs, une carte plus ancienne les ignore). **Publier la carte avant l'outil.** Par Claude ; passation : `docs/CADRAGE-RENDU-ARCANE-LOT2-2026-12-23.md` du dépôt de la carte.
+
+- **Attaques** : famille d'arme, attaque naturelle, charge, maladresse, autres cibles touchées.
+- **Sorts, focalisations, dissipations, prières, Traits, ralliement, Élan, Chance, Destin** : un seul événement du Store, `command:applied`, traduit par `js/core/map-link-effects.js`. Ni l'aperçu, ni l'annulation, ni le rétablissement, ni une relecture des fiches ne montrent rien.
+- **Choix à éprouver** : une saisie du MJ qui retire un seul point de Chance ou de Destin est montrée comme une dépense, un autre écart non.
+- **Corrigé en passant** : un démon Instable qui disparaît envoyait une cause de mort hors contrat (`unstable`) ; c'est `banished`.
+- **Corruption gagnée** : montrée pour les PJ seulement (choix de David, 24/12/2026).
+- **Non envoyé** : l'Éthéré, que rien ne déclenche dans l'outil.
+- **Tests** : `tests/unit/combat/liaison-carte-attaque.test.mjs`, `liaison-carte-pouvoirs.test.mjs`, `tests/unit/chapeau/liaison-carte-contrat.test.mjs`.
+
 ## 4.15.1 — Un ennemi retiré à 0 Blessure meurt sur la carte
 
 Choix de David du 23/12/2026. « Retirer du combat » sur un ennemi à 0 Blessure, sans « Confirmer la mort », n'envoyait qu'un retrait : les joueurs voyaient le pion se défaire. L'outil envoie maintenant sa mort juste avant (contrat §7, version 3 inchangée) ; la carte la joue en entier, puis retire le pion. Ni pour un allié, ni à la fin du combat. Par Claude. Test : `tests/unit/combat/liaison-carte-canal.test.js`.

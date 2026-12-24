@@ -420,7 +420,7 @@ export function applyChannelling(target, preview, options = {}) {
           : `Focalisation (${preview.type}) : ${preview.success ? `+${preview.gain} DR (réserve : ${preview.newReserve.sl})` : preview.fumble ? `Maladresse ! Perte de ${preview.actualLoss} DR (réserve : ${preview.newReserve.sl})${preview.miscast ? ` · Incident : ${preview.miscast.name} (${preview.miscast.details?.summary || preview.miscast.description})` : ''}` : 'Échec'}`;
       draft.log = [{ id: uid(), ts: Date.now(), kind: 'magic',actorId, text: logText }, ...(draft.log || [])].slice(0, 300);
       return draft;
-    });
+    }, { power: () => preview.actionType === 'channelling' ? { power: 'channelling', actorId, result: preview } : null });
   }
 
   // Participant simple

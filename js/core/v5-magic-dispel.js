@@ -238,6 +238,7 @@ export function applyDispelPersistent(target, preview, options = {}) {
   if (!preview || preview.ready !== true || preview.allowed !== true)
     throw new TypeError(preview?.reason || 'Aperçu de dissipation persistant incomplet ou non prêt.');
   if (target && typeof target.executeCommand === 'function') {
+    let broken = null;
     return target.executeCommand('v5-dispel-persistent', draft => {
       const participants = draft.combat?.participants || [];
       const dispellerIndex = participants.findIndex(p => p.id === preview.dispellerId);
@@ -256,6 +257,7 @@ export function applyDispelPersistent(target, preview, options = {}) {
       if (checked.targetCN !== preview.targetCN || checked.earnedSl !== preview.earnedSl || checked.newProgress !== preview.newProgress)
         throw new Error('Test ou NI modifié : recalcul requis.');
       participants[dispellerIndex] = applyMagicAttempt(participants[dispellerIndex], checked);
+      const bearerIds = participants.filter(p => (p.extensions?.v5?.spellEffects || []).some(e => castKey(e) === castKey(current))).map(p => p.id);
       if (checked.dispelled) {
         for (let i = 0; i < participants.length; i++) {
           const ids = (participants[i].extensions?.v5?.spellEffects || []).filter(e => castKey(e) === castKey(current)).map(e => e.id);
@@ -269,8 +271,9 @@ export function applyDispelPersistent(target, preview, options = {}) {
         for (const layer of draft.persistentEffects || []) if (castKey(layer) === castKey(current)) writeProgress(layer, checked);
       }
       draft.log = [{ id: uid(), ts: Date.now(), kind: 'magic', text: checked.summary }, ...(draft.log || [])].slice(0, 300);
+      if (checked.dispelled) broken = { power: 'dispel', actorId: preview.dispellerId, spellId: current.spellId ?? null, targetIds: bearerIds };
       return draft;
-    });
+    }, { power: () => broken });
   }
   if (target && target.id) {
     const updated = structuredClone(target);

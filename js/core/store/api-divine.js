@@ -123,7 +123,7 @@ export function createDivineApi({ api, currentEnvelope, divineAuthority }) {
           if((execution.state.combat?.participants||[]).find(row=>row.id===actorId)?.states?.some(row=>['brise','broken'].includes(String(row.key||row.name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())))recordV5EscapeVisibility(execution.state,actorId,visibility,executionId);
         }
         return execution.state;
-      });
+      },{power:()=>execution?.ready?{power:'prayer',actorId:input.preview.input.actorId,contract:getDivineContract(identifier),result:execution.preview,targetIds:input.preview.input.targetIds||[]}:null});
       const finish=result=>result?.ok===false?result:{...execution,ok:true};
       return saved&&typeof saved.then==='function'?saved.then(finish):finish(saved);
     },
