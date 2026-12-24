@@ -34,7 +34,7 @@
  * fonctions d'état renvoient un nouvel état de campagne. Un champ facultatif absent se lit
  * comme vide au point de lecture. L'état est 100 % sérialisable en JSON.
  */
-import { normaliserJet, prevoirTest } from './regles.js';
+import { normaliserJet, normaliserLancer, prevoirTest } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -51,7 +51,7 @@ function lancerDes(des, expression, meta) {
   if (!des || typeof des.lancer !== 'function') throw new RangeError(`Fournisseur de dés absent : lancer(${expression}) requis.`);
   const v = des.lancer(expression, meta);
   if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
-  return v;
+  return normaliserLancer(v, expression); // RangeError si hors des bornes du dé (K5)
 }
 
 const clone = v => JSON.parse(JSON.stringify(v));

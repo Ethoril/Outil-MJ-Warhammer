@@ -9,7 +9,7 @@
  */
 
 import { TABLE_MALADRESSE, TABLES_CRITIQUES, consulterMaladresse, consulterCritique } from './tables-critiques.js';
-import { analyserExpression, lancerExpression } from '../js/core/saisie-commune.js';
+import { analyserExpression, lancerExpression, bornesExpression } from '../js/core/saisie-commune.js';
 
 export { TABLE_MALADRESSE, TABLES_CRITIQUES, consulterMaladresse, consulterCritique };
 
@@ -110,6 +110,14 @@ export function normaliserJet(v) {
   const n = typeof v === 'string' && v.trim() === '00' ? 100 : Number(v);
   if (!Number.isInteger(n) || n < 1 || n > 100) throw new RangeError(`Jet hors de 1-100 : ${v}`);
   return n;
+}
+
+/** K5 : total saisi d'une expression de dés (« 1d10 », « 1d5 »…), entier dans ses bornes, sinon RangeError comme un d100. */
+export function normaliserLancer(v, expression) {
+  const bornes = bornesExpression(expression);
+  if (!bornes) return v;
+  if (!Number.isInteger(v) || v < bornes.min || v > bornes.max) throw new RangeError(`Jet hors de ${bornes.min}-${bornes.max} : ${v} (${expression})`);
+  return v;
 }
 
 /** Inverse dizaines et unités (Avantage/Désavantage, p. 189) : 100 reste 100, 72 → 27, 28 → 82. */

@@ -16,7 +16,7 @@
  */
 import {
   TAILLES, DIFFICULTES,
-  normaliserJet, prevoirTest, resoudreTestOppose, calculerArmureEffective, localisationDuJet,
+  normaliserJet, normaliserLancer, prevoirTest, resoudreTestOppose, calculerArmureEffective, localisationDuJet,
   bonusCarac,
   consulterQuirkDeficiency as consulterQuirkDeficiencyBase
 } from './regles.js';
@@ -36,7 +36,7 @@ function lancerDes(des, expression, meta) {
   if (!des || typeof des.lancer !== 'function') throw new RangeError(`Fournisseur de dés absent : lancer(${expression}) requis.`);
   const v = des.lancer(expression, meta);
   if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
-  return v;
+  return normaliserLancer(v, expression); // RangeError si hors des bornes du dé (K5)
 }
 
 /**

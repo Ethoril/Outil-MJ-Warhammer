@@ -31,7 +31,7 @@ import {
   testerConcentration, finirRound, commencerCombat,
   lancerDegats, premiereVue, stabiliser
 } from './rencontre.js';
-import { analyserExpression as analyserExpressionCommune, lancerExpression as lancerExpressionCommune } from '../js/core/saisie-commune.js';
+import { analyserExpression as analyserExpressionCommune, lancerExpression as lancerExpressionCommune, bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
 // Expressions de dés (« 1d6 + 2 », « 2d6 », « 4 »…) : analyse stricte du module commun, sans règle de jeu
@@ -111,7 +111,10 @@ export function fournisseurStrict({ d20 = [], d6 = [], d3 = [], lancers = [] } =
     lancer(expression) {
       if (estConstante(expression)) return minimumExpression(expression);
       if (!valeurs.length) throw new RangeError(`Jet manquant pour ${expression} (saisie requise).`);
-      return valeurs.shift();
+      const v = valeurs.shift();
+      const { min, max } = bornesExpression(expression, { stricte: true }); // K5 : un dé saisi reste dans ses bornes
+      if (!Number.isInteger(v) || v < min || v > max) throw new RangeError(`Jet hors de ${min}-${max} : ${v} (${expression})`);
+      return v;
     }
   };
 }

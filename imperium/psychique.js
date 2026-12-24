@@ -19,7 +19,7 @@
  * etats, perilsEnAttente }`. Pouvoir : `{ id, nom, warpRating, competence?, caracFallback?,
  * difficulte?, kind? }` (`kind` = 'test' par défaut, 'melee'/'tir' pour une attaque psychique).
  */
-import { ETATS, bonusCarac, normaliserJet, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
+import { ETATS, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -47,7 +47,7 @@ function d100(des, meta) {
 function lancerDes(des, expression, meta) {
   const v = des.lancer(expression, meta);
   if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
-  return v;
+  return normaliserLancer(v, expression); // RangeError si hors des bornes du dé (K5)
 }
 
 // ---------------------------------------------------------------------------

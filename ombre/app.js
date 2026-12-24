@@ -29,6 +29,7 @@ import { BESTIAIRE } from './donnees/bestiaire.js';
 import { VOIES_LDB } from './donnees/voies-ldb.js';
 import { ASCENDANCES_LDB } from './donnees/ascendances-ldb.js';
 import { creerSocleJeu } from '../js/ui/socle-jeu.js';
+import { bornesExpression } from '../js/core/saisie-commune.js';
 import { esc, libelleSource, optionsAscendance, LIBELLE_LIVRE } from './presentation.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
 
@@ -249,7 +250,9 @@ function lancerInterface(compte) {
     for (let i = 0; i < sonde.champs.length; i++) {
       const c = sonde.champs[i];
       const el = inputs[i] ?? null;
-      const [min, max] = c.type === 'd20' ? [1, 20] : c.type === 'd6' ? [1, 6] : c.type === 'd3' ? [1, 3] : [0, Infinity];
+      // K5 : une expression (« 2d6 + 1 ») est bornée comme le dé ; sans dé lisible, la règle d'avant (entier ≥ 0)
+      const bornes = c.type === 'lancer' ? bornesExpression(c.des) : null;
+      const [min, max] = c.type === 'd20' ? [1, 20] : c.type === 'd6' ? [1, 6] : c.type === 'd3' ? [1, 3] : bornes ? [bornes.min, bornes.max] : [0, Infinity];
       // le libellé du message reprend l’expression du dé (« d20 », « 1d6 + 2 »…) pour nommer la case refusée
       const libelle = c.libelle.includes(`(${c.des})`) ? c.libelle : `${c.libelle} (${c.des})`;
       const res = el

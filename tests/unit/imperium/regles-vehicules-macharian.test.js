@@ -137,8 +137,8 @@ test('crit aeronef 10/11 sans cargaison ni arme : repli sur l\'entrée equipage 
   assert.equal(r.detail.occupants[0].test.reussi, true);
   assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
   // Repli 11 (arme) sans arme disponible : idem.
-  const des11 = desScriptes({ d100: [90], lancer: [['1d10', 11], ['1d10', 5]] });
-  const r11 = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', armes: [] }, occupants }, des11);
+  const des11 = desScriptes({ d100: [90], lancer: [['1d10', 10], ['1d10', 5]] }); // K5 : 1d10 10 + bonus 1 = 11
+  const r11 = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', armes: [] }, bonus: 1, occupants }, des11);
   assert.equal(r11.effet, 'equipage');
   assert.equal(r11.detail.chaqueOccupant, true);
   assert.equal(r11.detail.occupants[0].test.reussi, false); // jet 90 vs seuil 60
@@ -147,8 +147,8 @@ test('crit aeronef 10/11 sans cargaison ni arme : repli sur l\'entrée equipage 
 });
 
 test('crit aeronef 14-15 : toucheMoteur, malusControle -10 et -1 cran de vitesse (p. 72)', () => {
-  const des = desScriptes({ d100: [30], lancer: [['1d10', 14]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', vitesse: 'normale' }, pilote: pilote50 }, des);
+  const des = desScriptes({ d100: [30], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 4 = 14
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', vitesse: 'normale' }, bonus: 4, pilote: pilote50 }, des);
   assert.equal(r.effet, 'mobilite');
   assert.equal(r.vehicule.malusControle, -10); // stocke pour les futurs tests de controle
   assert.equal(r.vehicule.vitesse, 'lente'); // -1 cran
@@ -160,16 +160,16 @@ test('crit aeronef 14-15 : toucheMoteur, malusControle -10 et -1 cran de vitesse
 });
 
 test('crit aeronef 14-15 sous lente : hors de controle (p. 72)', () => {
-  const des = desScriptes({ d100: [90], lancer: [['1d10', 15]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', vitesse: 'lente' }, pilote: pilote50 }, des);
+  const des = desScriptes({ d100: [90], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 5 = 15
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'aeronef', vitesse: 'lente' }, bonus: 5, pilote: pilote50 }, des);
   assert.equal(r.vehicule.vitesse, 'immobilise');
   assert.equal(r.horsDeControle, true); // sous lente -> hors de controle (p. 72)
   assert.equal(r.controle.reussi, false); // jet 90
 });
 
 test('crit chenilles 14-15 : ignore une fois par armoured-tracks, re-arme par reparation (p. 78-80)', () => {
-  const des = desScriptes({ lancer: [['1d10', 14]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'chenilles', traits: ['armoured-tracks'] }, pilote: pilote50 }, des);
+  const des = desScriptes({ lancer: [['1d10', 10]] }); // K5 : 10 + bonus 4 = 14
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'chenilles', traits: ['armoured-tracks'] }, bonus: 4, pilote: pilote50 }, des);
   assert.equal(r.detail.chenillesBlindeesIgnore, true);
   assert.equal(r.effet, 'aucun'); // le Engine/Wheels Hit est ignore
   assert.equal(r.vehicule.chenillesBlindeesUtilisees, true); // consommation
@@ -200,8 +200,8 @@ test('crit marcheur 8-9 : equipage sonne, Endurance (+0) ou sonne mineur 3 round
 });
 
 test('crit marcheur 14-15 sous lente : test de Pilotage ou le marcheur chute (renverse, p. 73)', () => {
-  const des = desScriptes({ d100: [30, 90], lancer: [['1d10', 14]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'marcheur', vitesse: 'lente' }, pilote: pilote50 }, des);
+  const des = desScriptes({ d100: [30, 90], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 4 = 14
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'marcheur', vitesse: 'lente' }, bonus: 4, pilote: pilote50 }, des);
   assert.equal(r.vehicule.vitesse, 'immobilise');
   assert.equal(r.controle.reussi, true); // jet 30 vs seuil 40
   assert.equal(r.vehicule.renverse, true); // second test (chute) rate : jet 90
@@ -211,18 +211,18 @@ test('crit marcheur 14-15 sous lente : test de Pilotage ou le marcheur chute (re
 test('crit marcheur 14-15 : Manœuvrable donne +1 DR au test de chute (p. 226, 73)', () => {
   // Test de chute : seuil 50 (+0), jet 59 -> DR 0 sans bonus (échec, 59 > 50) ; avec Manœuvrable
   // +1 DR -> DR +1 -> réussite. Cas décisif pour le bonus.
-  const des = desScriptes({ d100: [30, 59], lancer: [['1d10', 14]] });
+  const des = desScriptes({ d100: [30, 59], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 4 = 14
   const r = roulerCritiqueVehicule(
-    { vehicule: { type: 'marcheur', vitesse: 'lente', traits: ['manoeuvrable'] }, pilote: pilote50 },
+    { vehicule: { type: 'marcheur', vitesse: 'lente', traits: ['manoeuvrable'] }, bonus: 4, pilote: pilote50 },
     des
   );
   assert.equal(r.detail.testChute.bonusDR, 1); // p. 226 : +1 DR
   assert.equal(r.detail.testChute.reussi, true); // DR 0 + 1 = +1
   assert.ok(!r.vehicule.renverse); // pas de chute
   // Sans le trait, le même jet rate.
-  const desSans = desScriptes({ d100: [30, 59], lancer: [['1d10', 14]] });
+  const desSans = desScriptes({ d100: [30, 59], lancer: [['1d10', 10]] });
   const rSans = roulerCritiqueVehicule(
-    { vehicule: { type: 'marcheur', vitesse: 'lente' }, pilote: pilote50 },
+    { vehicule: { type: 'marcheur', vitesse: 'lente' }, bonus: 4, pilote: pilote50 },
     desSans
   );
   assert.equal(rSans.detail.testChute.bonusDR, 0);
@@ -247,16 +247,16 @@ test('quirk bulwark : -1 au total du jet de crit, minimum 1 (p. 120)', () => {
 });
 
 test('quirk selfish-preservation : cargaison/arme devient equipage sur 1d10 >= 6 (p. 120)', () => {
-  const des = desScriptes({ lancer: [['1d10', 11], ['1d10', 6], ['1d10', 5]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'roues', armes: ['laser'], quirks: ['selfish-preservation'] } }, des);
+  const des = desScriptes({ lancer: [['1d10', 10], ['1d10', 6], ['1d10', 5]] }); // K5 : 10 + bonus 1 = 11
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'roues', armes: ['laser'], quirks: ['selfish-preservation'] }, bonus: 1 }, des);
   assert.equal(r.selfishPreservation, true); // 1d10 = 6
   assert.equal(r.effet, 'equipage'); // repli sur equipage
   assert.equal(r.detail.degatsEquipage, 5);
 });
 
 test('detruit : 1d10+10 et enflamme ; volatile-cargo frappe toute la Zone (p. 227, 80)', () => {
-  const des = desScriptes({ lancer: [['1d10', 16], ['1d10', 7]] });
-  const r = roulerCritiqueVehicule({ vehicule: { type: 'roues', traits: ['volatile-cargo'] } }, des);
+  const des = desScriptes({ lancer: [['1d10', 10], ['1d10', 7]] }); // K5 : 10 + bonus 6 = 16
+  const r = roulerCritiqueVehicule({ vehicule: { type: 'roues', traits: ['volatile-cargo'] }, bonus: 6 }, des);
   assert.equal(r.effet, 'detruit');
   assert.equal(r.vehicule.detruit, true);
   assert.equal(r.detail.degatsOccupants, 17); // 1d10+10
@@ -265,11 +265,11 @@ test('detruit : 1d10+10 et enflamme ; volatile-cargo frappe toute la Zone (p. 22
 });
 
 test('quirks protective (-1 degats, min 1) et tomb-vehicle (+1 degats) sur les occupants (p. 120)', () => {
-  const desP = desScriptes({ lancer: [['1d10', 16], ['1d10', 7]] });
-  const rP = roulerCritiqueVehicule({ vehicule: { type: 'roues', quirks: ['protective'] } }, desP);
+  const desP = desScriptes({ lancer: [['1d10', 10], ['1d10', 7]] }); // K5 : 10 + bonus 6 = 16
+  const rP = roulerCritiqueVehicule({ vehicule: { type: 'roues', quirks: ['protective'] }, bonus: 6 }, desP);
   assert.equal(rP.detail.degatsOccupants, 16); // 17 - 1
-  const desT = desScriptes({ lancer: [['1d10', 16], ['1d10', 7]] });
-  const rT = roulerCritiqueVehicule({ vehicule: { type: 'roues', quirks: ['tomb-vehicle'] } }, desT);
+  const desT = desScriptes({ lancer: [['1d10', 10], ['1d10', 7]] });
+  const rT = roulerCritiqueVehicule({ vehicule: { type: 'roues', quirks: ['tomb-vehicle'] }, bonus: 6 }, desT);
   assert.equal(rT.detail.degatsOccupants, 18); // 17 + 1
 });
 
@@ -406,10 +406,11 @@ test('abattreAeronef : attaque à distance (Tir), succès = descente d\'1 Zone, 
 test('abattreAeronef : la table des crits reçoit le véhicule BRUT (quirks p. 120, malusControle p. 72)', () => {
   const attaquant = { id: 'a', competences: { Tir: 50 }, carac: { CT: 40 } };
   // Cible BRUTE avec quirk Bulwark (-1 au jet de crit, p. 120) et malusControle -10 déjà subi (p. 72).
-  const vehiculeCible = { id: 'f1', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10 };
-  // Tir réussi (jet 30, seuil 50), cible au sol -> crit Flyer : 1d10 = 15, -1 Bulwark -> total 14 (14-15).
+  // K5 : un 1d10 ne dépasse pas 10 ; cinq « cabossé » (+5) portent le jet à 15 avant Bulwark.
+  const vehiculeCible = { id: 'f1', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10, bossele: 5 };
+  // Tir réussi (jet 30, seuil 50), cible au sol -> crit Flyer : 1d10 = 10 + 5, -1 Bulwark -> total 14 (14-15).
   // Test de contrôle Difficult (-10) : seuil = 50 + malusControle(-10) = 40, lu sur le véhicule BRUT.
-  const des = desScriptes({ d100: [30, 30], lancer: [['1d10', 15]] });
+  const des = desScriptes({ d100: [30, 30], lancer: [['1d10', 10]] });
   const r = abattreAeronef({ vehiculeCible, attaquant, piloteCible: pilote50, auSol: true }, des);
   assert.equal(r.toucheLeSol, true);
   assert.equal(r.critique.total, 14); // Bulwark appliqué : lu sur le brut, pas sur la copie normalisée
@@ -547,8 +548,8 @@ test('atterrissageUrgence : aéronef seul, succès = atterrissage lourd sans dé
   assert.equal(rOK.critique, null);
   assert.deepEqual(desOK.restants(), { d100: 0, lancer: 0 });
   // Échec : descente d'1 Zone + crit Flyer avec le pilote (contrôle au seuil du pilote, pas 0).
-  const desKO = desScriptes({ d100: [90, 30], lancer: [['1d10', 14]] });
-  const rKO = atterrissageUrgence({ vehicule: { type: 'aeronef', vitesse: 'normale' }, pilote: pilote50 }, desKO);
+  const desKO = desScriptes({ d100: [90, 30], lancer: [['1d10', 10]] }); // K5 : 10 + 4 « cabossé » = 14
+  const rKO = atterrissageUrgence({ vehicule: { type: 'aeronef', vitesse: 'normale', bossele: 4 }, pilote: pilote50 }, desKO);
   assert.equal(rKO.reussi, false);
   assert.equal(rKO.atterri, false);
   assert.equal(rKO.descendUneZone, true);
@@ -558,9 +559,9 @@ test('atterrissageUrgence : aéronef seul, succès = atterrissage lourd sans dé
   assert.equal(rKO.critique.controle.reussi, true); // jet 30 vs seuil 40
   assert.equal(rKO.degatsPassagers, null); // pas au sol
   // Échec alors que l'aéronef touche le sol : 1d5 dégâts pour tous les passagers en plus (p. 69).
-  const desSol = desScriptes({ d100: [90], lancer: [['1d10', 16], ['1d10', 7], ['1d5', 3]] });
+  const desSol = desScriptes({ d100: [90], lancer: [['1d10', 10], ['1d10', 7], ['1d5', 3]] }); // K5 : 10 + 6 = 16
   const rSol = atterrissageUrgence(
-    { vehicule: { type: 'aeronef' }, pilote: pilote50, occupants: [{ id: 'p1' }, { id: 'p2' }], auSol: true },
+    { vehicule: { type: 'aeronef', bossele: 6 }, pilote: pilote50, occupants: [{ id: 'p1' }, { id: 'p2' }], auSol: true },
     desSol
   );
   assert.equal(rSol.toucheLeSol, true);
@@ -572,9 +573,9 @@ test('atterrissageUrgence : aéronef seul, succès = atterrissage lourd sans dé
 
 test('atterrissageUrgence : la table Flyer reçoit le véhicule BRUT (quirks p. 120, malusControle p. 72)', () => {
   // Échec (jet 90, seuil 50) sur un aéronef BRUT portant quirk Bulwark et malusControle -10 déjà subi :
-  // 1d10 = 15, -1 Bulwark -> total 14 (14-15 Flyer) ; contrôle Difficult au seuil 50 + (-10) = 40.
-  const vehicule = { id: 'f', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10 };
-  const des = desScriptes({ d100: [90, 30], lancer: [['1d10', 15]] });
+  // 1d10 = 10 + 5 « cabossé » (K5), -1 Bulwark -> total 14 (14-15 Flyer) ; contrôle Difficult au seuil 50 + (-10) = 40.
+  const vehicule = { id: 'f', type: 'aeronef', vitesse: 'normale', quirks: ['bulwark'], malusControle: -10, bossele: 5 };
+  const des = desScriptes({ d100: [90, 30], lancer: [['1d10', 10]] });
   const r = atterrissageUrgence({ vehicule, pilote: pilote50 }, des);
   assert.equal(r.reussi, false);
   assert.equal(r.descendUneZone, true);

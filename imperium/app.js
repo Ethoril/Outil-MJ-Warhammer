@@ -894,7 +894,7 @@ function lancerInterface(compte) {
   function champsDeZone(zone) {
     const plan = zone._plan;
     if (!plan || !plan.champs) return [];
-    return plan.champs.map(c => ({ sel: '#' + CSS.escape(idChampDe(zone, c.cle)), id: idChampDe(zone, c.cle), type: c.type, libelle: c.libelle }));
+    return plan.champs.map(c => ({ sel: '#' + CSS.escape(idChampDe(zone, c.cle)), id: idChampDe(zone, c.cle), type: c.type, des: c.des, libelle: c.libelle }));
   }
 
   /** Dés saisis d'un panneau, mémorisés avant re-rendu (hors champs consommés par la dernière action). */

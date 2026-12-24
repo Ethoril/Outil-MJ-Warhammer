@@ -211,14 +211,14 @@ test('reparerVehiculeEnCombat : la réparation d\'un cran de vitesse remet malus
 test('roulerCritiqueVehicule : une 2e touche moteur/aile ne cumule pas le -10 (livre muet, choix outil, MRG p. 72)', () => {
   const pilote = { id: 'p1', competences: { Pilotage: 50 } };
   // 1re touche 14-15 aéronef : -1 cran de vitesse et malusControle -10 (MRG p. 72).
-  const des1 = desScriptes({ d100: [50], lancer: [['1d10', 14]] }); // test de contrôle Difficult (-10) : 50 vs 40 réussi
-  const r1 = roulerCritiqueVehicule({ vehicule: { id: 'a1', type: 'aeronef', vitesse: 'normale' }, pilote }, des1);
+  const des1 = desScriptes({ d100: [50], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 4 = 14 ; contrôle Difficult (-10) : 50 vs 40 réussi
+  const r1 = roulerCritiqueVehicule({ vehicule: { id: 'a1', type: 'aeronef', vitesse: 'normale' }, bonus: 4, pilote }, des1);
   assert.equal(r1.effet, 'mobilite');
   assert.equal(r1.vehicule.vitesse, 'lente');
   assert.equal(r1.vehicule.malusControle, -10);
   // 2e touche 14-15 : le malus reste -10 (pas de cumul), vitesse passe sous « lente » -> hors de contrôle.
-  const des2 = desScriptes({ d100: [50], lancer: [['1d10', 15]] });
-  const r2 = roulerCritiqueVehicule({ vehicule: r1.vehicule, pilote }, des2);
+  const des2 = desScriptes({ d100: [50], lancer: [['1d10', 10]] }); // K5 : 10 + bonus 5 = 15
+  const r2 = roulerCritiqueVehicule({ vehicule: r1.vehicule, bonus: 5, pilote }, des2);
   assert.equal(r2.vehicule.malusControle, -10); // pas de -20 : le livre ne prévoit pas de cumul
   assert.equal(r2.vehicule.vitesse, 'immobilise');
   assert.equal(r2.vehicule.horsDeControle, true); // sous « lente », l'aéronef est hors de contrôle (p. 72)

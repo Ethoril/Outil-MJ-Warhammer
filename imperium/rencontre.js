@@ -15,7 +15,7 @@
  */
 import {
   COUVERT, PORTEES, ETATS, DIFFICULTES,
-  bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet, palierResultat,
+  bonusCarac, normaliserJet, normaliserLancer, prevoirTest, selectionnerOptionTest, resoudreTestOppose, localisationDuJet, palierResultat,
   calculerArmureEffective, resoudreDegats, appliquerDegats, resoudreEsquiveDistance,
   verifierDesespere, degatsEtatTour, consulterMaladresse, consulterCritique,
   competenceResistanceEtat, resoudreTirEnMelee, resoudreTirEvasif,
@@ -77,7 +77,7 @@ function lancerDes(des, expression, meta) {
   if (!des || typeof des.lancer !== 'function') throw new RangeError(`Fournisseur de dés absent : lancer(${expression}) requis.`);
   const v = des.lancer(expression, meta);
   if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
-  return v;
+  return normaliserLancer(v, expression); // RangeError si hors des bornes du dé (K5)
 }
 
 /** Jet d'un acteur ; si Destin brûlé « Pour l'Empereur » (p. 220), le joueur a choisi le résultat. */

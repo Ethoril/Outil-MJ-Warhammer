@@ -78,6 +78,19 @@ export function analyserExpression(expr, { stricte = false } = {}) {
   return termes;
 }
 
+/**
+ * K5 : bornes du total d'une expression de dés (« 1d10 » → 1 à 10, « 1d10+10 » → 11 à 20, « 1d5 » → 1 à 5), celles que
+ * `lancerExpression` peut rendre ; `null` sans dé (constante). `stricte` comme `analyserExpression`.
+ */
+export function bornesExpression(expr, { stricte = false } = {}) {
+  const termes = analyserExpression(expr, { stricte });
+  if (!termes.some(t => t.faces)) return null;
+  return termes.reduce((b, t) => {
+    const bas = t.n, haut = t.faces ? t.n * t.faces : t.n;
+    return t.signe > 0 ? { min: b.min + bas, max: b.max + haut } : { min: b.min - haut, max: b.max - bas };
+  }, { min: 0, max: 0 });
+}
+
 /** Jette une expression de dés avec `rng` (() => [0, 1[) ; `stricte` comme `analyserExpression`. */
 export function lancerExpression(expr, rng = Math.random, { stricte = false } = {}) {
   return analyserExpression(expr, { stricte }).reduce((s, t) => {

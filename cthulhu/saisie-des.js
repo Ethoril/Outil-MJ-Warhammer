@@ -25,6 +25,7 @@ import {
   perteSan, appliquerPerteSan
 } from './regles.js';
 import { participant, resoudreEnAttente } from './rencontre.js';
+import { bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
 // Validation d'une saisie
@@ -70,7 +71,10 @@ export function fournisseurStrict({ d100 = [], lancers = [] } = {}) {
     lancer(expression) {
       if (!analyserExpression(expression).some(t => t.faces)) return lancerExpression(expression);
       if (!valeurs.length) throw new RangeError(`Jet manquant pour ${expression} (saisie requise).`);
-      return valeurs.shift();
+      const v = valeurs.shift();
+      const bornes = bornesExpression(expression); // K5 : un dé saisi reste dans les bornes du dé, comme un d100
+      if (!Number.isInteger(v) || v < bornes.min || v > bornes.max) throw new RangeError(`Jet hors de ${bornes.min}-${bornes.max} : ${v} (${expression})`);
+      return v;
     }
   };
 }
@@ -169,7 +173,8 @@ export function planResolution(rencontre) {
  */
 export function evaluerJetConBlessure(plan, valeursDegats = {}) {
   if (!plan || plan.touche !== true) return { pret: false, total: null, jetCON: false, victime: plan?.victime ?? null };
-  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0)) {
+  const horsDe = c => { const b = bornesExpression(c.expression); return b && (valeursDegats[c.cle] < b.min || valeursDegats[c.cle] > b.max); };
+  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) {
     return { pret: false, total: null, jetCON: false, victime: plan.victime };
   }
   const lancer = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
