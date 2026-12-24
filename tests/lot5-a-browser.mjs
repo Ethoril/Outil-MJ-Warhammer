@@ -60,12 +60,13 @@ try {
       await render({ qualities: [quality] });
       assert.equal(await page.locator('#lot5a-host input[aria-label*="identifiants"]').count(), 0, 'plus de champ texte d’identifiants');
       const names = await page.locator(`#lot5a-host fieldset[aria-label^="${label}"] label`).allTextContents();
-      assert.deepEqual(names.map(x => x.trim()), ['Armurier', 'Brigand (cible initiale)', 'Voisin']);
+      // K1 : la cible de l'attaque est en tête (et précochée), puis les autres participants actifs.
+      assert.deepEqual(names.map(x => x.trim()), ['Brigand (cible initiale)', 'Armurier', 'Voisin']);
     });
     await check(`C49 ${label} : cocher un nom écrit son identifiant dans le contexte`, async () => {
       await render({ qualities: [quality], v5Context: { [key]: ['cible'] } });
       const boxes = page.locator(`#lot5a-host fieldset[aria-label^="${label}"] input[type=checkbox]`);
-      assert.equal(await boxes.nth(1).isChecked(), true);
+      assert.equal(await boxes.nth(0).isChecked(), true);
       await boxes.nth(2).check();
       assert.deepEqual(await page.evaluate(k => window.__selected.at(-1).v5Context[k], key), ['cible', 'voisin']);
     });

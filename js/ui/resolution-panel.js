@@ -176,7 +176,7 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
     link.addEventListener('click', () => {
       for (let parent = field.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true;
       field.scrollIntoView({ block: 'center' });
-      (field.matches?.('[role="group"]') ? field.querySelector('button') || field : field).focus();
+      (field.matches?.('[role="group"]') ? field.querySelector('button') || field : field.tagName === 'FIELDSET' ? field.querySelector('input, select, button') || field : field).focus();
     });
     item.appendChild(link);
     if (field.tagName === 'INPUT' && field.dataset.criticalDraftKey) {
@@ -305,6 +305,7 @@ import { renderV5MagicContext, MISCAST_DIE_FIELDS } from './resolution-panel/mag
 import { missingMagicDiceMessage } from '../core/v5-magic-miscasts.js';
 import { rollField, renderElapsedTime } from './resolution-panel/critical.js';
 import { circumstanceGroup, countActiveCircumstances, circumstanceControls, emptyNpcRolls, renderConfirmationButtons } from './resolution-panel/dom.js';
+import { chosenMultiTargets } from './resolution-panel/multi-targets.js';
 
 /** Stable key of an action within the actor's list (dice lines may lack an id). */
 export function actionKey(action, index) {
@@ -412,6 +413,7 @@ export function renderResolutionPanel(options) {
   }
   const settings = node('details', 'workspace-resolution-settings');
   let hackRow = null; // G10 (R2) : ligne « Taille (arme) », construite avec les circonstances, placée sous la Cible
+  let multiTargetRow = null; // K1 : cases des cibles multiples (Explosion, Dispersion), toujours à l'écran principal, sous la Cible
   settings.open = otherSettingsState.get(draft) ?? type === 'attack';
   settings.addEventListener('toggle', () => { otherSettingsState.set(draft, settings.open); });
   settings.appendChild(node('summary', '', 'Autres réglages'));
@@ -423,7 +425,7 @@ export function renderResolutionPanel(options) {
   let pertinent = { box: null, ids: new Set() }, deducedIds = new Set();
   const covered = id => pertinent.ids.has(id) || deducedIds.has(id);
   // U6 : le bloc Circonstances est déplacé par la vue hors de la section ; les recherches de champs couvrent les deux.
-  const within = { one: selector => section.querySelector?.(selector) || drawer.querySelector?.(selector) || null, all: selector => [...new Set([...(section.querySelectorAll?.(selector) || []), ...(drawer.querySelectorAll?.(selector) || [])])] };
+  const within = { one: selector => section.querySelector?.(selector) || drawer.querySelector?.(selector) || multiTargetRow?.querySelector?.(selector) || null, all: selector => [...new Set([...(section.querySelectorAll?.(selector) || []), ...(drawer.querySelectorAll?.(selector) || [])])] };
   const addCircumstance = (key, element, required = false) => {
     const group = circumstanceGroup(key, required);
     if (group === 'other') settings.appendChild(element);
@@ -1857,25 +1859,31 @@ export function renderResolutionPanel(options) {
     if(testWeapon.extensions?.v5?.springLoaded!==true)contextField(fields,'actor','springLoaded','Mancatcher équipé du ressort (+2 DR)');
   }
   // Cibles multiples (Dispersion, Explosion) : cases à cocher sur les participants actifs, nommés; le contexte garde les identifiants pour le moteur.
+  // K1 : la liste entière vit à l'écran principal, sous la Cible (pas dans « autres… »), et y reste pendant qu'on coche. La cible de
+  // l'attaque est en tête et précochée tant que le MJ n'a rien écrit (le moteur l'exige) ; le groupe entier porte le champ exigé.
   const targetChecklist=(title,contextKey,blockingField)=>{
-    const current=draft.v5Context||{},chosen=current[contextKey]||[],group=node('fieldset','workspace-type');
+    const group=node('fieldset','workspace-type workspace-multitarget');
     group.setAttribute('aria-label',title);
+    group.dataset.blockingField=blockingField;
     group.appendChild(node('legend','',title));
-    let first=true;
-    for(const person of participants.filter(row=>row.zone==='active')){
+    const active=participants.filter(row=>row.zone==='active');
+    const ordered=[...active.filter(row=>row.id===target?.id),...active.filter(row=>row.id!==target?.id)];
+    const chosen=chosenMultiTargets(draft.v5Context,contextKey,target?.id);
+    for(const person of ordered){
       const label=node('label','workspace-type',`${person.name||person.id}${person.id===target?.id?' (cible initiale)':''}`),box=document.createElement('input');
       box.type='checkbox';
       box.checked=chosen.includes(person.id);
+      box.defaultChecked=box.checked;
       box.setAttribute('aria-label',`${title} · ${person.name||person.id}`);
-      if(first){box.dataset.blockingField=blockingField;first=false;}
       box.addEventListener('change',()=>{
-        const live=draft.v5Context||{},ids=(live[contextKey]||[]).filter(id=>id!==person.id);
-        handlers.select({v5Context:{...live,[contextKey]:box.checked?participants.filter(row=>row.zone==='active'&&(row.id===person.id||ids.includes(row.id))).map(row=>row.id):ids}});
+        const ids=chosenMultiTargets(draft.v5Context,contextKey,target?.id);
+        handlers.select({v5Context:{...(draft.v5Context||{}),[contextKey]:ordered.filter(row=>row.id===person.id?box.checked:ids.includes(row.id)).map(row=>row.id)}});
       });
       label.prepend(box);
       group.appendChild(label);
     }
-    fields.append(group);
+    if(!multiTargetRow){multiTargetRow=node('div','workspace-resolution-row workspace-multitarget-row');multiTargetRow.dataset.multiTargetRow='';}
+    multiTargetRow.append(group);
   };
   // PA manuels propres à chaque victime secondaire (Explosion, Dispersion, Tourbillon) : la protection
   // de la cible principale (bouclier, pavois, PA manuel) ne se transmet pas à ces victimes.
@@ -1901,7 +1909,7 @@ export function renderResolutionPanel(options) {
     range.append(select);
     fields.append(range);
     targetChecklist('Dispersion : cibles choisies','spreadTargetIds','spread-targets');
-    for(const id of(current.spreadTargetIds||[]).filter(id=>id!==target?.id)){
+    for(const id of chosenMultiTargets(current,'spreadTargetIds',target?.id).filter(id=>id!==target?.id)){
       secondaryHitMorphology(current,id,'Dispersion · ');
       const label=node('label','workspace-type',`Dispersion · localisation d100 de ${participants.find(row=>row.id===id)?.name||id}`),die=document.createElement('input');
       die.type='number';
@@ -1922,7 +1930,7 @@ export function renderResolutionPanel(options) {
   if(type==='attack'&&(action?.qualities||[]).some(row=>(typeof row==='string'?row:row?.id)==='explosion')){
     const current=draft.v5Context||{};
     targetChecklist('Explosion : cibles dans le diamètre','explosionTargetIds','explosion-targets');
-    for(const id of(current.explosionTargetIds||[]).filter(id=>id!==target?.id)){
+    for(const id of chosenMultiTargets(current,'explosionTargetIds',target?.id).filter(id=>id!==target?.id)){
       secondaryHitMorphology(current,id,'Explosion · ');
       const label=node('label','workspace-type',`Explosion · localisation d100 de ${participants.find(row=>row.id===id)?.name||id}`),die=document.createElement('input');
       die.type='number';
@@ -3689,8 +3697,9 @@ export function renderResolutionPanel(options) {
       handlers.select({ ...(nextContext ? { v5Context: nextContext } : {}), ...(setDodge ? { defenseStat: dodgeValue } : {}) });
     });
   }
+  if (multiTargetRow) section.appendChild(multiTargetRow);
   arrangeResolutionSteps(section, { actionBlock, targetBlock, rolls, commands, live, draft, type, drawer, settings, closeDrawer, fieldGroups,
-    compact: { distanceRow: distance?.row || null, hackRow, facts: compactFacts, pertinentBox: pertinent.box, handlers } });
+    compact: { distanceRow: distance?.row || null, hackRow, multiTargetRow, facts: compactFacts, pertinentBox: pertinent.box, handlers } });
   return section;
 }
 
@@ -3797,6 +3806,7 @@ function arrangeResolutionSteps(section, { actionBlock, targetBlock, rolls, comm
   const deducedRow = compact.facts ? renderContextRow({ facts: compact.facts, handlers: compact.handlers, toggle }) : null;
   const hasDeduced = Boolean(deducedRow?.querySelector('[data-deduced]'));
   const anchor = targetBlock?.parentElement === actionStep ? targetBlock : actionBlock;
+  if (compact.multiTargetRow) anchor.after(compact.multiTargetRow);
   if (compact.hackRow) anchor.after(compact.hackRow);
   if (compact.distanceRow) anchor.after(compact.distanceRow);
   if (hasDeduced) (compact.distanceRow || anchor).after(deducedRow);

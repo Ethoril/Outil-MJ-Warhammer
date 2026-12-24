@@ -68,6 +68,7 @@ import { renderResolutionPanel, actionKey, minusSigned, defenseOptions, defaultD
 import { initSidePanel } from './side-panel.js';
 import { rollMisfortuneDie } from './resolution-panel/dom.js';
 import { castTargetIds } from './resolution-panel/magic.js';
+import { retargetMultiTargets, withMultiTargetDefaults } from './resolution-panel/multi-targets.js';
 import { getSpellContract, getAllSpellContracts, divineCastingModifiers } from '../core/v5-spell-contracts.js';
 import { magicGrantedActions, beastFormActions } from '../core/v5-magic-combat.js';
 import { transformationOvercastCost } from '../core/v5-magic-arbitrations.js';
@@ -376,6 +377,9 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // Les engagés cochés valent pour la cible où ils ont été saisis : une cible qui change sans passer par un choix les périme.
     if (draft.outnumberTargetId && draft.outnumberTargetId !== (target?.id ?? null) && draft.v5Context) draft.v5Context = withoutOutnumberContext(draft.v5Context);
     draft.outnumberTargetId = target?.id ?? null;
+    // K1 : la case précochée des cibles multiples (Explosion, Dispersion) suit la cible ; les autres choix du MJ restent.
+    if (draft.multiTargetOf !== undefined && draft.multiTargetOf !== (target?.id ?? null) && draft.v5Context) draft.v5Context = retargetMultiTargets(draft.v5Context, draft.multiTargetOf, target?.id ?? null);
+    draft.multiTargetOf = target?.id ?? null;
     const defense = ['attack','opposition'].includes(type) && target ? defenseChoice(target, type) : null;
     if (defense) {
       // Valeur pré-remplie pour une cible, une option et sa valeur : une autre combinaison (jet disparu,
@@ -1741,6 +1745,8 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // Engagements durables (spec engagements CA15-CA18) : surnombre et tir engagé déduits du plateau ; une valeur forcée par le MJ l'emporte.
     if(attack&&context.target)for(const [key,value] of Object.entries(deriveEngagementContext({combat:{participants:context.participants||[]},participants:context.participants||[],actorId:context.actor?.id,targetId:context.target.id,kind})))if(weaponContext[key]===undefined&&(value===true||(Array.isArray(value)&&value.length)))weaponContext[key]=value;
     // Scène et positions durables (planche D) : valeurs par défaut, une saisie sur l'action l'emporte.
+    // K1 : la cible de l'attaque compte comme cochée pour l'Explosion et la Dispersion tant que le MJ n'a rien écrit.
+    if(attack&&context.target)Object.assign(weaponContext,withMultiTargetDefaults(weaponContext,action.qualities,context.target.id));
     if(attack&&context.target)for(const [key,value] of Object.entries(deriveSceneContext({scene:Store.getSceneCircumstances?.()||{},actor:context.actor,target:context.target,kind})))if(weaponContext[key]===undefined)weaponContext[key]=value;
     return { kind,
       ...(draft.v5SlModifier != null ? { slModifier: draft.v5SlModifier } : context.action.extensions?.v5?.slModifier != null ? { slModifier: context.action.extensions.v5.slModifier } : {}),

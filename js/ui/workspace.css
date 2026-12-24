@@ -1196,6 +1196,12 @@
   color: var(--j-soft);
 }
 
+/* K1 : cibles multiples (Explosion, Dispersion) à l'écran principal ; la liste entière se replie sur plusieurs lignes. */
+.workspace-multitarget-row { display: block; }
+.workspace-multitarget-row > fieldset.workspace-multitarget { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; width: auto; min-width: 0; margin: 0 0 4px; padding: 0; border: 0; }
+.workspace-multitarget-row > fieldset.workspace-multitarget > legend { padding: 0; margin-bottom: 2px; font-size: 13px; font-weight: 600; }
+.workspace-multitarget-row > fieldset.workspace-multitarget > label { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; width: auto; }
+
 .workspace-resolution-row > .workspace-type {
   grid-column: 2;
   display: flex;
