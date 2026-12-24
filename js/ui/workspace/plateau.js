@@ -4,7 +4,7 @@
 // barre d'actions du bas, sans numéros ni raccourcis : les actions préparées de l'acteur et « ce qu'il peut faire d'ici ».
 import { meleeGroups, engagedWith, deriveEngagementContext } from '../../core/engagements.js';
 import { outnumberSide, planOutnumbering } from '../../core/outnumbering.js';
-import { inferV5Kind } from '../../core/v5-combat-rules.js';
+import { inferV5Kind, currentActionScore } from '../../core/v5-combat-rules.js';
 import { awakeningMessage, noFleeMessage } from '../../core/v5-spell-restrictions.js';
 import { CONDITION_QUESTIONS } from '../../core/condition-effects.js';
 import { MIXED_CONDITION_QUESTION, testQuestionLabel, answeredSequelaFields } from '../../core/v5-test-modifiers.js';
@@ -56,7 +56,9 @@ export function preparedActionRows({ actor, actions = [], actionKeys = [], selec
     const key = actionKeys[index];
     if (key == null) return;
     const qualities = (action.qualities || []).map(quality => qualityLabel(quality)).filter(Boolean);
-    const facts = [action.base != null && action.base !== '' ? `${action.attr ? `${action.attr} ` : ''}${action.base}` : '', ...(actionHasDamage(action) ? [`dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`] : []), ...qualities].filter(Boolean);
+    // K4 : le score montré est celui que le calcul prend (Caractéristique effective : prières, sorts, malus).
+    const score = Number.isFinite(Number(action.base)) && actor ? currentActionScore(actor, action) : action.base;
+    const facts = [action.base != null && action.base !== '' ? `${action.attr ? `${action.attr} ` : ''}${score}` : '', ...(actionHasDamage(action) ? [`dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`] : []), ...qualities].filter(Boolean);
     rows.push({ id: `prepared-${key}`, group: 'actor', label: String(action.note || action.name || action.attr || 'Action'), consequence: facts.join(' · ') || 'action préparée',
       pressed: key === selectedKey, run: commands => commands.select({ actionKey: key }) });
   });

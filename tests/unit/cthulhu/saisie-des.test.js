@@ -311,12 +311,19 @@ test('evaluerJetConBlessure : champ manquant → pret false ; dégâts sous le s
   assert.deepEqual(esp.appels, [['lancer', '1D10', 5]], 'aucun d100 de CON demandé, comme prévu');
   assert.equal(participant(apres, DISCIPLE).etat, 'actif');
   // Dégâts supérieurs aux PV max → mort immédiate, aucun jet de CON non plus.
-  const ev2 = evaluerJetConBlessure(plan, { arme: 13 });
+  // K5 : un 1D10 ne rend pas 13 ; le Disciple est ramené à 9 PV max pour qu'un 10 les dépasse.
+  const s9 = { ...s, participants: s.participants.map(p => (p.id === DISCIPLE ? { ...p, pv: 9, pvMax: 9 } : p)) };
+  const plan9 = planResolution(s9);
+  const ev2 = evaluerJetConBlessure(plan9, { arme: 10 });
+  assert.equal(ev2.pret, true);
   assert.equal(ev2.jetCON, false);
-  const esp2 = espion(fournisseurStrict({ lancers: [13] }));
-  const apres2 = resoudreEnAttente(s, esp2.des);
-  assert.deepEqual(esp2.appels, [['lancer', '1D10', 13]]);
+  const esp2 = espion(fournisseurStrict({ lancers: [10] }));
+  const apres2 = resoudreEnAttente(s9, esp2.des);
+  assert.deepEqual(esp2.appels, [['lancer', '1D10', 10]]);
   assert.equal(participant(apres2, DISCIPLE).etat, 'mort');
+  // Le 13 impossible est refusé, au sondage comme au moteur.
+  assert.equal(evaluerJetConBlessure(plan, { arme: 13 }).pret, false);
+  assert.throws(() => resoudreEnAttente(s, fournisseurStrict({ lancers: [13] })), /hors de 1-10 : 13/);
 });
 
 // --- planJetSan ------------------------------------------------------------------------------------------------------

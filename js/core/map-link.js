@@ -8,7 +8,7 @@ import { warhammerMapProjection } from './map-link-state.js';
 import { engagementPairsOf } from './map-link-feedback.js';
 import { createMapLinkProtocol } from './map-link-protocol.js';
 import { isDodgeDefenseInput, naturalPlanOf } from './resolution.js';
-import { inferNaturalAttackKey, breathElementOf } from './creature-combat.js';
+import { breathElementOf } from './creature-combat.js';
 import { weaponSkillGroupInfo } from './equipment.js';
 import { commandEffectsOf } from './map-link-effects.js';
 
@@ -46,11 +46,22 @@ const RANGED_FAMILIES = { Arc: 'arrow', 'Arbalète': 'arrow', 'Poudre noire': 'p
 const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const NATURAL_FAMILIES = ['breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles'];
+// K2 : noms d'attaque imprimés (bestiaires V4 et V5, anglais et français) qui montrent une famille naturelle. Lecture pour
+// l'affichage seulement : `inferNaturalAttackKey` décide des dégâts et écarte, à raison, les livres V5 et le Vomissement.
+const NATURAL_NAMES = new Map(Object.entries({
+  breath: ['breath', 'souffle'], gaze: ['petrifying gaze', 'regard petrifiant'], web: ['web', 'toile'],
+  vomit: ['vomit', 'vomissement', 'vomi'], howl: ['ghostly howl', 'hurlement fantomatique'], tentacles: ['tentacles', 'tentacle', 'tentacules', 'tentacule']
+}).flatMap(([key, names]) => names.map(name => [name, key])));
+/** « Vomit », « Tentacles 2 », « Tentacules », « Souffle (Feu) » → famille ; une arme liée à l'équipement n'en est jamais une. */
+function naturalKeyByName(action) {
+  if (action?.extensions?.fiche?.equipmentId || action?.extensions?.equipment) return null;
+  return NATURAL_NAMES.get(plain(action?.name).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*\d+$/, '').trim()) ?? null;
+}
 /** Attaque naturelle montrée à part (Souffle, Toile…), déclarée par le MJ ou déduite du nom de l'action ; `null` sinon. */
 function naturalKeyOf(resolution) {
   const { action, actor, v5 } = resolution?.input || {};
   if (!actor) return null;
-  const key = naturalPlanOf(actor, v5)?.key || inferNaturalAttackKey(actor, action);
+  const key = naturalPlanOf(actor, v5)?.key || naturalKeyByName(action);
   return NATURAL_FAMILIES.includes(key) ? key : null;
 }
 /** Armes qui prennent ou frappent sans forcément blesser : 0 Blessure n'y veut pas dire que l'armure a tout arrêté. */

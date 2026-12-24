@@ -953,7 +953,7 @@ export function renderV5MagicResult(preview, target, draft, handlers, participan
       const update = patch => handlers.select({magicMountedRideTests:{...answers,[riderId]:event?{...riderAnswers,[event]:{...current,...patch}}:{...current,...patch}}});
       const rider=participants.find(row=>row.id===riderId);
       if(field==='roll'){const choice=renderObstinateChoice(rider,current.conditionContext?.preRollTalent,value=>{update({conditionContext:{...(current.conditionContext||{}),preRollTalent:value}});handlers.calculate?.();},{focusKey:`magic-ride-obstinate-${riderId}-${event||'single'}`,title:`Obstiné avant le jet — Chevaucher de ${rider?.name||riderId}`,status:rider&&getObstinateStatus?.(riderId)});if(choice)result.append(choice);}
-      const label = node('label', 'workspace-type', need.label || `${riderId} · ${field === 'roll' ? 'd100' : 'score de Chevaucher'}`);
+      const label = node('label', 'workspace-type', need.label || `${rider?.name || 'Un autre combattant'} · ${field === 'roll' ? 'd100' : 'score de Chevaucher'}`);
       const input = document.createElement('input');
       input.type = 'number';
       input.min = String(need.min ?? (field === 'roll' ? 1 : 0));
@@ -1061,7 +1061,9 @@ export function renderV5MagicResult(preview, target, draft, handlers, participan
       result.appendChild(rappel);
     }
     for (const fall of sp.mountedFall || []) {
-      if (fall.test) result.appendChild(node('p', 'workspace-result-line', `${fall.participantId} : Chevaucher ${fall.test.roll}, ${fall.test.sl} DR · ${fall.dismount ? 'désarçonné' : 'reste en selle'}.`));
+      // K3 : le cavalier est nommé (nom de la rencontre), jamais par son identifiant.
+      const faller = participants.find(row => row.id === fall.participantId) || (sp.targets || []).find(row => row.id === fall.participantId);
+      if (fall.test) result.appendChild(node('p', 'workspace-result-line', `${faller?.name || 'Un autre combattant'} : Chevaucher ${fall.test.roll}, ${fall.test.sl} DR · ${fall.dismount ? 'désarçonné' : 'reste en selle'}.`));
     }
     for (const need of sp.needsInput || []) if (need.field?.startsWith('mountedRide')) {
       const [, riderId, event] = need.field.split(':');

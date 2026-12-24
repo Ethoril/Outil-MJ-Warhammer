@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.16.0';
+const CACHE_NAME = 'wfrp-cache-v4.16.1';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -420,6 +420,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/resolution-panel/target-row.js',
   './js/ui/resolution-panel/condition-questions.js',
   './js/ui/resolution-panel/circonstances.js',
+  './js/ui/resolution-panel/multi-targets.js',
   './js/ui/resolution-panel/compact.js',
   './js/ui/test-questions.js',
   './js/ui/workspace/helpers.js',

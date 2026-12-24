@@ -20,7 +20,7 @@ export function refreshMapDistance() { if (mapDistanceRefresh) mapDistanceRefres
 // Paire tireur→cible déjà préremplie dans ce round : si le MJ efface la bande, on ne la remet pas.
 const mapRangePrefilled = new Set();
 const SHOT_RANGE_LABELS = { 'point-blank': 'Bout portant', short: 'Courte', medium: 'Moyenne', long: 'Longue', extreme: 'Extrême' };
-import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic, isPrintedFinalSkill } from '../core/v5-combat-rules.js';
+import { inferV5Kind, hasMomentum, characteristicMatchAgainst, actionCharacteristic, isPrintedFinalSkill, currentActionScore } from '../core/v5-combat-rules.js';
 import { naturalCombatTraits, naturalAttackNeedsSize } from '../core/creature-combat.js';
 import { psychologyTraits } from '../core/creature-psychology.js';
 import { planBestiaryProfileAbilities } from '../core/creature-abilities.js';
@@ -113,7 +113,7 @@ export function applicationBlockingReasons(preview, draft, canApply, preflight =
     return finish();
   }
   add(preview.choiceRequired, 'Choisissez le résultat à appliquer');
-  for (const text of preview.unresolved || []) reasons.push({ text: readableTalentWarning(text), focus: /^Maladresse du défenseur/.test(text) ? 'defender-fumble-roll' : /^Maladresse de combat : saisissez/.test(text) ? 'fumble-roll' : /Calme.*attaquant/i.test(text) ? 'protection-calm' : /Tir engagé.*Test de défense/i.test(text) ? 'engaged-defense' : /^Tir engagé : saisir le dé/.test(text) ? 'engaged-roll' : /^Recharge : saisir les munitions/.test(text) ? 'reload-ammo' : /^Taille : saisir la pièce/.test(text) ? 'hack-piece' : /^Dispersion : bande/.test(text) ? 'spread-band' : /^Dispersion : (?:cibles|inclure)/.test(text) ? 'spread-targets' : /^Explosion : (?:cibles|inclure)/.test(text) ? 'explosion-targets' : /^Confirmer la règle autorisant cette défense contre un tir/.test(text) ? 'ranged-opposition' : /^Appendice : saisissez les PA/.test(text) ? 'appendage-ap' : /^Malice de Ranald : choisissez/.test(text) ? 'ranald-characteristic' : /jet de défense/i.test(text) ? 'defense-roll' : undefined, ...(/une Charge est requise\.$/.test(text) ? { action: 'charge' } : {}), ...(/^Bénédiction de Protection :/.test(text) ? { ignorable: 'divine-protection' } : {}) });
+  for (const text of preview.unresolved || []) reasons.push({ text: readableTalentWarning(text), focus: /^Maladresse du défenseur/.test(text) ? 'defender-fumble-roll' : /^Maladresse de combat : saisissez/.test(text) ? 'fumble-roll' : /Calme.*attaquant/i.test(text) ? 'protection-calm' : /Tir engagé.*Test de défense/i.test(text) ? 'engaged-defense' : /^Tir engagé : saisir le dé/.test(text) ? 'engaged-roll' : /^Recharge : saisir les munitions/.test(text) ? 'reload-ammo' : /^Taille : saisir la pièce/.test(text) ? 'hack-piece' : /^Dispersion : bande/.test(text) ? 'spread-band' : /^Dispersion(?: : (?:cibles|inclure|nombre de cibles|toutes les cibles)| à bout portant)/.test(text) ? 'spread-targets' : /^Explosion : (?:cibles|inclure|toutes les cibles)/.test(text) ? 'explosion-targets' : /^Confirmer la règle autorisant cette défense contre un tir/.test(text) ? 'ranged-opposition' : /^Appendice : saisissez les PA/.test(text) ? 'appendage-ap' : /^Malice de Ranald : choisissez/.test(text) ? 'ranald-characteristic' : /jet de défense/i.test(text) ? 'defense-roll' : undefined, ...(/une Charge est requise\.$/.test(text) ? { action: 'charge' } : {}), ...(/^Bénédiction de Protection :/.test(text) ? { ignorable: 'divine-protection' } : {}) });
   const criticals = [preview.critical?.details, preview.critical?.second, preview.defenderCritical?.details];
   // Le jet sur la table des critiques n'apparaît qu'une fois la localisation connue : une seule ligne à la fois.
   add(criticals.some(row => row?.pending && !row?.needsLocation), 'Complétez le jet de critique', 'critical-pending');
@@ -176,7 +176,7 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
     link.addEventListener('click', () => {
       for (let parent = field.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true;
       field.scrollIntoView({ block: 'center' });
-      (field.matches?.('[role="group"]') ? field.querySelector('button') || field : field).focus();
+      (field.matches?.('[role="group"]') ? field.querySelector('button') || field : field.tagName === 'FIELDSET' ? field.querySelector('input, select, button') || field : field).focus();
     });
     item.appendChild(link);
     if (field.tagName === 'INPUT' && field.dataset.criticalDraftKey) {
@@ -305,6 +305,7 @@ import { renderV5MagicContext, MISCAST_DIE_FIELDS } from './resolution-panel/mag
 import { missingMagicDiceMessage } from '../core/v5-magic-miscasts.js';
 import { rollField, renderElapsedTime } from './resolution-panel/critical.js';
 import { circumstanceGroup, countActiveCircumstances, circumstanceControls, emptyNpcRolls, renderConfirmationButtons } from './resolution-panel/dom.js';
+import { chosenMultiTargets } from './resolution-panel/multi-targets.js';
 
 /** Stable key of an action within the actor's list (dice lines may lack an id). */
 export function actionKey(action, index) {
@@ -338,8 +339,17 @@ export function defenseOptions(target, actions = [], { includeEndurance = false 
     if(!skill||skills.some(s=>s.extensions?.fiche?.skillId===skill.id))return[];
     return[{value,label:name+' · '+(target?.caracs?.[attr]??'—'),statLabel:name,attr,group:'skills',base:finiteBase(target?.caracs?.[attr]),type:'skill',extensions:{fiche:{skillId:skill.id},v5:{scoreIsCurrent:true}},v5:{kind:'test'}}];
   }):[];
-  return [...caracs, ...skills, ...perceptionOption, ...jets, { value: 'Autre', label: 'Autre (valeur libre)', statLabel: 'Autre', group: 'autre', base: null }];
+  // K4 : compétences et jets enregistrés montrent le score que le calcul prend (Caractéristique effective : prières, sorts, malus),
+  // tiré de `currentActionScore` comme le calcul ; marqués courants, le calcul ne le recompte pas.
+  const current = option => {
+    const base = currentActionScore(target, option);
+    return { ...option, base, label: `${option.statLabel} · ${base}`, extensions: { ...(option.extensions || {}), v5: { ...(option.extensions?.v5 || {}), scoreIsCurrent: true } } };
+  };
+  return [...caracs, ...skills.map(current), ...perceptionOption, ...jets.map(current), { value: 'Autre', label: 'Autre (valeur libre)', statLabel: 'Autre', group: 'autre', base: null }];
 }
+
+/** K4 : score affiché d'une action de l'acteur, celui que le calcul prend ; une base absente reste affichée telle quelle. */
+const shownScore = (actor, action) => (finiteBase(action?.base) === null || !actor ? action?.base : currentActionScore(actor, action));
 
 /** G2-a : option d'Esquive de la cible (compétence importée, jet enregistré « Esquive », sinon Ag), ou null. */
 export function dodgeOptionValue(options = []) {
@@ -361,8 +371,8 @@ export function defaultDefenseValue(options, { dodgeOnly = false, preferMeleeWea
   return options.find(option => option.group === 'jets' && option.type === 'defense')?.value || 'CC';
 }
 
-export function actionLabel(action = {}) {
-  return `${action.note || action.name || action.attr || 'Action'} · ${action.base ?? '—'}`;
+export function actionLabel(action = {}, actor = null) {
+  return `${action.note || action.name || action.attr || 'Action'} · ${shownScore(actor, action) ?? '—'}`;
 }
 
 /**
@@ -412,6 +422,7 @@ export function renderResolutionPanel(options) {
   }
   const settings = node('details', 'workspace-resolution-settings');
   let hackRow = null; // G10 (R2) : ligne « Taille (arme) », construite avec les circonstances, placée sous la Cible
+  let multiTargetRow = null; // K1 : cases des cibles multiples (Explosion, Dispersion), toujours à l'écran principal, sous la Cible
   settings.open = otherSettingsState.get(draft) ?? type === 'attack';
   settings.addEventListener('toggle', () => { otherSettingsState.set(draft, settings.open); });
   settings.appendChild(node('summary', '', 'Autres réglages'));
@@ -423,7 +434,7 @@ export function renderResolutionPanel(options) {
   let pertinent = { box: null, ids: new Set() }, deducedIds = new Set();
   const covered = id => pertinent.ids.has(id) || deducedIds.has(id);
   // U6 : le bloc Circonstances est déplacé par la vue hors de la section ; les recherches de champs couvrent les deux.
-  const within = { one: selector => section.querySelector?.(selector) || drawer.querySelector?.(selector) || null, all: selector => [...new Set([...(section.querySelectorAll?.(selector) || []), ...(drawer.querySelectorAll?.(selector) || [])])] };
+  const within = { one: selector => section.querySelector?.(selector) || drawer.querySelector?.(selector) || multiTargetRow?.querySelector?.(selector) || null, all: selector => [...new Set([...(section.querySelectorAll?.(selector) || []), ...(drawer.querySelectorAll?.(selector) || [])])] };
   const addCircumstance = (key, element, required = false) => {
     const group = circumstanceGroup(key, required);
     if (group === 'other') settings.appendChild(element);
@@ -506,7 +517,7 @@ export function renderResolutionPanel(options) {
     if (['channelling','cast','dispel'].includes(action.type)) return;
     const qualities = (action.qualities || []).map(quality => [qualityLabel(quality), quality]).filter(([label]) => label);
     const item = chip('', { pressed: key === selectedKey, key: `action-${key}`, attrs: { 'data-action-key': key } });
-    item.append(node('span', '', actionLabel(action)));
+    item.append(node('span', '', actionLabel(action, actor)));
     if (actionHasDamage(action)) item.append(node('span', 'workspace-chip-note', ` · dégâts ${describeWeaponDamage(action, actor.caracs, actor)}`));
     if (qualities.length) {
       const note = node('span', 'workspace-chip-note', ' · ');
@@ -1857,25 +1868,31 @@ export function renderResolutionPanel(options) {
     if(testWeapon.extensions?.v5?.springLoaded!==true)contextField(fields,'actor','springLoaded','Mancatcher équipé du ressort (+2 DR)');
   }
   // Cibles multiples (Dispersion, Explosion) : cases à cocher sur les participants actifs, nommés; le contexte garde les identifiants pour le moteur.
+  // K1 : la liste entière vit à l'écran principal, sous la Cible (pas dans « autres… »), et y reste pendant qu'on coche. La cible de
+  // l'attaque est en tête et précochée tant que le MJ n'a rien écrit (le moteur l'exige) ; le groupe entier porte le champ exigé.
   const targetChecklist=(title,contextKey,blockingField)=>{
-    const current=draft.v5Context||{},chosen=current[contextKey]||[],group=node('fieldset','workspace-type');
+    const group=node('fieldset','workspace-type workspace-multitarget');
     group.setAttribute('aria-label',title);
+    group.dataset.blockingField=blockingField;
     group.appendChild(node('legend','',title));
-    let first=true;
-    for(const person of participants.filter(row=>row.zone==='active')){
+    const active=participants.filter(row=>row.zone==='active');
+    const ordered=[...active.filter(row=>row.id===target?.id),...active.filter(row=>row.id!==target?.id)];
+    const chosen=chosenMultiTargets(draft.v5Context,contextKey,target?.id);
+    for(const person of ordered){
       const label=node('label','workspace-type',`${person.name||person.id}${person.id===target?.id?' (cible initiale)':''}`),box=document.createElement('input');
       box.type='checkbox';
       box.checked=chosen.includes(person.id);
+      box.defaultChecked=box.checked;
       box.setAttribute('aria-label',`${title} · ${person.name||person.id}`);
-      if(first){box.dataset.blockingField=blockingField;first=false;}
       box.addEventListener('change',()=>{
-        const live=draft.v5Context||{},ids=(live[contextKey]||[]).filter(id=>id!==person.id);
-        handlers.select({v5Context:{...live,[contextKey]:box.checked?participants.filter(row=>row.zone==='active'&&(row.id===person.id||ids.includes(row.id))).map(row=>row.id):ids}});
+        const ids=chosenMultiTargets(draft.v5Context,contextKey,target?.id);
+        handlers.select({v5Context:{...(draft.v5Context||{}),[contextKey]:ordered.filter(row=>row.id===person.id?box.checked:ids.includes(row.id)).map(row=>row.id)}});
       });
       label.prepend(box);
       group.appendChild(label);
     }
-    fields.append(group);
+    if(!multiTargetRow){multiTargetRow=node('div','workspace-resolution-row workspace-multitarget-row');multiTargetRow.dataset.multiTargetRow='';}
+    multiTargetRow.append(group);
   };
   // PA manuels propres à chaque victime secondaire (Explosion, Dispersion, Tourbillon) : la protection
   // de la cible principale (bouclier, pavois, PA manuel) ne se transmet pas à ces victimes.
@@ -1901,7 +1918,7 @@ export function renderResolutionPanel(options) {
     range.append(select);
     fields.append(range);
     targetChecklist('Dispersion : cibles choisies','spreadTargetIds','spread-targets');
-    for(const id of(current.spreadTargetIds||[]).filter(id=>id!==target?.id)){
+    for(const id of chosenMultiTargets(current,'spreadTargetIds',target?.id).filter(id=>id!==target?.id)){
       secondaryHitMorphology(current,id,'Dispersion · ');
       const label=node('label','workspace-type',`Dispersion · localisation d100 de ${participants.find(row=>row.id===id)?.name||id}`),die=document.createElement('input');
       die.type='number';
@@ -1922,7 +1939,7 @@ export function renderResolutionPanel(options) {
   if(type==='attack'&&(action?.qualities||[]).some(row=>(typeof row==='string'?row:row?.id)==='explosion')){
     const current=draft.v5Context||{};
     targetChecklist('Explosion : cibles dans le diamètre','explosionTargetIds','explosion-targets');
-    for(const id of(current.explosionTargetIds||[]).filter(id=>id!==target?.id)){
+    for(const id of chosenMultiTargets(current,'explosionTargetIds',target?.id).filter(id=>id!==target?.id)){
       secondaryHitMorphology(current,id,'Explosion · ');
       const label=node('label','workspace-type',`Explosion · localisation d100 de ${participants.find(row=>row.id===id)?.name||id}`),die=document.createElement('input');
       die.type='number';
@@ -3368,7 +3385,7 @@ export function renderResolutionPanel(options) {
   if(noTestAction)rolls.append(node('p','workspace-muted','Choix de talent sans jet.'));
   else rolls.appendChild(rollField({
     field: 'attack',
-    label: `${ROLL_LABELS[type] || 'Jet'} (${attr}${dispelSkill ? dispelSkill.score : action.base ?? '—'})`,
+    label: `${ROLL_LABELS[type] || 'Jet'} (${attr}${dispelSkill ? dispelSkill.score : shownScore(actor, action) ?? '—'})`,
     value: draft.attackRoll,
     error: draft.error?.field === 'attack' ? draft.error.message : '',
     handlers,
@@ -3689,8 +3706,9 @@ export function renderResolutionPanel(options) {
       handlers.select({ ...(nextContext ? { v5Context: nextContext } : {}), ...(setDodge ? { defenseStat: dodgeValue } : {}) });
     });
   }
+  if (multiTargetRow) section.appendChild(multiTargetRow);
   arrangeResolutionSteps(section, { actionBlock, targetBlock, rolls, commands, live, draft, type, drawer, settings, closeDrawer, fieldGroups,
-    compact: { distanceRow: distance?.row || null, hackRow, facts: compactFacts, pertinentBox: pertinent.box, handlers } });
+    compact: { distanceRow: distance?.row || null, hackRow, multiTargetRow, facts: compactFacts, pertinentBox: pertinent.box, handlers } });
   return section;
 }
 
@@ -3797,6 +3815,7 @@ function arrangeResolutionSteps(section, { actionBlock, targetBlock, rolls, comm
   const deducedRow = compact.facts ? renderContextRow({ facts: compact.facts, handlers: compact.handlers, toggle }) : null;
   const hasDeduced = Boolean(deducedRow?.querySelector('[data-deduced]'));
   const anchor = targetBlock?.parentElement === actionStep ? targetBlock : actionBlock;
+  if (compact.multiTargetRow) anchor.after(compact.multiTargetRow);
   if (compact.hackRow) anchor.after(compact.hackRow);
   if (compact.distanceRow) anchor.after(compact.distanceRow);
   if (hasDeduced) (compact.distanceRow || anchor).after(deducedRow);

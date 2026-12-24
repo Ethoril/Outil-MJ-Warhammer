@@ -175,6 +175,14 @@ function combatEngineEffects({ actor, defending, kind, action, settings, shield,
     advantageSources: sources(settings.advantageSources, 'grantAdvantage'), disadvantageSources: sources(settings.disadvantageSources, 'grantDisadvantage'), unresolved };
 }
 
+/**
+ * K4 : score courant d'un Test, Caractéristique effective comprise (sorts, prières, malus) : celui que le calcul prend
+ * (`buildCombatTest`) et que les listes de l'interface affichent. Un score déjà courant (`scoreIsCurrent`) est gardé tel quel.
+ */
+export function currentActionScore(actor, action, skillCarac = getReferenceCatalogue().skills.find(s => s.id === action?.extensions?.fiche?.skillId)?.carac) {
+  return action?.extensions?.v5?.scoreIsCurrent ? action.base : effectiveSkillScore(actor, action?.base, action?.attr || skillCarac);
+}
+
 export function buildCombatTest(normalized, role = 'actor') {
   const defending = role === 'defender';
   const actor = defending ? normalized.target : normalized.actor;
@@ -276,7 +284,7 @@ export function buildCombatTest(normalized, role = 'actor') {
     }
   }
   const suffused=magicSkillReplacement(actor,skill?.nom || action.label || action.note || '',settings.context);
-  action={...action,base:suffused?.score ?? (action.extensions?.v5?.scoreIsCurrent ? action.base : effectiveSkillScore(actor,action.base,action.attr || skill?.carac))};
+  action={...action,base:suffused?.score ?? currentActionScore(actor,action,skill?.carac)};
   // Traits de sens (Caméléon, Perturbant, Furtif, Pisteur) : appliqués quand le contexte les détermine, sinon rappel de la carte.
   // U8 L5z : Traits (sens, déplacement), surnombre, qualités et montures passent par le moteur d'effets (combineEffects,
   // BETWEEN_GROUPS) ; les libellés sont repris du calcul existant par l'id de clause. Hors moteur : score de base de Furtif et

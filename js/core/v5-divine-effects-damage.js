@@ -198,7 +198,9 @@ function damageResult({ die, levels, bonuses, resolved, ordinary }, participant,
     ...(factsOf(input, participant).ally === true ? { warning: 'Allié touché par la zone.' } : {}) };
 }
 
-function damageReceipt(effect, { targetId, actor }, result) {
+function damageReceipt(effect, { targetId, targetName, actor }, result) {
+  // K3 : la cible est nommée dans le journal, jamais par son identifiant.
+  const who = targetName || (targetId === actor?.id ? actor?.name : null) || 'la cible';
   const parts = [];
   if (effect.dice) parts.push(`${effect.dice.count}d${effect.dice.sides} = ${result.die}`);
   if (result.bonuses.fixed) parts.push(`${result.bonuses.fixed} fixe`);
@@ -208,7 +210,7 @@ function damageReceipt(effect, { targetId, actor }, result) {
   if (result.rawDamage !== undefined) parts.push(`BE ${result.be}, PA ${result.ap}${result.location ? ' (' + result.location + ')' : ''}`);
   if (result.bonuses.holyHatred) parts.push(`Haine sacrée +${result.bonuses.holyHatred}`);
   return { targetId, type: effect.type, result: clone(result),
-    log: `${actor?.name || 'Le prêtre'} · ${targetId} perd ${result.woundsLost} Blessure(s) (${parts.join(', ')}) : ${result.hpBefore} → ${result.hpAfter}${result.mirror ? ' · retour sur le prêtre' : ''}${result.destroyed ? ' · détruit, plus relevable' : ''}${result.warning ? ' · ' + result.warning : ''}` };
+    log: `${actor?.name || 'Le prêtre'} · ${who} perd ${result.woundsLost} Blessure(s) (${parts.join(', ')}) : ${result.hpBefore} → ${result.hpAfter}${result.mirror ? ' · retour sur le prêtre' : ''}${result.destroyed ? ' · détruit, plus relevable' : ''}${result.warning ? ' · ' + result.warning : ''}` };
 }
 
 const baseDamage = {

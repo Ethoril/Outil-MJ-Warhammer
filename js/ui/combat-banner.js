@@ -47,7 +47,10 @@ export function initCombatBanner({ Store, mount, onAdvance, onGoToPlay, getDecis
   back.type = 'button';
   const primary = node('button', 'combat-banner-primary');
   primary.type = 'button';
-  inner.append(status, away, playNow, decisions, track, spacer, back, primary);
+  // Première rangée du bandeau à deux rangées ; transparente pour la mise en page sinon.
+  const head = node('div', 'combat-banner-head');
+  head.append(status, away);
+  inner.append(head, playNow, decisions, track, spacer, back, primary);
   // D-15 : rappel tant que des Bmax sont divisées par le Fléau des Démons ; la restauration est une action MJ annulable.
   const daemon = node('div', 'combat-banner-reminder');
   daemon.dataset.daemonbaneReminder = '';
@@ -111,6 +114,29 @@ export function initCombatBanner({ Store, mount, onAdvance, onGoToPlay, getDecis
     }
   }
 
+  // K6 : la barre du haut est-elle passée sur deux lignes (le menu ⋯ sous le bandeau) ?
+  const isWrapped = () => {
+    const last = mount.parentElement?.lastElementChild?.getBoundingClientRect?.();
+    const own = mount.getBoundingClientRect?.();
+    return Boolean(last && own && last.height > 0 && last.top >= own.bottom);
+  };
+
+  // « X agit hors de son tour » en entier si la barre tient sur une ligne ainsi ; sinon « X hors tour », X abrégé au besoin.
+  // Si même cela ne suffit pas (fenêtre étroite), le libellé entier revient : la barre a deux lignes de toute façon.
+  function fitOffTurn(name, reason) {
+    const full = ` agit hors de son tour${reason ? ` · ${reason}` : ''}`;
+    const tour = node('span', '', ' hors tour');
+    tour.setAttribute('aria-hidden', 'true'); // le lecteur d'écran garde le libellé entier
+    const write = short => {
+      away.classList.toggle('is-short', short);
+      away.replaceChildren(node('span', 'combatant-name', name), ...(short ? [node('span', 'workspace-visually-hidden', full), tour] : [full]));
+    };
+    write(false);
+    if (!isWrapped()) return;
+    write(true);
+    if (isWrapped()) write(false);
+  }
+
   function render(nextSpace = space) {
     space = nextSpace;
     const combat = Store.getCombat();
@@ -135,15 +161,14 @@ export function initCombatBanner({ Store, mount, onAdvance, onGoToPlay, getDecis
 
     const awayNow = started && offTurn && offTurn.turnActorId === current.id && offTurn.round === Number(combat.round) && offTurn.actorId !== current.id && participants.has(offTurn.actorId);
     away.hidden = !awayNow;
-    away.textContent = awayNow ? `${offTurn.name} agit hors de son tour` : '';
-    away.title = awayNow ? 'Un clic sur « Tour suivant » reprend l’ordre ; le tour en cours n’a pas changé.' : '';
+    away.replaceChildren();
+    away.title = awayNow ? `${offTurn.name} agit hors de son tour. Un clic sur « Tour suivant » reprend l’ordre ; le tour en cours n’a pas changé.` : '';
     const check = awayNow && typeof Store.playTurnNow === 'function' ? (Store.playTurnNowCheck?.(offTurn.actorId) || { ok: true }) : null;
     playNow.hidden = !check;
     playNow.dataset.playTurnNow = check ? offTurn.actorId : '';
     playNow.disabled = !check?.ok;
     playNow.title = !check ? '' : check.ok ? `${offTurn.name} joue son tour tout de suite ; « Tour suivant » reviendra ensuite à ${current.name}.`
       : `${offTurn.name} ne peut pas jouer son tour maintenant : ${check.reason}`;
-    if (check && !check.ok) away.textContent += ` · ${check.reason}`;
 
     const outsidePlay = space !== 'play';
     track.hidden = !outsidePlay;
@@ -188,6 +213,7 @@ export function initCombatBanner({ Store, mount, onAdvance, onGoToPlay, getDecis
     // nom en haut, les commandes dessous) : le texte du round garde toute la largeur du bandeau, sans « Rou… ».
     inner.classList.toggle('is-stacked', space === 'play' && started && (!playNow.hidden || count > 0));
     decisions.title = count ? `${count} décision${count > 1 ? 's' : ''} en attente : case « À décider », à droite` : '';
+    if (awayNow) fitOffTurn(offTurn.name, check && !check.ok ? check.reason : '');
 
     const reductions = Store.listDaemonbaneReductions?.() || [];
     daemon.hidden = reductions.length === 0;

@@ -89,7 +89,9 @@ export function describeResolutionDetail(detail) {
   parts.push(...describeCritical(detail));
   if(detail.defenderDamage)parts.push('Riposte : '+formatDamageFormula(detail.defenderDamage)+' Blessures sur l’attaquant.');
   if (detail.defenderCritical) parts.push(...describeCritical({ actionType: 'attack', critical: detail.defenderCritical }).map(text => `Défenseur → attaquant : ${text}`));
-  for (const change of detail.momentum || []) parts.push(`Élan (${change.participantId}) : ${change.before ? 'oui' : 'non'} → ${change.after ? 'oui' : 'non'}`);
+  // K3 : le combattant est nommé (attaquant, cible ou victime secondaire de la résolution), jamais par son identifiant.
+  const nameOf = id => [detail.input?.actor, detail.input?.target, ...(detail.secondaryTargets || [])].find(row => row && (row.id ?? row.participantId) === id)?.name || 'un autre combattant';
+  for (const change of detail.momentum || []) parts.push(`Élan (${nameOf(change.participantId)}) : ${change.before ? 'oui' : 'non'} → ${change.after ? 'oui' : 'non'}`);
   if (detail.damageReplacedByTalent) parts.push('Battement : toutes les Blessures et conséquences du critique remplacées ; la cible peut encore Esquiver.');
   for (const plan of detail.talentPlans || []) for (const proposal of plan.proposals || []) {
     if (proposal.op === 'modifyDamage') parts.push('Talent : +' + proposal.amount + ' Dégât (' + proposal.origins.map(origin => origin.talentId).join(', ') + ')');

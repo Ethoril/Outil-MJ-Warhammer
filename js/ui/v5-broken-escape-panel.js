@@ -157,7 +157,7 @@ export function createV5BrokenEscapePanel({Store,refresh=()=>{},onPrepareHide=()
   const currentActor=participants.find(row=>row.id===clock.actorId);
   section.append(node('p','workspace-muted','Round '+(clock.round||'—')+' · Tour de '+(currentActor?.name||'à établir')));
   const isTurn=clock.actorId===actor.id&&actor.zone==='active';
-  if(!isTurn)section.append(node('p','workspace-muted',actor.zone==='active'?'Le Tour actuel appartient à '+(clock.actorId||'un autre combattant')+'.':'Ce personnage n’est pas actif dans la rencontre.'));
+  if(!isTurn)section.append(node('p','workspace-muted',actor.zone==='active'?'Le Tour actuel appartient à '+(currentActor?.name||'un autre combattant')+'.':'Ce personnage n’est pas actif dans la rencontre.'));
   if(!progress?.fleeCommitted){
    const attestation=node('div','workspace-broken-attestation');
    attestation.append(node('strong','','Fait canonique de visibilité pour ce Tour'));

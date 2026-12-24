@@ -15,6 +15,7 @@
  *   (`campagne.js`), motifs `evenement-entre-missions` et `activite-*`, sans aucune règle relue.
  */
 import { analyserExpression, lancerExpression } from './regles.js';
+import { bornesExpression } from '../js/core/saisie-commune.js';
 import {
   participant,
   commencerRound, resoudreEgaliteInitiative, passerTour,
@@ -289,6 +290,18 @@ const PLAFOND_CHAMPS = 50;
 const PLAFOND_CHAMPS_ZONE = 500;
 
 /**
+ * K5 : saisie hors des bornes du dé (d100 hors 1-100, 90 pour « 1d10 », non entier). Le sondage garde la case et sa
+ * valeur à l'écran, compte le dé comme manquant et poursuit avec la valeur technique : les cases suivantes restent
+ * affichées, et le clic refuse la saisie (lireChamps, même message qu'un d100 hors bornes).
+ */
+function horsBornes(type, expression, v) {
+  if (!Number.isInteger(v)) return true;
+  if (type === 'd100') return v < 1 || v > 100;
+  const bornes = bornesExpression(expression);
+  return Boolean(bornes) && (v < bornes.min || v > bornes.max);
+}
+
+/**
  * Sonde le moteur sur une copie de `rencontre` pour déterminer exactement les dés demandés par `requete`,
  * en injectant les valeurs déjà saisies. Jouer les adresse par clé de champ dans une zone :
  * une case vide ne décale jamais les suivantes. Les appels sans formulaire gardent leurs files.
@@ -322,12 +335,12 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCl
       const cle = nouvelleCle('d100', meta);
       const libelle = libelleDeMeta(copie, 'd100', meta);
       const valeurSaisie = parCle ? parCle.get(cle) : jets.shift();
-      if (valeurSaisie != null) {
+      if (valeurSaisie != null && !horsBornes('d100', 'd100', valeurSaisie)) {
         champs.push({ cle, type: 'd100', des: 'd100', libelle, valeurSaisie });
         return valeurSaisie;
       }
       manquants += 1;
-      champs.push({ cle, type: 'd100', des: 'd100', libelle });
+      champs.push(valeurSaisie != null ? { cle, type: 'd100', des: 'd100', libelle, valeurSaisie } : { cle, type: 'd100', des: 'd100', libelle });
       return jetFactice('d100', meta);
     },
     lancer(expression, meta = {}) {
@@ -337,12 +350,12 @@ export function sondeAction(rencontre, requete, { d100 = [], lancers = [], parCl
       const cle = nouvelleCle('lancer', meta);
       const libelle = libelleDeMeta(copie, expr, meta);
       const valeurSaisie = parCle ? parCle.get(cle) : valeurs.shift();
-      if (valeurSaisie != null) {
+      if (valeurSaisie != null && !horsBornes('lancer', expr, valeurSaisie)) {
         champs.push({ cle, type: 'lancer', des: expr, libelle, valeurSaisie });
         return valeurSaisie;
       }
       manquants += 1;
-      champs.push({ cle, type: 'lancer', des: expr, libelle });
+      champs.push(valeurSaisie != null ? { cle, type: 'lancer', des: expr, libelle, valeurSaisie } : { cle, type: 'lancer', des: expr, libelle });
       return lancerExpression(expr, () => 0);
     }
   };
@@ -463,7 +476,9 @@ export function sondeCampagne(campagne, requete, { d100 = [], lancers = [] } = {
       if (jets.length) {
         const valeurSaisie = jets.shift();
         champs.push({ cle, type: 'd100', des: 'd100', libelle, valeurSaisie });
-        return valeurSaisie;
+        if (!horsBornes('d100', 'd100', valeurSaisie)) return valeurSaisie;
+        manquants += 1; // K5 : case gardée, refus au clic
+        return jetFactice('d100', meta);
       }
       manquants += 1;
       champs.push({ cle, type: 'd100', des: 'd100', libelle });
@@ -478,7 +493,9 @@ export function sondeCampagne(campagne, requete, { d100 = [], lancers = [] } = {
       if (valeurs.length) {
         const valeurSaisie = valeurs.shift();
         champs.push({ cle, type: 'lancer', des: expr, libelle, valeurSaisie });
-        return valeurSaisie;
+        if (!horsBornes('lancer', expr, valeurSaisie)) return valeurSaisie;
+        manquants += 1; // K5 : case gardée, refus au clic
+        return lancerExpression(expr, () => 0);
       }
       manquants += 1;
       champs.push({ cle, type: 'lancer', des: expr, libelle });

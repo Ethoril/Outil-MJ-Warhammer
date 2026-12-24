@@ -13,7 +13,7 @@
  */
 import { MAP_LINK_CHANNEL, MAP_LINK_PING_MS } from '../core/map-link-protocol.js';
 import { rencontreAvecAuras } from '../core/auras-carte.js';
-import { validerEntier } from '../core/saisie-commune.js';
+import { validerEntier, bornesExpression } from '../core/saisie-commune.js';
 import { brancherSortieJeu } from './sortie-sure.js';
 import { initThemeManager } from './theme.js';
 import { renderMapLinkIndicator, renderMapLinkPending } from './map-link-indicator.js';
@@ -113,15 +113,17 @@ export function creerSocleJeu({
    * Lit et valide une liste de champs de saisie. `champs` : `[{ sel, id, type: 'd100' | 'lancer', libelle }]` ;
    * `type` dit dans quelle file va la valeur (les d100 d'abord, dans l'ordre des champs, comme le moteur les
    * demande). Toute case vide ou invalide bloque l'action : `{ ok: false, el, message }`, message en français.
+   * K5 : un dé d'expression (`des` : « 1d10 », « 1d5 »…) est borné comme le dé (1 à 10, 1 à 5), même refus qu'un d100.
    */
   function lireChamps(liste) {
     const d100 = [], lancers = [];
     for (const c of liste) {
       const el = document.querySelector(c.sel);
       if (!el) return { ok: false, el: null, message: `${c.libelle} : champ de saisie introuvable.` };
+      const bornes = c.type === 'd100' ? null : bornesExpression(c.des);
       const r = validerEntier(el.value, c.type === 'd100'
         ? { min: 1, max: 100, libelle: c.libelle }
-        : { min: 0, max: Infinity, libelle: c.libelle });
+        : bornes ? { ...bornes, libelle: c.libelle } : { min: 0, max: Infinity, libelle: c.libelle });
       if (!r.ok) return { ok: false, el, message: r.message };
       (c.type === 'd100' ? d100 : lancers).push(r.valeur);
     }

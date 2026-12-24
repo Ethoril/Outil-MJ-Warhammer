@@ -22,7 +22,7 @@
  * Acteur (profil) : `{ id, carac: { FM, E, ... }, competences: { 'Discipline': 50, ... },
  * corruption, mutations: [id], malignites: [id], perilsTech: [id], augmetiques: [id | { id, nom }] }`.
  */
-import { bonusCarac, normaliserJet, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression, OPTIONS_REGLES_DEFAUT, possedeTalent } from './regles.js';
+import { bonusCarac, normaliserJet, normaliserLancer, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression, OPTIONS_REGLES_DEFAUT, possedeTalent } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -50,7 +50,7 @@ function d100(des, meta) {
 function lancerDes(des, expression, meta) {
   const v = des.lancer(expression, meta);
   if (!Number.isFinite(v)) throw new RangeError(`Dé manquant pour « ${expression} » (${JSON.stringify(meta)}).`);
-  return v;
+  return normaliserLancer(v, expression); // RangeError si hors des bornes du dé (K5)
 }
 
 /** Seuil d'un test de compétence (p. 92, 316) : compétence, compétence parente, puis caractéristique de repli. */

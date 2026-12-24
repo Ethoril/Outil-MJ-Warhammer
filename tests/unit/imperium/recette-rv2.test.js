@@ -54,7 +54,7 @@ test('RV2-1b : libellés au livre (Livre de base p. 227)', () => {
 
 test('RV2-1c : le journal d’un critique affiche le libellé, pas l’identifiant', () => {
   const s = rencontre();
-  const des = { d100: () => 50, lancer: () => 3 };
+  const des = { d100: () => 50, lancer: e => (e === '1d1' ? 1 : 3) }; // K5 : un 1d1 vaut 1
   const apres = critiqueVehicule(s, { vehiculeId: 'cargo-hauler-1' }, des);
   const ligne = dernier(apres).texte;
   assert.match(ligne, /Critique de « /);

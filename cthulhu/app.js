@@ -101,7 +101,7 @@ function lancerInterface(compte) {
     let plan;
     try { plan = planJetSan(pj, cout, { jetSan: jet }); } catch { return { ok: true, champs }; }
     if (plan.champPerte) {
-      const perte = { sel: sels.perte, id: sels.idPerte ?? null, type: 'lancer', libelle: `Perte (${plan.champPerte.expression}) — ${pj.nom}` };
+      const perte = { sel: sels.perte, id: sels.idPerte ?? null, type: 'lancer', des: plan.champPerte.expression, libelle: `Perte (${plan.champPerte.expression}) — ${pj.nom}` };
       const luPerte = lireChamps([perte]);
       if (!luPerte.ok) return luPerte;
       champs.push(perte);
@@ -757,7 +757,7 @@ function lancerInterface(compte) {
           [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' }]); }
       case 'resoudre': {
         const plan = planRes ?? planResolution(rencontre());
-        const champs = plan.touche ? plan.champsDegats.map(c => ({ sel: `#res-degats-${c.cle}`, id: `res-degats-${c.cle}`, type: 'lancer', libelle: c.libelle })) : [];
+        const champs = plan.touche ? plan.champsDegats.map(c => ({ sel: `#res-degats-${c.cle}`, id: `res-degats-${c.cle}`, type: 'lancer', des: c.expression, libelle: c.libelle })) : [];
         if (plan.touche) {
           const lu = lireChamps(champs);
           if (!lu.ok) return bloquerSaisie(lu.el, lu.message);
