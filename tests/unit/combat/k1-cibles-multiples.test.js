@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chosenMultiTargets, retargetMultiTargets, withMultiTargetDefaults } from '../../../js/ui/resolution-panel/multi-targets.js';
 import { previewHpLoss, previewResolution } from '../../../js/core/resolution.js';
-import { renderResolutionPanel } from '../../../js/ui/resolution-panel.js';
+import { previewV5Spread } from '../../../js/core/v5-weapon-qualities.js';
+import { renderResolutionPanel, applicationBlockingReasons } from '../../../js/ui/resolution-panel.js';
 import { installDom, collect } from '../audit-blocages/dom-shim.js';
 
 const fighter = (id, name) => ({ id, name, camp: id === 'tir' ? 'allies' : 'foes', zone: 'active', hp: 30, maxHp: 30, caracs: { CT: 60, F: 30, E: 30 },
@@ -66,4 +67,13 @@ test('K1 — panneau : liste entière, cible en tête et précochée, groupe nom
     boxes[2].emit('change');
     assert.deepEqual(selected.at(-1).v5Context.explosionTargetIds, ['troll', 'gob']);
   } finally { restore(); }
+});
+
+test('K1 — tout message du moteur sur le choix des cibles mène à leur liste', () => {
+  const focusOf = text => applicationBlockingReasons({ unresolved: [text] }, {}, false).find(row => row.text === text)?.focus;
+  const plan = (rangeBand, targetIds) => previewV5Spread({ qualities: [{ id: 'dispersion', parameter: '1' }], rangeBand, targetIds, weaponDamage: 5 }).unresolved;
+  for (const [text] of [plan('short', ['a', 'b', 'c']), plan('point-blank', ['a', 'b']), plan('short', []), ['Dispersion : toutes les cibles choisies doivent être des participants actifs.']])
+    assert.equal(focusOf(text), 'spread-targets', text);
+  assert.equal(focusOf('Explosion : toutes les cibles désignées doivent être des participants actifs.'), 'explosion-targets');
+  assert.equal(focusOf(plan(undefined, ['a'])[0]), 'spread-band');
 });
