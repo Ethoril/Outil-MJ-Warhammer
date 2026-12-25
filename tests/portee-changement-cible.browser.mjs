@@ -68,8 +68,7 @@ try {
   const comparaison = page.locator('.workspace-comparison');
   await comparaison.waitFor();
   const lu = await comparaison.innerText();
-  const pv = nom => Number(lu.split(/[
-]+/).find(ligne => ligne.startsWith(nom))?.match(/PV 30 → ([0-9]+)/)?.[1]);
+  const pv = nom => Number(lu.split('\n').find(ligne => ligne.startsWith(nom))?.match(/PV 30 → ([0-9]+)/)?.[1]);
   assert.deepEqual([pv('Gobelin'), pv('Troll')], [30 - troll - 1, 30 - troll], `chaque cible comparée à sa propre distance : ${lu}`);
   console.log('PASS 1 — la portée mesurée suit la cible');
 
