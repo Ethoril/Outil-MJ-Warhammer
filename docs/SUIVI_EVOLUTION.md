@@ -10,6 +10,15 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.16.2 — Deux défauts relevés par la recette du 25/12
+
+Relevés par Gemini en production le 25/12/2026 (B4 et E2), reproduits puis corrigés par Claude. K1 à K6 y sont donnés corrigés.
+
+- **Portée de tir** : la bande écrite par la carte pour une cible restait en place quand le MJ en visait une autre (Troll à 15 m tiré à bout portant, 7 Blessures au lieu de 6 ; V5 p. 302). Elle suit maintenant la cible ; une bande choisie par le MJ reste. « Comparer les cibles » demande à la carte la distance de chaque cible.
+- **« Ajouter » sans profil** (Préparer) : même message, plus d'erreur dans la console.
+- **Voulu, inchangé** : les 404 d'images de pions avant la connexion (repli vers l'ancienne adresse locale).
+- **Tests** : `tests/portee-changement-cible.browser.mjs`, `tests/unit/ui/g10-autres-distance-taille.test.js`.
+
 ## 4.16.1 — Six défauts relevés en préparant la recette du 24/12
 
 Relevés le 24/12/2026 en écrivant la recette des nouveautés (K1 à K6). Reproduits puis corrigés par le compte Team, contre-vérifiés à part, K6 terminé par Claude. Aucune règle ni aucun calcul de dégâts ne change.

@@ -64,11 +64,12 @@ import { decorerSelonNom } from './glossaire-infobulles.js';
 import { deriveEngagementContext, deriveSceneContext, engagedWith } from '../core/engagements.js';
 import { renderRallyForm, renderIntimidateForm } from './workspace/command-forms.js';
 import { plateauZones, actionBarModel, preparedActionRows, renderActionBar, renderDisengageForm, disengageDecision } from './workspace/plateau.js';
-import { renderResolutionPanel, actionKey, minusSigned, defenseOptions, defaultDefenseValue } from './resolution-panel.js';
+import { renderResolutionPanel, actionKey, minusSigned, defenseOptions, defaultDefenseValue, mapContextForTarget } from './resolution-panel.js';
 import { initSidePanel } from './side-panel.js';
 import { rollMisfortuneDie } from './resolution-panel/dom.js';
 import { castTargetIds } from './resolution-panel/magic.js';
 import { retargetMultiTargets, withMultiTargetDefaults } from './resolution-panel/multi-targets.js';
+import { withoutMapBand } from './combat-distance.js';
 import { deduceV5GenericProjectile, V5_GENERIC_PROJECTILES } from '../core/v5-weapon-qualities.js';
 import { getSpellContract, getAllSpellContracts, divineCastingModifiers } from '../core/v5-spell-contracts.js';
 import { magicGrantedActions, beastFormActions } from '../core/v5-magic-combat.js';
@@ -2007,7 +2008,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         draft.protectionContext = {};
         // Les engagés cochés valaient pour l'ancienne cible.
         if (draft.v5Context) {
-          draft.v5Context = withoutOutnumberContext(draft.v5Context);
+          draft.v5Context = withoutMapBand(withoutOutnumberContext(draft.v5Context));
           draft.v5Context.targetEngaged = undefined;
           draft.v5Context.engagedWithShooter = undefined;
           draft.v5Context.engagedTargetIds = undefined;
@@ -2623,10 +2624,24 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     // Mêmes jets pour chaque cible possible (adversaires puis alliés), sans rien
     // appliquer. Le jet de défense, s'il est saisi, est opposé à la valeur de
     // défense propre à chaque cible.
-    compare() {
-      const context = playContext();
+    async compare() {
+      let context = playContext();
       const draft = state.resolution;
       if (!context.actor || !context.action || typeof Store.previewResolution !== 'function' || draft.busy) return;
+      // La portée lue sur la carte ne vaut que pour la cible sélectionnée : chaque autre cible demande la sienne.
+      const mapContexts = new Map();
+      if (withoutMapBand(draft.v5Context || {}) !== (draft.v5Context || {}) && draft.v5Context) {
+        const { actor, action, groups, target: current } = context;
+        draft.busy = true;
+        render('compare');
+        try {
+          await Promise.all([...groups.adversaries, ...groups.allies].filter(row => row.id !== current?.id)
+            .map(async row => mapContexts.set(row.id, await mapContextForTarget(actor, action, row, draft.v5Context))));
+        } finally { draft.busy = false; }
+        if (state.resolution !== draft) return;
+        context = playContext();
+        if (context.actor?.id !== actor.id || !context.action) { render(); return; }
+      }
       const roll = String(draft.attackRoll).trim();
       const defenseRoll = String(draft.defenseRoll).trim();
       draft.preview = null;
@@ -2646,7 +2661,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
           }
           // Le surnombre saisi ne vaut que pour la cible sélectionnée.
           // Chaque cible comparée reçoit ses propres engagements déduits ; les saisies de la cible sélectionnée ne la suivent pas.
-          const base = target.id === context.target?.id ? v5Input(context, draft) : v5Input({ ...context, target }, { ...draft, v5Context: withoutOutnumberContext(draft.v5Context || {}) });
+          const base = target.id === context.target?.id ? v5Input(context, draft) : v5Input({ ...context, target }, { ...draft, v5Context: withoutOutnumberContext(mapContexts.get(target.id) || draft.v5Context || {}) });
           input.v5 = { ...base, targetSize: target.id === context.target?.id ? draft.targetSize : null, choice: null };
           return { targetId: target.id, name: target.name, hp: target.hp, preview: Store.previewResolution(input) };
         });

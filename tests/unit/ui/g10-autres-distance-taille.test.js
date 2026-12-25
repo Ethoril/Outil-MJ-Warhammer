@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { otherMenuEntries } from '../../../js/ui/resolution-panel/menu-autres.js';
 import { carriesTailleArme, tailleArmeModel } from '../../../js/ui/resolution-panel/taille-arme.js';
-import { mapAnswerContext, rangedDodgeRight } from '../../../js/ui/combat-distance.js';
+import { mapAnswerContext, rangedDodgeRight, withoutMapBand } from '../../../js/ui/combat-distance.js';
 import { setMapDistanceProvider, refreshMapDistance } from '../../../js/ui/resolution-panel.js';
 import { buildParticipantFromBestiary } from '../../../js/core/bestiary-profiles.js';
 import { createStore } from '../../../js/core/store.js';
@@ -38,6 +38,18 @@ test('R14 · une bande choisie par le MJ reste, la mesure change', () => {
   const after = mapAnswerContext(chosen, { meters: 2, band: 'a-bout-portant', ...bands }).context;
   assert.equal(after.shotRange, 'longue');
   assert.equal(after.mapDistance.meters, 2);
+});
+test('B4 (25/12) · la bande de la carte ne passe pas d’une cible à l’autre ; celle du MJ reste', () => {
+  const autre = { meters: 15, band: 'courte', actorId: 'a', targetId: 'c', firstFill: false };
+  const b = mapAnswerContext({}, { meters: 3, band: 'a-bout-portant', ...bands }).context;
+  assert.equal(mapAnswerContext(b, autre).context.shotRange, 'courte');
+  assert.equal(withoutMapBand(b).shotRange, undefined);
+  assert.equal(mapAnswerContext(withoutMapBand(b), autre).context.shotRange, 'courte', 'préremplie même si la paire l’a déjà été ce round');
+  assert.equal(mapAnswerContext(b, { ...autre, band: null, meters: 900 }).context.shotRange, undefined, 'au-delà de l’Extrême : rien de l’ancienne cible');
+  assert.equal(mapAnswerContext(b, { ...autre, engaged: true }).context.shotRange, undefined, 'tireur engagé : pas de bande');
+  const mj = { shotRange: 'longue', mapDistance: { meters: 3, band: null, ...bands } };
+  assert.equal(withoutMapBand(mj).shotRange, 'longue');
+  assert.equal(mapAnswerContext(mj, autre).context.shotRange, 'longue');
 });
 test('R14 · même mesure : rien à écrire ; le droit d’esquiver suit la mesure (p. 165)', () => {
   const ctx = mapAnswerContext({}, { meters: 24, band: 'courte', ...bands }).context;

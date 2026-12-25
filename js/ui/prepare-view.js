@@ -1,5 +1,5 @@
 import { createEncounter, normalizeEncounter, removeEncounterEntry, setEncounterEntry, duplicateEncounter, normalizeCamp, CAMP_LABELS } from '../core/encounters.js';
-import { userMessage } from './messages.js';
+import { userError, userMessage } from './messages.js';
 
 const noop = () => {};
 // Camp proposé selon le type du profil (Créature et types inconnus : ennemi).
@@ -74,6 +74,7 @@ export function initPrepareView({ mount, hosted = false, Store = null, encounter
     });
     const addButton = document.createElement('button'); addButton.type = 'button'; addButton.textContent = 'Ajouter';
     addButton.addEventListener('click', async () => {
+      if (!select.value) { fail(userError('Choisissez un profil à ajouter.')); return; }
       const previous = state.draft;
       try {
         state.draft = setEncounterEntry(state.draft, select.value, { quantity: quantity.input.value, camp: camp.input.value, zone: zone.input.value });
@@ -81,7 +82,7 @@ export function initPrepareView({ mount, hosted = false, Store = null, encounter
         render();
         if (!await saving) { state.draft = previous; render(); }
       }
-      catch (error) { fail(error, select.value ? 'Profil non ajouté : réessayez.' : 'Choisissez un profil à ajouter.'); }
+      catch (error) { fail(error, 'Profil non ajouté : réessayez.'); }
     });
     add.append(select, quantity.wrapper, camp.wrapper, zone.wrapper, addButton); root.appendChild(add);
 
