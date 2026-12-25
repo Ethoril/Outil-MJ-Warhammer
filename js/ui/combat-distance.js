@@ -90,11 +90,19 @@ export function mapDistanceContext(context = {}, { meters, actorId, targetId, ba
 export function mapAnswerContext(current = {}, { meters, band = null, actorId, targetId, engaged = false, firstFill = true } = {}) {
   const previous = mapBandFor(current, actorId, targetId);
   let shotRange = current.shotRange, filled = false;
+  // Bande écrite par la carte pour une autre paire (la cible vient de changer) : elle ne vaut pas pour celle-ci, qui se préremplit.
+  if (!previous && current.mapDistance?.band && (!shotRange || shotRange === current.mapDistance.band)) { shotRange = undefined; firstFill = true; }
   if (band && previous && shotRange === previous) shotRange = band;
   if (band && !shotRange && current.engagedWithShooter !== true && !engaged && firstFill) { filled = true; shotRange = band; }
   const fromMap = Boolean(band) && shotRange === band;
-  const next = mapDistanceContext({ ...current, ...(shotRange ? { shotRange } : {}) }, { meters, actorId, targetId, band: fromMap ? band : null });
+  const next = mapDistanceContext({ ...current, shotRange }, { meters, actorId, targetId, band: fromMap ? band : null });
   return { context: next || (shotRange !== current.shotRange ? { ...current, shotRange } : null), filled };
+}
+
+/** Changement de cible : la bande que la carte avait écrite pour l'ancienne part ; une bande choisie par le MJ reste. */
+export function withoutMapBand(context = {}) {
+  const { shotRange, ...rest } = context;
+  return shotRange && shotRange === context.mapDistance?.band ? rest : context;
 }
 
 /** Mètres de la carte pour cette paire, sinon null (mesure d'une autre cible, d'un autre tireur, ou carte débranchée ignorée). */

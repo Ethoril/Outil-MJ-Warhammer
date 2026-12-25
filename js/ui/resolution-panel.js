@@ -17,6 +17,20 @@ export function setMapDistanceProvider(fn) { mapDistanceProvider = typeof fn ===
 // G10 (R14) : redemande la distance à la carte pour la résolution de tir affichée (appelé à chaque `map.adjacency`).
 let mapDistanceRefresh = null;
 export function refreshMapDistance() { if (mapDistanceRefresh) mapDistanceRefresh(); }
+/** Bandes de portée de l'arme de tir d'une attaque. */
+const rangeBandsOf = (actor, action, context, weapon) => computeV5WeaponRangeBands(context?.weaponRangeYards ?? weapon?.range ?? action?.range ?? action?.rangeYards, actor);
+const rangedWeaponOf = (actor, action) => {
+  const weapons = (actor?.equipment || []).filter(item => item?.kind === 'weapon' && String(item.range || '').trim());
+  return actor?.equipment?.find(item => item?.id === action?.extensions?.fiche?.equipmentId) || action?.extensions?.equipment || (weapons.length === 1 ? weapons[0] : null);
+};
+/** « Comparer les cibles » : contexte de tir d'une autre cible, avec sa propre distance sur la carte (sans bande si la carte ne répond pas). */
+export async function mapContextForTarget(actor, action, target, context = {}) {
+  const bare = withoutMapBand(context);
+  const answer = mapDistanceProvider ? await Promise.resolve(mapDistanceProvider(actor, target, 'ranged')).catch(() => null) : null;
+  if (!answer?.ok) return bare;
+  const band = v5RangeBandForMeters(answer.meters, rangeBandsOf(actor, action, context, rangedWeaponOf(actor, action)));
+  return mapAnswerContext(bare, { meters: answer.meters, band, actorId: actor.id, targetId: target.id }).context || bare;
+}
 // Paire tireur→cible déjà préremplie dans ce round : si le MJ efface la bande, on ne la remet pas.
 const mapRangePrefilled = new Set();
 const SHOT_RANGE_LABELS = { 'point-blank': 'Bout portant', short: 'Courte', medium: 'Moyenne', long: 'Longue', extreme: 'Extrême' };
@@ -31,7 +45,7 @@ import { carriesMovement } from '../core/creature-movement.js';
 import { engagedCandidates, planOutnumbering } from '../core/outnumbering.js';
 import { deriveEngagementContext, deriveSceneContext, engagedWith } from '../core/engagements.js';
 import { renderDistanceRow, renderContextRow, renderPertinentCircumstances, deviationRollField } from './resolution-panel/compact.js';
-import { rangedDodgeRight, rangedDodgeSync, rangedDodgeAnswer, mapAnswerContext, mapMetersFor } from './combat-distance.js';
+import { rangedDodgeRight, rangedDodgeSync, rangedDodgeAnswer, mapAnswerContext, mapMetersFor, withoutMapBand } from './combat-distance.js';
 import { deducedCircumstances } from './resolution-panel/circonstances.js';
 import { carriesTailleArme, tailleArmeModel } from './resolution-panel/taille-arme.js';
 import { otherMenuEntries, OTHER_MENU_MAGIC } from './resolution-panel/menu-autres.js';
@@ -2265,9 +2279,8 @@ export function renderResolutionPanel(options) {
   if (type === 'attack') {
     fieldGroups.combat.content.appendChild(rubric('Circonstances de combat · L06 p.166'));
     if (kind.value === 'ranged') {
-      const rangedWeapons = (actor?.equipment || []).filter(item => item?.kind === 'weapon' && String(item.range || '').trim());
-      const rangedWeapon = actor?.equipment?.find(item => item?.id === action.extensions?.fiche?.equipmentId) || action.extensions?.equipment || (rangedWeapons.length === 1 ? rangedWeapons[0] : null);
-      const rangeBands = computeV5WeaponRangeBands(draft.v5Context?.weaponRangeYards ?? rangedWeapon?.range ?? action.range ?? action.rangeYards, actor);
+      const rangedWeapon = rangedWeaponOf(actor, action);
+      const rangeBands = rangeBandsOf(actor, action, draft.v5Context, rangedWeapon);
       // Refonte E4b (CA13) : la bande de portée et la distance de la carte vivent dans la ligne « Distance » de la résolution.
       compactRangeBands = rangeBands;
       if (rangeBands) fieldGroups.combat.content.appendChild(node('p', 'workspace-muted', `Bandes dérivées de la portée imprimée (${rangeBands.printedYards} m) : ${rangeBands.pointBlankYards === null ? 'Pas de bout portant (portée courte de 4 m ou moins)' : `Bout portant ≤ ${rangeBands.pointBlankYards} m (+2 DR)`} · Courte ≤ ${rangeBands.shortYards} m (+1 DR) · Moyenne ≤ ${rangeBands.mediumYards} m (0 DR) · Longue ≤ ${rangeBands.longYards} m (−1 DR) · Extrême ≤ ${rangeBands.extremeYards} m (−2 DR).`));

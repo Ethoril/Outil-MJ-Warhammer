@@ -232,6 +232,7 @@
     "k4-scores-courants.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "k5-des-bornes.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "k6-entete-largeurs.browser.mjs": {"famille":"ticket","chantier":"correctif"},
+    "portee-changement-cible.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "topbar-onglets-mobile-browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "traits-optionnels-browser.mjs": {"famille":"ticket","chantier":"traits-optionnels"},
     "u1-contre-verification-browser.mjs": {"famille":"general"},
