@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.16.1)
+# Outil MJ — Warhammer (v4.16.2)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.16.2.** La portée de tir lue sur la carte suit la cible choisie, et « Comparer les cibles » prend la distance de chacune.
 
 **Depuis la 4.16.1.** Bombe et Dispersion : toutes les cibles se cochent sur l'écran principal, la cible de l'attaque déjà cochée. La liste des défenses montre le score que le calcul prend. L'en-tête ne se chevauche plus sur un écran de 1024 à 1600 px.
 
