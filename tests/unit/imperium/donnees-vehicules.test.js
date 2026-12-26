@@ -91,7 +91,7 @@ const LIVRE = [
     null],
   // --- Mechanicus Joueur p. 111 : Skorpius ---
   ['skorpius-dunerider', 'Mechanicus Joueur', 111, 'Skorpius Dunerider', 'aeronef', 10, 6, 'veloce', 3, 12, 'grande', 5000000, 'Exotique',
-    [['hardwired-crew-gunner'], ['hovercraft'], ['open'], ['suppression-protocol'], ['secrets-of-mars']],
+    [['hardwired-crew-gunner'], ['hovercraft'], ['open-passengers'], ['suppression-protocol'], ['secrets-of-mars']],
     [['skorpius-dunerider-mitrailleuse-lourde-cognis-passagers', 'Cognis Heavy Stubber (2x Passenger)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 4], ['reliable'], ['secrets-of-mars']]],
      ['skorpius-dunerider-mitrailleuse-lourde-cognis-jumelee-serviteur', 'Twin Cognis Heavy Stubber (Servitor)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [['loud'], ['penetrating', 3], ['rapid-fire', 8], ['reliable'], ['secrets-of-mars']]]],
     [], null],

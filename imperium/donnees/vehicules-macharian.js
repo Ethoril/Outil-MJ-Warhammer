@@ -111,16 +111,16 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     armes: [],
     resume: 'Véhicule terrestre antigrav : armure 6/6, rapide, équipage 1, 3 passagers, taille moyenne, 180 000 solars, Exotique (tableau p. 71) ; maniable, compartiments ouverts (occupants ciblables, pas d’armure du véhicule sur un critique équipage, test de Réflexes Intermédiaire (+0) à la perte de contrôle sinon éjection, opposition possible en mêlée) (p. 76).'
   }),
-  // p. 76 : Aquila Lander (texte de la variante Wings of Faith p. 76)
+  // p. 77 : profil de l'Aquila Lander (texte et variante Wings of Faith p. 76)
   figer({
-    id: 'aquila-lander', nom: 'Transbordeur Aquila', nomEn: 'Aquila Lander', livre: LIVRE, page: 76, source: src(76),
+    id: 'aquila-lander', nom: 'Transbordeur Aquila', nomEn: 'Aquila Lander', livre: LIVRE, page: 77, source: src(77),
     type: 'aeronef', armureAvant: 15, armureCote: 12, vitesse: 'rapide', equipageMin: 1, passagersMax: 7, taille: 'grande',
     cout: 90000000, disponibilite: 'Très rare', // tableau p. 71 : 90,000,000 Rare
     traits: [t('cargo'), t('maneuverable'), t('rugged')],
     armes: [
-      arme('aquila-lander-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez d’appareil : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 76).')
+      arme('aquila-lander-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd en nez d’appareil : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 77).')
     ],
-    resume: 'Nef surface-orbite (texte et variante « Wings of Faith » p. 76, statblock imprimé p. 77) : armure 15/12, rapide, équipage 1, 7 passagers, taille grande, 90 000 000 solars, Très rare (tableau p. 71) ; soute de 250 encombrement ou 7 personnes, maniable, robuste ; bolter lourd en nez (p. 76-77).'
+    resume: 'Nef surface-orbite (profil p. 77 ; texte et variante « Wings of Faith » p. 76) : armure 15/12, rapide, équipage 1, 7 passagers, taille grande, 90 000 000 solars, Très rare (tableau p. 71) ; soute de 250 encombrement ou 7 personnes, maniable, robuste ; bolter lourd en nez (p. 77).'
   }),
   // p. 76 : variante 'Wings of Faith' de l’Aquila Lander (mêmes statistiques, texte p. 76)
   figer({

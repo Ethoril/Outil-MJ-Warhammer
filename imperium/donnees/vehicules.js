@@ -198,7 +198,7 @@ export const VEHICULES_CATALOGUE = Object.freeze([
     id: 'skorpius-dunerider', nom: 'Skorpius Dunerider', nomEn: 'Skorpius Dunerider', livre: 'Mechanicus Joueur', page: 111, source: 'Mechanicus Joueur p. 111',
     type: 'aeronef', armureAvant: 10, armureCote: 6, vitesse: 'veloce', equipageMin: 3, passagersMax: 12, taille: 'grande',
     cout: 5000000, disponibilite: 'Exotique',
-    traits: [t('hardwired-crew-gunner'), t('hovercraft'), t('open'), t('suppression-protocol'), som()],
+    traits: [t('hardwired-crew-gunner'), t('hovercraft'), t('open-passengers'), t('suppression-protocol'), som()],
     armes: [
       arme('skorpius-dunerider-mitrailleuse-lourde-cognis-passagers', 'Mitrailleuse lourde cognis (2x passager)', 'Cognis Heavy Stubber (2x Passenger)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 4), t('reliable'), som()], 'Mitrailleuse lourde cognis servie par deux passagers : 10 dégâts, portée extrême, perforant (3), rafales (4) (p. 111).'),
       arme('skorpius-dunerider-mitrailleuse-lourde-cognis-jumelee-serviteur', 'Mitrailleuse lourde cognis jumelée (serviteur)', 'Twin Cognis Heavy Stubber (Servitor)', 'tir', 'Tir (Arme longue)', 10, false, 'extreme', [t('loud'), t('penetrating', 3), t('rapid-fire', 8), t('reliable'), som()], 'Deux mitrailleuses lourdes cognis jumelées servies par le serviteur artilleur : 10 dégâts, portée extrême, rafales (8) ; protocole de suppression : -1 DR pour infliger Entravé (p. 111).')

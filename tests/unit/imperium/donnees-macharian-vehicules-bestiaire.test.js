@@ -66,7 +66,7 @@ const LIVRE_V = [
     [['high-ground'], ['maneuverable'], ['mount-options'], ['open']], [], null],
   ['landspeeder', 76, 'Landspeeder', 'aeronef', 6, 6, 'rapide', 1, 3, 'moyenne', 180000, 'Exotique',
     [['maneuverable'], ['open']], [], null],
-  ['aquila-lander', 76, 'Aquila Lander', 'aeronef', 15, 12, 'rapide', 1, 7, 'grande', 90000000, 'Très rare',
+  ['aquila-lander', 77, 'Aquila Lander', 'aeronef', 15, 12, 'rapide', 1, 7, 'grande', 90000000, 'Très rare',
     [['cargo'], ['maneuverable'], ['rugged']],
     [['aquila-lander-bolter-lourd', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [['loud'], ['penetrating', 5], ['rapid-fire', 3], ['spread']]]],
     null],
@@ -256,7 +256,7 @@ test('exhaustivité véhicules : les 23 fiches (17 châssis du tableau p. 71 + 6
   assert.deepEqual(variantes.map(v => v.id).sort(),
     ['aquila-wings-of-faith', 'arvus-little-grox', 'hellhound-bane-wolf', 'sentinel-enclosed', 'strider-compliance-platform', 'strider-marshstrider'],
     'les 6 variantes du brief');
-  const parPage = { 74: 2, 75: 1, 76: 3, 77: 2, 78: 1, 79: 2, 80: 2, 81: 3, 82: 2, 84: 3, 85: 2 };
+  const parPage = { 74: 2, 75: 1, 76: 2, 77: 3, 78: 1, 79: 2, 80: 2, 81: 3, 82: 2, 84: 3, 85: 2 };
   for (const [page, attendu] of Object.entries(parPage)) {
     assert.equal(VEHICULES_MACHARIAN.filter(v => v.page === Number(page)).length, attendu, `véhicules p. ${page}`);
   }

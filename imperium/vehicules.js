@@ -623,7 +623,9 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
         });
         let degats = null;
         if (!test.reussi) degats = appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'occupant-touche', occupant: o?.id ?? null }));
-        return { id: o?.id ?? null, test, degats };
+        // p. 84 (Open Passengers) : le passager n'ajoute pas l'armure du véhicule, l'équipage si.
+        const ignoreArmureVehicule = openTout || (openPassagers && o != null && (v.passagersIds ?? []).includes(o.id));
+        return { id: o?.id ?? null, test, degats, ignoreArmureVehicule };
       });
       detail = { equipageTouche: true, chaqueOccupant: true, occupants: liste, ignoreArmureVehicule: openTout };
     } else if (effet === 'equipageSonne') {
@@ -1039,13 +1041,14 @@ export const TRAITS_VEHICULE_MRG = Object.freeze({
   }),
 });
 
-// Variante du trait open-passengers (p. 84) : vehicule a passagers ouverts.
+// Variante du trait open-passengers (MRG p. 84 ; même texte pour le Skorpius Dunerider, Mechanicus Joueur p. 111) :
+// vehicule a passagers ouverts.
 export const VARIANTES_TRAITS_VEHICULE = Object.freeze({
   'open-passengers': Object.freeze({
     id: 'open-passengers',
-    nom: 'Passagers a decouvert',
-    nomEn: 'Open Passengers',
-    resume: "Les passagers sont a decouvert : jets de protection et jets d'ejection simplifiees (p. 84).",
+    nom: 'Passagers à découvert',
+    nomEn: 'Open (Passengers)',
+    resume: "Seule la zone des passagers est ouverte : équipage et passagers peuvent être visés directement ; un passager touché par « Équipage/passagers touchés » n'ajoute pas l'armure du véhicule ; hors de contrôle, test de Réflexes Intermédiaire (+0) ou jeté dehors ; les passagers peuvent s'opposer aux attaques de mêlée (Macharian Requisition Guide p. 84 ; Mechanicus Joueur p. 111).",
     page: 84,
   }),
 });
