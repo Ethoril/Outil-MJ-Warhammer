@@ -10,9 +10,8 @@
  *   enorme → 3, monstrueuse → 4).
  * - Mode Zones par défaut : la Vitesse (p. 202) n'est pas envoyée comme portée (`speedCells`, `runCells` et
  *   `visionDim` à null : la carte garde la portée saisie à la main).
- * - Marqueurs : projection stricte vers les 16 `MARQUEURS_CARTE` du protocole, depuis les Conditions de l'annexe IV
- *   (p. 356-357), `desespere` (PNJ, p. 197) et `surpris` (p. 199). `neutralise` et `surcharge` n'ont pas de marqueur
- *   connu de la carte : rien n'est envoyé. Un mort (`mort`, ou `vaincu` pour une Troupe/Élite hors combat, p. 216, 317)
+ * - Marqueurs : projection stricte vers les `MARQUEURS_CARTE` du protocole, depuis les Conditions de l'annexe IV
+ *   (p. 356-357), `desespere` (PNJ, p. 197) et `surpris` (p. 199). Un mort (`mort`, ou `vaincu` pour une Troupe/Élite hors combat, p. 216, 317)
  *   porte `dead: true` sans marqueur ; un participant qui a fui (`fui`) reste sur la carte, non marqué mort.
  *
  * Réf. (contrat §3) : `pj:<id du profil>` pour un PJ, liaison durable, même hors rencontre ; `p:<id>` pour un PNJ.
@@ -35,6 +34,9 @@ import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
 import { acteurCourant } from './rencontre.js';
+import { estDemon } from './regles.js';
+import { effetDe } from '../js/core/rattachement-effets.js';
+import { ACTIONS_IMPERIUM, POUVOIRS_IMPERIUM, PHENOMENES_IMPERIUM, PERILS_IMPERIUM, MORT_PAR_ARME, dessinDeLArme } from './effets-carte.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un PJ, sinon `p:<id du participant>`. */
 export const refCarteDe = participant => (participant?.kind === 'PJ' ? `pj:${participant.profilId ?? participant.id}` : `p:${participant?.id}`);
@@ -46,9 +48,8 @@ const TAILLE_EN_CASES = Object.freeze({ minuscule: 1, petite: 1, moyenne: 1, gra
 const niveauDe = etat => (etat?.niveau === 'majeur' ? 2 : 1);
 
 /**
- * Marqueurs (contrat §5) : projection stricte des Conditions vers les 16 `MARQUEURS_CARTE`. `neutralise` et
- * `surcharge` (p. 357) n'ont pas de marqueur connu : aucun n'est envoyé. Inconscient (condition p. 357 ou état) et
- * Mourant (p. 215) partent comme `unconscious` ; Désespéré (PNJ, p. 197) part comme `broken`.
+ * Marqueurs (contrat §5) : projection stricte des Conditions vers les `MARQUEURS_CARTE`. Un Mourant (p. 215) porte
+ * `dying` et jamais `unconscious` ; Désespéré (PNJ, p. 197) part comme `broken`.
  * `markerLevels` ne porte un niveau que dès 2 (contrat §4) : une condition Mineure part comme simple marqueur, sans
  * niveau ; la carte refuse tout l'état d'un pion dont un niveau vaut 1 (constaté par les tests de contrat, 02/12/2026).
  */
@@ -70,11 +71,15 @@ function marqueursDe(participant) {
       case 'inconscient': markers.push('unconscious'); break; // p. 357
       case 'surpris': markers.push('surprised'); break; // p. 199
       case 'desespere': markers.push('broken'); break; // p. 197
-      default: break; // neutralise, surcharge (p. 357) : aucun marqueur connu de la carte
+      case 'neutralise': markers.push('incapacitated'); break; // p. 357
+      case 'surcharge': markers.push('overloaded'); break; // p. 357
+      default: break;
     }
   }
-  if (participant.etat === 'inconscient' || participant.etat === 'mourant') markers.push('unconscious'); // p. 215, 357
-  return { markers: [...new Set(markers)], markerLevels: Object.fromEntries(Object.entries(markerLevels).filter(([, niveau]) => niveau >= 2)) };
+  const mourant = participant.etat === 'mourant';
+  if (mourant) markers.push('dying'); // p. 215
+  else if (participant.etat === 'inconscient') markers.push('unconscious'); // p. 357
+  return { markers: [...new Set(markers)].filter(m => !(mourant && m === 'unconscious')), markerLevels: Object.fromEntries(Object.entries(markerLevels).filter(([, niveau]) => niveau >= 2)) };
 }
 
 /**
@@ -117,7 +122,7 @@ function riderOverlayDe(monture, imageUrlOf) {
  * (le pion de la monture sort du plateau tant que la paire est fusionnée, côté carte).
  * Sinon `mounted: false, rider: null` (comportement v1 préservé à l'identique).
  */
-export function etatPionDe(participant, { imageUrlOf = p => p.image, participants = [] } = {}) {
+export function etatPionDe(participant, { imageUrlOf = p => p.image, participants = [], causeOf = () => null } = {}) {
   const pj = participant.kind === 'PJ';
   const monture = participant.montureId ? (participants ?? []).find(p => p.id === participant.montureId) ?? null : null;
   const montee = monture !== null && monture.etat !== 'mort' && monture.etat !== 'vaincu';
@@ -151,7 +156,7 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image, participant
     mounted: montee,
     rider: montee ? riderOverlayDe(monture, imageUrlOf) : null,
     dead,
-    deathCause: null
+    deathCause: dead ? causeOf(participant) ?? null : null
   };
 }
 
@@ -171,11 +176,11 @@ export function engagementPairs(participants, rencontre = null) {
  * du profil par défaut) ; un chemin hors de `maps/tokens/` n'est pas envoyé. `getEngages()` rend la rencontre en cours
  * (ou null) pour les engagements : le protocole n'appelle `engagementPairs` qu'avec les participants.
  */
-export function imperiumMapProjection({ imageUrlOf, getEngages = null } = {}) {
+export function imperiumMapProjection({ imageUrlOf, getEngages = null, causeOf } = {}) {
   return {
     tokenStates: participants => Object.fromEntries(participants.map(participant => {
       // `participants` est passé à `etatPionDe` pour résoudre les montures (contrat §8).
-      const state = etatPionDe(participant, { imageUrlOf, participants });
+      const state = etatPionDe(participant, { imageUrlOf, participants, ...(causeOf ? { causeOf } : {}) });
       return [state.ref, state];
     })),
     refOf: refCarteDe,
@@ -202,37 +207,122 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
   return [...enScene, ...horsScene];
 }
 
+/** Faits ajoutés par l'action qui vient de se jouer (`noterFait` du moteur), dans l'ordre. */
+function faitsNouveaux(avant, apres) {
+  const connus = new Set(avant?.faits ?? []);
+  return (apres?.faits ?? []).filter(fait => !connus.has(fait));
+}
+
+const DEFENSE_DU_CHAMP = Object.freeze({ tient: 'field', surcharge: 'field-overload', flash: 'field-flash' });
+
+/** Ce que `id` a opposé au coup (p. 142) : `{ defence }`, ou rien. */
+function defenseDe(faits, id) {
+  if (faits.some(f => f.acte === 'bouclierDetruit' && f.id === id)) return { defence: 'shield-broken' };
+  const champ = faits.find(f => f.acte === 'champForce' && f.id === id);
+  return champ ? { defence: DEFENSE_DU_CHAMP[champ.resultat] } : {};
+}
+
 /**
  * Effet `fx.attack` (contrat §9.3) d'une action de rencontre : `null` sans attaque finalisée entre les deux états —
  * `apres.derniereAttaque` absent (rien, ou attaque encore en attente) ou le même objet que `avant.derniereAttaque`
  * (la même attaque ne repart pas). Sinon `{ attackerId, targetId, outcome }` lu sur `apres.derniereAttaque`, plus
  * `damage` = Blessures gagnées par la cible (p. 88, avant → après, min 0) pour un coup qui porte ('hit'/'critical')
- * quand les deux blessures sont des nombres finis.
+ * quand les deux blessures sont des nombres finis, le dessin de l'arme (`weapon`, `element`), la Charge, la maladresse, la défense
+ * de la cible, et `others` : tous les autres pions touchés par une attaque de zone, avec leurs Blessures et leur défense.
  */
 export function attaqueDeLaRencontre(avant, apres) {
   const attaque = apres?.derniereAttaque;
   if (!attaque || attaque === avant?.derniereAttaque) return null;
-  const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
-  if (attaque.issue === 'hit' || attaque.issue === 'critical') {
-    const cibleAvant = (avant?.participants ?? []).find(p => p?.id === attaque.cibleId);
-    const cibleApres = (apres?.participants ?? []).find(p => p?.id === attaque.cibleId);
-    const bAvant = cibleAvant?.blessures, bApres = cibleApres?.blessures;
-    if (Number.isFinite(bAvant) && Number.isFinite(bApres)) effet.damage = Math.max(0, bApres - bAvant);
+  const faits = faitsNouveaux(avant, apres);
+  const dans = (etat, id) => (etat?.participants ?? []).find(p => p?.id === id);
+  const subies = id => {
+    const bAvant = dans(avant, id)?.blessures, bApres = dans(apres, id)?.blessures;
+    return Number.isFinite(bAvant) && Number.isFinite(bApres) ? { damage: Math.max(0, bApres - bAvant) } : {};
+  };
+  const { attaquantId, cibleId, issue, armeId, mode, charge, autres } = attaque;
+  const detruite = Boolean(armeId) && dans(avant, attaquantId)?.armes?.includes(armeId) && !dans(apres, attaquantId)?.armes?.includes(armeId); // p. 125 : Instable
+  const mishap = detruite ? 'explosion' : faits.some(f => f.acte === 'maladresse' && f.id === attaquantId) ? 'fumble' : null; // p. 213, 355
+  return {
+    attackerId: attaquantId, targetId: cibleId, outcome: issue, ...(issue === 'hit' || issue === 'critical' ? subies(cibleId) : {}),
+    ...dessinDeLArme(apres.armes?.[armeId], mode), ...(charge ? { move: 'charge' } : {}), ...(mishap ? { mishap } : {}), ...defenseDe(faits, cibleId),
+    ...(autres?.length ? { others: autres.map(id => ({ id, ...subies(id), ...defenseDe(faits, id) })) } : {})
+  };
+}
+
+const ISSUE_DU_POUVOIR = Object.freeze({ reussi: 'cast', rate: 'failed', nie: 'dispelled' });
+
+/**
+ * Pouvoirs, Traits, points et actions (contrat §9.4 à §9.9) que l'action vient de produire, prêts pour `power` du protocole.
+ * Le premier phénomène ou péril part avec le pouvoir ou la purge qui le cause ; un autre se joue seul. La Corruption gagnée
+ * ne se montre que pour un PJ (choix de David).
+ */
+export function pouvoirsDeLaRencontre(avant, apres) {
+  const envois = [];
+  for (const fait of faitsNouveaux(avant, apres)) {
+    const cibles = fait.cibles?.length ? { targets: fait.cibles.map(id => ({ id })) } : {};
+    const domaine = effetDe(POUVOIRS_IMPERIUM, fait.discipline);
+    const sort = { type: 'fx.spell', authorId: fait.id, outcome: 'cast', ...(domaine ? { domain: domaine } : {}), ...cibles };
+    if (fait.acte === 'manifesterPouvoir') envois.push({ ...sort, outcome: ISSUE_DU_POUVOIR[fait.issue], ...(fait.poussee ? { push: true } : {}) });
+    else if (fait.acte === 'soutenirPouvoir') envois.push({ ...sort, form: 'sustain' });
+    else if (fait.acte === 'purgerWarp') {
+      const [premier, ...suivants] = (fait.phenomenes ?? []).map(id => effetDe(PHENOMENES_IMPERIUM, id)).filter(Boolean);
+      envois.push({ ...sort, form: 'purge', ...(premier ? { phenomenon: premier } : {}) }, ...suivants.map(phenomenon => ({ ...sort, phenomenon })));
+    } else if (fait.acte === 'perilsWarp') {
+      const peril = effetDe(PERILS_IMPERIUM, fait.peril);
+      const cause = envois.findLast(e => e.type === 'fx.spell' && e.authorId === fait.id && e.form !== 'sustain' && !e.phenomenon && !e.peril);
+      if (!peril) continue;
+      if (cause) cause.peril = peril; else envois.push({ ...sort, peril });
+    } else {
+      const ligne = Object.hasOwn(ACTIONS_IMPERIUM, fait.acte) ? ACTIONS_IMPERIUM[fait.acte] : null;
+      if (ligne?.effet) envois.push({ type: ligne.message, authorId: fait.id, [ligne.precision]: ligne.effet, ...cibles });
+    }
   }
-  return effet;
+  for (const p of apres?.participants ?? []) {
+    const q = (avant?.participants ?? []).find(x => x.id === p.id);
+    if (!q || p === q) continue;
+    if (p.kind === 'PJ' && (Number(p.corruption) || 0) > (Number(q.corruption) || 0)) envois.push({ type: 'fx.point', authorId: p.id, point: 'corruption' }); // p. 221
+    if ((p.mutations ?? []).some(id => !(q.mutations ?? []).includes(id))) envois.push({ type: 'fx.trait', authorId: p.id, trait: 'mutation' }); // p. 222
+  }
+  return envois;
+}
+
+const horsDeVie = p => p?.etat === 'mort' || p?.etat === 'vaincu';
+const porteEtat = (p, id) => (p?.etats ?? []).some(e => e.id === id);
+
+/**
+ * Causes des morts de cette action (contrat §9.2), `[id, cause]` : un démon est renvoyé dans le Warp ; un péril dissipe ; un critique de
+ * démembrement ou le coup d'une arme disent la leur ; sans attaque, le feu puis le poison. Rien : effondrement ordinaire.
+ */
+export function causesDesMorts(avant, apres) {
+  const attaque = attaqueDeLaRencontre(avant, apres);
+  const touches = attaque ? [attaque.targetId, ...(attaque.others ?? []).map(o => o.id)] : [];
+  const faits = faitsNouveaux(avant, apres);
+  return (apres?.participants ?? []).flatMap(p => {
+    const q = (avant?.participants ?? []).find(x => x.id === p.id);
+    if (!q || !horsDeVie(p) || horsDeVie(q)) return [];
+    const nouveaux = (p.critiques ?? []).slice((q.critiques ?? []).length);
+    const cause = estDemon(p) ? 'banished'
+      : faits.some(f => f.acte === 'perilsWarp' && f.id === p.id) ? 'magic'
+      : nouveaux.some(c => c.id === 'demembrement') ? 'dismemberment' // p. 359, 361
+      : touches.includes(p.id) ? MORT_PAR_ARME[attaque.weapon]
+      : attaque ? null
+      : porteEtat(q, 'enflamme') ? 'fire' : porteEtat(q, 'empoisonne') ? 'poison' : null;
+    return cause ? [[p.id, cause]] : [];
+  });
 }
 
 /**
  * Liaison d'Imperium avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance.
  * `getEtat()` rend `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`refresh`, `snapshot`,
  * `tick`, `on('placement')`, `status`…). `apresAction(avant, apres)` envoie en `fx.attack` (contrat §9.3) l'issue de
- * l'attaque finalisée par l'action, à appeler avant le `refresh` qui suit : le trait part ainsi avant le
- * `token.state` du même coup. Rend vrai si un effet a été envoyé, false sinon.
+ * l'attaque finalisée par l'action, puis ses pouvoirs, Traits, points et actions (§9.4 à §9.9), à appeler avant le `refresh` qui
+ * suit : l'effet part ainsi avant le `token.state` du même coup. Rend vrai si un effet a été envoyé, false sinon.
  */
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
+  const causes = new Map(); // id → cause de la mort vue pendant cette séance ; après un rechargement, la carte garde son rendu durable
   const link = createMapLinkProtocol({
     channel,
-    projection: imperiumMapProjection({ imageUrlOf, getEngages: () => getEtat()?.rencontre ?? null }),
+    projection: imperiumMapProjection({ imageUrlOf, getEngages: () => getEtat()?.rencontre ?? null, causeOf: p => causes.get(p.id) ?? null }),
     getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => { const r = getEtat()?.rencontre; return r ? (acteurCourant(r)?.id ?? null) : null; },
     // Ordre du tour affiché au MJ (révision du 06/12/2026) : `rencontre.ordre` tel quel, `null` sans ordre (round 0).
@@ -250,8 +340,10 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     ...link,
     // contrat §9.3 : l'issue d'une attaque finalisée part en fx.attack avant le token.state du même coup
     apresAction(avant, apres) {
+      for (const [id, cause] of causesDesMorts(avant, apres)) causes.set(id, cause);
       const effet = attaqueDeLaRencontre(avant, apres);
-      return effet ? link.attack(effet) : false;
+      const attaque = effet ? link.attack(effet) : false;
+      return pouvoirsDeLaRencontre(avant, apres).map(envoi => link.power(envoi)).some(Boolean) || attaque;
     }
   };
 }

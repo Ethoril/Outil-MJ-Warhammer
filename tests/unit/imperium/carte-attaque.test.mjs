@@ -50,15 +50,15 @@ test('mêlée : test opposé de Mêlée gagné par la cible → parried', () => 
 test('tir : esquive qui ramène le DR à +0 ou moins (p. 212) → dodged', () => {
   const avant = depart();
   const apres = attaquerDistance(avant, { id: 'helza', cibleId: 'executeur', armeId: 'pistolet-laser' }, des(30, 20));
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'helza', targetId: 'executeur', outcome: 'dodged' });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'helza', targetId: 'executeur', outcome: 'dodged', weapon: 'laser' });
 });
 
 test('tir : raté → miss ; touché → hit avec les Blessures subies', () => {
   const avant = depart();
   const rate = attaquerDistance(avant, { id: 'helza', cibleId: 'executeur', armeId: 'pistolet-laser' }, des(90, 90));
-  assert.deepEqual(attaqueDeLaRencontre(avant, rate), { attackerId: 'helza', targetId: 'executeur', outcome: 'miss' });
+  assert.deepEqual(attaqueDeLaRencontre(avant, rate), { attackerId: 'helza', targetId: 'executeur', outcome: 'miss', weapon: 'laser' });
   const touche = attaquerDistance(avant, { id: 'helza', cibleId: 'executeur', armeId: 'pistolet-laser' }, des(30, 80));
-  assert.deepEqual(attaqueDeLaRencontre(avant, touche), { attackerId: 'helza', targetId: 'executeur', outcome: 'hit', damage: subies(avant, touche, 'executeur') });
+  assert.deepEqual(attaqueDeLaRencontre(avant, touche), { attackerId: 'helza', targetId: 'executeur', outcome: 'hit', damage: subies(avant, touche, 'executeur'), weapon: 'laser' });
 });
 
 test('mêlée : cible surprise, critique automatique (p. 199, 214) → critical', () => {

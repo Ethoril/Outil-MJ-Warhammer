@@ -1119,7 +1119,11 @@ function lancerInterface(compte) {
             r.zones.map(z => '<option value="' + esc(z.id) + '"' + (z.id === (r.zones.find(x => x.id !== p.zoneId)?.id ?? p.zoneId) ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') + '</select></label>' +
             '<button type="button" data-action="parer-bouclier-zone" data-id="' + esc(p.id) + '">Parer la zone au bouclier (p. 142, 207)</button>' : '') +
         (p.rouleauConsacre ? '<br><small>Rouleau consacré (IPG p. 95)</small>' : '') +
-        (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') + '</td>';
+        (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') +
+        (p.kind !== 'PJ' && !mort ? '<details><summary><small>Mise en scène sur la carte</small></summary>' +
+          '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="reveal">Apparition</button> ' +
+          '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="vanish">Disparition dans l’ombre</button>' +
+          '<br><small>Joue l’effet sur le pion déjà posé ; le pion ne bouge pas.</small></details>' : '') + '</td>';
       html += '<td><select id="zone-p-' + esc(p.id) + '" data-zone-p="' + esc(p.id) + '">' +
         r.zones.map(z => '<option value="' + esc(z.id) + '"' + (p.zoneId === z.id ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') +
         '</select></td>';
@@ -1772,7 +1776,10 @@ function lancerInterface(compte) {
       case 'soigner': return jouerSaisi('soins', (s, d) => R.premiersSoins(s, paramsSoins(), d), champsDeZone($('#des-soins')));
       case 'libre-lancer': return jouerSaisi('test-libre', (s, d) => R.testLibre(s, paramsLibre(), d), champsDeZone($('#des-libre')));
       case 'oppose-lancer': return jouerSaisi('test-oppose', (s, d) => R.testOppose(s, paramsOppose(), d), champsDeZone($('#des-oppose')));
-      case 'viser': return tactique('viser', (s, acteurId) => R.viser(s, { id: acteurId }));
+      // Mise en scène (contrat §9.6) : rien ne change dans la rencontre, seule la carte joue l'effet.
+      case 'scene-carte': return socle.carte?.status?.() === 'connected' && socle.carte.power({ type: 'fx.trait', authorId: id, trait: b.dataset.trait })
+        ? message('Effet joué sur la carte.') : message('La carte n’est pas connectée : l’effet n’a pas été joué.', 'erreur');
+      case 'viser': return tactique('viser', (s, acteurId) => R.viser(s, { id: acteurId, cibleId: $('#tir-cible')?.value || null }));
       case 'esquiver': return tactique('esquiver', (s, acteurId) => R.esquiver(s, { id: acteurId }));
       case 'se-couvrir': return tactique('couvert', (s, acteurId) => R.seMettreACouvert(s, { id: acteurId, couvert: $('#tactique-couvert').value }));
       case 'se-desengager': return tactique('desengagement', (s, acteurId) => R.seDesengager(s, { id: acteurId, cibleId: null }));

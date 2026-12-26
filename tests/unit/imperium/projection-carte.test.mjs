@@ -1,7 +1,7 @@
 // Imperium Maledictum sur la carte (multi-jeux, lot I5) : la projection participant -> pion passe par le protocole
 // commun (js/core/map-link-protocol.js, version 3) ; la projection elle-meme ne charge que imperium/ et les modules
 // communs du chapeau (fermeture d'imports). Blessures montantes converties en PV descendants (p. 88), taille du pion
-// depuis `taille` (p. 201, 313), marqueurs strictement dans les 16 MARQUEURS_CARTE (conditions p. 356-357, desespere
+// depuis `taille` (p. 201, 313), marqueurs strictement dans les MARQUEURS_CARTE (conditions p. 356-357, desespere
 // p. 197, surpris p. 199), vitesse non envoyee comme portee (p. 202 : speedCells/runCells/visionDim a null).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -139,7 +139,7 @@ test('sizeCells depuis la taille (p. 201, 313) : 1 à 4 cases, défaut null', ()
   assert.equal(etatPionDe(composerRencontre(reserve(), ['abel']).participants[0]).sizeCells, 2, 'Abel est grand');
 });
 
-test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE, niveau 2 seulement pour une condition Majeure (contrat §4 ; p. 356-357, 197, 199)', () => {
+test('marqueurs : projection stricte des conditions vers les MARQUEURS_CARTE, niveau 2 seulement pour une condition Majeure (contrat §4 ; p. 356-357, 197, 199)', () => {
   const [helza] = composerRencontre(reserve(), ['helza']).participants;
   const avec = etats => etatPionDe({ ...helza, etats });
   assert.deepEqual(avec([{ id: 'enflamme', niveau: 'mineur' }]).markers, ['ablaze']);
@@ -163,11 +163,11 @@ test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE,
   assert.deepEqual(avec([{ id: 'inconscient' }]).markers, ['unconscious']);
   assert.deepEqual(avec([{ id: 'surpris' }]).markers, ['surprised'], 'p. 199');
   assert.deepEqual(avec([{ id: 'desespere' }]).markers, ['broken'], 'PNJ Désespéré, p. 197');
-  // neutralise et surcharge (p. 357) : aucun marqueur connu de la carte
-  assert.deepEqual(avec([{ id: 'neutralise' }, { id: 'surcharge' }]).markers, []);
-  // Inconscient et Mourant (état) partent comme unconscious (p. 215, 357)
+  assert.deepEqual(avec([{ id: 'neutralise' }, { id: 'surcharge' }]).markers, ['incapacitated', 'overloaded'], 'p. 357');
+  // Inconscient (p. 357) ; Mourant (p. 215) : son propre marqueur, sans les « z » du sommeil, même quand il est aussi Inconscient
   assert.deepEqual(etatPionDe(parEtat(helza, 'inconscient')).markers, ['unconscious']);
-  assert.deepEqual(etatPionDe(parEtat(helza, 'mourant')).markers, ['unconscious']);
+  assert.deepEqual(etatPionDe(parEtat(helza, 'mourant')).markers, ['dying']);
+  assert.deepEqual(etatPionDe({ ...parEtat(helza, 'mourant'), etats: [{ id: 'inconscient' }] }).markers, ['dying']);
   // Tout cumulé, sans doublon, et strictement dans MARQUEURS_CARTE
   const tous = avec([
     { id: 'enflamme', niveau: 'majeur' }, { id: 'hemorragique', niveau: 'mineur' }, { id: 'aveugle' }, { id: 'assourdi' },
@@ -175,7 +175,7 @@ test('marqueurs : projection stricte des conditions vers les 16 MARQUEURS_CARTE,
     { id: 'a-terre' }, { id: 'entrave', niveau: 'majeur' }, { id: 'sonne', niveau: 'mineur' }, { id: 'surpris' },
     { id: 'desespere' }, { id: 'neutralise' }, { id: 'surcharge' }, { id: 'inconscient' }
   ]);
-  assert.deepEqual(tous.markers, ['ablaze', 'bleeding', 'blinded', 'deafened', 'fatigued', 'terror', 'poisoned', 'prone', 'entangled', 'stunned', 'surprised', 'broken', 'unconscious']);
+  assert.deepEqual(tous.markers, ['ablaze', 'bleeding', 'blinded', 'deafened', 'fatigued', 'terror', 'poisoned', 'prone', 'entangled', 'stunned', 'surprised', 'broken', 'incapacitated', 'overloaded', 'unconscious']);
   assert.deepEqual(tous.markerLevels, { ablaze: 2, fatigued: 2, entangled: 2 });
   for (const marqueur of tous.markers) assert.ok(MARQUEURS_CARTE.includes(marqueur), `${marqueur} connu de la carte`);
   for (const marqueur of Object.keys(tous.markerLevels)) assert.ok(MARQUEURS_CARTE.includes(marqueur), `${marqueur} connu de la carte`);
@@ -427,13 +427,14 @@ function modulesCommuns() {
   return [...bloc[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 }
 
-test('la projection d’Imperium n’importe que les six modules autorisés', () => {
+test('la projection d’Imperium n’importe que les modules autorisés', () => {
   const source = readFileSync(join(ROOT, 'imperium/projection-carte.js'), 'utf8');
   const imports = [...source.matchAll(/(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
   assert.deepEqual([...imports].sort(), [
     // `auras-carte.js` : les auras sur la carte (contrat §10.2), module commun du chapeau
-    '../js/core/auras-carte.js', '../js/core/map-link-protocol.js', '../js/core/participant-camp.js', '../js/core/token-library-path.js',
-    './profils.js', './rencontre.js'
+    '../js/core/auras-carte.js', '../js/core/map-link-protocol.js', '../js/core/participant-camp.js', '../js/core/rattachement-effets.js', '../js/core/token-library-path.js',
+    './effets-carte.js',
+    './profils.js', './regles.js', './rencontre.js'
   ].sort());
 });
 
@@ -446,7 +447,7 @@ test('la projection elle-même ne charge que imperium/ et les modules communs du
   // I27 : la rencontre délègue aussi aux moteurs psychique, corruption et véhicules (toujours sous imperium/).
   // Lot 7A : regles.js prend l'analyse des expressions de dés dans js/core/saisie-commune.js (module commun, pur).
   // rencontre.js lit la table des effets hallucinogènes (IPG p. 90) dans donnees/armes-inquisition.js, module de données pur.
-  assert.deepEqual(fermee, ['js/core/auras-carte.js', 'imperium/corruption.js', 'imperium/donnees/armes-inquisition.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
+  assert.deepEqual(fermee, ['js/core/auras-carte.js', 'js/core/rattachement-effets.js', 'imperium/corruption.js', 'imperium/effets-carte.js', 'imperium/donnees/armes-inquisition.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
     'imperium/tables-critiques.js', 'imperium/vehicules.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
     'js/core/saisie-commune.js', 'js/data/donnees-communes.js', 'js/data/effets-communs.js'].sort());
 });

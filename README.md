@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.18.0)
+# Outil MJ — Warhammer (v4.19.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.19.0.** Imperium Maledictum : la vue joueurs de la carte montre les armes, les pouvoirs psychiques, les phénomènes et Périls du Warp, le Destin, les rites et les actions du tour ; une attaque de zone montre toutes ses cibles. Deux boutons par PNJ, « Apparition » et « Disparition dans l'ombre », sous « Mise en scène sur la carte ». Demande la carte du même lot.
 
 **Depuis la 4.18.0.** Warhammer : la vue joueurs de la carte montre 25 effets de plus (armes à répétition, canons, balistes, catapultes, griffes, morsure, visée, couvert, fuite, intimidation…) et la jauge de recharge. La recharge cumule les DR d'un Test à l'autre et compte dans l'Action du Tour ; les Tests saisis à la main ont leur bouton « Lancer ». À utiliser avec la carte du même jour ; une carte plus ancienne garde ses anciens effets.
 

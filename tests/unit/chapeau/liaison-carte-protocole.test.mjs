@@ -32,8 +32,8 @@ test('CA6 — le protocole ne charge que les constantes partagées de la liaison
   assert.deepEqual(importClosure(PROTOCOL), ['js/data/donnees-communes.js', 'js/data/effets-communs.js']);
 });
 
-test('CA9 — les 16 marqueurs du contrat §5, liste figée', () => {
-  assert.deepEqual([...MARQUEURS_CARTE].sort(), ['ablaze', 'bleeding', 'blinded', 'broken', 'charmed', 'compelled', 'dazed', 'deafened', 'defenseless', 'diseased', 'entangled', 'fatigued', 'fear', 'frenzy', 'poisoned', 'prone', 'slowed', 'stunned', 'surprised', 'tainted', 'terror', 'unconscious', 'weakened']);
+test('CA9 — les 26 marqueurs du contrat §5, liste figée', () => {
+  assert.deepEqual([...MARQUEURS_CARTE].sort(), ['ablaze', 'bleeding', 'blinded', 'broken', 'charmed', 'compelled', 'dazed', 'deafened', 'defenseless', 'diseased', 'dying', 'entangled', 'fatigued', 'fear', 'frenzy', 'incapacitated', 'overloaded', 'poisoned', 'prone', 'slowed', 'stunned', 'surprised', 'tainted', 'terror', 'unconscious', 'weakened']);
   assert.ok(Object.isFrozen(MARQUEURS_CARTE));
 });
 
@@ -141,11 +141,11 @@ test('CA9 — un marqueur inconnu de la carte n’est jamais envoyé, niveaux et
     for (const state of Object.values(states)) state.rider = { ref: 'p:m', label: 'Monture', imageUrl: null, hp: null, health: 'unharmed', markers: ['insane', 'stunned'], markerLevels: { insane: 2, stunned: 3 } };
     return states;
   } };
-  const foe = { id: 'f1', name: 'Cultiste', hp: 9, maxHp: 9, move: 4, markers: ['dying', 'prone', 'insane'], markerLevels: { dying: 2, prone: 2 } };
+  const foe = { id: 'f1', name: 'Cultiste', hp: 9, maxHp: 9, move: 4, markers: ['cursed', 'prone', 'insane'], markerLevels: { cursed: 2, prone: 2 } };
   const t = linked(projection, [foe]);
   t.link.onMessage(map('map.hello'));
   t.set([{ ...foe, markers: ['insane', 'fatigued'], markerLevels: { insane: 3, fatigued: 2 } }]);
-  t.set([foe, { id: 'f2', name: 'Goule', hp: 13, maxHp: 13, move: 4, markers: ['dying'], markerLevels: { dying: 4 } }]);
+  t.set([foe, { id: 'f2', name: 'Goule', hp: 13, maxHp: 13, move: 4, markers: ['cursed'], markerLevels: { cursed: 4 } }]);
   const allowed = new Set(MARQUEURS_CARTE);
   const found = [];
   const walk = value => {

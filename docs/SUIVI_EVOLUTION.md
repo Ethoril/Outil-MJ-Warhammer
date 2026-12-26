@@ -10,6 +10,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.19.0 — Imperium Maledictum : effets de la carte
+
+Lot 3 de la liste commune d'effets, dessins gardés par David le 26/12/2026 ; plan, limites et suite (lots 4 et 5) : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.
+
+- **Attaque de zone** : chaque pion touché part à la carte avec ses Blessures (`others`), plus seulement le premier.
+- **Armes** : le dessin suit la famille de l'arme, l'arme elle-même et le mode de tir (`imperium/effets-carte.js`) ; Charge, maladresse, arme détruite, champ de force et bouclier partent avec le coup.
+- **Warp** : disciplines, issue, Poussée, phénomènes, Périls, pouvoirs soutenus (rappelés à chaque tour du psyker), possession, exorcisme, rites binaires et noosphère.
+- **Destin, soins, actions du tour**, Corruption gagnée (PJ seulement) et mutations ; Mourant, Neutralisé et Surchargé ont leur marque.
+- **Mise en scène** : « Apparition » et « Disparition dans l'ombre », par PNJ. La carte ne cache ni ne déplace le pion.
+- **Principe** : le moteur note les faits (`noterFait`, 24 au plus) et la liaison envoie les nouveaux ; rien à l'annulation ni au chargement. Les règles de jeu ne changent pas.
+
 ## 4.18.0 — Warhammer : effets de la carte et recharge
 
 Demande de David du 26/12/2026 (« un overhaul de tous les effets et actions ») ; plan et suite (lots 3 à 5) : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.
