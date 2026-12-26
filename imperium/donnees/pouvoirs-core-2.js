@@ -22,8 +22,8 @@
  *   manifestation, « SL » du livre anglais).
  * - `soutenu` : true si Duration: Sustained (p. 162).
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
- *   le livre ajoute le DR (SL) aux dégâts. Le bonus de Volonté (FM) s'ajoute aussi quand le
- *   livre le prévoit, mentionné dans `resume`.
+ *   le livre ajoute le DR (SL) aux dégâts. `ajouteBonusFM` : true si le livre
+ *   ajoute aussi le bonus de Force mentale (FM, « Willpower Bonus ») aux dégâts.
  * - `etats` : ids d'états de regles.js appliqués le cas échéant.
  * - `source` : 'Livre de base p. <page imprimée>'.
  */
@@ -73,7 +73,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     id: 'plasma-torch', nom: 'Torche à plasma', nomEn: 'Plasma Torch', discipline: 'pyromancie',
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
-    degatsBase: 4, ajouteDR: false, etats: ['enflamme'],
+    degatsBase: 4, ajouteBonusFM: true, ajouteDR: false, etats: ['enflamme'],
     resume: 'Jusqu’au prochain tour, la main est enveloppée d’un plasma inoffensif pour vous, qui éclaire votre zone et sert de torche à plasma ; en mêlée, la main inflige 4 + bonus de Force mentale (FM) de dégâts (Inflige (Enflammé), Bruyant, Rend (bonus de FM)).',
     source: 'Livre de base p. 178'
   }),
@@ -130,7 +130,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     id: 'crush', nom: 'Écrasement', nomEn: 'Crush', discipline: 'telekinesis',
     overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
-    degatsBase: 3, ajouteDR: true, etats: ['entrave'],
+    degatsBase: 3, ajouteBonusFM: true, ajouteDR: true, etats: ['entrave'],
     resume: 'Pression psychokinétique sur une créature à moyenne portée : 3 + bonus de Volonté + DR de dégâts et test d’Athlétisme (Force) ardu opposé, sinon elle est Entravée jusqu’à la fin du pouvoir ; elle retente le test à chaque fin de tour et libère le pouvoir en cas de réussite.',
     source: 'Livre de base p. 180'
   }),

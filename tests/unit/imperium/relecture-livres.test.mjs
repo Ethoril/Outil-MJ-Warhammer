@@ -116,6 +116,30 @@ test('Flétrissement (p. 173) et Cri psychique (p. 184) : pas de « + DR » du t
   }
 });
 
+// Dégâts imprimés « N + bonus de Willpower (+ SL) » : Core p. 169, 170, 172, 172-173, 178, 180 ; IPG p. 69, 72, 73, 73
+const AVEC_BONUS_FM = [
+  ['nova', 4, true], ['chatiment', 2, true], ['eclair-vital', 4, true], ['sangsue-de-vie', 3, false], ['plasma-torch', 4, false],
+  ['crush', 3, true], ['eclair-de-force', 6, true], ['impregner-de-flamme', 3, false], ['cercle-de-feu', 3, true], ['lame-psychique', 3, false]
+];
+
+test('Pouvoirs à « N + bonus de FM » : la donnée le porte et la Bibliothèque l’affiche', () => {
+  for (const [id, base, dr] of AVEC_BONUS_FM) {
+    const p = POUVOIRS_CATALOGUE.find(x => x.id === id);
+    assert.equal(p.degatsBase, base, id);
+    assert.equal(p.ajouteBonusFM, true, id);
+    assert.equal(p.ajouteDR, dr, id);
+    assert.match(ligneBiblio(id), new RegExp(`dégâts ${base} \\+ bonus de FM${dr ? ' \\+DR' : ''}(?! \\+DR)`), id);
+  }
+});
+
+test('Les autres pouvoirs à dégâts fixes n’affichent pas de bonus de FM', () => {
+  const ids = AVEC_BONUS_FM.map(x => x[0]);
+  for (const p of POUVOIRS_CATALOGUE.filter(x => x.degatsBase != null && !ids.includes(x.id))) {
+    assert.notEqual(p.ajouteBonusFM, true, p.id);
+    assert.doesNotMatch(ligneBiblio(p.id), /bonus de FM/, p.id);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // 6-7. Résumés : Chair ferrocrète, Scrutation psychique, Radiesthésie, Apôtre du Lex
 // ---------------------------------------------------------------------------

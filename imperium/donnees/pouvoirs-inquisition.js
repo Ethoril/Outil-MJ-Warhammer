@@ -27,8 +27,8 @@
  *   manifestation, « SL » du livre anglais).
  * - `soutenu` : true si Duration: Sustained (p. 68).
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
- *   le livre ajoute le DR (SL) aux dégâts. Le bonus de Force mentale (FM) s'ajoute aussi quand le
- *   livre le prévoit, mentionné dans `resume`.
+ *   le livre ajoute le DR (SL) aux dégâts. `ajouteBonusFM` : true si le livre
+ *   ajoute aussi le bonus de Force mentale (FM, « Willpower Bonus ») aux dégâts.
  * - `etats` : ids d'états de regles.js appliqués le cas échéant (Deafened -> 'assourdi',
  *   Frightened -> 'effraye', Restrained -> 'entrave', Overburdened -> 'surcharge',
  *   Bleeding -> 'hemorragique', Ablaze -> 'enflamme').
@@ -56,7 +56,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     id: 'eclair-de-force', nom: 'Éclair de force', nomEn: 'Force Bolt', discipline: 'mineur', specialisation: 'telekinesis',
     overt: false, warpRating: 2, difficulte: 'difficile', portee: 'longue',
     cible: '1 créature ou objet', duree: 'Instantanée', soutenu: false,
-    degatsBase: 6, ajouteDR: true, etats: Object.freeze([]),
+    degatsBase: 6, ajouteBonusFM: true, ajouteDR: true, etats: Object.freeze([]),
     resume: 'Projectile de force télékinétique à longue portée : 6 + bonus de Force mentale (FM) + DR de dégâts, localisation au choix sur une créature. La spécialisation de Télékinésie s’applique au test de Manifestation.',
     source: 'Inquisition Joueur p. 69'
   }),
@@ -131,7 +131,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     id: 'impregner-de-flamme', nom: 'Imprégner de flamme', nomEn: 'Impart Flame', discipline: 'pyromancie',
     overt: true, warpRating: 2, difficulte: 'intermediaire', portee: 'special',
     cible: '1 objet', duree: '1 heure par DR', soutenu: false,
-    degatsBase: 3, ajouteDR: false, etats: Object.freeze(['enflamme']),
+    degatsBase: 3, ajouteBonusFM: true, ajouteDR: false, etats: Object.freeze(['enflamme']),
     resume: 'Objet d’encombrement 0 touché 1 minute, chargé 1 heure par DR (portée imprimée : Special) ; tant que vous le détectez à longue portée, une action libère la charge : flamme éclairante, explosion (3 + bonus de Force mentale (FM), zone Bruyante, Esquive opposée) ou éruption (Inflige Enflammé, se propage), l’explosion et l’éruption détruisant l’objet. Charger l’objet est Overt, pas le déclenchement.',
     source: 'Inquisition Joueur p. 72'
   }),
@@ -147,7 +147,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     id: 'cercle-de-feu', nom: 'Cercle de feu', nomEn: 'Circle of Fire', discipline: 'pyromancie',
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 zone', duree: 'Soutenu', soutenu: true,
-    degatsBase: 3, ajouteDR: true, etats: Object.freeze([]),
+    degatsBase: 3, ajouteBonusFM: true, ajouteDR: true, etats: Object.freeze([]),
     resume: 'Mur de flammes de 3 mètres de haut et 1 mètre d’épaisseur sur tout le pourtour d’une zone à portée moyenne, jusqu’au prochain tour : 3 + bonus de Force mentale (FM) + DR de dégâts pour chaque créature ou objet qui franchit le mur ; désavantage aux tests de Vigilance (Vue) et aux tirs à travers les flammes.',
     source: 'Inquisition Joueur p. 73'
   }),
@@ -164,7 +164,7 @@ export const POUVOIRS_INQUISITION = Object.freeze([
     id: 'lame-psychique', nom: 'Lame psychique', nomEn: 'Psychic Blade', discipline: 'telekinesis',
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Soi', duree: 'Soutenu', soutenu: true,
-    degatsBase: 3, ajouteDR: false, etats: Object.freeze([]),
+    degatsBase: 3, ajouteBonusFM: true, ajouteDR: false, etats: Object.freeze([]),
     resume: 'Épée de force utilisable à une main jusqu’au prochain tour : dégâts 3 + bonus de Force mentale (FM), trait Pénétrant (X) avec X égal au DR de la manifestation ; l’épée disparaît si elle quitte la main, mettant fin au pouvoir immédiatement.',
     source: 'Inquisition Joueur p. 73'
   }),

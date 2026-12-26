@@ -26,8 +26,8 @@
  *   manifestation, « SL » du livre anglais).
  * - `soutenu` : true si Duration: Sustained (p. 162).
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
- *   le livre ajoute le DR (SL) aux dégâts. Le bonus de Volonté (FM) s'ajoute aussi quand le
- *   livre le prévoit, mentionné dans `resume`.
+ *   le livre ajoute le DR (SL) aux dégâts. `ajouteBonusFM` : true si le livre
+ *   ajoute aussi le bonus de Force mentale (FM, « Willpower Bonus ») aux dégâts.
  * - `etats` : ids d'états de regles.js appliqués le cas échéant.
  * - `source` : 'Livre de base p. <page imprimée>'.
  */
@@ -117,7 +117,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     id: 'nova', nom: 'Nova', nomEn: 'Nova', discipline: 'mineur', specialisation: 'pyromancie',
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
-    degatsBase: 4, ajouteDR: true, etats: ['a-terre'],
+    degatsBase: 4, ajouteBonusFM: true, ajouteDR: true, etats: ['a-terre'],
     resume: 'Anneau d’énergie ardente : chaque créature de votre zone, sauf vous, subit 4 + bonus de Volonté + DR de dégâts et doit réussir un test d’Athlétisme (Force) opposé Accessible ou tomber À terre.',
     source: 'Livre de base p. 169'
   }),
@@ -173,7 +173,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     id: 'chatiment', nom: 'Châtiment', nomEn: 'Smite', discipline: 'mineur', specialisation: 'telepathie',
     overt: true, warpRating: 2, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
-    degatsBase: 2, ajouteDR: true, etats: [],
+    degatsBase: 2, ajouteBonusFM: true, ajouteDR: true, etats: [],
     resume: 'Attaque psychique : 2 + bonus de Volonté + DR de dégâts à une créature à portée moyenne, ignorant l’armure.',
     source: 'Livre de base p. 170'
   }),
@@ -214,7 +214,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     id: 'eclair-vital', nom: 'Éclair vital', nomEn: 'Bio-Lightning', discipline: 'biomancie',
     overt: true, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
-    degatsBase: 4, ajouteDR: true, etats: ['sonne'],
+    degatsBase: 4, ajouteBonusFM: true, ajouteDR: true, etats: ['sonne'],
     resume: 'Arc électrique : 4 + bonus de Volonté + DR de dégâts à la cible et aux créatures à portée immédiate de celle-ci ; test d’Endurance opposé Ardu ou Sonné jusqu’au prochain tour.',
     source: 'Livre de base p. 172'
   }),
@@ -254,7 +254,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     id: 'sangsue-de-vie', nom: 'Sangsue de vie', nomEn: 'Life Leech', discipline: 'biomancie',
     overt: true, warpRating: 4, difficulte: 'tres-ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
-    degatsBase: 3, ajouteDR: false, etats: [],
+    degatsBase: 3, ajouteBonusFM: true, ajouteDR: false, etats: [],
     resume: 'Lien parasitaire : une fois par tour, 3 + bonus de Volonté de dégâts ignorant l’armure, dont la moitié vous soigne ; test d’Endurance opposé Très ardu, retenté à chaque fin de tour, immunité d’une heure après réussite.',
     source: 'Livre de base p. 172'
   }),
