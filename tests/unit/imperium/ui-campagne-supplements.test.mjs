@@ -241,7 +241,8 @@ test('rendrePanneauCampagne : Mercenaires et Loyauté (MRG p. 97-98), 9 types, b
   assert.match(html, /data-action="ajouter-hireling">Ajouter le mercenaire</);
   assert.equal((html.match(/<option value="[a-z-]+"[^>]*>[^<]*\(profil p\. \d+\)<\/option>/g) ?? []).length, 9, '9 types de mercenaire (MRG p. 97)');
   for (const t of TARIFS_HIRELINGS) assert.ok(html.includes(`${t.nom} (profil p. ${t.profilPage})`), `type ${t.id} listé`);
-  assert.ok(!/tarif/i.test(html), 'aucun coût affiché dans la vue (économie en affichage seul, MRG p. 97)');
+  const sansServices = html.replace(/<details class="tarifs-services">.*?<\/details>/s, ''); // consultation des services MRG p. 89, 104-107, sans rapport avec les mercenaires
+  assert.ok(!/tarif/i.test(sansServices), 'aucun coût affiché dans la vue (économie en affichage seul, MRG p. 97)');
   // sans mercenaire : avis (champ facultatif absent = vide)
   const htmlVide = rendrePanneauCampagne({ reserve: etat.reserve, campagne: creerCampagne() });
   assert.match(htmlVide, /Aucun mercenaire pour l’instant \(MRG p\. 97\)/);
