@@ -10,7 +10,7 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## À publier — Imperium Maledictum hors combat
+## 4.17.0 — Imperium Maledictum hors combat
 
 Audit du 26/12/2026 (compte Team) : 16 défauts prouvés par des tests rouges, corrigés par le compte Team et Claude, contre-vérifiés par Gemini. Choix de David et lectures retenues : `docs/DECISIONS_IMPERIUM_HORS_COMBAT_2026-12-26.md`.
 
