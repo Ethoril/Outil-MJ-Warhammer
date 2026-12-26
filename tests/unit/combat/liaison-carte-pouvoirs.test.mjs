@@ -33,6 +33,7 @@ async function setup(people = [person('mage', 'pj'), person('ami', 'allie'), per
   const link = createMapLink({ channel: { postMessage: message => sent.push(structuredClone(message)), onmessage: null },
     getParticipants: () => store.listParticipants(), now: () => 0, setTimer: () => 0, clearTimer: () => {} });
   bus.on('command:applied', link.onCommandApplied);
+  bus.on('command:undone', link.onCommandUndone);
   bus.on('combat', link.refresh);
   sent.length = 0;
   return { store, sent, hpOf: id => store.getCombat().participants.get(id).hp, powers: () => sent.filter(message => message.type === 'fx.spell').map(message => message.payload) };
@@ -90,6 +91,28 @@ test('fx.spell : zone au point visé, et bouclier sur soi', async () => {
   const other = await setup();
   await cast(other, 'Égide d’Aqshy', { targetIds: ['mage'] });
   assert.deepEqual(other.powers(), [{ casterRef: 'p:mage', outcome: 'cast', domain: 'fire', form: 'ward', targets: [{ ref: 'p:mage' }] }]);
+});
+
+test('fx.undo : annuler un sort de zone rend son cercle et son sang, avant les PV ; rétablir saigne à nouveau', async () => {
+  const ctx = await setup();
+  const undone = () => of(ctx, 'fx.undo');
+  await cast(ctx, 'Explosion', { targetIds: ['orc'], impactId: 'iq-3' });
+  const lost = 40 - ctx.hpOf('orc');
+  assert.ok(lost > 0);
+  assert.equal(of(ctx, 'fx.wound').length, 1);
+  await ctx.store.applySpellExecution('Fléchette', { actorId: 'mage', targetIds: ['orc'], roll: 95, attributeActive: false });
+  ctx.sent.length = 0;
+  await ctx.store.undo();
+  assert.ok(undone().every(row => !('impactId' in row)), 'le second sort n’a pas de cercle');
+  ctx.sent.length = 0;
+  await ctx.store.undo();
+  assert.deepEqual(undone(), [{ wounds: [{ ref: 'p:orc', hpLost: lost }], impactId: 'iq-3' }]);
+  const types = ctx.sent.map(message => message.type);
+  assert.ok(types.indexOf('fx.undo') < types.indexOf('token.state'), types.join(' '));
+  assert.deepEqual(ctx.sent.flatMap(message => validerMessage(message)), []);
+  ctx.sent.length = 0;
+  await ctx.store.redo();
+  assert.deepEqual([undone().length, of(ctx, 'fx.wound').length], [0, 1]);
 });
 
 test('fx.spell : focalisation réussie puis ratée', async () => {

@@ -164,3 +164,26 @@ test('CA9 — un marqueur inconnu de la carte n’est jamais envoyé, niveaux et
   assert.deepEqual(snapshot.payload.tokens[0].rider.markerLevels, { stunned: 3 });
   assert.deepEqual(t.of('token.add').map(message => [message.payload.markers, message.payload.markerLevels]), [[[], {}]]);
 });
+
+test('annulation (§9.8) : blessure et mort défaites partent en fx.undo ; défaire un soin ne fait pas saigner', () => {
+  let scene = [];
+  const sent = [];
+  const link = createMapLinkProtocol({ channel: { postMessage: message => sent.push(structuredClone(message)), onmessage: null },
+    projection: trialProjection({ cells: () => ({}), hp: participant => ({ current: participant.hp, max: 10 }) }), getParticipants: () => scene, now: () => 0, setTimer: () => 0, clearTimer: () => {} });
+  const play = next => { scene = next; sent.length = 0; link.refresh(); return sent.map(message => message.type); };
+  const undo = (next, facts) => { scene = next; sent.length = 0; link.undone(facts); link.refresh(); return sent.map(({ type, payload }) => (type === 'fx.undo' ? payload : type)); };
+  const orc = { id: 'orc', name: 'Orc', hp: 10 }, gob = { id: 'gob', name: 'Gobelin', hp: 10 };
+  play([orc, gob]);
+  play([{ ...orc, hp: 3 }, gob]);
+  assert.deepEqual(undo([orc, gob]), [{ wounds: [{ ref: 'p:orc', hpLost: 7 }] }, 'token.state']);
+  play([{ ...orc, hp: 0 }, gob]);
+  play([{ ...orc, hp: 0, dead: true }, gob]);
+  assert.deepEqual(undo([{ ...orc, hp: 0 }, gob]), [{ deaths: ['p:orc'] }, 'token.state'], 'mort confirmée, puis annulée');
+  assert.deepEqual(play([gob]), ['token.state', 'fx.death', 'token.remove'], 'retiré à 0 PV');
+  assert.deepEqual(undo([{ ...orc, hp: 0 }, gob]), [{ deaths: ['p:orc'] }, 'token.add'], 'le pion revient, sa mort s’efface');
+  play([{ ...orc, hp: 5 }, gob]);
+  assert.deepEqual(undo([{ ...orc, hp: 0 }, gob]), ['token.state'], 'un soin annulé : ni sang, ni fx.undo');
+  assert.deepEqual(undo([{ ...orc, hp: 0 }, gob]), [], 'rien n’a changé : rien ne part');
+  assert.deepEqual(undo([{ ...orc, hp: 0 }, gob], { impactId: 'iq-2' }), [{ impactId: 'iq-2' }]);
+  assert.deepEqual(undo([gob]), ['token.remove'], 'ajout annulé d’un pion à 0 PV : il ne meurt pas');
+});

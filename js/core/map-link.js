@@ -151,7 +151,10 @@ export function createMapLink({ channel, getParticipants, getActiveId = null, ge
    * blessure du coup ne doit pas attendre qu'un point ait fini de s'afficher.
    */
   let late = [];
+  /** Point d'impact de chaque sort de zone joué, par commande : annuler le sort retire son cercle de la carte (§9.8). */
+  const impacts = new Map();
   const onCommandApplied = applied => {
+    if (applied?.id && applied.facts?.impactId) impacts.set(applied.id, applied.facts.impactId);
     for (const effect of commandEffectsOf(applied)) if (effect.late) late.push(effect); else link.power(effect);
   };
   const refresh = () => {
@@ -160,5 +163,7 @@ export function createMapLink({ channel, getParticipants, getActiveId = null, ge
     late = [];
     effects.forEach(effect => link.power(effect));
   };
-  return { ...link, refresh, onResolutionApplied, onCommandApplied };
+  /** À brancher sur `Bus.on('command:undone')` : le Store l'émet après chaque annulation, avant `reserve` et `combat`. */
+  const onCommandUndone = ({ id = null } = {}) => link.undone({ impactId: impacts.get(id) ?? null });
+  return { ...link, refresh, onResolutionApplied, onCommandApplied, onCommandUndone };
 }

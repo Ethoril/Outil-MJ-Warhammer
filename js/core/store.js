@@ -1785,10 +1785,12 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       if (typeof mutator !== 'function') throw new TypeError('Mutateur de commande requis');
       // Commande validée et état en place, avant les événements `reserve`/`combat`/`log` : une erreur de l'abonné ne défait rien.
       // `command:applied`, une fois par commande jouée, avec l'état d'avant et d'après et, si la commande les donne (`power()`), les
-      // faits du sort ou de la prière : la liaison en tire ce qu'elle montre aux joueurs. Annuler et rétablir ne passent pas ici.
+      // faits du sort ou de la prière : la liaison en tire ce qu'elle montre aux joueurs. Annuler et rétablir ne passent pas ici ;
+      // une annulation émet `command:undone` avec le même `id`.
+      let commandId = null;
       const committed = (before, after) => {
         if (typeof onCommitted === 'function') try { onCommitted(); } catch (error) { console.error(error); }
-        try { emitBus('command:applied', { type, facts: typeof power === 'function' ? power() : null, before, after }); } catch (error) { console.error(error); }
+        try { emitBus('command:applied', { id: commandId, type, facts: typeof power === 'function' ? power() : null, before, after }); } catch (error) { console.error(error); }
       };
       const run = () => {
         // Build every value from a clone.  In the persistent path this function
@@ -1875,9 +1877,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         // de l'historique pour n'importe quelle commande (Tour suivant, PV, états) :
         // on n'enregistre alors que les changements réversibles.
         const compact = JSON.stringify(before).length + JSON.stringify(after).length > 200000;
+        if (recordHistory) commandId = `${CLIENT_ID}:command:${nextRevision}`;
         const recordedHistory = recordHistory
           ? recordCommand(baseHistory, (compact ? createCompactStateCommand : createStateCommand)({
-            id: `${CLIENT_ID}:command:${nextRevision}`,
+            id: commandId,
             type,
             baseRevision,
             before: purgeScope ? purgeEncounterJournal(before, purgeScope) : before,
@@ -3803,6 +3806,8 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     captureSnapshot() { recordSnapshot(); },
     undo() {
       if (!canMutate()) return false;
+      // Avant `reserve` et `combat` : la carte efface les traces de la commande au lieu d'y voir un soin (contrat de liaison §9.8).
+      const signalUndone = id => { try { emitBus('command:undone', { id }); } catch (error) { console.error(error); } };
       if (historyCanUndo(historyState)) {
         const applyUndo = () => {
           const transition = historyUndo(historyState);
@@ -3832,6 +3837,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               throw error;
             }
             lastSnapshot = null;
+            signalUndone(transition.command.id);
             emitBus('reserve');
             emitBus('combat');
             emitBus('log');
@@ -3852,6 +3858,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           applyDataToState(state, { includeLog: true, includeHistory: false });
           save(true);
           settleSandbox();
+          signalUndone(transition.command.id);
           emitBus('reserve');
           emitBus('combat');
           emitBus('log');
@@ -3867,6 +3874,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         log = snap.log;
       }
       save(true);
+      signalUndone(null);
       emitBus('reserve');
       emitBus('combat');
       emitBus('log');
