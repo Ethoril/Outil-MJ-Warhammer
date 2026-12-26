@@ -74,6 +74,7 @@ import { resolveCastingSkill } from '../core/v5-magic-casting.js';
 import { isDouble } from '../core/dice.js';
 import { validRoll } from './workspace/helpers.js';
 import { collectTestQuestions, renderTestQuestions, renderObstinateChoice, getAt } from './test-questions.js';
+import { testRollFields } from './test-roll.js';
 
 export const isCriticalFateRoll = value => Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 100 && isDouble(Number(value));
 export const hitMorphologySelection = (override, profileMorphology) => override !== undefined ? override : profileMorphology || '';
@@ -163,6 +164,9 @@ function reasonButton(reason, className) {
  * le champ reste visible là où l'outil le demande, tiroir fermé ou non.
  */
 function inlineControlOf(field) {
+  // Un Test à lancer reste entier : la liste de son issue et sa case de dé partent ensemble.
+  const rollBlock = field.closest('.workspace-test-roll-block');
+  if (rollBlock) return rollBlock.closest('.workspace-resolution-drawer') ? rollBlock : field;
   const holder = field.closest('label, [role="group"]') || field;
   if (holder.closest('.workspace-resolution-drawer') === null) return field;
   const controls = holder.querySelectorAll ? holder.querySelectorAll('input, select, textarea, button').length : 0;
@@ -233,6 +237,21 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
   }
   return item;
 }
+
+/**
+ * Case de dé d'un Test dont l'issue se choisissait seulement dans une liste. La saisie vit dans `v5Context.testRolls[key]`, avec son
+ * testeur ; `write(issue, contexte)` rend les champs du contexte que l'issue remplit (`issue` nulle : Test pas encore résolu).
+ */
+function contextTestRoll(draft, handlers, participants, key, { subject, spec, label }, write) {
+  const saved = draft.v5Context?.testRolls?.[key];
+  return testRollFields({ subject, spec, label, participants, focusPrefix: `test-roll-${key}`, saved: saved?.subjectId === subject?.id ? saved.answer : null,
+    onChange: (answer, outcome) => { const context = draft.v5Context || {};
+      handlers.select({ v5Context: { ...context, ...write(outcome, context), testRolls: { ...context.testRolls, [key]: { subjectId: subject?.id, answer } } } }); } });
+}
+/** Contexte sans le jet `key` : une issue choisie à la main le remplace. */
+const withoutTestRoll = (context, key) => ({ ...context, testRolls: { ...context?.testRolls, [key]: undefined } });
+const RESISTANCE = dr => ({ characteristic: 'E', skill: 'Résistance', dr, passive: true });
+const CALM = dr => ({ characteristic: 'FM', skill: 'Calme', dr, passive: true });
 
 /**
  * Q6 T6 (CA8) : questions d'États d'un Test secondaire sur score saisi (recul de l'arquebuse, Warp Blade, Déterminé). Chaque Test a
@@ -736,11 +755,13 @@ export function renderResolutionPanel(options) {
               calmSl.max='20';
               calmSl.value=draft.v5Context?.tripFallCalmTest?.sl??'';
               calmSl.setAttribute('aria-label',`DR du Test de Calme de ${target.name}`);
-              const saveCalm=()=>handlers.select({v5Context:{...(draft.v5Context||{}),tripFallCalmTest:calmSelect.value?{success:calmSelect.value==='success',sl:Number(calmSl.value)||0}:null}});
+              const saveCalm=()=>handlers.select({v5Context:{...withoutTestRoll(draft.v5Context,'tripFallCalm'),tripFallCalmTest:calmSelect.value?{success:calmSelect.value==='success',sl:Number(calmSl.value)||0}:null}});
               calmSelect.addEventListener('change',saveCalm);
               calmSl.addEventListener('change',saveCalm);
               calmLabel.append(calmSelect,calmSl);
               combatActions.appendChild(calmLabel);
+              combatActions.appendChild(contextTestRoll(draft,handlers,participants,'tripFallCalm',{subject:target,spec:CALM(0),label:`Test de Calme de ${target.name}`},
+                outcome=>({tripFallCalmTest:outcome?{success:outcome.success,sl:Math.max(0,outcome.sl)}:null})));
             }
             const cancelTrip=button('Annuler le Croche-pied','workspace-secondary');
             cancelTrip.addEventListener('click',()=>handlers.select({v5Context:{...(draft.v5Context||{}),trip:undefined,tripPrimaryResolutionId:undefined,athleticsSkillId:undefined,athleticsScore:undefined,athleticsScoreConfirmed:undefined,forceScore:undefined,forceScoreConfirmed:undefined}}));
@@ -1091,7 +1112,7 @@ export function renderResolutionPanel(options) {
         select.append(new Option('À saisir',''),new Option('Échec : autre cible ou Action','fail'),new Option('Réussite','pass'));
         const calm=draft.v5Context?.protectionCalm;
         select.value=calm?(calm.success?'pass':'fail'):'';
-        select.addEventListener('change',()=>handlers.select({v5Context:{...draft.v5Context,protectionCalm:select.value===''?undefined:{success:select.value==='pass'}}}));
+        select.addEventListener('change',()=>handlers.select({v5Context:{...withoutTestRoll(draft.v5Context,'protectionCalm'),protectionCalm:select.value===''?undefined:{success:select.value==='pass'}}}));
         const calmRequired = type === 'attack' && (draft.preview
           ? applicationBlockingReasons(draft.preview, draft, canApply).some(reason => reason.focus === 'protection-calm')
           : !calm);
@@ -1100,7 +1121,10 @@ export function renderResolutionPanel(options) {
           select.setAttribute('aria-required', 'true');
         }
         label.append(select);
-        addCircumstance('protection-calm', label, calmRequired);
+        const block=node('div','workspace-test-roll-block');
+        block.append(label,contextTestRoll(draft,handlers,participants,'protectionCalm',{subject:actor,spec:CALM(2),label:'Test de Calme de l’attaquant'},
+          outcome=>({protectionCalm:outcome?{success:outcome.success}:undefined})));
+        addCircumstance('protection-calm', block, calmRequired);
       }
       if(reductionLayers(target?.extensions?.v5).some(r=>r.calmTest)){
         const label=node('label','workspace-type','Test de Calme (+0 DR) contre cette attaque : réussi, DR obtenus');
@@ -1116,11 +1140,12 @@ export function renderResolutionPanel(options) {
         sl.value=calm?.sl??0;
         sl.dataset.defaultValue='0';
         sl.setAttribute('aria-label','DR du Test de Calme');
-        const update=()=>handlers.select({v5Context:{...draft.v5Context,reductionCalm:select.value===''?undefined:{success:select.value==='pass',sl:Number(sl.value)||0}}});
+        const update=()=>handlers.select({v5Context:{...withoutTestRoll(draft.v5Context,'reductionCalm'),reductionCalm:select.value===''?undefined:{success:select.value==='pass',sl:Number(sl.value)||0}}});
         select.addEventListener('change',update);
         sl.addEventListener('change',update);
         label.append(select,sl);
-        v5.append(label);
+        v5.append(label,contextTestRoll(draft,handlers,participants,'reductionCalm',{subject:target,spec:CALM(0),label:'Test de Calme contre cette attaque'},
+          outcome=>({reductionCalm:outcome?{success:outcome.success,sl:Math.max(0,outcome.sl)}:undefined})));
       }
       {
         const dice=wardDiceCount(target,{...attackBase,...draft.v5Context?.attackNature});
@@ -1256,14 +1281,15 @@ export function renderResolutionPanel(options) {
     for (const reminder of [...new Set(f2hRules.flatMap(plan => plan.reminders))]) section.append(node('p', 'workspace-muted', reminder));
     const f2h = draft.v5Context?.f2h || {};
     const setF2h = (key, value) => handlers.select({ v5Context: { ...(draft.v5Context || {}), f2h: { ...f2h, [key]: value } } });
-    const addChoice = (key, labelText, choices) => {
+    const addChoice = (key, labelText, choices, test = null) => {
       const label = node('label', 'workspace-type', labelText), select = document.createElement('select');
       select.setAttribute('aria-label', labelText);
       choices.forEach(([text, value]) => select.append(new Option(text, value)));
       select.value = f2h[key] == null ? '' : String(f2h[key]);
-      select.addEventListener('change', () => setF2h(key, select.value === '' ? undefined : select.value === 'true' ? true : select.value === 'false' ? false : select.value));
+      select.addEventListener('change', () => handlers.select({ v5Context: { ...withoutTestRoll(draft.v5Context, key), f2h: { ...f2h, [key]: select.value === '' ? undefined : select.value === 'true' ? true : select.value === 'false' ? false : select.value } } }));
       label.append(select);
       section.append(label);
+      if (test?.subject) section.append(contextTestRoll(draft, handlers, participants, key, test, (outcome, context) => ({ f2h: { ...context.f2h, [key]: outcome ? test.values[outcome.success ? 0 : 1] : undefined } })));
     };
     const addCheck = (key, labelText) => {
       const label = node('label', 'workspace-type', labelText), check = document.createElement('input');
@@ -1286,12 +1312,12 @@ export function renderResolutionPanel(options) {
       label.append(input);
       section.append(label);
     }
-    if (ability === 'farmyard-beast-spit') addChoice('farmyardResistance', 'Crachat venimeux : Test de Résistance (+0 DR)', [['À saisir', ''], ['Réussite', 'pass'], ['Échec', 'fail']]);
+    if (ability === 'farmyard-beast-spit') addChoice('farmyardResistance', 'Crachat venimeux : Test de Résistance (+0 DR)', [['À saisir', ''], ['Réussite', 'pass'], ['Échec', 'fail']], { subject: target, spec: RESISTANCE(0), label: 'Test de Résistance de la cible', values: ['pass', 'fail'] });
     if (f2hActorId === 'E0-P-910') {
       addCheck('targetGrappled', 'Gargantuan : cible agrippée au début de son Tour');
       if (f2h.targetGrappled === true) {
-        addChoice('targetEnduranceSuccess', 'Cible : Test d’Endurance Difficile (−1 DR)', [['À saisir', ''], ['Réussite', 'true'], ['Échec', 'false']]);
-        addChoice('selfEnduranceSuccess', 'Gargantuan : Test d’Endurance Moyenne (+2 DR)', [['À saisir', ''], ['Réussite', 'true'], ['Échec', 'false']]);
+        addChoice('targetEnduranceSuccess', 'Cible : Test d’Endurance Difficile (−1 DR)', [['À saisir', ''], ['Réussite', 'true'], ['Échec', 'false']], { subject: target, spec: RESISTANCE(-1), label: 'Test d’Endurance de la cible', values: [true, false] });
+        addChoice('selfEnduranceSuccess', 'Gargantuan : Test d’Endurance Moyenne (+2 DR)', [['À saisir', ''], ['Réussite', 'true'], ['Échec', 'false']], { subject: actor, spec: RESISTANCE(2), label: 'Test d’Endurance du Gargantuan', values: [true, false] });
       }
       addCheck('fatigued', 'Gargantuan Fatigué (décharge réduite à 6 dégâts)');
       section.append(node('p', 'workspace-muted', 'Décharge : dépensez 1 Élan. Les règles de constriction de navire et les dégâts à son équipage restent des rappels.'));
@@ -1664,9 +1690,11 @@ export function renderResolutionPanel(options) {
     select.setAttribute('aria-label',label.textContent);
     select.append(new Option('À saisir',''),new Option('Réussite','true'),new Option('Échec : appliquer Empoisonné','false'));
     select.value=typeof current.supplementalPoisonTest?.success==='boolean'?String(current.supplementalPoisonTest.success):'';
-    select.addEventListener('change',()=>handlers.select({v5Context:{...current,supplementalPoisonTest:select.value===''?undefined:{success:select.value==='true'}}}));
+    select.addEventListener('change',()=>handlers.select({v5Context:{...withoutTestRoll(current,'fellDaggerPoison'),supplementalPoisonTest:select.value===''?undefined:{success:select.value==='true'}}}));
     label.append(select);
     fields.append(label);
+    if(target)fields.append(contextTestRoll(draft,handlers,participants,'fellDaggerPoison',{subject:target,spec:RESISTANCE(-1),label:'Test d’Endurance de la cible'},
+      outcome=>({supplementalPoisonTest:outcome?{success:outcome.success}:undefined})));
     const rollLabel=node('label','workspace-type','Jet secret du MJ (d10 à chaque utilisation)'),rollInput=document.createElement('input');
     rollInput.type='number';
     rollInput.min='1';
@@ -2709,9 +2737,10 @@ export function renderResolutionPanel(options) {
       select.append(new Option('À saisir',''),new Option('Échec','fail'),new Option('Réussite','pass'));
       const saved=current.freeAttackTest;
       select.value=saved?(saved.success?'pass':'fail'):'';
-      select.addEventListener('change',()=>handlers.select({v5Context:{...current,freeAttackTest:select.value===''?undefined:{success:select.value==='pass'}}}));
+      select.addEventListener('change',()=>handlers.select({v5Context:{...withoutTestRoll(current,'freeAttack'),freeAttackTest:select.value===''?undefined:{success:select.value==='pass'}}}));
       test.append(select);
-      talentOptions.append(test);
+      talentOptions.append(test,contextTestRoll(draft,handlers,participants,'freeAttack',{subject:actor,spec:{characteristic:'I',name:'Initiative'},label:'Test d’Initiative de l’Attaque rapide'},
+        outcome=>({freeAttackTest:outcome?{success:outcome.success}:undefined})));
       const hand=node('label','workspace-type');
       const handCheck=document.createElement('input');
       handCheck.type='checkbox';
@@ -3223,7 +3252,7 @@ export function renderResolutionPanel(options) {
     if(isGunHalberd)addTargets('designatedTargetIds','Hallebarde-fusil : personnes directement derrière (choix MJ)');
     if(isGriffonsfoot){
       const progress=Number(linkedWeapon?.extensions?.v5?.griffonsfootReloadProgress)||0;
-      controls.append(node('p','workspace-muted',`Griffonsfoot · Recharge 6 : ${Math.min(6,progress)}/6 succès. Chaque Test réussi apporte 1 succès plus les DR positifs; un échec n’ajoute rien. Les six projectiles et charges sont débités au terme du cycle.`));
+      controls.append(node('p','workspace-muted',`Griffonsfoot · Recharge 6 : ${Math.min(6,progress)}/6 DR. Un Test réussi ajoute ses DR, 1 au minimum ; un échec n’ajoute rien. Le Test est l’Action du Tour. Les six projectiles et charges sont débités au terme du cycle.`));
       addCheck('reloading','Effectuer un Test de Recharge du Griffonsfoot');
     }
     if(isHandMortar){

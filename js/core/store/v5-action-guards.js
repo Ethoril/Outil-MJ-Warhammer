@@ -202,8 +202,9 @@ export function detonateDueV5Bombs(combat, completedActorId, completedTurnIndex)
  });
  return changed?{...combat,participants}:combat;
 }
+// Un Test de recharge (`reloading` : Griffonsfoot, mortier à main, arquebuse à salve) est l'Action du Tour (David, 26/12/2026).
 export function isV5ActionUse(preview,input={}){
- return preview?.attack===true||input?.attack===true||preview?.input?.v5?.context?.isAction===true||input?.v5?.context?.isAction===true;
+ return preview?.attack===true||input?.attack===true||[preview?.input,input].some(row=>row?.v5?.context?.isAction===true||row?.v5?.context?.reloading===true);
 }
 export function isExplicitV5NonAction(preview,input={}){
  return !isV5ActionUse(preview,input)&&(preview?.input?.v5?.context?.isAction===false||input?.v5?.context?.isAction===false);
@@ -218,6 +219,7 @@ export function brokenEscapeActionClassificationBlock(actor,preview,input={}){
  const source=preview?.input||input||{},action=source.action||input?.action||{};
  if(preview?.attack===true||source.attack===true||input?.attack===true||action.type==='attack'||input?.action?.type==='attack')return null;
  if(!isV5SkillTest(preview,input))return null;
+ if(isV5ActionUse(preview,input))return null;
  const classification=source.v5?.context?.isAction??input?.v5?.context?.isAction;
  if(typeof classification==='boolean')return null;
  return {ready:false,status:'requires-input',code:'BROKEN_ESCAPE_ACTION_CLASSIFICATION_REQUIRED',error:'Pr\u00e9ciser si ce Test consomme l\u2019Action du Tour.',needsInput:[{field:'v5.context.isAction',type:'boolean',label:'Ce Test consomme-t-il l\u2019Action du Tour ?'}]};

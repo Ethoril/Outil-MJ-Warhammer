@@ -7,6 +7,7 @@ import {spellObjectChoices,conjuredWeaponSkillScore} from '../core/equipment.js'
 import {wardDiceCount} from '../core/v5-magic-combat.js';
 import {getSpellContract,isHostileTarget} from '../core/v5-spell-contracts.js';
 import {renderTestQuestions,renderObstinateChoice} from './test-questions.js';
+import {testRollFields} from './test-roll.js';
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -535,7 +536,9 @@ export function renderSpellOptions({ actor, participants, contract, draft, handl
     checkField('magicApoCritical', 'Option +6 DR : guérir une Blessure Critique (Test de Sociabilité Intermédiaire +0 DR)');
     if (draft.magicApoCritical) {
       selectField('magicApoCriticalTest', 'Résultat du Test de Sociabilité Intermédiaire (+0 DR)', [['', '— Résultat —'], ['true', 'Réussi'], ['false', 'Raté']],
-        draft.magicApoCriticalTest == null ? '' : String(draft.magicApoCriticalTest), 'magic-apo-critical-test', next => handlers.select({ magicApoCriticalTest: next === '' ? null : next === 'true' }));
+        draft.magicApoCriticalTest == null ? '' : String(draft.magicApoCriticalTest), 'magic-apo-critical-test', next => handlers.select({ magicApoCriticalTest: next === '' ? null : next === 'true', magicApoCriticalTestRoll: null }));
+      push(testRollFields({ subject: actor, spec: { characteristic: 'Soc', name: 'Sociabilité' }, label: 'Test de Sociabilité (Apothéose)', participants, saved: draft.magicApoCriticalTestRoll, focusPrefix: 'magic-apo-critical',
+        onChange: (answer, outcome) => handlers.select({ magicApoCriticalTestRoll: answer, magicApoCriticalTest: outcome ? outcome.success : null }) }));
     }
     checkField('magicApoRaise', 'Option +10 DR : relever un mort (toutes ses Blessures, BFM minutes)');
     if (draft.magicApoRaise) {

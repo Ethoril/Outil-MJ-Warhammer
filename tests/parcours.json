@@ -95,6 +95,7 @@
     "initiative-commencer.browser.mjs": {"famille":"ticket","chantier":"initiative"},
     "f2-b-combat-actions.browser.mjs": {"famille":"ticket","chantier":"f2"},
     "f2-b-two-weapons.browser.mjs": {"famille":"ticket","chantier":"f2"},
+    "recharge-lancer-browser.mjs": {"famille":"ticket","chantier":"effets-communs"},
     "f2-c-state.browser.mjs": {"famille":"ticket","chantier":"f2"},
     "f2-c-ui.browser.mjs": {"famille":"ticket","chantier":"f2"},
     "f2-c-workspace.browser.mjs": {"famille":"ticket","chantier":"f2"},

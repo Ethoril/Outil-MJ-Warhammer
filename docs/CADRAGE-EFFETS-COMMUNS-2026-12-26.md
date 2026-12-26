@@ -4,8 +4,7 @@
 > la carte d'abord, sur un nouvel accord. Demandes de fusion ouvertes, à ne pas fusionner : carte PR 14, outil PR 10. Le lot 2 continue
 > sur la même branche, `claude/project-thread-jmutw6`, dans les deux dépôts (`git fetch`, puis partir de `origin/claude/project-thread-jmutw6`).
 >
-> **À coder tout de suite, sans attendre les dessins** : la partie « Recharge et Tests saisis à la main » ci-dessous (recharge, puis
-> « Lancer » sur les quatre autres Tests). Rien n'en est commencé. **Attend l'avis de David** : les effets du lot 2, dont les
+> **Fait (26/12, au soir)** : la partie « Recharge et Tests saisis à la main » ci-dessous, sans aucun dessin, pas en ligne (branche `claude/project-thread-dbtwfr`, à avancer dans la PR 10). **Attend l'avis de David** : les effets du lot 2, dont les
 > dessins se préparent dans le fil « Créer les effets Arcane des autres jeux ».
 
 ## Demande et choix de David
@@ -80,11 +79,19 @@ D-RECHARGE-01) : on compte des degrés de réussite, pas les Actions du livre V5
 - Le Test a sa case de dé et son bouton « Lancer », au lieu de la réussite ou de l'échec choisis à la main.
 - La carte montre la recharge (effet à créer, absent du catalogue Warhammer).
 
-Code concerné : `advanceV5Reload` (`js/core/v5-reloading.js`) ajoute aujourd'hui 1 + les DR positifs et devra ajouter `max(1, DR)` ;
-`reloadPanel` (`js/ui/workspace-view.js`) ; leurs tests, qui figent l'ancien calcul. À vérifier au même moment : le Griffonsfoot
-(Recharge 6), dont le texte dit aussi « 1 succès plus les DR positifs » (`js/ui/resolution-panel.js`, vers la ligne 3226).
+Réalisé (seul l'effet sur la carte reste à faire) :
 
-Même saisie à la main (réussite ou échec, parfois DR) trouvée ailleurs dans Warhammer, par recherche dans `js/ui` :
+- Gain d'un Test : `v5ReloadGain` (`js/core/v5-reloading.js`), seule source du calcul, lue aussi par le Griffonsfoot et l'arquebuse à
+  salve (`v5-combat-fumbles.js`) : ils portent la même Recharge X et suivaient la même règle du 25/10.
+- Test résolu depuis son d100 : `rolledTest` et `reloadTestSpec` (`js/core/v5-rolled-test.js`), score par `weaponSkillFor`
+  (`js/core/equipment.js`), demandé au MJ si la fiche ne le donne pas. Case de dé commune : `js/ui/test-roll.js`.
+- Le Test est l'Action du Tour : refusé hors du Tour du tireur ou si l'Action est dépensée, inscrit même raté, il met fin à une Visée.
+  Commencer la recharge ne coûte rien. Un ↶ rend tout.
+- Tests : `tests/unit/combat/recharge-dr-cumules.test.js`, `tests/recharge-lancer-browser.mjs`.
+- Même case de dé ajoutée à sept autres Tests que la première recherche avait manqués : Calme de la Bénédiction de Protection, Calme
+  de la chute par Croche-pied, Crachat venimeux, Décharge du Gargantuan (deux Tests), Dague funeste, Initiative de l'Attaque rapide.
+
+Les quatre autres Tests validés par David, équipés de la case de dé ; la liste reste, pour saisir une issue à la main. Trouvés ailleurs dans Warhammer, par recherche dans `js/ui` :
 
 | Test | Où |
 |---|---|

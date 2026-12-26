@@ -52,7 +52,7 @@ Sources : `tmp/gpt-phase-f2/CONTRE_VERIFICATION_CLAUDE_T2_BIS.md` et `tmp/gpt-ph
 ## Contre-vérification T2 (27/10 soir) — décisions du MJ (première série)
 
 - Sortie d'un filet : **Test opposé de Force contre la Force du filet** (L06 p.186, chaque DR après le premier retire un état Empêtré supplémentaire), au lieu du cumul de DR jusqu'à la valeur de Force.
-- Recharge (précisé par le MJ) : chaque Test réussi fait avancer la recharge de **1 + DR positifs** (réussite à +0 DR = 1, réussite à +2 DR = 3) ; un échec n'apporte rien. Remplace D-RECHARGE-01 (1 par Test réussi). **Précisé par David le 26/12/2026** : une réussite rapporte ses DR, avec 1 au minimum (+0 DR = 1, +2 DR = 2) ; pas encore codé (`docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`, lot 2).
+- Recharge (précisé par le MJ) : chaque Test réussi fait avancer la recharge de **1 + DR positifs** (réussite à +0 DR = 1, réussite à +2 DR = 3) ; un échec n'apporte rien. Remplace D-RECHARGE-01 (1 par Test réussi). **Précisé par David le 26/12/2026** : une réussite rapporte ses DR, avec 1 au minimum (+0 DR = 1, +2 DR = 2) ; codé (`v5ReloadGain`, `js/core/v5-reloading.js`), Griffonsfoot et arquebuse à salve compris.
 - Salve sans astérisque : **capacité complète** rendue par la Recharge (E-SALVE-01 retenu).
 - Incident de poudre catastrophique : **Dégâts de l'arme à +0 DR, tirés du profil** (L06 p.165), pas de maximum saisi.
 - Maladresse : **table Oops seule**, d10 obligatoire (inchangé).

@@ -1,4 +1,4 @@
-/** Pure V5 Reload/Repeater state transitions for F2-D. Reload advances per successful Test, not Actions or SL. */
+/** Pure V5 Reload/Repeater state transitions for F2-D. Recharge X demande X DR cumulés de Test en Test (choix de David, 26/12/2026). */
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const integer = (value, min = 0) => Number.isSafeInteger(Number(value)) && Number(value) >= min;
@@ -94,14 +94,17 @@ export function beginV5Reload(state, { expectedRevision = state?.revision, reloa
   return ready({ status: requiredSuccesses === 0 ? 'reloaded' : 'reloading', state: next });
 }
 
-/** Each successful Test adds one base success plus its positive DR; failures add none. */
+/** Ce qu'un Test de recharge rapporte : ses DR, avec 1 au minimum, s'il est réussi ; rien s'il est raté. */
+export const v5ReloadGain = (success, sl) => (success === true ? Math.max(1, Number(sl) || 0) : 0);
+
+/** Un Test ajoute son gain (`v5ReloadGain`) à la recharge en cours ; un échec ne retire rien. */
 export function advanceV5Reload(state, { success, testSl, expectedRevision = state?.revision } = {}) {
   if (!validState(state) || !integer(state.requiredSuccesses)) return blocked('Rechargement : Test de progression commencé requis.');
   if (expectedRevision !== state.revision) return ready({ status: 'stale', state: clone(state) });
   if (!state.reloading) return ready({ status: 'unavailable', reason: 'not-reloading', state: clone(state) });
   if (typeof success !== 'boolean' || !Number.isSafeInteger(Number(testSl))) return blocked('Rechargement : réussite et DR entiers requis.');
   const next = clone(state);
-  if (success) next.accumulatedSuccesses += 1 + Math.max(0, Number(testSl));
+  next.accumulatedSuccesses += v5ReloadGain(success, testSl);
   const done = next.accumulatedSuccesses >= next.requiredSuccesses;
   if (done) {
     next.reloading = false;
@@ -128,7 +131,7 @@ export const V5_RELOAD_REASON_LABELS = Object.freeze({
 export function describeV5ReloadState(state) {
   if (!state) return 'chargeur non initialisé';
   const capacity = Math.max(Number(state.repeaterRating) || 0, Number(state.salvoRating) || 0, Number(state.magazineCapacity) || 0);
-  const progress = state.reloading ? ` · recharge ${state.accumulatedSuccesses}/${state.requiredSuccesses} succès` : '';
+  const progress = state.reloading ? ` · recharge ${state.accumulatedSuccesses}/${state.requiredSuccesses} DR` : '';
   if (capacity > 0) return `${state.shotsRemaining} tir(s) restant(s)${progress}`;
   return `${state.reloading ? 'en recharge' : state.requiresReload ? 'à recharger' : 'chargée'}${progress}`;
 }
