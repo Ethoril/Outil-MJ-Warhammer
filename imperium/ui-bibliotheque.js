@@ -342,7 +342,7 @@ function rendrePouvoirs() {
        p.overt ? 'Ouvert (*)' : '',
        '<span title="Warp Rating">Indice Warp</span> ' + (p.warpRating ?? '—'), 'Difficulté ' + (DIFFICULTES[p.difficulte]?.libelle ?? p.difficulte),
        'Portée ' + (LIBELLE_PORTEE[p.portee] ?? p.portee), 'Cible : ' + (p.cible ?? '—'), 'Durée : ' + (p.duree ?? '—') + (p.soutenu ? ' (soutenu)' : ''),
-       p.degatsBase !== null && p.degatsBase !== undefined ? `dégâts ${p.degatsBase}${p.ajouteDR ? ' +DR' : ''}` : '',
+       p.degatsBase !== null && p.degatsBase !== undefined ? `dégâts ${p.degatsBase}${p.degatsMoinsDR ? ' − DR' : p.ajouteDR ? ' +DR' : ''}` : '',
        p.etats?.length ? 'États : ' + p.etats.map(e => LIBELLE_ETAT[e] ?? e).join(', ') : ''].filter(Boolean).join(' · ')
     )).join('') + '</ul></section>';
 }

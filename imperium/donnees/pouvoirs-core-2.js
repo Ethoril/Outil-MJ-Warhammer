@@ -33,7 +33,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     id: 'cauterise', nom: 'Cautérisation', nomEn: 'Cauterise', discipline: 'pyromancie',
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'immediate',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
-    degatsBase: 4, ajouteDR: false, etats: [],
+    degatsBase: 4, ajouteDR: false, degatsMoinsDR: true, etats: [], // p. 177 : « 4 minus the SL » (le DR se retranche)
     resume: 'Flash de chaleur modulée par la main au contact : retire Hémorragique, Effrayé, Sonné ou Inconscient à la cible, mais lui inflige 4 moins le DR de dégâts ignorant l’armure.',
     source: 'Livre de base p. 177'
   }),
@@ -251,7 +251,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     id: 'psychic-shriek', nom: 'Cri psychique', nomEn: 'Psychic Shriek', discipline: 'telepathie',
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '2 zones', duree: 'Instantanée', soutenu: false,
-    degatsBase: null, ajouteDR: true, etats: [],
+    degatsBase: null, ajouteDR: false, etats: [], // p. 184 : différence de DR du test opposé, pas le DR de la manifestation
     resume: 'Cri dévastateur dans le Warp visant une zone à moyenne portée et la vôtre : les créatures des deux zones (vous excepté) font un test de Discipline (Psychique) difficile opposé ; en cas de défaite, dégâts égaux au bonus de Volonté + la différence de DR, ignorant l’armure, doublés contre démons et psykers, sans effet sur les êtres sans présence dans le Warp (Nécrons, Nulls).',
     source: 'Livre de base p. 184'
   }),

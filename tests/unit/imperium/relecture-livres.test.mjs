@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { roulerCritiqueVehicule, tousLesTraitsVehicule } from '../../../imperium/vehicules.js';
-import { VEHICULES_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { VEHICULES_CATALOGUE, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
+import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
 import { composerRencontre, attaquerDistance, participant } from '../../../imperium/rencontre.js';
 import { creerReserve, ajouterArme, ajouterProfil, normaliserArme } from '../../../imperium/profils.js';
 
@@ -85,6 +87,62 @@ test('Hellhound (MRG p. 80) : le canon inferno enflamme (majeur) par une vraie a
 test('Bane Wolf (MRG p. 79) : le canon chimique empoisonne (majeur), même profil que le canon inferno', () => {
   const s = tirerAvec('hellhound-bane-wolf-canon-chimique', 'hellhound-bane-wolf');
   assert.deepEqual(participant(s, 'cible').etats.find(e => e.id === 'empoisonne'), { id: 'empoisonne', niveau: 'majeur' });
+});
+
+// ---------------------------------------------------------------------------
+// 4-5. Pouvoirs : Cautérisation (4 moins le DR), Flétrissement et Cri psychique (différence de DR du test opposé)
+// ---------------------------------------------------------------------------
+
+const ligneBiblio = id => {
+  const html = rendreBibliotheque({ reserve: creerReserve(), rencontre: null, campagne: null }, { biblio: { onglet: 'pouvoirs' } });
+  const m = html.match(new RegExp('<li class="biblio-ligne" data-id="' + id + '">.*?</li>', 's'));
+  assert.ok(m, id);
+  return m[0];
+};
+
+test('Cautérisation (Core p. 177) : l’affichage dit « 4 moins le DR », pas « dégâts 4 »', () => {
+  const l = ligneBiblio('cauterise');
+  assert.match(l, /dégâts 4 − DR/);
+  assert.doesNotMatch(l, /dégâts 4(?! − DR)/);
+});
+
+test('Flétrissement (p. 173) et Cri psychique (p. 184) : pas de « + DR » du test de manifestation', () => {
+  for (const id of ['fletrissement', 'psychic-shriek']) {
+    assert.equal(POUVOIRS_CATALOGUE.find(p => p.id === id).ajouteDR, false, id);
+    assert.doesNotMatch(ligneBiblio(id), /\+DR/, id);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 6-7. Résumés : Chair ferrocrète, Scrutation psychique, Radiesthésie, Apôtre du Lex
+// ---------------------------------------------------------------------------
+
+const resumePouvoir = id => POUVOIRS_CATALOGUE.find(p => p.id === id).resume;
+
+test('Chair ferrocrète (Core p. 172) : le test qui met fin au pouvoir, avec la coquille de difficulté', () => {
+  const r = resumePouvoir('chair-ferrocrete');
+  assert.match(r, /Endurance/);
+  assert.match(r, /opposé/);
+  assert.match(r, /Intermédiaire \(\+0 ; le livre imprime \+20\)/);
+});
+
+test('Scrutation psychique (Core p. 169) : « talent ou Trait » et compétence au choix du MJ', () => {
+  const r = resumePouvoir('scrutation-psychique');
+  assert.match(r, /talent ou Trait/);
+  assert.match(r, /choix du MJ/);
+});
+
+test('Radiesthésie (Core p. 174) : direction et distance, sans « exactes »', () => {
+  const r = resumePouvoir('radiesthesie');
+  assert.doesNotMatch(r, /exacte/);
+  assert.match(r, /direction et distance/);
+});
+
+test('Apôtre du Lex (IPG p. 63) : Présence seulement contre qui peut craindre la loi impériale ; Rapport avec les enforcers', () => {
+  const t = TALENTS_INQUISITION_JOUEUR.find(x => x.id === 'apostle-of-the-lex');
+  assert.match(t.resume, /peut craindre/);
+  assert.match(t.resume, /loi impériale/);
+  assert.match(t.resume, /enforcers/);
 });
 
 test('Inflict sans niveau : la donnée reste telle quelle (mineur par défaut)', () => {

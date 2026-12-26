@@ -134,7 +134,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 1, difficulte: 'facile', portee: 'courte',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Révèle par DR des informations au choix sur une créature à courte portée : blessures actuelles et max, caractéristique la plus haute et la plus basse, caractéristique choisie, compétence la plus avancée ou talent choisi.',
+    resume: 'Révèle par DR des informations au choix sur une créature à courte portée : blessures actuelles et max, caractéristique la plus haute et la plus basse, caractéristique choisie, compétence la plus avancée (au choix du MJ), un talent ou Trait (au choix du MJ).',
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
@@ -231,7 +231,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'intermediaire', portee: 'immediate',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'La cible touchée gagne une armure égale à son bonus de Robustesse jusqu’au prochain tour ; si ce bonus dépasse son bonus de Force, sa vitesse diminue d’un cran et ses tests d’Agilité subissent un désavantage.',
+    resume: 'La cible touchée gagne une armure égale à son bonus de Robustesse jusqu’au prochain tour ; si ce bonus dépasse son bonus de Force, sa vitesse baisse d’un cran et ses tests d’Agilité sont à désavantage. Par une Action, elle peut gagner un test d’Endurance opposé à votre manifestation pour y mettre fin : Intermédiaire (+0 ; le livre imprime +20).',
     source: 'Livre de base p. 172'
   }),
   Object.freeze({
@@ -278,7 +278,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     id: 'fletrissement', nom: 'Flétrissement', nomEn: 'Wither', discipline: 'biomancie',
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
-    degatsBase: null, ajouteDR: true, etats: ['empoisonne'],
+    degatsBase: null, ajouteDR: false, etats: ['empoisonne'], // p. 173 : différence de DR du test d’Endurance opposé, pas le DR de la manifestation
     resume: 'Chaque créature de votre zone subit des dégâts égaux à la différence de DR du test d’Endurance opposé Accessible (ignorant l’armure) ; Empoisonné si les dégâts dépassent son bonus de Robustesse.',
     source: 'Livre de base p. 173'
   }),
@@ -296,7 +296,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'special',
     cible: 'Spécial (objet, créature ou type recherché)', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Localise une cible déjà observée de visu : direction et distance exactes si elle se trouve à 1 mile par DR ; pour un type d’objet, matériau ou espèce, simple présence à longue portée. Portée imprimée : Special.',
+    resume: 'Localise une cible déjà observée de visu : direction et distance si elle se trouve à 1 mile par DR ; pour un type d’objet, matériau ou espèce, simple présence à longue portée. Portée imprimée : Special.',
     source: 'Livre de base p. 174'
   }),
   Object.freeze({
