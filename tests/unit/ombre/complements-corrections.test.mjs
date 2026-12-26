@@ -126,6 +126,7 @@ test('liaison : une rencontre relue (copie) ne rejoue pas la dernière attaque ;
   lien.onMessage({ v: MAP_LINK_VERSION, type: 'map.hello', seq: 1, at: 0, from: 'map', payload: {} });
   etat = { reserve, rencontre: R.attaquer(avant, { attaquantId: 'aldric', cibleId: 'gobelin', attaque: 0 }, des({ d20: [12], lancer: [3] })) };
   envoyes.length = 0;
+  lien.apresAction(avant, etat.rencontre);
   lien.refresh();
   const types = envoyes.map(m => m.type);
   assert.ok(types.indexOf('fx.attack') >= 0 && types.indexOf('fx.attack') < types.indexOf('token.state'));

@@ -2,22 +2,30 @@
 
 > **Lots 1 et 2 en ligne** depuis le 26/12 au soir, recharge comprise (outil 4.18.0, carte PR 14).
 >
-> **Lot 3 (Imperium) codé et testé, à publier sur un accord neuf de David, la carte d'abord** : outil 4.19.0, branche
-> `claude/project-thread-ocnb5o` des deux dépôts. Détail et points à vérifier : « Lot 3, réalisé », plus bas.
+> **Lot 3 (Imperium) en ligne** depuis le 27/12 à 0 h 25 (outil 4.19.0, PR 11 ; carte PR 16). Détail : « Lot 3, réalisé », plus bas.
 >
-> **Pour les lots 4 et 5**, ce que le lot 3 a mis en place et qui se reprend :
+> **Lot 4 (L'Ombre, et « Se cabrer » de Warhammer) codé et testé, à publier sur un accord neuf de David, la carte d'abord** : branche
+> `claude/project-thread-c73y5j` des deux dépôts. Le numéro de version de l'outil se choisit à la publication. Détail et points à
+> vérifier : « Lot 4, réalisé », plus bas.
+>
+> **Pour le lot 5 (Cthulhu)**, le dernier : partir de `main` une fois le lot 4 publié, chercher `attente(5,` dans `cthulhu/effets-carte.js`.
+> Ce que les lots 3 et 4 ont mis en place et qui se reprend :
 > - Moteur sans message : `noterFait(etat, acte, id, precisions)` (`imperium/rencontre.js`) inscrit un fait ; `imperium/projection-carte.js`
 >   compare les faits avant et après l'action (par référence) et envoie les nouveaux. L'annulation et le chargement n'envoient donc rien.
 > - Dessins déjà faits pour Imperium et utiles ailleurs : armes à feu et rayons (`arcaneGuns.js`), pouvoirs, phénomènes et soutien
 >   (`arcaneWarp.js`), marques Mourant et Neutralisé. Rattacher avant de dessiner.
 > - Lot 5 : Cthulhu envoie encore Mourant comme `unconscious` (test CA27) ; la marque `dying`, sans « z », existe maintenant.
-> - Modèles de tests : `tests/unit/imperium/carte-effets.test.mjs` et `tests/imperium-effets-carte.browser.mjs`.
+> - Le plus proche de Cthulhu : `ombre/projection-carte.js` (faits, causes de mort) et `ombre/app.js` (« Montrer sur la carte », pour un
+>   pouvoir que l'outil ne résout pas). `refresh()` ne doit pas détecter d'attaque : un rétablissement la rejouerait.
+> - `montre(message, precision, effet, plus)` : `plus` porte les autres précisions (`{ element: 'fire' }`), lues par `precisionsDe`.
+> - Folie, démences, apparition, concentration, abri, mort explosive ont maintenant leur dessin (`arcaneDoom.js`).
+> - Modèles de tests : `tests/unit/ombre/carte-effets.test.mjs` et `tests/ombre-effets-carte.browser.mjs` (et les mêmes pour Imperium).
 > - Après une modification de la liste ou du contrat : `node tools/recopier-donnees-communes.mjs`, puis `--check`.
 >
-> **Lots 3 à 5** : tous les dessins sont gardés par David, dont quatre refaits (`r-…`, lots 4 et 5). Un lot par fil, l'un après l'autre.
+> Tous les dessins sont gardés par David, dont quatre refaits (`r-…`, lots 4 et 5). Un lot par fil, l'un après l'autre.
 > - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js` (trois jeux) ;
 >   `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (les quatre refaits). Prototypes d'écran, à adapter, pas à copier.
-> - Reste à faire : les lignes `attente(4, …)` et `attente(5, …)` des tables d'effets. Se cabrer (Warhammer) attend le Piétinement du lot 4.
+> - Reste à faire : les lignes `attente(5, …)` de Cthulhu.
 > - **Modèle à suivre** : effets et actions de Warhammer dans `js/core/map-link-effects.js` (outil) et `js/render/layers/arcaneArms.js`
 >   (carte : une arme = une entrée d'`ARMS`, une action = un cas de `playAction`, une pose = un cas d'`armPose` et son nom dans `ARM_MOTIONS`).
 >   Les dessins existants se réutilisent en rattachant l'arme du jeu au même identifiant.
@@ -100,6 +108,26 @@ sait pas le lancer), Régénération du Warp (mutation, p. 222 : le moteur ne re
 
 Armes sans dessin propre, faute de donnée (elles gardent le trait ou l'arc ordinaire) : chercher `aucun(` dans `imperium/effets-carte.js`,
 chaque ligne porte sa raison. Grenades spéciales : écartées.
+
+## Lot 4, réalisé (L'Ombre du Seigneur Démon)
+
+- Carte : `arcaneTraditions.js` (32 traditions, les onze autres reprennent un domaine existant) et `arcaneDoom.js` (folie, douze démences,
+  corruption, Marque des ténèbres, destinée, concentration, Traits, action épique, abri, mort explosive). Écran MJ inchangé.
+- Outil : `ombre/effets-carte.js` (rattachement), `noterFait` dans `ombre/rencontre.js`, envoi dans `ombre/projection-carte.js`.
+- Choix de l'abri (p. 51) ajouté à l'attaque : le moteur le connaissait, l'écran ne le proposait pas.
+- « Montrer sur la carte » : pouvoirs du bestiaire et gestes que l'outil ne résout pas. Le bouton **montre seulement**, le MJ applique la règle.
+- Corrigé au passage : un sort partait aussi comme un coup à 0 dégât ; annuler puis rétablir rejouait la dernière attaque ; un PJ qui
+  agonise portait la marque du sommeil.
+- Choix de Claude, faciles à changer : la créature ne se dévoile qu'à la première « Première vue » d'une créature effrayante ; une Corruption ne se
+  montre que pour un PJ (choix de David pour Warhammer) ; des dégâts lancés juste après un sort réussi comptent comme les siens pour la mort ;
+  « Décapitation » s'annonce avant le coup et vaut pour lui seul ; une attaque sans arme ni élément décrits garde le coup ordinaire.
+
+À vérifier dans les livres (PC de David) :
+
+- aspect et couleur des traditions de magie : des propositions, aucune source dans l'outil ;
+- **visée** : aucune règle dans l'outil ; « Viser » n'a aucun effet de jeu ;
+- « rechargement » et « Enrayé » (p. 102) : l'outil a les propriétés des armes, pas la règle ; les trois boutons montrent seulement ;
+- signe de la Marque des ténèbres (p. 36) : neutre, inventé pour le dessin.
 
 ## Recharge et Tests saisis à la main (Warhammer, lot 2)
 

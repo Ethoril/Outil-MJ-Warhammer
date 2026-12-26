@@ -1,16 +1,21 @@
 /**
- * L'Ombre du Seigneur Démon : ce que la carte montre pour chaque arme, attaque de créature, tradition de magie et action de la
- * rencontre (`js/core/rattachement-effets.js`). Table lue par le seul test de couverture tant que David n'a pas trié le catalogue
- * d'effets de ce jeu : le lot 4 la branche.
+ * L'Ombre du Seigneur Démon : ce que la carte montre pour chaque arme, attaque de créature, tradition de magie, action de la rencontre
+ * et pouvoir du bestiaire (`js/core/rattachement-effets.js`). Lu par `projection-carte.js` et par le bouton « Montrer sur la carte ».
+ * L'aspect des traditions est une proposition gardée par David le 26/12/2026 : aucun livre ne le décrit ici.
  */
-import { montre, attente, aucun, rattacher } from '../js/core/rattachement-effets.js';
+import { montre, aucun, rattacher, precisionsDe } from '../js/core/rattachement-effets.js';
+import { ARMES_LDB } from './donnees/armes-ldb.js';
 
+const arme = (effet, element = null) => montre('fx.attack', 'weapon', effet, element ? { element } : null);
 const MELEE = aucun('Coup de mêlée ordinaire : le dessin de base suffit.');
-const FLECHE = attente(4, 'Flèche ou carreau');
-const JET = attente(4, 'Arme de jet');
-const POUDRE = attente(4, 'Arme à poudre');
-const FOUET = attente(4, 'Fouet');
-const LUTTE = attente(4, 'Mains nues');
+const FLECHE = arme('arrow');
+/** Aussi une arme de mêlée : le dessin ne vaut que lancée (`dessinDeLAttaque`). */
+const JET = arme('thrown');
+const POUDRE = arme('powder');
+const FOUET = arme('whip');
+const LUTTE = arme('brawl');
+const FEU = montre('fx.attack', 'element', 'fire');
+const POISON = montre('fx.attack', 'element', 'poison');
 
 /** Armes du livre de base, par identifiant (`ARMES_LDB`). */
 export const ARMES_OMBRE = rattacher([
@@ -20,9 +25,9 @@ export const ARMES_OMBRE = rattacher([
   [LUTTE, ['coup-a-mains-nues']],
   [JET, ['dague-ou-couteau', 'flechette', 'javelot', 'marteau-ou-hachette']],
   [FLECHE, ['arbalete-de-poing', 'arbalete', 'arc-long', 'arc']],
-  [attente(4, 'Fronde'), ['fronde']],
+  [arme('sling'), ['fronde']],
   [POUDRE, ['fusil', 'pistolet']],
-  [attente(4, 'Sarbacane'), ['sarbacane']],
+  [arme('blowpipe'), ['sarbacane']],
   [FOUET, ['fouet']],
 ]);
 
@@ -34,41 +39,151 @@ export const ATTAQUES_OMBRE = rattacher([
     'Rapière', 'Massues', 'Faux', 'Aiguille d’os', 'Maillet d’armes', 'Couteau sacrificiel', 'Épée à deux mains', 'Armes improvisées', 'Hachette', 'Grand bouclier', 'Hache',
     'Faiseur d’orphelins', 'Épée bâtarde', 'Sabre', 'Fil et aiguille', 'Petit bouclier', 'Voleuse d’âmes', 'Bâton des châtiments', 'Épée en os', 'Pic', 'Épée courte', 'Couteau',
     'Bâton-crâne', 'Khopesh', 'Lance longue', 'Lame de Djed', 'Arme d’hast', 'Rasoir']],
-  [attente(4, 'Griffes, crocs, cornes et sabots'), ['Crocs', 'Arme naturelle', 'Morsure', 'Cornes', 'Sabots', 'Sabots et morsure', 'Bouches', 'Bec', 'Griffes', 'Crochets', 'Mandibules',
-    'Griffes et morsure', 'Griffes et crocs', 'Griffes et bec', 'Gueule', 'Serres et crocs', 'Dents suintantes', 'Dard', 'Griffe', 'Défenses', 'Épines', 'Dents et sabots',
-    'Orteils griffus', 'Mâchoires', 'Corne', 'Ongles', 'Aiguillon', 'Armes naturelles', 'Serres', 'Serres souillées', 'Dents', 'Queue', 'Crocs ruisselants', 'Épine', 'Pinces', 'Pince']],
-  [attente(4, 'Tentacules, vrilles et appendices'), ['Appendice', 'Pseudopode', 'Vrille', 'Branche', 'Vignes', 'Langue', 'Appendices suintants', 'Tentacule', 'Filaments', 'Branches',
-    'Linges ensanglantés', 'Tentacules', 'Tentacule crochu']],
+  [arme('claws'), ['Griffes', 'Griffe', 'Griffes et morsure', 'Griffes et crocs', 'Griffes et bec', 'Serres', 'Serres et crocs', 'Serres souillées', 'Orteils griffus', 'Ongles', 'Arme naturelle',
+    'Armes naturelles', 'Pinces', 'Pince']],
+  [arme('bite'), ['Crocs', 'Crocs ruisselants', 'Morsure', 'Bouches', 'Bec', 'Crochets', 'Mandibules', 'Gueule', 'Dents', 'Dents et sabots', 'Mâchoires']],
+  [arme('bite', 'corrosion'), ['Dents suintantes']],
+  [arme('horns'), ['Cornes', 'Corne', 'Défenses']],
+  [arme('tail'), ['Queue', 'Dard', 'Aiguillon']],
+  [arme('brawl'), ['Sabots', 'Sabots et morsure']],
+  [arme('thrown'), ['Épine', 'Épines']],
+  [arme('tentacles'), ['Appendice', 'Pseudopode', 'Vrille', 'Branche', 'Branches', 'Vignes', 'Tentacule', 'Tentacules', 'Tentacule crochu', 'Contact enracinant']],
+  [arme('tentacles', 'corrosion'), ['Appendices suintants']],
+  [arme('tentacles', 'poison'), ['Filaments']],
+  [arme('whip'), ['Langue', 'Linges ensanglantés']],
   [LUTTE, ['Poing', 'Poing dodu', 'Mains nues', 'Frappe à mains nues', 'Ceste']],
-  [FLECHE, ['Arbalète de poing', 'Arc', 'Arc long', 'Arbalète']],
+  [FLECHE, ['Arbalète de poing', 'Arc', 'Arc long', 'Arbalète', 'Arc incandescent']],
   [JET, ['Rocher', 'Pierre']],
   [POUDRE, ['Fusil', 'Pistolet', 'Canon de bras']],
   [FOUET, ['Fouet', 'Chat à neuf queues', 'Chaîne']],
-  [attente(4, 'Coup ou contact de feu'), ['Lame ardente', 'Arc incandescent', 'Contact ardent', 'Torche', 'Toucher brûlant', 'Épée enflammée', 'Épée de la flamme noire', 'Bâton ardent']],
-  [attente(4, 'Contact glacial'), ['Contact glacial']],
-  [attente(4, 'Arme empoisonnée'), ['Lance empoisonnée', 'Dague empoisonnée']],
-  [attente(4, 'Contact ou force surnaturels, à rattacher fiche en main'), ['Contact enracinant', 'Absorption par contact', 'Assaut télékinétique', 'Contact', 'Toucher', 'Toucher l’âme', 'Vent frappeur']],
+  [FEU, ['Lame ardente', 'Contact ardent', 'Torche', 'Épée enflammée', 'Épée de la flamme noire', 'Bâton ardent']],
+  [montre('fx.attack', 'element', 'corrosion'), ['Toucher brûlant']], // Asraï, SEC p. 90 : dégâts d'acide
+  [arme('chill'), ['Contact glacial']],
+  [POISON, ['Lance empoisonnée', 'Dague empoisonnée']],
+  [aucun('La fiche ne dit ni arme ni élément : le dessin de base suffit.'), ['Absorption par contact', 'Assaut télékinétique', 'Contact', 'Toucher', 'Toucher l’âme', 'Vent frappeur']],
 ]);
 
 /** Sorts, par tradition ; `sans-tradition` : le livre n'en donne pas. */
 export const TRADITIONS_OMBRE = rattacher([
-  [attente(4, 'Couleur et dessin de la tradition'), ['air', 'alteration', 'arcanique', 'celeste', 'chant', 'chaos', 'combat', 'destruction', 'divination', 'eau', 'enchantement', 'feu', 'illusion',
-    'interdit', 'invocation', 'malediction', 'nature', 'necromancie', 'ombre', 'primordiale', 'protection', 'runique', 'technomancie', 'telepathie', 'teleportation', 'tempete', 'temps',
-    'terre', 'theurgie', 'transformation', 'vie', 'alchimie', 'ame', 'convocation', 'demence', 'demonologie', 'feerie', 'metal', 'mort', 'ordre', 'spiritualisme', 'telekinesie', 'sang']],
-  [attente(4, 'Sort sans tradition : dessin par défaut à choisir'), ['sans-tradition']],
+  ...Object.entries({
+    // Traditions proches d'un domaine que la carte dessinait déjà.
+    demonologie: 'daemonology', feu: 'fire', eau: 'sea', tempete: 'heavens', celeste: 'light', metal: 'metal', nature: 'life', primordiale: 'beasts', ombre: 'shadow',
+    necromancie: 'necromancy', mort: 'death',
+    air: 'air', alteration: 'alteration', arcanique: 'arcana', chant: 'song', chaos: 'chaos', combat: 'battle', destruction: 'destruction', divination: 'foresight',
+    enchantement: 'enchantment', illusion: 'illusion', interdit: 'forbidden', invocation: 'conjuration', malediction: 'hex', protection: 'protection', runique: 'runes',
+    technomancie: 'technomancy', telepathie: 'mindspeech', teleportation: 'teleportation', temps: 'time', terre: 'earth', theurgie: 'theurgy', transformation: 'transformation',
+    vie: 'vitality', alchimie: 'alchemy', ame: 'soul', convocation: 'convocation', demence: 'madness', feerie: 'faerie', ordre: 'order', spiritualisme: 'spiritualism',
+    telekinesie: 'levitation', sang: 'blood',
+  }).map(([tradition, domaine]) => [montre('fx.spell', 'domain', domaine), [tradition]]),
+  [aucun('Sort de voie, sans tradition : il part avec le dessin de sort par défaut.'), ['sans-tradition']],
 ]);
 
-/** Actions du moteur (fonctions exportées par `rencontre.js` qui reçoivent l'état). */
+/** Actions du moteur (fonctions exportées par `rencontre.js` qui reçoivent l'état), et ce que `pouvoirsDeLaRencontre` en envoie. */
 export const ACTIONS_OMBRE = rattacher([
   [montre('fx.attack', 'outcome', 'hit'), ['attaquer']],
-  [attente(4, 'Sort lancé, raté, concentration tenue ou rompue'), ['lancerSortEnCombat', 'seConcentrerSur', 'testerConcentration', 'revoquerEffet']],
-  [attente(4, 'Action épique'), ['utiliserActionEpique']],
-  [attente(4, 'Premiers secours et mourant'), ['stabiliser']],
-  [attente(4, 'Effroi et créature révélée'), ['premiereVue']],
-  [attente(4, 'Folie'), ['gagnerFolieEnCombat']],
-  [attente(4, 'Corruption'), ['gagnerCorruptionEnCombat']],
+  [montre('fx.spell', 'outcome', 'cast'), ['lancerSortEnCombat']],
+  [montre('fx.spell', 'form', 'concentrate'), ['seConcentrerSur', 'testerConcentration']],
+  [montre('fx.action', 'action', 'epic'), ['utiliserActionEpique']],
+  [montre('fx.action', 'action', 'first-aid'), ['stabiliser']],
+  [montre('fx.trait', 'trait', 'reveal'), ['premiereVue']],
+  [montre('fx.point', 'point', 'madness'), ['gagnerFolieEnCombat']],
+  [montre('fx.point', 'point', 'blight'), ['gagnerCorruptionEnCombat']],
+  [montre('fx.point', 'point', 'doom-dying'), ['finirRound', 'commencerCombat']],
+  [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_OMBRE et GESTES_OMBRE.'), ['montrerSurLaCarte']],
+  [aucun('Fin voulue par le lanceur : la durée du sort se lit au tableau du MJ.'), ['revoquerEffet']],
   [aucun('L’affliction, les dégâts ou le soin qui en résultent se voient sur le pion.'), ['appliquerDegatsDirects', 'lancerDegats', 'soigner', 'poserAffliction', 'retirerAffliction']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testAttribut']],
-  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs.'), ['talentsApplicables', 'basculerTalent', 'actionsDeTalents', 'commencerCombat', 'choisirTour', 'participantsAttendus',
-    'finirTour', 'passerPhase', 'utiliserActionDeclenchee', 'desavantagesAttaque', 'finirRound', 'nomEffet']],
+  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs.'), ['talentsApplicables', 'basculerTalent', 'actionsDeTalents', 'choisirTour', 'participantsAttendus',
+    'finirTour', 'passerPhase', 'utiliserActionDeclenchee', 'desavantagesAttaque', 'nomEffet']],
 ]);
+
+/** Résultats de la table des démences (p. 35), par identifiant de `regles.DEMENCES`. */
+export const DEMENCES_OMBRE = rattacher(Object.entries({
+  mort: 'madness-death', catatonie: 'madness-catatonia', automutilation: 'madness-self-harm', horrifie: 'madness-horror', ecoeure: 'madness-disgust',
+  hallucinations: 'madness-visions', violence: 'madness-violence', panique: 'madness-panic', confusion: 'madness-confusion', rage: 'madness-rage',
+  resolu: 'madness-resolve', revelation: 'madness-revelation',
+}).map(([demence, point]) => [montre('fx.point', 'point', point), [demence]]));
+
+const trait = effet => montre('fx.trait', 'trait', effet);
+
+/**
+ * Pouvoirs du bestiaire que l'outil ne résout pas, par nom imprimé (`traits`, `finDuRound`, attaques et actions spéciales, effets d'attaque) :
+ * le MJ les montre par un bouton. Un pouvoir absent d'ici n'a pas de dessin gardé par David.
+ */
+export const POUVOIRS_OMBRE = rattacher([
+  [arme('breath', 'fire'), ['Souffle de feu', 'Lance-flammes', 'Projection de feu']],
+  [arme('breath', 'poison'), ['Souffle empoisonné', 'Nuage empoisonné']],
+  [arme('breath', 'corrosion'), ['Phéromones corrosives']],
+  [arme('breath', 'cold'), ['Vortex polaire']],
+  [arme('vomit'), ['Régurgitation', 'Projection d’acide', 'Crachat immonde']],
+  [arme('gaze'), ['Regard pétrifiant']],
+  [arme('howl'), ['Hurlement', 'Lamentation', 'Rugissement terrifiant', 'Rugissement démoniaque']],
+  [arme('horns'), ['Balayage avec les cornes']],
+  [montre('fx.attack', 'move', 'charge', { weapon: 'horns' }), ['Charge du taureau']],
+  [arme('bomb'), ['Explosifs']],
+  [arme('tentacles'), ['Déluge de tentacules', 'Coup de tentacule']],
+  [arme('net'), ['Filet']],
+  [arme('whip'), ['Coup de fouet douloureux']],
+  [arme('thrown'), ['Salve d’épines']],
+  [trait('regeneration'), ['Régénération', 'Régénération aquatique', 'Auto-réparation']],
+  [trait('sunburn'), ['Brûlé par le soleil', 'Brûlée par le soleil', 'Détruite par le soleil']],
+  [trait('void-step'), ['Pas du Vide', 'Saut du Vide']],
+  [trait('manifest'), ['Manifestation']],
+  [trait('split'), ['Division']],
+  [trait('corrosive'), ['Spores corrosives', 'Corps corrosif']],
+  [trait('intangible'), ['Intangible', 'Insubstantiel']],
+  [trait('possession'), ['Possession']],
+  [trait('unseen'), ['Invisibilité naturelle', 'Forme invisible', 'Disparition', 'Se fondre avec la nuit']],
+  [trait('vanish'), ['Dissimulation dans l’ombre', 'Fusion avec les ombres']],
+  [trait('drain'), ['Absorption de sang', 'Drain de sang', 'Siphon de sang']],
+  [trait('trample'), ['Piétinement', 'Piétiner']],
+  [trait('swallow'), ['Avaler', 'Dévorer']],
+  // ARC p. 90 : ne se dessine pas seul, dit comment meurt la prochaine victime de ce coup.
+  [montre('fx.death', 'cause', 'decapitation'), ['Décapitation']],
+]);
+
+/** Gestes sans effet dans l'outil (« rechargement » et « Enrayé », p. 102 ; visée, à vérifier au livre) : ils se montrent, le MJ applique la règle. */
+export const GESTES_OMBRE = rattacher([
+  [montre('fx.action', 'action', 'aim'), ['Viser']],
+  [montre('fx.action', 'action', 'reload-bolt'), ['Recharger l’arbalète']],
+  [montre('fx.action', 'action', 'reload'), ['Recharger l’arme à poudre']],
+  [montre('fx.attack', 'mishap', 'jam'), ['Arme enrayée']],
+]);
+
+/** Traits qui disent comment meurt leur porteur (contrat §9.2). */
+export const MORT_PAR_TRAIT = Object.freeze({ 'Détonation': 'explosion', 'Mort explosive': 'explosion', 'Mort ardente': 'explosion', 'Consumé par le feu de l’Enfer': 'fire' });
+
+const plat = nom => String(nom ?? '').trim().toLowerCase().replaceAll('\'', '’');
+const PAR_NOM = new Map(Object.entries(ATTAQUES_OMBRE).map(([nom, ligne]) => [plat(nom), ligne]));
+/** Armes du livre par nom, seules ou en liste (« Dague ou couteau »). */
+const ARMES_PAR_NOM = new Map(ARMES_LDB.flatMap(({ id, nom }) => [nom, ...nom.split(/, | ou /)].map(n => [plat(n), ARMES_OMBRE[id]])));
+
+/** Dessin d'une ligne d'attaque `{ nom, type }` : `{ weapon?, element? }`, vide pour un coup ordinaire. Une arme de jet n'en a un que lancée. */
+export function dessinDeLAttaque({ nom, type } = {}) {
+  const propre = PAR_NOM.get(plat(nom));
+  const ligne = propre?.effet ? propre : ARMES_PAR_NOM.get(plat(nom));
+  if (!ligne?.effet || (ligne.effet === 'thrown' && type !== 'distance')) return {};
+  return precisionsDe(ligne);
+}
+
+/** Noms de tous les pouvoirs et effets d'attaque imprimés sur une fiche. */
+export const pouvoirsImprimes = fiche => [...new Set([...(fiche?.traits ?? []), ...(fiche?.finDuRound ?? []), ...(fiche?.attaquesSpeciales ?? []), ...(fiche?.actionsSpeciales ?? []),
+  ...(fiche?.attaques ?? []).flatMap(attaque => attaque.talents ?? [])].map(pouvoir => pouvoir?.nom).filter(Boolean))];
+
+/** Ligne d'un pouvoir ou d'un geste montrable, `null` sinon. */
+export const ligneMontrable = nom => (Object.hasOwn(POUVOIRS_OMBRE, nom) ? POUVOIRS_OMBRE[nom] : Object.hasOwn(GESTES_OMBRE, nom) ? GESTES_OMBRE[nom] : null);
+
+/** Un coup ou une mise à mort ne se montre que vers quelqu'un. */
+export const cibleRequise = nom => ['fx.attack', 'fx.death'].includes(ligneMontrable(nom)?.message);
+
+/** Pouvoirs et gestes que le MJ peut montrer pour ce participant : ceux de sa fiche, puis ceux de ses armes à distance. */
+export function montrablesDe(participant) {
+  const tirs = (participant?.attaques ?? []).filter(attaque => attaque?.type === 'distance');
+  const dessins = tirs.map(attaque => dessinDeLAttaque(attaque).weapon);
+  return [
+    ...pouvoirsImprimes(participant).filter(nom => Object.hasOwn(POUVOIRS_OMBRE, nom)),
+    ...(tirs.length ? ['Viser'] : []),
+    ...(tirs.some(attaque => plat(attaque.nom).startsWith('arbalète')) ? ['Recharger l’arbalète'] : []),
+    ...(dessins.includes('powder') ? ['Recharger l’arme à poudre', 'Arme enrayée'] : []),
+  ];
+}

@@ -19,7 +19,8 @@ import { TIRS_IMPERIUM, FAMILLE_DES_TIRS_SANS_FAMILLE, MELEES_IMPERIUM, ARMES_IM
 import { ARMES_LDB } from '../../../ombre/donnees/armes-ldb.js';
 import { BESTIAIRE } from '../../../ombre/donnees/bestiaire.js';
 import { SORTS } from '../../../ombre/donnees/sorts.js';
-import { ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE } from '../../../ombre/effets-carte.js';
+import { DEMENCES } from '../../../ombre/regles.js';
+import { ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE, DEMENCES_OMBRE, POUVOIRS_OMBRE, GESTES_OMBRE, MORT_PAR_TRAIT, pouvoirsImprimes } from '../../../ombre/effets-carte.js';
 
 const RACINE = new URL('../../../', import.meta.url);
 const lire = chemin => readFileSync(new URL(chemin, RACINE), 'utf8');
@@ -113,4 +114,13 @@ test('L’Ombre : chaque arme, attaque de créature, sort et action', () => {
   couvert(ATTAQUES_OMBRE, BESTIAIRE.flatMap(creature => (creature.attaques ?? []).map(attaque => attaque.nom)), 'attaques');
   couvert(TRADITIONS_OMBRE, SORTS.map(sort => sort.tradition ?? 'sans-tradition'), 'sorts');
   couvert(ACTIONS_OMBRE, actionsDe('ombre'), 'actions');
+  couvert(DEMENCES_OMBRE, DEMENCES.map(demence => demence.id), 'démences');
+  // Un pouvoir n'a un bouton que si un dessin a été gardé : la table dit lesquels, et chacun existe sous ce nom dans le bestiaire.
+  const imprimes = new Set(BESTIAIRE.flatMap(pouvoirsImprimes));
+  couvert(POUVOIRS_OMBRE, [...imprimes].filter(nom => Object.hasOwn(POUVOIRS_OMBRE, nom)), 'pouvoirs');
+  assert.deepEqual(Object.keys(MORT_PAR_TRAIT).filter(nom => !imprimes.has(nom)), [], 'trait de mort absent du bestiaire');
+  couvert(GESTES_OMBRE, Object.keys(GESTES_OMBRE), 'gestes');
+  assert.deepEqual([ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE].flatMap(table => Object.entries(table).filter(([, ligne]) => 'lot' in ligne)), [], 'effet encore en attente');
+  const domaines = Object.values(TRADITIONS_OMBRE).map(ligne => ligne.effet).filter(Boolean);
+  assert.equal(new Set(domaines).size, domaines.length, 'deux traditions sous le même dessin');
 });
