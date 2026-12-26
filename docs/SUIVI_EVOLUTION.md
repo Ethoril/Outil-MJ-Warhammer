@@ -10,6 +10,18 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## À publier — Imperium Maledictum hors combat
+
+Audit du 26/12/2026 (compte Team) : 16 défauts prouvés par des tests rouges, corrigés par le compte Team et Claude, contre-vérifiés par Gemini. Choix de David et lectures retenues : `docs/DECISIONS_IMPERIUM_HORS_COMBAT_2026-12-26.md`.
+
+- **Entre deux rencontres** : mort, Mourant, Inconscient et familier retiré du service suivent le personnage ; familiers, Tech-thralls et montures liées gardent leur suivi ; « Corriger le suivi » règle Blessures, Corruption, état et conditions. Terminer une rencontre nomme la Charge Warp, les soutiens et les Périls qu'elle efface.
+- **Nouveaux boutons** (Préparer) : « Nouvelle séance », « Bonne nuit de repos », « Journée entière de repos », « Fin de mission ».
+- **Activités** : Corruption, Destin total, Blessures max et Influence chiffrés par le livre sont appliqués ; l'Avantage inverse le d100 ; compétence, faction et contacts exigés quand la règle les demande ; tests étendus ; prérequis manquant écrit au journal.
+- **Corruption et psychique** : Cœur noir et Éveil psychique ajoutent leur point ; Régénération du Warp met le Destin à 0 ; Périls complets (Blessures, inconscience, effets autour).
+- **Campagne** : tables d'Ordo et de Decantus tirables et « Donner au Patron » ; crise de foi avec les 14 Philosophies ; modificateur de transit repris du vaisseau tiré ; maladresse à 99-00 seulement hors Mêlée et Tir ; Phare de jugement sans plafond.
+- **Non relu** : prix du Mechanicus et du Macharian, communications (MRG p. 107), pouvoirs, véhicules, munitions, modifications et talents de la Bibliothèque.
+- **Tests** : `tests/unit/imperium/seance-repos-et-effets-activites.test.mjs`, `fin-de-rencontre-etat-et-psychique.test.mjs`, `perils-warp-et-familier-affiche.test.mjs`, `vaisseaux-et-familiers-perdus.test.mjs`, `tests/imperium-duel-demon-et-activites.browser.mjs`.
+
 ## 4.16.4 — Les jeux s'ouvrent sur un réseau muet
 
 Trouvé le 26/12/2026 en éprouvant la synchronisation entre deux appareils simulés. Par Claude.
