@@ -70,3 +70,33 @@ for (const jeu of JEUX) {
     assert.ok(page.doc.querySelector('#versions').hidden, 'la liste des versions est refermée');
   });
 }
+
+/** Suivi d'un PJ qui a encaissé `n` : Imperium et L'Ombre comptent les dégâts, Cthulhu les PV restants. */
+const SUIVI = { cthulhu: n => ({ pv: 5 - n }), imperium: n => ({ blessures: n }), ombre: n => ({ degats: n }) };
+for (const jeu of JEUX) {
+  test(`${jeu} : « Annuler » rend les Blessures en fx.undo, sans faire saigner la carte (contrat §9.8)`, async () => {
+    const envois = [];
+    class Canal {
+      postMessage(m) { envois.push(m); }
+      close() {}
+    }
+    const page = await ouvrir(jeu, { Canal });
+    // Le premier profil de la réserve sert de PJ (son pion reste piloté hors combat) et perd 1 PV ; chaque jeu compte à sa façon.
+    const changer = (type, champs) => {
+      const { change } = page.seance.agir(type, etat => ({ ...etat,
+        reserve: { ...etat.reserve, profils: etat.reserve.profils.map((p, i) => (i ? p : { ...p, ...champs })) } }));
+      assert.ok(change, `${type} : la séance change`);
+      page.clic('[role=tab]'); // redessine la page, donc relit la scène pour la carte
+    };
+    changer('pj', { kind: 'PJ', suivi: SUIVI[jeu](0) });
+    changer('coup', { suivi: SUIVI[jeu](1) });
+    const coup = envois.find(m => m.type === 'fx.wound');
+    assert.ok(coup, 'le coup part vers la carte');
+
+    envois.length = 0;
+    page.clic('#annuler');
+    assert.deepEqual(envois.filter(m => m.type.startsWith('fx.')).map(m => [m.type, m.payload]),
+      [['fx.undo', { wounds: [{ ref: coup.payload.ref, hpLost: coup.payload.hpLost }] }]]);
+    assert.ok(envois.findIndex(m => m.type === 'fx.undo') < envois.findIndex(m => m.type === 'token.state'), 'fx.undo précède token.state');
+  });
+}
