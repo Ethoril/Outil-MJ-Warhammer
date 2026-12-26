@@ -10,13 +10,15 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## Liste commune des effets, lot 1 (codé le 26/12/2026, pas encore publié)
+## 4.18.0 — Warhammer : effets de la carte et recharge
 
-Demande de David du 26/12 (« un overhaul de tous les effets et actions ») ; plan et suite : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. Rien ne change à l'écran. La carte se publie avant l'outil.
+Demande de David du 26/12/2026 (« un overhaul de tous les effets et actions ») ; plan et suite (lots 3 à 5) : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.
 
-- **Une seule liste** des effets montrés sur la carte, `js/data/effets-communs.js`, lue par le protocole et, en copie, par la carte. Messages inchangés, contrat toujours en version 3.
-- **Une table par jeu** rattache armes, attaques, actions, Traits et pouvoirs à un effet, à une attente (lots 2 à 5) ou à une raison ; un oubli fait échouer les tests.
-- **Tests** : `tests/unit/chapeau/effets-communs.test.mjs`, `tests/unit/chapeau/effets-couverture.test.mjs`.
+- **Armes et créatures** : fronde, sarbacane, fouet, dispersion, répétition, canon, baliste, catapulte, lance-feu, griffes, morsure, cornes, queue, étreinte glaciale, engloutissement, venin et soif de sang ont leur dessin sur la vue joueurs. L'effet vient du groupe de l'arme, de ses Atouts et de son nom (`effetDuTir`), ou du nom de l'attaque naturelle.
+- **Actions sans coup porté**, message neuf `fx.action` (contrat §9.9) : visée, recharge avec sa jauge, couvert, pavois planté, posture défensive, désengagement réussi, fuite, intimidation. Rien à l'aperçu ni à l'annulation ; la carte ne déplace aucun pion.
+- **Recharge** : les DR se cumulent d'un Test à l'autre (1 au minimum par réussite, un échec ne retire rien) et le Test est l'Action du Tour. Case de dé et bouton « Lancer » sur les Tests saisis à la main.
+- **Liste commune** : `js/data/effets-communs.js`, lue par le protocole et copiée dans la carte. Une table par jeu rattache armes, actions, Traits et pouvoirs à un effet, une attente ou une raison ; un oubli fait échouer les tests.
+- **Choix à connaître** : l'engloutissement se montre à chaque touche au corps à corps sans arme, si la cible n'est pas plus grande ; la langue prend le dessin du fouet ; la proie du vampire est la cible de sa dernière attaque ; un retrait d'engagement par le MJ ne montre rien ; se cabrer attend le lot 4.
 
 ## 4.17.0 — Imperium Maledictum hors combat
 

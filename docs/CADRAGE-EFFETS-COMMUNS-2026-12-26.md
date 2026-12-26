@@ -1,21 +1,18 @@
 # Cadrage et passation : liste d'effets commune aux quatre jeux (26/12/2026)
 
-> **Reprise (26/12, 18 h 57)** : lot 1 codé et testé, **pas en ligne**. David a choisi « Attendre le lot 2 » : les deux sortent ensemble,
-> la carte d'abord, sur un nouvel accord. Demandes de fusion ouvertes, à ne pas fusionner : carte PR 14, outil PR 10. Le lot 2 continue
-> sur la même branche, `claude/project-thread-jmutw6`, dans les deux dépôts (`git fetch`, puis partir de `origin/claude/project-thread-jmutw6`).
+> **Lots 1 et 2 codés et testés, recharge comprise, pas encore en ligne** (26/12, au soir). Version 4.18.0 de l'outil, avec la carte.
+> Les deux sortent ensemble sur un seul accord de David, **la carte d'abord** : carte PR 14, outil PR 10.
 >
-> **Fait (26/12, au soir)** : la partie « Recharge et Tests saisis à la main » ci-dessous, sans aucun dessin, pas en ligne, réunie dans la
-> PR 10.
->
-> **Lot 2 à coder (26/12, 19 h 26)** : David a gardé les 25 dessins de Warhammer, sans remarque ; ceux des trois autres jeux sont gardés
-> aussi, dont quatre refaits (lots 3 à 5). Cela ne vaut pas accord de mise en ligne.
-> - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (neufs) et `autres-jeux.js` (repris) ; trois autres
->   jeux : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js`. Prototypes d'écran, à adapter à la carte, pas à copier.
->   Page : https://claude.ai/artifact/1jc2jc4fTivgA3f4X4CcqN
-> - Reste à faire : les lignes `attente(2, …)` de `js/data/effets-warhammer.js`, dont le pavois planté (`v5-pavise-deployment`).
-> - Jauge de recharge : elle a besoin des DR déjà cumulés, du gain du Test et du total demandé.
-> - Désengagement, fuite et cornes : le déplacement du pion n'existe que dans la démonstration ; la carte ne déplace rien d'elle-même.
-> - Engins de siège : dessinés devant le tireur le temps du tir. Rythme 0,42, dégâts affichés 4 s.
+> **Lots 3 à 5** : tous les dessins sont gardés par David, dont quatre refaits (`r-…`, lots 4 et 5). Un lot par fil, l'un après l'autre.
+> - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js` (trois jeux) ;
+>   `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (les quatre refaits). Prototypes d'écran, à adapter, pas à copier.
+> - Reste à faire : les lignes `attente(3, …)` à `attente(5, …)` des tables d'effets. Se cabrer (Warhammer) attend le Piétinement du lot 4.
+> - **Modèle à suivre** : effets et actions de Warhammer dans `js/core/map-link-effects.js` (outil) et `js/render/layers/arcaneArms.js`
+>   (carte : une arme = une entrée d'`ARMS`, une action = un cas de `playAction`, une pose = un cas d'`armPose` et son nom dans `ARM_MOTIONS`).
+>   Les dessins existants se réutilisent en rattachant l'arme du jeu au même identifiant.
+> - Tout impact à 400 unités au plus (`IMPACT_LIMIT`) : les prototypes plus lents sont à resserrer. Rythme 0,42, dégâts 4 s.
+> - Le pion ne se déplace que dans les démonstrations ; la carte ne déplace rien d'elle-même.
+> - Planches d'images et mesure du coût : `/mnt/project-files/outils-arcane/` (`run.cjs`, `w1.cjs`, `w2.cjs`, `coutw.cjs`).
 
 ## Demande et choix de David
 
@@ -66,7 +63,7 @@ carte demanderait l'accord de David.
 | Lot | Contenu | Attend |
 |---|---|---|
 | 1 (codé) | Liste commune, lecture par le protocole et la carte, contrat (deux copies), tests de couverture. Aucun changement visible. | rien |
-| 2 | Warhammer : visée, dispersion, répétition, canon, baliste et catapulte, lance-feu, fronde, sarbacane, fouet séparé du filet, griffes et morsures, venin, soif de sang, étreinte glaciale, engloutissement, rechargement, couvert, désengagement, fuite, intimidation | lot 1 ; avis de David sur les dessins |
+| 2 (codé) | Warhammer : visée, dispersion, répétition, canon, baliste et catapulte, lance-feu, fronde, sarbacane, fouet séparé du filet, griffes et morsures, venin, soif de sang, étreinte glaciale, engloutissement, rechargement, couvert, désengagement, fuite, intimidation | lot 1 ; avis de David sur les dessins |
 | 3 | Imperium : effets gardés par David, plus toutes les cibles d'une attaque de zone | lot 1, tri du catalogue |
 | 4 | L'Ombre : effets gardés, plus rechargement et enrayement des armes (p. 102-103), notés mais non appliqués | lot 1, tri |
 | 5 | Cthulhu : effets gardés, plus armes manquantes, mise à couvert, manœuvres, visée si le livre la donne | lot 1, tri, pages du Manuel du Gardien (PC de David) |
@@ -87,9 +84,9 @@ D-RECHARGE-01) : on compte des degrés de réussite, pas les Actions du livre V5
 - Un Test réussi rapporte **ses DR, avec 1 au minimum** : +0 DR = 1, +1 DR = 1, +2 DR = 2. Un échec n'ajoute rien et ne retire rien.
 - Un Test par Action du Tour : recharger dépense l'Action, ce que l'outil ne compte pas aujourd'hui.
 - Le Test a sa case de dé et son bouton « Lancer », au lieu de la réussite ou de l'échec choisis à la main.
-- La carte montre la recharge (effet à créer, absent du catalogue Warhammer).
+- La carte montre la recharge : jauge d'une case par DR demandé.
 
-Réalisé (seul l'effet sur la carte reste à faire) :
+Réalisé, jauge sur la carte comprise (`fx.action`, contrat §9.9) :
 
 - Gain d'un Test : `v5ReloadGain` (`js/core/v5-reloading.js`), seule source du calcul, lue aussi par le Griffonsfoot et l'arquebuse à
   salve (`v5-combat-fumbles.js`) : ils portent la même Recharge X et suivaient la même règle du 25/10.
