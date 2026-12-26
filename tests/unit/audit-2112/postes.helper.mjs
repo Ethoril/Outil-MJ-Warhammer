@@ -9,6 +9,13 @@ export const { createSyncSession, normalizeRemoteDocument: normal } = await impo
 export const { applyOperation, createSyncDocument } = await import(R + 'js/core/sync-protocol.js');
 export const { rtdb } = await import(R + 'tests/unit/stockage/rtdb.helper.js');
 export const attendre = (ms = 60) => new Promise(r => setTimeout(r, ms));
+/** Attend un fait plutôt qu'une durée (60 ms ne suffisent pas à deux postes sur une machine chargée). Au bout de `delai`, rend la
+ * main sans erreur : c'est l'assertion qui suit qui dit ce qui manque. */
+export async function jusqua(condition, delai = 5000) {
+  const fin = Date.now() + delai;
+  while (!condition() && Date.now() < fin) await attendre(5);
+}
+export const idsDuCompte = srv => Object.values(srv.racine?.state?.reserve || {}).map(p => p.id);
 export const profil = (id, x = {}) => ({ id, name: id, kind: 'PNJ', hp: 12, initiative: 30,
   caracs: { CC: 30, E: 30, FM: 30, I: 30, Ag: 30 }, ...x });
 
@@ -51,7 +58,7 @@ export async function poste(t, srv, nom) {
   await store.ready;
   if (srv) {
     store.attachSync({ contextId, createSession: o => createSyncSession({ ...o, transport: srv.transport() }) });
-    await attendre();
+    await jusqua(() => statuts.includes('synced'));
   }
   return { store, persistence, evts, statuts };
 }

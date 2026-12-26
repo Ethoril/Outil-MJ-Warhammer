@@ -2070,7 +2070,9 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 
 /* U6 (D5) : Circonstances est un onglet du panneau latéral ; le bloc y est déplacé par la vue et ne recouvre plus le plateau. */
 .workspace-play-grid { position: relative; }
-.workspace-resolution-drawer { box-sizing: border-box; display: grid; gap: 10px; align-content: start; min-width: 0; }
+/* Pas d'ancre de défilement : l'effet « enfoncé » d'un bouton (scale, plus bas) la déclenchait, le tiroir sautait et
+   le clic sur « Oui » ou « Non » se perdait. */
+.workspace-resolution-drawer { overflow-anchor: none; box-sizing: border-box; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .workspace-resolution-drawer[hidden], .workspace-circumstances-backdrop { display: none; }
 .workspace-circumstances-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .workspace-circumstances-heading h4 { margin: 0; color: var(--accent-text); }

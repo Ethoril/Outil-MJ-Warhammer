@@ -59,7 +59,12 @@ try {
     await page.waitForSelector('[data-focus-key="magic-spell"]');
     // Le lanceur a une liste : « Tous les sorts » ouvre le catalogue aux sorts hors liste (magic-lists.js).
     const allSpells = page.locator('[data-focus-key="magic-all-spells"]');
-    if (await allSpells.count() && !(await allSpells.isChecked())) await allSpells.check();
+    if (await allSpells.count() && !(await allSpells.isChecked())) {
+      // G3-a : la case est dans le repli « Options » du sort, fermé par défaut.
+      const options = page.locator('[data-magic-options]');
+      if (!await options.evaluate(el => el.open)) await options.locator(':scope > summary').click();
+      await allSpells.check();
+    }
     await page.selectOption('[data-focus-key="magic-spell"]', await spellId(name));
   }
   const calculate = async () => { await page.click('[data-focus-key="calculate"]'); await page.waitForTimeout(300); };
@@ -496,6 +501,7 @@ try {
 
   // ÉCRAN 6 : Prière : choix d'Obstiné et détail du Test de Prière par source.
   await screen('6 Prière : Obstiné proposé, détail du Test de Prière par source (Sonné écarté sous Obstiné)', async () => {
+    await page.goto(url); // un parcours lancé seul (Q6_SCREEN) part d'une page vide
     const shield = (await page.evaluate(async () => (await import('/js/data/v5-divine-contracts.json', { with: { type: 'json' } })).default.contracts.find(c => c.canonicalName === 'Shield of Myrmidia'))) ;
     await boot({ mage: { talents: [{ id: shield.requiredTalent.catalogueTalentId, status: 'resolved', specialization: 'Myrmidia', rank: 1 }, talent('strong-minded')],
       skills: [{ id: 'pray', name: 'Pray', status: 'resolved', total: 80 }], prayers: [{ nom: shield.catalogueName }], states: [{ id: 'stun-1', key: 'sonne', name: 'Sonné', level: 1 }],
@@ -509,7 +515,7 @@ try {
     await page.locator('[aria-label="Prière divine"]').selectOption(prayerId);
     await page.waitForTimeout(300);
     await panel.locator('[aria-label="Destinataire Mage"]').check();
-    await chooseBoolean(panel.locator('[aria-label="Mage · Portée / zone confirmée"]'), 'true');
+    await panel.locator('[aria-label="Mage · Portée / zone confirmée"]').check();
     await chooseBoolean(panel.locator('[aria-label="Le personnage peut prononcer la prière"]'), 'true');
     await panel.locator('[aria-label="Fin de l’effet (choix du MJ)"]').selectOption('endOfRound');
     await panel.locator('[aria-label="Jet de Prière (d100)"]').fill('23');
@@ -542,6 +548,7 @@ try {
 
   // Un malus d'État unique ne doit pas être listé deux fois au détail (sinon le MJ lit −2 DR alors que le Test pèse −1).
   await screen('6b Prière : le malus de Sonné (−1 DR) n’apparaît qu’une fois au détail', async () => {
+    await page.goto(url); // un parcours lancé seul (Q6_SCREEN) part d'une page vide
     const shield = (await page.evaluate(async () => (await import('/js/data/v5-divine-contracts.json', { with: { type: 'json' } })).default.contracts.find(c => c.canonicalName === 'Shield of Myrmidia'))) ;
     await boot({ mage: { talents: [{ id: shield.requiredTalent.catalogueTalentId, status: 'resolved', specialization: 'Myrmidia', rank: 1 }, talent('strong-minded')],
       skills: [{ id: 'pray', name: 'Pray', status: 'resolved', total: 80 }], prayers: [{ nom: shield.catalogueName }], states: [{ id: 'stun-1', key: 'sonne', name: 'Sonné', level: 1 }],
@@ -555,7 +562,7 @@ try {
     await page.locator('[aria-label="Prière divine"]').selectOption(prayerId);
     await page.waitForTimeout(300);
     await panel.locator('[aria-label="Destinataire Mage"]').check();
-    await chooseBoolean(panel.locator('[aria-label="Mage · Portée / zone confirmée"]'), 'true');
+    await panel.locator('[aria-label="Mage · Portée / zone confirmée"]').check();
     await chooseBoolean(panel.locator('[aria-label="Le personnage peut prononcer la prière"]'), 'true');
     await panel.locator('[aria-label="Fin de l’effet (choix du MJ)"]').selectOption('endOfRound');
     await panel.locator('[aria-label="Jet de Prière (d100)"]').fill('23');
