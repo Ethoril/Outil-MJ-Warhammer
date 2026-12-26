@@ -35,9 +35,9 @@ test('F2-D Store reload — start, progress, Undo, Redo, and persistence reload 
   assert.equal(plan.after.requiredSuccesses, 2, 'un tir conservé réduit la recharge de 3 à 2 succès');
   assert.equal((await store.applyV5WeaponReload(plan)).status, 'applied');
   assert.equal(equipped(store).extensions.v5.reloadState.reloading, true);
-  plan = store.previewV5WeaponReload({ actorId: 'a', equipmentId: 'repeat-1', operation: 'progress', success: true, testSl: 2 });
+  plan = store.previewV5WeaponReload({ actorId: 'a', equipmentId: 'repeat-1', operation: 'progress', roll: 40, score: 60 });
   assert.equal((await store.applyV5WeaponReload(plan)).progress.successes, 2,
-    'un Test réussi à +2 DR ajoute 1 succès de base et 2 succès supplémentaires; la progression est plafonnée au seuil');
+    'un Test réussi à +2 DR ajoute 2 DR');
   assert.equal(await store.undo(), true);
   assert.equal(equipped(store).extensions.v5.reloadState.accumulatedSuccesses, 0);
   assert.equal(await store.redo(), true);
@@ -482,7 +482,7 @@ test('F2-E revue — un second cycle Griffonsfoot repart à zéro après la déc
   const afterFirstSuccess=applyResolution(firstSuccess,afterFire.state);assert.equal(afterFirstSuccess.status,'applied');
   const secondCycle=afterFirstSuccess.state.participants.find(row=>row.id==='shooter').equipment[0].extensions.v5;
   assert.deepEqual({afterDischarge:reloader.equipment[0].extensions.v5.griffonsfootReloadProgress,
-    afterOneSuccessLoaded:secondCycle.loadedCharges,afterOneSuccessProgress:secondCycle.griffonsfootReloadProgress},{afterDischarge:0,afterOneSuccessLoaded:0,afterOneSuccessProgress:3});
+    afterOneSuccessLoaded:secondCycle.loadedCharges,afterOneSuccessProgress:secondCycle.griffonsfootReloadProgress},{afterDischarge:0,afterOneSuccessLoaded:0,afterOneSuccessProgress:2});
 });
 
 test('F2-E revue — Salve convertit chaque tir antérieur du Tour canonique en −1 DR', () => {
@@ -950,16 +950,16 @@ test('T2 bis reprise — un choix d’empoignade orphelin bloque la résolution 
 });
 
 describe('Rechargement et filet (caractérisation)', () => {
-test('T2 bis — recharge: chaque réussite ajoute 1 + DR positifs, un échec ajoute zéro', () => {
+test('T2 bis — recharge: chaque réussite ajoute ses DR (1 au minimum), un échec ajoute zéro (David, 26/12/2026)', () => {
   const initial = createV5ReloadState({ repeaterRating: 0, reloadSuccesses: 5 }).state;
   const begun = { ...initial, reloading: true, requiresReload: true, requiredSuccesses: 5 };
   const atZero = advanceV5Reload(begun, { success: true, testSl: 0 });
   assert.equal(atZero.progress.successes, 1);
   const atPlusTwo = advanceV5Reload(atZero.state, { success: true, testSl: 2 });
-  assert.equal(atPlusTwo.progress.successes, 4, 'the displayed progress includes both Tests: 1 + (1 + 2)');
+  assert.equal(atPlusTwo.progress.successes, 3, 'le cumul des deux Tests : 1 + 2');
   const failed = advanceV5Reload(atPlusTwo.state, { success: false, testSl: -1 });
-  assert.equal(failed.progress.successes, 4, 'progress.successes is cumulative; a failed Test adds zero');
-  assert.equal(failed.state.accumulatedSuccesses, 4);
+  assert.equal(failed.progress.successes, 3, 'progress.successes is cumulative; a failed Test adds zero');
+  assert.equal(failed.state.accumulatedSuccesses, 3);
 });
 
 test('T2 bis — sortie de filet: victoire opposée, DR après le premier retirent un Empêtré supplémentaire', () => {

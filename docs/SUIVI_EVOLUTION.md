@@ -10,6 +10,14 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## Liste commune des effets, lot 1 (codé le 26/12/2026, pas encore publié)
+
+Demande de David du 26/12 (« un overhaul de tous les effets et actions ») ; plan et suite : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. Rien ne change à l'écran. La carte se publie avant l'outil.
+
+- **Une seule liste** des effets montrés sur la carte, `js/data/effets-communs.js`, lue par le protocole et, en copie, par la carte. Messages inchangés, contrat toujours en version 3.
+- **Une table par jeu** rattache armes, attaques, actions, Traits et pouvoirs à un effet, à une attente (lots 2 à 5) ou à une raison ; un oubli fait échouer les tests.
+- **Tests** : `tests/unit/chapeau/effets-communs.test.mjs`, `tests/unit/chapeau/effets-couverture.test.mjs`.
+
 ## 4.16.4 — Les jeux s'ouvrent sur un réseau muet
 
 Trouvé le 26/12/2026 en éprouvant la synchronisation entre deux appareils simulés. Par Claude.

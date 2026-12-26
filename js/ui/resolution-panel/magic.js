@@ -2,6 +2,7 @@ import { node, rubric, outcomePill, signed, isMiscastDistanceD100 } from './dom.
 import { spellChoices } from '../../core/magic-lists.js';
 import { renderConditionQuestions, renderConditionDetail } from './condition-questions.js';
 import { renderObstinateChoice, renderSourceDetail } from '../test-questions.js';
+import { testRollFields } from '../test-roll.js';
 import { getSpellContract, getAllSpellContracts, getContractChoiceOptions } from '../../core/v5-spell-contracts.js';
 import { getChannellingReserve } from '../../core/v5-magic-channelling.js';
 import { renderMagicControls, renderSpellRecipientControls } from '../v5-magic-controls.js';
@@ -617,9 +618,11 @@ export function renderV5MagicContext({ actor, participants = [], target, type, d
       willSelect.dataset.focusKey = 'magicVortexWillpower';
       for (const [val, txt] of [['', '— Résultat —'], ['success', 'Réussi : direction choisie'], ['failure', 'Raté : direction aléatoire (d10)']]) willSelect.appendChild(new Option(txt, val));
       willSelect.value = draft.magicVortexWillpower || '';
-      willSelect.addEventListener('change', () => handlers.select({ magicVortexWillpower: willSelect.value || null }));
+      willSelect.addEventListener('change', () => handlers.select({ magicVortexWillpower: willSelect.value || null, magicVortexWillpowerRoll: null }));
       willLabel.appendChild(willSelect);
       specificBox.appendChild(willLabel);
+      specificBox.appendChild(testRollFields({ subject: actor, spec: { characteristic: 'FM', name: 'Force Mentale', dr: 2 }, label: 'Test de Force Mentale du Vortex', participants, saved: draft.magicVortexWillpowerRoll, focusPrefix: 'magic-vortex-will',
+        onChange: (answer, outcome) => handlers.select({ magicVortexWillpowerRoll: answer, magicVortexWillpower: outcome ? (outcome.success ? 'success' : 'failure') : null }) }));
       addNum(specificBox, 'magicVortexDirectionRoll', 'Vortex : d10 de direction si Test raté (1 disparaît, 2 N, 3 NE, 4 E, 5 en place, 6 SE, 7 S, 8 SO, 9 O, 10 NO)', 1, 10);
       addNum(specificBox, 'magicVortexDistance', 'Distance du Vortex (2d10 m)', 2, 20);
     }

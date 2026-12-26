@@ -11,6 +11,8 @@ import { isDodgeDefenseInput, naturalPlanOf } from './resolution.js';
 import { breathElementOf } from './creature-combat.js';
 import { weaponSkillGroupInfo } from './equipment.js';
 import { commandEffectsOf } from './map-link-effects.js';
+import { effetDe } from './rattachement-effets.js';
+import { ARMES_WARHAMMER } from '../data/effets-warhammer.js';
 
 export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_MS, MOUNT_REQUEST_TIMEOUT_MS, MOUNT_NOT_ADJACENT_MESSAGE,
   splitsOf, effectsOf } from './map-link-protocol.js';
@@ -42,7 +44,6 @@ export function attackOutcomeOf(applied) {
   return 'miss';
 }
 
-const RANGED_FAMILIES = { Arc: 'arrow', 'Arbalète': 'arrow', 'Poudre noire': 'powder', Lancer: 'thrown', Explosifs: 'bomb', Entraves: 'net' };
 const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const NATURAL_FAMILIES = ['breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles'];
@@ -68,7 +69,7 @@ function naturalKeyOf(resolution) {
 const HARMLESS_FAMILIES = ['net', 'web', 'gaze', 'howl', 'breath'];
 
 /**
- * Famille d'arme montrée aux joueurs (`weapon`, contrat §9.3), lue sur le groupe de l'arme liée à l'attaque ; `null` quand
+ * Famille d'arme montrée aux joueurs (`weapon`, contrat §9.3), lue sur le groupe de l'arme liée à l'attaque (`ARMES_WARHAMMER`) ; `null` quand
  * les données ne la donnent pas (attaque sans arme liée, fronde, sarbacane, arme de mêlée ordinaire) : la carte garde alors
  * son rendu de base. Une arme à deux usages (hallebarde-fusil) suit l'attaque choisie, tir ou mêlée.
  */
@@ -82,10 +83,10 @@ export function weaponFamilyOf(resolution) {
   const specialty = item ? weaponSkillGroupInfo(item.category, item)?.specialty : null;
   if (v5?.kind === 'ranged') {
     const words = [...(action?.qualities || []), ...(item?.keywords || [])].map(row => typeof row === 'string' ? row : row?.id);
-    return RANGED_FAMILIES[specialty] || (words.includes('a-poudre-noire') ? 'powder' : null);
+    return effetDe(ARMES_WARHAMMER.ranged, specialty) || (words.includes('a-poudre-noire') ? 'powder' : null);
   }
   if (v5?.kind !== 'melee') return null;
-  if (item) return specialty === 'Bagarre' ? 'brawl' : specialty === 'Entraves' || /^(fouet|filet)\b/.test(plain(item.name)) ? 'net' : null;
+  if (item) return effetDe(ARMES_WARHAMMER.melee, specialty) || (/^(fouet|filet)\b/.test(plain(item.name)) ? 'net' : null);
   const skill = (actor?.skills || []).find(row => row.id === action?.extensions?.fiche?.skillId);
   return /bagarre/.test(plain(skill?.name || skill?.nom || action?.skill)) ? 'brawl' : null;
 }

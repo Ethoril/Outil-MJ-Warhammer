@@ -17,6 +17,8 @@ const MODULES_COMMUNS = Object.freeze([
   'js/ui/theme.js', 'js/ui/side-panel.js',
   'js/core/suivi-sauvegarde.js', 'js/core/seance-locale.js', 'js/ui/sortie-sure.js', 'js/ui/recherche-mise-a-jour.js',
   'js/data/donnees-communes.js',
+  // Liste commune des effets de la carte, et rattachement des données de chaque jeu.
+  'js/data/effets-communs.js', 'js/core/rattachement-effets.js',
   'js/core/map-link-protocol.js', 'js/core/jeux.js', 'js/ui/selecteur-jeu.js',
   // Auras sur la carte (contrat de liaison §10.2) : moteur, fenêtre et auras du livre, communs aux quatre jeux.
   'js/core/auras-carte.js', 'js/ui/auras-carte.js', 'js/data/auras-livres.js',
