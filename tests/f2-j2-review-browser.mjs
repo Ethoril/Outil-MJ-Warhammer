@@ -99,13 +99,14 @@ try{
 
  // 6. Une main perdue confirmée : l’arme à deux mains est refusée dans la résolution, l’épée à une main passe, la circonstance demandée au MJ est proposée.
  await page.locator('#tab-combat').click();
+ // Refonte E4a : l'arme se choisit dans la barre d'actions du bas.
  await combat.locator('[data-workspace-select="manchot"]').click();
- await combat.locator('[data-action-key="great"]').click();
+ await combat.getByRole('button',{name:/^Choisir l’action Espadon/}).click();
  await combat.getByRole('group',{name:'Adversaires'}).getByRole('button',{name:'Héros'}).click();
  await openU1Settings(combat);await combat.getByRole('combobox',{name:'Nature du Test'}).selectOption('melee');
  await combat.getByRole('textbox',{name:'Attaque (CC 55)'}).fill('30');await combat.getByRole('button',{name:'Calculer'}).click();
  await combat.getByText(/une arme à deux mains est interdite/).first().waitFor();
- await combat.locator('[data-action-key="epee"]').click();await openU1Settings(combat);await combat.getByRole('combobox',{name:'Nature du Test'}).selectOption('melee');
+ await combat.getByRole('button',{name:/^Choisir l’action Épée/}).click();await openU1Settings(combat);await combat.getByRole('combobox',{name:'Nature du Test'}).selectOption('melee');
  await combat.getByRole('textbox',{name:'Attaque (CC 55)'}).fill('30');await combat.getByRole('button',{name:'Calculer'}).click();
  const offHandField=combat.getByLabel(/Séquelle · Test de mêlée avec l’arme de la main non directrice/).first();await offHandField.waitFor();
  assert.equal(await combat.getByText(/une arme à deux mains est interdite/).count(),0,'l’épée à une main est permise');

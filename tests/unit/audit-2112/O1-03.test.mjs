@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { serveur, poste, profil, attendre } from './postes.helper.mjs';
+import { serveur, poste, profil, attendre, jusqua, idsDuCompte } from './postes.helper.mjs';
 
 const rencontreTest = { id: 'e1', title: 'test', entries: [{ id: 'x', profileId: 'g', quantity: 1, zone: 'active', camp: 'enemy' }] };
 
@@ -9,10 +9,11 @@ async function pendantUnTest(t) {
   const a = await poste(t, srv, 'A'), b = await poste(t, srv, 'B');
   await a.store.addProfile(profil('g'));
   await a.store.saveEncounter(rencontreTest);
-  await attendre();
+  await jusqua(() => b.store.listProfiles().length === 1 && b.store.listEncounters().length === 1);
   await b.store.launchEncounter('e1');
   assert.equal(b.store.etatSauvegarde().modifiee, true, 'témoin : bac à sable ouvert sur B');
   await a.store.addProfile(profil('depuis-A'));
+  await jusqua(() => idsDuCompte(srv).includes('depuis-A'));
   await attendre();
   return { srv, a, b };
 }
@@ -26,7 +27,7 @@ test('distant reçu pendant une rencontre « test » : conservé dans le compte 
   const { srv, b } = await pendantUnTest(t);
   await b.store.endEncounter();
   await b.store.addProfile(profil('depuis-B'));
-  await attendre();
-  const ids = Object.values(srv.racine.state.reserve).map(p => p.id);
+  await jusqua(() => b.statuts.includes('conflict') || idsDuCompte(srv).includes('depuis-B'));
+  const ids = idsDuCompte(srv);
   assert.ok(ids.includes('depuis-A') || b.statuts.includes('conflict'), 'profil de A effacé du compte sans conflit : ' + ids);
 });
