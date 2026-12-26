@@ -12,7 +12,7 @@ import { creerSeanceLocale } from '../js/core/seance-locale.js';
 import { lireCompetences as lireCompetencesCommune, ecrireCompetences } from '../js/core/saisie-commune.js';
 import { safeLocalStorage } from '../js/core/safe-storage.js';
 import { JEUX } from '../js/core/jeux.js';
-import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, trouverProfil, verifierTypePJ } from './profils.js';
+import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, trouverProfil, verifierTypePJ, valeursDerivees } from './profils.js';
 import { creerCampagne } from './campagne.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
@@ -112,6 +112,12 @@ const entierBorne = (libelle, valeur, max) => {
   return n;
 };
 
+const entierPositif = (libelle, valeur) => {
+  const n = String(valeur ?? '').trim() === '' ? NaN : Number(valeur);
+  if (!Number.isInteger(n) || n < 0) throw new RangeError(`${libelle} : un nombre entier positif ou nul est attendu.`);
+  return n;
+};
+
 /** Destin qu'un PJ peut encore avoir : chaque point brûlé réduit le maximum pour toujours (p. 220). */
 export const destinDisponible = profil => Math.max(0, (profil.destinMax ?? 3) - (profil.suivi?.destinBrule ?? 0));
 
@@ -121,6 +127,32 @@ export function corrigerDestin(reserve, id, destin) {
   if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
   const suivi = { ...profil.suivi, destin: entierBorne('Destin', destin, destinDisponible(profil)) };
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
+}
+
+/**
+ * Correction à la main, par le MJ, du suivi d'un PJ entre deux rencontres : Blessures (0 au maximum du profil,
+ * p. 88) et Corruption (entier positif, p. 221), par exemple après une activité entre missions (Sanitation
+ * mentale, IPG p. 131) ou un repos (p. 219). Seuls les champs changés sont écrits ; une ligne `suivi-corrige`
+ * va au journal de campagne. Rien de changé : l'état est rendu tel quel. `etat` = `{ reserve, campagne }`.
+ */
+export function corrigerSuivi(etat, id, { blessures, corruption } = {}) {
+  const profil = etat.reserve.profils.find(p => p.id === id);
+  if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
+  const avant = { blessures: profil.suivi.blessures ?? 0, corruption: profil.suivi.corruption ?? 0 };
+  const apres = {
+    blessures: entierBorne('Blessures', blessures ?? avant.blessures, valeursDerivees(profil).blessuresMax),
+    corruption: entierPositif('Corruption', corruption ?? avant.corruption)
+  };
+  const changes = ['blessures', 'corruption'].filter(k => apres[k] !== avant[k]);
+  if (!changes.length) return etat;
+  const suivi = { ...profil.suivi, ...Object.fromEntries(changes.map(k => [k, apres[k]])) };
+  const campagne = etat.campagne ?? creerCampagne();
+  const ligne = { type: 'suivi-corrige', persoId: id, ...Object.fromEntries(changes.map(k => [k, `${avant[k]} → ${apres[k]}`])) };
+  return {
+    ...etat,
+    reserve: { ...etat.reserve, profils: etat.reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) },
+    campagne: { ...campagne, journal: [...(campagne.journal ?? []), ligne] }
+  };
 }
 
 /** « Mêlée 40 » ou « Mêlée : 40 », une compétence par ligne (lecture commune, js/core/saisie-commune.js). */

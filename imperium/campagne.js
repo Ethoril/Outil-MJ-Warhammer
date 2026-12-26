@@ -297,6 +297,27 @@ export const ORDOS_INQUISITION = Object.freeze([
   })
 ]);
 
+/**
+ * Les 12 tables d10 des Ordos (IPG p. 26-28), tirables : clé `<ordo>:<boons|liabilities>:<puritain|radical>`
+ * -> `{ de: 'd10', ordo, sorte, axe, entrees, page }`.
+ */
+export const TABLES_ORDO = Object.freeze(Object.fromEntries(ORDOS_INQUISITION.flatMap(o =>
+  [['boons', o.tablesBoons], ['liabilities', o.tablesLiabilities]].flatMap(([sorte, tables]) =>
+    Object.entries(tables).map(([axe, entrees]) => [`${o.id}:${sorte}:${axe}`, Object.freeze({ de: 'd10', ordo: o.id, sorte, axe, entrees, page: o.page })])))));
+
+/**
+ * Tirage sur une table d10 d'Ordo (IPG p. 26-28) : `jet` fourni, sinon 1d10 demandé à `des`.
+ * Renvoie `{ table, jet, entree }` ; l'entrée cite un Boon ou une Liability du catalogue.
+ */
+export function tirerTableOrdo(nomTable, { jet = null } = {}, des = null) {
+  const t = TABLES_ORDO[nomTable];
+  if (!t) throw new RangeError(`Table d'Ordo inconnue : ${nomTable}`);
+  const j = (jet !== null && jet !== undefined) ? Math.trunc(Number(jet)) : lancerDes(des, '1d10', { motif: `table-ordo:${nomTable}` });
+  const entree = t.entrees.find(e => j >= e.min && j <= e.max);
+  if (!entree) throw new RangeError(`Aucune entrée pour le jet ${j} sur la table d'Ordo « ${nomTable} » (IPG p. ${t.page})`);
+  return { table: nomTable, jet: j, entree };
+}
+
 /** Recherche un Ordo par id ; lève un RangeError si inconnu (IPG p. 26-28). */
 export function consulterOrdo(ordoId) {
   const o = ORDOS_INQUISITION.find(o => o.id === ordoId);
@@ -462,6 +483,8 @@ export const BOONS_PATRON = Object.freeze([
   // Boons de référence sans delta, ajoutés pour la cohérence du Patron pré-tiré MRG p. 123-124.
   Object.freeze({ id: 'data-vault-access', nom: 'Accès au datavault', resume: 'Le Patron donne accès à tout dépôt de connaissances lié à sa faction (ex. registres de dîme de l\'Administratum) (aucun ajustement d\'Influence).', source: 'Core p. 31' }),
   Object.freeze({ id: 'tithe-inspection', nom: 'Inspection de la dîme', resume: 'Boon de devoir du Tithe Prefectus : une fois par mission, une « inspection » parfaitement légale d\'un lieu ou d\'une personne par la faction du Patron, à laquelle le groupe peut assister (aucun ajustement d\'Influence).', source: 'Core p. 18' }),
+  // Boon de la table d10 de Decantus (MRG p. 124), sans astérisque : aucun ajustement d'Influence.
+  Object.freeze({ id: 'administratum-censorium', nom: 'Censorium de l\'Administratum', resume: 'Base d\'opérations dans un des immenses Archiviums de l\'Imperium : informations sur presque tout lieu, organisation ou famille, dans la version officielle, souvent révisée (aucun ajustement d\'Influence).', source: 'Core p. 29' }),
   // Duty Boon de tout Patron Inquisiteur (IPG p. 25)
   Object.freeze({ id: 'limitless-authority', nom: 'Autorité illimitée', resume: 'Boon de devoir de tout Inquisiteur : en utilisant l\'Influence du Patron, on peut choisir d\'utiliser à la place son Influence avec l\'Inquisition (IPG p. 25).', source: 'IPG p. 25' }),
   // IPG p. 32-35
@@ -576,6 +599,16 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'strange-tastes', nom: 'Goûts bizarres', resume: 'Le Patron a des goûts étranges ou malsains qui embarrassent ses acolytes (Core p. 41).', source: 'Core p. 41' }),
   Object.freeze({ id: 'warped-visions', nom: 'Visions déformées', resume: 'Le Patron subit des visions (cauchemars nés du Warp ou préscience envoyée par l\'Empereur) qui envoient les acolytes sur de fausses pistes : indices et objectifs tirés de ses hallucinations spectrales, brouillant ses desseins (Core p. 41).', source: 'Core p. 41' }),
   Object.freeze({ id: 'witch-hunter', nom: 'Chasseur de sorcières', resume: 'Le Patron poursuit les psykers pour les livrer aux dîmes des Black Ships, voire exige la tête des psykers errants (Core p. 41).', source: 'Core p. 41' }),
+  // Liabilities Core des tables d'Ordo (IPG p. 26-28) et de la table d10 de Decantus (MRG p. 124),
+  // sans astérisque : aucun ajustement d'Influence.
+  Object.freeze({ id: 'be-ever-vigilant', nom: 'Soyez toujours vigilant', resume: 'Le Patron tient le groupe en alerte : embuscades, exercices de combat, examens et autres épreuves surprises (Core p. 37).', source: 'Core p. 37' }),
+  Object.freeze({ id: 'data-addict', nom: 'Accro aux données', resume: 'Le Patron a une soif maladive d\'informations : demandes écrasantes de détails souvent sans rapport avec la mission ; refuser ou échouer à les fournir nuit à son opinion du personnage et peut réduire la solde (Core p. 38).', source: 'Core p. 38' }),
+  Object.freeze({ id: 'nemesis', nom: 'Némésis', resume: 'Le Patron a un ennemi juré hors des factions de l\'Imperium (hérétique, démon ou xenos) qui veut sa mort ; cette inimitié déborde sur le groupe, en mission comme entre les missions (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'impostor', nom: 'Imposteur', resume: 'Le Patron n\'est pas celui qu\'il prétend être : il peut ne pas fournir les ressources promises, mais son Influence fonctionne encore… pour l\'instant (Core p. 39).', source: 'Core p. 39' }),
+  Object.freeze({ id: 'rumoured-dead', nom: 'Présumé mort', resume: 'La mort du Patron se raconte partout : quand le groupe utilise son Influence, le MJ peut exiger un test de Rapport (Charme) de difficulté variable pour convaincre qu\'il est vivant (Core p. 40).', source: 'Core p. 40' }),
+  Object.freeze({ id: 'shaky-authority', nom: 'Autorité chancelante', resume: 'L\'autorité du Patron est sans cesse contestée : à chaque usage de son Influence, lancer 1d10 ; sur un 0, son Influence positive est ignorée (Core p. 41).', source: 'Core p. 41' }),
+  Object.freeze({ id: 'sidereal-quests', nom: 'Quêtes sidérales', resume: 'Sur chaque monde, le Patron doit une faveur et offre le groupe pour la rendre (garde du corps, négociations, courses) ; ces tâches prennent du temps, s\'y dérober vaut un nouvel ennemi et la colère du Patron (Core p. 41).', source: 'Core p. 41' }),
+  Object.freeze({ id: 'tithe-obsessed', nom: 'Obsédé par la dîme', resume: 'Le Patron ne tolère aucun gâchis de ressources : la solde est retenue pour tout dommage collatéral injustifié (Core p. 41).', source: 'Core p. 41' }),
   // IGG p. 71 : Liability inédite de la fiche de Konstan Serranus, sans delta d'Influence.
   Object.freeze({ id: 'utter-purity', nom: 'Pureté absolue', resume: 'Le Patron exige une pureté sans compromis et punit sévèrement quiconque touche au Warp, aux psykers, aux xenos, aux mutants ou aux hérétiques (jusqu\'à l\'amputation, l\'exécution ou l\'arco-flagellation) ; aucun ajustement d\'Influence (IGG p. 71).', source: 'IGG p. 71' })
 ]);
@@ -868,22 +901,60 @@ const idsDepuis = (liste) => (liste ?? []).map(x => (typeof x === 'string' ? x :
  *   `choixMJ` : ajustement sur chaque faction listée ; `choixMJ` ou `faction` null : laissé au MJ.
  */
 function appliquerDeltaInfluence(etat, entree, factionPatron, choix = {}) {
-  const ajuste = (f, d) => { etat.influencePatron[f] = clampInfluence((etat.influencePatron[f] ?? 0) + d); };
-  if (entree.deltas) {
-    for (const [f, d] of Object.entries(entree.deltas)) ajuste(f, d);
-    return;
+  for (const [f, d] of deltasInfluenceEntree(entree, factionPatron, choix)) {
+    etat.influencePatron[f] = clampInfluence((etat.influencePatron[f] ?? 0) + d);
   }
+}
+
+/** Ajustements d'Influence d'un Boon/Liability, en paires `[factionId, delta]` (règles de `appliquerDeltaInfluence`). */
+function deltasInfluenceEntree(entree, factionPatron, choix = {}) {
+  if (entree.deltas) return Object.entries(entree.deltas);
   if (entree.siFactionPatron) {
     const regle = entree.siFactionPatron[factionPatron];
-    if (!regle) return;
+    if (!regle) return [];
     const cibles = Object.keys(regle);
     const choisie = choix[entree.id] && cibles.includes(choix[entree.id]) ? choix[entree.id] : cibles[0];
-    ajuste(choisie, regle[choisie]);
-    return;
+    return [[choisie, regle[choisie]]];
   }
-  if (entree.influenceDelta == null) return;
+  if (entree.influenceDelta == null) return [];
   const factions = Array.isArray(entree.faction) ? (entree.choixMJ ? [] : entree.faction) : (entree.faction ? [entree.faction] : []);
-  for (const f of factions) ajuste(f, entree.influenceDelta);
+  return factions.map(f => [f, entree.influenceDelta]);
+}
+
+/**
+ * Le Patron gagne en jeu un Boon et/ou une Liability (Crise de foi, IPG p. 35 ; résultat d'une table d10,
+ * MRG p. 124, IPG p. 26-28) : ajout à la fiche, puis ajustement d'Influence de l'entrée comme à la création
+ * du Patron (Core p. 29-41), journalisé par `ajusterInfluencePatron`. Une entrée déjà sur la fiche n'est ni
+ * rajoutée ni rejouée. Sans journal propre : l'appelant écrit le sien.
+ */
+function gagnerBoonLiability(etat, { boon = null, liability = null, choix = {} } = {}, motif) {
+  for (const [cle, id, catalogue] of [['boons', boon, BOONS_PATRON], ['liabilities', liability, LIABILITIES_PATRON]]) {
+    if (!id) continue;
+    const liste = etat.patron[cle] ?? [];
+    if (liste.includes(String(id))) continue;
+    etat = { ...etat, patron: { ...etat.patron, [cle]: [...liste, String(id)] } };
+    const entree = catalogue.find(x => x.id === String(id));
+    if (!entree) continue;
+    for (const [f, d] of deltasInfluenceEntree(entree, etat.patron.faction, choix)) etat = ajusterInfluencePatron(etat, f, d, motif);
+  }
+  if (etat.subtilite?.actif === true && patronABoun(etat, 'beacon-of-judgement')) {
+    etat = ajusterSubtilite(etat, 0, 'plafond-phare-de-jugement'); // p. 33, même plafond qu'à la création
+  }
+  return etat;
+}
+
+/**
+ * Donne au Patron un Boon et/ou une Liability tirés sur une table d10 (Decantus, MRG p. 124 ; tables d'Ordo,
+ * IPG p. 26-28) : entrées du catalogue seulement, ajustement d'Influence appliqué (Core p. 29-41), une ligne
+ * de journal `patron-gain`. Renvoie un nouvel état.
+ */
+export function donnerAuPatron(campagne, { boon = null, liability = null, choix = {} } = {}) {
+  if (!campagne.patron) throw new RangeError('Aucun Patron défini : créez-le d’abord (Core p. 17).');
+  if (!boon && !liability) throw new RangeError('Aucun Avantage ni Handicap à donner au Patron.');
+  if (boon) consulterBoon(String(boon));
+  if (liability) consulterLiability(String(liability));
+  const etat = gagnerBoonLiability(clone(campagne), { boon, liability, choix }, 'gain-patron');
+  return { ...etat, journal: [...(etat.journal ?? []), { type: 'patron-gain', nouveauBoon: boon ?? null, nouvelleLiability: liability ?? null }] };
 }
 
 function normaliserPatron(donnees) {
@@ -2078,20 +2149,12 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
   if (!libs.includes('crisis-of-faith')) {
     throw new RangeError('Crise de foi non répétable : le Handicap « Crise de foi » n\'est pas sur la fiche du Patron (IPG p. 35).');
   }
+  // p. 35 : la Crise de foi ne peut pas être réattribuée (« cannot retake this Liability »).
+  if (nouvelleLiability && String(nouvelleLiability) === 'crisis-of-faith') {
+    throw new RangeError('Crise de foi non reprenable : le Handicap « Crise de foi » ne peut pas être réattribué (IPG p. 35).');
+  }
   let etat = clone(campagne);
-  etat.patron = { ...patron, liabilities: libs.filter(l => l !== 'crisis-of-faith') };
-  if (nouveauBoon) {
-    const b = String(nouveauBoon);
-    if (!etat.patron.boons.includes(b)) etat.patron.boons = [...etat.patron.boons, b];
-  }
-  if (nouvelleLiability) {
-    const l = String(nouvelleLiability);
-    // p. 35 : la Crise de foi ne peut pas être réattribuée (« cannot retake this Liability »).
-    if (l === 'crisis-of-faith') {
-      throw new RangeError('Crise de foi non reprenable : le Handicap « Crise de foi » ne peut pas être réattribué (IPG p. 35).');
-    }
-    if (!etat.patron.liabilities.includes(l)) etat.patron.liabilities = [...etat.patron.liabilities, l];
-  }
+  etat.patron = { ...patron, boons: [...(patron.boons ?? [])], liabilities: libs.filter(l => l !== 'crisis-of-faith') };
   // p. 35 : la Philosophie passe de puritaine à radicale ou l'inverse — la nouvelle
   // Philosophie remplace l'ancienne et l'axe en découle.
   const philoActuelle = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === etat.patron.philosophie);
@@ -2101,9 +2164,9 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
     if (!nouvellePhilosophie) {
       throw new RangeError(`Crise de foi : le Patron a une Philosophie (« ${philoActuelle?.nom ?? philoAvant} ») — nouvellePhilosophie est obligatoire, une Philosophie de l'axe opposé (IPG p. 35).`);
     }
-    const nouvelle = PHILOSOPHIES_INQUISITION.find(p => p.id === nouvellePhilosophie);
+    const nouvelle = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === nouvellePhilosophie);
     if (!nouvelle) {
-      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des sept Philosophies de l'Inquisition, IPG p. 29-31).`);
+      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des quatorze Philosophies de l'Inquisition, IPG p. 29-31 ; IGG p. 15-29).`);
     }
     if (axeActuel === nouvelle.axe) {
       throw new RangeError(`La nouvelle Philosophie « ${nouvelle.nom} » est de l'axe « ${nouvelle.axe} », pas de l'axe opposé « ${axeActuel === 'puritain' ? 'radical' : 'puritain'} » (IPG p. 35).`);
@@ -2111,9 +2174,9 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
     etat.patron.philosophie = nouvelle.id;
     etat.patron.axe = nouvelle.axe;
   } else if (nouvellePhilosophie) {
-    const nouvelle = PHILOSOPHIES_INQUISITION.find(p => p.id === nouvellePhilosophie);
+    const nouvelle = PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === nouvellePhilosophie);
     if (!nouvelle) {
-      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des sept Philosophies de l'Inquisition, IPG p. 29-31).`);
+      throw new RangeError(`Nouvelle Philosophie inconnue : ${nouvellePhilosophie} (une des quatorze Philosophies de l'Inquisition, IPG p. 29-31 ; IGG p. 15-29).`);
     }
     if (axeActuel === nouvelle.axe) {
       throw new RangeError(`La nouvelle Philosophie « ${nouvelle.nom} » est de l'axe « ${nouvelle.axe} », pas de l'axe opposé (IPG p. 35).`);
@@ -2128,11 +2191,9 @@ export function declencherCriseDeFoi(campagne, { nouveauBoon = null, nouvelleLia
     }
     etat.patron.axe = axeActuel === 'puritain' ? 'radical' : 'puritain';
   }
-  // p. 33 : si la crise ajoute le Boon « Phare de jugement » alors que la Subtilité est active,
-  // la note est plafonnée à 7 (jamais Discrète) — même plafond que definirPatron/modifierPatron.
-  if (etat.subtilite?.actif === true && patronABoun(etat, 'beacon-of-judgement')) {
-    etat = ajusterSubtilite(etat, 0, 'plafond-phare-de-jugement');
-  }
+  // p. 35 : « add a new appropriately themed Boon and Liability » ; gagnés en jeu, ils ajustent l'Influence
+  // comme à la création du Patron (Core p. 29-41). Le plafond du Phare de jugement (p. 33) suit.
+  etat = gagnerBoonLiability(etat, { boon: nouveauBoon, liability: nouvelleLiability }, 'crise-de-foi');
   // -1 Influence avec l'Inquisition, +1 avec une faction au choix (IPG p. 35).
   etat = ajusterInfluencePatron(etat, 'inquisition', -1, 'crise-de-foi');
   if (factionGain) etat = ajusterInfluencePatron(etat, String(factionGain), +1, 'crise-de-foi');

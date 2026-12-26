@@ -16,7 +16,7 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
-import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, corrigerSuivi, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
   ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil
@@ -47,6 +47,8 @@ import { exigerConnexion } from '../js/core/connexion-requise.js';
 const REQUETES_ZONES = Object.freeze({ ...RZ_PSY, ...RZ_COR, ...RZ_VEH, ...RZ_BIBLIO, ...RZ_CAMP });
 /** Types de zones propres à l'onglet Campagne : sondées par `sondeCampagne` sur `seance.etat.campagne`. */
 const TYPES_CAMPAGNE = new Set(Object.keys(RZ_CAMP));
+/** Tables à dés de la Campagne qui ne prennent pas la campagne : résultat affiché en message, rien d'écrit. */
+const ACTIONS_TABLES = new Set(['tirerTableMRG', 'tirerTableInquisitionMJ', 'tirerTableOrdo']);
 
 /** Libellés français des 4 options de règles (p. 314, IGG p. 50/79-83), éteintes par défaut. */
 const LIBELLE_OPTION = Object.freeze({
@@ -112,7 +114,8 @@ const CHAMPS_ZONES_CAMPAGNE = Object.freeze({
   'camp-deb-participant': ['des-debriefing', 'participant'], 'camp-deb-preuves': ['des-debriefing', 'nbpreuves'],
   'camp-deb-competence': ['des-debriefing', 'competence'], 'camp-deb-seuil': ['des-debriefing', 'seuil'], 'camp-deb-difficulte': ['des-debriefing', 'difficulte'],
   'camp-deb-bonusdr': ['des-debriefing', 'bonusdr'], 'camp-deb-avantages': ['des-debriefing', 'avantages'], 'camp-deb-desavantages': ['des-debriefing', 'desavantages'],
-  'camp-table-mrg': ['des-table-mrg', 'table'], 'camp-table-iggj': ['des-table-inquisition-mj', 'table']
+  'camp-table-mrg': ['des-table-mrg', 'table'], 'camp-table-iggj': ['des-table-inquisition-mj', 'table'],
+  'camp-table-ordo': ['des-table-ordo', 'table']
 });
 
 /** Champs d'un `fieldset.vehicule` : classe -> [préfixe de zone, attribut data-*]. */
@@ -150,7 +153,7 @@ const BOUTON_ZONE = Object.freeze({
   'changer-instinct': 'des-instinct-thrall', 'entretien-familier': 'des-entretien-familier',
   'tirer-evenement': 'des-evenement-entre-missions', 'lancer-activite': 'des-activite', 'jauger-subtilite': 'des-jauger-subtilite',
   'lancer-requisition': 'des-requisition', 'lancer-debriefing': 'des-debriefing',
-  'tirer-table-mrg': 'des-table-mrg', 'tirer-table-iggj': 'des-table-inquisition-mj'
+  'tirer-table-mrg': 'des-table-mrg', 'tirer-table-iggj': 'des-table-inquisition-mj', 'tirer-table-ordo': 'des-table-ordo'
 });
 /** Classe du bouton véhicule -> préfixe de sa zone de dés (dans le même fieldset.vehicule). */
 const CLASSE_ZONE_VEHICULE = Object.freeze({
@@ -349,13 +352,24 @@ function lancerInterface(compte) {
     const lu = lireChamps(champs);
     if (!lu.ok) { bloquerSaisie(lu.el, lu.message); return { change: false, erreur: null }; }
     const des = fournisseurStrict({ d100: lu.d100, lancers: lu.lancers });
-    if (requete && (requete.action === 'tirerTableMRG' || requete.action === 'tirerTableInquisitionMJ')) {
+    if (requete && ACTIONS_TABLES.has(requete.action)) {
       let res = null;
       try { res = fn(seance.etat.campagne ?? C.creerCampagne(), des); }
       catch (erreur) { message(`Impossible : ${erreur.message}`, 'erreur'); return { change: false, erreur }; }
       const entree = res?.entree ?? res ?? null;
       const nomTable = requete.params?.nomTable ?? '';
-      message(`${requete.action === 'tirerTableMRG' ? 'Table MRG' : 'Table Inquisition MJ'} « ${nomTable} » : ${entree?.nom ?? JSON.stringify(entree)}${entree?.jet !== undefined ? ` (jet ${entree.jet})` : ''}${entree?.page ? `, p. ${entree.page}` : ''}.`, 'info');
+      // Avantage / Handicap tiré (Decantus, MRG p. 124 ; Ordos, IPG p. 26-28) : lu dans le catalogue, et
+      // gardé pour le bouton « Donner au Patron ».
+      const ordo = requete.action === 'tirerTableOrdo' ? C.TABLES_ORDO[nomTable] : null;
+      ui.tiragePatron = ordo ? { [ordo.sorte === 'boons' ? 'boon' : 'liability']: entree?.id }
+        : (entree?.boon || entree?.liability) ? { boon: entree.boon?.id, liability: entree.liability?.id } : null;
+      const entreeCatalogue = (liste, id) => { const x = liste.find(e => e.id === id); return x ? `${x.nom} (${x.source})` : id; };
+      const resultat = ui.tiragePatron
+        ? [ui.tiragePatron.boon ? `Avantage : ${entreeCatalogue(C.BOONS_PATRON, ui.tiragePatron.boon)}` : '',
+          ui.tiragePatron.liability ? `Handicap : ${entreeCatalogue(C.LIABILITIES_PATRON, ui.tiragePatron.liability)}` : ''].filter(Boolean).join(' ; ')
+        : (entree?.nom ?? '');
+      const titre = ordo ? 'Table d’Ordo' : requete.action === 'tirerTableMRG' ? `Table MRG « ${nomTable} »` : `Table Inquisition MJ « ${nomTable} »`;
+      message(`${titre} : ${resultat}${res?.jet !== undefined ? ` (jet ${res.jet})` : ''}${(entree?.page ?? ordo?.page) ? `, p. ${entree?.page ?? ordo.page}` : ''}.`, 'info');
       for (const c of champs) if (c.id) champsAVider.add(c.id);
       rendre();
       return { change: false, erreur: null };
@@ -378,15 +392,22 @@ function lancerInterface(compte) {
     const s = p.suivi;
     if (!s) return '<small>neuf</small>';
     const etats = (s.etats ?? []).map(e => `${LIBELLE_ETAT[e.id] ?? e.id}${e.niveau === 'majeur' ? ' (majeur)' : ''}`).join(', ');
-    return `<small>Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax} · Destin ${s.destin ?? 0}/${s.destinBrule ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
+    return `<small>Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax} · Destin ${Math.min(s.destin ?? 0, destinDisponible(p))}/${p.destinMax ?? 3}${s.destinBrule ? ` · brûlé ${s.destinBrule}` : ''} · Corruption ${s.corruption ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
   }
 
-  /** Le MJ corrige le Destin qui reste à un PJ entre deux rencontres ; pendant la sienne, c'est elle qui fait foi. */
+  /**
+   * Le MJ corrige le Destin, les Blessures et la Corruption qui restent à un PJ entre deux rencontres ;
+   * pendant la sienne, c'est elle qui fait foi.
+   */
   function correctionDuDestin(p) {
     if (!p.suivi || seance.etat.rencontre?.participants.some(x => x.profilId === p.id)) return '';
     return `<details class="corriger-suivi"><summary>Corriger le Destin de ${esc(p.nom)}</summary>
-      <label>Destin restant <input type="number" min="0" max="${destinDisponible(p)}" data-suivi="destin" value="${p.suivi.destin ?? 0}"></label>
-      <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>`;
+      <label>Destin restant <input type="number" min="0" max="${destinDisponible(p)}" data-suivi="destin" value="${Math.min(p.suivi.destin ?? 0, destinDisponible(p))}"></label>
+      <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>
+      <details class="corriger-suivi"><summary>Corriger le suivi de ${esc(p.nom)}</summary>
+      <label>Blessures <input type="number" min="0" max="${valeursDerivees(p).blessuresMax}" data-suivi="blessures" value="${p.suivi.blessures ?? 0}"></label>
+      <label>Corruption <input type="number" min="0" data-suivi="corruption" value="${p.suivi.corruption ?? 0}"></label>
+      <button type="button" data-action="corriger-suivi" data-id="${esc(p.id)}">Enregistrer le suivi</button></details>`;
   }
 
   function ligneProfil(p) {
@@ -451,7 +472,7 @@ function lancerInterface(compte) {
       <p id="derives" class="derives" aria-live="polite"></p>
       <label class="large">Compétences, une par ligne (« Mêlée 40 »)<textarea name="competences" rows="5">${esc(ecrireCompetences(p?.competences))}</textarea></label>
       <div class="champs">
-        <label>Armure globale <input type="number" min="0" name="armure" value="${armureGlobale}"></label>
+        <label>Armure globale <input type="number" min="0" name="armure" value="${armureGlobale}"> <small>(avec des localisations saisies, elle remplit celles laissées vides)</small></label>
       </div>
       <fieldset><legend>Armure par localisation (optionnel, p. 211, 316)</legend>
         ${['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD'].map(locChamp).join('')}
@@ -500,10 +521,15 @@ function lancerInterface(compte) {
     </form>`;
   }
 
-  /** L'armure saisie : objet localisé si au moins une localisation est renseignée, sinon le nombre global. */
+  /**
+   * L'armure saisie : objet localisé si au moins une localisation est renseignée, sinon le nombre global.
+   * Avec les deux, l'armure globale remplit les localisations laissées vides (Armure 2 et un casque 4 :
+   * Tête 4, le reste 2), au lieu d'être perdue.
+   */
   function lireArmure(f, ancienne) {
+    const cles = ['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD'];
     const loc = {};
-    for (const cle of ['tete', 'brasG', 'brasD', 'corps', 'jambeG', 'jambeD']) {
+    for (const cle of cles) {
       const v = String(f.get(`armure-${cle}`) ?? '').trim();
       if (v !== '') loc[cle] = v;
     }
@@ -511,6 +537,12 @@ function lancerInterface(compte) {
     // Les anciens profils peuvent aussi donner une valeur commune aux deux bras ou aux deux jambes.
     if (!globale || Object.keys(loc).length) {
       for (const cle of ['bras', 'jambe']) if (ancienne?.[cle] != null) loc[cle] = ancienne[cle];
+    }
+    if (globale !== '' && Object.keys(loc).length) {
+      for (const cle of cles) {
+        const commune = cle.startsWith('bras') ? 'bras' : cle.startsWith('jambe') ? 'jambe' : null;
+        if (loc[cle] === undefined && !(commune && loc[commune] != null)) loc[cle] = globale;
+      }
     }
     if (Object.keys(loc).length) return loc;
     return globale === '' ? 0 : Number(globale); // nombre, sinon profils.js efface l'armure globale
@@ -568,6 +600,11 @@ function lancerInterface(compte) {
       cible.textContent = `Dérivées : Blessures max ${d.blessuresMax} · Critiques max ${d.critiquesMax} · Initiative ${d.initiative} (p. 88).`;
     } catch { cible.textContent = ''; }
   }
+
+  /** Après la suppression d'une fiche, son formulaire d'édition ouvert se ferme. */
+  const fermerEditionSupprimee = (cible, id) => r => {
+    if (r.change && ui.edition?.cible === cible && ui.edition.id === id) ui.edition = null;
+  };
 
   function enregistrerProfil(form) {
     let donnees;
@@ -1603,7 +1640,7 @@ function lancerInterface(compte) {
       const requete = requeteDeZone(kind, zone);
       if (!requete) return;
       if (TYPES_CAMPAGNE.has(kind)) {
-        const estTable = requete.action === 'tirerTableMRG' || requete.action === 'tirerTableInquisitionMJ';
+        const estTable = ACTIONS_TABLES.has(requete.action);
         const fn = estTable ? (_camp, d) => C[requete.action](requete.params.nomTable, requete.params, d)
           : (camp, d) => C[requete.action](camp, requete.params, d);
         return jouerCampagneSaisi(kind, fn, champsDeZone(zone), requete);
@@ -1629,10 +1666,16 @@ function lancerInterface(compte) {
         const destin = b.closest('.corriger-suivi').querySelector('[data-suivi="destin"]').value;
         return agir('destin-corrige', etat => ({ ...etat, reserve: corrigerDestin(etat.reserve, id, destin) }));
       }
+      case 'corriger-suivi': {
+        const bloc = b.closest('.corriger-suivi');
+        const valeur = cle => bloc.querySelector(`[data-suivi="${cle}"]`).value;
+        return agir('suivi-corrige', etat => corrigerSuivi(etat, id, { blessures: valeur('blessures'), corruption: valeur('corruption') }));
+      }
       case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
       case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
-      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id)));
-      case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }));
+      // La fiche supprimée pendant son édition ferme son formulaire (sinon il viserait un id disparu).
+      case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id), { avantRendre: fermerEditionSupprimee('profil', id) }));
+      case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }), { avantRendre: fermerEditionSupprimee('arme', id) });
       case 'ajouter-zone': {
         const zones = zonesActuelles();
         let n = zones.length + 1;
@@ -1772,7 +1815,12 @@ function lancerInterface(compte) {
       // --- Onglet Bibliothèque ---
       case 'biblio-onglet': ui.biblio = { ...ui.biblio, onglet: b.dataset.onglet, dossier: null, fiche: null }; return rendre();
       case 'biblio-dossier': ui.biblio = { ...ui.biblio, dossier: b.dataset.dossier || null }; return rendre();
-      case 'biblio-fiche': ui.biblio = { ...ui.biblio, fiche: b.dataset.profil ?? null }; return rendre();
+      case 'biblio-fiche': {
+        // La fiche s'ouvre sous la liste, loin du bouton : elle est amenée à l'écran.
+        ui.biblio = { ...ui.biblio, fiche: b.dataset.profil ?? null };
+        rendre();
+        return $('#panneau-bibliotheque fieldset.biblio-fiche')?.scrollIntoView?.({ block: 'start' });
+      }
       case 'copier-reserve': {
         const r = agir('biblio-copie', etat => ({ ...etat, reserve: copierProfilPourReserve(b.dataset.profil ?? id, etat.reserve).reserve }));
         if (r.change) message(`« ${b.dataset.profil ?? id} » copié dans la réserve.`);
@@ -1830,7 +1878,8 @@ function lancerInterface(compte) {
         return { ...etat, campagne: C.appliquerChecklistSubtilite(etat.campagne, {
           temoins: !!$('#camp-sub-temoins')?.checked, preuves: !!$('#camp-sub-preuves')?.checked, positif: !!$('#camp-sub-positif')?.checked
         }) };
-      });
+        // Une fois appliquées, les réponses de la rencontre sont décochées : la suivante repart de zéro.
+      }, { avantRendre: r => { if (r.change) for (const q of ['temoins', 'preuves', 'positif']) champsAVider.add('camp-sub-' + q); } });
       case 'ajouter-hireling': return agir('hireling', etat => ({ ...etat, campagne: C.ajouterHireling(etat.campagne ?? C.creerCampagne(), {
         nom: $('#camp-hire-nom')?.value ?? '', type: $('#camp-hire-type')?.value ?? '',
         factionId: $('#camp-hire-faction')?.value || null, persoId: $('#camp-hire-perso')?.value || null,
@@ -1847,6 +1896,10 @@ function lancerInterface(compte) {
         nouvelleLiability: $('#camp-crise-liability')?.value || null,
         factionGain: $('#camp-crise-faction')?.value || null
       }) }));
+      // Résultat d'une table d10 (Decantus, MRG p. 124 ; Ordos, IPG p. 26-28) donné au Patron, Influence ajustée.
+      case 'donner-au-patron': return agir('patron-gain', etat => ({ ...etat, campagne: C.donnerAuPatron(etat.campagne ?? C.creerCampagne(), {
+        boon: b.dataset.boon || null, liability: b.dataset.liability || null
+      }) }), { avantRendre: r => { if (r.change) ui.tiragePatron = null; } });
       case 'verifier-erosion': return agir('erosion', etat => ({ ...etat, campagne: C.verifierErosionContacts(etat.campagne ?? C.creerCampagne(), { persoId: $('#camp-erosion-perso')?.value ?? '', factionId: $('#camp-erosion-faction')?.value ?? '' }) }));
       case 'modifier-influence-contact': return agir('influence-contact', etat => ({ ...etat, campagne: C.modifierInfluenceContact(etat.campagne ?? C.creerCampagne(), b.dataset.contactId, Number(b.dataset.delta) || 0, $('#camp-inf-motif')?.value ?? '') }));
       case 'delai-recherche-archive': {
@@ -1857,7 +1910,11 @@ function lancerInterface(compte) {
         if (!r.ok) { bloquerSaisie(el, r.message); return { change: false, erreur: null }; }
         const lancers = [r.valeur];
         const rel = String($('#camp-arch-relance')?.value ?? '').trim();
-        if (rel !== '') {
+        if (r.valeur === 10 && rel === '') {
+          bloquerSaisie($('#camp-arch-relance'), 'Un 10 naturel : remplissez aussi la case « 1d10 de relance (si 10 naturel) », le retard bureaucratique (MRG p. 108).');
+          return { change: false, erreur: null };
+        }
+        if (r.valeur === 10 && rel !== '') {
           const rv = validerEntier(rel, { min: 1, max: 10, libelle: 'Relance bureaucratique (1d10, MRG p. 108)' });
           if (!rv.ok) { bloquerSaisie($('#camp-arch-relance'), rv.message); return { change: false, erreur: null }; }
           lancers.push(rv.valeur);
@@ -1869,7 +1926,11 @@ function lancerInterface(compte) {
         const ipe = Number(camp.influencePersonnelle?.[perso]?.[faction] ?? 0) || 0;
         try {
           const res = C.delaiRechercheArchive({ influencePatron: ip, influencePersonnelle: ipe }, fournisseurStrict({ d100: [], lancers }));
-          message(`Recherche d’archives (MRG p. 108) : 1d10=${res.jet} - Influence du Patron ${ip} - Influence personnelle ${ipe} = ${res.total} -> ${res.delaiMinimal ? 'quelques heures' : `${res.jours} jour(s)`}${res.relance ? ` (relance +${res.relance})` : ''}.`, 'info');
+          // 10 naturel : le retour est prolongé du 1d10 de relance, en jours, même après « quelques heures » (MRG p. 108).
+          const delai = res.relance
+            ? `${res.jours} jour(s) (${res.delaiMinimal ? 'quelques heures' : `${res.total} jour(s)`}, prolongé de ${res.relance} jour(s) par un retard bureaucratique)`
+            : (res.delaiMinimal ? 'quelques heures' : `${res.jours} jour(s)`);
+          message(`Recherche d’archives (MRG p. 108) : 1d10=${res.jet} - Influence du Patron ${ip} - Influence personnelle ${ipe} = ${res.total} -> ${delai}.`, 'info');
         } catch (erreur) { message(`Impossible : ${erreur.message}`, 'erreur'); return { change: false, erreur }; }
         return { change: false, erreur: null };
       }

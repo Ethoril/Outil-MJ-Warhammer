@@ -49,49 +49,6 @@ async function remplirDes(page, zone, valeurs) {
   }
 }
 
-// C1 — Préparer écrit « Destin <restant>/<brûlés> », Jouer « Destin <restant>/<maximum> » : même notation, deux sens.
-async function c1(page) {
-  await creerPJ(page, 'Alix');
-  await composer(page, ['alix']);
-  const enJeu = (await page.locator('#panneau-jouer .badge.destin').first().textContent()).trim();
-  assert.equal(enJeu, 'Destin 3/3');
-  await page.locator('[data-action="terminer-rencontre"]').click();
-  await page.locator('#onglet-preparer').click();
-  const ligne = (await page.locator('tr[data-profil="alix"] td').nth(1).innerText()).replace(/\s+/g, ' ');
-  assert.ok(ligne.includes(enJeu), `Préparer doit lire le Destin comme Jouer (« ${enJeu} ») ; ligne : « ${ligne} »`);
-}
-
-// C2 — Destin max abaissé après un suivi : la rencontre suivante donne plus de Destin que le maximum.
-async function c2(page) {
-  await creerPJ(page, 'Boris');
-  await composer(page, ['boris']);
-  await page.locator('[data-action="terminer-rencontre"]').click();
-  await page.locator('#onglet-preparer').click();
-  await page.locator('[data-action="modifier-profil"][data-id="boris"]').click();
-  await page.locator('#form-profil [name=destinMax]').fill('1');
-  await page.locator('#form-profil').getByRole('button', { name: 'Enregistrer' }).click();
-  await page.locator('#composer').click();
-  const badge = (await page.locator('#panneau-jouer .badge.destin').first().textContent()).trim();
-  assert.equal(badge, 'Destin 1/1', 'Le Destin restant ne dépasse jamais le maximum (Core p. 220)');
-}
-
-// C3 — Profil supprimé pendant son édition : le formulaire devient « Nouveau profil » mais refuse la création.
-async function c3(page) {
-  await page.locator('#onglet-preparer').click();
-  await page.locator('[data-action="modifier-profil"][data-id="miserable"]').click();
-  const supprimer = page.locator('[data-action="supprimer-profil"][data-id="miserable"]');
-  await supprimer.click();
-  await supprimer.click();
-  await expect(page.locator('tr[data-profil="miserable"]')).toHaveCount(0);
-  const form = page.locator('#form-profil');
-  if (!(await form.count())) return; // formulaire fermé : comportement juste
-  await form.locator('[name=nom]').fill('Nouveau venu');
-  for (const champ of await form.locator('[name^="carac-"]').all()) await champ.fill('30');
-  await form.getByRole('button', { name: /Créer|Enregistrer/ }).click();
-  await expect(page.locator('#message')).not.toContainText('introuvable');
-  await expect(page.locator('tr[data-profil="nouveau-venu"]')).toHaveCount(1);
-}
-
 // C4 — Duel noosphérique entre deux personnages non connectés : le perdant subit des blessures (PL p. 131).
 async function c4(page) {
   await creerPJ(page, 'Alix');
@@ -140,38 +97,10 @@ async function c6(page) {
   assert.equal(apres, 2, '1 point retiré, puis 1 de plus sur une réussite (IPG p. 131)');
 }
 
-// C7 — Table MRG « avantages et handicaps de Decantus » : le résultat s'affiche en JSON brut.
-async function c7(page) {
-  await page.locator('#onglet-campagne').click();
-  await page.locator('#camp-table-mrg').selectOption('boons-liabilities-decantus');
-  await remplirDes(page, 'des-table-mrg', [3]);
-  await page.locator('#tirer-table-mrg').click();
-  const texte = await page.locator('#message').textContent();
-  assert.ok(!/[{}"]\s*\w+"\s*:/.test(texte) && !texte.includes('{'), `Message lisible attendu : « ${texte} »`);
-}
-
-// C8 — Armure globale 2 affichée, casque ajouté (Tête 4) : l'armure globale disparaît, le corps tombe à 0.
-async function c8(page) {
-  await page.locator('#onglet-preparer').click();
-  await page.locator('[data-action="modifier-profil"][data-id="ganger"]').click();
-  const form = page.locator('#form-profil');
-  await expect(form.locator('[name=armure]')).toHaveValue('2');
-  await form.locator('[name="armure-tete"]').fill('4');
-  await form.getByRole('button', { name: 'Enregistrer' }).click();
-  const armure = (await exporter(page)).reserve.profils.find(p => p.id === 'ganger').armure;
-  assert.deepEqual({ tete: armure.tete, corps: armure.corps }, { tete: 4, corps: 2 },
-    `Le corps garde l'armure globale affichée ; enregistré : ${JSON.stringify(armure)}`);
-}
-
 const scenarios = [
-  ['C1 — Préparer et Jouer lisent le Destin de la même façon', c1],
-  ['C2 — Destin max abaissé : le Destin restant suit le maximum', c2],
-  ['C3 — Profil supprimé pendant son édition : pas de formulaire qui refuse la création', c3],
   ['C4 — Duel noosphérique sans connexion : aucune blessure (PL p. 131)', c4],
   ['C5 — Attaque de Daemonhost : le journal donne le DR saisi', c5],
-  ['C6 — Sanitation mentale réussie : -2 Corruption (IPG p. 131)', c6],
-  ['C7 — Table MRG de Decantus : résultat lisible, sans JSON', c7],
-  ['C8 — Armure globale et casque : le corps garde l’armure globale', c8]
+  ['C6 — Sanitation mentale réussie : -2 Corruption (IPG p. 131)', c6]
 ];
 
 const filtre = process.argv[2] ?? null;

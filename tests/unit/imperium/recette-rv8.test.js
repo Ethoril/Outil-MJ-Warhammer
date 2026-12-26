@@ -82,8 +82,10 @@ test('RV8 — crise de foi : nouvellePhilosophie du même axe, inconnue ou absen
     assert.match(err.message, /Philosophie inconnue : inconnue/);
     return true;
   });
-  // Philosophie de l'IGG refusée : seules les sept de PHILOSOPHIES_INQUISITION (IPG p. 29-31).
-  assert.throws(() => declencherCriseDeFoi(c, { nouvellePhilosophie: 'xanthism' }), /Philosophie inconnue/);
+  // IPG p. 35 ne limite pas le choix : les quatorze Philosophies (IPG p. 29-31 ; IGG p. 15-29). Une radicale
+  // de l'IGG est acceptée depuis une puritaine, et refusée pour l'axe depuis une radicale.
+  assert.equal(declencherCriseDeFoi(c, { nouvellePhilosophie: 'xanthism' }).patron.philosophie, 'xanthism');
+  assert.throws(() => declencherCriseDeFoi(patronAvecCrise('polypsykana'), { nouvellePhilosophie: 'xanthism' }), /axe opposé/);
   // Exigée quand le Patron a une Philosophie.
   assert.throws(() => declencherCriseDeFoi(c, {}), err => {
     assert.ok(err instanceof RangeError);

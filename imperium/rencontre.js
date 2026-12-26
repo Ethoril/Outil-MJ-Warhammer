@@ -765,7 +765,9 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       critiquesMax: d.critiquesMax,
       initiative: d.initiative,
       etats: clone(suivi?.etats ?? []),
-      destin: suivi?.destin ?? profil.destinMax ?? 3, // p. 220 : 3 points de Destin au départ
+      // p. 220 : 3 points de Destin au départ ; le Destin restant ne dépasse jamais le maximum,
+      // diminué des points brûlés (un « Destin max » abaissé dans la fiche le plafonne aussi).
+      destin: Math.min(suivi?.destin ?? profil.destinMax ?? 3, Math.max(0, (profil.destinMax ?? 3) - (suivi?.destinBrule ?? 0))),
       destinBrule: suivi?.destinBrule ?? 0,
       destinMax: profil.destinMax ?? 3,
       zoneId: zone,

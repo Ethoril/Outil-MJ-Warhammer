@@ -477,7 +477,7 @@ async function parcours(browser, origin, port) {
   await expect(copie.locator('tr[data-profil="acolyte"]')).toContainText('Blessures 0/16');
   await copie.locator('#onglet-campagne').click();
   await expect(copie.locator('.patron-nom')).toContainText('Apsilon Decantus');
-  await expect(copie.locator('.liste-contacts li')).toContainText(/Informateur.*acolyte.*Influence -2/);
+  await expect(copie.locator('.liste-contacts li')).toContainText(/Informateur.*personnage Acolyte, Influence -2/); // nom, pas l'identifiant
   const nbEntrees = fin.contenu.campagne.journal.length;
   await expect(copie.locator('#journal-campagne li')).toHaveCount(nbEntrees);
   await copie.locator('#des-activite input[data-champ-des]').first().fill('51');
