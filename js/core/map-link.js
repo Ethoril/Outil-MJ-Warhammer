@@ -11,6 +11,9 @@ import { isDodgeDefenseInput, naturalPlanOf } from './resolution.js';
 import { breathElementOf } from './creature-combat.js';
 import { weaponSkillGroupInfo } from './equipment.js';
 import { commandEffectsOf } from './map-link-effects.js';
+import { effetDe } from './rattachement-effets.js';
+import { creatureSizeOf } from './creature-size.js';
+import { ARMES_WARHAMMER, effetDuTir } from '../data/effets-warhammer.js';
 
 export { MAP_LINK_CHANNEL, MAP_LINK_PING_MS, MAP_LINK_TIMEOUT_MS, MAP_LINK_ECHO_MS, MOUNT_REQUEST_TIMEOUT_MS, MOUNT_NOT_ADJACENT_MESSAGE,
   splitsOf, effectsOf } from './map-link-protocol.js';
@@ -42,39 +45,58 @@ export function attackOutcomeOf(applied) {
   return 'miss';
 }
 
-const RANGED_FAMILIES = { Arc: 'arrow', 'Arbalète': 'arrow', 'Poudre noire': 'powder', Lancer: 'thrown', Explosifs: 'bomb', Entraves: 'net' };
 const plain = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-const NATURAL_FAMILIES = ['breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles'];
+/** Attaque naturelle déclarée (`creature-combat.js`) → effet montré ; le Piétinement attend son dessin. */
+const NATURAL_FAMILIES = { breath: 'breath', gaze: 'gaze', web: 'web', vomit: 'vomit', howl: 'howl', tentacles: 'tentacles', bite: 'bite', horns: 'horns', tail: 'tail',
+  tongue: 'whip', chill: 'chill' };
 // K2 : noms d'attaque imprimés (bestiaires V4 et V5, anglais et français) qui montrent une famille naturelle. Lecture pour
 // l'affichage seulement : `inferNaturalAttackKey` décide des dégâts et écarte, à raison, les livres V5 et le Vomissement.
 const NATURAL_NAMES = new Map(Object.entries({
   breath: ['breath', 'souffle'], gaze: ['petrifying gaze', 'regard petrifiant'], web: ['web', 'toile'],
-  vomit: ['vomit', 'vomissement', 'vomi'], howl: ['ghostly howl', 'hurlement fantomatique'], tentacles: ['tentacles', 'tentacle', 'tentacules', 'tentacule']
+  vomit: ['vomit', 'vomissement', 'vomi'], howl: ['ghostly howl', 'hurlement fantomatique'], tentacles: ['tentacles', 'tentacle', 'tentacules', 'tentacule'],
+  chill: ['chill grasp', 'etreinte glaciale'], engulf: ['engulf', 'engloutissement']
 }).flatMap(([key, names]) => names.map(name => [name, key])));
+/** Armes de créature nommées par leur partie du corps (« Sickle Claws », « Fanged Maw », « Queue épineuse ») ; la première citée l'emporte. */
+const BODY_PARTS = [['claws', /\b(claws?|griffes?|talons)\b/], ['bite', /\b(bite|morsures?|teeth|dents|fangs|crocs|jaws|mandibles|maw)\b/],
+  ['horns', /\b(horns|cornes|antlers|tusks|defenses)\b/], ['tail', /\b(tail|queue)\b/], ['whip', /\b(tongue|langue)\b/]];
 /** « Vomit », « Tentacles 2 », « Tentacules », « Souffle (Feu) » → famille ; une arme liée à l'équipement n'en est jamais une. */
 function naturalKeyByName(action) {
   if (action?.extensions?.fiche?.equipmentId || action?.extensions?.equipment) return null;
-  return NATURAL_NAMES.get(plain(action?.name).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*\d+$/, '').trim()) ?? null;
+  const name = plain(action?.name).replace(/\s*\([^)]*\)\s*$/, '').replace(/\s*[+-]?\d+$/, '').trim();
+  const parts = BODY_PARTS.map(([key, pattern]) => [key, name.search(pattern)]).filter(([, at]) => at >= 0).sort((a, b) => a[1] - b[1]);
+  return NATURAL_NAMES.get(name) ?? parts[0]?.[0] ?? null;
 }
 /** Attaque naturelle montrée à part (Souffle, Toile…), déclarée par le MJ ou déduite du nom de l'action ; `null` sinon. */
 function naturalKeyOf(resolution) {
   const { action, actor, v5 } = resolution?.input || {};
   if (!actor) return null;
-  const key = naturalPlanOf(actor, v5)?.key || naturalKeyByName(action);
-  return NATURAL_FAMILIES.includes(key) ? key : null;
+  const declared = naturalPlanOf(actor, v5)?.key;
+  return declared ? NATURAL_FAMILIES[declared] ?? null : naturalKeyByName(action);
 }
 /** Armes qui prennent ou frappent sans forcément blesser : 0 Blessure n'y veut pas dire que l'armure a tout arrêté. */
-const HARMLESS_FAMILIES = ['net', 'web', 'gaze', 'howl', 'breath'];
+const HARMLESS_FAMILIES = ['net', 'whip', 'web', 'gaze', 'howl', 'breath', 'engulf'];
+/**
+ * Trait Engloutissement (Imperial Zoo, L11 p. 45) : une touche au corps à corps, sans arme, engloutit une cible pas plus grande que la créature. La Taille
+ * de la créature doit être dite ; une cible sans Taille est Moyenne, comme partout dans l'outil.
+ */
+function engulfs(resolution) {
+  const { action, actor, target, v5 } = resolution?.input || {};
+  if (v5?.kind !== 'melee' || !(resolution.hit === true || resolution.critical) || action?.extensions?.fiche?.equipmentId || action?.extensions?.equipment) return false;
+  if (!(actor?.traits || []).some(trait => /^(engulf|engloutissement)\b/.test(plain(typeof trait === 'string' ? trait : trait?.name)))) return false;
+  const sizes = [actor, target].map(person => creatureSizeOf(person));
+  return sizes.every(size => Number.isInteger(size?.rank)) && sizes[0].assumed !== true && sizes[1].rank <= sizes[0].rank;
+}
 
 /**
- * Famille d'arme montrée aux joueurs (`weapon`, contrat §9.3), lue sur le groupe de l'arme liée à l'attaque ; `null` quand
- * les données ne la donnent pas (attaque sans arme liée, fronde, sarbacane, arme de mêlée ordinaire) : la carte garde alors
+ * Famille d'arme montrée aux joueurs (`weapon`, contrat §9.3), lue sur le groupe de l'arme liée à l'attaque (`ARMES_WARHAMMER`) ; `null` quand
+ * les données ne la donnent pas (attaque sans arme liée, arme de mêlée ordinaire) : la carte garde alors
  * son rendu de base. Une arme à deux usages (hallebarde-fusil) suit l'attaque choisie, tir ou mêlée.
  */
 export function weaponFamilyOf(resolution) {
   const { action, actor, v5 } = resolution?.input || {};
   if (resolution?.grapple?.ready) return 'brawl';
+  if (engulfs(resolution)) return 'engulf';
   const natural = naturalKeyOf(resolution);
   if (natural) return natural;
   const linkedId = action?.extensions?.fiche?.equipmentId;
@@ -82,10 +104,10 @@ export function weaponFamilyOf(resolution) {
   const specialty = item ? weaponSkillGroupInfo(item.category, item)?.specialty : null;
   if (v5?.kind === 'ranged') {
     const words = [...(action?.qualities || []), ...(item?.keywords || [])].map(row => typeof row === 'string' ? row : row?.id);
-    return RANGED_FAMILIES[specialty] || (words.includes('a-poudre-noire') ? 'powder' : null);
+    return effetDuTir(specialty, words, item?.name);
   }
   if (v5?.kind !== 'melee') return null;
-  if (item) return specialty === 'Bagarre' ? 'brawl' : specialty === 'Entraves' || /^(fouet|filet)\b/.test(plain(item.name)) ? 'net' : null;
+  if (item) return /^fouet\b/.test(plain(item.name)) ? 'whip' : effetDe(ARMES_WARHAMMER.melee, specialty) || (/^filet\b/.test(plain(item.name)) ? 'net' : null);
   const skill = (actor?.skills || []).find(row => row.id === action?.extensions?.fiche?.skillId);
   return /bagarre/.test(plain(skill?.name || skill?.nom || action?.skill)) ? 'brawl' : null;
 }
@@ -146,7 +168,7 @@ export function createMapLink({ channel, getParticipants, getActiveId = null, ge
    */
   const onResolutionApplied = applied => { const effect = attackEffectOf(applied); if (effect) link.attack(effect); };
   /**
-   * À brancher sur `Bus.on('command:applied')` (§9.4 à §9.7) : sorts, prières et scission partent aussitôt, avant le `token.state` de
+   * À brancher sur `Bus.on('command:applied')` (§9.4 à §9.7, §9.9) : sorts, prières, actions et scission partent aussitôt, avant le `token.state` de
    * leurs effets. Le reste (points, sang corrosif…) attend `refresh` : la carte joue les effets d'un pion l'un après l'autre, et la
    * blessure du coup ne doit pas attendre qu'un point ait fini de s'afficher.
    */

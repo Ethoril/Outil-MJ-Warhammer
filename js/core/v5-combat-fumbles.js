@@ -8,6 +8,7 @@ import {
 import { getV5CriticalEffect } from '../data/v5-crits.js';
 import { evaluateWeaponDamage, strengthBonusOf, wornWeaponDamage } from './damage.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from './v5-test-modifiers.js';
+import { v5ReloadGain } from './v5-reloading.js';
 
 const fold = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('fr');
 const keyOf = row => typeof row === 'string' ? row : row?.id;
@@ -107,7 +108,7 @@ function participantEffects(normalized, context, resolution = {}) {
     const reload=Number(context.weaponReload??item?.reload??item?.extensions?.v5?.reload);
     if(!Number.isInteger(reload)||reload<1)unresolved.push('Arquebuse à salve : valeur Recharge requise pour calculer les succès restants.');
     else if(!item?.id)unresolved.push('Arquebuse à salve : liez l’exemplaire d’arme pour enregistrer la progression de Recharge.');
-    else if(resolution.success===true)effects.push({type:'reload-progress',targetId:actorId,equipmentId:item?.id,successes:1+Math.max(0,Number(resolution.sl)||0),requiredSuccesses:reload*(context.crewCount===1?2:1),crewCount:context.crewCount||2});
+    else if(resolution.success===true)effects.push({type:'reload-progress',targetId:actorId,equipmentId:item?.id,successes:v5ReloadGain(true,resolution.sl),requiredSuccesses:reload*(context.crewCount===1?2:1),crewCount:context.crewCount||2});
     else reminders.push('Rechargement raté : aucun succès de Recharge ajouté.');
   }
   if (firing && isGriffonsfoot) {
@@ -179,7 +180,7 @@ function participantEffects(normalized, context, resolution = {}) {
       const reload=Number(context.weaponReload??item?.reload??item?.extensions?.v5?.reload??6);
       if(!Number.isSafeInteger(reload)||reload<1)unresolved.push('Griffonsfoot : Recharge en succès requise (L13-0108).');
       else if(resolution.success===true){
-        const successes=1+Math.max(0,Number(resolution.sl)||0);
+        const successes=v5ReloadGain(true,resolution.sl);
         const before=Number(item.extensions?.v5?.griffonsfootReloadProgress)||0,done=before+successes>=reload;
         effects.push({type:'griffonsfoot-reload-progress',targetId:actorId,equipmentId:item.id,successes,requiredSuccesses:reload});
         if(done){const change=stockChange(normalized.actor,context,6,6,'L13-0108',unresolved);if(change)effects.push(change);

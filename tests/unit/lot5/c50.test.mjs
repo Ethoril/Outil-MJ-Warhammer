@@ -38,7 +38,7 @@ test('C50 compteur : une arme à simple Recharge est « chargée » ou « à rec
   const fired = { ...initial, requiresReload: true };
   assert.equal(describeV5ReloadState(fired), 'à recharger');
   const begun = beginV5Reload(fired).state;
-  assert.match(describeV5ReloadState(begun), /en recharge · recharge 0\/1 succès/);
+  assert.match(describeV5ReloadState(begun), /en recharge · recharge 0\/1 DR/);
   const done = advanceV5Reload(begun, { success: true, testSl: 0 }).state;
   assert.equal(describeV5ReloadState(done), 'chargée');
   const repeater = initialV5ReloadState(weapon([{ id: 'a-repetition', parameter: '3' }, { id: 'recharge', parameter: '2' }])).state;

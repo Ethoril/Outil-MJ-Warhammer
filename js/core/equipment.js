@@ -192,6 +192,21 @@ const skillCaracScore = (actor, skill) => {
  }
  return null;
 };
+/**
+ * Compétence d'un porteur avec une arme, pour un Test qui n'est pas une attaque (recharge) : la spécialité de tir ou de mêlée de sa
+ * fiche ; à défaut, l'attaque liée à cette arme (ou de même nom). `{ id, name, score }`, ou `null` si rien ne donne de score.
+ */
+export function weaponSkillFor(actor, weapon) {
+ if(!actor||!weapon)return null;
+ const group=weaponGroupFor(weapon.category,weapon),action=(actor.actions||[]).find(row=>['attack','attaque'].includes(row?.type)&&row.extensions?.fiche?.equipmentId===weapon.id)
+  ||(actor.actions||[]).find(row=>['attack','attaque'].includes(row?.type)&&!row.extensions?.fiche?.equipmentId&&foldedWeaponText(row.name||row.note)===foldedWeaponText(weapon.name));
+ const linkedId=action?.extensions?.fiche?.skillId,skills=Array.isArray(actor.skills)?actor.skills:[];
+ const specialties=group?(group.kind==='ranged'&&rangedSpecialtiesForWeapon(weapon).length?rangedSpecialtiesForWeapon(weapon):[foldedWeaponText(group.specialty)]):[];
+ const skill=(linkedId&&skills.find(row=>row.id===linkedId))||bestAvailableSkill(skills,row=>skillMatchesGroup(row,group)&&specialties.includes(skillSpec(row)));
+ const score=skill?skillCaracScore(actor,skill):null,name=skill?.name||skill?.nom||action?.name||action?.note||weapon.name;
+ if(score!==null)return {id:skill.id??null,name,score};
+ return hasScoreValue(action?.base)?{id:null,name,score:Number(action.base)}:null;
+}
 const hasScoreValue = value => value!==null&&value!==undefined&&value!==''&&Number.isSafeInteger(Number(value));
 const hasManualActionScore = (actor,skill,action) => {
  if(!action?.extensions?.fiche?.skillId||!hasScoreValue(action.base))return false;

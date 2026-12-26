@@ -1,7 +1,8 @@
 /**
  * Protocole de liaison vers RPG Map Display (contrat v1 §2-§10), commun à tous les jeux : canal, battement, instantané,
  * cycle de vie des pions, liste des PJ, engagements, montures, distances, Course. Il ne connaît aucune règle : chaque jeu
- * fournit sa projection participant → pion. Seule dépendance : les constantes partagées de la liaison (multi-jeux, lot L1).
+ * fournit sa projection participant → pion. Seules dépendances : les constantes partagées de la liaison (multi-jeux, lot L1)
+ * et la liste commune des effets.
  *
  * Projection fournie par le jeu :
  * - `tokenStates(participants)` → `{ [ref]: TokenState }` (contrat §4) ; obligatoire ;
@@ -44,6 +45,7 @@
  * gardent le participant, donc le pion.
  */
 import { LIAISON_CARTE } from '../data/donnees-communes.js';
+import { listesDe } from '../data/effets-communs.js';
 
 export const MAP_LINK_VERSION = LIAISON_CARTE.version;
 export const MAP_LINK_CHANNEL = LIAISON_CARTE.canal;
@@ -65,36 +67,29 @@ export const IMPACT_LABEL_MAX = 40;
  * Issues de `fx.attack` (contrat §9.3, révision du 27/11/2026), liste fermée. Pas de `fumble` : une maladresse garde son issue
  * (`miss` le plus souvent) et se dit dans `mishap` ; la blessure éventuelle de l'attaquant part en `fx.wound`.
  */
-export const ATTACK_OUTCOMES = Object.freeze(['hit', 'miss', 'critical', 'parried', 'dodged']);
+const { outcome: ATTACK_OUTCOME_LIST, ...ATTACK_DETAIL_LISTS } = listesDe('fx.attack');
+export const ATTACK_OUTCOMES = ATTACK_OUTCOME_LIST;
 const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
-/** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées, pour la vue joueurs de la carte. */
-export const ATTACK_DETAILS = Object.freeze({
-  weapon: Object.freeze(['arrow', 'powder', 'thrown', 'bomb', 'net', 'brawl', 'breath', 'gaze', 'web', 'vomit', 'howl', 'tentacles']),
-  element: Object.freeze(['fire', 'cold', 'poison', 'corrosion', 'lightning', 'smoke']),
-  move: Object.freeze(['charge', 'sweep']),
-  mishap: Object.freeze(['fumble', 'explosion']),
-});
+/** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées de `effets-communs.js`, pour la vue joueurs de la carte. */
+export const ATTACK_DETAILS = Object.freeze(ATTACK_DETAIL_LISTS);
 /**
- * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
+ * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7, et actions §9.9) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
  * listes fermées ; les autres sont omises quand les données ne les disent pas.
  */
 export const POWER_MESSAGES = Object.freeze({
-  'fx.spell': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
-    outcome: Object.freeze(['cast', 'failed', 'dispelled']),
-    domain: Object.freeze(['petty', 'fire', 'heavens', 'metal', 'beasts', 'life', 'light', 'death', 'shadow', 'high', 'sea', 'elven', 'witchcraft', 'hedgecraft',
-      'necromancy', 'daemonology', 'nurgle', 'slaanesh', 'tzeentch', 'waaagh', 'maw']),
-    form: Object.freeze(['channel', 'missile', 'area', 'wall', 'vortex', 'ward', 'boon', 'curse', 'heal', 'teleport', 'summon']),
-    mishap: Object.freeze(['minor', 'major']),
-  }) }),
-  'fx.prayer': Object.freeze({ author: 'casterRef', required: 'outcome', fields: Object.freeze({
-    outcome: Object.freeze(['granted', 'unanswered']),
-    god: Object.freeze(['sigmar', 'ulric', 'shallya', 'morr', 'manann', 'myrmidia', 'rhya', 'taal', 'verena', 'ranald', 'handrich', 'solkan', 'stromfels', 'mathlann']),
-    rite: Object.freeze(['blessing', 'miracle']),
-    wrath: Object.freeze([true]),
-  }) }),
-  'fx.trait': Object.freeze({ author: 'ref', required: 'trait', fields: Object.freeze({ trait: Object.freeze(['regeneration', 'corrosive', 'split', 'phoenix']) }) }),
-  'fx.point': Object.freeze({ author: 'ref', required: 'point', fields: Object.freeze({ point: Object.freeze(['fortune', 'fate', 'momentum', 'momentum-lost', 'rally', 'corruption']) }) }),
+  'fx.spell': Object.freeze({ author: 'casterRef', required: 'outcome', fields: listesDe('fx.spell') }),
+  'fx.prayer': Object.freeze({ author: 'casterRef', required: 'outcome', fields: listesDe('fx.prayer') }),
+  'fx.trait': Object.freeze({ author: 'ref', required: 'trait', fields: listesDe('fx.trait') }),
+  'fx.point': Object.freeze({ author: 'ref', required: 'point', fields: listesDe('fx.point') }),
+  'fx.action': Object.freeze({ author: 'ref', required: 'action', fields: listesDe('fx.action') }),
 });
+/**
+ * Progression d'une recharge (`progress`, contrat §9.9) : DR déjà cumulés, gain du Test, total demandé. `null` si elle ne tient pas debout.
+ */
+export function progressOf(progress) {
+  const { before, gain, total } = progress || {};
+  return [before, gain, total].every(Number.isSafeInteger) && before >= 0 && gain >= 0 && total >= 1 && before + gain <= total ? { before, gain, total } : null;
+}
 /** Cibles d'un même pouvoir : 24 au plus. */
 export const POWER_TARGETS_MAX = 24;
 /** Autres cibles d'un même coup : 12 au plus. */
@@ -549,7 +544,8 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     if (!authorRef) return false;
     const aimed = (Array.isArray(targets) ? targets : []).map(row => ({ ref: refById(row?.id),
       ...(Number.isFinite(row?.damage) && row.damage >= 0 ? { damage: row.damage } : {}) })).filter(row => row.ref).slice(0, POWER_TARGETS_MAX);
-    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
+    const progress = details.action === 'reload' ? progressOf(details.progress) : null;
+    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(progress ? { progress } : {}), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
     if (details.trait === 'split') torn.add(authorRef);
     return true;
   }

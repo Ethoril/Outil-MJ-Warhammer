@@ -202,7 +202,7 @@ test('Claude T2 bis — Bolas : « ; » sépare aussi les deux états de l’Inf
   assert.equal(parseV5Inflict('Empêtré 35 ; À terre', 40).ready, true);
 });
 
-test('Claude T2 bis — l’arquebuse à salve recharge de 1 + DR positifs (décision du MJ)', () => {
+test('Claude T2 bis — l’arquebuse à salve recharge de ses DR, 1 au minimum (David, 26/12/2026)', () => {
   const base = item('weapon-armes-a-distance-arbalete-baliste-faucheuse-reaper-bolt-thrower-druchii');
   const volley = { ...base, id: 'volley', name: 'Arquebuse à salve', damage: '+10', reload: 4, category: 'Poudre Noire',
     keywords: [{ id: 'a-poudre-noire', parameter: '' }, { id: 'salve', parameter: '4' }, { id: 'recharge', parameter: '4' }] };
@@ -210,7 +210,7 @@ test('Claude T2 bis — l’arquebuse à salve recharge de 1 + DR positifs (déc
     action: { type: 'test', attr: 'CT', base: 60, extensions: { fiche: { equipmentId: 'volley' } } },
     v5: { kind: 'test', context: { reloading: true, crewCount: 2, weaponReload: 4 } } });
   const progress = preview.combatFailure.effects.find(row => row.type === 'reload-progress');
-  assert.equal(progress.successes, 6, 'réussite à +5 DR');
+  assert.equal(progress.successes, 5, 'réussite à +5 DR');
 });
 
 test('Claude T2 bis — une cible qui a quitté la rencontre est refusée sans planter', async () => {
@@ -1004,14 +1004,14 @@ test('F2-D Reload — a partially filled repeater reduces the success target by 
   assert.equal(done.state.requiresReload, false);
 });
 
-test('F2-D Reload — each success adds one plus positive DR; a failed Test adds zero', () => {
+test('F2-D Reload — une réussite ajoute ses DR, 1 au minimum ; un échec ajoute zéro (David, 26/12/2026)', () => {
   const empty = createV5ReloadState({ repeaterRating: 1, reloadSuccesses: 4 }).state;
   const used = consumeV5WeaponShot(empty).state;
   const loading = beginV5Reload(used).state;
   const failure = advanceV5Reload(loading, { success: false, testSl: 2 });
   assert.equal(failure.state.accumulatedSuccesses, 0);
   const progress = advanceV5Reload(failure.state, { success: true, testSl: 1 });
-  assert.equal(progress.state.accumulatedSuccesses, 2);
+  assert.equal(progress.state.accumulatedSuccesses, 1);
   assert.equal(progress.status, 'progress');
 });
 

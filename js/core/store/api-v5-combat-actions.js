@@ -2,8 +2,9 @@ import { v5StoreActionClock } from '../v5-store-action.js';
 import { previewV5SecondaryTest, secondaryTestDetail } from '../v5-test-modifiers.js';
 import { previewV5ProjectileExtraction } from '../v5-weapon-qualities.js';
 import { cloneValue, uid } from '../models.js';
-import { recordV5ActionUsage, standardV5ActionSpent, previewV5PaviseDeploymentFrom, fleeFreeAttacksOf, fleeFreeAttackRefusal, declaredFleeEngagedIds, recordFleeFreeAttack } from '../store/v5-action-guards.js';
+import { combatActionBlock, grappleTurnGateBlock, recordV5ActionUsage, standardV5ActionSpent, previewV5PaviseDeploymentFrom, fleeFreeAttacksOf, fleeFreeAttackRefusal, declaredFleeEngagedIds, recordFleeFreeAttack } from '../store/v5-action-guards.js';
 import { initialV5ReloadState, createV5ReloadState, beginV5Reload, advanceV5Reload, V5_RELOAD_REASON_LABELS } from '../v5-reloading.js';
+import { rolledTest, reloadTestSpec } from '../v5-rolled-test.js';
 import { previewV5BrokenEscape, BROKEN_ESCAPE_SOURCE, BROKEN_ESCAPE_RULE_VERSION } from '../v5-broken-escape.js';
 import { withoutEngagements } from '../engagements.js';
 import { consumeObstinate } from '../v5-obstinate.js';
@@ -14,6 +15,15 @@ function spentTurnAction(envelope, actorId, clock) {
   const ledger = canonicalV5ActionLedger(envelope.extensions?.v5?.actionLedger || { appliedActions: [], quotaUsage: [] });
   return ledger.quotaUsage.some(row => row.actorId === actorId && row.quotaId === 'system:turn-action'
     && row.scope === 'turn' && row.scopeKey === scopeKey && row.used > 0) || standardV5ActionSpent(envelope, actorId, clock);
+}
+
+/** Motif qui interdit un Test de recharge maintenant (l'Action du Tour) ; `null` s'il est permis, ou sans Tour suivi. */
+function reloadActionRefusal(envelope, actor) {
+  const clock = v5StoreActionClock(envelope);
+  if (!clock.encounterId || !clock.turnId) return null;
+  if (envelope.combat?.currentActorId !== actor.id) return 'Un Test de recharge est l’Action du Tour : attendez le Tour de ce combattant.';
+  if (spentTurnAction(envelope, actor.id, clock) || combatActionBlock(envelope, actor.id)) return 'Une Action a déjà été dépensée pendant ce Tour : la recharge continue au Tour suivant.';
+  return grappleTurnGateBlock(envelope, { v5: { context: { isAction: true } } }, actor)?.error || null;
 }
 
 export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEscapePreviews, issuedPaviseDeploymentPreviews, declaredFleeEngaged = new Map() }) {
@@ -177,16 +187,24 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
         return {ready:true,actorId:actor.id,equipmentId:weapon.id,operation:'arbitrate',baseRevision:envelope.localRevision||0,before:null,after:adjudicated.state,result:'arbitrated',progress:null};
       }
       if (!current) return { ready: false, status: 'requires-input', error: 'Valeurs À répétition/Recharge non interprétables; arbitrage MJ requis.' };
-      let plan;
+      let plan, test = null;
       if (input.operation === 'begin') plan = beginV5Reload(current, { expectedRevision: input.expectedWeaponRevision ?? current.revision });
-      else if (input.operation === 'progress') plan = advanceV5Reload(current, { success: input.success, testSl: input.testSl,
-        expectedRevision: input.expectedWeaponRevision ?? current.revision });
+      else if (input.operation === 'progress') {
+        const refusal = reloadActionRefusal(envelope, actor);
+        if (refusal) return { ready: false, status: 'blocked', error: refusal };
+        const spec = reloadTestSpec(actor, weapon);
+        test = rolledTest(actor, spec, { roll: input.roll, score: input.score, context: input.conditionContext }, envelope.combat?.participants || []);
+        if (!test.ready) return { ready: false, status: test.blocked ? 'blocked' : 'requires-input', needsInput: test.needsInput,
+          error: test.needsScore ? 'Saisissez le score du Test de recharge : la fiche ne le donne pas pour cette arme.' : test.needsRoll ? 'Lancez ou saisissez le d100 du Test de recharge (1 à 100).' : test.needsInput.map(row => row.label).join(' ') };
+        plan = advanceV5Reload(current, { success: test.success, testSl: test.sl, expectedRevision: input.expectedWeaponRevision ?? current.revision });
+      }
       else return { ready: false, status: 'blocked', error: 'Choisir début ou progression du rechargement.' };
       if (!plan.ready || plan.status === 'stale' || plan.status === 'unavailable') return { ready: false, status: plan.status || 'requires-input',
         error: plan.unresolved?.[0] || V5_RELOAD_REASON_LABELS[plan.reason || plan.status] || `Rechargement indisponible : ${plan.reason || plan.status}.` };
       return { ready: true, actorId: actor.id, equipmentId: weapon.id, operation: input.operation,
         baseRevision: envelope.localRevision || 0, before: structuredClone(current), after: structuredClone(plan.state),
-        result: plan.status, progress: plan.progress || null };
+        result: plan.status, progress: plan.progress || null,
+        ...(test ? { test, turnId: v5StoreActionClock(envelope).turnId || null, obstinateChosen: input.conditionContext?.preRollTalent === 'strong-minded' } : {}) };
     },
     applyV5WeaponReload(supplied) {
       const plan = cloneValue(supplied);
@@ -205,10 +223,25 @@ export function createV5CombatActionsApi({ api, currentEnvelope, issuedBrokenEsc
           return draft;
         }
         if (!actor || !weapon || JSON.stringify(live) !== JSON.stringify(plan.before)) throw Object.assign(new Error('L’arme ou son état de recharge a changé; recalculez.'), { userFacing: true });
+        if (plan.operation === 'progress') {
+          const refusal = (v5StoreActionClock(draft).turnId || null) !== plan.turnId ? 'Le Tour a changé ; recalculez le Test de recharge.' : reloadActionRefusal(draft, actor);
+          if (refusal) throw Object.assign(new Error(refusal), { userFacing: true });
+          if (plan.obstinateChosen) consumeObstinate(draft, actor, { preRollTalent: 'strong-minded' });
+        }
         const updated = structuredClone(actor);
         updated.equipment = updated.equipment.map(row => row.id === plan.equipmentId ? { ...row,
           extensions: { ...(row.extensions || {}), v5: { ...(row.extensions?.v5 || {}), reloadState: structuredClone(plan.after) } } } : row);
         draft.combat.participants = draft.combat.participants.map(row => row.id === actor.id ? updated : row);
+        if (plan.operation === 'progress') {
+          // La recharge est l'Action du Tour : elle met fin à une Visée, comme toute autre Action.
+          const aims = draft.extensions?.v5?.combatActions?.byActorId;
+          if (aims?.[actor.id]?.kind === 'aim') delete aims[actor.id];
+          recordV5ActionUsage(draft, actor.id, `reload:${plan.equipmentId}:${plan.after.revision}:${plan.turnId}`);
+          const { test, progress } = plan, signed = `${test.sl > 0 ? '+' : test.sl < 0 ? '−' : '±'}${Math.abs(test.sl)} DR`;
+          draft.log = [{ id: uid(), kind: 'management', actorId: actor.id, actorName: actor.name,
+            text: `${actor.name || actor.id} : Test de recharge (${weapon.name || weapon.id}) ${test.success ? 'réussi' : 'raté'}, ${test.roll} contre ${test.score}, ${signed} · ${plan.result === 'reloaded' ? 'arme rechargée' : `${progress.successes}/${progress.required} DR`}`,
+            detail: { kind: 'v5-weapon-reload', equipmentId: plan.equipmentId, test, progress, result: plan.result } }, ...(draft.log || [])].slice(0, 300);
+        }
         return draft;
       });
       return Promise.resolve(saved).then(result => result?.ok === false ? { status: 'error', reason: result.error }

@@ -23,7 +23,10 @@ try{
  const defaultState=await page.evaluate(async({id})=>{const {Store}=await import('./js/main.js');await Store.ready;const person=Store.listParticipants().find(row=>row.id===id);return person.extensions?.v5?.mounted??false;},setup);
  assert.equal(defaultState,false,'absence de mounted sur une ancienne fiche signifie démonté');
  await page.locator('#tab-combat').click();
- await page.locator('#workspace-play [data-workspace-action="edit-participant"]').first().click();
+ // Refonte E3 : « Modifier… » est dans la fiche complète, ouverte par le menu ⋯ de la fiche compacte.
+ await page.locator('.workspace-sheet-actor [data-sheet-menu-button]').click();
+ await page.getByRole('menuitem',{name:'Fiche complète'}).click();
+ await page.locator('.workspace-fullsheet [data-workspace-action="edit-participant"]').click();
  const dialog=page.locator('[data-participant-editor="f2-hero"]');assert.equal(await dialog.isVisible(),true);
  await page.evaluate(async({id})=>{const {Store}=await import('./js/main.js');const person=Store.listParticipants().find(row=>row.id===id);await Store.updateParticipant(id,{hp:19,extensions:{...person.extensions,v5:{...person.extensions?.v5,spellEffects:[{id:'concurrent-ui',name:'Effet concurrent'}]}}});},setup);
  await dialog.getByLabel('Le personnage est monté').check();
@@ -32,6 +35,8 @@ try{
  assert.equal(await twoHands.isChecked(),true,'le nom catalogue (2M) initialise le réglage à deux mains');
  await twoHands.uncheck();
  await dialog.getByRole('button',{name:'Enregistrer',exact:true}).click();
+ // L'enregistrement enchaîne deux commandes Store : attendre la seconde (état monté) avant de lire.
+ await page.waitForFunction(async({id})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.mounted===true;},setup);
  const persisted=await page.evaluate(async({id,itemId})=>{const {Store}=await import('./js/main.js'),person=Store.listParticipants().find(row=>row.id===id);return {mounted:person.extensions.v5.mounted,hands:person.extensions.v5.weaponHandsByEquipmentId[itemId],scene:Store.getActiveScene().participants.find(row=>row.id===id).extensions.v5.weaponHandsByEquipmentId[itemId],hp:person.hp,effect:person.extensions.v5.spellEffects?.[0]?.id};},setup);
  assert.deepEqual(persisted,{mounted:true,hands:1,scene:1,hp:19,effect:'concurrent-ui'});
  const afterSave=await page.evaluate(async({id,itemId})=>{const {Store}=await import('./js/main.js');const p=Store.listParticipants().find(row=>row.id===id);return {mounted:p.extensions.v5.mounted,hands:p.extensions.v5.weaponHandsByEquipmentId[itemId],hp:p.hp,effects:p.extensions.v5.spellEffects};},setup);

@@ -448,7 +448,7 @@ test('la projection elle-même ne charge que imperium/ et les modules communs du
   // rencontre.js lit la table des effets hallucinogènes (IPG p. 90) dans donnees/armes-inquisition.js, module de données pur.
   assert.deepEqual(fermee, ['js/core/auras-carte.js', 'imperium/corruption.js', 'imperium/donnees/armes-inquisition.js', 'imperium/profils.js', 'imperium/psychique.js', 'imperium/regles.js', 'imperium/rencontre.js',
     'imperium/tables-critiques.js', 'imperium/vehicules.js', 'js/core/map-link-protocol.js', 'js/core/participant-camp.js', 'js/core/token-library-path.js',
-    'js/core/saisie-commune.js', 'js/data/donnees-communes.js'].sort());
+    'js/core/saisie-commune.js', 'js/data/donnees-communes.js', 'js/data/effets-communs.js'].sort());
 });
 
 test('la fermeture d’imports de imperium/app.js reste dans imperium/ et les modules communs du chapeau', () => {

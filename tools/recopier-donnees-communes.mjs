@@ -2,6 +2,7 @@
 // Recopie les sources uniques de l'outil MJ dans RPG Map Display et dans le dépôt des fiches des PJ, octet pour octet,
 // en fins de ligne LF :
 //   - js/data/donnees-communes.js (espèces, constantes de liaison) → carte et fiches ;
+//   - js/data/effets-communs.js (effets montrés sur la carte, communs aux quatre jeux) → carte seulement ;
 //   - js/data/token-images.js (table des images de la bibliothèque de la carte) → carte seulement ;
 //   - docs/CONTRAT_LIAISON_MAP_DISPLAY.md (contrat de liaison) → carte seulement, copie « docs/CONTRAT-LIAISON-OUTIL-MJ.md » ;
 //   - tests/fixtures/liaison-carte-exemples.mjs (messages exemples du contrat et leur validation, tests de contrat) → carte
@@ -18,6 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const SOURCE = 'js/data/donnees-communes.js';
+export const SOURCE_EFFETS = 'js/data/effets-communs.js';
 export const SOURCE_TOKEN_IMAGES = 'js/data/token-images.js';
 export const SOURCE_CONTRAT = 'docs/CONTRAT_LIAISON_MAP_DISPLAY.md';
 export const SOURCE_MONTURES = 'js/data/montures-fiches.js';
@@ -34,6 +36,7 @@ export const COPIES = Object.freeze({
 /** Chaque source et ses copies, par dépôt cible (un dépôt absent de `copies` n'en reçoit pas). */
 export const RECOPIES = Object.freeze([
   Object.freeze({ source: SOURCE, copies: COPIES }),
+  Object.freeze({ source: SOURCE_EFFETS, copies: Object.freeze({ carte: 'js/core/effets-communs.js' }) }),
   Object.freeze({ source: SOURCE_TOKEN_IMAGES, copies: Object.freeze({ carte: 'js/core/token-images.js' }) }),
   Object.freeze({ source: SOURCE_CONTRAT, copies: Object.freeze({ carte: 'docs/CONTRAT-LIAISON-OUTIL-MJ.md' }) }),
   Object.freeze({ source: SOURCE_EXEMPLES_LIAISON, copies: Object.freeze({ carte: 'tests/contratLiaisonExemples.mjs' }) }),
@@ -80,7 +83,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const { ok, lignes } = recopier({ depots: depotsCibles(argv), check: argv.includes('--check') });
   for (const ligne of lignes) console.log(ligne);
   if (!ok) {
-    console.error('Copies communes : dérive ou copie manquante (données communes, table des images, contrat de liaison ou ses messages exemples).');
+    console.error('Copies communes : dérive ou copie manquante (données communes, liste des effets, table des images, contrat de liaison ou ses messages exemples).');
     console.error('Après toute modification d’une source, ou une régénération de js/data/token-images.js, relancez depuis le dépôt de l’outil MJ :');
     console.error('  node tools/recopier-donnees-communes.mjs');
     process.exitCode = 1;

@@ -44,6 +44,8 @@ import { inferActionType, previewHpLoss, ResolutionError } from '../core/resolut
 import { userMessage, userError, contextMessage, refusalError } from './messages.js';
 import { describeV5ReloadState, initialV5ReloadState, V5_RELOAD_REASON_LABELS } from '../core/v5-reloading.js';
 import { addRollButtons } from './dice-buttons.js';
+import { testRollFields } from './test-roll.js';
+import { reloadTestSpec } from '../core/v5-rolled-test.js';
 import { buildExcessCriticalForm, excessCriticalFormId, excessCriticalsOf } from './workspace/excess-critical.js';
 import { buildPsychologyBlock, readPsychologyInputs } from './psychology-block.js';
 import { buildFamiliarBlock, readFamiliarInputs, readFamiliarDeathInputs } from './familiar-block.js';
@@ -146,10 +148,10 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   }
   // Dés saisis pour UN lancer (incidents, perte de Focalisation, dés secondaires, vortex, 3d10, épuisement, test secondaire) :
   // jamais réutilisés pour le lancer suivant, sinon la persistance du brouillon fait office de dé implicite.
-  const MAGIC_DICE_KEYS = ['magicFumbleLossRoll', 'magicMiscastRoll', 'magicMiscastRoll2', 'magicMajorRoll', 'magicSecondaryDurationRoll', 'magicSecondaryDamageRoll', 'magicSecondaryDistanceRoll', 'magicSecondaryLocation', 'magicResistanceRoll', 'magicVortexDirection', 'magicVortexWillpower', 'magicVortexDirectionRoll', 'magicVortexDistance', 'magicNoOtherTargets', 'magicRoll3d10', 'magicDurationAmount', 'magicDurationUnit', 'magicBurnoutRoll', 'magicCadaiTestRoll', 'magicCadaiMiscastRoll', 'magicCadaiBurnoutRoll', 'magicCadaiCorruptionRoll', 'magicCorruptionInitialRoll', 'magicExtraRoll1', 'magicExtraRoll2', 'magicExtraDuration1', 'magicExtraDuration2', 'magicExtraDamage1', 'magicExtraDamage2', 'magicExtraDistance1', 'magicExtraDistance2', 'magicExtraLocation1', 'magicExtraLocation2', 'magicDispelRoll', 'magicPersistentRestart', 'magicWardRoll'];
+  const MAGIC_DICE_KEYS = ['magicFumbleLossRoll', 'magicMiscastRoll', 'magicMiscastRoll2', 'magicMajorRoll', 'magicSecondaryDurationRoll', 'magicSecondaryDamageRoll', 'magicSecondaryDistanceRoll', 'magicSecondaryLocation', 'magicResistanceRoll', 'magicVortexDirection', 'magicVortexWillpower', 'magicVortexWillpowerRoll', 'magicVortexDirectionRoll', 'magicVortexDistance', 'magicApoCriticalTest', 'magicApoCriticalTestRoll', 'magicNoOtherTargets', 'magicRoll3d10', 'magicDurationAmount', 'magicDurationUnit', 'magicBurnoutRoll', 'magicCadaiTestRoll', 'magicCadaiMiscastRoll', 'magicCadaiBurnoutRoll', 'magicCadaiCorruptionRoll', 'magicCorruptionInitialRoll', 'magicExtraRoll1', 'magicExtraRoll2', 'magicExtraDuration1', 'magicExtraDuration2', 'magicExtraDamage1', 'magicExtraDamage2', 'magicExtraDistance1', 'magicExtraDistance2', 'magicExtraLocation1', 'magicExtraLocation2', 'magicDispelRoll', 'magicPersistentRestart', 'magicWardRoll'];
   // Réponses propres à une attaque (nature, d10 de Protection, Test de Calme) : jamais reportées sur la suivante.
   function forgetAttackAnswers(draft) {
-    const { attackNature, magicWardRoll, reductionCalm, trip, tripPrimaryResolutionId, athleticsSkillId, tripFallEnduranceRoll, tripLegLocationRoll, tripLegCriticalEffectRoll, tripExtraLocationRoll, tripExtraCriticalEffectRoll, tripFallWardRoll, tripFallCalmTest, secondWeaponAttack, primaryResolutionId, extraordinaryShot, extraordinaryShotDescription, extraordinaryShotDifficulty, throwingWeapon, scatterDirectionRoll, scatterDistanceRolls, shooterTargetDistanceYards, targetEngaged, engagedWithShooter, repeaterDoubleShot, repeaterSecondShot, engagedTargetIds, engagedTargetRoll, engagedDefensesById, confirmLethalDeath, lethalIntent, pulledBlow, warpBladeEnduranceTest, f2h, ...context } = draft.v5Context || {};
+    const { attackNature, magicWardRoll, reductionCalm, protectionCalm, supplementalPoisonTest, fellDaggerSecretRoll, freeAttackTest, testRolls, trip, tripPrimaryResolutionId, athleticsSkillId, tripFallEnduranceRoll, tripLegLocationRoll, tripLegCriticalEffectRoll, tripExtraLocationRoll, tripExtraCriticalEffectRoll, tripFallWardRoll, tripFallCalmTest, secondWeaponAttack, primaryResolutionId, extraordinaryShot, extraordinaryShotDescription, extraordinaryShotDifficulty, throwingWeapon, scatterDirectionRoll, scatterDistanceRolls, shooterTargetDistanceYards, targetEngaged, engagedWithShooter, repeaterDoubleShot, repeaterSecondShot, engagedTargetIds, engagedTargetRoll, engagedDefensesById, confirmLethalDeath, lethalIntent, pulledBlow, warpBladeEnduranceTest, f2h, ...context } = draft.v5Context || {};
     draft.v5Context = context;
     const { attackNature: defenseNature, ...defenseContext } = draft.defenseContext || {};
     draft.defenseContext = defenseContext;
@@ -1992,7 +1994,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         if (state.targetChoice !== patch.targetId) draft.contextByAction = {};
         state.targetChoice = patch.targetId;
         draft.v5Context={...(draft.v5Context||{})};
-        for(const key of ['fateAction','fateChosenRoll','fateCriticalLocation','warpBladeEnduranceTest','f2h','struckPieceManual'])delete draft.v5Context[key];
+        for(const key of ['fateAction','fateChosenRoll','fateCriticalLocation','warpBladeEnduranceTest','f2h','struckPieceManual','reductionCalm','protectionCalm','supplementalPoisonTest','testRolls'])delete draft.v5Context[key];
         if(draft.v5Context.repeaterSecondShot===true){for(const key of ['repeaterDoubleShot','repeaterSecondShot','primaryResolutionId','freeAttackTalent'])delete draft.v5Context[key];draft.extraAttack=false;}
         for (const key of ['hitMorphology','hitAppendage','hitAppendageAp','spiderLegSide','fallPreventedByEquipment','mountedRestraint','mountedRideTestsById','mountedRideScoresById','mountedRideRollsById','traitInputs']) delete draft.v5Context[key];
         draft.fortuneReroll=false;
@@ -2887,6 +2889,8 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       return panel;
     }
   }
+  // Test de recharge en cours de saisie, par combattant et par arme, gardé d'un rendu à l'autre jusqu'à son enregistrement.
+  const reloadTests=new Map();
   function reloadPanel(actor){
     const reloadWeapons=(actor?.equipment||[]).filter(item=>item.kind==='weapon'&&!/griffonsfoot/i.test(item.name||'')&&item.keywords?.some(row=>['a-repetition','recharge','salve','salvo'].includes(typeof row==='string'?row:row?.id)));
     if(!reloadWeapons.length)return null;
@@ -2898,13 +2902,14 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         const state=weapon.extensions?.v5?.reloadState,wrap=node('div','workspace-v5-context');
         const title=node('p','workspace-result-line',`${weapon.name||weapon.id} · ${describeV5ReloadState(state||initialV5ReloadState(weapon).state)}`);
         wrap.appendChild(title);
-        const error=node('p','workspace-error');
+        const error=node('p','workspace-error'),testKey=`${actor.id}:${weapon.id}`;
         const apply=async input=>{try{
           error.textContent='';
           const plan=Store.previewV5WeaponReload({actorId:actor.id,equipmentId:weapon.id,...input});
           if(!plan.ready)throw userError(plan.error||'Rechargement à préciser.');
           const saved=await Store.applyV5WeaponReload(plan);
           if(saved?.status!=='applied')throw userError(V5_RELOAD_REASON_LABELS[saved?.reason]||saved?.reason||'Rechargement non enregistré.');
+          reloadTests.delete(testKey);
           render();
         }catch(cause){error.textContent=userMessage(cause,'Rechargement non enregistré.');}};
         if(!state&&weapon.keywords?.some(row=>(typeof row==='string'?row:row?.id)==='a-repetition'&&String(row?.parameter).toLowerCase()==='variable')){
@@ -2931,23 +2936,17 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         begin.disabled=state?.reloading===true;
         wrap.appendChild(begin);
         if(state?.reloading){
-          const select=document.createElement('select');
-          select.setAttribute('aria-label',`Résultat du Test de recharge — ${weapon.name||weapon.id}`);
-          select.append(new Option('Résultat du Test…',''),new Option('Réussite','success'),new Option('Échec','failure'));
-          const sl=document.createElement('input');
-          sl.type='number';
-          sl.step='1';
-          sl.setAttribute('aria-label',`DR du Test de recharge — ${weapon.name||weapon.id}`);
+          wrap.append(testRollFields({subject:actor,spec:reloadTestSpec(actor,weapon),label:`Test de recharge — ${weapon.name||weapon.id}`,participants:Store.listParticipants?.()||[],
+            saved:reloadTests.get(testKey),focusPrefix:`reload-${weapon.id}`,obstinate:Store.getObstinateStatus?.(actor.id),
+            onChange:answer=>{reloadTests.set(testKey,answer);error.textContent='';}}));
+          wrap.append(node('p','workspace-muted','Une réussite ajoute ses DR, 1 au minimum ; un échec n’ajoute rien. Le Test est l’Action du Tour.'));
           const progress=button('Enregistrer le Test','workspace-primary');
           progress.type='button';
           progress.addEventListener('click',()=>{
-            if(!select.value||sl.value===''){
-              error.textContent='Saisissez le résultat et la DR du Test.';
-              return;
-            }
-            apply({operation:'progress',success:select.value==='success',testSl:Number(sl.value),expectedWeaponRevision:state.revision});
+            const {roll,score,context:conditionContext}=reloadTests.get(testKey)||{};
+            apply({operation:'progress',roll,score,conditionContext,expectedWeaponRevision:state.revision});
           });
-          wrap.append(select,sl,progress);
+          wrap.append(progress);
         }
         wrap.appendChild(error);
         reloadPanel.appendChild(wrap);
@@ -2955,6 +2954,8 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       return reloadPanel;
     }
   }
+  // Test de Résistance d'un choc d'amputation : jet saisi et son issue, gardés d'un rendu à l'autre.
+  const amputationRolls=new Map();
   // T10 : réponses du MJ au Test de Guérison de chaque extraction, gardées d'un rendu à l'autre jusqu'au retrait.
   const extractionContexts=new Map();
   function lodgedProjectilesPanel(participants,roster){
@@ -3367,6 +3368,13 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
         sl.setAttribute('aria-label',`DR du Test de Résistance : ${participant.name}`);
         slLabel.append(sl);
         row.append(slLabel);
+        const rollKey=`${participant.id}:${record.id}:${item.shockPart||''}`,saved=amputationRolls.get(rollKey);
+        const showOutcome=outcome=>{result.value=outcome?outcome.success?'success':'failure':'';sl.value=outcome?String(outcome.sl):'';};
+        if(saved)showOutcome(saved.outcome);
+        // Une issue saisie à la main remplace le jet : il ne doit pas revenir au rendu suivant.
+        for(const field of [result,sl])field.addEventListener('change',()=>amputationRolls.delete(rollKey));
+        row.append(testRollFields({subject:participant,label:`Test de Résistance : ${participant.name}`,participants:context.participants||[],saved:saved?.answer,focusPrefix:`amputation-${record.id}`,
+          spec:{characteristic:'E',skill:'Résistance',dr:requirements[0].difficultyDR,passive:true},onChange:(answer,outcome)=>{amputationRolls.set(rollKey,{answer,outcome});showOutcome(outcome);}}));
         const apply=node('button','workspace-primary','Enregistrer le choc'),error=node('p','workspace-error');
         apply.type='button';
         apply.disabled=state.resolution.busy;

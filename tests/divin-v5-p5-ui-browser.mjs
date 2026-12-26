@@ -81,11 +81,11 @@ try {
   // Refonte E4b : le panneau « autres… » est replié par défaut (circonstances utiles en puces).
   check(await page.locator('.workspace-resolution-drawer').isHidden(), 'U1-2 : en attaque, le panneau « autres… » est replié par défaut');
   const applyButton = page.locator('[data-focus-key="apply"]');
-  const reason = page.getByRole('button', { name: /saisir le Test de Calme/ });
+  const reason = page.getByRole('button', { name: /Protection : Test de Calme/ });
   check(await applyButton.isDisabled() && await reason.count() === 1, 'C1 : la saisie manquante est expliquée près du bouton');
-  // Refonte E4b : le panneau est déjà replié ; le motif doit le rouvrir.
+  // Règle G2-d : le champ demandé est ramené à côté de son motif, sans ouvrir le panneau « autres… ».
   await reason.click();
-  check(await page.locator('[data-circumstances-toggle]').getAttribute('aria-expanded') === 'true', 'U1-2 : le motif rouvre le tiroir fermé');
+  check(await page.locator('[data-circumstances-toggle]').getAttribute('aria-expanded') === 'false' && await calmSelect.isVisible(), 'U1-2 : le champ demandé est visible sans ouvrir le tiroir');
   check(await calmSelect.evaluate(el => document.activeElement === el) && await calmSelect.getAttribute('aria-required') === 'true', 'C1 : le motif dirige vers le champ obligatoire');
   await calmSelect.selectOption('pass');
   check(await applyButton.isEnabled(), 'C1 : la réussite active l’application (' + await applyButton.getAttribute('title') + ')');
@@ -166,12 +166,17 @@ try {
     ]},log:[],diceLines:[],extensions:{v5:{turnIndex:1}}});
   });
   await appPage.getByRole('tab',{name:'Jouer',exact:true}).click();
-  const registry=appPage.locator('.workspace-critical-wounds');
+  // Refonte E3 : les Blessures Critiques sont dans la fiche complète, ouverte par le menu ⋯.
+  const openFull=async()=>{if(await appPage.locator('.workspace-fullsheet').count())return;await appPage.locator('.workspace-sheet-actor [data-sheet-menu-button]').click();await appPage.getByRole('menuitem',{name:'Fiche complète'}).click();};
+  await openFull();
+  const registry=appPage.locator('.workspace-fullsheet .workspace-critical-wounds');
   check(await registry.count()===1 && /Entaille.*Bras gauche.*Round 2/.test(await registry.innerText()),'A11 : nom, localisation et Round visibles sur la fiche');
   await appPage.getByRole('button',{name:'Guérir Entaille de Garde',exact:true}).click();
   await registry.waitFor({state:'detached',timeout:7000});
   check(await appPage.evaluate(async()=>{const {Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants()[0].states.some(s=>s.id==='bleed') && Store.getLog().some(l=>l.detail?.kind==='heal-critical-wound' && l.actorId==='guard' && l.detail.critical?.id==='c1');}),'A11 : le bouton appelle la commande et conserve les États');
+  await appPage.locator('.workspace-fullsheet').getByRole('button',{name:'Fermer',exact:true}).click();
   await appPage.getByRole('button',{name:'Annuler',exact:true}).click();
+  await openFull();
   await registry.waitFor();
   check(await registry.count()===1,'A11 : Annuler restaure le registre dans la fiche');
   await appPage.close();

@@ -28,8 +28,8 @@ function importClosure(entry) {
   return [...seen].sort();
 }
 
-test('CA6 — le protocole ne charge que les constantes partagées de la liaison', () => {
-  assert.deepEqual(importClosure(PROTOCOL), ['js/data/donnees-communes.js']);
+test('CA6 — le protocole ne charge que les constantes partagées de la liaison et la liste commune des effets', () => {
+  assert.deepEqual(importClosure(PROTOCOL), ['js/data/donnees-communes.js', 'js/data/effets-communs.js']);
 });
 
 test('CA9 — les 16 marqueurs du contrat §5, liste figée', () => {
