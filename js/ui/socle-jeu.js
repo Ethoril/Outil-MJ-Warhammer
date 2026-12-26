@@ -361,7 +361,7 @@ export function creerSocleJeu({
     if (estOnglet(b)) { ui.onglet = b.dataset.onglet; rendre(); return true; }
     const id = b.dataset.id;
     switch (b.dataset.action ?? b.id) {
-      case 'annuler': if (seance.annuler()) rendre(); return true;
+      case 'annuler': if (seance.annuler()) { carte?.undone?.(); rendre(); } return true;
       case 'retablir': if (seance.retablir()) rendre(); return true;
       case 'exporter': exporter(); return true;
       case 'importer': $('#fichier-import').click(); return true;

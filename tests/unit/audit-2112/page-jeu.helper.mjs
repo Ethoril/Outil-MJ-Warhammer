@@ -207,8 +207,8 @@ class FormulaireLu {
   has(n) { return this.l.some(x => x[0] === n); }
 }
 
-/** Lance la page `jeu` ; rend des gestes d'utilisateur. */
-export async function ouvrir(jeu) {
+/** Lance la page `jeu` ; rend des gestes d'utilisateur. `Canal` : classe qui tient lieu de BroadcastChannel (sans elle, pas de carte). */
+export async function ouvrir(jeu, { Canal } = {}) {
   const html = readFileSync(new URL(jeu + '/index.html', RACINE), 'utf8').replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, '');
   const body = new El('body');
   analyser(html.slice(html.indexOf('<body>') + 6, html.indexOf('</body>')), body);
@@ -221,7 +221,7 @@ export async function ouvrir(jeu) {
   globalThis.indexedDB = new IDBFactory(); // aucune sauvegarde d'une page précédente
   Object.assign(globalThis, {
     document: doc, window: globalThis, Element: El, HTMLElement: El, HTMLDetailsElement: El, FormData: FormulaireLu,
-    confirm: () => true, BroadcastChannel: undefined, CSS: { escape: s => String(s).replace(/[^\w-]/g, c => '\\' + c) }
+    confirm: () => true, BroadcastChannel: Canal, CSS: { escape: s => String(s).replace(/[^\w-]/g, c => '\\' + c) }
   });
   // Lot 7A : la sortie sûre et le thème sont branchés par le socle commun (js/ui/socle-jeu.js) ; on les retire de sa copie.
   const suffixe = jeu + '-' + process.pid + '-' + Date.now() + '.mjs';

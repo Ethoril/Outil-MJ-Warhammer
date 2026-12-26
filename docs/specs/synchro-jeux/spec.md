@@ -27,6 +27,14 @@ Choix de David (23/12/2026) : 1A séance entière, 2A automatique, 3A la questio
 13. Sans enregistrement local, rien n'est écarté sans que le MJ ait d'abord pu l'enregistrer dans un fichier.
 14. Après « Décider plus tard », la question ne se rouvre que par le bouton de l'en-tête.
 
+15. Sur un réseau qui ne répond pas, un navigateur déjà connecté ouvre la séance de l'appareil en quelques secondes, sans attendre la vérification du compte (`js/core/connexion-requise.js`) ; si ce compte n'est plus ouvert, la page se referme dès que Firebase répond.
+
+## Essai entre deux appareils simulés
+
+`tests/synchro-deux-appareils-emulator.mjs` (Java et firebase-tools requis) : deux navigateurs, vraies pages, vrai SDK et vraies règles sur l'émulateur local, réseau
+coupé, gelé ou muet, page rouverte hors ligne, veille, même instant, rencontre en cours, partie au hasard. Non couverts : la connexion
+Google, le projet Firebase de production, Safari et les navigateurs de tablette, une vraie mise en veille.
+
 ## Fonctionnement
 
 - Emplacement : `jeux-v1/<compte>/<jeu>` = `{ revision, version, outil, ecriture, suite, date, etat }`. `etat` est un texte (JSON compressé) : la base
@@ -42,6 +50,8 @@ Choix de David (23/12/2026) : 1A séance entière, 2A automatique, 3A la questio
 
 ## Limites connues
 
+- Après une coupure que l'appareil n'a pas signalée au navigateur, la reprise attend le prochain essai de Firebase : 14 à 19 s mesurées
+  après 1 à 3 minutes de coupure, 5 minutes au plus. Masquer puis rouvrir la page la hâte.
 - Les postes doivent avoir la même version de l'outil : le plus ancien demande la mise à jour avant de synchroniser.
 - Une séance reçue pendant qu'une fiche est ouverte ferme cette fiche ; la saisie non enregistrée est perdue.
 - La séance enregistrée sur un poste est commune à tous les comptes qui s'y connectent.

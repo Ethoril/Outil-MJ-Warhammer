@@ -139,6 +139,7 @@ function liaisonWarhammer({ scene: depart = [], onRan, onTurnReset } = {}) {
     lien, envoyes,
     carte: (type, payload) => { horloge += 100; lien.onMessage(deLaCarte(type, payload)); },
     poser: suivante => { scene = suivante; lien.refresh(); },
+    annuler: suivante => { scene = suivante; lien.undone(); lien.refresh(); },
     activer: id => { actif = id; lien.refresh(); },
     attendre: ms => { horloge += ms; }
   };
@@ -182,7 +183,9 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
   const engage = (personne, ...autres) => avecV5(personne, { engagements: Object.fromEntries(autres.map(id => [id, { since: 1, lastAttackRound: 1 }])) });
   t.poser([engage(renaut, 'o'), engage(orcBlesse, 'r'), destrier, sauteur]); // mj.engagements
   t.poser([renaut, avecV5({ ...orc, hp: 0 }, { dead: true, deathCause: 'fire' }), destrier, sauteur]); // fx.death
+  t.lien.undone(); // rien n'a changé : rien ne part
   t.poser([renaut, destrier, sauteur]); // token.remove
+  t.annuler([renaut, orc, destrier, sauteur]); // fx.undo : la mort s'efface, le pion revient
   t.activer(null); // mj.turn hors tour
   t.attendre(5_000);
   t.lien.tick(); // mj.ping
