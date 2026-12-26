@@ -166,6 +166,10 @@ fieldset.vehicule { border-left: 3px solid var(--accent); }
 .fiche-vehicule, .occupants-vehicule { font-size: 13px; }
 .actions-vehicule-base, .actions-vehicule-combat, .actions-vehicule-ejection { margin: 6px 0; padding: 6px; border: 1px dashed var(--bord); border-radius: 4px; max-width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
 details.domaine[data-domaine="vehicules"], fieldset.action-vehicules, fieldset.vehicule, fieldset.vehicule fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
+/* Tarifs des services (Campagne) : le panneau est plus large que l'écran à cause d'autres champs ; la consultation reste dans la largeur visible. */
+details.tarifs-services { box-sizing: border-box; max-width: calc(100vw - 5rem); }
+details.tarifs-services > summary { cursor: pointer; font-weight: 600; }
+details.tarifs-services ul { padding-left: 18px; font-size: 13px; }
 fieldset.vehicule select, fieldset.vehicule input:not([type="checkbox"]):not([type="radio"]) { max-width: 100%; min-width: 0; }
 fieldset.vehicule label { flex-wrap: wrap; max-width: 100%; }
 .choix-reparation label { margin-right: 8px; }

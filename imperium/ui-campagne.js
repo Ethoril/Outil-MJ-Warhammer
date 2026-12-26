@@ -65,6 +65,7 @@ import {
   TARIFS_HIRELINGS, consulterTypeHireling, consulterLoyauteHireling,
   consulterNiveauSubtilite, CHECKLIST_SUBTILITE,
   TABLES_MRG, TABLES_INQUISITION_MJ, TABLES_ORDO,
+  TABLES_MEDICAE_MRG, TABLE_TARIFS_VOIDSHIP, TABLE_SERVICES_COMMS,
   creerCampagne, nomChampPatron
 } from './campagne.js';
 import { DIFFICULTES } from './regles.js';
@@ -843,6 +844,55 @@ function rendreTablesMJ(ui) {
     '</fieldset>';
 }
 
+/** Nombre en solars, séparateur de milliers français (affichage seul). */
+const solars = n => Number(n).toLocaleString('fr-FR');
+
+/** Coût imprimé en texte (« 100 », « 25-125 », « 300 + coût de l'augmétique ») -> « … solars » (affichage seul). */
+function coutEnSolars(cout) {
+  const m = String(cout).match(/^([\d\s -]+?)(\s*\+.*)?$/);
+  return m ? m[1].trim() + ' solars' + (m[2] ?? '') : String(cout);
+}
+
+const LIBELLE_QUALITE_SOINS = Object.freeze({ pauvre: 'Pauvre', standard: 'Standard', bon: 'Bon', excellent: 'Excellent' });
+const LIBELLE_PORTEE_COMMS = Object.freeze({ planetes: 'Entre planètes', systeme: 'Dans un système', 'inter-systemes': 'Entre systèmes' });
+
+/** Test d'un acte médical : compétence française, caractéristique, difficulté du moteur (regles.js). */
+function libelleTestSoins(test) {
+  if (!test?.competence) return esc(test?.note ?? '');
+  const comp = test.competence === 'Medicae' ? 'Médecine' : test.competence;
+  const d = DIFFICULTES[test.difficulte];
+  return esc(comp) + ' (' + esc(test.carac) + '), ' + (d ? esc(d.libelle) + ' (' + (d.modif >= 0 ? '+' : '') + d.modif + ')' : esc(test.difficulte ?? ''));
+}
+
+/**
+ * Tarifs des services du MRG, en consultation seule (aucun calcul, aucun achat) : passages en voidship
+ * (p. 89), soins Medicae (p. 104-105), communications (p. 107). Section repliée, en listes qui
+ * passent à la ligne (lisible à 390 px sans défilement horizontal).
+ */
+function rendreTarifsServices() {
+  let html = '<details class="tarifs-services"><summary>Tarifs des services (MRG p. 89, 104-105, 107)</summary>' +
+    '<p><small>Consultation seule : aucun achat n’est déclenché. Montants en solars.</small></p>';
+  html += '<h4>Passage en voidship (MRG p. 89)</h4><ul>' + TABLE_TARIFS_VOIDSHIP.map(q =>
+    '<li><strong>' + esc(q.nom) + '</strong> — ' + solars(q.cout) + ' solars entre systèmes, ' +
+    solars(q.cout / q.coutIntraSystemeDivisePar) + ' solars dans un même système (÷ ' + q.coutIntraSystemeDivisePar + '). ' + esc(q.exemples) + '</li>').join('') + '</ul>';
+  html += '<h4>Soins Medicae (MRG p. 104-105)</h4>';
+  for (const [qualite, actes] of Object.entries(TABLES_MEDICAE_MRG)) {
+    html += '<p><strong>Qualité ' + esc((LIBELLE_QUALITE_SOINS[qualite] ?? qualite).toLowerCase()) + '</strong> (MRG p. ' + esc(actes[0].page) + ')</p><ul>' +
+      actes.map(a => '<li><strong>' + esc(a.nom) + '</strong> — ' + esc(coutEnSolars(a.cout)) + ' · ' + libelleTestSoins(a.test) + ' · ' + esc(a.issueTypique) +
+        (a.delaiRetrait ? ' (retrait : ' + esc(a.delaiRetrait) + ')' : '') +
+        (a.note ? ' <small>' + esc(a.note) + '</small>' : '') + '</li>').join('') + '</ul>';
+  }
+  html += '<h4>Communications (MRG p. 107)</h4>' +
+    '<p><small>Les coûts peuvent mesurer l’effort, les faveurs ou les pots-de-vin à fournir à la faction plutôt qu’un prix direct en solars (MRG p. 107).</small></p>';
+  for (const portee of Object.keys(LIBELLE_PORTEE_COMMS)) {
+    html += '<p><strong>' + esc(LIBELLE_PORTEE_COMMS[portee]) + '</strong></p><ul>' +
+      TABLE_SERVICES_COMMS.filter(m => m.portee === portee).map(m =>
+        '<li><strong>' + esc(m.nom) + '</strong> — ' + solars(m.cout) + ' solars · ' +
+        esc(m.factions.map(f => FACTIONS_IMPERIUM.find(x => x.id === f)?.nom ?? f).join(', ')) + '</li>').join('') + '</ul>';
+  }
+  return html + '</details>';
+}
+
 /** Options des 12 tables d10 d'Ordo (IPG p. 26-28) : Ordo, Avantages ou Handicaps, axe. */
 function optionsTablesOrdo(selection) {
   const sortes = { boons: 'Avantages', liabilities: 'Handicaps' };
@@ -900,6 +950,7 @@ export function rendrePanneauCampagne(etat, ui = {}) {
   html += rendreRequisitions(etat, campagne, ui);
   html += rendreDebriefing(etat, ui);
   html += rendreTablesMJ(ui);
+  html += rendreTarifsServices();
   html += rendreEvenements(campagne, ui);
   html += rendreActivites(etat, campagne, ui);
   html += rendreRechercheArchives(etat, ui);

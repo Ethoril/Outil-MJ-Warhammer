@@ -5,6 +5,8 @@ import { roulerCritiqueVehicule, tousLesTraitsVehicule } from '../../../imperium
 import { VEHICULES_CATALOGUE, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
+import { rendrePanneauCampagne } from '../../../imperium/ui-campagne.js';
+import { creerCampagne, TABLE_RENCONTRES_WARP } from '../../../imperium/campagne.js';
 import { composerRencontre, attaquerDistance, participant } from '../../../imperium/rencontre.js';
 import { creerReserve, ajouterArme, ajouterProfil, normaliserArme } from '../../../imperium/profils.js';
 
@@ -143,6 +145,45 @@ test('Apôtre du Lex (IPG p. 63) : Présence seulement contre qui peut craindre 
   assert.match(t.resume, /peut craindre/);
   assert.match(t.resume, /loi impériale/);
   assert.match(t.resume, /enforcers/);
+});
+
+// ---------------------------------------------------------------------------
+// 8. Tarifs des services du MRG, en consultation (p. 89, 104-105, 107) ; Murmures en écho (p. 92)
+// ---------------------------------------------------------------------------
+
+test('Campagne : section repliée « Tarifs des services » (passages p. 89, soins p. 104-105, communications p. 107)', () => {
+  const html = rendrePanneauCampagne({ reserve: creerReserve(), campagne: creerCampagne() });
+  const m = html.match(/<details class="tarifs-services">(.*?)<\/details>\s*(?=<fieldset|$)/s);
+  assert.ok(m, 'section repliée présente');
+  const s = m[1];
+  assert.match(s, /<summary>Tarifs des services/);
+  assert.doesNotMatch(html, /<details class="tarifs-services" open/);
+  // passages : 5 000 solars entre systèmes, 500 dans un même système (÷ 10)
+  assert.match(s, /Pauvre/);
+  assert.match(s, /5.000 solars/);
+  assert.match(s, /500 solars dans un même système/);
+  assert.match(s, /100.000 solars/);
+  assert.match(s, /10.000 solars dans un même système/);
+  // soins : 4 qualités x 7 actes, difficulté en français, page citée
+  assert.equal((s.match(/Soigner les blessures/g) ?? []).length, 4);
+  assert.match(s, /Médecine \(Int\), Accessible \(\+20\)/);
+  assert.match(s, /MRG p\. 104/);
+  assert.match(s, /MRG p\. 105/);
+  assert.match(s, /300 solars \+ coût de l&#39;augmétique/);
+  // communications : 9 méthodes, faction, note du livre
+  assert.match(s, /Chœur astropathique/);
+  assert.match(s, /6.000 solars/);
+  assert.match(s, /Adeptus Astra Telepathica/);
+  assert.match(s, /effort, les faveurs ou les pots-de-vin/);
+  assert.match(s, /MRG p\. 107/);
+  // consultation seule : aucun bouton, aucun champ
+  assert.doesNotMatch(s, /<button|<input|<select/);
+});
+
+test('Murmures en écho (MRG p. 92, « Echoing Whispers »)', () => {
+  const e = TABLE_RENCONTRES_WARP.find(x => x.id === 'murmures-echoiques');
+  assert.equal(e.nom, 'Murmures en écho');
+  assert.equal(e.page, 92);
 });
 
 test('Inflict sans niveau : la donnée reste telle quelle (mineur par défaut)', () => {

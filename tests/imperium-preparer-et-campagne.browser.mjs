@@ -1,7 +1,7 @@
 // Préparer et Campagne d'Imperium, dans le vrai navigateur. À lancer sous timeout 120.
 // `node tests/imperium-preparer-et-campagne.browser.mjs C2` pour un seul cas (préfixe du titre).
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
@@ -141,7 +141,36 @@ async function ficheBibliotheque(page) {
   await expect(page.locator('fieldset.biblio-fiche')).toBeInViewport();
 }
 
+// Tarifs des services du MRG (p. 89, 104-105, 107) : section repliée, consultation seule, sans défilement horizontal à 390 px.
+async function tarifsServices(page) {
+  await mkdir('tmp/relecture-imp', { recursive: true });
+  await page.locator('#onglet-campagne').click();
+  const section = page.locator('details.tarifs-services');
+  await expect(section).toHaveCount(1);
+  assert.equal(await section.evaluate(d => d.open), false, 'repliée au départ');
+  await section.locator('summary').click();
+  await expect(section.locator('li', { hasText: 'Chœur astropathique' })).toBeVisible();
+  await expect(section).toContainText('500 solars dans un même système');
+  await expect(section).toContainText('effort, les faveurs ou les pots-de-vin');
+  assert.equal(await section.locator('button, input, select').count(), 0, 'consultation seule');
+  for (const [largeur, hauteur] of [[390, 844], [1366, 768]]) {
+    await page.setViewportSize({ width: largeur, height: hauteur });
+    await section.scrollIntoViewIfNeeded();
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(debord <= 0, `défilement horizontal de la page à ${largeur} px : ${debord} px de trop`);
+    // La carte Campagne défile en horizontal si un de ses blocs est trop large : la section doit tenir dans la partie visible.
+    const mesures = await section.evaluate(d => {
+      const carte = d.closest('#carte-campagne').getBoundingClientRect();
+      return { droite: d.getBoundingClientRect().right, droiteCarte: carte.right, largeur: window.innerWidth, scroll: d.scrollWidth - d.clientWidth };
+    });
+    assert.ok(mesures.droite <= mesures.droiteCarte && mesures.droite <= mesures.largeur, `la section dépasse à ${largeur} px (${JSON.stringify(mesures)})`);
+    assert.ok(mesures.scroll <= 0, `la section déborde sur elle-même à ${largeur} px`);
+    await section.screenshot({ path: `tmp/relecture-imp/tarifs-services-${largeur}.png` });
+  }
+}
+
 const scenarios = [
+  ['C9 — Tarifs des services : repliés, consultation seule, lisibles à 390 px', tarifsServices],
   ['C1 — Préparer et Jouer lisent le Destin de la même façon', destinLu],
   ['C2 — Destin max abaissé : le Destin restant suit le maximum', destinPlafonne],
   ['C3 — Profil supprimé pendant son édition : formulaire fermé', profilSupprime],
