@@ -53,7 +53,10 @@ Ceux qui existent déjà ailleurs (visée, dispersion, rafale, flammes, fronde, 
 Catalogue des trois autres jeux : 230 effets, en cours de tri. Avis : `db_list`, slug `14f52b1d-9326-4887-b7ed-bb3c94f7ed5c`,
 collection `avis`. Un effet sans avis n'est pas codé.
 
-## Proposition à valider par David : recharge et Tests saisis à la main (Warhammer, lot 2)
+## Recharge et Tests saisis à la main (Warhammer, lot 2)
+
+**Choix de David (26/12) : « Oui, dans le lot Warhammer ».** Recharge conforme au livre et comptée dans le tour, effet sur la carte,
+« Lancer » sur les autres Tests saisis à la main.
 
 Question de David (26/12) : « un perso qui recharge son arbalète on le gère comment dans les deux outils ? » Aujourd'hui l'outil
 suit la recharge et bloque le tir tant qu'elle n'est pas finie (`reloadPanel` dans `js/ui/workspace-view.js`,
