@@ -1,5 +1,4 @@
-// Audit Imperium hors combat, zone C (écrans), 26/12/2026. À lancer sous timeout 120.
-// Chaque scénario passe par la page et affirme le comportement juste : il échoue tant que le défaut existe.
+// Duel noosphérique, attaque de Daemonhost et activités d’entre-missions, en vrai dans la page. À lancer sous timeout 120.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { expect } from 'playwright/test';

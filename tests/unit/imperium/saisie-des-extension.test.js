@@ -239,14 +239,18 @@ test('sondeAction I27 : rite binaire et Tech Fumble (PL p. 125), noosphère et d
   assert.match(p3.champs[0].libelle, /noosphérique/);
   exigeLibelles(p3.champs);
 
-  // Duel noosphérique : deux d100 (attaquant / défenseur, PL p. 131)
-  const p4 = sansMutation(s, st => sondeAction(st, { action: 'duelNoospherique', params: { idA: 'psy', idB: 'cible', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' } }));
+  // Duel noosphérique sans connexion : aucun dé, refus du moteur (PL p. 131 : « each with noospheric access »)
+  const p4sans = sansMutation(s, st => sondeAction(st, { action: 'duelNoospherique', params: { idA: 'psy', idB: 'cible', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' } }));
+  assert.equal(p4sans.champs.length, 0);
+  // Duel noosphérique entre connectés : deux d100 (attaquant / défenseur, PL p. 131)
+  const connectes = { ...s, participants: s.participants.map(p => ({ ...p, connecteNoosphere: true })) };
+  const p4 = sansMutation(connectes, st => sondeAction(st, { action: 'duelNoospherique', params: { idA: 'psy', idB: 'cible', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' } }));
   assert.equal(p4.champs.length, 2);
   assert.ok(p4.champs.every(c => cleBase(c) === 'duel-noospherique'));
   assert.match(p4.champs[0].libelle, /attaquant/);
   assert.match(p4.champs[1].libelle, /défenseur/);
   exigeLibelles(p4.champs);
-  const p5 = sansMutation(s, st => sondeAction(st, { action: 'duelNoospherique', params: { idA: 'psy', idB: 'cible', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' } }, { d100: [20, 80] }));
+  const p5 = sansMutation(connectes, st => sondeAction(st, { action: 'duelNoospherique', params: { idA: 'psy', idB: 'cible', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' } }, { d100: [20, 80] }));
   assert.equal(p5.pretends, true);
 });
 

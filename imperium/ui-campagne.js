@@ -412,7 +412,7 @@ const LIBELLE_CLE_JOURNAL = Object.freeze({
   erosion: 'érosion', verrou: 'verrouillée', bloque: 'bloquée', tranches: 'tranches',
   factionAvant: 'Influence avant', factionApres: 'Influence après',
   axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté',
-  blessures: 'Blessures', corruption: 'Corruption'
+  blessures: 'Blessures', corruption: 'Corruption', etat: 'état', etatsRetires: 'conditions retirées', apportEtendu: 'apport au test étendu (Core p. 190)'
 });
 
 /** Motifs internes du moteur (kebab-case) -> libellé français ; le texte libre saisi au formulaire est rendu tel quel. */
@@ -492,6 +492,7 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
     else if (typeof v === 'boolean') morceaux.push(`${lib} : ${v ? 'oui' : 'non'}`);
     else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
     else if (k === 'influencePatron') continue;
+    else if (k === 'apportEtendu') morceaux.push(`${lib} : ${v >= 0 ? '+' : ''}${v}`);
     else if (typeof v === 'object') morceaux.push(`${lib} : ${JSON.stringify(v)}`);
     else morceaux.push(`${lib} ${v}`);
   }

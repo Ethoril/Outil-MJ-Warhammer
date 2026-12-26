@@ -34,7 +34,7 @@
  * fonctions d'état renvoient un nouvel état de campagne. Un champ facultatif absent se lit
  * comme vide au point de lecture. L'état est 100 % sérialisable en JSON.
  */
-import { normaliserJet, normaliserLancer, prevoirTest as prevoirTestBrut, selectionnerOptionTest } from './regles.js';
+import { normaliserJet, normaliserLancer, prevoirTest as prevoirTestBrut, selectionnerOptionTest, apportTestEtendu } from './regles.js';
 
 /**
  * Test de campagne (Core p. 189) : avec Avantage, le joueur peut inverser les dés « if it would be
@@ -757,14 +757,14 @@ export function consulterEvenement(table, jet) {
  */
 export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
   // Efforts de groupe, Core p. 229
-  Object.freeze({ id: 'campagne-de-murmures', nom: 'Campagne de murmures', type: 'groupe', competence: 'Rapport (Charme)', carac: 'Soc', difficulte: 'ardu', resume: 'Test étendu Ardu (-20) de Rapport (Charme), 8 DR cumulés requis, un test par effort ; réussite -> +1 Influence du Patron avec la faction choisie, sinon sabotage -> -1 et d10 contre les tentatives passées.', source: 'Core p. 229' }),
+  Object.freeze({ id: 'campagne-de-murmures', nom: 'Campagne de murmures', type: 'groupe', competence: 'Rapport (Charme)', carac: 'Soc', difficulte: 'ardu', etendu: true, resume: 'Test étendu Ardu (-20) de Rapport (Charme), 8 DR cumulés requis, un test par effort ; réussite -> +1 Influence du Patron avec la faction choisie, sinon sabotage -> -1 et d10 contre les tentatives passées.', source: 'Core p. 229' }),
   Object.freeze({ id: 'entrainement-au-combat', nom: 'Entraînement au combat', type: 'groupe', competence: null, carac: null, difficulte: null, resume: 'Le groupe s\'entraîne ; à la prochaine mission, un combat au choix démarre avec +1 Supériorité.', source: 'Core p. 229' }),
   Object.freeze({ id: 'bolster-defences', nom: 'Renforcer les défenses', type: 'groupe', competence: null, carac: null, difficulte: null, resume: '+1 Supériorité si la base est attaquée ou arraisonnée, cumulable jusqu\'à +3.', source: 'Core p. 229' }),
   // Efforts individuels, Core p. 231-234
   Object.freeze({ id: 'speculation', nom: 'Spéculation', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Investir des solaires en choisissant un risque de 1 à 20 ; au prochain inter-mission, 1d100 > risque -> gain de risque %, sinon tout est perdu.', source: 'Core p. 231-232' }),
   Object.freeze({ id: 'commission', nom: 'Commission', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Commander un équipement rare : localiser d\'abord un Tech-Priest (conseil d\'expert) puis payer le coût complet.', source: 'Core p. 232' }),
   Object.freeze({ id: 'consolider-influence', nom: 'Consolider l\'Influence', type: 'individuelle', competence: 'Rapport', carac: 'Soc', difficulte: 'intermediaire', resume: 'Test de Rapport Intermédiaire (+0) : réussite -> +1 Influence avec la faction (max +3) et -1 sur chacun des 3 contacts choisis ; maladresse -> -1 Influence avec l\'un d\'eux.', source: 'Core p. 232, 194' }),
-  Object.freeze({ id: 'crafting', nom: 'Fabrication', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; matériaux à 1/4 du prix ; un test par effort, test final à la fin.', source: 'Core p. 232-233' }),
+  Object.freeze({ id: 'crafting', nom: 'Fabrication', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, etendu: true, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; matériaux à 1/4 du prix ; un test par effort, test final à la fin.', source: 'Core p. 232-233' }),
   Object.freeze({ id: 'devout-worship', nom: 'Culte fervent', type: 'individuelle', competence: 'Lore (Théologie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test de Lore (Théologie) Intermédiaire (+0) : réussite -> +1 point de Destin jusqu\'à la fin de la prochaine mission.', source: 'Core p. 233' }),
   Object.freeze({ id: 'exhaustive-drilling', nom: 'Exercices épuisants', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Une arme au choix : les maladresses avec cette arme sont ignorées à la prochaine mission.', source: 'Core p. 233' }),
   Object.freeze({ id: 'medicae-in-extremis', nom: 'Medicae in extremis', type: 'individuelle', competence: null, carac: null, difficulte: null, resume: 'Soigner une blessure grave ; exige d\'abord un chirurgien compétent (conseil d\'expert), trois tests de traitement possibles.', source: 'Core p. 233-234' }),
@@ -784,8 +784,8 @@ export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
   Object.freeze({ id: 'sanctifier-vehicule', nom: 'Sanctifier un véhicule', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Réparer un véhicule : test Tech (Ingénierie) Intermédiaire (+0), coût 10% du prix ou 2000 solaires par réparation (le moins cher) ; +1 DR au Pilotage et aux armes du véhicule à la prochaine mission.', source: 'PL p. 138' }),
   // Efforts de groupe Mechanicus, PL p. 138-142
   Object.freeze({ id: 'analyse-de-bataille', nom: 'Analyse de bataille', type: 'groupe', competence: 'Vigilance (Vue)', carac: 'Per', difficulte: 'difficile', resume: 'Chaque participant teste Vigilance (Vue) Difficile (-10) : réussite -> +1 DR contre le même groupe et en Discrétion pour l\'éviter ; le groupe gagne +1 Supériorité contre lui.', source: 'PL p. 138-139' }),
-  Object.freeze({ id: 'construire-vehicule', nom: 'Construire ou trouver un véhicule', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', resume: 'Test étendu Intermédiaire (+0) de Tech (Ingénierie) (construction) ou Rapport (Marchandage/Enquête) (fourniture), résultats cumulés ; 1000 solaires de matériaux par effort ; table de création selon les DR.', source: 'PL p. 139' }),
-  Object.freeze({ id: 'fabrication-de-masse', nom: 'Fabrication de masse', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; table coûts/DR, les consommables créés sont doublés.', source: 'PL p. 140' }),
+  Object.freeze({ id: 'construire-vehicule', nom: 'Construire ou trouver un véhicule', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', etendu: true, resume: 'Test étendu Intermédiaire (+0) de Tech (Ingénierie) (construction) ou Rapport (Marchandage/Enquête) (fourniture), résultats cumulés ; 1000 solaires de matériaux par effort ; table de création selon les DR.', source: 'PL p. 139' }),
+  Object.freeze({ id: 'fabrication-de-masse', nom: 'Fabrication de masse', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, etendu: true, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; table coûts/DR, les consommables créés sont doublés.', source: 'PL p. 140' }),
   Object.freeze({ id: 'reforger-radical', nom: 'Reforger radical', type: 'groupe', competence: 'Tech', carac: 'Int', difficulte: 'tres-ardu', resume: 'Test Tech Très ardu (-30) combiné à un test Tech (Augmétiques/Biologis/Interdit) Intermédiaire (+0) : reforge du sujet selon la table (échange d\'augmétiques, de talents ; plus d\'un talent -> exposition mineure à la Corruption).', source: 'PL p. 141' }),
   Object.freeze({ id: 'venerer-omnissiah', nom: 'Vénérer l\'Omnimessie', type: 'groupe', competence: null, carac: null, difficulte: null, resume: 'Test étendu de groupe, 30 DR requis, 2 DR par participant (Discipline (Sang-froid), Linguistique (Cant Mechanicus), Lore (Théologie), Présence (Commandement), Rapport (Charme)) ; chaque réussite individuelle -> au choix Avantage, une avance ou +1 Influence temporaire Mechanicus ; 2 DR/participant -> +1 Influence du Patron avec le Mechanicus (max +3).', source: 'PL p. 142' }),
   // Efforts long terme Mechanicus, PL p. 143-145
@@ -1408,7 +1408,11 @@ export function resoudreActiviteEntreMissions(campagne, { activiteId, participan
   const resultat = comp ? prevoirTest({ seuil: seuilEffectif, jet, difficulte: diff, avantages, desavantages, bonusDR }) : null;
   let etat = {
     ...clone(campagne),
-    journal: [...(campagne.journal ?? []), { type: 'activite', activiteId, participant: persoId, competence: comp, seuil: seuilEffectif, resultat: resultat ? clone(resultat) : null }]
+    journal: [...(campagne.journal ?? []), {
+      type: 'activite', activiteId, participant: persoId, competence: comp, seuil: seuilEffectif, resultat: resultat ? clone(resultat) : null,
+      // test étendu (`etendu`, ex. Fabrication, Core p. 233) : au moins +1 sur un succès, au moins -1 sur un échec (Core p. 190)
+      ...(activite.etendu && resultat ? { apportEtendu: apportTestEtendu(resultat) } : {})
+    }]
   };
   if (activiteId === 'consolider-influence') {
     if (!persoId) throw new RangeError('consolider-influence exige un participant (persoId).');

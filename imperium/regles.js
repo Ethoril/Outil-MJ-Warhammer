@@ -190,6 +190,20 @@ function evaluerJet({ seuilEffectif, jet, bonusDR = 0, kind = 'test' }) {
 }
 
 /**
+ * Apport d'une tentative à un test étendu (Core p. 190) : un succès ajoute toujours au moins 1 DR,
+ * un échec en retire toujours au moins 1. `reussi` absent : lu sur le signe du DR
+ * (0 = réussite marginale, p. 187), pour un DR saisi sans le test.
+ */
+export function apportTestEtendu({ reussi = null, dr = 0 } = {}) {
+  const n = Math.trunc(Number(dr) || 0);
+  const succes = reussi === null || reussi === undefined ? n >= 0 : reussi === true;
+  return succes ? Math.max(1, n) : Math.min(-1, n);
+}
+
+/** Core p. 190 : un total qui passe sous 0 fait échouer (le test étendu peut être recommencé). */
+export const testEtenduEchoue = total => Number(total) < 0;
+
+/**
  * Prépare/évalue un test (p. 186-189, 213). `seuil` = compétence/caractéristique de base,
  * `difficulte` (défaut 'intermediaire'), `avantages`/`desavantages` (tableaux de sources, p. 189),
  * `bonusDR` = ajustement de DR (Ex. : Supériorité, p. 187), `kind` = 'test' | 'melee' | 'tir'.

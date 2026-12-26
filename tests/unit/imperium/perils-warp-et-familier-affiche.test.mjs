@@ -1,5 +1,4 @@
-// Audit Imperium hors combat, zone B (corruption, psychique, règles, réserve, bibliothèque, carte), 26/12/2026.
-// Chaque test décrit le comportement attendu selon le livre ; il échoue tant que le défaut existe.
+// Périls du Warp appliqués au psyker, PJ mort après la rencontre, familier affiché du Tampon Warp (Core p. 165, 215, 357 ; IPG p. 108).
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -50,14 +49,14 @@ function perilsAvecJet(jet) {
   return passerTour(s, desScriptes({ d100: [90, jet] }));
 }
 
-test('B1 — Périls 41-45 « Dents serrées » : le psyker subit 3 Blessures (Core p. 165)', () => {
+test('Périls 41-45 « Dents serrées » : le psyker subit 3 Blessures (Core p. 165)', () => {
   const s = perilsAvecJet(31); // 31 + 10 = 41
   const p = participant(s, 'psy');
   assert.match(s.journal.at(-1).texte + s.journal.map(e => e.texte).join(' '), /Dents serrées|41/);
   assert.equal(p.blessures, 3, '« you suffer 3 Wounds »');
 });
 
-test('B2 — Périls 91-95 « Onde de choc » : le psyker est Inconscient, À terre et ne peut plus agir (Core p. 165, 357)', () => {
+test('Périls 91-95 « Onde de choc » : le psyker est Inconscient, À terre et ne peut plus agir (Core p. 165, 357)', () => {
   const s = perilsAvecJet(81); // 81 + 10 = 91
   const p = participant(s, 'psy');
   assert.ok(p.etats.some(e => e.id === 'inconscient'), 'condition posée (déjà le cas)');
@@ -66,7 +65,7 @@ test('B2 — Périls 91-95 « Onde de choc » : le psyker est Inconscient, À te
   assert.equal(peutAgir(p), false);
 });
 
-test('B4 — un PJ mort en rencontre ne revient pas « actif » à la rencontre suivante (Core p. 215)', () => {
+test('un PJ mort en rencontre ne revient pas « actif » à la rencontre suivante (Core p. 215)', () => {
   // Sœur Helza (scénario de rencontre.test.js) : 4 critiques non traitées, la 5e la rend Mourante, elle meurt en fin de round.
   const crit = { id: 'laceration', nom: 'Lacération', localisation: 'corps', severite: 3, traitementRequis: true, traitee: false, mortImmediate: false, blessure: null, page: 360 };
   const reserve = ajouterProfil(reserveDeDepart(), {
@@ -105,12 +104,12 @@ page.seance.agir('prep', etat => {
 }, null);
 page.clic('[data-onglet="jouer"]'); // un seul rendu, comme après une reprise de séance
 
-test('B3 — Tampon Warp : le familier affiché est celui de la zone de dés (IPG p. 108)', () => {
+test('Tampon Warp : le familier affiché est celui de la zone de dés (IPG p. 108)', () => {
   assert.equal(page.$('#buffer-familier').value, 'fam', 'préalable : le familier est affiché');
   assert.equal(page.$('#des-warp-buffer').dataset.familierid, 'fam');
 });
 
-test('B3 — « Désigner le familier » sans retoucher la liste ne répond pas « introuvable »', () => {
+test('« Désigner le familier » sans retoucher la liste ne répond pas « introuvable »', () => {
   for (const el of page.doc.querySelectorAll('#des-warp-buffer input[data-champ-des]')) { el.value = '50'; el.dispatchEvent({ type: 'input', bubbles: true }); }
   page.clic('#warp-buffer');
   assert.doesNotMatch(page.message() + ' ' + page.seance.etat.rencontre.journal.at(-1).texte, /introuvable/);

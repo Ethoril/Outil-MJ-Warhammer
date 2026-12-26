@@ -307,7 +307,7 @@ export function rendrePanneauPsychique(etat, ui = {}) {
       '<label>Maître <select id="buffer-maitre">' + optionsParticipants(etat, p => estPsykerOuCreatureWarp(p)) + '</select></label>' +
       '<label>Familier <select id="buffer-familier">' + optionsParticipants(etat, estPsyberFamilier) + '</select></label>' +
       '<span class="saisie-des" id="des-warp-buffer" data-zone-des="warp-buffer" data-maitreid="' + esc(psykers[0].id) +
-      '" data-familierid=""></span>' +
+      '" data-familierid="' + esc((etat?.participants ?? []).find(p => enJeu(p) && estPsyberFamilier(p))?.id ?? '') + '"></span>' + // le familier affiché en premier par la liste
       '<button type="button" id="warp-buffer" class="principal">Désigner le familier</button></fieldset>';
   }
 

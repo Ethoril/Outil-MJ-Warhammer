@@ -14,6 +14,7 @@ import { safeLocalStorage } from '../js/core/safe-storage.js';
 import { JEUX } from '../js/core/jeux.js';
 import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, trouverProfil, verifierTypePJ, valeursDerivees } from './profils.js';
 import { creerCampagne } from './campagne.js';
+import { ETATS } from './regles.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
 
@@ -31,6 +32,23 @@ export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null
 export function terminerRencontre(etat) {
   if (!etat.rencontre) throw new RangeError('Aucune rencontre à terminer.');
   return { ...etat, reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null };
+}
+
+/**
+ * Ce que la clôture efface sans le reporter (rien de tout cela ne passe d'une rencontre à l'autre) : Charge Warp
+ * (p. 163 : la purge hors combat la retire et fait un jet de Phénomènes), pouvoirs soutenus (p. 162 : ils durent
+ * tant que le psyker les soutient) et Périls du Warp en attente (p. 166 : au début de son prochain tour). Une phrase
+ * par participant concerné, vide s'il n'y a rien : la confirmation de « Terminer » les nomme, sans bloquer.
+ */
+export function effacesALaCloture(rencontre) {
+  return (rencontre?.participants ?? []).flatMap(p => {
+    const restes = [
+      (p.chargeWarp ?? 0) > 0 ? `Charge Warp ${p.chargeWarp}` : null,
+      (p.pouvoirsSoutenus ?? []).length ? `pouvoir(s) soutenu(s) ${p.pouvoirsSoutenus.map(s => s.nom ?? s.id).join(', ')}` : null,
+      p.perilsEnAttente ? 'Périls du Warp en attente' : null
+    ].filter(Boolean);
+    return restes.length ? [`${p.nom} : ${restes.join(', ')}`] : [];
+  });
 }
 
 /** Un id supprimé redevient disponible pour un homonyme. Préserver le report des PJ et les liens de campagne. */
@@ -129,25 +147,47 @@ export function corrigerDestin(reserve, id, destin) {
   return { ...reserve, profils: reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) };
 }
 
+/** États d'un personnage suivi d'une rencontre à l'autre (`suivi.etat`, absent = actif ; R.ETATS_SUIVIS, p. 214-215, IPG p. 101). */
+const LIBELLE_CONDITION = Object.fromEntries(ETATS.map(e => [e.id, e.libelle]));
+export const LIBELLE_ETAT_SUIVI = Object.freeze({ actif: 'Actif', inconscient: 'Inconscient', mourant: 'Mourant', mort: 'Mort', 'retire-du-service': 'Retiré du service' });
+
 /**
- * Correction à la main, par le MJ, du suivi d'un PJ entre deux rencontres : Blessures (0 au maximum du profil,
- * p. 88) et Corruption (entier positif, p. 221), par exemple après une activité entre missions (Sanitation
- * mentale, IPG p. 131) ou un repos (p. 219). Seuls les champs changés sont écrits ; une ligne `suivi-corrige`
- * va au journal de campagne. Rien de changé : l'état est rendu tel quel. `etat` = `{ reserve, campagne }`.
+ * Correction à la main, par le MJ, du suivi d'un personnage entre deux rencontres : Blessures (0 au maximum du
+ * profil, p. 88), Corruption (entier positif, p. 221), état (`LIBELLE_ETAT_SUIVI` : un PJ soigné ou ranimé, un
+ * familier racheté) et conditions retirées (`retirer` : ids, ex. Exténué une fois l'entretien payé, IPG p. 101),
+ * par exemple après une activité entre missions (Sanitation mentale, IPG p. 131) ou un repos (p. 219). Seuls les
+ * champs changés sont écrits ; une ligne `suivi-corrige` va au journal de campagne. Rien de changé : l'état est
+ * rendu tel quel. `etat` = `{ reserve, campagne }`.
  */
-export function corrigerSuivi(etat, id, { blessures, corruption } = {}) {
+export function corrigerSuivi(etat, id, { blessures, corruption, etat: etatPerso, retirer = [] } = {}) {
   const profil = etat.reserve.profils.find(p => p.id === id);
   if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
-  const avant = { blessures: profil.suivi.blessures ?? 0, corruption: profil.suivi.corruption ?? 0 };
+  const avant = { blessures: profil.suivi.blessures ?? 0, corruption: profil.suivi.corruption ?? 0, etat: profil.suivi.etat ?? 'actif' };
+  if (etatPerso != null && !LIBELLE_ETAT_SUIVI[etatPerso]) throw new RangeError(`État inconnu : ${etatPerso}.`);
   const apres = {
     blessures: entierBorne('Blessures', blessures ?? avant.blessures, valeursDerivees(profil).blessuresMax),
-    corruption: entierPositif('Corruption', corruption ?? avant.corruption)
+    corruption: entierPositif('Corruption', corruption ?? avant.corruption),
+    etat: etatPerso ?? avant.etat
   };
-  const changes = ['blessures', 'corruption'].filter(k => apres[k] !== avant[k]);
-  if (!changes.length) return etat;
-  const suivi = { ...profil.suivi, ...Object.fromEntries(changes.map(k => [k, apres[k]])) };
+  const changes = ['blessures', 'corruption', 'etat'].filter(k => apres[k] !== avant[k]);
+  // revenu à « Actif », il n'est plus Inconscient (p. 357) : la condition part avec l'état
+  const aRetirer = new Set([...retirer, ...(changes.includes('etat') && apres.etat === 'actif' ? ['inconscient'] : [])]);
+  const retires = (profil.suivi.etats ?? []).filter(e => aRetirer.has(e.id));
+  if (!changes.length && !retires.length) return etat;
+  const reste = { ...profil.suivi };
+  delete reste.etat;
+  const suivi = {
+    ...reste,
+    ...Object.fromEntries(changes.filter(k => k !== 'etat').map(k => [k, apres[k]])),
+    ...(apres.etat !== 'actif' ? { etat: apres.etat } : {}), // absent = actif
+    ...(retires.length ? { etats: profil.suivi.etats.filter(e => !aRetirer.has(e.id)) } : {})
+  };
+  const texte = k => (k === 'etat' ? `${LIBELLE_ETAT_SUIVI[avant.etat]} → ${LIBELLE_ETAT_SUIVI[apres.etat]}` : `${avant[k]} → ${apres[k]}`);
   const campagne = etat.campagne ?? creerCampagne();
-  const ligne = { type: 'suivi-corrige', persoId: id, ...Object.fromEntries(changes.map(k => [k, `${avant[k]} → ${apres[k]}`])) };
+  const ligne = {
+    type: 'suivi-corrige', persoId: id, ...Object.fromEntries(changes.map(k => [k, texte(k)])),
+    ...(retires.length ? { etatsRetires: retires.map(e => LIBELLE_CONDITION[e.id] ?? e.id).join(', ') } : {})
+  };
   return {
     ...etat,
     reserve: { ...etat.reserve, profils: etat.reserve.profils.map(p => (p.id === id ? { ...p, suivi } : p)) },

@@ -16,10 +16,10 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
-import { creerSeance, terminerRencontre, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, corrigerSuivi, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, terminerRencontre, effacesALaCloture, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, corrigerSuivi, LIBELLE_ETAT_SUIVI, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
-  ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil
+  ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil, garderSuivi
 } from './profils.js';
 import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS, viseUneCible } from './regles.js';
 import * as R from './rencontre.js';
@@ -387,26 +387,33 @@ function lancerInterface(compte) {
   /** Zones configurées pour la rencontre (défaut : une seule zone). */
   const zonesActuelles = () => ui.zones ?? [{ id: 'zone-1', nom: 'Zone 1', traits: [] }];
 
-  /** Suivi d'un PJ dans la liste : Blessures, Critiques, Destin et états (p. 88, 214-215, 220, 356-357). */
+  /** Suivi d'un personnage dans la liste : état, Blessures, Critiques, Destin (PJ) et conditions (p. 88, 214-215, 220, 356-357). */
   function etatDuSuivi(p, d) {
     const s = p.suivi;
     if (!s) return '<small>neuf</small>';
     const etats = (s.etats ?? []).map(e => `${LIBELLE_ETAT[e.id] ?? e.id}${e.niveau === 'majeur' ? ' (majeur)' : ''}`).join(', ');
-    return `<small>Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax} · Destin ${Math.min(s.destin ?? 0, destinDisponible(p))}/${p.destinMax ?? 3}${s.destinBrule ? ` · brûlé ${s.destinBrule}` : ''} · Corruption ${s.corruption ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
+    // l'état de la dernière rencontre suit le personnage (p. 214-215, IPG p. 101) : la prochaine le compose ainsi
+    const etat = s.etat && s.etat !== 'actif' ? `<strong>${esc(LIBELLE_ETAT_SUIVI[s.etat] ?? s.etat)}</strong> (rencontre précédente ; « Corriger le suivi » pour le changer) · ` : '';
+    const destin = p.kind === 'PJ' ? ` · Destin ${Math.min(s.destin ?? 0, destinDisponible(p))}/${p.destinMax ?? 3}${s.destinBrule ? ` · brûlé ${s.destinBrule}` : ''}` : '';
+    return `<small>${etat}Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax}${destin} · Corruption ${s.corruption ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
   }
 
   /**
-   * Le MJ corrige le Destin, les Blessures et la Corruption qui restent à un PJ entre deux rencontres ;
-   * pendant la sienne, c'est elle qui fait foi.
+   * Le MJ corrige le Destin (PJ), les Blessures, la Corruption, l'état et les conditions qui restent à un personnage
+   * suivi entre deux rencontres ; pendant la sienne, c'est elle qui fait foi.
    */
   function correctionDuDestin(p) {
     if (!p.suivi || seance.etat.rencontre?.participants.some(x => x.profilId === p.id)) return '';
-    return `<details class="corriger-suivi"><summary>Corriger le Destin de ${esc(p.nom)}</summary>
+    const etatSuivi = p.suivi.etat ?? 'actif';
+    const conditions = (p.suivi.etats ?? []).map(e => `<label><input type="checkbox" data-suivi-retirer="${esc(e.id)}"> retirer ${esc(LIBELLE_ETAT[e.id] ?? e.id)}</label>`).join(' ');
+    return (p.kind !== 'PJ' ? '' : `<details class="corriger-suivi"><summary>Corriger le Destin de ${esc(p.nom)}</summary>
       <label>Destin restant <input type="number" min="0" max="${destinDisponible(p)}" data-suivi="destin" value="${Math.min(p.suivi.destin ?? 0, destinDisponible(p))}"></label>
-      <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>
-      <details class="corriger-suivi"><summary>Corriger le suivi de ${esc(p.nom)}</summary>
+      <button type="button" data-action="corriger-destin" data-id="${esc(p.id)}">Enregistrer le Destin</button></details>`) +
+      `<details class="corriger-suivi"><summary>Corriger le suivi de ${esc(p.nom)}</summary>
+      <label>État <select data-suivi="etat">${Object.entries(LIBELLE_ETAT_SUIVI).map(([v, l]) => `<option value="${v}"${v === etatSuivi ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Blessures <input type="number" min="0" max="${valeursDerivees(p).blessuresMax}" data-suivi="blessures" value="${p.suivi.blessures ?? 0}"></label>
       <label>Corruption <input type="number" min="0" data-suivi="corruption" value="${p.suivi.corruption ?? 0}"></label>
+      ${conditions}
       <button type="button" data-action="corriger-suivi" data-id="${esc(p.id)}">Enregistrer le suivi</button></details>`;
   }
 
@@ -419,7 +426,7 @@ function lancerInterface(compte) {
       ? `<label><input type="checkbox" data-compo="${esc(p.id)}"${c.n ? ' checked' : ''}> dans la rencontre</label>${zoneSel}`
       : `<label>× <input type="number" min="0" max="9" value="${c.n}" data-compo="${esc(p.id)}" aria-label="Nombre de ${esc(p.nom)} dans la rencontre"></label>${zoneSel}`;
     const role = p.role ? LIBELLE_ROLE[p.role] : '';
-    const profil = `<strong>${esc(p.nom)}</strong>${p.source ? `<br><small>${esc(p.source)}</small>` : ''}<br><small>${[role, LIBELLE_TAILLE[p.taille] ?? p.taille, LIBELLE_VITESSE[p.vitesse] ?? p.vitesse].filter(Boolean).join(' · ')}</small>${p.kind === 'PJ' ? `<br>${etatDuSuivi(p, d)}${correctionDuDestin(p)}` : ''}`;
+    const profil = `<strong>${esc(p.nom)}</strong>${p.source ? `<br><small>${esc(p.source)}</small>` : ''}<br><small>${[role, LIBELLE_TAILLE[p.taille] ?? p.taille, LIBELLE_VITESSE[p.vitesse] ?? p.vitesse].filter(Boolean).join(' · ')}</small>${garderSuivi(p) ? `<br>${etatDuSuivi(p, d)}${correctionDuDestin(p)}` : ''}`;
     const armure = typeof d.armure === 'number' ? String(d.armure) : Object.entries(d.armure ?? {}).map(([k, v]) => `${LIBELLE_LOCALISATION[k] ?? k} ${v}`).join(', ');
     const armes = (p.armes ?? []).map(id => seance.etat.reserve.armes[id]?.nom ?? id).join(', ');
     const valeurs = `<small>Blessures ${d.blessuresMax} · Critiques ${d.critiquesMax} · Init ${d.initiative} · Armure ${esc(armure)}${p.resolution !== null && p.resolution !== undefined ? ` · Résolution ${p.resolution}` : ''}${armes ? ` · ${esc(armes)}` : ''}</small>`;
@@ -1669,7 +1676,8 @@ function lancerInterface(compte) {
       case 'corriger-suivi': {
         const bloc = b.closest('.corriger-suivi');
         const valeur = cle => bloc.querySelector(`[data-suivi="${cle}"]`).value;
-        return agir('suivi-corrige', etat => corrigerSuivi(etat, id, { blessures: valeur('blessures'), corruption: valeur('corruption') }));
+        const retirer = [...bloc.querySelectorAll('[data-suivi-retirer]')].filter(c => c.checked).map(c => c.dataset.suiviRetirer);
+        return agir('suivi-corrige', etat => corrigerSuivi(etat, id, { blessures: valeur('blessures'), corruption: valeur('corruption'), etat: valeur('etat'), retirer }));
       }
       case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
       case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
@@ -1690,7 +1698,12 @@ function lancerInterface(compte) {
         for (const [pid, c] of Object.entries(ui.compo)) if (c.zoneId === id) ui.compo[pid] = { ...c, zoneId: null };
         return rendre();
       }
-      case 'terminer-rencontre': return agir('fin-rencontre', terminerRencontre);
+      case 'terminer-rencontre': {
+        // p. 162, 163, 166 : Charge Warp, soutiens et Périls en attente ne passent pas à la rencontre suivante
+        const effaces = effacesALaCloture(seance.etat.rencontre);
+        if (!effaces.length) return agir('fin-rencontre', terminerRencontre);
+        return confirmer(b, `Confirmer : effacer ${effaces.join(' ; ')} (p. 162, 163, 166)`, () => agir('fin-rencontre', terminerRencontre));
+      }
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
       // --- Onglet Jouer ---
       case 'superiorite-moins': return jouer('superiorite', s => R.ajusterSuperiorite(s, -1, 'ajustement MJ'));

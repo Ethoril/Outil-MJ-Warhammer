@@ -22,7 +22,7 @@
  * Acteur (profil) : `{ id, carac: { FM, E, ... }, competences: { 'Discipline': 50, ... },
  * corruption, mutations: [id], malignites: [id], perilsTech: [id], augmetiques: [id | { id, nom }] }`.
  */
-import { bonusCarac, normaliserJet, normaliserLancer, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression, OPTIONS_REGLES_DEFAUT, possedeTalent } from './regles.js';
+import { bonusCarac, normaliserJet, normaliserLancer, prevoirTest, selectionnerOptionTest, resoudreTestOppose, lancerExpression, OPTIONS_REGLES_DEFAUT, possedeTalent, apportTestEtendu, testEtenduEchoue } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -644,8 +644,9 @@ export function dechainementDemon(params, des) {
  * Exorcisme (IGG p. 82) : test prolongé à la difficulté du palier de possession (p. 81) ;
  * la somme des DR doit atteindre la Corruption totale du possédé. params : `{ acteur,
  * progression = 0, drAjoute = null, competence = 'Discipline (Sang-froid)', options }` ;
- * `des` en second argument. `drAjoute` = DR directement fourni, ou sinon un test est lancé
- * (1d100, motif 'exorcisme') et son DR retenu (les DR négatifs ne font pas progresser).
+ * `des` en second argument. `drAjoute` = DR directement fourni (0 = réussite marginale), ou sinon un test est
+ * lancé (1d100, motif 'exorcisme'). Test étendu (Core p. 190) : un succès ajoute au moins 1 DR, un échec en
+ * retire au moins 1 (`apport`) ; un total sous 0 fait échouer l'exorcisme (`echoue: true`), à recommencer.
  * Option `possessionDemoniaque` requise ET possession active ; sinon aucun effet, aucun dé.
  * Palier `elu` (100+, p. 81-82) : difficulté « Impossible », plus aucun espoir — refusé
  * sans aucun test (`impossible: true`), même avec un DR fourni.
@@ -681,15 +682,16 @@ export function resoudreExorcisme({ acteur, progression = 0, drAjoute = null, co
   let apport;
   let ap = null;
   if (drAjoute !== null && drAjoute !== undefined && Number.isFinite(Number(drAjoute))) {
-    apport = Number(drAjoute); // DR fourni directement (test prolongé déjà lancé ailleurs)
+    apport = apportTestEtendu({ dr: drAjoute }); // DR fourni directement (test prolongé déjà lancé ailleurs), Core p. 190
   } else {
     const seuil = seuilDe(acteur, competence, caracFallback);
     const jet = d100(desN, { id: acteur.id, competence, motif: 'exorcisme', palier: palier.id });
     ap = prevoirTest({ seuil, jet, difficulte: palier.difficulte, kind: 'test' }); // difficulté du palier, p. 82
-    apport = ap.dr;
+    apport = apportTestEtendu(ap); // Core p. 190 : au moins +1 sur un succès, au moins -1 sur un échec
   }
-  const progressionTotale = Math.max(0, (Number(progression) || 0) + Math.max(0, apport)); // p. 82 : les DR s'accumulent
-  const exorcise = progressionTotale >= corruption; // p. 82 : DR total >= Corruption totale -> démon exorcisé
+  const progressionTotale = (Number(progression) || 0) + apport; // p. 82 : les DR s'accumulent
+  const echoue = testEtenduEchoue(progressionTotale); // Core p. 190 : total sous 0 -> échec du test étendu
+  const exorcise = !echoue && progressionTotale >= corruption; // p. 82 : DR total >= Corruption totale -> démon exorcisé
   let acteur2 = acteur;
   if (exorcise) {
     // p. 82 : contrôle total retrouvé ; IPG p. 67 : talent Vase souillé (tainted-vessel) gratuit
@@ -705,7 +707,7 @@ export function resoudreExorcisme({ acteur, progression = 0, drAjoute = null, co
     };
   }
   return {
-    actif: true, exorcise, raison: null,
+    actif: true, exorcise, echoue, raison: null,
     palier: palier.id, difficulte: palier.difficulte, competence,
     apport, progressionTotale, cibleCorruption: corruption,
     test: ap, talentTaintedVesselOffert: exorcise, acteur: acteur2, page: 82
@@ -765,7 +767,8 @@ export const SEUILS_LIEN_DEMON = Object.freeze({
  *
  * - `lie: true` si `progression + drAjoute >= seuil` (succès du test prolongé de groupe) ;
  *   `corruptionInitiale` = le seuil atteint (Corruption de départ du Daemonhost lié, p. 83).
- *   Comme à l'exorcisme (p. 82, renvoyé par p. 83), seuls les DR positifs font progresser.
+ *   Test étendu de groupe (Core p. 190) : `drAjoute` saisi (0 = réussite marginale) apporte au moins +1 sur
+ *   un succès, au moins -1 sur un échec ; un total sous 0 fait échouer la liaison (`echoue: true`).
  * - `exposition` = gravité de Corruption à résister pour les personnages impliqués
  *   (mineure/moderee/majeure, p. 83).
  * - `maladresse` (échec grave) -> `risquePhenomenesOuPerils: true` (p. 83 : un effet des tables
@@ -782,12 +785,15 @@ export function resoudreLienDemon({ roleDemon, progression = 0, drAjoute = 0, ma
   if (!actif) {
     return { actif: false, lie: false, raison: 'option-possession-desactivee', roleDemon, seuil: seuilDef.seuil, progressionTotale: 0, corruptionInitiale: null, exposition: seuilDef.exposition, risquePhenomenesOuPerils: false, hausseDifficulte: false, page: 83 };
   }
-  const apport = Math.max(0, Number(drAjoute) || 0); // p. 82 (renvoyé par p. 83) : les DR négatifs ne font pas progresser
+  const apport = apportTestEtendu({ dr: drAjoute }); // Core p. 190 (test étendu de groupe, IGG p. 83)
   const progressionTotale = (Number(progression) || 0) + apport;
-  const lie = progressionTotale >= seuilDef.seuil;
+  const echoue = testEtenduEchoue(progressionTotale); // Core p. 190 : total sous 0 -> échec
+  const lie = !echoue && progressionTotale >= seuilDef.seuil;
   return {
     actif: true,
     lie,
+    echoue,
+    apport,
     roleDemon,
     seuil: seuilDef.seuil,
     progressionTotale,

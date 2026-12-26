@@ -21,8 +21,9 @@
  * `armureDes` (absent = aucun dé ; ex. '1d5', dé d'armure du trait Démon mineur, Core p. 351-354).
  * Arme : `{ id, nom, type: 'melee' | 'tir', specialisation, degatsBase, ajouteBF, portee, chargeur, traits, source,
  *   famille?, effets? }` (`famille` et `effets` facultatifs, absents = vides).
- * `suivi` (PJ seulement, `null` par défaut) : `{ blessures, critiques, destin, destinBrule, etats }`, plus au
- * choix `corruption`, `mutations`, `malignites`, `perilsTech` (passés tels quels, sans réécrire les données).
+ * `suivi` (PJ, ou PNJ attaché à un PJ : voir `garderSuivi` ; `null` par défaut) : `{ blessures, critiques, destin,
+ * destinBrule, etats }`, plus au choix `corruption`, `mutations`, `malignites`, `perilsTech`, `etat` (passés tels
+ * quels, sans réécrire les données ; `etat` absent = « actif »).
  *
  * Source : Imperium Maledictum Core Book, qui fait foi. Les commentaires citent la page imprimée
  * du livre (page du PDF = page imprimée). Yards = mètres, même valeur sans conversion.
@@ -43,6 +44,13 @@ const PORTEE_MELEE = 'immediate';
 const nombreOuNull = v => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
 const entierOuNull = v => (v === null || v === undefined || v === '' ? null : (Number.isInteger(Number(v)) ? Number(v) : NaN));
 const copie = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+/**
+ * Personnage suivi d'une rencontre à l'autre : un PJ, ou un PNJ attaché à un PJ, qui est un individu et non un
+ * modèle de bestiaire : familier (IPG p. 101 : Exténué ou perdu « until the full Upkeep Cost is paid »),
+ * Tech-thrall (PL p. 112-114) ou monture liée (IGG p. 173).
+ */
+export const garderSuivi = p => p?.kind === 'PJ' || Boolean(p?.modeFamilier || p?.categorieFamilier || p?.techThrall === true || p?.montureLiee === true);
 
 export const creerReserve = () => ({ version: VERSION_RESERVE, profils: [], armes: {} });
 
@@ -222,7 +230,7 @@ export function normaliserProfil(donnees = {}) {
     modeFamilier: donnees.modeFamilier ? String(donnees.modeFamilier) : null,
     categorieFamilier: donnees.categorieFamilier ? String(donnees.categorieFamilier) : null,
     montureLiee: donnees.montureLiee === true,
-    suivi: kind === 'PJ' ? copie(donnees.suivi) ?? null : null,
+    suivi: garderSuivi({ ...donnees, kind }) ? copie(donnees.suivi) ?? null : null,
     // Champs facultatifs (IPG p. 77-93), conservés seulement s'ils sont présents, absents = vides :
     // `demon: true` (ligne de type « Daemon » du statblock : pas de Seuil Warp, Core p. 353-354) et
     // `protections` (ids des protections portées, ex. 'truesilver-weave', IPG p. 92-93).
