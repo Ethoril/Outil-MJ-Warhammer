@@ -10,6 +10,15 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.16.3 — Annuler efface les traces sur la carte
+
+Relevé par Gemini le 25/12/2026 (C7 et B8), corrigé par Claude le 26/12. La carte se publie avant l'outil.
+
+- **Annulation** : l'outil envoie `fx.undo` (contrat §9.8, version 3 inchangée) avant les `token.*`, dans les quatre jeux. La carte efface la tache de sang et la trace de mort du coup annulé, et le cercle de zone validé du sort annulé. Une annulation ne joue plus ni blessure ni mort : annuler un soin ne fait plus saigner le pion.
+- **Limite** : la mémoire des traces est celle de la page ; après un rechargement de l'outil ou de la carte, une annulation n'efface plus les précédentes. Rétablir rejoue le sang, pas le cercle.
+- **Côté carte, même jour** : connexion Google du MJ au centre de la carte, progression de « Tout voir » dans la démonstration.
+- **Tests** : `tests/unit/chapeau/liaison-carte-protocole.test.mjs`, `tests/unit/chapeau/socle-jeu.test.mjs`, `tests/unit/combat/liaison-carte-pouvoirs.test.mjs`.
+
 ## 4.16.2 — Deux défauts relevés par la recette du 25/12
 
 Relevés par Gemini en production le 25/12/2026 (B4 et E2), reproduits puis corrigés par Claude. K1 à K6 y sont donnés corrigés.
