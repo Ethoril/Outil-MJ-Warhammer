@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.16.3)
+# Outil MJ — Warhammer (v4.16.4)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -15,7 +15,9 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
-**Depuis la 4.16.3.** Cthulhu, Imperium et L'Ombre s'ouvrent en quelques secondes sur un Wi-Fi qui ne répond pas, au lieu de 30 s.
+**Depuis la 4.16.4.** Cthulhu, Imperium et L'Ombre s'ouvrent en quelques secondes sur un Wi-Fi qui ne répond pas, au lieu de 30 s.
+
+**Depuis la 4.16.3.** « Annuler » efface aussi sur la carte : la tache de sang et la mort du coup annulé, et le cercle de zone du sort annulé. Annuler un soin ne fait plus saigner le pion.
 
 **Depuis la 4.16.2.** La portée de tir lue sur la carte suit la cible choisie, et « Comparer les cibles » prend la distance de chacune.
 

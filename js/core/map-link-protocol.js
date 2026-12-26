@@ -35,6 +35,10 @@
  * Issue d'une attaque (`fx.attack`, contrat §9.3, révision du 27/11/2026) : `attack({ attackerId, targetId, outcome, damage })`
  * poste l'issue décidée par le jeu ; le protocole ne fait que résoudre les `ref` et refuser ce qui sort du contrat.
  *
+ * Annulation du MJ (`fx.undo`, contrat §9.8, révision du 26/12/2026) : `undone({ impactId })` remplace le `refresh` qui suit une
+ * annulation. Les Blessures rendues et les morts défaites partent en `fx.undo`, avant les `token.*` ; ce retour en arrière ne
+ * joue ni `fx.wound` ni `fx.death`.
+ *
  * Le cycle de vie se lit sur les instantanés : un `ref` qui apparaît part en `token.add`, un `ref` qui change en `token.state`,
  * un `ref` non PJ qui disparaît en `token.remove`, précédé de sa mort s'il est tombé à 0 Blessure (`fellBeforeRemoval`). Mort et banc
  * gardent le participant, donc le pion.
@@ -335,14 +339,25 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   /** Pions partis dans une scission (`fx.trait`) : leur retrait qui suit n'est pas une mort. */
   const torn = new Set();
 
-  /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */
-  function refresh() {
+  /** Relit la scène et émet les changements ; `undone` : le MJ vient d'annuler, rien ne saigne et `fx.undo` part d'abord (§9.8). */
+  function emitChanges(undone = null) {
     const [next, nextForms] = readScene();
+    if (undone) {
+      const changed = diffTokenStates(states, next).filter(ref => next[ref]);
+      const wounds = changed.filter(ref => states[ref] && (forms[ref] ?? '') === (nextForms[ref] ?? ''))
+        .map(ref => ({ ref, hpLost: (next[ref].hp?.current ?? 0) - (states[ref].hp?.current ?? 0) })).filter(row => row.hpLost > 0);
+      // Un pion qui revient en vie a pu mourir en quittant le combat (`fellBeforeRemoval`) ; la carte ignore une mort qu'elle n'a pas jouée.
+      const deaths = changed.filter(ref => !next[ref].dead && (!states[ref] || states[ref].dead));
+      const impactId = undone.impactId ?? null;
+      if (wounds.length || deaths.length || impactId !== null) {
+        send('fx.undo', { ...(wounds.length ? { wounds } : {}), ...(deaths.length ? { deaths } : {}), ...(impactId === null ? {} : { impactId }) });
+      }
+    }
     for (const split of splitsOf(states, next)) send('mount.split', split);
     for (const ref of diffTokenStates(states, next)) {
       if (!next[ref]) {
         if (ref.startsWith('pj:')) continue;
-        if (!torn.has(ref) && fellBeforeRemoval(states[ref], next)) {
+        if (!undone && !torn.has(ref) && fellBeforeRemoval(states[ref], next)) {
           send('token.state', { ...states[ref], dead: true, deathCause: 'blood' });
           send('fx.death', { ref, cause: 'blood' });
         }
@@ -352,7 +367,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
       else {
         send(states[ref] ? 'token.state' : 'token.add', next[ref]);
         const formChanged = (forms[ref] ?? '') !== (nextForms[ref] ?? '');
-        for (const [type, payload] of effectsOf(states[ref], next[ref], { formChanged })) send(type, payload);
+        if (!undone) for (const [type, payload] of effectsOf(states[ref], next[ref], { formChanged })) send(type, payload);
       }
     }
     torn.clear();
@@ -364,6 +379,11 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     sendTurn();
     emitPlacement();
   }
+
+  /** Relit la scène et émet les changements (à brancher sur les événements du jeu). */
+  const refresh = () => emitChanges();
+  /** À appeler juste après une annulation du MJ, avant tout `refresh` : la carte efface le sang des coups annulés et le cercle du sort `impactId` (§9.8). */
+  const undone = ({ impactId = null } = {}) => emitChanges({ impactId });
 
   /** Instantané complet, en réponse à `map.hello`. */
   function snapshot() {
@@ -557,7 +577,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
   [states, forms] = readScene();
   if (typeof getAuras === 'function') auras = auraSignatures(readAuras());
   send('mj.hello');
-  return { refresh, snapshot, tick, onMessage, requestMount, queryDistance, queryImpact, cancelImpact, impactPending: () => impact?.queryId ?? null,
+  return { refresh, undone, snapshot, tick, onMessage, requestMount, queryDistance, queryImpact, cancelImpact, impactPending: () => impact?.queryId ?? null,
     attack, power, on, placement: placementView,
     isPlaced: participant => isRefPlaced(refOf(participant), states, placed), status: () => status, close: () => channel.close?.() };
 }
