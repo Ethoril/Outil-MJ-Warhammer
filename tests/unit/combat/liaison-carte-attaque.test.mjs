@@ -177,9 +177,9 @@ test('fx.attack Warhammer — la famille vient du groupe de l’arme du catalogu
     assert.ok(item, `${name} au catalogue`);
     return weaponFamilyOf({ input: { v5: { kind }, action: { extensions: { fiche: { equipmentId: item.id } } }, actor: { equipment: [item] } } });
   };
-  for (const [name, expected] of [['Arc long (2M)', 'arrow'], ['Arbalète (2M)', 'arrow'], ['Pistolet', 'powder'], ['Arquebuse à répétition (2M)', 'powder'],
-    ['Hache de lancer', 'thrown'], ['Bombe', 'bomb'], ['Lasso (2M)', 'net'], ['Fronde', null]]) assert.equal(family(name, 'ranged'), expected, name);
-  for (const [name, expected] of [['Épée', null], ['Mains nues', 'brawl'], ['Fouet', 'net'], ['Filet', 'net'], ['Hallebarde-Fusil (2M)', null]]) assert.equal(family(name, 'melee'), expected, name);
+  for (const [name, expected] of [['Arc long (2M)', 'arrow'], ['Arbalète (2M)', 'arrow'], ['Pistolet', 'powder'], ['Arquebuse à répétition (2M)', 'volley'],
+    ['Hache de lancer', 'thrown'], ['Bombe', 'bomb'], ['Lasso (2M)', 'net'], ['Fronde', 'sling']]) assert.equal(family(name, 'ranged'), expected, name);
+  for (const [name, expected] of [['Épée', null], ['Mains nues', 'brawl'], ['Fouet', 'whip'], ['Filet', 'net'], ['Hallebarde-Fusil (2M)', null]]) assert.equal(family(name, 'melee'), expected, name);
   assert.equal(weaponFamilyOf({ input: { v5: { kind: 'ranged' }, action: {}, actor: {} } }), null, 'attaque sans arme liée');
   assert.equal(weaponFamilyOf({ grapple: { ready: true }, input: { v5: { kind: 'melee' } } }), 'brawl', 'empoignade');
 });
@@ -215,4 +215,27 @@ test('fx.attack — le protocole omet une précision hors contrat et une cible s
   const ctx = await setup();
   ctx.link.attack({ attackerId: 'a', targetId: 'b', outcome: 'hit', weapon: 'Arc long', move: 'saut', mishap: 'explosion', others: [{ id: 'fantome' }, { id: 'a' }, null] });
   assert.deepEqual(ctx.attacks().map(message => message.payload), [{ attackerRef: 'p:a', targetRef: 'p:b', outcome: 'hit', mishap: 'explosion' }]);
+});
+
+test('fx.attack Warhammer — attaque naturelle nommée par la partie du corps, la première citée l’emporte', () => {
+  const natural = (name, more = {}) => weaponFamilyOf({ hit: true, input: { v5: { kind: 'melee' }, action: { name, ...more }, actor: { traits: [] }, target: {} } });
+  for (const [name, expected] of [['Griffes +7', 'claws'], ['Sickle Claws', 'claws'], ['Morsure +6', 'bite'], ['Fanged Maw', 'bite'], ['Cornes', 'horns'], ['Queue épineuse', 'tail'], ['Tongue Attack', 'whip'],
+    ['Claws and Teeth', 'claws'], ['Teeth and Claws', 'bite'], ['Chill Grasp', 'chill'], ['Engloutissement', 'engulf'], ['Tentacules 2', 'tentacles'], ['Épée', null], ['Clawhammer', null]]) assert.equal(natural(name), expected, name);
+  assert.equal(natural('Griffes', { extensions: { fiche: { equipmentId: 'gant' } } }), null, 'une arme liée n’est pas une partie du corps');
+});
+
+test('fx.attack Warhammer — Engloutissement : au contact, touché, cible pas plus grande, Tailles connues', () => {
+  const sized = (size, traits = []) => ({ id: size || 'inconnue', traits: [...traits, ...(size ? [{ name: `Size (${size})` }] : [])] });
+  const eat = ({ hit = true, kind = 'melee', from = 'Large', to = 'Average', trait = 'Engulf', action = { name: 'Weapon' } } = {}) =>
+    weaponFamilyOf({ hit, input: { v5: { kind }, action, actor: sized(from, [{ name: trait }]), target: sized(to) } });
+  assert.equal(eat(), 'engulf');
+  assert.equal(eat({ to: 'Large' }), 'engulf', 'même Taille');
+  assert.equal(eat({ to: '' }), 'engulf', 'cible sans Taille : Moyenne');
+  assert.equal(eat({ trait: 'Engloutissement' }), 'engulf');
+  assert.equal(eat({ to: 'Enormous' }), null, 'plus grande');
+  assert.equal(eat({ hit: false }), null, 'raté');
+  assert.equal(eat({ kind: 'ranged' }), null, 'à distance');
+  assert.equal(eat({ trait: 'Armour' }), null, 'sans le Trait');
+  assert.equal(eat({ from: '' }), null, 'Taille de la créature supposée');
+  assert.equal(eat({ action: { name: 'Épée', extensions: { fiche: { equipmentId: 'x' } } } }), null, 'avec une arme');
 });

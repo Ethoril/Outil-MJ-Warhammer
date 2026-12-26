@@ -6,13 +6,13 @@ import { readFileSync } from 'node:fs';
 import { EFFETS_COMMUNS, listesDe } from '../../../js/data/effets-communs.js';
 import { ATTACK_OUTCOMES, ATTACK_DETAILS, POWER_MESSAGES } from '../../../js/core/map-link-protocol.js';
 import { montre, attente, aucun, rattacher, effetDe, defautDeLigne, defautsDeCouverture } from '../../../js/core/rattachement-effets.js';
-import { CAUSES_MORT, ISSUES_ATTAQUE, PRECISIONS_ATTAQUE, PRECISIONS_SORT, PRECISIONS_PRIERE, PRECISIONS_TRAIT, PRECISIONS_POINT } from '../../fixtures/liaison-carte-exemples.mjs';
+import { CAUSES_MORT, ISSUES_ATTAQUE, PRECISIONS_ATTAQUE, PRECISIONS_SORT, PRECISIONS_PRIERE, PRECISIONS_TRAIT, PRECISIONS_POINT, PRECISIONS_ACTION } from '../../fixtures/liaison-carte-exemples.mjs';
 
 test('les listes fermées du protocole et des messages exemples sont celles de la liste commune', () => {
   assert.deepEqual(listesDe('fx.attack'), { outcome: ATTACK_OUTCOMES, ...ATTACK_DETAILS });
   assert.deepEqual(listesDe('fx.attack'), { outcome: ISSUES_ATTAQUE, ...PRECISIONS_ATTAQUE });
   assert.deepEqual(listesDe('fx.death'), { cause: CAUSES_MORT });
-  const exemples = { 'fx.spell': PRECISIONS_SORT, 'fx.prayer': PRECISIONS_PRIERE, 'fx.trait': PRECISIONS_TRAIT, 'fx.point': PRECISIONS_POINT };
+  const exemples = { 'fx.spell': PRECISIONS_SORT, 'fx.prayer': PRECISIONS_PRIERE, 'fx.trait': PRECISIONS_TRAIT, 'fx.point': PRECISIONS_POINT, 'fx.action': PRECISIONS_ACTION };
   assert.deepEqual(Object.keys(POWER_MESSAGES), Object.keys(exemples));
   for (const [message, precisions] of Object.entries(exemples)) {
     assert.deepEqual(POWER_MESSAGES[message].fields, precisions, message);

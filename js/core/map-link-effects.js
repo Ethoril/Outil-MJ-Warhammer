@@ -1,10 +1,11 @@
 /**
- * Pouvoirs, Traits et points Warhammer montrés aux joueurs sur la carte (contrat §9.4 à §9.7) : traduit `command:applied` du Store
+ * Pouvoirs, Traits et points Warhammer montrés aux joueurs sur la carte (contrat §9.4 à §9.7, §9.9) : traduit `command:applied` du Store
  * en messages de liaison. Tout vient des données et de l'état ; ce qu'ils ne disent pas est omis, jamais deviné.
  */
 import { getSpellContract, isHostileTarget } from './v5-spell-contracts.js';
 import { hasMomentum } from './v5-combat-rules.js';
 import { getV5Fate, getV5Fortune } from './v5-resources.js';
+import { engagedWith } from './engagements.js';
 
 /** Domaines du catalogue dont le nom diffère de celui du contrat de liaison ; les autres passent à l'identique. */
 const DOMAINS = { arcane: 'petty', 'elven-arcane': 'elven', 'elven-petty': 'elven', vaul: 'elven', hoeth: 'elven', mathlann: 'sea', 'little-waaagh': 'waaagh', 'big-waaagh': 'waaagh' };
@@ -84,14 +85,81 @@ function powerEffectOf(facts, before, after) {
     targets: ids.map(id => { const damage = hurts ? lostHp(before, after, id) : null; return { id, ...(damage === null ? {} : { damage }) }; }) };
 }
 
+const newRows = (before, after) => { const known = new Set((before?.log || []).map(row => row.id)); return (after?.log || []).filter(row => !known.has(row.id)); };
+
+/** Avancement de la recharge d'une arme : DR cumulés et total demandé, Griffonsfoot compris (il garde son propre compteur). */
+function reloadOf(item) {
+  const v5 = item?.extensions?.v5 || {};
+  const [done, total] = v5.griffonsfootReloadRequiredSuccesses ? [v5.griffonsfootReloadProgress, v5.griffonsfootReloadRequiredSuccesses]
+    : [v5.reloadState?.accumulatedSuccesses ?? v5.reloadProgress, v5.reloadState?.requiredSuccesses ?? v5.reloadRequiredSuccesses];
+  return { done: Number(done) || 0, total: Number(total) || 0 };
+}
+/**
+ * Test de recharge → jauge (`progress`). La commande de recharge dit aussi un Test raté (gain 0) ; une résolution (Griffonsfoot, arquebuse à salve) ne
+ * montre que ce qu'elle ajoute.
+ */
+function reloadEffectsOf(type, before, after) {
+  const tested = type === 'v5-weapon-reload' ? newRows(before, after).find(row => row.detail?.kind === 'v5-weapon-reload') : null;
+  if (!tested && type !== 'apply-resolution') return [];
+  return peopleOf(after).flatMap(person => (person.equipment || []).flatMap(item => {
+    if (tested && (person.id !== tested.actorId || item.id !== tested.detail.equipmentId)) return [];
+    const { done, total } = reloadOf(item), from = Math.min(done, reloadOf((findIn(before, person.id)?.equipment || []).find(row => row.id === item.id)).done);
+    return total >= 1 && (tested || done > from) ? [{ type: 'fx.action', action: 'reload', authorId: person.id, progress: { before: from, gain: done - from, total } }] : [];
+  }));
+}
+
+const lastReceipt = (state, key) => (state?.extensions?.v5?.[key]?.receipts || []).at(-1);
+const foesOf = (state, id) => engagedWith(state?.combat, peopleOf(state), id);
+const ORDINARY_ACTIONS = { aim: 'aim', defensive: 'guard' };
+/** Peur totale d'un personnage : une Peur aggravée compte autant qu'une nouvelle. */
+const fearsOf = person => (person?.states || []).filter(row => /^(peur|fear)\b/.test(plain(row.key || row.name))).reduce((sum, row) => sum + (Number(row.rating) || 1), 0);
+
+/** Actions sans coup porté (§9.9), lues sur ce que la commande vient d'écrire. Une Action ratée ou seulement commencée ne montre rien. */
+function actionEffectsOf(type, before, after) {
+  const show = (action, authorId, targetIds = [], more = {}) => [{ type: 'fx.action', action, authorId, targets: targetIds.map(id => ({ id })), ...more }];
+  const row = newRows(before, after)[0];
+  switch (type) {
+    case 'v5-combat-action': {
+      const done = lastReceipt(after, 'combatActions');
+      return done && Object.hasOwn(ORDINARY_ACTIONS, done.kind) ? show(ORDINARY_ACTIONS[done.kind], done.actorId, done.kind === 'aim' ? [done.targetId] : []) : [];
+    }
+    case 'v5-pavise-deployment':
+      return row?.detail?.after?.status === 'planted' ? show('pavise', row.actorId, [], { facing: row.detail.after.facing }) : [];
+    case 'set-participant-position':
+      return peopleOf(after).filter(person => person.extensions?.v5?.position?.cover === true && findIn(before, person.id)?.extensions?.v5?.position?.cover !== true)
+        .flatMap(person => show('cover', person.id));
+    case 'disengage-v5': {
+      const left = row ? foesOf(before, row.actorId).filter(id => !foesOf(after, row.actorId).includes(id)) : [];
+      return left.length ? show('disengage', row.actorId, left) : [];
+    }
+    case 'flee-v5':
+      return row ? show('flee', row.actorId) : [];
+    case 'v5-broken-escape': {
+      const done = lastReceipt(after, 'brokenEscape');
+      return done?.action === 'flee' ? show('flee', done.actorId) : [];
+    }
+    case 'intimidate-v5':
+      return row ? show('intimidate', row.actorId, (row.detail?.targetIds || []).filter(id => fearsOf(findIn(after, id)) > fearsOf(findIn(before, id)))) : [];
+    default:
+      return [];
+  }
+}
+
+/** Victime du vampire : la cible de sa dernière attaque au journal ; sans elle, l'effet reste sur lui. */
+const lastPreyOf = (state, id) => (state?.log || []).find(row => row.kind === 'resolution' && row.actorId === id && row.targetId && row.targetId !== id)?.targetId;
+
 const isDead = participant => participant?.extensions?.v5?.dead === true;
 const hasPhoenix = participant => (participant?.traits || []).some(trait => /pho?enix/.test(plain(typeof trait === 'string' ? trait : trait?.name)));
 
 /** Traits joués et ralliement, lus sur les lignes que la commande vient d'écrire au journal ; renaissance du phénix, sur l'état. */
 function traitEffectsOf(before, after) {
-  const known = new Set((before?.log || []).map(row => row.id));
-  const effects = (after?.log || []).filter(row => row.detail && !known.has(row.id)).flatMap(({ actorId, detail }) => {
+  const effects = newRows(before, after).filter(row => row.detail).flatMap(({ actorId, targetId, detail }) => {
     if (detail.kind === 'regeneration' && (detail.healed > 0 || detail.criticalHeal)) return [{ type: 'fx.trait', trait: 'regeneration', authorId: actorId, late: true }];
+    if (detail.kind === 'creature-venom' && targetId) return [{ type: 'fx.trait', trait: 'venom', authorId: actorId, targets: [{ id: targetId }] }];
+    if (detail.kind === 'creature-vampiric-heal' && detail.gained > 0) {
+      const prey = lastPreyOf(before, actorId);
+      return [{ type: 'fx.trait', trait: 'drain', authorId: actorId, ...(prey ? { targets: [{ id: prey }] } : {}) }];
+    }
     if (detail.kind === 'creature-split') return [{ type: 'fx.trait', trait: 'split', authorId: actorId, among: peopleOf(before) }];
     if (detail.kind === 'trait-effect' && detail.key === 'corrosive' && detail.hits?.length) return [{ type: 'fx.trait', trait: 'corrosive', authorId: actorId, targets: detail.hits.map(hit => ({ id: hit.id })), late: true }];
     if (detail.kind === 'leadership-rally' && detail.targetIds?.length) return [{ type: 'fx.point', point: 'rally', authorId: actorId, targets: detail.targetIds.map(id => ({ id })), late: true }];
@@ -146,5 +214,5 @@ function pointEffectsOf(type, before, after) {
 export function commandEffectsOf({ type = '', facts = null, before, after } = {}) {
   if (REPLACING.has(type) || type.startsWith('fiche-writeback') || !before || !after) return [];
   const power = powerEffectOf(facts, before, after);
-  return [...(power ? [power] : []), ...traitEffectsOf(before, after), ...pointEffectsOf(type, before, after)];
+  return [...(power ? [power] : []), ...actionEffectsOf(type, before, after), ...reloadEffectsOf(type, before, after), ...traitEffectsOf(before, after), ...pointEffectsOf(type, before, after)];
 }

@@ -6,11 +6,13 @@ import { readFileSync } from 'node:fs';
 import { createStore } from '../../../js/core/store.js';
 import { createMapLink, attackEffectOf } from '../../../js/core/map-link.js';
 import { spellFormOf, spellDomainOf, miscastSeverityOf, commandEffectsOf } from '../../../js/core/map-link-effects.js';
-import { POWER_MESSAGES } from '../../../js/core/map-link-protocol.js';
+import { POWER_MESSAGES, progressOf } from '../../../js/core/map-link-protocol.js';
 import { getAllSpellContracts, getSpellContract } from '../../../js/core/v5-spell-contracts.js';
 import { getAllDivineContracts } from '../../../js/core/v5-divine-store.js';
 import { buildParticipantFromBestiary } from '../../../js/core/bestiary-profiles.js';
 import { tokenStateOf } from '../../../js/core/map-link-state.js';
+import { getReferenceCatalogue } from '../../../js/core/reference-catalog.js';
+import { consumeV5WeaponShot, createV5ReloadState } from '../../../js/core/v5-reloading.js';
 import { validerMessage } from '../../fixtures/liaison-carte-exemples.mjs';
 
 const person = (id, camp, extra = {}) => ({
@@ -313,4 +315,153 @@ test('fx.point : un point temporaire dépensé se voit, expiré ou retiré non ;
   assert.deepEqual(points(hero(3), hero(1), 'update-participant'), [], 'correction du MJ');
   assert.deepEqual(points(hero(2), hero(1), 'sync-fiches'), [], 'lecture des fiches');
   assert.deepEqual(points(hero(2), hero(1), 'fiche-writeback-conflict'), [], 'conflit tranché pour la fiche');
+});
+
+// --- Actions sans coup porté (§9.9), venin et soif de sang ---------------------------------------------------------------
+
+const actions = ctx => of(ctx, 'fx.action');
+const skillId = name => getReferenceCatalogue().skills.find(row => row.nom === name).id;
+const talented = (id, camp, name, total, extra = {}) => person(id, camp, { skills: [{ id: skillId(name), name, status: 'resolved', total }], ...extra });
+/** Annuler puis rétablir : rien de plus à l'écran. */
+async function mute(ctx) {
+  const shown = actions(ctx).length + of(ctx, 'fx.trait').length;
+  await ctx.store.undo();
+  await ctx.store.redo();
+  assert.equal(actions(ctx).length + of(ctx, 'fx.trait').length, shown, 'annuler et rétablir ne montrent rien');
+  conforme(ctx);
+}
+
+test('fx.action : visée avec sa cible, posture défensive sans cible', async () => {
+  const bow = { id: 'arc', kind: 'weapon', name: 'Arc long', category: 'Arc', damage: '+4', range: '100', keywords: [] };
+  for (const [input, expected] of [[{ kind: 'aim', targetId: 'orc', weaponId: 'arc', rangedWeaponHeldConfirmed: true }, { ref: 'p:mage', action: 'aim', targets: [{ ref: 'p:orc' }] }],
+    [{ kind: 'defensive', skillId: 'esq' }, { ref: 'p:mage', action: 'guard' }]]) {
+    const ctx = await setup([person('mage', 'pj', { equipment: [bow], skills: [{ id: 'esq', name: 'Esquive', total: 50 }] }), person('orc', 'ennemi')]);
+    const plan = ctx.store.previewV5CombatAction({ actorId: 'mage', ...input });
+    assert.equal(plan.ready, true, plan.error || plan.reason);
+    assert.deepEqual(actions(ctx), [], 'rien à l’aperçu');
+    assert.equal((await ctx.store.applyV5CombatAction(plan)).status, 'applied');
+    assert.deepEqual(actions(ctx), [expected]);
+    await mute(ctx);
+  }
+});
+
+test('fx.action : la recharge dit sa jauge à chaque Test, raté compris ; la commencer ne montre rien', async () => {
+  const fired = consumeV5WeaponShot(createV5ReloadState({ reloadSuccesses: 4 }).state).state;
+  const crossbow = { id: 'arb', kind: 'weapon', name: 'Arbalète', category: 'Arbalète', damage: '+9', range: '60', keywords: [{ id: 'recharge', parameter: '4' }], extensions: { v5: { reloadState: fired } } };
+  const ctx = await setup([person('mage', 'pj', { equipment: [crossbow, { ...crossbow, id: 'autre' }],
+    skills: [{ id: 'arb-skill', name: 'Projectiles (Arbalète)', group: 'Projectiles', specialization: 'Arbalète', carac: 'CT', total: 55, advances: 15 }] }), person('orc', 'ennemi')]);
+  const load = async more => { const plan = ctx.store.previewV5WeaponReload({ actorId: 'mage', equipmentId: 'arb', ...more }); assert.equal(plan.ready, true, plan.error); await ctx.store.applyV5WeaponReload(plan); };
+  await load({ operation: 'begin' });
+  assert.deepEqual(actions(ctx), []);
+  for (const roll of [31, 90, 21]) {
+    await load({ operation: 'progress', roll });
+    await ctx.store.nextTurn();
+    await ctx.store.nextTurn();
+  }
+  assert.deepEqual(actions(ctx).map(row => row.progress), [{ before: 0, gain: 2, total: 4 }, { before: 2, gain: 0, total: 4 }, { before: 2, gain: 2, total: 4 }]);
+  assert.ok(actions(ctx).every(row => row.ref === 'p:mage' && row.action === 'reload'));
+  conforme(ctx);
+});
+
+test('fx.action : une résolution qui avance une recharge la montre ; un tir qui vide l’arme, non', () => {
+  const state = v5 => ({ log: [], combat: { participants: [person('mage', 'pj', { equipment: [{ id: 'g', kind: 'weapon', extensions: { v5 } }] })] } });
+  const seen = (before, after) => commandEffectsOf({ type: 'apply-resolution', before: state(before), after: state(after) }).map(row => row.progress);
+  const griffon = n => ({ griffonsfootReloadProgress: n, griffonsfootReloadRequiredSuccesses: 6 });
+  assert.deepEqual(seen(griffon(1), griffon(3)), [{ before: 1, gain: 2, total: 6 }]);
+  assert.deepEqual(seen(griffon(3), griffon(3)), []);
+  const plainState = n => ({ reloadState: { accumulatedSuccesses: n, requiredSuccesses: 4 } });
+  assert.deepEqual(seen(plainState(4), plainState(0)), []);
+});
+
+test('fx.action : le pavois se plante à la seconde Action, du côté protégé', async () => {
+  const pavise = getReferenceCatalogue().items.find(row => row.id === 'shield-armures-bouclier-pavois-pavise');
+  const ctx = await setup([person('mage', 'pj', { equipment: [pavise] }), person('orc', 'ennemi')]);
+  const plant = async () => { const plan = ctx.store.previewV5PaviseDeployment({ actorId: 'mage', equipmentId: pavise.id, direction: 'east' }); assert.equal(plan.ready, true, plan.error); await ctx.store.applyV5PaviseDeployment(plan); };
+  await plant();
+  assert.deepEqual(actions(ctx), [], 'première Action : il n’est pas encore planté');
+  await ctx.store.nextTurn();
+  await ctx.store.nextTurn();
+  await plant();
+  assert.deepEqual(actions(ctx), [{ ref: 'p:mage', action: 'pavise', facing: 'east' }]);
+  await mute(ctx);
+});
+
+test('fx.action : à couvert quand il s’y met, pas quand il y reste ou en sort', async () => {
+  const ctx = await setup();
+  await ctx.store.setParticipantPosition('ami', { cover: true });
+  await ctx.store.setParticipantPosition('ami', { cover: true, prone: false });
+  await ctx.store.setParticipantPosition('ami', { cover: false });
+  assert.deepEqual(actions(ctx), [{ ref: 'p:ami', action: 'cover' }]);
+  conforme(ctx);
+});
+
+test('fx.action : se désengager, seulement si c’est réussi ; le retrait par le MJ ne montre rien', async () => {
+  const fight = async v5 => {
+    const ctx = await setup([v5Of(person('mage', 'pj', { skills: [{ id: skillId('Esquive'), name: 'Esquive', status: 'resolved', total: 50 }] }), v5), person('orc', 'ennemi')]);
+    await ctx.store.engageParticipants('mage', 'orc');
+    return ctx;
+  };
+  const free = await fight({ hasMomentum: true });
+  await free.store.applyDisengage('mage');
+  assert.deepEqual(free.store.listEngagedWith('mage'), []);
+  assert.deepEqual(actions(free), [{ ref: 'p:mage', action: 'disengage', targets: [{ ref: 'p:orc' }] }]);
+  await mute(free);
+  const failed = await fight({});
+  await failed.store.applyDisengage('mage', { actorRoll: 95, opponentRoll: 1 });
+  assert.deepEqual(failed.store.listEngagedWith('mage'), ['orc']);
+  assert.deepEqual(actions(failed), [], 'raté : toujours engagé');
+  const gm = await fight({});
+  await gm.store.disengageParticipant('mage');
+  assert.deepEqual(actions(gm), []);
+});
+
+test('fx.action : fuite d’un combattant engagé, et fuite d’un Brisé (pas son Sprint)', async () => {
+  const ctx = await setup([person('mage', 'pj'), person('orc', 'ennemi')]);
+  await ctx.store.engageParticipants('mage', 'orc');
+  await ctx.store.applyFlee('mage');
+  assert.deepEqual(actions(ctx), [{ ref: 'p:mage', action: 'flee' }]);
+  await mute(ctx);
+  const receipts = rows => ({ log: [], combat: { participants: [] }, extensions: { v5: { brokenEscape: { receipts: rows } } } });
+  const escape = action => commandEffectsOf({ type: 'v5-broken-escape', before: receipts([]), after: receipts([{ id: 'x', actorId: 'mage', action: 'hide' }, { id: 'r', actorId: 'mage', action }]) });
+  assert.deepEqual(escape('flee').map(row => [row.action, row.authorId]), [['flee', 'mage']]);
+  assert.deepEqual(escape('sprint'), []);
+});
+
+test('fx.action : l’intimidation désigne ceux qui prennent peur, sans cible si personne ne cède', async () => {
+  for (const [rolls, targets] of [[{ roll: 11, defenseRoll: 42 }, [{ ref: 'p:orc' }]], [{ roll: 95, defenseRoll: 1 }, undefined]]) {
+    const ctx = await setup([talented('mage', 'pj', 'Intimidation', 60), talented('orc', 'ennemi', 'Calme', 50)]);
+    await ctx.store.applyIntimidation('mage', { targetIds: ['orc'], ...rolls });
+    assert.deepEqual(actions(ctx), [{ ref: 'p:mage', action: 'intimidate', ...(targets ? { targets } : {}) }]);
+    await mute(ctx);
+  }
+  const feared = rating => ({ log: rating > 1 ? [{ id: 'l', actorId: 'mage', detail: { targetIds: ['orc'] } }] : [], combat: { participants: [person('orc', 'ennemi', { states: [{ key: 'fear-of-talent', rating }] })] } });
+  assert.deepEqual(commandEffectsOf({ type: 'intimidate-v5', before: feared(1), after: feared(3) })[0].targets, [{ id: 'orc' }], 'une Peur aggravée se montre');
+});
+
+test('fx.trait : venin sur sa cible ; soif de sang depuis la dernière proie, rien sans Blessure regagnée', async () => {
+  const snake = await setup([person('mage', 'pj', { traits: [{ name: 'Venom (Average)' }] }), person('orc', 'ennemi')]);
+  const poisoned = await snake.store.applyCreatureVenom('mage', 'orc');
+  assert.equal(poisoned.ok, true, poisoned.message);
+  assert.deepEqual(of(snake, 'fx.trait'), [{ ref: 'p:mage', trait: 'venom', targets: [{ ref: 'p:orc' }] }]);
+  await mute(snake);
+
+  const vampire = await setup([person('mage', 'ennemi', { hp: 30, traits: [{ name: 'Vampirique' }] }), person('ami', 'pj'), person('orc', 'pj')]);
+  const drink = async () => { const result = await vampire.store.applyVampiricHeal('mage', { wounds: 5, viaBite: true, preyAdmissible: true }); assert.notEqual(result.ok, false, result.message); };
+  await drink();
+  assert.deepEqual(of(vampire, 'fx.trait'), [{ ref: 'p:mage', trait: 'drain' }], 'sans attaque au journal, l’effet reste sur lui');
+  for (const targetId of ['ami', 'orc']) {
+    const preview = vampire.store.previewResolution({ resolutionId: `bite-${targetId}`, actorId: 'mage', targetId, roll: 25, action: { type: 'attack', attr: 'CC', base: 60, damage: 5 }, v5: { kind: 'melee' }, defense: { base: 35, roll: 80, v5: { kind: 'melee' } } });
+    assert.equal((await vampire.store.applyResolution(preview)).status, 'applied');
+  }
+  await drink();
+  assert.deepEqual(of(vampire, 'fx.trait').slice(1), [{ ref: 'p:mage', trait: 'drain', targets: [{ ref: 'p:orc' }] }]);
+  await drink();
+  assert.equal(vampire.hpOf('mage'), 40);
+  assert.equal(of(vampire, 'fx.trait').length, 2, 'déjà indemne : rien');
+  conforme(vampire);
+});
+
+test('fx.action : une progression qui ne tient pas debout n’est pas envoyée', () => {
+  assert.deepEqual(progressOf({ before: 1, gain: 2, total: 3, autre: 1 }), { before: 1, gain: 2, total: 3 });
+  for (const wrong of [undefined, { before: 2, gain: 2, total: 3 }, { before: -1, gain: 1, total: 3 }, { before: 0, gain: -1, total: 3 }, { before: 0, gain: 0, total: 0 }, { before: 0.5, gain: 1, total: 3 }]) assert.equal(progressOf(wrong), null);
 });

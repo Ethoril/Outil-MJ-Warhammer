@@ -73,7 +73,7 @@ const KNOWN_OUTCOMES = new Set(ATTACK_OUTCOMES);
 /** Précisions facultatives de `fx.attack` (contrat §9.3, révision du 23/12/2026), listes fermées de `effets-communs.js`, pour la vue joueurs de la carte. */
 export const ATTACK_DETAILS = Object.freeze(ATTACK_DETAIL_LISTS);
 /**
- * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
+ * Pouvoirs montrés aux joueurs (contrat §9.4 à §9.7, et actions §9.9) : pour chaque message, le champ de l'auteur, la précision obligatoire et ses
  * listes fermées ; les autres sont omises quand les données ne les disent pas.
  */
 export const POWER_MESSAGES = Object.freeze({
@@ -81,7 +81,15 @@ export const POWER_MESSAGES = Object.freeze({
   'fx.prayer': Object.freeze({ author: 'casterRef', required: 'outcome', fields: listesDe('fx.prayer') }),
   'fx.trait': Object.freeze({ author: 'ref', required: 'trait', fields: listesDe('fx.trait') }),
   'fx.point': Object.freeze({ author: 'ref', required: 'point', fields: listesDe('fx.point') }),
+  'fx.action': Object.freeze({ author: 'ref', required: 'action', fields: listesDe('fx.action') }),
 });
+/**
+ * Progression d'une recharge (`progress`, contrat §9.9) : DR déjà cumulés, gain du Test, total demandé. `null` si elle ne tient pas debout.
+ */
+export function progressOf(progress) {
+  const { before, gain, total } = progress || {};
+  return [before, gain, total].every(Number.isSafeInteger) && before >= 0 && gain >= 0 && total >= 1 && before + gain <= total ? { before, gain, total } : null;
+}
 /** Cibles d'un même pouvoir : 24 au plus. */
 export const POWER_TARGETS_MAX = 24;
 /** Autres cibles d'un même coup : 12 au plus. */
@@ -536,7 +544,8 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     if (!authorRef) return false;
     const aimed = (Array.isArray(targets) ? targets : []).map(row => ({ ref: refById(row?.id),
       ...(Number.isFinite(row?.damage) && row.damage >= 0 ? { damage: row.damage } : {}) })).filter(row => row.ref).slice(0, POWER_TARGETS_MAX);
-    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
+    const progress = details.action === 'reload' ? progressOf(details.progress) : null;
+    send(type, { [message.author]: authorRef, ...Object.fromEntries(known), ...(progress ? { progress } : {}), ...(aimed.length ? { targets: aimed } : {}), ...(impactId ? { impactId } : {}) });
     if (details.trait === 'split') torn.add(authorRef);
     return true;
   }

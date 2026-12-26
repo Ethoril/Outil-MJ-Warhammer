@@ -166,6 +166,7 @@ test('producteurs Warhammer : chaque type du sens outil → carte est émis, et 
   t.lien.onCommandApplied({ type: 'v5-divine-prayer', facts: { power: 'prayer', actorId: 'r', targetIds: ['r'], contract: { deity: 'Sigmar', type: 'blessing' }, result: { success: true, wrath: { triggered: false } } },
     before: etat(renaut, orc), after: etat(renaut, orc) }); // fx.prayer
   t.lien.onCommandApplied({ type: 'regeneration', before: etat(orc), after: { ...etat(avecV5(orc, { hasMomentum: true })), log: [{ id: 'l1', actorId: 'o', detail: { kind: 'regeneration', healed: 3 } }] } }); // fx.trait, fx.point
+  t.lien.onCommandApplied({ type: 'set-participant-position', before: etat(renaut), after: etat(avecV5(renaut, { position: { cover: true } })) }); // fx.action
   const orcBlesse = { ...orc, hp: 6 };
   t.poser([renaut, orcBlesse, destrier, sauteur]); // token.state + fx.wound
   const torche = { id: 'aura-torche', nom: 'Éclat intérieur', rayonM: 6, nature: 'light', obscures: null, suit: true, depuisRound: 1, rounds: null, source: null };

@@ -10,7 +10,7 @@ import { weaponSkillGroupInfo } from '../../../js/core/equipment.js';
 import { getAllSpellContracts } from '../../../js/core/v5-spell-contracts.js';
 import { spellFormOf, spellDomainOf } from '../../../js/core/map-link-effects.js';
 import { CREATURE_TRAIT_CATALOGUE } from '../../../js/data/creature-trait-catalogue.js';
-import { ARMES_WARHAMMER, TRAITS_WARHAMMER, SORTS_SANS_FORME_WARHAMMER, COMMANDES_WARHAMMER } from '../../../js/data/effets-warhammer.js';
+import { ARMES_WARHAMMER, TRAITS_WARHAMMER, SORTS_SANS_FORME_WARHAMMER, COMMANDES_WARHAMMER, effetDuTir } from '../../../js/data/effets-warhammer.js';
 import { ARMES_DEPART } from '../../../cthulhu/donnees-depart.js';
 import { ARMES_CTHULHU, ACTIONS_CTHULHU } from '../../../cthulhu/effets-carte.js';
 import { ARMES_CATALOGUE, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
@@ -38,6 +38,33 @@ test('Warhammer : chaque arme du catalogue a son groupe, et chaque groupe son ef
   // Une arme d'entraves peut aussi servir au contact : la ligne existe sans arme du catalogue.
   couvert(ARMES_WARHAMMER.melee, [...utilises('melee'), 'Entraves'], 'mêlée');
   couvert(ARMES_WARHAMMER.ranged, utilises('ranged'), 'distance');
+});
+
+test('Warhammer : l’effet de chaque arme à distance du catalogue, affiné par ses Atouts et son nom', () => {
+  const effets = {};
+  for (const item of getReferenceCatalogue().items.filter(row => row.kind === 'weapon')) {
+    const groupe = weaponSkillGroupInfo(item.category, item);
+    if (groupe?.kind === 'ranged') (effets[effetDuTir(groupe.specialty, (item.keywords || []).map(row => row?.id ?? row), item.name)] ??= []).push(item.name.replace(/ \(2M\)$/, ''));
+  }
+  assert.ok(!('null' in effets), `sans effet : ${effets.null}`);
+  // Les effets courants (flèches, poudre, lancer) se jugent par défaut : seules les armes particulières sont nommées.
+  const { arrow, powder, thrown, ...particulieres } = effets;
+  assert.ok(arrow.includes('Arc long') && powder.includes('Pistolet') && thrown.includes('Javelot'));
+  assert.deepEqual(powder.filter(nom => /canon (naval|nain)|mortier n|bombarde|tromblon|répétition/i.test(nom)), []);
+  const tries = Object.fromEntries(Object.entries(particulieres).map(([effet, noms]) => [effet, noms.sort()]));
+  assert.deepEqual(tries, {
+    repeater: ['Arbalète de poing à Répétition Druchii', 'Arbalète à Répétition Druchii'],
+    ballista: ['Baliste Faucheuse (Reaper Bolt Thrower) Druchii', 'Baliste navale', 'Faucheuse des cieux (Sky Reaper) Druchii'],
+    scatter: ['Canon Pivotant (avec balles) Nain', 'Mitrailleuse (Clattergun) Nain', 'Pistolet Griffonsfoot', 'Tromblon', 'Tromblon à mèche'],
+    cannon: ['Bombarde (petit canon) Nain', 'Canon Fracasseur (Breaker) Nain', 'Canon Nain', 'Canon Tempête (Tempest) Nain', 'Canon Tonnerre (Thunder) Nain', 'Canon naval (moyen)', 'Canon naval (petit)', 'Mortier Nain', 'Mortier naval'],
+    net: ['Bolas', 'Filet', 'Lasso'],
+    bomb: ['Bombe', 'Bombe Cinderblast', 'Bombe incendiaire', 'Globe de Vent Empoisonné Skaven'],
+    sling: ['Fronde', 'Fustibale'],
+    volley: ['Arquebuse Naine à Répétition', 'Arquebuse à répétition', 'Mitrailleuse Ratling Skaven', 'Mousquet double canon', 'Pistolet à répétition', 'Poivrière'],
+    flamethrower: ['Lance-Feu à Malepierre Skaven'],
+    blowpipe: ['Sarbacane Homme Lézard'],
+    catapult: ['Catapulte (moyenne)', 'Catapulte (petite)'],
+  });
 });
 
 test('Warhammer : chaque Trait de créature du catalogue', () => {
