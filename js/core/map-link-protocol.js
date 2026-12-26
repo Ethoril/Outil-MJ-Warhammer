@@ -96,13 +96,15 @@ export const POWER_TARGETS_MAX = 24;
 export const ATTACK_OTHERS_MAX = 12;
 
 /**
- * Les 23 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
+ * Les 26 marqueurs connus de la carte (contrat §5, `STATUS_MARKER_IDS` de Map Display), liste fermée : la carte rejette
  * un marqueur inconnu. Un jeu qui en veut d'autres passe d'abord par un lot dans la carte.
  */
 export const MARQUEURS_CARTE = Object.freeze(['prone', 'stunned', 'unconscious', 'blinded', 'deafened', 'bleeding', 'surprised',
   'entangled', 'ablaze', 'broken', 'poisoned', 'fatigued', 'tainted', 'fear', 'terror', 'frenzy',
   // L'Ombre du Seigneur Démon (contrat §5, révision du 04/12/2026) : afflictions du livre de base p. 41-42
-  'weakened', 'charmed', 'compelled', 'diseased', 'slowed', 'dazed', 'defenseless']);
+  'weakened', 'charmed', 'compelled', 'diseased', 'slowed', 'dazed', 'defenseless',
+  // Imperium Maledictum (contrat §5, révision du 26/12/2026) : Conditions p. 357 et Mourant p. 215
+  'incapacitated', 'overloaded', 'dying']);
 const KNOWN_MARKERS = new Set(MARQUEURS_CARTE);
 
 /** Retire les marqueurs inconnus de la carte (`markers` et `markerLevels`) ; rend l'objet tel quel s'il n'y en a pas. */
@@ -513,7 +515,7 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
    * Issue d'une attaque (`fx.attack`, §9.3) : le jeu a résolu, la liaison montre. Les deux participants se résolvent dans
    * la scène par leur identifiant ; `damage` ne part que s'il est un nombre fini ≥ 0 (absent, la carte ne chiffre rien).
    * Rien ne part si un participant est inconnu ou sans `ref`, ou si l'issue n'est pas une des cinq. Rend vrai si envoyé.
-   * `weapon`, `move`, `mishap` hors de leur liste et `others` (`[{ id, damage? }]`) sans `ref` sont omis, le coup part quand même.
+   * `weapon`, `move`, `mishap`, `defence` hors de leur liste et `others` (`[{ id, damage?, defence? }]`) sans `ref` sont omis, le coup part quand même.
    */
   function attack({ attackerId, targetId, outcome, damage, others, ...details } = {}) {
     if (!KNOWN_OUTCOMES.has(outcome) || !attackerId || !targetId) return false;
@@ -523,7 +525,8 @@ export function createMapLinkProtocol({ channel, projection, getParticipants, ge
     if (!attackerRef || !targetRef) return false;
     const counted = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? { damage: value } : {};
     const known = Object.entries(ATTACK_DETAILS).filter(([field, values]) => values.includes(details[field])).map(([field]) => [field, details[field]]);
-    const struck = (Array.isArray(others) ? others : []).map(row => ({ ref: refById(row?.id), ...counted(row?.damage) }))
+    const struck = (Array.isArray(others) ? others : []).map(row => ({ ref: refById(row?.id), ...counted(row?.damage),
+      ...(ATTACK_DETAILS.defence.includes(row?.defence) ? { defence: row.defence } : {}) }))
       .filter(row => row.ref && row.ref !== attackerRef && row.ref !== targetRef).slice(0, ATTACK_OTHERS_MAX);
     send('fx.attack', { attackerRef, targetRef, outcome, ...counted(damage), ...Object.fromEntries(known), ...(struck.length ? { others: struck } : {}) });
     return true;

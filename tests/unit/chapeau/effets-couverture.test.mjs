@@ -13,8 +13,9 @@ import { CREATURE_TRAIT_CATALOGUE } from '../../../js/data/creature-trait-catalo
 import { ARMES_WARHAMMER, TRAITS_WARHAMMER, SORTS_SANS_FORME_WARHAMMER, COMMANDES_WARHAMMER, effetDuTir } from '../../../js/data/effets-warhammer.js';
 import { ARMES_DEPART } from '../../../cthulhu/donnees-depart.js';
 import { ARMES_CTHULHU, ACTIONS_CTHULHU } from '../../../cthulhu/effets-carte.js';
+import { TABLE_PHENOMENES_PSYCHIQUES, TABLE_PERILS_WARP } from '../../../imperium/psychique.js';
 import { ARMES_CATALOGUE, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
-import { TIRS_IMPERIUM, FAMILLE_DES_TIRS_SANS_FAMILLE, MELEES_IMPERIUM, POUVOIRS_IMPERIUM, ACTIONS_IMPERIUM } from '../../../imperium/effets-carte.js';
+import { TIRS_IMPERIUM, FAMILLE_DES_TIRS_SANS_FAMILLE, MELEES_IMPERIUM, ARMES_IMPERIUM, POUVOIRS_IMPERIUM, PHENOMENES_IMPERIUM, PERILS_IMPERIUM, ACTIONS_IMPERIUM } from '../../../imperium/effets-carte.js';
 import { ARMES_LDB } from '../../../ombre/donnees/armes-ldb.js';
 import { BESTIAIRE } from '../../../ombre/donnees/bestiaire.js';
 import { SORTS } from '../../../ombre/donnees/sorts.js';
@@ -98,6 +99,10 @@ test('Imperium : chaque arme, chaque pouvoir et chaque action', () => {
   assert.deepEqual(Object.keys(FAMILLE_DES_TIRS_SANS_FAMILLE).filter(id => !sansFamille.includes(id)), [], 'famille donnée à une arme absente ou déjà rangée');
   couvert(TIRS_IMPERIUM, tirs.map(arme => arme.famille || FAMILLE_DES_TIRS_SANS_FAMILLE[arme.id]), 'tirs');
   couvert(MELEES_IMPERIUM, armes.filter(arme => arme.type !== 'tir').map(arme => arme.specialisation), 'mêlées');
+  couvert(ARMES_IMPERIUM, armes.map(arme => arme.id).filter(id => Object.hasOwn(ARMES_IMPERIUM, id)), 'armes rattachées une par une');
+  couvert(PHENOMENES_IMPERIUM, TABLE_PHENOMENES_PSYCHIQUES.map(ligne => ligne.id), 'phénomènes');
+  couvert(PERILS_IMPERIUM, TABLE_PERILS_WARP.map(ligne => ligne.id), 'périls');
+  assert.deepEqual([TIRS_IMPERIUM, MELEES_IMPERIUM, ARMES_IMPERIUM, POUVOIRS_IMPERIUM, ACTIONS_IMPERIUM].flatMap(table => Object.entries(table).filter(([, ligne]) => 'lot' in ligne)), [], 'effet encore en attente');
   assert.deepEqual(BESTIAIRE_CATALOGUE.flatMap(profil => (profil.armes ?? []).filter(id => !Object.hasOwn(ARMES_CATALOGUE, id)).map(id => `${profil.nom} : ${id}`)), [], 'arme de créature hors du catalogue');
   couvert(POUVOIRS_IMPERIUM, POUVOIRS_CATALOGUE.map(pouvoir => pouvoir.discipline), 'pouvoirs');
   couvert(ACTIONS_IMPERIUM, actionsDe('imperium'), 'actions');
