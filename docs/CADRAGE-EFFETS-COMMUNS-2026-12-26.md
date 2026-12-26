@@ -53,6 +53,34 @@ Ceux qui existent déjà ailleurs (visée, dispersion, rafale, flammes, fronde, 
 Catalogue des trois autres jeux : 230 effets, en cours de tri. Avis : `db_list`, slug `14f52b1d-9326-4887-b7ed-bb3c94f7ed5c`,
 collection `avis`. Un effet sans avis n'est pas codé.
 
+## Proposition à valider par David : recharge et Tests saisis à la main (Warhammer, lot 2)
+
+Question de David (26/12) : « un perso qui recharge son arbalète on le gère comment dans les deux outils ? » Aujourd'hui l'outil
+suit la recharge et bloque le tir tant qu'elle n'est pas finie (`reloadPanel` dans `js/ui/workspace-view.js`,
+`js/core/v5-reloading.js`), mais :
+
+1. le Test de recharge se choisit à la main (« Réussite » ou « Échec », puis DR), sans case de dé ni bouton « Lancer » ;
+2. l'outil ne compte pas la recharge dans l'Action du Tour ;
+3. la carte n'en montre rien, et le catalogue Warhammer n'a pas d'effet de recharge.
+
+⚠ **Écart de règle à trancher par le livre.** La fiche du mot-clé Recharge X (`js/data/reference-source-csv/Mots Clés Armes et
+Armures.csv`, V5, livre de base EN p. 305) dit : dépenser X **Actions**, une de moins pour une arme À répétition à qui il reste
+des tirs. Elle ne parle d'aucun Test ; le Test étendu à X DR est la règle V4 (p. 299). Le moteur, lui, avance d'un succès par
+Test réussi. Lire la p. 305 sur le PC de David **avant** d'ajouter un bouton « Lancer » : si la fiche dit vrai, le point 1 devient
+« une Action = un cran », sans dé. Les armes de siège ou de suppléments V4 restent à l'arbitrage du MJ.
+
+Même saisie à la main (réussite ou échec, parfois DR) trouvée ailleurs dans Warhammer, par recherche dans `js/ui` :
+
+| Test | Où |
+|---|---|
+| Résistance, choc après amputation | `js/ui/workspace-view.js`, vers la ligne 3359 |
+| Calme contre une attaque (réduction de dégâts) | `js/ui/resolution-panel.js`, vers la ligne 1106 |
+| Force Mentale du Vortex | `js/ui/resolution-panel/magic.js`, vers la ligne 616 |
+| Sociabilité, sort à option critique (`magicApoCriticalTest`) | `js/ui/v5-spell-options.js`, vers la ligne 537 |
+
+Dans l'écran de jeu, tout champ dont le libellé nomme un dé (« d100 ») reçoit déjà « Lancer » (`js/ui/dice-buttons.js`) : le défaut
+ne touche que les Tests saisis par une liste.
+
 ## Critères d'acceptation
 
 1. Retirer une ligne de la table d'un jeu fait échouer son test de couverture ; ajouter une arme sans effet aussi.
