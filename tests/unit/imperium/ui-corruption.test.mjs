@@ -148,7 +148,12 @@ test('REQUETES_ZONES « rite-binaire », « connexion-noosphere », « duel-noos
   assert.equal(rNoos.requete.action, 'connecterNoosphere');
   // sans data-tether (PL p. 97) : aucun dé, aucune erreur (règle dure lue par le moteur, PL p. 131)
   assert.equal(rNoos.plan.champs.length, 0);
-  const duel = sonder(s, 'duel-noosphere', { ida: 'pj1', idb: 'cible', avantagesa: '1', desavantagesa: '0', avantagesb: '0', desavantagesb: '1' });
+  // PL p. 131 : duel entre connectés ; sans connexion, aucun dé (refus du moteur)
+  const sans = sondeAction(s, REQUETES_ZONES['duel-noosphere']({ ida: 'pj1', idb: 'cible' }, s));
+  assert.match(sans.erreur ?? '', /pas connectés à la noosphère/);
+  assert.equal(sans.champs.length, 0);
+  const connectes = { ...s, participants: s.participants.map(p => ({ ...p, connecteNoosphere: true })) };
+  const duel = sonder(connectes, 'duel-noosphere', { ida: 'pj1', idb: 'cible', avantagesa: '1', desavantagesa: '0', avantagesb: '0', desavantagesb: '1' });
   assert.equal(duel.requete.action, 'duelNoospherique');
   assert.deepEqual([duel.requete.params.idA, duel.requete.params.idB], ['pj1', 'cible']);
   assert.deepEqual(duel.requete.params.avantagesA, ['manuel']);

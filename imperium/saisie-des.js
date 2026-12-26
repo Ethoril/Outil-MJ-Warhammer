@@ -33,7 +33,7 @@ import {
 // que sondeAction, sur une copie, sans aucune règle relue ici.
 import {
   ACTIVITES_ENTRE_MISSIONS, tirerEvenementEntreMissions, resoudreActiviteEntreMissions, creerCampagne,
-  jaugerSubtilite, resoudreRequisitionInquisition, resoudreDebriefing, tirerTableMRG, tirerTableInquisitionMJ
+  jaugerSubtilite, resoudreRequisitionInquisition, resoudreDebriefing, tirerTableMRG, tirerTableInquisitionMJ, tirerTableOrdo
 } from './campagne.js';
 
 // ---------------------------------------------------------------------------
@@ -405,7 +405,8 @@ const LIBELLES_MOTIF_CAMPAGNE = {
   'requisition-inquisition': m => `Réquisition de l'Inquisition (${m.competence ?? 'Rapport'}, IPG p. 98-99)`,
   'debriefing': m => `Débriefing (${m.competence ?? 'Rapport'}, IGG p. 60)`,
   'table-mrg:*': m => `Table du Macharian « ${String(m.motif ?? '').slice('table-mrg:'.length)} » (MRG)`,
-  'table-inquisition-mj:*': m => `Table de l'Inquisition MJ « ${String(m.motif ?? '').slice('table-inquisition-mj:'.length)} » (IGG p. 56-61)`
+  'table-inquisition-mj:*': m => `Table de l'Inquisition MJ « ${String(m.motif ?? '').slice('table-inquisition-mj:'.length)} » (IGG p. 56-61)`,
+  'table-ordo:*': m => `Table d'Ordo « ${String(m.motif ?? '').slice('table-ordo:'.length)} » (IPG p. 26-28)`
 };
 
 /** Libellé d'un motif de campagne : correspondance exacte, sinon préfixe « activite-* ». */
@@ -436,6 +437,7 @@ function executerActionCampagneSurCopie(copie, requete, des) {
     case 'resoudreDebriefing': return resoudreDebriefing(copie, params, des);
     case 'tirerTableMRG': return tirerTableMRG(params.nomTable, params, des); // la table ne prend pas la campagne
     case 'tirerTableInquisitionMJ': return tirerTableInquisitionMJ(params.nomTable, params, des);
+    case 'tirerTableOrdo': return tirerTableOrdo(params.nomTable, params, des); // tables d10 d'Ordo, IPG p. 26-28
     default: throw new RangeError(`Action inconnue pour le sondage de campagne : ${action}.`);
   }
 }

@@ -196,7 +196,7 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
     return {
       ...profil, profilId: profil.id,
       blessures: profil.suivi?.blessures ?? 0, blessuresMax,
-      etats: profil.suivi?.etats ?? [], etat: 'actif'
+      etats: profil.suivi?.etats ?? [], etat: profil.suivi?.etat ?? 'actif' // l'état de la dernière rencontre (absent = actif)
     };
   });
   return [...enScene, ...horsScene];

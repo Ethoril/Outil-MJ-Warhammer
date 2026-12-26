@@ -59,12 +59,12 @@
 import {
   FACTIONS_IMPERIUM, consulterFaction, BOONS_PATRON, LIABILITIES_PATRON,
   PATRONS_PREDEFINIS, TABLE_EVENEMENTS_ENTRE_MISSIONS, ACTIVITES_ENTRE_MISSIONS,
-  ORDOS_INQUISITION, PHILOSOPHIES_INQUISITION, PHILOSOPHIES_INQUISITION_COMPLETES,
+  ORDOS_INQUISITION, PHILOSOPHIES_INQUISITION_COMPLETES,
   LIBELLE_TABLE_EVENEMENTS,
   PATRONS_INQUISITION_MJ, CONTACTS_INQUISITION_MJ,
   TARIFS_HIRELINGS, consulterTypeHireling, consulterLoyauteHireling,
   consulterNiveauSubtilite, CHECKLIST_SUBTILITE,
-  TABLES_MRG, TABLES_INQUISITION_MJ,
+  TABLES_MRG, TABLES_INQUISITION_MJ, TABLES_ORDO,
   creerCampagne, nomChampPatron
 } from './campagne.js';
 import { DIFFICULTES } from './regles.js';
@@ -100,6 +100,9 @@ const campagneDe = etat => etat?.campagne ?? creerCampagne();
 /** Profil de la réserve par id (participant d'une activité entre missions, Core p. 231-234). */
 const profilDeReserve = (etat, id) => (etat?.reserve?.profils ?? []).find(p => p.id === id) ?? null;
 
+/** Nom d'un personnage de la réserve (contacts, mercenaires) ; profil disparu : son identifiant. */
+const nomProfil = (etat, id) => profilDeReserve(etat, id)?.nom ?? id;
+
 /** Nom d'une faction (hors faction = null, IGG p. 123), lu dans le moteur. */
 const nomFaction = factionId => (factionId ? consulterFaction(factionId)?.nom ?? factionId : 'hors faction');
 
@@ -134,7 +137,8 @@ export const REQUETES_ZONES = Object.freeze({
         avantages: repeter(dataset?.avantages),
         desavantages: repeter(dataset?.desavantages),
         factionId: vide(dataset?.factionid) ?? null,
-        contactIds: contactIds.length ? contactIds : null
+        contactIds: contactIds.length ? contactIds : null,
+        concerne: bool(dataset?.concerne)
       }
     };
   },
@@ -189,10 +193,12 @@ export const REQUETES_ZONES = Object.freeze({
   }),
   // Table à dés MRG (p. 89-92, 121, 124) : data-table (clé de TABLES_MRG) ; dispatch I32 :
   // `tirerTableMRG(params.nomTable, params, des)` (la table ne prend pas la campagne en 1er arg)
-  'table-mrg': dataset => ({ action: 'tirerTableMRG', params: { nomTable: dataset?.table } }),
+  'table-mrg': dataset => ({ action: 'tirerTableMRG', params: { nomTable: dataset?.table, modificateur: entier(dataset?.modificateur) } }),
   // Table d10 MJ de l'Inquisition (IGG p. 56-61) : data-table (clé de TABLES_INQUISITION_MJ) ;
   // dispatch I32 : `tirerTableInquisitionMJ(params.nomTable, params, des)`
-  'table-inquisition-mj': dataset => ({ action: 'tirerTableInquisitionMJ', params: { nomTable: dataset?.table } })
+  'table-inquisition-mj': dataset => ({ action: 'tirerTableInquisitionMJ', params: { nomTable: dataset?.table } }),
+  // Table d10 d'Ordo (IPG p. 26-28) : data-table (clé de TABLES_ORDO) ; `tirerTableOrdo(params.nomTable, params, des)`
+  'table-ordo': dataset => ({ action: 'tirerTableOrdo', params: { nomTable: dataset?.table } })
 });
 
 // ---------------------------------------------------------------------------
@@ -280,18 +286,18 @@ const nomOrdo = id => ORDOS_INQUISITION.find(o => o.id === id)?.nom ?? id;
 const nomPhilosophie = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
 
 /**
- * Options « Nouvelle Philosophie » de la crise de foi (IPG p. 35) : seules les Philosophies
- * de l'axe opposé au Patron (noms français, nom anglais `nomEn` en infobulle). Sans axe
- * déterminé, toutes les Philosophies de l'IPG plus « aucune » (le paramètre reste facultatif).
+ * Options « Nouvelle Philosophie » de la crise de foi (IPG p. 35, qui ne limite pas le choix) : parmi
+ * les 14 Philosophies (IPG p. 29-31 ; IGG p. 15-29), seules celles de l'axe opposé au Patron (noms
+ * français, nom anglais `nomEn` en infobulle). Sans axe déterminé, les 14 plus « aucune ».
  */
 function optionsPhilosophiesCrise(patron) {
   const philo = PHILOSOPHIES_INQUISITION_COMPLETES.find(x => x.id === patron?.philosophie);
   const axe = patron?.axe ?? philo?.axe ?? null;
   const liste = (axe === 'puritain' || axe === 'radical')
-    ? PHILOSOPHIES_INQUISITION.filter(x => x.axe !== axe)
-    : PHILOSOPHIES_INQUISITION;
+    ? PHILOSOPHIES_INQUISITION_COMPLETES.filter(x => x.axe !== axe)
+    : PHILOSOPHIES_INQUISITION_COMPLETES;
   return (axe ? '' : '<option value="">aucune</option>') +
-    liste.map(p => '<option value="' + esc(p.id) + '" title="' + esc(p.nomEn ?? '') + '">' + esc(p.nom) + '</option>').join('');
+    liste.map(p => '<option value="' + esc(p.id) + '" title="' + esc(p.nomEn ?? p.nom) + '">' + esc(p.nom) + '</option>').join('');
 }
 
 /** Options des 6 Patrons Inquisiteurs pré-tirés (IGG p. 62-73). */
@@ -394,7 +400,10 @@ export const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
   erosion: 'Érosion des contacts', evenement: 'Événement entre missions', activite: 'Activité entre missions',
   'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
   'jauger-subtilite': 'Jauge de Subtilité', requisition: 'Réquisition inquisitionienne',
-  'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité'
+  'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité',
+  'patron-gain': 'Résultat de table donné au Patron', 'suivi-corrige': 'Suivi corrigé',
+  'nouvelle-seance': 'Nouvelle séance (Core p. 220)', 'repos-nuit': 'Bonne nuit de repos (Core p. 219)', 'repos-journee': 'Journée entière de repos (Core p. 219)',
+  'fin-de-mission': 'Fin de mission', 'effet-activite': 'Effet d’une activité'
 });
 
 const LIBELLE_CLE_JOURNAL = Object.freeze({
@@ -405,15 +414,19 @@ const LIBELLE_CLE_JOURNAL = Object.freeze({
   actif: 'actif', note: 'note', contacts: 'contacts', negatifs: 'contacts négatifs', demon: 'démon', progression: 'progression',
   erosion: 'érosion', verrou: 'verrouillée', bloque: 'bloquée', tranches: 'tranches',
   factionAvant: 'Influence avant', factionApres: 'Influence après',
-  axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté'
+  axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté',
+  blessures: 'Blessures', corruption: 'Corruption', etat: 'état', etatsRetires: 'conditions retirées', apportEtendu: 'apport au test étendu (Core p. 190)',
+  destin: 'Destin', effets: 'effets terminés', blessuresMax: 'Blessures max', alerte: 'alerte', prerequisManquant: 'prérequis non rempli (au MJ de trancher)', palierAudit: 'palier de l’audit'
 });
 
 /** Motifs internes du moteur (kebab-case) -> libellé français ; le texte libre saisi au formulaire est rendu tel quel. */
 const LIBELLE_MOTIF_JOURNAL = Object.freeze({
   'crise-de-foi': 'crise de foi (IPG p. 35)',
+  'gain-patron': 'Avantage ou Handicap tiré, donné au Patron (Core p. 29-41)',
   'contact-inactif': 'contact inactif (IGG p. 123)',
   'maladresse-consolider-influence': 'maladresse lors de la consolidation d’Influence (Core p. 232)',
   'checklist-subtilite': 'checklist de Subtilité (IPG p. 117)',
+  'fin-de-mission': 'fin de mission (Core p. 234, MRG p. 114)',
   'plafond-phare-de-jugement': 'plafond du Phare de jugement (IPG p. 33)'
 });
 
@@ -434,7 +447,7 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
   const nomPhilosophieJ = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
   const motifJ = v => {
     const m = String(v).match(/^patron-(?:predefini|iggj):(.+)$/);
-    return m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[String(v)] ?? String(v));
+    return m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[String(v)] ?? nomActiviteJ(String(v)));
   };
   const morceaux = [];
   // RV8 : une entrée d'Influence se lit en une phrase française (« Influence auprès de <faction> : +1 (motif) »).
@@ -484,6 +497,7 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
     else if (typeof v === 'boolean') morceaux.push(`${lib} : ${v ? 'oui' : 'non'}`);
     else if ((k === 'contact' || k === 'hireling') && typeof v === 'object') morceaux.push(`${lib} : ${v.nom ?? v.id ?? ''}`);
     else if (k === 'influencePatron') continue;
+    else if (k === 'apportEtendu') morceaux.push(`${lib} : ${v >= 0 ? '+' : ''}${v}`);
     else if (typeof v === 'object') morceaux.push(`${lib} : ${JSON.stringify(v)}`);
     else morceaux.push(`${lib} ${v}`);
   }
@@ -543,7 +557,7 @@ function rendrePatron(campagne) {
     // Crise de foi (IPG p. 35, non reprenable) : bascule puritain/radical, -1 Inquisition, +1 faction au choix,
     // le MJ choisit la nouvelle Philosophie (axe opposé), l'Avantage et le Handicap de remplacement (« of your choice », IPG p. 35).
     '<fieldset class="crise-de-foi"><legend>Crise de foi (IPG p. 35, sans dé)</legend>' +
-    '<label>Nouvelle Philosophie <select id="camp-crise-philosophie">' + optionsPhilosophiesCrise(p) + '</select> (IPG p. 35 : une Philosophie de l’axe opposé)</label>' +
+    '<label>Nouvelle Philosophie <select id="camp-crise-philosophie">' + optionsPhilosophiesCrise(p) + '</select> (IPG p. 35 : une Philosophie de l’axe opposé, parmi les 14 de l’IPG p. 29-31 et de l’IGG p. 15-29)</label>' +
     '<label>Faction gagnant +1 Influence du Patron <select id="camp-crise-faction">' + optionsFactions('') + '</select></label>' +
     '<label>Avantage de remplacement (au choix du MJ) <select id="camp-crise-boon">' + optionsBoonsLiabilities(BOONS_PATRON, []) + '</select> (Core p. 29-36)</label>' +
     '<label>Handicap de remplacement (au choix du MJ) <select id="camp-crise-liability">' + optionsBoonsLiabilities(LIABILITIES_PATRON.filter(l => l.id !== 'crisis-of-faith'), []) + '</select> (Core p. 37-41 ; « Crise de foi » non reprenable)</label>' +
@@ -588,7 +602,7 @@ function rendreContacts(etat, campagne) {
     html += '<ul class="liste-contacts">';
     for (const c of contacts) {
       html += '<li><strong>' + esc(c.nom) + '</strong> — ' + esc(nomFaction(c.factionId)) +
-        ', personnage ' + esc(c.persoId) + ', Influence ' + (c.influence ?? 0) +
+        ', personnage ' + esc(nomProfil(etat, c.persoId)) + ', Influence ' + (c.influence ?? 0) +
         (c.role ? ', rôle : ' + esc(c.role) : '') +
         (c.secret ? ', secret (IGG p. 124)' : '') +
         (c.verrouilleChantage ? ', verrouillé par le chantage (IGG p. 124)' : '') +
@@ -617,7 +631,7 @@ function rendreContacts(etat, campagne) {
     '<p class="avis">Exige exactement 3 contacts à +1 ou plus du personnage dans la faction : réussite -> +1 Influence avec la faction (max +3) et -1 sur chacun des 3 contacts (Core p. 194, 232).</p>' +
     '<label>Personnage <select id="camp-consol-perso">' + optionsProfils(etat) + '</select></label>' +
     '<label>Faction <select id="camp-consol-faction">' + optionsFactions('') + '</select></label>' +
-    '<button type="button" data-action="consolider-influence">Consolider l’Influence (sans dé)</button></fieldset>' +
+    '<button type="button" data-action="consolider-influence">Appliquer une consolidation réussie</button></fieldset>' +
     // Érosion des Contacts (Core p. 194) : par tranche de 3 contacts négatifs, -1 Influence et +1 sur les contacts
     '<fieldset class="erosion"><legend>Vérifier l’érosion des Contacts (Core p. 194, sans dé)</legend>' +
     '<label>Personnage <select id="camp-erosion-perso">' + optionsProfils(etat) + '</select></label>' +
@@ -675,9 +689,10 @@ function rendreActivites(etat, campagne, ui) {
     '<label>Désavantages <input type="number" id="camp-act-desavantages" value="0"></label>' +
     '<label>Faction <select id="camp-act-faction"><option value="">aucune (ex. consolider l’Influence, Core p. 232)</option>' + optionsFactions('') + '</select></label>' +
     '<label>Contacts choisis <select id="camp-act-contactids" multiple size="3">' + optionsContactsPerso(campagne, profilId) + '</select> <small>(les contacts du personnage, Core p. 193, 232)</small></label>' +
+    '<label><input type="checkbox" id="camp-act-concerne" value="1"> infiltré dans le culte (IPG p. 135) ou lame démoniaque achevée (IPG p. 134) <small>(ces deux activités seulement)</small></label>' +
     '<span class="saisie-des" id="des-activite" data-zone-des="activite" data-activiteid="' + esc(activiteId) +
     '" data-participant="' + esc(profilId) + '" data-competence="" data-seuil="" data-difficulte="" data-bonusdr="0"' +
-    ' data-avantages="0" data-desavantages="0" data-factionid="" data-contactids=""></span>' +
+    ' data-avantages="0" data-desavantages="0" data-factionid="" data-contactids="" data-concerne=""></span>' +
     '<button type="button" id="lancer-activite" class="principal">Lancer l’activité</button></fieldset>';
 }
 
@@ -733,7 +748,7 @@ function rendreHirelings(etat, campagne) {
       const loy = consulterLoyauteHireling(h.loyaute ?? 0);
       html += '<li><strong>' + esc(h.nom) + '</strong> — ' + esc(type?.nom ?? h.type) +
         (h.factionId ? ', ' + esc(nomFaction(h.factionId)) : '') +
-        (h.persoId ? ', personnage ' + esc(h.persoId) : '') +
+        (h.persoId ? ', personnage ' + esc(nomProfil(etat, h.persoId)) : '') +
         ', Loyauté ' + (h.loyaute ?? 0) + ' (' + esc(loy?.comportement ?? '') + ', MRG p. 98)' +
         (h.role ? ', rôle : ' + esc(h.role) : '') +
         (h.source ? ' <small>(' + esc(h.source) + ')</small>' : '') +
@@ -747,7 +762,7 @@ function rendreHirelings(etat, campagne) {
   html += '<fieldset class="hireling-form"><legend>Ajouter un mercenaire (MRG p. 97-98)</legend>' +
     '<label>Nom <input type="text" id="camp-hire-nom" value=""></label>' +
     '<label>Type <select id="camp-hire-type">' + optionsTypesHireling(TARIFS_HIRELINGS[0]?.id) + '</select></label>' +
-    '<label>Faction liée <select id="camp-hire-faction"><option value="">aucune</option>' + optionsFactions('', true) + '</select></label>' +
+    '<label>Faction liée <select id="camp-hire-faction"><option value="">aucune</option>' + optionsFactions('') + '</select></label>' +
     '<label>Personnage <select id="camp-hire-perso">' + optionsProfils(etat) + '</select></label>' +
     '<label>Loyauté <input type="number" id="camp-hire-loyaute" value=""> <small>(vide = déduite de l’Influence, MRG p. 98)</small></label>' +
     '<label>Rôle <input type="text" id="camp-hire-role" value=""></label>' +
@@ -809,16 +824,44 @@ function rendreDebriefing(etat, ui) {
 function rendreTablesMJ(ui) {
   const tableMRG = ui.tableMRG ?? Object.keys(TABLES_MRG)[0];
   const tableIGG = ui.tableIGG ?? Object.keys(TABLES_INQUISITION_MJ)[0];
-  return '<fieldset class="tables-mj"><legend>Tables du MJ (MRG p. 89-92, 121, 124 ; IGG p. 56-61)</legend>' +
+  const tableOrdo = ui.tableOrdo ?? Object.keys(TABLES_ORDO)[0];
+  return '<fieldset class="tables-mj"><legend>Tables du MJ (MRG p. 89-92, 121, 124 ; IGG p. 56-61 ; IPG p. 26-28)</legend>' +
     '<fieldset class="table-mrg"><legend>Table MRG</legend>' +
     '<label>Table <select id="camp-table-mrg">' + optionsTablesMRG(tableMRG) + '</select></label>' +
-    '<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="' + esc(tableMRG) + '"></span>' +
+    '<label>Modificateur de transit <input type="number" id="camp-table-mrg-modif" value="' + (ui.modifTransit ?? 0) + '"> <small>(rencontres d’un voyage seulement ; repris du dernier vaisseau tiré, MRG p. 88)</small></label>' +
+    '<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="' + esc(tableMRG) + '" data-modificateur="' + (ui.modifTransit ?? 0) + '"></span>' +
     '<button type="button" id="tirer-table-mrg" class="principal">Lancer la table MRG</button></fieldset>' +
     '<fieldset class="table-iggj"><legend>Table Inquisition MJ (IGG)</legend>' +
     '<label>Table <select id="camp-table-iggj">' + optionsTablesInquisitionMJ(tableIGG) + '</select></label>' +
     '<span class="saisie-des" id="des-table-inquisition-mj" data-zone-des="table-inquisition-mj" data-table="' + esc(tableIGG) + '"></span>' +
     '<button type="button" id="tirer-table-iggj" class="principal">Lancer la table IGG</button></fieldset>' +
+    '<fieldset class="table-ordo"><legend>Table d’Ordo (IPG p. 26-28)</legend>' +
+    '<label>Table <select id="camp-table-ordo">' + optionsTablesOrdo(tableOrdo) + '</select></label>' +
+    '<span class="saisie-des" id="des-table-ordo" data-zone-des="table-ordo" data-table="' + esc(tableOrdo) + '"></span>' +
+    '<button type="button" id="tirer-table-ordo" class="principal">Lancer la table d’Ordo</button></fieldset>' +
+    rendreTiragePatron(ui.tiragePatron) +
     '</fieldset>';
+}
+
+/** Options des 12 tables d10 d'Ordo (IPG p. 26-28) : Ordo, Avantages ou Handicaps, axe. */
+function optionsTablesOrdo(selection) {
+  const sortes = { boons: 'Avantages', liabilities: 'Handicaps' };
+  return Object.entries(TABLES_ORDO)
+    .map(([cle, t]) => '<option value="' + esc(cle) + '"' + (cle === selection ? ' selected' : '') + '>' +
+      esc(nomOrdo(t.ordo)) + ' — ' + sortes[t.sorte] + ' ' + (t.axe === 'puritain' ? 'puritains' : 'radicaux') + ' (IPG p. ' + t.page + ', d10)</option>')
+    .join('');
+}
+
+/**
+ * Dernier Avantage / Handicap tiré (table de Decantus, MRG p. 124 ; tables d'Ordo, IPG p. 26-28) et bouton
+ * pour le donner au Patron (`donner-au-patron`, ajustement d'Influence appliqué, annulable). `tirage` =
+ * `{ boon?, liability? }` (ids du catalogue), gardé par app.js le temps de la séance d'écran.
+ */
+function rendreTiragePatron(tirage) {
+  if (!tirage?.boon && !tirage?.liability) return '';
+  const noms = [tirage.boon ? 'Avantage : ' + nomBoon(tirage.boon) : '', tirage.liability ? 'Handicap : ' + nomLiability(tirage.liability) : ''].filter(Boolean).join(' ; ');
+  return '<p class="tirage-patron">Dernier tirage — ' + esc(noms) + ' ' +
+    '<button type="button" data-action="donner-au-patron" data-boon="' + esc(tirage.boon ?? '') + '" data-liability="' + esc(tirage.liability ?? '') + '">Donner au Patron</button></p>';
 }
 
 /**

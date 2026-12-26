@@ -22,10 +22,11 @@ import {
   resoudreBouclier, resoudreChampForce,
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
+  destinPerdu, surcroitCoeurNoir, surcroitEveilPsychique,
   NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
-import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil } from './profils.js';
+import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
   cesserSoutien, soutenirPouvoir, verifierDepassementWarp, resoudrePerilsWarp,
@@ -37,7 +38,7 @@ import {
 import {
   OPTIONS_INQUISITION_DEFAUT, seuilCorruptionDe, resoudreExpositionCorruption, resoudreTestSeuilCorruption,
   resoudreRiteBinaire, connexionNoosphere, duelNoospherique as moteurDuelNoospherique,
-  palierPossessionDe,
+  palierPossessionDe, avecPalierPossession,
   initierPossession as moteurInitierPossession, resisterPossession as moteurResisterPossession,
   dechainementDemon as moteurDechainementDemon, resoudreExorcisme, resoudreLienDemon,
   resoudreTirageDaemonblade, resoudreFortifySanctity, corruptionArmeTainted,
@@ -91,9 +92,22 @@ function jetActeur(s, p, des, meta) {
 // ---------------------------------------------------------------------------
 
 export const participant = (state, id) => state.participants.find(p => p.id === id);
-const maj = (state, id, changement) => {
-  const suite = { ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)) };
-  return 'etat' in changement || 'etats' in changement || 'vehiculeId' in changement || 'posteVehicule' in changement ? perteEquipage(state, suite, participant(state, id)?.vehiculeId) : suite;
+const maj = (state, id, demande) => {
+  const avant = participant(state, id);
+  // p. 223 « Cœur noir » : chaque gain de Corruption, d'où qu'il vienne, en apporte 1 de plus
+  const surcroit = (demande.corruption ?? 0) > (avant?.corruption ?? 0) ? surcroitCoeurNoir(avant) : 0;
+  let changement = demande;
+  if (surcroit) {
+    changement = { ...demande, corruption: demande.corruption + surcroit };
+    const possession = demande.possession ?? avant.possession;
+    if (possession?.actif) changement.possession = avecPalierPossession({ corruption: changement.corruption, possession }).possession; // IGG p. 81
+  }
+  if (destinPerdu(demande) && !destinPerdu(avant)) changement = { ...changement, destin: 0, destinMax: 0 }; // p. 222 : Régénération du Warp
+  const suite = {
+    ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)),
+    ...(surcroit ? { journal: [...state.journal, { round: state.round, texte: `${avant.nom}, Cœur noir : 1 Corruption de plus à ce gain, total ${changement.corruption} (p. 223).`, type: 'corruption' }] } : {})
+  };
+  return 'etat' in changement || 'etats' in changement || 'vehiculeId' in changement || 'posteVehicule' in changement ? perteEquipage(state, suite, avant?.vehiculeId) : suite;
 };
 const noter = (state, texte, type = 'info') => ({ ...state, journal: [...state.journal, { round: state.round, texte, type }] });
 const armeDe = (state, id) => state.armes[id];
@@ -564,7 +578,9 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
 /** Un Inconscient reprend conscience dès qu'il récupère au moins 1 Blessure (p. 214) ; il reste À terre. */
 function reveiller(s, id) {
   const p = participant(s, id);
-  return p.etat === 'inconscient' ? noter(maj(s, id, { etat: 'actif' }), `${p.nom} reprend conscience (p. 214).`, 'soin') : s;
+  if (p.etat !== 'inconscient') return s;
+  const r = maj(s, id, { etat: 'actif', etats: p.etats.filter(e => e.id !== 'inconscient') }); // Onde de choc (p. 165) : la condition part avec l'état
+  return noter(r, `${p.nom} reprend conscience (p. 214).`, 'soin');
 }
 
 /** Test d'Endurance (Douleur) à blessures max (p. 214) : E Intermédiaire (+0) (p. 188). */
@@ -736,7 +752,8 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
     const id = n === 1 ? profilId : idExemplaire(profilId, n, idsPris);
     const nom = n === 1 ? profil.nom : `${profil.nom} ${n}`;
     const d = valeursDerivees(profil);
-    const suivi = profil.kind === 'PJ' ? profil.suivi : null;
+    // Un PJ, ou un PNJ attaché à un PJ (premier exemplaire seulement : c'est lui que reporterSurReserve suit)
+    const suivi = garderSuivi(profil) && n === 1 ? profil.suivi : null;
     const zone = zoneId ?? zones[0].id;
     if (!zones.some(z => z.id === zone)) throw new RangeError(`Zone inconnue : ${zone}.`);
     // IGG p. 81 : un Daemonhost (bestiaire Q8) entre en rencontre à 70 de Corruption sur son suivi de
@@ -765,11 +782,14 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       critiquesMax: d.critiquesMax,
       initiative: d.initiative,
       etats: clone(suivi?.etats ?? []),
-      destin: suivi?.destin ?? profil.destinMax ?? 3, // p. 220 : 3 points de Destin au départ
+      // p. 220 : 3 points de Destin au départ ; le Destin restant ne dépasse jamais le maximum,
+      // diminué des points brûlés (un « Destin max » abaissé dans la fiche le plafonne aussi).
+      destin: Math.min(suivi?.destin ?? destinMaxDe(profil), Math.max(0, destinMaxDe(profil) - (suivi?.destinBrule ?? 0))),
       destinBrule: suivi?.destinBrule ?? 0,
-      destinMax: profil.destinMax ?? 3,
+      destinMax: destinMaxDe(profil),
+      effetsMission: [...(suivi?.effetsMission ?? [])], // activités qui durent jusqu'à la fin de la mission
       zoneId: zone,
-      etat: 'actif',
+      etat: ETATS_SUIVIS.includes(suivi?.etat) ? suivi.etat : 'actif', // l'état de la rencontre précédente suit le personnage
       reactionUtilisee: false, superioriteUtiliseeCeTour: false, avantageProchainTest: false,
       ignoreCritiquesTour: false, chargeMalusDefense: false, viseeActive: false, esquiveActive: false,
       couvertActif: null, saisirInitProchainRound: false, maladresseInitBas: false,
@@ -914,9 +934,29 @@ export function ajouterRenfort(state, reserve, profilId, { zoneId = null, n = 1 
       : ' rejoint la rencontre avant le round 1.'), 'info');
 }
 
-/** Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, corruption, mutations, malignites, perilsTech, possession, marquesChaos. */
+/**
+ * États qui suivent le personnage d'une rencontre à l'autre (`suivi.etat`, absent = « actif ») : la mort (p. 215),
+ * Mourant et Inconscient (p. 214-215 : le livre ne dit pas qu'ils cessent avec la rencontre ; le MJ les corrige
+ * dans Préparer), et le familier retiré du service (IPG p. 101). Fui ou vaincu : actif à la rencontre suivante.
+ */
+export const ETATS_SUIVIS = Object.freeze(['inconscient', 'mourant', 'mort', 'retire-du-service']);
+
+/**
+ * Reporte sur la réserve ce qui reste aux PJ : blessures, critiques, destin, destinBrule, etats, etat, corruption,
+ * mutations, malignites, perilsTech, possession, marquesChaos. Un PNJ attaché à un PJ (familier, Tech-thrall,
+ * monture liée : `garderSuivi`) reporte blessures, critiques, etats, etat et corruption (premier exemplaire seulement).
+ */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
+  for (const fin of rencontre.participants.filter(x => x.kind !== 'PJ' && x.id === x.profilId && garderSuivi(trouverProfil(r, x.profilId)))) {
+    const p = participant((fin.effetsTemporaires ?? []).reduce((s, e) => finEffetTemporaire(s, fin.id, e.cle), rencontre), fin.id);
+    r = modifierProfil(r, p.profilId, {
+      suivi: {
+        blessures: p.blessures, critiques: clone(p.critiques), etats: clone(p.etats), corruption: p.corruption ?? 0, // IPG p. 108 : Périls sur le familier
+        ...(ETATS_SUIVIS.includes(p.etat) ? { etat: p.etat } : {}) // IPG p. 101 : perdu ou Exténué, il le reste
+      }
+    });
+  }
   for (const fin of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
     // Les états d'une hallucination ou d'une mine partent avec la rencontre (IPG p. 89-90)
     const p = participant((fin.effetsTemporaires ?? []).reduce((s, e) => finEffetTemporaire(s, fin.id, e.cle), rencontre), fin.id);
@@ -929,9 +969,11 @@ export function reporterSurReserve(reserve, rencontre) {
         corruption: p.corruption ?? 0, // I27 : Corruption et suites (p. 221-224)
         mutations: clone(p.mutations ?? []), malignites: clone(p.malignites ?? []),
         perilsTech: clone(p.perilsTech ?? []),
+        ...(ETATS_SUIVIS.includes(p.etat) ? { etat: p.etat } : {}), // p. 214-215 : absent = actif
         // IGG p. 50, 79-83 : la possession et les Marques du Chaos suivent aussi le PJ ; absentes, rien n'est écrit.
         ...(p.possession ? { possession: clone(p.possession) } : {}),
-        ...(p.marquesChaos?.length ? { marquesChaos: clone(p.marquesChaos) } : {})
+        ...(p.marquesChaos?.length ? { marquesChaos: clone(p.marquesChaos) } : {}),
+        ...(p.effetsMission?.length ? { effetsMission: [...p.effetsMission] } : {}) // Core p. 233, IPG p. 131
       }
     });
   }
@@ -1108,6 +1150,7 @@ function debutTour(s, id, des) {
     } else {
       r = majActeur(r, id, res.acteur); // p. 166 : dégâts/états/Corruption appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
       r = noter(r, `Périls du Warp pour ${q.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
+      r = suitesPerils(r, id, res.entree, mem.des);
     }
     q = participant(r, id);
   }
@@ -1634,6 +1677,7 @@ function effetsSurFrappe(s, { p, arme, victimeId, etatsAvant = null, mods, degat
       const res = moteurResoudreNullRodSurPsyker({ cible: versActeur(participant(r, c.id)), premiereFoisDuJour: true }, des);
       r = majActeur(r, c.id, res.cible);
       r = noterEffet(r, 'arme-null', `Bâton de Null, première touche du jour sur le psyker ${c.nom} : Maîtrise psychique ${String(res.test.jet).padStart(2, '0')} (Difficile -10) : ${res.reussi ? 'succès' : `échec, Périls du Warp (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''}`}`, 'test');
+      if (res.perils) r = suitesPerils(r, c.id, res.perils.entree, des);
     }
   }
   return r;
@@ -3001,6 +3045,7 @@ export function manifesterPouvoir(state, params, des) {
     // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats
     r = majActeur(r, id, res.perils.acteur);
     r = noter(r, `Périls du Warp immédiats pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 162, 165-166).`, 'alerte');
+    r = suitesPerils(r, id, res.perils.entree, des);
   }
   // p. 162 : un pouvoir de durée « Soutenu » manifesté avec succès dure jusqu'à ce que le psyker y mette
   // fin ; il fixe le plancher de Charge Warp (délégué à soutenirPouvoir du moteur)
@@ -3040,6 +3085,7 @@ export function purgerWarp(state, params, des) {
   else r = noter(r, `Purgation hors combat ${de(p.nom)} : Charge Warp -${res.retrait} = ${res.chargeWarp} (p. 163).`, 'test');
   for (const ph of res.phenomenes ?? []) r = noter(r, `Phénomène psychique : ${ph.nom} (p. 164).`, 'alerte');
   if (res.perils) r = noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.perils.jet} + 10x${res.perils.excedent} = ${res.perils.total}) : ${res.perils.entree?.nom ?? ''} (p. 164-166).`, 'alerte');
+  if (res.perils) r = suitesPerils(r, id, res.perils.entree, mem.des);
   if (res.blessuresFamilier) r = noter(r, `Le familier subit ${res.blessuresFamilier} blessure(s) (Purgation aidée, p. 108).`, 'alerte');
   if (res.scrollConsomme) r = noter(r, 'Rouleau consacré consommé (p. 95).', 'info');
   return r;
@@ -3086,7 +3132,29 @@ function appliquerPerilsWarp(state, params, des) {
       `Périls du Warp ${de(p.nom)} (1d100=${res.jetScroll}) : relance du Rouleau consacré en attente (p. 95).`, 'alerte');
   }
   let r = majActeur(state, p.id, res.acteur); // p. 166 : Corruption/états appliqués, chargeWarp = 0, pouvoirsSoutenus vidés
-  return noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
+  r = noter(r, `Périls du Warp pour ${p.nom} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) : ${res.entree?.nom ?? ''} (p. 165-166).`, 'alerte');
+  return suitesPerils(r, p.id, res.entree, des);
+}
+
+/**
+ * Suites d'une entrée des Périls (p. 165) que le moteur pur ne joue pas, pour celui qui en subit les
+ * résultats (`id` : le psyker, ou son familier, IPG p. 108) : Blessures directes (« Dents serrées »),
+ * Inconscience (« Onde de choc » : À terre et incapacité, p. 357, comme après l'Endurance ratée),
+ * puis l'effet sur les autres personnages, laissé au MJ et dit au journal.
+ */
+function suitesPerils(s, id, entree, des) {
+  if (!entree) return s;
+  let r = s;
+  if (surcroitEveilPsychique(participant(r, id))) r = noter(r, `${participant(r, id).nom}, Éveil psychique : 1 Corruption de plus pour ce jet de Périls (p. 223).`, 'corruption');
+  if (entree.blessures > 0) r = appliquerDegatsIgnorantArmure(r, id, entree.blessures, des); // p. 165 : « you suffer 3 Wounds »
+  const q = participant(r, id);
+  if ((entree.etats ?? []).some(e => e.id === 'inconscient') && enJeu(q) && q.etat === 'actif') {
+    r = maj(r, id, { etat: 'inconscient' }); // p. 165 : « you are rendered Unconscious »
+    r = appliquerEtatInterne(r, id, 'a-terre', 'mineur'); // p. 357 : Inconscient -> À terre + incapacité
+    r = noter(r, `${q.nom} perd connaissance (p. 165, 357).`, 'alerte');
+  }
+  if (entree.autour) r = noter(r, `${entree.nom} : ${entree.autour} — à résoudre par le MJ (p. 165).`, 'alerte');
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -3124,7 +3192,7 @@ export function exposerCorruption(state, params, des) {
   }
   let r = maj(state, p.id, { corruption: res.corruptionApres });
   r = noter(r, `${p.nom} subit une exposition ${LIBELLE_NIVEAU_EXPOSITION[res.niveauEffectif] ?? res.niveauEffectif} à la Corruption : +${res.gain} = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''} (p. ${res.page}).`, 'corruption');
-  if (res.depasseSeuil) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil de Corruption à lancer (p. 221).`, 'alerte');
+  if (participant(r, p.id).corruption > seuilCorruptionDe(p)) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil de Corruption à lancer (p. 221).`, 'alerte');
   return r;
 }
 
@@ -3246,8 +3314,10 @@ export function choisirForgerAme(state, { forger } = {}) {
 export function executerRiteBinaire(state, params, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
+  // PL p. 122 : « they must spend their turn » -> le rite se joue au tour de l'exécutant
+  if (!acteurCourant(state)) return noter(state, 'Rite binaire : il se joue au tour de l’exécutant (PL p. 122) ; commencez d’abord le round.', 'erreur');
   const v = acteurAgissant(state, params?.id);
-  if (v.erreur) return noter(state, v.erreur, 'erreur');
+  if (v.erreur) return noter(state, `${v.erreur} Le rite binaire se joue au tour de l’exécutant (PL p. 122).`, 'erreur');
   const { id, ...reste } = params ?? {};
   const res = resoudreRiteBinaire({ acteur: versActeur(v.p), ...reste }, des);
   if (res.enAttenteInversion) {
@@ -3292,6 +3362,10 @@ export function duelNoospherique(state, params, des) {
   if (refus) return refus;
   const a = participant(state, params?.idA), b = participant(state, params?.idB);
   if (!a || !enJeu(a) || !b || !enJeu(b)) return noter(state, 'Participants du duel noosphérique introuvables ou hors de combat.', 'erreur');
+  if (a.id === b.id) return noter(state, 'Le duel noosphérique oppose deux participants différents (PL p. 131).', 'erreur');
+  // PL p. 131 : « Tech-Adepts, each with noospheric access » ; la connexion exige une attache de données (PL p. 97)
+  const nonConnectes = [a, b].filter(x => x.connecteNoosphere !== true);
+  if (nonConnectes.length) return noter(state, `Duel noosphérique impossible : ${nonConnectes.map(x => x.nom).join(' et ')} ${nonConnectes.length > 1 ? 'ne sont pas connectés' : 'n’est pas connecté'} à la noosphère (PL p. 131).`, 'erreur');
   const res = moteurDuelNoospherique({ attaquant: versActeur(a), defenseur: versActeur(b), ...params }, des);
   if (res.enAttenteInversion) {
     const inv = [];
@@ -3387,7 +3461,7 @@ export function exorciserDemon(state, { id, progression = 0, drAjoute = null, co
   let r = majActeur(state, id, res.acteur);
   if (!res.actif) r = noter(r, `Aucun exorcisme à mener pour ${p.nom} : ${LIBELLE_RAISON[res.raison] ?? res.raison} (IGG p. 82).`, 'info');
   else if (res.impossible) r = noter(r, `Exorcisme impossible pour ${p.nom} (palier « ${res.palier} », IGG p. 81-82) : plus aucun espoir.`, 'alerte');
-  else r = noter(r, `Exorcisme ${de(p.nom)} (palier ${res.palier}) : progression ${res.progressionTotale}/${res.cibleCorruption} -> ${res.exorcise ? 'démon exorcisé, contrôle total retrouvé, talent Vase souillé offert (IPG p. 67)' : 'le démon résiste encore'} (IGG p. 82).`, res.exorcise ? 'corruption' : 'test');
+  else r = noter(r, `Exorcisme ${de(p.nom)} (palier ${res.palier}) : ${res.apport >= 0 ? '+' : ''}${res.apport} DR, progression ${res.progressionTotale}/${res.cibleCorruption} -> ${res.exorcise ? 'démon exorcisé, contrôle total retrouvé, talent Vase souillé offert (IPG p. 67)' : res.echoue ? 'total sous 0 : l’exorcisme échoue, à recommencer depuis 0 (Core p. 190)' : 'le démon résiste encore'} (IGG p. 82).`, res.exorcise ? 'corruption' : 'test');
   return r;
 }
 
@@ -3401,7 +3475,7 @@ export function lierDemon(state, { roleDemon, progression = 0, drAjoute = 0, mal
   if (refus) return refus;
   const res = resoudreLienDemon({ roleDemon, progression, drAjoute, maladresse, options: state.options ?? null });
   if (!res.actif) return noter(state, `Liaison de démon inactive (option « Possession démoniaque » éteinte, IGG p. 83).`, 'info');
-  return noter(state, `Liaison d'un démon de rôle « ${res.roleDemon} » : progression ${res.progressionTotale}/${res.seuil} -> ${res.lie ? `lié (Corruption initiale de l’hôte de démon : ${res.corruptionInitiale})` : 'non encore lié'}${res.risquePhenomenesOuPerils ? ', maladresse : Phénomènes ou Périls possibles (p. 164-165)' : ''} (IGG p. 83).`, 'corruption');
+  return noter(state, `Liaison d'un démon de rôle « ${res.roleDemon} » : ${res.apport >= 0 ? '+' : ''}${res.apport} DR, progression ${res.progressionTotale}/${res.seuil} -> ${res.lie ? `lié (Corruption initiale de l’hôte de démon : ${res.corruptionInitiale})` : res.echoue ? 'total sous 0 : la liaison échoue, à recommencer depuis 0 (Core p. 190)' : 'non encore lié'}${res.risquePhenomenesOuPerils ? ', maladresse : Phénomènes ou Périls possibles (p. 164-165)' : ''} (IGG p. 83).`, 'corruption');
 }
 
 /**
@@ -4195,7 +4269,7 @@ export function opposerAttaqueDaemonhost(state, { attaque, abjurations = [] } = 
   const issue = res.touche
     ? `touche (${res.degats} dégâts${res.etatSubi ? `, ${res.etatSubi.libelle}` : ''})`
     : (res.abjure ? 'abjurée' : 'ratée');
-  return noter(state, `Attaque de Daemonhost « ${res.attaque.nom} » : DR ${res.dr} - ${res.reduction} = ${res.drNet} -> ${issue} (p. 172).`, res.touche ? 'test' : 'resultat');
+  return noter(state, `Attaque de Daemonhost « ${res.attaque.nom} » : DR ${res.attaque.dr} - ${res.reduction} = ${res.drNet} -> ${issue} (p. 172).`, res.touche ? 'test' : 'resultat');
 }
 
 /**
@@ -4258,7 +4332,8 @@ export function nullRodSurPsyker(state, { cibleId, premiereFoisDuJour = false } 
   const res = moteurResoudreNullRodSurPsyker({ cible: versActeur(c), premiereFoisDuJour: premiereFoisDuJour === true }, des);
   let r = majActeur(state, c.id, res.cible);
   const suite = res.test ? ` ; Maîtrise psychique ${res.test.jet} -> ${res.reussi ? 'succès' : `échec, Périls du Warp (total ${res.perils.total})`}` : '';
-  return noter(r, `Bâton de Null sur ${c.nom} : Rend (${res.rend})${suite} (p. 79).`, 'test');
+  r = noter(r, `Bâton de Null sur ${c.nom} : Rend (${res.rend})${suite} (p. 79).`, 'test');
+  return res.perils ? suitesPerils(r, c.id, res.perils.entree, des) : r;
 }
 
 /**
@@ -4276,7 +4351,9 @@ export function warpBuffer(state, { maitreId, familierId, excedent = null } = {}
   const res = moteurAppliquerWarpBuffer({ maitre: versActeur(m), familier: versActeur(f), excedent }, des);
   let r = majActeur(state, m.id, res.maitre);
   r = majActeur(r, f.id, res.familier);
-  return noter(r, `Warp Buffer : les Périls du Warp ${de(m.nom)} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) frappent ${f.nom} : ${res.entree?.nom ?? ''} (p. 108, 165-166).`, 'alerte');
+  r = noter(r, `Warp Buffer : les Périls du Warp ${de(m.nom)} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) frappent ${f.nom} : ${res.entree?.nom ?? ''} (p. 108, 165-166).`, 'alerte');
+  if (surcroitEveilPsychique(m)) r = noter(r, `${m.nom}, Éveil psychique : 1 Corruption pour ce jet de Périls (p. 223).`, 'corruption');
+  return suitesPerils(r, f.id, res.entree, des); // p. 108 : les résultats frappent le familier
 }
 
 // ---------------------------------------------------------------------------

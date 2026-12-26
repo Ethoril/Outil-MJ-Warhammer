@@ -243,11 +243,11 @@ test('TABLE_AUDIT_INDEPENDANT : 5 paliers de DR (MRG p. 114) et récompenses', (
   assert.equal(RECOMPENSES_AUDIT_INDEPENDANT.length, 4); // 4 récompenses au choix, p. 114
   // p. 114 : « For a successful audit, choose one » -> tout audit réussi (1-2 et 3-4) rapporte
   // UNE récompense au choix ; « Fantastic Results » (5+) en rapporte deux.
-  assert.match(consulterAuditIndependant(1).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
-  assert.match(consulterAuditIndependant(2).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
-  assert.match(consulterAuditIndependant(3).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
-  assert.match(consulterAuditIndependant(4).resume, /une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
-  assert.match(consulterAuditIndependant(5).resume, /deux récompenses au choix parmi RECOMPENSES_AUDIT_INDEPENDANT/);
+  assert.match(consulterAuditIndependant(1).resume, /une récompense au choix \(réponse véridique/);
+  assert.match(consulterAuditIndependant(2).resume, /une récompense au choix \(réponse véridique/);
+  assert.match(consulterAuditIndependant(3).resume, /une récompense au choix \(réponse véridique/);
+  assert.match(consulterAuditIndependant(4).resume, /une récompense au choix \(réponse véridique/);
+  assert.match(consulterAuditIndependant(5).resume, /deux récompenses au choix \(réponse véridique/);
   assert.doesNotMatch(consulterAuditIndependant(-1).resume, /récompense/); // audit échoué : aucune
   assert.doesNotMatch(consulterAuditIndependant(0).resume, /récompense/);
 });
@@ -260,7 +260,7 @@ test('resoudreActiviteEntreMissions fonctionne sur les activités MRG (étude sa
   assert.equal(r1.campagne.journal.at(-1).type, 'activite');
   assert.equal(r1.campagne.journal.at(-1).resultat, null);
   // independent-audit : test de Logique (seuil depuis la carac Int de repli), Intermédiaire (+0), p. 114.
-  const r2 = resoudreActiviteEntreMissions(c, { activiteId: 'independent-audit', participant: { id: 'leo', competences: { Logique: 45 }, carac: { Int: 30 } } }, desScriptes({ d100: [20] }));
+  const r2 = resoudreActiviteEntreMissions(c, { activiteId: 'independent-audit', factionId: 'mechanicus', participant: { id: 'leo', competences: { Logique: 45 }, carac: { Int: 30 } } }, desScriptes({ d100: [20] }));
   assert.equal(r2.resultat.reussi, true);
   assert.equal(r2.resultat.dr, 2); // 45 - 20 = 25 -> 2 DR + succès, p. 188
   assert.equal(r2.resultat.difficulte, 'intermediaire');

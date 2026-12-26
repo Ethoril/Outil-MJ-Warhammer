@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.16.4)
+# Outil MJ — Warhammer (v4.17.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -14,6 +14,8 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Jouer** (2) | Combat V5 : initiative, tour courant, résolution des Tests (moteur d’effets unifié, détail des modificateurs), dégâts, critiques, États, magie, prières et miracles, engagements et plateau des mêlées, montures, journal, annulation/rétablissement. Barre du haut : Temps de campagne, Événements, Rappels, « Terminer le combat », « Envoyer aux fiches ». |
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
+
+**Depuis la 4.17.0.** Imperium hors combat : l'état d'un personnage survit à la fin de la rencontre ; boutons « Nouvelle séance », « Bonne nuit de repos », « Journée entière de repos » et « Fin de mission » dans Préparer ; les activités entre missions appliquent la Corruption, le Destin, les Blessures max et l'Influence du livre ; Cœur noir, Éveil psychique et Régénération du Warp agissent seuls.
 
 **Depuis la 4.16.4.** Cthulhu, Imperium et L'Ombre s'ouvrent en quelques secondes sur un Wi-Fi qui ne répond pas, au lieu de 30 s.
 
