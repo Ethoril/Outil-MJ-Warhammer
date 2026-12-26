@@ -114,7 +114,7 @@ test('REQUETES_ZONES « jauger-subtilite » / « requisition-inquisition » / «
 
 test('REQUETES_ZONES « table-mrg » / « table-inquisition-mj » : nomTable transmis (clé des tables du moteur)', () => {
   const etat = etatBase();
-  assert.deepEqual(REQUETES_ZONES['table-mrg']({ table: 'rencontres-warp' }, etat), { action: 'tirerTableMRG', params: { nomTable: 'rencontres-warp' } });
+  assert.deepEqual(REQUETES_ZONES['table-mrg']({ table: 'rencontres-warp', modificateur: '-5' }, etat), { action: 'tirerTableMRG', params: { nomTable: 'rencontres-warp', modificateur: -5 } });
   assert.deepEqual(REQUETES_ZONES['table-inquisition-mj']({ table: 'safehouses' }, etat), { action: 'tirerTableInquisitionMJ', params: { nomTable: 'safehouses' } });
   for (const t of Object.keys(TABLES_MRG)) assert.ok(REQUETES_ZONES['table-mrg']({ table: t }, etat).params.nomTable === t);
   for (const t of Object.keys(TABLES_INQUISITION_MJ)) assert.ok(REQUETES_ZONES['table-inquisition-mj']({ table: t }, etat).params.nomTable === t);
@@ -252,7 +252,7 @@ test('rendrePanneauCampagne : zones vides des suppléments (réquisition, débri
   const html = rendrePanneauCampagne(etat);
   assert.match(html, /<span class="saisie-des" id="des-requisition" data-zone-des="requisition-inquisition" data-participant="pj1"[^>]*><\/span>/);
   assert.match(html, /<span class="saisie-des" id="des-debriefing" data-zone-des="debriefing" data-participant="pj1"[^>]*><\/span>/);
-  assert.match(html, /<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="types-voidship"><\/span>/);
+  assert.match(html, /<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="types-voidship" data-modificateur="0"><\/span>/);
   assert.match(html, /<span class="saisie-des" id="des-table-inquisition-mj" data-zone-des="table-inquisition-mj" data-table="rosetteConstruction"><\/span>/);
   assert.equal(Object.keys(TABLES_MRG).length, 6, '6 tables MRG (p. 89-92, 121, 124)');
   assert.equal(Object.keys(TABLES_INQUISITION_MJ).length, 8, '8 tables IGG (p. 56-61)');

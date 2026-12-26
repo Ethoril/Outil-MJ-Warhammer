@@ -388,7 +388,7 @@ function blocPossession(etat, ui, acteur) {
   html += '<fieldset class="possession-exorciser"><legend>Exorciser le démon (IGG p. 82)</legend>' +
     '<label>Possédé <select id="poss-exorciser-id">' + optionsParticipants(etat, null, cible) + '</select></label>' +
     '<label>Progression déjà atteinte <input type="number" min="0" max="99" id="poss-progression" value="0"></label>' +
-    '<label>DR ajouté <input type="number" min="-9" max="9" id="poss-drajoute" value=""> <small>(vide = test lancé, p. 82)</small></label>' +
+    '<label>DR ajouté <input type="number" min="-9" max="9" id="poss-drajoute" value=""> <small>(vide = test lancé, p. 82 ; succès au moins +1, échec au moins -1, 0 = réussite marginale, Core p. 190)</small></label>' +
     '<span class="saisie-des" id="des-exorcisme" data-zone-des="exorcisme" data-id="' + esc(cible) +
     '" data-progression="0" data-drajoute=""></span>' +
     '<button type="button" id="exorciser-demon" class="principal">Exorciser le démon</button></fieldset>';
@@ -400,7 +400,7 @@ function blocPossession(etat, ui, acteur) {
     roles.map(r => '<option value="' + esc(r) + '">' + esc(r) + ' (seuil ' + SEUILS_LIEN_DEMON[r].seuil + ', ' + esc(LIBELLE_NIVEAU[SEUILS_LIEN_DEMON[r].exposition] ?? SEUILS_LIEN_DEMON[r].exposition) + ', p. 83)</option>').join('') +
     '</select></label>' +
     '<label>Progression <input type="number" min="0" max="99" id="lier-progression" value="0"></label>' +
-    '<label>DR ajouté <input type="number" min="-9" max="9" id="lier-drajoute" value="0"></label>' +
+    '<label>DR ajouté <input type="number" min="-9" max="9" id="lier-drajoute" value="0"> <small>(succès au moins +1, échec au moins -1, 0 = réussite marginale, Core p. 190)</small></label>' +
     '<label><input type="checkbox" id="lier-maladresse"> Maladresse (Phénomènes/Périls possibles, p. 83)</label>' +
     '<button type="button" data-action="lier-demon" data-role="' + esc(roles[0] ?? 'troupe') +
     '" data-progression="0" data-drajoute="0" data-maladresse="0">Lier le démon (sans dé, p. 83)</button></fieldset>';

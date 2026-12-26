@@ -19,7 +19,7 @@
  * etats, perilsEnAttente }`. Pouvoir : `{ id, nom, warpRating, competence?, caracFallback?,
  * difficulte?, kind? }` (`kind` = 'test' par défaut, 'melee'/'tir' pour une attaque psychique).
  */
-import { ETATS, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
+import { ETATS, surcroitEveilPsychique, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -90,15 +90,17 @@ export const TABLE_PHENOMENES_PSYCHIQUES = Object.freeze([
 
 /**
  * Table des Périls du Warp (p. 165). `corruption` = points de Corruption subis ; `degatsExpr` =
- * dégâts à appliquer par le MJ (expression de dés) ; `etats` = conditions subies directement.
+ * dégâts à appliquer par le MJ (expression de dés) ; `etats` = conditions subies directement ;
+ * `blessures` = Blessures subies directement (appliquées par la rencontre) ; `autour` = effet sur
+ * les autres personnages, à résoudre par le MJ (noté au journal).
  * La table imprimée commence à 11 et se termine à 171+ : un total hors bornes est ramené à
  * l’entrée extrême.
  */
 export const TABLE_PERILS_WARP = Object.freeze([
   Object.freeze({ min: 11, max: 40, id: 'rattled', nom: 'Ébranlé', resume: 'Un aperçu d’une chose du Warp fait frissonner le psyker.', corruption: 1, etats: [{ id: 'effraye', niveau: 'mineur' }], page: 165 }),
-  Object.freeze({ min: 41, max: 45, id: 'gritted-teeth', nom: 'Dents serrées', resume: 'La puissance vous traverse : le psyker subit 3 blessures.', corruption: 1, degatsExpr: '3', page: 165 }),
+  Object.freeze({ min: 41, max: 45, id: 'gritted-teeth', nom: 'Dents serrées', resume: 'La puissance vous traverse : le psyker subit 3 blessures.', corruption: 1, degatsExpr: '3', blessures: 3, page: 165 }),
   Object.freeze({ min: 46, max: 50, id: 'decharge-psychique', nom: 'Décharge psychique', resume: 'Tous les appareils électroniques portés perdent leur charge.', corruption: 1, page: 165 }),
-  Object.freeze({ min: 51, max: 55, id: 'cascade-warplight', nom: 'Cascade de warplight', resume: 'Des arcs de lumière irisée jaillissent : tous les autres personnages à Courte portée subissent une touche à 1d10+6 dégâts (esquive comme un tir avec +1 DR).', corruption: 1, degatsExpr: '1d10+6', page: 165 }),
+  Object.freeze({ min: 51, max: 55, id: 'cascade-warplight', nom: 'Cascade de warplight', resume: 'Des arcs de lumière irisée jaillissent : tous les autres personnages à Courte portée subissent une touche à 1d10+6 dégâts (esquive comme un tir avec +1 DR).', corruption: 1, degatsExpr: '1d10+6', autour: 'tous les autres personnages à Courte portée subissent une touche à 1d10+6 dégâts (esquive comme un tir à 1 DR)', page: 165 }),
   Object.freeze({ min: 56, max: 60, id: 'backlash', nom: 'Retour de flamme', resume: 'Une décharge violente abîme l’esprit du psyker.', corruption: 2, etats: [{ id: 'sonne', niveau: 'mineur' }], page: 165 }),
   Object.freeze({ min: 61, max: 65, id: 'stolen-tongue', nom: 'Langue volée', resume: 'Le psyker est incapable de parler pendant 1d10 heures.', corruption: 2, page: 165 }),
   Object.freeze({ min: 66, max: 70, id: 'photosensibilite', nom: 'Photosensibilité', resume: 'Pendant 1d10 heures, le psyker voit dans une obscurité presque totale mais est Aveuglé par la lumière vive.', corruption: 2, page: 165 }),
@@ -106,11 +108,11 @@ export const TABLE_PERILS_WARP = Object.freeze([
   Object.freeze({ min: 76, max: 80, id: 'gibbering-wreck', nom: 'Ruine babillante', resume: 'Le psyker hurle, l’esprit tordu par de terribles visions, et subit une source de Corruption modérée.', corruption: 2, etats: [{ id: 'sonne', niveau: 'mineur' }], page: 165 }),
   Object.freeze({ min: 81, max: 85, id: 'soul-sear', nom: 'Brûlure d’âme', resume: 'Pendant 1d10 heures, le psyker ne peut utiliser aucun pouvoir psychique.', corruption: 2, page: 165 }),
   Object.freeze({ min: 86, max: 90, id: 'locked-in', nom: 'Enfermé', resume: 'Le corps du psyker est immobilisé par une force invisible (Force 50) pendant 1d10 rounds.', corruption: 2, etats: [{ id: 'entrave', niveau: 'mineur' }], page: 165 }),
-  Object.freeze({ min: 91, max: 95, id: 'concussive-blast', nom: 'Onde de choc', resume: 'Le psyker est rendu Inconscient ; à Courte portée, test d’Endurance +0 ou Sonné.', corruption: 3, etats: [{ id: 'inconscient' }], page: 165 }),
+  Object.freeze({ min: 91, max: 95, id: 'concussive-blast', nom: 'Onde de choc', resume: 'Le psyker est rendu Inconscient ; à Courte portée, test d’Endurance +0 ou Sonné.', corruption: 3, etats: [{ id: 'inconscient' }], autour: 'les personnages à Courte portée font un test d’Endurance Intermédiaire (+0) ou sont Sonnés', page: 165 }),
   Object.freeze({ min: 96, max: 100, id: 'blood-rain', nom: 'Pluie de sang', resume: 'Une tempête psychique couvre la zone de sang ; dans la zone, la Charge Warp des pouvoirs est doublée.', corruption: 3, page: 165 }),
   Object.freeze({ min: 101, max: 105, id: 'timeslip', nom: 'Glissement temporel', resume: 'Le psyker est projeté 1d10 rounds dans le futur (il disparaît aux yeux des autres).', corruption: 3, page: 165 }),
   Object.freeze({ min: 106, max: 110, id: 'daemonic-emergence', nom: 'Émergence démoniaque', resume: 'Un démon jaillit du Warp à Courte portée (1d10 : 1-3 Portepeste p. 352, 4-6 Sanguinaire p. 351, 7-8 Démonette p. 352, 9-10 Horreur rose p. 353).', corruption: 3, page: 165 }),
-  Object.freeze({ min: 111, max: 140, id: 'cataclysmic-blast', nom: 'Décharge cataclysmique', resume: 'Le psyker et tous les personnages à Courte portée subissent une touche à 3d10 dégâts (Énergie) ; tout son équipement est détruit.', corruption: 3, degatsExpr: '3d10', page: 165 }),
+  Object.freeze({ min: 111, max: 140, id: 'cataclysmic-blast', nom: 'Décharge cataclysmique', resume: 'Le psyker et tous les personnages à Courte portée subissent une touche à 3d10 dégâts (Énergie) ; tout son équipement est détruit.', corruption: 3, degatsExpr: '3d10', autour: 'le psyker et tous les personnages à Courte portée subissent une touche à 3d10 dégâts (Énergie) ; tout son équipement est détruit', page: 165 }),
   Object.freeze({ min: 141, max: 150, id: 'mass-possession', nom: 'Possession de masse', resume: 'Des entités démoniaques utilisent le psyker comme pont : chaque round, 1d10, sur 8+ l’effet cesse ; le psyker ne peut pas se déplacer, doit consacrer son Action à retenir la horde démoniaque et est une source de Corruption modérée tant que l’effet dure.', corruption: 5, page: 165 }),
   Object.freeze({ min: 151, max: 170, id: 'daemonhost', nom: 'Hôte de démon', resume: 'Test de Discipline Très ardu (-30) immédiat ou le psyker est possédé par un démon (presque sûrement mort).', corruption: 10, page: 165 }),
   Object.freeze({ min: 171, max: Infinity, id: 'eye-of-terror', nom: 'Œil de la Terreur', resume: 'Une immense porte vers l’immaterium s’ouvre et quelque chose de terrible en émerge (au choix du MJ).', corruption: 5, page: 165 })
@@ -470,7 +472,8 @@ export function appliquerWarpBuffer({ maitre, familier, excedent = null }, des) 
   const total = jet + 10 * ex; // p. 166
   const entree = consulterPerils(total);
   // p. 166 : la procédure des Périls s'applique au maître (Charge Warp à 0, soutiens terminés, attente levée)
-  const maitre2 = { ...(maitre ?? {}), chargeWarp: 0, soutenus: [], perilsEnAttente: null };
+  const eveil = surcroitEveilPsychique(maitre); // p. 223 : c'est le maître qui lance sur la table
+  const maitre2 = { ...(maitre ?? {}), ...(eveil ? { corruption: (Number(maitre.corruption ?? 0) || 0) + eveil } : {}), chargeWarp: 0, soutenus: [], perilsEnAttente: null };
   // p. 108 : seuls les résultats de la table sont désignés sur le familier
   let fam2 = { ...(familier ?? {}), corruption: (Number(familier?.corruption ?? 0) || 0) + entree.corruption }; // p. 166
   fam2 = appliquerEtats(fam2, entree.etats ?? []);
@@ -750,7 +753,7 @@ function resoudrePerilsWarpInterne(acteur, excedent, desN, opts = {}) {
   const entree = consulterPerils(total);
   let acteur2 = {
     ...acteur,
-    corruption: (Number(acteur.corruption ?? 0) || 0) + entree.corruption, // p. 166 : Corruption indiquée par la table
+    corruption: (Number(acteur.corruption ?? 0) || 0) + entree.corruption + surcroitEveilPsychique(acteur), // p. 166 : Corruption indiquée par la table ; p. 223 : Éveil psychique
     chargeWarp: 0, // p. 166 : la Charge Warp retombe à 0
     soutenus: [], // p. 162 : tous les pouvoirs soutenus prennent fin immédiatement
     perilsEnAttente: null
