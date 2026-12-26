@@ -1,7 +1,7 @@
 // Imperium Maledictum : écarts relevés à la relecture des livres (un test par point corrigé).
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { roulerCritiqueVehicule, tousLesTraitsVehicule } from '../../../imperium/vehicules.js';
+import { roulerCritiqueVehicule, tousLesTraitsVehicule, encArmeMonteeMax, peutMonterArmeMontee } from '../../../imperium/vehicules.js';
 import { VEHICULES_CATALOGUE, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
@@ -138,6 +138,27 @@ test('Les autres pouvoirs à dégâts fixes n’affichent pas de bonus de FM', (
     assert.notEqual(p.ajouteBonusFM, true, p.id);
     assert.doesNotMatch(ligneBiblio(p.id), /bonus de FM/, p.id);
   }
+});
+
+// ---------------------------------------------------------------------------
+// 10. Options de montage : MRG p. 75 (Jet Bike, enc. 2), 81 (Plateforme de conformité, « a single Encumbrance 3 weapon »),
+//     82 (Sentinel, enc. 3), 85 (Quad, enc. 3). Le trait porte sa valeur : sans elle, aucune arme ne se monte.
+// ---------------------------------------------------------------------------
+
+test('Options de montage : chaque véhicule porte l’encombrement maximal du livre', () => {
+  const attendu = { 'jet-bike': 2, 'strider-compliance-platform': 3, sentinel: 3, 'sentinel-enclosed': 3, quadbike: 3 };
+  for (const [id, max] of Object.entries(attendu)) {
+    const v = vehicule(id);
+    assert.ok(v, id);
+    assert.equal(encArmeMonteeMax(v), max, id);
+    assert.equal(peutMonterArmeMontee(v, { encombrement: max }), true, id);
+    assert.equal(peutMonterArmeMontee(v, { encombrement: max + 1 }), false, id);
+  }
+});
+
+test('Plateforme de conformité Vigilite : le Strider de base n’a pas de montage, la variante oui', () => {
+  assert.ok(!vehicule('strider').traits.some(t => t.id === 'mount-options'));
+  assert.ok(vehicule('strider-compliance-platform').traits.some(t => t.id === 'mount-options'));
 });
 
 // ---------------------------------------------------------------------------

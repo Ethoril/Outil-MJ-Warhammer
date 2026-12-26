@@ -98,7 +98,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'jet-bike', nom: 'Motojet', nomEn: 'Jet Bike', livre: LIVRE, page: 75, source: src(75),
     type: 'aeronef', armureAvant: 6, armureCote: 5, vitesse: 'veloce', equipageMin: 1, passagersMax: 0, taille: 'moyenne',
     cout: 80000, disponibilite: 'Exotique', // tableau p. 71 : 80,000 Exotic
-    traits: [t('high-ground'), t('maneuverable'), t('mount-options'), t('open')],
+    traits: [t('high-ground'), t('maneuverable'), t('mount-options', 2), t('open')], // p. 75 : arme à distance d'encombrement 2
     armes: [],
     resume: 'Jet bike antigrav artisanal : armure 6/5, véloce, équipage 1, 0 passager, taille moyenne, 80 000 solars, Exotique (tableau p. 71) ; hauteur (avantage contre les ennemis en contrebas), maniable (+1 DR aux tests de Pilotage), peut recevoir une arme à distance d’encombrement 2, cockpit ouvert (pilote ciblable, pas d’armure du véhicule sur un critique équipage, test de Réflexes Intermédiaire (+0) à la perte de contrôle sinon éjection, opposition possible en mêlée) (p. 75).'
   }),
@@ -241,7 +241,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'strider-compliance-platform', nom: 'Marcheur « Plateforme de conformité Vigilite »', nomEn: "Strider 'Vigilite Compliance Platform'", livre: LIVRE, page: 81, source: src(81),
     type: 'marcheur', armureAvant: 5, armureCote: 4, vitesse: 'normale', equipageMin: 1, passagersMax: 1, taille: 'moyenne',
     cout: 110000, disponibilite: 'Rare', // pas de ligne propre au tableau p. 71 : coût du châssis
-    traits: [t('high-ground'), t('maneuverable'), t('open')],
+    traits: [t('high-ground'), t('maneuverable'), t('mount-options', 3), t('open')], // p. 81 : « can mount a single Encumbrance 3 weapon »
     armes: [],
     varianteDe: 'strider',
     resume: 'Variante « Vigilite Compliance Platform » : projecteurs puissants, haut-parleur géant et plateforme de détention pour deux infractionnistes ; peut monter une arme d’encombrement 3 pour disperser les foules (mitrailleuse lourde préférée des Vigilites) ; le poids abaisse la vitesse à normale (p. 81). Coût du châssis (pas de ligne au tableau p. 71).'
@@ -251,7 +251,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'sentinel', nom: 'Sentinelle', nomEn: 'Sentinel', livre: LIVRE, page: 82, source: src(82),
     type: 'marcheur', armureAvant: 6, armureCote: 4, vitesse: 'rapide', equipageMin: 2, passagersMax: 0, taille: 'moyenne',
     cout: 220000, disponibilite: 'Très rare', // tableau p. 71 : 220,000 Rare
-    traits: [t('high-ground'), t('maneuverable'), t('mount-options'), t('open'), t('rugged')],
+    traits: [t('high-ground'), t('maneuverable'), t('mount-options', 3), t('open'), t('rugged')], // p. 82 : arme à distance d'encombrement 3
     armes: [],
     resume: 'Marcheur bipède tout-terrain : armure 6/4, rapide, équipage 2, 0 passager, taille moyenne, 220 000 solars, Très rare (tableau p. 71) ; hauteur, maniable, peut recevoir une arme à distance d’encombrement 3 et une tronçonneuse de sentinelle (avec allonge) ou un élévateur, compartiments ouverts, robuste (p. 82).'
   }),
@@ -260,7 +260,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'sentinel-enclosed', nom: 'Sentinelle « Variante close »', nomEn: "Sentinel 'Enclosed Variant'", livre: LIVRE, page: 82, source: src(82),
     type: 'marcheur', armureAvant: 5, armureCote: 4, vitesse: 'normale', equipageMin: 2, passagersMax: 0, taille: 'moyenne',
     cout: 242000, disponibilite: 'Très rare', // p. 82 : +10 % sur le coût de base (220 000 x 1,10)
-    traits: [t('high-ground'), t('maneuverable'), t('mount-options'), t('rugged')], // open retiré (p. 82)
+    traits: [t('high-ground'), t('maneuverable'), t('mount-options', 3), t('rugged')], // open retiré (p. 82)
     armes: [],
     varianteDe: 'sentinel',
     noteCoquille: 'Coquille MRG p. 82 : le Sentinel de base affiche 6/4 mais le texte Enclosed indique « augmente à 5/4 » (5/4 retenu selon le texte).',
@@ -305,7 +305,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     id: 'quadbike', nom: 'Quad', nomEn: 'Quad Bike', livre: LIVRE, page: 85, source: src(85),
     type: 'roues', armureAvant: 5, armureCote: 4, vitesse: 'rapide', equipageMin: 1, passagersMax: 1, taille: 'moyenne',
     cout: 3000, disponibilite: 'Commune', // tableau p. 71 : 3,000 Common
-    traits: [t('maneuverable'), t('mount-options'), t('rugged')],
+    traits: [t('maneuverable'), t('mount-options', 3), t('rugged')], // p. 85 : arme à distance d'encombrement 3
     armes: [],
     resume: 'Quad tout-terrain : armure 5/4, rapide, équipage 1, 1 passager, taille moyenne, 3 000 solars, Commune (tableau p. 71) ; maniable, peut recevoir une arme à distance d’encombrement 3, robuste (p. 85).'
   }),
