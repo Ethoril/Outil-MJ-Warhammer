@@ -222,7 +222,7 @@ export function nouvelleSeance(etat) {
     const p = enJeu.get(profil.id);
     const avant = p ? p.destin ?? 0 : profil.suivi ? Math.min(profil.suivi.destin ?? 0, destinDisponible(profil)) : null;
     if (avant === null) continue; // jamais joué : Destin entier
-    const apres = p ? Math.max(0, (p.destinMax ?? 3) - (p.destinBrule ?? 0)) : destinDisponible(profil);
+    const apres = p ? (destinPerdu(p) ? 0 : Math.max(0, (p.destinMax ?? 3) - (p.destinBrule ?? 0))) : destinDisponible(profil);
     if (apres <= avant) continue;
     if (p) rencontre = { ...rencontre, participants: rencontre.participants.map(x => (x.id === p.id ? { ...x, destin: apres } : x)) };
     else reserve = avecSuivi(reserve, profil.id, { ...profil.suivi, destin: apres });

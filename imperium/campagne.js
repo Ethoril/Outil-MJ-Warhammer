@@ -1443,8 +1443,8 @@ function effetsInfluenceActivite(campagne, { activiteId, persoId, factionId, con
     if (deja.some(m => m.persoId === persoId && m.factionId === factionId)) return ajusterInfluencePersonnelle(campagne, persoId, factionId, -1, activiteId);
     return { ...campagne, maladressesReputation: [...deja, { persoId, factionId }] };
   }
-  // IPG p. 129 : +1 avec la faction choisie ; l'échec à -3 DR ou plus est laissé au MJ (Influence ou Subtilité)
-  if (activiteId === 'cultivate-network' && resultat.reussi) return ajusterInfluencePersonnelle(campagne, persoId, factionId, 1, activiteId);
+  // IPG p. 129 : +1 avec la faction choisie, pour la prochaine mission seulement ; l'échec à -3 DR ou plus est laissé au MJ (Influence ou Subtilité)
+  if (activiteId === 'cultivate-network' && resultat.reussi) return influenceJusquaFinDeMission(campagne, persoId, factionId, 1, activiteId);
   // MRG p. 114 : « Impropriété mystérieuse », -2 jusqu'à la fin de la prochaine mission
   if (activiteId === 'independent-audit' && consulterAuditIndependant(resultat.dr).id === 'impropriete-mysterieuse') {
     return influenceJusquaFinDeMission(campagne, persoId, factionId, -2, activiteId);

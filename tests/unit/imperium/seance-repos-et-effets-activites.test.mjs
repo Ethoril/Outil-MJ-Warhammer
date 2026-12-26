@@ -35,6 +35,10 @@ test('Nouvelle séance : Destin dépensé rendu, brûlé perdu, réserve et renc
   assert.equal(participant(r.rencontre, 'leo').destin, 3);
   assert.equal(profil(r, 'mut').suivi.destin, 0); // p. 222 : le Destin ne se regagne pas
   assert.equal(profil(r, 'neuf').suivi, null);
+  // rencontre enregistrée avant la 1re prise en compte de la mutation : destinMax y vaut encore 3
+  const vieille = composerRencontre(etat.reserve, ['mut'], ZONE);
+  const s = { ...vieille, participants: vieille.participants.map(p => ({ ...p, destinMax: 3 })) };
+  assert.equal(participant(nouvelleSeance({ ...etat, rencontre: s }).rencontre, 'mut').destin, 0);
   assert.match(r.campagne.journal.at(-1).destin, /Kalli 0 → 2, Léo 1 → 3/);
 });
 
@@ -112,7 +116,9 @@ test('Réseau +1 (IPG p. 129) ; audit 1-2 DR : -2 jusqu’à la fin de la missio
   const kalli = { id: 'kalli', nom: 'Kalli', competences: { 'Rapport (Enquête)': 50, Logique: 50 } };
   const etat = etatAvec(kalli);
   const inf = e => e.campagne.influencePersonnelle?.kalli?.mechanicus ?? 0;
-  assert.equal(inf(activite(etat, 'cultivate-network', [10], { factionId: 'mechanicus' })), 1);
+  const reseau = activite(etat, 'cultivate-network', [10], { factionId: 'mechanicus' });
+  assert.equal(inf(reseau), 1);
+  assert.equal(inf(finDeMission(reseau)), 0); // « for the next mission only »
   const audit = activite(etat, 'independent-audit', [35], { factionId: 'mechanicus' });
   assert.equal(inf(audit), -2);
   assert.match(audit.campagne.journal.findLast(l => l.type === 'activite').palierAudit, /MRG p\. 114/);
