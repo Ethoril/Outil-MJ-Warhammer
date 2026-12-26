@@ -1,7 +1,7 @@
 # Cadrage et passation : liste d'effets commune aux quatre jeux (26/12/2026)
 
-> **Reprise** : rien n'est codé. Dépôts à jour sur `main` au 26/12 (outil c5b7ccb, carte ab2550d). Ce plan est sur la branche
-> `claude/project-thread-hcjojz` de l'outil. Prochaine étape : lot 1, faisable tout de suite.
+> **Reprise** : lot 1 codé le 26/12 sur la branche `claude/project-thread-jmutw6` des deux dépôts, pas encore en ligne (la carte
+> d'abord, puis l'outil, sur accord de David). Prochaine étape : lot 2, après l'avis de David sur les dessins de Warhammer.
 
 ## Demande et choix de David
 
@@ -28,9 +28,20 @@
 3. **Un test par jeu** parcourt ses données et échoue sur toute entrée sans effet ni raison. C'est lui qui empêche les oublis.
 4. **Les moteurs de règles ne changent pas**, sauf les règles manquantes du lot 5, page du livre à l'appui.
 
-Proposition technique, à confirmer au lot 1 : `js/data/effets-communs.js` dans l'outil, copié dans la carte par le même
-mécanisme que `donnees-communes.js` (`tools/recopier-donnees-communes.mjs`, avec `--check`). Fichier à part : la copie des fiches
-n'en a pas besoin. Le fichier neuf de la carte s'inscrit dans `ARCHITECTURE.md` §1 et se signale à David.
+Réalisé au lot 1 :
+
+| Quoi | Où |
+|---|---|
+| Liste commune (identifiant et nom français) | `js/data/effets-communs.js`, copiée dans la carte (`js/core/effets-communs.js`) par `tools/recopier-donnees-communes.mjs` |
+| Trois sortes de lignes : `montre`, `attente` (avec le lot), `aucun` (avec la raison) | `js/core/rattachement-effets.js` |
+| Tables des jeux | `js/data/effets-warhammer.js`, `cthulhu/`, `imperium/` et `ombre/effets-carte.js` |
+| Tests | `tests/unit/chapeau/effets-communs.test.mjs` et `effets-couverture.test.mjs` ; dans la carte, `tests/arcane.test.mjs` exige un dessin par effet |
+
+`map-link.js` lit déjà les groupes d'armes de Warhammer dans sa table. Celles des trois autres jeux ne servent qu'au test : les lots
+3 à 5 les branchent. Chercher `attente(2,` ou `attente(3,` donne ce qui reste à faire dans un lot.
+
+Limites du test : les sorts sont couverts par type (Warhammer) ou par tradition (L'Ombre), pas un par un ; les textes libres des
+créatures (Traits d'Imperium, talents de L'Ombre) et les armes que le MJ ajoute à la main ne sont pas lus.
 
 Les actions sans coup porté (viser, recharger, se couvrir, fuir…) demandent un message neuf entre l'outil et la carte. Vers la
 tablette, réutiliser l'événement `fx` avec un nouveau `kind` : un nouveau **nom d'événement** au §7 du cahier des charges de la
@@ -40,7 +51,7 @@ carte demanderait l'accord de David.
 
 | Lot | Contenu | Attend |
 |---|---|---|
-| 1 | Liste commune, lecture par le protocole et la carte, contrat (deux copies), tests de couverture. Aucun changement visible. | rien |
+| 1 (codé) | Liste commune, lecture par le protocole et la carte, contrat (deux copies), tests de couverture. Aucun changement visible. | rien |
 | 2 | Warhammer : visée, dispersion, répétition, canon, baliste et catapulte, lance-feu, fronde, sarbacane, fouet séparé du filet, griffes et morsures, venin, soif de sang, étreinte glaciale, engloutissement, rechargement, couvert, désengagement, fuite, intimidation | lot 1 ; avis de David sur les dessins |
 | 3 | Imperium : effets gardés par David, plus toutes les cibles d'une attaque de zone | lot 1, tri du catalogue |
 | 4 | L'Ombre : effets gardés, plus rechargement et enrayement des armes (p. 102-103), notés mais non appliqués | lot 1, tri |
@@ -55,22 +66,18 @@ collection `avis`. Un effet sans avis n'est pas codé.
 
 ## Recharge et Tests saisis à la main (Warhammer, lot 2)
 
-**Choix de David (26/12) : « Oui, dans le lot Warhammer ».** Recharge conforme au livre et comptée dans le tour, effet sur la carte,
-« Lancer » sur les autres Tests saisis à la main.
+**Choix de David (26/12)** : dans le lot Warhammer, en **gardant les Tests**. Son adaptation du 25/10 reste en vigueur (F-L06-1064,
+D-RECHARGE-01) : on compte des degrés de réussite, pas les Actions du livre V5. Ce n'est pas un écart à corriger.
 
-Question de David (26/12) : « un perso qui recharge son arbalète on le gère comment dans les deux outils ? » Aujourd'hui l'outil
-suit la recharge et bloque le tir tant qu'elle n'est pas finie (`reloadPanel` dans `js/ui/workspace-view.js`,
-`js/core/v5-reloading.js`), mais :
+- Recharge X demande X DR **cumulés**, sur autant de rounds qu'il faut : Recharge 2 se fait en une réussite à +2 DR, ou en plusieurs Tests.
+- Un Test réussi rapporte **ses DR, avec 1 au minimum** : +0 DR = 1, +1 DR = 1, +2 DR = 2. Un échec n'ajoute rien et ne retire rien.
+- Un Test par Action du Tour : recharger dépense l'Action, ce que l'outil ne compte pas aujourd'hui.
+- Le Test a sa case de dé et son bouton « Lancer », au lieu de la réussite ou de l'échec choisis à la main.
+- La carte montre la recharge (effet à créer, absent du catalogue Warhammer).
 
-1. le Test de recharge se choisit à la main (« Réussite » ou « Échec », puis DR), sans case de dé ni bouton « Lancer » ;
-2. l'outil ne compte pas la recharge dans l'Action du Tour ;
-3. la carte n'en montre rien, et le catalogue Warhammer n'a pas d'effet de recharge.
-
-⚠ **Écart de règle à trancher par le livre.** La fiche du mot-clé Recharge X (`js/data/reference-source-csv/Mots Clés Armes et
-Armures.csv`, V5, livre de base EN p. 305) dit : dépenser X **Actions**, une de moins pour une arme À répétition à qui il reste
-des tirs. Elle ne parle d'aucun Test ; le Test étendu à X DR est la règle V4 (p. 299). Le moteur, lui, avance d'un succès par
-Test réussi. Lire la p. 305 sur le PC de David **avant** d'ajouter un bouton « Lancer » : si la fiche dit vrai, le point 1 devient
-« une Action = un cran », sans dé. Les armes de siège ou de suppléments V4 restent à l'arbitrage du MJ.
+Code concerné : `advanceV5Reload` (`js/core/v5-reloading.js`) ajoute aujourd'hui 1 + les DR positifs et devra ajouter `max(1, DR)` ;
+`reloadPanel` (`js/ui/workspace-view.js`) ; leurs tests, qui figent l'ancien calcul. À vérifier au même moment : le Griffonsfoot
+(Recharge 6), dont le texte dit aussi « 1 succès plus les DR positifs » (`js/ui/resolution-panel.js`, vers la ligne 3226).
 
 Même saisie à la main (réussite ou échec, parfois DR) trouvée ailleurs dans Warhammer, par recherche dans `js/ui` :
 
