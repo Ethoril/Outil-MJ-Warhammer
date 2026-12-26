@@ -10,6 +10,14 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.16.4 — Les jeux s'ouvrent sur un réseau muet
+
+Trouvé le 26/12/2026 en éprouvant la synchronisation entre deux appareils simulés. Par Claude.
+
+- **Ouverture** : sur un Wi-Fi présent mais qui ne répond pas, Cthulhu, Imperium et L'Ombre restaient 30 s sur « Vérification du compte… ». Un navigateur déjà connecté ouvre la séance de l'appareil après 4 s ; si ce compte n'est plus ouvert, la page se referme dès que Firebase répond.
+- **Synchronisation éprouvée** : coupures, page rouverte hors ligne, veille, même instant, rencontre partagée, parties au hasard ; aucune action perdue. Limites de l'essai : `docs/specs/synchro-jeux/spec.md`.
+- **Tests** : `tests/unit/stockage/sans-mode-invite.test.mjs`, `tests/synchro-deux-appareils-emulator.mjs`.
+
 ## 4.16.3 — Annuler efface les traces sur la carte
 
 Relevé par Gemini le 25/12/2026 (C7 et B8), corrigé par Claude le 26/12. La carte se publie avant l'outil.
