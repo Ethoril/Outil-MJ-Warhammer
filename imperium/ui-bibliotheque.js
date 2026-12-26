@@ -68,7 +68,7 @@ const LIBELLE_ETAT = Object.freeze(Object.fromEntries(ETATS.map(e => [e.id, e.li
 const LIBELLE_KIND = Object.freeze({ PJ: 'PJ', PNJ: 'PNJ' });
 
 /** Écriture des traits d'arme, comme app.js (`ecrireTraits`) : « id » ou « id valeur ». */
-const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}` : t.id)).join(', ');
+const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}${t.niveau === 'majeur' ? ' majeur' : ''}` : t.id)).join(', ');
 
 /** Au plus 100 lignes affichées par liste, comme le modèle Warhammer. */
 // Onglets complets (112 profils, 312 armes, toutes les protections) : aucune troncature.

@@ -194,10 +194,13 @@ function lireTraits(texte) {
     const id = m[1].toLowerCase();
     const brut = m[2]?.trim();
     if (brut === undefined) return { id };
+    // « inflict enflamme majeur » : niveau majeur d'un Inflict (MRG p. 80) ; sans niveau = mineur
+    const niv = id === 'inflict' ? brut.match(/^(\S+)\s+majeur$/i) : null;
+    if (niv) return { id, valeur: niv[1], niveau: 'majeur' };
     return { id, valeur: /^-?\d+$/.test(brut) ? Number(brut) : brut };
   });
 }
-const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}` : t.id)).join(', ');
+const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}${t.niveau === 'majeur' ? ' majeur' : ''}` : t.id)).join(', ');
 
 function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);

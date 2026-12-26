@@ -101,7 +101,8 @@ export function normaliserArme(donnees = {}) {
     chargeur: donnees.chargeur === undefined ? null : entierOuNull(donnees.chargeur),
     traits: (donnees.traits ?? []).map(t => ({
       id: String(t?.id ?? '').toLowerCase(),
-      ...(t?.valeur !== undefined ? { valeur: t.valeur } : {})
+      ...(t?.valeur !== undefined ? { valeur: t.valeur } : {}),
+      ...(t?.niveau === 'majeur' ? { niveau: 'majeur' } : {}) // Inflict (état, majeur), MRG p. 80 ; absent = mineur
     })),
     source: String(donnees.source ?? ''),
     // Champs facultatifs (IPG p. 77-93), conservés seulement s'ils sont présents : `famille`

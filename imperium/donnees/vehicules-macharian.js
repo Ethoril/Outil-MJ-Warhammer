@@ -51,7 +51,7 @@
  *   Valkyrie Sky Talon (p. 74), « Las » du laser minier et « Solid Projectile » de la
  *   mitrailleuse lourde du Ridgerunner (p. 85) — notées dans le `resume` des armes.
  */
-const t = (id, valeur) => (valeur === undefined ? { id } : { id, valeur });
+const t = (id, valeur, niveau) => (valeur === undefined ? { id } : niveau === undefined ? { id, valeur } : { id, valeur, niveau }); // niveau : « majeur » d'un Inflict (état), absent = mineur
 const figer = o => {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) {
     for (const v of Object.values(o)) figer(v);
@@ -187,7 +187,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     traits: [t('armoured-tracks'), t('rugged'), t('sturdy-tracks'), t('volatile-cargo')],
     armes: [
       arme('hellhound-bolter-lourd', 'Bolter lourd (équipage)', 'Heavy Bolter (Crew)', 'tir', 'Tir (Arme longue)', 10, false, 'longue', [t('loud'), t('penetrating', 5), t('rapid-fire', 3), t('spread')], 'Bolter lourd de caisse : 10 dégâts, longue portée, bruyant, perforant (5), Tir rapide (3), dispersion (p. 80).'),
-      arme('hellhound-canon-inferno', 'Canon inferno (équipage)', 'Inferno Cannon (Crew)', 'tir', 'Tir (Arme longue)', 12, false, 'moyenne', [t('flamer'), t('inflict', 'enflamme'), t('loud'), t('penetrating', 2)], 'Canon inferno de tourelle : 12 dégâts, moyenne portée, lance-flammes, enflamme (majeur), bruyant, perforant (2) (p. 80).')
+      arme('hellhound-canon-inferno', 'Canon inferno (équipage)', 'Inferno Cannon (Crew)', 'tir', 'Tir (Arme longue)', 12, false, 'moyenne', [t('flamer'), t('inflict', 'enflamme', 'majeur'), t('loud'), t('penetrating', 2)], 'Canon inferno de tourelle : 12 dégâts, moyenne portée, lance-flammes, enflamme (majeur), bruyant, perforant (2) (p. 80).')
     ],
     resume: 'Char d’assaut rapproché : armure 14/8, rapide, équipage 3, 0 passager, taille grande, 4 500 000 solars, Très rare (tableau p. 71) ; chenilles blindées, robuste, tout-terrain, cargaison volatile (sur un critique « détruit », l’explosion touche toute la zone) ; bolter lourd et canon inferno (p. 80).'
   }),
@@ -198,7 +198,7 @@ export const VEHICULES_MACHARIAN = Object.freeze([
     cout: 4500000, disponibilite: 'Très rare', // pas de ligne propre au tableau p. 71 : coût du châssis
     traits: [t('armoured-tracks'), t('rugged'), t('sturdy-tracks'), t('volatile-cargo')],
     armes: [
-      arme('hellhound-bane-wolf-canon-chimique', 'Canon chimique (équipage)', 'Chem-Cannon (Crew)', 'tir', 'Tir (Arme longue)', 12, false, 'moyenne', [t('flamer'), t('inflict', 'empoisonne'), t('loud'), t('penetrating', 2)], 'Canon chimique : même profil que le canon inferno (12 dégâts, moyenne portée, lance-flammes, bruyant, perforant (2)) mais empoisonne (majeur) au lieu d’enflammer (p. 79-80).'),
+      arme('hellhound-bane-wolf-canon-chimique', 'Canon chimique (équipage)', 'Chem-Cannon (Crew)', 'tir', 'Tir (Arme longue)', 12, false, 'moyenne', [t('flamer'), t('inflict', 'empoisonne', 'majeur'), t('loud'), t('penetrating', 2)], 'Canon chimique : même profil que le canon inferno (12 dégâts, moyenne portée, lance-flammes, bruyant, perforant (2)) mais empoisonne (majeur) au lieu d’enflammer (p. 79-80).'),
       arme('hellhound-bane-wolf-multi-melta', 'Multi-melta (équipage)', 'Multi-melta (Crew)', 'tir', 'Tir (Artillerie)', 16, false, 'longue', [t('blast'), t('heavy', 4), t('loud'), t('rend', 5), t('two-handed')], 'Multi-melta : 16 dégâts, longue portée, souffle, lourd (4), bruyant, déchirant (5), deux mains (profil de l’armurerie p. 51, renvoyé p. 79 et 53).')
     ],
     varianteDe: 'hellhound',

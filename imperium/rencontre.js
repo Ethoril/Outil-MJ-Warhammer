@@ -567,9 +567,10 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
     for (const inflict of (arme.traits ?? []).filter(t => t.id === 'inflict')) {
       const etatId = String(inflict.valeur ?? 'sonne');
       const nbEtatsAvant = participant(r, cibleId).etats.length;
-      r = appliquerEtatInterne(r, cibleId, etatId, 'mineur', des); // durée par défaut : 1 round, p. 124
+      // niveau porté par la donnée (« Inflict (Ablaze, Major) », MRG p. 80) ; sans niveau : mineur
+      r = appliquerEtatInterne(r, cibleId, etatId, inflict.niveau === 'majeur' ? 'majeur' : 'mineur', des); // durée par défaut : 1 round, p. 124
       if (participant(r, cibleId).etats.length !== nbEtatsAvant) {
-        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId} (Inflict, p. 124).`, 'etat');
+        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId}${inflict.niveau === 'majeur' ? ' (majeur)' : ''} (Inflict, p. 124).`, 'etat');
       }
     }
   }
