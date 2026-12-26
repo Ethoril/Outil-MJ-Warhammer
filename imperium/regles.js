@@ -907,12 +907,12 @@ export const TALENTS_INQUISITION_JOUEUR = Object.freeze([
   Object.freeze({ id: 'subtle-mutation', nom: 'Mutation subtile', nomEn: 'Subtle Mutation', prerequis: null, resume: 'À l’obtention puis à chaque future mutation/malignité due à la Corruption, peut tirer à la table des Mutations subtiles (p. 66) : les deux entrées (positive et négative) sont obligatoires, sans doublon (voir `utiliserMutationsSubtiles` dans corruption.js).', source: 'IPG p. 66' }),
   Object.freeze({ id: 'subtle-psyker', nom: 'Psyker subtil', nomEn: 'Subtle Psyker', prerequis: 'Volonté 40, talent Psyker et 3 progressions en Maîtrise psychique', resume: '-10 aux jets de Phénomènes psychiques ; test Intermédiaire (+0) de Discrétion pour ne perdre aucune Subtilité en manifestant un pouvoir (voir `subtlePsyker` dans psychique.js).', source: 'IPG p. 67' }),
   Object.freeze({ id: 'tainted-vessel', nom: 'Vase souillé', nomEn: 'Tainted Vessel', prerequis: 'Création de personnage uniquement ou discrétion du MJ ; pas un Sans-âme', resume: '-1 DR aux tests de Sociabilité ; immunisé contre les effets mutants de la Corruption ; +1 DR en Vigilance pour détecter démons et phénomènes démoniaques ; immunisé contre une nouvelle possession par la même entité (voir `taintedVessel` dans corruption.js).', source: 'IPG p. 67' }),
-  Object.freeze({ id: 'unwavering-will', nom: 'Volonté inébranlable', nomEn: 'Unwavering Will', prerequis: 'Volonté 40 et 2 progressions en Discipline', resume: 'Action gratuite : dépense 1 Point de Destin, le bonus de Volonté est doublé pour le reste de la rencontre. Voir `bonusFMUnwaveringWill`.', source: 'IPG p. 67' }),
+  Object.freeze({ id: 'unwavering-will', nom: 'Volonté inébranlable', nomEn: 'Unwavering Will', prerequis: 'Volonté 40 et 2 progressions en Discipline', resume: 'Action gratuite : dépense 1 Point de Destin, le bonus de Force mentale est doublé pour le reste de la rencontre. Voir `bonusFMUnwaveringWill`.', source: 'IPG p. 67' }),
   Object.freeze({ id: 'you-didnt-see-anything', nom: 'Vous n’avez rien vu', nomEn: "You Didn't See Anything", prerequis: '2 progressions réparties entre Logique (Investigation), Discrétion ou Tech (Sécurité)', resume: 'En quittant une rencontre, peut annuler la perte de Subtilité qu’il y aurait causée ; test au choix de Logique (Investigation), Discrétion ou Tech (Sécurité) selon la situation.', source: 'IPG p. 67' })
 ]);
 
 /**
- * Unwavering Will (IPG p. 67) : action gratuite, 1 Point de Destin dépensé, le bonus de Volonté (BFM)
+ * Unwavering Will (IPG p. 67) : action gratuite, 1 Point de Destin dépensé, le bonus de Force mentale (BFM)
  * est doublé pour le reste de la rencontre.
  */
 export function bonusFMUnwaveringWill(acteur) {

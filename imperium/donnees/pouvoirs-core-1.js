@@ -118,7 +118,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
     degatsBase: 4, ajouteBonusFM: true, ajouteDR: true, etats: ['a-terre'],
-    resume: 'Anneau d’énergie ardente : chaque créature de votre zone, sauf vous, subit 4 + bonus de Volonté + DR de dégâts et doit réussir un test d’Athlétisme (Force) opposé Accessible ou tomber À terre.',
+    resume: 'Anneau d’énergie ardente : chaque créature de votre zone, sauf vous, subit 4 + bonus de Force mentale + DR de dégâts et doit réussir un test d’Athlétisme (Force) opposé Accessible ou tomber À terre.',
     source: 'Livre de base p. 169'
   }),
   Object.freeze({
@@ -158,7 +158,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'immediate',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Soigne la cible touchée de bonus de Volonté + bonus de Robustesse de la cible + DR blessures et met fin à Hémorragique ; soignée à nouveau avant un repos, elle devient Exténuée.',
+    resume: 'Soigne la cible touchée de bonus de Force mentale + bonus d’Endurance de la cible + DR blessures et met fin à Hémorragique ; soignée à nouveau avant un repos, elle devient Exténuée.',
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
@@ -166,7 +166,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Un objet d’encombrement inférieur ou égal au DR devient brûlant : dégâts égaux au bonus de Volonté au contact, répétés à chaque fin de tour de la victime ; l’armure d’une armure portée n’atténue pas ces dégâts.',
+    resume: 'Un objet d’encombrement inférieur ou égal au DR devient brûlant : dégâts égaux au bonus de Force mentale au contact, répétés à chaque fin de tour de la victime ; l’armure d’une armure portée n’atténue pas ces dégâts.',
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
@@ -174,7 +174,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: 2, ajouteBonusFM: true, ajouteDR: true, etats: [],
-    resume: 'Attaque psychique : 2 + bonus de Volonté + DR de dégâts à une créature à portée moyenne, ignorant l’armure.',
+    resume: 'Attaque psychique : 2 + bonus de Force mentale + DR de dégâts à une créature à portée moyenne, ignorant l’armure.',
     source: 'Livre de base p. 170'
   }),
   Object.freeze({
@@ -215,7 +215,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: 4, ajouteBonusFM: true, ajouteDR: true, etats: ['sonne'],
-    resume: 'Arc électrique : 4 + bonus de Volonté + DR de dégâts à la cible et aux créatures à portée immédiate de celle-ci ; test d’Endurance opposé Ardu ou Sonné jusqu’au prochain tour.',
+    resume: 'Arc électrique : 4 + bonus de Force mentale + DR de dégâts à la cible et aux créatures à portée immédiate de celle-ci ; test d’Endurance opposé Ardu ou Sonné jusqu’au prochain tour.',
     source: 'Livre de base p. 172'
   }),
   Object.freeze({
@@ -231,7 +231,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'intermediaire', portee: 'immediate',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'La cible touchée gagne une armure égale à son bonus de Robustesse jusqu’au prochain tour ; si ce bonus dépasse son bonus de Force, sa vitesse baisse d’un cran et ses tests d’Agilité sont à désavantage. Par une Action, elle peut gagner un test d’Endurance opposé à votre manifestation pour y mettre fin : Intermédiaire (+0 ; le livre imprime +20).',
+    resume: 'La cible touchée gagne une armure égale à son bonus d’Endurance jusqu’au prochain tour ; si ce bonus dépasse son bonus de Force, sa vitesse baisse d’un cran et ses tests d’Agilité sont à désavantage. Par une Action, elle peut gagner un test d’Endurance opposé à votre manifestation pour y mettre fin : Intermédiaire (+0 ; le livre imprime +20).',
     source: 'Livre de base p. 172'
   }),
   Object.freeze({
@@ -255,7 +255,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 4, difficulte: 'tres-ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: 3, ajouteBonusFM: true, ajouteDR: false, etats: [],
-    resume: 'Lien parasitaire : une fois par tour, 3 + bonus de Volonté de dégâts ignorant l’armure, dont la moitié vous soigne ; test d’Endurance opposé Très ardu, retenté à chaque fin de tour, immunité d’une heure après réussite.',
+    resume: 'Lien parasitaire : une fois par tour, 3 + bonus de Force mentale de dégâts ignorant l’armure, dont la moitié vous soigne ; test d’Endurance opposé Très ardu, retenté à chaque fin de tour, immunité d’une heure après réussite.',
     source: 'Livre de base p. 172'
   }),
   Object.freeze({
@@ -279,7 +279,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: ['empoisonne'], // p. 173 : différence de DR du test d’Endurance opposé, pas le DR de la manifestation
-    resume: 'Chaque créature de votre zone subit des dégâts égaux à la différence de DR du test d’Endurance opposé Accessible (ignorant l’armure) ; Empoisonné si les dégâts dépassent son bonus de Robustesse.',
+    resume: 'Chaque créature de votre zone subit des dégâts égaux à la différence de DR du test d’Endurance opposé Accessible (ignorant l’armure) ; Empoisonné si les dégâts dépassent son bonus d’Endurance.',
     source: 'Livre de base p. 173'
   }),
   // --- Divination (p. 174-176) ---
@@ -336,7 +336,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 1, difficulte: 'intermediaire', portee: 'soi',
     cible: 'Soi', duree: '1 minute', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Trance d’une minute et question au MJ (une seule fois par question) ; le MJ lance 1d10 : réponse vraie si le jet est strictement inférieur à bonus de Volonté + DR (max 9), fausse sinon.',
+    resume: 'Trance d’une minute et question au MJ (une seule fois par question) ; le MJ lance 1d10 : réponse vraie si le jet est strictement inférieur à bonus de Force mentale + DR (max 9), fausse sinon.',
     source: 'Livre de base p. 175'
   }),
   Object.freeze({

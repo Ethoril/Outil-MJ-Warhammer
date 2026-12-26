@@ -66,7 +66,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'ardu', portee: 'longue',
     cible: '1 créature ou objet', duree: 'Instantanée', soutenu: false,
     degatsBase: 7, ajouteDR: true, etats: [],
-    resume: 'Rayon de chaleur fusion émis des yeux ou des mains à longue portée : 7 + DR de dégâts sur la cible (localisation au choix sur une créature), puis l’armure de la localisation touchée perd définitivement une valeur égale au bonus de Volonté.',
+    resume: 'Rayon de chaleur fusion émis des yeux ou des mains à longue portée : 7 + DR de dégâts sur la cible (localisation au choix sur une créature), puis l’armure de la localisation touchée perd définitivement une valeur égale au bonus de Force mentale.',
     source: 'Livre de base p. 178'
   }),
   Object.freeze({
@@ -106,7 +106,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: 'Alliés à portée', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Jusqu’au prochain tour, les dégâts de feu et de chaleur subis par vous et vos alliés à courte portée sont réduits du bonus de Volonté + 1 par DR avant l’application de l’armure ; votre présence devient indétectable aux auspex thermiques.',
+    resume: 'Jusqu’au prochain tour, les dégâts de feu et de chaleur subis par vous et vos alliés à courte portée sont réduits du bonus de Force mentale + 1 par DR avant l’application de l’armure ; votre présence devient indétectable aux auspex thermiques.',
     source: 'Livre de base p. 178'
   }),
   // --- Télékinésie (p. 179-181) ---
@@ -131,7 +131,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'ardu', portee: 'moyenne',
     cible: '1 créature', duree: 'Soutenu', soutenu: true,
     degatsBase: 3, ajouteBonusFM: true, ajouteDR: true, etats: ['entrave'],
-    resume: 'Pression psychokinétique sur une créature à moyenne portée : 3 + bonus de Volonté + DR de dégâts et test d’Athlétisme (Force) ardu opposé, sinon elle est Entravée jusqu’à la fin du pouvoir ; elle retente le test à chaque fin de tour et libère le pouvoir en cas de réussite.',
+    resume: 'Pression psychokinétique sur une créature à moyenne portée : 3 + bonus de Force mentale + DR de dégâts et test d’Athlétisme (Force) ardu opposé, sinon elle est Entravée jusqu’à la fin du pouvoir ; elle retente le test à chaque fin de tour et libère le pouvoir en cas de réussite.',
     source: 'Livre de base p. 180'
   }),
   Object.freeze({
@@ -220,7 +220,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: false, warpRating: 2, difficulte: 'accessible', portee: 'courte',
     cible: '1 créature', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [],
-    resume: 'Excision chirurgicale d’un souvenir chez une créature à courte portée : test de Discipline (Psychique) accessible opposé ; si la cible échoue, vous retirez définitivement un souvenir d’une durée allant jusqu’à 10 x le bonus de Volonté en minutes, laissant un trou qu’elle ne remarque que plus tard.',
+    resume: 'Excision chirurgicale d’un souvenir chez une créature à courte portée : test de Discipline (Psychique) accessible opposé ; si la cible échoue, vous retirez définitivement un souvenir d’une durée allant jusqu’à 10 x le bonus de Force mentale en minutes, laissant un trou qu’elle ne remarque que plus tard.',
     source: 'Livre de base p. 182'
   }),
   Object.freeze({
@@ -252,7 +252,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '2 zones', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [], // p. 184 : différence de DR du test opposé, pas le DR de la manifestation
-    resume: 'Cri dévastateur dans le Warp visant une zone à moyenne portée et la vôtre : les créatures des deux zones (vous excepté) font un test de Discipline (Psychique) difficile opposé ; en cas de défaite, dégâts égaux au bonus de Volonté + la différence de DR, ignorant l’armure, doublés contre démons et psykers, sans effet sur les êtres sans présence dans le Warp (Nécrons, Nulls).',
+    resume: 'Cri dévastateur dans le Warp visant une zone à moyenne portée et la vôtre : les créatures des deux zones (vous excepté) font un test de Discipline (Psychique) difficile opposé ; en cas de défaite, dégâts égaux au bonus de Force mentale + la différence de DR, ignorant l’armure, doublés contre démons et psykers, sans effet sur les êtres sans présence dans le Warp (Nécrons, Nulls).',
     source: 'Livre de base p. 184'
   }),
   Object.freeze({

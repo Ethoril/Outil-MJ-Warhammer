@@ -2,7 +2,9 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import { roulerCritiqueVehicule, tousLesTraitsVehicule, encArmeMonteeMax, peutMonterArmeMontee } from '../../../imperium/vehicules.js';
-import { VEHICULES_CATALOGUE, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { VEHICULES_CATALOGUE, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, ARMES_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { TALENTS_FAMILIERS_INQUISITION } from '../../../imperium/donnees/bestiaire-inquisition-joueur.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
 import { rendrePanneauCampagne } from '../../../imperium/ui-campagne.js';
@@ -162,6 +164,53 @@ test('Plateforme de conformité Vigilite : le Strider de base n’a pas de monta
 });
 
 // ---------------------------------------------------------------------------
+// 11. Textes : Endurance, Force mentale, Explosion, Quadrupède, types des modifications, Attaque afflictive
+// ---------------------------------------------------------------------------
+
+test('Textes des données : « bonus d’Endurance » et « bonus de Force mentale », jamais Robustesse ni Volonté', () => {
+  const dossier = new URL('../../../imperium/donnees/', import.meta.url);
+  for (const f of readdirSync(dossier).filter(n => n.endsWith('.js'))) {
+    const texte = readFileSync(new URL(f, dossier), 'utf8');
+    assert.doesNotMatch(texte, /bonus de Robustesse/, f);
+    assert.doesNotMatch(texte, /bonus de Volonté/, f);
+  }
+  assert.match(resumePouvoir('sangsue-de-vie'), /bonus de Force mentale/);
+  for (const id of ['sceller-les-plaies', 'chair-ferrocrete', 'fletrissement']) assert.match(resumePouvoir(id), /bonus d’Endurance/, id);
+});
+
+test('Grenade à arc (PL p. 83) : l’Explosion du livre, pas une « zone de dispersion »', () => {
+  const r = ARMES_CATALOGUE['grenade-a-arc'].resume;
+  assert.doesNotMatch(r, /dispersion/);
+  assert.match(r, /Explosion/);
+});
+
+test('Quadrupède (PL p. 89) : gravité nulle ou faible, murs et plafonds métalliques', () => {
+  const r = PROTECTIONS_CATALOGUE.find(p => p.id === 'outil-servo-quadrupede').resume;
+  assert.match(r, /Équilibre/);
+  assert.match(r, /gravité nulle ou faible/);
+  assert.match(r, /murs et plafonds métalliques/);
+  assert.match(r, /Intermédiaire \(\+0\)/);
+  assert.match(r, /Escalade/);
+  assert.match(r, /Acrobaties/);
+});
+
+test('Modifications du PL (p. 90) : le livre imprime Sight, Combat, Support (et Armour)', () => {
+  const type = id => PROTECTIONS_CATALOGUE.find(p => p.id === id).type;
+  assert.equal(type('optiques-de-poursuite-rapide'), 'viseur');
+  assert.equal(type('rayage-helicoidal-de-phase'), 'attache de combat');
+  assert.equal(type('ventilation-thermique'), 'attache de support');
+  assert.equal(type('plaquage-adamantin'), 'armure');
+  assert.equal(type('generateur-neurostatique'), 'armure');
+  const html = rendreBibliotheque({ reserve: creerReserve(), rencontre: null, campagne: null }, { biblio: { onglet: 'protections' } });
+  assert.match(html.match(/data-id="ventilation-thermique">.*?<\/li>/s)[0], /Type : attache de support/);
+});
+
+test('Attaque afflictive (IPG p. 103) : l’effet peut changer pendant un repos', () => {
+  const r = TALENTS_FAMILIERS_INQUISITION.find(t => t.id === 'inflicting-attack').resume;
+  assert.match(r, /pendant un repos ou un temps libre/);
+});
+
+// ---------------------------------------------------------------------------
 // 6-7. Résumés : Chair ferrocrète, Scrutation psychique, Radiesthésie, Apôtre du Lex
 // ---------------------------------------------------------------------------
 
@@ -238,7 +287,7 @@ test('Inflict sans niveau : la donnée reste telle quelle (mineur par défaut)',
 });
 
 // ---------------------------------------------------------------------------
-// 9. Grenade mindscrambler (PL p. 84) : seuls les non-blessés testent Discipline (Volonté) très ardu (-30) ; échec = Entravé 1d5 rounds
+// 9. Grenade mindscrambler (PL p. 84) : seuls les non-blessés testent Discipline (Willpower) très ardu (-30) ; échec = Entravé 1d5 rounds
 // ---------------------------------------------------------------------------
 
 /** Dés par motif : `{ motif: [valeurs…] }` ; dé non prévu -> RangeError. */
@@ -286,7 +335,7 @@ test('Mindscrambler : un non-blessé qui rate le test très ardu (-30) est entra
   assert.equal(participant(s, 'arme').blessures, 0);
   assert.equal(entrave(s, 'arme'), true);
   assert.equal(participant(s, 'arme').effetsTemporaires[0].rounds, 3);
-  assert.match(s.journal.map(l => l.texte).join('\n'), /arme — Discipline \(Volonté\) 80/);
+  assert.match(s.journal.map(l => l.texte).join('\n'), /arme — Discipline \(Willpower du livre, FM\) 80/);
 });
 
 test('Mindscrambler : un non-blessé qui réussit le test n’est pas entravé', () => {

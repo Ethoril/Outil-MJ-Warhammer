@@ -2270,14 +2270,14 @@ function finaliserAttaqueZone(s, params, ap, des) {
     }
   }
   if (ap.reussi && effetDeArme(arme, 'mindscrambler')) {
-    // PL p. 84 : seuls ceux que les dégâts n'ont pas blessés (esquivés ou absorbés par l'armure) testent Discipline (Volonté) très ardu
+    // PL p. 84 : seuls ceux que les dégâts n'ont pas blessés (esquivés ou absorbés par l'armure) testent Discipline très ardu (-30)
     for (const cid of dansZone) {
       const c = participant(r, cid);
       if (!enJeu(c) || blesses.has(cid)) continue;
-      const jetM = jetActeur(r, c, des, { id: cid, competence: 'Discipline (Volonté)', motif: 'grenade-mindscrambler' });
-      const apM = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Discipline (Volonté)', 'FM'), jet: jetM, difficulte: 'tres-ardu', avantages: collecterAvantages(c), desavantages: collecterDesavantages(c) }));
+      const jetM = jetActeur(r, c, des, { id: cid, competence: 'Discipline', motif: 'grenade-mindscrambler' });
+      const apM = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Discipline', 'FM'), jet: jetM, difficulte: 'tres-ardu', avantages: collecterAvantages(c), desavantages: collecterDesavantages(c) }));
       r = consommerBonusTest(r, cid);
-      r = noter(r, `Grenade mindscrambler : ${c.nom} — Discipline (Volonté) ${apM.jet} (Très ardu -30) : ${apM.reussi ? 'succès' : 'échec, Entravé'} (Mechanicus Joueur p. 84).`, 'test');
+      r = noter(r, `Grenade mindscrambler : ${c.nom} — Discipline (Willpower du livre, FM) ${apM.jet} (Très ardu -30) : ${apM.reussi ? 'succès' : 'échec, Entravé'} (Mechanicus Joueur p. 84).`, 'test');
       if (apM.reussi) continue;
       const rounds = lancerDes(des, '1d5', { id: cid, motif: 'duree-mindscrambler' });
       r = poserEffetTemporaire(r, cid, { cle: 'mindscrambler', nom: 'Grenade mindscrambler', effet: 'Entravé.', rounds, page: 84, etats: ['entrave'], lente: false });
