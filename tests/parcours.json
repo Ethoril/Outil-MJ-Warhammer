@@ -131,6 +131,7 @@
     "imperium-grenades.browser.mjs": {"famille":"general"},
     "synchro-jeux.browser.mjs": {"famille":"general"},
     "synchro-jeux-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},
+    "synchro-deux-appareils-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},
     "imperium-reedition.browser.mjs": {"famille":"general"},
     "imperium-rencontre.browser.mjs": {"famille":"general","socle":true},
     "jouer-lot4a-browser.mjs": {"famille":"general","socle":true},

@@ -183,6 +183,36 @@ test('porte des jeux, un changement direct de compte ferme la séance précéden
   assert.equal(recharges, 1);
 });
 
+test('porte des jeux, réseau muet : le dernier compte de ce navigateur ouvre la page sans attendre la vérification', async () => {
+  const memoire = uid => ({ uid, lire() { return this.uid; }, ecrire(suivant) { this.uid = suivant; } });
+  const attendre = ms => new Promise(r => setTimeout(r, ms));
+  // Jamais connecté ici : la porte reste fermée
+  let tenue = false;
+  creerPorteJeu({ ecran: ecranFactice(), observerCompte: () => {}, dernierCompte: memoire(null), delai: 5 }).then(() => { tenue = true; });
+  await attendre(20);
+  assert.equal(tenue, false);
+  // Déjà connecté : ouverture au bout du délai, puis la vérification tranche
+  for (const [suite, attendu, garde] of [[{ uid: 'u' }, 0, 'u'], [null, 1, null], [{ uid: 'autre' }, 1, 'autre']]) {
+    const ecran = ecranFactice(), dernierCompte = memoire('u');
+    let rappel, recharges = 0;
+    const porte = creerPorteJeu({ ecran, observerCompte: r => { rappel = r; }, recharger: () => { recharges++; }, dernierCompte, delai: 5 });
+    assert.equal(ecran.hidden, false);
+    assert.deepEqual(await Promise.race([porte, attendre(500)]), { uid: 'u' });
+    assert.equal(ecran.hidden, true);
+    rappel(suite);
+    assert.equal(recharges, attendu);
+    assert.equal(ecran.hidden, attendu === 0);
+    assert.equal(dernierCompte.uid, garde);
+  }
+  // Déconnecté avant la fin du délai : l'ancien compte n'ouvre plus rien
+  let rappel;
+  tenue = false;
+  creerPorteJeu({ ecran: ecranFactice(), observerCompte: r => { rappel = r; }, dernierCompte: memoire('u'), delai: 5 }).then(() => { tenue = true; });
+  rappel(null);
+  await attendre(20);
+  assert.equal(tenue, false);
+});
+
 test('les trois jeux ne lancent leur interface qu’après la porte, et la page porte l’écran', () => {
   for (const [jeu, racineApp] of [['cthulhu', 'cthulhu-app'], ['imperium', 'imperium-app'], ['ombre', 'ombre-app']]) {
     const app = lire(`${jeu}/app.js`);

@@ -18,6 +18,14 @@ Demande de David du 26/12 (« un overhaul de tous les effets et actions ») ; pl
 - **Une table par jeu** rattache armes, attaques, actions, Traits et pouvoirs à un effet, à une attente (lots 2 à 5) ou à une raison ; un oubli fait échouer les tests.
 - **Tests** : `tests/unit/chapeau/effets-communs.test.mjs`, `tests/unit/chapeau/effets-couverture.test.mjs`.
 
+## 4.16.4 — Les jeux s'ouvrent sur un réseau muet
+
+Trouvé le 26/12/2026 en éprouvant la synchronisation entre deux appareils simulés. Par Claude.
+
+- **Ouverture** : sur un Wi-Fi présent mais qui ne répond pas, Cthulhu, Imperium et L'Ombre restaient 30 s sur « Vérification du compte… ». Un navigateur déjà connecté ouvre la séance de l'appareil après 4 s ; si ce compte n'est plus ouvert, la page se referme dès que Firebase répond.
+- **Synchronisation éprouvée** : coupures, page rouverte hors ligne, veille, même instant, rencontre partagée, parties au hasard ; aucune action perdue. Limites de l'essai : `docs/specs/synchro-jeux/spec.md`.
+- **Tests** : `tests/unit/stockage/sans-mode-invite.test.mjs`, `tests/synchro-deux-appareils-emulator.mjs`.
+
 ## 4.16.3 — Annuler efface les traces sur la carte
 
 Relevé par Gemini le 25/12/2026 (C7 et B8), corrigé par Claude le 26/12. La carte se publie avant l'outil.
