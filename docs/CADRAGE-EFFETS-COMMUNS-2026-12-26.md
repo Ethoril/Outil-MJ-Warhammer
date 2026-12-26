@@ -4,8 +4,18 @@
 > la carte d'abord, sur un nouvel accord. Demandes de fusion ouvertes, à ne pas fusionner : carte PR 14, outil PR 10. Le lot 2 continue
 > sur la même branche, `claude/project-thread-jmutw6`, dans les deux dépôts (`git fetch`, puis partir de `origin/claude/project-thread-jmutw6`).
 >
-> **Fait (26/12, au soir)** : la partie « Recharge et Tests saisis à la main » ci-dessous, sans aucun dessin, pas en ligne (branche `claude/project-thread-dbtwfr`, à avancer dans la PR 10). **Attend l'avis de David** : les effets du lot 2, dont les
-> dessins se préparent dans le fil « Créer les effets Arcane des autres jeux ».
+> **Fait (26/12, au soir)** : la partie « Recharge et Tests saisis à la main » ci-dessous, sans aucun dessin, pas en ligne, réunie dans la
+> PR 10.
+>
+> **Lot 2 à coder (26/12, 19 h 26)** : David a gardé les 25 dessins de Warhammer, sans remarque ; ceux des trois autres jeux sont gardés
+> aussi, dont quatre refaits (lots 3 à 5). Cela ne vaut pas accord de mise en ligne.
+> - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (neufs) et `autres-jeux.js` (repris) ; trois autres
+>   jeux : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js`. Prototypes d'écran, à adapter à la carte, pas à copier.
+>   Page : https://claude.ai/artifact/1jc2jc4fTivgA3f4X4CcqN
+> - Reste à faire : les lignes `attente(2, …)` de `js/data/effets-warhammer.js`, dont le pavois planté (`v5-pavise-deployment`).
+> - Jauge de recharge : elle a besoin des DR déjà cumulés, du gain du Test et du total demandé.
+> - Désengagement, fuite et cornes : le déplacement du pion n'existe que dans la démonstration ; la carte ne déplace rien d'elle-même.
+> - Engins de siège : dessinés devant le tireur le temps du tir. Rythme 0,42, dégâts affichés 4 s.
 
 ## Demande et choix de David
 
