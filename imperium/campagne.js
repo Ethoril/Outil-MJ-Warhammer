@@ -34,7 +34,17 @@
  * fonctions d'état renvoient un nouvel état de campagne. Un champ facultatif absent se lit
  * comme vide au point de lecture. L'état est 100 % sérialisable en JSON.
  */
-import { normaliserJet, normaliserLancer, prevoirTest } from './regles.js';
+import { normaliserJet, normaliserLancer, prevoirTest as prevoirTestBrut, selectionnerOptionTest } from './regles.js';
+
+/**
+ * Test de campagne (Core p. 189) : avec Avantage, le joueur peut inverser les dés « if it would be
+ * more beneficial » ; l'inversion n'est proposée que si elle baisse le jet, elle est donc retenue
+ * d'office (comme `meilleurTest` en rencontre). Le Désavantage reste imposé par `prevoirTest`.
+ */
+function prevoirTest(params) {
+  const ap = prevoirTestBrut(params);
+  return ap.choixRequis ? selectionnerOptionTest(ap, 'reverse') : ap;
+}
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -1313,6 +1323,12 @@ function seuilParticipant(participant, competence, caracRepli) {
 export function resoudreActiviteEntreMissions(campagne, { activiteId, participant = null, competence = null, seuil = null, difficulte = null, bonusDR = 0, avantages = [], desavantages = [], factionId = null, contactIds = null } = {}, des = null) {
   const activite = consulterActivite(activiteId);
   const comp = competence ?? activite.competence ?? null;
+  // Compétence au choix du joueur (Revenus, Rites d'entraînement, Core p. 234 ; Protocoles monofocus,
+  // PL p. 138 ; Revenus à haut risque, MRG p. 113-114) : l'activité a une difficulté mais pas de
+  // compétence propre ; sans compétence saisie, le test ne peut pas être joué.
+  if (!comp && activite.difficulte) {
+    throw new RangeError(`${activite.nom} : saisissez la compétence testée, au choix du joueur (${activite.source}).`);
+  }
   const diff = difficulte ?? activite.difficulte ?? 'intermediaire';
   const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, comp, activite.carac);
   const persoId = participant?.id ?? participant?.nom ?? null;
