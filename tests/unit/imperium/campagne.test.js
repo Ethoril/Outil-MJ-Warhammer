@@ -414,11 +414,11 @@ test('resoudreActiviteEntreMissions « consolider-influence » : applique la con
   assert.equal(r2.resultat.maladresseAuto, true);
   assert.equal(r2.campagne.influencePersonnelle['kalli']['astra-militarum'], 2); // inchangé à l'échec
   assert.equal(r2.campagne.contacts[0].influence, -1); // -1 sur le contact, p. 232
-  // Double en échec (66 = 6 x 11, p. 213) sur seuil 65 : maladresse -> -1 sur le premier contact.
+  // Double en échec (66) sur seuil 65 : maladresse seulement en Mêlée et au Tir (p. 188, 213), aucun effet ici.
   const r3 = resoudreActiviteEntreMissions(r2.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [66] }));
   assert.equal(r3.resultat.reussi, false);
   assert.equal(r3.resultat.palier.id, '-0'); // DR 0 en échec, pas un « échec éclatant » DR -5
-  assert.equal(r3.campagne.contacts[0].influence, -2); // double en échec = maladresse, p. 213, 232
+  assert.equal(r3.campagne.contacts[0].influence, -1); // inchangé
   // 91 sur seuil 35 : échec sans maladresse (ni 99-00 ni double) -> aucun effet, p. 188, 213.
   const p35 = { id: 'kalli', competences: { Rapport: 35 }, carac: { Soc: 30 } };
   const r4 = resoudreActiviteEntreMissions(r3.campagne, { activiteId: 'consolider-influence', participant: p35, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [91] }));
@@ -426,12 +426,12 @@ test('resoudreActiviteEntreMissions « consolider-influence » : applique la con
   assert.equal(r4.resultat.maladresseAuto, false);
   assert.equal(r4.resultat.palier.id, '-5'); // DR <= -5 ne suffit pas : ce n'est pas une maladresse
   assert.equal(r4.campagne.influencePersonnelle['kalli']['astra-militarum'], 2);
-  assert.equal(r4.campagne.contacts[0].influence, -2); // aucun changement
+  assert.equal(r4.campagne.contacts[0].influence, -1); // aucun changement
   // Échec simple (70 sur seuil 65, ni 99-00 ni double) : aucun effet (p. 232).
   const r5 = resoudreActiviteEntreMissions(r4.campagne, { activiteId: 'consolider-influence', participant, factionId: 'astra-militarum', contactIds: ids }, desScriptes({ d100: [70] }));
   assert.equal(r5.resultat.reussi, false);
   assert.equal(r5.campagne.influencePersonnelle['kalli']['astra-militarum'], 2);
-  assert.equal(r5.campagne.contacts[0].influence, -2); // aucun changement supplémentaire
+  assert.equal(r5.campagne.contacts[0].influence, -1); // aucun changement supplémentaire
   // Maladresse sans contactIds : le premier contact éligible est pénalisé (p. 232, 194).
   let c5 = creerCampagne();
   for (const nom of ['A', 'B', 'C']) c5 = ajouterContact(c5, { nom, factionId: 'mechanicus', persoId: 'leo', influence: 2 });

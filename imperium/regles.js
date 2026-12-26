@@ -78,6 +78,18 @@ export const LOCALISATIONS = Object.freeze(['tete', 'bras-g', 'bras-d', 'jambe-g
 // Caractéristiques dérivées
 // ---------------------------------------------------------------------------
 
+/** Une Malignité (ou mutation) notée par son id ou par son entrée de table. */
+const porte = (liste, id) => (liste ?? []).some(x => (typeof x === 'string' ? x : x?.id) === id);
+
+/** Corruption gagnée en plus à chaque gain : +1 avec la Malignité « Cœur noir » (p. 223). */
+export const surcroitCoeurNoir = porteur => (porte(porteur?.malignites, 'coeur-noir') ? 1 : 0);
+
+/** Corruption gagnée en plus à chaque jet sur la table des Périls du Warp : +1 avec « Éveil psychique » (p. 223). */
+export const surcroitEveilPsychique = porteur => (porte(porteur?.malignites, 'eveil-psychique') ? 1 : 0);
+
+/** « Régénération du Warp » (p. 222) : le Destin tombe à 0 et ne se regagne jamais. */
+export const destinPerdu = porteur => porte(porteur?.mutations, 'regeneration-du-warp');
+
 /** Bonus de caractéristique = premier chiffre (dizaines), p. 50 (ex. F 39 → 3, FM 51 → 5). */
 export const bonusCarac = v => Math.floor((Number(v) || 0) / 10);
 
@@ -188,6 +200,20 @@ function evaluerJet({ seuilEffectif, jet, bonusDR = 0, kind = 'test' }) {
     maladresse: combat && (maladresseAuto || (double && !reussi))
   };
 }
+
+/**
+ * Apport d'une tentative à un test étendu (Core p. 190) : un succès ajoute toujours au moins 1 DR,
+ * un échec en retire toujours au moins 1. `reussi` absent : lu sur le signe du DR
+ * (0 = réussite marginale, p. 187), pour un DR saisi sans le test.
+ */
+export function apportTestEtendu({ reussi = null, dr = 0 } = {}) {
+  const n = Math.trunc(Number(dr) || 0);
+  const succes = reussi === null || reussi === undefined ? n >= 0 : reussi === true;
+  return succes ? Math.max(1, n) : Math.min(-1, n);
+}
+
+/** Core p. 190 : un total qui passe sous 0 fait échouer (le test étendu peut être recommencé). */
+export const testEtenduEchoue = total => Number(total) < 0;
 
 /**
  * Prépare/évalue un test (p. 186-189, 213). `seuil` = compétence/caractéristique de base,

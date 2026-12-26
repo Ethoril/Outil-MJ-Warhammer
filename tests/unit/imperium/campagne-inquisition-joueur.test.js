@@ -317,18 +317,18 @@ test('bonusDRInfluence : autoriteIllimitee utilise Influence Patron avec inquisi
   // Phare de jugement : doublée dans les tests sociaux (p. 33).
   const cb = definirPatron(creerCampagne(), { nom: 'I', faction: 'inquisition', boons: ['limitless-authority', 'beacon-of-judgement'] });
   assert.equal(bonusDRInfluence(cb, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 4);
-  // Bornée à +5 même avec le doublement (2 -> 5 Influence, x2 = 10 -> clamp 5, Core p. 192).
+  // Le doublement n'est pas une note d'Influence : pas de plafond (p. 33, choix du MJ du 26/12/2026) ; 5 x 2 = 10.
   const c5 = ajusterInfluencePatron(cb, 'inquisition', +3, 'test');
   assert.equal(c5.influencePatron.inquisition, 5);
-  assert.equal(bonusDRInfluence(c5, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 5);
+  assert.equal(bonusDRInfluence(c5, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 10);
   // Subtilité active au niveau Exposé : +1 DR sur toute Influence du Patron utilisée (p. 117, 122).
   const ce = activerSubtilite(c, { note: 1 });
   assert.equal(consulterNiveauSubtilite(1).id, 'expose');
   assert.equal(bonusDRInfluence(ce, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 3); // 2 + 1
   assert.equal(bonusDRInfluence(ce, { persoId: 'leo', factionId: 'inquisition', utiliserPatron: true }), 3); // 2 + 1
-  // Le +1 DR Exposé s'ajoute APRÈS le clamp de l'Influence : à +5, il donne 6 et non 5 (p. 117, 122).
+  // Le +1 DR Exposé s'ajoute au doublement : 5 x 2 + 1 (p. 33, 117, 122).
   const c5e = activerSubtilite(c5, { note: 1 });
-  assert.equal(bonusDRInfluence(c5e, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 6); // clamp(5) + 1
+  assert.equal(bonusDRInfluence(c5e, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 11);
   // Hors Exposé, aucun +1 (p. 117).
   const cs = activerSubtilite(c, { note: 5 });
   assert.equal(bonusDRInfluence(cs, { persoId: 'leo', factionId: 'mechanicus', autoriteIllimitee: true }), 2);
@@ -504,17 +504,17 @@ test('jaugerSubtilite : test secret, succes revele le niveau, echec fausse infor
   assert.equal(r2.resultat.reussi, false);
   assert.equal(r2.niveau, null);
   assert.equal(r2.fausseInformation, true);
-  assert.equal(r2.maladresse, false); // 90 n'est ni 99-00 ni un double
+  assert.equal(r2.maladresse, false); // 90 n'est 99-00
   assert.equal(r2.campagne.subtilite.note, 8);
   // Maladresse (99-00) : -1 Subtilité (p. 118, 188).
   const r3 = jaugerSubtilite(c, { participant: leo }, desScriptes({ d100: [100] }));
   assert.equal(r3.maladresse, true);
   assert.equal(r3.campagne.subtilite.note, 7);
-  // Double en échec (11, 22, ... p. 213) : aussi une maladresse -> -1.
+  // Un double en échec n'est une maladresse qu'en Mêlée et au Tir (p. 188, 213) : la Subtilité ne bouge pas.
   const r4 = jaugerSubtilite(c, { participant: leo }, desScriptes({ d100: [66] }));
   assert.equal(r4.resultat.reussi, false);
-  assert.equal(r4.maladresse, true);
-  assert.equal(r4.campagne.subtilite.note, 7);
+  assert.equal(r4.maladresse, false);
+  assert.equal(r4.campagne.subtilite.note, 8);
   // Seuil par défaut depuis le profil (carac de repli Soc = 30 ici sans compétence).
   const r5 = jaugerSubtilite(c, { participant: { id: 'sam', competences: {}, carac: { Soc: 40 } } }, desScriptes({ d100: [35] }));
   assert.equal(r5.resultat.seuil, 40);

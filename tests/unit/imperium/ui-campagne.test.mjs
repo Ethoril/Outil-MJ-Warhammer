@@ -180,7 +180,8 @@ test('rendrePanneauCampagne : Contacts (Core p. 193) + Consolidation « 3 contac
   assert.match(html, /data-action="ajouter-contact">Ajouter le contact</);
   assert.match(html, /Consolider l’Influence \(Core p\. 194, 232\)/);
   assert.match(html, /exactement 3 contacts à \+1 ou plus/);
-  assert.match(html, /data-action="consolider-influence">Consolider l’Influence \(sans dé\)</);
+  // Le bouton applique une réussite obtenue ailleurs, sans test (le test de Rapport est l'activité, Core p. 232).
+  assert.match(html, /data-action="consolider-influence">Appliquer une consolidation réussie</);
 });
 
 test('rendrePanneauCampagne : zones de dés VIDES data-zone-des (app.js remplira en I32 via sondeCampagne)', () => {

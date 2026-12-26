@@ -420,10 +420,13 @@ test('resoudreExorcisme (p. 82) : SL accumulés >= Corruption totale -> exorcis�
   assert.ok(r.acteur.talents.includes('tainted-vessel'));
   assert.equal(r.acteur.possession.actif, false);
   assert.deepEqual(des.motifs, []); // drAjoute fourni -> aucun dé
-  const des2 = desScriptes({ d100: [90] }); // jet via dés, ardu -20, seuil 30 ; 90 échoue, DR négatif ignoré
+  const des2 = desScriptes({ d100: [90] }); // jet via dés, ardu -20, seuil 30 ; 90 échoue, DR -8
   const r2 = resoudreExorcisme({ acteur: a, progression: 0, options: OPT_POSSESSION }, des2);
   assert.equal(r2.exorcise, false);
-  assert.equal(r2.progressionTotale, 0);
+  // Core p. 190 : « a failure always subtracts at least one SL » ; « if the total SL ever falls below 0, you fail »
+  assert.equal(r2.apport, r2.test.dr);
+  assert.ok(r2.progressionTotale < 0);
+  assert.equal(r2.echoue, true);
   assert.deepEqual(des2.motifs, ['exorcisme']);
 });
 

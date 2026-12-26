@@ -50,7 +50,10 @@ function pur(s, fn) {
   return r;
 }
 
-const ZONES2 = [{ id: 'zone-1', nom: 'Zone 1', traits: [] }, { id: 'zone-2', nom: 'Zone 2', traits: [] }];
+/** Participants déjà connectés à la noosphère (PL p. 131), comme après une connexion réussie. */
+const connectes = (s, ...ids) => ({ ...s, participants: s.participants.map(p => (ids.includes(p.id) ? { ...p, connecteNoosphere: true } : p)) });
+
+const ZONES2 =[{ id: 'zone-1', nom: 'Zone 1', traits: [] }, { id: 'zone-2', nom: 'Zone 2', traits: [] }];
 
 const CARAC_BASE = { CC: 40, CT: 50, F: 30, E: 40, Ag: 60, Int: 40, Per: 60, FM: 51, Soc: 40 };
 
@@ -401,6 +404,12 @@ test('corruption : exposerCorruption, testerSeuilCorruption, rite binaire, noosp
   assert.equal(participant(s2, 'psy').connecteNoosphere, false);
   // duel noosphérique : psy Tech... psy Int 40 (Tech 60 en compétence) ; c1 Int 50, pas de compétence Tech -> 50
   // jet psy 20 (Tech 60 -> DR +4) vs c1 80 (50 -> DR -3) : psy gagne, drNet 7 -> c1 subit 7 blessures, armure ignorée (PL p. 131)
+  // sans connexion, aucun duel ni dé (PL p. 131 : « each with noospheric access »)
+  des = desScriptes({ d100: [] });
+  const refus = pur(s2, st => duelNoospherique(st, { idA: 'psy', idB: 'c1', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' }, des));
+  assert.match(refus.journal.at(-1).texte, /pas connectés à la noosphère/);
+  assert.equal(participant(refus, 'c1').blessures, 0);
+  s2 = connectes(s2, 'psy', 'c1'); // préalable : les deux sont connectés (PL p. 131)
   des = desScriptes({ d100: [20, 80] });
   s2 = pur(s2, st => duelNoospherique(st, { idA: 'psy', idB: 'c1', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int' }, des));
   assert.equal(participant(s2, 'c1').blessures, 7); // PL p. 131 : |DR net| = 4 - (-3), armure ignorée
@@ -682,7 +691,7 @@ test('duel noosphérique : choisirInversion attribue l\'option au bon côté (p.
   let reserve = reservePsyker();
   reserve = ajouterProfil(reserve, profilCible('c1', { carac: { CC: 35, CT: 35, F: 30, E: 40, Ag: 40, Int: 50, Per: 30, FM: 30, Soc: 20 } }));
   let s = composerRencontre(reserve, ['psy', 'c1']);
-  s = commencerRound(s);
+  s = connectes(commencerRound(s), 'psy', 'c1'); // PL p. 131 : duel entre connectés
   // psy Tech 60 avec Avantage, jet 72 (inversable en 27) -> choix requis côté 'a' ; c1 Int 50, jet 50 (DR +0)
   let des = desScriptes({ d100: [72, 50] });
   let s2 = pur(s, st => duelNoospherique(st, { idA: 'psy', idB: 'c1', competenceA: 'Tech', competenceB: 'Tech', caracFallbackA: 'Int', caracFallbackB: 'Int', avantagesA: ['test'] }, des));
