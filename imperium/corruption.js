@@ -384,7 +384,7 @@ export function palierPossessionDe(corruption) {
 }
 
 /** Met à jour le palier de possession de l'acteur d'après sa Corruption (IGG p. 81). */
-function avecPalierPossession(acteur) {
+export function avecPalierPossession(acteur) {
   const palier = palierPossessionDe(acteur?.corruption ?? 0);
   return {
     ...acteur,

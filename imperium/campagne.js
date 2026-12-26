@@ -564,7 +564,7 @@ export const LIABILITIES_PATRON = Object.freeze([
   Object.freeze({ id: 'motive-force-fanatic', nom: 'Fanatique de la Force Motrice', faction: null, influenceDelta: -2, choixMJ: true, resume: '-2 Influence avec la secte Electro-Priest opposée à celle du Patron.', source: 'PL p. 46' }),
   // MRG p. 111-112
   Object.freeze({ id: 'all-consuming-task', nom: 'Tâche dévorante', resume: 'Le Patron est tenu par une tâche jugée impossible par l\'Adeptus Terra : il réprimande les écarts hors mission, peut baisser le grade de solde d\'une mission ou imposer des tâches et punitions supplémentaires (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
-  Object.freeze({ id: 'dubious-procurement', nom: 'Approvisionnement douteux', resume: 'Tout objet Rare ou Exotique fourni par le Patron a 10 % de chances d\'être remarqué comme déplacé par les forces de l\'ordre ou d\'attirer une curiosité indésirable des Tech-Priests (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
+  Object.freeze({ id: 'dubious-procurement', nom: 'Approvisionnement douteux', resume: 'Tout objet Très rare ou Exotique fourni par le Patron a 10 % de chances d\'être remarqué comme déplacé par les forces de l\'ordre ou d\'attirer une curiosité indésirable des Tech-Priests (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'filed-in-triplicate', nom: 'Classé en triple exemplaire', resume: 'Le Patron voue un culte au modus operandi du Departmento Munitorum : en inter-mission, jusqu\'à trois tentatives pour réussir un test Difficile (-10) de Linguistique ou Logique afin de recevoir sa réquisition à temps avant la prochaine mission ; chaque échec rejette la paperasse (inexactitudes mineures ou informations manquantes) et oblige à la resoumettre (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'meat-grinder', nom: 'Broyeur', resume: 'Réputation du Patron : tout Mercenaire, Contact ou autre PNJ travaillant avec le groupe exige le double de sa solde ou un supplément, sinon quitte immédiatement le groupe (aucun ajustement d\'Influence).', source: 'MRG p. 111' }),
   Object.freeze({ id: 'mistreatment-of-the-machine-spirit', nom: 'Mépris de l\'esprit-machine', faction: 'mechanicus', influenceDelta: -1, resume: 'Le Patron néglige l\'entretien des machines : les serviteurs du Mechanicus refusent de réparer son matériel et toute fourniture du Mechanicus a une disponibilité un cran plus rare ; -1 Influence avec le Mechanicus.', source: 'MRG p. 111' }),
@@ -787,14 +787,14 @@ export const ACTIVITES_ENTRE_MISSIONS = Object.freeze([
   Object.freeze({ id: 'construire-vehicule', nom: 'Construire ou trouver un véhicule', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', etendu: true, resume: 'Test étendu Intermédiaire (+0) de Tech (Ingénierie) (construction) ou Rapport (Marchandage/Enquête) (fourniture), résultats cumulés ; 1000 solaires de matériaux par effort ; table de création selon les DR.', source: 'PL p. 139' }),
   Object.freeze({ id: 'fabrication-de-masse', nom: 'Fabrication de masse', type: 'groupe', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: null, etendu: true, resume: 'Test Tech (Ingénierie) étendu, difficulté selon la disponibilité ; table coûts/DR, les consommables créés sont doublés.', source: 'PL p. 140' }),
   Object.freeze({ id: 'reforger-radical', nom: 'Reforger radical', type: 'groupe', competence: 'Tech', carac: 'Int', difficulte: 'tres-ardu', resume: 'Test Tech Très ardu (-30) combiné à un test Tech (Augmétiques/Biologis/Interdit) Intermédiaire (+0) : reforge du sujet selon la table (échange d\'augmétiques, de talents ; plus d\'un talent -> exposition mineure à la Corruption).', source: 'PL p. 141' }),
-  Object.freeze({ id: 'venerer-omnissiah', nom: 'Vénérer l\'Omnimessie', type: 'groupe', competence: null, carac: null, difficulte: null, resume: 'Test étendu de groupe, 30 DR requis, 2 DR par participant (Discipline (Sang-froid), Linguistique (Cant Mechanicus), Lore (Théologie), Présence (Commandement), Rapport (Charme)) ; chaque réussite individuelle -> au choix Avantage, une avance ou +1 Influence temporaire Mechanicus ; 2 DR/participant -> +1 Influence du Patron avec le Mechanicus (max +3).', source: 'PL p. 142' }),
+  Object.freeze({ id: 'venerer-omnissiah', competenceRequise: true, etendu: true, nom: 'Vénérer l\'Omnimessie', type: 'groupe', competence: null, carac: null, difficulte: null, resume: 'Test étendu de groupe, 30 DR requis, 2 DR par participant (Discipline (Sang-froid), Linguistique (Cant Mechanicus), Lore (Théologie), Présence (Commandement), Rapport (Charme)) ; chaque réussite individuelle -> au choix Avantage, une avance ou +1 Influence temporaire Mechanicus ; 2 DR/participant -> +1 Influence du Patron avec le Mechanicus (max +3).', source: 'PL p. 142' }),
   // Efforts long terme Mechanicus, PL p. 143-145
   Object.freeze({ id: 'recherche-archeotech', nom: 'Recherche d\'archéotech', type: 'long-terme', competence: 'Logique (Investigation)', carac: 'Int', difficulte: 'ardu', resume: 'Premier effort : 3 jets sur la table des rumeurs (PL p. 143) ; puis test de Logique (Investigation) Ardu (-20) par inter-mission ; 20 DR cumulés -> une piste vers l\'archéotech.', source: 'PL p. 143-144' }),
   Object.freeze({ id: 'etablir-manufactorum', nom: 'Établir un manufactorum', type: 'long-terme', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'ardu', resume: 'Test Ardu (-20) de Logique (Évaluation), Présence (Commandement), Rapport (Charme) ou Tech (Ingénierie) ; 20 DR cumulés pour consacrer le manufactorum ; achèvement -> +1 Influence du Patron avec le Mechanicus et +1 avec une faction au choix, achats à moitié prix.', source: 'PL p. 145' }),
   // Efforts MRG, p. 15 et 113-114 (sans XP modélisé)
   Object.freeze({ id: 'study-book', nom: 'Étudier un livre', type: 'individuelle', competence: null, carac: null, difficulte: null, avantageUnique: true, resume: 'Lire un livre de bout en bout : Avantage sur un seul test lié à un sujet du livre, consommé au choix après la lecture ; l\'effort est répétable mais les Avantages identiques ne se cumulent pas (MRG p. 15). Sans test ; la réduction de coût XP du livre est hors moteur (pas d\'XP modélisé).', source: 'MRG p. 15' }),
   Object.freeze({ id: 'high-risk-income', nom: 'Revenus à haut risque', type: 'individuelle', competence: null, carac: null, difficulte: 'intermediaire', malusVolontaire: Object.freeze({ min: -40, max: -10, pas: 10, gainParDR: '100 solaires (affichage seul)' }), blessureCritiqueGarantie: true, resume: 'Comme Revenus (Core p. 234) avec une compétence ayant des avances, mais chaque -10 volontaire au test (jusqu\'à -40) rapporte +100 solaires par DR ; succès ou échec, une blessure critique est subie (table de localisation puis table des blessures critiques, Core p. 211, 358-361) (MRG p. 113-114).', source: 'MRG p. 113-114' }),
-  Object.freeze({ id: 'independent-audit', nom: 'Audit indépendant', type: 'individuelle', competence: 'Logique', carac: 'Int', difficulte: 'intermediaire', prerequisInfluence: Object.freeze({ factionId: 'administratum', min: 4 }), tableResultats: 'audit-independant', resume: 'Auditer un site d\'une faction de l\'Adeptus Terra (manufactorum, archivium, bibliothèques, registres de la Flotte) : test de Logique (Évaluation ou Investigation) Intermédiaire (+0), total de DR comparé à la table TABLE_AUDIT_INDEPENDANT (MRG p. 114) ; prérequis : Influence personnelle ou du Patron d\'au moins +4 avec l\'Administratum.', source: 'MRG p. 114' }),
+  Object.freeze({ id: 'independent-audit', nom: 'Audit indépendant', type: 'individuelle', competence: 'Logique', carac: 'Int', difficulte: 'intermediaire', prerequisInfluence: Object.freeze({ factionId: 'administratum', min: 4 }), tableResultats: 'audit-independant', resume: 'Auditer un site d\'une faction de l\'Adeptus Terra (manufactorum, archivium, bibliothèques, registres de la Flotte) : test de Logique (Évaluation ou Investigation) Intermédiaire (+0), le total de DR donne le palier, écrit au journal (MRG p. 114) ; prérequis : Influence personnelle ou du Patron d\'au moins +4 avec l\'Administratum.', source: 'MRG p. 114' }),
   Object.freeze({ id: 'modify-vehicle', nom: 'Modifier un véhicule', type: 'individuelle', competence: 'Tech (Ingénierie)', carac: 'Int', difficulte: 'intermediaire', modifications: Object.freeze([
     Object.freeze({ id: 'plaques-de-blindage', nom: 'Plaques de blindage', resume: '+2 Armure sur tout le véhicule, mais -1 cran de Vitesse sans amélioration du moteur (MRG p. 114).' }),
     Object.freeze({ id: 'point-d-ancrage', nom: 'Point d\'ancrage d\'arme', resume: 'Ajoute une arme et ses munitions en sacrifiant des places passagers : capacité Passagers réduite de l\'Encombrement de l\'arme, impossible si cet Encombrement dépasse les Passagers (MRG p. 114).' }),
@@ -842,15 +842,15 @@ export function consulterActivite(activiteId) {
 /**
  * Table des résultats de l'audit indépendant (MRG p. 114) : paliers de DR du test de
  * Logique (Évaluation ou Investigation) Intermédiaire (+0). `drMin`/`drMax` null = sans borne.
- * Tout audit réussi (1+ DR) rapporte une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT ;
+ * Tout audit réussi (1+ DR) rapporte une récompense au choix (réponse véridique, données collationnées, plan du site ou indulgence du Patron) ;
  * « Résultats exceptionnels » (5+ DR) en rapporte deux (MRG p. 114).
  */
 export const TABLE_AUDIT_INDEPENDANT = Object.freeze([
   Object.freeze({ drMin: null, drMax: -1, id: 'ligne-franchie', nom: 'Ligne franchie', resume: 'Audit échoué : une autorité du site barre l\'accès aux archives et registres clés ; des agents du site peuvent être envoyés enquêter ou gêner le groupe plus tard.', page: 114 }),
   Object.freeze({ drMin: 0, drMax: 0, id: 'audit-incomplet', nom: 'Audit incomplet', resume: 'Audit échoué : les interlocuteurs se montrent peu coopératifs et heureux de voir partir le groupe ; regagner l\'accès au site sera plus difficile à l\'avenir.', page: 114 }),
-  Object.freeze({ drMin: 1, drMax: 2, id: 'impropriete-mysterieuse', nom: 'Impropriété mystérieuse', resume: 'Audit réussi : le groupe a offensé quelqu\'un sans le savoir (-2 Influence personnelle avec la faction concernée jusqu\'à la fin de la prochaine mission), plus une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 }),
-  Object.freeze({ drMin: 3, drMax: 4, id: 'resultats-positifs', nom: 'Résultats positifs', resume: 'Audit réussi : la faction accueille plus volontiers le personnage à l\'avenir, plus une récompense au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 }),
-  Object.freeze({ drMin: 5, drMax: null, id: 'resultats-exceptionnels', nom: 'Résultats exceptionnels', resume: 'Audit réussi comme « Résultats positifs », plus deux récompenses au choix parmi RECOMPENSES_AUDIT_INDEPENDANT.', page: 114 })
+  Object.freeze({ drMin: 1, drMax: 2, id: 'impropriete-mysterieuse', nom: 'Impropriété mystérieuse', resume: 'Audit réussi : le groupe a offensé quelqu\'un sans le savoir (-2 Influence personnelle avec la faction concernée jusqu\'à la fin de la prochaine mission), plus une récompense au choix (réponse véridique, données collationnées, plan du site ou indulgence du Patron).', page: 114 }),
+  Object.freeze({ drMin: 3, drMax: 4, id: 'resultats-positifs', nom: 'Résultats positifs', resume: 'Audit réussi : la faction accueille plus volontiers le personnage à l\'avenir, plus une récompense au choix (réponse véridique, données collationnées, plan du site ou indulgence du Patron).', page: 114 }),
+  Object.freeze({ drMin: 5, drMax: null, id: 'resultats-exceptionnels', nom: 'Résultats exceptionnels', resume: 'Audit réussi comme « Résultats positifs », plus deux récompenses au choix (réponse véridique, données collationnées, plan du site ou indulgence du Patron).', page: 114 })
 ]);
 
 /** Récompenses au choix d'un audit réussi (MRG p. 114) : une seule, deux sur « Résultats exceptionnels » (5+ DR). */
@@ -1128,11 +1128,13 @@ export function ajusterInfluencePersonnelle(campagne, persoId, factionId, delta,
 export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron = false, temporaire = 0, contactId = null, autoriteIllimitee = false } = {}) {
   consulterFaction(factionId);
   let base;
+  let doublement = 0;
   if (autoriteIllimitee) {
     // Autorité illimitée (IPG p. 25) : Influence du Patron avec l'Inquisition.
     base = campagne.influencePatron?.['inquisition'] ?? 0;
     // Phare de jugement (IPG p. 33) : cette Influence est doublée dans les tests sociaux.
-    if ((campagne.patron?.boons ?? []).includes('beacon-of-judgement')) base *= 2;
+    // Le doublement est un bonus au test, pas une note d'Influence : ni lui ni son total ne sont bornés à 5 (choix du MJ du 26/12/2026).
+    if ((campagne.patron?.boons ?? []).includes('beacon-of-judgement')) doublement = clampInfluence(base);
   } else {
     base = utiliserPatron
       ? (campagne.influencePatron?.[factionId] ?? 0)
@@ -1155,7 +1157,7 @@ export function bonusDRInfluence(campagne, { persoId, factionId, utiliserPatron 
     const niveau = consulterNiveauSubtilite(campagne.subtilite.note ?? 10);
     if (niveau.id === 'expose') bonusExpose = 1;
   }
-  return clampInfluence(base) + bonusExpose + (Math.trunc(Number(temporaire) || 0));
+  return clampInfluence(base) + doublement + bonusExpose + (Math.trunc(Number(temporaire) || 0));
 }
 
 // ---------------------------------------------------------------------------
@@ -1380,14 +1382,90 @@ function seuilParticipant(participant, competence, caracRepli) {
   return Number(participant?.carac?.[caracRepli]) || 0;
 }
 
+/** Activités dont le résultat change une Influence : la faction (et les contacts) se choisissent avant le jet. */
+function exigerChoixActivite(activiteId, { persoId, factionId, contactIds, campagne }) {
+  if (['garner-reputation', 'cultivate-network', 'independent-audit'].includes(activiteId)) {
+    if (!persoId) throw new RangeError('Choisissez le participant : le résultat change son Influence.');
+    if (!factionId) throw new RangeError('Choisissez la faction : le résultat change l’Influence du personnage avec elle.');
+    consulterFaction(factionId);
+  }
+  if (activiteId === 'secure-information-network') {
+    const choisis = (campagne.contacts ?? []).filter(c => (contactIds ?? []).includes(c.id));
+    if (choisis.length < 1 || choisis.length > 3 || new Set(choisis.map(c => c.factionId)).size > 1) {
+      throw new RangeError('Choisissez un à trois contacts d’une même faction (IPG p. 132).');
+    }
+  }
+}
+
+/**
+ * Prérequis non rempli d'une activité (Influence, Ordo ou Patron de l'Inquisition), en français, sinon null.
+ * Simple avertissement au journal : le MJ garde le dernier mot (Core p. 230).
+ */
+export function prerequisManquant(campagne, activite, persoId = null) {
+  const besoin = activite?.prerequisInfluence;
+  if (besoin) {
+    const perso = campagne.influencePersonnelle?.[persoId]?.[besoin.factionId] ?? 0;
+    // MRG p. 114 : « Personal or Patron Influence » ; IPG p. 131 : l'Influence du personnage
+    const valeur = activite.id === 'independent-audit' ? Math.max(perso, campagne.influencePatron?.[besoin.factionId] ?? 0) : perso;
+    if (valeur < besoin.min) return `Influence d’au moins +${besoin.min} avec ${consulterFaction(besoin.factionId).nom}`;
+  }
+  const ordos = [activite?.prerequisOrdo ?? []].flat();
+  if (ordos.length && !ordos.includes(campagne.patron?.ordo)) return `présence de l’${ordos.map(o => consulterOrdo(o).nom).join(' ou de l’')}`;
+  if (activite?.prerequisPatronInquisition && campagne.patron?.faction !== 'inquisition') return 'Patron de l’Inquisition';
+  return null;
+}
+
+/** +delta d'Influence personnelle « jusqu'à la fin de la prochaine mission » : gardé dans `influenceMission`, rendu par `finirInfluenceDeMission`. */
+function influenceJusquaFinDeMission(campagne, persoId, factionId, delta, motif) {
+  const avant = campagne.influencePersonnelle?.[persoId]?.[factionId] ?? 0;
+  const etat = ajusterInfluencePersonnelle(campagne, persoId, factionId, delta, motif);
+  const applique = etat.influencePersonnelle[persoId][factionId] - avant; // les bornes -5..+5 (p. 192) peuvent l'écourter
+  return applique ? { ...etat, influenceMission: [...(campagne.influenceMission ?? []), { persoId, factionId, delta: applique }] } : etat;
+}
+
+/** Fin de mission : retire les Influences qui ne duraient que jusque-là (Core p. 234, MRG p. 114). */
+export function finirInfluenceDeMission(campagne) {
+  let etat = campagne;
+  for (const { persoId, factionId, delta } of campagne.influenceMission ?? []) {
+    etat = ajusterInfluencePersonnelle(etat, persoId, factionId, -delta, 'fin-de-mission');
+  }
+  if (etat === campagne) return campagne;
+  const { influenceMission: _finie, ...reste } = etat;
+  return reste;
+}
+
+/** Influences que le livre chiffre pour une activité (choix du MJ du 26/12/2026 : l'outil les applique). */
+function effetsInfluenceActivite(campagne, { activiteId, persoId, factionId, contactIds, resultat }) {
+  if (activiteId === 'garner-reputation') {
+    if (resultat.reussi) return influenceJusquaFinDeMission(campagne, persoId, factionId, 1, activiteId); // Core p. 234
+    if (!resultat.maladresseAuto) return campagne;
+    const deja = campagne.maladressesReputation ?? [];
+    if (deja.some(m => m.persoId === persoId && m.factionId === factionId)) return ajusterInfluencePersonnelle(campagne, persoId, factionId, -1, activiteId);
+    return { ...campagne, maladressesReputation: [...deja, { persoId, factionId }] };
+  }
+  // IPG p. 129 : +1 avec la faction choisie ; l'échec à -3 DR ou plus est laissé au MJ (Influence ou Subtilité)
+  if (activiteId === 'cultivate-network' && resultat.reussi) return ajusterInfluencePersonnelle(campagne, persoId, factionId, 1, activiteId);
+  // MRG p. 114 : « Impropriété mystérieuse », -2 jusqu'à la fin de la prochaine mission
+  if (activiteId === 'independent-audit' && consulterAuditIndependant(resultat.dr).id === 'impropriete-mysterieuse') {
+    return influenceJusquaFinDeMission(campagne, persoId, factionId, -2, activiteId);
+  }
+  // IPG p. 132 : -1 avec l'un des contacts choisis par tranche de -2 DR, réparti dans l'ordre de la liste
+  if (activiteId === 'secure-information-network' && !resultat.reussi) {
+    let etat = campagne;
+    for (let i = 0; i < Math.floor(Math.abs(resultat.dr) / 2); i++) etat = modifierInfluenceContact(etat, contactIds[i % contactIds.length], -1, activiteId);
+    return etat;
+  }
+  return campagne;
+}
+
 /**
  * Résous une activité d'entre-missions : teste la compétence associée via `prevoirTest`
  * (regles.js) avec un jet d100 fourni par `des`, et consigne le résultat dans le journal.
  * Une activité sans test (`competence` null, ex. entraînement de groupe) ne consomme
  * aucun dé et renvoie `resultat: null`.
  * Si `activiteId === 'consolider-influence'` (Core p. 232, 194) : réussite -> applique
- * `consoliderInfluence` ; maladresse (99-00, ou double 11/22/.../99/100 en échec, p. 188,
- * 213) -> -1 Influence sur le premier contact concerné (premier `contactIds` choisi, ou
+ * `consoliderInfluence` ; maladresse (99-00 seulement, p. 188 : les doubles ne valent
+ * qu'en Mêlée et au Tir, p. 213, choix du MJ du 26/12/2026) -> -1 Influence sur le premier contact concerné (premier `contactIds` choisi, ou
  * premier contact éligible sans `contactIds`). `participant` = profil `{ id?, competences, carac }`.
  * Renvoie `{ campagne, activite, resultat }` (campagne = nouvel état).
  */
@@ -1397,12 +1475,16 @@ export function resoudreActiviteEntreMissions(campagne, { activiteId, participan
   // Compétence au choix du joueur (Revenus, Rites d'entraînement, Core p. 234 ; Protocoles monofocus,
   // PL p. 138 ; Revenus à haut risque, MRG p. 113-114) : l'activité a une difficulté mais pas de
   // compétence propre ; sans compétence saisie, le test ne peut pas être joué.
-  if (!comp && activite.difficulte) {
+  if (!comp && (activite.difficulte || activite.competenceRequise)) {
     throw new RangeError(`${activite.nom} : saisissez la compétence testée, au choix du joueur (${activite.source}).`);
   }
-  const diff = difficulte ?? activite.difficulte ?? 'intermediaire';
+  // Core p. 234 : après une maladresse, courtiser la même faction devient Difficile (-10).
+  const maladresseReputation = activiteId === 'garner-reputation' && (campagne.maladressesReputation ?? []).some(m => m.persoId === (participant?.id ?? participant?.nom ?? null) && m.factionId === factionId);
+  const diff = difficulte ?? (maladresseReputation ? 'difficile' : null) ?? activite.difficulte ?? 'intermediaire';
   const seuilEffectif = (seuil !== null && seuil !== undefined && Number.isFinite(Number(seuil))) ? Number(seuil) : seuilParticipant(participant, comp, activite.carac);
   const persoId = participant?.id ?? participant?.nom ?? null;
+  exigerChoixActivite(activiteId, { persoId, factionId, contactIds, campagne });
+  const prerequis = prerequisManquant(campagne, activite, persoId);
   // Activités sans test : aucun dé tiré.
   const jet = comp ? d100(des, { motif: `activite-${activiteId}`, participant: persoId ?? undefined, competence: comp }) : null;
   const resultat = comp ? prevoirTest({ seuil: seuilEffectif, jet, difficulte: diff, avantages, desavantages, bonusDR }) : null;
@@ -1411,15 +1493,18 @@ export function resoudreActiviteEntreMissions(campagne, { activiteId, participan
     journal: [...(campagne.journal ?? []), {
       type: 'activite', activiteId, participant: persoId, competence: comp, seuil: seuilEffectif, resultat: resultat ? clone(resultat) : null,
       // test étendu (`etendu`, ex. Fabrication, Core p. 233) : au moins +1 sur un succès, au moins -1 sur un échec (Core p. 190)
-      ...(activite.etendu && resultat ? { apportEtendu: apportTestEtendu(resultat) } : {})
+      ...(activite.etendu && resultat ? { apportEtendu: apportTestEtendu(resultat) } : {}),
+      ...(prerequis ? { prerequisManquant: prerequis } : {}),
+      ...(activiteId === 'independent-audit' ? { palierAudit: `${consulterAuditIndependant(resultat.dr).nom} (MRG p. 114)` } : {})
     }]
   };
+  etat = effetsInfluenceActivite(etat, { activiteId, persoId, factionId, contactIds, resultat });
   if (activiteId === 'consolider-influence') {
     if (!persoId) throw new RangeError('consolider-influence exige un participant (persoId).');
     if (!factionId) throw new RangeError('consolider-influence exige une factionId.');
     if (!resultat) throw new RangeError('consolider-influence exige un test de compétence (Core p. 232).');
-    // p. 188, 213 : maladresse = 99-00 (maladresseAuto), ou double (11, 22, ... 99, 100) en échec.
-    const maladresse = resultat.maladresseAuto || (!resultat.reussi && (resultat.jet === 100 || resultat.jet % 11 === 0));
+    // p. 188 : maladresse = 99-00 ; les doubles ne comptent qu'en Mêlée et au Tir (p. 213).
+    const maladresse = resultat.maladresseAuto;
     if (resultat.reussi) {
       etat = consoliderInfluence(etat, { persoId, factionId, contactIds });
     } else if (maladresse) {
@@ -1928,6 +2013,9 @@ export const TABLES_MRG = Object.freeze({
   'boons-liabilities-decantus': Object.freeze({ de: 'd10', entrees: TABLE_BOONS_LIABILITES_DECANTUS, page: 124 })
 });
 
+/** Tables de rencontres d'un voyage : le modificateur de transit du vaisseau s'y ajoute (MRG p. 88). */
+export const TABLES_AVEC_TRANSIT = Object.freeze(['rencontres-passagers', 'rencontres-vaisseaux', 'rencontres-warp']);
+
 /** Consulte une table MRG à tirage pour un jet donné ; RangeError si table inconnue ou jet hors entrées. */
 export function consulterTableMRG(nomTable, jet) {
   const t = TABLES_MRG[nomTable];
@@ -1943,13 +2031,17 @@ export function consulterTableMRG(nomTable, jet) {
  * de Decantus p. 124) : `jet` fourni directement, sinon le dé est demandé à `des`
  * (`lancer('1d10')` ou `d100(...)`, un appel par dé). Renvoie `{ table, jet, entree }`.
  */
-export function tirerTableMRG(nomTable, { jet = null } = {}, des = null) {
+export function tirerTableMRG(nomTable, { jet = null, modificateur = 0 } = {}, des = null) {
   const t = TABLES_MRG[nomTable];
   if (!t) throw new RangeError(`Table MRG inconnue : ${nomTable}`);
   const j = (jet !== null && jet !== undefined)
     ? (t.de === 'd10' ? Math.trunc(Number(jet)) : normaliserJet(jet))
     : (t.de === 'd10' ? lancerDes(des, '1d10', { motif: `table-mrg:${nomTable}` }) : d100(des, { motif: `table-mrg:${nomTable}` }));
-  return { table: nomTable, jet: j, entree: consulterTableMRG(nomTable, j) };
+  // p. 88 : le modificateur de transit du vaisseau s'ajoute au jet des trois tables de rencontres, qui vont de
+  // 01 à 00 : un total au-delà est ramené à la première ou à la dernière entrée.
+  const modif = TABLES_AVEC_TRANSIT.includes(nomTable) ? Math.trunc(Number(modificateur) || 0) : 0;
+  const total = modif ? Math.max(1, Math.min(100, j + modif)) : j;
+  return { table: nomTable, jet: j, ...(modif ? { modificateur: modif, total } : {}), entree: consulterTableMRG(nomTable, total) };
 }
 
 
@@ -2065,7 +2157,7 @@ export function appliquerChecklistSubtilite(campagne, { temoins = false, preuves
  * Jauge la Subtilité (IPG p. 118) : test secret (par défaut Rapport (Enquête) Intermédiaire
  * (+0), difficulté au choix du MJ) dont le jet d100 est fourni par `des`. Succès -> le MJ
  * révèle le niveau actuel ; échec -> fausse information (note présentée comme inchangée) ;
- * maladresse (p. 188, 213) -> -1 Subtilité. Si l'option est éteinte, aucun dé n'est tiré
+ * maladresse (99-00, p. 188) -> -1 Subtilité. Si l'option est éteinte, aucun dé n'est tiré
  * et aucun effet ne s'applique.
  * Renvoie `{ campagne, resultat, actif, niveau, fausseInformation, maladresse }`.
  */
@@ -2080,8 +2172,8 @@ export function jaugerSubtilite(campagne, { participant = null, competence = 'Ra
   const resultat = prevoirTest({ seuil: seuilEffectif, jet, difficulte, avantages, desavantages, bonusDR });
   const note = Math.trunc(Number(s.note ?? 10));
   const niveau = consulterNiveauSubtilite(note);
-  // p. 188, 213 : maladresse = 99-00 (maladresseAuto), ou double (11, 22, ... 99, 100) en échec.
-  const maladresse = resultat.maladresseAuto || (!resultat.reussi && (resultat.jet === 100 || resultat.jet % 11 === 0));
+  // p. 188 : maladresse = 99-00 ; les doubles ne comptent qu'en Mêlée et au Tir (p. 213).
+  const maladresse = resultat.maladresseAuto;
   let etat = {
     ...clone(campagne),
     journal: [...(campagne.journal ?? []), { type: 'jauger-subtilite', participant: persoId, competence, seuil: seuilEffectif, resultat: clone(resultat) }]

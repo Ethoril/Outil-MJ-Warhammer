@@ -137,7 +137,8 @@ export const REQUETES_ZONES = Object.freeze({
         avantages: repeter(dataset?.avantages),
         desavantages: repeter(dataset?.desavantages),
         factionId: vide(dataset?.factionid) ?? null,
-        contactIds: contactIds.length ? contactIds : null
+        contactIds: contactIds.length ? contactIds : null,
+        concerne: bool(dataset?.concerne)
       }
     };
   },
@@ -192,7 +193,7 @@ export const REQUETES_ZONES = Object.freeze({
   }),
   // Table à dés MRG (p. 89-92, 121, 124) : data-table (clé de TABLES_MRG) ; dispatch I32 :
   // `tirerTableMRG(params.nomTable, params, des)` (la table ne prend pas la campagne en 1er arg)
-  'table-mrg': dataset => ({ action: 'tirerTableMRG', params: { nomTable: dataset?.table } }),
+  'table-mrg': dataset => ({ action: 'tirerTableMRG', params: { nomTable: dataset?.table, modificateur: entier(dataset?.modificateur) } }),
   // Table d10 MJ de l'Inquisition (IGG p. 56-61) : data-table (clé de TABLES_INQUISITION_MJ) ;
   // dispatch I32 : `tirerTableInquisitionMJ(params.nomTable, params, des)`
   'table-inquisition-mj': dataset => ({ action: 'tirerTableInquisitionMJ', params: { nomTable: dataset?.table } }),
@@ -400,7 +401,9 @@ export const LIBELLE_JOURNAL_CAMPAGNE = Object.freeze({
   'consolider-influence': 'Consolidation d’Influence', hireling: 'Mercenaire ajouté', 'loyaute-hireling': 'Loyauté d’un mercenaire',
   'jauger-subtilite': 'Jauge de Subtilité', requisition: 'Réquisition inquisitionienne',
   'requisition-risque-subtilite': 'Risque de Subtilité (réquisition)', debriefing: 'Débriefing', 'crise-de-foi': 'Crise de foi', subtilite: 'Subtilité',
-  'patron-gain': 'Résultat de table donné au Patron', 'suivi-corrige': 'Suivi corrigé'
+  'patron-gain': 'Résultat de table donné au Patron', 'suivi-corrige': 'Suivi corrigé',
+  'nouvelle-seance': 'Nouvelle séance (Core p. 220)', 'repos-nuit': 'Bonne nuit de repos (Core p. 219)', 'repos-journee': 'Journée entière de repos (Core p. 219)',
+  'fin-de-mission': 'Fin de mission', 'effet-activite': 'Effet d’une activité'
 });
 
 const LIBELLE_CLE_JOURNAL = Object.freeze({
@@ -412,7 +415,8 @@ const LIBELLE_CLE_JOURNAL = Object.freeze({
   erosion: 'érosion', verrou: 'verrouillée', bloque: 'bloquée', tranches: 'tranches',
   factionAvant: 'Influence avant', factionApres: 'Influence après',
   axeAvant: 'axe avant', axeApres: 'axe après', nouveauBoon: 'Avantage ajouté', nouvelleLiability: 'Handicap ajouté',
-  blessures: 'Blessures', corruption: 'Corruption', etat: 'état', etatsRetires: 'conditions retirées', apportEtendu: 'apport au test étendu (Core p. 190)'
+  blessures: 'Blessures', corruption: 'Corruption', etat: 'état', etatsRetires: 'conditions retirées', apportEtendu: 'apport au test étendu (Core p. 190)',
+  destin: 'Destin', effets: 'effets terminés', blessuresMax: 'Blessures max', alerte: 'alerte', prerequisManquant: 'prérequis non rempli (au MJ de trancher)', palierAudit: 'palier de l’audit'
 });
 
 /** Motifs internes du moteur (kebab-case) -> libellé français ; le texte libre saisi au formulaire est rendu tel quel. */
@@ -422,6 +426,7 @@ const LIBELLE_MOTIF_JOURNAL = Object.freeze({
   'contact-inactif': 'contact inactif (IGG p. 123)',
   'maladresse-consolider-influence': 'maladresse lors de la consolidation d’Influence (Core p. 232)',
   'checklist-subtilite': 'checklist de Subtilité (IPG p. 117)',
+  'fin-de-mission': 'fin de mission (Core p. 234, MRG p. 114)',
   'plafond-phare-de-jugement': 'plafond du Phare de jugement (IPG p. 33)'
 });
 
@@ -442,7 +447,7 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
   const nomPhilosophieJ = id => PHILOSOPHIES_INQUISITION_COMPLETES.find(p => p.id === id)?.nom ?? id;
   const motifJ = v => {
     const m = String(v).match(/^patron-(?:predefini|iggj):(.+)$/);
-    return m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[String(v)] ?? String(v));
+    return m ? 'Patron pré-tiré : ' + nomPatronPredefiniJ(m[1]) : (LIBELLE_MOTIF_JOURNAL[String(v)] ?? nomActiviteJ(String(v)));
   };
   const morceaux = [];
   // RV8 : une entrée d'Influence se lit en une phrase française (« Influence auprès de <faction> : +1 (motif) »).
@@ -684,9 +689,10 @@ function rendreActivites(etat, campagne, ui) {
     '<label>Désavantages <input type="number" id="camp-act-desavantages" value="0"></label>' +
     '<label>Faction <select id="camp-act-faction"><option value="">aucune (ex. consolider l’Influence, Core p. 232)</option>' + optionsFactions('') + '</select></label>' +
     '<label>Contacts choisis <select id="camp-act-contactids" multiple size="3">' + optionsContactsPerso(campagne, profilId) + '</select> <small>(les contacts du personnage, Core p. 193, 232)</small></label>' +
+    '<label><input type="checkbox" id="camp-act-concerne" value="1"> infiltré dans le culte (IPG p. 135) ou lame démoniaque achevée (IPG p. 134) <small>(ces deux activités seulement)</small></label>' +
     '<span class="saisie-des" id="des-activite" data-zone-des="activite" data-activiteid="' + esc(activiteId) +
     '" data-participant="' + esc(profilId) + '" data-competence="" data-seuil="" data-difficulte="" data-bonusdr="0"' +
-    ' data-avantages="0" data-desavantages="0" data-factionid="" data-contactids=""></span>' +
+    ' data-avantages="0" data-desavantages="0" data-factionid="" data-contactids="" data-concerne=""></span>' +
     '<button type="button" id="lancer-activite" class="principal">Lancer l’activité</button></fieldset>';
 }
 
@@ -822,7 +828,8 @@ function rendreTablesMJ(ui) {
   return '<fieldset class="tables-mj"><legend>Tables du MJ (MRG p. 89-92, 121, 124 ; IGG p. 56-61 ; IPG p. 26-28)</legend>' +
     '<fieldset class="table-mrg"><legend>Table MRG</legend>' +
     '<label>Table <select id="camp-table-mrg">' + optionsTablesMRG(tableMRG) + '</select></label>' +
-    '<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="' + esc(tableMRG) + '"></span>' +
+    '<label>Modificateur de transit <input type="number" id="camp-table-mrg-modif" value="' + (ui.modifTransit ?? 0) + '"> <small>(rencontres d’un voyage seulement ; repris du dernier vaisseau tiré, MRG p. 88)</small></label>' +
+    '<span class="saisie-des" id="des-table-mrg" data-zone-des="table-mrg" data-table="' + esc(tableMRG) + '" data-modificateur="' + (ui.modifTransit ?? 0) + '"></span>' +
     '<button type="button" id="tirer-table-mrg" class="principal">Lancer la table MRG</button></fieldset>' +
     '<fieldset class="table-iggj"><legend>Table Inquisition MJ (IGG)</legend>' +
     '<label>Table <select id="camp-table-iggj">' + optionsTablesInquisitionMJ(tableIGG) + '</select></label>' +

@@ -19,7 +19,7 @@
  * etats, perilsEnAttente }`. Pouvoir : `{ id, nom, warpRating, competence?, caracFallback?,
  * difficulte?, kind? }` (`kind` = 'test' par défaut, 'melee'/'tir' pour une attaque psychique).
  */
-import { ETATS, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
+import { ETATS, surcroitEveilPsychique, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -472,7 +472,8 @@ export function appliquerWarpBuffer({ maitre, familier, excedent = null }, des) 
   const total = jet + 10 * ex; // p. 166
   const entree = consulterPerils(total);
   // p. 166 : la procédure des Périls s'applique au maître (Charge Warp à 0, soutiens terminés, attente levée)
-  const maitre2 = { ...(maitre ?? {}), chargeWarp: 0, soutenus: [], perilsEnAttente: null };
+  const eveil = surcroitEveilPsychique(maitre); // p. 223 : c'est le maître qui lance sur la table
+  const maitre2 = { ...(maitre ?? {}), ...(eveil ? { corruption: (Number(maitre.corruption ?? 0) || 0) + eveil } : {}), chargeWarp: 0, soutenus: [], perilsEnAttente: null };
   // p. 108 : seuls les résultats de la table sont désignés sur le familier
   let fam2 = { ...(familier ?? {}), corruption: (Number(familier?.corruption ?? 0) || 0) + entree.corruption }; // p. 166
   fam2 = appliquerEtats(fam2, entree.etats ?? []);
@@ -752,7 +753,7 @@ function resoudrePerilsWarpInterne(acteur, excedent, desN, opts = {}) {
   const entree = consulterPerils(total);
   let acteur2 = {
     ...acteur,
-    corruption: (Number(acteur.corruption ?? 0) || 0) + entree.corruption, // p. 166 : Corruption indiquée par la table
+    corruption: (Number(acteur.corruption ?? 0) || 0) + entree.corruption + surcroitEveilPsychique(acteur), // p. 166 : Corruption indiquée par la table ; p. 223 : Éveil psychique
     chargeWarp: 0, // p. 166 : la Charge Warp retombe à 0
     soutenus: [], // p. 162 : tous les pouvoirs soutenus prennent fin immédiatement
     perilsEnAttente: null

@@ -22,10 +22,11 @@ import {
   resoudreBouclier, resoudreChampForce,
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
+  destinPerdu, surcroitCoeurNoir, surcroitEveilPsychique,
   NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
-import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi } from './profils.js';
+import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
   cesserSoutien, soutenirPouvoir, verifierDepassementWarp, resoudrePerilsWarp,
@@ -37,7 +38,7 @@ import {
 import {
   OPTIONS_INQUISITION_DEFAUT, seuilCorruptionDe, resoudreExpositionCorruption, resoudreTestSeuilCorruption,
   resoudreRiteBinaire, connexionNoosphere, duelNoospherique as moteurDuelNoospherique,
-  palierPossessionDe,
+  palierPossessionDe, avecPalierPossession,
   initierPossession as moteurInitierPossession, resisterPossession as moteurResisterPossession,
   dechainementDemon as moteurDechainementDemon, resoudreExorcisme, resoudreLienDemon,
   resoudreTirageDaemonblade, resoudreFortifySanctity, corruptionArmeTainted,
@@ -91,9 +92,22 @@ function jetActeur(s, p, des, meta) {
 // ---------------------------------------------------------------------------
 
 export const participant = (state, id) => state.participants.find(p => p.id === id);
-const maj = (state, id, changement) => {
-  const suite = { ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)) };
-  return 'etat' in changement || 'etats' in changement || 'vehiculeId' in changement || 'posteVehicule' in changement ? perteEquipage(state, suite, participant(state, id)?.vehiculeId) : suite;
+const maj = (state, id, demande) => {
+  const avant = participant(state, id);
+  // p. 223 « Cœur noir » : chaque gain de Corruption, d'où qu'il vienne, en apporte 1 de plus
+  const surcroit = (demande.corruption ?? 0) > (avant?.corruption ?? 0) ? surcroitCoeurNoir(avant) : 0;
+  let changement = demande;
+  if (surcroit) {
+    changement = { ...demande, corruption: demande.corruption + surcroit };
+    const possession = demande.possession ?? avant.possession;
+    if (possession?.actif) changement.possession = avecPalierPossession({ corruption: changement.corruption, possession }).possession; // IGG p. 81
+  }
+  if (destinPerdu(demande) && !destinPerdu(avant)) changement = { ...changement, destin: 0, destinMax: 0 }; // p. 222 : Régénération du Warp
+  const suite = {
+    ...state, participants: state.participants.map(p => (p.id === id ? { ...p, ...changement } : p)),
+    ...(surcroit ? { journal: [...state.journal, { round: state.round, texte: `${avant.nom}, Cœur noir : 1 Corruption de plus à ce gain, total ${changement.corruption} (p. 223).`, type: 'corruption' }] } : {})
+  };
+  return 'etat' in changement || 'etats' in changement || 'vehiculeId' in changement || 'posteVehicule' in changement ? perteEquipage(state, suite, avant?.vehiculeId) : suite;
 };
 const noter = (state, texte, type = 'info') => ({ ...state, journal: [...state.journal, { round: state.round, texte, type }] });
 const armeDe = (state, id) => state.armes[id];
@@ -770,9 +784,10 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       etats: clone(suivi?.etats ?? []),
       // p. 220 : 3 points de Destin au départ ; le Destin restant ne dépasse jamais le maximum,
       // diminué des points brûlés (un « Destin max » abaissé dans la fiche le plafonne aussi).
-      destin: Math.min(suivi?.destin ?? profil.destinMax ?? 3, Math.max(0, (profil.destinMax ?? 3) - (suivi?.destinBrule ?? 0))),
+      destin: Math.min(suivi?.destin ?? destinMaxDe(profil), Math.max(0, destinMaxDe(profil) - (suivi?.destinBrule ?? 0))),
       destinBrule: suivi?.destinBrule ?? 0,
-      destinMax: profil.destinMax ?? 3,
+      destinMax: destinMaxDe(profil),
+      effetsMission: [...(suivi?.effetsMission ?? [])], // activités qui durent jusqu'à la fin de la mission
       zoneId: zone,
       etat: ETATS_SUIVIS.includes(suivi?.etat) ? suivi.etat : 'actif', // l'état de la rencontre précédente suit le personnage
       reactionUtilisee: false, superioriteUtiliseeCeTour: false, avantageProchainTest: false,
@@ -957,7 +972,8 @@ export function reporterSurReserve(reserve, rencontre) {
         ...(ETATS_SUIVIS.includes(p.etat) ? { etat: p.etat } : {}), // p. 214-215 : absent = actif
         // IGG p. 50, 79-83 : la possession et les Marques du Chaos suivent aussi le PJ ; absentes, rien n'est écrit.
         ...(p.possession ? { possession: clone(p.possession) } : {}),
-        ...(p.marquesChaos?.length ? { marquesChaos: clone(p.marquesChaos) } : {})
+        ...(p.marquesChaos?.length ? { marquesChaos: clone(p.marquesChaos) } : {}),
+        ...(p.effetsMission?.length ? { effetsMission: [...p.effetsMission] } : {}) // Core p. 233, IPG p. 131
       }
     });
   }
@@ -3129,6 +3145,7 @@ function appliquerPerilsWarp(state, params, des) {
 function suitesPerils(s, id, entree, des) {
   if (!entree) return s;
   let r = s;
+  if (surcroitEveilPsychique(participant(r, id))) r = noter(r, `${participant(r, id).nom}, Éveil psychique : 1 Corruption de plus pour ce jet de Périls (p. 223).`, 'corruption');
   if (entree.blessures > 0) r = appliquerDegatsIgnorantArmure(r, id, entree.blessures, des); // p. 165 : « you suffer 3 Wounds »
   const q = participant(r, id);
   if ((entree.etats ?? []).some(e => e.id === 'inconscient') && enJeu(q) && q.etat === 'actif') {
@@ -3175,7 +3192,7 @@ export function exposerCorruption(state, params, des) {
   }
   let r = maj(state, p.id, { corruption: res.corruptionApres });
   r = noter(r, `${p.nom} subit une exposition ${LIBELLE_NIVEAU_EXPOSITION[res.niveauEffectif] ?? res.niveauEffectif} à la Corruption : +${res.gain} = ${res.corruptionApres}${res.test ? ` (test ${res.test.jet} : ${res.test.reussi ? 'succès' : 'échec'}, DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr})` : ''} (p. ${res.page}).`, 'corruption');
-  if (res.depasseSeuil) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil de Corruption à lancer (p. 221).`, 'alerte');
+  if (participant(r, p.id).corruption > seuilCorruptionDe(p)) r = noter(r, `${p.nom} dépasse son Seuil de Corruption (${seuilCorruptionDe(p)}) : test de seuil de Corruption à lancer (p. 221).`, 'alerte');
   return r;
 }
 
@@ -4335,6 +4352,7 @@ export function warpBuffer(state, { maitreId, familierId, excedent = null } = {}
   let r = majActeur(state, m.id, res.maitre);
   r = majActeur(r, f.id, res.familier);
   r = noter(r, `Warp Buffer : les Périls du Warp ${de(m.nom)} (1d100=${res.jet} + 10x${res.excedent} = ${res.total}) frappent ${f.nom} : ${res.entree?.nom ?? ''} (p. 108, 165-166).`, 'alerte');
+  if (surcroitEveilPsychique(m)) r = noter(r, `${m.nom}, Éveil psychique : 1 Corruption pour ce jet de Périls (p. 223).`, 'corruption');
   return suitesPerils(r, f.id, res.entree, des); // p. 108 : les résultats frappent le familier
 }
 

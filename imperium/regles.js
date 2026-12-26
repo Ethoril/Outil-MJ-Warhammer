@@ -78,6 +78,18 @@ export const LOCALISATIONS = Object.freeze(['tete', 'bras-g', 'bras-d', 'jambe-g
 // Caractéristiques dérivées
 // ---------------------------------------------------------------------------
 
+/** Une Malignité (ou mutation) notée par son id ou par son entrée de table. */
+const porte = (liste, id) => (liste ?? []).some(x => (typeof x === 'string' ? x : x?.id) === id);
+
+/** Corruption gagnée en plus à chaque gain : +1 avec la Malignité « Cœur noir » (p. 223). */
+export const surcroitCoeurNoir = porteur => (porte(porteur?.malignites, 'coeur-noir') ? 1 : 0);
+
+/** Corruption gagnée en plus à chaque jet sur la table des Périls du Warp : +1 avec « Éveil psychique » (p. 223). */
+export const surcroitEveilPsychique = porteur => (porte(porteur?.malignites, 'eveil-psychique') ? 1 : 0);
+
+/** « Régénération du Warp » (p. 222) : le Destin tombe à 0 et ne se regagne jamais. */
+export const destinPerdu = porteur => porte(porteur?.mutations, 'regeneration-du-warp');
+
 /** Bonus de caractéristique = premier chiffre (dizaines), p. 50 (ex. F 39 → 3, FM 51 → 5). */
 export const bonusCarac = v => Math.floor((Number(v) || 0) / 10);
 

@@ -16,10 +16,10 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
-import { creerSeance, terminerRencontre, effacesALaCloture, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, corrigerSuivi, LIBELLE_ETAT_SUIVI, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
+import { creerSeance, terminerRencontre, effacesALaCloture, supprimerProfilDeSeance, remplacerProfil, corrigerDestin, corrigerSuivi, nouvelleSeance, reposer, finDeMission, jouerActivite, LIBELLE_ETAT_SUIVI, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, supprimerArme,
-  ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil, garderSuivi
+  ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom, trouverProfil, garderSuivi, destinMaxDe
 } from './profils.js';
 import { CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ, ETATS, DIFFICULTES, COUVERT, LOCALISATIONS, viseUneCible } from './regles.js';
 import * as R from './rencontre.js';
@@ -103,7 +103,7 @@ const CHAMPS_ZONES_CAMPAGNE = Object.freeze({
   'camp-act-activite': ['des-activite', 'activiteid'], 'camp-act-participant': ['des-activite', 'participant'],
   'camp-act-competence': ['des-activite', 'competence'], 'camp-act-seuil': ['des-activite', 'seuil'], 'camp-act-difficulte': ['des-activite', 'difficulte'],
   'camp-act-bonusdr': ['des-activite', 'bonusdr'], 'camp-act-avantages': ['des-activite', 'avantages'], 'camp-act-desavantages': ['des-activite', 'desavantages'],
-  'camp-act-faction': ['des-activite', 'factionid'], 'camp-act-contactids': ['des-activite', 'contactids'],
+  'camp-act-faction': ['des-activite', 'factionid'], 'camp-act-contactids': ['des-activite', 'contactids'], 'camp-act-concerne': ['des-activite', 'concerne'],
   'camp-sub-participant': ['des-jauger-subtilite', 'participant'], 'camp-sub-competence': ['des-jauger-subtilite', 'competence'],
   'camp-sub-seuil': ['des-jauger-subtilite', 'seuil'], 'camp-sub-difficulte': ['des-jauger-subtilite', 'difficulte'],
   'camp-sub-bonusdr': ['des-jauger-subtilite', 'bonusdr'], 'camp-sub-avantages': ['des-jauger-subtilite', 'avantages'], 'camp-sub-desavantages': ['des-jauger-subtilite', 'desavantages'],
@@ -114,7 +114,7 @@ const CHAMPS_ZONES_CAMPAGNE = Object.freeze({
   'camp-deb-participant': ['des-debriefing', 'participant'], 'camp-deb-preuves': ['des-debriefing', 'nbpreuves'],
   'camp-deb-competence': ['des-debriefing', 'competence'], 'camp-deb-seuil': ['des-debriefing', 'seuil'], 'camp-deb-difficulte': ['des-debriefing', 'difficulte'],
   'camp-deb-bonusdr': ['des-debriefing', 'bonusdr'], 'camp-deb-avantages': ['des-debriefing', 'avantages'], 'camp-deb-desavantages': ['des-debriefing', 'desavantages'],
-  'camp-table-mrg': ['des-table-mrg', 'table'], 'camp-table-iggj': ['des-table-inquisition-mj', 'table'],
+  'camp-table-mrg': ['des-table-mrg', 'table'], 'camp-table-mrg-modif': ['des-table-mrg', 'modificateur'], 'camp-table-iggj': ['des-table-inquisition-mj', 'table'],
   'camp-table-ordo': ['des-table-ordo', 'table']
 });
 
@@ -369,13 +369,19 @@ function lancerInterface(compte) {
           ui.tiragePatron.liability ? `Handicap : ${entreeCatalogue(C.LIABILITIES_PATRON, ui.tiragePatron.liability)}` : ''].filter(Boolean).join(' ; ')
         : (entree?.nom ?? '');
       const titre = ordo ? 'Table d’Ordo' : requete.action === 'tirerTableMRG' ? `Table MRG « ${nomTable} »` : `Table Inquisition MJ « ${nomTable} »`;
-      message(`${titre} : ${resultat}${res?.jet !== undefined ? ` (jet ${res.jet})` : ''}${(entree?.page ?? ordo?.page) ? `, p. ${entree?.page ?? ordo.page}` : ''}.`, 'info');
+      // MRG p. 88-89 : le modificateur de transit du vaisseau s'ajoute aux trois tables de rencontres
+      const signe = n => `${n >= 0 ? '+' : ''}${n}`;
+      const transit = entree?.modifTransit;
+      if (transit !== undefined) { ui.modifTransit = transit; champsAVider.add('camp-table-mrg-modif'); }
+      const jetLu = res?.jet === undefined ? '' : ` (jet ${res.jet}${res.modificateur ? ` ${signe(res.modificateur)} de transit = ${res.total}` : ''})`;
+      message(`${titre} : ${resultat}${jetLu}${transit !== undefined ? `, modificateur de transit ${signe(transit)} aux tables de rencontres` : ''}${(entree?.page ?? ordo?.page) ? `, p. ${entree?.page ?? ordo.page}` : ''}.`, 'info');
       for (const c of champs) if (c.id) champsAVider.add(c.id);
       rendre();
       return { change: false, erreur: null };
     }
     return agir(type, (etat, d) => {
       const camp = etat.campagne ?? C.creerCampagne();
+      if (requete?.action === 'resoudreActiviteEntreMissions') return jouerActivite(etat, requete.params, d);
       const res = fn(camp, d);
       const suivante = (res && res.campagne !== undefined) ? res.campagne : res;
       return suivante === camp ? etat : { ...etat, campagne: suivante };
@@ -394,7 +400,7 @@ function lancerInterface(compte) {
     const etats = (s.etats ?? []).map(e => `${LIBELLE_ETAT[e.id] ?? e.id}${e.niveau === 'majeur' ? ' (majeur)' : ''}`).join(', ');
     // l'état de la dernière rencontre suit le personnage (p. 214-215, IPG p. 101) : la prochaine le compose ainsi
     const etat = s.etat && s.etat !== 'actif' ? `<strong>${esc(LIBELLE_ETAT_SUIVI[s.etat] ?? s.etat)}</strong> (rencontre précédente ; « Corriger le suivi » pour le changer) · ` : '';
-    const destin = p.kind === 'PJ' ? ` · Destin ${Math.min(s.destin ?? 0, destinDisponible(p))}/${p.destinMax ?? 3}${s.destinBrule ? ` · brûlé ${s.destinBrule}` : ''}` : '';
+    const destin = p.kind === 'PJ' ? ` · Destin ${Math.min(s.destin ?? 0, destinDisponible(p))}/${destinMaxDe(p)}${s.destinBrule ? ` · brûlé ${s.destinBrule}` : ''}` : '';
     return `<small>${etat}Blessures ${s.blessures ?? 0}/${d.blessuresMax} · Critiques ${(s.critiques ?? []).length}/${d.critiquesMax}${destin} · Corruption ${s.corruption ?? 0}${etats ? ` · ${esc(etats)}` : ''}</small>`;
   }
 
@@ -714,6 +720,12 @@ function lancerInterface(compte) {
         ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
         <table><thead><tr><th>Rencontre</th><th>Profil</th><th>Valeurs</th><th><span class="sr-only">Actions</span></th></tr></thead>
           ${groupe('PJ')}${groupe('PNJ')}</table>
+        <p class="barre">
+          <button type="button" data-action="nouvelle-seance" title="Chaque PJ retrouve le Destin dépensé, jamais le Destin brûlé (p. 220)">Nouvelle séance</button>
+          <button type="button" data-action="repos-nuit" title="Chaque PJ retire son bonus d’Endurance en Blessures, une fois par jour (p. 219)"${enCours ? ' disabled' : ''}>Bonne nuit de repos</button>
+          <button type="button" data-action="repos-journee" title="Journée sans effort : deux fois le bonus d’Endurance (p. 219)"${enCours ? ' disabled' : ''}>Journée entière de repos</button>
+          <button type="button" data-action="fin-de-mission" title="Retire les effets d’activités qui durent jusqu’à la fin de la mission (p. 233-234)"${enCours ? ' disabled' : ''}>Fin de mission</button>
+        </p>
         ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}
         ${optionsRencontre(enCours)}
         ${modeleProfil}
@@ -1679,6 +1691,10 @@ function lancerInterface(compte) {
         const retirer = [...bloc.querySelectorAll('[data-suivi-retirer]')].filter(c => c.checked).map(c => c.dataset.suiviRetirer);
         return agir('suivi-corrige', etat => corrigerSuivi(etat, id, { blessures: valeur('blessures'), corruption: valeur('corruption'), etat: valeur('etat'), retirer }));
       }
+      case 'nouvelle-seance': return agir('nouvelle-seance', nouvelleSeance);
+      case 'repos-nuit': return agir('repos', etat => reposer(etat));
+      case 'repos-journee': return agir('repos', etat => reposer(etat, { journee: true }));
+      case 'fin-de-mission': return agir('fin-de-mission', finDeMission);
       case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
       case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
       // La fiche supprimée pendant son édition ferme son formulaire (sinon il viserait un id disparu).

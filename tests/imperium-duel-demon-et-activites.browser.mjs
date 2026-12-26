@@ -90,8 +90,8 @@ async function c6(page) {
   await page.locator('#camp-act-participant').selectOption('alix');
   await remplirDes(page, 'des-activite', [5]);
   await page.locator('#lancer-activite').click();
-  await expect(page.locator('#journal-campagne li').last()).toContainText('Sanitation mentale');
-  await expect(page.locator('#journal-campagne li').last()).toContainText('réussite');
+  await expect(page.locator('#journal-campagne li.j-activite').last()).toContainText('Sanitation mentale');
+  await expect(page.locator('#journal-campagne li.j-activite').last()).toContainText('réussite');
   const apres = (await exporter(page)).reserve.profils.find(p => p.id === 'alix').suivi.corruption;
   assert.equal(apres, 2, '1 point retiré, puis 1 de plus sur une réussite (IPG p. 131)');
 }
