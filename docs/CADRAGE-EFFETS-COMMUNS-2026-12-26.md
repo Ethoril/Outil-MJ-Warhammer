@@ -1,7 +1,12 @@
 # Cadrage et passation : liste d'effets commune aux quatre jeux (26/12/2026)
 
-> **Reprise** : lot 1 codé le 26/12 sur la branche `claude/project-thread-jmutw6` des deux dépôts, pas encore en ligne (la carte
-> d'abord, puis l'outil, sur accord de David). Prochaine étape : lot 2, après l'avis de David sur les dessins de Warhammer.
+> **Reprise (26/12, 18 h 57)** : lot 1 codé et testé, **pas en ligne**. David a choisi « Attendre le lot 2 » : les deux sortent ensemble,
+> la carte d'abord, sur un nouvel accord. Demandes de fusion ouvertes, à ne pas fusionner : carte PR 14, outil PR 10. Le lot 2 continue
+> sur la même branche, `claude/project-thread-jmutw6`, dans les deux dépôts (`git fetch`, puis partir de `origin/claude/project-thread-jmutw6`).
+>
+> **À coder tout de suite, sans attendre les dessins** : la partie « Recharge et Tests saisis à la main » ci-dessous (recharge, puis
+> « Lancer » sur les quatre autres Tests). Rien n'en est commencé. **Attend l'avis de David** : les effets du lot 2, dont les
+> dessins se préparent dans le fil « Créer les effets Arcane des autres jeux ».
 
 ## Demande et choix de David
 
