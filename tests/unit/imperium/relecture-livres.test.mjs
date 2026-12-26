@@ -7,7 +7,8 @@ import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
 import { rendrePanneauCampagne } from '../../../imperium/ui-campagne.js';
 import { creerCampagne, TABLE_RENCONTRES_WARP } from '../../../imperium/campagne.js';
-import { composerRencontre, attaquerDistance, participant } from '../../../imperium/rencontre.js';
+import { composerRencontre, attaquerDistance, attaquerZone, passerTour, terminerEffetTemporaire, participant } from '../../../imperium/rencontre.js';
+import { trouverArmeCatalogue } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterArme, ajouterProfil, normaliserArme } from '../../../imperium/profils.js';
 
 /** Dés scriptés : un appel par dé ; dé manquant -> RangeError. */
@@ -189,4 +190,87 @@ test('Murmures en écho (MRG p. 92, « Echoing Whispers »)', () => {
 test('Inflict sans niveau : la donnée reste telle quelle (mineur par défaut)', () => {
   const arme = { id: 'test-flamme', nom: 'Flamme', type: 'tir', specialisation: 'Tir (Arme longue)', degatsBase: 12, portee: 'moyenne', traits: [{ id: 'inflict', valeur: 'enflamme' }] };
   assert.deepEqual(normaliserArme(arme).traits, [{ id: 'inflict', valeur: 'enflamme' }]);
+});
+
+// ---------------------------------------------------------------------------
+// 9. Grenade mindscrambler (PL p. 84) : seuls les non-blessés testent Discipline (Volonté) très ardu (-30) ; échec = Entravé 1d5 rounds
+// ---------------------------------------------------------------------------
+
+/** Dés par motif : `{ motif: [valeurs…] }` ; dé non prévu -> RangeError. */
+function desParMotif(par) {
+  const f = Object.fromEntries(Object.entries(par).map(([k, v]) => [k, [].concat(v)]));
+  const tirer = m => {
+    const v = f[m?.motif]?.shift();
+    if (v === undefined) throw new RangeError('dé non prévu ' + JSON.stringify(m));
+    return v;
+  };
+  return { d100: tirer, lancer: (e, m) => (/^\d+$/.test(e) ? Number(e) : tirer(m)) };
+}
+
+const BASE_MIND = { carac: { CC: 50, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 40, FM: 40, Soc: 40 }, competences: { Tir: 60 }, destinMax: 3 };
+
+/** Vex (zone 1) lance la grenade sur la zone 2, où se tiennent `cibles` : `[id, armure]`. */
+function lancerMindscrambler(cibles, des) {
+  const g = trouverArmeCatalogue('grenade-scrambler-mentale');
+  let r = ajouterArme(creerReserve(), g);
+  r = ajouterProfil(r, { ...BASE_MIND, id: 'vex', nom: 'Vex', initiativeFixe: 9, kind: 'PJ', camp: 'pj', armure: 0, armes: [g.id] });
+  for (const [id, armure] of cibles) {
+    r = ajouterProfil(r, { ...BASE_MIND, id, nom: id, initiativeFixe: 5, kind: 'PNJ', role: 'elite', camp: 'ennemi', armure, blessuresMaxFixe: 60, armes: [] });
+  }
+  const ids = ['vex', ...cibles.map(c => c[0])];
+  const s0 = composerRencontre(r, ids, { zones: [1, 2].map(n => ({ id: `zone-${n}`, nom: `Zone ${n}`, traits: [] })) });
+  const s = {
+    ...s0, armes: r.armes, round: 1, ordre: ids, indexTour: 0,
+    participants: s0.participants.map(({ armureDes: _d, ...p }) => ({ ...p, zoneId: p.id === 'vex' ? 'zone-1' : 'zone-2', reactionUtilisee: p.id !== 'vex' }))
+  };
+  return attaquerZone(s, { id: 'vex', armeId: g.id, zoneId: 'zone-2', esquive: 'aucune' }, des);
+}
+
+const entrave = (s, id) => participant(s, id).etats.some(e => e.id === 'entrave');
+const nbTours = s => s.participants.length;
+const finDeRoundComplet = s => { let r = s; for (let i = 0; i < nbTours(s); i++) r = passerTour(r, desParMotif({})); return r; };
+
+test('Mindscrambler : un blessé n’est ni testé ni entravé', () => {
+  const s = lancerMindscrambler([['blesse', 0]], desParMotif({ 'attaque-zone': 30 }));
+  assert.ok(participant(s, 'blesse').blessures > 0);
+  assert.equal(entrave(s, 'blesse'), false);
+});
+
+test('Mindscrambler : un non-blessé qui rate le test très ardu (-30) est entravé 1d5 rounds', () => {
+  const s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 3 }));
+  assert.equal(participant(s, 'arme').blessures, 0);
+  assert.equal(entrave(s, 'arme'), true);
+  assert.equal(participant(s, 'arme').effetsTemporaires[0].rounds, 3);
+  assert.match(s.journal.map(l => l.texte).join('\n'), /arme — Discipline \(Volonté\) 80/);
+});
+
+test('Mindscrambler : un non-blessé qui réussit le test n’est pas entravé', () => {
+  const s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 5 }));
+  assert.equal(entrave(s, 'arme'), false);
+});
+
+test('Mindscrambler : plusieurs cibles, chacune selon son cas (blessé, protégé qui rate, protégé qui réussit)', () => {
+  const s = lancerMindscrambler([['blesse', 0], ['rate', 10], ['reussit', 10]],
+    desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': [80, 5], 'duree-mindscrambler': 2 }));
+  assert.deepEqual(['blesse', 'rate', 'reussit'].map(id => entrave(s, id)), [false, true, false]);
+});
+
+test('Mindscrambler : l’état part au bout de la durée (fin de round)', () => {
+  let s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 2 }));
+  s = finDeRoundComplet(s);
+  assert.equal(entrave(s, 'arme'), true, 'encore un round');
+  s = finDeRoundComplet(s);
+  assert.equal(entrave(s, 'arme'), false, 'durée écoulée');
+});
+
+test('Mindscrambler : le MJ peut mettre fin à l’état avant terme (annulation)', () => {
+  const s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 4 }));
+  const t = terminerEffetTemporaire(s, { id: 'arme', cle: participant(s, 'arme').effetsTemporaires[0].cle });
+  assert.equal(entrave(t, 'arme'), false);
+  assert.equal(participant(t, 'arme').effetsTemporaires.length, 0);
+});
+
+test('Mindscrambler : attaque ratée, personne n’est testé', () => {
+  const s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 90 }));
+  assert.equal(entrave(s, 'arme'), false);
 });

@@ -996,6 +996,7 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'bombe-incendiaire', libelle: 'Bombe incendiaire (une cible, ou une zone en danger mineur)', page: 135 }),
   Object.freeze({ id: 'psyk-out', libelle: 'Psyk-out (Seuil Warp -2, Sonné)', page: 91 }),
   Object.freeze({ id: 'rad', libelle: 'Rad (5 dégâts et Exténué)', page: 91 }),
+  Object.freeze({ id: 'mindscrambler', libelle: 'Mindscrambler (non blessés : Discipline très ardu, Entravé 1d5 rounds)', page: 84 }),
   Object.freeze({ id: 'munition-benite', libelle: 'Munitions bénites (+ bonus de FM)', page: 88 }),
   Object.freeze({ id: 'munition-psybolt', libelle: 'Munitions psybolt (dégâts doublés)', page: 88 }),
   Object.freeze({ id: 'pieu-empoisonne', libelle: 'Pieu empoisonné (Empoisonné)', page: 88 }),

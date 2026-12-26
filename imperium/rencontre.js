@@ -564,7 +564,8 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
     // p. 124 : Inflict(Condition) si l'attaque inflige des blessures ; la résistance p. 314
     // (toute condition subie) est testée dans appliquerEtatInterne. Chaque trait Inflict s'applique
     // (ex. Griffe venimeuse scythienne : Hémorragique ET Empoisonné, IPG p. 77).
-    for (const inflict of (arme.traits ?? []).filter(t => t.id === 'inflict')) {
+    // Mindscrambler (PL p. 84) : le trait ne s'applique qu'à ceux que les dégâts n'ont PAS blessés, après un test (attaquerZone)
+    for (const inflict of effetDeArme(arme, 'mindscrambler') ? [] : (arme.traits ?? []).filter(t => t.id === 'inflict')) {
       const etatId = String(inflict.valeur ?? 'sonne');
       const nbEtatsAvant = participant(r, cibleId).etats.length;
       // niveau porté par la donnée (« Inflict (Ablaze, Major) », MRG p. 80) ; sans niveau : mineur
@@ -2219,6 +2220,7 @@ function finaliserAttaqueZone(s, params, ap, des) {
   r = noter(r, `${p.nom} — tir (${arme.nom}) ${ap.jet} : ${ap.reussi ? 'succès' : 'échec, la zone n’est pas atteinte'} DR ${signe(ap.dr)} (p. 124, 212).`, 'test');
   const dansZone = r.participants.filter(q => q.zoneId === zone.id && enJeu(q)).map(q => q.id);
   const touches = []; // contrat §9.3 : tous ceux que l'explosion atteint
+  const blesses = new Set(); // ceux dont les dégâts de la grenade ont fait au moins une blessure
   if (ap.reussi && !sansDegatsPropres(arme)) { // p. 123 : une arme sans dégâts ne blesse pas, seul l'effet de son texte joue
     const loc = localisationDuJet(ap.jet); // p. 211
     for (const cid of dansZone) {
@@ -2263,7 +2265,23 @@ function finaliserAttaqueZone(s, params, ap, des) {
         degats: resoudreDegats({ degatsBase: impact.degatsBase, dr, armureEffective: impact.armureEffective }), degatsBase: impact.degatsBase, dr,
         armureEffective: impact.armureEffective, coupCritique: ap.critique, localisation: loc, viaDouble: ap.critique, arme: impact.armeEff, des
       });
+      if ((app.res?.degats ?? 0) > 0) blesses.add(cid);
       r = effetsSurFrappe(app.state, { p, arme, victimeId: cid, etatsAvant: c.etats, mods, degatsSubis: app.res?.degats ?? 0, loc, params, des });
+    }
+  }
+  if (ap.reussi && effetDeArme(arme, 'mindscrambler')) {
+    // PL p. 84 : seuls ceux que les dégâts n'ont pas blessés (esquivés ou absorbés par l'armure) testent Discipline (Volonté) très ardu
+    for (const cid of dansZone) {
+      const c = participant(r, cid);
+      if (!enJeu(c) || blesses.has(cid)) continue;
+      const jetM = jetActeur(r, c, des, { id: cid, competence: 'Discipline (Volonté)', motif: 'grenade-mindscrambler' });
+      const apM = meilleurTest(prevoirTest({ seuil: seuilDe(c, 'Discipline (Volonté)', 'FM'), jet: jetM, difficulte: 'tres-ardu', avantages: collecterAvantages(c), desavantages: collecterDesavantages(c) }));
+      r = consommerBonusTest(r, cid);
+      r = noter(r, `Grenade mindscrambler : ${c.nom} — Discipline (Volonté) ${apM.jet} (Très ardu -30) : ${apM.reussi ? 'succès' : 'échec, Entravé'} (Mechanicus Joueur p. 84).`, 'test');
+      if (apM.reussi) continue;
+      const rounds = lancerDes(des, '1d5', { id: cid, motif: 'duree-mindscrambler' });
+      r = poserEffetTemporaire(r, cid, { cle: 'mindscrambler', nom: 'Grenade mindscrambler', effet: 'Entravé.', rounds, page: 84, etats: ['entrave'], lente: false });
+      r = noter(r, `${c.nom} est Entravé pendant ${rounds} round(s) (Mechanicus Joueur p. 84).`, 'etat');
     }
   }
   if (ap.reussi && !connue && sansDegatsPropres(arme)) {
