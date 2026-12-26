@@ -131,6 +131,7 @@
     "imperium-domaines.browser.mjs": {"famille":"general"},
     "imperium-duel-demon-et-activites.browser.mjs": {"famille":"general"},
     "imperium-extension.browser.mjs": {"famille":"ticket","chantier":"i32"},
+    "imperium-effets-carte.browser.mjs": {"famille":"general"},
     "imperium-grenades.browser.mjs": {"famille":"general"},
     "synchro-jeux.browser.mjs": {"famille":"general"},
     "synchro-jeux-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},

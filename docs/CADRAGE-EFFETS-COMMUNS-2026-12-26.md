@@ -1,12 +1,23 @@
 # Cadrage et passation : liste d'effets commune aux quatre jeux (26/12/2026)
 
-> **Lots 1 et 2 codés et testés, recharge comprise, pas encore en ligne** (26/12, au soir). Version 4.18.0 de l'outil, avec la carte.
-> Les deux sortent ensemble sur un seul accord de David, **la carte d'abord** : carte PR 14, outil PR 10.
+> **Lots 1 et 2 en ligne** depuis le 26/12 au soir, recharge comprise (outil 4.18.0, carte PR 14).
+>
+> **Lot 3 (Imperium) codé et testé, à publier sur un accord neuf de David, la carte d'abord** : outil 4.19.0, branche
+> `claude/project-thread-ocnb5o` des deux dépôts. Détail et points à vérifier : « Lot 3, réalisé », plus bas.
+>
+> **Pour les lots 4 et 5**, ce que le lot 3 a mis en place et qui se reprend :
+> - Moteur sans message : `noterFait(etat, acte, id, precisions)` (`imperium/rencontre.js`) inscrit un fait ; `imperium/projection-carte.js`
+>   compare les faits avant et après l'action (par référence) et envoie les nouveaux. L'annulation et le chargement n'envoient donc rien.
+> - Dessins déjà faits pour Imperium et utiles ailleurs : armes à feu et rayons (`arcaneGuns.js`), pouvoirs, phénomènes et soutien
+>   (`arcaneWarp.js`), marques Mourant et Neutralisé. Rattacher avant de dessiner.
+> - Lot 5 : Cthulhu envoie encore Mourant comme `unconscious` (test CA27) ; la marque `dying`, sans « z », existe maintenant.
+> - Modèles de tests : `tests/unit/imperium/carte-effets.test.mjs` et `tests/imperium-effets-carte.browser.mjs`.
+> - Après une modification de la liste ou du contrat : `node tools/recopier-donnees-communes.mjs`, puis `--check`.
 >
 > **Lots 3 à 5** : tous les dessins sont gardés par David, dont quatre refaits (`r-…`, lots 4 et 5). Un lot par fil, l'un après l'autre.
 > - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js` (trois jeux) ;
 >   `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (les quatre refaits). Prototypes d'écran, à adapter, pas à copier.
-> - Reste à faire : les lignes `attente(3, …)` à `attente(5, …)` des tables d'effets. Se cabrer (Warhammer) attend le Piétinement du lot 4.
+> - Reste à faire : les lignes `attente(4, …)` et `attente(5, …)` des tables d'effets. Se cabrer (Warhammer) attend le Piétinement du lot 4.
 > - **Modèle à suivre** : effets et actions de Warhammer dans `js/core/map-link-effects.js` (outil) et `js/render/layers/arcaneArms.js`
 >   (carte : une arme = une entrée d'`ARMS`, une action = un cas de `playAction`, une pose = un cas d'`armPose` et son nom dans `ARM_MOTIONS`).
 >   Les dessins existants se réutilisent en rattachant l'arme du jeu au même identifiant.
@@ -64,7 +75,7 @@ carte demanderait l'accord de David.
 |---|---|---|
 | 1 (codé) | Liste commune, lecture par le protocole et la carte, contrat (deux copies), tests de couverture. Aucun changement visible. | rien |
 | 2 (codé) | Warhammer : visée, dispersion, répétition, canon, baliste et catapulte, lance-feu, fronde, sarbacane, fouet séparé du filet, griffes et morsures, venin, soif de sang, étreinte glaciale, engloutissement, rechargement, couvert, désengagement, fuite, intimidation | lot 1 ; avis de David sur les dessins |
-| 3 | Imperium : effets gardés par David, plus toutes les cibles d'une attaque de zone | lot 1, tri du catalogue |
+| 3 (codé) | Imperium : effets gardés par David, plus toutes les cibles d'une attaque de zone | lot 1, tri du catalogue |
 | 4 | L'Ombre : effets gardés, plus rechargement et enrayement des armes (p. 102-103), notés mais non appliqués | lot 1, tri |
 | 5 | Cthulhu : effets gardés, plus armes manquantes, mise à couvert, manœuvres, visée si le livre la donne | lot 1, tri, pages du Manuel du Gardien (PC de David) |
 
@@ -72,8 +83,23 @@ Avant le lot 2, présenter à David les dessins neufs de Warhammer dans une page
 Ceux qui existent déjà ailleurs (visée, dispersion, rafale, flammes, fronde, sarbacane, fouet, griffes, venin) se reprennent de
 `/mnt/project-files/catalogue-arcane-jeux/`. À créer : canon, baliste, catapulte, soif de sang, étreinte, engloutissement.
 
-Catalogue des trois autres jeux : 230 effets, en cours de tri. Avis : `db_list`, slug `14f52b1d-9326-4887-b7ed-bb3c94f7ed5c`,
+Catalogue des trois autres jeux : 230 effets, tri fini le 26/12. Avis : `db_list`, slug `14f52b1d-9326-4887-b7ed-bb3c94f7ed5c`,
 collection `avis`. Un effet sans avis n'est pas codé.
+
+## Lot 3, réalisé (Imperium)
+
+Effets gardés mais **sans déclencheur** dans l'outil : arme enrayée (aucune règle d'enrayage dans le moteur), couteau lancé (l'outil ne
+sait pas le lancer), Régénération du Warp (mutation, p. 222 : le moteur ne rend pas la Blessure par tour). Le dessin existe côté carte.
+
+À vérifier dans les livres (PC de David), propositions de Claude :
+
+- couleurs des armes et formes des disciplines ;
+- rapprochements : armes kroot = impulsion, bâton omnissien = plasma, armes à éclats = aiguilles, volkite = éradication, soudeuse à
+  orage = arc, marteau Nemesis = force, servo-griffes = griffes, fusil long aeldari = tireur d'élite ;
+- marques de Mourant, Neutralisé et Surchargé.
+
+Armes sans dessin propre, faute de donnée (elles gardent le trait ou l'arc ordinaire) : chercher `aucun(` dans `imperium/effets-carte.js`,
+chaque ligne porte sa raison. Grenades spéciales : écartées.
 
 ## Recharge et Tests saisis à la main (Warhammer, lot 2)
 
