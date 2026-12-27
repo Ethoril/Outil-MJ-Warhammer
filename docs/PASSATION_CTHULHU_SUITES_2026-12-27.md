@@ -13,7 +13,7 @@ But : jouer dans l'outil les règles relevées dans `docs/RELEVE_LIVRES_CTHULHU_
 | 1. Surprise, natures des coups, polype, mi-go, momie, loup-garou, arme à foudre | codé, contre-vérifié, corrigé | `75c852db`, `16619af1`, `dba34280` |
 | 2. Tir complet, pannes, fusils de chasse, recharge, 62 armes de la Table XVII (toutes conformes au livre) | codé, contre-vérifié, corrigé | `ff59d9da` à `04199830`, `bde91687` à `8aae5e5f` |
 | 3. Plonger à couvert, manœuvres ; « Lancer » tire les dés bonus et malus | codé, contre-vérifié, corrigé | `534f854a`, `a1ebfb89`, `94dd0e99` |
-| 4. Explosifs, feu, « Étourd. », 19 armes de plus | moteur corrigé ; reste l'écran, puis le second contrôle | `3263fbb6`, puis le commit « Cthulhu, lot 4 : moteur » |
+| 4. Explosifs, feu, « Étourd. », 19 armes de plus | moteur et écran corrigés, cinq armes p. 405 ajoutées ; reste le second contrôle | `3263fbb6`, `d096b69d`, puis le commit « Cthulhu, lot 4 : écran » |
 
 Les lots 1 à 3 ont eu leurs deux tours de contre-vérification : pas de troisième. Les 12 points laissés par le second sont **corrigés** (`d6daa1bd`, code d'Antigravity, moteur relu par Claude, `app.js` non relu en détail). Un ancien test corrigé d'après la p. 404 (cadence 1/4 dans `fusils-recharge.test.mjs`).
 
@@ -31,10 +31,16 @@ Lectures du livre retenues, déjà codées (inutile de rouvrir ces pages) :
 - « Étourd. » : la fin du round courant, puis N rounds (« les 1D6 prochains rounds », p. 404) ; la fin la plus lointaine l'emporte ; un étourdi ne rend pas les coups, n'esquive pas, ne plonge pas.
 - Carrure supérieure à 2 : ni dégâts ni étourdissement (note 2, p. 408).
 
+## Lot 4, écran et cinq armes de la p. 405 : fait (27/12, après-midi)
+
+Code d'Antigravity (19 minutes) ; Claude a relu l'essentiel du diff, relancé les tests et le parcours navigateur, et cassé dix effets : neuf rougissaient, le dixième tenait à un contrôle écrit deux fois dans le moteur (`sansEffet`), doublon retiré, puis rouge vu. Défauts 14 à 16 corrigés, effets sans test 6 à 8 couverts. Poing américain, shuriken, spray lacrymogène, torche et tronçonneuse sont au catalogue, avec la note de recalage visible dans « Préparer ».
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 253 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 5, tout vert. Nouveaux : `lot4c-armes.test.mjs`, `interface-lot4c.test.mjs`. Anciens tests adaptés : `table-xvii.test.mjs` et `explosifs-feu-etourdissement.test.mjs` (cinq armes entrées au catalogue ; `carrureMax` vide n'est plus écrit).
+
 ## Reste à faire, dans l'ordre
 
-1. **Écran et cinq armes de la p. 405** (défauts 14 à 16, effets sans test 6 à 8, réponse 1 de David). Brief prêt à donner tel quel : `docs/BRIEF_CTHULHU_LOT4_ECRAN_2026-12-27.md`. Il contient les valeurs et les décisions de lecture : ni le livre ni le rapport ne sont à relire en entier. Lancer Antigravity (voir « Lancer un lot »), avec pour consigne : « Lis et exécute entièrement ce brief. Ne committe rien. »
-2. **Second tour de contrôle du lot 4**, par un autre qu'Antigravity, qui a écrit le code : compte Team dès 15 h, heure de Paris, sinon un sous-agent. Dossier `cthulhu-verif`, méthode `tmp/cth/verif-commun.md`, plage `3a74c4b1..HEAD`. Il relit aussi `git show d6daa1bd -- cthulhu/app.js`. À regarder de près : une arme personnalisée rayon + étourdissement (`planZone` et `evaluerZone` écartent le 1D6 de durée : a-t-il sa case ?), et les nouveaux paramètres `pour` et `motif` des fournisseurs de dés.
+1. ~~Écran et cinq armes de la p. 405~~ : fait.
+2. **Second contrôle** (dernier tour), dans un fil neuf, par un autre qu'Antigravity : compte Team dès 15 h, heure de Paris, sinon un sous-agent. Brief prêt à donner tel quel : `docs/BRIEF_CTHULHU_LOT4_CONTROLE2_2026-12-27.md`. Avant de lancer : `git -C "E:/Outil MJ Warhammer/.claude/worktrees/cthulhu-verif" checkout --detach claude/project-thread-36jgik`.
 3. Corriger ce qu'il trouve. Deux tours au plus : ce qui reste ouvert est rapporté à David.
 4. **Lot 5** magie, puis contre-vérification ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
@@ -74,7 +80,7 @@ Attendre en tâche de fond avec `bash tmp/cth/attendre.sh cth-lot3d`, lire avec 
 - Arme à foudre : −3 dégâts par tranche de 100 m **entamée** ; au-delà de deux dés malus, un cran de difficulté (règle p. 101) ; le tir part avant la fonte.
 - Feu sur le loup-garou : sans chiffre au livre, laissé au MJ.
 - Fusils de chasse : difficulté des trois tranches absente du livre, par défaut ordinaire / majeure / extrême, modifiable au tir ; tir des deux canons non chiffré, donc non joué.
-- Cinq armes laissées de côté car leur ligne est décalée dans le livre, p. 405 (poing américain, shuriken, spray lacrymogène, torche, tronçonneuse) : lecture logique dans `tmp/cth/regles-cthulhu.md`, **confirmé par David** (réponses ci-dessus).
+- Cinq armes à ligne décalée dans le livre, p. 405 (poing américain, shuriken, spray lacrymogène, torche, tronçonneuse) : lignes recalées avec l'accord de David, et signalées dans l'outil. Le shuriken n'est joué qu'une fois par round (cadence 2 au livre, lot 6) ; les 25 doses du spray ne sont pas décomptées ; le doublement des maladresses de la tronçonneuse n'a pas de seuil au livre, il est rappelé au journal.
 - Autres armes laissées de côté, raison dans `TABLE_XVII_LAISSEES` (`cthulhu/armes-table-xvii.js`) : armes de lancer, « Étourd. », garrot, automatiques seulement, explosifs et armes lourdes. Les lots 4 et 6 doivent en reprendre une partie par `tools/cthulhu-table-xvii.mjs`, qui lit `tmp/cth/armes.json`.
 - Lot 2 : une arme de David qui porte le même nom qu'une arme du tableau n'est jamais complétée. « Une balle et tir » refusé si le chargeur est plein ou la cadence fractionnaire. Un test libre ne coupe pas la visée (alerte au journal).
 - Lot 3 : au-delà de deux dés malus, le plafond reste deux et le journal laisse le surplus au Gardien (le livre n'écrit le cran de difficulté que pour le tir automatique, p. 101 et 106). Deux prises sur la même cible : un dé malus chacune.
