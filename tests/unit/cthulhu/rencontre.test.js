@@ -245,7 +245,7 @@ test('un investigateur garde PV, SAN, Chance, folie et blessure grave d’une re
   const fin = scenarioMaquette(desScenario(), reserve);
   const apres = reporterSurReserve(reserve, fin);
   assert.deepEqual(trouverProfil(apres, 'hale').suivi, {
-    pv: 1, blessureGrave: true, etat: 'inconscient', san: 59, journeeSan: { sanDebut: 65, perteJour: 6, persistanteDeclenchee: false }, folie: 'temporaire', chance: 70
+    pv: 1, pm: 13, blessureGrave: true, etat: 'inconscient', san: 59, journeeSan: { sanDebut: 65, perteJour: 6, persistanteDeclenchee: false }, folie: 'temporaire', chance: 70
   });
   assert.equal(trouverProfil(apres, 'lindqvist').suivi.chance, 20);
   assert.equal(trouverProfil(apres, 'goule').suivi, null);

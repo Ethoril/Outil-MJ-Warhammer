@@ -9,7 +9,7 @@ import { creerSeanceLocale } from '../js/core/seance-locale.js';
 import { lireCompetences as lireCompetencesCommune, ecrireCompetences } from '../js/core/saisie-commune.js';
 import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, valeursDerivees } from './profils.js';
 import * as R from './rencontre.js';
-import { reserveDeDepart } from './donnees-depart.js';
+import { reserveDeDepart, completerDepuisDepart } from './donnees-depart.js';
 
 export const JEU = JEUX.find(jeu => jeu.id === 'cthulhu');
 export const VERSION_ETAT = 1;
@@ -21,15 +21,19 @@ const CONTEXTE = 'local';
 
 export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null });
 
-/** Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. */
+/**
+ * Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. Les copies
+ * des armes et créatures de départ reçoivent d'abord les champs nés depuis leur enregistrement (`completerDepuisDepart`).
+ */
 export function reconstruireReserve(brute) {
   if (!brute || typeof brute !== 'object' || !Array.isArray(brute.profils) || !brute.armes || typeof brute.armes !== 'object') {
     throw new RangeError('La réserve de ce fichier est illisible.');
   }
+  const complete = completerDepuisDepart(brute);
   let reserve = creerReserve();
-  for (const arme of Object.values(brute.armes)) reserve = ajouterArme(reserve, arme);
-  for (const profil of brute.profils) reserve = ajouterProfil(reserve, profil);
-  return reserve;
+  for (const arme of Object.values(complete.armes)) reserve = ajouterArme(reserve, arme);
+  for (const profil of complete.profils) reserve = ajouterProfil(reserve, profil);
+  return { ...reserve, armesProposees: complete.armesProposees };
 }
 
 export function verifierRencontre(rencontre) {
@@ -53,7 +57,12 @@ export function remplacerProfil(reserve, id, donnees) {
   // Le formulaire la rend en texte (« 40 ») : comparer des nombres, et lire une case vidée comme « pas de correction ».
   const saisie = String(donnees.chance ?? '').trim();
   const chanceCorrigee = ancien.suivi && saisie !== '' && Number.isFinite(Number(saisie)) && Number(saisie) !== Number(ancien.chance);
-  const suivi = chanceCorrigee ? { ...ancien.suivi, chance: Number(saisie) } : ancien.suivi;
+  let suivi = chanceCorrigee ? { ...ancien.suivi, chance: Number(saisie) } : ancien.suivi;
+  if (suivi && 'sortsMaitrises' in donnees) {
+    const liste = Array.isArray(donnees.sortsMaitrises) ? [...new Set(donnees.sortsMaitrises.map(s => String(s ?? '').trim()).filter(Boolean))] : [];
+    const { sortsMaitrises: _old, ...reste } = suivi;
+    suivi = liste.length ? { ...reste, sortsMaitrises: liste } : reste;
+  }
   const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi });
   const profils = avec.profils.slice(0, -1);
   profils.splice(rang, 0, avec.profils.at(-1));
@@ -77,6 +86,11 @@ export function corrigerSuivi(reserve, id, changements) {
   if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
   const suivi = { ...profil.suivi };
   if ('pv' in changements) suivi.pv = entierBorne('PV', changements.pv, valeursDerivees(profil).pvMax);
+  if ('pm' in changements) {
+    const n = String(changements.pm ?? '').trim() === '' ? NaN : Number(changements.pm);
+    if (!Number.isInteger(n) || n < 0) throw new RangeError('PM : un nombre entier positif ou nul est attendu.');
+    suivi.pm = n;
+  }
   if ('chance' in changements) suivi.chance = entierBorne('Chance', changements.chance, 99);
   if ('etat' in changements) {
     if (!ETATS_SUIVI.includes(changements.etat)) throw new RangeError(`État inconnu : ${changements.etat}.`);

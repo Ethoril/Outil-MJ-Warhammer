@@ -6,10 +6,15 @@
 import { EFFETS_COMMUNS } from '../js/data/effets-communs.js';
 import { montre, aucun, rattacher, precisionsDe } from '../js/core/rattachement-effets.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
+import { ARMES_TABLE_XVII } from './armes-table-xvii.js';
 
 const arme = effet => montre('fx.attack', 'weapon', effet);
 const trait = effet => montre('fx.trait', 'trait', effet);
 const action = effet => montre('fx.action', 'action', effet);
+
+/** Armes du tableau (Table XVII) à dessiner ainsi : arc et arbalète, fouet, fusils de chasse, autres armes à feu, reste. */
+const duTableau = test => Object.values(ARMES_TABLE_XVII).filter(test).map(a => a.id);
+const DE_TRAIT = ['arc', 'arbalete'], DE_CHASSE = 'Fusils de chasse';
 
 /** Armes de départ, par identifiant (`ARMES_DEPART`). */
 export const ARMES_CTHULHU = rattacher([
@@ -19,6 +24,16 @@ export const ARMES_CTHULHU = rattacher([
   [arme('claws'), ['griffes-goule', 'pinces-yith', 'pinces-mi-go', 'pattes-maigre-bete', 'mains-profond', 'crocs-loup-garou']],
   [arme('yith'), ['arme-foudre']],
   [arme('tentacles'), ['tentacules-polype']],
+  [arme('arrow'), DE_TRAIT],
+  [arme('whip'), ['fouet']],
+  [arme('thrown'), ['shuriken']],
+  [arme('chain'), ['tronconneuse']],
+  [arme('scatter'), duTableau(a => a.categorie === DE_CHASSE)],
+  [arme('bomb'), duTableau(a => a.rayon > 0)],
+  [arme('flamer'), duTableau(a => a.enflamme && !(a.rayon > 0))],
+  [arme('shock'), duTableau(a => a.etourdit && a.natures?.includes('electricite'))],
+  [arme('slugs'), duTableau(a => a.type === 'feu' && a.categorie !== DE_CHASSE && !DE_TRAIT.includes(a.id) && a.id !== 'shuriken' && !(a.rayon > 0) && !a.enflamme && !a.etourdit)],
+  [aucun('Coup de mêlée ordinaire : le dessin de base suffit.'), duTableau(a => a.type === 'melee' && !['fouet', 'tronconneuse'].includes(a.id) && !a.enflamme && !(a.etourdit && a.natures?.includes('electricite')))],
 ]);
 
 /** Dessins que le MJ choisit pour une arme qu'il crée : ceux que David a gardés pour Cthulhu. Identifiant → nom français. */
@@ -34,10 +49,20 @@ export const ACTIONS_CTHULHU = rattacher([
   [trait('reveal'), ['revelerCreature']],
   [montre('fx.point', 'point', 'sanity'), ['jetSan']],
   [montre('fx.death', 'cause', 'banished'), ['renvoyerCreature']],
-  [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU.'), ['montrerSurLaCarte']],
+  [montre('fx.spell', 'domain', 'mythos', { outcome: 'cast' }), ['lancerSort', 'redoublerSort']],
+  [aucun('Réglage des PM, préparation d’un sort instantané (+50 DEX), décision d’interruption ou gestion des effets actifs de sorts : rien à montrer aux joueurs (une interruption montre le geste « Rater un sort »).'), ['fixerPm', 'recupererPm', 'basculerSortPret', 'deciderInterruption', 'arreterEffetSort', 'configurerEffetSort']],
+  [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU ; viser montre le geste « Viser ».'), ['montrerSurLaCarte', 'viser']],
+  [aucun('Choix du Gardien sur le tir en attente : rien à montrer avant la résolution (une panne résolue montre le geste « Arme enrayée »).'), ['choisirEnAttente']],
+  [aucun('Annonce ou arrêt d’une série de tirs (tirs multiples, rafale, automatique) : sans dé, rien à montrer ; chaque test de la série montre son tir, une salve par dessin.'), ['annoncerTirs', 'arreterTirs']],
+  [action('cover'), ['plongerACouvert']],
+  [montre('fx.attack', 'outcome', 'hit'), ['declencher']],
+  [aucun('Éteindre une cible qui brûle : le Gardien retire la flamme, rien à montrer aux joueurs.'), ['eteindre']],
+  [aucun('Manœuvre de mêlée (p. 94-95) : sans dégâts, ses effets se lisent sur le pion par les marques « À terre » et « Entravé ou saisi » ; le coup rendu, s’il y en a un, part comme toute attaque.'), ['manoeuvrer', 'seLiberer']],
+  [aucun('Réglage du Gardien (lever la perte d’attaque d’un plongeon, retirer un désavantage durable, dire l’impuissance de Tourmenter finie), arme ramassée ou prise relâchée : rien à montrer aux joueurs.'), ['leverCouvert', 'retirerDesavantage', 'leverImpuissance', 'ramasserArme', 'lacher']],
+  [aucun('Réparer une arme enrayée : travail et test, rien à montrer aux joueurs.'), ['reparer']],
   [aucun('L’état se voit sur le pion : marque Mourant, mort, ou marque posée par le MJ.'), ['jetMourant', 'basculerMarque']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testLibre', 'testOppose', 'trancherEgalite', 'redoublerDernierTest']],
-  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs.'), ['commencerRound', 'passerTour', 'basculerArmePrete', 'coutChance', 'annulerEnAttente']],
+  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs (la régénération du début de round part comme le pouvoir « Régénération », la fonte d’un tir comme le geste « Arme de Yith qui fond »).'), ['commencerRound', 'passerTour', 'basculerArmePrete', 'coutChance', 'offresChance', 'annulerEnAttente', 'parametresDegats', 'coupEnAttente', 'zoneDeLAttente']],
 ]);
 
 /** Pouvoirs que les notes des créatures décrivent et que l'outil ne résout pas (Manuel du Gardien) : le MJ les montre par un bouton. */

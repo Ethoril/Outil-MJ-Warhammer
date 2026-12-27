@@ -61,6 +61,8 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 
 .test { margin: 4px 0; }
 input.d100-inline { width: 64px; }
+.des-nets { display: inline-block; min-width: 5em; color: var(--texte-discret, inherit); font-style: italic; }
+.des-nets:empty { display: none; }
 input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var(--alerte); }
 .niveau { font-weight: 600; }
 .n0, .n1 { color: var(--alerte); }
@@ -72,5 +74,18 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .j-alerte { color: var(--alerte); font-weight: 600; }
 .j-chance { color: var(--chance); }
 .j-san { color: var(--san); }
+
+input.pm-inline { width: 52px; }
+.barre-pm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sorts-profil { margin: 8px 0; }
+.sorts-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 10px; }
+.sort-infos { margin: 6px 0; padding: 6px 8px; background: var(--avis); border-radius: 4px; font-size: 0.92em; }
+.sort-infos p { margin: 2px 0; }
+.badge.incantation { background: color-mix(in srgb, var(--chance) 18%, var(--bg)); color: var(--chance); }
+.badge.sort-actif { background: color-mix(in srgb, var(--accent) 20%, var(--bg)); color: var(--accent); }
+.interruption-question { display: inline-flex; gap: 4px; align-items: center; margin-left: 4px; padding: 2px 6px; border-radius: 4px; background: var(--avis); }
+.effets-sorts { margin-top: 8px; padding: 8px; border: 1px solid var(--bord); border-radius: 6px; }
+.effets-sorts ul { margin: 4px 0 0; padding-left: 18px; }
+.effets-sorts li { margin: 4px 0; }
 
 @media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }

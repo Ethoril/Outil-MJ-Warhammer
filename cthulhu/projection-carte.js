@@ -127,6 +127,15 @@ export function attaqueDeLaRencontre(avant, apres) {
   return effet;
 }
 
+/** `fx.attack` d'une cible d'explosion autre que la première : même forme que `attaqueDeLaRencontre`, lue sur le fait « attaqueZone ». */
+function effetDeZone(avant, apres, fait) {
+  const effet = { type: 'fx.attack', attackerId: fait.id, targetId: fait.cibleId, outcome: fait.issue, ...dessinDeLArme(apres.armes?.[fait.armeId]),
+    ...(fait.empale ? { impale: true } : {}), ...(fait.grave ? { grave: true } : {}) };
+  const pvAvant = participant(avant, fait.cibleId)?.pv, pvApres = participant(apres, fait.cibleId)?.pv;
+  if (Number.isFinite(pvAvant) && Number.isFinite(pvApres)) effet.damage = Math.max(0, pvAvant - pvApres);
+  return effet;
+}
+
 /** Faits inscrits par l'action (`noterFait`), comparés par référence : ceux d'avant n'en sont pas. */
 function faitsNouveaux(avant, apres) {
   const connus = new Set(avant?.faits ?? []);
@@ -146,6 +155,8 @@ export function pouvoirsDeLaRencontre(avant, apres) {
     const { acte, id } = fait;
     const targets = fait.cibleId ? [{ id: fait.cibleId }] : [];
     switch (acte) {
+      // Explosion (Gardien p. 404) : le contrat v3 n'a qu'une cible par `fx.attack` ; la première part comme toute attaque, chaque autre cible a son envoi.
+      case 'attaqueZone': return [effetDeZone(avant, apres, fait)];
       case 'recharger': return [{ type: 'fx.action', authorId: id, action: 'reload' }];
       // Le moteur ne sait pas qui soigne : les bandages se montrent sur le blessé.
       case 'premiersSoins': return [{ type: 'fx.action', authorId: id, action: 'first-aid' }];
@@ -174,8 +185,9 @@ export function causesDesMorts(avant, apres) {
     const q = (avant?.participants ?? []).find(x => x.id === p.id);
     if (!q || p.etat !== 'mort' || q.etat === 'mort') return [];
     if (faits.some(f => f.acte === 'renvoyerCreature' && f.id === p.id)) return [[p.id, 'banished']];
-    const marques = p.marques ?? [];
-    const cause = attaque?.targetId === p.id ? MORT_PAR_ARME[attaque.weapon] : marques.includes('ablaze') ? 'fire' : marques.includes('poisoned') ? 'poison' : null;
+    const marques = [...(q.marques ?? []), ...(p.marques ?? [])];
+    const zone = faits.find(f => f.acte === 'attaqueZone' && f.cibleId === p.id);
+    const cause = attaque?.targetId === p.id ? MORT_PAR_ARME[attaque.weapon] : zone ? MORT_PAR_ARME[dessinDeLArme(apres.armes?.[zone.armeId]).weapon] : marques.includes('ablaze') ? 'fire' : marques.includes('poisoned') ? 'poison' : null;
     return cause ? [[p.id, cause]] : [];
   });
 }
