@@ -579,11 +579,12 @@ function allieDePlusBasseChance(state, t, c) {
  * `auDela` charges, un 1D100 jeté après le tir), `parTranche` (portée par tranches, `preparerTirParTranches`),
  * `usagesParRound` (arme à foudre : une fois par round, Gardien p. 295). Une arme fondue ne tire plus.
  * `natures` : ce que le MJ ajoute à ce coup (balles d'argent…). `bonus`, `malus` : dés libres du MJ ; `deplace`, `cibleRapide` :
- * voir `modificateursDuTir`. Une maladresse en tirant dans la mêlée note l'allié touché (`allieTouche`, modifiable par
+ * voir `modificateursDuTir`. `foulee` : une balle placée dans la chambre et tirée dans le même round, pour un dé malus (p. 100) ;
+ * elle est chargée puis tirée, les munitions ne bougent pas. Une maladresse en tirant dans la mêlée note l'allié touché (`allieTouche`, modifiable par
  * `choisirEnAttente`).
  */
 export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [],
-  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null, plonge = false }, des) {
+  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null, plonge = false, foulee = false }, des) {
   const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, tireurId);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
@@ -606,8 +607,16 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const n = arme.parCharge ? Number(charges) : 1;
   if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
   if (t.vise?.round === state.round) return noter(state, `${t.nom} a passé son round à viser : le tir a lieu au round suivant (Gardien p. 100 et 104).`, 'erreur');
-  if (!arme.tirSansRecharge && t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
-  if (!arme.tirSansRecharge && n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
+  // Une balle chargée et tirée dans la foulée (p. 100) : réservée à l'arme qui a de la place et ne veut pas des rounds entiers de sa cadence (p. 404).
+  if (foulee) {
+    if (arme.tirSansRecharge || arme.rechargeRounds >= 1) return noter(state, `${arme.nom} a une cadence fractionnaire : il faut des rounds entiers pour la charger (Gardien p. 404).`, 'erreur');
+    if (t.munitions >= arme.capacite) return noter(state, `${arme.nom} a déjà le chargeur plein (${t.munitions}/${arme.capacite}) : tirez simplement.`, 'erreur');
+    if (n > 1) return noter(state, 'Une seule charge peut être placée et tirée dans la foulée (Gardien p. 100).', 'erreur');
+    malus += 1; mods.details.push('une balle chargée et tirée dans la foulée : 1 dé malus (Gardien p. 100)');
+  }
+  const dispo = t.munitions + (foulee ? 1 : 0);
+  if (!arme.tirSansRecharge && dispo <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
+  if (!arme.tirSansRecharge && n > dispo) return noter(state, `${t.nom} n’a que ${dispo} charge(s) (${n} demandées).`, 'erreur');
   if (munition === 'balle' && !arme.ballePleine) return noter(state, `${arme.nom} ne tire pas de balles pleines.`, 'erreur');
   // Le coup tel qu'il part : balles pleines d'un fusil de chasse, ou tranche de portée de ses plombs (`armeDuCoup`).
   const coupArme = armeDuCoup(arme, { munition });
@@ -636,7 +645,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
     naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...mods.details,
     libres.bonus && `${libres.bonus} dé(s) bonus du Gardien`, libres.malus && `${libres.malus} dé(s) malus du Gardien`].filter(Boolean).join(', ');
   let s = compterAttaque(state, tireurId);
-  s = maj(s, tireurId, { munitions: arme.tirSansRecharge ? t.munitions : t.munitions - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
+  s = maj(s, tireurId, { munitions: arme.tirSansRecharge ? t.munitions : dispo - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
     ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));

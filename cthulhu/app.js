@@ -758,6 +758,7 @@ function lancerInterface(compte) {
         <span id="tir-natures-zone"></span>
         <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="tir-fonte-zone"></span>
         <button type="button" id="tirer">Tirer</button>
+        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) ? `<button type="button" id="tirer-foulee" title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)">Une balle et tir (dé malus)</button>` : ''}
         <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button></fieldset>` : ''}
       <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
   }
@@ -1005,12 +1006,12 @@ function lancerInterface(compte) {
       case 'retirer-desavantage': return jouerSaisi('desavantage', s => R.retirerDesavantage(s, { id }), []);
       case 'ramasser': { const rang = Number(b.dataset.rang);
         return jouerSaisi('ramasser', s => R.ramasserArme(s, { id: $(`#sol-qui-${rang}`).value, rang }), []); }
-      case 'tirer': { const acteur = R.acteurCourant(rencontre());
+      case 'tirer': case 'tirer-foulee': { const acteur = R.acteurCourant(rencontre());
         const params = { tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
           couvert: $('#tir-couvert').checked, plonge: $('#tir-plonge').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
           bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
           munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
-          ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}) };
+          ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...(b.id === 'tirer-foulee' ? { foulee: true } : {}) };
         // Le tir, puis le jet de fonte de l'arme à foudre quand le moteur le demande.
         const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
           { sel: '#tir-fonte-d100', id: 'tir-fonte-d100', type: 'd100', libelle: 'd100 fonte' }];

@@ -198,3 +198,80 @@ test('arbalète rechargée : le journal parle de la cadence 1/2 (p. 404), pas de
   assert.doesNotMatch(textes(s), /deux balles/);
   assert.match(textes(s), /cadence 1\/2.*p\. 404/);
 });
+
+// ---------------------------------------------------------------------------
+// 9. Une balle dans la chambre et tirer dans la foulée : un dé malus (p. 100)
+// ---------------------------------------------------------------------------
+
+test('une balle et tir dans la foulée : arme vide, un dé malus compté une fois, la balle chargée est la balle tirée', () => {
+  const s = videDe('revolver-38');
+  assert.match(textes(tirer(s, 50)), /plus de munitions/, 'sans la règle : refusé');
+  const e = tirer(s, 50, { foulee: true });
+  assert.equal(e.enAttente.attaque.net, -1, 'un seul dé malus');
+  assert.equal(R.participant(e, 'hale').munitions, 0, 'une balle chargée, une balle tirée');
+  assert.match(textes(e), /dans la foulée.*1 dé malus.*p\. 100/);
+  const avecAbri = tirer(s, 50, { foulee: true, couvert: true });
+  assert.equal(avecAbri.enAttente.attaque.net, -2, 'le malus s’ajoute à celui de l’abri');
+});
+
+test('une balle et tir dans la foulée : refusé si le chargeur est plein ou si l’arme veut des rounds entiers (cadence 1/N)', () => {
+  const plein = tirer(scene('revolver-38'), 50, { foulee: true });
+  assert.equal(plein.enAttente, null);
+  assert.match(textes(plein), /chargeur plein/);
+  const lente = tirer(videDe(POUDRE), 50, { foulee: true });
+  assert.equal(lente.enAttente, null);
+  assert.match(textes(lente), /rounds entiers/);
+});
+
+// ---------------------------------------------------------------------------
+// 10. Tests renforcés : ils rougissent quand on casse l'effet
+// ---------------------------------------------------------------------------
+
+const gabarit = (id, force, taille) => ({ id, nom: id, kind: 'CREATURE', carac: { FOR: force, CON: 50, TAI: taille, DEX: 50, INT: 10, POU: 10 }, competences: { 'Corps à corps': 30, Esquive: 20 } });
+for (const p of [gabarit('c-moins-2', 32, 32), gabarit('c-moins-1', 33, 32), gabarit('c-3', 142, 142), gabarit('c-4', 143, 142),
+  { id: 'rival', nom: 'Rival chanceux', kind: 'PJ', camp: 'ennemi', chance: 5, carac: { FOR: 50, CON: 50, TAI: 50, DEX: 50, INT: 50, POU: 50 }, competences: { 'Corps à corps': 30, Esquive: 20 } },
+  { id: 'passant', nom: 'Passant neutre', kind: 'PJ', camp: 'neutre', chance: 3, carac: { FOR: 50, CON: 50, TAI: 50, DEX: 50, INT: 50, POU: 50 }, competences: { 'Corps à corps': 30, Esquive: 20 } }]) RESERVE = ajouterProfil(RESERVE, p);
+
+test('visée : effacée par une recharge, le tir du round suivant n’a plus son dé bonus', () => {
+  const partiel = s => ({ ...s, participants: s.participants.map(p => (p.id === 'hale' ? { ...p, armeTir: 'revolver-38', munitions: 2 } : p)), armes: { ...s.armes, 'revolver-38': RESERVE.armes['revolver-38'] } });
+  let s = R.viser(auTourDe(partiel(scene('revolver-38')), 'hale'), { id: 'hale' });
+  assert.ok(R.participant(s, 'hale').vise, 'visée posée');
+  s = R.commencerRound(s);
+  assert.equal(tirer(auTourDe(s, 'hale'), 50).enAttente.attaque.net, 1, 'sans recharge : le dé bonus est là');
+  s = R.recharger(auTourDe(s, 'hale'), { id: 'hale' });
+  assert.equal(R.participant(s, 'hale').vise ?? null, null, 'visée effacée');
+  assert.equal(tirer(s, 50).enAttente.attaque.net, 0, 'après la recharge : plus de dé bonus');
+});
+
+test('taille de la cible : les seuils exacts, carrure −2 (dé malus) et 4 (dé bonus), pas un cran plus loin', () => {
+  const s = scene('arc', ['hale', 'c-moins-2', 'c-moins-1', 'c-3', 'c-4']);
+  const net = cibleId => tirer(s, 50, { cibleId }).enAttente.attaque.net;
+  assert.deepEqual([R.participant(s, 'c-moins-2').carrure, R.participant(s, 'c-moins-1').carrure, R.participant(s, 'c-3').carrure, R.participant(s, 'c-4').carrure], [-2, -1, 3, 4]);
+  assert.deepEqual([net('c-moins-2'), net('c-moins-1'), net('c-3'), net('c-4')], [-1, 0, 0, 1]);
+});
+
+test('maladresse dans la mêlée : l’allié touché est du camp du tireur, jamais un ennemi ni un neutre de plus basse Chance', () => {
+  const s = scene('arc', ['hale', 'allie', 'autre', 'rival', 'passant', 'ghast']);
+  const e = tirer(s, 100, { distance: 10, dansMelee: true });
+  assert.equal(e.enAttente.allieTouche, 'allie', 'Chance 20 : la plus basse de son camp (le rival est à 5, le passant à 3)');
+});
+
+test('fusil de chasse : 24 points fixes à courte portée même quand le maximum des dés est autre (calibres 10 et 16)', () => {
+  for (const calibre of ['calibre-10-2c', 'calibre-16-2c']) {
+    const e = tirer(scene(calibre), 5, { distance: 9 });
+    const plan = planResolution(e);
+    assert.deepEqual(plan.champsDegats, [], `${calibre} : aucun dé`);
+    assert.equal(plan.degatsFixes, 24, calibre);
+  }
+});
+
+test('fusil de chasse : balle pleine du calibre 16 = 1D10+5, empalement 15 au maximum plus le jet', () => {
+  const s = scene('calibre-16-2c');
+  const ordinaire = tirer(s, 40, { distance: 30, munition: 'balle' });
+  assert.deepEqual(planResolution(ordinaire).champsDegats.map(c => c.expression), ['1D10+5']);
+  const extreme = tirer(s, 5, { distance: 30, munition: 'balle' });
+  const plan = planResolution(extreme);
+  assert.deepEqual(plan.champsDegats.map(c => [c.cle, c.expression]), [['empalement', '1D10+5']]);
+  const apres = R.resoudreEnAttente(extreme, fournisseurStrict({ lancers: [7] }));
+  assert.match(textes(apres), /empalement : 15 max \+ 7.*= 22/);
+});
