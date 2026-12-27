@@ -83,19 +83,28 @@ Tests : `magie-controle1.test.mjs` (7) et un test d'écran dans `interface-magie
 
 Tests au commit `5e8a0f6d` : `tests/unit/cthulhu` 144 (`.js`) + 325 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur, tout vert.
 
-## Second et dernier tour : lancé, verdict à lire
+## Contrôle de la magie, second et dernier tour : fait et corrigé (27/12, après-midi)
 
-Compte Team, lot `cth-c6`, lancé vers 16 h 38, heure de Paris, sur `5e8a0f6d`. Il vise ce que le premier n'a pas vu : les 20 sorts un à un contre le livre, tout le diff de `app.js`, `remplacerProfil`, anciennes sauvegardes, annuler et rétablir, envoi à la carte, et les corrections ci-dessus. Brief : `E:/Outil MJ Warhammer/tmp/reprise-team/cth-c6/prompt.md`.
-- Fini quand une ligne `subtype:` apparaît dans `E:/Outil MJ Warhammer/tmp/reprise-team/cth-c6/run.log`. Pour attendre, en tâche de fond : `bash tmp/cth/attendre.sh cth-c6`.
-- Rapport : `E:/Outil MJ Warhammer/.claude/worktrees/cthulhu-verif/tmp/verif/c6/rapport.md`. Ne pas toucher à `cthulhu-verif` avant la fin. S'il manque (limite du compte), relancer le même brief par un sous-agent.
+Contrôle par le compte Team (Opus) sur `5e8a0f6d` : **conforme sous réserve**, cinq défauts moyens et un mineur, aucun grave. Les 20 sorts ont été joués par script contre le livre. Rapport : `tmp/verif/c6/rapport.md` de `cthulhu-verif` (non versionné). Tous corrigés par Claude (corrections courtes, rien confié à Antigravity), test rouge d'abord, commit `1f8f3a11` :
+1. Lanceur hors d'état et « Continue » : la question (p. 165) revient au rang du lanceur quand le sort doit aboutir ; « Continue » à ce moment laisse le sort aboutir. Vaut aussi pour un lanceur étourdi ou paralysé.
+2. CON, POU et APP perdues par un investigateur : retirées de la réserve à la fin de la rencontre (`pertesCarac`), et dites au MJ. Vaut aussi pour le POU dépensé au lancement.
+3. Instiller la Peur arrête aussi les sorts que la victime maintient (Signe Rouge, Poigne de Nyogtha, Chant d'Hastur).
+4. Poussière de Suleiman en « auto » : mi-go touché ; humain et Profond épargnés ; toute autre créature, le MJ choisit avant que rien soit dépensé.
+5. Tourmenter : cécité 1D6 rounds, puis impuissance jusqu'au bouton « Récupéré » (3D10 minutes, p. 265).
+6. Journal : « commence l'incantation » s'écrit avant la question au Gardien.
 
-**Reprise, dans un fil neuf** : lire ce rapport ; corriger chaque défaut, test rouge d'abord (les importants par Antigravity puis relus par Team ou un sous-agent, les petits par Claude) ; tests ciblés ; `timeout 120 node tests/cthulhu-rencontre.browser.mjs` ; commit, push, passation. Pas de troisième tour : ce qui resterait ouvert va au coordinateur. Ensuite le lot 6, dans un autre fil, par `docs/BRIEF_CTHULHU_LOT6_TIRS_2026-12-27.md` (règles, pages, test d'acceptation). Limite de contexte : 40 % (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
+Relecture du diff par un sous-agent (Sonnet, contexte neuf), rapport rendu en conversation : **conforme sous réserve**, aucun défaut moyen ou grave. Deux petits défauts corrigés ensuite, tests rouges d'abord : retirer « Sonné » à la main laissait la marque « Aveuglé » de Tourmenter ; « Récupéré » n'était pas grisé pendant une action en attente. Ces deux retouches n'ont pas été relues. Troisième remarque écartée, le livre lui donne tort : des PM au-dessus du maximum après une perte de POU sont conservés (« il conserve les points superflus », p. 163).
+Limites connues, laissées telles quelles : « Fin du tour » sans résoudre un sort en attente le perd (comportement ancien) ; un PJ retiré en cours de rencontre ne reporte pas ses pertes ; si le MJ a déjà baissé la CON dans la réserve à la main, la perte est retirée une seconde fois.
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 346 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 6, tout vert ; 16 effets cassés, 16 rouges. Nouveaux : `magie-controle2.test.mjs`, `interface-magie-controle2.test.mjs`. Ancien test adapté d'après la p. 265 : `magie-effets-des.test.mjs` (Tourmenter ne libère plus la cible au bout de 1D6 rounds).
+
+Pas de troisième tour. **Reprise, dans un fil neuf : le lot 6**, par `docs/BRIEF_CTHULHU_LOT6_TIRS_2026-12-27.md` (règles, pages, test d'acceptation). Limite de contexte : 40 % (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
 
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : premier tour fait et corrigé, **second tour à lire et corriger** ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
@@ -138,4 +147,5 @@ Attendre en tâche de fond avec `bash tmp/cth/attendre.sh cth-lot3d`, lire avec 
 - Lot 2 : une arme de David qui porte le même nom qu'une arme du tableau n'est jamais complétée. « Une balle et tir » refusé si le chargeur est plein ou la cadence fractionnaire. Un test libre ne coupe pas la visée (alerte au journal).
 - Lot 3 : au-delà de deux dés malus, le plafond reste deux et le journal laisse le surplus au Gardien (le livre n'écrit le cran de difficulté que pour le tir automatique, p. 101 et 106). Deux prises sur la même cible : un dé malus chacune.
 - Lot 4 : réussite extrême sur une zone, dégâts extrêmes pour tous par défaut (case à décocher) ; feu réduit par l'armure ; cible sans Chance : s'enflamme toujours (réponse 5, codée). Le livre est muet sur ces trois points, **confirmé par David** (réponses ci-dessus).
+- Lot 5, silences ou lectures du livre : Tourmenter compte le round du lancement dans le 1D6 et l'impuissance se lève à la main ; Poussière de Suleiman, un PNJ est tenu pour humain sauf choix du MJ, et N doses demandent N rounds puis ND20 d'un coup ; Chant d'Hastur, rien n'est payé pendant les 3 rounds d'incantation et les pertes d'APP et de CON sont durables ; une opposition de POU perdue se montre sur la carte comme « Rater un sort » ; le Sortilège de Mort, une fois déclenché, continue après la mort du sorcier.
 - Restent hors catalogue après le lot 4 : les cinq armes de la p. 405, trois armes de jet (boomerang, javeline, pierre), le garrot, et six automatiques attendues au lot 6 (Browning M1917A1, Lewis, Gatling, Minigun, Vickers, FN Minimi).
