@@ -133,12 +133,12 @@ test('manœuvre contre « rendre les coups » : égalité = la manœuvre réussi
 });
 
 test('désarmer : l’arme quitte la main, reste au sol et peut être ramassée', () => {
-  const s = resoudre(manoeuvrer(scene(['alice', 'bruno']), { but: 'desarmer' }, [25, 45]));
-  assert.equal(R.participant(s, 'bruno').armeMelee, null);
+  const s = resoudre(manoeuvrer(scene(['alice', 'bruno']), { but: 'desarmer', armeVisee: 'melee' }, [25, 45]));
+  assert.equal(R.participant(s, 'bruno').armeMelee, 'poing', 'désarmé, il se bat à mains nues');
   assert.deepEqual(s.auSol.map(x => [x.armeId, x.de]), [['couteau-grand', 'bruno']]);
-  assert.equal(dernier(R.attaquerMelee(s, { attaquantId: 'bruno', cibleId: 'alice', mode: 'esquiver' }, des())).type, 'erreur');
+  assert.ok(R.attaquerMelee(s, { attaquantId: 'bruno', cibleId: 'alice', mode: 'esquiver' }, des([40, 80])).enAttente, 'sans arme de mêlée en main, il frappe à mains nues');
   const repris = R.ramasserArme(s, { id: 'alice', rang: 0 });
-  assert.equal(repris.auSol.length, 0);
+  assert.deepEqual(repris.auSol.map(x => x.de), ['alice'], 'celle qu’Alice tenait tombe à son tour');
   assert.equal(R.participant(repris, 'alice').armeMelee, 'couteau-grand');
   // L'arme à feu : la visée « tir » désarme l'arme à feu, ses munitions suivent.
   const feu = resoudre(manoeuvrer(scene(['alice', 'bruno', 'cora']), { but: 'desarmer', armeVisee: 'tir' }, [25, 45]));
@@ -186,10 +186,10 @@ test('désavantage « bonus aux alliés » : un allié de celui qui a manœuvré
 test('surprise : un dé bonus, jamais d’auto-réussite imposée ; arracher une arme n’a qu’un dé bonus (alerte au journal)', () => {
   const s = scene(['alice', 'bruno']);
   const d = des([55]);
-  const e = R.manoeuvrer(s, { attaquantId: 'alice', cibleId: 'bruno', but: 'desarmer', mode: 'surpriseBonus' }, d);
+  const e = R.manoeuvrer(s, { attaquantId: 'alice', cibleId: 'bruno', but: 'desarmer', armeVisee: 'melee', mode: 'surpriseBonus' }, d);
   assert.equal(d.nets[0], 1);
   assert.equal(e.enAttente.defense, null);
-  assert.match(texte(R.manoeuvrer(s, { attaquantId: 'alice', cibleId: 'bruno', but: 'desarmer', mode: 'surpriseAuto' }, des([55]))), /un dé bonus/);
+  assert.match(texte(R.manoeuvrer(s, { attaquantId: 'alice', cibleId: 'bruno', but: 'desarmer', armeVisee: 'melee', mode: 'surpriseAuto' }, des([55]))), /un dé bonus/);
 });
 
 test('contre-manœuvre : la cible qui gagne applique sa propre manœuvre au lieu de dégâts', () => {

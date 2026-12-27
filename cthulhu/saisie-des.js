@@ -5,8 +5,9 @@
  * demande un dé qui n'a pas été saisi (aucun repli vers le hasard).
  *
  * - `validerEntier(brut, { min, max, libelle })` : validation d'une saisie (entier dans ses bornes), message en français.
- * - `tirerCase(expression, random)` : valeur tirée au clic sur le bouton « Lancer » d'une case (lot M8) — `d100`
- *   rend un entier de 1 à 100, toute autre expression de dés est tirée par `lancerExpression` en une seule valeur.
+ * - `tirerCase(expression, random, net)` : valeur tirée au clic sur le bouton « Lancer » d'une case (lot M8) — `d100`
+ *   rend un entier de 1 à 100 (avec `net` dés bonus ou malus : une unité et 1 + |net| dizaines, le meilleur ou le pire,
+ *   `tirerD100`), toute autre expression de dés est tirée par `lancerExpression` en une seule valeur.
  * - `fournisseurStrict({ d100, lancers })` : fournisseur de dés pour `seance.agir` ; `d100()` rend `{ jet, candidats }`
  *   à partir de la file des d100 saisis, `lancer(expression)` rend la valeur saisie suivante pour une expression à
  *   dés (les expressions constantes passent sans consommer) ; file épuisée → `RangeError`.
@@ -22,7 +23,7 @@
  */
 import {
   analyserExpression, lancerExpression, calculerDegats, analyserCoutSan, niveauDuJet,
-  perteSan, appliquerPerteSan
+  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX
 } from './regles.js';
 import { participant, resoudreEnAttente, coupEnAttente, parametresDegats } from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
@@ -43,10 +44,23 @@ export { validerEntier } from '../js/core/saisie-commune.js';
  * expression (« 1D6+1D4 », « +2D6 »…) est tirée par `lancerExpression` du moteur et rend une seule valeur.
  * `random` est injectable (tests) ; rend l'entier tiré.
  */
-export function tirerCase(expression, random = Math.random) {
+export function tirerCase(expression, random = Math.random, net = 0) {
   const e = String(expression ?? '').trim();
-  if (e.toLowerCase() === 'd100') return 1 + Math.floor(random() * 100);
+  if (e.toLowerCase() === 'd100') return net ? tirerD100(net, random).jet : 1 + Math.floor(random() * 100);
   return lancerExpression(e, random);
+}
+
+/**
+ * d100 avec des dés bonus (`net` > 0) ou malus (`net` < 0) tels que le moteur les attend (Gardien p. 87-89) : un dé des unités et
+ * 1 + |net| dés des dizaines, on garde le meilleur (le plus bas) avec un dé bonus, le pire (le plus haut) avec un dé malus ; 00 et 0
+ * font 100. Rend `{ jet, detail }`, `detail` disant les dés tirés pour l'afficher à côté de la case.
+ */
+export function tirerD100(net, random = Math.random) {
+  const t = lancerD100({ net: Math.max(-DES_NETS_MAX, Math.min(DES_NETS_MAX, Math.trunc(net) || 0)), rng: random });
+  const dizaines = t.dizaines.map(d => `${d}0`).join(' et ');
+  const detail = t.net ? `${Math.abs(t.net)} dé(s) ${t.net > 0 ? 'bonus' : 'malus'} : unités ${t.unite}, dizaines ${dizaines} → ${t.candidats.join(' ou ')}, on garde ${t.jet}`
+    : `unités ${t.unite}, dizaines ${dizaines} → ${t.jet}`;
+  return { jet: t.jet, detail };
 }
 
 // ---------------------------------------------------------------------------
@@ -115,14 +129,15 @@ function sondeResolution(etat, lancer) {
 
 /**
  * Dés d'une action du moteur avant de la jouer (attaque de mêlée, tir) : l'action est rejouée sur une COPIE de `etat` avec
- * `params`, et chaque d100 demandé est compté. Rend `{ d100 }` : l'interface affiche autant de cases (attaque, défense,
+ * `params`, et chaque d100 demandé est compté. Rend `{ d100, lancers, nets }` (`nets` : les dés bonus ou malus de chaque d100, dans l'ordre) : l'interface affiche autant de cases (attaque, défense,
  * jet de fonte de l'arme à foudre…), ni plus ni moins que ce que le moteur demandera.
  */
 export function planAction(etat, action, params) {
   let d100 = 0;
-  const lancers = [];
+  const lancers = [], nets = [];
   const des = {
-    d100() { d100++; return { jet: 50, candidats: [50] }; },
+    // `nets` : les dés bonus (+) ou malus (−) de chaque d100 demandé, dans l'ordre, tels que le moteur les emploie.
+    d100(net) { d100++; nets.push(net ?? 0); return { jet: 50, candidats: [50] }; },
     // Une expression à dés demandée (les 1D6 rounds d'une réparation…) devient une case ; une constante passe sans case.
     lancer(expression) {
       if (analyserExpression(expression).some(t => t.faces)) lancers.push(String(expression));
@@ -130,7 +145,7 @@ export function planAction(etat, action, params) {
     }
   };
   action(JSON.parse(JSON.stringify(etat)), params, des);
-  return { d100, lancers };
+  return { d100, lancers, nets };
 }
 
 const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' };

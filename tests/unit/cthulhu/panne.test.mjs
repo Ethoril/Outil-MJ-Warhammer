@@ -70,13 +70,13 @@ test('arme à levier : enrayée ; réparer = 1D6 rounds, puis un test de Mécani
   let s = avecArme(scene(['hale', 'profond']), 'hale', 'levier-98');
   s = resoudre(tirer(s, 'hale', 98));
   assert.ok(enrayee(s, 'hale'));
-  assert.deepEqual(planAction(s, R.reparer, { id: 'hale' }), { d100: 0, lancers: ['1D6'] });
+  assert.deepEqual(planAction(s, R.reparer, { id: 'hale' }), { d100: 0, lancers: ['1D6'], nets: [] });
   s = R.reparer(s, { id: 'hale' }, fournisseurStrict({ lancers: [2] }));
   assert.match(textes(s), /2 round/);
   const deuxFois = R.reparer(s, { id: 'hale' }, fournisseurStrict());
   assert.match(textes(deuxFois), /une tentative par round/);
   s = R.commencerRound(s);
-  assert.deepEqual(planAction(s, R.reparer, { id: 'hale' }), { d100: 0, lancers: [] }, 'deuxième round de travail, sans dé');
+  assert.deepEqual(planAction(s, R.reparer, { id: 'hale' }), { d100: 0, lancers: [], nets: [] }, 'deuxième round de travail, sans dé');
   s = R.reparer(s, { id: 'hale' }, fournisseurStrict());
   s = R.commencerRound(s);
   assert.deepEqual(R.competencesDeReparation(R.participant(s, 'hale'), s.armes['levier-98']), ['Mécanique', 'Armes de poing']);
