@@ -472,6 +472,8 @@ async function corruption(browser, origin, port) {
   // Test de seuil raté, Mutation tirée (1d10 pair), puis « Forger son âme » proposé APRÈS le tirage (p. 220, 224 ; RV3).
   await ouvrirDomaine(page, 'corruption');
   assert.equal(await page.locator('#seuil-forgerame').count(), 0, 'plus de case « Forger son âme » avant le jet (p. 220)');
+  // L'Acolyte : un PNJ sans Destin imprimé n'a rien à brûler (p. 331-332), le choix ne lui est pas proposé.
+  await page.locator('#seuil-cible').selectOption('acolyte');
   await remplirZone(page, page.locator('#des-test-seuil'), 0.95);
   await page.locator('#tester-seuil').click();
   assert.match(await journal(page), /test de seuil \d+ : échec ; Dissolution/s);

@@ -66,7 +66,7 @@ async function enqueteSeule(page) {
   await expect(page.locator('#action .avis')).toContainText('redoubler le test ou dépenser 3 points de Chance');
   await page.locator('#chance-libre').click();
   await expect(page.locator('#libre-resultat')).toContainText('Chance dépensée');
-  await expect(ligne(page).locator('td').nth(4)).toHaveText('32');
+  await expect(ligne(page).locator('td').nth(5)).toHaveText('32');
   await expect(page.locator('#redoubler')).toBeDisabled();
   await tester(65);
   await page.locator('#redoubler-d100').fill('64');
@@ -84,7 +84,7 @@ async function enqueteSeule(page) {
   await bouton(page, 'Terminer la scène').click();
   await expect(page.locator('#round')).toHaveText('Aucune rencontre');
   await page.locator('#onglet-preparer').click();
-  await expect(fiche(page)).toContainText('PV 11/11 · SAN 55 · Chance 32 · folie temporaire');
+  await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 55 · Chance 32 · folie temporaire');
 }
 
 // L'interlocuteur est une carte simulée. Contrôle du contrat d'envoi, sans modifier une vraie carte.
@@ -168,12 +168,12 @@ async function enquetePuisCombat(page) {
   await expect(page.locator('#round')).toHaveText('Round 1');
   await expect(page.locator('#action h3')).toContainText('Au tour de Jeanne');
   await expect(ligne(page)).toContainText('DEX 50 → 100');
-  await expect(ligne(page).locator('td').nth(3)).toHaveText('52 temporaire');
+  await expect(ligne(page).locator('td').nth(4)).toHaveText('52 temporaire');
   assert.deepEqual(await journal(page), [...enquete, 'R1 Round 1 — ordre : Jeanne (100), Goule (65)']);
   await verifierCarte(page, { ref: 'pj:jeanne', round: 1, order: ['pj:jeanne', 'p:goule'] });
   await bouton(page, 'Terminer la rencontre').click();
   await page.locator('#onglet-preparer').click();
-  await expect(fiche(page)).toContainText('PV 11/11 · SAN 52 · Chance 32 · folie temporaire');
+  await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 52 · Chance 32 · folie temporaire');
 }
 
 async function nouvelleJournee(page) {
@@ -185,7 +185,7 @@ async function nouvelleJournee(page) {
   await expect(page.locator('#journal')).toContainText(/1 SAN \(52 → 51 ; 1 perdu/);
   await bouton(page, 'Abandonner').click();
   await bouton(page, 'Confirmer : rien n’est reporté').click();
-  await expect(fiche(page)).toContainText('PV 11/11 · SAN 52 · Chance 32');
+  await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 52 · Chance 32');
 }
 
 // Export v1 de creerSeance().exporter() à 581e0ed (Luc fictif, test échoué en attente de décision).

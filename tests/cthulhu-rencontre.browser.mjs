@@ -952,10 +952,10 @@ async function serieChanceAllieCarte(browser, origin, port) {
   await page.locator('#tir-d100').fill('97');
   await page.locator('#tirer').click();
   await expect(page.locator('#tir-allie')).toHaveValue('allie');
-  await expect(page.locator('#journal')).toContainText('une seule balle de la salve');
   await expect(cases).toHaveCount(1);
   await cases.first().fill('3');
   await page.locator('#resoudre').click();
+  await expect(page.locator('#journal')).toContainText('une seule balle de la salve');
   recus = (await effets()).filter(m => m.type === 'fx.attack');
   assert.equal(recus.length, 1);
   assert.equal(recus[0].payload.mishap, 'fumble');
