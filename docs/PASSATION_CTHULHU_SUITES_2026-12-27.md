@@ -26,9 +26,12 @@ Tests au commit `3263fbb6`, d'après l'agent du lot : `tests/unit/cthulhu` 144 (
 3. **Lot 5** magie, puis contre-vérification ; **lot 6** tirs multiples et automatique, puis contre-vérification. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 4. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
-Les briefs complets sont dans `E:\Outil MJ Warhammer	mpeprise-team\<nom>\prompt.md` et recopiés dans `tmp/cth/brief-lotN.md` des deux dossiers. À ajouter au lancement : messages de commit terminés par « Co-Authored-By: Claude Code », sans nom de modèle (un agent l'a remplacé une fois : à vérifier avant de pousser).
+Les briefs complets sont dans `E:\Outil MJ Warhammer	mp
+eprise-team\<nom>\prompt.md` et recopiés dans `tmp/cth/brief-lotN.md` des deux dossiers. À ajouter au lancement : messages de commit terminés par « Co-Authored-By: Claude Code », sans nom de modèle (un agent l'a remplacé une fois : à vérifier avant de pousser).
 
 ## Lancer un lot
+
+Délégués (David, 27/12 à 10:52 UTC) : la clé API Gemini n'est plus utilisée, par personne ; « Gemini » veut dire Antigravity, par son abonnement. Passation à 30 % de contexte, un fil neuf par lot.
 
 Compte Team d'abord dès 15 h, heure de Paris (limite atteinte le 27/12 à 10 h 40) ; s'il est à sa limite, sous-agents Sonnet ou Opus locaux avec le même brief, et le dire à David.
 
