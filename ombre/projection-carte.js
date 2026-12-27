@@ -13,9 +13,10 @@
  *   la sienne) ;
  * - Santé (p. 34, 39-40) : `hp` = `{ current: sante − degats, max: sante }` ; `health` 'unharmed' sans dégât, 'critical'
  *   dès « blessé » (2 × dégâts ≥ Santé, p. 34) ou neutralisé, sinon 'wounded' ; `dead` = état 'mort' (p. 39-40),
- *   `deathCause: null` ;
+ *   `deathCause` : cause relevée par `causesDesMorts` pendant la séance, sinon `null` ;
  * - Afflictions (p. 41-42) : les 19 ids de `regles.AFFLICTIONS` projetés vers les marqueurs de la carte (contrat §5,
- *   révision du 04/12/2026), doublons fusionnés, `markerLevels` vide.
+ *   révision du 04/12/2026), doublons fusionnés, `markerLevels` vide ; un participant qui agonise (p. 40) porte `dying`,
+ *   jamais `unconscious`.
  *
  * Réf. (contrat §3) : `pj:<id du profil>` pour un PJ, liaison durable, même hors rencontre ; `p:<id>` pour une
  * créature ou un PNJ, liaison par rencontre.
@@ -23,8 +24,9 @@
  * Posture v3 du protocole (`js/core/map-link-protocol.js`) :
  * - `mj.turn` est servi via `getActiveId` (`rencontre.actif`, p. 46) pour le halo du participant actif ;
  * - pas d'engagements dans ce jeu : `mj.engagements` part toujours avec des paires vides (contrat §10) ;
- * - `fx.attack` (contrat §9.3) : à chaque `refresh()`, l'issue d'une attaque finalisée depuis la lecture précédente
- *   (`nbAttaques` incrémenté) part avant le `token.state` du même coup.
+ * - effets (contrat §9.3 à §9.9) : `apresAction(avant, apres)` compare la rencontre avant et après l'action du MJ (`noterFait` du
+ *   moteur) et envoie coup, sort, point, Trait et action avant le `token.state` du même coup. `refresh()` n'en envoie aucun : une
+ *   annulation, un rétablissement ou un chargement ne rejoue rien.
  */
 import { createMapLinkProtocol } from '../js/core/map-link-protocol.js';
 import { payloadsDesAuras } from '../js/core/auras-carte.js';
@@ -32,6 +34,8 @@ import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { etatSante, penalitesArmure, vitesseEffective, peutSeDeplacer, ARMURES } from './regles.js';
 import { tailleEnCases } from './profils.js';
+import { precisionsDe, effetDe } from '../js/core/rattachement-effets.js';
+import { DEMENCES_OMBRE, MORT_PAR_TRAIT, TRADITIONS_OMBRE, dessinDeLAttaque, ligneMontrable, pouvoirsImprimes } from './effets-carte.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un PJ, sinon `p:<id du participant>`. */
 export const refCarteDe = participant => (participant?.kind === 'PJ' ? `pj:${participant.profilId ?? participant.id}` : `p:${participant?.id}`);
@@ -120,14 +124,15 @@ function santeDe(participant) {
 function marqueursDe(participant) {
   const afflictions = Array.isArray(participant?.afflictions) ? participant.afflictions : [];
   const markers = afflictions.map(a => MARQUEUR_DE_L_AFFLICTION[a]).filter(m => m !== undefined);
-  return [...new Set(markers)];
+  if (participant?.etat !== 'agonise') return [...new Set(markers)];
+  return [...new Set([...markers.filter(m => m !== 'unconscious'), 'dying'])]; // p. 40
 }
 
 /**
  * `token.state` d'un participant (rencontre) ou d'un pseudo-participant (PJ hors rencontre, suivi de la réserve).
  * 1 case = 1 m (décision du MJ) : `sizeCells` = `tailleEnCases(gabarit)` (p. 37), portées et vision en cases de 1 m.
  */
-export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
+export function etatPionDe(participant, { imageUrlOf = p => p.image, causeOf = () => null } = {}) {
   const pj = participant?.kind === 'PJ';
   const speedCells = vitesseEnCasesDe(participant);
   return {
@@ -151,7 +156,7 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
     mounted: false,
     rider: null,
     dead: participant?.etat === 'mort', // p. 39-40
-    deathCause: null
+    deathCause: participant?.etat === 'mort' ? causeOf(participant) ?? null : null
   };
 }
 
@@ -160,10 +165,10 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
  * du profil par défaut) ; un chemin hors de `maps/tokens/` n'est pas envoyé. Pas d'engagements dans ce jeu :
  * `mj.engagements` part avec des paires vides (contrat §10).
  */
-export function ombreMapProjection({ imageUrlOf } = {}) {
+export function ombreMapProjection({ imageUrlOf, causeOf } = {}) {
   return {
     tokenStates: participants => Object.fromEntries((participants ?? []).map(participant => {
-      const state = etatPionDe(participant, imageUrlOf ? { imageUrlOf } : undefined);
+      const state = etatPionDe(participant, { ...(imageUrlOf ? { imageUrlOf } : {}), ...(causeOf ? { causeOf } : {}) });
       return [state.ref, state];
     })),
     refOf: refCarteDe,
@@ -189,43 +194,130 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
   return [...enScene, ...horsScene];
 }
 
+/** Faits ajoutés par l'action qui vient de se jouer (`noterFait` du moteur), dans l'ordre. */
+function faitsNouveaux(avant, apres) {
+  const connus = new Set(avant?.faits ?? []);
+  return (apres?.faits ?? []).filter(fait => !connus.has(fait));
+}
+
+/** Dégâts subis par `id` pendant l'action (p. 39-40) : `{ damage }`, ou rien quand un des deux états les ignore. */
+function subis(avant, apres, id) {
+  const [dAvant, dApres] = [avant, apres].map(etat => (etat?.participants ?? []).find(p => p?.id === id)?.degats);
+  return Number.isFinite(dAvant) && Number.isFinite(dApres) ? { damage: Math.max(0, dApres - dAvant) } : {};
+}
+
 /**
- * Effet `fx.attack` (contrat §9.3) d'une attaque finalisée entre deux états de la rencontre : `null` sans attaque
- * nouvelle — `apres.derniereAttaque` absent ou même attaque que `avant.derniereAttaque`. Une attaque nouvelle est
- * détectée par le compteur d'attaques de la rencontre (`nbAttaques`, incrémenté à chaque attaque finalisée) et non
- * par l'identité de l'objet : une copie JSON du même état ne la fait pas rejouer. Sinon
- * `{ attackerId, targetId, outcome }`, plus `damage` = dégâts subis par la cible (avant → après, min 0,
- * p. 39-40) pour un coup qui porte ('hit'/'critical') quand les deux dégâts sont des nombres finis.
+ * Effet `fx.attack` (contrat §9.3) de l'attaque que l'action vient de résoudre, `null` sinon : `{ attackerId, targetId, outcome }`, le dessin
+ * de l'arme, l'abri de la cible (p. 51), et `damage` pour un coup qui porte. Un sort part en `fx.spell`, pas ici.
  */
 export function attaqueDeLaRencontre(avant, apres) {
+  const fait = faitsNouveaux(avant, apres).findLast(f => f.acte === 'attaquer');
   const attaque = apres?.derniereAttaque;
-  if (!attaque) return null;
-  // même compteur d'attaques : rien de nouveau (même attaque, ou copie JSON de la rencontre)
-  if ((Number(apres?.nbAttaques) || 0) === (Number(avant?.nbAttaques) || 0)) return null;
-  const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
-  if (attaque.issue === 'hit' || attaque.issue === 'critical') {
-    const cibleAvant = (avant?.participants ?? []).find(p => p?.id === attaque.cibleId);
-    const cibleApres = (apres?.participants ?? []).find(p => p?.id === attaque.cibleId);
-    const dAvant = cibleAvant?.degats, dApres = cibleApres?.degats;
-    if (Number.isFinite(dAvant) && Number.isFinite(dApres)) effet.damage = Math.max(0, dApres - dAvant); // dégâts subis (p. 39-40)
-  }
-  return effet;
+  if (!fait || !attaque) return null;
+  const { attaquantId, cibleId, issue } = attaque;
+  return {
+    attackerId: attaquantId, targetId: cibleId, outcome: issue, ...(issue === 'miss' ? {} : subis(avant, apres, cibleId)),
+    ...dessinDeLAttaque(fait), ...(fait.abri ? { defence: 'cover' } : {}),
+  };
+}
+
+/** Issue d'un jet de destinée (p. 40) qui change l'état du PJ ; les autres ne se montrent pas. */
+const POINT_DE_DESTINEE = Object.freeze({ agonise: 'doom-dying', mort: 'doom-death', retabli: 'doom-recovered' });
+
+/**
+ * Sorts, Traits, points et actions (contrat §9.4 à §9.9) que l'action vient de produire, et coups montrés à la main : `{ type, authorId, … }`,
+ * prêts pour `power`, ou pour `attack` quand `type` vaut `fx.attack`. Corruption et Marque des ténèbres : PJ seulement (choix de David).
+ */
+export function pouvoirsDeLaRencontre(avant, apres) {
+  const estPJ = id => (apres?.participants ?? []).find(p => p?.id === id)?.kind === 'PJ';
+  return faitsNouveaux(avant, apres).flatMap(fait => {
+    const { acte, id } = fait;
+    const targets = (fait.cibles ?? []).map(cible => ({ id: cible }));
+    const vers = targets.length ? { targets } : {};
+    const domaine = effetDe(TRADITIONS_OMBRE, fait.tradition ?? 'sans-tradition');
+    const sort = { type: 'fx.spell', authorId: id, outcome: 'cast', ...(domaine ? { domain: domaine } : {}) };
+    const point = nom => (nom ? [{ type: 'fx.point', authorId: id, point: nom }] : []);
+    switch (acte) {
+      case 'lancerSortEnCombat': {
+        if (fait.issue === 'rate') return [{ ...sort, outcome: 'failed', ...vers }];
+        const blesses = targets.map(cible => { const { damage } = subis(avant, apres, cible.id); return damage ? { ...cible, damage } : cible; });
+        return [{ ...sort, ...(blesses.length ? { targets: blesses } : {}) }];
+      }
+      case 'seConcentrerSur': return [{ ...sort, form: 'concentrate' }];
+      case 'testerConcentration': return [{ ...sort, form: fait.tenue ? 'concentrate' : 'concentrate-broken' }];
+      case 'utiliserActionEpique': return [{ type: 'fx.action', authorId: id, action: 'epic' }];
+      case 'stabiliser': return [{ type: 'fx.action', authorId: id, action: 'first-aid', ...vers }];
+      case 'premiereVue': return [{ type: 'fx.trait', authorId: id, trait: 'reveal' }];
+      case 'gagnerFolieEnCombat': return point('madness');
+      case 'demence': return point(effetDe(DEMENCES_OMBRE, fait.demence));
+      case 'gagnerCorruptionEnCombat': return estPJ(id) ? point('blight') : [];
+      case 'marqueDesTenebres': return estPJ(id) ? point('dark-mark') : [];
+      case 'destinee': return point(POINT_DE_DESTINEE[fait.issue]);
+      case 'montrerSurLaCarte': {
+        const ligne = ligneMontrable(fait.nom);
+        if (!ligne || ligne.message === 'fx.death') return [];
+        const precisions = precisionsDe(ligne);
+        if (ligne.message === 'fx.attack') return targets.length ? [{ type: 'fx.attack', attackerId: id, targetId: targets[0].id, outcome: precisions.mishap ? 'miss' : 'hit', ...precisions }] : [];
+        // Contrat §9.6 : la possession se dessine sur le possédé.
+        if (precisions.trait === 'possession' && targets.length) return [{ type: ligne.message, authorId: targets[0].id, ...precisions }];
+        return [{ type: ligne.message, authorId: id, ...precisions, ...vers }];
+      }
+      default: return [];
+    }
+  });
+}
+
+/** Vrai si le dernier pouvoir montré par `auteurId` promet une décapitation à `cibleId` (ARC p. 90). */
+const decapite = (avant, auteurId, cibleId) => {
+  const dernier = (avant?.faits ?? []).findLast(f => f.id === auteurId && ['attaquer', 'montrerSurLaCarte'].includes(f.acte));
+  return dernier?.acte === 'montrerSurLaCarte' && ligneMontrable(dernier.nom)?.message === 'fx.death' && dernier.cibles?.includes(cibleId);
+};
+const CAUSE_DE_L_ELEMENT = Object.freeze({ fire: 'fire', poison: 'poison' });
+/** Types de dégâts (p. 217), au singulier et sans accent superflu, comme le moteur les range. */
+const CAUSE_DE_LA_SOURCE = Object.freeze({ feu: 'fire', poison: 'poison' });
+
+/**
+ * Vrai si `id` meurt d'un sort : touché à l'instant, ou par des dégâts que le MJ lance à part (p. 112) juste après un sort réussi, sur sa
+ * cible ou sur une zone. Une démence ou un jet de destinée tue autrement.
+ */
+function parUnSort(avant, faits, id) {
+  if (faits.some(f => ['demence', 'destinee'].includes(f.acte) && f.id === id)) return false;
+  const dernier = [...(avant?.faits ?? []), ...faits].findLast(f => ['attaquer', 'lancerSortEnCombat'].includes(f.acte));
+  return dernier?.acte === 'lancerSortEnCombat' && dernier.issue !== 'rate' && (!dernier.cibles.length || dernier.cibles.includes(id));
+}
+
+/**
+ * Causes des morts de cette action (contrat §9.2), `[id, cause]` : la fiche de la créature d'abord, puis le coup, le sort et le type des dégâts.
+ * Rien : effondrement ordinaire.
+ */
+export function causesDesMorts(avant, apres) {
+  const attaque = attaqueDeLaRencontre(avant, apres);
+  const faits = faitsNouveaux(avant, apres);
+  return (apres?.participants ?? []).flatMap(p => {
+    const q = (avant?.participants ?? []).find(x => x.id === p.id);
+    if (!q || p.etat !== 'mort' || q.etat === 'mort') return [];
+    const frappe = attaque?.targetId === p.id ? attaque : null;
+    const source = faits.findLast(f => f.acte === 'degats' && f.id === p.id)?.source;
+    const cause = pouvoirsImprimes(p).map(nom => (Object.hasOwn(MORT_PAR_TRAIT, nom) ? MORT_PAR_TRAIT[nom] : null)).find(Boolean)
+      ?? (frappe && decapite(avant, frappe.attackerId, p.id) ? 'decapitation' : null)
+      ?? CAUSE_DE_L_ELEMENT[frappe?.element]
+      ?? CAUSE_DE_LA_SOURCE[source]
+      ?? (!frappe && parUnSort(avant, faits, p.id) ? 'magic' : null);
+    return cause ? [[p.id, cause]] : [];
+  });
 }
 
 /**
  * Liaison d'Ombre avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance.
- * `getEtat()` rend `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`tick`,
- * `on('placement')`, `status`…). `refresh()` détecte une attaque finalisée depuis la lecture précédente
- * (`nbAttaques` incrémenté, `derniereAttaque` changée) et envoie son issue en `fx.attack` (contrat §9.3) avant le
- * `token.state` du même coup.
- * `apresAction(avant, apres)` envoie la même issue quand l'appelant compare lui-même deux états (avant le `refresh`
- * qui suit) ; rend vrai si un effet est parti, faux sinon.
+ * `getEtat()` rend `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`refresh`, `snapshot`, `tick`,
+ * `on('placement')`, `status`…). `apresAction(avant, apres)` envoie les effets de l'action, à appeler avant le `refresh` qui suit ;
+ * rend vrai si un effet est parti, faux sinon.
  */
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
-  let rencontrePrecedente = getEtat()?.rencontre ?? null;
+  const causes = new Map(); // id → cause de la mort vue pendant cette séance ; après un rechargement, la carte garde son rendu durable
   const link = createMapLinkProtocol({
     channel,
-    projection: ombreMapProjection({ imageUrlOf }),
+    projection: ombreMapProjection({ imageUrlOf, causeOf: p => causes.get(p.id) ?? null }),
     getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => getEtat()?.rencontre?.actif ?? null, // mj.turn : participant actif (p. 46)
     // mj.aura (contrat §10.2) : auras en cours des participants, au round courant (`null` avant le combat : round 1)
@@ -235,21 +327,11 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
   });
   return {
     ...link,
-    refresh() {
-      // contrat §9.3 : l'issue d'une attaque finalisée part en fx.attack avant le token.state du même coup
-      const apres = getEtat()?.rencontre ?? null;
-      const effet = attaqueDeLaRencontre(rencontrePrecedente, apres);
-      rencontrePrecedente = apres;
-      if (effet) link.attack(effet);
-      link.refresh();
-    },
-    snapshot() {
-      rencontrePrecedente = getEtat()?.rencontre ?? null;
-      link.snapshot();
-    },
     apresAction(avant, apres) {
+      for (const [id, cause] of causesDesMorts(avant, apres)) causes.set(id, cause);
       const effet = attaqueDeLaRencontre(avant, apres);
-      return effet ? link.attack(effet) : false;
+      const attaque = effet ? link.attack(effet) : false;
+      return pouvoirsDeLaRencontre(avant, apres).map(({ type, ...envoi }) => (type === 'fx.attack' ? link.attack(envoi) : link.power({ type, ...envoi }))).some(Boolean) || attaque;
     }
   };
 }

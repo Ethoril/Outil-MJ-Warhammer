@@ -10,6 +10,29 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.20.0 — L'Ombre du Seigneur Démon et L'Appel de Cthulhu : effets de la carte
+
+Lots 4 et 5, les derniers de la liste commune d'effets, dessins gardés par David le 26/12/2026 ; choix, limites et recherches à faire dans les livres : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.
+
+**L'Ombre du Seigneur Démon**
+
+- **Armes et attaques de créature** : le dessin suit le nom de l'arme, son élément (lame ardente, dague empoisonnée) et l'abri de la cible. Une dague ne vole que lancée.
+- **Abri** : aucun, mineur, majeur ou total, à choisir dans l'attaque (p. 51). Il vaut pour ce coup et revient à « aucun ».
+- **Magie** : chaque tradition a son dessin ; sort raté, concentration tenue ou rompue.
+- **Esprit et destin** : Folie, les douze démences, Corruption et Marque des ténèbres (PJ seulement), issues du jet de destinée, action épique, Stabiliser, créature effrayante vue pour la première fois.
+- **Morts** : explosion (Reen, Titan de Fer, Salamandre), feu, poison, magie, décapitation.
+- **« Montrer sur la carte »** : souffles, regards, Pas du Vide, piétinement, visée, rechargement, arme enrayée… Le bouton montre seulement, la règle reste au MJ.
+- **Warhammer** : « Se cabrer » montre le piétinement.
+- **Corrigé** : un sort ne part plus aussi comme un coup à 0 dégât ; annuler puis rétablir ne rejoue plus la dernière attaque ; un PJ qui agonise porte la marque Mourant au lieu de celle du sommeil.
+
+**L'Appel de Cthulhu**
+
+- **Envoyé tout seul** : arme, abri, maladresse, empalement, blessure grave, rechargement, premiers soins, Chance, apparition, perte de SAN, folie, mort.
+- **« Montrer sur la carte »** : pouvoirs des créatures, sorts, visée, abri, arme enrayée ou qui fond. Le bouton montre seulement, la règle reste au MJ.
+- **Marques et renvoi** : le MJ pose « En feu », « Empoisonné », « À terre »… et renvoie une créature. Un mourant porte la marque Mourant au lieu de celle du sommeil.
+- **« Effet sur la carte »** au formulaire d'arme : quinze dessins pour les armes absentes des données (dispersion, rafale, lunette, explosif…).
+- Aucune règle ni donnée de jeu ajoutée.
+
 ## 4.19.0 — Imperium Maledictum : effets de la carte
 
 Lot 3 de la liste commune d'effets, dessins gardés par David le 26/12/2026 ; plan, limites et suite (lots 4 et 5) : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.

@@ -155,6 +155,7 @@ const hasPhoenix = participant => (participant?.traits || []).some(trait => /pho
 function traitEffectsOf(before, after) {
   const effects = newRows(before, after).filter(row => row.detail).flatMap(({ actorId, targetId, detail }) => {
     if (detail.kind === 'regeneration' && (detail.healed > 0 || detail.criticalHeal)) return [{ type: 'fx.trait', trait: 'regeneration', authorId: actorId, late: true }];
+    if (detail.kind === 'creature-rear-up' && targetId) return [{ type: 'fx.trait', trait: 'trample', authorId: actorId, targets: [{ id: targetId }] }];
     if (detail.kind === 'creature-venom' && targetId) return [{ type: 'fx.trait', trait: 'venom', authorId: actorId, targets: [{ id: targetId }] }];
     if (detail.kind === 'creature-vampiric-heal' && detail.gained > 0) {
       const prey = lastPreyOf(before, actorId);

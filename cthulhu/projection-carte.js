@@ -4,8 +4,8 @@
  * bibliothèque et le camp (modules communs du chapeau, plan §2).
  *
  * Décisions du MJ (spec Q5, Q6) et ce qu'elles donnent :
- * - Q5 = non : la carte ne gagne aucun marqueur. Un investigateur Mourant part comme Inconscient (`unconscious`) ; blessure
- *   grave et folie ne partent pas. Un mort part avec `dead: true`, sans marqueur ni cause de mort (Cthulhu n'en tient pas).
+ * - Q5 : blessure grave et folie ne sont pas des marques durables du pion. Depuis le lot 5 des effets communs (27/12/2026), elles se
+ *   voient un instant, avec le coup ou la perte de SAN qui les cause ; un Mourant porte sa propre marque (`dying`), dessin validé par David.
  * - Q6 : le MVT n'est pas envoyé comme portée (`speedCells` et `runCells` à `null` : la carte garde la portée saisie à la main).
  * - Cthulhu ne modélise ni taille de pion ni vision : `sizeCells` et `visionDim` à `null` (la carte garde les siens, sans que
  *   l'outil écrase un pion agrandi à la main). Un PJ reste source de vision (`visionSource`).
@@ -27,6 +27,8 @@ import { normalizeLibraryImage } from '../js/core/token-library-path.js';
 import { participantCamp } from '../js/core/participant-camp.js';
 import { valeursDerivees } from './profils.js';
 import { participant, acteurCourant } from './rencontre.js';
+import { effetDe, precisionsDe } from '../js/core/rattachement-effets.js';
+import { ACTIONS_CTHULHU, MARQUES_CTHULHU, MORT_PAR_ARME, dessinDeLArme, ligneMontrable } from './effets-carte.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un investigateur, sinon `p:<id du participant>`. */
 export const refCarteDe = participant => (participant?.kind === 'PJ' ? `pj:${participant.profilId ?? participant.id}` : `p:${participant?.id}`);
@@ -37,11 +39,15 @@ function santeDe(courant, max) {
   return courant <= 0 || courant <= max / 4 ? 'critical' : 'wounded';
 }
 
-/** Marqueurs (contrat §5) : Inconscient et Mourant partent comme `unconscious` (Q5 = non), un mort ne porte que `dead`. */
-const marqueursDe = participant => (participant.etat === 'inconscient' || participant.etat === 'mourant' ? ['unconscious'] : []);
+const MARQUE_DE_L_ETAT = Object.freeze({ inconscient: 'unconscious', mourant: 'dying' });
+/** Marqueurs (contrat §5) : l'état tenu par le moteur, puis les marques posées par le MJ ; un mort ne porte que `dead`. */
+const marqueursDe = participant => [
+  ...(Object.hasOwn(MARQUE_DE_L_ETAT, participant.etat) ? [MARQUE_DE_L_ETAT[participant.etat]] : []),
+  ...(participant.marques ?? []).filter(marque => Object.hasOwn(MARQUES_CTHULHU, marque)),
+];
 
 /** `token.state` d'un participant (rencontre) ou d'un pseudo-participant (investigateur hors rencontre). */
-export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
+export function etatPionDe(participant, { imageUrlOf = p => p.image, causeOf = () => null } = {}) {
   const pj = participant.kind === 'PJ';
   const pv = Number(participant.pv) || 0;
   const max = Number(participant.pvMax) > 0 ? Number(participant.pvMax) : Math.max(pv, 1);
@@ -67,18 +73,18 @@ export function etatPionDe(participant, { imageUrlOf = p => p.image } = {}) {
     mounted: false,
     rider: null,
     dead: mort,
-    deathCause: null
+    deathCause: mort ? causeOf(participant) : null
   };
 }
 
 /**
  * Projection de Cthulhu pour le protocole commun. `imageUrlOf(participant)` rend le chemin d'image (le champ `image` du profil
- * par défaut) ; un chemin hors de `maps/tokens/` n'est pas envoyé. Ni engagements ni forme : valeurs par défaut du protocole.
+ * par défaut), `causeOf(participant)` la cause de sa mort ; un chemin hors de `maps/tokens/` n'est pas envoyé. Ni engagements ni forme : valeurs par défaut du protocole.
  */
-export function cthulhuMapProjection({ imageUrlOf } = {}) {
+export function cthulhuMapProjection({ imageUrlOf, causeOf } = {}) {
   return {
     tokenStates: participants => Object.fromEntries(participants.map(participant => {
-      const state = etatPionDe(participant, imageUrlOf ? { imageUrlOf } : undefined);
+      const state = etatPionDe(participant, { ...(imageUrlOf ? { imageUrlOf } : {}), ...(causeOf ? { causeOf } : {}) });
       return [state.ref, state];
     })),
     refOf: refCarteDe
@@ -102,13 +108,17 @@ export function participantsPourLaCarte({ reserve, rencontre } = {}) {
 /**
  * Issue d'une attaque résolue entre deux états de la rencontre (`fx.attack`, contrat §9.3) : `null` si `apres` ne porte pas
  * de `derniereAttaque`, ou si c'est le même objet que celle de `avant` (même attaque, pas rejouée). Sinon
- * `{ attackerId, targetId, outcome }`, plus `damage` = PV perdus par la cible (avant − après, min 0) pour un coup qui porte
- * ('hit' / 'critical') quand les deux PV sont des nombres finis.
+ * `{ attackerId, targetId, outcome }`, le dessin de l'arme, l'abri, la maladresse, l'empalement et la blessure grave quand il y en a, plus
+ * `damage` = PV perdus par la cible (avant − après, min 0) pour un coup qui porte ('hit' / 'critical') quand les deux PV sont connus.
  */
 export function attaqueDeLaRencontre(avant, apres) {
   const attaque = apres?.derniereAttaque;
   if (!attaque || attaque === avant?.derniereAttaque) return null;
-  const effet = { attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue };
+  const effet = {
+    attackerId: attaque.attaquantId, targetId: attaque.cibleId, outcome: attaque.issue, ...dessinDeLArme(apres.armes?.[attaque.armeId]),
+    ...(attaque.couvert ? { defence: 'cover' } : {}), ...(attaque.maladresse ? { mishap: 'fumble' } : {}),
+    ...(attaque.empale ? { impale: true } : {}), ...(attaque.grave ? { grave: true } : {}),
+  };
   if (effet.outcome === 'hit' || effet.outcome === 'critical') {
     const pvAvant = avant ? participant(avant, effet.targetId)?.pv : null;
     const pvApres = participant(apres, effet.targetId)?.pv;
@@ -117,16 +127,70 @@ export function attaqueDeLaRencontre(avant, apres) {
   return effet;
 }
 
+/** Faits inscrits par l'action (`noterFait`), comparés par référence : ceux d'avant n'en sont pas. */
+function faitsNouveaux(avant, apres) {
+  const connus = new Set(avant?.faits ?? []);
+  return (apres?.faits ?? []).filter(fait => !connus.has(fait));
+}
+
+/** 5 points de SAN ou plus d'un coup (Gardien p. 140) : la perte lourde a son dessin. */
+const PERTE_LOURDE = 5;
+const POINT_DE_LA_FOLIE = Object.freeze({ temporaire: 'insanity-temporary', persistante: 'insanity-indefinite', permanente: 'insanity-permanent' });
+
+/**
+ * Traits, points, actions et sorts (contrat §9.4 à §9.9) que l'action vient de produire, et coups montrés à la main : `{ type, authorId, … }`,
+ * prêts pour `power`, ou pour `attack` quand `type` vaut `fx.attack`. Une folie remplace la perte de SAN qui la cause.
+ */
+export function pouvoirsDeLaRencontre(avant, apres) {
+  return faitsNouveaux(avant, apres).flatMap(fait => {
+    const { acte, id } = fait;
+    const targets = fait.cibleId ? [{ id: fait.cibleId }] : [];
+    switch (acte) {
+      case 'recharger': return [{ type: 'fx.action', authorId: id, action: 'reload' }];
+      // Le moteur ne sait pas qui soigne : les bandages se montrent sur le blessé.
+      case 'premiersSoins': return [{ type: 'fx.action', authorId: id, action: 'first-aid' }];
+      case 'chance': return [{ type: 'fx.point', authorId: id, point: 'fortune' }];
+      case 'revelerCreature': return [{ type: 'fx.trait', authorId: id, trait: effetDe(ACTIONS_CTHULHU, acte) }];
+      case 'jetSan': return [{ type: 'fx.point', authorId: id, point: POINT_DE_LA_FOLIE[fait.folie] ?? (fait.perte >= PERTE_LOURDE ? 'sanity-major' : 'sanity') }];
+      case 'montrerSurLaCarte': {
+        const ligne = ligneMontrable(fait.nom);
+        if (!ligne) return [];
+        if (ligne.message === 'fx.attack') return targets.length ? [{ type: 'fx.attack', attackerId: id, targetId: targets[0].id, outcome: 'miss', ...precisionsDe(ligne) }] : [];
+        return [{ type: ligne.message, authorId: id, ...precisionsDe(ligne), ...(targets.length ? { targets } : {}) }];
+      }
+      default: return [];
+    }
+  });
+}
+
+/**
+ * Causes des morts de cette action (contrat §9.2), `[id, cause]` : créature renvoyée, arme qui tue sur le coup, ou marque « En feu » ou
+ * « Empoisonné » de celui qui succombe à son jet de CON. Rien : effondrement ordinaire.
+ */
+export function causesDesMorts(avant, apres) {
+  const attaque = attaqueDeLaRencontre(avant, apres);
+  const faits = faitsNouveaux(avant, apres);
+  return (apres?.participants ?? []).flatMap(p => {
+    const q = (avant?.participants ?? []).find(x => x.id === p.id);
+    if (!q || p.etat !== 'mort' || q.etat === 'mort') return [];
+    if (faits.some(f => f.acte === 'renvoyerCreature' && f.id === p.id)) return [[p.id, 'banished']];
+    const marques = p.marques ?? [];
+    const cause = attaque?.targetId === p.id ? MORT_PAR_ARME[attaque.weapon] : marques.includes('ablaze') ? 'fire' : marques.includes('poisoned') ? 'poison' : null;
+    return cause ? [[p.id, cause]] : [];
+  });
+}
+
 /**
  * Liaison de Cthulhu avec la carte : le protocole commun, la projection ci-dessus et la lecture de la séance. `getEtat()` rend
  * `{ reserve, rencontre }` ; le reste est celui de `createMapLinkProtocol` (`refresh`, `snapshot`, `tick`, `on('placement')`, `status`…).
  *
  * `apresAction(avant, apres)` compare la rencontre avant/après une action du moteur et envoie l'issue d'une attaque résolue
- * en `fx.attack` (contrat §9.3), à appeler avant le `refresh()` du même coup : le trait part avant le `token.state`. Rend vrai
- * si un `fx.attack` est parti, faux sinon (pas d'attaque résolue).
+ * en `fx.attack` (contrat §9.3), puis les autres effets, à appeler avant le `refresh()` du même coup : le trait part avant le
+ * `token.state`. Rend vrai si un effet est parti, faux sinon.
  */
 export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus, onRan, onTurnReset, setTimer, clearTimer }) {
-  const link = createMapLinkProtocol({ channel, projection: cthulhuMapProjection({ imageUrlOf }), getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
+  const causes = new Map(); // id → cause de la mort vue pendant cette séance ; après un rechargement, la carte garde son rendu durable
+  const link = createMapLinkProtocol({ channel, projection: cthulhuMapProjection({ imageUrlOf, causeOf: p => causes.get(p.id) ?? null }), getParticipants: () => participantsPourLaCarte(getEtat() ?? {}),
     getActiveId: () => { const r = getEtat()?.rencontre; return r ? (acteurCourant(r)?.id ?? null) : null; },
     // Ordre du tour affiché au MJ (révision du 06/12/2026) : `rencontre.ordre` tel quel, `null` sans ordre (round 0).
     getTurnOrder: () => {
@@ -140,8 +204,10 @@ export function creerLiaisonCarte({ channel, getEtat, imageUrlOf, now, onStatus,
     ...(setTimer ? { setTimer } : {}), ...(clearTimer ? { clearTimer } : {}) });
   // §9.3 : le moteur a noté l'issue dans `derniereAttaque` ; la liaison la lit et la montre sur la carte.
   const apresAction = (avant, apres) => {
+    for (const [id, cause] of causesDesMorts(avant, apres)) causes.set(id, cause);
     const effet = attaqueDeLaRencontre(avant, apres);
-    return effet ? link.attack(effet) : false;
+    const attaque = effet ? link.attack(effet) : false;
+    return pouvoirsDeLaRencontre(avant, apres).map(({ type, ...envoi }) => (type === 'fx.attack' ? link.attack(envoi) : link.power({ type, ...envoi }))).some(Boolean) || attaque;
   };
   return { ...link, apresAction };
 }

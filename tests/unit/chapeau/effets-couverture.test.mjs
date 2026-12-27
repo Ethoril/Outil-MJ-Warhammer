@@ -11,15 +11,17 @@ import { getAllSpellContracts } from '../../../js/core/v5-spell-contracts.js';
 import { spellFormOf, spellDomainOf } from '../../../js/core/map-link-effects.js';
 import { CREATURE_TRAIT_CATALOGUE } from '../../../js/data/creature-trait-catalogue.js';
 import { ARMES_WARHAMMER, TRAITS_WARHAMMER, SORTS_SANS_FORME_WARHAMMER, COMMANDES_WARHAMMER, effetDuTir } from '../../../js/data/effets-warhammer.js';
-import { ARMES_DEPART } from '../../../cthulhu/donnees-depart.js';
-import { ARMES_CTHULHU, ACTIONS_CTHULHU } from '../../../cthulhu/effets-carte.js';
+import { ARMES_DEPART, CREATURES_DEPART, SANS_BLOC_DEPART } from '../../../cthulhu/donnees-depart.js';
+import { MARQUEURS } from '../../fixtures/liaison-carte-exemples.mjs';
+import { ARMES_CTHULHU, ACTIONS_CTHULHU, POUVOIRS_CTHULHU, POUVOIRS_DES_CREATURES, GESTES_CTHULHU, MARQUES_CTHULHU } from '../../../cthulhu/effets-carte.js';
 import { TABLE_PHENOMENES_PSYCHIQUES, TABLE_PERILS_WARP } from '../../../imperium/psychique.js';
 import { ARMES_CATALOGUE, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { TIRS_IMPERIUM, FAMILLE_DES_TIRS_SANS_FAMILLE, MELEES_IMPERIUM, ARMES_IMPERIUM, POUVOIRS_IMPERIUM, PHENOMENES_IMPERIUM, PERILS_IMPERIUM, ACTIONS_IMPERIUM } from '../../../imperium/effets-carte.js';
 import { ARMES_LDB } from '../../../ombre/donnees/armes-ldb.js';
 import { BESTIAIRE } from '../../../ombre/donnees/bestiaire.js';
 import { SORTS } from '../../../ombre/donnees/sorts.js';
-import { ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE } from '../../../ombre/effets-carte.js';
+import { DEMENCES } from '../../../ombre/regles.js';
+import { ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE, DEMENCES_OMBRE, POUVOIRS_OMBRE, GESTES_OMBRE, MORT_PAR_TRAIT, pouvoirsImprimes } from '../../../ombre/effets-carte.js';
 
 const RACINE = new URL('../../../', import.meta.url);
 const lire = chemin => readFileSync(new URL(chemin, RACINE), 'utf8');
@@ -90,6 +92,13 @@ test('Warhammer : chaque commande nommée du Store', () => {
 test('Cthulhu : chaque arme et chaque action', () => {
   couvert(ARMES_CTHULHU, Object.keys(ARMES_DEPART), 'armes');
   couvert(ACTIONS_CTHULHU, actionsDe('cthulhu'), 'actions');
+  // Chaque pouvoir vient d'une créature du livre ; le fantôme n'a pas de bloc, donc pas de profil de départ.
+  assert.deepEqual(Object.keys(POUVOIRS_DES_CREATURES).filter(id => !CREATURES_DEPART.some(creature => creature.id === id)), [], 'créature inconnue');
+  assert.ok(SANS_BLOC_DEPART.some(creature => creature.id === 'fantome'));
+  couvert(POUVOIRS_CTHULHU, [...Object.values(POUVOIRS_DES_CREATURES).flat(), 'Assaut mental'], 'pouvoirs');
+  couvert(GESTES_CTHULHU, Object.keys(GESTES_CTHULHU), 'gestes');
+  assert.deepEqual(Object.keys(MARQUES_CTHULHU).filter(marque => !MARQUEURS.includes(marque)), [], 'marque hors du contrat');
+  assert.deepEqual([ARMES_CTHULHU, ACTIONS_CTHULHU].flatMap(table => Object.entries(table).filter(([, ligne]) => 'lot' in ligne)), [], 'effet encore en attente');
 });
 
 test('Imperium : chaque arme, chaque pouvoir et chaque action', () => {
@@ -113,4 +122,13 @@ test('L’Ombre : chaque arme, attaque de créature, sort et action', () => {
   couvert(ATTAQUES_OMBRE, BESTIAIRE.flatMap(creature => (creature.attaques ?? []).map(attaque => attaque.nom)), 'attaques');
   couvert(TRADITIONS_OMBRE, SORTS.map(sort => sort.tradition ?? 'sans-tradition'), 'sorts');
   couvert(ACTIONS_OMBRE, actionsDe('ombre'), 'actions');
+  couvert(DEMENCES_OMBRE, DEMENCES.map(demence => demence.id), 'démences');
+  // Un pouvoir n'a un bouton que si un dessin a été gardé : la table dit lesquels, et chacun existe sous ce nom dans le bestiaire.
+  const imprimes = new Set(BESTIAIRE.flatMap(pouvoirsImprimes));
+  couvert(POUVOIRS_OMBRE, [...imprimes].filter(nom => Object.hasOwn(POUVOIRS_OMBRE, nom)), 'pouvoirs');
+  assert.deepEqual(Object.keys(MORT_PAR_TRAIT).filter(nom => !imprimes.has(nom)), [], 'trait de mort absent du bestiaire');
+  couvert(GESTES_OMBRE, Object.keys(GESTES_OMBRE), 'gestes');
+  assert.deepEqual([ARMES_OMBRE, ATTAQUES_OMBRE, TRADITIONS_OMBRE, ACTIONS_OMBRE].flatMap(table => Object.entries(table).filter(([, ligne]) => 'lot' in ligne)), [], 'effet encore en attente');
+  const domaines = Object.values(TRADITIONS_OMBRE).map(ligne => ligne.effet).filter(Boolean);
+  assert.equal(new Set(domaines).size, domaines.length, 'deux traditions sous le même dessin');
 });

@@ -122,6 +122,14 @@ const noter = (state, texte, type = 'info') => ({
   journal: [...state.journal, { round: state.round ? state.round.numero : null, texte, type }]
 });
 
+/** Faits gardés dans la rencontre : assez pour une action, jamais un historique. */
+const FAITS_MAX = 24;
+/**
+ * Fait de jeu à montrer sur la carte (`projection-carte.js`), sans rien connaître de la carte : la liaison compare les faits d'avant
+ * et d'après l'action et envoie les nouveaux. Une annulation ou un chargement n'en ajoute pas, donc n'envoie rien.
+ */
+const noterFait = (state, acte, id, precisions = {}) => ({ ...state, faits: [...(state.faits ?? []), { acte, id, ...precisions }].slice(-FAITS_MAX) });
+
 // ---------------------------------------------------------------------------
 // Talents des PJ (voies du livre de base, p. 55+) : effets chiffrables de `donnees/effets-talents-ldb.js`
 // ---------------------------------------------------------------------------
@@ -664,6 +672,7 @@ function appliquerJetDestinee(s, p, valeur, numeroRound) {
   // pas de soin pendant la rencontre quand le PJ tombe inconscient 1d3 h (p. 40)
   const soin = res.inconscient1d3h ? 0 : (res.soin > 0 ? res.soin : 0);
   const degats = soin > 0 ? Math.max(0, (p.degats ?? 0) - soin) : p.degats;
+  if (res.etat !== p.etat) s = noterFait(s, 'destinee', p.id, { issue: res.etat });
   s = maj(s, p.id, { etat, afflictions, degats, roundsHorsDeCombat, effets });
   s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h, pas de soin pendant la rencontre' : ''}.`, 'destinee');
   if (res.inconscient1d3h) {
@@ -787,7 +796,7 @@ export function utiliserActionEpique(state, { id } = {}) {
   if (!r.ok) {
     return { ok: false, raison: r.raison, etat: noter(state, `${p.nom} ne peut pas dépenser d’action épique : ${r.raison} (p. 247).`, 'erreur') };
   }
-  return { ok: true, etat: noter({ ...state, round: r.etat }, `${p.nom} dépense une action épique (p. 247) : il lui en reste ${r.restantes}.`, 'action') };
+  return { ok: true, etat: noter(noterFait({ ...state, round: r.etat }, 'utiliserActionEpique', id), `${p.nom} dépense une action épique (p. 247) : il lui en reste ${r.restantes}.`, 'action') };
 }
 
 // ---------------------------------------------------------------------------
@@ -972,6 +981,7 @@ export function attaquer(state, params = {}, des) {
     if (degats > 0) s = menacerConcentration(s, c.id); // p. 49 : dégâts subis pendant une Concentration
   }
   const issue = !jet.reussi ? 'miss' : (jet.jet20Plus ? 'critical' : 'hit');
+  s = noterFait(s, 'attaquer', attaquantId, { cibles: [cibleId], nom: ligne.nom, type: ligne.type, ...(abri !== 'aucun' ? { abri } : {}) });
   // `nbAttaques` est incrémenté à chaque attaque finalisée : la liaison carte détecte une attaque
   // nouvelle à ce compteur (et non à l'identité de l'objet), pour ne pas la rejouer sur une copie (contrat §9.3)
   return { ...s, derniereAttaque: { attaquantId, cibleId, issue, degats }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 };
@@ -1006,7 +1016,7 @@ export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, p
     return noter(state, `${p.nom} est immunisé contre les dégâts de « ${source} » (p. 217) : aucun dégât.`, 'info');
   }
   const res = appliquerDegats({ sante: p.sante, degats: p.degats, montant: m, pj: p.kind === 'PJ', pnjSurvit, corruption: p.corruption ?? 0 }); // p. 39-40, 217
-  let s = appliquerConsequences(state, id, res);
+  let s = appliquerConsequences(source ? noterFait(state, 'degats', id, { source: normaliserTypeDegats(source) }) : state, id, res);
   s = noter(s, `${p.nom} subit ${m} dégât(s) direct(s)${demi ? ' (moitié, p. 39)' : ''} : ${p.degats} → ${res.degats}/${p.sante}${res.mort ? ' — mort' : res.neutralise ? ' — neutralisé' : ''}.`, 'degats');
   if (m > 0) s = menacerConcentration(s, id); // p. 49 : dégâts subis pendant une Concentration
   return s;
@@ -1103,7 +1113,7 @@ export function stabiliser(state, { id, cibleId } = {}, des) {
   }
   let s = testAttribut(state, { id, attribut: 'intellect', desavantages: cible.etat === 'agonise' ? 1 : 0 }, des); // p. 49 : 1 désavantage si elle agonise
   if (s.dernierTest.reussi === true) {
-    s = soigner(s, { id: cibleId, montant: 1 }); // p. 49 : succès → soigne 1 dégât
+    s = noterFait(soigner(s, { id: cibleId, montant: 1 }), 'stabiliser', id, { cibles: [cibleId] }); // p. 49 : succès → soigne 1 dégât
     s = noter(s, `${soigneur.nom} stabilise ${cible.nom} : 1 dégât soigné (p. 49).`, 'action');
   } else {
     s = noter(s, `${soigneur.nom} échoue à stabiliser ${cible.nom} (p. 49).`, 'test');
@@ -1300,6 +1310,8 @@ export function premiereVue(state, { id, sourceIds = [], nombreVu = null } = {},
     : nouvelles.some(q => q.effroi === 'effrayant') ? 'effrayant' : null;
   const nomsSources = nouvelles.map(q => q.nom).join(', ');
   let s = maj(state, id, { vusPremiereVue: [...vus, ...nouvelles.map(q => q.id)] });
+  // la créature ne se dévoile à la table qu'une fois : personne d'autre ne l'avait encore vue
+  for (const q of nouvelles) if (q.effroi && !state.participants.some(t => (t.vusPremiereVue ?? []).includes(q.id))) s = noterFait(s, 'premiereVue', q.id);
   if (!effroiGroupe) {
     return noter(s, `${p.nom} voit pour la première fois ${nomsSources} : aucun effroi (p. 216).`, 'info');
   }
@@ -1638,7 +1650,9 @@ export function lancerSortEnCombat(state, params = {}, des) {
   s = maj(s, lanceurId, { reserveSorts });
   s = noter(s, `${lanceur.nom} lance « ${sort.nom} »${cible ? ` sur ${cible.nom}` : ''} (p. 112). Une utilisation dépensée, reste ${choix.solde - 1}.`, 'action');
   if (choix.rappel) s = noter(s, `Résolution manuelle. ${choix.rappel}`, 'info');
+  const faitDuSort = (etat, issue, cibles) => noterFait(etat, 'lancerSortEnCombat', lanceurId, { tradition: sort.tradition ?? null, issue, cibles });
   if (cibleManuelle === true) {
+    s = faitDuSort(s, 'lance', []);
     // cible hors tableau résolue à la main par le MJ : aucun dé, aucun effet posé automatiquement
     return noter(s, `Résolution entièrement manuelle par le MJ de « ${sort.nom} »${sort.effet ? ` — effet (dégâts éventuels à lancer par le MJ) : ${sort.effet}` : ''}${sort.duree ? ` — durée : ${sort.duree}` : ''}${sort.jet20 ? ` — jet d’attaque 20+ : ${sort.jet20}` : ''}.`, 'info');
   }
@@ -1742,7 +1756,7 @@ export function lancerSortEnCombat(state, params = {}, des) {
     const auraTxt = aura ? `, aura${aura.rayonM !== null && aura.rayonM !== undefined ? ` de ${aura.rayonM} m` : ' (rayon non renseigné)'}` : '';
     s = noter(s, `« ${sort.nom} » affecte ${porteur.nom}${effet.finRound !== null && effet.finRound !== undefined ? ` jusqu’à la fin du round ${effet.finRound}` : ' sans fin en combat'}${effet.concentration ? ' (Concentration, p. 48)' : ''}${auraTxt} (p. 113).`, 'action');
   }
-  return s;
+  return faitDuSort(s, issue === 'miss' ? 'rate' : 'lance', cible && !immunise ? [cible.id] : []);
 }
 
 /**
@@ -1778,7 +1792,7 @@ export function seConcentrerSur(state, { lanceurId, sortId } = {}) {
     })
   };
   if (!trouve) return noter(s, `${lanceur.nom} n’a aucun effet du sort « ${nomSort(lanceur, id)} » à concentrer.`, 'info');
-  return noter(s, `${lanceur.nom} se concentre sur « ${nomSort(lanceur, id)} » : la Concentration dure jusqu’à la fin du round ${round + 1} (p. 48, p. 113).`, 'action');
+  return noter(noterFait(s, 'seConcentrerSur', lanceurId, { tradition: choixDuSort(lanceur, id)?.sort?.tradition ?? null }), `${lanceur.nom} se concentre sur « ${nomSort(lanceur, id)} » : la Concentration dure jusqu’à la fin du round ${round + 1} (p. 48, p. 113).`, 'action');
 }
 
 /**
@@ -1795,6 +1809,8 @@ export function testerConcentration(state, { id } = {}, des) {
   const mod = modificateur(valeur); // p. 33
   const jet20 = d20(des, { id, attribut: 'volonte', etape: 'concentration' });
   const jet = resoudreJet({ d20: jet20, modificateur: mod, bonus: 0, avantages: 0, desavantages: 0, d6: [], seuil: 10, echecAuto: false }); // p. 49
+  const tenu = state.participants.flatMap(q => q.effets ?? []).find(e => e?.concentration === true && e.lanceurId === id && !e.finie);
+  const tradition = tenu ? choixDuSort(p, identiteSort(p, tenu.sortId))?.sort?.tradition : null;
   let s = noter(state, `${p.nom} — test de Volonté pour conserver sa Concentration (p. 49) : ${jet.total} contre seuil 10 → ${jet.reussi ? 'réussi' : 'échoué'}.`, 'test');
   s = {
     ...s,
@@ -1809,6 +1825,7 @@ export function testerConcentration(state, { id } = {}, des) {
   };
   if (jet.reussi !== true) s = noter(s, `La Concentration de ${p.nom} cesse (p. 49).`, 'test');
   s = maj(s, id, { concentrationMenacee: false });
+  if (tenu) s = noterFait(s, 'testerConcentration', id, { tenue: jet.reussi === true, tradition: tradition ?? null });
   return {
     ...s,
     dernierTest: { id, attribut: 'volonte', valeur, modificateur: mod, d20: jet.d20, d6: [], seuil: 10, net: jet.net, total: jet.total, reussi: jet.reussi }
@@ -1845,6 +1862,7 @@ export function gagnerFolieEnCombat(state, { id, gain } = {}, des) {
   let s = maj(state, id, { folie: res.folie });
   const debutRound = s.round ? s.round.numero : 0;
   s = noter(s, `${p.nom} gagne ${g} point(s) de Folie : ${p.folie ?? 0} → ${res.folie} (p. 35).`, 'test');
+  if (g > 0 && res.fou !== true) s = noterFait(s, 'gagnerFolieEnCombat', id);
   if (res.effrayeRounds > 0) {
     // effrayé autant de rounds que la nouvelle Folie (p. 35) : occurrence PROPRE de « effraye »,
     // avec son effet à durée `source: 'folie'` — à son expiration, seule cette occurrence est
@@ -1904,7 +1922,7 @@ export function gagnerFolieEnCombat(state, { id, gain } = {}, des) {
     s = noter(s, `${p.nom} perd l’affliction effrayé due au cumul de Folie (p. 35).`, 'info');
     const jetDemence = d20(des, { id, etape: 'table-des-demences' });
     const dem = consulterDemence(jetDemence); // p. 35
-    s = maj(s, id, { demence: { id: dem.id, libelle: dem.libelle } });
+    s = noterFait(maj(s, id, { demence: { id: dem.id, libelle: dem.libelle } }), 'demence', id, { demence: dem.id });
     s = noter(s, `${p.nom} atteint le plafond de Folie et devient fou : 1d20 = ${jetDemence} → démence « ${dem.libelle} » (table p. 35).`, 'test');
     let etat = participant(s, id).etat;
     const ajouts = [];
@@ -1940,6 +1958,7 @@ export function gagnerCorruptionEnCombat(state, { id, gain } = {}, des) {
   let s = maj(state, id, { corruption: nouvelle });
   s = noter(s, `${p.nom} gagne ${g} point(s) de Corruption : ${p.corruption ?? 0} → ${nouvelle} (p. 36).`, 'test');
   if (g > 0) {
+    s = noterFait(s, 'gagnerCorruptionEnCombat', id);
     const jet20 = d20(des, { id, etape: 'marque-des-tenebres' });
     if (declencheMarque(jet20, nouvelle)) { // p. 36 : d20 < nouvelle Corruption
       const numero = d20(des, { id, etape: 'numero-marque' }); // p. 36 : 1d20 = n° de la Marque des ténèbres
@@ -1951,12 +1970,30 @@ export function gagnerCorruptionEnCombat(state, { id, gain } = {}, des) {
         s = gagnerFolieEnCombat(s, { id, gain: folie }, des);
       } else {
         marques.push(numero);
-        s = maj(s, id, { marques });
+        s = noterFait(maj(s, id, { marques }), 'marqueDesTenebres', id);
         s = noter(s, `Marque des ténèbres n° ${numero} (p. 36) : ${p.nom} est marqué par les ténèbres.`, 'test');
       }
     }
   }
   return s;
+}
+
+// ---------------------------------------------------------------------------
+// Pouvoirs et gestes montrés sur la carte
+// ---------------------------------------------------------------------------
+
+/**
+ * Montre sur la carte un pouvoir du bestiaire ou un geste (`montrablesDe`, `effets-carte.js`) que l'outil ne résout pas : le MJ
+ * applique lui-même la règle imprimée. Rien ne change que le journal ; un auteur mort est refusé.
+ */
+export function montrerSurLaCarte(state, { id, nom, cibleId = null } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const cible = cibleId ? participant(state, cibleId) : null;
+  if (cibleId && !cible) throw new RangeError(`Cible introuvable : ${cibleId}.`);
+  if (p.etat === 'mort') return noter(state, `${p.nom} est mort : rien à montrer.`, 'erreur');
+  return noter(noterFait(state, 'montrerSurLaCarte', id, { nom, ...(cible ? { cibles: [cible.id] } : {}) }),
+    `${p.nom} : « ${nom} »${cible ? ` sur ${cible.nom}` : ''}, montré sur la carte. La règle reste à appliquer par le MJ.`, 'info');
 }
 
 // ---------------------------------------------------------------------------

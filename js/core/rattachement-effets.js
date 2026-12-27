@@ -1,14 +1,14 @@
 /**
  * Rattachement des données d'un jeu (armes, actions, Traits, pouvoirs) aux effets communs de la carte (`js/data/effets-communs.js`).
  * Chaque ligne d'une table dit l'une de ces trois choses, et rien d'autre :
- * - `montre(message, precision, effet)` : la carte montre cet effet ;
+ * - `montre(message, precision, effet, plus)` : la carte montre cet effet ; `plus`, facultatif : ses autres précisions (`{ element: 'fire' }`) ;
  * - `attente(lot, manque)` : l'effet reste à faire, dans ce lot de `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md` ;
  * - `aucun(raison)` : rien à montrer, et pourquoi.
  * Les tests de couverture (`tests/unit/chapeau/effets-*.test.mjs`) échouent sur toute donnée sans ligne.
  */
 import { EFFETS_COMMUNS } from '../data/effets-communs.js';
 
-export const montre = (message, precision, effet) => Object.freeze({ message, precision, effet });
+export const montre = (message, precision, effet, plus = null) => Object.freeze({ message, precision, effet, ...(plus ? { plus: Object.freeze(plus) } : {}) });
 export const attente = (lot, manque) => Object.freeze({ lot, manque });
 export const aucun = raison => Object.freeze({ aucun: raison });
 
@@ -25,14 +25,20 @@ export function rattacher(groupes) {
 /** Effet montré pour `nom`, ou `null` (ligne absente, en attente ou sans effet). */
 export const effetDe = (table, nom) => (Object.hasOwn(table, nom) ? table[nom].effet ?? null : null);
 
+/** Précisions qu'une ligne ajoute à son message : `{ weapon: 'breath', element: 'fire' }` ; vide sans effet. */
+export const precisionsDe = ligne => (ligne?.effet ? { [ligne.precision]: ligne.effet, ...ligne.plus } : {});
+
 const plein = texte => typeof texte === 'string' && texte.trim() !== '';
 
 /** Défaut d'une ligne en une phrase, ou `null` si elle est valide. */
 export function defautDeLigne(ligne) {
   if (!ligne || typeof ligne !== 'object') return 'aucun effet ni raison';
   if ('effet' in ligne) {
-    const effets = EFFETS_COMMUNS[ligne.message]?.[ligne.precision];
-    return effets && effets !== true && Object.hasOwn(effets, ligne.effet) ? null : `effet hors de la liste commune : ${ligne.message} ${ligne.precision} ${ligne.effet}`;
+    const hors = Object.entries({ [ligne.precision]: ligne.effet, ...ligne.plus }).find(([precision, effet]) => {
+      const effets = EFFETS_COMMUNS[ligne.message]?.[precision];
+      return !effets || effets === true || !Object.hasOwn(effets, effet);
+    });
+    return hors ? `effet hors de la liste commune : ${ligne.message} ${hors.join(' ')}` : null;
   }
   if ('lot' in ligne) return Number.isInteger(ligne.lot) && plein(ligne.manque) ? null : 'attente sans lot ou sans description';
   return plein(ligne.aucun) ? null : 'aucun effet ni raison';

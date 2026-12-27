@@ -111,7 +111,9 @@ test('liaison : hello, instantané et pions conformes au contrat, participant ac
   const lien = creerLiaisonCarte({ channel: { postMessage: m => envoyes.push(m), close() {} }, getEtat: () => etat, now: () => 1000 });
   lien.onMessage({ v: MAP_LINK_VERSION, type: 'map.hello', seq: 1, at: 0, from: 'map', payload: {} });
   assert.equal(lien.status(), 'connected');
-  etat = { reserve, rencontre: R.attaquer(etat.rencontre, { attaquantId: 'aldric', cibleId: 'gobelin', attaque: 0 }, des({ d20: [12], lancer: [3] })) };
+  const precedente = etat.rencontre;
+  etat = { reserve, rencontre: R.attaquer(precedente, { attaquantId: 'aldric', cibleId: 'gobelin', attaque: 0 }, des({ d20: [12], lancer: [3] })) };
+  lien.apresAction(precedente, etat.rencontre);
   lien.refresh();
   for (const m of envoyes) assert.deepEqual(validerMessage(m), [], `${m.type} conforme au contrat`);
   assert.ok(envoyes.some(m => m.type === 'mj.turn' && m.payload.ref === 'pj:aldric'));

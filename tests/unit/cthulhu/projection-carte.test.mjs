@@ -1,6 +1,6 @@
 // Cthulhu sur la carte (multi-jeux, lot C4, CA25 à CA27) : la projection participant → pion de Cthulhu passe par le protocole
 // commun (js/core/map-link-protocol.js) ; la page ne charge aucun module de Warhammer (fermeture d'imports de cthulhu/app.js).
-// Décisions du MJ : Q5 = non (un Mourant part comme Inconscient, aucun marqueur nouveau), Q6 = défaut de la spec (MVT non envoyé :
+// Décisions du MJ : Q5 = non pour la blessure grave et la folie ; un Mourant porte sa marque depuis le lot 5 des effets communs, Q6 = défaut de la spec (MVT non envoyé :
 // speedCells et runCells à null, la carte garde la portée saisie). Rien n'est inventé : pas de taille ni de vision propres à Cthulhu,
 // la carte garde les siennes (null).
 import { test } from 'node:test';
@@ -102,11 +102,11 @@ test('CA25 — PV, santé et mort : 0 PV reste vivant et critique, la mort envoi
   assert.deepEqual(MARQUEURS_DE(mort), [], 'un mort n’est pas inconscient : il porte dead, pas de marqueur');
 });
 
-test('CA27 (Q5 = non) — Inconscient et Mourant partent tous deux comme « unconscious » ; aucun marqueur hors des 16 de la carte', () => {
+test('CA27 — Inconscient et Mourant ont chacun leur marque ; blessure grave et folie n’en ont pas ; aucun marqueur hors de la carte', () => {
   const [hale] = composerRencontre(reserve(), ['hale']).participants;
   assert.deepEqual(MARQUEURS_DE(etatPionDe(parEtat(hale, 'actif'))), []);
   assert.deepEqual(MARQUEURS_DE(etatPionDe(parEtat(hale, 'inconscient'))), ['unconscious']);
-  assert.deepEqual(MARQUEURS_DE(etatPionDe(parEtat(hale, 'mourant'))), ['unconscious']);
+  assert.deepEqual(MARQUEURS_DE(etatPionDe(parEtat(hale, 'mourant'))), ['dying']);
   for (const etat of ['actif', 'inconscient', 'mourant', 'mort']) {
     for (const marqueur of etatPionDe({ ...parEtat(hale, etat), blessureGrave: true, folie: 'phobie' }).markers) {
       assert.ok(MARQUEURS_CARTE.includes(marqueur), `${marqueur} est connu de la carte`);
@@ -137,7 +137,7 @@ test('CA25 — participants de la carte : ceux de la rencontre, plus les investi
   const [, lind] = participantsPourLaCarte({ reserve: r, rencontre: null });
   const pion = etatPionDe(lind);
   assert.deepEqual(pion.hp, { current: 3, max: lind.pvMax });
-  assert.deepEqual(MARQUEURS_DE(pion), ['unconscious']);
+  assert.deepEqual(MARQUEURS_DE(pion), ['dying']);
 });
 
 // --- Par le protocole commun --------------------------------------------------------------------------------------------
@@ -192,7 +192,7 @@ test('CA25 — par le protocole : instantané, pions en réserve puis posés, bl
   assert.deepEqual(apres.markers, ['unconscious']);
   assert.equal(t.de('fx.wound').at(-1).payload.ref, 'pj:hale');
   t.poser({ reserve: reserve(), rencontre: hale({ pv: 0, etat: 'mourant' }) });
-  assert.equal(t.de('token.state').length, 2, 'mourant = même pion qu’inconscient : rien de nouveau à envoyer');
+  assert.deepEqual(t.de('token.state').at(-1).payload.markers, ['dying']);
   t.poser({ reserve: reserve(), rencontre: hale({ pv: 0, etat: 'mort' }) });
   const mort = t.de('token.state').at(-1).payload;
   assert.equal(mort.dead, true);
