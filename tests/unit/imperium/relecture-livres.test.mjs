@@ -9,7 +9,10 @@ import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { TALENTS_INQUISITION_JOUEUR } from '../../../imperium/regles.js';
 import { rendrePanneauCampagne } from '../../../imperium/ui-campagne.js';
 import { creerCampagne, TABLE_RENCONTRES_WARP } from '../../../imperium/campagne.js';
-import { composerRencontre, attaquerDistance, attaquerZone, passerTour, terminerEffetTemporaire, participant } from '../../../imperium/rencontre.js';
+import { composerRencontre, attaquerDistance, attaquerZone, passerTour, terminerEffetTemporaire, participant, appliquerEtat, mineCerebrale, ajouterVehicule, embarquerVehicule, critiqueVehicule } from '../../../imperium/rencontre.js';
+import { rendreEffetsTemporaires, champsEffetsArme } from '../../../imperium/ui-armes.js';
+import { verifierRencontre } from '../../../imperium/seance.js';
+import { TABLE_TARIFS_VOIDSHIP } from '../../../imperium/campagne.js';
 import { trouverArmeCatalogue } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterArme, ajouterProfil, normaliserArme } from '../../../imperium/profils.js';
 
@@ -304,8 +307,13 @@ function desParMotif(par) {
 const BASE_MIND = { carac: { CC: 50, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 40, FM: 40, Soc: 40 }, competences: { Tir: 60 }, destinMax: 3 };
 
 /** Vex (zone 1) lance la grenade sur la zone 2, où se tiennent `cibles` : `[id, armure]`. */
-function lancerMindscrambler(cibles, des) {
-  const g = trouverArmeCatalogue('grenade-scrambler-mentale');
+function lancerMindscrambler(cibles, des, avant = s => s) {
+  const s = avant(preparerMindscrambler(cibles));
+  return attaquerZone(s, { id: 'vex', armeId: 'grenade-scrambler-mentale', zoneId: 'zone-2', esquive: 'aucune' }, des);
+}
+
+/** Rencontre prête au lancer : Vex en zone 1, `cibles` en zone 2 ; `g` = la grenade telle que la réserve la garde. */
+function preparerMindscrambler(cibles, g = trouverArmeCatalogue('grenade-scrambler-mentale')) {
   let r = ajouterArme(creerReserve(), g);
   r = ajouterProfil(r, { ...BASE_MIND, id: 'vex', nom: 'Vex', initiativeFixe: 9, kind: 'PJ', camp: 'pj', armure: 0, armes: [g.id] });
   for (const [id, armure] of cibles) {
@@ -313,11 +321,10 @@ function lancerMindscrambler(cibles, des) {
   }
   const ids = ['vex', ...cibles.map(c => c[0])];
   const s0 = composerRencontre(r, ids, { zones: [1, 2].map(n => ({ id: `zone-${n}`, nom: `Zone ${n}`, traits: [] })) });
-  const s = {
+  return {
     ...s0, armes: r.armes, round: 1, ordre: ids, indexTour: 0,
     participants: s0.participants.map(({ armureDes: _d, ...p }) => ({ ...p, zoneId: p.id === 'vex' ? 'zone-1' : 'zone-2', reactionUtilisee: p.id !== 'vex' }))
   };
-  return attaquerZone(s, { id: 'vex', armeId: g.id, zoneId: 'zone-2', esquive: 'aucune' }, des);
 }
 
 const entrave = (s, id) => participant(s, id).etats.some(e => e.id === 'entrave');
@@ -367,4 +374,152 @@ test('Mindscrambler : le MJ peut mettre fin à l’état avant terme (annulation
 test('Mindscrambler : attaque ratée, personne n’est testé', () => {
   const s = lancerMindscrambler([['arme', 10]], desParMotif({ 'attaque-zone': 90 }));
   assert.equal(entrave(s, 'arme'), false);
+});
+
+// ---------------------------------------------------------------------------
+// 11. Contre-vérification : critique « chaque occupant » par la rencontre (PL p. 111, MRG p. 72, 84)
+// ---------------------------------------------------------------------------
+
+/** Critique 8 (aéronef : chaque occupant teste Endurance) sur `vehiculeId`, par la rencontre ; tous ratent, 8 dégâts chacun. */
+function critiqueChaqueOccupant(vehiculeId, occupants) {
+  let r = creerReserve();
+  for (const [id] of occupants) {
+    r = ajouterProfil(r, { ...BASE_MIND, id, nom: id, kind: 'PNJ', camp: 'ennemi', armure: 0, blessuresMaxFixe: 60, armes: [] });
+  }
+  let s = composerRencontre(r, occupants.map(o => o[0]));
+  s = { ...s, round: 1, ordre: occupants.map(o => o[0]), indexTour: 0 };
+  s = ajouterVehicule(s, { ...vehicule(vehiculeId), id: 'v' });
+  for (const [id, poste] of occupants) s = embarquerVehicule(s, { id, vehiculeId: 'v', poste });
+  const n = occupants.length;
+  s = critiqueVehicule(s, { vehiculeId: 'v' }, desParMotif({
+    'critique-vehicule': [8, 8], 'occupant-endurance': Array(n).fill(90), 'occupant-touche': Array(n).fill(8),
+    'controle-vehicule': 90, 'localisation-occupant': Array(n).fill(5)
+  }));
+  return Object.fromEntries(occupants.map(([id]) => [id, participant(s, id).blessures]));
+}
+
+test('Dunerider (PL p. 111, open-passengers) : l’équipage garde l’armure du véhicule (10), le passager la perd', () => {
+  assert.deepEqual(critiqueChaqueOccupant('skorpius-dunerider', [['pilote', 'conducteur'], ['passager', 'passager']]), { pilote: 0, passager: 8 });
+});
+
+test('Aéronef fermé (Valkyrie) et ouvert (Landspeeder) : résultat inchangé, aucun n’ajoute l’armure du véhicule (MRG p. 72)', () => {
+  assert.deepEqual(critiqueChaqueOccupant('valkyrie', [['pilote', 'conducteur'], ['passager', 'passager']]), { pilote: 8, passager: 8 });
+  assert.deepEqual(critiqueChaqueOccupant('landspeeder', [['pilote', 'conducteur']]), { pilote: 8 });
+});
+
+// ---------------------------------------------------------------------------
+// 12. Mindscrambler : livre cité (Mechanicus Joueur p. 84, pas IPG)
+// ---------------------------------------------------------------------------
+
+test('Mindscrambler : le badge et la fin de l’effet citent le Mechanicus Joueur p. 84', () => {
+  let s = lancerMindscrambler([['c', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 1 }));
+  const badge = rendreEffetsTemporaires(participant(s, 'c'));
+  assert.match(badge, /\(Mechanicus Joueur p\. 84\)/);
+  assert.doesNotMatch(badge, /IPG/);
+  s = finDeRoundComplet(s);
+  const fin = s.journal.map(l => l.texte).find(t => /fin de l'effet/.test(t));
+  assert.match(fin, /Mechanicus Joueur p\. 84/);
+  assert.doesNotMatch(fin, /IPG/);
+});
+
+test('Formulaire d’arme : Mindscrambler cite le Mechanicus Joueur p. 84, les autres effets restent IPG', () => {
+  const html = champsEffetsArme(null);
+  assert.match(html, /Mindscrambler[^<]*\(Mechanicus Joueur p\. 84\)/);
+  assert.match(html, /Mine cérébrale[^<]*\(IPG p\. 89\)/);
+  assert.doesNotMatch(html, /Mindscrambler[^<]*IPG/);
+});
+
+test('Mine cérébrale : badge toujours IPG p. 89', () => {
+  const s = mineCerebrale(preparerMindscrambler([['c', 10]]), { cibleId: 'c' }, desParMotif({ 'mine-cerebrale': 99, 'duree-mine': 2 }));
+  assert.match(rendreEffetsTemporaires(participant(s, 'c')), /\(IPG p\. 89\)/);
+});
+
+// ---------------------------------------------------------------------------
+// 13. Condition subie à nouveau : passe à l'effet majeur (Core p. 356) ; l'état d'origine survit à l'effet
+// ---------------------------------------------------------------------------
+
+const niveauEntrave = (s, id) => participant(s, id).etats.find(e => e.id === 'entrave')?.niveau ?? null;
+const dejaEntrave = niveau => s => appliquerEtat(s, { id: 'c', etat: 'entrave', niveau });
+
+test('Mindscrambler sur une cible déjà Entravée (mineur) qui rate : majeur, puis retour au mineur à la fin des rounds', () => {
+  let s = lancerMindscrambler([['c', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 1 }), dejaEntrave('mineur'));
+  assert.equal(niveauEntrave(s, 'c'), 'majeur');
+  s = finDeRoundComplet(s);
+  assert.equal(niveauEntrave(s, 'c'), 'mineur', 'l’état d’origine reste');
+});
+
+test('Mindscrambler sur une cible déjà Entravée (mineur) : le MJ met fin à l’effet, retour au mineur', () => {
+  const s = lancerMindscrambler([['c', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 4 }), dejaEntrave('mineur'));
+  const t = terminerEffetTemporaire(s, { id: 'c', cle: 'mindscrambler' });
+  assert.equal(niveauEntrave(t, 'c'), 'mineur');
+});
+
+test('Mindscrambler sur une cible déjà Entravée (majeur) : rien ne change, ni pendant ni après', () => {
+  let s = lancerMindscrambler([['c', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 1 }), dejaEntrave('majeur'));
+  assert.equal(niveauEntrave(s, 'c'), 'majeur');
+  s = finDeRoundComplet(s);
+  assert.equal(niveauEntrave(s, 'c'), 'majeur');
+});
+
+test('Mine cérébrale sur une cible déjà Sonnée (mineur) : majeur, puis retour au mineur', () => {
+  let s = appliquerEtat(preparerMindscrambler([['c', 10]]), { id: 'c', etat: 'sonne', niveau: 'mineur' });
+  s = mineCerebrale(s, { cibleId: 'c' }, desParMotif({ 'mine-cerebrale': 99, 'duree-mine': 1 }));
+  assert.equal(participant(s, 'c').etats.find(e => e.id === 'sonne').niveau, 'majeur');
+  s = finDeRoundComplet(s);
+  assert.equal(participant(s, 'c').etats.find(e => e.id === 'sonne')?.niveau, 'mineur');
+});
+
+test('Mine cérébrale sur une cible sans état : Sonné mineur, qui part avec l’effet', () => {
+  let s = mineCerebrale(preparerMindscrambler([['c', 10]]), { cibleId: 'c' }, desParMotif({ 'mine-cerebrale': 99, 'duree-mine': 1 }));
+  assert.equal(participant(s, 'c').etats.find(e => e.id === 'sonne').niveau, 'mineur');
+  s = finDeRoundComplet(s);
+  assert.equal(participant(s, 'c').etats.some(e => e.id === 'sonne'), false);
+});
+
+// ---------------------------------------------------------------------------
+// 14. Grenade enregistrée avant le champ `effets` : complétée à la lecture, rencontre en cours comprise
+// ---------------------------------------------------------------------------
+
+test('Rencontre en cours relue : la grenade sans `effets` retrouve l’effet mindscrambler', () => {
+  const { effets: _e, ...vieille } = trouverArmeCatalogue('grenade-scrambler-mentale');
+  const enCours = preparerMindscrambler([['blesse', 0], ['protege', 10]], vieille);
+  assert.equal(enCours.armes[vieille.id].effets, undefined);
+  const s = attaquerZone(verifierRencontre(enCours), { id: 'vex', armeId: vieille.id, zoneId: 'zone-2', esquive: 'aucune' },
+    desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 80, 'duree-mindscrambler': 2 }));
+  assert.equal(entrave(s, 'blesse'), false, 'blessé : ni test ni Entravé');
+  assert.equal(entrave(s, 'protege'), true);
+});
+
+test('Rencontre relue : une liste d’effets vide choisie par le MJ reste vide', () => {
+  const choisie = { ...trouverArmeCatalogue('grenade-scrambler-mentale'), effets: [] };
+  const s = verifierRencontre(preparerMindscrambler([['c', 10]], choisie));
+  assert.deepEqual(s.armes[choisie.id].effets, []);
+});
+
+// ---------------------------------------------------------------------------
+// 15. Très ardu (-30) et non Intermédiaire (+0) : FM 40, jet 30 = échec
+// ---------------------------------------------------------------------------
+
+test('Mindscrambler : jet 30 contre FM 40 rate le test très ardu (seuil 10), qu’un test Intermédiaire réussirait', () => {
+  const s = lancerMindscrambler([['c', 10]], desParMotif({ 'attaque-zone': 30, 'grenade-mindscrambler': 30, 'duree-mindscrambler': 2 }));
+  assert.equal(entrave(s, 'c'), true);
+});
+
+// ---------------------------------------------------------------------------
+// 16. Bibliothèque : dégâts sans partie fixe (Core p. 170, 173, 184)
+// ---------------------------------------------------------------------------
+
+test('Bibliothèque : Cri psychique, Brûlure et Flétrissement affichent leurs dégâts ; Commandement des flammes aucun', () => {
+  assert.match(ligneBiblio('psychic-shriek'), /dégâts bonus de FM \+ différence de DR/);
+  assert.match(ligneBiblio('brulure'), /dégâts bonus de FM(?! \+)/);
+  assert.match(ligneBiblio('fletrissement'), /dégâts différence de DR/);
+  assert.doesNotMatch(ligneBiblio('command-flames'), /dégâts/, 'Core p. 177 : aucun dégât');
+});
+
+// ---------------------------------------------------------------------------
+// 17. Tarifs des passages, qualité Bon (MRG p. 89, « light freighters »)
+// ---------------------------------------------------------------------------
+
+test('Passage « Bon » : cargos légers', () => {
+  assert.match(TABLE_TARIFS_VOIDSHIP.find(x => x.id === 'bon').exemples, /cargos légers/);
 });

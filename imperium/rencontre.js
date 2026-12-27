@@ -399,7 +399,10 @@ function appliquerEtatInterne(s, id, etatId, niveau = 'mineur', des = null) {
 }
 
 /** Une nouvelle cause, ou un retrait, détache l'état de l'effet temporaire qui l'avait posé (IPG p. 89-90). */
-const sansEtatTemporaire = (p, etatId) => (p.etatsTemporaires?.includes(etatId) ? { etatsTemporaires: p.etatsTemporaires.filter(e => e !== etatId) } : {});
+const sansEtatTemporaire = (p, etatId) => ({
+  ...(p.etatsTemporaires?.includes(etatId) ? { etatsTemporaires: p.etatsTemporaires.filter(e => e !== etatId) } : {}),
+  ...(p.etatsMontesTemporaires?.includes(etatId) ? { etatsMontesTemporaires: p.etatsMontesTemporaires.filter(e => e !== etatId) } : {})
+});
 
 /** Applique une Condition à un participant (p. 356-357). */
 export function appliquerEtat(state, { id, etat, niveau = 'mineur' }, des = null) {
@@ -1559,7 +1562,8 @@ function modsInquisition(p, cible, arme, params) {
 
 /** Note un effet appliqué : quel effet, combien, quelle page. */
 function noterEffet(s, effetId, texte, type = 'effet') {
-  return noter(s, `${texte} (IPG p. ${libelleEffetInquisition(effetId).page}).`, type);
+  const def = libelleEffetInquisition(effetId);
+  return noter(s, `${texte} (${def.livre ?? 'IPG'} p. ${def.page}).`, type);
 }
 
 /**
@@ -2280,7 +2284,7 @@ function finaliserAttaqueZone(s, params, ap, des) {
       r = noter(r, `Grenade mindscrambler : ${c.nom} — Discipline (Willpower du livre, FM) ${apM.jet} (Très ardu -30) : ${apM.reussi ? 'succès' : 'échec, Entravé'} (Mechanicus Joueur p. 84).`, 'test');
       if (apM.reussi) continue;
       const rounds = lancerDes(des, '1d5', { id: cid, motif: 'duree-mindscrambler' });
-      r = poserEffetTemporaire(r, cid, { cle: 'mindscrambler', nom: 'Grenade mindscrambler', effet: 'Entravé.', rounds, page: 84, etats: ['entrave'], lente: false });
+      r = poserEffetTemporaire(r, cid, { cle: 'mindscrambler', nom: 'Grenade mindscrambler', effet: 'Entravé.', rounds, page: 84, livre: 'Mechanicus Joueur', etats: ['entrave'], lente: false });
       r = noter(r, `${c.nom} est Entravé pendant ${rounds} round(s) (Mechanicus Joueur p. 84).`, 'etat');
     }
   }
@@ -2354,17 +2358,24 @@ function degatsDanger(s, id, degats, des) {
  * Effets temporaires d'un participant (hallucinations, toxine, mine cérébrale) : `effetsTemporaires` = liste de
  * `{ cle, nom, effet, rounds, page, etats, lente }`. Le livre ne dit pas qu'une hallucination remplace l'autre : elles se
  * cumulent, chacune avec sa durée. `etatsTemporaires` = états que ces effets ont posés, donc à retirer avec le dernier d'entre
- * eux ; un état venu d'ailleurs reste. `vitesseAvant` = vitesse à rendre après « Je coule ».
+ * eux ; un état venu d'ailleurs reste. `etatsMontesTemporaires` = états déjà présents (mineur) que ces effets ont passés
+ * au majeur (Core p. 356), à rendre au mineur avec le dernier d'entre eux. `vitesseAvant` = vitesse à rendre après « Je coule ».
  */
 function poserEffetTemporaire(s, id, effet) {
   const p = participant(s, id), liste = p.effetsTemporaires ?? [];
   const meme = liste.find(e => e.cle === effet.cle);
   const poses = effet.etats.filter(e => !p.etats.some(x => x.id === e));
+  // Core p. 356 : subir à nouveau une Condition déjà présente (mineur) donne l'effet majeur. L'effet garde la trace
+  // (`etatsMontes`) pour rendre le mineur à sa fin ; un état déjà majeur ne change pas.
+  const montes = effet.etats.filter(e => ETAT_DEFS[e]?.niveaux && p.etats.some(x => x.id === e && x.niveau !== 'majeur'));
   let r = s;
   for (const e of poses) r = appliquerEtatInterne(r, id, e, 'mineur', null); // le test du livre tient lieu de résistance
+  if (montes.length) r = maj(r, id, { etats: participant(r, id).etats.map(x => (montes.includes(x.id) ? { ...x, niveau: 'majeur' } : x)) });
+  const avecMontes = e => (montes.length ? { ...e, etatsMontes: [...new Set([...(e.etatsMontes ?? []), ...montes])] } : e);
   return maj(r, id, {
-    effetsTemporaires: meme ? liste.map(e => (e === meme ? { ...e, rounds: Math.max(e.rounds, effet.rounds) } : e)) : [...liste, effet],
+    effetsTemporaires: meme ? liste.map(e => (e === meme ? avecMontes({ ...e, rounds: Math.max(e.rounds, effet.rounds) }) : e)) : [...liste, avecMontes(effet)],
     etatsTemporaires: [...(participant(r, id).etatsTemporaires ?? []), ...poses],
+    ...(montes.length ? { etatsMontesTemporaires: [...new Set([...(p.etatsMontesTemporaires ?? []), ...montes])] } : {}),
     ...(effet.lente && p.vitesse !== 'lente' ? { vitesse: 'lente', vitesseAvant: p.vitesse } : {})
   });
 }
@@ -2380,6 +2391,15 @@ function finEffetTemporaire(s, id, cle) {
   for (const e of fini.etats) {
     if (!p.etatsTemporaires?.includes(e) || reste.some(x => x.etats.includes(e))) continue;
     r = inconscient && e === 'a-terre' ? maj(r, id, sansEtatTemporaire(participant(r, id), e)) : retirerEtatInterne(r, id, e);
+  }
+  // Core p. 356 : l'état que l'effet avait fait passer au majeur revient au mineur d'origine, sauf si un autre effet le tient
+  for (const e of fini.etatsMontes ?? []) {
+    const q = participant(r, id);
+    if (!q.etatsMontesTemporaires?.includes(e) || reste.some(x => x.etatsMontes?.includes(e))) continue;
+    r = maj(r, id, {
+      etats: q.etats.map(x => (x.id === e ? { ...x, niveau: 'mineur' } : x)),
+      etatsMontesTemporaires: q.etatsMontesTemporaires.filter(x => x !== e)
+    });
   }
   return r;
 }
@@ -2496,7 +2516,7 @@ function decompterEffetsInquisition(s) {
   for (const { id, nom, effetsTemporaires } of s.participants) {
     for (const e of (effetsTemporaires ?? []).filter(x => x.cle !== 'toxine')) {
       r = e.rounds > 1 ? maj(r, id, { effetsTemporaires: participant(r, id).effetsTemporaires.map(x => (x.cle === e.cle ? { ...x, rounds: x.rounds - 1 } : x)) })
-        : noter(finEffetTemporaire(r, id, e.cle), `${e.nom} : fin de l'effet sur ${nom} (IPG p. ${e.page}).`, 'info');
+        : noter(finEffetTemporaire(r, id, e.cle), `${e.nom} : fin de l'effet sur ${nom} (${e.livre ?? 'IPG'} p. ${e.page}).`, 'info');
     }
   }
   if (!r.zones.some(z => z.nuages?.length)) return r;
@@ -3869,7 +3889,7 @@ export function attaquerVehicule(state, params, des) {
  *   l'arme qui a causé le résultat si l'attaque vient d'une arme, 1d10 sinon — en ajoutant l'armure
  *   du véhicule à la sienne, sauf véhicule Open (p. 226) ;
  * - 8-9 aéronef : chaque occupant subit 1d10 à une localisation aléatoire, sans ajouter l'armure du
- *   véhicule (test d'Endurance déjà lancé, MRG p. 72) ;
+ *   véhicule, sauf l'équipage d'un véhicule Open (Passengers) (test d'Endurance déjà lancé, MRG p. 72, 84) ;
  * - « détruit » (16+) : 1d10+10 à une localisation aléatoire pour chaque occupant, plus Enflammé.
  */
 function appliquerEffetsOccupantsVehicule(s, res, { arme = null, occupants, des, degatsAttaque = null }) {
@@ -3888,9 +3908,10 @@ function appliquerEffetsOccupantsVehicule(s, res, { arme = null, occupants, des,
   };
   let r = s;
   if (d.chaqueOccupant && Array.isArray(d.occupants)) {
-    // MRG p. 72 (aéronef 8-9) : 1d10 à une localisation aléatoire, SANS l'armure du véhicule ni les traits de l'arme
+    // MRG p. 72 (aéronef 8-9) : 1d10 à une localisation aléatoire, sans les traits de l'arme ; l'armure du véhicule
+    // seulement pour l'équipage d'un véhicule Open (Passengers) (MRG p. 84, PL p. 111)
     for (const o of d.occupants) {
-      if (o.degats > 0) r = degatsOccupant(r, o.id, o.degats, false, []);
+      if (o.degats > 0) r = degatsOccupant(r, o.id, o.degats, o.armureVehiculeAjoutee === true, []);
     }
   } else if (d.victime) {
     // p. 227 : si le résultat vient d'une attaque, la victime subit le coup de l'attaque (`degatsAttaque`,

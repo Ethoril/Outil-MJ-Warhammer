@@ -115,7 +115,7 @@ export function rendreNuages(zone) {
 /** Hallucinations, toxine et mine cérébrale d'un participant, avec de quoi y mettre fin. */
 export function rendreEffetsTemporaires(p) {
   return (p.effetsTemporaires ?? []).map(e => '<button type="button" class="badge etat" data-action="terminer-effet" data-id="' + esc(p.id) + '" data-cle="' + esc(e.cle) +
-    '" title="' + esc(e.effet) + ' Cliquer pour y mettre fin.">' + esc(e.nom) + ', ' + e.rounds + ' round(s) (IPG p. ' + e.page + ') ✕</button>').join('');
+    '" title="' + esc(e.effet) + ' Cliquer pour y mettre fin.">' + esc(e.nom) + ', ' + e.rounds + ' round(s) (' + esc(e.livre ?? 'IPG') + ' p. ' + e.page + ') ✕</button>').join('');
 }
 
 // ---------------------------------------------------------------------------
@@ -126,8 +126,8 @@ export function rendreEffetsTemporaires(p) {
 export function champsEffetsArme(arme) {
   return '<label>Rubrique (arme à distance) <select name="famille"><option value="">aucune</option>' +
     Object.entries(LIBELLE_FAMILLE).map(([id, lib]) => '<option value="' + id + '"' + (arme?.famille === id ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></label>' +
-    '<fieldset><legend>Effets spéciaux (Core p. 128, IPG p. 77-91, 134)</legend>' +
-    EFFETS_D_ARME.map(e => '<label><input type="checkbox" name="effets" value="' + e.id + '"' + (aEffet(arme, e.id) ? ' checked' : '') + '> ' + esc(e.libelle) + ' (IPG p. ' + e.page + ')</label>').join('') +
+    '<fieldset><legend>Effets spéciaux (Core p. 128, IPG p. 77-91, 134, Mechanicus Joueur p. 84)</legend>' +
+    EFFETS_D_ARME.map(e => '<label><input type="checkbox" name="effets" value="' + e.id + '"' + (aEffet(arme, e.id) ? ' checked' : '') + '> ' + esc(e.libelle) + ' (' + esc(e.livre ?? 'IPG') + ' p. ' + e.page + ')</label>').join('') +
     '</fieldset>' +
     '<fieldset class="tirage-lame"><legend>Lame démoniaque : tirer ou cocher (IPG p. 80, 134)</legend>' +
     [['pouvoir', 'Pouvoir (1d100, p. 80)'], ['bizarrerie', 'Bizarrerie (1d100, p. 80)'], ['defaut', 'Défaut de fabrication (1d100, p. 134)']].map(([id, lib]) =>

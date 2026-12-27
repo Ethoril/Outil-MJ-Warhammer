@@ -243,6 +243,9 @@ function completerChamps(objet, modele, cles) {
 /** Arme telle que l'outil la lit : `famille` et `effets` absents d'une copie ancienne viennent du catalogue. */
 export const completerArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']);
 
+/** Même chose pour le seul champ `effets` : arme d'une rencontre en cours, relue (seance.js). */
+export const completerEffetsArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['effets']);
+
 /** Bouclier choisi avant que la fiche garde son id : retrouvé par son nom et sa valeur (IPG p. 92-93). */
 function completerBouclier(profil) {
   const b = profil.bouclier;

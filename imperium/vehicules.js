@@ -625,7 +625,10 @@ export function roulerCritiqueVehicule({ vehicule, bonus = 0, face = 'avant', ar
         if (!test.reussi) degats = appliquerQuirksDegatsOccupants(lancerDes(des, '1d10', { motif: 'occupant-touche', occupant: o?.id ?? null }));
         // p. 84 (Open Passengers) : le passager n'ajoute pas l'armure du véhicule, l'équipage si.
         const ignoreArmureVehicule = openTout || (openPassagers && o != null && (v.passagersIds ?? []).includes(o.id));
-        return { id: o?.id ?? null, test, degats, ignoreArmureVehicule };
+        // p. 72 : l'entrée de l'aéronef ne donne pas l'armure du véhicule ; seul le texte d'Open (Passengers)
+        // (MRG p. 84, PL p. 111) la laisse à l'équipage. Véhicule fermé ou Open complet : aucune armure ajoutée.
+        const armureVehiculeAjoutee = openPassagers && !ignoreArmureVehicule;
+        return { id: o?.id ?? null, test, degats, ignoreArmureVehicule, armureVehiculeAjoutee };
       });
       detail = { equipageTouche: true, chaqueOccupant: true, occupants: liste, ignoreArmureVehicule: openTout };
     } else if (effet === 'equipageSonne') {

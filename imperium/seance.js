@@ -18,6 +18,7 @@ import { seuilCorruptionDe } from './corruption.js';
 import { ETATS, bonusCarac, surcroitCoeurNoir, destinPerdu } from './regles.js';
 import * as R from './rencontre.js';
 import { reserveDeDepart } from './donnees-depart.js';
+import { completerEffetsArme } from './donnees/catalogue.js';
 
 export const JEU = JEUX.find(jeu => jeu.id === 'imperium');
 export const VERSION_ETAT = 1;
@@ -107,7 +108,11 @@ export function verifierRencontre(rencontre) {
     || !Array.isArray(rencontre.engages) || !rencontre.armes || typeof rencontre.armes !== 'object') {
     throw new RangeError('La rencontre de ce fichier est illisible.');
   }
-  return rencontre;
+  // Rencontre en cours composée avant l'arrivée de `effets` : ses copies du catalogue le retrouvent à la lecture, comme à la
+  // composition (completerReserve), sans quoi une arme à effet (grenade mindscrambler) garde l'ancien comportement.
+  // Une clé présente, même vide (choix du MJ), est gardée ; une arme renommée reste telle quelle.
+  const armes = Object.fromEntries(Object.entries(rencontre.armes).map(([id, a]) => [id, a && typeof a === 'object' ? completerEffetsArme(a) : a]));
+  return Object.entries(armes).some(([id, a]) => a !== rencontre.armes[id]) ? { ...rencontre, armes } : rencontre;
 }
 
 /** Le jeu d'où vient un fichier : un fichier de l'outil nomme son jeu ; une sauvegarde de Warhammer d'avant le chapeau n'en nomme aucun. */

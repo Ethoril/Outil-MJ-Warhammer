@@ -996,7 +996,7 @@ export const EFFETS_ARMES_INQUISITION = Object.freeze([
   Object.freeze({ id: 'bombe-incendiaire', libelle: 'Bombe incendiaire (une cible, ou une zone en danger mineur)', page: 135 }),
   Object.freeze({ id: 'psyk-out', libelle: 'Psyk-out (Seuil Warp -2, Sonné)', page: 91 }),
   Object.freeze({ id: 'rad', libelle: 'Rad (5 dégâts et Exténué)', page: 91 }),
-  Object.freeze({ id: 'mindscrambler', libelle: 'Mindscrambler (non blessés : Discipline très ardu, Entravé 1d5 rounds)', page: 84 }),
+  Object.freeze({ id: 'mindscrambler', libelle: 'Mindscrambler (non blessés : Discipline très ardu, Entravé 1d5 rounds)', page: 84, livre: 'Mechanicus Joueur' }), // seul effet hors IPG
   Object.freeze({ id: 'munition-benite', libelle: 'Munitions bénites (+ bonus de FM)', page: 88 }),
   Object.freeze({ id: 'munition-psybolt', libelle: 'Munitions psybolt (dégâts doublés)', page: 88 }),
   Object.freeze({ id: 'pieu-empoisonne', libelle: 'Pieu empoisonné (Empoisonné)', page: 88 }),
@@ -1347,5 +1347,5 @@ export function modificateursCombatInquisition({ arme = null, munitionId = null,
 
 /** Libellé court et page d'un effet pour le journal (« Psyflamme (+ bonus de FM), IPG p. 83 »). */
 export function libelleEffetInquisition(id) {
-  return { libelle: LIBELLE_EFFET[id] ?? id, page: PAGE_EFFET[id] ?? null };
+  return { libelle: LIBELLE_EFFET[id] ?? id, page: PAGE_EFFET[id] ?? null, livre: EFFETS_ARMES_INQUISITION.find(e => e.id === id)?.livre ?? 'IPG' };
 }
