@@ -106,6 +106,13 @@ test('lot 6 : modes de tir d’après la cadence (p. 404-407, notes 8 et 9 p. 40
   assert.deepEqual(modes(parNom('AK–47 ou AKM')), [2, false, 3, true, false, 'Mitraillettes'], 'fusil d’assaut : rafale de 3 pour tous (note 8)');
   assert.deepEqual(modes(parNom('M4')), [null, false, 3, false, false, 'Mitraillettes'], '1 ou raf. 3');
   assert.deepEqual(modes(parNom('Beretta M70/90')), [null, false, 3, true, false, 'Mitraillettes']);
+  // Note 8 (p. 408) : toutes les armes qui y renvoient, et elles seules, ont la rafale à la compétence Mitraillettes.
+  for (const ligne of RELEVE) {
+    const arme = parNom(ligne.nom);
+    if (!arme) continue;
+    const note8 = (ligne.notes ?? []).includes(8);
+    assert.deepEqual([arme.rafale ?? null, arme.competenceAuto ?? null], note8 ? [3, 'Mitraillettes'] : [null, null], ligne.nom);
+  }
   assert.deepEqual(modes(parNom('Shuriken')), [2, true, null, false, false, null], 'cadence 2 (p. 405)');
   assert.deepEqual(modes(parNom('Calibre 12 (semi–auto.)')), [2, true, null, false, false, null], 'cadence 2 (p. 406)');
   for (const nom of ['Calibre 12 (2C)', 'Fusil à éléphant (2C)', 'Mortier de 81 mm', 'Canon de marine 5 pouces anti-recul (monté sur un navire)']) {

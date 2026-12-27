@@ -964,7 +964,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   }
   // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre (hors arme de zone, où le Gardien choisit les cibles dans le rayon).
   const allie = dansMelee && !(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
-  if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).${enSerie?.salve > 1 ? ' L’outil lui compte une seule balle de la salve, aux dégâts ordinaires : le livre ne dit pas combien le touchent, au Gardien d’en juger.' : ''}`, 'alerte');
+  if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
   return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee, couvert, ...champsSerie,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
     ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}),
@@ -1069,6 +1069,7 @@ function preparerTestDeSerie(state, { serie, t, arme, cibleId, balles, metres, d
       const m = metres === null || metres === undefined || metres === '' ? NaN : Number(metres);
       if (!Number.isInteger(m) || m < 0) return { erreur: 'Nouvelle cible : donnez les mètres qui la séparent de la précédente (une balle perdue par mètre, Gardien p. 102).' };
       perdues = m;
+      if (perdues >= munitions) return { erreur: `${pluriel(munitions, 'balle')} au chargeur, ${perdues} m jusqu’à cette cible : toutes perdues avant la nouvelle cible (une par mètre, Gardien p. 102).` };
     }
     const voulu = balles === null || balles === undefined || balles === '' ? null : Number(balles);
     salve = voulu ?? Math.min(plafond, restant, munitions - perdues);
@@ -1220,7 +1221,7 @@ function resoudrePanne(state, e, des) {
       s = noter(s, `Maladresse et panne : le Gardien choisit pire que la panne pour ${a.nom} (Gardien p. 102).`, 'resultat');
       const allie = maladresseSurAllie(s, e);
       if (allie) {
-        s = noter(s, `Le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).`, 'resultat');
+        s = noter(s, `Le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).${uneBalleSurAllie(e)}`, 'resultat');
         return infligerDegats(s, { auteurId: a.id, cibleId: allie.id, arme, niveau: NIVEAU.ORDINAIRE, issue: 'hit', precisions: { maladresse: true },
           natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd, sansEffet: e.sansEffet === true } }, des);
       }
@@ -1558,6 +1559,9 @@ function maladresseSurAllie(state, e) {
   const allie = participant(state, e.allieTouche);
   return allie && allie.etat !== 'mort' ? allie : null;
 }
+
+/** Suite de la ligne « touche son allié » quand le tir est une salve : ce que l'outil compte, et ce que le livre ne dit pas. */
+const uneBalleSurAllie = e => (e.salve?.balles > 1 ? ' L’outil lui compte une seule balle de la salve, aux dégâts ordinaires : le livre ne dit pas combien le touchent, au Gardien d’en juger.' : '');
 
 /** Texte du calcul des dégâts pour le journal. */
 function formeDesDegats(d) {
@@ -1991,7 +1995,7 @@ function resoudreAttente(state, des) {
     const fondue = etat => (e.fonte ? noterFait(etat, 'montrerSurLaCarte', a.id, { nom: 'Arme de Yith qui fond', cibleId: c.id }) : etat);
     const allie = maladresseSurAllie(s, e);
     if (allie) {
-      s = noter(s, `Maladresse en tirant dans la mêlée : le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).`, 'resultat');
+      s = noter(s, `Maladresse en tirant dans la mêlée : le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).${uneBalleSurAllie(e)}`, 'resultat');
       return fondue(infligerDegats(s, { auteurId: a.id, cibleId: allie.id, arme, niveau: NIVEAU.ORDINAIRE, issue: 'hit', precisions: { ...precisions, ...maladresse }, ...coup }, des));
     }
     if (!e.attaque.reussi) return fondue(sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss'));

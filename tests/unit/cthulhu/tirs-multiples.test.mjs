@@ -530,13 +530,36 @@ test('contrôle · Barrett modèle 82 : « Fusils » sans renvoi (8), cadence 1 
   for (const id of ['m4', 'beretta-m70-90', 'fn-fal']) assert.equal(ARMES_DEPART[id].rafale, 3, id);
 });
 
-test('contrôle · allié touché pendant une salve : le journal dit que l’outil n’en compte qu’une balle, au Gardien d’en juger', () => {
-  let s = scene(['tireur63', 'cible', 'harvey']);
-  s = regler(s, 'harvey', { camp: 'ennemi', chance: 10 });
-  s = R.annoncerTirs(s, { tireurId: 'tireur63', mode: 'auto', balles: 6 });
-  const t = tir(s, 'tireur63', 'cible', 100, { balles: 6, dansMelee: true });
-  assert.match(textes(t.s), /une seule balle de la salve.*le livre ne dit pas/);
-  // Un tir simple n'en parle pas.
-  const simple = R.tirer(scene(['tireur63', 'cible']), { tireurId: 'tireur63', cibleId: 'cible', distance: 10, dansMelee: true }, fournisseurStrict({ d100: [100] }));
-  assert.doesNotMatch(textes(simple), /une seule balle/);
+test('contrôle · allié touché par une salve : le journal dit que l’outil n’en compte qu’une balle, panne ou non ; un tir simple n’en parle pas', () => {
+  const PHRASE = /une seule balle de la salve.*le livre ne dit pas/;
+  const melee = tireurId => regler(scene([tireurId, 'cible', 'harvey']), 'harvey', { camp: 'ennemi', chance: 10 });
+  const salve = (tireurId, jet) => tir(R.annoncerTirs(melee(tireurId), { tireurId, mode: 'auto', balles: 4 }), tireurId, 'cible', jet, { balles: 4, dansMelee: true }).s;
+  const touche = s => R.resoudreEnAttente(s, fournisseurStrict({ lancers: [3] }));
+  let r = touche(salve('tireur63', 100));
+  assert.match(textes(r), /touche son allié Harvey/);
+  assert.match(textes(r), PHRASE);
+  // Allié désigné par le MJ, alors qu'aucun n'était proposé.
+  const sansAllie = R.choisirEnAttente(salve('tireur63', 100), { allieTouche: null });
+  assert.doesNotMatch(textes(R.resoudreEnAttente(sansAllie, fournisseurStrict())), PHRASE);
+  assert.match(textes(touche(R.choisirEnAttente(sansAllie, { allieTouche: 'harvey' }))), PHRASE);
+  // Thompson, panne à 96 : toute maladresse est aussi une panne ; « pire » touche l'allié.
+  const panne = salve('gangster', 98);
+  assert.equal(panne.enAttente.panne, true);
+  r = touche(R.choisirEnAttente(panne, { choixPanne: 'pire' }));
+  assert.match(textes(r), /touche son allié Harvey/);
+  assert.match(textes(r), PHRASE);
+  // Un tir simple touche le même allié, sans la phrase.
+  r = touche(tir(melee('tireur63'), 'tireur63', 'cible', 100, { dansMelee: true }).s);
+  assert.match(textes(r), /touche son allié Harvey/);
+  assert.doesNotMatch(textes(r), PHRASE);
+});
+
+test('contrôle · nouvelle cible trop loin pour le chargeur : le refus dit que toutes les balles sont perdues en route', () => {
+  for (const metres of [6, 9]) {
+    let s = R.annoncerTirs(regler(scene(['tireur63', 'cible', 'harvey']), 'tireur63', { munitions: 12 }), { tireurId: 'tireur63', mode: 'auto', balles: 12 });
+    s = R.annulerEnAttente(tir(s, 'tireur63', 'cible', 90, { balles: 6 }).s);
+    const refus = R.tirer(s, { tireurId: 'tireur63', cibleId: 'harvey', distance: 10, balles: 1, metres }, fournisseurStrict());
+    assert.match(erreurs(refus).join('\n'), /toutes perdues avant la nouvelle cible/);
+    assert.equal(munitions(refus, 'tireur63'), 6, 'rien n’est décompté');
+  }
 });

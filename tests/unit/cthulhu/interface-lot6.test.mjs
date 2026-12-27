@@ -368,3 +368,30 @@ test('contrôle · la salve proposée tient compte des balles perdues entre deux
   page.clic('#tirer');
   assert.deepEqual(rencontre(page).enAttente.salve, { balles: 1 });
 });
+
+test('contrôle, second tour · un réaffichage ne fige pas la salve proposée ; une salve choisie par le MJ y survit', async () => {
+  const page = await ouvrirRencontre({ munitions: 7 });
+  const reafficher = () => {
+    const avant = page.$('#tir-salve');
+    page.clic('#onglet-preparer');
+    page.clic('#onglet-jouer');
+    assert.notEqual(page.$('#tir-salve'), avant, 'l’écran est bien redessiné');
+  };
+  page.saisir('#tir-balles', '7');
+  page.clic('#annoncer-tirs');
+  page.saisir('#tir-cible', 'harvey');
+  page.saisir('#tir-d100', '90');
+  page.clic('#tirer');
+  page.clic('#resoudre');
+  page.saisir('#tir-cible', 'cecil');
+  page.saisir('#tir-metres', '2');
+  assert.equal(page.$('#tir-salve').value, '1');
+  reafficher();
+  assert.equal(page.$('#tir-metres').value, '2');
+  assert.equal(page.$('#tir-salve').value, '1', 'les mètres gardés comptent encore');
+  page.saisir('#tir-cible', 'harvey');
+  assert.equal(page.$('#tir-salve').value, '3', 'la salve entière revient');
+  page.saisir('#tir-salve', '2');
+  reafficher();
+  assert.equal(page.$('#tir-salve').value, '2', 'choix du MJ');
+});

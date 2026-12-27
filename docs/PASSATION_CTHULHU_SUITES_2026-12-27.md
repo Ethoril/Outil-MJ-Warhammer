@@ -132,6 +132,16 @@ Tests : `tests/unit/cthulhu` 144 (`.js`) + 388 (`.mjs`), `tests/unit/chapeau` 29
 
 **Reprise, par le fil qui réunit les trois branches : faire relire `git diff 1365dea5..claude/project-thread-sdqer0`** (corrections ci-dessus, que personne d'autre que leur auteur n'a relues). C'est le second et dernier tour du lot 6. Reste aussi la réponse de David sur la blessure grave (toute la salve, codé).
 
+## Contrôle du lot 6, second et dernier tour : fait et corrigé (27/12, soir)
+
+Relecture indépendante des corrections ci-dessus : 1, 3 et 4 bonnes, 2 et 5 incomplètes. Corrigé, tests rouges d'abord :
+1. Un réaffichage figeait la salve proposée comme si le MJ l'avait choisie ; elle se recalcule.
+2. « Une seule balle » sur l'allié touché s'écrit maintenant quand il est touché : aussi quand la maladresse est une panne, et quand le MJ désigne lui-même l'allié.
+3. Mètres égaux ou supérieurs au chargeur : le refus dit que toutes les balles sont perdues en route.
+4. Rafale et compétence des armes de note 8 comparées au relevé, arme par arme.
+
+Les trois branches (Cthulhu, Imperium, L'Ombre) sont réunies dans la 4.22.0, branche `claude/project-thread-88t6rh`.
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.

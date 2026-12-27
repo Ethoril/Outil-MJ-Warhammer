@@ -10,9 +10,28 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## À publier — Imperium Maledictum, bestiaire et armes du livre de base
+## 4.22.0 — Cthulhu au complet, Imperium relu, rechargement de L'Ombre
 
-Suite de la 4.21.0 : 49 profils et 67 armes relus contre le Core, aucun chiffre faux ; règles d'armes, Châtiment, Destin des PNJ et abjuration corrigés ; sept profils ajoutés (119 au total) ; cinq capacités automatisées. Détail, choix de David et lectures retenues : `docs/RELECTURE_IMPERIUM_LIVRES_2026-12-27.md`.
+Trois chantiers publiés d'un bloc (David, 27/12/2026). La carte ne change pas ; contrat toujours en version 3.
+
+**L'Appel de Cthulhu** (pages du Manuel du Gardien ; choix et silences du livre : `docs/PASSATION_CTHULHU_SUITES_2026-12-27.md`)
+
+- **Attaque** : surprise (p. 95), nature des coups, dégâts propres à la cible (polype, mi-go, momie, loup-garou), arme à foudre de Yith.
+- **Tir** : visée, taille et vitesse de la cible, dés du Gardien, allié touché par une maladresse, pannes et réparation (p. 102), fusils de chasse par tranches et balles pleines, recharge par chargeur.
+- **Tirs multiples, rafales et tir automatique** (p. 100-106) : annonce, salves, balles perdues entre deux cibles, une case de dégâts par balle.
+- **Manœuvres et plongeon à couvert** : but, carrure, désarmer, saisir, se libérer, lâcher.
+- **Explosifs, feu et « Étourd. »** (p. 404) : cibles d'une zone, feu qui dure.
+- **Magie** : 20 sorts, points de magie, premier lancement et redoublement, sorts longs, POU contre POU.
+- **Catalogue** : armes de la Table XVII (p. 405-408), ajoutées une fois aux réserves déjà enregistrées ; cinq lignes décalées de la p. 405 recalées et signalées.
+- **« Lancer »** tire les dés bonus et malus.
+- **Limites** : Tourmenter dure jusqu'au clic « Récupéré » (3D10 minutes au livre, p. 265, non lancées). Une rencontre déjà en cours à la mise à jour garde ses armes sans les nouveaux modes de tir.
+
+**Imperium Maledictum** : 49 profils et 67 armes relus contre le Core, aucun chiffre faux ; règles d'armes, Châtiment, Destin des PNJ et abjuration corrigés ; sept profils ajoutés (119 au total) ; cinq capacités automatisées. Détail, choix de David et lectures retenues : `docs/RELECTURE_IMPERIUM_LIVRES_2026-12-27.md`.
+
+**L'Ombre du Seigneur Démon** (LDB p. 49, 63, 94, 102)
+
+- **Rechargement** : une arme à recharger ne tire que chargée ; boutons « Recharger », « Rechargement rapide » (talent) et « Vider » sur la ligne du personnage. L'outil ne compte pas les munitions.
+- **Arme enrayée** : total d'attaque de 0 ou moins, puis 1d6 ; elle s'enraye (« Réparer ») ou explose (« Remplacer »).
 
 ## 4.21.0 — Imperium Maledictum relu contre les livres
 

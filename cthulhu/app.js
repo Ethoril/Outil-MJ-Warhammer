@@ -1860,6 +1860,8 @@ function lancerInterface(compte) {
       if (serie && reglagesSerie) for (const [id, v] of reglagesSerie) if (!gardees.has(id)) gardees.set(id, v);
       reglagesSerie = null;
     }
+    // Salve proposée, non choisie par le MJ : elle se recalcule au rendu (`majSalve`) au lieu d'être recopiée comme un choix.
+    if ($('#tir-salve') && $('#tir-salve').value === $('#tir-salve').dataset.defaut) gardees.delete('tir-salve');
     for (const id of champsAVider) gardees.delete(id);
     const attente = R.decisionEgalite(r) !== null;
     const enquete = estEnquete(r);
