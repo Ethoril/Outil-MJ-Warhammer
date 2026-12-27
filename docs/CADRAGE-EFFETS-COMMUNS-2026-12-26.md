@@ -4,12 +4,8 @@
 >
 > **Lot 3 (Imperium) en ligne** depuis le 27/12 à 0 h 25 (outil 4.19.0, PR 11 ; carte PR 16). Détail : « Lot 3, réalisé », plus bas.
 >
-> **Lot 4 (L'Ombre, et « Se cabrer » de Warhammer) codé et testé, à publier sur un accord neuf de David, la carte d'abord** : branche
-> `claude/project-thread-c73y5j` des deux dépôts. Le numéro de version de l'outil se choisit à la publication. Détail et points à
-> vérifier : « Lot 4, réalisé », plus bas.
->
-> **Lot 5 (L'Appel de Cthulhu), le dernier, codé et testé, à publier après le lot 4, sur un accord neuf de David, la carte d'abord** :
-> branche `claude/project-thread-no58j2` des deux dépôts, qui contient le lot 4. Détail : « Lot 5, réalisé », plus bas.
+> **Lots 4 (L'Ombre, et « Se cabrer » de Warhammer) et 5 (L'Appel de Cthulhu) en ligne** depuis le 27/12 (outil 4.20.0, PR 13 ; carte PR 18).
+> Détail : « Lot 4, réalisé » et « Lot 5, réalisé », plus bas.
 >
 > **Le chantier s'arrête ici** : ce qui reste (livres, déclencheurs absents, essais sur la tablette) est réuni dans « Ce qui reste », plus bas.
 >
