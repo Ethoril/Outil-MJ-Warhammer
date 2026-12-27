@@ -10,6 +10,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.20.0 — Imperium Maledictum relu contre les livres
+
+Demande de David du 26/12/2026 (finir l'audit) ; ce qui est relu, les lectures retenues et ce qui reste : `docs/RELECTURE_IMPERIUM_LIVRES_2026-12-27.md`. Prix, munitions, modifications et communications : aucun chiffre faux. Tests : `tests/unit/imperium/relecture-livres.test.mjs`.
+
+- **Grenade mindscrambler** : les blessés ne sont plus Entravés ; les autres testent Discipline Très ardu (-30), sinon Entravé 1d5 rounds.
+- **Infliger au niveau majeur** : champ facultatif `niveau` du trait (Hellhound, Bane Wolf) ; absent, mineur.
+- **Véhicules** : Dunerider ouvert aux seuls passagers ; options de montage de la Plateforme Vigilite, du Jet Bike, du Sentinel et du Quad.
+- **Effet temporaire** sur un état déjà mineur : majeur, puis retour au mineur à sa fin.
+- **Fusée de secours** : Enflammé rappelé au journal, appliqué par le MJ.
+- **Bibliothèque et Campagne** : dégâts des pouvoirs complétés, résumés corrigés, section « Tarifs des services ».
+
 ## 4.19.0 — Imperium Maledictum : effets de la carte
 
 Lot 3 de la liste commune d'effets, dessins gardés par David le 26/12/2026 ; plan, limites et suite (lots 4 et 5) : `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`. La carte se publie avant l'outil ; contrat toujours en version 3.
