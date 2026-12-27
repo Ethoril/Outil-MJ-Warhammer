@@ -12,7 +12,7 @@
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
 import { creerLiaisonCarte } from './projection-carte.js';
-import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES, horsCarrure, difficulteContreValeur } from './regles.js';
+import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES, horsCarrure, difficulteContreValeur, plafondSalve } from './regles.js';
 import {
   validerEntier, tirerCase, tirerD100, fournisseurStrict, planResolution, evaluerJetConBlessure, evaluerZone,
   planJetSan, planAction, planLancerSort, planRedoublerSort, evaluerResolutionSort, planPassageTour, planDebutRound, planActionMagie
@@ -85,6 +85,7 @@ const CHAMPS_TOUR = Object.freeze([
   'melee-attaque-d100', 'melee-defense-d100', 'melee-bonus', 'melee-malus',
   'man-attaque-d100', 'man-defense-d100', 'man-bonus', 'man-malus', 'man-bonus-cible', 'man-malus-cible',
   'tir-d100', 'tir-fonte-d100', 'plonge-d100', 'tir-bonus', 'tir-malus', 'tir-plonge', 'tir-foulee', 'tir-deplace',
+  'tir-mode', 'tir-balles', 'tir-salve', 'tir-metres',
   'reparer-rounds', 'reparer-d100'
 ]);
 
@@ -137,6 +138,8 @@ function lancerInterface(compte) {
   let planRes = null;
   /** Round et acteur du dernier rendu de l'action : un nouvel acteur reprend les réglages par défaut de la manœuvre (se libérer s'il est tenu). */
   let acteurDuRendu = null;
+  /** Réglages du tir (cible, distance, cases) gardés pendant la résolution d'un test de série, rendus au test suivant (lot 6b). */
+  let reglagesSerie = null;
 
   /**
    * Champs d'un jet de SAN pour un investigateur : d100 SAN, puis la perte (si la branche prédite par
@@ -312,7 +315,7 @@ function lancerInterface(compte) {
       </div>
       <label class="large">Notes <textarea name="notes" rows="2">${esc(a?.notes ?? '')}</textarea></label>
       <fieldset><legend>Nature (feu, argent…)</legend>${Object.entries(NATURES).map(([id, nom]) => `<label><input type="checkbox" name="nature-${id}"${(a?.natures ?? []).includes(id) ? ' checked' : ''}> ${esc(nom)}</label>`).join(' ')}</fieldset>
-      <details${a && (a.ignoreProtection || a.usagesParRound || a.parCharge || a.fonte || a.parTranche || a.rechargeComplete || a.tirSansRecharge || a.rechargeRounds || a.alimentation || a.tranches || a.ballePleine || a.rayon || a.enflamme || a.etourdit || Number.isFinite(a.carrureMax) || a.surPlace) ? ' open' : ''}><summary>Règles particulières</summary>
+      <details${a && (a.ignoreProtection || a.usagesParRound || a.parCharge || a.fonte || a.parTranche || a.rechargeComplete || a.tirSansRecharge || a.rechargeRounds || a.alimentation || a.tranches || a.ballePleine || a.rayon || a.enflamme || a.etourdit || Number.isFinite(a.carrureMax) || a.surPlace || a.tirsMax || a.tirsSansMalus || a.rafale || a.auto || a.competenceAuto) ? ' open' : ''}><summary>Règles particulières</summary>
         <div class="champs">
           <label><input type="checkbox" name="ignoreProtection"${a?.ignoreProtection ? ' checked' : ''}> ignore la protection de la cible</label>
           <label>Usages par round (vide : sans limite) <input type="number" min="1" max="20" name="usagesParRound" value="${a?.usagesParRound ?? ''}"></label>
@@ -332,6 +335,14 @@ function lancerInterface(compte) {
           <label>et dégâts en moins <input type="number" min="0" max="99" name="trancheDegats" value="${a?.parTranche?.degats ?? ''}"></label>
           <label>Rounds pour charger (cadence 1/2 : 1, 1/3 : 2 — Gardien p. 404) <input type="number" min="1" max="9" name="rechargeRounds" value="${a?.rechargeRounds ?? ''}"></label>
           <label>Alimentation <select name="alimentation"><option value="">balles, chargeur ou barillet</option>${Object.entries(ALIMENTATIONS).map(([id, nom]) => `<option value="${id}"${a?.alimentation === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
+        </div>
+        <div class="champs"><small>Cadence (Gardien p. 100-101 et 404) :</small>
+          <label title="Cadence « 1 (N) » : jusqu’à N tirs annoncés dans le round, un test par tir ; vide : un tir">Tirs par round au coup par coup <input type="number" min="2" max="20" name="tirsMax" value="${a?.tirsMax ?? ''}"></label>
+          <label title="Cadence « 2 » : deux tirs dans le round, sans dé malus (Gardien p. 404)"><input type="checkbox" name="tirsSansMalus"${a?.tirsSansMalus ? ' checked' : ''}> tirs multiples sans dé malus</label>
+          <label title="Une salve de 2 ou 3 balles, un seul test (Gardien p. 101)">Rafale <select name="rafale"><option value="">aucune</option>${[2, 3].map(n => `<option value="${n}"${a?.rafale === n ? ' selected' : ''}>${n} balles</option>`).join('')}</select></label>
+          <label title="Salves de 3 balles au moins, jusqu’au dixième de la compétence (Gardien p. 101-102)"><input type="checkbox" name="auto"${a?.auto ? ' checked' : ''}> tir automatique</label>
+          <label title="Pas de coup par coup : chaque tir passe par une annonce en automatique"><input type="checkbox" name="autoSeul"${a?.autoSeul ? ' checked' : ''}> automatique seulement</label>
+          <label title="Vide : la compétence de l’arme ; « Mitraillettes » pour un fusil d’assaut (note 8, p. 408)">Compétence de la rafale et de l’automatique <input type="text" name="competenceAuto" value="${esc(a?.competenceAuto ?? '')}"></label>
         </div>
         <div class="champs"><small>Fusil de chasse (Gardien p. 406) :</small>
           <label title="portée:dés[:dégâts d’une réussite extrême], de la plus courte à la plus longue">Tranches (10:4D6:24 / 20:2D6 / 50:1D6) <input type="text" name="tranches" value="${esc(ecrireTranches(a?.tranches))}"></label>
@@ -468,6 +479,8 @@ function lancerInterface(compte) {
       rechargeRounds: texte('rechargeRounds') || null, alimentation: texte('alimentation') || null,
       rayon: texte('rayon') !== '' ? texte('rayon') : null, enflamme: f.get('enflamme') === 'on', etourdit: f.get('etourdit') === 'on',
       carrureMax: texte('carrureMax') !== '' ? texte('carrureMax') : null, surPlace: f.get('surPlace') === 'on',
+      tirsMax: texte('tirsMax') || null, tirsSansMalus: f.get('tirsSansMalus') === 'on', rafale: texte('rafale') || null,
+      auto: f.get('auto') === 'on', autoSeul: f.get('autoSeul') === 'on', competenceAuto: texte('competenceAuto') || null,
       tranches: lireTranches(texte('tranches')), ballePleine: texte('balleDes') ? { des: texte('balleDes'), portee: texte('ballePortee') } : null };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
@@ -1496,8 +1509,10 @@ function lancerInterface(compte) {
           : issue.riposte ? `La manœuvre échoue : ${c.nom} rend les coups et touche ${a.nom}.` : 'La manœuvre échoue : personne ne touche, aucun dé de dégâts.';
       let blocDegats = '';
       if (planRes) {
+        const salve = planRes.touche && planRes.salve
+          ? `<p>${pluriel(planRes.salve.touchent, 'balle')} sur ${planRes.salve.balles} ${planRes.salve.touchent > 1 ? 'touchent' : 'touche'}${planRes.salve.empalent ? `, dont ${planRes.salve.empalent} qui ${planRes.salve.empalent > 1 ? 'empalent' : 'empale'}` : ''} (Gardien p. 102) : une case par balle, un seul jet de CON sur le total.</p>` : '';
         blocDegats = planRes.touche
-          ? `<div class="saisie-des">${manoeuvre ? `<p>${esc(texteManoeuvre)}</p>` : ''}${planRes.champsDegats.filter(ch => ch.cle !== 'etourdissement').map(ch => `<label>${esc(ch.libelle)} <input type="number" min="0" id="res-degats-${ch.cle}" data-champ-des="lancer" data-des="${esc(ch.expression)}" class="d100-inline" inputmode="numeric"></label>`).join('')}<span id="res-con-zone">${resConHtml(planRes)}</span></div>`
+          ? `<div class="saisie-des">${salve}${manoeuvre ? `<p>${esc(texteManoeuvre)}</p>` : ''}${planRes.champsDegats.filter(ch => ch.cle !== 'etourdissement').map(ch => `<label>${esc(ch.libelle)} <input type="number" min="0" id="res-degats-${ch.cle}" data-champ-des="lancer" data-des="${esc(ch.expression)}" class="d100-inline" inputmode="numeric"></label>`).join('')}<span id="res-con-zone">${resConHtml(planRes)}</span></div>`
           : `<p class="saisie-des"><small>${manoeuvre ? esc(texteManoeuvre) : 'Le coup ne touche pas : aucun dé de dégâts à saisir.'}</small></p>`;
       }
       // Maladresse en tirant dans la mêlée (Gardien p. 101) : le MJ confirme l'allié touché, proposé selon la plus basse Chance (hors arme de zone).
@@ -1535,6 +1550,13 @@ function lancerInterface(compte) {
     const melee = r.armes[acteur.armeMelee], tir = r.armes[acteur.armeTir];
     const tenus = R.tenantsDe(r, acteur.id);
     const enrayee = tir && (acteur.armesEnrayees ?? []).includes(tir.id);
+    // Série de tirs annoncée (Gardien p. 100-102) : le tireur ne fait rien d'autre tant qu'elle n'est ni finie ni arrêtée.
+    const serie = r.serieTir?.tireurId === acteur.id ? r.serieTir : null;
+    if (serie) {
+      return `<h3>Au tour de ${esc(acteur.nom)} : ${esc(R.MODES_SERIE[serie.mode] ?? serie.mode)}</h3>
+        ${tir ? rendreTir(r, acteur, tir, cibles, serie) : `<p class="avis">Arme de la série introuvable.</p><p><button type="button" id="arreter-tirs">Arrêter les tirs</button></p>`}
+        <p>${finTourHtml(r)}</p>`;
+    }
     return `<h3>Au tour de ${esc(acteur.nom)}</h3>
       ${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
         <label>Cible <select id="melee-cible">${cibles}</select></label>
@@ -1560,8 +1582,43 @@ function lancerInterface(compte) {
         <button type="button" id="manoeuvrer">Manœuvre</button></fieldset>
       ${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
       ${enrayee ? rendreReparation(r, acteur, tir) : ''}
-      ${tir && !tir.surPlace && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.tranches ? `${tir.tranches.map(t => t.portee).join('/')} m` : `${tir.portee > 0 ? `${tir.portee} m` : tir.porteeTexte}`}${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
+      ${tir && !tir.surPlace && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? rendreTir(r, acteur, tir, cibles) : ''}
+      ${rendreEngins(r, acteur)}
+      ${rendreLancerSort(r, acteur)}
+      ${rendreRedoublerSortDiffere(r, acteur)}
+      <p>${finTourHtml(r)}</p>`;
+  }
+
+  /** Compétence d'un mode de tir : celle de l'arme au coup par coup, `competenceAuto` en rafale et en automatique (note 8, p. 408). */
+  const competenceDuMode = (arme, mode) => (mode === 'rafale' || mode === 'auto' ? arme.competenceAuto || arme.competence : arme.competence);
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+  /**
+   * Bloc « Tir » du tour : tir simple ; pour une arme qui a un mode de série (`R.modesDeSerie`), le choix du mode, les balles et
+   * « Annoncer les tirs » (pas de tir simple pour une arme `autoSeul`) ; pendant une série (`serie` : `r.serieTir`), le test suivant :
+   * bandeau, salve en automatique, mètres depuis la cible précédente (zone dynamique), « Arrêter les tirs » (Gardien p. 100-102).
+   */
+  function rendreTir(r, acteur, tir, cibles, serie = null) {
+    const modes = serie ? [] : R.modesDeSerie(tir);
+    const competence = competenceDuMode(tir, serie?.mode);
+    const simplePermis = !serie && !tir.autoSeul;
+    let blocSerie = '';
+    if (serie) {
+      const restant = serie.annoncees - serie.tirees;
+      const plafond = plafondSalve(acteur.competences[competence]);
+      const salve = Math.max(1, Math.min(plafond, restant, tir.tirSansRecharge ? Infinity : acteur.munitions));
+      blocSerie = `<div id="tir-serie" class="avis"><p><strong>${esc(R.MODES_SERIE[serie.mode] ?? serie.mode)}</strong>, ${pluriel(serie.annoncees, 'balle')} annoncée${serie.annoncees > 1 ? 's' : ''} : test n° ${serie.tests + 1}, il reste ${pluriel(restant, 'balle')} annoncée${restant > 1 ? 's' : ''}, ${acteur.munitions} au chargeur.</p>
+        <p id="tir-serie-apercu"></p></div>
+        ${serie.mode === 'auto' ? `<label title="Salve de 3 balles au moins, jusqu’au dixième de la compétence (${esc(competence)} ${acteur.competences[competence] ?? '?'} %) ; moins seulement pour les dernières balles (Gardien p. 101)">Salve, de 3 à ${plafond} balles <input id="tir-salve" type="number" min="1" max="${plafond}" value="${salve}"></label>
+        <span id="tir-metres-zone"></span>` : ''}`;
+    }
+    const vise = serie ? serie.vise === true : acteur.vise?.round === r.round - 1;
+    return `<fieldset><legend>Tir (${esc(tir.nom)}, ${serie && competence !== tir.competence ? `${esc(competence)} ` : ''}${acteur.competences[competence] ?? '?'} %, portée ${tir.tranches ? `${tir.tranches.map(t => t.portee).join('/')} m` : `${tir.portee > 0 ? `${tir.portee} m` : tir.porteeTexte}`}${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
         ${tir.notes ? `<p><small>${esc(tir.notes)}</small></p>` : ''}
+        ${modes.length ? `<div class="serie-tir"><label title="Annoncé avant le premier jet ; une seule attaque dans le round (Gardien p. 100-102)">Plusieurs tirs <select id="tir-mode">${modes.map(m => `<option value="${m}">${esc(R.MODES_SERIE[m])}</option>`).join('')}</select></label>
+          <label>Balles <input id="tir-balles" type="number" min="1"></label> <small id="tir-bornes"></small>
+          <button type="button" id="annoncer-tirs">Annoncer les tirs</button></div>` : ''}
+        ${blocSerie}
         <label>Cible <select id="tir-cible">${cibles}</select></label>
         <label>Distance (m) <input id="tir-distance" type="number" min="0" step="0.5" value="8"></label>
         ${tir.portee > 0 ? '' : `<label title="Le livre écrit « ${esc(tir.porteeTexte ?? '?')} » sans l’expliquer (p. 405) ; le Lancer vaut FOR mètres (p. 60) : au Gardien de donner la portée de base">Portée de base (m) <input id="tir-portee" type="number" min="1" step="0.5" value="${Math.max(1, Math.floor((Number(acteur.carac.FOR) || 0) / 3))}"></label>`}
@@ -1574,19 +1631,71 @@ function lancerInterface(compte) {
         <span id="tir-plonger-zone">${tirPlongerHtml()}</span>
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
         <span id="tir-cible-zone"></span>
-        ${acteur.vise?.round === r.round - 1 ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
-        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && !tir.parCharge && !tir.rechargeComplete && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
+        ${vise ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
+        ${simplePermis && !tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && !tir.parCharge && !tir.rechargeComplete && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
         <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
         <span id="tir-natures-zone"></span>
-        <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('tir-d100')} <span id="tir-fonte-zone"></span>
-        <button type="button" id="tirer">Tirer</button>
+        ${serie || simplePermis ? `<label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('tir-d100')} <span id="tir-fonte-zone"></span>
+        <button type="button" id="tirer">Tirer</button>` : `<p><small>${esc(tir.nom)} tire en automatique seulement : annoncez les tirs.</small></p>`}
+        ${serie ? '<button type="button" id="arreter-tirs" title="Les balles annoncées et non tirées restent au chargeur ; le livre ne dit pas ce qu’elles deviennent (Gardien p. 101-102)">Arrêter les tirs</button>' : `
 
-        ${viserHtml(r, acteur)}</fieldset>` : ''}
-      ${rendreEngins(r, acteur)}
-      ${rendreLancerSort(r, acteur)}
-      ${rendreRedoublerSortDiffere(r, acteur)}
-      <p>${finTourHtml(r)}</p>`;
+        ${viserHtml(r, acteur)}`}</fieldset>`;
+  }
+
+  /** Bornes des balles annoncées selon le mode choisi (Gardien p. 100-102) ; `reinit` : le mode vient de changer, la valeur repart du défaut. */
+  function majTirMode(reinit = false) {
+    const sel = $('#tir-mode'), champ = $('#tir-balles'), bornes = $('#tir-bornes');
+    const r = rencontre(), acteur = r && R.acteurCourant(r), tir = acteur && r.armes[acteur.armeTir];
+    if (!sel || !champ || !bornes || !tir) return;
+    const mode = sel.value;
+    const munitions = tir.tirSansRecharge ? Infinity : acteur.munitions;
+    let min, max, defaut, texteBornes;
+    if (mode === 'multiple') {
+      [min, max, defaut] = [2, tir.tirsMax, '2'];
+      texteBornes = `2 à ${tir.tirsMax} tirs, un test par tir${tir.tirsSansMalus ? ', sans dé malus (cadence 2, Gardien p. 404)' : ', 1 dé malus à chacun (Gardien p. 100-101)'}`;
+    } else if (mode === 'rafale') {
+      const n = Math.min(tir.rafale, munitions);
+      [min, max, defaut] = [n, n, String(n)];
+      texteBornes = `${pluriel(n, 'balle')} : une salve, un seul test (Gardien p. 101)`;
+    } else {
+      const comp = competenceDuMode(tir, 'auto');
+      [min, max, defaut] = [Math.min(3, munitions), munitions, ''];
+      texteBornes = `${min} à ${Number.isFinite(munitions) ? munitions : '…'} balles annoncées ; salves de 3 à ${plafondSalve(acteur.competences[comp])} (${comp} ÷ 10, Gardien p. 101-102)`;
+    }
+    champ.setAttribute('min', String(min));
+    if (Number.isFinite(max)) champ.setAttribute('max', String(max)); else champ.removeAttribute('max');
+    champ.disabled = mode === 'rafale';
+    if (mode === 'rafale' || reinit || (mode === 'multiple' && champ.value === '')) champ.value = defaut;
+    bornes.textContent = texteBornes;
+  }
+
+  /** En automatique, dès que la cible change : les mètres depuis la cible précédente (une balle perdue par mètre, Gardien p. 102). */
+  function majTirMetres(gardees = null) {
+    const zone = $('#tir-metres-zone');
+    const serie = rencontre()?.serieTir;
+    if (!zone || !serie) return;
+    const montre = serie.mode === 'auto' && serie.derniereCible !== null && serie.derniereCible !== undefined && $('#tir-cible')?.value !== serie.derniereCible;
+    if (!montre) { zone.innerHTML = ''; return; }
+    if ($('#tir-metres')) return;
+    const avant = gardees?.get('tir-metres');
+    const nom = R.participant(rencontre(), serie.derniereCible)?.nom ?? serie.derniereCible;
+    zone.innerHTML = `<label title="Une balle perdue par mètre entre deux cibles, retirée du chargeur, hors salve et hors malus (Gardien p. 102)">Mètres depuis la cible précédente (${esc(nom)}) <input id="tir-metres" type="number" min="0" step="1"></label>`;
+    if (avant !== undefined) $('#tir-metres').value = avant;
+  }
+
+  /** Bandeau d'une série : dés nets et difficulté du test à venir, lus en jouant le test sur une copie (jet fictif), ou le refus du moteur. */
+  function majApercuSerie(r, params) {
+    const zone = $('#tir-serie-apercu');
+    if (!zone) return;
+    let net = 0, apres = null;
+    try {
+      apres = R.tirer(JSON.parse(JSON.stringify(r)), params, { d100: n => { net = n ?? 0; return { jet: 50, candidats: [50] }; }, lancer: () => 0 });
+    } catch { apres = null; }
+    const erreur = apres?.journal.slice(r.journal.length).find(j => j.type === 'erreur');
+    const difficulte = apres?.enAttente?.attaque?.difficulte;
+    zone.textContent = erreur ? `Test refusé : ${erreur.texte}`
+      : difficulte ? `Test à venir : ${libelleDesNets(net) || 'ni dé bonus ni dé malus'}, difficulté ${LIBELLE_DIFFICULTE[difficulte] ?? difficulte}.` : '';
   }
 
   /** Engins posés (mines, charges, bombe tuyau : « Sur place », Gardien p. 404) : pas de jet d'attaque, le Gardien les fait exploser puis place les cibles. */
@@ -1733,6 +1842,15 @@ function lancerInterface(compte) {
     }
     // Les champs de dés consommés par l’action qui vient de réussir ne sont pas recopiés : un jet joué ne reste pas prérempli
     // (le socle vide la liste à la fin du rendu).
+    // Série de tirs (lot 6b) : l'écran de résolution d'un test n'a pas les cases du tir ; cible, distance et cases sont gardées pendant
+    // la résolution et rendues au test suivant. La salve et les mètres repartent de leur défaut.
+    const serie = r.serieTir ?? null;
+    if (serie && r.enAttente?.serie) {
+      reglagesSerie ??= new Map([...gardees].filter(([id]) => id.startsWith('tir-') && !['tir-d100', 'tir-fonte-d100', 'tir-salve', 'tir-metres'].includes(id)));
+    } else {
+      if (serie && reglagesSerie) for (const [id, v] of reglagesSerie) if (!gardees.has(id)) gardees.set(id, v);
+      reglagesSerie = null;
+    }
     for (const id of champsAVider) gardees.delete(id);
     const attente = R.decisionEgalite(r) !== null;
     const enquete = estEnquete(r);
@@ -1779,6 +1897,8 @@ function lancerInterface(compte) {
     majTirPlonge(gardees.has('tir-plonge'));
     majTirPlonger(gardees);
     majTirFonte(gardees);
+    majTirMode();
+    majTirMetres(gardees);
     majFinTourDes(gardees);
     majViserDes(gardees);
     majCommencerDes(gardees);
@@ -1802,6 +1922,11 @@ function lancerInterface(compte) {
     } else if (r.enAttente) {
       const sel = '[data-action="ramasser"], [data-action="lacher"], [data-action="lever-couvert"], [data-action="lever-impuissance"], [data-action="recharger"], [data-action="recharger-chargeur"], [data-action="retirer-desavantage"], [data-action="eteindre"], [data-action="marquer"], [data-action="renvoyer"], [data-action="fixer-pm"], [data-action="recuperer-pm"]';
       for (const b of panneau.querySelectorAll(sel)) { b.disabled = true; b.title = 'Terminez d’abord l’action en attente.'; }
+    } else if (serie) {
+      // Pendant une série, le tireur ne fait rien d'autre (le moteur refuse) : ses gestes de la liste sont grisés.
+      for (const b of panneau.querySelectorAll('[data-action="recharger"], [data-action="recharger-chargeur"], [data-action="lacher"]')) {
+        if (b.dataset.id === serie.tireurId) { b.disabled = true; b.title = 'Série de tirs en cours : finissez-la ou arrêtez-la d’abord.'; }
+      }
     }
   }
 
@@ -1840,7 +1965,10 @@ function lancerInterface(compte) {
     couvert: $('#tir-couvert').checked, plonge: $('#tir-plonge').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
     bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
     munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
-    ...($('#tir-portee') ? { portee: nombre('#tir-portee') } : {}), ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...($('#tir-foulee')?.checked ? { foulee: true } : {}) });
+    ...($('#tir-portee') ? { portee: nombre('#tir-portee') } : {}), ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...($('#tir-foulee')?.checked ? { foulee: true } : {}),
+    // Série de tirs : taille de la salve (automatique) et mètres depuis la cible précédente ; vides, le moteur prend son défaut ou refuse.
+    ...($('#tir-salve') && $('#tir-salve').value !== '' ? { balles: Number($('#tir-salve').value) } : {}),
+    ...($('#tir-metres') ? { metres: $('#tir-metres').value === '' ? null : Number($('#tir-metres').value) } : {}) });
   const paramsLibre = () => ({ id: $('#libre-qui').value, competence: $('#libre-competence').value, difficulte: $('#libre-difficulte').value, ...bornes(nombre('#libre-des')) });
   const paramsOppose = () => {
     const a = bornes(nombre('#oppose-a-des')), b = bornes(nombre('#oppose-b-des'));
@@ -1878,6 +2006,7 @@ function lancerInterface(compte) {
       if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
       if ($('#tir-d100')) {
         poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur)));
+        majApercuSerie(r, paramsTir(acteur));
         if ($('#plonge-d100')) poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));
       }
     }
@@ -2043,6 +2172,12 @@ function lancerInterface(compte) {
         const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
           { sel: '#tir-fonte-d100', id: 'tir-fonte-d100', type: 'd100', libelle: 'd100 fonte' }];
         return jouerSaisi('tir', (s, des) => R.tirer(s, params, des), possibles.slice(0, planAction(rencontre(), R.tirer, params).d100)); }
+      case 'annoncer-tirs': { const acteur = R.acteurCourant(rencontre());
+        const mode = $('#tir-mode').value, brut = $('#tir-balles').value;
+        // Rafale : le moteur prend la taille de la rafale de l'arme (moins s'il n'en reste pas assez).
+        const balles = mode === 'rafale' || brut === '' ? null : Number(brut);
+        return jouerSaisi('annonce-tirs', s => R.annoncerTirs(s, { tireurId: acteur.id, mode, balles }), []); }
+      case 'arreter-tirs': return jouerSaisi('arreter-tirs', s => R.arreterTirs(s), []);
       case 'res-redoubler-btn': {
         const r = rencontre();
         if (!r?.enAttente) return;
@@ -2203,7 +2338,8 @@ function lancerInterface(compte) {
     } else if (el.id === 'melee-mode' || el.id === 'man-mode') { majMeleeDefense(el.id === 'man-mode' ? 'man' : 'melee'); majContre(); }
     else if (el.id === 'melee-cible') { majModesDefense('melee'); majMeleeDefense('melee'); majContre(); majNatures('melee'); }
     else if (el.id === 'man-cible') { majModesDefense('man'); majMeleeDefense('man'); majContre(); }
-    else if (el.id === 'tir-cible') { majNatures('tir'); majTirCible(); majTirPlonge(); majTirPlonger(); }
+    else if (el.id === 'tir-cible') { majNatures('tir'); majTirCible(); majTirPlonge(); majTirPlonger(); majTirMetres(); }
+    else if (el.id === 'tir-mode') majTirMode(true);
     else if (el.id === 'sort-id') majSortZone();
     else if (el.id === 'sort-libre-opposition') { const m = $('#sort-libre-mods'); if (m) m.hidden = !el.checked; majSortDes(); }
     else if (el.id === 'sort-cible') {

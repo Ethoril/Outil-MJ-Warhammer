@@ -670,6 +670,99 @@ async function explosifsFeuEtourdissement(browser, origin, port) {
   });
 }
 
+/**
+ * Lot 6b : round 1 de l'exemple p. 105-106 à l'écran. Thompson au chargeur réglé à 50 (formulaire d'arme), 12 balles annoncées en
+ * automatique, salves de 4 (Mitraillettes 40) sur trois cibles à 3 m les unes des autres : 6 balles perdues, 18 en moins.
+ * Rechargement de la page en pleine série : l'écran reprend au même test.
+ */
+async function tirsAutomatiques(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+  await page.goto(`${origin}/cthulhu/`);
+  await attendrePret(page);
+  const reserve = page.locator('#panneau-preparer');
+
+  // Chargeur de 50 (p. 404) : la capacité se règle au formulaire de l'arme, qui montre aussi la cadence.
+  await reserve.locator('[data-action="modifier-arme"][data-id="thompson"]').click();
+  const formArme = page.locator('#form-arme');
+  await expect(formArme.locator('[name="auto"]')).toBeChecked();
+  await expect(formArme.locator('[name="tirsMax"]')).toHaveValue('');
+  await formArme.locator('[name="capacite"]').fill('50');
+  await formArme.getByRole('button', { name: 'Enregistrer' }).click();
+
+  const carac = (DEX, CON, TAI) => ({ FOR: 60, CON, TAI, DEX, APP: 50, INT: 60, POU: 50, EDU: 60 });
+  for (const p of [
+    { nom: 'Gangster', carac: carac(90, 65, 65), chance: 40, competences: 'Mitraillettes 40\nCorps à corps 30\nEsquive 25', armeMelee: 'poing', armeTir: 'thompson' },
+    { nom: 'Harvey', carac: carac(55, 70, 80), chance: 50, competences: 'Corps à corps 25\nEsquive 27', armeMelee: 'poing', armeTir: '' },
+    { nom: 'Cecil', carac: carac(50, 60, 60), chance: 50, competences: 'Corps à corps 25\nEsquive 30', armeMelee: 'poing', armeTir: '' },
+    { nom: 'Rodger', carac: carac(70, 70, 70), chance: 50, competences: 'Corps à corps 40\nEsquive 42', armeMelee: 'poing', armeTir: '' }
+  ]) await creerInvestigateur(page, p);
+  for (const id of ['gangster', 'harvey', 'cecil', 'rodger']) await reserve.locator(`[data-compo="${id}"]`).check();
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await page.locator('#commencer').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Gangster');
+
+  // Annonce : mode, balles et bornes ; aucune balle retirée.
+  await expect(page.locator('#tir-mode')).toHaveValue('auto');
+  await expect(page.locator('#tir-bornes')).toContainText('3 à 50 balles');
+  await page.locator('#tir-balles').fill('12');
+  await page.locator('#annoncer-tirs').click();
+  const bandeau = page.locator('#tir-serie');
+  await expect(bandeau).toContainText('test n° 1, il reste 12 balles annoncées, 50 au chargeur');
+  await expect(page.locator('#attaquer')).toHaveCount(0);
+  await expect(page.locator('#tir-salve')).toHaveValue('4');
+
+  // Harvey, plongé à couvert : 1 dé malus ; 43, raté.
+  await page.locator('#tir-cible').selectOption('harvey');
+  await page.locator('#tir-distance').fill('10');
+  await page.locator('#tir-plonge').check();
+  await expect(page.locator('.des-nets[data-pour="tir-d100"]')).toHaveText('1 dé malus');
+  await expect(bandeau).toContainText('difficulté ordinaire');
+  await page.locator('#tir-d100').fill('43');
+  await page.locator('#tirer').click();
+  await page.locator('#resoudre').click();
+  await expect(bandeau).toContainText('test n° 2, il reste 8 balles annoncées, 46 au chargeur');
+  await expect(page.locator('#tir-cible')).toHaveValue('harvey');
+  await expect(page.locator('#tir-distance')).toHaveValue('10');
+
+  // Rechargement en pleine série : même test.
+  await page.waitForFunction(() => document.querySelector('#statut-sauvegarde').textContent.startsWith('Sauvegardé'));
+  await page.reload();
+  await attendrePret(page);
+  if (!(await page.locator('#panneau-jouer').isVisible())) await page.locator('#onglet-jouer').click();
+  await expect(page.locator('#tir-serie')).toContainText('test n° 2, il reste 8 balles annoncées, 46 au chargeur');
+
+  // Cecil, à 3 m de Harvey : mètres demandés ; 04 → extrême, 4 balles dont 2 empalent ; 45 points, tué sur le coup.
+  await page.locator('#tir-cible').selectOption('cecil');
+  await page.locator('#tir-plonge').uncheck();
+  await page.locator('#tir-metres').fill('3');
+  await page.locator('#tir-distance').fill('10');
+  await page.locator('#tir-d100').fill('4');
+  await page.locator('#tirer').click();
+  await expect(page.locator('#action')).toContainText('4 balles sur 4 touchent, dont 2 qui empalent');
+  await verifierBoutonsLancer(page, '#action');
+  for (const [cle, v] of [['empalement-1', '4'], ['empalement-2', '4'], ['arme-3', '6'], ['arme-4', '7']]) await page.locator(`#res-degats-${cle}`).fill(v);
+  await page.locator('#resoudre').click();
+  assert.match(await journal(page), /= 45\./);
+
+  // Rodger, à 3 m de Cecil : deux dés malus ; raté. La série finit : 32 balles au chargeur.
+  await page.locator('#tir-cible').selectOption('rodger');
+  await page.locator('#tir-metres').fill('3');
+  await expect(page.locator('.des-nets[data-pour="tir-d100"]')).toHaveText('2 dés malus');
+  await page.locator('#tir-d100').fill('80');
+  await page.locator('#tirer').click();
+  await page.locator('#resoudre').click();
+  await expect(page.locator('#tir-serie')).toHaveCount(0);
+  await expect(page.locator('#action legend', { hasText: 'Tir (' })).toContainText('32 coups');
+  assert.match(await journal(page), /Série de tirs de Gangster terminée/);
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function magie(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await blockExternalNetwork(context, port);
@@ -816,7 +909,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['magie à l’écran : sort instantané, redoublement raté, sort long interrompu, effet par round', magie], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['tir automatique à l’écran : exemple p. 105-106, round 1', tirsAutomatiques], ['magie à l’écran : sort instantané, redoublement raté, sort long interrompu, effet par round', magie], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {

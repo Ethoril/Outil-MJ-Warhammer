@@ -107,13 +107,21 @@ Antigravity a refusé (quota atteint, retour vers 19 h 07, heure de Paris) ; cod
 - Question posée au coordinateur pour David : blessure grave jugée sur le total de la salve (codé par défaut) ou balle par balle.
 - À montrer à David : en automatique, la visée tient tant que la cible ne change pas ; balles annoncées et non tirées laissées au chargeur ; une rafale par round ; difficulté extrême : toutes les balles touchent, sans empalement hors critique ; mortier et canon de marine toujours un tir à la fois.
 
-**Reprise, dans un fil neuf : l'écran**, par `docs/BRIEF_CTHULHU_LOT6B_ECRAN_2026-12-27.md` ; puis, dans un autre, le contrôle par `docs/BRIEF_CTHULHU_CONTROLE_LOT6_2026-12-27.md`.
+## Lot 6b, tirs multiples et automatiques, écran : fait (27/12, soir)
+
+Code et tests par le compte Team (8 minutes), moteur non touché. Claude a relu tout le diff, corrigé le parcours navigateur (cibles choisies par identifiant), retiré une remise à zéro sans effet, cassé 14 effets (9 rouges d'abord ; trois tests ajoutés couvrent quatre des cinq autres, le cinquième était le code retiré), et regardé l'écran.
+- Sous « Tir » : mode, balles, « Annoncer les tirs » ; série en cours : bandeau, salve, mètres depuis la cible précédente, « Arrêter les tirs » ; une case par balle à la résolution ; six champs au formulaire d'arme.
+- Tests : `tests/unit/cthulhu` 144 (`.js`) + 382 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 7, tout vert. Nouveau : `interface-lot6.test.mjs` ; parcours `tirsAutomatiques` (p. 105-106, round 1, rechargement de page compris).
+- Sans test d'écran propre à la série : la Chance et l'allié touché (code du tir simple, testé au moteur) ; le dessin sur la carte (un seul `derniereAttaque` par salve vérifié, pas l'envoi).
+- La réponse de David sur la blessure grave (toute la salve, codé, ou balle par balle) est attendue par le coordinateur.
+
+**Reprise, dans un fil neuf : le contrôle du lot 6**, par `docs/BRIEF_CTHULHU_CONTROLE_LOT6_2026-12-27.md`.
 
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** : moteur fait (6a), écran à faire (6b), puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** : moteur (6a) et écran (6b) faits, reste la contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
