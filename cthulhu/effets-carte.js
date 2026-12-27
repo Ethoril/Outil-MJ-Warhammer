@@ -1,28 +1,96 @@
 /**
- * Cthulhu : ce que la carte montre pour chaque arme et chaque action de la rencontre (`js/core/rattachement-effets.js`). Table lue
- * par le seul test de couverture tant que David n'a pas trié le catalogue d'effets de ce jeu : le lot 5 la branche.
+ * Cthulhu : ce que la carte montre pour chaque arme, action, pouvoir et geste (`js/core/rattachement-effets.js`), lu par
+ * `projection-carte.js` et par l'interface. Dessins gardés par David le 26/12/2026 ; ce qui reste à vérifier au livre est dans
+ * `docs/CADRAGE-EFFETS-COMMUNS-2026-12-26.md`, lot 5.
  */
-import { montre, attente, aucun, rattacher } from '../js/core/rattachement-effets.js';
+import { EFFETS_COMMUNS } from '../js/data/effets-communs.js';
+import { montre, aucun, rattacher, precisionsDe } from '../js/core/rattachement-effets.js';
+import { CREATURES_DEPART } from './donnees-depart.js';
+
+const arme = effet => montre('fx.attack', 'weapon', effet);
+const trait = effet => montre('fx.trait', 'trait', effet);
+const action = effet => montre('fx.action', 'action', effet);
 
 /** Armes de départ, par identifiant (`ARMES_DEPART`). */
 export const ARMES_CTHULHU = rattacher([
   [aucun('Coup de mêlée ordinaire : le dessin de base suffit.'), ['couteau-petit', 'couteau-cuisine', 'couteau-grand', 'gourdin-petit', 'gourdin-grand', 'harpon']],
-  [attente(5, 'Mains nues et coups sans arme'), ['poing', 'coups-ghast', 'coups-momie']],
-  [attente(5, 'Arme à feu'), ['revolver-32', 'revolver-38', 'automatique-45']],
-  [attente(5, 'Griffes, pinces et crocs'), ['griffes-goule', 'pinces-yith', 'pinces-mi-go', 'pattes-maigre-bete', 'mains-profond', 'crocs-loup-garou']],
-  [attente(5, 'Arme à foudre'), ['arme-foudre']],
-  [attente(5, 'Tentacules'), ['tentacules-polype']],
+  [arme('brawl'), ['poing', 'coups-ghast', 'coups-momie']],
+  [arme('slugs'), ['revolver-32', 'revolver-38', 'automatique-45']],
+  [arme('claws'), ['griffes-goule', 'pinces-yith', 'pinces-mi-go', 'pattes-maigre-bete', 'mains-profond', 'crocs-loup-garou']],
+  [arme('yith'), ['arme-foudre']],
+  [arme('tentacles'), ['tentacules-polype']],
 ]);
+
+/** Dessins que le MJ choisit pour une arme qu'il crée : ceux que David a gardés pour Cthulhu. Identifiant → nom français. */
+export const EFFETS_AU_CHOIX = Object.freeze(Object.fromEntries(['slugs', 'scatter', 'sniper', 'burst', 'flamer', 'yith', 'bomb', 'arrow', 'thrown', 'whip', 'chain', 'shock', 'claws', 'tentacles', 'brawl']
+  .map(id => [id, EFFETS_COMMUNS['fx.attack'].weapon[id]])));
 
 /** Actions du moteur (fonctions exportées par `rencontre.js` qui reçoivent l'état). */
 export const ACTIONS_CTHULHU = rattacher([
   [montre('fx.attack', 'outcome', 'hit'), ['attaquerMelee', 'tirer', 'resoudreEnAttente']],
-  [attente(5, 'Rechargement'), ['recharger']],
-  [attente(5, 'Premiers soins'), ['premiersSoins']],
-  [attente(5, 'Chance dépensée'), ['depenserChanceEnAttente', 'chanceSurDernierTest']],
-  [attente(5, 'Créature révélée'), ['revelerCreature']],
-  [attente(5, 'Perte de Santé mentale'), ['jetSan']],
-  [attente(5, 'Mourant'), ['jetMourant']],
+  [action('reload'), ['recharger']],
+  [action('first-aid'), ['premiersSoins']],
+  [montre('fx.point', 'point', 'fortune'), ['depenserChanceEnAttente', 'chanceSurDernierTest']],
+  [trait('reveal'), ['revelerCreature']],
+  [montre('fx.point', 'point', 'sanity'), ['jetSan']],
+  [montre('fx.death', 'cause', 'banished'), ['renvoyerCreature']],
+  [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU.'), ['montrerSurLaCarte']],
+  [aucun('L’état se voit sur le pion : marque Mourant, mort, ou marque posée par le MJ.'), ['jetMourant', 'basculerMarque']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testLibre', 'testOppose', 'trancherEgalite', 'redoublerDernierTest']],
   [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs.'), ['commencerRound', 'passerTour', 'basculerArmePrete', 'coutChance', 'annulerEnAttente']],
 ]);
+
+/** Pouvoirs que les notes des créatures décrivent et que l'outil ne résout pas (Manuel du Gardien) : le MJ les montre par un bouton. */
+export const POUVOIRS_CTHULHU = rattacher([
+  [trait('sunburn'), ['Brûlure du soleil']],                 // ghast, p. 292
+  [trait('venom'), ['Morsure venimeuse']],                   // peuple serpent, p. 304
+  [trait('gust'), ['Bourrasque']],                           // polype volant, p. 305
+  [trait('unseen'), ['Invisibilité']],                       // polype volant, p. 305
+  [trait('mind-assault'), ['Assaut mental']],                // fantôme, p. 337
+  [trait('shapeshift'), ['Transformation']],                 // loup-garou, p. 338
+  [trait('regeneration'), ['Régénération']],                 // loup-garou, p. 338
+]);
+
+/** Pouvoirs de chaque créature de départ. Une créature que le MJ a créée les propose tous : rien ne dit lesquels sont les siens. */
+export const POUVOIRS_DES_CREATURES = Object.freeze({
+  ghast: ['Brûlure du soleil'], 'peuple-serpent': ['Morsure venimeuse'], 'polype-volant': ['Bourrasque', 'Invisibilité'], 'loup-garou': ['Transformation', 'Régénération'],
+});
+
+/** Gestes et sorts sans règle dans l'outil : ils se montrent, le MJ applique la sienne. */
+export const GESTES_CTHULHU = rattacher([
+  [action('cover'), ['Se mettre à couvert']],
+  [action('aim'), ['Viser']],
+  [montre('fx.attack', 'mishap', 'jam'), ['Arme enrayée']],
+  [montre('fx.attack', 'mishap', 'melt', { weapon: 'yith' }), ['Arme de Yith qui fond']],
+  [montre('fx.spell', 'domain', 'mythos', { outcome: 'cast' }), ['Lancer un sort']],
+  [montre('fx.spell', 'domain', 'mythos', { outcome: 'failed' }), ['Rater un sort']],
+  [montre('fx.spell', 'domain', 'mythos', { outcome: 'cast', form: 'summon' }), ['Invoquer une créature']],
+]);
+
+/** Marques que le MJ pose lui-même sur un pion (contrat §5) : l'outil n'en tire aucune règle. */
+export const MARQUES_CTHULHU = Object.freeze({ ablaze: 'En feu', poisoned: 'Empoisonné', prone: 'À terre', entangled: 'Entravé ou saisi', stunned: 'Sonné', blinded: 'Aveuglé' });
+
+/** Mort sur le coup, selon le dessin de l'arme (contrat §9.2). L'explosion démembre : c'est le dessin gardé par David. */
+export const MORT_PAR_ARME = Object.freeze({ flamer: 'fire', bomb: 'dismemberment' });
+
+/** Dessin d'une arme de la rencontre : `{ weapon }`, vide pour un coup ordinaire. Le choix du MJ l'emporte ; une arme à feu sans précision tire des balles. */
+export function dessinDeLArme(a) {
+  if (Object.hasOwn(EFFETS_AU_CHOIX, a?.effet ?? '')) return { weapon: a.effet };
+  if (Object.hasOwn(ARMES_CTHULHU, a?.id ?? '')) return precisionsDe(ARMES_CTHULHU[a.id]);
+  return a?.type === 'feu' ? { weapon: 'slugs' } : {};
+}
+
+/** Ligne d'un pouvoir ou d'un geste montrable, `null` sinon. */
+export const ligneMontrable = nom => (Object.hasOwn(POUVOIRS_CTHULHU, nom) ? POUVOIRS_CTHULHU[nom] : Object.hasOwn(GESTES_CTHULHU, nom) ? GESTES_CTHULHU[nom] : null);
+
+/** Ces effets ne se montrent que vers quelqu'un. */
+export const cibleRequise = nom => ligneMontrable(nom)?.message === 'fx.attack' || ['Morsure venimeuse', 'Bourrasque', 'Assaut mental'].includes(nom);
+
+/** Pouvoirs et gestes que le MJ peut montrer pour ce participant ; `armeTir` : son arme à feu dans la rencontre. */
+export function montrablesDe(participant, armeTir = null) {
+  const connue = CREATURES_DEPART.some(creature => creature.id === participant?.profilId);
+  const pouvoirs = Object.hasOwn(POUVOIRS_DES_CREATURES, participant?.profilId ?? '') ? POUVOIRS_DES_CREATURES[participant.profilId]
+    : participant?.kind === 'CREATURE' && !connue ? Object.keys(POUVOIRS_CTHULHU) : [];
+  const deYith = armeTir && dessinDeLArme(armeTir).weapon === 'yith';
+  return [...pouvoirs, 'Se mettre à couvert', ...(armeTir ? ['Viser', deYith ? 'Arme de Yith qui fond' : 'Arme enrayée'] : []), 'Lancer un sort', 'Rater un sort', 'Invoquer une créature'];
+}

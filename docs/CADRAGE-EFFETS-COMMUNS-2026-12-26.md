@@ -8,30 +8,14 @@
 > `claude/project-thread-c73y5j` des deux dépôts. Le numéro de version de l'outil se choisit à la publication. Détail et points à
 > vérifier : « Lot 4, réalisé », plus bas.
 >
-> **Pour le lot 5 (Cthulhu)**, le dernier : partir de `main` une fois le lot 4 publié, chercher `attente(5,` dans `cthulhu/effets-carte.js`.
-> Ce que les lots 3 et 4 ont mis en place et qui se reprend :
-> - Moteur sans message : `noterFait(etat, acte, id, precisions)` (`imperium/rencontre.js`) inscrit un fait ; `imperium/projection-carte.js`
->   compare les faits avant et après l'action (par référence) et envoie les nouveaux. L'annulation et le chargement n'envoient donc rien.
-> - Dessins déjà faits pour Imperium et utiles ailleurs : armes à feu et rayons (`arcaneGuns.js`), pouvoirs, phénomènes et soutien
->   (`arcaneWarp.js`), marques Mourant et Neutralisé. Rattacher avant de dessiner.
-> - Lot 5 : Cthulhu envoie encore Mourant comme `unconscious` (test CA27) ; la marque `dying`, sans « z », existe maintenant.
-> - Le plus proche de Cthulhu : `ombre/projection-carte.js` (faits, causes de mort) et `ombre/app.js` (« Montrer sur la carte », pour un
->   pouvoir que l'outil ne résout pas). `refresh()` ne doit pas détecter d'attaque : un rétablissement la rejouerait.
-> - `montre(message, precision, effet, plus)` : `plus` porte les autres précisions (`{ element: 'fire' }`), lues par `precisionsDe`.
-> - Folie, démences, apparition, concentration, abri, mort explosive ont maintenant leur dessin (`arcaneDoom.js`).
-> - Modèles de tests : `tests/unit/ombre/carte-effets.test.mjs` et `tests/ombre-effets-carte.browser.mjs` (et les mêmes pour Imperium).
-> - Après une modification de la liste ou du contrat : `node tools/recopier-donnees-communes.mjs`, puis `--check`.
+> **Lot 5 (L'Appel de Cthulhu), le dernier, codé et testé, à publier après le lot 4, sur un accord neuf de David, la carte d'abord** :
+> branche `claude/project-thread-no58j2` des deux dépôts, qui contient le lot 4. Détail : « Lot 5, réalisé », plus bas.
 >
-> Tous les dessins sont gardés par David, dont quatre refaits (`r-…`, lots 4 et 5). Un lot par fil, l'un après l'autre.
-> - Dessins, hors du dépôt : `/mnt/project-files/catalogue-arcane-jeux/jeux.js` et `effets-jeux.js` (trois jeux) ;
->   `/mnt/project-files/catalogue-arcane-warhammer-2/jeux.js` (les quatre refaits). Prototypes d'écran, à adapter, pas à copier.
-> - Reste à faire : les lignes `attente(5, …)` de Cthulhu.
-> - **Modèle à suivre** : effets et actions de Warhammer dans `js/core/map-link-effects.js` (outil) et `js/render/layers/arcaneArms.js`
->   (carte : une arme = une entrée d'`ARMS`, une action = un cas de `playAction`, une pose = un cas d'`armPose` et son nom dans `ARM_MOTIONS`).
->   Les dessins existants se réutilisent en rattachant l'arme du jeu au même identifiant.
-> - Tout impact à 400 unités au plus (`IMPACT_LIMIT`) : les prototypes plus lents sont à resserrer. Rythme 0,42, dégâts 4 s.
-> - Le pion ne se déplace que dans les démonstrations ; la carte ne déplace rien d'elle-même.
-> - Planches d'images et mesure du coût : `/mnt/project-files/outils-arcane/` (`run.cjs`, `w1.cjs`, `w2.cjs`, `coutw.cjs`).
+> **Le chantier s'arrête ici** : ce qui reste (livres, déclencheurs absents, essais sur la tablette) est réuni dans « Ce qui reste », plus bas.
+>
+> Pour reprendre un effet : prototypes dans `/mnt/project-files/catalogue-arcane-jeux/` et `catalogue-arcane-warhammer-2/`, planches d'images et
+> mesure du coût dans `/mnt/project-files/outils-arcane/`. Rythme 0,42, dégâts 4 s, impact à 400 unités au plus (`IMPACT_LIMIT`). Après une
+> modification de la liste ou du contrat : `node tools/recopier-donnees-communes.mjs`, puis `--check`.
 
 ## Demande et choix de David
 
@@ -84,8 +68,8 @@ carte demanderait l'accord de David.
 | 1 (codé) | Liste commune, lecture par le protocole et la carte, contrat (deux copies), tests de couverture. Aucun changement visible. | rien |
 | 2 (codé) | Warhammer : visée, dispersion, répétition, canon, baliste et catapulte, lance-feu, fronde, sarbacane, fouet séparé du filet, griffes et morsures, venin, soif de sang, étreinte glaciale, engloutissement, rechargement, couvert, désengagement, fuite, intimidation | lot 1 ; avis de David sur les dessins |
 | 3 (codé) | Imperium : effets gardés par David, plus toutes les cibles d'une attaque de zone | lot 1, tri du catalogue |
-| 4 | L'Ombre : effets gardés, plus rechargement et enrayement des armes (p. 102-103), notés mais non appliqués | lot 1, tri |
-| 5 | Cthulhu : effets gardés, plus armes manquantes, mise à couvert, manœuvres, visée si le livre la donne | lot 1, tri, pages du Manuel du Gardien (PC de David) |
+| 4 (codé) | L'Ombre : effets gardés, plus rechargement et enrayement des armes (p. 102-103), notés mais non appliqués | lot 1, tri |
+| 5 (codé) | Cthulhu : effets gardés, dessin au choix du MJ pour une arme créée, marques, renvoi d'une créature. Règles manquantes non codées : voir « Ce qui reste » | lot 1, tri ; livres pour les règles |
 
 Avant le lot 2, présenter à David les dessins neufs de Warhammer dans une page à trier, comme les deux premiers catalogues.
 Ceux qui existent déjà ailleurs (visée, dispersion, rafale, flammes, fronde, sarbacane, fouet, griffes, venin) se reprennent de
@@ -128,6 +112,45 @@ chaque ligne porte sa raison. Grenades spéciales : écartées.
 - **visée** : aucune règle dans l'outil ; « Viser » n'a aucun effet de jeu ;
 - « rechargement » et « Enrayé » (p. 102) : l'outil a les propriétés des armes, pas la règle ; les trois boutons montrent seulement ;
 - signe de la Marque des ténèbres (p. 36) : neutre, inventé pour le dessin.
+
+## Lot 5, réalisé (L'Appel de Cthulhu)
+
+- Carte : `arcaneMythos.js` (arme à foudre de Yith et sa fonte, empalement, blessure grave, magie du Mythe, bourrasque, métamorphose, assaut
+  mental, perte de SAN et trois folies). Les autres effets reprennent un dessin des lots 1 à 4. Aucun marqueur nouveau, écran MJ inchangé.
+- Outil : `cthulhu/effets-carte.js` (rattachement), `noterFait` dans `cthulhu/rencontre.js`, envoi dans `cthulhu/projection-carte.js`.
+- Envoyé tout seul : arme, abri, maladresse, empalement, blessure grave, rechargement, premiers soins, Chance, apparition, SAN, folie, mort.
+- Au bouton, « Montrer sur la carte » : pouvoirs des créatures, sorts, visée, abri, enrayage, fonte. Il **montre seulement**, le MJ applique la règle.
+- Marques posées par le MJ (en feu, empoisonné, à terre, entravé, sonné, aveuglé) et renvoi d'une créature. Un mourant porte la marque
+  « Mourant » au lieu de celle du sommeil.
+- Formulaire d'arme : « Effet sur la carte », quinze dessins (dispersion, rafale, lunette, explosif…) pour les armes absentes des données.
+- Choix de Claude, faciles à changer :
+  - une arme à feu sans choix tire des balles ;
+  - une folie remplace le dessin de la perte de SAN ; 5 points ou plus d'un coup = perte lourde ;
+  - les premiers soins se voient sur le blessé, l'outil ne sait pas qui soigne ;
+  - la maladresse ne se voit que pour l'attaquant ;
+  - mort par le feu ou le poison quand la victime en portait la marque ; un explosif démembre (dessin gardé par David) ;
+  - une créature créée par le MJ propose tous les pouvoirs, rien ne dit lesquels sont les siens (cas du fantôme, sans profil dans l'outil).
+
+## Ce qui reste, tous lots
+
+**À chercher dans les livres (PC de David).** Rien n'a été inventé : sans page, la donnée reste absente.
+
+| Jeu | À chercher | Où | Ce que cela débloque |
+|---|---|---|---|
+| Cthulhu | Armes du catalogue absentes des données (fusil de chasse et à pompe, fusil et carabine, mitraillette et mitrailleuse, dynamite et grenade, lance-flammes, arc et arbalète, armes lancées, fouet, tronçonneuse, décharge électrique) : compétence, dégâts, portée, cadence, capacité, seuil d'enrayage | Manuel du Gardien, p. 405 et suivantes | les ajouter à `cthulhu/donnees-depart.js`, avec `effet` |
+| Cthulhu | Seuil d'enrayage et réparation | même tableau, et chapitre Combat | l'enrayage automatique ; aujourd'hui un bouton |
+| Cthulhu | Viser : existe-t-elle, que donne-t-elle ? | chapitre Combat | la règle ; aujourd'hui un bouton |
+| Cthulhu | Se mettre à couvert (en plongeant) ; manœuvres (saisir, désarmer, mettre à terre) | chapitre Combat | les résoudre ; aujourd'hui des boutons et des marques |
+| Cthulhu | Rafales et plusieurs cibles, explosifs et leur rayon, dispersion selon la distance | chapitre Combat, p. 405 et suivantes | montrer toutes les cibles ; aujourd'hui une seule |
+| Cthulhu | Magie : coût, jet, effets des sorts | chapitre Magie | un vrai lancement de sort ; aujourd'hui un bouton, un seul dessin |
+| Cthulhu | Fonte de l'arme de Yith | p. 295 | la déclencher sur le jet |
+| Cthulhu | Règles des pouvoirs : ghast, peuple serpent, polype volant, fantôme, loup-garou | p. 292, 304, 305, 337, 338 | les résoudre, et le profil du fantôme |
+| L'Ombre, Imperium | Listes en fin des sections « Lot 3 » et « Lot 4 » | | |
+
+**Effets gardés sans déclencheur automatique.** Cthulhu : ceux du bouton « Montrer sur la carte », les marques et le renvoi. Imperium : arme enrayée,
+couteau lancé, Régénération du Warp. L'Ombre : visée, rechargement, enrayement et pouvoirs du bestiaire.
+
+**À David, sur la vraie tablette** : fluidité et revue des effets, lot par lot ; icônes de Mourant, Neutralisé et Surchargé à confirmer.
 
 ## Recharge et Tests saisis à la main (Warhammer, lot 2)
 

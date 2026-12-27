@@ -98,6 +98,14 @@ const maj = (state, id, changement) => ({ ...state, participants: state.particip
 const noter = (state, texte, type = 'info') => ({ ...state, journal: [...state.journal, { round: state.round, texte, type }] });
 const armeDe = (state, id) => state.armes[id];
 
+/** Faits gardés dans la rencontre : assez pour une action, jamais un historique. */
+const FAITS_MAX = 24;
+/**
+ * Fait de jeu à montrer sur la carte (`projection-carte.js`), sans rien connaître de la carte : la liaison compare les faits d'avant
+ * et d'après l'action et envoie les nouveaux. Une annulation ou un chargement n'en ajoute pas, donc n'envoie rien.
+ */
+const noterFait = (state, acte, id, precisions = {}) => ({ ...state, faits: [...(state.faits ?? []), { acte, id, ...precisions }].slice(-FAITS_MAX) });
+
 /**
  * Seul un participant actif a un tour. À 0 PV ou mourant, le personnage perd connaissance et ne fait plus que son test
  * de CON en fin de round (Manuel du Gardien p. 107-108) : comme un inconscient, il reste en jeu dans l'ordre de DEX
@@ -231,7 +239,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   s = maj(s, tireurId, { munitions: t.munitions - 1, armeFeuPrete: true });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
-  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee } };
+  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert } };
 }
 
 // ---------------------------------------------------------------------------
@@ -253,7 +261,7 @@ export function recharger(state, { id, chargeur = false } = {}) {
   if (!arme) return noter(state, `${p.nom} n’a pas d’arme à feu.`, 'erreur');
   if (p.munitions >= arme.capacite) return noter(state, `${p.nom} a déjà le chargeur plein (${p.munitions}/${arme.capacite}).`, 'erreur');
   const nouveau = chargeur ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
-  const s = maj(state, id, { munitions: nouveau });
+  const s = noterFait(maj(state, id, { munitions: nouveau }), 'recharger', id);
   const maniere = chargeur ? 'changement de chargeur' : 'deux balles';
   return noter(s, `${p.nom} recharge ${arme.nom} (${nouveau}/${arme.capacite}) — ${maniere}, 1 round (Gardien p. 100).`, 'action');
 }
@@ -277,7 +285,7 @@ export function depenserChanceEnAttente(state, { role, niveauVise = 'ordinaire' 
   if (!r.autorise) return noter(state, `Chance refusée (${p.nom}) : ${r.raison}`, 'erreur');
   const nouveau = { ...test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, test.valeur, { difficulte: test.difficulte }), chanceDepensee: r.cout };
   nouveau.reussi = nouveau.niveau >= DIFFICULTE[test.difficulte];
-  let s = maj(state, p.id, { chance: r.chanceRestante });
+  let s = noterFait(maj(state, p.id, { chance: r.chanceRestante }), 'chance', p.id);
   s = noter(s, `${p.nom} dépense ${r.cout} point(s) de Chance : ${String(test.jet).padStart(2, '0')} devient ${String(r.nouveauJet).padStart(2, '0')} → ${LIBELLE_NIVEAU[nouveau.niveau]} (Chance ${r.chanceRestante}).`, 'chance');
   return { ...s, enAttente: { ...e, [role]: nouveau } };
 }
@@ -298,7 +306,8 @@ export function coutChance(state, role, niveauVise = 'ordinaire') {
 // Résolution : dégâts, blessure grave, jet de CON
 // ---------------------------------------------------------------------------
 
-function infligerDegats(state, { auteurId, cibleId, arme, niveau, tresLonguePortee = false }, des) {
+/** Note au passage l'attaque résolue (`derniereAttaque`, contrat §9.3) : son `issue`, l'arme, et si elle empale ou cause une blessure grave. */
+function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisions = {}, tresLonguePortee = false }, des) {
   const auteur = participant(state, auteurId), cible = participant(state, cibleId);
   const reduction = arme.type === 'feu' ? cible.reductionFeu ?? null : null;
   const d = calculerDegats({ arme, impact: auteur.impact, niveau, armure: cible.armure, reduction, tresLonguePortee, lancer: des.lancer });
@@ -307,7 +316,8 @@ function infligerDegats(state, { auteurId, cibleId, arme, niveau, tresLonguePort
   let s = noter(state, `Dégâts (${arme.nom},${forme})${reduction ? ` ÷ 2 (armes à feu)` : ''}${cible.armure ? ` − armure ${cible.armure}` : ''} = ${d.total}.`, 'degats');
   const apres = appliquerBlessure(cible, d.total);
   const { grave, mortImmediate, jetCON, ...reste } = apres;
-  s = maj(s, cibleId, reste);
+  s = { ...maj(s, cibleId, reste), derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions,
+    ...(d.empale && d.total > 0 ? { empale: true } : {}), ...(grave ? { grave: true } : {}) } };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
   if (mortImmediate) return noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte');
   if (jetCON) {
@@ -330,28 +340,30 @@ export function resoudreEnAttente(state, des) {
   let s = { ...state, enAttente: null };
   const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
   // §9.3 : l'issue de l'attaque résolue est notée dans l'état (`derniereAttaque`) pour partir en `fx.attack` sur la carte.
-  const noterAttaque = (etat, derniereAttaque) => ({ ...etat, derniereAttaque });
+  // La maladresse (Gardien p. 89) est celle de l'attaquant : une riposte qui porte part de l'autre pion, elle ne la montre pas.
+  const maladresse = e.attaque.niveau === NIVEAU.MALADRESSE ? { maladresse: true } : {};
+  const arme = armeDe(s, e.type === 'tir' ? a.armeTir : a.armeMelee);
+  const precisions = e.couvert ? { couvert: true } : {};
+  const sansToucher = (etat, issue) => ({ ...etat, derniereAttaque: { attaquantId: e.attaquantId, cibleId: e.cibleId, issue, armeId: arme.id, ...precisions, ...maladresse } });
   if (e.type === 'tir') {
-    if (!e.attaque.reussi) return noterAttaque(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'),
-      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue: 'miss' });
+    if (!e.attaque.reussi) return sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss');
     s = noter(s, `Le tir de ${a.nom} touche ${c.nom}.`, 'resultat');
     const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)
-    return noterAttaque(infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme: armeDe(s, a.armeTir), niveau: e.attaque.niveau, tresLonguePortee: e.tresLonguePortee }, des),
-      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue });
+    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, issue, precisions, tresLonguePortee: e.tresLonguePortee }, des);
   }
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
   if (!r.touche) {
-    const issue = r.vainqueur === 'defenseur' ? 'dodged' : 'miss';
-    return noterAttaque(noter(s, r.vainqueur === 'defenseur' ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat'),
-      { attaquantId: e.attaquantId, cibleId: e.cibleId, issue });
+    const esquive = r.vainqueur === 'defenseur';
+    return sansToucher(noter(s, esquive ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat'), esquive ? 'dodged' : 'miss');
   }
-  const auteur = r.touche === 'defenseur' ? a : c, victime = r.touche === 'defenseur' ? c : a;
-  s = noter(s, r.touche === 'defenseur' ? `${a.nom} touche ${c.nom}.` : `${c.nom} rend les coups et touche ${a.nom} !`, 'resultat');
-  // « Rendre les coups » gagné par la cible : le trait part de la cible vers l'attaquant qu'elle touche (§9.3).
-  const derniereAttaque = r.touche === 'defenseur'
-    ? { attaquantId: e.attaquantId, cibleId: e.cibleId, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' }
-    : { attaquantId: e.cibleId, cibleId: e.attaquantId, issue: 'hit' }; // la riposte inflige des dégâts ordinaires (resoudreMelee), jamais un critique
-  return noterAttaque(infligerDegats(s, { auteurId: auteur.id, cibleId: victime.id, arme: armeDe(s, auteur.armeMelee), niveau: r.niveauDegats }, des), derniereAttaque);
+  if (r.touche === 'defenseur') {
+    s = noter(s, `${a.nom} touche ${c.nom}.`, 'resultat');
+    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: r.niveauDegats, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' }, des);
+  }
+  // « Rendre les coups » gagné par la cible : le trait part de la cible vers l'attaquant qu'elle touche (§9.3). La riposte inflige des
+  // dégâts ordinaires (resoudreMelee), jamais un critique.
+  s = noter(s, `${c.nom} rend les coups et touche ${a.nom} !`, 'resultat');
+  return infligerDegats(s, { auteurId: c.id, cibleId: a.id, arme: armeDe(s, c.armeMelee), niveau: r.niveauDegats, issue: 'hit' }, des);
 }
 
 export function annulerEnAttente(state) {
@@ -382,6 +394,7 @@ export function premiersSoins(state, { id }) {
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (p.etat === 'mort') return noter(state, `${p.nom} est mort : plus rien à soigner.`, 'erreur');
+  state = noterFait(state, 'premiersSoins', id);
   if (p.etat === 'mourant') return noter(maj(state, id, { etat: 'inconscient', pv: 1 }), `${p.nom} est stabilisé (1 PV, inconscient).`, 'info');
   return noter(maj(state, id, { pv: Math.min(p.pvMax, p.pv + 1) }), `${p.nom} récupère 1 PV.`, 'info');
 }
@@ -399,7 +412,7 @@ export function revelerCreature(state, { id }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const monstre = participant(state, id);
-  let s = maj(state, id, { cachee: false });
+  let s = noterFait(maj(state, id, { cachee: false }), 'revelerCreature', id);
   if (!monstre.coutSan) return noter(s, `Apparition : ${monstre.nom} !`, 'alerte');
   s = noter(s, `Apparition : ${monstre.nom} ! Jets de SAN (${monstre.coutSan}).`, 'alerte');
   for (const pj of s.participants.filter(p => p.kind === 'PJ' && p.etat === 'actif')) {
@@ -417,16 +430,17 @@ export function jetSan(state, { id, cout, source = null }, des) {
   let s = noter(state, decrireTest(pj.nom, 'SAN', test));
   const perte = perteSan({ cout, niveau: test.niveau, lancer: des.lancer });
   const r = appliquerPerteSan({ san: pj.san, journee: pj.journeeSan }, perte);
-  let folie = pj.folie;
+  let folie = pj.folie, crise = null;
   s = noter(s, `${pj.nom} perd ${perte} SAN (${pj.san} → ${r.san} ; ${r.journee.perteJour} perdus aujourd’hui sur un seuil de ${Math.max(1, Math.floor(pj.san / 5))}).`, perte ? 'san' : 'info');
   if (r.jetIntRequis) {
     const int = jetTest(des, { valeur: pj.carac.INT });
     s = noter(s, decrireTest(pj.nom, 'INT (comprendre l’horreur)', int));
-    if (foliePassagere({ perte, niveauINT: int.niveau })) { folie = 'temporaire'; s = noter(s, `${pj.nom} comprend ce que ses yeux ont vu : FOLIE TEMPORAIRE de 1D10 heures (crise passagère de 1D10 rounds).`, 'alerte'); }
+    if (foliePassagere({ perte, niveauINT: int.niveau })) { folie = crise = 'temporaire'; s = noter(s, `${pj.nom} comprend ce que ses yeux ont vu : FOLIE TEMPORAIRE de 1D10 heures (crise passagère de 1D10 rounds).`, 'alerte'); }
     else s = noter(s, `${pj.nom} refoule l’horreur (jet d’INT raté) : pas de folie temporaire.`);
   }
-  if (r.persistante) { folie = 'persistante'; s = noter(s, `${pj.nom} a perdu 1/5 de sa SAN aujourd’hui : FOLIE PERSISTANTE.`, 'alerte'); }
-  if (r.permanente) { folie = 'permanente'; s = noter(s, `${pj.nom} sombre dans la folie permanente.`, 'alerte'); }
+  if (r.persistante) { folie = crise = 'persistante'; s = noter(s, `${pj.nom} a perdu 1/5 de sa SAN aujourd’hui : FOLIE PERSISTANTE.`, 'alerte'); }
+  if (r.permanente) { folie = crise = 'permanente'; s = noter(s, `${pj.nom} sombre dans la folie permanente.`, 'alerte'); }
+  if (perte > 0) s = noterFait(s, 'jetSan', id, { perte, ...(crise ? { folie: crise } : {}) });
   return maj(s, id, { san: r.san, journeeSan: r.journee, folie, aVu: source ? { ...pj.aVu, [source]: true } : pj.aVu });
 }
 
@@ -465,7 +479,7 @@ export function chanceSurDernierTest(state) {
   const r = depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble });
   if (!r.autorise) return noter(state, `Chance refusée : ${r.raison}`, 'erreur');
   const niveau = niveauDuJet(r.nouveauJet, d.valeur, { difficulte: d.difficulte });
-  const s = noter(maj(state, d.id, { chance: r.chanceRestante }),
+  const s = noter(noterFait(maj(state, d.id, { chance: r.chanceRestante }), 'chance', d.id),
     `${p.nom} dépense ${r.cout} point(s) de Chance : ${d.competence} réussi (${LIBELLE_NIVEAU[niveau]}, Chance ${r.chanceRestante}).`, 'chance');
   return { ...s, dernierTest: { ...d, jet: r.nouveauJet, niveau, reussi: true, chanceDepensee: true } };
 }
@@ -528,3 +542,42 @@ export function trancherEgalite(state, { issue }, des) {
 }
 
 export { NIVEAU, LIBELLE_NIVEAU, estReussite, seuilDeDifficulte };
+
+// ---------------------------------------------------------------------------
+// Montré par le MJ : pouvoirs, gestes, marques et renvoi, sans règle appliquée
+// ---------------------------------------------------------------------------
+
+/**
+ * Montre sur la carte un pouvoir ou un geste (`montrablesDe`, `effets-carte.js`) que l'outil ne résout pas : le MJ applique la règle,
+ * rien ne change ici hors du journal.
+ */
+export function montrerSurLaCarte(state, { id, nom, cibleId = null } = {}) {
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  const cible = cibleId ? participant(state, cibleId) : null;
+  if (cibleId && !cible) return noter(state, `Cible introuvable : ${cibleId}.`, 'erreur');
+  if (p.etat === 'mort') return noter(state, `${p.nom} est mort : rien à montrer.`, 'erreur');
+  return noter(noterFait(state, 'montrerSurLaCarte', id, { nom, ...(cible ? { cibleId: cible.id } : {}) }),
+    `${p.nom} : « ${nom} »${cible ? ` sur ${cible.nom}` : ''}, montré sur la carte. La règle reste à appliquer par le Gardien.`);
+}
+
+/** Pose ou retire une marque du pion (`marque` : identifiant du contrat §5, `libelle` pour le journal). Aucune règle n'en découle. */
+export function basculerMarque(state, { id, marque, libelle = marque } = {}) {
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (p.etat === 'mort') return noter(state, `${p.nom} est mort.`, 'erreur');
+  const marques = p.marques ?? [];
+  const posee = marques.includes(marque);
+  return noter(maj(state, id, { marques: posee ? marques.filter(m => m !== marque) : [...marques, marque] }),
+    posee ? `${p.nom} n’est plus « ${libelle} ».` : `${p.nom} : « ${libelle} ». La règle reste à appliquer par le Gardien.`);
+}
+
+/** Une créature est renvoyée d'où elle vient : elle quitte le jeu comme un mort, avec sa propre fin sur la carte. */
+export function renvoyerCreature(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p || p.kind !== 'CREATURE') return noter(state, 'Seule une créature peut être renvoyée.', 'erreur');
+  if (p.etat === 'mort') return noter(state, `${p.nom} n’est plus en jeu.`, 'erreur');
+  if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
+  const s = noter(noterFait(maj(state, id, { etat: 'mort' }), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte');
+  return s.round ? sauterInactifs(s) : s;
+}

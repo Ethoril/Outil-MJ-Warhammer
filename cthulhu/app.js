@@ -20,6 +20,7 @@ import {
 } from './profils.js';
 import * as R from './rencontre.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
+import { EFFETS_AU_CHOIX, MARQUES_CTHULHU, cibleRequise, montrablesDe } from './effets-carte.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
 import { creerSeance, remplacerProfil, corrigerSuivi, lireCompetences, ecrireCompetences } from './seance.js';
 
@@ -201,6 +202,7 @@ function lancerInterface(compte) {
         <label>Type <select name="type"><option value="melee"${(a?.type ?? 'melee') === 'melee' ? ' selected' : ''}>mêlée</option><option value="feu"${a?.type === 'feu' ? ' selected' : ''}>arme à feu</option></select></label>
         <label>Portée de base (m, arme à feu) <input type="number" min="0" step="0.5" name="portee" value="${a?.portee ?? ''}"></label>
         <label>Capacité (coups, arme à feu) <input type="number" min="0" name="capacite" value="${a?.capacite ?? ''}"></label>
+        <label>Effet sur la carte <select name="effet"><option value="">selon l’arme</option>${Object.entries(EFFETS_AU_CHOIX).map(([id, nom]) => `<option value="${id}"${a?.effet === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
       </div>
       <div class="champs">
         <label><input type="checkbox" name="empalante"${a?.empalante ? ' checked' : ''}> empalante</label>
@@ -311,7 +313,7 @@ function lancerInterface(compte) {
     const f = new FormData(form);
     const texte = k => String(f.get(k) ?? '').trim();
     const donnees = { nom: texte('nom'), competence: texte('competence'), des: texte('des'), type: texte('type'),
-      portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on' };
+      portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on', effet: texte('effet') };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
@@ -493,7 +495,7 @@ function lancerInterface(compte) {
         <td>${p.pv}/${p.pvMax}${p.blessureGrave ? ' <span class="badge grave">grave</span>' : ''}</td>
         <td>${p.kind === 'PJ' ? `${p.san}${p.folie ? ` <span class="badge folie">${esc(p.folie)}</span>` : ''}` : '—'}</td>
         <td>${p.kind === 'PJ' ? p.chance : '—'}</td>
-        <td>${ETAT[p.etat]}${boutonsEtat}${champMourant}</td>
+        <td>${ETAT[p.etat]}${(p.marques ?? []).map(m => ` <span class="badge">${esc(MARQUES_CTHULHU[m] ?? m)}</span>`).join('')}${boutonsEtat}${champMourant}</td>
         <td>${arme && p.etat === 'mort' ? `${p.munitions}/${arme.capacite}` : arme ? `${p.munitions}/${arme.capacite} <button type="button" data-arme="${esc(p.id)}">${p.armeFeuPrete ? 'Rengainer' : 'Dégainer'}</button>${boutonRecharger}` : '—'}</td>
       </tr>`;
     }).join('');
@@ -574,6 +576,23 @@ function lancerInterface(compte) {
       <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
   }
 
+  /** Pouvoirs et gestes que l'outil ne résout pas, marques et renvoi : le Gardien applique la règle, ceci ne fait que la montrer. */
+  function rendreMontrer(r) {
+    const presents = r.participants.filter(R.enJeu);
+    if (!presents.length) return '';
+    const creatures = presents.filter(p => p.kind === 'CREATURE');
+    return `<h2>Montrer sur la carte</h2>
+      <p data-form="montrer"><label>Quoi <select id="montrer-quoi">${presents.map(p => `<optgroup label="${esc(p.nom)}">${montrablesDe(p, r.armes[p.armeTir]).map(nom => `<option value="${esc(JSON.stringify([p.id, nom]))}">${esc(p.nom)} : ${esc(nom)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label>Cible <select id="montrer-cible"><option value="">aucune</option>${options(presents)}</select></label>
+        <button type="button" data-action="montrer">Montrer</button></p>
+      <p><label>Marque sur <select id="marque-qui">${options(presents)}</select></label>
+        <label>État <select id="marque-quoi">${Object.entries(MARQUES_CTHULHU).map(([id, nom]) => `<option value="${id}">${esc(nom)}</option>`).join('')}</select></label>
+        <button type="button" data-action="marquer">Poser ou retirer</button></p>
+      ${creatures.length ? `<p><label>Créature <select id="renvoyer-qui">${options(creatures)}</select></label>
+        <button type="button" data-action="renvoyer" title="La créature quitte le jeu, aspirée par une faille">Renvoyer</button></p>` : ''}
+      <p><small>Pour les joueurs seulement : appliquez vous-même la règle du livre.</small></p>`;
+  }
+
   function rendreOutils(r) {
     const cachees = r.participants.filter(p => p.cachee);
     const jets = r.participants.filter(p => p.kind === 'PJ' && p.etat === 'actif');
@@ -614,7 +633,7 @@ function lancerInterface(compte) {
         <label>Dés B (+bonus, −malus) <input type="number" id="oppose-b-des" min="-2" max="2" value="0"></label>
         <label>d100 B <input type="number" min="1" max="100" id="oppose-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label></p>
       <p><button type="button" id="oppose-lancer">Lancer le test opposé</button></p>`;
-    return enquete ? tests + horreur : horreur + tests;
+    return (enquete ? tests + horreur : horreur + tests) + rendreMontrer(r);
   }
 
   function rendreChoixEnquete() {
@@ -797,6 +816,18 @@ function lancerInterface(compte) {
         }
         return jouerSaisi('san', (s, des) => R.jetSan(s, { id: $('#san-qui').value, cout: $('#san-cout').value.trim() }, des), champs);
       }
+      case 'montrer': {
+        const [auteurId, nom] = JSON.parse($('#montrer-quoi').value), choix = $('#montrer-cible');
+        const cibleId = choix.value || null;
+        if (cibleRequise(nom) && (!cibleId || cibleId === auteurId)) return bloquerSaisie(choix, `« ${nom} » : choisissez une autre personne ou créature comme cible.`);
+        if (socle.carte?.status?.() !== 'connected') return message('La carte n’est pas connectée : l’effet n’a pas été joué.', 'erreur');
+        const joue = jouerSaisi('montrer', s => R.montrerSurLaCarte(s, { id: auteurId, nom, cibleId }), []);
+        if (joue.change) message(`« ${nom} » joué sur la carte.`);
+        return joue;
+      }
+      case 'marquer': { const marque = $('#marque-quoi').value;
+        return jouerSaisi('marque', s => R.basculerMarque(s, { id: $('#marque-qui').value, marque, libelle: MARQUES_CTHULHU[marque] }), []); }
+      case 'renvoyer': return jouerSaisi('renvoi', s => R.renvoyerCreature(s, { id: $('#renvoyer-qui').value }), []);
       case 'libre-lancer': return jouerSaisi('test', (s, des) => R.testLibre(s, { id: $('#libre-qui').value, competence: $('#libre-competence').value, difficulte: $('#libre-difficulte').value }, des),
         [{ sel: '#libre-d100', id: 'libre-d100', type: 'd100', libelle: 'd100 test' }]);
       case 'redoubler': return jouerSaisi('redoublement', (s, des) => R.redoublerDernierTest(s, des),
