@@ -201,19 +201,26 @@ export function normaliserArme(donnees = {}) {
     panne: nombreOuNull(donnees.panne),
     impactMoitie: donnees.impactMoitie === true,
     categorie: typeof donnees.categorie === 'string' && donnees.categorie.trim() ? donnees.categorie.trim() : null,
-    notes: String(donnees.notes ?? ''),
-    // Lot 4 (27/12/2026), toujours écrits : rayon nominal d'une explosion en mètres (Gardien p. 404), arme qui met le feu (« Feu »), arme qui
-    // étourdit (« Étourd. ») et la carrure au-delà de laquelle elle est sans effet (note 2, p. 408), engin posé sans jet d'attaque.
-    rayon: nombreOuNull(donnees.rayon),
-    enflamme: donnees.enflamme === true,
-    etourdit: donnees.etourdit === true,
-    carrureMax: nombreOuNull(donnees.carrureMax),
-    surPlace: donnees.surPlace === true
+    notes: String(donnees.notes ?? '')
   };
+  // Lot 4 (27/12/2026) : rayon nominal d'une explosion en mètres (Gardien p. 404), arme qui met le feu (« Feu »), arme qui
+  // étourdit (« Étourd. »), carrure maximale (note 2, p. 408), engin posé sans jet d'attaque — vides, ils ne sont pas écrits.
+  const rayon = nombreOuNull(donnees.rayon);
+  if (rayon !== null) arme.rayon = rayon;
+  if (donnees.enflamme === true) arme.enflamme = true;
+  if (donnees.etourdit === true) arme.etourdit = true;
+  const carrureMax = nombreOuNull(donnees.carrureMax);
+  if (carrureMax !== null) arme.carrureMax = carrureMax;
+  if (donnees.surPlace === true) arme.surPlace = true;
+  if (donnees.testDexEtourd === true) arme.testDexEtourd = true;
+  if (donnees.tronconneuse === true) arme.tronconneuse = true;
   if (arme.type === 'feu') {
-    Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
-      // Portée imprimée que l'outil ne sait pas calculer (« FOR/3 m », « Sur place ») : affichée telle quelle, le Gardien donne la portée de base au tir.
-      porteeTexte: typeof donnees.porteeTexte === 'string' && donnees.porteeTexte.trim() ? donnees.porteeTexte.trim() : null,
+    const portee = nombreOuNull(donnees.portee);
+    // Portée imprimée que l'outil ne sait pas calculer (« FOR/3 m », « Sur place ») : affichée telle quelle, le Gardien donne la portée de base au tir.
+    const porteeTexte = portee > 0 ? null
+      : typeof donnees.porteeTexte === 'string' && donnees.porteeTexte.trim() ? donnees.porteeTexte.trim()
+      : arme.surPlace ? 'Sur place' : null;
+    Object.assign(arme, { portee, capacite: nombreOuNull(donnees.capacite), porteeTexte,
       parCharge: donnees.parCharge === true, fonte: paire(donnees.fonte, 'auDela', 'risque'), parTranche: paire(donnees.parTranche, 'malus', 'degats'),
       rechargeComplete: donnees.rechargeComplete === true,
       // Arc (cadence 1, Gardien p. 404-405) : une attaque par round, les munitions ne se décomptent pas.
@@ -255,7 +262,7 @@ export function validerArme(arme) {
   if ((arme.mecanisme ?? null) !== null && !Object.hasOwn(MECANISMES, arme.mecanisme)) erreurs.push(`Mécanisme inconnu : ${arme.mecanisme} (attendu : ${Object.keys(MECANISMES).join(' ou ')}).`);
   if (!arme.nom) erreurs.push('Le nom de l’arme est obligatoire.');
   if (!arme.competence) erreurs.push('La compétence de l’arme est obligatoire.');
-  if (!EXPRESSION_DES.test(arme.des)) erreurs.push(`Les dés de dégâts « ${arme.des} » sont invalides (forme attendue : 1D6+2).`);
+  if (!(arme.des === '' && arme.etourdit) && !EXPRESSION_DES.test(arme.des)) erreurs.push(`Les dés de dégâts « ${arme.des} » sont invalides (forme attendue : 1D6+2).`);
   if (!TYPES_ARME.includes(arme.type)) erreurs.push(`Type d’arme inconnu : ${arme.type}.`);
   if (arme.rayon !== null && arme.rayon !== undefined && !(arme.rayon > 0)) erreurs.push('Le rayon d’une explosion est un nombre de mètres supérieur à 0, ou rien.');
   if (arme.carrureMax !== null && arme.carrureMax !== undefined && !Number.isFinite(arme.carrureMax)) erreurs.push('La carrure maximale est un nombre, ou rien.');

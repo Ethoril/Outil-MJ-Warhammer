@@ -187,3 +187,47 @@ test('montrables : les pouvoirs de la fiche du livre, tous pour une créature du
   assert.ok(de('grande-race-de-yith').includes('Arme de Yith qui fond'));
   assert.deepEqual(de('spectre'), [...Object.keys(POUVOIRS_CTHULHU), ...communs]);
 });
+
+test('explosion multi-cibles : chaque cible reçoit son fx.attack, et la mort de la 2e cible a la cause dismemberment', () => {
+  // Effet 6 : envoi carte d'une explosion touchant deux cibles (tranche 0 et tranche 1).
+  let s = R.declencher(scene(['hale', 'goule', 'profond']), { auteurId: 'hale', armeId: 'mine-antipersonnel' });
+  s = R.choisirEnAttente(s, { zone: [{ id: 'goule', tranche: 0 }, { id: 'profond', tranche: 1 }] });
+  const { fx } = envois(s, x => R.resoudreEnAttente(x, des([30], 6))); // 6 -> goule (6), profond (6÷2−1 = 2)
+  assert.deepEqual(fx, [
+    ['fx.attack', { attackerRef: 'pj:hale', targetRef: 'p:goule', outcome: 'hit', damage: 6, weapon: 'bomb' }],
+    ['fx.attack', { attackerRef: 'pj:hale', targetRef: 'p:profond', outcome: 'hit', damage: 2, weapon: 'bomb' }]
+  ]);
+
+  // Effet 7 : mort immédiate des deux cibles dans la même explosion -> dismemberment sur la 1re ET la 2e cible.
+  let sMort = R.declencher(scene(['hale', 'goule', 'profond']), { auteurId: 'hale', armeId: 'mine-antipersonnel' });
+  sMort = R.choisirEnAttente(sMort, { zone: [{ id: 'goule', tranche: 0 }, { id: 'profond', tranche: 0 }] });
+  const { apres: apresMort, fx: fxMort } = envois(sMort, x => R.resoudreEnAttente(x, des([], 20)));
+  assert.deepEqual(causesDesMorts(sMort, apresMort), [['goule', 'dismemberment'], ['profond', 'dismemberment']]);
+  assert.deepEqual(fxMort.filter(([type]) => type === 'fx.death'), [
+    ['fx.death', { ref: 'p:goule', cause: 'dismemberment' }],
+    ['fx.death', { ref: 'p:profond', cause: 'dismemberment' }]
+  ]);
+});
+
+test('dessins automatiques bomb, flamer et shock des armes du lot 4 (sans choix effet du MJ)', () => {
+  // Effet 8 : sur la réserve de départ brute (sans modifierArme), les armes du lot 4 portent leurs dessins automatiques.
+  const depart = reserveDeDepart();
+  for (const id of ['baton-de-dynamite', 'mine-antipersonnel', 'grenade-a-main']) {
+    assert.deepEqual(dessinDeLArme(depart.armes[id]), { weapon: 'bomb' }, id);
+  }
+  for (const id of ['lance-flammes', 'cocktail-molotov', 'pistolet-lance-fusees']) {
+    assert.deepEqual(dessinDeLArme(depart.armes[id]), { weapon: 'flamer' }, id);
+  }
+  for (const id of ['cable-electrique-220-volts', 'matraque-electrique', 'pistolet-electrique']) {
+    assert.deepEqual(dessinDeLArme(depart.armes[id]), { weapon: 'shock' }, id);
+  }
+  // Vérification par le vrai chemin de la rencontre (tir + mêlée) sans surcharge effet :
+  const r = ajouterProfil(depart, { ...HALE, competences: { ...HALE.competences, Lancer: 60 }, armeTir: 'cocktail-molotov', armeMelee: 'matraque-electrique' });
+  const init = R.commencerRound(R.composerRencontre(r, ['hale', 'profond']));
+  const feu = R.tirer(init, { tireurId: 'hale', cibleId: 'profond', distance: 6, portee: 10 }, des([20]));
+  const fxFeu = envois(feu, x => R.resoudreEnAttente(x, des([], 4))).fx;
+  assert.equal(fxFeu[0][1].weapon, 'flamer');
+  const choc = R.attaquerMelee(init, { attaquantId: 'hale', cibleId: 'profond', mode: 'sansReaction' }, des([20]));
+  const fxChoc = envois(choc, x => R.resoudreEnAttente(x, des([], 2))).fx;
+  assert.equal(fxChoc[0][1].weapon, 'shock');
+});

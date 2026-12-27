@@ -43,10 +43,10 @@ test('catalogue : explosifs, feu et armes électriques sont des armes de départ
   assert.equal(a('mine-antipersonnel').surPlace, true);
   assert.deepEqual([a('lance-flammes').enflamme, a('lance-flammes').natures, a('lance-flammes').portee], [true, ['feu'], 25]);
   assert.deepEqual([a('matraque-electrique').etourdit, a('matraque-electrique').carrureMax], [true, 2]);
-  assert.deepEqual([a('cable-electrique-220-volts').etourdit, a('cable-electrique-220-volts').carrureMax], [true, null]);
+  assert.deepEqual([a('cable-electrique-220-volts').etourdit, a('cable-electrique-220-volts').carrureMax], [true, undefined]);
   assert.equal(a('pistolet-electrique').type, 'feu');
   assert.equal(a('mortier-de-81-mm').portee, 500);
-  for (const id of ['poing-americain', 'shuriken', 'spray-lacrymogene', 'torche-enflammee', 'tronconneuse']) assert.equal(a(id), undefined, id);
+  for (const id of ['poing-americain', 'shuriken', 'spray-lacrymogene', 'torche-enflammee', 'tronconneuse']) assert.ok(a(id), id);
 });
 
 // --- Zone -----------------------------------------------------------------------------------------------------------------

@@ -285,8 +285,10 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
   s = noter(s, decrireTest(a.nom, compAttaque, attaque));
   if (panne) s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${arme.panne} de ${arme.nom} : le coup échoue, la Chance ne l’annule pas (Gardien p. 87, 102 et 404).`, 'alerte');
+  if (arme.tronconneuse && attaque.niveau === NIVEAU.MALADRESSE) s = noter(s, RAPPEL_MALADRESSE_TRONCONNEUSE, 'alerte');
   if (defense) s = noter(s, decrireTest(c.nom, `${mode === 'rendre' ? 'Rendre les coups' : 'Esquiver'} (${competenceDefense})`, defense));
   if (panneDefense) s = noter(s, `PANNE : ${String(defense.jet).padStart(2, '0')} atteint le seuil ${armeDef.panne} de ${armeDef.nom} : la riposte échoue, la Chance ne l’annule pas (Gardien p. 87, 102 et 404).`, 'alerte');
+  if (armeDef?.tronconneuse && defense.niveau === NIVEAU.MALADRESSE) s = noter(s, RAPPEL_MALADRESSE_TRONCONNEUSE, 'alerte');
   return { ...s, enAttente: { type: 'melee', attaquantId, cibleId, mode, attaque, defense, chance: [], ...(panne ? { panne: true } : {}), ...(panneDefense ? { panneDefense: true } : {}), ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(reponse.contre ? { contre: reponse.contre } : {}) } };
 }
 
@@ -576,6 +578,7 @@ export function manoeuvrer(state, { attaquantId, cibleId, but, butTexte = '', co
   s = noter(s, decrireTest(a.nom, competence, attaque));
   if (defense) s = noter(s, decrireTest(c.nom, `${mode === 'rendre' ? 'Rendre les coups' : 'Esquiver'} (${competenceDefense})`, defense));
   if (panneDefense) s = noter(s, `PANNE : ${String(defense.jet).padStart(2, '0')} atteint le seuil ${armeDef.panne} de ${armeDef.nom} : la riposte échoue, la Chance ne l’annule pas (Gardien p. 87, 102 et 404).`, 'alerte');
+  if (armeDef?.tronconneuse && defense.niveau === NIVEAU.MALADRESSE) s = noter(s, RAPPEL_MALADRESSE_TRONCONNEUSE, 'alerte');
   return { ...s, enAttente: { type: 'manoeuvre', attaquantId, cibleId, mode, attaque, defense, chance: [], objectif: lu.objectif, ...(panneDefense ? { panneDefense: true } : {}), ...(reponse.contre ? { contre: reponse.contre } : {}) } };
 }
 
@@ -617,7 +620,7 @@ function resoudreManoeuvre(state, e, des) {
   const a = participant(state, e.attaquantId), c = participant(state, e.cibleId), i = issueManoeuvre(e);
   let s = state;
   if (e.panneDefense && armeDe(s, c.armeMelee)) {
-    s = noter(s, `${armeDe(s, c.armeMelee).nom} tombe en panne, au Gardien de dire la suite (p. 102).`, 'resultat');
+    s = noter(s, textePanneMelee(armeDe(s, c.armeMelee)), 'resultat');
   }
   if (i.reussie) {
     s = noter(s, `${a.nom} réussit sa manœuvre (${libelleBut(e.objectif)}) contre ${c.nom}.`, 'resultat');
@@ -629,7 +632,7 @@ function resoudreManoeuvre(state, e, des) {
   }
   if (i.riposte) {
     s = noter(s, `${c.nom} rend les coups, la manœuvre de ${a.nom} échoue et ${c.nom} le touche !`, 'resultat');
-    return infligerDegats(s, { auteurId: c.id, cibleId: a.id, arme: armeDe(s, c.armeMelee), niveau: i.niveauDegats, issue: 'hit', choix: { dureeEtourd: e.dureeEtourd } }, des);
+    return infligerDegats(s, { auteurId: c.id, cibleId: a.id, arme: armeDe(s, c.armeMelee), niveau: i.niveauDegats, issue: 'hit', choix: { dureeEtourd: e.dureeEtourd, sansEffet: e.sansEffet === true } }, des);
   }
   return noter(s, e.mode === 'esquiver' ? `${c.nom} esquive : la manœuvre de ${a.nom} échoue.` : `La manœuvre de ${a.nom} échoue (personne ne touche).`, 'resultat');
 }
@@ -846,7 +849,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
     return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert, panne: true,
       ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}), ...(naturesCoup.length ? { natures: naturesCoup } : {}),
       ...(tranche ? { tranche: prep.tranche } : {}), ...(munition === 'balle' ? { munition } : {}),
-      ...(dansMelee ? { dansMelee: true, ...(attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {}) } : {}) } };
+      ...(dansMelee ? { dansMelee: true, ...(!(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {}) } : {}) } };
   }
   // Fonte (Gardien p. 272 et 295) : le livre ne dit pas si le tir part avant ; il part, puis l'arme fond.
   const risque = risqueFonte({ fonte: arme.fonte, charges: n });
@@ -858,8 +861,8 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
       ? `${arme.nom} FOND. Le tir part (le livre ne dit pas l’inverse), puis l’arme est inutilisable.` : 'l’arme tient.'}`, fonte ? 'alerte' : 'info');
     if (fonte) s = maj(s, tireurId, { armesFondues: [...(t.armesFondues ?? []), arme.id] });
   }
-  // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre.
-  const allie = dansMelee && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
+  // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre (hors arme de zone, où le Gardien choisit les cibles dans le rayon).
+  const allie = dansMelee && !(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
   if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
   return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
@@ -913,6 +916,8 @@ export function choisirEnAttente(state, choix = {}) {
     if (d !== null && d !== undefined && !(Number.isInteger(d) && d >= 1)) return noter(state, 'La durée d’un étourdissement est un nombre entier de rounds, au moins 1.', 'erreur');
     changes.dureeEtourd = d ?? null;
   }
+  // Spray lacrymogène (note 3, p. 408) : le Gardien tranche si l'arme est sans effet sur cette cible.
+  if ('sansEffet' in choix) changes.sansEffet = choix.sansEffet === true;
   return { ...state, enAttente: { ...e, ...changes } };
 }
 
@@ -920,6 +925,8 @@ export function choisirEnAttente(state, choix = {}) {
 export const CHOIX_PANNE = Object.freeze({ panne: 'la panne', pire: 'pire (toucher un allié, se blesser…)' });
 /** Panne d'une arme dont le livre ne range pas le mécanisme : le Gardien choisit (Gardien p. 102). */
 export const CHOIX_MECANISME = Object.freeze({ cartouche: 'cartouche défectueuse : le tir ne part pas', levier: 'enrayement : l’arme est à réparer' });
+/** Panne d'une arme à feu (p. 102) : faut-il proposer « cartouche défectueuse / enrayement » ? Faux si le mécanisme est rangé ou ignoré (explosif, feu). */
+export const panneDemandeMecanisme = arme => Boolean(arme) && !arme.mecanisme && !(arme.rayon > 0) && arme.enflamme !== true;
 
 /**
  * Résolution d'un tir tombé en panne (Gardien p. 102) : aucun dégât. Maladresse en même temps : le Gardien choisit la panne ou
@@ -939,14 +946,14 @@ function resoudrePanne(state, e, des) {
       if (allie) {
         s = noter(s, `Le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).`, 'resultat');
         return infligerDegats(s, { auteurId: a.id, cibleId: allie.id, arme, niveau: NIVEAU.ORDINAIRE, issue: 'hit', precisions: { maladresse: true },
-          natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd } }, des);
+          natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd, sansEffet: e.sansEffet === true } }, des);
       }
       s = { ...s, derniereAttaque: { attaquantId: a.id, cibleId: c.id, issue: 'miss', armeId: arme.id, maladresse: true } };
       return noter(s, 'Pire : au Gardien de décider et d’appliquer ce qui arrive (toucher un allié, se blesser…).', 'alerte');
     }
   }
   // Explosif ou lance-flammes : rien à réparer, l'engin ne part pas ; le livre n'en dit pas plus (p. 404), le Gardien juge.
-  if (!arme.mecanisme && (arme.rayon > 0 || arme.enflamme)) return noter(s, `Le tir de ${a.nom} ne part pas : ${arme.nom} fait long feu (Gardien p. 102 et 404). Le livre n’en dit pas plus : le Gardien juge ce que devient l’engin.`, 'resultat');
+  if (!arme.mecanisme && !panneDemandeMecanisme(arme)) return noter(s, `Le tir de ${a.nom} ne part pas : ${arme.nom} fait long feu (Gardien p. 102 et 404). Le livre n’en dit pas plus : le Gardien juge ce que devient l’engin.`, 'resultat');
   const mecanisme = arme.mecanisme ?? e.choixMecanisme ?? null;
   if (!mecanisme) return noter(state, `Panne de ${arme.nom} : le livre ne range pas son mécanisme ; au Gardien de choisir cartouche défectueuse ou enrayement (Gardien p. 102).`, 'erreur');
   s = noterFait(s, 'montrerSurLaCarte', a.id, { nom: 'Arme enrayée', cibleId: c.id });
@@ -1105,7 +1112,7 @@ const empreinteCoup = (state, e) => {
   // Une manœuvre ou une contre-manœuvre se joue sans dégâts : ce qui compte est qui l'emporte.
   const issue = e.type === 'manoeuvre' ? (i => `m${i.reussie}${i.contre}`)(issueManoeuvre(e))
     : e.contre ? `c${resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode, panne: e.panne === true, panneDefense: e.panneDefense === true }).touche}` : '';
-  return coup ? `${coup.auteurId}>${coup.cibleId}:${coup.niveau >= NIVEAU.EXTREME ? coup.niveau : 0}${issue}` : (issue || null);
+  return coup ? `${coup.auteurId}>${coup.cibleId}:${coup.arme.des && coup.niveau >= NIVEAU.EXTREME ? coup.niveau : 0}${issue}` : (issue || null);
 };
 
 /**
@@ -1275,6 +1282,9 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
     return q.etat !== 'actif' || grave ? lacherPrises(etat, q.id, q.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : etat;
   };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
+  if (grave && armeId && armeDe(s, armeId)?.tronconneuse) {
+    s = noter(s, `${armeDe(s, armeId).nom} inflige une blessure grave à ${cible.nom} : un membre est tranché (note 4, p. 408).`, 'alerte');
+  }
   if (tueParArgent) return lacherSiHorsEtat(noter(s, `${cible.nom} meurt sur-le-champ : l’argent lui a retiré ${argentRound} PV ce round, au moins la moitié de ses ${cible.pvMax} PV (Gardien p. 338).`, 'alerte'));
   if (argent) s = noter(s, `${cible.nom} ne régénérera pas ces ${d.total} PV d’argent (${argentRound} ce round sur ${Math.ceil(cible.pvMax / 2)} qui le tueraient).`);
   if (mortImmediate) return lacherSiHorsEtat(noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte'));
@@ -1290,9 +1300,15 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
   return lacherSiHorsEtat(s);
 }
 
+/** Note 4 (p. 408) : rappel sur maladresse et panne de la tronçonneuse (rien d'automatique : le livre ne chiffre pas le doublement). */
+const RAPPEL_MALADRESSE_TRONCONNEUSE = 'Maladresse à la tronçonneuse : 2D8 au porteur (note 4, p. 408) ; les risques de maladresse sont doublés, le livre ne donne pas le seuil : au Gardien.';
+const textePanneMelee = arme => (arme.tronconneuse
+  ? `${arme.nom} tombe en panne : le moteur cale ou la chaîne se bloque, au Gardien de dire la suite (p. 102 et note 4, p. 408).`
+  : `${arme.nom} tombe en panne, au Gardien de dire la suite (p. 102).`);
+
 /**
  * Dégâts, puis les effets de l'arme qui touche (« Étourd. », « Feu », p. 404) ; la prise tombe dans `subirDegats` dès que celui
- * qui tient est hors d'état ou gravement blessé (Gardien p. 94). `choix` : ce que le Gardien a réglé sur le coup en attente (`dureeEtourd`).
+ * qui tient est hors d'état ou gravement blessé (Gardien p. 94). `choix` : ce que le Gardien a réglé sur le coup en attente (`dureeEtourd`, `sansEffet`).
  */
 function infligerDegats(state, params, des) {
   const cible = participant(state, params.cibleId);
@@ -1301,9 +1317,21 @@ function infligerDegats(state, params, des) {
     if (params.issue) s = { ...s, derniereAttaque: { attaquantId: params.auteurId, cibleId: params.cibleId, issue: params.issue, armeId: params.arme.id, ...(params.precisions ?? {}) } };
     return s;
   }
+  if (params.arme.testDexEtourd && params.choix?.sansEffet === true) {
+    let s = noter(state, `${params.arme.nom} est sans effet sur ${cible.nom} (choix du Gardien — Gardien p. 408, note 3).`);
+    if (params.issue) s = { ...s, derniereAttaque: { attaquantId: params.auteurId, cibleId: params.cibleId, issue: params.issue, armeId: params.arme.id, ...(params.precisions ?? {}) } };
+    return s;
+  }
   const immunise = parametresDegats(state, params).immunise;
-  let s = appliquerDegats(state, params, des);
-  if (immunise) return s;
+  const sansDegats = !String(params.arme.des ?? '').trim();
+  let s = state;
+  if (sansDegats) {
+    if (params.issue) s = { ...s, derniereAttaque: { attaquantId: params.auteurId, cibleId: params.cibleId, issue: params.issue, armeId: params.arme.id, ...(params.precisions ?? {}) } };
+    if (immunise) return noter(s, `${cible.nom} est immunisé contre ${params.arme.nom} (seuls ${libelleNatures(cible.immuniteSauf)} l’affectent).`);
+  } else {
+    s = appliquerDegats(s, params, des);
+    if (immunise) return s;
+  }
   if (params.arme.etourdit) s = etourdir(s, params, des);
   if (params.arme.enflamme) s = enflammer(s, params, des);
   return s;
@@ -1379,7 +1407,7 @@ function resoudreZone(state, e, des) {
     };
     const issue = e.type === 'tir' && cible.id === e.cibleId && e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit';
     s = infligerDegats(s, { auteurId: a.id, cibleId: cible.id, arme, niveau, issue, diviseur: DIVISEURS_ZONE[tranche], tresLonguePortee: e.tresLonguePortee === true,
-      natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd },
+      natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd, sansEffet: e.sansEffet === true },
       precisions: e.couvert ? { couvert: true } : {} }, desCible);
     ders.push(s.derniereAttaque);
   }
@@ -1420,12 +1448,26 @@ function etourdir(state, { cibleId, arme, choix = {} }, des) {
   if (horsCarrure(arme, c)) {
     return noter(state, `${c.nom} (carrure ${Number(c.carrure) || 0}) est trop massif pour ${arme.nom} : aucun effet au-delà de la carrure ${arme.carrureMax} (Gardien p. 408, note 2).`);
   }
+  let s = state;
+  if (arme.testDexEtourd) {
+    if (Number.isFinite(c.carac?.DEX) && c.carac.DEX > 0) {
+      const t = jetTest(des, { valeur: c.carac.DEX, difficulte: 'extreme', pour: 'dex' });
+      s = noter(s, decrireTest(c.nom, 'DEX extrême (spray lacrymogène)', t));
+      if (t.reussi) return noter(s, `${c.nom} réussit son test extrême de DEX et évite ${arme.nom} : aucun effet (Gardien p. 408, note 3).`);
+    }
+  }
   const choisie = Number.isInteger(choix.dureeEtourd) && choix.dureeEtourd >= 1;
   const duree = choisie ? choix.dureeEtourd : des.lancer('1D6', 'etourdissement');
-  const fin = Math.max(c.etourdi?.jusqua ?? 0, state.round + duree);
-  const garde = Boolean(c.etourdi) && fin === c.etourdi.jusqua && state.round + duree < c.etourdi.jusqua;
+  const fin = Math.max(c.etourdi?.jusqua ?? 0, s.round + duree);
+  const garde = Boolean(c.etourdi) && fin === c.etourdi.jusqua && s.round + duree < c.etourdi.jusqua;
   const marques = c.marques ?? [];
-  const s = maj(state, cibleId, { etourdi: { jusqua: fin, duree: garde ? c.etourdi.duree : duree }, marques: marques.includes('stunned') ? marques : [...marques, 'stunned'] });
+  s = maj(s, cibleId, { etourdi: { jusqua: fin, duree: garde ? c.etourdi.duree : duree }, marques: marques.includes('stunned') ? marques : [...marques, 'stunned'] });
+  if (arme.testDexEtourd) {
+    const sansDex = !(Number.isFinite(c.carac?.DEX) && c.carac.DEX > 0) ? ' (cible sans DEX)' : '';
+    return noter(s, garde
+      ? `${c.nom}${sansDex} est temporairement aveuglé par ${arme.nom} et reste étourdi jusqu’au round ${fin} (${duree} round${duree > 1 ? 's' : ''} ne raccourcit pas l’étourdissement en cours, Gardien p. 404 et note 3 p. 408).`
+      : `${c.nom}${sansDex} est temporairement aveuglé et étourdi par ${arme.nom} : il n’agit plus pendant ${duree} round${duree > 1 ? 's' : ''} (${choisie ? 'durée choisie par le Gardien' : '1D6'}, Gardien p. 404 et note 3 p. 408).`, 'alerte');
+  }
   return noter(s, garde
     ? `${c.nom} reste étourdi jusqu’au round ${fin} (${duree} round${duree > 1 ? 's' : ''} de ${arme.nom} ne raccourcit pas l’étourdissement en cours, Gardien p. 404).`
     : `${c.nom} est étourdi par ${arme.nom} : il n’agit plus pendant ${duree} round${duree > 1 ? 's' : ''} (${choisie ? 'durée choisie par le Gardien' : '1D6'}, Gardien p. 404).`, 'alerte');
@@ -1513,7 +1555,7 @@ export function resoudreEnAttente(state, des) {
   const arme = e.type === 'tir' ? armeDuCoup(armeDe(s, a.armeTir), e) : armeDe(s, a.armeMelee);
   const precisions = e.couvert ? { couvert: true } : {};
   const sansToucher = (etat, issue) => ({ ...etat, derniereAttaque: { attaquantId: e.attaquantId, cibleId: e.cibleId, issue, armeId: arme.id, ...precisions, ...maladresse } });
-  const coup = { natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd } };
+  const coup = { natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, choix: { dureeEtourd: e.dureeEtourd, sansEffet: e.sansEffet === true } };
   if (e.type === 'tir') {
     // L'arme à foudre qui a fondu au tir (`tirer`) se montre après le trait du tir : le dessin « Arme de Yith qui fond » part seul.
     const fondue = etat => (e.fonte ? noterFait(etat, 'montrerSurLaCarte', a.id, { nom: 'Arme de Yith qui fond', cibleId: c.id }) : etat);
@@ -1527,8 +1569,8 @@ export function resoudreEnAttente(state, des) {
     const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)
     return fondue(infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, issue, precisions, tresLonguePortee: e.tresLonguePortee, ...coup }, des));
   }
-  if (e.panne) s = noter(s, `${arme.nom} tombe en panne, au Gardien de dire la suite (p. 102).`, 'resultat');
-  if (e.panneDefense && armeDe(s, c.armeMelee)) s = noter(s, `${armeDe(s, c.armeMelee).nom} tombe en panne, au Gardien de dire la suite (p. 102).`, 'resultat');
+  if (e.panne) s = noter(s, textePanneMelee(arme), 'resultat');
+  if (e.panneDefense && armeDe(s, c.armeMelee)) s = noter(s, textePanneMelee(armeDe(s, c.armeMelee)), 'resultat');
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode, panne: e.panne === true, panneDefense: e.panneDefense === true });
   if (!r.touche) {
     const esquive = r.vainqueur === 'defenseur';

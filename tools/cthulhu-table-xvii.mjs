@@ -34,20 +34,20 @@ const DEJA_LA = {
 };
 
 const LANCER = 'Arme de lancer : la portée dépend de la FOR du lanceur, que l’outil ne calcule pas.';
-const DECALEE = 'Ligne décalée dans le livre (p. 405) : les noms et les valeurs ne tombent pas sur la même ligne, à relire par le MJ.';
 const AUTO_SEUL = 'Tir automatique seulement (p. 101) : le moteur ne joue pas le tir automatique.';
+/** Cinq lignes décalées à l'impression p. 405, recalées d'après l'image avec l'accord du MJ. */
+const RECALEES_P405 = ['Poing américain', 'Shuriken', 'Spray lacrymogène', 'Torche enflammée', 'Tronçonneuse'];
 
-/** Nom imprimé → raison de laisser l'arme de côté (lot 4 : explosifs, feu et « Étourd. » sont joués, donc au catalogue). */
+/** Nom imprimé → raison de laisser l'arme de côté (lot 4 : explosifs, feu, « Étourd. » et 5 armes recalées p. 405 au catalogue). */
 const LAISSEES = {
   'Boomerang de guerre': LANCER, Javeline: LANCER, Pierre: LANCER,
   Garrot: 'Règle propre (note 1, p. 408) : la victime tente chaque round une manœuvre pour s’échapper ; non jouée.',
-  'Poing américain': DECALEE, Shuriken: DECALEE, 'Spray lacrymogène': DECALEE, 'Torche enflammée': DECALEE, 'Tronçonneuse': DECALEE,
   'Browning cal. 30 M1917A1 (bande)': AUTO_SEUL, 'Fusil Lewis Mark I': AUTO_SEUL, 'Gatling modèle 1882': AUTO_SEUL, Minigun: AUTO_SEUL,
   'Mitrailleuse Vickers cal. 303': AUTO_SEUL, 'FN Minimi, 5,56 mm': AUTO_SEUL
 };
 
 const CATEGORIES_FEU = ['Armes de poing', 'Fusils', 'Fusils de chasse', 'Fusils d’assaut', 'Mitraillettes', 'Mitrailleuses', 'Explosifs, armes lourdes, etc.'];
-const TRAIT_FEU = ['Arc', 'Arbalète', 'Pistolet électrique'];
+const TRAIT_FEU = ['Arc', 'Arbalète', 'Pistolet électrique', 'Shuriken'];
 const ELECTRIQUES = ['Câble électrique (220 volts)', 'Matraque électrique', 'Pistolet électrique'];
 
 /** Balles pleines des fusils de chasse, par calibre (note 7, p. 408) : portée de base 50 m, empalantes. */
@@ -66,12 +66,12 @@ function lireDegats(texte) {
   t = t.replace(/ \(E\)$/, '');
   const rayonLu = /\/(\d+) m$/.exec(t);
   if (rayonLu) t = t.slice(0, rayonLu.index);
-  const etourdit = /\+Étourd\.$/.test(t);
-  t = t.replace(/\+Étourd\.$/, '');
+  const etourdit = t === 'Étourd.' || /\+Étourd\.$/.test(t);
+  t = t === 'Étourd.' ? '' : t.replace(/\+Étourd\.$/, '');
   const feu = /[+ ]Feu$/.test(t);
   t = t.replace(/[+ ]Feu$/, '');
-  const m = /^(.+?)(\+Imp(\/2)?)?$/.exec(t);
-  return { des: m[1], aImpact: Boolean(m[2]), impactMoitie: Boolean(m[3]), empalante,
+  const m = t ? /^(.+?)(\+Imp(\/2)?)?$/.exec(t) : null;
+  return { des: m ? m[1] : '', aImpact: Boolean(m?.[2]), impactMoitie: Boolean(m?.[3]), empalante,
     ...(rayonLu ? { rayon: Number(rayonLu[1]) } : {}), ...(feu ? { enflamme: true, natures: ['feu'] } : {}), ...(etourdit ? { etourdit: true } : {}) };
 }
 
@@ -82,6 +82,7 @@ const premierNombre = texte => { const m = /\d+/.exec(texte); return m ? Number(
 
 function notesDe(ligne, arme) {
   const n = [`Table XVII, Gardien p. ${ligne.page}.`];
+  if (RECALEES_P405.includes(ligne.nom)) n.push('Ligne décalée dans le livre (p. 405), recalée par l’outil avec l’accord du MJ.');
   const cad = ligne.cadence;
   const multiples = /^1 \((\d)\)/.exec(cad);
   if (multiples) n.push(`Cadence ${cad} : jusqu’à ${multiples[1]} tirs dans le round, chacun avec un dé malus (p. 100 et 404).`);
@@ -94,14 +95,20 @@ function notesDe(ligne, arme) {
   if (cad === '2' && arme.capacite === 1) n.push('Cadence 2 au livre (p. 404) : capacité 1 dans l’outil, qui n’en joue qu’un par round.');
   if (/^1\/\d$/.test(cad)) n.push(`Cadence ${cad} : ${arme.rechargeRounds} round${arme.rechargeRounds > 1 ? 's' : ''} entier${arme.rechargeRounds > 1 ? 's' : ''} pour charger (p. 404).`);
   if (/\//.test(ligne.capacite) && ligne.categorie !== 'Fusils de chasse') n.push(`Chargeurs de ${ligne.capacite.split('/').join(', ')} coups (p. 404) : capacité réglée sur le premier.`);
-  if (ligne.capacite === '—' && arme.type === 'feu') n.push('Capacité « — » au livre : un trait par tir.');
-  if (arme.tirSansRecharge) n.push('Cadence 1 : une attaque par round (p. 404) ; l’outil ne compte pas les flèches.');
+  if (ligne.capacite === '—' && arme.type === 'feu' && !arme.tirSansRecharge) n.push('Capacité « — » au livre : un trait par tir.');
+  if (arme.tirSansRecharge) n.push(ligne.competence === 'Arcs' ? 'Cadence 1 : une attaque par round (p. 404) ; l’outil ne compte pas les flèches.' : 'L’outil ne compte pas les projectiles.');
   if (ligne.nom === 'Fouet') n.push('Portée 3 m au livre : l’outil le joue comme une arme de mêlée.');
+  if (ligne.nom === 'Spray lacrymogène') n.push('Portée 2 m et capacité 25 doses au livre : l’outil le joue comme une arme de mêlée, sans décompter les doses.');
   if (arme.rayon) n.push(`Explosion : rayon nominal ${arme.rayon} m (dégâts complets), ÷ 2 jusqu’à ${2 * arme.rayon} m, ÷ 4 jusqu’à ${3 * arme.rayon} m, rien au-delà (p. 404). Le Gardien coche les cibles et leur distance.`);
   if (arme.porteeTexte === 'FOR/3 m') n.push('Portée « FOR/3 m » : le livre ne l’explique pas (le Lancer vaut FOR mètres, p. 60) ; l’outil l’affiche telle quelle, le Gardien donne la portée de base à chaque lancer.');
   if (arme.surPlace) n.push(`Portée « ${ligne.portee} » : engin posé, sans jet d’attaque (compétence Explosifs, p. 59) ; il se déclenche par « Faire exploser ».`);
   if (arme.enflamme) n.push('« Feu » (p. 404) : la cible réussit un test de Chance ou prend feu ; dégâts minimaux au round suivant, doublés chaque round jusqu’à extinction. Une cible sans Chance prend feu d’office.');
-  if (arme.etourdit) n.push(`« Étourd. » (p. 404) : la cible n’agit plus pendant 1D6 rounds, ou la durée choisie par le Gardien${arme.carrureMax !== undefined ? ` ; sans effet sur une cible de carrure supérieure à ${arme.carrureMax} (note 2, p. 408)` : ''}.`);
+  if (arme.etourdit) {
+    n.push(arme.testDexEtourd
+      ? '« Étourd. » sans dégât (p. 404, note 3 p. 408) : test extrême de DEX pour éviter d’être temporairement aveuglée (1D6 rounds sans agir, ou durée choisie) ; efficace seulement contre les humains et la plupart des animaux.'
+      : `« Étourd. » (p. 404) : la cible n’agit plus pendant 1D6 rounds, ou la durée choisie par le Gardien${arme.carrureMax !== undefined ? ` ; sans effet sur une cible de carrure supérieure à ${arme.carrureMax} (note 2, p. 408)` : ''}.`);
+  }
+  if (arme.tronconneuse) n.push('Note 4 (p. 408) : risques de maladresse doublés (seuil non chiffré au livre : au Gardien), 2D8 au porteur sur maladresse ; panne : le moteur cale ou la chaîne se bloque ; une blessure grave tranche un membre.');
   if (ligne.nom === 'Mine Claymore') n.push('Aire d’effet nominale : un cône de 120° (note 10, p. 408) ; l’outil compte des distances, le Gardien juge qui est dans le cône.');
   if (ligne.capacite === 'Chargement mécanisé') n.push('Capacité « Chargement mécanisé » au livre : un coup à la fois dans l’outil.');
   if (ligne.capacite === 'Au moins 10') n.push('Capacité « Au moins 10 » au livre : l’outil compte 10.');
@@ -130,6 +137,8 @@ function armeDe(ligne) {
       if (['Sur place', '—'].includes(ligne.portee)) arme.surPlace = true;
     }
     if (arme.etourdit && (ligne.notes ?? []).includes(2)) arme.carrureMax = 2;
+    if (arme.etourdit && (ligne.notes ?? []).includes(3)) arme.testDexEtourd = true;
+    if ((ligne.notes ?? []).includes(4)) arme.tronconneuse = true;
     if (ELECTRIQUES.includes(ligne.nom)) arme.natures = [...new Set([...(arme.natures ?? []), 'electricite'])];
   }
   if (feu) {
@@ -139,8 +148,8 @@ function armeDe(ligne) {
     arme.mecanisme = /^Revolver/.test(ligne.nom) ? 'cartouche' : /à levier/.test(ligne.nom) ? 'levier' : null;
     const fraction = /^1\/(\d)$/.exec(ligne.cadence);
     arme.rechargeRounds = fraction ? Number(fraction[1]) - 1 : null;
-    // Arc, cadence 1 (p. 404-405) : une attaque par round, sans recharge à compter (le livre ne chiffre pas les flèches).
-    if (ligne.competence === 'Arcs' && ligne.cadence === '1') arme.tirSansRecharge = true;
+    // Arc (cadence 1, p. 404-405) et Shuriken : sans recharge à compter (le livre ne chiffre pas les projectiles).
+    if ((ligne.competence === 'Arcs' && ligne.cadence === '1') || ligne.nom === 'Shuriken') arme.tirSansRecharge = true;
   } else {
     arme.panne = premierNombre(ligne.panne);
   }

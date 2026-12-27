@@ -26,12 +26,14 @@ export const ARMES_CTHULHU = rattacher([
   [arme('tentacles'), ['tentacules-polype']],
   [arme('arrow'), DE_TRAIT],
   [arme('whip'), ['fouet']],
+  [arme('thrown'), ['shuriken']],
+  [arme('chain'), ['tronconneuse']],
   [arme('scatter'), duTableau(a => a.categorie === DE_CHASSE)],
   [arme('bomb'), duTableau(a => a.rayon > 0)],
   [arme('flamer'), duTableau(a => a.enflamme && !(a.rayon > 0))],
-  [arme('shock'), duTableau(a => a.etourdit)],
-  [arme('slugs'), duTableau(a => a.type === 'feu' && a.categorie !== DE_CHASSE && !DE_TRAIT.includes(a.id) && !(a.rayon > 0) && !a.enflamme && !a.etourdit)],
-  [aucun('Coup de mêlée ordinaire : le dessin de base suffit.'), duTableau(a => a.type === 'melee' && a.id !== 'fouet' && !a.etourdit)],
+  [arme('shock'), duTableau(a => a.etourdit && a.natures?.includes('electricite'))],
+  [arme('slugs'), duTableau(a => a.type === 'feu' && a.categorie !== DE_CHASSE && !DE_TRAIT.includes(a.id) && a.id !== 'shuriken' && !(a.rayon > 0) && !a.enflamme && !a.etourdit)],
+  [aucun('Coup de mêlée ordinaire : le dessin de base suffit.'), duTableau(a => a.type === 'melee' && !['fouet', 'tronconneuse'].includes(a.id) && !a.enflamme && !(a.etourdit && a.natures?.includes('electricite')))],
 ]);
 
 /** Dessins que le MJ choisit pour une arme qu'il crée : ceux que David a gardés pour Cthulhu. Identifiant → nom français. */

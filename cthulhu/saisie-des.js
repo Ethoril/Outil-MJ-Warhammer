@@ -23,7 +23,7 @@
  */
 import {
   analyserExpression, lancerExpression, minExpression, analyserCoutSan, niveauDuJet,
-  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX, NIVEAU
+  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX
 } from './regles.js';
 import { participant, resoudreEnAttente, coupEnAttente, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE } from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
@@ -113,10 +113,13 @@ function totalDeDegats(journal) {
  * avec les saisies du MJ (`fournisseurStrict`), tout dé non prévu lève ; avec `e => lancerExpression(e)`, les dés
  * reçoivent une valeur quelconque (prédiction seule). Rend `{ demandes, apres }` ; l'état transmis n'est pas muté.
  */
-function sondeResolution(etat, lancer) {
+function sondeResolution(etat, lancer, d100 = null) {
   const demandes = [];
   const des = {
-    d100(net, pour, motif) { demandes.push({ type: 'd100', ...(pour ? { pour } : {}), ...(motif ? { motif } : {}) }); return { jet: 50, candidats: [50] }; },
+    d100(net, pour, motif) {
+      demandes.push({ type: 'd100', ...(pour ? { pour } : {}), ...(motif ? { motif } : {}) });
+      return d100 ? d100(net, pour, motif) : { jet: 50, candidats: [50] };
+    },
     lancer(expression, pour) {
       const e = String(expression);
       demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}) });
@@ -162,8 +165,12 @@ const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' 
 function planDegats(etat, coup) {
   const { arme, niveau, tresLonguePortee } = coup;
   const auteur = participant(etat, coup.auteurId), victime = participant(etat, coup.cibleId);
-  // Sonde déterministe au minimum de chaque expression : aucune dépendance au hasard, et les rôles (arme, impact, empalement, étourdissement) ne se confondent jamais.
-  const sonde = sondeResolution(etat, e => minExpression(e));
+  // Sonde déterministe au minimum de chaque expression (et jet 100 sur test extrême DEX pour couvrir la branche échec).
+  const sonde = sondeResolution(etat, e => minExpression(e), (net, pour) => {
+    const j = pour === 'dex' ? 100 : 50;
+    return { jet: j, candidats: [j] };
+  });
+  const jetDex = sonde.demandes.some(x => x.type === 'd100' && x.pour === 'dex');
   const champsDegats = sonde.demandes
     .filter(x => x.type === 'lancer')
     .map(x => {
@@ -171,8 +178,8 @@ function planDegats(etat, coup) {
       const role = x.pour || 'arme';
       return { cle: role, libelle: `${LIBELLE_ROLE[role]} (${x.expression}${role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: x.expression };
     });
-  const degatsFixes = champsDegats.length ? null : totalDeDegats(sonde.apres.journal);
-  return { touche: true, auteur, victime, arme, niveau, tresLonguePortee, champsDegats, degatsFixes, etat };
+  const degatsFixes = champsDegats.length || jetDex || !arme.des ? null : totalDeDegats(sonde.apres.journal);
+  return { touche: true, auteur, victime, arme, niveau, tresLonguePortee, champsDegats, ...(jetDex ? { jetDex: true } : {}), degatsFixes, etat };
 }
 
 /**
@@ -206,15 +213,22 @@ export function evaluerJetConBlessure(plan, valeursDegats = {}) {
   }
   const strict = fournisseurStrict({ lancers: champsBase.map(c => valeursDegats[c.cle]) }).lancer;
   const lancer = (expression, pour) => (pour === 'etourdissement' ? minExpression(expression) : strict(expression));
-  const { demandes, apres } = sondeResolution(plan.etat, lancer);
+  const dexValide = Number.isInteger(valeursDegats.dex) && valeursDegats.dex >= 1 && valeursDegats.dex <= 100;
+  const d100 = (net, pour) => {
+    const j = pour === 'dex' ? (dexValide ? valeursDegats.dex : 100) : 50;
+    return { jet: j, candidats: [j] };
+  };
+  const { demandes, apres } = sondeResolution(plan.etat, lancer, d100);
   const jetCON = demandes.some(x => x.type === 'd100' && x.pour === 'con');
   const jetChance = demandes.some(x => x.type === 'd100' && x.pour === 'chance');
+  const jetDex = demandes.some(x => x.type === 'd100' && x.pour === 'dex');
   const etourdissement = demandes.some(x => x.type === 'lancer' && x.pour === 'etourdissement');
   return {
     pret: true,
     total: totalDeDegats(apres.journal),
     jetCON,
     ...(jetChance ? { jetChance: true } : {}),
+    ...(jetDex ? { jetDex: true } : {}),
     ...(etourdissement ? { etourdissement: true } : {}),
     victime: plan.victime
   };
@@ -231,8 +245,10 @@ export function planZone(etat) {
   const cibles = zoneDeLAttente(etat, e).map(x => ({ id: x.id, nom: participant(etat, x.id).nom, tranche: trancheDeZone(arme.rayon, x) }))
     .map(c => ({ ...c, diviseur: c.tranche === null ? null : DIVISEURS_ZONE[c.tranche] }));
   const demandes = sondeResolution(etat, e2 => minExpression(e2)).demandes.filter(x => x.type === 'lancer' && x.pour !== 'etourdissement');
-  const role = niveau >= NIVEAU.EXTREME && arme.empalante ? 'empalement' : 'arme';
-  const champsDegats = demandes.slice(0, 1).map(d => ({ cle: role, libelle: `${LIBELLE_ROLE[role]} (${d.expression}) — un seul jet pour toutes les cibles`, expression: d.expression }));
+  const champsDegats = demandes.slice(0, 1).map(d => {
+    const role = d.pour || 'arme';
+    return { cle: role, libelle: `${LIBELLE_ROLE[role]} (${d.expression}) — un seul jet pour toutes les cibles`, expression: d.expression };
+  });
   return { touche: true, zone: true, auteur: participant(etat, e.attaquantId), arme, niveau, champsDegats, degatsFixes: null, cibles, etat, victime: null };
 }
 
