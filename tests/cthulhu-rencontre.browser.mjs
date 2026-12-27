@@ -670,6 +670,123 @@ async function explosifsFeuEtourdissement(browser, origin, port) {
   });
 }
 
+async function magie(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+  await page.goto(`${origin}/cthulhu/`);
+  await attendrePret(page);
+
+  const reserve = page.locator('#panneau-preparer');
+  await creerInvestigateur(page, HALE);
+  await expect(reserve.locator('tr[data-profil="margaret-hale"]')).toContainText('PM 13/13');
+  await reserve.locator('[data-compo="margaret-hale"]').check();
+  await reserve.locator('input[data-compo="disciple-jacob-smith"]').fill('1');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await expect(page.locator('#participants')).toContainText('13/13');
+  await expect(page.locator('#participants')).toContainText('12/12');
+  await page.locator('#commencer').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+
+  const ligneHale = page.locator('#participants tr.camp-pj') /* par camp : un effet de sort nomme l’autre dans chaque ligne */;
+  const ligneDisciple = page.locator('#participants tr.camp-ennemi');
+
+  // 1 & 2) Sort instantané à dégâts (Flétrissement, p. 240) : premier lancement PJ raté puis redoublement raté (× 1D6 + table)
+  await page.locator('#sort-id').selectOption('fletrissement');
+  await expect(page.locator('#sort-infos')).toContainText('240');
+  await expect(page.locator('#sort-infos')).toContainText('instantané');
+  await expect(page.locator('#sort-armure')).not.toBeChecked();
+  await page.locator('#sort-cible').selectOption('disciple-jacob-smith');
+  await page.locator('#sort-pm').fill('3');
+  await verifierBoutonsLancer(page, '#action-sort');
+  await page.locator('#sort-d100-0').fill('50'); // POU 65 -> seuil majeur 32 : échec (coût payé : 13 -> 10 PM, 65 -> 64 SAN)
+  await page.locator('#lancer-sort').click();
+  await expect(page.locator('#action')).toContainText('Premier lancement raté');
+  await expect(page.locator('#res-redoubler-btn')).toBeVisible();
+
+  // Redoublement immédiat raté -> écran × 1D6 + table collatérale modifiable (Table 2, ligne 3)
+  await page.locator('#res-redoubler-d100-0').fill('60'); // > 32 : redoublement raté (10 -> 7 PM, 64 -> 63 SAN)
+  await page.locator('#res-redoubler-btn').click();
+  await expect(page.locator('#action')).toContainText('Redoublement raté');
+  await expect(page.locator('#res-sort-table')).toHaveValue('1');
+  await expect(page.locator('#res-sort-ligne')).toHaveValue('');
+  await expect(page.locator('#res-sort-des-zone input[data-des="1D8"]')).toHaveCount(1);
+  await verifierBoutonsLancer(page, '#action');
+  await page.locator('#res-sort-table').selectOption('2');
+  await page.locator('#res-sort-ligne').selectOption('3');
+  await expect(page.locator('#res-sort-des-zone input[data-des="1D8"]')).toHaveCount(0);
+  await page.locator('#res-sort-lancer-0').fill('2'); // 1D6 = 2 -> 6 PM (7 -> 1 PM), 2 SAN (63 -> 61 SAN)
+  await page.locator('#res-sort-d100-0').fill('20'); // POU lanceur (majeure)
+  await page.locator('#res-sort-d100-1').fill('80'); // POU cible (échec)
+  await page.locator('#resoudre').click();
+  assert.match(await journal(page), /Des seaux de sang tombent du ciel/);
+  await expect(page.locator('#res-sort-armure')).not.toBeChecked();
+  await page.locator('#resoudre').click();
+  await expect(ligneDisciple).toContainText('9/12'); // 12 - 3 PV de Flétrissement
+  await expect(ligneHale).toContainText('1/13'); // PM restants
+  assert.match(await journal(page), /Flétrissement/);
+
+  // 3) Sort long interrompu : Disciple commence Immunisation (5 rounds, 2 PM), Margaret le blesse au round 2 -> Interrompu
+  await page.locator('#fin-tour').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Disciple de Jacob Smith');
+  await page.locator('#sort-id').selectOption('immunisation');
+  await page.locator('#sort-pm').fill('2');
+  await expect(page.locator('#sort-des-zone input')).toHaveCount(0);
+  await page.locator('#lancer-sort').click();
+  await expect(ligneDisciple).toContainText('incante Immunisation (round 5)');
+  await expect(ligneDisciple).toContainText('10/12'); // PM du Disciple
+
+  await page.locator('#fin-tour').click(); // Round 2, tour de Margaret Hale
+  await expect(page.locator('#round')).toHaveText('Round 2');
+  await page.locator('#tir-cible').selectOption('disciple-jacob-smith');
+  await page.locator('#tir-distance').fill('10');
+  await page.locator('#tir-d100').fill('20');
+  await page.locator('#tirer').click();
+  await page.locator('#res-degats-arme').fill('2');
+  await page.locator('#resoudre').click();
+  const btnInterrompu = page.locator('[data-action="decider-interruption"][data-id="disciple-jacob-smith"][data-interrompre="true"]');
+  await expect(btnInterrompu).toBeVisible();
+  await expect(page.locator('[data-action="decider-interruption"][data-id="disciple-jacob-smith"][data-interrompre="false"]')).toBeVisible();
+  await btnInterrompu.click();
+  await expect(ligneDisciple).not.toContainText('incante Immunisation');
+  await expect(ligneDisciple).toContainText('10/12'); // coût gardé (p. 165)
+  assert.match(await journal(page), /INTERROMPUE/);
+
+  // 4) Effet par round (Souffle des Profondeurs, p. 265) : dés par round au passage de tour puis bouton Arrêter
+  await page.locator('#fin-tour').click(); // Round 2, tour du Disciple (dernier du round)
+  await page.locator('#sort-id').selectOption('souffle-profondeurs');
+  await page.locator('#sort-cible').selectOption('margaret-hale');
+  await page.locator('#sort-d100-0').fill('20');
+  await page.locator('#sort-d100-1').fill('80');
+  await page.locator('#lancer-sort').click();
+  await verifierBoutonsLancer(page, '#action');
+  await page.locator('#res-sort-lancer-0').fill('2'); // 1D8 = 2 -> 9/11 PV
+  await page.locator('#res-sort-d100-0').fill('50'); // CON extrême raté -> sort continue
+  await page.locator('#resoudre').click();
+  await expect(ligneDisciple).toContainText('Souffle des Profondeurs');
+  await expect(ligneHale).toContainText('Souffle des Profondeurs');
+  await expect(page.locator('#effets-sorts-actifs')).toContainText('Souffle des Profondeurs');
+
+  // Passage au round 3 : #fin-tour-des-zone demande 1D8 + CON extrême avec leurs boutons « Lancer »
+  await expect(page.locator('#fin-tour-lancer-0')).toBeVisible();
+  await expect(page.locator('#fin-tour-d100-0')).toBeVisible();
+  await verifierBoutonsLancer(page, '#action');
+  await page.locator('#fin-tour-lancer-0').fill('3'); // 9 - 3 = 6/11 PV
+  await page.locator('#fin-tour-d100-0').fill('50'); // CON extrême raté -> reste actif
+  await page.locator('#fin-tour').click();
+  await expect(page.locator('#round')).toHaveText('Round 3');
+  await expect(ligneHale).toContainText('6/11');
+  await page.locator('#effets-sorts-actifs [data-action="arreter-effet-sort"]').click();
+  await expect(page.locator('#effets-sorts-actifs')).toHaveCount(0);
+  assert.match(await journal(page), /prend fin/);
+
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function horsLigne(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   // localhost et 127.0.0.1 n'enregistrent pas le service worker : le test le fait à la place de la page.
@@ -699,7 +816,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['magie à l’écran : sort instantané, redoublement raté, sort long interrompu, effet par round', magie], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {

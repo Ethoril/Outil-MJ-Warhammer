@@ -275,6 +275,6 @@ export const trouverSort = id => (Object.hasOwn(SORTS_CATALOGUE, id ?? '') ? SOR
  * sont proposés ; absent (champ vide / undefined / null), tout le catalogue des 20 sorts est proposé.
  */
 export function sortsProposes(profil) {
-  if (!Array.isArray(profil?.sorts)) return LISTE_SORTS;
+  if (!Array.isArray(profil?.sorts) || !profil.sorts.length) return LISTE_SORTS;
   return profil.sorts.map(trouverSort).filter(Boolean);
 }

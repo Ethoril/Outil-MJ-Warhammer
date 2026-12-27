@@ -57,7 +57,12 @@ export function remplacerProfil(reserve, id, donnees) {
   // Le formulaire la rend en texte (« 40 ») : comparer des nombres, et lire une case vidée comme « pas de correction ».
   const saisie = String(donnees.chance ?? '').trim();
   const chanceCorrigee = ancien.suivi && saisie !== '' && Number.isFinite(Number(saisie)) && Number(saisie) !== Number(ancien.chance);
-  const suivi = chanceCorrigee ? { ...ancien.suivi, chance: Number(saisie) } : ancien.suivi;
+  let suivi = chanceCorrigee ? { ...ancien.suivi, chance: Number(saisie) } : ancien.suivi;
+  if (suivi && 'sortsMaitrises' in donnees) {
+    const liste = Array.isArray(donnees.sortsMaitrises) ? [...new Set(donnees.sortsMaitrises.map(s => String(s ?? '').trim()).filter(Boolean))] : [];
+    const { sortsMaitrises: _old, ...reste } = suivi;
+    suivi = liste.length ? { ...reste, sortsMaitrises: liste } : reste;
+  }
   const avec = ajouterProfil(supprimerProfil(reserve, id), { ...donnees, id, suivi });
   const profils = avec.profils.slice(0, -1);
   profils.splice(rang, 0, avec.profils.at(-1));

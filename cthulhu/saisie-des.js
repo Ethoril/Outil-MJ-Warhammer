@@ -437,3 +437,9 @@ export function planDebutRound(etat, saisies = {}) {
   const { apres: _a, ...plan } = sonderMagie(etat, (s, d) => commencerRound(s, d), saisies);
   return plan;
 }
+
+/** Prédit tous les dés demandés par une action arbitraire du moteur (`viser`, `renvoyerCreature`, `trancherEgalite`…). */
+export function planActionMagie(etat, executer, saisies = {}) {
+  const { apres: _a, ...plan } = sonderMagie(etat, executer, saisies);
+  return plan;
+}
