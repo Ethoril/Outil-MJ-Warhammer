@@ -24,6 +24,7 @@
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
  *   le livre ajoute le DR (SL) aux dégâts. `ajouteBonusFM` : true si le livre
  *   ajoute aussi le bonus de Force mentale (FM, « Willpower Bonus ») aux dégâts.
+ * - `degatsTexte` (facultatif) : dégâts sans partie fixe, en clair pour la Bibliothèque (ex. « bonus de FM »).
  * - `etats` : ids d'états de regles.js appliqués le cas échéant.
  * - `source` : 'Livre de base p. <page imprimée>'.
  */
@@ -252,6 +253,7 @@ export const POUVOIRS_CORE_2 = Object.freeze([
     overt: true, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '2 zones', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: [], // p. 184 : différence de DR du test opposé, pas le DR de la manifestation
+    degatsTexte: 'bonus de FM + différence de DR', // p. 184 : « your Willpower Bonus plus the difference in SL »
     resume: 'Cri dévastateur dans le Warp visant une zone à moyenne portée et la vôtre : les créatures des deux zones (vous excepté) font un test de Discipline (Psychique) difficile opposé ; en cas de défaite, dégâts égaux au bonus de Force mentale + la différence de DR, ignorant l’armure, doublés contre démons et psykers, sans effet sur les êtres sans présence dans le Warp (Nécrons, Nulls).',
     source: 'Livre de base p. 184'
   }),

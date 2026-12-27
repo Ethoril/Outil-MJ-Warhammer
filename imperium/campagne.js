@@ -1799,7 +1799,7 @@ export const TABLE_TYPES_VOIDSHIP = Object.freeze([
 export const TABLE_TARIFS_VOIDSHIP = Object.freeze([
   Object.freeze({ id: 'pauvre', nom: 'Pauvre', cout: 5000, coutIntraSystemeDivisePar: 10, exemples: 'Entrepont, fonds de cale, ponts de pèlerins sur cargos et espaces vides sur transporteurs de minerai.', page: 89 }),
   Object.freeze({ id: 'standard', nom: 'Standard', cout: 10000, coutIntraSystemeDivisePar: 10, exemples: 'Quartiers de passagers de masse sur vaisseaux marchands ou navette dédiée.', page: 89 }),
-  Object.freeze({ id: 'bon', nom: 'Bon', cout: 50000, coutIntraSystemeDivisePar: 10, exemples: 'Suites multi-personnes sur transports de passagers ou chambres partagées sur frégats légers.', page: 89 }),
+  Object.freeze({ id: 'bon', nom: 'Bon', cout: 50000, coutIntraSystemeDivisePar: 10, exemples: 'Suites multi-personnes sur transports de passagers ou chambres partagées sur cargos légers.', page: 89 }),
   Object.freeze({ id: 'excellent', nom: 'Excellent', cout: 100000, coutIntraSystemeDivisePar: 10, exemples: 'Chambres et suites privées et servies sur vaisseaux de Chartist Captain ou de la Flotte, pouvant inclure une place à la table du capitaine.', page: 89 })
 ]);
 

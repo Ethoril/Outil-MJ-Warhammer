@@ -28,6 +28,7 @@
  * - `degatsBase` : partie fixe imprimée des dégâts (null si aucun fixe) ; `ajouteDR` : true si
  *   le livre ajoute le DR (SL) aux dégâts. `ajouteBonusFM` : true si le livre
  *   ajoute aussi le bonus de Force mentale (FM, « Willpower Bonus ») aux dégâts.
+ * - `degatsTexte` (facultatif) : dégâts sans partie fixe, en clair pour la Bibliothèque (ex. « bonus de FM »).
  * - `etats` : ids d'états de regles.js appliqués le cas échéant.
  * - `source` : 'Livre de base p. <page imprimée>'.
  */
@@ -166,6 +167,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: false, warpRating: 3, difficulte: 'difficile', portee: 'moyenne',
     cible: '1 objet', duree: 'Soutenu', soutenu: true,
     degatsBase: null, ajouteDR: false, etats: [],
+    degatsTexte: 'bonus de FM', // p. 170 : « Damage equal to your Willpower Bonus »
     resume: 'Un objet d’encombrement inférieur ou égal au DR devient brûlant : dégâts égaux au bonus de Force mentale au contact, répétés à chaque fin de tour de la victime ; l’armure d’une armure portée n’atténue pas ces dégâts.',
     source: 'Livre de base p. 170'
   }),
@@ -279,6 +281,7 @@ export const POUVOIRS_CORE_1 = Object.freeze([
     overt: true, warpRating: 2, difficulte: 'accessible', portee: 'soi',
     cible: 'Votre zone', duree: 'Instantanée', soutenu: false,
     degatsBase: null, ajouteDR: false, etats: ['empoisonne'], // p. 173 : différence de DR du test d’Endurance opposé, pas le DR de la manifestation
+    degatsTexte: 'différence de DR', // p. 173 : « Damage equal to the difference in SL »
     resume: 'Chaque créature de votre zone subit des dégâts égaux à la différence de DR du test d’Endurance opposé Accessible (ignorant l’armure) ; Empoisonné si les dégâts dépassent son bonus d’Endurance.',
     source: 'Livre de base p. 173'
   }),
