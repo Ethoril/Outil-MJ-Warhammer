@@ -2250,6 +2250,7 @@ export function attaquerZone(state, params, des) {
   const p = v.p, arme = armeDe(state, params.armeId);
   if (!arme || !p.armes.includes(arme.id)) return noter(state, `Arme inconnue pour ${p.nom} : ${params.armeId}.`, 'erreur');
   if (sePose(arme)) return noter(state, `« ${arme.nom} » se pose et se déclenche : elle ne se lance pas (p. 134).`, 'erreur');
+  if (aTrait(arme, 'flamer') && !viseUneZone(arme)) return enflammerZone(state, p, arme, params);
   if (!viseUneZone(arme)) return noter(state, `« ${arme.nom} » n'a pas le trait Explosion (p. 124).`, 'erreur');
   const iZone = state.zones.findIndex(z => z.id === params.zoneId);
   if (iZone < 0) return noter(state, `Zone inconnue : ${params.zoneId}.`, 'erreur');
@@ -2273,6 +2274,26 @@ export function attaquerZone(state, params, des) {
   s = consommerBonusTest(s, p.id);
   if (ap.choixRequis) return enAttenteInversion(s, 'attaquerZone', params, { attaque: ap }, [{ cote: 'attaque', apercu: ap }]);
   return finaliserAttaqueZone(s, params, ap, des);
+}
+
+/**
+ * Lance-flammes visant une zone (Core p. 124) : « Instead of targeting a creature … target a Zone within range. The Zone becomes
+ * a Minor Hazard until the end of your next turn » — sans test ni dégâts immédiats ; le danger (5 dégâts, p. 206) frappe qui
+ * y commence son tour ou y entre (`NUAGES_DE_ZONE['lance-flammes']`). Une munition, comme un tir.
+ */
+function enflammerZone(state, p, arme, params) {
+  const iZone = state.zones.findIndex(z => z.id === params.zoneId);
+  if (iZone < 0) return noter(state, `Zone inconnue : ${params.zoneId}.`, 'erreur');
+  const zone = state.zones[iZone];
+  const rang = Math.min(1 + Math.abs(iZone - state.zones.findIndex(z => z.id === p.zoneId)), PORTEES.length - 1); // p. 201-202
+  if (rang > PORTEES.indexOf(porteeArmeEffective(p, arme))) return noter(state, `${zone.nom} est hors de portée de « ${arme.nom} » : le lance-flammes vise une zone à portée (p. 124).`, 'erreur');
+  const cout = coutMode(arme, 'normal').cout;
+  if (arme.chargeur != null && (p.munitionsParArme[arme.id] ?? 0) < Math.max(1, cout)) return noter(state, `Munitions insuffisantes pour « ${arme.nom} » (p. 123).`, 'erreur');
+  const g = NUAGES_DE_ZONE['lance-flammes'];
+  let r = maj(state, p.id, { viseeActive: false }); // p. 207
+  r = noter(r, `${p.nom} (${arme.nom}) enflamme ${zone.nom} : danger mineur, ${g.danger} dégâts à qui y commence son tour ou y entre, jusqu'à la fin de son prochain tour (p. 124, 206).`, 'action');
+  r = { ...r, zones: r.zones.map(z => (z.id === zone.id ? { ...z, nuages: [...(z.nuages ?? []).filter(n => n.id !== 'lance-flammes'), { id: 'lance-flammes', rounds: g.rounds }] } : z)) };
+  return depenserMunitions(r, p.id, arme, Math.max(1, cout));
 }
 
 function finaliserAttaqueZone(s, params, ap, des) {

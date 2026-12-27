@@ -1020,7 +1020,10 @@ const INFLIGER_LAME_DEMON = Object.freeze({
 export const NUAGES_DE_ZONE = Object.freeze({
   'gaz-hallucinogene': Object.freeze({ nom: 'Gaz hallucinogène', rounds: 3, competence: 'Endurance (Poison)', difficulte: 'difficile', page: 89 }),
   'gaz-psychotroke': Object.freeze({ nom: 'Gaz psychotroke', rounds: 5, competence: 'Endurance (Résistance)', difficulte: 'tres-ardu', page: 90 }),
-  'bombe-incendiaire': Object.freeze({ nom: 'Flammes', rounds: 3, danger: 5, page: 135 })
+  'bombe-incendiaire': Object.freeze({ nom: 'Flammes', rounds: 3, danger: 5, page: 135 }),
+  // Core p. 124 : zone visée au lance-flammes, danger mineur (5 dégâts, p. 206) « until the end of your next turn » : le round
+  // en cours et le suivant (décompte en fin de round ; il peut durer un peu après le prochain tour du tireur)
+  'lance-flammes': Object.freeze({ nom: 'Flammes du lance-flammes', rounds: 2, danger: 5, page: 124 })
 });
 
 /** Explosif de spécialisation Ingénierie : il se pose et se déclenche (Core p. 134, IPG p. 89), il ne se tire ni ne se lance.

@@ -246,6 +246,30 @@ test('Écran : le tir au lanceur propose les munitions qui visent une créature,
   assert.equal(lireOptionsArme(o => (o === 'projectile' ? 'grenade-krak' : null)).projectile.id, 'grenade-krak');
 });
 
+// ---------------------------------------------------------------------------
+// N° 11. Lance-flammes sur une zone (p. 124) : danger mineur (p. 206) jusqu'à la fin du prochain tour
+// ---------------------------------------------------------------------------
+
+test('Lance-flammes visant une zone : danger mineur de 5 dégâts, deux rounds, une munition, sans test (p. 124, 206)', () => {
+  const s = rencontreDeTir(['lance-flammes']);
+  const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-flammes', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());
+  assert.deepEqual(s1.zones.find(z => z.id === 'zone-1').nuages, [{ id: 'lance-flammes', rounds: 2 }]);
+  assert.equal(participant(s1, 'tireur').munitionsParArme['lance-flammes'], 3);
+  assert.ok(nouvellesLignes(s, s1).some(t => /danger mineur.*5 dégâts.*fin de son prochain tour.*p\. 124, 206/.test(t)));
+  assert.match(rendreAttaqueZone(s, participant(s, 'tireur'), false), /value="lance-flammes"/, 'le lance-flammes est proposé dans l’attaque d’une zone');
+});
+
+test('Lance-flammes : une zone hors de portée est refusée (p. 124 « a Zone within range »)', () => {
+  let r = reserveCore();
+  r = ajouterProfil(r, { id: 'tireur', nom: 'Tireur', kind: 'PJ', camp: 'pj', carac: CARAC, competences: { Tir: 50 }, armure: 0, armes: ['flamme-a-main'], destinMax: 3 });
+  const zones = [1, 2, 3].map(i => ({ id: `zone-${i}`, nom: `Zone ${i}`, traits: [] }));
+  const s = enTour(composerRencontre(r, ['tireur'], { zones }), 'tireur');
+  // flamme à main : portée courte (sa zone) ; la zone 3 est à portée longue
+  const s1 = attaquerZone(s, { id: 'tireur', armeId: 'flamme-a-main', zoneId: 'zone-3', esquive: 'aucune' }, desScriptes());
+  assert.equal(s1.zones.find(z => z.id === 'zone-3').nuages ?? undefined, undefined);
+  assert.ok(nouvellesLignes(s, s1).some(t => /hors de portée/.test(t)));
+});
+
 test('Attaque de zone au lance-grenades sans grenade choisie : refus clair (p. 130)', () => {
   const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
   const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());

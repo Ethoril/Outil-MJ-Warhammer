@@ -90,7 +90,8 @@ const projectilesDeZone = lanceur => projectilesDuLanceur(lanceur, ARMES_CATALOG
 /** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion ni lanceur à munition de zone. */
 export function rendreAttaqueZone(r, acteur, superiorite) {
   const lanceurs = acteur.armes.map(id => r.armes[id]).filter(a => estLanceur(a) && projectilesDeZone(a).length);
-  const armes = [...acteur.armes.map(id => r.armes[id]).filter(viseUneZone), ...lanceurs];
+  // Core p. 124 : un lance-flammes peut viser une zone (danger mineur) au lieu d'une créature
+  const armes = [...acteur.armes.map(id => r.armes[id]).filter(a => viseUneZone(a) || (a?.type === 'tir' && (a.traits ?? []).some(t => t.id === 'flamer'))), ...lanceurs];
   if (!armes.length) return '';
   // Core p. 130 : le lanceur prend la grenade ou le missile chargé ; une liste par lanceur, le moteur refuse un mauvais choix
   const choixProjectile = lanceurs.length ? '<label>Munition du lanceur <select id="zone-projectile"><option value="">— à choisir (p. 130) —</option>' +
