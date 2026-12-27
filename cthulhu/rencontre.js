@@ -123,6 +123,8 @@ export const decisionEgalite = state => (state.enAttente?.type === 'egalite'
 const egaliteEnAttente = state => state.enAttente?.type === 'egalite';
 const refuserSiEgalite = state => (egaliteEnAttente(state)
   ? noter(state, 'Une égalité attend la décision du Gardien (match nul ou relance).', 'erreur') : null);
+const refuserSiAttente = state => refuserSiEgalite(state)
+  ?? (state.enAttente ? noter(state, 'Terminez d’abord l’action en attente.', 'erreur') : null);
 
 /**
  * Nouveau round : le feu fait son dégât, les étourdissements finis tombent, puis ordre DEX recalculé parmi ceux qui sont en jeu,
@@ -214,14 +216,19 @@ const decrireTest = (nom, competence, t) => `${nom} — ${competence} ${t.valeur
 /** Valeur d'une compétence ou d'une caractéristique du participant, `undefined` si elle n'existe pas. */
 const valeurDe = (p, nom) => p.competences[nom] ?? p.carac[nom];
 
+/** Interrompt un chargement de plusieurs rounds en cours : les rounds entiers repartent de zéro (Gardien p. 404). */
+function interrompreChargement(state, id) {
+  const p = participant(state, id);
+  if (!p?.rechargement) return state;
+  return noter(maj(state, id, { rechargement: null }), `${p.nom} interrompt le chargement de ${armeDe(state, p.rechargement.armeId)?.nom ?? 'son arme'} : les rounds entiers de chargement repartent de zéro (Gardien p. 404).`);
+}
+
 /**
- * Le participant fait autre chose que charger : il a agi ce round (`agiRound`, ce qui interdit de viser, p. 104) et le chargement
- * commencé d'une arme à cadence fractionnaire repart de zéro : il faut des rounds entiers (Gardien p. 404).
+ * Le participant fait autre chose que charger : il a agi ce round (`agiRound`, ce qui interdit de viser, p. 104, et de
+ * charger une arme à cadence fractionnaire dans ce round, p. 404) et le chargement commencé repart de zéro.
  */
 function agir(state, id) {
-  const p = participant(state, id);
-  const s = maj(state, id, { agiRound: state.round, ...(p.rechargement ? { rechargement: null } : {}) });
-  return p.rechargement ? noter(s, `${p.nom} interrompt le chargement de ${armeDe(state, p.rechargement.armeId)?.nom ?? 'son arme'} : les rounds entiers de chargement repartent de zéro (Gardien p. 404).`) : s;
+  return maj(interrompreChargement(state, id), id, { agiRound: state.round });
 }
 
 /** Alerte au journal quand un participant dépasse ses attaques par round (rien n'est refusé : le MJ décide). */
@@ -265,6 +272,7 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   let defense = null;
   if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense], malus: reponse.malus + malusDurable(c) }), competence: competenceDefense };
   let s = compterAttaque(perdreVisee(state, attaquantId), attaquantId);
+  if (mode === 'rendre') s = perdreVisee(s, cibleId);
   s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
   const precisions = [surnombre && 'surnombre : +1 dé bonus', REACTION[mode], naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...desav.details, !sansDefense && malusDurable(c) && TEXTE_DEFENSE_DURABLE, ...reponse.details].filter(Boolean);
   s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
@@ -309,19 +317,19 @@ const refuserSiCouvert = (state, id) => (attaquePerdue(state, id)
  * `plonge`). Réussi ou non, la cible perd sa prochaine attaque. Le dessin « Se mettre à couvert » part sur la carte.
  */
 export function plongerACouvert(state, { id } = {}, des) {
-  const refus = refuserSiEgalite(state);
+  const refus = refuserSiAttente(state);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (!state.round) return noter(state, 'Le combat n’a pas commencé : ouvrez d’abord le round.', 'erreur');
-  if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
   if (!peutAgir(p)) return noter(state, `${p.nom} ne peut pas agir.`, 'erreur');
   if (attaquePerdue(state, id)) return noter(state, `${p.nom} est déjà à couvert : il perd son attaque.`, 'erreur');
   if (!Number.isFinite(p.competences.Esquive)) return noter(state, `${p.nom} n’a pas de valeur pour « Esquive ».`, 'erreur');
   const t = jetTest(des, { valeur: p.competences.Esquive, malus: malusDurable(p) });
   const round = nAgitPasCeRound(state, id) ? state.round + 1 : state.round;
   const quand = round === state.round ? 'de ce round' : 'du round suivant';
-  let s = noterFait(maj(state, id, { aCouvert: { round, reussi: t.reussi } }), 'montrerSurLaCarte', id, { nom: 'Se mettre à couvert' });
+  let s = interrompreChargement(perdreVisee(state, id), id);
+  s = noterFait(maj(s, id, { aCouvert: { round, reussi: t.reussi } }), 'montrerSurLaCarte', id, { nom: 'Se mettre à couvert' });
   s = noter(s, `${p.nom} se met à couvert (Gardien p. 100)${malusDurable(p) ? ` — ${TEXTE_DEFENSE_DURABLE}` : ''}.`, 'action');
   s = noter(s, decrireTest(p.nom, 'Esquive (se mettre à couvert)', t));
   // La Chance se dépense sur ce test comme sur toute compétence (p. 87) ; on ne redouble pas un test de combat (p. 92).
@@ -333,6 +341,8 @@ export function plongerACouvert(state, { id } = {}, des) {
 
 /** Levée par le Gardien de la perte d'attaque d'un personnage à couvert (le livre n'en prévoit pas : choix du Gardien). */
 export function leverCouvert(state, { id } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id);
   if (!p?.aCouvert) return noter(state, `${p?.nom ?? id} n’est pas à couvert.`, 'erreur');
   return noter(maj(state, id, { aCouvert: null }), `${p.nom} peut de nouveau agir : le Gardien lève la perte d’attaque du plongeon.`, 'info');
@@ -426,12 +436,14 @@ const entierPositif = n => Math.max(0, Math.floor(Number(n) || 0));
 const tenants = p => [].concat(p?.saisiPar ?? []);
 const ecrireTenants = (state, id, ids) => (ids.length ? maj(state, id, { saisiPar: ids.length === 1 ? ids[0] : ids }) : sansCles(state, id, ['saisiPar']));
 
-/** Une prise tombe : le lien, le désavantage que cette prise posait et, quand plus personne ne tient, la marque (p. 94). */
+const estDeLaPrise = (d, tenantId) => d.source === tenantId && d.prise !== false;
+
+/** Une prise tombe : le lien, le désavantage né de cette prise et, quand plus personne ne tient, la marque (p. 94). */
 function retirerPrise(state, victimeId, tenantId) {
   const v = participant(state, victimeId);
   const restants = tenants(v).filter(t => t !== tenantId);
   let s = ecrireTenants(state, victimeId, restants);
-  if (desavantagesDe(v).some(d => d.source === tenantId)) s = ecrireDesavantages(s, victimeId, desavantagesDe(v).filter(d => d.source !== tenantId));
+  if (desavantagesDe(v).some(d => estDeLaPrise(d, tenantId))) s = ecrireDesavantages(s, victimeId, desavantagesDe(v).filter(d => !estDeLaPrise(d, tenantId)));
   return restants.length ? s : maj(s, victimeId, { marques: (v.marques ?? []).filter(m => m !== 'entangled') });
 }
 
@@ -455,7 +467,7 @@ function refusLiberer(state, p, tenantId) {
 
 // Armes tenues en main : seules elles s'arrachent (p. 94). Poings, griffes, morsures et attaques naturelles ne se lâchent pas.
 const estNaturelle = (arme, porteur) => Boolean(arme) && (arme.id === 'poing' || arme.categorie === 'Mains nues' || arme.categorie === 'Créatures'
-  || (arme.categorie === undefined && porteur?.kind === 'CREATURE')) && arme.type !== 'feu';
+  || (!arme.categorie && porteur?.kind === 'CREATURE')) && arme.type !== 'feu';
 const armesTenues = (state, p) => [['melee', p.armeMelee], ['tir', p.armeTir]]
   .filter(([, id]) => armeDe(state, id) && !estNaturelle(armeDe(state, id), p)).map(([cle, armeId]) => ({ cle, armeId }));
 const nomDeCle = cle => (cle === 'tir' ? 'd’arme à feu' : 'd’arme de mêlée');
@@ -490,7 +502,7 @@ function lacherArme(state, porteurId, cle) {
   const enrayee = (p.armesEnrayees ?? []).includes(armeId), fondue = (p.armesFondues ?? []).includes(armeId);
   const sans = liste => liste.filter(x => x !== armeId);
   const objet = { armeId, de: porteurId, ...(cle === 'tir' ? { munitions: p.munitions } : {}), ...(enrayee ? { enrayee: true } : {}), ...(fondue ? { fondue: true } : {}) };
-  const changement = { ...(cle === 'tir' ? { armeTir: null, munitions: 0, armeFeuPrete: false, ...(p.vise ? { vise: null } : {}), ...(p.rechargement ? { rechargement: null } : {}) } : { armeMelee: 'poing' }),
+  const changement = { ...(cle === 'tir' ? { armeTir: null, munitions: 0, armeFeuPrete: false, ...(p.vise ? { vise: null } : {}), ...(p.rechargement ? { rechargement: null } : {}), ...(p.rechargeFinie ? { rechargeFinie: null } : {}) } : { armeMelee: 'poing' }),
     ...(p.armesEnrayees ? { armesEnrayees: sans(p.armesEnrayees) } : {}), ...(p.armesFondues ? { armesFondues: sans(p.armesFondues) } : {}),
     ...(p.reparation?.armeId === armeId ? { reparation: null } : {}) };
   const s = { ...maj(state, porteurId, changement), auSol: [...(state.auSol ?? []), objet] };
@@ -539,6 +551,7 @@ export function manoeuvrer(state, { attaquantId, cibleId, but, butTexte = '', co
   let defense = null;
   if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense], bonus: libres.bonusCible, malus: reponse.malus + malusDurable(c) + libres.malusCible }), competence: competenceDefense };
   let s = compterAttaque(perdreVisee(state, attaquantId), attaquantId);
+  if (mode === 'rendre') s = perdreVisee(s, cibleId);
   s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
   const precisions = [surnombre && 'surnombre : +1 dé bonus', carrure && `carrure inférieure : ${carrure} dé(s) malus (p. 94)`, REACTION[mode],
     ...desav.details, !sansDefense && malusDurable(c) && TEXTE_DEFENSE_DURABLE, ...reponse.details,
@@ -571,6 +584,8 @@ export function seLiberer(state, { id, cibleId = null, ...reste } = {}, des) {
 
 /** Celui qui tient relâche sa prise sur `cibleId` quand il le veut (p. 94) ; les autres prises sur la même cible restent. */
 export function lacher(state, { id, cibleId } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id), v = participant(state, cibleId);
   if (!p || !v) return noter(state, `Participant introuvable : ${!p ? id : cibleId}.`, 'erreur');
   if (!tenants(v).includes(id)) return noter(state, `${p.nom} ne tient pas ${v.nom}.`, 'erreur');
@@ -636,7 +651,11 @@ function appliquerManoeuvre(state, { auteurId, cibleId, but, butTexte = '', desa
     s = noter(s, `${auteur.nom} atteint son but : ${butTexte} (le Gardien applique la suite).`);
   }
   if (desavantage && but !== 'liberer') {
-    s = noter(ecrireDesavantages(s, v.id, [...desavantagesDe(v).filter(d => d.source !== auteur.id), { type: desavantage, source: auteur.id }]),
+    const deLaPrise = but === 'saisir';
+    const memeOrigine = d => d.source === auteur.id && (d.prise !== false) === deLaPrise;
+    const entree = deLaPrise ? { type: desavantage, source: auteur.id } : { type: desavantage, source: auteur.id, prise: false };
+    const cible = participant(s, v.id);
+    s = noter(ecrireDesavantages(s, v.id, [...desavantagesDe(cible).filter(d => !memeOrigine(d)), entree]),
       `Désavantage durable sur ${v.nom} : ${DESAVANTAGES[desavantage]}. Le Gardien le retire quand la situation change.`);
   }
   return s;
@@ -644,6 +663,8 @@ function appliquerManoeuvre(state, { auteurId, cibleId, but, butTexte = '', desa
 
 /** Le Gardien retire un désavantage durable (le livre ne dit pas quand il prend fin). */
 export function retirerDesavantage(state, { id } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id);
   if (!p?.desavantage) return noter(state, `${p?.nom ?? id} n’a aucun désavantage durable.`, 'erreur');
   return noter(sansCles(state, id, ['desavantage']), `Le désavantage durable de ${p.nom} est retiré.`);
@@ -655,6 +676,8 @@ export function retirerDesavantage(state, { id } = {}) {
  * ramassée. Refusé à celui qui a plongé à couvert (p. 100) ; pour quelqu'un de saisi, le livre ne dit rien : le Gardien est prévenu.
  */
 export function ramasserArme(state, { id, rang = 0 } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id);
   const objet = (state.auSol ?? [])[rang];
   if (!p || !objet) return noter(state, 'Aucune arme à ramasser.', 'erreur');
@@ -671,6 +694,7 @@ export function ramasserArme(state, { id, rang = 0 } = {}) {
   let s = maj(apresLacher, id, { ...(feu ? { armeTir: arme.id, munitions: objet.munitions ?? 0 } : { armeMelee: arme.id }),
     ...ajoute('armesEnrayees', objet.enrayee), ...ajoute('armesFondues', objet.fondue) });
   s = noter(s, `${p.nom} ramasse ${arme.nom}${tombee ? ` et lâche ${tombee.nom} qu’il tenait` : ''}.`, 'action');
+  s = agir(perdreVisee(s, id), id);
   const tenus = tenants(p).map(t => participant(state, t)?.nom ?? t);
   return tenus.length ? noter(s, `${p.nom} est saisi par ${tenus.join(' et ')} : le livre ne dit pas qu’il puisse ramasser une arme, le Gardien juge (Gardien p. 94).`, 'alerte') : s;
 }
@@ -752,9 +776,13 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const n = arme.parCharge ? Number(charges) : 1;
   if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
   if (t.vise?.round === state.round) return noter(state, `${t.nom} a passé son round à viser : le tir a lieu au round suivant (Gardien p. 100 et 104).`, 'erreur');
+  if (state.round > 0 && t.rechargeFinie?.armeId === arme.id && t.rechargeFinie.round === state.round) {
+    return noter(state, `${t.nom} a passé ce round entier à charger ${arme.nom} : le tir aura lieu au round suivant (${arme.rechargeRounds >= 1 ? `cadence 1/${arme.rechargeRounds + 1}, Gardien p. 404` : 'Gardien p. 100'}).`, 'erreur');
+  }
   // Une balle chargée et tirée dans la foulée (p. 100) : réservée à l'arme qui a de la place et ne veut pas des rounds entiers de sa cadence (p. 404).
   if (foulee) {
     if (arme.tirSansRecharge || arme.rechargeRounds >= 1) return noter(state, `${arme.nom} a une cadence fractionnaire : il faut des rounds entiers pour la charger (Gardien p. 404).`, 'erreur');
+    if (arme.parCharge || arme.rechargeComplete) return noter(state, `${arme.nom} fonctionne par batterie de charges, pas par balle dans une chambre : « une balle et tir dans la foulée » ne s’y applique pas (Gardien p. 100 et 295).`, 'erreur');
     if (t.munitions >= arme.capacite) return noter(state, `${arme.nom} a déjà le chargeur plein (${t.munitions}/${arme.capacite}) : tirez simplement.`, 'erreur');
     if (n > 1) return noter(state, 'Une seule charge peut être placée et tirée dans la foulée (Gardien p. 100).', 'erreur');
     malus += 1; mods.details.push('une balle chargée et tirée dans la foulée : 1 dé malus (Gardien p. 100)');
@@ -980,7 +1008,7 @@ export function viser(state, { id } = {}) {
   const arme = armeDe(state, p.armeTir);
   if (!arme) return noter(state, `${p.nom} n’a pas d’arme à distance.`, 'erreur');
   if (p.agiRound === state.round) return noter(state, `${p.nom} a déjà agi ce round : viser prend tout le round (Gardien p. 104).`, 'erreur');
-  let s = noterFait(maj(state, id, { vise: { round: state.round } }), 'montrerSurLaCarte', id, { nom: 'Viser' });
+  let s = noterFait(maj(agir(state, id), id, { vise: { round: state.round } }), 'montrerSurLaCarte', id, { nom: 'Viser' });
   s = noter(s, `${p.nom} vise avec ${arme.nom} : 1 dé bonus à son tir du round suivant, s’il ne fait rien d’autre, ne se déplace pas et ne subit aucun dégât (Gardien p. 100).`, 'action');
   return acteurCourant(state)?.id === id ? passerTour(s) : s;
 }
@@ -998,7 +1026,7 @@ const perdreVisee = (state, id) => (participant(state, id)?.vise ? maj(state, id
  * chargeur (1 round, p. 100), qui remet l'arme à pleine capacité.
  */
 export function recharger(state, { id, chargeur = false } = {}) {
-  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, id);
+  const refus = refuserSiAttente(state) ?? refuserSiCouvert(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
@@ -1008,25 +1036,32 @@ export function recharger(state, { id, chargeur = false } = {}) {
   if ((p.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${p.nom} a fondu : elle est inutilisable.`, 'erreur');
   if (p.munitions >= arme.capacite) return noter(state, `${p.nom} a déjà le chargeur plein (${p.munitions}/${arme.capacite}).`, 'erreur');
   // Recharges de plusieurs rounds : cadence 1/N (`rechargeRounds` = N − 1 rounds entiers, Gardien p. 404) et bande de munitions
-  // (2 rounds, p. 100). Chaque appel compte un round ; l'arme est pleine au dernier.
+  // (2 rounds, p. 100). Chaque appel compte un round entier ; l'arme est pleine au dernier et ne tire qu'au round suivant.
   const marqueRecharge = { agiRound: state.round };
   const bande = chargeur && arme.alimentation === 'bande';
-  const requis = bande ? 2 : !chargeur && arme.rechargeRounds > 1 ? arme.rechargeRounds : 1;
+  const fractionnaire = !chargeur && arme.rechargeRounds >= 1;
+  const requis = bande ? 2 : fractionnaire ? arme.rechargeRounds : 1;
   if (requis > 1) {
     const mode = bande ? 'bande' : 'chargement';
     const precedent = p.rechargement?.armeId === arme.id && p.rechargement.mode === mode ? p.rechargement : null;
     // Un round de chargement par round (comme `reparer`) : le livre compte des rounds entiers (p. 404).
     if (precedent?.dernierRound === state.round) return noter(state, `${p.nom} a déjà chargé ${arme.nom} ce round : un round entier de chargement par round (Gardien p. 404).`, 'erreur');
+    if (state.round > 0 && p.agiRound === state.round) {
+      return noter(state, `${p.nom} a déjà agi ce round : ${bande ? `changer la bande de ${arme.nom} prend ${requis} rounds entiers (Gardien p. 100)` : `charger et préparer ${arme.nom} prend ${requis} rounds entiers (cadence 1/${requis + 1}, Gardien p. 404)`}.`, 'erreur');
+    }
     const faits = (precedent?.faits ?? 0) + 1;
     const pret = faits >= requis;
-    const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, ...(pret ? { munitions: arme.capacite, rechargement: null } : { rechargement: { armeId: arme.id, mode, faits, dernierRound: state.round } }) }), 'recharger', id);
+    const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, ...(pret ? { munitions: arme.capacite, rechargement: null, rechargeFinie: { armeId: arme.id, round: state.round } } : { rechargement: { armeId: arme.id, mode, faits, dernierRound: state.round } }) }), 'recharger', id);
     const quoi = bande ? `change la bande de ${arme.nom}, ${requis} rounds (Gardien p. 100)` : `charge et prépare ${arme.nom}, ${requis} rounds entiers (cadence 1/${requis + 1}, Gardien p. 404)`;
     return noter(s, `${p.nom} ${quoi} : round ${faits} sur ${requis}${pret ? ` — prête (${arme.capacite}/${arme.capacite})` : ''}.`, 'action');
+  }
+  if (fractionnaire && state.round > 0 && p.agiRound === state.round) {
+    return noter(state, `${p.nom} a déjà agi ce round : charger et préparer ${arme.nom} prend un round entier (cadence 1/2, Gardien p. 404).`, 'erreur');
   }
   // `rechargeComplete` : la batterie de l'arme à foudre se change en un round (Gardien p. 272 et 295).
   const entier = chargeur || arme.rechargeComplete === true;
   const nouveau = entier ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
-  const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, munitions: nouveau }), 'recharger', id);
+  const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, munitions: nouveau, ...(fractionnaire ? { rechargeFinie: { armeId: arme.id, round: state.round } } : {}) }), 'recharger', id);
   if (arme.rechargeComplete === true) return noter(s, `${p.nom} change la batterie de ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round (Gardien p. 295).`, 'action');
   // Cadence 1/2 (arbalète) : un round entier pour charger et préparer (p. 404), pas les deux balles de la règle générale.
   if (!chargeur && arme.rechargeRounds === 1) return noter(s, `${p.nom} charge et prépare ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round entier (cadence 1/2, Gardien p. 404).`, 'action');
@@ -1201,10 +1236,14 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
   s = maj(s, cibleId, { ...reste, ...suiviArgent, ...(tueParArgent ? { etat: 'mort' } : {}), ...(d.total > 0 && cible.vise ? { vise: null } : {}) });
   if (issue) s = { ...s, derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId, ...precisions,
     ...(d.empale && d.total > 0 ? { empale: true } : {}), ...(grave ? { grave: true } : {}) } };
+  const lacherSiHorsEtat = etat => {
+    const q = participant(etat, cibleId);
+    return q.etat !== 'actif' || grave ? lacherPrises(etat, q.id, q.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : etat;
+  };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
-  if (tueParArgent) return noter(s, `${cible.nom} meurt sur-le-champ : l’argent lui a retiré ${argentRound} PV ce round, au moins la moitié de ses ${cible.pvMax} PV (Gardien p. 338).`, 'alerte');
+  if (tueParArgent) return lacherSiHorsEtat(noter(s, `${cible.nom} meurt sur-le-champ : l’argent lui a retiré ${argentRound} PV ce round, au moins la moitié de ses ${cible.pvMax} PV (Gardien p. 338).`, 'alerte'));
   if (argent) s = noter(s, `${cible.nom} ne régénérera pas ces ${d.total} PV d’argent (${argentRound} ce round sur ${Math.ceil(cible.pvMax / 2)} qui le tueraient).`);
-  if (mortImmediate) return noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte');
+  if (mortImmediate) return lacherSiHorsEtat(noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte'));
   if (jetCON) {
     const con = jetTest(des, { valeur: cible.carac.CON });
     s = noter(s, decrireTest(cible.nom, 'CON (blessure grave)', con));
@@ -1214,20 +1253,18 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
   }
   if (apres.etat === 'mourant') s = noter(s, `${cible.nom} est MOURANT : jet de CON à chaque round jusqu’aux premiers soins.`, 'alerte');
   if (apres.etat === 'inconscient' && !jetCON) s = noter(s, `${cible.nom} tombe inconscient (0 PV).`, 'alerte');
-  return s;
+  return lacherSiHorsEtat(s);
 }
 
 /**
- * Dégâts, puis les effets de l'arme qui touche (« Étourd. », « Feu », p. 404), puis la prise tombe si celui qui tient est hors
- * d'état ou gravement blessé (Gardien p. 94). `choix` : ce que le Gardien a réglé sur le coup en attente (`dureeEtourd`, `feuMJ`).
+ * Dégâts, puis les effets de l'arme qui touche (« Étourd. », « Feu », p. 404) ; la prise tombe dans `subirDegats` dès que celui
+ * qui tient est hors d'état ou gravement blessé (Gardien p. 94). `choix` : ce que le Gardien a réglé sur le coup en attente (`dureeEtourd`, `feuMJ`).
  */
 function infligerDegats(state, params, des) {
   let s = appliquerDegats(state, params, des);
   if (params.arme.etourdit) s = etourdir(s, params, des);
   if (params.arme.enflamme) s = enflammer(s, params, des);
-  const c = participant(s, params.cibleId);
-  const grave = s.derniereAttaque?.cibleId === c.id && s.derniereAttaque.grave === true;
-  return c.etat !== 'actif' || grave ? lacherPrises(s, c.id, c.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : s;
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -1391,6 +1428,8 @@ const lancerExpressionConst = e => { throw new RangeError(`Jet manquant pour ${e
 
 /** Le Gardien éteint un participant qui brûle (le livre : « jusqu'à ce qu'il éteigne les flammes »). */
 export function eteindre(state, { id } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (!p.enFeu) return noter(state, `${p.nom} ne brûle pas par la règle du feu.`, 'erreur');
@@ -1570,6 +1609,7 @@ export function chanceSurDernierTest(state) {
   const d = state.dernierTest;
   if (!d) return state;
   const p = participant(state, d.id);
+  if (d.plongeon && !p.aCouvert) return noter(state, 'Chance refusée : le plongeon a été levé.', 'erreur');
   const r = depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble });
   if (!r.autorise) return noter(state, `Chance refusée : ${r.raison}`, 'erreur');
   const niveau = niveauDuJet(r.nouveauJet, d.valeur, { difficulte: d.difficulte });
@@ -1588,8 +1628,9 @@ export const etatsDernierTest = state => {
   const p = participant(state, d.id);
   return {
     redoubler: peutRedoubler({ niveau: d.niveau, typeTest: d.typeTest, dejaRedouble: d.redouble, chanceDepensee: d.chanceDepensee }),
-    chance: p.kind === 'PJ' ? depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble })
-      : { autorise: false, raison: 'PNJ' }
+    chance: d.plongeon && !p.aCouvert ? { autorise: false, raison: 'Le plongeon a été levé : la Chance ne changerait plus rien.' }
+      : p.kind === 'PJ' ? depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble })
+        : { autorise: false, raison: 'PNJ' }
   };
 };
 
@@ -1661,6 +1702,8 @@ export function montrerSurLaCarte(state, { id, nom, cibleId = null } = {}) {
 
 /** Pose ou retire une marque du pion (`marque` : identifiant du contrat §5, `libelle` pour le journal). Aucune règle n'en découle. */
 export function basculerMarque(state, { id, marque, libelle = marque } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (p.etat === 'mort') return noter(state, `${p.nom} est mort.`, 'erreur');

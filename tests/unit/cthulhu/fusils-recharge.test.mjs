@@ -113,10 +113,14 @@ test('Impact divisé par deux : le jet d’Impact saisi est divisé par deux, ar
 // ---------------------------------------------------------------------------
 
 test('cadence 1/4 : charger et préparer prend trois rounds entiers ; « Recharger » avance d’un round à la fois', () => {
+  // Gardien p. 404 : « Une cadence fractionnaire (« 1/2 », « 1/3 », « 1/4 ») limite l’arme à un tir tous les deux, trois ou
+  // quatre rounds, respectivement. Autrement dit, la charger et la préparer prend un, deux ou trois rounds entiers. »
   let s = scene('mousquet');
   s = R.resoudreEnAttente(tirer(s, 90, { distance: 20 }), fournisseurStrict());
   assert.equal(R.participant(s, 'hale').munitions, 0);
-  s = R.recharger(s, { id: 'hale' });
+  // Dans le round du tir, le chargement ne peut pas commencer (déjà agi ce round).
+  assert.equal(R.recharger(s, { id: 'hale' }).journal.at(-1).type, 'erreur');
+  s = R.recharger(R.commencerRound(s), { id: 'hale' });
   assert.equal(R.participant(s, 'hale').munitions, 0);
   assert.match(textes(s), /1 sur 3/);
   s = R.recharger(R.commencerRound(s), { id: 'hale' });

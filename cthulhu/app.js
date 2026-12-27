@@ -72,25 +72,46 @@ function rendreDesNets(zone) {
   const net = Number(zone.dataset.net) || 0;
   zone.textContent = [libelleDesNets(net), zone.dataset.detail].filter(Boolean).join(' — ');
 }
-
-/**
- * Bouton « Lancer » d'une case de d100 : avec des dés bonus ou malus nets sur la case (`data-net`, posé par `majDesNets` d'après le
- * moteur), il tire une unité et 1 + n dizaines et garde le meilleur ou le pire (p. 87-89), puis écrit les dés tirés à côté de la case.
- */
-function tirerCaseDeLaPage(des, random, input) {
-  const net = Number(input?.dataset?.net) || 0;
-  if (!net || String(des).toLowerCase() !== 'd100') return tirerCase(des, random);
-  const t = tirerD100(net, random);
-  const zone = input.id ? document.querySelector(`.des-nets[data-pour="${input.id}"]`) : null;
-  if (zone) { zone.dataset.detail = t.detail; rendreDesNets(zone); }
-  return t.jet;
-}
 const zoneDesNets = id => `<small class="des-nets" data-pour="${id}" aria-live="polite"></small>`;
+
+/** Champs de l'action remis à zéro à chaque changement de tour (« Fin du tour », « Viser »…). */
+const CHAMPS_TOUR = Object.freeze([
+  'melee-attaque-d100', 'melee-defense-d100', 'melee-bonus', 'melee-malus',
+  'man-attaque-d100', 'man-defense-d100', 'man-bonus', 'man-malus', 'man-bonus-cible', 'man-malus-cible',
+  'tir-d100', 'tir-fonte-d100', 'plonge-d100', 'tir-bonus', 'tir-malus', 'tir-plonge', 'tir-foulee', 'tir-deplace',
+  'reparer-rounds', 'reparer-d100'
+]);
 
 function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
   let seance = null;
+  /** Dernier tirage fait au bouton « Lancer » par id de case d100 : permet d'effacer un jet périmé quand les dés nets changent. */
+  const lances = new Map();
+
+  /**
+   * Bouton « Lancer » d'une case de d100 : avec des dés bonus ou malus nets sur la case (`data-net`, posé par `majDesNets` d'après le
+   * moteur), il tire une unité et 1 + n dizaines et garde le meilleur ou le pire (p. 87-89), puis écrit les dés tirés à côté de la case.
+   */
+  function tirerCaseDeLaPage(des, random, input) {
+    if (String(des).toLowerCase() !== 'd100') return tirerCase(des, random);
+    const net = Number(input?.dataset?.net) || 0;
+    const zone = input?.id ? document.querySelector(`.des-nets[data-pour="${input.id}"]`) : null;
+    let jet, detail = '';
+    if (net) {
+      const t = tirerD100(net, random);
+      jet = t.jet;
+      detail = t.detail;
+    } else {
+      jet = tirerCase(des, random);
+    }
+    if (zone) {
+      if (detail) zone.dataset.detail = detail; else delete zone.dataset.detail;
+      rendreDesNets(zone);
+    }
+    if (input?.id) lances.set(input.id, { valeur: String(jet), net, detail, justeLance: true });
+    return jet;
+  }
 
   // Socle commun (js/ui/socle-jeu.js) : messages, dés saisis, actions, carte et auras, rendu commun, fichiers, démarrage.
   const socle = creerSocleJeu({
@@ -98,7 +119,7 @@ function lancerInterface(compte) {
     apresCreerSeance: s => { seance = s; },
     texteRound: r => !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat',
     rendrePanneaux: () => { rendrePreparer(); rendreJouer(); majBoutonsEnquete(); },
-    remettreAZero: () => { ui.edition = null; ui.compo = {}; },
+    remettreAZero: () => { ui.edition = null; ui.compo = {}; acteurDuRendu = null; lances.clear(); },
     resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`
   });
   const {
@@ -686,8 +707,8 @@ function lancerInterface(compte) {
       <p>${esc(nom(decision.a.id))} et ${esc(nom(decision.b.id))} font exactement le même résultat (même niveau, même valeur) : le livre laisse au Gardien le choix. La rencontre attend votre décision.</p>
       ${rendreTest(decision.a, `${nom(decision.a.id)} — ${decision.a.competence}`)}${rendreTest(decision.b, `${nom(decision.b.id)} — ${decision.b.competence}`)}
       <p>${decision.issues.map((issue, i) => `<button type="button" data-egalite="${esc(issue.id)}"${i === 0 ? ' class="principal"' : ''} title="${esc(issue.libelle)}">${esc(libelles[issue.id] ?? issue.libelle)}</button>`).join(' ')}</p>
-      <p class="saisie-des"><label>d100 ${esc(nom(decision.a.id))} <input type="number" min="1" max="100" id="egalite-a-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>
-        <label>d100 ${esc(nom(decision.b.id))} <input type="number" min="1" max="100" id="egalite-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label></p>
+      <p class="saisie-des"><label>d100 ${esc(nom(decision.a.id))} <input type="number" min="1" max="100" id="egalite-a-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('egalite-a-d100')}
+        <label>d100 ${esc(nom(decision.b.id))} <input type="number" min="1" max="100" id="egalite-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('egalite-b-d100')}</p>
       <p><small>Relancer : les deux camps relancent les dés (saisissez-les ou cliquez sur « Lancer »). Match nul n’en demande aucun.</small></p></div>`;
   }
 
@@ -836,7 +857,7 @@ function lancerInterface(compte) {
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
         <span id="tir-cible-zone"></span>
         ${acteur.vise?.round === r.round - 1 ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
-        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
+        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && !tir.parCharge && !tir.rechargeComplete && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
         <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
         <span id="tir-natures-zone"></span>
@@ -916,22 +937,23 @@ function lancerInterface(compte) {
       <p><label>Qui <select id="libre-qui">${options(tous, qui)}</select></label>
         <label>Compétence <select id="libre-competence">${optionsComp(qui)}</select></label>
         <label>Difficulté <select id="libre-difficulte"><option value="ordinaire">ordinaire</option><option value="majeure">majeure</option><option value="extreme">extrême</option></select></label>
-        <label>d100 <input type="number" min="1" max="100" id="libre-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>
+        <label>Dés (+bonus, −malus) <input type="number" id="libre-des" min="-2" max="2" value="0"></label>
+        <label>d100 <input type="number" min="1" max="100" id="libre-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('libre-d100')}
         <button type="button" id="libre-lancer">Lancer</button></p>
       <div id="libre-resultat">${d ? rendreTest(d, `${R.participant(r, d.id).nom} — ${d.competence}${d.redouble ? ' (redoublé)' : ''}`) : ''}</div>
       <p><button type="button" id="redoubler"${etats?.redoubler.autorise ? '' : ' disabled'} title="${esc(etats?.redoubler.raison ?? '')}">Redoubler le test</button>
-        ${etats?.redoubler.autorise ? '<label>d100 <input type="number" min="1" max="100" id="redoubler-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 du test redoublé"></label>' : ''}
+        ${etats?.redoubler.autorise ? `<label>d100 <input type="number" min="1" max="100" id="redoubler-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 du test redoublé"></label>${zoneDesNets('redoubler-d100')}` : ''}
         <button type="button" id="chance-libre"${etats?.chance.autorise ? '' : ' disabled'} title="${esc(etats?.chance.raison ?? '')}">${etats?.chance.autorise ? `Dépenser ${etats.chance.cout} Chance` : 'Dépenser la Chance'}</button></p>
       ${enquete && etats && !etats.chance.autorise ? `<p><small>Chance indisponible. ${esc(etats.chance.raison)}</small></p>` : ''}
       <h2>Test opposé</h2>
       <p><label>Camp A <select id="oppose-a">${options(tous, tous[0]?.id)}</select></label>
         <label>Compétence A <select id="oppose-a-comp">${optionsComp(tous[0]?.id)}</select></label>
         <label>Dés A (+bonus, −malus) <input type="number" id="oppose-a-des" min="-2" max="2" value="0"></label>
-        <label>d100 A <input type="number" min="1" max="100" id="oppose-a-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label></p>
+        <label>d100 A <input type="number" min="1" max="100" id="oppose-a-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('oppose-a-d100')}</p>
       <p><label>Camp B <select id="oppose-b">${options(tous, (tous[1] ?? tous[0])?.id)}</select></label>
         <label>Compétence B <select id="oppose-b-comp">${optionsComp((tous[1] ?? tous[0])?.id)}</select></label>
         <label>Dés B (+bonus, −malus) <input type="number" id="oppose-b-des" min="-2" max="2" value="0"></label>
-        <label>d100 B <input type="number" min="1" max="100" id="oppose-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label></p>
+        <label>d100 B <input type="number" min="1" max="100" id="oppose-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('oppose-b-d100')}</p>
       <p><button type="button" id="oppose-lancer">Lancer le test opposé</button></p>`;
     return (enquete ? tests + horreur : horreur + tests) + rendreMontrer(r);
   }
@@ -959,14 +981,18 @@ function lancerInterface(compte) {
     const panneau = $('#panneau-jouer');
     const r = rencontre();
     if (!r) {
+      acteurDuRendu = null;
+      lances.clear();
       panneau.innerHTML = rendreChoixEnquete();
       return;
     }
     const gardees = garderChamps(panneau);
-    // Un joueur qui vient de jouer n'impose pas son but ni sa cible de manœuvre à celui qui est tenu : lui, il se libère de celui qui le tient.
+    // À chaque changement de tour (« Fin du tour », « Viser »…), les cases de dés et réglages de l'action précédente se vident ;
+    // un joueur tenu repart en outre sur « se libérer » de celui qui le tient.
     const acteurRendu = R.acteurCourant(r);
     const cleActeur = r.round && acteurRendu ? `${r.round}:${acteurRendu.id}` : null;
     if (cleActeur !== acteurDuRendu) {
+      if (acteurDuRendu !== null) for (const id of CHAMPS_TOUR) { gardees.delete(id); lances.delete(id); }
       if (acteurRendu && R.tenantsDe(r, acteurRendu.id).length) for (const id of ['man-but', 'man-cible', 'man-arme']) gardees.delete(id);
       acteurDuRendu = cleActeur;
     }
@@ -1015,7 +1041,12 @@ function lancerInterface(compte) {
     ajouterBoutonsLancer(panneau);
     const journal = $('#journal');
     journal.scrollTop = journal.scrollHeight;
-    if (attente) for (const b of panneau.querySelectorAll('button')) if (!b.closest('.egalite')) b.disabled = true;
+    if (attente) {
+      for (const b of panneau.querySelectorAll('button')) if (!b.closest('.egalite')) b.disabled = true;
+    } else if (r.enAttente) {
+      const sel = '[data-action="ramasser"], [data-action="lacher"], [data-action="lever-couvert"], [data-action="recharger"], [data-action="recharger-chargeur"], [data-action="retirer-desavantage"], [data-action="eteindre"], [data-action="marquer"], [data-action="renvoyer"]';
+      for (const b of panneau.querySelectorAll(sel)) { b.disabled = true; b.title = 'Terminez d’abord l’action en attente.'; }
+    }
   }
 
   /** Les compétences proposées suivent le participant choisi. */
@@ -1031,7 +1062,8 @@ function lancerInterface(compte) {
 
   // --- Événements -----------------------------------------------------------------------------------------------------
 
-  const nombre = id => Number($(id).value) || 0;
+  const nombre = id => Number($(id)?.value) || 0;
+  const bornes = v => ({ bonus: Math.max(0, v), malus: Math.max(0, -v) });
 
   // Paramètres de chaque action tels que le formulaire les donne : lus par le clic sur le bouton et par `majDesNets` (mêmes dés prédits que joués).
   const paramsMelee = acteur => {
@@ -1053,29 +1085,50 @@ function lancerInterface(compte) {
     bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
     munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
     ...($('#tir-portee') ? { portee: nombre('#tir-portee') } : {}), ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...($('#tir-foulee')?.checked ? { foulee: true } : {}) });
+  const paramsLibre = () => ({ id: $('#libre-qui').value, competence: $('#libre-competence').value, difficulte: $('#libre-difficulte').value, ...bornes(nombre('#libre-des')) });
+  const paramsOppose = () => {
+    const a = bornes(nombre('#oppose-a-des')), b = bornes(nombre('#oppose-b-des'));
+    return { aId: $('#oppose-a').value, aCompetence: $('#oppose-a-comp').value, bId: $('#oppose-b').value, bCompetence: $('#oppose-b-comp').value,
+      bonusA: a.bonus, malusA: a.malus, bonusB: b.bonus, malusB: b.malus };
+  };
 
   /**
-   * Dés bonus et malus nets de chaque case de d100 de l'action en cours, lus dans le moteur (`planAction`, pas un second calcul) :
-   * écrits à côté de la case (« 1 dé malus ») et posés sur la case (`data-net`) pour que « Lancer » tire les bons dés.
+   * Dés bonus et malus nets de chaque case de d100 (action en cours et outils), lus dans le moteur (`planAction`, pas un second
+   * calcul) : écrits à côté de la case (« 1 dé malus ») et posés sur la case (`data-net`) pour que « Lancer » tire les bons dés.
+   * Si les dés nets changent après un clic sur « Lancer », le jet périmé et son détail sont vidés.
    */
   function majDesNets() {
-    const r = rencontre(), acteur = r && R.acteurCourant(r);
-    if (!acteur || r.enAttente) return;
+    const r = rencontre();
+    if (!r) return;
+    const acteur = R.acteurCourant(r);
     const poser = (ids, nets) => ids.forEach((id, i) => {
       const zone = document.querySelector(`.des-nets[data-pour="${id}"]`);
       if (!zone) return;
+      const el = $(`#${id}`);
       const net = nets?.[i] ?? 0;
-      if ($(`#${id}`)) { $(`#${id}`).dataset.net = String(net); if ($(`#${id}`).value === '') delete zone.dataset.detail; }
+      const lance = lances.get(id);
+      if (el) {
+        if (el.value === '') { lances.delete(id); delete zone.dataset.detail; }
+        else if (lance && lance.net !== net) { el.value = ''; lances.delete(id); delete zone.dataset.detail; }
+        else if (lance && lance.valeur === el.value && lance.detail) zone.dataset.detail = lance.detail;
+        el.dataset.net = String(net);
+      }
       zone.dataset.net = String(net);
       rendreDesNets(zone);
     });
     const plan = (action, params) => { try { return planAction(r, action, params).nets; } catch { return null; } };
-    if ($('#melee-attaque-d100')) poser(['melee-attaque-d100', 'melee-defense-d100'], plan(R.attaquerMelee, paramsMelee(acteur)));
-    if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
-    if ($('#tir-d100')) {
-      poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur)));
-      poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));
+    if (acteur && !r.enAttente) {
+      if ($('#melee-attaque-d100')) poser(['melee-attaque-d100', 'melee-defense-d100'], plan(R.attaquerMelee, paramsMelee(acteur)));
+      if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
+      if ($('#tir-d100')) {
+        poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur)));
+        poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));
+      }
     }
+    if ($('#libre-d100')) poser(['libre-d100'], plan(R.testLibre, paramsLibre()));
+    if ($('#redoubler-d100')) poser(['redoubler-d100'], plan((s, _, d) => R.redoublerDernierTest(s, d), {}));
+    if ($('#oppose-a-d100')) poser(['oppose-a-d100', 'oppose-b-d100'], plan(R.testOppose, paramsOppose()));
+    if ($('#egalite-a-d100')) poser(['egalite-a-d100', 'egalite-b-d100'], plan(R.trancherEgalite, { issue: 'relance' }));
   }
 
   /** « Arme visée » : seulement ce que la cible de la manœuvre tient en main ; deux armes, le MJ choisit ; aucune, le but est refusé par le moteur. */
@@ -1248,23 +1301,25 @@ function lancerInterface(compte) {
       case 'marquer': { const marque = $('#marque-quoi').value;
         return jouerSaisi('marque', s => R.basculerMarque(s, { id: $('#marque-qui').value, marque, libelle: MARQUES_CTHULHU[marque] }), []); }
       case 'renvoyer': return jouerSaisi('renvoi', s => R.renvoyerCreature(s, { id: $('#renvoyer-qui').value }), []);
-      case 'libre-lancer': return jouerSaisi('test', (s, des) => R.testLibre(s, { id: $('#libre-qui').value, competence: $('#libre-competence').value, difficulte: $('#libre-difficulte').value }, des),
-        [{ sel: '#libre-d100', id: 'libre-d100', type: 'd100', libelle: 'd100 test' }]);
+      case 'libre-lancer': {
+        const params = paramsLibre();
+        return jouerSaisi('test', (s, des) => R.testLibre(s, params, des),
+          [{ sel: '#libre-d100', id: 'libre-d100', type: 'd100', libelle: 'd100 test' }]);
+      }
       case 'redoubler': return jouerSaisi('redoublement', (s, des) => R.redoublerDernierTest(s, des),
         [{ sel: '#redoubler-d100', id: 'redoubler-d100', type: 'd100', libelle: 'd100 redoublement' }]);
-      case 'chance-libre': return jouerSaisi('chance', s => R.chanceSurDernierTest(s), []);
+      case 'chance-libre':
+        if (rencontre()?.dernierTest?.plongeon && $('#tir-cible')?.value === rencontre().dernierTest.id) champsAVider.add('tir-plonge');
+        return jouerSaisi('chance', s => R.chanceSurDernierTest(s), []);
       case 'oppose-lancer': {
-        const des = id => nombre(id);
-        const bornes = v => ({ bonus: Math.max(0, v), malus: Math.max(0, -v) });
-        const a = bornes(des('#oppose-a-des')), bb = bornes(des('#oppose-b-des'));
+        const params = paramsOppose();
         const r = rencontre();
-        const nomA = R.participant(r, $('#oppose-a').value)?.nom ?? 'A';
-        const nomB = R.participant(r, $('#oppose-b').value)?.nom ?? 'B';
-        return jouerSaisi('oppose', (s, d) => R.testOppose(s, { aId: $('#oppose-a').value, aCompetence: $('#oppose-a-comp').value, bId: $('#oppose-b').value,
-          bCompetence: $('#oppose-b-comp').value, bonusA: a.bonus, malusA: a.malus, bonusB: bb.bonus, malusB: bb.malus }, d), [
-            { sel: '#oppose-a-d100', id: 'oppose-a-d100', type: 'd100', libelle: `d100 A (${nomA})` },
-            { sel: '#oppose-b-d100', id: 'oppose-b-d100', type: 'd100', libelle: `d100 B (${nomB})` }
-          ]);
+        const nomA = R.participant(r, params.aId)?.nom ?? 'A';
+        const nomB = R.participant(r, params.bId)?.nom ?? 'B';
+        return jouerSaisi('oppose', (s, d) => R.testOppose(s, params, d), [
+          { sel: '#oppose-a-d100', id: 'oppose-a-d100', type: 'd100', libelle: `d100 A (${nomA})` },
+          { sel: '#oppose-b-d100', id: 'oppose-b-d100', type: 'd100', libelle: `d100 B (${nomB})` }
+        ]);
       }
       default:
     }
@@ -1303,16 +1358,25 @@ function lancerInterface(compte) {
   });
   document.addEventListener('input', ev => {
     const el = ev.target;
+    if (el.id && el.dataset?.champDes === 'd100') {
+      const lance = lances.get(el.id);
+      if (lance?.justeLance) lance.justeLance = false;
+      else {
+        lances.delete(el.id);
+        const zone = document.querySelector(`.des-nets[data-pour="${el.id}"]`);
+        if (zone) { delete zone.dataset.detail; rendreDesNets(zone); }
+      }
+    }
     if (el.closest?.('#form-profil')) return majDerives();
     if (el.id?.startsWith('res-degats-')) return majResCon();
     if (el.id === 'san-d100' || el.id === 'san-perte') return majSanSuite();
     if (el.id === 'tir-charges') return majTirFonte();
     if (el.dataset?.revelerSan || el.dataset?.revelerPerte) return majRevelerSuite(el.dataset.revelerSan ?? el.dataset.revelerPerte);
   });
-  // Après les réglages ci-dessus : les armes visées et les dés nets suivent ce que le formulaire d'action vient de changer.
+  // Après les réglages ci-dessus : les armes visées et les dés nets suivent ce que l'action ou les outils viennent de changer.
   const apresReglageAction = ev => {
-    if (!ev.target.closest?.('#action')) return;
-    majArmesVisees();
+    if (!ev.target.closest?.('#panneau-jouer')) return;
+    if (ev.target.closest?.('#action')) majArmesVisees();
     majDesNets();
   };
   document.addEventListener('change', apresReglageAction);
