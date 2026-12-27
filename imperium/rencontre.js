@@ -2112,7 +2112,6 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
   // (attaque contre un ennemi surpris) exige une attaque qui touche
   const coupCritique = (touche && critiqueAuto) || apA.critique; // p. 213, 214-215
   r = noter(r, `${p.nom} — tir (${arme.nom}, ${mode}) ${apA.jet} : ${apA.reussi ? 'succès' : 'échec'} DR ${apA.dr >= 0 ? '+' : ''}${apA.dr}${touche ? `, touche (${loc})` : ', rate'} (p. 212).`, 'test');
-  if (cout.spread) r = noter(r, `Tir rapide en mode Spread : les créatures en portée Immédiate de la cible subissent la moitié des dégâts (p. 125).`, 'info');
   if (ballePerdue && !params.ballePerdueId && tirMelee.candidats.length > 1) {
     // p. 314 : plusieurs engagés éligibles pour la balle perdue -> le MJ choisit (choisirTirEnMelee)
     return noter({ ...r, enAttente: { type: 'tir-en-melee', action: 'attaquerDistance', params: clone(params), apercus: { attaque: apA, defense: apD }, candidats: [...tirMelee.candidats] } },
@@ -2144,6 +2143,12 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     });
     r = app.state;
     if (atteint || coupCritique) r = effetsSurFrappe(r, { p, arme, victimeId, mods: modsV, degatsSubis: app.res?.degats ?? 0, loc, params, des });
+    // p. 125 Spread (natif ; Flamer p. 124 ; bolters p. 129) ou gagné par le Tir rapide : les dégâts de l'attaque
+    // (arme + DR, avant l'armure de la cible) ; plein si l'arme l'a déjà et le gagne encore (p. 125)
+    const spreadNatif = aTrait(arme, 'spread') || aTrait(arme, 'flamer');
+    if (atteint && !sansDegats && (spreadNatif || cout.spread)) {
+      r = appliquerSpreadVehicule(r, Math.max(0, degatsBaseV + drFinal), participant(r, victimeId), params, p, des, { plein: spreadNatif && cout.spread, traitsArme: armeV.traits ?? [] });
+    }
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355
   // p. 212 : les munitions sont notées même si le tir rate ; p. 123-125 : coût du mode
@@ -3975,17 +3980,19 @@ export function manoeuvreEvasiveVehicule(state, params, des) {
 }
 
 /**
- * Spread d'une attaque de véhicule (p. 125, 227, 69) : le MJ désigne les créatures en portée
- * Immédiate de la cible via `params.victimesSpreadIds` (comme le tir rapide) ; les tests d'Esquive
- * et la moitié des dégâts sont résolus par le moteur (`resoudreSpread`). Rien n'est calculé ici.
+ * Spread d'une attaque (p. 125, 227, 69) : véhicule, ou arme d'un participant (Spread natif, Flamer p. 124,
+ * Tir rapide en dispersion). Le MJ désigne les créatures en portée Immédiate de la cible via
+ * `params.victimesSpreadIds` ; les tests d'Esquive et la moitié des dégâts sont résolus par le moteur
+ * (`resoudreSpread`). `plein` : l'arme a déjà Spread et le gagne par le Tir rapide -> dégâts pleins (p. 125).
  */
-function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des) {
-  const victimesIds = Array.isArray(params?.victimesSpreadIds) ? params.victimesSpreadIds : [];
+function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des, { plein = false, traitsArme = [] } = {}) {
+  const victimesIds = (Array.isArray(params?.victimesSpreadIds) ? params.victimesSpreadIds : []).filter(id => id !== cible.id && id !== pilote?.id);
   if (victimesIds.length === 0) {
-    return noter(r, `Spread (p. 125) : les créatures en portée Immédiate ${de(cible.nom)}, autres que l'attaquant, subissent la moitié des dégâts — désignez les victimes (p. 125).`, 'info');
+    const part = plein ? `les dégâts pleins (${degatsTotal}) : l'arme a déjà Dispersion et la gagne par le Tir rapide` : `la moitié des dégâts (${Math.ceil((Number(degatsTotal) || 0) / 2)})`;
+    return noter(r, `Dispersion : les créatures en portée Immédiate ${de(cible.nom)}, autres que l'attaquant, font un test Intermédiaire (+0) de Réflexes (Esquive) ou subissent ${part} — désignez les victimes (p. 125).`, 'info');
   }
-  const victimes = victimesIds.map(id => participant(r, id)).filter(Boolean);
-  const sp = resoudreSpread({ degats: degatsTotal, victimes, attaquantId: pilote?.id ?? null }, des);
+  const victimes = victimesIds.map(id => participant(r, id)).filter(q => q && enJeu(q));
+  const sp = resoudreSpread({ degats: degatsTotal, victimes, attaquantId: pilote?.id ?? null, plein }, des);
   for (const v of sp.victimes) {
     const q = participant(r, v.id);
     if (!q) continue;
@@ -3993,10 +4000,10 @@ function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des) {
       r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : succès, esquive le souffle (p. 125).`, 'test');
     } else {
       const locQ = localisationDuJet(lancerDes(des, '1d10', { id: q.id, motif: 'localisation-spread' }));
-      const aeQ = calculerArmureEffective({ armureBase: armureDe(q, locQ), couvert: 0, traitsArme: [], ignoreCouvert: true }).armureEffective;
+      const aeQ = calculerArmureEffective({ armureBase: armureDe(q, locQ), couvert: 0, traitsArme, ignoreCouvert: true }).armureEffective; // p. 125 : Pénétrant vaut pour chaque victime
       const degQ = resoudreDegats({ degatsBase: v.degats, dr: 0, armureEffective: aeQ });
       r = appliquerDegatsCible(r, q.id, { degats: degQ, degatsBase: null, dr: 0, armureEffective: aeQ, coupCritique: false, localisation: locQ, arme: null, des }).state;
-      r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : échec, subit la moitié des dégâts (${v.degats}, p. 125).`, 'degats');
+      r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : échec, subit ${plein ? 'les dégâts pleins' : 'la moitié des dégâts'} (${v.degats}, p. 125).`, 'degats');
     }
   }
   return r;

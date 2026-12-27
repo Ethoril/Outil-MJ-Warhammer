@@ -816,7 +816,15 @@ function lancerInterface(compte) {
       avantages: avantagesDe(nb('#tir-avantages', 0)),
       desavantages: avantagesDe(nb('#tir-desavantages', 0)),
       ...optionsArmeSaisies('#tir-options'),
+      ...victimesDispersion(),
     };
+  }
+  /** Victimes de la dispersion cochées (p. 125), sauf la cible ; rien si le champ est caché. */
+  function victimesDispersion() {
+    const champ = $('#tir-dispersion-champ'), sel = $('#tir-dispersion');
+    if (!champ || champ.hidden || !sel) return {};
+    const ids = [...sel.selectedOptions].map(o => o.value).filter(id => id !== $('#tir-cible').value);
+    return ids.length ? { victimesSpreadIds: ids } : {};
   }
   function paramsZone() {
     return {
@@ -1041,6 +1049,14 @@ function lancerInterface(compte) {
     const opts = modesTirOptions(arme);
     sel.innerHTML = opts.map(o => '<option value="' + esc(o.id) + '">' + esc(o.libelle) + '</option>').join('');
     if (opts.some(o => o.id === courant)) sel.value = courant;
+    majDispersion(arme);
+  }
+  /** Le champ des victimes de la dispersion ne paraît que si le tir disperse (Spread, Flamer, Tir rapide en dispersion, p. 124-125). */
+  function majDispersion(arme) {
+    const champ = $('#tir-dispersion-champ');
+    if (!champ) return;
+    const ids = new Set(((arme && arme.traits) || []).map(t => t.id));
+    champ.hidden = !(ids.has('spread') || ids.has('flamer') || $('#tir-mode')?.value === 'rapide-spread');
   }
 
   function optionsCompetences(p) {
@@ -1302,6 +1318,9 @@ function lancerInterface(compte) {
       '<span id="tir-options"></span>' +
       '<label>Mode <select id="tir-mode"></select></label>' +
       '<label>Cible <select id="tir-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
+      // p. 125 : Dispersion (Spread natif, Flamer p. 124, Tir rapide) — créatures en portée Immédiate de la cible, désignées par le MJ
+      '<label class="large" id="tir-dispersion-champ" hidden>Victimes de la dispersion (p. 125) <select id="tir-dispersion" multiple size="3" aria-label="Victimes de la dispersion">' +
+        optionsParticipants(r, p => p.id !== acteur.id) + '</select></label>' +
       '<label>Défense <select id="tir-defense"><option value="esquive">Esquive</option><option value="aucune">Aucune</option></select></label>' +
       '<label>Localisation <select id="tir-localisation">' + optsLoc + '</select></label>' +
       '<label><input type="checkbox" id="tir-retenir"> Retenir les coups</label>' +
@@ -2015,6 +2034,8 @@ function lancerInterface(compte) {
       return;
     } else if (el.id === 'tir-arme') {
       majModesTir(); majOptionsArme(); majDesZones(); return;
+    } else if (el.id === 'tir-mode') {
+      majModesTir(); majDesZones(); return;
     } else if (['melee-arme', 'melee-cible', 'tir-cible'].includes(el.id)) {
       majOptionsArme(); majDesZones(); return;
     } else if (el.dataset?.optionArme) {

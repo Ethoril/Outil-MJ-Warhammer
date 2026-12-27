@@ -674,7 +674,9 @@ test('F3 - Rapid Fire X (p. 125) : rapide-degats = Avantage + +X dégâts ; rapi
     assert.equal(s.enAttente, null); // pas d'Avantage en mode Spread (p. 125)
     assert.equal(participant(s, 'ganger').blessures, 0); // 62 -> DR -2, échec
     assert.equal(participant(s, 'helza').munitionsParArme['fusil-automatique'], 2); // -3 munitions, p. 125
-    assert.ok(s.journal.some(j => j.texte.includes('Spread'))); // p. 125
+    // p. 125 : « suffer half Damage from the attack » — un tir raté n'a pas de dégâts à disperser ; l'ancienne
+    // note (moitié des dégâts sans test d'Esquive) était fausse, la Dispersion n'est résolue que sur un tir qui touche
+    assert.ok(!s.journal.some(j => /Dispersion/.test(j.texte)));
     assert.deepEqual(des.restants(), { d100: 0, lancer: 0 });
   }
   // (c) rapide-spread : un tir réussi ne gagne pas les +X dégâts (6 + DR 1 - 2 = 5)

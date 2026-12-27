@@ -1,7 +1,7 @@
 // Imperium Maledictum : seconde lecture du bestiaire et des armes du Core (un test par point corrigé).
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { composerRencontre, manifesterPouvoir, participant } from '../../../imperium/rencontre.js';
+import { composerRencontre, manifesterPouvoir, participant, attaquerDistance } from '../../../imperium/rencontre.js';
 import { importerCatalogueCompletDansReserve, completerReserve, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterProfil } from '../../../imperium/profils.js';
 
@@ -73,4 +73,68 @@ test('Autres pouvoirs à dégâts des profils du Core (Nova, p. 169) : le journa
   const s1 = manifesterPouvoir(s, { id: 'rogue-psyker', pouvoir: pouvoir('nova') }, desScriptes({ d100: [11] }));
   assert.equal(participant(s1, 'cult-leader').blessures, 0, 'Nova n’est pas appliquée d’office (test opposé, armure)');
   assert.ok(nouvellesLignes(s, s1).some(t => /Nova.*4 \+ bonus de FM 5 \+ DR \d+ = \d+.*p\. 169/.test(t)));
+});
+
+// ---------------------------------------------------------------------------
+// Tirs des participants : réserve à trois (tireur, cible, voisin de la cible)
+// ---------------------------------------------------------------------------
+
+const CARAC = { CC: 40, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 40, FM: 40, Soc: 40 };
+
+function rencontreDeTir(armeIds) {
+  let r = reserveCore();
+  r = ajouterProfil(r, { id: 'tireur', nom: 'Tireur', kind: 'PJ', camp: 'pj', carac: CARAC, competences: { Tir: 50 }, armure: 0, armes: armeIds, destinMax: 3 });
+  r = ajouterProfil(r, { id: 'cible', nom: 'Cible', kind: 'PNJ', camp: 'ennemi', role: 'elite', carac: CARAC, competences: {}, armure: 0, armes: [], destinMax: 0 });
+  r = ajouterProfil(r, { id: 'voisin', nom: 'Voisin', kind: 'PNJ', camp: 'ennemi', role: 'elite', carac: CARAC, competences: {}, armure: 0, armes: [], destinMax: 0 });
+  return enTour(composerRencontre(r, ['tireur', 'cible', 'voisin']), 'tireur');
+}
+
+// ---------------------------------------------------------------------------
+// N° 4-5. Dispersion (p. 125), Lance-flammes (p. 124), bolters (p. 129)
+// ---------------------------------------------------------------------------
+
+test('Bolter, tir normal (Dispersion native, p. 125, 129) : le voisin désigné rate l’esquive et subit la moitié', () => {
+  const s = rencontreDeTir(['bolter']);
+  // jet 21 -> DR +3 : 8 + 3 = 11 ; voisin : esquive 90 ratée, moitié arrondie au-dessus = 6
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', modeDefense: 'aucune', victimesSpreadIds: ['voisin'] },
+    desScriptes({ d100: [21, 90], lancer: [['1d10', 5]] }));
+  assert.equal(participant(s1, 'cible').blessures, 11);
+  assert.equal(participant(s1, 'voisin').blessures, 6);
+});
+
+test('Bolter en Tir rapide (dispersion) : arme déjà Dispersion -> dégâts pleins au voisin qui rate (p. 125)', () => {
+  const s = rencontreDeTir(['bolter']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', mode: 'rapide-spread', modeDefense: 'aucune', victimesSpreadIds: ['voisin'] },
+    desScriptes({ d100: [21, 90], lancer: [['1d10', 5]] }));
+  assert.equal(participant(s1, 'voisin').blessures, 11);
+});
+
+test('Esquive réussie du voisin : aucun dégât (p. 125)', () => {
+  const s = rencontreDeTir(['bolter']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', modeDefense: 'aucune', victimesSpreadIds: ['voisin'] },
+    desScriptes({ d100: [21, 10] }));
+  assert.equal(participant(s1, 'voisin').blessures, 0);
+});
+
+test('Lance-flammes (p. 124 « have Spread ») : le voisin désigné subit la moitié', () => {
+  const s = rencontreDeTir(['lance-flammes']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-flammes', modeDefense: 'aucune', victimesSpreadIds: ['voisin'] },
+    desScriptes({ d100: [21, 90, 99, 99, 99, 99], lancer: [['1d10', 5]] }));
+  assert.equal(participant(s1, 'voisin').blessures, 6);
+});
+
+test('Sans victime désignée, le journal rappelle la règle de Dispersion (test Intermédiaire, moitié, p. 125)', () => {
+  const s = rencontreDeTir(['bolter']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', modeDefense: 'aucune' }, desScriptes({ d100: [21] }));
+  assert.equal(participant(s1, 'voisin').blessures, 0);
+  const lignes = nouvellesLignes(s, s1);
+  assert.ok(lignes.some(t => /Dispersion.*Intermédiaire \(\+0\).*Réflexes \(Esquive\).*moitié des dégâts \(6\).*désignez les victimes.*p\. 125/.test(t)), lignes.join('\n'));
+});
+
+test('Note du Tir rapide en dispersion (p. 125) : test d’Esquive, et plein si l’arme a déjà Dispersion', () => {
+  const s = rencontreDeTir(['bolter']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', mode: 'rapide-spread', modeDefense: 'aucune' }, desScriptes({ d100: [21] }));
+  const lignes = nouvellesLignes(s, s1);
+  assert.ok(lignes.some(t => /Intermédiaire \(\+0\).*Réflexes \(Esquive\).*dégâts pleins \(11\).*déjà Dispersion.*p\. 125/.test(t)), lignes.join('\n'));
+  assert.ok(!lignes.some(t => /subissent la moitié des dégâts \(p\. 125\)/.test(t)), 'plus l’ancienne note sans test');
 });

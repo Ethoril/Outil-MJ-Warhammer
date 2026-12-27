@@ -758,10 +758,11 @@ export function manoeuvreEvasive({ vehicule, pilote } = {}, des) {
  * ou subir la moitié des dégâts de l'attaque. `victimes` = acteurs désignés par le MJ.
  * Retourne par victime le test et les dégâts (0 si esquive réussie). Aucune victime n'est calculée ici.
  */
-export function resoudreSpread({ degats, victimes = [], attaquantId = null } = {}, des) {
+export function resoudreSpread({ degats, victimes = [], attaquantId = null, plein = false } = {}, des) {
   // p. 125 : la moitié des dégâts de l'attaque ; le livre ne précise pas l'arrondi ici, mais quand il
   // divise par deux il arrondit au supérieur (1d5 p. 7, Wither p. 172) : même convention, notée dans le résultat.
-  const moitie = Math.ceil((Number(degats) || 0) / 2);
+  // p. 125 : arme qui a déjà Spread et le gagne encore (Tir rapide) -> dégâts pleins (`plein`).
+  const moitie = plein ? (Number(degats) || 0) : Math.ceil((Number(degats) || 0) / 2);
   const liste = (victimes ?? []).filter(v => v && v.id !== attaquantId);
   return {
     degatsSpread: moitie,
