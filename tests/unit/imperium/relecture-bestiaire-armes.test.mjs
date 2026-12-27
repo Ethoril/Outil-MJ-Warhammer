@@ -310,3 +310,72 @@ test('Attaque de zone au lance-grenades sans grenade choisie : refus clair (p. 1
   const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());
   assert.ok(nouvellesLignes(s, s1).some(t => /choisissez la grenade/.test(t)));
 });
+
+// ---------------------------------------------------------------------------
+// Contre-vérification du 27/12/2026 : tirs en attente, défenses des victimes de la Dispersion, anciennes réserves
+// ---------------------------------------------------------------------------
+
+// Dés scriptés puis 50 et 1 : jets de suite (douleur, critique) hors sujet.
+const desSuite = (d100 = [], lancer = 1) => ({ d100: () => (d100.length ? d100.shift() : 50), lancer: e => (/^\d+$/.test(e) ? Number(e) : lancer) });
+const changer = (s, id, champs) => ({ ...s, participants: s.participants.map(p => (p.id === id ? { ...p, ...champs } : p)) });
+const costaud = s => ({ ...s, participants: s.participants.map(p => ({ ...p, blessuresMax: 60 })) });
+
+test('Lanceur et inversion du jet (p. 130, 189) : la munition chargée compte encore après le choix', () => {
+  for (const [armeId, id, base] of [['lance-grenades', 'grenade-krak', 12], ['lance-missiles', 'missile-krak', 16]]) {
+    const s = changer(costaud(rencontreDeTir([armeId], ARTILLEUR)), 'tireur', { carac: { ...CARAC, F: 60 } });
+    const attente = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId, modeDefense: 'aucune', avantages: ['x'], projectile: munitionDe(id), victimesSpreadIds: ['voisin'] }, desSuite([41]));
+    assert.equal(attente.enAttente?.type, 'inversion', id);
+    const s1 = choisirInversion(attente, 'keep', desSuite([90, 90]));
+    assert.equal(participant(s1, 'cible').blessures, base + 2, `${id} : dégâts de la munition + DR 2`);
+    assert.ok(participant(s1, 'voisin').blessures > 0, `${id} : Dispersion de la munition`);
+    assert.deepEqual(s1.armes[armeId], s.armes[armeId], 'le lanceur reprend sa place, sans Instable');
+  }
+  const s = costaud(rencontreDeTir(['lance-grenades'], ARTILLEUR));
+  const zone = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune', avantages: ['x'], projectile: munitionDe('grenade-fragmentation') }, desSuite([41]));
+  assert.equal(participant(choisirInversion(zone, 'keep', desSuite()), 'cible').blessures, 8);
+});
+
+test('Lance-grenades : les grenades « Thrown, Ordnance » de l’Inquisition se chargent (IPG p. 91), pas la grenade à toile', () => {
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  const zone = rendreAttaqueZone(s, participant(s, 'tireur'), false);
+  for (const id of ['grenade-hallucinogene', 'grenade-psychotroke', 'grenade-psyk-out-ipg', 'grenade-rad']) {
+    assert.match(zone, new RegExp(`value="${id}"`), id);
+    const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune', projectile: munitionDe(id) }, desSuite([21]));
+    assert.equal(participant(s1, 'tireur').munitionsParArme['lance-grenades'], 5, id);
+  }
+  assert.doesNotMatch(zone, /value="grenade-a-toile"/);
+});
+
+test('Dispersion : champ de force, forme éphémère et armure de démon de chaque victime (p. 125, 142, 353)', () => {
+  const tirer = (cible, voisin, lancer = 1) => {
+    const s = changer(changer(costaud(rencontreDeTir(['bolter'])), 'cible', cible), 'voisin', voisin);
+    return attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'bolter', modeDefense: 'aucune', victimesSpreadIds: ['voisin'] }, desSuite([21, 90], lancer));
+  };
+  const penetrant = ARMES_CATALOGUE.bolter.traits.find(t => t.id === 'penetrating').valeur;
+  // moitié de 11 = 6
+  const temoin = participant(tirer({}, { armure: 4 }), 'voisin').blessures;
+  assert.equal(temoin, 6 - Math.max(0, 4 - penetrant));
+  assert.equal(participant(tirer({}, { armure: 4, formeEphemere: true }), 'voisin').blessures, 2, 'victime éphémère : Pénétrant sans effet');
+  assert.equal(participant(tirer({ formeEphemere: true }, { armure: 4 }), 'voisin').blessures, temoin, 'cible éphémère : Pénétrant vaut encore pour le voisin');
+  const champForce = { id: 'refractor', nom: 'Champ', protection: '1d10', overload: 10, actif: true, horsService: false };
+  assert.equal(participant(tirer({}, { champForce }, 5), 'voisin').blessures, 1, 'champ 5 contre 6 dégâts');
+  assert.equal(participant(tirer({}, { armureDes: '1d5', armure: 0, formeEphemere: true }, 3), 'voisin').blessures, 3, 'armure 1d5 = 3 contre 6 dégâts');
+});
+
+test('Châtiment ignore l’Armure (p. 170), pas le champ de force (p. 142 « works against all attacks »)', () => {
+  const s = enTour(composerRencontre(reserveCore(), ['astropath', 'ministorum-priest']), 'astropath');
+  const actif = changer(s, 'ministorum-priest', { champForce: { ...participant(s, 'ministorum-priest').champForce, overload: 30, actif: true } });
+  const jouer = etat => participant(manifesterPouvoir(etat, { id: 'astropath', pouvoir: pouvoir('chatiment'), cibleId: 'ministorum-priest' }, desSuite([31], 4)), 'ministorum-priest').blessures;
+  assert.equal(jouer(changer(s, 'ministorum-priest', { champForce: null })) - jouer(actif), 4);
+});
+
+test('Anciennes réserves : la carabine laser sans rang reçoit le rang 2, le Rosarius du Prêtre perd le flash', () => {
+  const r = importerCatalogueCompletDansReserve(creerReserve());
+  const carabine = { ...r.armes['carabine-laser'], traits: r.armes['carabine-laser'].traits.map(t => (t.id === 'rapid-fire' ? { id: t.id } : t)) };
+  const vieux = p => (p.id === 'ministorum-priest' ? { ...p, champForce: { ...p.champForce, id: 'rosarius' } } : p);
+  const lue = completerReserve({ ...r, armes: { ...r.armes, 'carabine-laser': carabine }, profils: r.profils.map(vieux) });
+  assert.equal(lue.armes['carabine-laser'].traits.find(t => t.id === 'rapid-fire').valeur, 2);
+  assert.equal(lue.profils.find(p => p.id === 'ministorum-priest').champForce.id, 'refractor');
+  const rang3 = { ...carabine, traits: carabine.traits.map(t => (t.id === 'rapid-fire' ? { ...t, valeur: 3 } : t)) };
+  assert.equal(completerReserve({ ...r, armes: { ...r.armes, 'carabine-laser': rang3 } }).armes['carabine-laser'].traits.find(t => t.id === 'rapid-fire').valeur, 3, 'rang choisi par le MJ gardé');
+});

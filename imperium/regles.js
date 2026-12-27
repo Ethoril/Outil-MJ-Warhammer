@@ -1048,7 +1048,8 @@ const estLanceMissiles = lanceur => lanceur?.id === 'lance-missiles' || /Missile
  */
 export function projectileCompatible(lanceur, projectile) {
   if (!projectile || projectile.type !== 'tir' || projectile.famille !== 'grenades' || sePose(projectile)) return { ok: false, raison: 'ce n’est ni une grenade ni un missile' };
-  const lancee = (projectile.traits ?? []).some(x => x.id === 'thrown');
+  // IPG p. 91 : ses grenades sont « Thrown, Ordnance » par la spécialisation, sans le trait
+  const lancee = (projectile.traits ?? []).some(x => x.id === 'thrown') || /Lancer/.test(projectile.specialisation ?? '');
   if (estLanceMissiles(lanceur)) {
     return /Artillerie/.test(projectile.specialisation ?? '') && !lancee ? { ok: true } : { ok: false, raison: 'le lance-missiles ne tire que des missiles (p. 134)' };
   }
@@ -1287,6 +1288,9 @@ export const aCapacite = (acteur, id) => Array.isArray(acteur?.capacites) && act
 
 /** Focus psy (Core p. 150) : +1 DR aux tests de Maîtrise psychique, un seul à la fois. */
 export const drFocusPsy = acteur => (aCapacite(acteur, 'focus-psy') ? 1 : 0);
+
+/** Le même, pour un test de `competence` : rien hors de la Maîtrise psychique. */
+export const drFocusPsyTest = (acteur, competence) => (/^Maîtrise psychique/.test(competence ?? '') ? drFocusPsy(acteur) : 0);
 
 /** Capacités du profil qui jouent sur ce test d'attaque : `[{ id, dr }]` (Core p. 320, 348). `cible` absente = attaque de zone. */
 export const capacitesAttaque = (attaquant, cible, { tir = false } = {}) => [

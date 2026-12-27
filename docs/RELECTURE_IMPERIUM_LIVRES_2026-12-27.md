@@ -37,6 +37,44 @@ Suite de `DECISIONS_IMPERIUM_HORS_COMBAT_2026-12-26.md`. Tableaux lus sur l'imag
 - Les livres ne les rapprochent pas : armes à éclats et aiguilles (deux poisons, Inquisition Joueur p. 85, Core p. 132) ; volkite, un faisceau, et éradication, un cône (Mechanicus Joueur p. 81).
 - Disciplines : un thème, ni forme ni couleur (Core p. 170-182). Mourant, Neutralisé (ne peut ni bouger ni agir) et Surchargé (poids porté, pas énergie) : marques conformes au sens (Core p. 214-215, 357).
 
+## Bestiaire et armes du livre de base (seconde passe, 27/12/2026)
+
+Relu : 49 profils (p. 319-354) et 67 armes (p. 127-136), valeurs lues sur l'image, puis seconde lecture indépendante. **Aucun chiffre de tableau faux** ; les écarts étaient dans l'application des règles. Tests : `relecture-bestiaire-armes.test.mjs` et `relecture-bestiaire-profils.test.mjs` ; à l'écran : `tests/imperium-armes-core.browser.mjs`.
+
+Corrigé :
+
+- Châtiment (p. 170) : les dégâts vont à la cible ; les autres pouvoirs à dégâts annoncent leur total au journal.
+- Dispersion et Lance-flammes (p. 124-125, 129) : victimes désignées, esquive, moitié des dégâts, comme pour les véhicules. Lance-flammes sur une zone : danger mineur.
+- Lance-grenades et lance-missiles (p. 130, 134) : la munition chargée se choisit au tir.
+- Plasma en Surcharge qui s'enraye : détonation d'office (p. 130). Toile et aiguilles : niveau majeur (p. 131).
+- Destin : un PNJ n'en a que si le livre l'imprime (p. 331-332).
+- Rapport (Inquiry) : « Questionnement » partout ; « Enquête » se lit encore dans les fiches enregistrées.
+- Trait « Abjurer le sorcier » (p. 332, 335, 353-354) : Force mentale à la difficulté du pouvoir, portée moyenne, Réaction.
+- Traits du profil lisibles pendant la rencontre ; la bibliothèque montre le seuil lancé quand le livre imprime une autre valeur d'attaque.
+
+Corrigé après la contre-vérification indépendante :
+
+- Lanceur : la munition chargée compte encore quand le tir attend un choix (inversion p. 189, balle perdue p. 314). Les grenades « Thrown, Ordnance » de l'Inquisition s'y chargent (Inquisition Joueur p. 91).
+- Dispersion : chaque victime a ses propres défenses (champ de force p. 142, forme éphémère et dé d'armure des démons p. 351-354). À l'écran, la liste des victimes suit la munition choisie et se vide après l'attaque ou au changement de tour.
+- Focus psy : tous les tests de Maîtrise psychique, pas seulement la manifestation (p. 150).
+- Copies déjà en réserve : la carabine laser sans rang et le Rosarius du Prêtre sont lus avec les choix de David, sans réécrire la réserve.
+
+Choix de David (cartes du 27/12/2026) :
+
+- Carabine laser (p. 132) : le livre omet le rang de son Tir rapide ; rang 2, comme le fusil laser « Fury » (Macharian p. 51).
+- Rosarius du Prêtre : chiffres du profil (1d10, surcharge 10, p. 332), sans le flash du champ de conversion (p. 142).
+- Profils ajoutés : cinq variantes du Troupier (p. 328-329), Biomancien et Pyromancien primaris (p. 321).
+- Capacités calculées par l'outil (champ facultatif `capacites`, table `CAPACITES_PROFIL` de `regles.js`) : Focus psy (p. 150), Paria et Chasseuse de sorcières (p. 320), Endurci à la sorcellerie (p. 321), Tireur d'élite (p. 348 ; Mechanicus Joueur p. 150).
+
+Lectures retenues :
+
+- Châtiment (p. 170) ignore l'Armure, pas le champ de force, qui « works against all attacks » (p. 142).
+- Hôte de démon : ses attaques peuvent être abjurées, il n'a pas lui-même le trait (Inquisition MJ p. 172).
+- Valeur d'attaque imprimée différente de la compétence (13 attaques sur 112) : la compétence fait foi.
+- Armes à chaîne, énergétiques et de choc : toujours activées en combat ; le Désavantage en Discrétion est rappelé au résumé (p. 126-127).
+- « Close Range » (6 m) n'existe que dans la règle de grille (p. 313).
+- Pistolet silencieux de l'Acolyte (p. 334) : chargeur 2 du même pistolet p. 133.
+
 ## Reste ouvert
 
-- Non relus : bestiaire et armes du Core, déjà vus par sondage le 26/12.
+- Rien dans le livre de base. Mutation genestealer (p. 344) : citée par le livre, non reprise, ce n'est pas une marque du Chaos.

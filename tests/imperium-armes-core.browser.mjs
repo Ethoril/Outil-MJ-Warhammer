@@ -51,6 +51,7 @@ try {
   await clic('#tirer');
   await expect(page.locator('#journal')).toContainText('esquive le souffle');
   assert.match(await journal(), /Petit — Réflexes \(Esquive\)/);
+  assert.deepEqual(await page.locator('#tir-dispersion').evaluate(l => [...l.selectedOptions].map(o => o.text)), [], 'les victimes sont oubliées après le tir');
 
   // Carabine laser : Rafale et Tir rapide (rang 2 fixé par le MJ, absent p. 132)
   await page.locator('#tir-arme').selectOption('carabine-laser');
@@ -63,7 +64,9 @@ try {
   await expect(munition).toBeVisible();
   await clic('#tirer');
   await expect(page.locator('#journal')).toContainText('choisissez la grenade');
+  await expect(page.locator('#tir-dispersion-champ')).toBeHidden();
   await munition.selectOption('grenade-krak');
+  await expect(page.locator('#tir-dispersion-champ')).toBeVisible(); // Dispersion de la grenade krak (p. 136)
   await page.locator('#tir-defense').selectOption('aucune');
   await remplirDes('#des-tir');
   await clic('#tirer');

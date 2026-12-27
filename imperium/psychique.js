@@ -397,7 +397,7 @@ export function resoudrePsykOutGrenade({ cible }, des) {
   const desN = normaliserDes(des);
   const seuil = seuilDe(cible, 'Maîtrise psychique', 'FM');
   const jet = d100(desN, { id: cible.id, competence: 'Maîtrise psychique', motif: 'psyk-out' });
-  const ap = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test' }); // p. 91 : Difficult (-10)
+  const ap = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test', bonusDR: drFocusPsy(cible) }); // p. 91 : Difficult (-10) ; Focus psy, Core p. 150
   const etat = ap.reussi ? null : { id: 'sonne', niveau: 'mineur' }; // p. 91 : échec -> Sonné
   let cible2 = { ...cible };
   if (etat) cible2 = appliquerEtats(cible2, [etat]);
@@ -438,7 +438,7 @@ export function resoudreNullRodSurPsyker({ cible, premiereFoisDuJour = false }, 
   if (premiereFoisDuJour === true) {
     const seuil = seuilDe(cible, 'Maîtrise psychique', 'FM');
     const jet = d100(desN, { id: cible.id, competence: 'Maîtrise psychique', motif: 'null-rod' });
-    test = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test' }); // p. 79 : Difficult (-10)
+    test = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test', bonusDR: drFocusPsy(cible) }); // p. 79 : Difficult (-10) ; Focus psy, Core p. 150
     if (!test.reussi) {
       const excedent = Math.max(0, charge - seuilWarpDe(cible)); // p. 166 : +10 au jet de Périls par point au-delà du Seuil
       perils = resoudrePerilsWarpInterne(cible, excedent, desN);

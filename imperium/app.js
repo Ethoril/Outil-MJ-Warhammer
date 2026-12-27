@@ -1039,6 +1039,7 @@ function lancerInterface(compte) {
       zone.innerHTML = rendreOptionsArme(r.armes[$('#' + prefixe + '-arme')?.value], acteur.id, $('#' + prefixe + '-cible')?.value, prefixe);
       rendreChamps(zone, choixOptionsArme);
     }
+    majDispersion(); // la munition d'un lanceur est dans ses options
   }
 
   function majModesTir() {
@@ -1055,10 +1056,12 @@ function lancerInterface(compte) {
     majDispersion(arme);
   }
   /** Le champ des victimes de la dispersion ne paraît que si le tir disperse (Spread, Flamer, Tir rapide en dispersion, p. 124-125). */
-  function majDispersion(arme) {
+  function majDispersion(arme = rencontre()?.armes[$('#tir-arme')?.value] ?? null) {
     const champ = $('#tir-dispersion-champ');
     if (!champ) return;
-    const ids = new Set(((arme && arme.traits) || []).map(t => t.id));
+    // Un lanceur prend les traits de la munition choisie (p. 130)
+    const munition = projectileChoisi($('#tir-options [data-option-arme="projectile"]')?.value);
+    const ids = new Set([...((arme && arme.traits) || []), ...((munition && munition.traits) || [])].map(t => t.id));
     champ.hidden = !(ids.has('spread') || ids.has('flamer') || $('#tir-mode')?.value === 'rapide-spread');
   }
 
@@ -1433,7 +1436,7 @@ function lancerInterface(compte) {
   let desSuspendus = null;
   // Options d'arme choisies dans cette rencontre (munition, vrai nom…), par id de champ : combattant, arme, cible.
   const choixOptionsArme = new Map();
-  let acteurRendu = null;
+  let acteurRendu = null, attaqueRendue;
   function oublierSaisiesJouer() {
     const panneau = $('#panneau-jouer');
     panneau.replaceChildren();
@@ -1470,6 +1473,9 @@ function lancerInterface(compte) {
     // La cible d'un pouvoir est le choix d'un psyker : elle ne passe pas à celui qui joue ensuite.
     const acteurId = r.ordre.length ? R.acteurCourant(r)?.id ?? null : null;
     if (acteurId !== acteurRendu) gardees.delete('psy-cible');
+    // Les victimes d'une dispersion valent pour un seul tir : oubliées une fois l'attaque faite ou le tour passé.
+    if (acteurId !== acteurRendu || r.derniereAttaque !== attaqueRendue) gardees.delete('tir-dispersion');
+    attaqueRendue = r.derniereAttaque;
     acteurRendu = acteurId;
     // RV4 : les cases « opt-jouer-* » du domaine Corruption reflètent l'état de la rencontre (champ
     // désactivé, lecture seule) — jamais restaurées depuis l'ancien rendu, qui écraserait l'état courant.
@@ -2053,7 +2059,7 @@ function lancerInterface(compte) {
       majOptionsArme(); majDesZones(); return;
     } else if (el.dataset?.optionArme) {
       choixOptionsArme.set(el.id, el.type === 'checkbox' ? el.checked : el.value);
-      majDesZones(); return;
+      majDispersion(); majDesZones(); return;
     } else if (el.dataset?.destinBrule) {
       const jet = $('#destin-jet-' + el.dataset.destinBrule);
       if (jet) jet.hidden = el.value !== 'pourEmpereur';

@@ -10,6 +10,10 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## À publier — Imperium Maledictum, bestiaire et armes du livre de base
+
+Suite de la 4.21.0 : 49 profils et 67 armes relus contre le Core, aucun chiffre faux ; règles d'armes, Châtiment, Destin des PNJ et abjuration corrigés ; sept profils ajoutés (119 au total) ; cinq capacités automatisées. Détail, choix de David et lectures retenues : `docs/RELECTURE_IMPERIUM_LIVRES_2026-12-27.md`.
+
 ## 4.21.0 — Imperium Maledictum relu contre les livres
 
 Demande de David du 26/12/2026 (finir l'audit) ; ce qui est relu, les lectures retenues et ce qui reste : `docs/RELECTURE_IMPERIUM_LIVRES_2026-12-27.md`. Prix, munitions, modifications et communications : aucun chiffre faux. Tests : `tests/unit/imperium/relecture-livres.test.mjs`.

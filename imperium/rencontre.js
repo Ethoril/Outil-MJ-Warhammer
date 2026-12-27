@@ -25,7 +25,7 @@ import {
   destinPerdu, surcroitCoeurNoir, surcroitEveilPsychique,
   NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres,
   estLanceur, projectileCompatible, armeChargee,
-  CAPACITES_PROFIL, aCapacite, capacitesAttaque, drFocusPsy
+  CAPACITES_PROFIL, aCapacite, capacitesAttaque, drFocusPsy, drFocusPsyTest
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe, destinDeBase } from './profils.js';
@@ -2000,7 +2000,18 @@ function tirerAuLanceur(state, params, des, attaque, zone) {
   if (!verif.ok) return noter(state, `« ${params.projectile.nom ?? params.projectile.id} » refusé pour « ${lanceur.nom} » : ${verif.raison}.`, 'erreur');
   const chargee = armeChargee(lanceur, params.projectile);
   if (!zone && viseUneZone(chargee)) return noter(state, `« ${chargee.nom} » vise une zone, pas une cible : utilisez l'attaque d'une zone (p. 124).`, 'erreur');
-  const r = attaque({ ...state, armes: { ...state.armes, [lanceur.id]: chargee } }, params, des);
+  return avecMunitionChargee(state, params, s => attaque(s, params, des));
+}
+
+/**
+ * Joue `suite` avec le lanceur chargé de `params.projectile`, puis lui rend sa place. Sert au tir et à sa reprise après une
+ * attente (inversion p. 189, balle perdue p. 314). Toute autre arme : `suite` telle quelle.
+ */
+function avecMunitionChargee(state, params, suite) {
+  const lanceur = state.armes?.[params?.armeId];
+  if (!params?.projectile || !estLanceur(lanceur)) return suite(state);
+  const chargee = armeChargee(lanceur, params.projectile);
+  const r = suite({ ...state, armes: { ...state.armes, [lanceur.id]: chargee } });
   const apres = r.armes?.[lanceur.id];
   // maladresse « arme instable » (p. 355) : le lanceur garde le trait gagné
   const instable = apres && apres !== chargee && aTrait(apres, 'unstable') && !aTrait(lanceur, 'unstable');
@@ -2204,7 +2215,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
     // (arme + DR, avant l'armure de la cible) ; plein si l'arme l'a déjà et le gagne encore (p. 125)
     const spreadNatif = aTrait(arme, 'spread') || aTrait(arme, 'flamer');
     if (atteint && !sansDegats && (spreadNatif || cout.spread)) {
-      r = appliquerSpreadVehicule(r, Math.max(0, degatsBaseV + drFinal), participant(r, victimeId), params, p, des, { plein: spreadNatif && cout.spread, traitsArme: armeV.traits ?? [] });
+      r = appliquerSpreadVehicule(r, Math.max(0, degatsBaseV + drFinal), participant(r, victimeId), params, p, des, { plein: spreadNatif && cout.spread, arme });
     }
   }
   if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des, { surcharge: mode === 'surcharger' }); // p. 213, 355 ; p. 130
@@ -2659,8 +2670,8 @@ export function choisirInversion(state, optionId, des) {
   let s = noter({ ...state, enAttente: e.apres ?? null }, `${libelleChoix}.`, 'resultat');
   switch (e.action) {
     case 'attaquerMelee': return finaliserAttaqueMelee(s, e.params, apercus.attaque, apercus.defense ?? null, des);
-    case 'attaquerDistance': return finaliserAttaqueDistance(s, e.params, apercus.attaque, apercus.defense ?? null, des);
-    case 'attaquerZone': return finaliserAttaqueZone(s, e.params, apercus.attaque, des);
+    case 'attaquerDistance': return avecMunitionChargee(s, e.params, x => finaliserAttaqueDistance(x, e.params, apercus.attaque, apercus.defense ?? null, des));
+    case 'attaquerZone': return avecMunitionChargee(s, e.params, x => finaliserAttaqueZone(x, e.params, apercus.attaque, des));
     case 'testLibre': return finaliserTestLibre(s, e.params, apercus.test, des);
     case 'testOppose': return finaliserTestOppose(s, e.params, apercus.a, apercus.b, des);
     case 'premiersSoins': return finaliserPremiersSoins(s, e.params, apercus.test, des);
@@ -2693,7 +2704,7 @@ export function choisirTirEnMelee(state, cibleId, des) {
   if (!e || e.type !== 'tir-en-melee') return noter(state, 'Aucun tir en mêlée en attente.', 'erreur');
   if (!e.candidats.includes(cibleId)) return noter(state, `Candidat inconnu : ${cibleId} (attendu : ${e.candidats.join(', ')}, p. 314).`, 'erreur');
   const s = noter({ ...state, enAttente: null }, `Balle perdue (option p. 314) : ${participant(state, cibleId)?.nom ?? cibleId} est touché (p. 314).`, 'resultat');
-  return finaliserAttaqueDistance(s, { ...e.params, ballePerdueId: cibleId }, e.apercus.attaque, e.apercus.defense ?? null, des);
+  return avecMunitionChargee(s, e.params, x => finaliserAttaqueDistance(x, { ...e.params, ballePerdueId: cibleId }, e.apercus.attaque, e.apercus.defense ?? null, des));
 }
 
 /**
@@ -2960,10 +2971,11 @@ export function testLibre(state, params, des) {
   const ap0 = prevoirTest({
     seuil, jet, difficulte: params.difficulte ?? 'intermediaire',
     avantages: collecterAvantages(p, params.avantages ?? []), desavantages,
-    bonusDR: (params.bonusDR ?? 0) + sup.bonusDR, kind: params.kind ?? 'test'
+    bonusDR: (params.bonusDR ?? 0) + sup.bonusDR + drFocusPsyTest(p, competence), kind: params.kind ?? 'test'
   });
   const ap = estAveugle(p) && estTestDeVue(competence) ? aveugleTestVue(ap0) : ap0; // p. 356 : test de vue réussi seulement sur 01-05
   let s = noter(state, `${p.nom} — test de ${competence} (${params.difficulte ?? 'intermediaire'}).`, 'action');
+  if (drFocusPsyTest(p, competence)) s = noter(s, `Focus psy ${de(p.nom)} : +1 DR au test (p. 150).`, 'effet');
   s = consommerBonusTest(s, p.id); // p. 189, 208, 220 : un seul test
   if (ap.choixRequis) return enAttenteInversion(s, 'testLibre', params, { test: ap }, [{ cote: 'test', apercu: ap }]);
   return finaliserTestLibre(s, params, ap, des);
@@ -2999,7 +3011,7 @@ export function testOppose(state, params, des) {
     const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'test-oppose' });
     const desavantages = collecterDesavantages(p, []);
     if (estAveugle(p) && estTestMeleeOuEsquive(competence)) desavantages.push('aveugle'); // p. 356 : Désavantage en Mêlée / Esquive
-    const ap0 = prevoirTest({ seuil, jet, difficulte: params.difficulte ?? 'intermediaire', avantages: collecterAvantages(p, []), desavantages, bonusDR: bonusDR ?? 0, kind: 'test' });
+    const ap0 = prevoirTest({ seuil, jet, difficulte: params.difficulte ?? 'intermediaire', avantages: collecterAvantages(p, []), desavantages, bonusDR: (bonusDR ?? 0) + drFocusPsyTest(p, competence), kind: 'test' });
     return estAveugle(p) && estTestDeVue(competence) ? aveugleTestVue(ap0) : ap0; // p. 356 : test de vue réussi seulement sur 01-05
   };
   const apA = mk(a, params.competenceA, params.caracFallbackA, params.bonusDRA ?? 0);
@@ -3190,7 +3202,8 @@ function degatsDuPouvoir(s, p, pouvoir, dr, cibleId, des) {
   const cible = cibleId ? participant(s, cibleId) : null;
   if (!cible || !enJeu(cible)) return noter(s, `« ${nom} » : ${formule} dégâts${direct.ignoreArmure ? ', ignore l’armure' : ''} — désignez la cible (${page}).`, 'info');
   const r = noter(s, `« ${nom} » sur ${cible.nom} : ${formule} dégâts${direct.ignoreArmure ? ', ignore l’armure' : ''} (${page}).`, 'degats');
-  return appliquerDegatsCible(r, cible.id, { degats: total, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state;
+  // p. 170 : ignore l'Armure ; p. 142 : le champ de force « works against all attacks »
+  return appliquerDegatsCible(r, cible.id, { degats: total, degatsBase: total, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state;
 }
 
 /**
@@ -4084,7 +4097,7 @@ export function manoeuvreEvasiveVehicule(state, params, des) {
  * `params.victimesSpreadIds` ; les tests d'Esquive et la moitié des dégâts sont résolus par le moteur
  * (`resoudreSpread`). `plein` : l'arme a déjà Spread et le gagne par le Tir rapide -> dégâts pleins (p. 125).
  */
-function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des, { plein = false, traitsArme = [] } = {}) {
+function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des, { plein = false, arme = null } = {}) {
   const victimesIds = (Array.isArray(params?.victimesSpreadIds) ? params.victimesSpreadIds : []).filter(id => id !== cible.id && id !== pilote?.id);
   if (victimesIds.length === 0) {
     const part = plein ? `les dégâts pleins (${degatsTotal}) : l'arme a déjà Dispersion et la gagne par le Tir rapide` : `la moitié des dégâts (${Math.ceil((Number(degatsTotal) || 0) / 2)})`;
@@ -4099,9 +4112,14 @@ function appliquerSpreadVehicule(r, degatsTotal, cible, params, pilote, des, { p
       r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : succès, esquive le souffle (p. 125).`, 'test');
     } else {
       const locQ = localisationDuJet(lancerDes(des, '1d10', { id: q.id, motif: 'localisation-spread' }));
-      const aeQ = calculerArmureEffective({ armureBase: armureDe(q, locQ), couvert: 0, traitsArme, ignoreCouvert: true }).armureEffective; // p. 125 : Pénétrant vaut pour chaque victime
+      // Défenses propres à chaque victime : dé d'armure du démon mineur et forme éphémère (Core p. 351-354), Pénétrant (p. 125),
+      // puis champ de force (p. 142). Les dégâts, eux, sont ceux de l'attaque : seule l'armure de l'impact sert ici.
+      const armeQ = arme ?? { traits: [] }, modsQ = modsInquisition(pilote, q, armeQ, params);
+      const demonQ = armureDemoniaque(q, modsQ, armeQ, locQ, des), armureQ = armureApresDemon(armureDe(q, locQ), demonQ);
+      if (demonQ) r = noterArmureDemoniaque(r, demonQ);
+      const aeQ = impactInquisition({ arme: armeQ, victime: q, mods: modsQ, armureLoc: armureQ, armureBase: armureQ, degatsBase: v.degats }).armureEffective;
       const degQ = resoudreDegats({ degatsBase: v.degats, dr: 0, armureEffective: aeQ });
-      r = appliquerDegatsCible(r, q.id, { degats: degQ, degatsBase: null, dr: 0, armureEffective: aeQ, coupCritique: false, localisation: locQ, arme: null, des }).state;
+      r = appliquerDegatsCible(r, q.id, { degats: degQ, degatsBase: v.degats, dr: 0, armureEffective: aeQ, coupCritique: false, localisation: locQ, arme: null, des }).state;
       r = noter(r, `${q.nom} — Réflexes (Esquive) ${v.test.jet} : échec, subit ${plein ? 'les dégâts pleins' : 'la moitié des dégâts'} (${v.degats}, p. 125).`, 'degats');
     }
   }

@@ -770,7 +770,7 @@ export function resoudreSpread({ degats, victimes = [], attaquantId = null, plei
     victimes: liste.map(v => {
       const test = prevoirTest({
         seuil: seuilDe(v, 'Réflexes (Esquive)', 'Ag'),
-        jet: d100(des, { motif: 'spread-esquive', competence: 'Réflexes (Esquive)', victime: v?.id ?? null }),
+        jet: d100(des, { id: v.id, motif: 'spread-esquive', competence: 'Réflexes (Esquive)', victime: v?.id ?? null }),
         difficulte: 'intermediaire', kind: 'test' // p. 125 : Intermédiaire (+0)
       });
       return { id: v.id, test, reussi: test.reussi, degats: test.reussi ? 0 : moitie };

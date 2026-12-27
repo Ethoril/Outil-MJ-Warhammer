@@ -2,11 +2,12 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
 import {
-  composerRencontre, manifesterPouvoir, participant, attaquerDistance, attaquerMelee, abjurerSorcier, testOppose, viser, depenserDestin
+  composerRencontre, manifesterPouvoir, participant, attaquerDistance, attaquerMelee, abjurerSorcier, testOppose, testLibre, viser, depenserDestin,
+  choisirInversion, passerTour, attaquerZone, deplacerZone
 } from '../../../imperium/rencontre.js';
-import { importerCatalogueCompletDansReserve, completerReserve, completerProfil, copierProfilPourReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { importerCatalogueCompletDansReserve, completerReserve, completerProfil, copierProfilPourReserve, POUVOIRS_CATALOGUE, BESTIAIRE_CATALOGUE, ARMES_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterProfil, normaliserProfil, seuilCompetence, destinMaxDe, validerProfil } from '../../../imperium/profils.js';
-import { CAPACITES_PROFIL, resoudreChampForce } from '../../../imperium/regles.js';
+import { CAPACITES_PROFIL, resoudreChampForce, armeChargee } from '../../../imperium/regles.js';
 import { rendrePanneauPsychique, REQUETES_ZONES } from '../../../imperium/ui-psychique.js';
 import { rendreBibliotheque } from '../../../imperium/ui-bibliotheque.js';
 import { lireWarpProfil, champsWarpProfil } from '../../../imperium/ui-armes.js';
@@ -168,4 +169,60 @@ test('Textes et données : Paria, Troupier, chargeur du pistolet silencieux', ()
   assert.match(profil('sister-of-silence').traitsTexte, /indétectable par la seule Psyniscience/);
   assert.equal(profil('trooper').nomEn, 'Astra Militarum Trooper');
   assert.equal(reserveCore().armes['pistolet-automatique-lourd-silencieux'].chargeur, 2);
+});
+
+test('Focus psy : tous les tests de Maîtrise psychique (p. 150), libres ou opposés, pas les autres', () => {
+  const s = rencontre(['astropath', 'trooper']);
+  const nu = { ...s, participants: s.participants.map(({ capacites: _c, ...p }) => p) };
+  const libre = (etat, competence) => testLibre(etat, { id: 'astropath', competence, caracFallback: 'FM' }, des([31])).dernierTest.ap.dr;
+  assert.equal(libre(s, 'Maîtrise psychique (Télépathie)') - libre(nu, 'Maîtrise psychique (Télépathie)'), 1);
+  assert.equal(libre(s, 'Discipline') - libre(nu, 'Discipline'), 0);
+  const oppose = etat => testOppose(etat, { idA: 'astropath', competenceA: 'Maîtrise psychique', idB: 'trooper', competenceB: 'Discipline', caracFallbackB: 'FM' }, des([31, 60])).dernierOppose.apA.dr;
+  assert.equal(oppose(s) - oppose(nu), 1);
+});
+
+test('Paria (p. 320) : le Désavantage inverse vraiment le jet, et sa zone blesse un démon qui y entre', () => {
+  const s = rencontre(['astropath', 'sister-of-silence', 'trooper']);
+  const jouer = (etat, jet) => participant(manifesterPouvoir(etat, { id: 'astropath', pouvoir: pouvoir('chatiment'), cibleId: 'trooper' }, des([jet])), 'trooper').blessures;
+  const sans = { ...s, participants: s.participants.map(({ capacites: c, ...p }) => (p.id === 'sister-of-silence' ? p : { ...p, capacites: c })) };
+  assert.ok(jouer(sans, 19) > 0);
+  assert.equal(jouer(s, 19), 0, '19 devient 91 : échec');
+  const zones = [{ id: 'z1', nom: 'Z1', traits: [] }, { id: 'z2', nom: 'Z2', traits: [] }];
+  const d = rencontre(['horreur-rose', 'sister-of-silence']);
+  const place = { ...d, zones, participants: d.participants.map(p => ({ ...p, armure: 0, zoneId: p.id === 'sister-of-silence' ? 'z2' : 'z1' })) };
+  const apres = deplacerZone(place, 'horreur-rose', 'z2', des());
+  assert.ok(lignes(place, apres).some(t => /^Paria, .*danger mineur pour le démon/.test(t)));
+  assert.ok(participant(apres, 'horreur-rose').blessures > 0);
+});
+
+test('Focus psy au contrôle de la Charge Warp en fin de tour (p. 150, 166)', () => {
+  const s = rencontre(['astropath', 'trooper']);
+  const charge = { ...s, participants: s.participants.map(p => (p.id === 'astropath' ? { ...p, chargeWarp: 30 } : p)) };
+  const nu = { ...charge, participants: charge.participants.map(({ capacites: _c, ...p }) => p) };
+  const dr = etat => Number(/succès, DR \+(\d+)/.exec(lignes(etat, passerTour(etat, des([21]))).find(t => /contient sa Charge Warp/.test(t)))[1]);
+  assert.equal(dr(charge) - dr(nu), 1);
+});
+
+test('Tireur d’élite après Viser : aussi dans l’attaque d’une zone (p. 348)', () => {
+  const r = ajouterProfil(reserveCore(), { ...profil('aeldari-ranger'), id: 'grenadier', nom: 'Grenadier', armes: ['grenade-fragmentation'] });
+  const s = { ...composerRencontre(r, ['grenadier', 'trooper']), round: 1, ordre: ['grenadier'], indexTour: 0 };
+  const lancer = etat => lignes(etat, attaquerZone(etat, { id: 'grenadier', armeId: 'grenade-fragmentation', zoneId: 'zone-1', esquive: 'aucune' }, des([22])));
+  assert.ok(lancer(viser(s, { id: 'grenadier' })).some(t => /Tireur d’élite.*\+1 DR/.test(t)));
+  assert.ok(!lancer(s).some(t => /Tireur d’élite/.test(t)));
+});
+
+test('Abjuration par trait et inversion du jet (p. 189, 332) : la difficulté du pouvoir tient, la Réaction part une fois', () => {
+  const s = rencontre(['astropath', 'battle-sister']);
+  const attente = abjurerSorcier(s, { id: 'battle-sister', difficulte: 'difficile', avantages: ['x'] }, des([21]));
+  assert.equal(attente.enAttente?.type, 'inversion');
+  const s1 = choisirInversion(attente, 'keep', des());
+  assert.match(lignes(attente, s1).at(-1), /test de FM Difficile, Réaction utilisée, 21/);
+  assert.equal(s1.abjurationsEnCours.at(-1).dr, Math.floor((participant(s, 'battle-sister').carac.FM - 10) / 10) - 2);
+  assert.equal(participant(s1, 'battle-sister').reactionUtilisee, true);
+});
+
+test('Lanceur chargé : ni Lancer ni Instable de la munition (p. 130, 134), le reste des traits passe', () => {
+  const ids = armeChargee(ARMES_CATALOGUE['lance-grenades'], ARMES_CATALOGUE['grenade-krak']).traits.map(t => t.id);
+  assert.ok(ARMES_CATALOGUE['grenade-krak'].traits.some(t => t.id === 'unstable'));
+  assert.ok(!ids.includes('unstable') && !ids.includes('thrown') && ids.includes('spread'));
 });

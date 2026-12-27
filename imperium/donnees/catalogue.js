@@ -242,11 +242,18 @@ function completerChamps(objet, modele, cles) {
   return Object.keys(ajouts).length ? { ...objet, ...ajouts } : objet;
 }
 
-/** Arme telle que l'outil la lit : `famille` et `effets` absents d'une copie ancienne viennent du catalogue. */
-export const completerArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']);
+/** Tir rapide copié sans rang (carabine laser avant le 27/12/2026) : le rang du catalogue. Un rang présent est gardé. */
+function completerRangTirRapide(arme) {
+  const sansRang = t => t?.id === 'rapid-fire' && !(Number(t.valeur) > 0);
+  const modele = ARMES_CATALOGUE[arme.id], rang = modele?.nom === arme.nom ? modele.traits?.find(t => t.id === 'rapid-fire')?.valeur : null;
+  return rang && Array.isArray(arme.traits) && arme.traits.some(sansRang) ? { ...arme, traits: arme.traits.map(t => (sansRang(t) ? { ...t, valeur: rang } : t)) } : arme;
+}
 
-/** Même chose pour le seul champ `effets` : arme d'une rencontre en cours, relue (seance.js). */
-export const completerEffetsArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['effets']);
+/** Arme telle que l'outil la lit : `famille`, `effets` et rang du Tir rapide absents d'une copie ancienne viennent du catalogue. */
+export const completerArme = arme => completerRangTirRapide(completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']));
+
+/** Même chose sans `famille` : arme d'une rencontre en cours, relue (seance.js). */
+export const completerEffetsArme = arme => completerRangTirRapide(completerChamps(arme, ARMES_CATALOGUE[arme.id], ['effets']));
 
 /** Bouclier choisi avant que la fiche garde son id : retrouvé par son nom et sa valeur (IPG p. 92-93). */
 function completerBouclier(profil) {
@@ -255,9 +262,15 @@ function completerBouclier(profil) {
   return modele ? { ...profil, bouclier: { ...b, id: modele.id } } : profil;
 }
 
+/** Rosarius d'un profil du catalogue copié avant le 27/12/2026 : le champ sans flash du profil (choix du MJ, Core p. 332). */
+function completerRosarius(profil) {
+  const modele = profil.champForce?.id === 'rosarius' ? BESTIAIRE_CATALOGUE.find(p => p.id === profil.id && p.nom === profil.nom)?.champForce : null;
+  return modele && modele.nom === profil.champForce.nom && modele.id !== 'rosarius' ? { ...profil, champForce: { ...profil.champForce, id: modele.id } } : profil;
+}
+
 /** Profil tel que l'outil le lit : `demon`, `armureDes`, `formeEphemere` et `capacites` absents d'une copie ancienne viennent du bestiaire. */
-export const completerProfil = profil => completerBouclier(
-  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes', 'formeEphemere', 'capacites']));
+export const completerProfil = profil => completerRosarius(completerBouclier(
+  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes', 'formeEphemere', 'capacites'])));
 
 /**
  * Réserve lue au moment de composer une rencontre : les copies du catalogue faites avant l'arrivée de ces champs
