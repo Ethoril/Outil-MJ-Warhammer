@@ -351,6 +351,12 @@ export const risqueFonte = ({ fonte, charges }) => (fonte && charges > fonte.auD
 export const NATURES = Object.freeze({ feu: 'feu', argent: 'argent', enchantee: 'enchantée', chaleur: 'chaleur', electricite: 'électricité' });
 
 /**
+ * Arme à feu au sens des créatures à demi-dégâts (goule, p. 293) et du +50 en DEX (p. 100) : ni arme lancée (compétence Lancer),
+ * ni explosion, ni flammes, ni décharge électrique, même quand l'outil les range avec les armes à feu (munitions, portée).
+ */
+export const estArmeAFeu = arme => arme?.type === 'feu' && arme.competence !== 'Lancer' && !(arme.rayon > 0) && arme.enflamme !== true && arme.etourdit !== true;
+
+/**
  * Natures qui ne font pas d'une arme une arme « physique » pour le polype volant (Manuel du Gardien p. 305 : armes
  * enchantées, attaques de chaleur ou d'électricité). Le feu est compté avec la chaleur : c'est une attaque de chaleur.
  */
@@ -371,7 +377,7 @@ export function modificateursCible({ cible, arme, natures = [] }) {
   const immunise = Array.isArray(cible.immuniteSauf) && !cible.immuniteSauf.some(n => natures.includes(n));
   const minimaux = cible.degatsMinimaux === 'physiques' ? !natures.some(n => NATURES_NON_PHYSIQUES.includes(n))
     : cible.degatsMinimaux === 'perforantes' ? arme.empalante === true : false;
-  const reduction = (arme.type === 'feu' ? cible.reductionFeu ?? null : null) ?? (arme.empalante === true ? cible.reductionPerforantes ?? null : null);
+  const reduction = (estArmeAFeu(arme) ? cible.reductionFeu ?? null : null) ?? (arme.empalante === true ? cible.reductionPerforantes ?? null : null);
   return { immunise, minimaux, reduction, armure: arme.ignoreProtection === true ? 0 : Number(cible.armure) || 0 };
 }
 
@@ -436,7 +442,7 @@ export const empalementPossible = ({ arme, niveau, tresLonguePortee = false }) =
  * `lancer(expression)` est injecté (tests) ; par défaut `lancerExpression` avec `rng`.
  */
 export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reduction = null, tresLonguePortee = false,
-  charges = 1, malusDegats = 0, minimaux = false, immunise = false, lancer = null, rng = Math.random }) {
+  charges = 1, malusDegats = 0, diviseur = 1, minimaux = false, immunise = false, lancer = null, rng = Math.random }) {
   const jette = lancer || (e => lancerExpression(e, rng));
   const avecImpact = arme.aImpact === true && impact && impact !== '0';
   // « Imp/2 » (Table XVII, p. 405) : le livre ne dit pas comment diviser ; le jet d'Impact (ou son maximum, son minimum) est divisé par
@@ -471,10 +477,12 @@ export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reducti
   }
   // Arme à foudre au-delà de sa portée de base : −3 par tranche (p. 272), avant la réduction et la protection.
   brut = Math.max(0, brut - (Number(malusDegats) || 0));
+  // Explosion (p. 404) : les dégâts du rayon nominal, divisés par 2 dans un rayon doublé, par 4 dans un rayon triplé (arrondi à l'inférieur : choix de l'outil).
+  if (diviseur > 1) brut = Math.floor(brut / diviseur);
   const reduit = reduction === 'moitie' ? Math.floor(brut / 2) : brut;
   const total = Math.max(0, reduit - (Number(armure) || 0));
   const empale = !minimaux && extreme && empalementPossible({ arme, niveau, tresLonguePortee });
-  return { total, brut, reduit, extreme, empale, immunise: false, minimaux, malusDegats: Number(malusDegats) || 0, ...detail };
+  return { total, brut, reduit, extreme, empale, immunise: false, minimaux, malusDegats: Number(malusDegats) || 0, diviseur: diviseur > 1 ? diviseur : 1, ...detail };
 }
 
 /** Minimum d'une expression (les dés négatifs comptent à leur maximum). */

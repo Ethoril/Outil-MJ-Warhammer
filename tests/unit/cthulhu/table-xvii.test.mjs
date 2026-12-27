@@ -15,7 +15,9 @@ import { fournisseurStrict } from '../../../cthulhu/saisie-des.js';
 const RELEVE = JSON.parse(readFileSync(new URL('../../fixtures/cthulhu-table-xvii.json', import.meta.url), 'utf8'));
 const parNom = nom => Object.values(ARMES_TABLE_XVII).find(a => a.nom === nom);
 const nombre = t => { const m = /\d+/.exec(t); return m ? Number(m[0]) : null; };
-const degatsImprimes = a => `${a.des}${a.aImpact ? (a.impactMoitie ? '+Imp/2' : '+Imp') : ''}${a.empalante ? ' (E)' : ''}`;
+const degatsImprimes = a => `${a.des}${a.aImpact ? (a.impactMoitie ? '+Imp/2' : '+Imp') : ''}${a.rayon > 0 ? `/${a.rayon} m` : ''}${a.enflamme ? '+Feu' : ''}${a.etourdit ? '+Étourd.' : ''}${a.empalante ? ' (E)' : ''}`;
+// Portée imprimée : en mètres, ou le texte du livre (« FOR/3 m », « Sur place ») pour les engins que le livre ne chiffre pas.
+const porteeImprimee = a => (a.portee > 0 ? (a.portee >= 1000 && a.portee % 1000 === 0 ? `${a.portee / 1000} km` : `${a.portee} m`) : a.porteeTexte);
 
 test('chaque ligne du relevé est une arme de départ, une arme déjà présente ou une arme laissée de côté, une seule fois', () => {
   for (const ligne of RELEVE) {
@@ -37,11 +39,11 @@ test('valeurs des armes ajoutées = valeurs du relevé : compétence, dégâts, 
     assert.equal(a.page, ligne.page, a.nom);
     assert.match(a.notes, new RegExp(`Gardien p\\. ${ligne.page}`), a.nom);
     if (a.tranches) {
-      assert.equal(a.tranches.map(t => t.des).join('/'), ligne.degats, a.nom);
+      assert.equal(a.tranches.map(t => t.des).join('/'), ligne.degats.replace(' Feu', '+Feu'), a.nom);
       assert.equal(`${a.tranches.map(t => t.portee).join('/')} m`, ligne.portee, a.nom);
     } else {
-      assert.equal(degatsImprimes(a), ligne.degats, a.nom);
-      if (a.type === 'feu') assert.equal(`${a.portee} m`, ligne.portee, a.nom);
+      assert.equal(degatsImprimes(a), ligne.degats.replace(' Feu', '+Feu'), a.nom);
+      if (a.type === 'feu') assert.equal(porteeImprimee(a), ligne.portee === '—' ? 'Sur place' : ligne.portee, a.nom);
       else assert.ok(['Allonge', '3 m'].includes(ligne.portee), a.nom);
     }
     if (a.type === 'feu') assert.equal(a.capacite, nombre(ligne.capacite) ?? 1, a.nom);
@@ -55,7 +57,7 @@ test('armes déjà présentes : leurs valeurs suivent le relevé, leur nom et le
   for (const [nom, id] of Object.entries(TABLE_XVII_DEJA_LA)) {
     const ligne = RELEVE.find(l => l.nom === nom);
     const a = ARMES_DEPART[id];
-    assert.equal(degatsImprimes(a), ligne.degats, id);
+    assert.equal(degatsImprimes(a), ligne.degats.replace(' Feu', '+Feu'), id);
     assert.equal(a.categorie, ligne.categorie, id);
     if (a.type === 'feu') assert.deepEqual([`${a.portee} m`, a.capacite, a.panne], [ligne.portee, nombre(ligne.capacite), nombre(ligne.panne)], id);
   }
@@ -84,7 +86,7 @@ test('cas particuliers du tableau : Imp/2, panne vide, cadences 1/2 à 1/4, levi
   assert.equal(parNom('Thompson').capacite, 20);
   assert.equal(parNom('Fusil auto. Browning M1918').competence, 'Mitrailleuses');
   assert.match(parNom('Automatique cal. 22 court').notes, /dé malus/);
-  for (const nom of ['Gatling modèle 1882', 'Lance-flammes', 'Garrot', 'Javeline', 'Poing américain', 'Matraque électrique']) {
+  for (const nom of ['Gatling modèle 1882', 'Garrot', 'Javeline', 'Poing américain', 'Shuriken', 'Spray lacrymogène', 'Torche enflammée', 'Tronçonneuse']) {
     assert.ok(TABLE_XVII_LAISSEES.some(l => l.nom === nom), nom);
   }
 });

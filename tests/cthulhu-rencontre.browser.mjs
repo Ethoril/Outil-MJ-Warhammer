@@ -586,6 +586,91 @@ async function manoeuvresPlongeon(browser, origin, port) {
   await context.close();
 }
 
+async function explosifsFeuEtourdissement(browser, origin, port) {
+  const jouer = async (hale, essai) => {
+    const context = await browser.newContext({ serviceWorkers: 'block' });
+    await blockExternalNetwork(context, port);
+    const page = await context.newPage();
+    const erreurs = [];
+    page.on('pageerror', e => erreurs.push(e.message));
+    page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+    await page.goto(`${origin}/cthulhu/`);
+    await attendrePret(page);
+    await creerInvestigateur(page, hale);
+    const reserve = page.locator('#panneau-preparer');
+    await reserve.locator('[data-compo="margaret-hale"]').check();
+    await reserve.locator('input[data-compo="disciple-jacob-smith"]').fill('2');
+    await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+    await page.locator('#commencer').click();
+    await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+    await essai(page);
+    assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+    await context.close();
+  };
+  const ligne = (page, nom) => page.locator('#participants tr', { hasText: nom }); // nom : texte ou expression
+
+  // Bâton de dynamite (zone, p. 404) puis matraque électrique (« Étourd. », note 2 p. 408).
+  await jouer({ ...HALE, competences: `${HALE.competences}\nLancer 50`, armeMelee: 'matraque-electrique', armeTir: 'baton-de-dynamite' }, async page => {
+    await expect(page.locator('#tir-portee')).toBeVisible(); // « FOR/3 m » : la portée de base est au Gardien
+    await page.locator('#tir-cible').selectOption({ label: 'Disciple de Jacob Smith' });
+    await page.locator('#tir-distance').fill('6');
+    await page.locator('#tir-d100').fill('20');
+    await page.locator('#tirer').click();
+    await expect(page.locator('#zone-explosion')).toBeVisible();
+    await expect(page.locator('[data-zone-cible="disciple-jacob-smith"]')).toBeChecked(); // la cible visée est dans le rayon nominal
+    await page.locator('[data-zone-cible="disciple-jacob-smith-2"]').check();
+    await page.locator('[data-zone-tranche="disciple-jacob-smith-2"]').selectOption('1');
+    await expect(page.locator('[data-zone-cible="disciple-jacob-smith-2"]')).toBeChecked();
+    await verifierBoutonsLancer(page, '#action');
+    await page.locator('#res-degats-arme').fill('10');
+    await expect(page.locator('#res-con-d100-disciple-jacob-smith')).toBeVisible(); // 10 points : blessure grave pour lui seul
+    await expect(page.locator('#res-con-d100-disciple-jacob-smith-2')).toHaveCount(0);
+    await page.locator('#res-con-d100-disciple-jacob-smith').fill('30');
+    await page.locator('#resoudre').click();
+    assert.match(await journal(page), /rayon doublé : ÷ 2/);
+    await expect(ligne(page, 'Disciple de Jacob Smith 2')).toContainText('7/12'); // 10 ÷ 2 = 5 points
+    await page.locator('#fin-tour').click();
+    await page.locator('#fin-tour').click();
+    await page.locator('#fin-tour').click();
+    await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+    await page.locator('#melee-cible').selectOption({ label: 'Disciple de Jacob Smith 2' });
+    await page.locator('#melee-attaque-d100').fill('20');
+    await page.locator('#melee-defense-d100').fill('90');
+    await page.locator('#attaquer').click();
+    await expect(page.locator('#res-degats-etourdissement')).toBeVisible(); // 1D6 rounds : une case, avec son « Lancer »
+    await page.locator('#res-degats-arme').fill('2');
+    await page.locator('#res-degats-etourdissement').fill('3');
+    await page.locator('#resoudre').click();
+    assert.match(await journal(page), /Disciple de Jacob Smith 2 est étourdi par Matraque électrique : il n’agit plus pendant 3 rounds/);
+    await expect(ligne(page, 'Disciple de Jacob Smith 2')).toContainText('étourdi jusqu’au round 5');
+  });
+
+  // Lance-flammes (« Feu », p. 404) : la cible sans Chance, au Gardien ; elle brûle au round suivant ; « Éteindre ».
+  await jouer({ ...HALE, competences: `${HALE.competences}\nLance-flammes 60`, armeTir: 'lance-flammes' }, async page => {
+    await page.locator('#tir-cible').selectOption({ label: 'Disciple de Jacob Smith' });
+    await page.locator('#tir-distance').fill('10');
+    await page.locator('#tir-d100').fill('20');
+    await page.locator('#tirer').click();
+    await page.locator('#res-feu').selectOption('oui');
+    
+    await page.locator('#res-degats-arme').fill('5');
+    await page.locator('#resoudre').click();
+    await expect(ligne(page, /Disciple de Jacob Smith(?! 2)/)).toContainText('brûle depuis le round 1');
+    for (let i = 0; i < 3; i++) await page.locator('#fin-tour').click();
+    assert.match(await journal(page), /Disciple de Jacob Smith brûle : dégâts minimaux 2/);
+    // Une balle et tir dans la foulée (arme non pleine) : une case à cocher, le dé malus s'écrit à côté et « Lancer » le tire vraiment (Gardien p. 100).
+    await page.locator('#tir-distance').fill('20'); // au-delà de la portée à bout portant (DEX ÷ 5) : pas de dé bonus
+    await expect(page.locator('.des-nets[data-pour="tir-d100"]')).toHaveText('');
+    await page.locator('#tir-foulee').check();
+    await expect(page.locator('.des-nets[data-pour="tir-d100"]')).toHaveText('1 dé malus');
+    await page.evaluate(() => { const f = [0.3, 0.1, 0.2]; Math.random = () => (f.length ? f.shift() : 0.5); });
+    await boutonLancer(page.locator('#tir-d100')).click();
+    await expect(page.locator('#tir-d100')).toHaveValue('23');
+    await ligne(page, /Disciple de Jacob Smith(?! 2)/).getByRole('button', { name: 'Éteindre' }).click();
+    await expect(ligne(page, /Disciple de Jacob Smith(?! 2)/)).not.toContainText('brûle depuis');
+  });
+}
+
 async function horsLigne(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   // localhost et 127.0.0.1 n'enregistrent pas le service worker : le test le fait à la place de la page.
@@ -615,7 +700,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {

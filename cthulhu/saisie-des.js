@@ -23,9 +23,9 @@
  */
 import {
   analyserExpression, lancerExpression, calculerDegats, analyserCoutSan, niveauDuJet,
-  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX
+  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX, NIVEAU
 } from './regles.js';
-import { participant, resoudreEnAttente, coupEnAttente, parametresDegats } from './rencontre.js';
+import { participant, resoudreEnAttente, coupEnAttente, parametresDegats, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE } from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
@@ -116,7 +116,7 @@ function totalDeDegats(journal) {
 function sondeResolution(etat, lancer) {
   const demandes = [];
   const des = {
-    d100(net) { demandes.push({ type: 'd100' }); return { jet: 50, candidats: [50] }; },
+    d100(net, pour) { demandes.push({ type: 'd100', ...(pour ? { pour } : {}) }); return { jet: 50, candidats: [50] }; },
     lancer(expression) {
       const e = String(expression);
       demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e });
@@ -134,10 +134,10 @@ function sondeResolution(etat, lancer) {
  */
 export function planAction(etat, action, params) {
   let d100 = 0;
-  const lancers = [], nets = [];
+  const lancers = [], nets = [], pour = [];
   const des = {
-    // `nets` : les dés bonus (+) ou malus (−) de chaque d100 demandé, dans l'ordre, tels que le moteur les emploie.
-    d100(net) { d100++; nets.push(net ?? 0); return { jet: 50, candidats: [50] }; },
+    // `nets` : les dés bonus (+) ou malus (−) de chaque d100 demandé, dans l'ordre, tels que le moteur les emploie ; `pour` : pour qui il est jeté (le feu, l'explosion).
+    d100(net, qui) { d100++; nets.push(net ?? 0); pour.push(qui ?? null); return { jet: 50, candidats: [50] }; },
     // Une expression à dés demandée (les 1D6 rounds d'une réparation…) devient une case ; une constante passe sans case.
     lancer(expression) {
       if (analyserExpression(expression).some(t => t.faces)) lancers.push(String(expression));
@@ -145,7 +145,7 @@ export function planAction(etat, action, params) {
     }
   };
   action(JSON.parse(JSON.stringify(etat)), params, des);
-  return { d100, lancers, nets };
+  return { d100, lancers, nets, ...(pour.some(Boolean) ? { pour } : {}) };
 }
 
 const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' };
@@ -172,6 +172,10 @@ function planDegats(etat, coup) {
     .map((expression, i) => ({ role: d.empale ? 'empalement' : (i === 0 ? 'arme' : 'impact'), expression }))
     .filter(c => analyserExpression(c.expression).some(t => t.faces))
     .map(c => ({ cle: c.role, libelle: `${LIBELLE_ROLE[c.role]} (${c.expression}${c.role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: c.expression }));
+  // « Étourd. » (p. 404) : la durée est 1D6 rounds, une case de plus, sauf durée choisie par le Gardien ou cible hors d'atteinte (carrure).
+  if (arme.etourdit && sondeResolution(etat, e => lancerExpression(e)).demandes.some(x => x.type === 'lancer' && x.expression === '1D6')) {
+    champsDegats.push({ cle: 'etourdissement', libelle: 'Rounds sans agir (1D6)', expression: '1D6' });
+  }
   let degatsFixes = null;
   if (!champsDegats.length) degatsFixes = totalDeDegats(sondeResolution(etat, e => lancerExpression(e)).apres.journal);
   return { touche: true, auteur, victime, arme, niveau, tresLonguePortee, champsDegats, degatsFixes, etat };
@@ -186,6 +190,7 @@ function planDegats(etat, coup) {
  * avec `degatsFixes` lu sur la copie rejouée par le moteur.
  */
 export function planResolution(rencontre) {
+  if (rencontre.enAttente && !rencontre.enAttente.panne && zoneEnAttente(rencontre)) return planZone(rencontre);
   const coup = coupEnAttente(rencontre);
   return coup ? planDegats(rencontre, { tresLonguePortee: false, ...coup }) : { touche: false };
 }
@@ -206,12 +211,44 @@ export function evaluerJetConBlessure(plan, valeursDegats = {}) {
   }
   const lancer = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
   const { demandes, apres } = sondeResolution(plan.etat, lancer);
+  // Les d100 que la résolution demande, lus dans le journal rendu : la CON d'une blessure grave, puis le test de Chance du feu (p. 404).
+  const lignes = apres.journal.slice(plan.etat.journal.length).map(l => l.texte);
   return {
     pret: true,
     total: totalDeDegats(apres.journal),
-    jetCON: demandes.some(x => x.type === 'd100'),
+    jetCON: demandes.some(x => x.type === 'd100') && lignes.some(t => /CON \(blessure grave\)/.test(t)),
+    ...(lignes.some(t => /Chance \(ne pas prendre feu\)/.test(t)) ? { jetChance: true } : {}),
     victime: plan.victime
   };
+}
+
+/**
+ * Plan d'une explosion en attente (Gardien p. 404) : un seul jet de dégâts pour toutes les cibles cochées (`champsDegats`, lus sur le moteur
+ * sondé), la liste des cibles avec leur tranche. `{ touche: true, zone: true, auteur, arme, niveau, champsDegats, cibles: [{ id, nom, tranche, diviseur }], etat }`.
+ */
+export function planZone(etat) {
+  const e = etat.enAttente;
+  const arme = armeDeZone(etat, e);
+  const niveau = niveauDeZone(e);
+  const cibles = zoneDeLAttente(etat, e).map(x => ({ id: x.id, nom: participant(etat, x.id).nom, tranche: trancheDeZone(arme.rayon, x) }))
+    .map(c => ({ ...c, diviseur: c.tranche === null ? null : DIVISEURS_ZONE[c.tranche] }));
+  const demandes = sondeResolution(etat, e2 => lancerExpression(e2)).demandes.filter(x => x.type === 'lancer');
+  const role = niveau >= NIVEAU.EXTREME && arme.empalante ? 'empalement' : 'arme';
+  const champsDegats = demandes.slice(0, 1).map(d => ({ cle: role, libelle: `${LIBELLE_ROLE[role]} (${d.expression}) — un seul jet pour toutes les cibles`, expression: d.expression }));
+  return { touche: true, zone: true, auteur: participant(etat, e.attaquantId), arme, niveau, champsDegats, degatsFixes: null, cibles, etat, victime: null };
+}
+
+/**
+ * Jets de CON des cibles de la zone d'après les dégâts saisis : rejoue la résolution sur une copie. `{ pret, jetsCON: [{ id, nom }] }`, un
+ * par cible qui subit une blessure grave, dans l'ordre où le moteur les demande.
+ */
+export function evaluerZone(plan, valeursDegats = {}) {
+  if (!plan?.zone) return { pret: false, jetsCON: [] };
+  const horsDe = c => { const b = bornesExpression(c.expression); return b && (valeursDegats[c.cle] < b.min || valeursDegats[c.cle] > b.max); };
+  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) return { pret: false, jetsCON: [] };
+  const lancer = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
+  const { demandes } = sondeResolution(plan.etat, lancer);
+  return { pret: true, jetsCON: demandes.filter(x => x.type === 'd100').map(x => ({ id: x.pour, nom: participant(plan.etat, x.pour)?.nom ?? x.pour })) };
 }
 
 // ---------------------------------------------------------------------------

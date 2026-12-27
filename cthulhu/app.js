@@ -13,7 +13,7 @@ import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES } from './regles.js';
-import { validerEntier, tirerCase, tirerD100, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan, planAction } from './saisie-des.js';
+import { validerEntier, tirerCase, tirerD100, fournisseurStrict, planResolution, evaluerJetConBlessure, evaluerZone, planJetSan, planAction } from './saisie-des.js';
 import {
   ajouterArme, modifierArme, supprimerArme, ajouterProfil, supprimerProfil, normaliserProfil, valeursDerivees,
   nouvelleJournee, idDepuisNom, trouverProfil, CARACS, DEGATS_MINIMAUX, MECANISMES, ALIMENTATIONS, lireTranches, ecrireTranches
@@ -70,7 +70,7 @@ const LIBELLE_CAMP = { pj: 'investigateurs', ennemi: 'adversaires', neutre: 'neu
 const libelleDesNets = net => (net ? `${Math.abs(net)} dé${Math.abs(net) > 1 ? 's' : ''} ${net > 0 ? 'bonus' : 'malus'}` : '');
 function rendreDesNets(zone) {
   const net = Number(zone.dataset.net) || 0;
-  zone.textContent = [libelleDesNets(net), zone.dataset.foulee, zone.dataset.detail].filter(Boolean).join(' — ');
+  zone.textContent = [libelleDesNets(net), zone.dataset.detail].filter(Boolean).join(' — ');
 }
 
 /**
@@ -438,10 +438,13 @@ function lancerInterface(compte) {
   /** Champ d100 CON de la fenêtre « Résoudre » : affiché dès que les dégâts (saisis ou fixes) déclenchent une blessure grave. */
   function resConHtml(plan, valeurs = {}) {
     if (!plan || plan.touche !== true) return '';
+    // Explosion : une case de CON par cible blessée gravement, chacune à son nom (Gardien p. 404).
+    if (plan.zone) return evaluerZone(plan, valeurs).jetsCON.map(j => `<label>d100 CON de ${esc(j.nom)} (blessure grave) <input type="number" min="1" max="100" id="res-con-d100-${esc(j.id)}" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 CON de ${esc(j.nom)}, blessure grave"></label>`).join('');
     const ev = evaluerJetConBlessure(plan, valeurs);
-    return ev.jetCON
+    return (ev.jetCON
       ? `<label>d100 CON (blessure grave) <input type="number" min="1" max="100" id="res-con-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 CON, blessure grave"></label>`
-      : '';
+      : '')
+      + (ev.jetChance ? `<label>d100 Chance (ne pas prendre feu) <input type="number" min="1" max="100" id="res-chance-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 Chance, ne pas prendre feu"></label>` : '');
   }
 
   function majResCon() {
@@ -452,10 +455,10 @@ function lancerInterface(compte) {
       const brut = $(`#res-degats-${c.cle}`)?.value;
       if (brut !== undefined && String(brut).trim() !== '') valeurs[c.cle] = Number(brut);
     }
-    const avant = $('#res-con-d100')?.value;
+    const avant = new Map([...zone.querySelectorAll('input')].map(i => [i.id, i.value]));
     const html = resConHtml(planRes, valeurs);
     if (zone.innerHTML !== html) zone.innerHTML = html;
-    if (avant !== undefined && $('#res-con-d100')) $('#res-con-d100').value = avant;
+    for (const i of zone.querySelectorAll('input')) if (avant.has(i.id)) i.value = avant.get(i.id);
     ajouterBoutonsLancer(zone);
   }
 
@@ -636,7 +639,9 @@ function lancerInterface(compte) {
     const perdue = R.attaquePerdue(r, p.id);
     return (perdue ? ` <span class="badge" title="Il perd son attaque et ne peut qu’esquiver (Gardien p. 100)">à couvert : attaque perdue</span> <button type="button" data-action="lever-couvert" data-id="${esc(p.id)}" title="Le livre ne prévoit pas de levée : choix du Gardien">Lever</button>` : '')
       + R.tenantsDe(r, p.id).map(t => ` <span class="badge">tenu par ${esc(R.participant(r, t)?.nom ?? t)}</span> <button type="button" data-action="lacher" data-id="${esc(t)}" data-cible="${esc(p.id)}" title="${esc(R.participant(r, t)?.nom ?? t)} relâche sa prise (Gardien p. 94)">Lâcher</button>`).join('')
-      + (p.desavantage ? ` <span class="badge" title="Posé par ${esc(R.participant(r, p.desavantage.source)?.nom ?? '?')}">${esc(R.DESAVANTAGES[p.desavantage.type])}</span> <button type="button" data-action="retirer-desavantage" data-id="${esc(p.id)}">Retirer</button>` : '');
+      + (p.etourdi ? ` <span class="badge" title="Il n’agit plus (Gardien p. 404)">étourdi jusqu’au round ${p.etourdi.jusqua}</span>` : '')
+      + (p.enFeu ? ` <span class="badge" title="Dégâts minimaux de l’arme, doublés à chaque round (Gardien p. 404)">brûle depuis le round ${p.enFeu.depuis}</span> <button type="button" data-action="eteindre" data-id="${esc(p.id)}">Éteindre</button>` : '')
+      + (p.desavantage ? R.desavantagesDe(p).map(d => ` <span class="badge" title="Posé par ${esc(R.participant(r, d.source)?.nom ?? '?')}">${esc(R.DESAVANTAGES[d.type])}</span>`).join('') + ` <button type="button" data-action="retirer-desavantage" data-id="${esc(p.id)}">Retirer</button>` : '');
   }
 
   function rendreParticipants(r) {
@@ -686,6 +691,44 @@ function lancerInterface(compte) {
       <p><small>Relancer : les deux camps relancent les dés (saisissez-les ou cliquez sur « Lancer »). Match nul n’en demande aucun.</small></p></div>`;
   }
 
+  /**
+   * Explosion en attente (Gardien p. 404) : le Gardien coche les cibles et donne pour chacune sa tranche (rayon nominal, doublé, triplé) ou sa
+   * distance au point d'explosion ; réussite extrême du jet d'attaque : dégâts extrêmes pour tous, case à décocher.
+   */
+  function rendreZone(r, e) {
+    const arme = R.armeDeZone(r, e);
+    const choisies = new Map(R.zoneDeLAttente(r, e).map(x => [x.id, x]));
+    const lignes = r.participants.filter(p => p.etat !== 'mort' && !p.cachee).map(p => {
+      const x = choisies.get(p.id);
+      return `<tr><td><label><input type="checkbox" data-zone-cible="${esc(p.id)}"${x ? ' checked' : ''}> ${esc(p.nom)}</label></td>
+        <td><select data-zone-tranche="${esc(p.id)}" aria-label="Tranche de ${esc(p.nom)}">${R.LIBELLE_TRANCHES_ZONE.map((l, i) => `<option value="${i}"${x && !Number.isFinite(x.distance) && (x.tranche ?? 0) === i ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></td>
+        <td><input type="number" min="0" step="0.5" data-zone-distance="${esc(p.id)}" value="${x && Number.isFinite(x.distance) ? x.distance : ''}" placeholder="distance (m)" aria-label="Distance de ${esc(p.nom)} au point d’explosion"></td></tr>`;
+    }).join('');
+    const extreme = e.attaque?.reussi && e.attaque.niveau === R.NIVEAU.EXTREME
+      ? `<label title="Le livre ne dit rien d’une réussite extrême sur une explosion : par défaut, les dégâts extrêmes de l’arme valent pour tous"><input type="checkbox" id="zone-extreme"${e.zoneExtreme === false ? '' : ' checked'}> réussite extrême : dégâts extrêmes de l’arme pour tous</label>` : '';
+    const raté = e.type === 'tir' && !e.attaque.reussi ? '<p class="avis">Le projectile tombe à côté de sa cible (Gardien p. 60) : cochez les cibles de la zone si le Gardien le fait exploser quand même, sinon personne n’est touché.</p>' : '';
+    return `<fieldset id="zone-explosion"><legend>Explosion de ${esc(arme.nom)} (rayon nominal ${arme.rayon} m : ÷ 2 au rayon doublé, ÷ 4 au triplé, rien au-delà — Gardien p. 404)</legend>
+      ${raté}<table><thead><tr><th>Cible</th><th>Tranche</th><th>ou distance</th></tr></thead><tbody>${lignes}</tbody></table>${extreme}
+      <small>Un seul jet de dégâts pour tous ; la protection, la blessure grave et le jet de CON restent propres à chaque cible. Une distance saisie l’emporte sur la tranche.</small></fieldset>`;
+  }
+
+  /** Choix du Gardien que le livre laisse ouvert sur un coup qui touche : prise de feu d'une cible sans Chance, durée d'un étourdissement (p. 404). */
+  function rendreChoixEffets(r, e, plan, cible) {
+    if (!plan?.touche || plan.zone || !cible) return '';
+    const feu = plan.arme.enflamme && !cible.enFeu && cible.etat !== 'mort' && !Number.isFinite(cible.chance)
+      ? `<label>${esc(cible.nom)} n’a pas de Chance : prend-il feu ? <select id="res-feu"><option value="">— au Gardien de choisir —</option><option value="oui"${e.feuMJ === true ? ' selected' : ''}>il prend feu</option><option value="non"${e.feuMJ === false ? ' selected' : ''}>il ne prend pas feu</option></select></label>` : '';
+    const etourd = plan.arme.etourdit
+      ? `<label title="Le livre dit 1D6 rounds ou au choix du Gardien (p. 404) : vide, le dé est lancé">durée de l’étourdissement choisie (rounds) <input type="number" min="1" id="res-duree-etourd" value="${Number.isInteger(e.dureeEtourd) ? e.dureeEtourd : ''}" placeholder="1D6"></label>` : '';
+    return feu || etourd ? `<p>${feu} ${etourd}</p>` : '';
+  }
+
+  /** Bouton « Fin du tour », avec les cases de d100 que la brûlure du round qui s'ouvre peut demander (blessure grave par le feu). */
+  function finTourHtml(r, classe = ' class="principal"') {
+    const plan = r.round ? planAction(r, (s, _, des) => R.passerTour(s, des), {}) : { d100: 0 };
+    const cases = (plan.pour ?? []).map((id, i) => id ? `<label>d100 CON de ${esc(R.participant(r, id)?.nom ?? id)} (brûlure, blessure grave) <input type="number" min="1" max="100" id="fin-tour-d100-${i}" data-champ-des="d100" data-des="d100" class="d100-inline"></label> ` : '').join('');
+    return `${cases}<button type="button" id="fin-tour"${classe}>Fin du tour</button>`;
+  }
+
   function rendreAction(r) {
     const acteur = R.acteurCourant(r);
     const decision = R.decisionEgalite(r);
@@ -710,6 +753,7 @@ function lancerInterface(compte) {
     if (e) {
       const a = R.participant(r, e.attaquantId), c = R.participant(r, e.cibleId);
       planRes = planResolution(r);
+      const explosion = R.zoneEnAttente(r, e) && !e.panne;
       const manoeuvre = e.type === 'manoeuvre';
       const issue = manoeuvre ? R.issueManoeuvre(e) : null;
       // Une manœuvre n'a pas de coup à rater : elle réussit (ses effets se posent), la cible la fait échouer, ou répond par la sienne.
@@ -733,11 +777,13 @@ function lancerInterface(compte) {
       const panne = e.type === 'tir' && e.panne ? `<div class="avis"><p>Panne : le tir ne part pas (seuil ${armeTir?.panne}, Gardien p. 102) ; la Chance n’y peut rien (p. 87).</p>
         ${e.attaque.niveau === R.NIVEAU.MALADRESSE ? choixSelect('tir-choix-panne', 'Maladresse et panne à la fois :', R.CHOIX_PANNE, e.choixPanne) : ''}
         ${!armeTir?.mecanisme && e.choixPanne !== 'pire' ? choixSelect('tir-mecanisme', 'Le livre ne range pas ce mécanisme :', R.CHOIX_MECANISME, e.choixMecanisme) : ''}</div>` : '';
-      return `<h3>${e.type === 'tir' ? 'Tir' : manoeuvre ? 'Manœuvre' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}</h3>
+      const titre = e.type === 'explosion' ? `Explosion : ${esc(r.armes[e.armeId]?.nom ?? e.armeId)} (${esc(a.nom)})` : `${e.type === 'tir' ? 'Tir' : manoeuvre ? 'Manœuvre' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}`;
+      return `<h3>${titre}</h3>
         ${manoeuvre ? `<p>But : ${esc(R.libelleBut(e.objectif))}${e.contre ? ` — contre-manœuvre possible de ${esc(c.nom)} : ${esc(R.libelleBut(e.contre))}` : ''}</p>` : ''}
-        ${rendreTest(e.attaque, e.attaque.competence)}${panne}${allie}
-        ${rendreTest(e.defense, e.contre ? 'Contre-manœuvre' : e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive')}
-        ${boutonsChance(r, 'attaque')}${boutonsChance(r, 'defense')}
+        ${e.attaque ? rendreTest(e.attaque, e.attaque.competence) : ''}${panne}${allie}
+        ${e.defense ? rendreTest(e.defense, e.contre ? 'Contre-manœuvre' : e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive') : ''}
+        ${e.attaque ? `${boutonsChance(r, 'attaque')}${boutonsChance(r, 'defense')}` : ''}
+        ${explosion ? rendreZone(r, e) : ''}${rendreChoixEffets(r, e, planRes, c)}
         ${blocDegats}
         <p><button type="button" id="resoudre" class="principal">${manoeuvre && !planRes?.touche ? 'Appliquer la manœuvre' : 'Résoudre (dégâts)'}</button> <button type="button" id="abandonner">Abandonner</button></p>`;
     }
@@ -745,8 +791,8 @@ function lancerInterface(compte) {
     const adversaires = r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id);
     adversaires.sort((x, y) => Number((x.camp === 'pj') === (acteur.camp === 'pj')) - Number((y.camp === 'pj') === (acteur.camp === 'pj')));
     const cibles = adversaires.map(p => `<option value="${esc(p.id)}">${esc(p.nom)}${(p.camp === 'pj') === (acteur.camp === 'pj') ? ' (même camp)' : ''}</option>`).join('');
-    if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p><p><button type="button" id="fin-tour">Fin du tour</button></p>`;
-    if (R.attaquePerdue(r, acteur.id)) return `<h3>Au tour de ${esc(acteur.nom)}</h3><p class="avis">${esc(acteur.nom)} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le bouton « Lever » de la liste ci-dessus rend l’action au Gardien.</p><p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
+    if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p><p>${finTourHtml(r, '')}</p>`;
+    if (R.attaquePerdue(r, acteur.id)) return `<h3>Au tour de ${esc(acteur.nom)}</h3><p class="avis">${esc(acteur.nom)} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le bouton « Lever » de la liste ci-dessus rend l’action au Gardien.</p><p>${finTourHtml(r)}</p>`;
     const melee = r.armes[acteur.armeMelee], tir = r.armes[acteur.armeTir];
     const tenus = R.tenantsDe(r, acteur.id);
     const enrayee = tir && (acteur.armesEnrayees ?? []).includes(tir.id);
@@ -775,10 +821,11 @@ function lancerInterface(compte) {
         <button type="button" id="manoeuvrer">Manœuvre</button></fieldset>
       ${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
       ${enrayee ? rendreReparation(r, acteur, tir) : ''}
-      ${tir && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.tranches ? `${tir.tranches.map(t => t.portee).join('/')} m` : `${tir.portee} m`}${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
+      ${tir && !tir.surPlace && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.tranches ? `${tir.tranches.map(t => t.portee).join('/')} m` : `${tir.portee > 0 ? `${tir.portee} m` : tir.porteeTexte}`}${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
         ${tir.notes ? `<p><small>${esc(tir.notes)}</small></p>` : ''}
         <label>Cible <select id="tir-cible">${cibles}</select></label>
         <label>Distance (m) <input id="tir-distance" type="number" min="0" step="0.5" value="8"></label>
+        ${tir.portee > 0 ? '' : `<label title="Le livre écrit « ${esc(tir.porteeTexte ?? '?')} » sans l’expliquer (p. 405) ; le Lancer vaut FOR mètres (p. 60) : au Gardien de donner la portée de base">Portée de base (m) <input id="tir-portee" type="number" min="1" step="0.5" value="${Math.max(1, Math.floor((Number(acteur.carac.FOR) || 0) / 3))}"></label>`}
         ${tir.parCharge ? `<label>Charges <input id="tir-charges" type="number" min="1" max="${acteur.munitions}" value="1"></label>` : ''}
         ${tir.ballePleine ? `<label>Munition <select id="tir-munition"><option value="">plombs</option><option value="balle">balles pleines (${esc(tir.ballePleine.des)}, ${tir.ballePleine.portee} m, empalent)</option></select></label>` : ''}
         ${tir.tranches ? `<label title="Le livre ne donne pas la difficulté des tranches du fusil de chasse (p. 406, note 7 p. 408) : au Gardien">Difficulté de la tranche <select id="tir-difficulte"><option value="">par défaut (${tir.tranches.map((t, i) => LIBELLE_DIFFICULTE[DIFFICULTES_TRANCHES[i]] ?? '?').join(', ')})</option>${DIFFICULTES_TRANCHES.map(d => `<option value="${d}">${LIBELLE_DIFFICULTE[d]}</option>`).join('')}</select></label>
@@ -789,14 +836,25 @@ function lancerInterface(compte) {
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
         <span id="tir-cible-zone"></span>
         ${acteur.vise?.round === r.round - 1 ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
+        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
         <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
         <span id="tir-natures-zone"></span>
         <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('tir-d100')} <span id="tir-fonte-zone"></span>
         <button type="button" id="tirer">Tirer</button>
-        ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) ? `<button type="button" id="tirer-foulee" title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)">Une balle et tir (dé malus)</button>` : ''}
+
         <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button></fieldset>` : ''}
-      <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
+      ${rendreEngins(r, acteur)}
+      <p>${finTourHtml(r)}</p>`;
+  }
+
+  /** Engins posés (mines, charges, bombe tuyau : « Sur place », Gardien p. 404) : pas de jet d'attaque, le Gardien les fait exploser puis place les cibles. */
+  function rendreEngins(r, acteur) {
+    const engins = Object.values(r.armes).filter(a => a.surPlace && a.rayon > 0);
+    if (!engins.length) return '';
+    return `<fieldset><legend>Faire exploser un engin posé (Gardien p. 404)</legend>
+      <label>Engin <select id="declencher-arme">${engins.map(a => `<option value="${esc(a.id)}">${esc(a.nom)} (rayon ${a.rayon} m)</option>`).join('')}</select></label>
+      <button type="button" id="declencher" title="Aucun jet : le Gardien choisit ensuite les cibles et leur distance">Faire exploser</button></fieldset>`;
   }
 
   /**
@@ -990,11 +1048,11 @@ function lancerInterface(compte) {
     const action = (s, p, des) => (p.but === 'liberer' ? R.seLiberer(s, { id: acteur.id, cibleId, ...p }, des) : R.manoeuvrer(s, { attaquantId: acteur.id, cibleId, ...p }, des));
     return { base, action, mode, contre };
   };
-  const paramsTir = (acteur, foulee) => ({ tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
+  const paramsTir = acteur => ({ tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
     couvert: $('#tir-couvert').checked, plonge: $('#tir-plonge').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
     bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
     munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
-    ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...(foulee ? { foulee: true } : {}) });
+    ...($('#tir-portee') ? { portee: nombre('#tir-portee') } : {}), ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...($('#tir-foulee')?.checked ? { foulee: true } : {}) });
 
   /**
    * Dés bonus et malus nets de chaque case de d100 de l'action en cours, lus dans le moteur (`planAction`, pas un second calcul) :
@@ -1015,16 +1073,8 @@ function lancerInterface(compte) {
     if ($('#melee-attaque-d100')) poser(['melee-attaque-d100', 'melee-defense-d100'], plan(R.attaquerMelee, paramsMelee(acteur)));
     if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
     if ($('#tir-d100')) {
-      poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur, false)));
+      poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur)));
       poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));
-      // « Une balle et tir » joue le même d100 avec un dé malus de plus : dit à côté de la case, le bouton « Lancer » suit le tir ordinaire.
-      const foulee = $('#tirer-foulee') ? plan(R.tirer, paramsTir(acteur, true)) : null;
-      const zone = document.querySelector('.des-nets[data-pour="tir-d100"]');
-      if (zone) {
-        if (foulee?.[0] !== undefined && foulee[0] !== (Number(zone.dataset.net) || 0)) zone.dataset.foulee = `« Une balle et tir » : ${libelleDesNets(foulee[0]) || 'aucun dé'}`;
-        else delete zone.dataset.foulee;
-        rendreDesNets(zone);
-      }
     }
   }
 
@@ -1088,7 +1138,13 @@ function lancerInterface(compte) {
       case 'terminer-rencontre': return agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
       case 'commencer': return jouerSaisi('round', s => R.commencerRound(s), []);
-      case 'fin-tour': return jouerSaisi('tour', s => R.passerTour(s), []);
+      case 'fin-tour': {
+        const plan = planAction(rencontre(), (s, _, des) => R.passerTour(s, des), {});
+        const champs = (plan.pour ?? []).map((qui, i) => ({ sel: `#fin-tour-d100-${i}`, id: `fin-tour-d100-${i}`, type: 'd100', libelle: `d100 CON de ${R.participant(rencontre(), qui)?.nom ?? qui} (brûlure)` }));
+        return jouerSaisi('tour', (s, des) => R.passerTour(s, des), champs);
+      }
+      case 'declencher': { const armeId = $('#declencher-arme').value;
+        return jouerSaisi('declencher', s => R.declencher(s, { auteurId: R.acteurCourant(s)?.id, armeId }), []); }
       case 'jet-mourant': return jouerSaisi('mourant', (s, des) => R.jetMourant(s, { id }, des), [
         { sel: `[data-mourant-d100="${id}"]`, id: `mourant-d100-${id}`, type: 'd100', libelle: `d100 CON mourant (${R.participant(rencontre(), id)?.nom ?? id})` }
       ]);
@@ -1111,13 +1167,15 @@ function lancerInterface(compte) {
       case 'plonger': { const cibleId = $('#tir-cible').value;
         champsAVider.add('tir-plonge'); // la case suit l'état de la cible après le plongeon
         return jouerSaisi('plonger', (s, des) => R.plongerACouvert(s, { id: cibleId }, des), [{ sel: '#plonge-d100', id: 'plonge-d100', type: 'd100', libelle: 'd100 Esquive (plongeon)' }]); }
+      case 'eteindre': return jouerSaisi('eteindre', s => R.eteindre(s, { id }), []);
       case 'lever-couvert': return jouerSaisi('couvert', s => R.leverCouvert(s, { id }), []);
       case 'retirer-desavantage': return jouerSaisi('desavantage', s => R.retirerDesavantage(s, { id }), []);
       case 'lacher': return jouerSaisi('lacher', s => R.lacher(s, { id, cibleId: b.dataset.cible }), []);
       case 'ramasser': { const rang = Number(b.dataset.rang);
         return jouerSaisi('ramasser', s => R.ramasserArme(s, { id: $(`#sol-qui-${rang}`).value, rang }), []); }
-      case 'tirer': case 'tirer-foulee': { const acteur = R.acteurCourant(rencontre());
-        const params = paramsTir(acteur, b.id === 'tirer-foulee');
+      case 'tirer': { const acteur = R.acteurCourant(rencontre());
+        const params = paramsTir(acteur);
+        champsAVider.add('tir-foulee'); // la balle chargée et tirée dans la foulée ne vaut que pour ce tir
         // Le tir, puis le jet de fonte de l'arme à foudre quand le moteur le demande.
         const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
           { sel: '#tir-fonte-d100', id: 'tir-fonte-d100', type: 'd100', libelle: 'd100 fonte' }];
@@ -1130,7 +1188,13 @@ function lancerInterface(compte) {
           if (!lu.ok) return bloquerSaisie(lu.el, lu.message);
           const valeurs = {};
           plan.champsDegats.forEach((c, i) => { valeurs[c.cle] = lu.lancers[i]; });
-          if (evaluerJetConBlessure(plan, valeurs).jetCON) champs.push({ sel: '#res-con-d100', id: 'res-con-d100', type: 'd100', libelle: 'd100 CON (blessure grave)' });
+          if (plan.zone) {
+            for (const j of evaluerZone(plan, valeurs).jetsCON) champs.push({ sel: `#res-con-d100-${j.id}`, id: `res-con-d100-${j.id}`, type: 'd100', libelle: `d100 CON de ${j.nom} (blessure grave)` });
+          } else {
+            const ev = evaluerJetConBlessure(plan, valeurs);
+            if (ev.jetCON) champs.push({ sel: '#res-con-d100', id: 'res-con-d100', type: 'd100', libelle: 'd100 CON (blessure grave)' });
+            if (ev.jetChance) champs.push({ sel: '#res-chance-d100', id: 'res-chance-d100', type: 'd100', libelle: 'd100 Chance (ne pas prendre feu)' });
+          }
         }
         return jouerSaisi('resolution', (s, des) => R.resoudreEnAttente(s, des), champs);
       }
@@ -1220,6 +1284,16 @@ function lancerInterface(compte) {
     else if (el.id === 'melee-cible' || el.id === 'tir-cible') { majNatures(el.id === 'tir-cible' ? 'tir' : 'melee'); if (el.id === 'tir-cible') { majTirCible(); majTirPlonge(); } }
     else if (el.id === 'tir-allie') jouerSaisi('choix', s => R.choisirEnAttente(s, { allieTouche: el.value || null }), []);
     else if (el.id === 'tir-choix-panne') jouerSaisi('choix', s => R.choisirEnAttente(s, { choixPanne: el.value || null }), []);
+    else if (el.id === 'res-feu') jouerSaisi('choix', s => R.choisirEnAttente(s, { feuMJ: el.value === '' ? null : el.value === 'oui' }), []);
+    else if (el.id === 'res-duree-etourd') jouerSaisi('choix', s => R.choisirEnAttente(s, { dureeEtourd: Number.isInteger(Number(el.value)) && Number(el.value) >= 1 ? Number(el.value) : null }), []);
+    else if (el.id === 'zone-extreme') jouerSaisi('choix', s => R.choisirEnAttente(s, { zoneExtreme: el.checked }), []);
+    else if (el.dataset?.zoneCible !== undefined || el.dataset?.zoneTranche !== undefined || el.dataset?.zoneDistance !== undefined) {
+      const zone = [...document.querySelectorAll('[data-zone-cible]')].filter(c => c.checked).map(c => {
+        const id = c.dataset.zoneCible, d = document.querySelector(`[data-zone-distance="${id}"]`)?.value ?? '';
+        return d !== '' ? { id, distance: Number(d) } : { id, tranche: Number(document.querySelector(`[data-zone-tranche="${id}"]`)?.value) || 0 };
+      });
+      jouerSaisi('choix', s => R.choisirEnAttente(s, { zone }), []);
+    }
     else if (el.id === 'tir-mecanisme') jouerSaisi('choix', s => R.choisirEnAttente(s, { choixMecanisme: el.value || null }), []);
     else if (el.id === 'reveler-qui') majRevelerZone();
     else if (el.id === 'san-qui' || el.id === 'san-cout') majSanSuite();
@@ -1230,7 +1304,7 @@ function lancerInterface(compte) {
   document.addEventListener('input', ev => {
     const el = ev.target;
     if (el.closest?.('#form-profil')) return majDerives();
-    if (el.id === 'res-degats-arme' || el.id === 'res-degats-impact' || el.id === 'res-degats-empalement') return majResCon();
+    if (el.id?.startsWith('res-degats-')) return majResCon();
     if (el.id === 'san-d100' || el.id === 'san-perte') return majSanSuite();
     if (el.id === 'tir-charges') return majTirFonte();
     if (el.dataset?.revelerSan || el.dataset?.revelerPerte) return majRevelerSuite(el.dataset.revelerSan ?? el.dataset.revelerPerte);

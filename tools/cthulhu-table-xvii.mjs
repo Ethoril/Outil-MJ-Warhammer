@@ -34,24 +34,20 @@ const DEJA_LA = {
 };
 
 const LANCER = 'Arme de lancer : la portée dépend de la FOR du lanceur, que l’outil ne calcule pas.';
-const ETOURDIR = 'Dégâts « Étourd. » (étourdissement) : le moteur ne les joue pas.';
 const DECALEE = 'Ligne décalée dans le livre (p. 405) : les noms et les valeurs ne tombent pas sur la même ligne, à relire par le MJ.';
 const AUTO_SEUL = 'Tir automatique seulement (p. 101) : le moteur ne joue pas le tir automatique.';
-const LOURDE = 'Explosif, arme lourde ou à flammes : zone d’effet ou feu, que le moteur ne joue pas.';
 
-/** Nom imprimé → raison de laisser l'arme de côté. Les armes de la catégorie « Explosifs, armes lourdes, etc. » le sont toutes. */
+/** Nom imprimé → raison de laisser l'arme de côté (lot 4 : explosifs, feu et « Étourd. » sont joués, donc au catalogue). */
 const LAISSEES = {
   'Boomerang de guerre': LANCER, Javeline: LANCER, Pierre: LANCER,
-  'Câble électrique (220 volts)': ETOURDIR, 'Matraque électrique': ETOURDIR, 'Pistolet électrique': ETOURDIR,
   Garrot: 'Règle propre (note 1, p. 408) : la victime tente chaque round une manœuvre pour s’échapper ; non jouée.',
   'Poing américain': DECALEE, Shuriken: DECALEE, 'Spray lacrymogène': DECALEE, 'Torche enflammée': DECALEE, 'Tronçonneuse': DECALEE,
   'Browning cal. 30 M1917A1 (bande)': AUTO_SEUL, 'Fusil Lewis Mark I': AUTO_SEUL, 'Gatling modèle 1882': AUTO_SEUL, Minigun: AUTO_SEUL,
   'Mitrailleuse Vickers cal. 303': AUTO_SEUL, 'FN Minimi, 5,56 mm': AUTO_SEUL
 };
-const CATEGORIE_LAISSEE = 'Explosifs, armes lourdes, etc.';
 
-const CATEGORIES_FEU = ['Armes de poing', 'Fusils', 'Fusils de chasse', 'Fusils d’assaut', 'Mitraillettes', 'Mitrailleuses'];
-const TRAIT_FEU = ['Arc', 'Arbalète'];
+const CATEGORIES_FEU = ['Armes de poing', 'Fusils', 'Fusils de chasse', 'Fusils d’assaut', 'Mitraillettes', 'Mitrailleuses', 'Explosifs, armes lourdes, etc.'];
+const TRAIT_FEU = ['Arc', 'Arbalète', 'Pistolet électrique'];
 
 /** Balles pleines des fusils de chasse, par calibre (note 7, p. 408) : portée de base 50 m, empalantes. */
 const BALLES_PLEINES = { 10: '1D10+7', 12: '1D10+6', 16: '1D10+5', 20: '1D10+4' };
@@ -59,11 +55,27 @@ const BALLES_PLEINES = { 10: '1D10+7', 12: '1D10+6', 16: '1D10+5', 20: '1D10+4' 
 const slug = nom => nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-/** « 1D8+2+Imp/2 (E) » → { des, aImpact, impactMoitie, empalante }. */
+/**
+ * « 1D8+2+Imp/2 (E) » → { des, aImpact, impactMoitie, empalante } ; en plus : « 4D10/3 m (E) » le rayon nominal d'une explosion
+ * (p. 404), « 2D6+Feu » ou « 1D10+1D3 Feu » une arme qui met le feu (nature « feu » pour la cible), « 1D3+Étourd. » une arme qui étourdit.
+ */
 function lireDegats(texte) {
-  const m = /^(.+?)(\+Imp(\/2)?)?( \(E\))?$/.exec(texte.trim());
-  return { des: m[1], aImpact: Boolean(m[2]), impactMoitie: Boolean(m[3]), empalante: Boolean(m[4]) };
+  let t = texte.trim();
+  const empalante = / \(E\)$/.test(t);
+  t = t.replace(/ \(E\)$/, '');
+  const rayonLu = /\/(\d+) m$/.exec(t);
+  if (rayonLu) t = t.slice(0, rayonLu.index);
+  const etourdit = /\+Étourd\.$/.test(t);
+  t = t.replace(/\+Étourd\.$/, '');
+  const feu = /[+ ]Feu$/.test(t);
+  t = t.replace(/[+ ]Feu$/, '');
+  const m = /^(.+?)(\+Imp(\/2)?)?$/.exec(t);
+  return { des: m[1], aImpact: Boolean(m[2]), impactMoitie: Boolean(m[3]), empalante,
+    ...(rayonLu ? { rayon: Number(rayonLu[1]) } : {}), ...(feu ? { enflamme: true, natures: ['feu'] } : {}), ...(etourdit ? { etourdit: true } : {}) };
 }
+
+/** Portée imprimée en mètres : « 25 m », « 2 km » ; `null` pour « FOR/3 m », « Sur place » et « — ». */
+const porteeEnMetres = texte => { const m = /^(\d+) (m|km)$/.exec(texte.trim()); return m ? Number(m[1]) * (m[2] === 'km' ? 1000 : 1) : null; };
 
 const premierNombre = texte => { const m = /\d+/.exec(texte); return m ? Number(m[0]) : null; };
 
@@ -83,6 +95,14 @@ function notesDe(ligne, arme) {
   if (ligne.capacite === '—' && arme.type === 'feu') n.push('Capacité « — » au livre : un trait par tir.');
   if (arme.tirSansRecharge) n.push('Cadence 1 : une attaque par round (p. 404) ; l’outil ne compte pas les flèches.');
   if (ligne.nom === 'Fouet') n.push('Portée 3 m au livre : l’outil le joue comme une arme de mêlée.');
+  if (arme.rayon) n.push(`Explosion : rayon nominal ${arme.rayon} m (dégâts complets), ÷ 2 jusqu’à ${2 * arme.rayon} m, ÷ 4 jusqu’à ${3 * arme.rayon} m, rien au-delà (p. 404). Le Gardien coche les cibles et leur distance.`);
+  if (arme.porteeTexte === 'FOR/3 m') n.push('Portée « FOR/3 m » : le livre ne l’explique pas (le Lancer vaut FOR mètres, p. 60) ; l’outil l’affiche telle quelle, le Gardien donne la portée de base à chaque lancer.');
+  if (arme.surPlace) n.push(`Portée « ${ligne.portee} » : engin posé, sans jet d’attaque (compétence Explosifs, p. 59) ; il se déclenche par « Faire exploser ».`);
+  if (arme.enflamme) n.push('« Feu » (p. 404) : la cible réussit un test de Chance ou prend feu ; dégâts minimaux au round suivant, doublés chaque round jusqu’à extinction. Une cible sans Chance : le Gardien décide.');
+  if (arme.etourdit) n.push(`« Étourd. » (p. 404) : la cible n’agit plus pendant 1D6 rounds, ou la durée choisie par le Gardien${arme.carrureMax !== undefined ? ` ; sans effet sur une cible de carrure supérieure à ${arme.carrureMax} (note 2, p. 408)` : ''}.`);
+  if (ligne.nom === 'Mine Claymore') n.push('Aire d’effet nominale : un cône de 120° (note 10, p. 408) ; l’outil compte des distances, le Gardien juge qui est dans le cône.');
+  if (ligne.capacite === 'Chargement mécanisé') n.push('Capacité « Chargement mécanisé » au livre : un coup à la fois dans l’outil.');
+  if (ligne.capacite === 'Au moins 10') n.push('Capacité « Au moins 10 » au livre : l’outil compte 10.');
   if ((ligne.notes ?? []).includes('6')) n.push('Tir relativement discret, à air comprimé (note 6, p. 408).');
   if (ligne.categorie === 'Fusils de chasse') {
     n.push('Plombs : pas d’empalement ; 24 points sur une réussite extrême à courte portée (note 7, p. 408).');
@@ -102,7 +122,12 @@ function armeDe(ligne) {
     arme.ballePleine = { des: BALLES_PLEINES[premierNombre(ligne.nom)], portee: 50 };
   } else {
     Object.assign(arme, lireDegats(ligne.degats));
-    if (feu) arme.portee = premierNombre(ligne.portee);
+    if (feu) {
+      arme.portee = porteeEnMetres(ligne.portee);
+      if (arme.portee === null) arme.porteeTexte = ligne.portee === '—' ? 'Sur place' : ligne.portee;
+      if (['Sur place', '—'].includes(ligne.portee)) arme.surPlace = true;
+    }
+    if (arme.etourdit && (ligne.notes ?? []).includes(2)) arme.carrureMax = 2;
   }
   if (feu) {
     arme.capacite = premierNombre(ligne.capacite) ?? 1;
@@ -128,7 +153,7 @@ const armes = {};
 const laissees = [];
 for (const ligne of releve) {
   if (Object.hasOwn(DEJA_LA, ligne.nom)) continue;
-  const raison = ligne.categorie === CATEGORIE_LAISSEE ? LOURDE : LAISSEES[ligne.nom];
+  const raison = LAISSEES[ligne.nom];
   if (raison) { laissees.push({ nom: ligne.nom, page: ligne.page, raison }); continue; }
   const arme = armeDe(ligne);
   if (armes[arme.id]) throw new Error(`Identifiant en double : ${arme.id}`);

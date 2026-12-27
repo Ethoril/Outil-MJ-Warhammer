@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as R from '../../../cthulhu/rencontre.js';
-import { ajouterArme, ajouterProfil, modifierArme } from '../../../cthulhu/profils.js';
+import { ajouterProfil, modifierArme } from '../../../cthulhu/profils.js';
 import { reserveDeDepart } from '../../../cthulhu/donnees-depart.js';
 import { creerLiaisonCarte, causesDesMorts, etatPionDe } from '../../../cthulhu/projection-carte.js';
 import { EFFETS_AU_CHOIX, GESTES_CTHULHU, POUVOIRS_CTHULHU, cibleRequise, dessinDeLArme, montrablesDe } from '../../../cthulhu/effets-carte.js';
@@ -13,7 +13,8 @@ import { validerMessage } from '../../fixtures/liaison-carte-exemples.mjs';
 const HALE = { id: 'hale', nom: 'Margaret Hale', kind: 'PJ', carac: { FOR: 55, CON: 60, TAI: 55, DEX: 80, APP: 60, INT: 70, POU: 65, EDU: 65 }, chance: 70,
   competences: { 'Corps à corps': 45, 'Armes de poing': 60, Esquive: 50 }, armeMelee: 'couteau-grand', armeTir: 'revolver-38' };
 let RESERVE = ajouterProfil(reserveDeDepart(), HALE);
-RESERVE = ajouterArme(RESERVE, { id: 'lance-flammes', nom: 'Lance-flammes', competence: 'Armes de poing', des: '2D6', type: 'feu', portee: 20, capacite: 10, effet: 'flamer' });
+// Le lance-flammes du livre est au catalogue (lot 4) : le choix « flamer » du MJ s'écrit dessus.
+RESERVE = modifierArme(RESERVE, 'lance-flammes', { effet: 'flamer' });
 RESERVE = ajouterProfil(RESERVE, { id: 'spectre', nom: 'Spectre', kind: 'CREATURE', carac: { FOR: 10, CON: 10, TAI: 10, DEX: 50, INT: 50, POU: 90 }, competences: {} });
 
 /** d100 dans l'ordre ; tout lancer de dégâts ou de SAN vaut `lancer`, un nombre fixe vaut sa valeur. */

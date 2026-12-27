@@ -201,10 +201,19 @@ export function normaliserArme(donnees = {}) {
     panne: nombreOuNull(donnees.panne),
     impactMoitie: donnees.impactMoitie === true,
     categorie: typeof donnees.categorie === 'string' && donnees.categorie.trim() ? donnees.categorie.trim() : null,
-    notes: String(donnees.notes ?? '')
+    notes: String(donnees.notes ?? ''),
+    // Lot 4 (27/12/2026), toujours écrits : rayon nominal d'une explosion en mètres (Gardien p. 404), arme qui met le feu (« Feu »), arme qui
+    // étourdit (« Étourd. ») et la carrure au-delà de laquelle elle est sans effet (note 2, p. 408), engin posé sans jet d'attaque.
+    rayon: nombreOuNull(donnees.rayon),
+    enflamme: donnees.enflamme === true,
+    etourdit: donnees.etourdit === true,
+    carrureMax: nombreOuNull(donnees.carrureMax),
+    surPlace: donnees.surPlace === true
   };
   if (arme.type === 'feu') {
     Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
+      // Portée imprimée que l'outil ne sait pas calculer (« FOR/3 m », « Sur place ») : affichée telle quelle, le Gardien donne la portée de base au tir.
+      porteeTexte: typeof donnees.porteeTexte === 'string' && donnees.porteeTexte.trim() ? donnees.porteeTexte.trim() : null,
       parCharge: donnees.parCharge === true, fonte: paire(donnees.fonte, 'auDela', 'risque'), parTranche: paire(donnees.parTranche, 'malus', 'degats'),
       rechargeComplete: donnees.rechargeComplete === true,
       // Arc (cadence 1, Gardien p. 404-405) : une attaque par round, les munitions ne se décomptent pas.
@@ -248,13 +257,15 @@ export function validerArme(arme) {
   if (!arme.competence) erreurs.push('La compétence de l’arme est obligatoire.');
   if (!EXPRESSION_DES.test(arme.des)) erreurs.push(`Les dés de dégâts « ${arme.des} » sont invalides (forme attendue : 1D6+2).`);
   if (!TYPES_ARME.includes(arme.type)) erreurs.push(`Type d’arme inconnu : ${arme.type}.`);
+  if (arme.rayon !== null && arme.rayon !== undefined && !(arme.rayon > 0)) erreurs.push('Le rayon d’une explosion est un nombre de mètres supérieur à 0, ou rien.');
+  if (arme.carrureMax !== null && arme.carrureMax !== undefined && !Number.isFinite(arme.carrureMax)) erreurs.push('La carrure maximale est un nombre, ou rien.');
   const inconnues = (arme.natures ?? []).filter(n => !Object.hasOwn(NATURES, n));
   if (inconnues.length) erreurs.push(`Nature inconnue : ${inconnues.join(', ')} (connues : ${Object.values(NATURES).join(', ')}).`);
   if (arme.usagesParRound !== null && arme.usagesParRound !== undefined && !(Number.isInteger(arme.usagesParRound) && arme.usagesParRound >= 1)) {
     erreurs.push('Les usages par round sont un entier d’au moins 1, ou rien.');
   }
   if (arme.type === 'feu') {
-    if (!(arme.portee > 0)) erreurs.push('Une arme à feu a une portée de base en mètres, supérieure à 0.');
+    if (!(arme.portee > 0) && !arme.porteeTexte) erreurs.push('Une arme à feu a une portée de base en mètres, supérieure à 0.');
     if (!Number.isInteger(arme.capacite) || arme.capacite < 1) erreurs.push('Une arme à feu a une capacité d’au moins 1 coup.');
     if (arme.fonte && !(Number.isInteger(arme.fonte.auDela) && arme.fonte.auDela >= 0 && arme.fonte.risque > 0 && arme.fonte.risque <= 100)) {
       erreurs.push('Fonte : un nombre de charges sans risque (0 ou plus) et un risque par charge en plus, de 1 à 100 %.');
