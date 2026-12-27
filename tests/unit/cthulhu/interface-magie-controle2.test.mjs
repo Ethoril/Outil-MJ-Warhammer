@@ -25,8 +25,16 @@ const P = (page, id) => R.participant(page.seance.etat.rencontre, id);
 test('Tourmenter : badge « impuissant », cécité jusqu’à son round, bouton « Récupéré » (Gardien p. 265)', async () => {
   const page = await ouvrirScene(['sorcier', 'hale'], { hale: { etourdi: { jusqua: 3, duree: 2, aveugle: true, impuissant: true }, marques: ['stunned', 'blinded'] } });
   assert.match(page.doc.querySelector('#jouer, main, body').textContent, /impuissant, aveuglé jusqu’au round 3/);
+  const pret = page.seance.etat.rencontre;
+  page.saisir('#sort-id', 'brume-rlyeh');
+  page.clic('#lancer-sort');
+  assert.ok(page.seance.etat.rencontre.enAttente);
+  assert.equal(page.doc.querySelector('[data-action="lever-impuissance"]').disabled, true, 'grisé pendant une action en attente');
+  page.seance.agir('retour', etat => ({ ...etat, rencontre: pret }));
+  page.clic('#onglet-jouer');
   page.clic('[data-action="lever-impuissance"][data-id="hale"]');
   assert.equal(R.peutAgir(P(page, 'hale')), true);
+  assert.deepEqual(P(page, 'hale').marques, []);
   assert.equal(Boolean(page.doc.querySelector('[data-action="lever-impuissance"]')), false);
 });
 

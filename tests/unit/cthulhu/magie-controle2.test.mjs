@@ -161,7 +161,7 @@ test('Poussière de Suleiman, réglage « auto » : sans effet sur un humain, PJ
   for (const id of ['hale', 'cible']) {
     const s = R.resoudreEnAttente(poudrer(id), des());
     assert.equal(P(s, id).pv, P(s, id).pvMax, id);
-    assert.match(texte(s), /sans effet sur/);
+    assert.match(texte(s), /Poussière de Suleiman sans effet sur/);
   }
 });
 
@@ -217,4 +217,10 @@ test('Tourmenter, puis un étourdissement ordinaire : l’impuissance ne s’arr
   s = R.resoudreEnAttente(s, des([], [2]));
   for (let i = 0; i < 6; i++) s = R.commencerRound(s, des());
   assert.equal(R.peutAgir(P(s, 'cible')), false);
+});
+
+test('Tourmenter : retirer « Sonné » à la main retire aussi « Aveuglé », sans marque orpheline', () => {
+  const s = R.basculerMarque(tourmentee(), { id: 'cible', marque: 'stunned' });
+  assert.deepEqual(P(s, 'cible').marques, []);
+  assert.equal(R.peutAgir(P(s, 'cible')), true);
 });

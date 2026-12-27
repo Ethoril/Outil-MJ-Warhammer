@@ -1800,7 +1800,7 @@ function lancerInterface(compte) {
     if (attente) {
       for (const b of panneau.querySelectorAll('button')) if (!b.closest('.egalite')) b.disabled = true;
     } else if (r.enAttente) {
-      const sel = '[data-action="ramasser"], [data-action="lacher"], [data-action="lever-couvert"], [data-action="recharger"], [data-action="recharger-chargeur"], [data-action="retirer-desavantage"], [data-action="eteindre"], [data-action="marquer"], [data-action="renvoyer"], [data-action="fixer-pm"], [data-action="recuperer-pm"]';
+      const sel = '[data-action="ramasser"], [data-action="lacher"], [data-action="lever-couvert"], [data-action="lever-impuissance"], [data-action="recharger"], [data-action="recharger-chargeur"], [data-action="retirer-desavantage"], [data-action="eteindre"], [data-action="marquer"], [data-action="renvoyer"], [data-action="fixer-pm"], [data-action="recuperer-pm"]';
       for (const b of panneau.querySelectorAll(sel)) { b.disabled = true; b.title = 'Terminez d’abord l’action en attente.'; }
     }
   }

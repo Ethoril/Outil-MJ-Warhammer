@@ -2001,7 +2001,10 @@ export function basculerMarque(state, { id, marque, libelle = marque } = {}) {
   if (posee && marque === 'entangled') for (const t of tenants(p)) s = retirerPrise(s, id, t);
   // Retirer « En feu » ou « Sonné » à la main arrête aussi le feu ou l'étourdissement que la règle suivait.
   if (posee && marque === 'ablaze') s = sansCles(s, id, ['enFeu']);
-  if (posee && marque === 'stunned') s = sansCles(s, id, ['etourdi']);
+  if (posee && marque === 'stunned') {
+    if (p.etourdi?.aveugle) s = maj(s, id, { marques: participant(s, id).marques.filter(m => m !== 'blinded') });
+    s = sansCles(s, id, ['etourdi']);
+  }
   return noter(s, posee ? `${p.nom} n’est plus « ${libelle} ».` : `${p.nom} : « ${libelle} ». La règle reste à appliquer par le Gardien.`);
 }
 
