@@ -100,11 +100,20 @@ Tests : `tests/unit/cthulhu` 144 (`.js`) + 346 (`.mjs`), `tests/unit/chapeau` 29
 
 Pas de troisième tour. **Reprise, dans un fil neuf : le lot 6**, par `docs/BRIEF_CTHULHU_LOT6_TIRS_2026-12-27.md` (règles, pages, test d'acceptation). Limite de contexte : 40 % (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
 
+## Lot 6a, tirs multiples et automatiques, moteur : fait (27/12, après-midi)
+
+Antigravity a refusé (quota atteint, retour vers 19 h 07, heure de Paris) ; code et tests par le compte Team (Opus, 15 minutes). Claude a écrit la conception, relu le moteur, relancé les tests, cassé 13 effets (12 rouges, le dernier sans portée) et ajouté : refus d'une annonce de moins de 3 balles en automatique, test de la fin de round. **Rien à l'écran encore ; `profils.js`, `donnees-depart.js`, `saisie-des.js` et le générateur n'ont pas été relus par Claude.** Pas de parcours navigateur dans ce lot.
+- API : `docs/API_CTHULHU_LOT6_TIRS_2026-12-27.md`. Nouveaux tests : `tirs-multiples.test.mjs` (les deux exemples du livre, p. 102 et 105-106). Anciens tests adaptés : `table-xvii`, `corrections-lot4b`, `lot4c-armes` (phrases du catalogue). Les six automatiques sont au catalogue.
+- Question posée au coordinateur pour David : blessure grave jugée sur le total de la salve (codé par défaut) ou balle par balle.
+- À montrer à David : en automatique, la visée tient tant que la cible ne change pas ; balles annoncées et non tirées laissées au chargeur ; une rafale par round ; difficulté extrême : toutes les balles touchent, sans empalement hors critique ; mortier et canon de marine toujours un tir à la fois.
+
+**Reprise, dans un fil neuf : l'écran**, par `docs/BRIEF_CTHULHU_LOT6B_ECRAN_2026-12-27.md` ; puis, dans un autre, le contrôle par `docs/BRIEF_CTHULHU_CONTROLE_LOT6_2026-12-27.md`.
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** : moteur fait (6a), écran à faire (6b), puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
