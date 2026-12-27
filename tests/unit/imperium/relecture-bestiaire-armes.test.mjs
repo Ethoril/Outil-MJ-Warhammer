@@ -286,6 +286,16 @@ test('Carabine laser : les deux modes de Tir rapide sont refusés sans rang, la 
   assert.ok(participant(rafale, 'cible').blessures > 0);
 });
 
+// ---------------------------------------------------------------------------
+// Armes à chaîne (p. 126-127) : « while active, chain weapons impose Disadvantage on Stealth Tests »
+// ---------------------------------------------------------------------------
+
+test('Armes à chaîne : le résumé rappelle le Désavantage en Discrétion une fois activées (Core p. 126-127)', () => {
+  for (const id of ['hache-a-chaine', 'epee-tronconneuse', 'eviscerateur', 'tronconneuse-burnout-tranlo', 'hallebarde-a-chaine-viridan-mk-ii']) {
+    assert.match(ARMES_CATALOGUE[id].resume, /activée.*Désavantage aux tests de Discrétion.*p\. 126-127/, id);
+  }
+});
+
 test('Attaque de zone au lance-grenades sans grenade choisie : refus clair (p. 130)', () => {
   const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
   const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());
