@@ -33,7 +33,7 @@ export function reconstruireReserve(brute) {
   let reserve = creerReserve();
   for (const arme of Object.values(complete.armes)) reserve = ajouterArme(reserve, arme);
   for (const profil of complete.profils) reserve = ajouterProfil(reserve, profil);
-  return reserve;
+  return { ...reserve, armesProposees: complete.armesProposees };
 }
 
 export function verifierRencontre(rencontre) {

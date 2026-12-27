@@ -6,10 +6,15 @@
 import { EFFETS_COMMUNS } from '../js/data/effets-communs.js';
 import { montre, aucun, rattacher, precisionsDe } from '../js/core/rattachement-effets.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
+import { ARMES_TABLE_XVII } from './armes-table-xvii.js';
 
 const arme = effet => montre('fx.attack', 'weapon', effet);
 const trait = effet => montre('fx.trait', 'trait', effet);
 const action = effet => montre('fx.action', 'action', effet);
+
+/** Armes du tableau (Table XVII) à dessiner ainsi : arc et arbalète, fouet, fusils de chasse, autres armes à feu, reste. */
+const duTableau = test => Object.values(ARMES_TABLE_XVII).filter(test).map(a => a.id);
+const DE_TRAIT = ['arc', 'arbalete'], DE_CHASSE = 'Fusils de chasse';
 
 /** Armes de départ, par identifiant (`ARMES_DEPART`). */
 export const ARMES_CTHULHU = rattacher([
@@ -19,6 +24,11 @@ export const ARMES_CTHULHU = rattacher([
   [arme('claws'), ['griffes-goule', 'pinces-yith', 'pinces-mi-go', 'pattes-maigre-bete', 'mains-profond', 'crocs-loup-garou']],
   [arme('yith'), ['arme-foudre']],
   [arme('tentacles'), ['tentacules-polype']],
+  [arme('arrow'), DE_TRAIT],
+  [arme('whip'), ['fouet']],
+  [arme('scatter'), duTableau(a => a.categorie === DE_CHASSE)],
+  [arme('slugs'), duTableau(a => a.type === 'feu' && a.categorie !== DE_CHASSE && !DE_TRAIT.includes(a.id))],
+  [aucun('Coup de mêlée ordinaire : le dessin de base suffit.'), duTableau(a => a.type === 'melee' && a.id !== 'fouet')],
 ]);
 
 /** Dessins que le MJ choisit pour une arme qu'il crée : ceux que David a gardés pour Cthulhu. Identifiant → nom français. */

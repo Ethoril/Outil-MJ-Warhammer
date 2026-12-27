@@ -10,12 +10,13 @@
  * Les capacités que le modèle ne sait pas jouer sont décrites dans `notes`, pas codées.
  */
 import { creerReserve, ajouterArme, ajouterProfil } from './profils.js';
+import { ARMES_TABLE_XVII, TABLE_XVII_DEJA_LA } from './armes-table-xvii.js';
 
 const GARDIEN = 'Manuel du Gardien';
 const AVENTURES = 'Aventures effroyables';
 
-/** Armes. Le catalogue est une donnée de la réserve : `creerReserve()` n'en contient aucune. */
-export const ARMES_DEPART = Object.freeze({
+/** Armes choisies une à une, et attaques naturelles des créatures. */
+const ARMES_CHOISIES = {
   // Mains nues des humains : 1D3 + Impact (Gardien p. 92).
   poing: { id: 'poing', nom: 'Coup de poing', competence: 'Corps à corps', des: '1D3', empalante: false, aImpact: true, type: 'melee' },
   // Tableau des armes blanches (Gardien p. 405) : petit couteau 1D4+Imp (E), couteau de cuisine 1D4+2+Imp (E), grand
@@ -48,6 +49,19 @@ export const ARMES_DEPART = Object.freeze({
   harpon: { id: 'harpon', nom: 'Harpon de Profond', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' }, // p. 306 : le livre prend le harpon en exemple, à 1D8 + Impact
   'crocs-loup-garou': { id: 'crocs-loup-garou', nom: 'Crocs et griffes de loup-garou', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' }, // p. 338
   'coups-momie': { id: 'coups-momie', nom: 'Coups de momie', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' } // p. 339
+};
+
+const BLANCHES = 'Armes blanches et de trait', POING = 'Armes de poing';
+const categorieChoisie = id => (id === 'poing' ? 'Mains nues' : !Object.values(TABLE_XVII_DEJA_LA).includes(id) ? 'Créatures'
+  : ARMES_CHOISIES[id].type === 'feu' ? POING : BLANCHES);
+
+/**
+ * Armes de départ : les armes choisies ci-dessus, puis le reste de la Table XVII (`armes-table-xvii.js`, généré).
+ * Le catalogue est une donnée de la réserve : `creerReserve()` n'en contient aucune.
+ */
+export const ARMES_DEPART = Object.freeze({
+  ...Object.fromEntries(Object.values(ARMES_CHOISIES).map(a => [a.id, { ...a, categorie: categorieChoisie(a.id) }])),
+  ...ARMES_TABLE_XVII
 });
 
 /**
@@ -220,7 +234,7 @@ export const SANS_BLOC_DEPART = Object.freeze([
 ]);
 
 /** Champs nés après la première version de la réserve, que la copie d'une arme ou d'une créature de départ peut ne pas avoir. */
-const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme']);
+const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme', 'categorie']);
 const CHAMPS_NOUVEAUX_PROFIL = Object.freeze(['degatsMinimaux', 'reductionPerforantes', 'immuniteSauf', 'regeneration', 'mortParArgent']);
 
 const completer = (brut, depart, champs) => {
@@ -233,16 +247,22 @@ const completer = (brut, depart, champs) => {
  * Réserve enregistrée (brute, avant relecture) dont les copies des armes et créatures de départ, reconnues à leur
  * identifiant, reçoivent les champs nés depuis leur enregistrement, seulement là où le champ est absent : une valeur que le
  * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide).
+ * Les armes de la Table XVII jamais proposées à cette réserve y entrent une fois (`armesProposees`) : une arme que le MJ a
+ * supprimée ensuite, ou un identifiant qu'il utilise déjà, reste comme il l'a laissé.
  */
 export function completerDepuisDepart(brute) {
   if (!brute || typeof brute !== 'object') return brute;
   const armes = brute.armes && typeof brute.armes === 'object'
     ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
     : brute.armes;
+  const proposees = Array.isArray(brute.armesProposees) ? brute.armesProposees : [];
+  if (armes && typeof armes === 'object') {
+    for (const [id, arme] of Object.entries(ARMES_TABLE_XVII)) if (!proposees.includes(id) && !Object.hasOwn(armes, id)) armes[id] = arme;
+  }
   const profils = Array.isArray(brute.profils)
     ? brute.profils.map(p => completer(p, CREATURES_DEPART.find(c => c.id === p?.id) ?? null, CHAMPS_NOUVEAUX_PROFIL))
     : brute.profils;
-  return { ...brute, armes, profils };
+  return { ...brute, armes, profils, armesProposees: [...new Set([...proposees, ...Object.keys(ARMES_DEPART)])] };
 }
 
 /** Réserve prête à l'emploi : les armes, les dix créatures et le PNJ humain des livres. Aucun investigateur. */
@@ -250,5 +270,5 @@ export function reserveDeDepart() {
   let reserve = creerReserve();
   for (const arme of Object.values(ARMES_DEPART)) reserve = ajouterArme(reserve, arme);
   for (const profil of CREATURES_DEPART) reserve = ajouterProfil(reserve, profil);
-  return reserve;
+  return { ...reserve, armesProposees: Object.keys(ARMES_DEPART) };
 }
