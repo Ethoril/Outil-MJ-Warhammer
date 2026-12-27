@@ -3066,6 +3066,30 @@ function protectionsContrePouvoir(state, psyker, cibleId, zoneCibleId) {
   return { malus, desavantage };
 }
 
+// Pouvoirs dont les dégâts s'appliquent d'office à la cible désignée : une créature, sans test opposé.
+// Châtiment (Smite, p. 170) : « 2 + your Willpower Bonus + the SL … which ignores Armour ».
+const POUVOIRS_DEGATS_DIRECTS = Object.freeze({ chatiment: Object.freeze({ ignoreArmure: true }) });
+
+/**
+ * Dégâts d'un pouvoir manifesté avec succès (`degatsBase`, `ajouteBonusFM`, `ajouteDR`, `degatsMoinsDR`).
+ * Châtiment touche la cible désignée ; les autres pouvoirs (zone, test opposé, armure) ne sont qu'annoncés
+ * au journal, total calculé, pour que le MJ les applique.
+ */
+function degatsDuPouvoir(s, p, pouvoir, dr, cibleId, des) {
+  const bonusFM = pouvoir.ajouteBonusFM ? bonusCarac(p.carac.FM) : 0;
+  const drSigne = pouvoir.degatsMoinsDR ? -dr : pouvoir.ajouteDR ? dr : 0;
+  const total = Math.max(0, pouvoir.degatsBase + bonusFM + drSigne);
+  const formule = `${pouvoir.degatsBase}${pouvoir.ajouteBonusFM ? ` + bonus de FM ${bonusFM}` : ''}${pouvoir.degatsMoinsDR ? ` − DR ${dr}` : pouvoir.ajouteDR ? ` + DR ${dr}` : ''} = ${total}`;
+  const page = String(pouvoir.source ?? '').replace(/^Livre de base /, '');
+  const nom = pouvoir.nom ?? pouvoir.id;
+  const direct = POUVOIRS_DEGATS_DIRECTS[pouvoir.id];
+  if (!direct) return noter(s, `« ${nom} » : ${formule} dégâts, à appliquer par le MJ — ${pouvoir.resume ?? ''} (${page}).`, 'info');
+  const cible = cibleId ? participant(s, cibleId) : null;
+  if (!cible || !enJeu(cible)) return noter(s, `« ${nom} » : ${formule} dégâts${direct.ignoreArmure ? ', ignore l’armure' : ''} — désignez la cible (${page}).`, 'info');
+  const r = noter(s, `« ${nom} » sur ${cible.nom} : ${formule} dégâts${direct.ignoreArmure ? ', ignore l’armure' : ''} (${page}).`, 'degats');
+  return appliquerDegatsCible(r, cible.id, { degats: total, degatsBase: null, dr: 0, armureEffective: null, coupCritique: false, localisation: null, arme: null, des }).state;
+}
+
 /**
  * Manifeste un pouvoir psychique (p. 161-163). params : `{ id, pouvoir, difficulte?, avantages?,
  * desavantages?, bonusDR?, pousser?, abjurations?, optionId?, cibleId?, zoneCibleId? }` ; `des` en second argument.
@@ -3114,6 +3138,7 @@ export function manifesterPouvoir(state, params, des) {
   if (porteurNull) r = noter(r, `Arme Null ${de(porteurNull.nom)} : Désavantage à la manifestation (IPG p. 78).`, 'effet');
   if (protection.desavantage) r = noter(r, `Armure gravée ${de(protection.desavantage.nom)} : Désavantage à la manifestation qui la vise, elle ou sa zone (IPG p. 93).`, 'effet');
   r = noter(r, `${p.nom} manifeste « ${pouvoir.nom ?? pouvoir.id ?? ''} » : ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp +${res.gainWarp} = ${res.chargeWarp} (p. 161-163).`, 'test');
+  if (res.test.reussi && !res.perils && pouvoir.degatsBase != null) r = degatsDuPouvoir(r, p, pouvoir, res.test.dr, cibleId, des);
   if (res.perils) {
     // p. 162 : Poussée + échec + maladresse -> Périls du Warp immédiats
     r = majActeur(r, id, res.perils.acteur);
