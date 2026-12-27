@@ -12,11 +12,11 @@
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
 import { creerLiaisonCarte } from './projection-carte.js';
-import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuils } from './regles.js';
-import { validerEntier, tirerCase, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan } from './saisie-des.js';
+import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte } from './regles.js';
+import { validerEntier, tirerCase, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan, planAction } from './saisie-des.js';
 import {
   ajouterArme, modifierArme, supprimerArme, ajouterProfil, supprimerProfil, normaliserProfil, valeursDerivees,
-  nouvelleJournee, idDepuisNom, trouverProfil, CARACS
+  nouvelleJournee, idDepuisNom, trouverProfil, CARACS, DEGATS_MINIMAUX
 } from './profils.js';
 import * as R from './rencontre.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
@@ -182,8 +182,16 @@ function lancerInterface(compte) {
       </div>
       <div class="champs">
         <label><input type="checkbox" name="reductionFeu"${p?.reductionFeu ? ' checked' : ''}> moitié des dégâts des armes à feu</label>
+        <label><input type="checkbox" name="reductionPerforantes"${p?.reductionPerforantes ? ' checked' : ''}> moitié des dégâts des armes perforantes</label>
+        <label>Dégâts minimaux des <select name="degatsMinimaux"><option value="">aucune arme</option>${Object.entries(DEGATS_MINIMAUX).map(([id, nom]) => `<option value="${id}"${p?.degatsMinimaux === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
         <label><input type="checkbox" name="armeFeuPrete"${p?.armeFeuPrete ? ' checked' : ''}> arme à feu déjà en main</label>
         <label><input type="checkbox" name="cachee"${p?.cachee ? ' checked' : ''}> cachée au départ</label>
+      </div>
+      <div class="champs">
+        <label><input type="checkbox" name="immunise"${p?.immuniteSauf ? ' checked' : ''}> immunisé contre toute arme, sauf :</label>
+        ${Object.entries(NATURES).map(([id, nom]) => `<label><input type="checkbox" name="immunite-${id}"${(p?.immuniteSauf ?? []).includes(id) ? ' checked' : ''}> ${esc(nom)}</label>`).join(' ')}
+        <label>Régénération (PV par round) <input type="number" min="0" max="99" name="regeneration" value="${p?.regeneration || ''}"></label>
+        <label><input type="checkbox" name="mortParArgent"${p?.mortParArgent ? ' checked' : ''}> l’argent le tue (moitié de ses PV en un round) et ne se régénère pas</label>
       </div>
       <label class="large">Notes <textarea name="notes" rows="2">${esc(p?.notes)}</textarea></label>
       <p><button type="submit" class="principal">${p ? 'Enregistrer' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
@@ -205,9 +213,23 @@ function lancerInterface(compte) {
         <label>Effet sur la carte <select name="effet"><option value="">selon l’arme</option>${Object.entries(EFFETS_AU_CHOIX).map(([id, nom]) => `<option value="${id}"${a?.effet === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
       </div>
       <div class="champs">
-        <label><input type="checkbox" name="empalante"${a?.empalante ? ' checked' : ''}> empalante</label>
+        <label><input type="checkbox" name="empalante"${a?.empalante ? ' checked' : ''}> empalante (perforante)</label>
         <label><input type="checkbox" name="aImpact"${a?.aImpact ? ' checked' : ''}> ajoute l’Impact</label>
       </div>
+      <fieldset><legend>Nature (feu, argent…)</legend>${Object.entries(NATURES).map(([id, nom]) => `<label><input type="checkbox" name="nature-${id}"${(a?.natures ?? []).includes(id) ? ' checked' : ''}> ${esc(nom)}</label>`).join(' ')}</fieldset>
+      <details${a && (a.ignoreProtection || a.usagesParRound || a.parCharge || a.fonte || a.parTranche || a.rechargeComplete) ? ' open' : ''}><summary>Règles particulières</summary>
+        <div class="champs">
+          <label><input type="checkbox" name="ignoreProtection"${a?.ignoreProtection ? ' checked' : ''}> ignore la protection de la cible</label>
+          <label>Usages par round (vide : sans limite) <input type="number" min="1" max="20" name="usagesParRound" value="${a?.usagesParRound ?? ''}"></label>
+        </div>
+        <div class="champs"><small>Arme à feu :</small>
+          <label><input type="checkbox" name="parCharge"${a?.parCharge ? ' checked' : ''}> charges au choix (dégâts par charge)</label>
+          <label><input type="checkbox" name="rechargeComplete"${a?.rechargeComplete ? ' checked' : ''}> rechargée en entier en un round</label>
+          <label>Fonte au-delà de (charges) <input type="number" min="0" max="999" name="fonteAuDela" value="${a?.fonte?.auDela ?? ''}"></label>
+          <label>% par charge en plus <input type="number" min="1" max="100" name="fonteRisque" value="${a?.fonte?.risque ?? ''}"></label>
+          <label>Par tranche de portée : dés malus <input type="number" min="0" max="9" name="trancheMalus" value="${a?.parTranche?.malus ?? ''}"></label>
+          <label>et dégâts en moins <input type="number" min="0" max="99" name="trancheDegats" value="${a?.parTranche?.degats ?? ''}"></label>
+        </div></details>
       <p><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
@@ -231,7 +253,7 @@ function lancerInterface(compte) {
       return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
     };
     const armes = Object.values(reserve.armes).map(a => `<tr><td><strong>${esc(a.nom)}</strong></td>
-      <td><small>${esc(a.competence)} · ${esc(a.des)}${a.aImpact ? ' + Impact' : ''}${a.empalante ? ' · empalante' : ''}${a.type === 'feu' ? ` · portée ${a.portee} m · ${a.capacite} coups` : ''}</small></td>
+      <td><small>${esc(a.competence)} · ${esc(a.des)}${a.aImpact ? ' + Impact' : ''}${a.empalante ? ' · empalante' : ''}${a.natures?.length ? ` · ${esc(a.natures.map(n => NATURES[n] ?? n).join(', '))}` : ''}${a.ignoreProtection ? ' · ignore la protection' : ''}${a.type === 'feu' ? ` · portée ${a.portee} m · ${a.capacite} ${a.parCharge ? 'charges' : 'coups'}` : ''}${a.usagesParRound ? ` · ${a.usagesParRound} fois par round` : ''}</small></td>
       <td class="actions"><button type="button" data-action="modifier-arme" data-id="${esc(a.id)}">Modifier</button>
         <button type="button" data-action="supprimer-arme" data-id="${esc(a.id)}">Supprimer</button></td></tr>`).join('');
     const enCours = r !== null;
@@ -283,6 +305,9 @@ function lancerInterface(compte) {
       attaquesParRound: f.get('attaquesParRound'), armure: f.get('armure'),
       coutSan: texte('coutSan') || null, mvt: f.get('mvt'), image: texte('image') || null,
       reductionFeu: f.get('reductionFeu') ? 'moitie' : null, armeFeuPrete: f.get('armeFeuPrete') === 'on', cachee: f.get('cachee') === 'on',
+      reductionPerforantes: f.get('reductionPerforantes') ? 'moitie' : null, degatsMinimaux: texte('degatsMinimaux') || null,
+      immuniteSauf: f.get('immunise') ? Object.keys(NATURES).filter(n => f.get(`immunite-${n}`) === 'on') : null,
+      regeneration: f.get('regeneration'), mortParArgent: f.get('mortParArgent') === 'on',
       notes: texte('notes')
     };
   }
@@ -313,7 +338,11 @@ function lancerInterface(compte) {
     const f = new FormData(form);
     const texte = k => String(f.get(k) ?? '').trim();
     const donnees = { nom: texte('nom'), competence: texte('competence'), des: texte('des'), type: texte('type'),
-      portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on', effet: texte('effet') };
+      portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on', effet: texte('effet'),
+      natures: Object.keys(NATURES).filter(n => f.get(`nature-${n}`) === 'on'), ignoreProtection: f.get('ignoreProtection') === 'on',
+      usagesParRound: texte('usagesParRound') || null, parCharge: f.get('parCharge') === 'on', rechargeComplete: f.get('rechargeComplete') === 'on',
+      fonte: texte('fonteAuDela') && texte('fonteRisque') ? { auDela: texte('fonteAuDela'), risque: texte('fonteRisque') } : null,
+      parTranche: texte('trancheMalus') || texte('trancheDegats') ? { malus: texte('trancheMalus') || 0, degats: texte('trancheDegats') || 0 } : null };
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
@@ -334,7 +363,7 @@ function lancerInterface(compte) {
     if (!t) return '';
     const chance = t.chanceDepensee === true ? 'Chance dépensée' : `Chance −${t.chanceDepensee}`;
     return `<div class="test"><span>${esc(titre)}</span> <strong>${String(t.jet).padStart(2, '0')}</strong> / ${t.valeur}
-      ${t.difficulte !== 'ordinaire' ? `(${LIBELLE_DIFFICULTE[t.difficulte]}, seuil ${seuils(t.valeur)[t.difficulte]})` : ''}
+      ${t.difficulte !== 'ordinaire' ? `(${LIBELLE_DIFFICULTE[t.difficulte]}, seuil ${seuilDeDifficulte(t.valeur, t.difficulte)})` : ''}
       → <span class="niveau n${t.niveau}">${LIBELLE_NIVEAU[t.niveau]}</span>${t.chanceDepensee ? ` <small>(${esc(chance)})</small>` : ''}</div>`;
   }
 
@@ -460,10 +489,10 @@ function lancerInterface(compte) {
     ajouterBoutonsLancer(span);
   }
 
-  /** Libellé de la case d100 de défense selon le mode choisi (conteneur vidé si « aucune »). */
+  /** Libellé de la case d100 de défense selon le mode choisi (conteneur vidé pour une défense sans jet). */
   function defenseZoneHtml() {
     const mode = $('#melee-mode')?.value ?? 'esquiver';
-    if (mode === 'aucune') return '';
+    if (MODES_SANS_DEFENSE.includes(mode)) return '';
     const libelle = mode === 'esquiver' ? 'd100 Esquive' : 'd100 Rendre les coups';
     return `<label>${libelle} <input type="number" min="1" max="100" id="melee-defense-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>`;
   }
@@ -477,6 +506,38 @@ function lancerInterface(compte) {
     ajouterBoutonsLancer(zone);
   }
 
+  /**
+   * Natures que le MJ peut donner à ce coup (balles d'argent, torche…) : seulement celles qui changent quelque chose contre la
+   * cible choisie (`naturesQuiComptent`) ; rien pour une cible ordinaire. `gardees` : cases cochées avant un rendu.
+   */
+  function majNatures(quoi, gardees = null) {
+    const zone = $(`#${quoi}-natures-zone`);
+    const r = rencontre();
+    if (!zone || !r) return;
+    const acteur = R.acteurCourant(r);
+    const arme = acteur ? r.armes[quoi === 'tir' ? acteur.armeTir : acteur.armeMelee] : null;
+    const cible = R.participant(r, $(`#${quoi}-cible`)?.value);
+    const coche = n => { const id = `${quoi}-nature-${n}`; return gardees?.get(id) ?? $(`#${id}`)?.checked ?? false; };
+    const utiles = naturesQuiComptent(cible, arme);
+    zone.innerHTML = utiles.length ? `<span class="natures">Ce coup est : ${utiles.map(n => `<label><input type="checkbox" id="${quoi}-nature-${n}" data-nature="${n}"${coche(n) ? ' checked' : ''}> ${esc(NATURES[n])}</label>`).join(' ')}</span>` : '';
+  }
+
+  const naturesCochees = quoi => [...document.querySelectorAll(`#${quoi}-natures-zone [data-nature]:checked`)].map(el => el.dataset.nature);
+
+  /** Case du jet de fonte de l'arme à foudre : seulement si les charges choisies dépassent la limite de l'arme. */
+  function majTirFonte(gardees = null) {
+    const zone = $('#tir-fonte-zone');
+    const r = rencontre();
+    if (!zone || !r) return;
+    const acteur = R.acteurCourant(r);
+    const arme = acteur ? r.armes[acteur.armeTir] : null;
+    const risque = arme ? risqueFonte({ fonte: arme.fonte, charges: Number($('#tir-charges')?.value) || 1 }) : 0;
+    const avant = gardees?.get('tir-fonte-d100') ?? $('#tir-fonte-d100')?.value;
+    zone.innerHTML = risque > 0 ? `<label>d100 fonte (${risque} %) <input type="number" min="1" max="100" id="tir-fonte-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 risque de fonte, ${risque} %"></label>` : '';
+    if (avant !== undefined && $('#tir-fonte-d100')) $('#tir-fonte-d100').value = avant;
+    ajouterBoutonsLancer(zone);
+  }
+
   function rendreParticipants(r) {
     const acteur = R.acteurCourant(r);
     const ordre = new Map(r.ordre.map((o, i) => [o.id, { ...o, rang: i + 1 }]));
@@ -485,8 +546,9 @@ function lancerInterface(compte) {
       const arme = r.armes[p.armeTir];
       const boutonsEtat = (p.etat === 'mourant' ? ` <button type="button" data-action="jet-mourant" data-id="${esc(p.id)}" title="Jet de CON en fin de round tant qu’il est mourant (échec : mort, réussite : survit) — Gardien p. 107-108">Jet CON mourant</button>` : '')
         + (p.etat === 'mourant' || (p.etat !== 'mort' && p.pv < p.pvMax) ? ` <button type="button" data-action="premiers-soins" data-id="${esc(p.id)}" title="Premiers soins réussis : stabilise un mourant (1 PV, inconscient), sinon +1 PV">Premiers soins</button>` : '');
-      const boutonRecharger = arme && p.etat !== 'mort' && p.munitions < arme.capacite
-        ? ` <button type="button" data-action="recharger" data-id="${esc(p.id)}" title="Recharger : 1 round pour deux balles — Gardien p. 100">Recharger</button>` : '';
+      const fondue = arme && (p.armesFondues ?? []).includes(arme.id);
+      const boutonRecharger = arme && !fondue && p.etat !== 'mort' && p.munitions < arme.capacite
+        ? ` <button type="button" data-action="recharger" data-id="${esc(p.id)}" title="${arme.rechargeComplete ? 'Changer la batterie : 1 round — Gardien p. 295' : 'Recharger : 1 round pour deux balles — Gardien p. 100'}">Recharger</button>` : '';
       const champMourant = p.etat === 'mourant'
         ? ` <input type="number" min="1" max="100" id="mourant-d100-${esc(p.id)}" data-mourant-d100="${esc(p.id)}" data-champ-des="d100" data-des="d100" placeholder="d100" class="d100-inline" aria-label="d100 CON mourant pour ${esc(p.nom)}">` : '';
       return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })} ${acteur?.id === p.id ? 'courant' : ''} etat-${p.etat}${p.cachee ? ' cachee' : ''}"${acteur?.id === p.id ? ' aria-current="true"' : ''}>
@@ -496,7 +558,7 @@ function lancerInterface(compte) {
         <td>${p.kind === 'PJ' ? `${p.san}${p.folie ? ` <span class="badge folie">${esc(p.folie)}</span>` : ''}` : '—'}</td>
         <td>${p.kind === 'PJ' ? p.chance : '—'}</td>
         <td>${ETAT[p.etat]}${(p.marques ?? []).map(m => ` <span class="badge">${esc(MARQUES_CTHULHU[m] ?? m)}</span>`).join('')}${boutonsEtat}${champMourant}</td>
-        <td>${arme && p.etat === 'mort' ? `${p.munitions}/${arme.capacite}` : arme ? `${p.munitions}/${arme.capacite} <button type="button" data-arme="${esc(p.id)}">${p.armeFeuPrete ? 'Rengainer' : 'Dégainer'}</button>${boutonRecharger}` : '—'}</td>
+        <td>${fondue ? `${p.munitions}/${arme.capacite} <span class="badge">fondue</span>` : arme && p.etat === 'mort' ? `${p.munitions}/${arme.capacite}` : arme ? `${p.munitions}/${arme.capacite} <button type="button" data-arme="${esc(p.id)}">${p.armeFeuPrete ? 'Rengainer' : 'Dégainer'}</button>${boutonRecharger}` : '—'}</td>
       </tr>`;
     }).join('');
     return `<table id="participants"><thead><tr><th>#</th><th>Personnage</th><th>PV</th><th>SAN</th><th>Chance</th><th>État</th><th>Arme à feu</th></tr></thead><tbody>${lignes}</tbody></table>
@@ -561,17 +623,21 @@ function lancerInterface(compte) {
     return `<h3>Au tour de ${esc(acteur.nom)}</h3>
       ${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
         <label>Cible <select id="melee-cible">${cibles}</select></label>
-        <label>Défense <select id="melee-mode"><option value="esquiver">Esquiver</option><option value="rendre">Rendre les coups</option><option value="aucune">Aucune (surprise)</option></select></label>
+        <label>Défense <select id="melee-mode" title="Surprise ou cible qui ne réagit pas : Gardien p. 95">${MODES_MELEE.map(m => `<option value="${m.id}">${esc(m.libelle)}</option>`).join('')}</select></label>
         <label>Dés bonus <input id="melee-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="melee-malus" type="number" min="0" max="2" value="0"></label>
+        <span id="melee-natures-zone"></span>
         <label>d100 attaque <input type="number" min="1" max="100" id="melee-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="melee-defense-zone">${defenseZoneHtml()}</span>
         <button type="button" id="attaquer">Attaquer</button></fieldset>` : '<p><small>Pas d’arme de mêlée.</small></p>'}
-      ${tir ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.portee} m, ${acteur.munitions} coups)</legend>
+      ${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
+      ${tir && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.portee} m${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
         <label>Cible <select id="tir-cible">${cibles}</select></label>
         <label>Distance (m) <input id="tir-distance" type="number" min="0" step="0.5" value="8"></label>
+        ${tir.parCharge ? `<label>Charges <input id="tir-charges" type="number" min="1" max="${acteur.munitions}" value="1"></label>` : ''}
         <label><input id="tir-couvert" type="checkbox"> cible à couvert</label>
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
-        <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>
+        <span id="tir-natures-zone"></span>
+        <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="tir-fonte-zone"></span>
         <button type="button" id="tirer">Tirer</button></fieldset>` : ''}
       <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
   }
@@ -689,7 +755,12 @@ function lancerInterface(compte) {
     majCompetences('#oppose-a', '#oppose-a-comp');
     majCompetences('#oppose-b', '#oppose-b-comp');
     rendreChamps(panneau, gardees);
-    // Zones de saisie dynamiques remises en place après le rendu (valeurs conservées) : CON de la résolution, suite du jet de SAN, « Elle surgit ».
+    // Zones de saisie dynamiques remises en place après le rendu (valeurs conservées) : natures du coup et jet de fonte (selon la
+    // cible et les charges rendues ci-dessus), CON de la résolution, suite du jet de SAN, « Elle surgit ».
+    majMeleeDefense();
+    majNatures('melee', gardees);
+    majNatures('tir', gardees);
+    majTirFonte(gardees);
     majResCon();
     majSanSuite();
     for (const p of r.participants) if (p.kind === 'PJ') majRevelerSuite(p.id);
@@ -766,14 +837,21 @@ function lancerInterface(compte) {
       case 'recharger': return jouerSaisi('recharger', s => R.recharger(s, { id }), []);
       case 'attaquer': { const acteur = R.acteurCourant(rencontre());
         const mode = $('#melee-mode').value;
-        const champs = [{ sel: '#melee-attaque-d100', id: 'melee-attaque-d100', type: 'd100', libelle: 'd100 attaque' }];
-        if (mode !== 'aucune') champs.push({ sel: '#melee-defense-d100', id: 'melee-defense-d100', type: 'd100', libelle: mode === 'esquiver' ? 'd100 Esquive' : 'd100 Rendre les coups' });
-        return jouerSaisi('melee', (s, des) => R.attaquerMelee(s, { attaquantId: acteur.id, cibleId: $('#melee-cible').value, mode,
-          bonus: nombre('#melee-bonus'), malus: nombre('#melee-malus') }, des), champs); }
+        const params = { attaquantId: acteur.id, cibleId: $('#melee-cible').value, mode,
+          bonus: nombre('#melee-bonus'), malus: nombre('#melee-malus'), natures: naturesCochees('melee') };
+        // Autant de cases que de d100 demandés par le moteur : l'attaque, puis la défense si le mode en jette une.
+        const possibles = [{ sel: '#melee-attaque-d100', id: 'melee-attaque-d100', type: 'd100', libelle: 'd100 attaque' },
+          { sel: '#melee-defense-d100', id: 'melee-defense-d100', type: 'd100', libelle: mode === 'esquiver' ? 'd100 Esquive' : 'd100 Rendre les coups' }];
+        const champs = possibles.slice(0, planAction(rencontre(), R.attaquerMelee, params).d100);
+        return jouerSaisi('melee', (s, des) => R.attaquerMelee(s, params, des), champs); }
       case 'tirer': { const acteur = R.acteurCourant(rencontre());
-        return jouerSaisi('tir', (s, des) => R.tirer(s, { tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
-          couvert: $('#tir-couvert').checked, dansMelee: $('#tir-melee').checked }, des),
-          [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' }]); }
+        const params = { tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
+          couvert: $('#tir-couvert').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
+          ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}) };
+        // Le tir, puis le jet de fonte de l'arme à foudre quand le moteur le demande.
+        const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
+          { sel: '#tir-fonte-d100', id: 'tir-fonte-d100', type: 'd100', libelle: 'd100 fonte' }];
+        return jouerSaisi('tir', (s, des) => R.tirer(s, params, des), possibles.slice(0, planAction(rencontre(), R.tirer, params).d100)); }
       case 'resoudre': {
         const plan = planRes ?? planResolution(rencontre());
         const champs = plan.touche ? plan.champsDegats.map(c => ({ sel: `#res-degats-${c.cle}`, id: `res-degats-${c.cle}`, type: 'lancer', des: c.expression, libelle: c.libelle })) : [];
@@ -861,6 +939,7 @@ function lancerInterface(compte) {
       const courant = ui.compo[el.dataset.cachee] ?? { n: 0 };
       ui.compo[el.dataset.cachee] = { ...courant, cachee: el.checked };
     } else if (el.id === 'melee-mode') majMeleeDefense();
+    else if (el.id === 'melee-cible' || el.id === 'tir-cible') majNatures(el.id === 'tir-cible' ? 'tir' : 'melee');
     else if (el.id === 'reveler-qui') majRevelerZone();
     else if (el.id === 'san-qui' || el.id === 'san-cout') majSanSuite();
     else if (['libre-qui', 'oppose-a', 'oppose-b'].includes(el.id)) {
@@ -872,6 +951,7 @@ function lancerInterface(compte) {
     if (el.closest?.('#form-profil')) return majDerives();
     if (el.id === 'res-degats-arme' || el.id === 'res-degats-impact' || el.id === 'res-degats-empalement') return majResCon();
     if (el.id === 'san-d100' || el.id === 'san-perte') return majSanSuite();
+    if (el.id === 'tir-charges') return majTirFonte();
     if (el.dataset?.revelerSan || el.dataset?.revelerPerte) return majRevelerSuite(el.dataset.revelerSan ?? el.dataset.revelerPerte);
   });
   document.addEventListener('submit', ev => {

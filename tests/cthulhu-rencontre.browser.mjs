@@ -212,12 +212,16 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#message')).toContainText(/d100 attaque/);
   await expect(page.locator('#melee-attaque-d100')).toHaveAttribute('aria-invalid', 'true');
   assert.equal(await journal(page), j4, 'case vide : l’attaque est refusée, rien n’est joué');
-  // Le libellé de la case de défense suit le mode ; « aucune » la masque.
+  // Le libellé de la case de défense suit le mode ; une défense sans jet (surprise, cible qui ne réagit pas, p. 95) la masque.
   await expect(page.locator('#melee-defense-zone label')).toContainText('d100 Esquive');
   await page.locator('#melee-mode').selectOption('rendre');
   await expect(page.locator('#melee-defense-zone label')).toContainText('d100 Rendre les coups');
-  await page.locator('#melee-mode').selectOption('aucune');
-  await expect(page.locator('#melee-defense-d100')).toHaveCount(0);
+  for (const mode of ['sansReaction', 'surpriseAuto', 'surpriseBonus']) {
+    await page.locator('#melee-mode').selectOption(mode);
+    await expect(page.locator('#melee-defense-d100')).toHaveCount(0);
+  }
+  // Cible ordinaire (disciple) : aucune nature de coup proposée.
+  await expect(page.locator('#melee-natures-zone [data-nature]')).toHaveCount(0);
   await page.locator('#melee-mode').selectOption('esquiver');
   await expect(page.locator('#melee-defense-d100')).toBeVisible();
   // Les cases se remplissent au clic sur « Lancer » (bouton à côté de chaque case, aria-label « Lancer (d100) »).
@@ -438,6 +442,79 @@ async function parcours(browser, origin, port) {
   await context.close();
 }
 
+/**
+ * Écarts du livre (lot 1) à l'écran : formulaires (natures et règles de l'arme à foudre, immunité et régénération du loup-garou),
+ * natures de coup proposées seulement contre une cible sensible, charges et case du jet de fonte de l'arme à foudre.
+ */
+async function ecartsLivre(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+  await page.goto(`${origin}/cthulhu/`);
+  await attendrePret(page);
+  const reserve = page.locator('#panneau-preparer');
+  await creerInvestigateur(page, HALE);
+
+  // Formulaires : l'arme à foudre et le loup-garou de départ montrent leurs nouveaux champs, modifiables.
+  await reserve.locator('[data-action="modifier-arme"][data-id="arme-foudre"]').click();
+  const formArme = page.locator('#form-arme');
+  await expect(formArme.locator('[name="nature-electricite"]')).toBeChecked();
+  await expect(formArme.locator('[name="parCharge"]')).toBeChecked();
+  await expect(formArme.locator('[name="fonteAuDela"]')).toHaveValue('4');
+  await expect(formArme.locator('[name="usagesParRound"]')).toHaveValue('1');
+  await formArme.getByRole('button', { name: 'Annuler' }).click();
+  await reserve.locator('[data-action="modifier-profil"][data-id="loup-garou"]').click();
+  const formProfil = page.locator('#form-profil');
+  await expect(formProfil.locator('[name="immunise"]')).toBeChecked();
+  await expect(formProfil.locator('[name="immunite-argent"]')).toBeChecked();
+  await expect(formProfil.locator('[name="regeneration"]')).toHaveValue('1');
+  await formProfil.getByRole('button', { name: 'Annuler' }).click();
+
+  await reserve.locator('[data-compo="margaret-hale"]').check();
+  await reserve.locator('input[data-compo="loup-garou"]').fill('1');
+  await reserve.locator('input[data-compo="grande-race-de-yith"]').fill('1');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await page.locator('#commencer').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+
+  // Natures du coup : rien contre la Grande Race, feu et argent contre le loup-garou.
+  await page.locator('#melee-cible').selectOption({ label: 'Grande Race de Yith' });
+  await expect(page.locator('#melee-natures-zone [data-nature]')).toHaveCount(0);
+  await page.locator('#melee-cible').selectOption({ label: 'Loup-garou' });
+  await expect(page.locator('#melee-natures-zone [data-nature]')).toHaveCount(2);
+  await page.locator('#tir-cible').selectOption({ label: 'Loup-garou' });
+  await page.locator('#tir-nature-argent').check();
+  await page.locator('#tir-d100').fill('90');
+  await page.locator('#tirer').click();
+  assert.match(await journal(page), /coup argent/);
+  await page.locator('#abandonner').click();
+
+  // Tour de la Grande Race : 7 charges → case du jet de fonte (15 %), avec son bouton « Lancer ».
+  await page.locator('#fin-tour').click();
+  await page.locator('#fin-tour').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Grande Race de Yith');
+  await page.locator('#tir-cible').selectOption({ label: 'Margaret Hale' });
+  await expect(page.locator('#tir-fonte-d100')).toHaveCount(0);
+  await page.locator('#tir-charges').fill('7');
+  await expect(page.locator('#tir-fonte-zone label')).toContainText('15 %');
+  await verifierBoutonsLancer(page, '#action');
+  await page.locator('#tir-d100').fill('10');
+  await page.locator('#tirer').click();
+  await expect(page.locator('#message')).toContainText(/fonte/);
+  await page.locator('#tir-fonte-d100').fill('15');
+  await page.locator('#tirer').click();
+  assert.match(await journal(page), /FOND/);
+  await expect(page.locator('#action .saisie-des label').first()).toContainText('Arme (7D10)');
+  await page.locator('#res-degats-arme').fill('30');
+  await page.locator('#resoudre').click();
+  await expect(page.locator('#participants')).toContainText('fondue');
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function horsLigne(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   // localhost et 127.0.0.1 n'enregistrent pas le service worker : le test le fait à la place de la page.
@@ -467,7 +544,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {
