@@ -628,7 +628,8 @@ function lancerInterface(compte) {
       // barillet : 1 round ; une bande : 2 rounds. Le livre ne dit pas quelles armes ont un chargeur amovible : le MJ choisit le bouton.
       const titreRecharger = arme?.rechargeComplete ? 'Changer la batterie : 1 round — Gardien p. 295'
         : arme?.rechargeRounds > 1 ? `Charger et préparer : ${arme.rechargeRounds} rounds entiers, un clic par round (cadence 1/${arme.rechargeRounds + 1}) — Gardien p. 404`
-          : 'Recharger : 1 round pour deux balles — Gardien p. 100';
+          : arme?.rechargeRounds === 1 ? 'Charger et préparer : 1 round entier (cadence 1/2) — Gardien p. 404'
+            : 'Recharger : 1 round pour deux balles — Gardien p. 100';
       const titreChargeur = arme?.alimentation === 'bande' ? 'Changer la bande : 2 rounds, un clic par round — Gardien p. 100' : 'Changer de chargeur ou de barillet : 1 round, arme pleine — Gardien p. 100';
       const boutonRecharger = arme && !fondue && p.etat !== 'mort' && p.munitions < arme.capacite
         ? ` <button type="button" data-action="recharger" data-id="${esc(p.id)}" title="${titreRecharger}">Recharger</button>`
@@ -768,12 +769,13 @@ function lancerInterface(compte) {
   function rendreReparation(r, acteur, arme) {
     const rep = acteur.reparation?.armeId === arme.id ? acteur.reparation : null;
     const possibles = R.competencesDeReparation(acteur, arme);
+    const parDefaut = R.competenceDeReparation(acteur, arme);
     let corps;
     if (!rep) corps = '<label>Rounds de travail (1D6) <input type="number" min="1" max="6" id="reparer-rounds" data-champ-des="lancer" data-des="1D6" class="d100-inline"></label>';
     else if (rep.dernierRound === r.round) corps = '<small>Déjà une tentative ce round : une par round.</small>';
     else if (rep.faits < rep.rounds) corps = `<small>Round de travail ${rep.faits + 1} sur ${rep.rounds}, sans jet.</small>`;
     else if (!possibles.length) corps = `<small>${esc(acteur.nom)} n’a ni Mécanique ni ${esc(arme.competence)} : impossible de réparer.</small>`;
-    else corps = `<label>Test de <select id="reparer-competence">${possibles.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+    else corps = `<label>Test de <select id="reparer-competence">${possibles.map(n => `<option${n === parDefaut ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
       <label>d100 <input type="number" min="1" max="100" id="reparer-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 réparation"></label>`;
     return `<fieldset><legend>${esc(arme.nom)} enrayée</legend>${corps}
       <button type="button" id="reparer" title="1D6 rounds, puis un test de Mécanique ou de ${esc(arme.competence)}, une tentative par round (Gardien p. 102)">Réparer</button></fieldset>`;

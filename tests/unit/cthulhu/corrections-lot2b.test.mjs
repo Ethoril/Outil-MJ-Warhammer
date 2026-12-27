@@ -84,3 +84,117 @@ test('panne + maladresse + pire sur un allié : la nature du coup (argent) reste
   const { e } = pireSurAllie({ natures: ['argent'] });
   assert.deepEqual(e.enAttente.natures, ['argent']);
 });
+
+// ---------------------------------------------------------------------------
+// 4. +50 en DEX : seulement les armes à feu prêtes à tirer (p. 100), pas l'arc ni l'arbalète
+// ---------------------------------------------------------------------------
+
+const dexDuRound = (armeTir, id = 'hale') => {
+  let s = scene(armeTir);
+  s = { ...s, participants: s.participants.map(p => (p.id === 'hale' ? { ...p, armeFeuPrete: true } : p)) };
+  return R.commencerRound(s).ordre.find(o => o.id === id).dex;
+};
+
+test('DEX +50 : une arme à feu prête à tirer, pas un arc ni une arbalète', () => {
+  assert.equal(dexDuRound('revolver-38'), 130, 'revolver prêt : DEX 80 + 50');
+  assert.equal(dexDuRound('arc'), 80);
+  assert.equal(dexDuRound('arbalete'), 80);
+});
+
+// ---------------------------------------------------------------------------
+// 5. Viser prend le round (p. 100, 104)
+// ---------------------------------------------------------------------------
+
+const auTourDe = (s, id) => ({ ...s, indexTour: s.ordre.findIndex(o => o.id === id) });
+
+test('viser : refusé si le tireur a déjà agi dans ce round', () => {
+  const s = auTourDe(scene('arc'), 'hale');
+  const apresTir = R.annulerEnAttente(tirer(s, 90));
+  const e = R.viser(apresTir, { id: 'hale' });
+  assert.equal(R.participant(e, 'hale').vise ?? null, null);
+  assert.match(textes(e), /déjà agi/);
+  const apresRecharge = R.viser(R.recharger({ ...s, participants: s.participants.map(p => (p.id === 'hale' ? { ...p, armeTir: 'revolver-38', munitions: 2 } : p)), armes: { ...s.armes, 'revolver-38': RESERVE.armes['revolver-38'] } }, { id: 'hale' }), { id: 'hale' });
+  assert.equal(R.participant(apresRecharge, 'hale').vise ?? null, null, 'après une recharge aussi');
+});
+
+test('viser : le tir du même round est refusé, celui du round suivant a son dé bonus', () => {
+  let s = R.viser(auTourDe(scene('arc'), 'hale'), { id: 'hale' });
+  const meme = tirer(auTourDe(s, 'hale'), 90);
+  assert.equal(meme.enAttente, null, 'pas de tir dans le round passé à viser');
+  assert.match(textes(meme), /passé son round à viser/);
+  s = auTourDe(R.commencerRound(s), 'hale');
+  assert.equal(tirer(s, 90).enAttente.attaque.net, 1, 'un dé bonus au round suivant');
+});
+
+test('viser : un test libre est peut-être une action, le livre ne le dit pas : la visée est gardée et le journal le dit', () => {
+  let s = R.viser(auTourDe(scene('arc'), 'hale'), { id: 'hale' });
+  s = auTourDe(R.commencerRound(s), 'hale');
+  s = R.testLibre(s, { id: 'hale', competence: 'Esquive' }, fournisseurStrict({ d100: [50] }));
+  assert.ok(R.participant(s, 'hale').vise, 'visée gardée');
+  assert.match(textes(s), /ne dit pas si ce test est une action/);
+});
+
+// ---------------------------------------------------------------------------
+// 6. Cadence 1/N : un round entier de chargement par round (p. 404)
+// ---------------------------------------------------------------------------
+
+const POUDRE = 'pistolet-a-poudre-noire'; // cadence 1/4 : trois rounds entiers pour charger
+const videDe = (armeTir = POUDRE) => ({ ...scene(armeTir), participants: scene(armeTir).participants.map(p => (p.id === 'hale' ? { ...p, munitions: 0 } : p)) });
+const faits = s => R.participant(s, 'hale').rechargement?.faits ?? 0;
+
+test('cadence 1/N : trois clics « Recharger » dans le même round ne comptent qu’un round', () => {
+  let s = videDe();
+  s = R.recharger(R.recharger(R.recharger(s, { id: 'hale' }), { id: 'hale' }), { id: 'hale' });
+  assert.equal(faits(s), 1);
+  assert.equal(R.participant(s, 'hale').munitions, 0, 'pas prête');
+  assert.match(textes(s), /déjà chargé .* ce round/);
+  s = R.recharger(R.commencerRound(s), { id: 'hale' });
+  assert.equal(faits(s), 2);
+});
+
+test('cadence 1/N : une autre action remet le compte des rounds entiers à zéro (p. 404)', () => {
+  let s = R.recharger(videDe(), { id: 'hale' });
+  s = R.commencerRound(s);
+  s = auTourDe(s, 'hale');
+  s = R.resoudreEnAttente(R.attaquerMelee(s, { attaquantId: 'hale', cibleId: 'ghast', mode: 'esquiver' }, fournisseurStrict({ d100: [90, 90] })), fournisseurStrict());
+  assert.equal(R.participant(s, 'hale').rechargement ?? null, null, 'chargement interrompu');
+  assert.match(textes(s), /repartent de zéro/);
+  s = R.recharger(R.commencerRound(s), { id: 'hale' });
+  assert.equal(faits(s), 1, 'recommence au premier round');
+});
+
+test('cadence 1/N : un chargement mené jusqu’au bout sans autre action rend l’arme prête', () => {
+  let s = videDe();
+  for (let i = 0; i < 3; i++) s = R.recharger(i ? R.commencerRound(s) : s, { id: 'hale' });
+  assert.equal(R.participant(s, 'hale').munitions, 1);
+});
+
+// ---------------------------------------------------------------------------
+// 7. Réparation : la compétence proposée est celle que le moteur prendrait (la plus haute)
+// ---------------------------------------------------------------------------
+
+test('réparation : la compétence proposée par défaut est la plus haute, et c’est celle que le moteur teste', () => {
+  const enrayee = mecanique => {
+    const s = scene('automatique-45');
+    return { ...s, participants: s.participants.map(p => (p.id === 'hale'
+      ? { ...p, competences: { ...p.competences, Mécanique: mecanique, 'Armes de poing': 55 }, armesEnrayees: ['automatique-45'],
+        reparation: { armeId: 'automatique-45', rounds: 1, faits: 1, dernierRound: 0 } } : p)) };
+  };
+  for (const [mecanique, attendue] of [[30, 'Armes de poing'], [80, 'Mécanique']]) {
+    const s = enrayee(mecanique);
+    const hale = R.participant(s, 'hale');
+    assert.equal(R.competenceDeReparation(hale, s.armes['automatique-45']), attendue);
+    assert.match(textes(R.reparer(s, { id: 'hale' }, fournisseurStrict({ d100: [99] }))), new RegExp(`${attendue} [(]réparer`));
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 8. Arbalète (cadence 1/2) : un round entier pour charger, pas « deux balles »
+// ---------------------------------------------------------------------------
+
+test('arbalète rechargée : le journal parle de la cadence 1/2 (p. 404), pas de deux balles', () => {
+  const s = R.recharger(videDe('arbalete'), { id: 'hale' });
+  assert.equal(R.participant(s, 'hale').munitions, 1);
+  assert.doesNotMatch(textes(s), /deux balles/);
+  assert.match(textes(s), /cadence 1\/2.*p\. 404/);
+});

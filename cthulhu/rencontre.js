@@ -127,7 +127,8 @@ export function commencerRound(state) {
   if (state.round === 0 && state.enAttente) return state;
   const round = state.round + 1;
   const vivants = state.participants.filter(enJeu);
-  const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: p.armeFeuPrete, combat: p.competences['Corps à corps'] })));
+  // Le +50 est celui des armes à feu prêtes à tirer (p. 100) : ni l'arc ni l'arbalète (compétence Arcs) ne l'ont.
+  const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: p.armeFeuPrete && armeDe(state, p.armeTir)?.competence !== 'Arcs', combat: p.competences['Corps à corps'] })));
   let next = { ...state, round, ordre, indexTour: 0, enAttente: null,
     participants: state.participants.map(p => {
       const remis = { ...p, defensesRound: 0, attaquesRound: 0 };
@@ -203,11 +204,21 @@ const decrireTest = (nom, competence, t) => `${nom} — ${competence} ${t.valeur
 /** Valeur d'une compétence ou d'une caractéristique du participant, `undefined` si elle n'existe pas. */
 const valeurDe = (p, nom) => p.competences[nom] ?? p.carac[nom];
 
+/**
+ * Le participant fait autre chose que charger : il a agi ce round (`agiRound`, ce qui interdit de viser, p. 104) et le chargement
+ * commencé d'une arme à cadence fractionnaire repart de zéro : il faut des rounds entiers (Gardien p. 404).
+ */
+function agir(state, id) {
+  const p = participant(state, id);
+  const s = maj(state, id, { agiRound: state.round, ...(p.rechargement ? { rechargement: null } : {}) });
+  return p.rechargement ? noter(s, `${p.nom} interrompt le chargement de ${armeDe(state, p.rechargement.armeId)?.nom ?? 'son arme'} : les rounds entiers de chargement repartent de zéro (Gardien p. 404).`) : s;
+}
+
 /** Alerte au journal quand un participant dépasse ses attaques par round (rien n'est refusé : le MJ décide). */
 function compterAttaque(state, id) {
   const p = participant(state, id);
   const faites = (p.attaquesRound ?? 0) + 1;
-  let s = maj(state, id, { attaquesRound: faites });
+  let s = maj(agir(state, id), id, { attaquesRound: faites });
   if (faites > (p.attaquesParRound ?? 1)) s = noter(s, `${p.nom} dépasse ses ${p.attaquesParRound ?? 1} attaque(s) par round.`, 'alerte');
   return s;
 }
@@ -594,6 +605,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   }
   const n = arme.parCharge ? Number(charges) : 1;
   if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
+  if (t.vise?.round === state.round) return noter(state, `${t.nom} a passé son round à viser : le tir a lieu au round suivant (Gardien p. 100 et 104).`, 'erreur');
   if (!arme.tirSansRecharge && t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
   if (!arme.tirSansRecharge && n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
   if (munition === 'balle' && !arme.ballePleine) return noter(state, `${arme.nom} ne tire pas de balles pleines.`, 'erreur');
@@ -736,6 +748,10 @@ function resoudrePanne(state, e, des) {
 /** Compétences qui réparent un enrayement (Gardien p. 102) : Mécanique ou la compétence de l'arme, celles que le participant a. */
 export const competencesDeReparation = (p, arme) => [...new Set(['Mécanique', arme.competence])].filter(n => Number.isFinite(p?.competences?.[n]));
 
+/** La compétence de réparation la plus haute (celle que `reparer` prend quand le MJ n'en choisit pas), `null` si aucune. */
+export const competenceDeReparation = (p, arme) => competencesDeReparation(p, arme)
+  .reduce((m, n) => (m === null || p.competences[n] > p.competences[m] ? n : m), null);
+
 /**
  * Réparer un enrayement (Gardien p. 102) : 1D6 rounds de travail (dé jeté à la première tentative), puis un test de Mécanique ou
  * de la compétence de l'arme (`competence`, la plus haute par défaut) ; une tentative par round jusqu'à la réussite. Le MJ appelle
@@ -751,7 +767,7 @@ export function reparer(state, { id, competence = null } = {}, des) {
   if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
   const rep = p.reparation?.armeId === arme.id ? p.reparation : null;
   if (rep && rep.dernierRound === state.round) return noter(state, `${p.nom} a déjà travaillé sur ${arme.nom} ce round : une tentative par round (Gardien p. 102).`, 'erreur');
-  let s = perdreVisee(state, id);
+  let s = agir(perdreVisee(state, id), id);
   if (!rep) {
     const rounds = des.lancer('1D6');
     s = maj(s, id, { reparation: { armeId: arme.id, rounds, faits: 1, dernierRound: state.round } });
@@ -762,7 +778,7 @@ export function reparer(state, { id, competence = null } = {}, des) {
     return noter(s, `${p.nom} répare ${arme.nom} : round ${rep.faits + 1} sur ${rep.rounds}.`, 'action');
   }
   const possibles = competencesDeReparation(p, arme);
-  const comp = competence ?? possibles.reduce((m, n) => (m === null || p.competences[n] > p.competences[m] ? n : m), null);
+  const comp = competence ?? competenceDeReparation(p, arme);
   if (!possibles.includes(comp)) return noter(state, `${p.nom} n’a pas de valeur pour « ${comp ?? 'Mécanique'} » (Mécanique ou ${arme.competence}).`, 'erreur');
   const t = jetTest(des, { valeur: p.competences[comp] });
   s = noter(s, decrireTest(p.nom, `${comp} (réparer ${arme.nom})`, t));
@@ -791,6 +807,7 @@ export function viser(state, { id } = {}) {
   if (!peutAgir(p)) return noter(state, `${p.nom} ne peut pas agir.`, 'erreur');
   const arme = armeDe(state, p.armeTir);
   if (!arme) return noter(state, `${p.nom} n’a pas d’arme à distance.`, 'erreur');
+  if (p.agiRound === state.round) return noter(state, `${p.nom} a déjà agi ce round : viser prend tout le round (Gardien p. 104).`, 'erreur');
   let s = noterFait(maj(state, id, { vise: { round: state.round } }), 'montrerSurLaCarte', id, { nom: 'Viser' });
   s = noter(s, `${p.nom} vise avec ${arme.nom} : 1 dé bonus à son tir du round suivant, s’il ne fait rien d’autre, ne se déplace pas et ne subit aucun dégât (Gardien p. 100).`, 'action');
   return acteurCourant(state)?.id === id ? passerTour(s) : s;
@@ -820,22 +837,27 @@ export function recharger(state, { id, chargeur = false } = {}) {
   if (p.munitions >= arme.capacite) return noter(state, `${p.nom} a déjà le chargeur plein (${p.munitions}/${arme.capacite}).`, 'erreur');
   // Recharges de plusieurs rounds : cadence 1/N (`rechargeRounds` = N − 1 rounds entiers, Gardien p. 404) et bande de munitions
   // (2 rounds, p. 100). Chaque appel compte un round ; l'arme est pleine au dernier.
+  const marqueRecharge = { agiRound: state.round };
   const bande = chargeur && arme.alimentation === 'bande';
   const requis = bande ? 2 : !chargeur && arme.rechargeRounds > 1 ? arme.rechargeRounds : 1;
   if (requis > 1) {
     const mode = bande ? 'bande' : 'chargement';
-    const avant = p.rechargement?.armeId === arme.id && p.rechargement.mode === mode ? p.rechargement.faits : 0;
-    const faits = avant + 1;
+    const precedent = p.rechargement?.armeId === arme.id && p.rechargement.mode === mode ? p.rechargement : null;
+    // Un round de chargement par round (comme `reparer`) : le livre compte des rounds entiers (p. 404).
+    if (precedent?.dernierRound === state.round) return noter(state, `${p.nom} a déjà chargé ${arme.nom} ce round : un round entier de chargement par round (Gardien p. 404).`, 'erreur');
+    const faits = (precedent?.faits ?? 0) + 1;
     const pret = faits >= requis;
-    const s = noterFait(maj(perdreVisee(state, id), id, pret ? { munitions: arme.capacite, rechargement: null } : { rechargement: { armeId: arme.id, mode, faits } }), 'recharger', id);
+    const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, ...(pret ? { munitions: arme.capacite, rechargement: null } : { rechargement: { armeId: arme.id, mode, faits, dernierRound: state.round } }) }), 'recharger', id);
     const quoi = bande ? `change la bande de ${arme.nom}, ${requis} rounds (Gardien p. 100)` : `charge et prépare ${arme.nom}, ${requis} rounds entiers (cadence 1/${requis + 1}, Gardien p. 404)`;
     return noter(s, `${p.nom} ${quoi} : round ${faits} sur ${requis}${pret ? ` — prête (${arme.capacite}/${arme.capacite})` : ''}.`, 'action');
   }
   // `rechargeComplete` : la batterie de l'arme à foudre se change en un round (Gardien p. 272 et 295).
   const entier = chargeur || arme.rechargeComplete === true;
   const nouveau = entier ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
-  const s = noterFait(maj(perdreVisee(state, id), id, { munitions: nouveau }), 'recharger', id);
+  const s = noterFait(maj(perdreVisee(state, id), id, { ...marqueRecharge, munitions: nouveau }), 'recharger', id);
   if (arme.rechargeComplete === true) return noter(s, `${p.nom} change la batterie de ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round (Gardien p. 295).`, 'action');
+  // Cadence 1/2 (arbalète) : un round entier pour charger et préparer (p. 404), pas les deux balles de la règle générale.
+  if (!chargeur && arme.rechargeRounds === 1) return noter(s, `${p.nom} charge et prépare ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round entier (cadence 1/2, Gardien p. 404).`, 'action');
   const maniere = chargeur ? 'changement de chargeur' : 'deux balles';
   return noter(s, `${p.nom} recharge ${arme.nom} (${nouveau}/${arme.capacite}) — ${maniere}, 1 round (Gardien p. 100).`, 'action');
 }
@@ -1163,7 +1185,9 @@ export function testLibre(state, { id, competence, difficulte = 'ordinaire', bon
   const valeur = valeurDe(p, competence);
   if (!Number.isFinite(valeur)) return noter(state, `${p.nom} n’a pas de valeur pour « ${competence} ».`, 'erreur');
   const t = jetTest(des, { valeur, difficulte, bonus, malus });
-  const s = noter(state, `${redouble ? 'Test redoublé — ' : ''}${decrireTest(p.nom, competence, t)}`, redouble ? 'action' : 'info');
+  let s = noter(state, `${redouble ? 'Test redoublé — ' : ''}${decrireTest(p.nom, competence, t)}`, redouble ? 'action' : 'info');
+  // Le livre ne dit pas qu'un test libre soit une « autre action » qui fait perdre la visée (p. 100) : elle est gardée, au Gardien d'en juger.
+  if (p.vise) s = noter(s, `${p.nom} garde sa visée : le livre ne dit pas si ce test est une action (Gardien p. 100). Le Gardien la retire s’il le juge.`, 'alerte');
   return { ...s, dernierTest: { id, competence, ...t, redouble, chanceDepensee: false, typeTest: TYPE_TEST.COMPETENCE } };
 }
 
