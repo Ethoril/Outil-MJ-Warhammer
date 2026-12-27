@@ -246,14 +246,15 @@ const completer = (brut, depart, champs) => {
 /**
  * Réserve enregistrée (brute, avant relecture) dont les copies des armes et créatures de départ, reconnues à leur
  * identifiant, reçoivent les champs nés depuis leur enregistrement, seulement là où le champ est absent : une valeur que le
- * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide).
+ * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide). Les armes ajoutées
+ * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David.
  * Les armes de la Table XVII jamais proposées à cette réserve y entrent une fois (`armesProposees`) : une arme que le MJ a
  * supprimée ensuite, ou un identifiant qu'il utilise déjà, reste comme il l'a laissé.
  */
 export function completerDepuisDepart(brute) {
   if (!brute || typeof brute !== 'object') return brute;
   const armes = brute.armes && typeof brute.armes === 'object'
-    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
+    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
     : brute.armes;
   const proposees = Array.isArray(brute.armesProposees) ? brute.armesProposees : [];
   if (armes && typeof armes === 'object') {

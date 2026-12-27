@@ -238,7 +238,7 @@ function lancerInterface(compte) {
       </div>
       <label class="large">Notes <textarea name="notes" rows="2">${esc(a?.notes ?? '')}</textarea></label>
       <fieldset><legend>Nature (feu, argent…)</legend>${Object.entries(NATURES).map(([id, nom]) => `<label><input type="checkbox" name="nature-${id}"${(a?.natures ?? []).includes(id) ? ' checked' : ''}> ${esc(nom)}</label>`).join(' ')}</fieldset>
-      <details${a && (a.ignoreProtection || a.usagesParRound || a.parCharge || a.fonte || a.parTranche || a.rechargeComplete || a.rechargeRounds || a.alimentation || a.tranches || a.ballePleine) ? ' open' : ''}><summary>Règles particulières</summary>
+      <details${a && (a.ignoreProtection || a.usagesParRound || a.parCharge || a.fonte || a.parTranche || a.rechargeComplete || a.tirSansRecharge || a.rechargeRounds || a.alimentation || a.tranches || a.ballePleine) ? ' open' : ''}><summary>Règles particulières</summary>
         <div class="champs">
           <label><input type="checkbox" name="ignoreProtection"${a?.ignoreProtection ? ' checked' : ''}> ignore la protection de la cible</label>
           <label>Usages par round (vide : sans limite) <input type="number" min="1" max="20" name="usagesParRound" value="${a?.usagesParRound ?? ''}"></label>
@@ -246,6 +246,7 @@ function lancerInterface(compte) {
         <div class="champs"><small>Arme à feu :</small>
           <label><input type="checkbox" name="parCharge"${a?.parCharge ? ' checked' : ''}> charges au choix (dégâts par charge)</label>
           <label><input type="checkbox" name="rechargeComplete"${a?.rechargeComplete ? ' checked' : ''}> rechargée en entier en un round</label>
+          <label><input type="checkbox" name="tirSansRecharge"${a?.tirSansRecharge ? ' checked' : ''}> un tir par round, sans recharge (arc)</label>
           <label>Fonte au-delà de (charges) <input type="number" min="0" max="999" name="fonteAuDela" value="${a?.fonte?.auDela ?? ''}"></label>
           <label>% par charge en plus <input type="number" min="1" max="100" name="fonteRisque" value="${a?.fonte?.risque ?? ''}"></label>
           <label>Par tranche de portée : dés malus <input type="number" min="0" max="9" name="trancheMalus" value="${a?.parTranche?.malus ?? ''}"></label>
@@ -370,7 +371,7 @@ function lancerInterface(compte) {
     const donnees = { nom: texte('nom'), competence: texte('competence'), des: texte('des'), type: texte('type'),
       portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on', effet: texte('effet'),
       natures: Object.keys(NATURES).filter(n => f.get(`nature-${n}`) === 'on'), ignoreProtection: f.get('ignoreProtection') === 'on',
-      usagesParRound: texte('usagesParRound') || null, panne: texte('panne') || null, mecanisme: texte('mecanisme') || null, parCharge: f.get('parCharge') === 'on', rechargeComplete: f.get('rechargeComplete') === 'on',
+      usagesParRound: texte('usagesParRound') || null, panne: texte('panne') || null, mecanisme: texte('mecanisme') || null, parCharge: f.get('parCharge') === 'on', rechargeComplete: f.get('rechargeComplete') === 'on', tirSansRecharge: f.get('tirSansRecharge') === 'on',
       fonte: texte('fonteAuDela') && texte('fonteRisque') ? { auDela: texte('fonteAuDela'), risque: texte('fonteRisque') } : null,
       parTranche: texte('trancheMalus') || texte('trancheDegats') ? { malus: texte('trancheMalus') || 0, degats: texte('trancheDegats') || 0 } : null,
       impactMoitie: f.get('impactMoitie') === 'on', categorie: texte('categorie') || null, notes: texte('notes'),

@@ -594,8 +594,8 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   }
   const n = arme.parCharge ? Number(charges) : 1;
   if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
-  if (t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
-  if (n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
+  if (!arme.tirSansRecharge && t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
+  if (!arme.tirSansRecharge && n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
   if (munition === 'balle' && !arme.ballePleine) return noter(state, `${arme.nom} ne tire pas de balles pleines.`, 'erreur');
   // Le coup tel qu'il part : balles pleines d'un fusil de chasse, ou tranche de portée de ses plombs (`armeDuCoup`).
   const coupArme = armeDuCoup(arme, { munition });
@@ -624,7 +624,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
     naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...mods.details,
     libres.bonus && `${libres.bonus} dé(s) bonus du Gardien`, libres.malus && `${libres.malus} dé(s) malus du Gardien`].filter(Boolean).join(', ');
   let s = compterAttaque(state, tireurId);
-  s = maj(s, tireurId, { munitions: t.munitions - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
+  s = maj(s, tireurId, { munitions: arme.tirSansRecharge ? t.munitions : t.munitions - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
     ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
@@ -632,7 +632,10 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const panne = Number.isInteger(arme.panne) && attaque.jet >= arme.panne;
   if (panne) {
     s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${arme.panne} de ${arme.nom} : le tir ne part pas (Gardien p. 102). La Chance ne l’annule pas (p. 87).`, 'alerte');
+    // Le coup garde ce qui fait ses dégâts (charges, tranche, balle, natures) : « pire » peut encore toucher un allié (p. 102).
     return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert, panne: true,
+      ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}), ...(naturesCoup.length ? { natures: naturesCoup } : {}),
+      ...(tranche ? { tranche: prep.tranche } : {}), ...(munition === 'balle' ? { munition } : {}),
       ...(dansMelee ? { dansMelee: true, ...(attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {}) } : {}) } };
   }
   // Fonte (Gardien p. 272 et 295) : le livre ne dit pas si le tir part avant ; il part, puis l'arme fond.

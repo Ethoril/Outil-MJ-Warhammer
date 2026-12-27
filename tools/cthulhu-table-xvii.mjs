@@ -81,6 +81,7 @@ function notesDe(ligne, arme) {
   if (/^1\/\d$/.test(cad)) n.push(`Cadence ${cad} : ${arme.rechargeRounds} round${arme.rechargeRounds > 1 ? 's' : ''} entier${arme.rechargeRounds > 1 ? 's' : ''} pour charger (p. 404).`);
   if (/\//.test(ligne.capacite) && ligne.categorie !== 'Fusils de chasse') n.push(`Chargeurs de ${ligne.capacite.split('/').join(', ')} coups (p. 404) : capacité réglée sur le premier.`);
   if (ligne.capacite === '—' && arme.type === 'feu') n.push('Capacité « — » au livre : un trait par tir.');
+  if (arme.tirSansRecharge) n.push('Cadence 1 : une attaque par round (p. 404) ; l’outil ne compte pas les flèches.');
   if (ligne.nom === 'Fouet') n.push('Portée 3 m au livre : l’outil le joue comme une arme de mêlée.');
   if ((ligne.notes ?? []).includes('6')) n.push('Tir relativement discret, à air comprimé (note 6, p. 408).');
   if (ligne.categorie === 'Fusils de chasse') {
@@ -110,6 +111,8 @@ function armeDe(ligne) {
     arme.mecanisme = /^Revolver/.test(ligne.nom) ? 'cartouche' : /à levier/.test(ligne.nom) ? 'levier' : null;
     const fraction = /^1\/(\d)$/.exec(ligne.cadence);
     arme.rechargeRounds = fraction ? Number(fraction[1]) - 1 : null;
+    // Arc, cadence 1 (p. 404-405) : une attaque par round, sans recharge à compter (le livre ne chiffre pas les flèches).
+    if (ligne.competence === 'Arcs' && ligne.cadence === '1') arme.tirSansRecharge = true;
   } else {
     arme.panne = premierNombre(ligne.panne);
   }

@@ -207,6 +207,8 @@ export function normaliserArme(donnees = {}) {
     Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
       parCharge: donnees.parCharge === true, fonte: paire(donnees.fonte, 'auDela', 'risque'), parTranche: paire(donnees.parTranche, 'malus', 'degats'),
       rechargeComplete: donnees.rechargeComplete === true,
+      // Arc (cadence 1, Gardien p. 404-405) : une attaque par round, les munitions ne se décomptent pas.
+      tirSansRecharge: donnees.tirSansRecharge === true,
       // Panne (Gardien p. 102) : 'cartouche' (revolver, fusil de chasse à bascule, fusil à verrou), 'levier' (enrayement), `null` :
       // mécanisme que le livre ne range pas, le MJ choisit quand la panne arrive.
       mecanisme: donnees.mecanisme || null,
