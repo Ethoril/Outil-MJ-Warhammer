@@ -404,10 +404,8 @@ function lancerInterface(compte) {
     const e = r.enAttente;
     const qui = R.participant(r, role === 'attaque' ? e.attaquantId : e.cibleId);
     if (!e[role] || qui.kind !== 'PJ') return '';
-    const boutons = ['ordinaire', 'majeure', 'extreme'].map(niveau => {
-      const cout = R.coutChance(r, role, niveau);
-      return cout ? `<button type="button" data-chance="${role}" data-niveau="${niveau}">Chance −${cout} → ${LIBELLE_DIFFICULTE[niveau]}</button>` : '';
-    }).join('');
+    const boutons = R.offresChance(r, role).map(({ niveau, cout }) =>
+      `<button type="button" data-chance="${role}" data-niveau="${niveau}">Chance −${cout} → ${LIBELLE_DIFFICULTE[niveau]}</button>`).join('');
     return boutons ? `<div class="chance">${esc(qui.nom)} (Chance ${qui.chance}) : ${boutons}</div>` : '';
   }
 

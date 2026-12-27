@@ -575,21 +575,44 @@ export function recharger(state, { id, chargeur = false } = {}) {
 // ---------------------------------------------------------------------------
 
 /**
+ * Ce que le coup en attente a de décisif : qui frappe qui, et si les dégâts sont extrêmes (seule la réussite extrême ou mieux
+ * change le jet de dégâts, Gardien p. 404). Sert à repérer une dépense de Chance qui ne change rien.
+ */
+const empreinteCoup = (state, e) => {
+  const coup = coupEnAttente({ ...state, enAttente: e });
+  return coup ? `${coup.auteurId}>${coup.cibleId}:${coup.niveau >= NIVEAU.EXTREME ? coup.niveau : 0}` : null;
+};
+
+/**
+ * Prépare une dépense de Chance sur le jet en attente : `{ erreur }` si elle est interdite ou inutile (le coup serait le même),
+ * `{ p, r, nouveau, test }` sinon.
+ */
+function preparerChance(state, role, niveauVise) {
+  const e = state.enAttente;
+  const test = e?.[role];
+  const p = test && participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
+  if (!test || p.kind !== 'PJ') return { erreur: 'Seul un investigateur dépense de la Chance.' };
+  if (e.panne && role === 'attaque') return { erreur: `Chance refusée (${p.nom}) : une panne d’arme à feu s’applique toujours (Gardien p. 87).` };
+  const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
+  const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.COMBAT });
+  if (!r.autorise) return { erreur: `Chance refusée (${p.nom}) : ${r.raison}` };
+  const nouveau = { ...test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, test.valeur, { difficulte: test.difficulte }), chanceDepensee: r.cout };
+  nouveau.reussi = nouveau.niveau >= DIFFICULTE[test.difficulte];
+  if ((e.type === 'tir' || e.type === 'melee') && empreinteCoup(state, e) === empreinteCoup(state, { ...e, [role]: nouveau })) {
+    return { erreur: `Chance refusée (${p.nom}) : cela ne changerait pas le coup.` };
+  }
+  return { p, r, nouveau, test };
+}
+
+/**
  * Dépense de Chance sur le jet d'attaque ou de défense en attente, pour un PJ, jusqu'au niveau visé.
  * Rend l'état inchangé avec une ligne de journal si c'est interdit.
  */
 export function depenserChanceEnAttente(state, { role, niveauVise = 'ordinaire' }) {
   const e = state.enAttente;
   if (!e || egaliteEnAttente(state)) return state;
-  const test = e[role];
-  const p = participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
-  if (!test || p.kind !== 'PJ') return noter(state, 'Seul un investigateur dépense de la Chance.', 'erreur');
-  if (e.panne && role === 'attaque') return noter(state, `Chance refusée (${p.nom}) : une panne d’arme à feu s’applique toujours (Gardien p. 87).`, 'erreur');
-  const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
-  const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.COMBAT });
-  if (!r.autorise) return noter(state, `Chance refusée (${p.nom}) : ${r.raison}`, 'erreur');
-  const nouveau = { ...test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, test.valeur, { difficulte: test.difficulte }), chanceDepensee: r.cout };
-  nouveau.reussi = nouveau.niveau >= DIFFICULTE[test.difficulte];
+  const { erreur, p, r, nouveau, test } = preparerChance(state, role, niveauVise);
+  if (erreur) return noter(state, erreur, 'erreur');
   let s = noterFait(maj(state, p.id, { chance: r.chanceRestante }), 'chance', p.id);
   s = noter(s, `${p.nom} dépense ${r.cout} point(s) de Chance : ${String(test.jet).padStart(2, '0')} devient ${String(r.nouveauJet).padStart(2, '0')} → ${LIBELLE_NIVEAU[nouveau.niveau]} (Chance ${r.chanceRestante}).`, 'chance');
   return { ...s, enAttente: { ...e, [role]: nouveau } };
@@ -597,14 +620,21 @@ export function depenserChanceEnAttente(state, { role, niveauVise = 'ordinaire' 
 
 /** Coût en Chance pour atteindre un niveau (affichage), ou null si interdit / inutile. */
 export function coutChance(state, role, niveauVise = 'ordinaire') {
-  const e = state.enAttente;
-  const test = e?.[role];
-  if (!test || egaliteEnAttente(state)) return null;
-  const p = participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
-  if (p.kind !== 'PJ' || (e.panne && role === 'attaque')) return null;
-  const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
-  const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.COMBAT });
-  return r.autorise ? r.cout : null;
+  if (!state.enAttente?.[role] || egaliteEnAttente(state)) return null;
+  const { erreur, r } = preparerChance(state, role, niveauVise);
+  return erreur ? null : r.cout;
+}
+
+/**
+ * Dépenses de Chance à proposer pour le jet en attente : `[{ niveau, cout }]`, une par difficulté atteignable, sans doublon ni
+ * libellé trompeur. Un test à difficulté critique (arme à foudre très loin) n'a qu'un achat, le 01 : la p. 87 ne rend
+ * intouchables que les critiques et maladresses déjà obtenus par le jet.
+ */
+export function offresChance(state, role) {
+  const test = state.enAttente?.[role];
+  if (!test) return [];
+  const niveaux = test.difficulte === 'critique' ? ['critique'] : ['ordinaire', 'majeure', 'extreme'].filter(n => DIFFICULTE[n] >= DIFFICULTE[test.difficulte]);
+  return niveaux.map(niveau => ({ niveau, cout: coutChance(state, role, niveau) })).filter(o => o.cout);
 }
 
 // ---------------------------------------------------------------------------
