@@ -188,24 +188,26 @@ const TOUCHE_SAUF_MALADRESSE = Object.freeze(['sansReaction', 'surpriseAuto']);
  * où `touche` est celui qui subit les dégâts et `niveauDegats` le niveau du coup porté (empalement si Extrême ou mieux,
  * ce que seule l'attaque du tour normal peut produire).
  */
-export function resoudreMelee({ attaque, defense = null, mode = 'esquiver' }) {
-  const attaqueReussie = estReussite(attaque.niveau);
+export function resoudreMelee({ attaque, defense = null, mode = 'esquiver', panne = false, panneDefense = false }) {
+  const attPanne = panne || attaque?.panne === true;
+  const defPanne = panneDefense || defense?.panne === true;
+  const attaqueReussie = !attPanne && estReussite(attaque.niveau);
   if (TOUCHE_SAUF_MALADRESSE.includes(mode)) {
-    return attaque.niveau === NIVEAU.MALADRESSE ? { vainqueur: 'aucun', touche: null, niveauDegats: null }
+    return attPanne || attaque.niveau === NIVEAU.MALADRESSE ? { vainqueur: 'aucun', touche: null, niveauDegats: null }
       : { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: Math.max(attaque.niveau, NIVEAU.ORDINAIRE) };
   }
   if (MODES_SANS_DEFENSE.includes(mode) || !defense) {
     return attaqueReussie ? { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau }
       : { vainqueur: 'aucun', touche: null, niveauDegats: null };
   }
-  const defenseReussie = estReussite(defense.niveau);
+  const defenseReussie = !defPanne && estReussite(defense.niveau);
   if (!attaqueReussie && !defenseReussie) return { vainqueur: 'aucun', touche: null, niveauDegats: null };
   if (mode === 'rendre') {
-    if (attaqueReussie && attaque.niveau >= defense.niveau) return { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau };
+    if (attaqueReussie && (!defenseReussie || attaque.niveau >= defense.niveau)) return { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau };
     return { vainqueur: 'defenseur', touche: 'attaquant', niveauDegats: NIVEAU.ORDINAIRE };
   }
   if (mode === 'esquiver') {
-    if (attaqueReussie && attaque.niveau > defense.niveau) return { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau };
+    if (attaqueReussie && (!defenseReussie || attaque.niveau > defense.niveau)) return { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau };
     return { vainqueur: 'defenseur', touche: null, niveauDegats: null };
   }
   throw new RangeError(`Mode de défense inconnu : ${mode}`);
@@ -373,11 +375,18 @@ export const NATURES_NON_PHYSIQUES = Object.freeze(['enchantee', 'chaleur', 'feu
  * - la protection de la cible, sauf si l'arme l'ignore (`arme.ignoreProtection`, tentacules du polype, p. 305).
  * Rend `{ immunise, minimaux, reduction, armure }` pour `calculerDegats`.
  */
+/** Note 2, Table XVII (Gardien p. 408) : arme sans effet du tout au-delà de sa carrure maximale (dégâts compris). */
+export const horsCarrure = (arme, cible) =>
+  Boolean(arme && cible) && Number.isFinite(arme.carrureMax) && (Number(cible.carrure) || 0) > arme.carrureMax;
+
 export function modificateursCible({ cible, arme, natures = [] }) {
   const immunise = Array.isArray(cible.immuniteSauf) && !cible.immuniteSauf.some(n => natures.includes(n));
+  // Une arme qui met le feu (`enflamme`) n'est pas perforante contre la momie (p. 339) ni le mi-go (p. 303), malgré son (E) ;
+  // son (E) garde son rôle pour la réussite extrême, et une balle cochée « feu » par le MJ reste perforante.
+  const perforante = arme.empalante === true && arme.enflamme !== true;
   const minimaux = cible.degatsMinimaux === 'physiques' ? !natures.some(n => NATURES_NON_PHYSIQUES.includes(n))
-    : cible.degatsMinimaux === 'perforantes' ? arme.empalante === true : false;
-  const reduction = (estArmeAFeu(arme) ? cible.reductionFeu ?? null : null) ?? (arme.empalante === true ? cible.reductionPerforantes ?? null : null);
+    : cible.degatsMinimaux === 'perforantes' ? perforante : false;
+  const reduction = (estArmeAFeu(arme) ? cible.reductionFeu ?? null : null) ?? (perforante ? cible.reductionPerforantes ?? null : null);
   return { immunise, minimaux, reduction, armure: arme.ignoreProtection === true ? 0 : Number(cible.armure) || 0 };
 }
 
@@ -462,8 +471,8 @@ export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reducti
     brut = armeMin + impactMin;
     detail = { arme: armeMin, impact: impactMin, empalement: 0 };
   } else if (!extreme) {
-    const armeJet = jette(desArme);
-    const impactJet = avecImpact ? partImpact(jette(impact)) : 0;
+    const armeJet = jette(desArme, 'arme');
+    const impactJet = avecImpact ? partImpact(jette(impact, 'impact')) : 0;
     brut = armeJet + impactJet;
     detail = { arme: armeJet, impact: impactJet, empalement: 0 };
   } else {
@@ -471,7 +480,7 @@ export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reducti
     const armeMax = Number.isFinite(arme.degatsExtremes) ? arme.degatsExtremes : maxExpression(desArme);
     const impactMax = avecImpact ? partImpact(maxExpression(impact)) : 0;
     const empale = empalementPossible({ arme, niveau, tresLonguePortee });
-    const empalement = empale ? jette(desArme) : 0;
+    const empalement = empale ? jette(desArme, 'empalement') : 0;
     brut = armeMax + impactMax + empalement;
     detail = { arme: armeMax, impact: impactMax, empalement };
   }

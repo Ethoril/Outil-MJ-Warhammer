@@ -185,7 +185,7 @@ export function causesDesMorts(avant, apres) {
     const q = (avant?.participants ?? []).find(x => x.id === p.id);
     if (!q || p.etat !== 'mort' || q.etat === 'mort') return [];
     if (faits.some(f => f.acte === 'renvoyerCreature' && f.id === p.id)) return [[p.id, 'banished']];
-    const marques = p.marques ?? [];
+    const marques = [...(q.marques ?? []), ...(p.marques ?? [])];
     const zone = faits.find(f => f.acte === 'attaqueZone' && f.cibleId === p.id);
     const cause = attaque?.targetId === p.id ? MORT_PAR_ARME[attaque.weapon] : zone ? MORT_PAR_ARME[dessinDeLArme(apres.armes?.[zone.armeId]).weapon] : marques.includes('ablaze') ? 'fire' : marques.includes('poisoned') ? 'poison' : null;
     return cause ? [[p.id, cause]] : [];

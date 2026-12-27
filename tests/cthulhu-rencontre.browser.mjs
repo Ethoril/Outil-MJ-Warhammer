@@ -645,14 +645,13 @@ async function explosifsFeuEtourdissement(browser, origin, port) {
     await expect(ligne(page, 'Disciple de Jacob Smith 2')).toContainText('étourdi jusqu’au round 5');
   });
 
-  // Lance-flammes (« Feu », p. 404) : la cible sans Chance, au Gardien ; elle brûle au round suivant ; « Éteindre ».
+  // Lance-flammes (« Feu », p. 404) : cible sans Chance prend feu d'office ; elle brûle au round suivant ; « Éteindre ».
   await jouer({ ...HALE, competences: `${HALE.competences}\nLance-flammes 60`, armeTir: 'lance-flammes' }, async page => {
     await page.locator('#tir-cible').selectOption({ label: 'Disciple de Jacob Smith' });
     await page.locator('#tir-distance').fill('10');
     await page.locator('#tir-d100').fill('20');
     await page.locator('#tirer').click();
-    await page.locator('#res-feu').selectOption('oui');
-    
+    await expect(page.locator('#res-feu')).toHaveCount(0);
     await page.locator('#res-degats-arme').fill('5');
     await page.locator('#resoudre').click();
     await expect(ligne(page, /Disciple de Jacob Smith(?! 2)/)).toContainText('brûle depuis le round 1');

@@ -64,3 +64,15 @@ test('le Gardien qui retire le désavantage les retire tous', () => {
   const s = R.retirerDesavantage(deuxPrises(), { id: 'bruno' });
   assert.equal(R.participant(s, 'bruno').desavantage, undefined);
 });
+
+test('deux prises posant « 1 dé bonus aux alliés contre lui » donnent 2 dés bonus, puis 1 après un lâcher', () => {
+  const saisirBonus = (s, auteur) => R.resoudreEnAttente(R.manoeuvrer(aller(s, auteur), { attaquantId: auteur, cibleId: 'bruno', but: 'saisir', desavantage: 'bonus' }, des([25, 45])), des());
+  const s = saisirBonus(saisirBonus(R.commencerRound(R.composerRencontre(RESERVE, ['alice', 'bruno', 'cora'])), 'alice'), 'cora');
+  const d = des([10, 80]);
+  R.attaquerMelee(aller(s, 'alice'), { attaquantId: 'alice', cibleId: 'bruno', mode: 'esquiver' }, d);
+  assert.equal(d.nets[0], 2, 'deux prises bonus : 2 dés bonus contre Bruno');
+  const apresLacher = R.lacher(s, { id: 'cora', cibleId: 'bruno' });
+  const d2 = des([10, 80]);
+  R.attaquerMelee(aller(apresLacher, 'alice'), { attaquantId: 'alice', cibleId: 'bruno', mode: 'esquiver' }, d2);
+  assert.equal(d2.nets[0], 1, 'une prise restante : 1 dé bonus');
+});

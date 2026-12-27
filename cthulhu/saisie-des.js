@@ -22,10 +22,10 @@
  *   l'expression demandée), puis demande au moteur via `appliquerPerteSan(...).jetIntRequis` si le jet d'INT suivra.
  */
 import {
-  analyserExpression, lancerExpression, calculerDegats, analyserCoutSan, niveauDuJet,
+  analyserExpression, lancerExpression, minExpression, analyserCoutSan, niveauDuJet,
   perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX, NIVEAU
 } from './regles.js';
-import { participant, resoudreEnAttente, coupEnAttente, parametresDegats, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE } from './rencontre.js';
+import { participant, resoudreEnAttente, coupEnAttente, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE } from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
@@ -116,11 +116,11 @@ function totalDeDegats(journal) {
 function sondeResolution(etat, lancer) {
   const demandes = [];
   const des = {
-    d100(net, pour) { demandes.push({ type: 'd100', ...(pour ? { pour } : {}) }); return { jet: 50, candidats: [50] }; },
-    lancer(expression) {
+    d100(net, pour, motif) { demandes.push({ type: 'd100', ...(pour ? { pour } : {}), ...(motif ? { motif } : {}) }); return { jet: 50, candidats: [50] }; },
+    lancer(expression, pour) {
       const e = String(expression);
-      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e });
-      return lancer(e);
+      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}) });
+      return lancer(e, pour);
     }
   };
   const apres = resoudreEnAttente(JSON.parse(JSON.stringify(etat)), des);
@@ -141,7 +141,7 @@ export function planAction(etat, action, params) {
     // Une expression à dés demandée (les 1D6 rounds d'une réparation…) devient une case ; une constante passe sans case.
     lancer(expression) {
       if (analyserExpression(expression).some(t => t.faces)) lancers.push(String(expression));
-      return lancerExpression(expression);
+      return minExpression(expression);
     }
   };
   action(JSON.parse(JSON.stringify(etat)), params, des);
@@ -162,22 +162,16 @@ const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' 
 function planDegats(etat, coup) {
   const { arme, niveau, tresLonguePortee } = coup;
   const auteur = participant(etat, coup.auteurId), victime = participant(etat, coup.cibleId);
-  const demandes = [];
-  // Mêmes paramètres que le moteur (`parametresDegats`) : charges, dégâts minimaux ou immunité de la cible changent les dés demandés.
-  const d = calculerDegats({
-    ...parametresDegats(etat, coup),
-    lancer: expression => { demandes.push(String(expression)); return lancerExpression(expression); }
-  });
-  const champsDegats = demandes
-    .map((expression, i) => ({ role: d.empale ? 'empalement' : (i === 0 ? 'arme' : 'impact'), expression }))
-    .filter(c => analyserExpression(c.expression).some(t => t.faces))
-    .map(c => ({ cle: c.role, libelle: `${LIBELLE_ROLE[c.role]} (${c.expression}${c.role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: c.expression }));
-  // « Étourd. » (p. 404) : la durée est 1D6 rounds, une case de plus, sauf durée choisie par le Gardien ou cible hors d'atteinte (carrure).
-  if (arme.etourdit && sondeResolution(etat, e => lancerExpression(e)).demandes.some(x => x.type === 'lancer' && x.expression === '1D6')) {
-    champsDegats.push({ cle: 'etourdissement', libelle: 'Rounds sans agir (1D6)', expression: '1D6' });
-  }
-  let degatsFixes = null;
-  if (!champsDegats.length) degatsFixes = totalDeDegats(sondeResolution(etat, e => lancerExpression(e)).apres.journal);
+  // Sonde déterministe au minimum de chaque expression : aucune dépendance au hasard, et les rôles (arme, impact, empalement, étourdissement) ne se confondent jamais.
+  const sonde = sondeResolution(etat, e => minExpression(e));
+  const champsDegats = sonde.demandes
+    .filter(x => x.type === 'lancer')
+    .map(x => {
+      if (x.pour === 'etourdissement') return { cle: 'etourdissement', libelle: 'Rounds sans agir (1D6)', expression: x.expression };
+      const role = x.pour || 'arme';
+      return { cle: role, libelle: `${LIBELLE_ROLE[role]} (${x.expression}${role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: x.expression };
+    });
+  const degatsFixes = champsDegats.length ? null : totalDeDegats(sonde.apres.journal);
   return { touche: true, auteur, victime, arme, niveau, tresLonguePortee, champsDegats, degatsFixes, etat };
 }
 
@@ -205,19 +199,23 @@ export function planResolution(rencontre) {
  */
 export function evaluerJetConBlessure(plan, valeursDegats = {}) {
   if (!plan || plan.touche !== true) return { pret: false, total: null, jetCON: false, victime: plan?.victime ?? null };
+  const champsBase = plan.champsDegats.filter(c => c.cle !== 'etourdissement');
   const horsDe = c => { const b = bornesExpression(c.expression); return b && (valeursDegats[c.cle] < b.min || valeursDegats[c.cle] > b.max); };
-  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) {
+  if (champsBase.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) {
     return { pret: false, total: null, jetCON: false, victime: plan.victime };
   }
-  const lancer = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
+  const strict = fournisseurStrict({ lancers: champsBase.map(c => valeursDegats[c.cle]) }).lancer;
+  const lancer = (expression, pour) => (pour === 'etourdissement' ? minExpression(expression) : strict(expression));
   const { demandes, apres } = sondeResolution(plan.etat, lancer);
-  // Les d100 que la résolution demande, lus dans le journal rendu : la CON d'une blessure grave, puis le test de Chance du feu (p. 404).
-  const lignes = apres.journal.slice(plan.etat.journal.length).map(l => l.texte);
+  const jetCON = demandes.some(x => x.type === 'd100' && x.pour === 'con');
+  const jetChance = demandes.some(x => x.type === 'd100' && x.pour === 'chance');
+  const etourdissement = demandes.some(x => x.type === 'lancer' && x.pour === 'etourdissement');
   return {
     pret: true,
     total: totalDeDegats(apres.journal),
-    jetCON: demandes.some(x => x.type === 'd100') && lignes.some(t => /CON \(blessure grave\)/.test(t)),
-    ...(lignes.some(t => /Chance \(ne pas prendre feu\)/.test(t)) ? { jetChance: true } : {}),
+    jetCON,
+    ...(jetChance ? { jetChance: true } : {}),
+    ...(etourdissement ? { etourdissement: true } : {}),
     victime: plan.victime
   };
 }
@@ -232,23 +230,33 @@ export function planZone(etat) {
   const niveau = niveauDeZone(e);
   const cibles = zoneDeLAttente(etat, e).map(x => ({ id: x.id, nom: participant(etat, x.id).nom, tranche: trancheDeZone(arme.rayon, x) }))
     .map(c => ({ ...c, diviseur: c.tranche === null ? null : DIVISEURS_ZONE[c.tranche] }));
-  const demandes = sondeResolution(etat, e2 => lancerExpression(e2)).demandes.filter(x => x.type === 'lancer');
+  const demandes = sondeResolution(etat, e2 => minExpression(e2)).demandes.filter(x => x.type === 'lancer' && x.pour !== 'etourdissement');
   const role = niveau >= NIVEAU.EXTREME && arme.empalante ? 'empalement' : 'arme';
   const champsDegats = demandes.slice(0, 1).map(d => ({ cle: role, libelle: `${LIBELLE_ROLE[role]} (${d.expression}) — un seul jet pour toutes les cibles`, expression: d.expression }));
   return { touche: true, zone: true, auteur: participant(etat, e.attaquantId), arme, niveau, champsDegats, degatsFixes: null, cibles, etat, victime: null };
 }
 
 /**
- * Jets de CON des cibles de la zone d'après les dégâts saisis : rejoue la résolution sur une copie. `{ pret, jetsCON: [{ id, nom }] }`, un
- * par cible qui subit une blessure grave, dans l'ordre où le moteur les demande.
+ * Jets de CON et de Chance des cibles de la zone d'après les dégâts saisis : rejoue la résolution sur une copie.
+ * `{ pret, jetsCON: [{ id, nom }], jetsChance: [{ id, nom }], jets: [{ id, nom, type }] }`, dans l'ordre où le moteur les demande.
  */
 export function evaluerZone(plan, valeursDegats = {}) {
-  if (!plan?.zone) return { pret: false, jetsCON: [] };
+  if (!plan?.zone) return { pret: false, jetsCON: [], jetsChance: [], jets: [] };
   const horsDe = c => { const b = bornesExpression(c.expression); return b && (valeursDegats[c.cle] < b.min || valeursDegats[c.cle] > b.max); };
-  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) return { pret: false, jetsCON: [] };
-  const lancer = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
+  if (plan.champsDegats.some(c => !Number.isInteger(valeursDegats[c.cle]) || valeursDegats[c.cle] < 0 || horsDe(c))) {
+    return { pret: false, jetsCON: [], jetsChance: [], jets: [] };
+  }
+  const strict = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
+  const lancer = (expression, pour) => (pour === 'etourdissement' ? minExpression(expression) : strict(expression));
   const { demandes } = sondeResolution(plan.etat, lancer);
-  return { pret: true, jetsCON: demandes.filter(x => x.type === 'd100').map(x => ({ id: x.pour, nom: participant(plan.etat, x.pour)?.nom ?? x.pour })) };
+  const jets = demandes.filter(x => x.type === 'd100').map(x => ({
+    id: x.pour,
+    nom: participant(plan.etat, x.pour)?.nom ?? x.pour,
+    type: x.motif === 'chance' ? 'chance' : 'con'
+  }));
+  const jetsCON = jets.filter(j => j.type === 'con').map(({ id, nom }) => ({ id, nom }));
+  const jetsChance = jets.filter(j => j.type === 'chance').map(({ id, nom }) => ({ id, nom }));
+  return { pret: true, jetsCON, jetsChance, jets };
 }
 
 // ---------------------------------------------------------------------------
@@ -272,7 +280,7 @@ export function planJetSan(pj, cout, { jetSan = null, perte = null } = {}) {
   if (!jetValide) return { jetValide: false, niveau: null, champPerte: null, perteFixe: null, perteEffective: null, jetIntRequis: false, cout: { reussite, echec } };
   const niveau = niveauDuJet(jetSan, pj.san);
   const demandes = [];
-  const perteSonde = perteSan({ cout, niveau, lancer: expression => { demandes.push(String(expression)); return lancerExpression(expression); } });
+  const perteSonde = perteSan({ cout, niveau, lancer: expression => { demandes.push(String(expression)); return minExpression(expression); } });
   const demande = demandes[0] ?? null;
   const champPerte = demande !== null && analyserExpression(demande).some(t => t.faces) ? { expression: demande } : null;
   const perteFixe = champPerte ? null : perteSonde;

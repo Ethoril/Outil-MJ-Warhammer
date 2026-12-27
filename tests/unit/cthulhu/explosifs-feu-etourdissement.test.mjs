@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as R from '../../../cthulhu/rencontre.js';
 import { ajouterProfil } from '../../../cthulhu/profils.js';
 import { reserveDeDepart } from '../../../cthulhu/donnees-depart.js';
-import { planAction, planResolution, planZone, evaluerZone } from '../../../cthulhu/saisie-des.js';
+import { planAction, planResolution, evaluerJetConBlessure, planZone, evaluerZone } from '../../../cthulhu/saisie-des.js';
 
 const carac = (FOR, TAI, DEX, CON = 60) => ({ FOR, CON, TAI, DEX, APP: 60, INT: 70, POU: 65, EDU: 65 });
 const comps = { 'Corps à corps': 60, Esquive: 50, 'Armes de poing': 60, Lancer: 60, 'Lance-flammes': 60, 'Armes lourdes': 60, Explosif: 60 };
@@ -90,11 +90,13 @@ test('lancer raté : le projectile tombe à côté, personne n’est touché, ma
 });
 
 test('panne 99 : le jet atteint le seuil, l’engin ne part pas, aucun dégât, la zone n’est pas jouée', () => {
-  const s = lancerDynamite(scene(['alice', 'bruno']), 99);
+  let s = lancerDynamite(scene(['alice', 'bruno']), 99);
   assert.equal(s.enAttente.panne, true);
+  // Même si une cible est cochée dans la zone, la panne passe avant resoudreZone et fait long feu.
+  s = R.choisirEnAttente(s, { zone: [{ id: 'bruno', tranche: 0 }] });
   const apres = R.resoudreEnAttente(s, des());
   assert.equal(pv(apres, 'bruno'), R.participant(apres, 'bruno').pvMax);
-  assert.match(texte(apres), /ne part pas/);
+  assert.match(texte(apres), /fait long feu/);
 });
 
 test('la portée « FOR/3 m » : le Gardien la donne, sans elle le lancer est refusé', () => {
@@ -142,12 +144,10 @@ test('prédiction : les dés de la zone sont ceux que le moteur demande (un seul
 
 const flamme = (s, cibleId, jet = 20, params = {}) => R.tirer(aller(s, 'flam'), { tireurId: 'flam', cibleId, distance: 10, ...params }, des([jet]));
 
-test('feu : cible sans Chance, le Gardien décide ; elle brûle, dégâts minimaux au round suivant puis doublés ; « Éteindre » arrête', () => {
+test('feu : cible sans Chance prend feu d’office ; elle brûle, dégâts minimaux au round suivant puis doublés ; « Éteindre » arrête', () => {
   let s = flamme(scene(['flam', 'bruno']), 'bruno');
-  const refus = R.resoudreEnAttente(s, des([], [7]));
-  assert.ok(refus.enAttente, 'refusé tant que le Gardien n’a pas décidé');
-  assert.equal(refus.journal.at(-1).type, 'erreur');
-  s = R.resoudreEnAttente(R.choisirEnAttente(s, { feuMJ: true }), des([], [3, 2]));
+  s = R.resoudreEnAttente(s, des([], [3, 2]));
+  assert.equal(s.enAttente, null);
   assert.ok(R.participant(s, 'bruno').marques.includes('ablaze'));
   assert.equal(R.participant(s, 'bruno').enFeu.base, 2, 'minimum de 2D6');
   const apresDegats = pv(s, 'bruno');
@@ -173,7 +173,7 @@ test('feu : un investigateur réussit un test de Chance pour ne pas prendre feu 
 test('feu : une marque « En feu » posée à la main n’a aucun effet chiffré ; la retirer éteint le feu de la règle', () => {
   const manuel = R.basculerMarque(scene(['flam', 'bruno']), { id: 'bruno', marque: 'ablaze' });
   assert.equal(pv(R.commencerRound(manuel), 'bruno'), pv(manuel, 'bruno'));
-  const regle = R.resoudreEnAttente(R.choisirEnAttente(flamme(scene(['flam', 'bruno']), 'bruno'), { feuMJ: true }), des([], [3, 2]));
+  const regle = R.resoudreEnAttente(flamme(scene(['flam', 'bruno']), 'bruno'), des([], [3, 2]));
   const sans = R.basculerMarque(regle, { id: 'bruno', marque: 'ablaze' });
   assert.equal(R.participant(sans, 'bruno').enFeu, undefined);
 });
@@ -192,9 +192,66 @@ test('feu : une blessure grave causée par le feu demande la CON de la victime, 
 test('feu : il compte comme « feu » pour le loup-garou (non immunisé) et pour le polype (pas de dégâts minimaux)', () => {
   let s = scene(['flam', 'loup-garou', 'polype-volant']);
   s = R.tirer(aller(s, 'flam'), { tireurId: 'flam', cibleId: 'loup-garou', distance: 10 }, des([20]));
-  assert.doesNotMatch(texte(R.resoudreEnAttente(R.choisirEnAttente(s, { feuMJ: false }), des([], [5, 5]))), /immunisé/);
-  const polype = R.participant(R.tirer(aller(scene(['flam', 'polype-volant']), 'flam'), { tireurId: 'flam', cibleId: 'polype-volant', distance: 10 }, des([20])), 'polype-volant');
-  assert.ok(polype);
+  const loup = R.resoudreEnAttente(s, des([], [4])); // 4 − armure 1 = 3 PV -> 9 PV, prend feu base 2
+  assert.doesNotMatch(texte(loup), /immunisé/);
+  assert.equal(pv(loup, 'loup-garou'), 9);
+  // Brûlure de début de round sur le loup-garou (nature « feu » transmise par bruler) :
+  // R2 : brûle 2 − 1 = 1 (8 PV), régénère 1 -> 9 PV ; R3 : brûle 4 − 1 = 3 (6 PV), régénère 1 -> 7 PV.
+  const r2 = R.commencerRound(loup);
+  assert.doesNotMatch(texte(r2), /immunisé/);
+  assert.equal(pv(r2, 'loup-garou'), 9);
+  const r3 = R.commencerRound(r2);
+  assert.equal(pv(r3, 'loup-garou'), 7);
+  // Polype volant (armure 4, PVmax 37) : feu dans NATURES_NON_PHYSIQUES -> dégâts normaux (10 − 4 = 6, pas min 2 − 4 = 0).
+  const tirPolype = R.tirer(aller(scene(['flam', 'polype-volant']), 'flam'), { tireurId: 'flam', cibleId: 'polype-volant', distance: 10 }, des([20]));
+  assert.deepEqual(planResolution(tirPolype).champsDegats.map(c => c.expression), ['2D6']);
+  const apresPolype = R.resoudreEnAttente(tirPolype, des([], [10]));
+  assert.equal(pv(apresPolype, 'polype-volant'), 37 - 6);
+});
+
+test('feu : la brûlure de début de round déduit l’armure de la cible', () => {
+  // Titan (armure 2, PVmax 18) touché par lance-flammes (base 2) : R2 = 2 − 2 = 0, R3 = 4 − 2 = 2.
+  let s = flamme(scene(['flam', 'titan']), 'titan');
+  s = R.resoudreEnAttente(s, des([], [6])); // 6 − 2 = 4 PV -> 14 PV, prend feu base 2
+  assert.equal(pv(s, 'titan'), 14);
+  const r2 = R.commencerRound(s);
+  assert.equal(pv(r2, 'titan'), 14, 'R2 : 2 − armure 2 = 0');
+  const r3 = R.commencerRound(r2);
+  assert.equal(pv(r3, 'titan'), 12, 'R3 : 4 − armure 2 = 2');
+});
+
+test('prédiction : le jet de Chance du feu est prédit par evaluerJetConBlessure pour un investigateur', () => {
+  const touchePJ = flamme(scene(['flam', 'cora']), 'cora');
+  const evPJ = evaluerJetConBlessure(planResolution(touchePJ), { arme: 4 });
+  assert.equal(evPJ.pret, true);
+  assert.equal(evPJ.jetCON, false);
+  assert.equal(evPJ.jetChance, true, 'jet de Chance prédit pour Cora (PJ)');
+  const touchePNJ = flamme(scene(['flam', 'bruno']), 'bruno');
+  const evPNJ = evaluerJetConBlessure(planResolution(touchePNJ), { arme: 4 });
+  assert.equal(evPNJ.jetChance, undefined, 'pas de jet de Chance pour Bruno (PNJ)');
+});
+
+test('goule : demi-dégâts réservés aux armes à feu, ni explosifs, ni feu, ni pistolet électrique', () => {
+  // Explosif (dynamite) : 6 points complets (pas ÷ 2).
+  let s1 = R.choisirEnAttente(lancerDynamite(scene(['alice', 'goule']), 20, { cibleId: 'goule' }), { zone: [{ id: 'goule', tranche: 0 }] });
+  s1 = R.resoudreEnAttente(s1, des([], [6]));
+  assert.equal(pv(s1, 'goule'), 13 - 6, 'dynamite : dégâts complets sur la goule');
+  // Feu (lance-flammes) : 6 points complets (pas ÷ 2).
+  let s2 = R.tirer(aller(scene(['flam', 'goule']), 'flam'), { tireurId: 'flam', cibleId: 'goule', distance: 10 }, des([20]));
+  s2 = R.resoudreEnAttente(s2, des([], [6]));
+  assert.equal(pv(s2, 'goule'), 13 - 6, 'lance-flammes : dégâts complets sur la goule');
+  // Électrique (pistolet électrique) : 2 points complets (pas ÷ 2).
+  const rElec = ajouterProfil(RESERVE, profil('taser-g', 'Taser', 'PNJ', carac(50, 60, 90), { armeTir: 'pistolet-electrique' }));
+  let s3 = R.commencerRound(R.composerRencontre(rElec, ['taser-g', 'goule']));
+  s3 = R.tirer(aller(s3, 'taser-g'), { tireurId: 'taser-g', cibleId: 'goule', distance: 4 }, des([20]));
+  s3 = R.resoudreEnAttente(s3, des([], [2, 2]));
+  assert.equal(pv(s3, 'goule'), 13 - 2, 'pistolet électrique : dégâts complets sur la goule');
+});
+
+test('initiative : une arme de compétence Lancer (dynamite, grenade, Molotov) prête ne donne pas +50 DEX', () => {
+  const rLance = ajouterProfil(RESERVE, profil('lanceur', 'Lanceur', 'PJ', carac(50, 60, 60), { armeTir: 'baton-de-dynamite', armeFeuPrete: true }));
+  const s = R.commencerRound(R.composerRencontre(rLance, ['lanceur', 'bruno']));
+  assert.equal(s.ordre.find(o => o.id === 'lanceur').dex, 60, 'pas de +50 DEX avec compétence Lancer');
 });
 
 // --- Étourd. --------------------------------------------------------------------------------------------------------------

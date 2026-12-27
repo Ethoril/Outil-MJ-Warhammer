@@ -48,6 +48,7 @@ const LAISSEES = {
 
 const CATEGORIES_FEU = ['Armes de poing', 'Fusils', 'Fusils de chasse', 'Fusils d’assaut', 'Mitraillettes', 'Mitrailleuses', 'Explosifs, armes lourdes, etc.'];
 const TRAIT_FEU = ['Arc', 'Arbalète', 'Pistolet électrique'];
+const ELECTRIQUES = ['Câble électrique (220 volts)', 'Matraque électrique', 'Pistolet électrique'];
 
 /** Balles pleines des fusils de chasse, par calibre (note 7, p. 408) : portée de base 50 m, empalantes. */
 const BALLES_PLEINES = { 10: '1D10+7', 12: '1D10+6', 16: '1D10+5', 20: '1D10+4' };
@@ -90,6 +91,7 @@ function notesDe(ligne, arme) {
       : 'Coup par coup seulement : la rafale et le tir automatique (p. 101) ne sont pas joués.');
   }
   if (cad === '1 ou 2') n.push('Cadence 1 ou 2 : les deux canons peuvent tirer ensemble (p. 404) ; le livre ne chiffre pas ce tir, l’outil tire un canon.');
+  if (cad === '2' && arme.capacite === 1) n.push('Cadence 2 au livre (p. 404) : capacité 1 dans l’outil, qui n’en joue qu’un par round.');
   if (/^1\/\d$/.test(cad)) n.push(`Cadence ${cad} : ${arme.rechargeRounds} round${arme.rechargeRounds > 1 ? 's' : ''} entier${arme.rechargeRounds > 1 ? 's' : ''} pour charger (p. 404).`);
   if (/\//.test(ligne.capacite) && ligne.categorie !== 'Fusils de chasse') n.push(`Chargeurs de ${ligne.capacite.split('/').join(', ')} coups (p. 404) : capacité réglée sur le premier.`);
   if (ligne.capacite === '—' && arme.type === 'feu') n.push('Capacité « — » au livre : un trait par tir.');
@@ -98,7 +100,7 @@ function notesDe(ligne, arme) {
   if (arme.rayon) n.push(`Explosion : rayon nominal ${arme.rayon} m (dégâts complets), ÷ 2 jusqu’à ${2 * arme.rayon} m, ÷ 4 jusqu’à ${3 * arme.rayon} m, rien au-delà (p. 404). Le Gardien coche les cibles et leur distance.`);
   if (arme.porteeTexte === 'FOR/3 m') n.push('Portée « FOR/3 m » : le livre ne l’explique pas (le Lancer vaut FOR mètres, p. 60) ; l’outil l’affiche telle quelle, le Gardien donne la portée de base à chaque lancer.');
   if (arme.surPlace) n.push(`Portée « ${ligne.portee} » : engin posé, sans jet d’attaque (compétence Explosifs, p. 59) ; il se déclenche par « Faire exploser ».`);
-  if (arme.enflamme) n.push('« Feu » (p. 404) : la cible réussit un test de Chance ou prend feu ; dégâts minimaux au round suivant, doublés chaque round jusqu’à extinction. Une cible sans Chance : le Gardien décide.');
+  if (arme.enflamme) n.push('« Feu » (p. 404) : la cible réussit un test de Chance ou prend feu ; dégâts minimaux au round suivant, doublés chaque round jusqu’à extinction. Une cible sans Chance prend feu d’office.');
   if (arme.etourdit) n.push(`« Étourd. » (p. 404) : la cible n’agit plus pendant 1D6 rounds, ou la durée choisie par le Gardien${arme.carrureMax !== undefined ? ` ; sans effet sur une cible de carrure supérieure à ${arme.carrureMax} (note 2, p. 408)` : ''}.`);
   if (ligne.nom === 'Mine Claymore') n.push('Aire d’effet nominale : un cône de 120° (note 10, p. 408) ; l’outil compte des distances, le Gardien juge qui est dans le cône.');
   if (ligne.capacite === 'Chargement mécanisé') n.push('Capacité « Chargement mécanisé » au livre : un coup à la fois dans l’outil.');
@@ -128,6 +130,7 @@ function armeDe(ligne) {
       if (['Sur place', '—'].includes(ligne.portee)) arme.surPlace = true;
     }
     if (arme.etourdit && (ligne.notes ?? []).includes(2)) arme.carrureMax = 2;
+    if (ELECTRIQUES.includes(ligne.nom)) arme.natures = [...new Set([...(arme.natures ?? []), 'electricite'])];
   }
   if (feu) {
     arme.capacite = premierNombre(ligne.capacite) ?? 1;
