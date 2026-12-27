@@ -238,11 +238,6 @@ export const SANS_BLOC_DEPART = Object.freeze([
 /** Modes de tir (lot 6) : tirs multiples, rafale, automatique. */
 const CHAMPS_TIR_LOT6 = Object.freeze(['tirsMax', 'tirsSansMalus', 'rafale', 'auto', 'autoSeul', 'competenceAuto', 'carrureMinSansSupport']);
 const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme', 'categorie', ...CHAMPS_TIR_LOT6]);
-/**
- * Arme de la Table XVII copiée dans la réserve (lot 2 ou plus tard) : elle reçoit seulement les modes de tir du lot 6. Elle se reconnaît
- * à son nom et à sa catégorie, ceux du tableau : une arme du MJ qui porterait le même identifiant (« arc ») ne reçoit rien.
- */
-const copieDuTableau = (brut, id) => Object.hasOwn(ARMES_TABLE_XVII, id) && brut?.nom === ARMES_TABLE_XVII[id].nom && brut?.categorie === ARMES_TABLE_XVII[id].categorie;
 const CHAMPS_NOUVEAUX_PROFIL = Object.freeze(['degatsMinimaux', 'reductionPerforantes', 'immuniteSauf', 'regeneration', 'mortParArgent']);
 
 const completer = (brut, depart, champs) => {
@@ -255,16 +250,14 @@ const completer = (brut, depart, champs) => {
  * Réserve enregistrée (brute, avant relecture) dont les copies des armes et créatures de départ, reconnues à leur
  * identifiant, reçoivent les champs nés depuis leur enregistrement, seulement là où le champ est absent : une valeur que le
  * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide). Les armes ajoutées
- * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David ;
- * seule leur copie reconnue (`copieDuTableau`) reçoit les modes de tir du lot 6, là où ils manquent.
+ * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David.
  * Les armes de la Table XVII jamais proposées à cette réserve y entrent une fois (`armesProposees`) : une arme que le MJ a
  * supprimée ensuite, ou un identifiant qu'il utilise déjà, reste comme il l'a laissé.
  */
 export function completerDepuisDepart(brute) {
   if (!brute || typeof brute !== 'object') return brute;
   const armes = brute.armes && typeof brute.armes === 'object'
-    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, copieDuTableau(a, id) ? completer(a, ARMES_TABLE_XVII[id], CHAMPS_TIR_LOT6)
-      : completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
+    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
     : brute.armes;
   const proposees = Array.isArray(brute.armesProposees) ? brute.armesProposees : [];
   if (armes && typeof armes === 'object') {

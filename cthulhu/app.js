@@ -1609,7 +1609,7 @@ function lancerInterface(compte) {
       const salve = Math.max(1, Math.min(plafond, restant, tir.tirSansRecharge ? Infinity : acteur.munitions));
       blocSerie = `<div id="tir-serie" class="avis"><p><strong>${esc(R.MODES_SERIE[serie.mode] ?? serie.mode)}</strong>, ${pluriel(serie.annoncees, 'balle')} annoncée${serie.annoncees > 1 ? 's' : ''} : test n° ${serie.tests + 1}, il reste ${pluriel(restant, 'balle')} annoncée${restant > 1 ? 's' : ''}, ${acteur.munitions} au chargeur.</p>
         <p id="tir-serie-apercu"></p></div>
-        ${serie.mode === 'auto' ? `<label title="Salve de 3 balles au moins, jusqu’au dixième de la compétence (${esc(competence)} ${acteur.competences[competence] ?? '?'} %) ; moins seulement pour les dernières balles (Gardien p. 101)">Salve, de 3 à ${plafond} balles <input id="tir-salve" type="number" min="1" max="${plafond}" value="${salve}"></label>
+        ${serie.mode === 'auto' ? `<label title="Salve de 3 balles au moins, jusqu’au dixième de la compétence (${esc(competence)} ${acteur.competences[competence] ?? '?'} %) ; moins seulement pour les dernières balles (Gardien p. 101)">Salve, de 3 à ${plafond} balles <input id="tir-salve" type="number" min="1" max="${plafond}" value="${salve}" data-defaut="${salve}" data-plafond="${Math.min(plafond, restant)}"></label>
         <span id="tir-metres-zone"></span>` : ''}`;
     }
     const vise = serie ? serie.vise === true : acteur.vise?.round === r.round - 1;
@@ -1682,6 +1682,15 @@ function lancerInterface(compte) {
     const nom = R.participant(rencontre(), serie.derniereCible)?.nom ?? serie.derniereCible;
     zone.innerHTML = `<label title="Une balle perdue par mètre entre deux cibles, retirée du chargeur, hors salve et hors malus (Gardien p. 102)">Mètres depuis la cible précédente (${esc(nom)}) <input id="tir-metres" type="number" min="0" step="1"></label>`;
     if (avant !== undefined) $('#tir-metres').value = avant;
+  }
+
+  /** Salve proposée : elle suit les balles perdues entre deux cibles (Gardien p. 102) tant que le MJ n'a pas choisi la sienne. */
+  function majSalve(acteur) {
+    const champ = $('#tir-salve');
+    if (!champ || champ.value !== champ.dataset.defaut) return;
+    const tir = rencontre().armes[acteur.armeTir];
+    const chargeur = tir?.tirSansRecharge ? Infinity : acteur.munitions - (Number($('#tir-metres')?.value) || 0);
+    champ.value = champ.dataset.defaut = String(Math.max(1, Math.min(Number(champ.dataset.plafond), chargeur)));
   }
 
   /** Bandeau d'une série : dés nets et difficulté du test à venir, lus en jouant le test sur une copie (jet fictif), ou le refus du moteur. */
@@ -2005,6 +2014,7 @@ function lancerInterface(compte) {
       if ($('#melee-attaque-d100')) poser(['melee-attaque-d100', 'melee-defense-d100'], plan(R.attaquerMelee, paramsMelee(acteur)));
       if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
       if ($('#tir-d100')) {
+        majSalve(acteur);
         poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur)));
         majApercuSerie(r, paramsTir(acteur));
         if ($('#plonge-d100')) poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));

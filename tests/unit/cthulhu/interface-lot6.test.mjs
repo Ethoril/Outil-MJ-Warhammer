@@ -338,3 +338,33 @@ test('2 · visée au round précédent : la case « s’est déplacé » reste p
   page.saisir('#tir-deplace', true);
   assert.equal(net(page, 'tir-d100'), '0');
 });
+
+test('contrôle · la salve proposée tient compte des balles perdues entre deux cibles ; une salve choisie par le MJ reste', async () => {
+  const page = await ouvrirRencontre({ munitions: 7 });
+  page.saisir('#tir-balles', '7');
+  page.clic('#annoncer-tirs');
+  page.saisir('#tir-cible', 'harvey');
+  page.saisir('#tir-d100', '90');
+  page.clic('#tirer');
+  page.clic('#resoudre');
+  assert.equal(page.$('#tir-salve').value, '3');
+  page.saisir('#tir-cible', 'cecil');
+  page.saisir('#tir-metres', '2');
+  assert.equal(page.$('#tir-salve').value, '1', '3 au chargeur, 2 perdues');
+  assert.match(texte(page, '#tir-serie'), /Test à venir/);
+  page.saisir('#tir-metres', '1');
+  assert.equal(page.$('#tir-salve').value, '2');
+  // Retour à la cible précédente : plus de mètres, la salve entière revient.
+  page.saisir('#tir-cible', 'harvey');
+  assert.equal(page.$('#tir-salve').value, '3');
+  // Salve choisie par le MJ : les mètres n'y touchent pas.
+  page.saisir('#tir-salve', '2');
+  page.saisir('#tir-cible', 'cecil');
+  page.saisir('#tir-metres', '0');
+  assert.equal(page.$('#tir-salve').value, '2');
+  page.saisir('#tir-salve', '1');
+  page.saisir('#tir-metres', '2');
+  page.saisir('#tir-d100', '90');
+  page.clic('#tirer');
+  assert.deepEqual(rencontre(page).enAttente.salve, { balles: 1 });
+});

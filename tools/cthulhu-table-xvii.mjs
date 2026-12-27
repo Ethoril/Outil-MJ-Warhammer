@@ -84,7 +84,7 @@ const premierNombre = texte => { const m = /\d+(?:[  ]\d{3})*/.exec(texte); retu
 /**
  * Modes de tir lus dans la cadence (p. 404) et les notes 8 et 9 (p. 408) : « 1 (N) » → `tirsMax` N (tirs multiples, un dé malus
  * chacun, p. 100-101) ; « 2 » → deux attaques sans dé malus (`tirsSansMalus`), sauf armes lourdes ; « raf. 3 » → `rafale` 3 ;
- * « auto » → `auto`, « Auto » seul → `autoSeul`. Fusils d'assaut (note 8) : rafale de trois pour tous, rafale et automatique à la
+ * « auto » → `auto`, « Auto » seul → `autoSeul`. Armes qui renvoient à la note 8 (fusils d'assaut, sauf le Barrett modèle 82) : rafale de trois, rafale et automatique à la
  * compétence Mitraillettes (`competenceAuto`). Minigun (note 9) : carrure 2 au moins sans support.
  */
 function modesDe(ligne) {
@@ -97,7 +97,7 @@ function modesDe(ligne) {
   if (rafale) modes.rafale = Number(rafale[1]);
   if (/auto/i.test(cad)) modes.auto = true;
   if (cad === 'Auto') modes.autoSeul = true;
-  if (ligne.categorie === 'Fusils d’assaut') Object.assign(modes, { rafale: 3, competenceAuto: 'Mitraillettes' });
+  if ((ligne.notes ?? []).includes(8)) Object.assign(modes, { rafale: 3, competenceAuto: 'Mitraillettes' });
   if ((ligne.notes ?? []).includes(9)) modes.carrureMinSansSupport = 2;
   return modes;
 }

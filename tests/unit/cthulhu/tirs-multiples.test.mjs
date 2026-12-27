@@ -460,8 +460,6 @@ test('arme : nouveaux champs relus, valeurs hors bornes vides ; armes de poing d
   const relue = reconstruireReserve(brute);
   assert.equal(relue.armes['revolver-38'].tirsMax, 3);
   assert.equal(relue.armes['revolver-32'].tirsMax, null, 'vidée par le MJ');
-  assert.equal(relue.armes.thompson.auto, true, 'arme du tableau déjà dans la réserve');
-  assert.equal(relue.armes['ak-47-ou-akm'].competenceAuto, 'Mitraillettes');
   assert.ok(completerDepuisDepart(brute).armes.minigun, 'les automatiques entrent au catalogue');
 });
 
@@ -480,4 +478,65 @@ test('un nouveau round commencé pendant une série l’arrête', () => {
   const suivant = R.commencerRound(s);
   assert.equal(suivant.serieTir, undefined);
   assert.match(textes(suivant), /terminée \(fin du round\)/);
+});
+
+// ---------------------------------------------------------------------------
+// Contrôle indépendant du lot 6 (27/12/2026)
+// ---------------------------------------------------------------------------
+
+test('contrôle · tireur renvoyé en pleine série : la série finit avec lui, le suivant peut annoncer la sienne', () => {
+  let r = ajouterProfil(RESERVE, { id: 'monstre', nom: 'Créature armée', kind: 'CREATURE', camp: 'ennemi', carac: carac({ DEX: 95 }), competences: { Mitraillettes: 40, Esquive: 20 }, armeMelee: 'poing', armeTir: 'thompson' });
+  let s = scene(['monstre', 'gangster', 'cible'], r);
+  s = R.annoncerTirs(s, { tireurId: 'monstre', mode: 'auto', balles: 10 });
+  s = resoudre(tir(s, 'monstre', 'cible', 90, { balles: 4 }).s).s;
+  assert.ok(s.serieTir);
+  // Le renvoi d'un autre que le tireur ne touche pas à sa série.
+  const autre = R.renvoyerCreature({ ...s, participants: s.participants.map(p => (p.id === 'cible' ? { ...p, kind: 'CREATURE' } : p)) }, { id: 'cible' });
+  assert.equal(autre.serieTir?.tireurId, 'monstre');
+  s = R.renvoyerCreature(s, { id: 'monstre' });
+  assert.equal(s.serieTir ?? null, null);
+  assert.match(textes(s), /Série de tirs de Créature armée terminée/);
+  const suivant = R.annoncerTirs(s, { tireurId: R.acteurCourant(s).id, mode: 'auto', balles: 6 });
+  assert.deepEqual(erreurs(suivant), []);
+  assert.equal(suivant.serieTir.tireurId, 'gangster');
+});
+
+test('contrôle · dernier test de la série abandonné : la série finit ; tireur hors d’état d’agir après un test : elle finit aussi', () => {
+  let s = scene(['gangster', 'cible']);
+  s = R.annoncerTirs(s, { tireurId: 'gangster', mode: 'auto', balles: 4 });
+  s = R.annulerEnAttente(tir(s, 'gangster', 'cible', 90, { balles: 4 }).s);
+  assert.equal(s.serieTir ?? null, null);
+  let h = R.annoncerTirs(scene(['gangster', 'cible']), { tireurId: 'gangster', mode: 'auto', balles: 12 });
+  h = tir(h, 'gangster', 'cible', 90, { balles: 4 }).s;
+  h = R.annulerEnAttente(regler(h, 'gangster', { etat: 'inconscient' }));
+  assert.equal(h.serieTir ?? null, null);
+  assert.match(textes(h), /ne peut plus agir/);
+});
+
+test('contrôle · une arme du MJ au nom, à l’identifiant et à la catégorie du tableau reste comme il l’a écrite', () => {
+  const brute = { profils: [], armesProposees: [], armes: {
+    m4: { id: 'm4', nom: 'M4', competence: 'Fusils', des: '2D6', empalante: true, type: 'feu', portee: 90, capacite: 30, categorie: 'Fusils d’assaut' },
+    thompson: { id: 'thompson', nom: 'Thompson', competence: 'Mitraillettes', des: '1D10+2', type: 'feu', portee: 20, capacite: 30, categorie: 'Mitraillettes' } } };
+  const relue = completerDepuisDepart(brute);
+  assert.deepEqual(relue.armes.m4, brute.armes.m4);
+  assert.deepEqual(relue.armes.thompson, brute.armes.thompson);
+});
+
+test('contrôle · Barrett modèle 82 : « Fusils » sans renvoi (8), cadence 1 : ni rafale ni sélecteur (p. 407)', () => {
+  const barrett = ARMES_DEPART['barrett-modele-82'];
+  assert.deepEqual(R.modesDeSerie(barrett), []);
+  assert.equal(barrett.competenceAuto ?? null, null);
+  assert.doesNotMatch(barrett.notes, /Sélecteur|rafale/);
+  for (const id of ['m4', 'beretta-m70-90', 'fn-fal']) assert.equal(ARMES_DEPART[id].rafale, 3, id);
+});
+
+test('contrôle · allié touché pendant une salve : le journal dit que l’outil n’en compte qu’une balle, au Gardien d’en juger', () => {
+  let s = scene(['tireur63', 'cible', 'harvey']);
+  s = regler(s, 'harvey', { camp: 'ennemi', chance: 10 });
+  s = R.annoncerTirs(s, { tireurId: 'tireur63', mode: 'auto', balles: 6 });
+  const t = tir(s, 'tireur63', 'cible', 100, { balles: 6, dansMelee: true });
+  assert.match(textes(t.s), /une seule balle de la salve.*le livre ne dit pas/);
+  // Un tir simple n'en parle pas.
+  const simple = R.tirer(scene(['tireur63', 'cible']), { tireurId: 'tireur63', cibleId: 'cible', distance: 10, dansMelee: true }, fournisseurStrict({ d100: [100] }));
+  assert.doesNotMatch(textes(simple), /une seule balle/);
 });

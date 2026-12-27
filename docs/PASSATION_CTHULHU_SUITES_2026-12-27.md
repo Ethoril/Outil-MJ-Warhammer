@@ -117,11 +117,26 @@ Code et tests par le compte Team (8 minutes), moteur non touché. Claude a relu 
 
 **Reprise, dans un fil neuf : le contrôle du lot 6**, par `docs/BRIEF_CTHULHU_CONTROLE_LOT6_2026-12-27.md`.
 
+## Contrôle du lot 6, premier tour : fait et corrigé (27/12, vers 18 h, heure de Paris)
+
+Contrôle par le compte Team (Opus, session neuve qui n'a pas écrit ce code) sur `1365dea5` : **conforme sous réserve**, un défaut moyen, trois mineurs. 22 effets cassés, trois vrais trous de test. Rapport : `tmp/verif/c8/rapport.md` de `cthulhu-verif` (non versionné). Les deux retouches de la magie (`3a235f9f`) sont conformes (le grisé de « Récupéré » : code lu par le contrôle, et test d'écran existant). Corrigé par Claude, tests rouges d'abord :
+1. Créature renvoyée en pleine série : sa série finit avec elle ; avant, elle empêchait les autres d'annoncer la leur.
+2. La salve proposée suit les mètres saisis (balles perdues), tant que le MJ n'a pas choisi une autre valeur.
+3. Une arme du MJ au même nom et à la même catégorie qu'une arme du tableau ne reçoit plus rien. `copieDuTableau` est retiré : la Table XVII n'est pas dans la 4.21.0, aucune réserve publiée n'en a de copie. Seule une réserve d'essai faite sur cette branche avant le lot 6 garde ses copies sans modes de tir.
+4. Barrett modèle 82 : plus de rafale (p. 407 : « Fusils » sans renvoi (8), cadence 1). Corrigé dans le générateur, qui lit le renvoi au lieu de la catégorie.
+5. Allié touché par une salve : le journal dit que l'outil compte une seule balle et que le livre ne dit pas combien.
+Couverts en plus : abandon du dernier test, tireur hors d'état d'agir (les deux effets cassés rougissent), et le parcours navigateur `serieChanceAllieCarte` (Chance en série, allié touché, un seul `fx.attack` reçu par la carte simulée par salve).
+Limite connue, non corrigée : une rencontre déjà en cours avant la mise à jour garde ses armes sans modes de tir jusqu'à la rencontre suivante.
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 388 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 8, tout vert. Suite complète : lancée par le hook au push.
+
+**Reprise, par le fil qui réunit les trois branches : faire relire `git diff 1365dea5..claude/project-thread-sdqer0`** (corrections ci-dessus, que personne d'autre que leur auteur n'a relues). C'est le second et dernier tour du lot 6. Reste aussi la réponse de David sur la blessure grave (toute la salve, codé).
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** : moteur (6a) et écran (6b) faits, reste la contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : les deux tours faits et corrigés ; **lot 6** : moteur (6a) et écran (6b) faits, premier contrôle fait et corrigé, reste la relecture des corrections (voir ci-dessus). Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)

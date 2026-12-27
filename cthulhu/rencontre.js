@@ -964,7 +964,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   }
   // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre (hors arme de zone, où le Gardien choisit les cibles dans le rayon).
   const allie = dansMelee && !(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
-  if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
+  if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).${enSerie?.salve > 1 ? ' L’outil lui compte une seule balle de la salve, aux dégâts ordinaires : le livre ne dit pas combien le touchent, au Gardien d’en juger.' : ''}`, 'alerte');
   return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee, couvert, ...champsSerie,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
     ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}),
@@ -2276,7 +2276,9 @@ export function renvoyerCreature(state, { id } = {}, des = null) {
   if (!p || p.kind !== 'CREATURE') return noter(state, 'Seule une créature peut être renvoyée.', 'erreur');
   if (p.etat === 'mort') return noter(state, `${p.nom} n’est plus en jeu.`, 'erreur');
   if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
-  const s = lacherPrises(noter(noterFait(nettoyerMort(maj(state, id, { etat: 'mort' }), id), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte'), id, 'elle est renvoyée');
+  let s = lacherPrises(noter(noterFait(nettoyerMort(maj(state, id, { etat: 'mort' }), id), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte'), id, 'elle est renvoyée');
+  // Sa série de tirs part avec elle : restée ouverte, elle empêcherait les autres d'annoncer la leur.
+  if (s.serieTir?.tireurId === id) s = finirSerie(s, 'elle est renvoyée');
   return s.round ? sauterInactifs(s, false, des) : s;
 }
 

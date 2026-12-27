@@ -10,6 +10,11 @@ import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { MAP_LINK_CHANNEL } from '../js/core/map-link-protocol.js';
+import { ajouterArme, ajouterProfil } from '../cthulhu/profils.js';
+import { reserveDeDepart } from '../cthulhu/donnees-depart.js';
+import { FORMAT_FICHIER, VERSION_FICHIER } from '../cthulhu/seance.js';
+import * as R from '../cthulhu/rencontre.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -880,6 +885,87 @@ async function magie(browser, origin, port) {
   await context.close();
 }
 
+/**
+ * Série de tirs, carte simulée sur le canal de liaison : une seule attaque dessinée par salve, rien à l'annonce ni à l'attente ;
+ * Chance dépensée en pleine série ; maladresse dans la mêlée, une balle pour l'allié (Gardien p. 99-101) ; mètres et salve proposée.
+ */
+async function serieChanceAllieCarte(browser, origin, port) {
+  const carac = (DEX, CON = 60) => ({ FOR: 60, CON, TAI: CON, DEX, APP: 50, INT: 60, POU: 50, EDU: 60 });
+  let reserve = ajouterArme(reserveDeDepart(), { id: 'smg', nom: 'SMG sans panne', competence: 'Mitraillettes', des: '1D10', empalante: true, type: 'feu', portee: 20, capacite: 50, auto: true });
+  for (const p of [
+    { id: 'tireur', nom: 'Tireur', kind: 'PJ', chance: 60, carac: carac(90), competences: { Mitraillettes: 40 }, armeMelee: 'poing', armeTir: 'smg' },
+    { id: 'allie', nom: 'Allié', kind: 'PJ', chance: 10, carac: carac(30), competences: {}, armeMelee: 'poing' },
+    { id: 'harvey', nom: 'Harvey', kind: 'PNJ', camp: 'ennemi', carac: carac(20, 400), competences: {}, armeMelee: 'poing' },
+    { id: 'cecil', nom: 'Cecil', kind: 'PNJ', camp: 'ennemi', carac: carac(15, 99), competences: {}, armeMelee: 'poing' }
+  ]) reserve = ajouterProfil(reserve, p);
+  const contenu = { reserve, rencontre: R.commencerRound(R.composerRencontre(reserve, ['tireur', 'allie', 'harvey', 'cecil'])) };
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  await page.addInitScript(nom => {
+    window.__carte = [];
+    const canal = new BroadcastChannel(nom);
+    canal.onmessage = ev => window.__carte.push(ev.data);
+    window.__brancher = () => canal.postMessage({ v: 3, type: 'map.hello', seq: 1, at: Date.now(), from: 'map', payload: {} });
+  }, MAP_LINK_CHANNEL);
+  await page.goto(`${origin}/cthulhu/`);
+  await attendrePret(page);
+  await page.locator('#fichier-import').setInputFiles({ name: 'serie.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ jeu: 'cthulhu', format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, contenu })) });
+  await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
+  if (!(await page.locator('#panneau-jouer').isVisible())) await page.locator('#onglet-jouer').click();
+  await page.evaluate(() => window.__brancher());
+  await expect(page.locator('#map-link-indicator')).toHaveAttribute('data-state', 'connected');
+  await page.evaluate(() => window.__carte.splice(0));
+  // Effets reçus par la carte depuis le dernier relevé ; le message `fx.wound` n'est pas un dessin de tir.
+  const effets = async () => {
+    await page.evaluate(() => new Promise(r => setTimeout(r, 150)));
+    return (await page.evaluate(() => window.__carte.splice(0))).filter(m => m.type.startsWith('fx.') && m.type !== 'fx.wound');
+  };
+  const types = liste => liste.map(m => m.type);
+
+  await page.locator('#tir-balles').fill('12');
+  await page.locator('#annoncer-tirs').click();
+  assert.deepEqual(types(await effets()), [], 'rien à l’annonce');
+
+  // Test 1 : 45 raté, porté à la réussite extrême par la Chance : les quatre balles touchent, un seul dessin.
+  await page.locator('#tir-cible').selectOption('harvey');
+  await page.locator('#tir-d100').fill('45');
+  await page.locator('#tirer').click();
+  assert.deepEqual(types(await effets()), [], 'rien tant que le tir attend');
+  await page.locator('[data-chance="attaque"][data-niveau="extreme"]').click();
+  await expect(page.locator('#action')).toContainText('4 balles sur 4 touchent');
+  const cases = page.locator('#action input[id^="res-degats-"]');
+  await expect(cases).toHaveCount(4);
+  for (let i = 0; i < 4; i++) await cases.nth(i).fill('2');
+  await page.locator('#resoudre').click();
+  let recus = await effets();
+  assert.deepEqual(types(recus).filter(t => t === 'fx.attack'), ['fx.attack'], 'une salve, un dessin');
+  assert.equal(recus.find(m => m.type === 'fx.attack').payload.outcome, 'hit');
+  await expect(page.locator('#tir-serie')).toContainText('test n° 2, il reste 8 balles annoncées, 46 au chargeur');
+  await expect(page.locator('#participants tr', { hasText: 'Tireur' })).toContainText('23'); // Chance 60 − 37
+
+  // Test 2 : maladresse dans la mêlée ; l'allié de plus basse Chance prend une balle, et la carte dessine le tir vers lui.
+  await page.locator('#tir-melee').check();
+  await page.locator('#tir-d100').fill('97');
+  await page.locator('#tirer').click();
+  await expect(page.locator('#tir-allie')).toHaveValue('allie');
+  await expect(page.locator('#journal')).toContainText('une seule balle de la salve');
+  await expect(cases).toHaveCount(1);
+  await cases.first().fill('3');
+  await page.locator('#resoudre').click();
+  recus = (await effets()).filter(m => m.type === 'fx.attack');
+  assert.equal(recus.length, 1);
+  assert.equal(recus[0].payload.mishap, 'fumble');
+  await expect(page.locator('#participants tr', { hasText: 'Allié' })).toContainText('9/12');
+  await expect(page.locator('#tir-serie')).toContainText('test n° 3, il reste 4 balles annoncées, 42 au chargeur');
+
+  assert.deepEqual(erreurs, [], `erreurs de page : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function horsLigne(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   // localhost et 127.0.0.1 n'enregistrent pas le service worker : le test le fait à la place de la page.
@@ -909,7 +995,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['tir automatique à l’écran : exemple p. 105-106, round 1', tirsAutomatiques], ['magie à l’écran : sort instantané, redoublement raté, sort long interrompu, effet par round', magie], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['explosifs, feu et étourdissement à l’écran', explosifsFeuEtourdissement], ['tir automatique à l’écran : exemple p. 105-106, round 1', tirsAutomatiques], ['série de tirs : Chance, allié touché, un seul dessin envoyé à la carte par salve', serieChanceAllieCarte], ['magie à l’écran : sort instantané, redoublement raté, sort long interrompu, effet par round', magie], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {
