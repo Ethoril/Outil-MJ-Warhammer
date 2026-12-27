@@ -196,8 +196,12 @@ export function normaliserArme(donnees = {}) {
     natures: Array.isArray(donnees.natures) ? [...new Set(donnees.natures)] : [],
     ignoreProtection: donnees.ignoreProtection === true,
     usagesParRound: nombreOuNull(donnees.usagesParRound),
-    // Lot 2 (27/12/2026), toujours écrit : seuil de panne de la Table XVII (Gardien p. 404), `null` = aucune panne.
-    panne: nombreOuNull(donnees.panne)
+    // Lot 2 (27/12/2026), toujours écrits : seuil de panne de la Table XVII (Gardien p. 404), `null` = aucune panne ; « Imp/2 »
+    // (`impactMoitie`, avec `aImpact`) ; catégorie de la Table XVII pour ranger le choix ; notes sur ce que l'outil ne joue pas.
+    panne: nombreOuNull(donnees.panne),
+    impactMoitie: donnees.impactMoitie === true,
+    categorie: typeof donnees.categorie === 'string' && donnees.categorie.trim() ? donnees.categorie.trim() : null,
+    notes: String(donnees.notes ?? '')
   };
   if (arme.type === 'feu') {
     Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
@@ -205,7 +209,16 @@ export function normaliserArme(donnees = {}) {
       rechargeComplete: donnees.rechargeComplete === true,
       // Panne (Gardien p. 102) : 'cartouche' (revolver, fusil de chasse à bascule, fusil à verrou), 'levier' (enrayement), `null` :
       // mécanisme que le livre ne range pas, le MJ choisit quand la panne arrive.
-      mecanisme: donnees.mecanisme || null });
+      mecanisme: donnees.mecanisme || null,
+      // Fusil de chasse (Gardien p. 406, note 7 p. 408) : `tranches` [{ portee, des, extreme? }] de la plus courte à la plus longue,
+      // `ballePleine` { des, portee } ; recharge (p. 100 et 404) : `rechargeRounds` (cadence 1/N : N − 1 rounds), `alimentation` 'bande'.
+      tranches: Array.isArray(donnees.tranches) && donnees.tranches.length
+        ? donnees.tranches.map(t => ({ portee: nombreOuNull(t?.portee), des: String(t?.des ?? '').trim(), ...(nombreOuNull(t?.extreme) !== null ? { extreme: nombreOuNull(t.extreme) } : {}) }))
+        : null,
+      ballePleine: donnees.ballePleine && String(donnees.ballePleine.des ?? '').trim()
+        ? { des: String(donnees.ballePleine.des).trim(), portee: nombreOuNull(donnees.ballePleine.portee) } : null,
+      rechargeRounds: nombreOuNull(donnees.rechargeRounds),
+      alimentation: donnees.alimentation || null });
   }
   if (typeof donnees.effet === 'string' && donnees.effet) arme.effet = donnees.effet;
   return arme;
@@ -245,9 +258,34 @@ export function validerArme(arme) {
       erreurs.push('Fonte : un nombre de charges sans risque (0 ou plus) et un risque par charge en plus, de 1 à 100 %.');
     }
     if (arme.parTranche && !(arme.parTranche.malus >= 0 && arme.parTranche.degats >= 0)) erreurs.push('Portée par tranches : dés malus et dégâts retirés positifs ou nuls.');
+    if (arme.tranches) {
+      const croissantes = arme.tranches.every((t, i) => t.portee > 0 && (i === 0 || t.portee > arme.tranches[i - 1].portee));
+      if (!croissantes || arme.tranches.some(t => !EXPRESSION_DES.test(t.des) || ('extreme' in t && !(t.extreme >= 0)))) {
+        erreurs.push('Tranches de portée : des portées croissantes en mètres, chacune ses dés (forme « 10:4D6:24 / 20:2D6 / 50:1D6 »).');
+      }
+    }
+    if (arme.ballePleine && !(EXPRESSION_DES.test(arme.ballePleine.des) && arme.ballePleine.portee > 0)) erreurs.push('Balles pleines : des dés de dégâts et une portée de base en mètres.');
+    if (arme.rechargeRounds !== null && arme.rechargeRounds !== undefined && !(Number.isInteger(arme.rechargeRounds) && arme.rechargeRounds >= 1)) {
+      erreurs.push('Rounds pour recharger : un entier d’au moins 1, ou rien.');
+    }
+    if ((arme.alimentation ?? null) !== null && !Object.hasOwn(ALIMENTATIONS, arme.alimentation)) erreurs.push(`Alimentation inconnue : ${arme.alimentation}.`);
   }
   return erreurs;
 }
+
+/** Alimentations d'une arme à feu qui changent la recharge (Gardien p. 100) : une bande se change en deux rounds. */
+export const ALIMENTATIONS = Object.freeze({ bande: 'bande de munitions (2 rounds pour la changer)' });
+
+/** « 10:4D6:24 / 20:2D6 / 50:1D6 » ↔ tranches d'un fusil de chasse (`portee:dés[:dégâts d'une réussite extrême]`). Vide → `null`. */
+export function lireTranches(texte) {
+  const morceaux = String(texte ?? '').split('/').map(m => m.trim()).filter(Boolean);
+  if (!morceaux.length) return null;
+  return morceaux.map(m => {
+    const [portee, des, extreme] = m.split(':').map(x => x.trim());
+    return { portee: nombreOuNull(portee), des: des ?? '', ...(extreme ? { extreme: nombreOuNull(extreme) } : {}) };
+  });
+}
+export const ecrireTranches = tranches => (tranches ?? []).map(t => [t.portee, t.des, ...('extreme' in t ? [t.extreme] : [])].join(':')).join(' / ');
 
 export function ajouterArme(reserve, donnees) {
   const arme = normaliserArme(donnees);

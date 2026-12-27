@@ -156,7 +156,7 @@ function planDegats(etat, coup) {
   const champsDegats = demandes
     .map((expression, i) => ({ role: d.empale ? 'empalement' : (i === 0 ? 'arme' : 'impact'), expression }))
     .filter(c => analyserExpression(c.expression).some(t => t.faces))
-    .map(c => ({ cle: c.role, libelle: `${LIBELLE_ROLE[c.role]} (${c.expression})`, expression: c.expression }));
+    .map(c => ({ cle: c.role, libelle: `${LIBELLE_ROLE[c.role]} (${c.expression}${c.role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: c.expression }));
   let degatsFixes = null;
   if (!champsDegats.length) degatsFixes = totalDeDegats(sondeResolution(etat, e => lancerExpression(e)).apres.journal);
   return { touche: true, auteur, victime, arme, niveau, tresLonguePortee, champsDegats, degatsFixes, etat };

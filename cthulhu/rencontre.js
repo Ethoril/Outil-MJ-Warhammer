@@ -12,7 +12,8 @@ import {
   NIVEAU, LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, TYPE_TEST, DIFFICULTE, desNets, niveauDuJet, seuilDeDifficulte, estReussite,
   resoudreMelee, resoudreTestOppose, desBonusSurnombre, ordreDex, preparerTir, calculerDegats, appliquerBlessure,
   suiteJetConBlessure, suiteJetConMourant, perteSan, appliquerPerteSan, nouvelleJourneeSan, foliePassagere,
-  depenseChance, peutRedoubler, MODES_SANS_DEFENSE, NATURES, modificateursCible, preparerTirParTranches, risqueFonte
+  depenseChance, peutRedoubler, MODES_SANS_DEFENSE, NATURES, modificateursCible, preparerTirParTranches, risqueFonte,
+  preparerTirFusilDeChasse, LIBELLE_TRANCHES
 } from './regles.js';
 import { trouverProfil, valeursDerivees, modifierProfil } from './profils.js';
 
@@ -308,7 +309,7 @@ function allieDePlusBasseChance(state, t, c) {
  * `choisirEnAttente`).
  */
 export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [],
-  deplace = false, cibleRapide = false }, des) {
+  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
@@ -328,19 +329,30 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
   if (t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
   if (n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
+  if (munition === 'balle' && !arme.ballePleine) return noter(state, `${arme.nom} ne tire pas de balles pleines.`, 'erreur');
+  // Le coup tel qu'il part : balles pleines d'un fusil de chasse, ou tranche de portée de ses plombs (`armeDuCoup`).
+  const coupArme = armeDuCoup(arme, { munition });
+  const plombs = Array.isArray(coupArme.tranches) && coupArme.tranches.length > 0;
+  const avecLibres = p => ({ ...p, bonus: bonus + p.bonus, malus: malus + p.malus, malusDegats: 0 });
   const prep = arme.parTranche
     ? preparerTirParTranches({ distance, porteeBase: arme.portee, parTranche: arme.parTranche, dexTireur: t.carac.DEX, dansMelee, couvert, bonus, malus })
-    : (p => ({ ...p, bonus: bonus + p.bonus, malus: malus + p.malus, malusDegats: 0 }))(preparerTir({ distance, porteeBase: arme.portee, dexTireur: t.carac.DEX, dansMelee, couvert }));
+    : plombs ? avecLibres(preparerTirFusilDeChasse({ distance, tranches: coupArme.tranches, dexTireur: t.carac.DEX, dansMelee, couvert, difficulte: difficulteTranche }))
+      : avecLibres(preparerTir({ distance, porteeBase: coupArme.portee, dexTireur: t.carac.DEX, dansMelee, couvert }));
   if (prep.horsPortee) {
     return noter(state, arme.parTranche ? `${c.nom} est hors de portée (${distance} m : trop de dés malus, même au plus difficile — Gardien p. 101).`
-      : `${c.nom} est hors de portée (${distance} m, portée ${arme.portee} m ×4).`, 'erreur');
+      : plombs ? `${c.nom} est hors de portée (${distance} m) : le livre ne donne les dégâts de ${arme.nom} que jusqu’à ${coupArme.tranches.at(-1).portee} m (Gardien p. 406).`
+        : `${c.nom} est hors de portée (${distance} m, portée ${coupArme.portee} m ×4).`, 'erreur');
   }
+  const tranche = plombs ? coupArme.tranches[prep.tranche] : null;
+  const detailFusil = tranche && `portée ${LIBELLE_TRANCHES[prep.tranche] ?? prep.tranche + 1} (jusqu’à ${tranche.portee} m) : ${tranche.des}, plombs sans empalement`
+    + (prep.choisie ? ', difficulté choisie par le Gardien (le livre ne la donne pas)' : ', difficulté proposée par défaut : le livre ne la donne pas, le Gardien peut la changer');
   if (!Number.isFinite(t.competences[arme.competence])) return noter(state, `${t.nom} n’a pas de valeur pour « ${arme.competence} ».`, 'erreur');
   const naturesCoup = naturesDuChoix(natures);
   const attaque = { ...jetTest(des, { valeur: t.competences[arme.competence], difficulte: prep.difficulte, bonus: prep.bonus, malus: prep.malus }),
     competence: arme.competence };
   const details = [`${distance} m`, `difficulté ${LIBELLE_DIFFICULTE[prep.difficulte]}`, prep.boutPortant && 'bout portant',
-    prep.tranches && `${prep.tranches} tranche(s) au-delà de ${arme.portee} m : −${prep.malusDegats} aux dégâts`,
+    prep.tranches && `${prep.tranches} tranche(s) au-delà de ${arme.portee} m : −${prep.malusDegats} aux dégâts`, detailFusil,
+    munition === 'balle' && `balles pleines : ${coupArme.des}, portée de base ${coupArme.portee} m (note 7 p. 408)`,
     dansMelee && 'tir dans la mêlée', couvert && 'cible à couvert', arme.parCharge && `${n} charge(s)`,
     naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...mods.details,
     libres.bonus && `${libres.bonus} dé(s) bonus du Gardien`, libres.malus && `${libres.malus} dé(s) malus du Gardien`].filter(Boolean).join(', ');
@@ -371,7 +383,20 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
   return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
-    ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}) } };
+    ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}),
+    ...(tranche ? { tranche: prep.tranche } : {}), ...(munition === 'balle' ? { munition } : {}) } };
+}
+
+/**
+ * L'arme telle que le coup part (`e` : le tir en attente, ou `{ munition }` au moment de tirer) : balles pleines d'un fusil de chasse
+ * (dégâts du calibre, empalante, portée de base de la note 7 p. 408), ou tranche de portée de ses plombs (dés de la tranche, sans
+ * empalement, et `degatsExtremes` d'une réussite extrême à courte portée). Toute autre arme est rendue telle quelle.
+ */
+export function armeDuCoup(arme, e = {}) {
+  if (!arme) return arme;
+  if (e.munition === 'balle' && arme.ballePleine) return { ...arme, des: arme.ballePleine.des, portee: arme.ballePleine.portee, empalante: true, tranches: null };
+  const t = Number.isInteger(e.tranche) ? arme.tranches?.[e.tranche] : null;
+  return t ? { ...arme, des: t.des, empalante: false, ...(Number.isFinite(t.extreme) ? { degatsExtremes: t.extreme } : {}) } : arme;
 }
 
 /**
@@ -410,7 +435,7 @@ export const CHOIX_MECANISME = Object.freeze({ cartouche: 'cartouche défectueus
 function resoudrePanne(state, e, des) {
   let s = { ...state, enAttente: null };
   const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
-  const arme = armeDe(s, a.armeTir);
+  const arme = armeDuCoup(armeDe(s, a.armeTir), e);
   if (e.attaque.niveau === NIVEAU.MALADRESSE) {
     if (!e.choixPanne) return noter(state, 'Maladresse et panne à la fois : au Gardien de choisir la panne ou pire (Gardien p. 102).', 'erreur');
     if (e.choixPanne === 'pire') {
@@ -523,6 +548,19 @@ export function recharger(state, { id, chargeur = false } = {}) {
   if (!arme) return noter(state, `${p.nom} n’a pas d’arme à feu.`, 'erreur');
   if ((p.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${p.nom} a fondu : elle est inutilisable.`, 'erreur');
   if (p.munitions >= arme.capacite) return noter(state, `${p.nom} a déjà le chargeur plein (${p.munitions}/${arme.capacite}).`, 'erreur');
+  // Recharges de plusieurs rounds : cadence 1/N (`rechargeRounds` = N − 1 rounds entiers, Gardien p. 404) et bande de munitions
+  // (2 rounds, p. 100). Chaque appel compte un round ; l'arme est pleine au dernier.
+  const bande = chargeur && arme.alimentation === 'bande';
+  const requis = bande ? 2 : !chargeur && arme.rechargeRounds > 1 ? arme.rechargeRounds : 1;
+  if (requis > 1) {
+    const mode = bande ? 'bande' : 'chargement';
+    const avant = p.rechargement?.armeId === arme.id && p.rechargement.mode === mode ? p.rechargement.faits : 0;
+    const faits = avant + 1;
+    const pret = faits >= requis;
+    const s = noterFait(maj(perdreVisee(state, id), id, pret ? { munitions: arme.capacite, rechargement: null } : { rechargement: { armeId: arme.id, mode, faits } }), 'recharger', id);
+    const quoi = bande ? `change la bande de ${arme.nom}, ${requis} rounds (Gardien p. 100)` : `charge et prépare ${arme.nom}, ${requis} rounds entiers (cadence 1/${requis + 1}, Gardien p. 404)`;
+    return noter(s, `${p.nom} ${quoi} : round ${faits} sur ${requis}${pret ? ` — prête (${arme.capacite}/${arme.capacite})` : ''}.`, 'action');
+  }
   // `rechargeComplete` : la batterie de l'arme à foudre se change en un round (Gardien p. 272 et 295).
   const entier = chargeur || arme.rechargeComplete === true;
   const nouveau = entier ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
@@ -598,10 +636,10 @@ export function coupEnAttente(state) {
     if (e.panne && !(e.attaque.niveau === NIVEAU.MALADRESSE && e.choixPanne === 'pire')) return null;
     if (!e.attaque.reussi) {
       const allie = maladresseSurAllie(state, e);
-      return allie ? { auteurId: a.id, cibleId: allie.id, arme: armeDe(state, a.armeTir), niveau: NIVEAU.ORDINAIRE, natures,
+      return allie ? { auteurId: a.id, cibleId: allie.id, arme: armeDuCoup(armeDe(state, a.armeTir), e), niveau: NIVEAU.ORDINAIRE, natures,
         charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, tresLonguePortee: false, allie: true } : null;
     }
-    return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeTir), niveau: e.attaque.niveau, natures,
+    return { auteurId: a.id, cibleId: c.id, arme: armeDuCoup(armeDe(state, a.armeTir), e), niveau: e.attaque.niveau, natures,
       charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, tresLonguePortee: e.tresLonguePortee === true };
   }
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
@@ -676,7 +714,7 @@ export function resoudreEnAttente(state, des) {
   // §9.3 : l'issue de l'attaque résolue est notée dans l'état (`derniereAttaque`) pour partir en `fx.attack` sur la carte.
   // La maladresse (Gardien p. 89) est celle de l'attaquant : une riposte qui porte part de l'autre pion, elle ne la montre pas.
   const maladresse = e.attaque.niveau === NIVEAU.MALADRESSE ? { maladresse: true } : {};
-  const arme = armeDe(s, e.type === 'tir' ? a.armeTir : a.armeMelee);
+  const arme = e.type === 'tir' ? armeDuCoup(armeDe(s, a.armeTir), e) : armeDe(s, a.armeMelee);
   const precisions = e.couvert ? { couvert: true } : {};
   const sansToucher = (etat, issue) => ({ ...etat, derniereAttaque: { attaquantId: e.attaquantId, cibleId: e.cibleId, issue, armeId: arme.id, ...precisions, ...maladresse } });
   const coup = { natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0 };

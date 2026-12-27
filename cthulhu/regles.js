@@ -315,6 +315,28 @@ export function preparerTirParTranches({ distance, porteeBase, parTranche, dexTi
   };
 }
 
+/** Difficultés proposées par défaut pour les tranches d'un fusil de chasse : le livre ne les donne pas (p. 406, note 7 p. 408). */
+export const DIFFICULTES_TRANCHES = Object.freeze(['ordinaire', 'majeure', 'extreme']);
+export const LIBELLE_TRANCHES = Object.freeze(['courte', 'moyenne', 'longue']);
+
+/**
+ * Tir d'un fusil de chasse à plombs (`tranches` : [{ portee, des, extreme? }], Gardien p. 406, note 7 p. 408) : la tranche est la
+ * première dont la portée couvre la distance ; au-delà de la dernière, le livre ne donne pas de dégâts (hors de portée). La
+ * difficulté de chaque tranche n'est pas dans le livre : `difficulte` choisie par le MJ, sinon ordinaire, majeure, extrême dans
+ * l'ordre des tranches. Bout portant, mêlée et couvert comme tout tir (p. 100). Difficulté extrême : très longue portée au sens de
+ * la p. 404 (dégâts extrêmes sur 01 seulement). Rend `{ difficulte, horsPortee, tresLonguePortee, boutPortant, bonus, malus, tranche, choisie }`.
+ */
+export function preparerTirFusilDeChasse({ distance, tranches, dexTireur, dansMelee = false, couvert = false, difficulte = null }) {
+  const tranche = tranches.findIndex(t => distance <= t.portee);
+  const boutPortant = distance <= distanceBoutPortant(dexTireur);
+  const choisie = Object.hasOwn(DIFFICULTE, difficulte ?? '') && difficulte !== 'critique';
+  const d = choisie ? difficulte : DIFFICULTES_TRANCHES[Math.max(0, tranche)] ?? 'extreme';
+  return {
+    difficulte: d, horsPortee: tranche < 0, tresLonguePortee: d === 'extreme', boutPortant, tranche, choisie,
+    bonus: boutPortant ? 1 : 0, malus: (dansMelee ? 1 : 0) + (couvert ? 1 : 0)
+  };
+}
+
 /**
  * Risque de fonte d'une arme à charges (`arme.fonte = { auDela, risque }`, arme à foudre : au-delà de 4 charges, 5 % par
  * charge en plus, cumulés ; Manuel du Gardien p. 272 et 295, exemple : 7 charges → 15 %). 0 si l'arme ne fond pas.
@@ -417,6 +439,9 @@ export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reducti
   charges = 1, malusDegats = 0, minimaux = false, immunise = false, lancer = null, rng = Math.random }) {
   const jette = lancer || (e => lancerExpression(e, rng));
   const avecImpact = arme.aImpact === true && impact && impact !== '0';
+  // « Imp/2 » (Table XVII, p. 405) : le livre ne dit pas comment diviser ; le jet d'Impact (ou son maximum, son minimum) est divisé par
+  // deux, arrondi vers zéro (choix de l'outil, signalé au MJ).
+  const partImpact = v => (arme.impactMoitie === true ? Math.trunc(v / 2) : v);
   // Arme à charges (arme à foudre, p. 295) : les dés de l'arme comptent une fois par charge (trois charges : 3D10).
   const desArme = charges > 1 ? multiplierExpression(arme.des, charges) : arme.des;
   // Gardien p. 404 : à très longue portée, seuls les dégâts d'un critique (01) sont extrêmes.
@@ -427,17 +452,18 @@ export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reducti
   let brut, detail;
   if (minimaux) {
     const armeMin = minExpression(desArme);
-    const impactMin = avecImpact ? minExpression(impact) : 0;
+    const impactMin = avecImpact ? partImpact(minExpression(impact)) : 0;
     brut = armeMin + impactMin;
     detail = { arme: armeMin, impact: impactMin, empalement: 0 };
   } else if (!extreme) {
     const armeJet = jette(desArme);
-    const impactJet = avecImpact ? jette(impact) : 0;
+    const impactJet = avecImpact ? partImpact(jette(impact)) : 0;
     brut = armeJet + impactJet;
     detail = { arme: armeJet, impact: impactJet, empalement: 0 };
   } else {
-    const armeMax = maxExpression(desArme);
-    const impactMax = avecImpact ? maxExpression(impact) : 0;
+    // Fusil de chasse à courte portée (note 7, p. 408) : une réussite extrême inflige un nombre fixe de points (`arme.degatsExtremes`).
+    const armeMax = Number.isFinite(arme.degatsExtremes) ? arme.degatsExtremes : maxExpression(desArme);
+    const impactMax = avecImpact ? partImpact(maxExpression(impact)) : 0;
     const empale = empalementPossible({ arme, niveau, tresLonguePortee });
     const empalement = empale ? jette(desArme) : 0;
     brut = armeMax + impactMax + empalement;
