@@ -61,6 +61,8 @@ button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-v
 
 .test { margin: 4px 0; }
 input.d100-inline { width: 64px; }
+.des-nets { display: inline-block; min-width: 5em; color: var(--texte-discret, inherit); font-style: italic; }
+.des-nets:empty { display: none; }
 input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var(--alerte); }
 .niveau { font-weight: 600; }
 .n0, .n1 { color: var(--alerte); }

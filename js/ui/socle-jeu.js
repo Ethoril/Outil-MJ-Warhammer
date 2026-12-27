@@ -32,7 +32,7 @@ const LIBELLES_VERSIONS = { 'avant-import': 'avant un import', 'avant-effacement
  * @param {object} o.ui - état d'écran du jeu, partagé : le socle lit et écrit `onglet`, `edition` et `versions`.
  * @param {Function} o.creerSeance - fabrique de la séance du jeu (`seance.js`).
  * @param {Function} o.creerLiaisonCarte - liaison du jeu avec la carte (`projection-carte.js`).
- * @param {Function} o.tirerCase - tirage d'une case au bouton « Lancer » (`saisie-des.js`).
+ * @param {Function} o.tirerCase - `(dé, random, case)` : tirage d'une case au bouton « Lancer » (`saisie-des.js`).
  * @param {Function} [o.fournisseurStrict] - fournisseur strict `({ d100, lancers })` de `jouerSaisi`.
  * @param {Function} o.texteRound - `(rencontre | null) => texte` de `#round`.
  * @param {Function} [o.apresEntete] - `(rencontre | null) => void`, après `#round` (ex. Supériorité d'Imperium).
@@ -98,7 +98,7 @@ export function creerSocleJeu({
       bouton.setAttribute('aria-label', `Lancer (${des})`);
       bouton.title = libelle;
       bouton.addEventListener('click', () => {
-        input.value = String(tirerCase(des));
+        input.value = String(tirerCase(des, undefined, input)); // 3e argument : la case, pour un jeu qui y lit des dés nets (Cthulhu)
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
       });

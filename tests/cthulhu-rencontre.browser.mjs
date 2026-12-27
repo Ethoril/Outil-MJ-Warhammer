@@ -515,6 +515,77 @@ async function ecartsLivre(browser, origin, port) {
   await context.close();
 }
 
+async function manoeuvresPlongeon(browser, origin, port) {
+  const context = await browser.newContext({ serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  page.on('console', m => { if (m.type() === 'error') erreurs.push(m.text()); });
+  await page.goto(`${origin}/cthulhu/`);
+  await attendrePret(page);
+  const reserve = page.locator('#panneau-preparer');
+  await creerInvestigateur(page, HALE);
+  await reserve.locator('[data-compo="margaret-hale"]').check();
+  await reserve.locator('input[data-compo="disciple-jacob-smith"]').fill('1');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await page.locator('#commencer').click();
+  await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+
+  // Arme visée : seulement ce que la cible tient en main (deux armes : à choisir), cachée pour un autre but.
+  await page.locator('#man-cible').selectOption({ label: 'Disciple de Jacob Smith' });
+  await page.locator('#man-but').selectOption('desarmer');
+  await expect(page.locator('#man-arme-label')).toBeVisible();
+  await expect(page.locator('#man-arme option')).toHaveText(['— choisir —', 'Grand couteau (poignard, machette)', 'Revolver cal. 32']);
+  await page.locator('#man-but').selectOption('saisir');
+  await expect(page.locator('#man-arme-label')).toBeHidden();
+
+  // Dés du Gardien : le moteur dit « 1 dé malus » à côté de la case, et « Lancer » tire une unité et deux dizaines en gardant la pire.
+  await expect(page.locator('.des-nets[data-pour="man-attaque-d100"]')).toHaveText('');
+  await page.locator('#man-malus').fill('1');
+  await expect(page.locator('.des-nets[data-pour="man-attaque-d100"]')).toHaveText('1 dé malus');
+  await expect(page.locator('#man-defense-d100')).toBeVisible();
+  await page.evaluate(() => { const f = [0.3, 0.1, 0.2]; Math.random = () => (f.length ? f.shift() : 0.5); }); // unité 3, dizaines 10 et 20
+  await boutonLancer(page.locator('#man-attaque-d100')).click();
+  await expect(page.locator('#man-attaque-d100')).toHaveValue('23');
+  await expect(page.locator('.des-nets[data-pour="man-attaque-d100"]')).toContainText('1 dé malus — unités 3, dizaines 10 et 20 → 13 ou 23, on garde 23');
+  await page.locator('#man-defense-d100').fill('90');
+  await page.locator('#manoeuvrer').click();
+
+  // Écran de résolution : une manœuvre, avec son but et son issue (pas « Mêlée », pas « le coup ne touche pas »).
+  await expect(page.locator('#action h3')).toHaveText('Manœuvre : Margaret Hale → Disciple de Jacob Smith');
+  await expect(page.locator('#action')).toContainText('But : saisir, immobiliser');
+  await expect(page.locator('#action')).toContainText('La manœuvre réussit');
+  await expect(page.locator('#action')).not.toContainText('Le coup ne touche pas');
+  await page.getByRole('button', { name: 'Appliquer la manœuvre' }).click();
+  await expect(page.locator('#participants tr', { hasText: 'Disciple' })).toContainText('tenu par Margaret Hale');
+  await page.locator('#fin-tour').click();
+
+  // Celui qui est tenu se libère par défaut de celui qui le tient, malgré le but laissé par le joueur précédent (saisir).
+  await expect(page.locator('#action h3')).toContainText('Au tour de Disciple de Jacob Smith');
+  await expect(page.locator('#man-but')).toHaveValue('liberer');
+  await expect(page.locator('#man-cible option:checked')).toHaveText('Margaret Hale');
+  // « Lâcher » : celui qui tient relâche sa prise.
+  await page.locator('#participants').getByRole('button', { name: 'Lâcher' }).click();
+  assert.match(await journal(page), /Margaret Hale relâche Disciple de Jacob Smith/);
+  await expect(page.locator('#participants tr', { hasText: 'Disciple' })).not.toContainText('tenu par');
+  await page.locator('#fin-tour').click();
+
+  // Plonger à couvert : le test d'Esquive, puis le dé malus au tir de la cible plongée, écrit à côté de la case du tir.
+  await expect(page.locator('#action h3')).toContainText('Au tour de Margaret Hale');
+  await page.locator('#tir-cible').selectOption({ label: 'Disciple de Jacob Smith' });
+  await page.locator('#tir-distance').fill('30');
+  await expect(page.locator('.des-nets[data-pour="plonge-d100"]')).toHaveText('');
+  await page.locator('#plonge-d100').fill('20');
+  await page.locator('#plonger').click();
+  assert.match(await journal(page), /Disciple de Jacob Smith se met à couvert/);
+  await expect(page.locator('#participants tr', { hasText: 'Disciple' })).toContainText('à couvert : attaque perdue');
+  await expect(page.locator('#tir-plonge')).toBeChecked();
+  await expect(page.locator('.des-nets[data-pour="tir-d100"]')).toContainText('1 dé malus');
+  assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
+  await context.close();
+}
+
 async function horsLigne(browser, origin, port) {
   const context = await browser.newContext({ serviceWorkers: 'allow' });
   // localhost et 127.0.0.1 n'enregistrent pas le service worker : le test le fait à la place de la page.
@@ -544,7 +615,7 @@ async function main() {
   const browser = await launchBrowser();
   const resultats = [];
   try {
-    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['page hors ligne', horsLigne]]) {
+    for (const [nom, fn] of [['rencontre de bout en bout avec dés saisis au clavier et aux boutons « Lancer », rechargement, export et import', parcours], ['écarts du livre : natures, loup-garou, arme à foudre', ecartsLivre], ['manœuvre et plongeon à l’écran : dés nets, arme visée, lâcher, écran de résolution', manoeuvresPlongeon], ['page hors ligne', horsLigne]]) {
       try { await fn(browser, origin, port); resultats.push(`PASS — ${nom}`); } catch (erreur) { resultats.push(`FAIL — ${nom}: ${erreur.stack ?? erreur.message}`); }
     }
   } finally {

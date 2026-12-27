@@ -13,7 +13,7 @@ import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES } from './regles.js';
-import { validerEntier, tirerCase, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan, planAction } from './saisie-des.js';
+import { validerEntier, tirerCase, tirerD100, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan, planAction } from './saisie-des.js';
 import {
   ajouterArme, modifierArme, supprimerArme, ajouterProfil, supprimerProfil, normaliserProfil, valeursDerivees,
   nouvelleJournee, idDepuisNom, trouverProfil, CARACS, DEGATS_MINIMAUX, MECANISMES, ALIMENTATIONS, lireTranches, ecrireTranches
@@ -66,6 +66,27 @@ const ETAT = { actif: 'actif', inconscient: 'inconscient', mourant: 'mourant', m
 const LIBELLE_KIND = { PJ: 'Investigateurs', PNJ: 'PNJ', CREATURE: 'Créatures' };
 const LIBELLE_CAMP = { pj: 'investigateurs', ennemi: 'adversaires', neutre: 'neutre' };
 
+/** Texte à côté d'une case de d100 : les dés bonus ou malus nets que le moteur y appliquera, puis le détail du dernier tirage. */
+const libelleDesNets = net => (net ? `${Math.abs(net)} dé${Math.abs(net) > 1 ? 's' : ''} ${net > 0 ? 'bonus' : 'malus'}` : '');
+function rendreDesNets(zone) {
+  const net = Number(zone.dataset.net) || 0;
+  zone.textContent = [libelleDesNets(net), zone.dataset.foulee, zone.dataset.detail].filter(Boolean).join(' — ');
+}
+
+/**
+ * Bouton « Lancer » d'une case de d100 : avec des dés bonus ou malus nets sur la case (`data-net`, posé par `majDesNets` d'après le
+ * moteur), il tire une unité et 1 + n dizaines et garde le meilleur ou le pire (p. 87-89), puis écrit les dés tirés à côté de la case.
+ */
+function tirerCaseDeLaPage(des, random, input) {
+  const net = Number(input?.dataset?.net) || 0;
+  if (!net || String(des).toLowerCase() !== 'd100') return tirerCase(des, random);
+  const t = tirerD100(net, random);
+  const zone = input.id ? document.querySelector(`.des-nets[data-pour="${input.id}"]`) : null;
+  if (zone) { zone.dataset.detail = t.detail; rendreDesNets(zone); }
+  return t.jet;
+}
+const zoneDesNets = id => `<small class="des-nets" data-pour="${id}" aria-live="polite"></small>`;
+
 function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
   const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
@@ -73,7 +94,7 @@ function lancerInterface(compte) {
 
   // Socle commun (js/ui/socle-jeu.js) : messages, dés saisis, actions, carte et auras, rendu commun, fichiers, démarrage.
   const socle = creerSocleJeu({
-    jeu: 'cthulhu', ui, creerSeance, creerLiaisonCarte, tirerCase, fournisseurStrict,
+    jeu: 'cthulhu', ui, creerSeance, creerLiaisonCarte, tirerCase: tirerCaseDeLaPage, fournisseurStrict,
     apresCreerSeance: s => { seance = s; },
     texteRound: r => !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat',
     rendrePanneaux: () => { rendrePreparer(); rendreJouer(); majBoutonsEnquete(); },
@@ -87,6 +108,8 @@ function lancerInterface(compte) {
 
   /** Plan de la résolution en attente affiché dans la fenêtre « Résoudre » (mis à jour à chaque rendu). */
   let planRes = null;
+  /** Round et acteur du dernier rendu de l'action : un nouvel acteur reprend les réglages par défaut de la manœuvre (se libérer s'il est tenu). */
+  let acteurDuRendu = null;
 
   /**
    * Champs d'un jet de SAN pour un investigateur : d100 SAN, puis la perte (si la branche prédite par
@@ -526,7 +549,7 @@ function lancerInterface(compte) {
     const mode = $(`#${prefixe}-mode`)?.value ?? 'esquiver';
     if (MODES_SANS_DEFENSE.includes(mode)) return '';
     const libelle = mode === 'esquiver' ? 'd100 Esquive' : mode === 'contre' ? 'd100 Contre-manœuvre' : 'd100 Rendre les coups';
-    return `<label>${libelle} <input type="number" min="1" max="100" id="${prefixe}-defense-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>`;
+    return `<label>${libelle} <input type="number" min="1" max="100" id="${prefixe}-defense-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets(`${prefixe}-defense-d100`)}`;
   }
 
   function majMeleeDefense(prefixe = 'melee') {
@@ -548,7 +571,7 @@ function lancerInterface(compte) {
   /** But, texte libre, arme visée et désavantage durable d'une manœuvre (Gardien p. 94-95) ; `p` préfixe les identifiants. */
   const champsBut = (p, defaut = 'terre') => `<label>But <select id="${p}-but">${Object.entries(R.BUTS_MANOEUVRE).map(([id, nom]) => `<option value="${id}"${id === defaut ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
     <label>Si « autre » <input id="${p}-texte" type="text" maxlength="80" placeholder="but précis"></label>
-    <label>Arme visée <select id="${p}-arme"><option value="">celle qu’il tient</option><option value="melee">arme de mêlée</option><option value="tir">arme à feu</option></select></label>
+    <label id="${p}-arme-label" title="Seule une arme tenue en main s’arrache : ni poing, ni griffe, ni morsure (Gardien p. 94)">Arme visée <select id="${p}-arme"><option value="">—</option></select></label>
     <label title="Le livre laisse le choix au Gardien (p. 94) : 1 dé malus à ses actions, ou 1 dé bonus aux alliés contre lui">Désavantage durable <select id="${p}-desav"><option value="">aucun</option>${Object.entries(R.DESAVANTAGES).map(([id, nom]) => `<option value="${id}">${esc(nom)}</option>`).join('')}</select></label>`;
   const lireButs = p => ({ but: $(`#${p}-but`).value, butTexte: $(`#${p}-texte`).value, armeVisee: $(`#${p}-arme`).value || null, desavantage: $(`#${p}-desav`).value || null });
 
@@ -612,6 +635,7 @@ function lancerInterface(compte) {
   function badgesManoeuvres(r, p) {
     const perdue = R.attaquePerdue(r, p.id);
     return (perdue ? ` <span class="badge" title="Il perd son attaque et ne peut qu’esquiver (Gardien p. 100)">à couvert : attaque perdue</span> <button type="button" data-action="lever-couvert" data-id="${esc(p.id)}" title="Le livre ne prévoit pas de levée : choix du Gardien">Lever</button>` : '')
+      + R.tenantsDe(r, p.id).map(t => ` <span class="badge">tenu par ${esc(R.participant(r, t)?.nom ?? t)}</span> <button type="button" data-action="lacher" data-id="${esc(t)}" data-cible="${esc(p.id)}" title="${esc(R.participant(r, t)?.nom ?? t)} relâche sa prise (Gardien p. 94)">Lâcher</button>`).join('')
       + (p.desavantage ? ` <span class="badge" title="Posé par ${esc(R.participant(r, p.desavantage.source)?.nom ?? '?')}">${esc(R.DESAVANTAGES[p.desavantage.type])}</span> <button type="button" data-action="retirer-desavantage" data-id="${esc(p.id)}">Retirer</button>` : '');
   }
 
@@ -686,11 +710,17 @@ function lancerInterface(compte) {
     if (e) {
       const a = R.participant(r, e.attaquantId), c = R.participant(r, e.cibleId);
       planRes = planResolution(r);
+      const manoeuvre = e.type === 'manoeuvre';
+      const issue = manoeuvre ? R.issueManoeuvre(e) : null;
+      // Une manœuvre n'a pas de coup à rater : elle réussit (ses effets se posent), la cible la fait échouer, ou répond par la sienne.
+      const texteManoeuvre = !manoeuvre ? '' : issue.reussie ? `La manœuvre réussit : ${R.libelleBut(e.objectif)}. Aucun dé de dégâts : ses effets se posent à la résolution.`
+        : issue.contre ? `${c.nom} fait échouer la manœuvre et répond par la sienne (${R.libelleBut(e.contre)}). Aucun dé de dégâts : ses effets se posent à la résolution.`
+          : issue.riposte ? `La manœuvre échoue : ${c.nom} rend les coups et touche ${a.nom}.` : 'La manœuvre échoue : personne ne touche, aucun dé de dégâts.';
       let blocDegats = '';
       if (planRes) {
         blocDegats = planRes.touche
-          ? `<div class="saisie-des">${planRes.champsDegats.map(ch => `<label>${esc(ch.libelle)} <input type="number" min="0" id="res-degats-${ch.cle}" data-champ-des="lancer" data-des="${esc(ch.expression)}" class="d100-inline" inputmode="numeric"></label>`).join('')}<span id="res-con-zone">${resConHtml(planRes)}</span></div>`
-          : '<p class="saisie-des"><small>Le coup ne touche pas : aucun dé de dégâts à saisir.</small></p>';
+          ? `<div class="saisie-des">${manoeuvre ? `<p>${esc(texteManoeuvre)}</p>` : ''}${planRes.champsDegats.map(ch => `<label>${esc(ch.libelle)} <input type="number" min="0" id="res-degats-${ch.cle}" data-champ-des="lancer" data-des="${esc(ch.expression)}" class="d100-inline" inputmode="numeric"></label>`).join('')}<span id="res-con-zone">${resConHtml(planRes)}</span></div>`
+          : `<p class="saisie-des"><small>${manoeuvre ? esc(texteManoeuvre) : 'Le coup ne touche pas : aucun dé de dégâts à saisir.'}</small></p>`;
       }
       // Maladresse en tirant dans la mêlée (Gardien p. 101) : le MJ confirme l'allié touché, proposé selon la plus basse Chance.
       const allie = e.type === 'tir' && e.dansMelee && e.attaque.niveau === R.NIVEAU.MALADRESSE
@@ -703,12 +733,13 @@ function lancerInterface(compte) {
       const panne = e.type === 'tir' && e.panne ? `<div class="avis"><p>Panne : le tir ne part pas (seuil ${armeTir?.panne}, Gardien p. 102) ; la Chance n’y peut rien (p. 87).</p>
         ${e.attaque.niveau === R.NIVEAU.MALADRESSE ? choixSelect('tir-choix-panne', 'Maladresse et panne à la fois :', R.CHOIX_PANNE, e.choixPanne) : ''}
         ${!armeTir?.mecanisme && e.choixPanne !== 'pire' ? choixSelect('tir-mecanisme', 'Le livre ne range pas ce mécanisme :', R.CHOIX_MECANISME, e.choixMecanisme) : ''}</div>` : '';
-      return `<h3>${e.type === 'tir' ? 'Tir' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}</h3>
+      return `<h3>${e.type === 'tir' ? 'Tir' : manoeuvre ? 'Manœuvre' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}</h3>
+        ${manoeuvre ? `<p>But : ${esc(R.libelleBut(e.objectif))}${e.contre ? ` — contre-manœuvre possible de ${esc(c.nom)} : ${esc(R.libelleBut(e.contre))}` : ''}</p>` : ''}
         ${rendreTest(e.attaque, e.attaque.competence)}${panne}${allie}
-        ${rendreTest(e.defense, e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive')}
+        ${rendreTest(e.defense, e.contre ? 'Contre-manœuvre' : e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive')}
         ${boutonsChance(r, 'attaque')}${boutonsChance(r, 'defense')}
         ${blocDegats}
-        <p><button type="button" id="resoudre" class="principal">Résoudre (dégâts)</button> <button type="button" id="abandonner">Abandonner</button></p>`;
+        <p><button type="button" id="resoudre" class="principal">${manoeuvre && !planRes?.touche ? 'Appliquer la manœuvre' : 'Résoudre (dégâts)'}</button> <button type="button" id="abandonner">Abandonner</button></p>`;
     }
     if (!acteur || personneNePeutAgir) return '<h3>Plus personne ne peut agir</h3><p>Tous les participants sont inconscients, mourants ou morts. Terminez la rencontre ou annulez le dernier geste.</p>';
     const adversaires = r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id);
@@ -717,6 +748,7 @@ function lancerInterface(compte) {
     if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p><p><button type="button" id="fin-tour">Fin du tour</button></p>`;
     if (R.attaquePerdue(r, acteur.id)) return `<h3>Au tour de ${esc(acteur.nom)}</h3><p class="avis">${esc(acteur.nom)} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le bouton « Lever » de la liste ci-dessus rend l’action au Gardien.</p><p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
     const melee = r.armes[acteur.armeMelee], tir = r.armes[acteur.armeTir];
+    const tenus = R.tenantsDe(r, acteur.id);
     const enrayee = tir && (acteur.armesEnrayees ?? []).includes(tir.id);
     return `<h3>Au tour de ${esc(acteur.nom)}</h3>
       ${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
@@ -725,15 +757,19 @@ function lancerInterface(compte) {
         <label>Dés bonus <input id="melee-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="melee-malus" type="number" min="0" max="2" value="0"></label>
         <span id="melee-natures-zone"></span>
-        <label>d100 attaque <input type="number" min="1" max="100" id="melee-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="melee-defense-zone">${defenseZoneHtml()}</span>
+        <label>d100 attaque <input type="number" min="1" max="100" id="melee-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('melee-attaque-d100')} <span id="melee-defense-zone">${defenseZoneHtml()}</span>
         <span id="melee-contre-zone" hidden>${champsBut('melee-contre')}</span>
         <button type="button" id="attaquer">Attaquer</button></fieldset>` : '<p><small>Pas d’arme de mêlée.</small></p>'}
       <fieldset><legend>Manœuvre (désarmer, saisir, mettre à terre, pousser, se libérer : Gardien p. 94-95)</legend>
-        <label>Cible <select id="man-cible">${acteur.saisiPar ? options(adversaires, acteur.saisiPar) : cibles}</select></label>
-        ${champsBut('man', acteur.saisiPar ? 'liberer' : 'terre')}
+        <label>Cible <select id="man-cible">${tenus.length ? options(adversaires, tenus[0]) : cibles}</select></label>
+        ${champsBut('man', tenus.length ? 'liberer' : 'terre')}
         <label title="Corps à corps le plus souvent ; une autre compétence selon la situation (épées pour désarmer un escrimeur) : au Gardien">Compétence <select id="man-competence">${Object.keys(acteur.competences).map(n => `<option${n === 'Corps à corps' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label>Réaction de la cible <select id="man-mode">${optionsModes()}</select></label>
-        <label>d100 manœuvre <input type="number" min="1" max="100" id="man-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="man-defense-zone">${defenseZoneHtml('man')}</span>
+        <label title="Dés du Gardien pour celui qui manœuvre (p. 99 en accorde un)">Dés bonus <input id="man-bonus" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus <input id="man-malus" type="number" min="0" max="2" value="0"></label>
+        <label title="Dés du Gardien pour la défense de la cible">Dés bonus de la cible <input id="man-bonus-cible" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus de la cible <input id="man-malus-cible" type="number" min="0" max="2" value="0"></label>
+        <label>d100 manœuvre <input type="number" min="1" max="100" id="man-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('man-attaque-d100')} <span id="man-defense-zone">${defenseZoneHtml('man')}</span>
         <span id="man-contre-zone" hidden>${champsBut('man-contre')}</span>
         <small>1 dé malus par point de carrure en moins (2 au plus), impossible à 3 points d’écart ; sans but précis, pas de manœuvre.</small>
         <button type="button" id="manoeuvrer">Manœuvre</button></fieldset>
@@ -749,14 +785,14 @@ function lancerInterface(compte) {
           <small>Le livre ne donne pas la difficulté de chaque tranche : choix du Gardien.</small>` : ''}
         <label title="Palissade, meuble, coin de mur : 1 dé malus (Gardien p. 100)"><input id="tir-couvert" type="checkbox"> abri : au moins la moitié du corps cachée</label>
         <label title="1 dé malus, en plus de l’abri (Gardien p. 100). Le livre ne dit pas combien de temps : gardez ou retirez la case à chaque tir"><input id="tir-plonge" type="checkbox"> cible plongée à couvert</label>
-        <label>d100 Esquive de la cible <input type="number" min="1" max="100" id="plonge-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <button type="button" id="plonger" title="La cible d’un tir se jette à terre : test d’Esquive, 1 dé malus au tireur si réussi ; elle perd sa prochaine attaque, réussi ou non (Gardien p. 100)">La cible plonge à couvert</button>
+        <label>d100 Esquive de la cible <input type="number" min="1" max="100" id="plonge-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('plonge-d100')} <button type="button" id="plonger" title="La cible d’un tir se jette à terre : test d’Esquive, 1 dé malus au tireur si réussi ; elle perd sa prochaine attaque, réussi ou non (Gardien p. 100)">La cible plonge à couvert</button>
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
         <span id="tir-cible-zone"></span>
         ${acteur.vise?.round === r.round - 1 ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
         <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
         <span id="tir-natures-zone"></span>
-        <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="tir-fonte-zone"></span>
+        <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('tir-d100')} <span id="tir-fonte-zone"></span>
         <button type="button" id="tirer">Tirer</button>
         ${!tir.tirSansRecharge && !(tir.rechargeRounds >= 1) ? `<button type="button" id="tirer-foulee" title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)">Une balle et tir (dé malus)</button>` : ''}
         <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button></fieldset>` : ''}
@@ -869,6 +905,13 @@ function lancerInterface(compte) {
       return;
     }
     const gardees = garderChamps(panneau);
+    // Un joueur qui vient de jouer n'impose pas son but ni sa cible de manœuvre à celui qui est tenu : lui, il se libère de celui qui le tient.
+    const acteurRendu = R.acteurCourant(r);
+    const cleActeur = r.round && acteurRendu ? `${r.round}:${acteurRendu.id}` : null;
+    if (cleActeur !== acteurDuRendu) {
+      if (acteurRendu && R.tenantsDe(r, acteurRendu.id).length) for (const id of ['man-but', 'man-cible', 'man-arme']) gardees.delete(id);
+      acteurDuRendu = cleActeur;
+    }
     // Les champs de dés consommés par l’action qui vient de réussir ne sont pas recopiés : un jet joué ne reste pas prérempli
     // (le socle vide la liste à la fin du rendu).
     for (const id of champsAVider) gardees.delete(id);
@@ -908,6 +951,8 @@ function lancerInterface(compte) {
     majResCon();
     majSanSuite();
     for (const p of r.participants) if (p.kind === 'PJ') majRevelerSuite(p.id);
+    majArmesVisees(gardees);
+    majDesNets();
     // Un bouton « Lancer » à côté de chaque case de dé affichée (les zones dynamiques viennent d'être réécrites).
     ajouterBoutonsLancer(panneau);
     const journal = $('#journal');
@@ -929,6 +974,76 @@ function lancerInterface(compte) {
   // --- Événements -----------------------------------------------------------------------------------------------------
 
   const nombre = id => Number($(id).value) || 0;
+
+  // Paramètres de chaque action tels que le formulaire les donne : lus par le clic sur le bouton et par `majDesNets` (mêmes dés prédits que joués).
+  const paramsMelee = acteur => {
+    const mode = $('#melee-mode').value, contre = mode === 'contre';
+    return { attaquantId: acteur.id, cibleId: $('#melee-cible').value, mode: contre ? 'rendre' : mode, bonus: nombre('#melee-bonus'), malus: nombre('#melee-malus'),
+      natures: naturesCochees('melee'), ...(contre ? { contre: lireButs('melee-contre') } : {}) };
+  };
+  /** Manœuvre du formulaire : se libérer est une manœuvre contre celui qui tient, les autres buts visent la cible choisie. */
+  const paramsManoeuvre = acteur => {
+    const mode = $('#man-mode').value, contre = mode === 'contre';
+    const cibleId = $('#man-cible').value;
+    const base = { ...lireButs('man'), competence: $('#man-competence').value, mode: contre ? 'rendre' : mode, ...(contre ? { contre: lireButs('man-contre') } : {}),
+      bonus: nombre('#man-bonus'), malus: nombre('#man-malus'), bonusCible: nombre('#man-bonus-cible'), malusCible: nombre('#man-malus-cible') };
+    const action = (s, p, des) => (p.but === 'liberer' ? R.seLiberer(s, { id: acteur.id, cibleId, ...p }, des) : R.manoeuvrer(s, { attaquantId: acteur.id, cibleId, ...p }, des));
+    return { base, action, mode, contre };
+  };
+  const paramsTir = (acteur, foulee) => ({ tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
+    couvert: $('#tir-couvert').checked, plonge: $('#tir-plonge').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
+    bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
+    munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
+    ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...(foulee ? { foulee: true } : {}) });
+
+  /**
+   * Dés bonus et malus nets de chaque case de d100 de l'action en cours, lus dans le moteur (`planAction`, pas un second calcul) :
+   * écrits à côté de la case (« 1 dé malus ») et posés sur la case (`data-net`) pour que « Lancer » tire les bons dés.
+   */
+  function majDesNets() {
+    const r = rencontre(), acteur = r && R.acteurCourant(r);
+    if (!acteur || r.enAttente) return;
+    const poser = (ids, nets) => ids.forEach((id, i) => {
+      const zone = document.querySelector(`.des-nets[data-pour="${id}"]`);
+      if (!zone) return;
+      const net = nets?.[i] ?? 0;
+      if ($(`#${id}`)) { $(`#${id}`).dataset.net = String(net); if ($(`#${id}`).value === '') delete zone.dataset.detail; }
+      zone.dataset.net = String(net);
+      rendreDesNets(zone);
+    });
+    const plan = (action, params) => { try { return planAction(r, action, params).nets; } catch { return null; } };
+    if ($('#melee-attaque-d100')) poser(['melee-attaque-d100', 'melee-defense-d100'], plan(R.attaquerMelee, paramsMelee(acteur)));
+    if ($('#man-attaque-d100')) { const m = paramsManoeuvre(acteur); poser(['man-attaque-d100', 'man-defense-d100'], plan(m.action, m.base)); }
+    if ($('#tir-d100')) {
+      poser(['tir-d100', 'tir-fonte-d100'], plan(R.tirer, paramsTir(acteur, false)));
+      poser(['plonge-d100'], plan(R.plongerACouvert, { id: $('#tir-cible').value }));
+      // « Une balle et tir » joue le même d100 avec un dé malus de plus : dit à côté de la case, le bouton « Lancer » suit le tir ordinaire.
+      const foulee = $('#tirer-foulee') ? plan(R.tirer, paramsTir(acteur, true)) : null;
+      const zone = document.querySelector('.des-nets[data-pour="tir-d100"]');
+      if (zone) {
+        if (foulee?.[0] !== undefined && foulee[0] !== (Number(zone.dataset.net) || 0)) zone.dataset.foulee = `« Une balle et tir » : ${libelleDesNets(foulee[0]) || 'aucun dé'}`;
+        else delete zone.dataset.foulee;
+        rendreDesNets(zone);
+      }
+    }
+  }
+
+  /** « Arme visée » : seulement ce que la cible de la manœuvre tient en main ; deux armes, le MJ choisit ; aucune, le but est refusé par le moteur. */
+  function majArmesVisees(gardees = null) {
+    const r = rencontre(), acteur = r && R.acteurCourant(r);
+    if (!acteur) return;
+    for (const [prefixe, victime] of [['man', $('#man-cible')?.value], ['man-contre', acteur.id], ['melee-contre', acteur.id]]) {
+      const select = $(`#${prefixe}-arme`);
+      if (!select) continue;
+      const visible = $(`#${prefixe}-but`)?.value === 'desarmer';
+      select.closest('label').hidden = !visible;
+      const tenues = victime ? R.armesDesarmables(r, victime) : [];
+      const avant = gardees?.get(`${prefixe}-arme`) ?? select.value;
+      select.innerHTML = (tenues.length === 1 ? '' : `<option value="">${tenues.length ? '— choisir —' : 'aucune arme tenue'}</option>`)
+        + tenues.map(t => `<option value="${t.cle}">${esc(t.nom)}</option>`).join('');
+      if (tenues.some(t => t.cle === avant)) select.value = avant;
+    }
+  }
 
   document.addEventListener('click', ev => {
     const b = ev.target.closest('button');
@@ -982,20 +1097,14 @@ function lancerInterface(compte) {
       case 'recharger-chargeur': return jouerSaisi('recharger', s => R.recharger(s, { id, chargeur: true }), []);
       case 'attaquer': { const acteur = R.acteurCourant(rencontre());
         const mode = $('#melee-mode').value, contre = mode === 'contre';
-        const params = { attaquantId: acteur.id, cibleId: $('#melee-cible').value, mode: contre ? 'rendre' : mode,
-          bonus: nombre('#melee-bonus'), malus: nombre('#melee-malus'), natures: naturesCochees('melee'),
-          ...(contre ? { contre: lireButs('melee-contre') } : {}) };
+        const params = paramsMelee(acteur);
         // Autant de cases que de d100 demandés par le moteur : l'attaque, puis la défense si le mode en jette une.
         const possibles = [{ sel: '#melee-attaque-d100', id: 'melee-attaque-d100', type: 'd100', libelle: 'd100 attaque' },
           { sel: '#melee-defense-d100', id: 'melee-defense-d100', type: 'd100', libelle: mode === 'esquiver' ? 'd100 Esquive' : contre ? 'd100 Contre-manœuvre' : 'd100 Rendre les coups' }];
         const champs = possibles.slice(0, planAction(rencontre(), R.attaquerMelee, params).d100);
         return jouerSaisi('melee', (s, des) => R.attaquerMelee(s, params, des), champs); }
       case 'manoeuvrer': { const acteur = R.acteurCourant(rencontre());
-        const mode = $('#man-mode').value, contre = mode === 'contre';
-        const cibleId = $('#man-cible').value;
-        const base = { ...lireButs('man'), competence: $('#man-competence').value, mode: contre ? 'rendre' : mode, ...(contre ? { contre: lireButs('man-contre') } : {}) };
-        // Se libérer est une manœuvre contre celui qui tient ; les autres buts visent la cible choisie.
-        const manoeuvre = (s, p, des) => (p.but === 'liberer' ? R.seLiberer(s, { id: acteur.id, cibleId, ...p }, des) : R.manoeuvrer(s, { attaquantId: acteur.id, cibleId, ...p }, des));
+        const { base, action: manoeuvre, mode, contre } = paramsManoeuvre(acteur);
         const possibles = [{ sel: '#man-attaque-d100', id: 'man-attaque-d100', type: 'd100', libelle: 'd100 manœuvre' },
           { sel: '#man-defense-d100', id: 'man-defense-d100', type: 'd100', libelle: mode === 'esquiver' ? 'd100 Esquive' : contre ? 'd100 Contre-manœuvre' : 'd100 Rendre les coups' }];
         return jouerSaisi('manoeuvre', (s, des) => manoeuvre(s, base, des), possibles.slice(0, planAction(rencontre(), manoeuvre, base).d100)); }
@@ -1004,14 +1113,11 @@ function lancerInterface(compte) {
         return jouerSaisi('plonger', (s, des) => R.plongerACouvert(s, { id: cibleId }, des), [{ sel: '#plonge-d100', id: 'plonge-d100', type: 'd100', libelle: 'd100 Esquive (plongeon)' }]); }
       case 'lever-couvert': return jouerSaisi('couvert', s => R.leverCouvert(s, { id }), []);
       case 'retirer-desavantage': return jouerSaisi('desavantage', s => R.retirerDesavantage(s, { id }), []);
+      case 'lacher': return jouerSaisi('lacher', s => R.lacher(s, { id, cibleId: b.dataset.cible }), []);
       case 'ramasser': { const rang = Number(b.dataset.rang);
         return jouerSaisi('ramasser', s => R.ramasserArme(s, { id: $(`#sol-qui-${rang}`).value, rang }), []); }
       case 'tirer': case 'tirer-foulee': { const acteur = R.acteurCourant(rencontre());
-        const params = { tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
-          couvert: $('#tir-couvert').checked, plonge: $('#tir-plonge').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
-          bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
-          munition: $('#tir-munition')?.value || null, difficulteTranche: $('#tir-difficulte')?.value || null,
-          ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}), ...(b.id === 'tirer-foulee' ? { foulee: true } : {}) };
+        const params = paramsTir(acteur, b.id === 'tirer-foulee');
         // Le tir, puis le jet de fonte de l'arme à foudre quand le moteur le demande.
         const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
           { sel: '#tir-fonte-d100', id: 'tir-fonte-d100', type: 'd100', libelle: 'd100 fonte' }];
@@ -1129,6 +1235,14 @@ function lancerInterface(compte) {
     if (el.id === 'tir-charges') return majTirFonte();
     if (el.dataset?.revelerSan || el.dataset?.revelerPerte) return majRevelerSuite(el.dataset.revelerSan ?? el.dataset.revelerPerte);
   });
+  // Après les réglages ci-dessus : les armes visées et les dés nets suivent ce que le formulaire d'action vient de changer.
+  const apresReglageAction = ev => {
+    if (!ev.target.closest?.('#action')) return;
+    majArmesVisees();
+    majDesNets();
+  };
+  document.addEventListener('change', apresReglageAction);
+  document.addEventListener('input', apresReglageAction);
   document.addEventListener('submit', ev => {
     ev.preventDefault();
     if (ev.target.id === 'form-profil') enregistrerProfil(ev.target);

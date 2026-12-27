@@ -344,7 +344,7 @@ export const DESAVANTAGES = Object.freeze({ malus: '1 dé malus à ses actions',
 /** Défenses permises à une manœuvre : celles de la mêlée (p. 95 : surprise, un dé bonus pour arracher une arme). */
 const REACTIONS_MANOEUVRE = Object.freeze(['esquiver', 'rendre', 'sansReaction', 'surpriseAuto', 'surpriseBonus']);
 
-const libelleBut = o => (o.but === 'autre' ? o.butTexte : BUTS_MANOEUVRE[o.but].toLowerCase());
+export const libelleBut = o => (o.but === 'autre' ? o.butTexte : BUTS_MANOEUVRE[o.but].toLowerCase());
 
 /** But, texte libre et désavantage choisis par le MJ, ou `{ erreur }` : une manœuvre sans but précis n'en est pas une (p. 95). */
 function lireBut({ but, butTexte = '', desavantage = null, armeVisee = null } = {}) {
@@ -458,6 +458,11 @@ function viseeDeDesarmement(state, v, armeVisee = null) {
   if (tenues.length > 1) return { erreur: `${v.nom} tient plusieurs armes (${tenues.map(t => armeDe(state, t.armeId).nom).join(', ')}) : choisissez celle que la manœuvre vise.` };
   return { cle: tenues[0].cle };
 }
+
+/** Ce qu'une manœuvre « désarmer » peut arracher à ce participant : `[{ cle: 'melee' | 'tir', nom }]`, vide s'il ne tient rien (p. 94). */
+export const armesDesarmables = (state, id) => armesTenues(state, participant(state, id) ?? {}).map(t => ({ cle: t.cle, nom: armeDe(state, t.armeId).nom }));
+/** Les identifiants de ceux qui tiennent ce participant (`saisiPar` : un identifiant, ou la liste). */
+export const tenantsDe = (state, id) => tenants(participant(state, id));
 
 /** Au poing : un désarmé retombe sur le coup de poing (1D3, Gardien p. 92), ajouté aux armes de la rencontre s'il n'y est pas. */
 const avecMainsNues = state => (state.armes.poing ? state : { ...state, armes: { ...state.armes, poing: clone(ARMES_DEPART.poing) } });

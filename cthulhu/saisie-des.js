@@ -53,12 +53,12 @@ export function tirerCase(expression, random = Math.random, net = 0) {
 /**
  * d100 avec des dés bonus (`net` > 0) ou malus (`net` < 0) tels que le moteur les attend (Gardien p. 87-89) : un dé des unités et
  * 1 + |net| dés des dizaines, on garde le meilleur (le plus bas) avec un dé bonus, le pire (le plus haut) avec un dé malus ; 00 et 0
- * font 100. Rend `{ jet, detail }`, `detail` disant les dés tirés pour l'afficher à côté de la case.
+ * font 100. Rend `{ jet, detail }`, `detail` disant les dés tirés (unités, dizaines, valeur gardée) pour l'afficher à côté de la case.
  */
 export function tirerD100(net, random = Math.random) {
   const t = lancerD100({ net: Math.max(-DES_NETS_MAX, Math.min(DES_NETS_MAX, Math.trunc(net) || 0)), rng: random });
   const dizaines = t.dizaines.map(d => `${d}0`).join(' et ');
-  const detail = t.net ? `${Math.abs(t.net)} dé(s) ${t.net > 0 ? 'bonus' : 'malus'} : unités ${t.unite}, dizaines ${dizaines} → ${t.candidats.join(' ou ')}, on garde ${t.jet}`
+  const detail = t.net ? `unités ${t.unite}, dizaines ${dizaines} → ${t.candidats.join(' ou ')}, on garde ${t.jet}`
     : `unités ${t.unite}, dizaines ${dizaines} → ${t.jet}`;
   return { jet: t.jet, detail };
 }
