@@ -21,10 +21,10 @@
  *   l'expression demandée), puis demande au moteur via `appliquerPerteSan(...).jetIntRequis` si le jet d'INT suivra.
  */
 import {
-  analyserExpression, lancerExpression, resoudreMelee, calculerDegats, analyserCoutSan, niveauDuJet,
+  analyserExpression, lancerExpression, calculerDegats, analyserCoutSan, niveauDuJet,
   perteSan, appliquerPerteSan
 } from './regles.js';
-import { participant, resoudreEnAttente } from './rencontre.js';
+import { participant, resoudreEnAttente, coupEnAttente, parametresDegats } from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
@@ -113,6 +113,21 @@ function sondeResolution(etat, lancer) {
   return { demandes, apres };
 }
 
+/**
+ * Dés d'une action du moteur avant de la jouer (attaque de mêlée, tir) : l'action est rejouée sur une COPIE de `etat` avec
+ * `params`, et chaque d100 demandé est compté. Rend `{ d100 }` : l'interface affiche autant de cases (attaque, défense,
+ * jet de fonte de l'arme à foudre…), ni plus ni moins que ce que le moteur demandera.
+ */
+export function planAction(etat, action, params) {
+  let d100 = 0;
+  const des = {
+    d100() { d100++; return { jet: 50, candidats: [50] }; },
+    lancer: expression => lancerExpression(expression)
+  };
+  action(JSON.parse(JSON.stringify(etat)), params, des);
+  return { d100 };
+}
+
 const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' };
 
 /**
@@ -124,10 +139,13 @@ const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' 
  * le total est lu en rejouant la résolution sur une copie (`resoudreEnAttente`) : le moteur y applique lui-même la
  * réduction de la cible et l'armure.
  */
-function planDegats(etat, { auteur, victime, arme, niveau, tresLonguePortee }) {
+function planDegats(etat, coup) {
+  const { arme, niveau, tresLonguePortee } = coup;
+  const auteur = participant(etat, coup.auteurId), victime = participant(etat, coup.cibleId);
   const demandes = [];
+  // Mêmes paramètres que le moteur (`parametresDegats`) : charges, dégâts minimaux ou immunité de la cible changent les dés demandés.
   const d = calculerDegats({
-    arme, impact: auteur.impact, niveau, tresLonguePortee,
+    ...parametresDegats(etat, coup),
     lancer: expression => { demandes.push(String(expression)); return lancerExpression(expression); }
   });
   const champsDegats = demandes
@@ -148,19 +166,8 @@ function planDegats(etat, { auteur, victime, arme, niveau, tresLonguePortee }) {
  * avec `degatsFixes` lu sur la copie rejouée par le moteur.
  */
 export function planResolution(rencontre) {
-  const e = rencontre.enAttente;
-  if (!e || (e.type !== 'tir' && e.type !== 'melee')) return { touche: false };
-  const a = participant(rencontre, e.attaquantId);
-  const c = participant(rencontre, e.cibleId);
-  if (e.type === 'tir') {
-    if (!e.attaque.reussi) return { touche: false };
-    return planDegats(rencontre, { auteur: a, victime: c, arme: rencontre.armes[a.armeTir], niveau: e.attaque.niveau, tresLonguePortee: e.tresLonguePortee === true });
-  }
-  const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
-  if (!r.touche) return { touche: false };
-  const auteur = r.touche === 'defenseur' ? a : c;
-  const victime = r.touche === 'defenseur' ? c : a;
-  return planDegats(rencontre, { auteur, victime, arme: rencontre.armes[auteur.armeMelee], niveau: r.niveauDegats, tresLonguePortee: false });
+  const coup = coupEnAttente(rencontre);
+  return coup ? planDegats(rencontre, { tresLonguePortee: false, ...coup }) : { touche: false };
 }
 
 /**

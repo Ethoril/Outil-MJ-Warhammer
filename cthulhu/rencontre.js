@@ -12,7 +12,7 @@ import {
   NIVEAU, LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, TYPE_TEST, DIFFICULTE, desNets, niveauDuJet, seuilDeDifficulte, estReussite,
   resoudreMelee, resoudreTestOppose, desBonusSurnombre, ordreDex, preparerTir, calculerDegats, appliquerBlessure,
   suiteJetConBlessure, suiteJetConMourant, perteSan, appliquerPerteSan, nouvelleJourneeSan, foliePassagere,
-  depenseChance, peutRedoubler
+  depenseChance, peutRedoubler, MODES_SANS_DEFENSE, NATURES, modificateursCible, preparerTirParTranches, risqueFonte
 } from './regles.js';
 import { trouverProfil, valeursDerivees, modifierProfil } from './profils.js';
 
@@ -128,9 +128,36 @@ export function commencerRound(state) {
   const vivants = state.participants.filter(enJeu);
   const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: p.armeFeuPrete, combat: p.competences['Corps à corps'] })));
   let next = { ...state, round, ordre, indexTour: 0, enAttente: null,
-    participants: state.participants.map(p => ({ ...p, defensesRound: 0, attaquesRound: 0 })) };
+    participants: state.participants.map(p => {
+      const remis = { ...p, defensesRound: 0, attaquesRound: 0 };
+      // Champs nés avec ce lot : remis à zéro seulement s'ils existent, une rencontre plus ancienne reste telle quelle.
+      if (p.usagesRound) remis.usagesRound = {};
+      if (p.degatsArgentRound) remis.degatsArgentRound = 0;
+      return remis;
+    }) };
   next = noter(next, `Round ${round} — ordre : ${ordre.map(o => `${participant(state, o.id).nom} (${o.dex})`).join(', ')}`, 'round');
+  next = regenerer(next);
   return sauterInactifs(next, true);
+}
+
+/**
+ * Régénération au début du round (`regeneration` PV par round, loup-garou sous forme bestiale, Gardien p. 338) : jamais
+ * au-dessus des PV max moins les dégâts d'argent, que le livre exclut. Un mort ou une créature cachée ne régénère pas.
+ * L'état (inconscient, mourant) ne change pas : au Gardien d'en juger. Le dessin « Régénération » part sur la carte.
+ */
+function regenerer(state) {
+  let s = state;
+  for (const p of state.participants) {
+    const par = Number(p.regeneration) || 0;
+    if (par <= 0 || p.etat === 'mort' || p.cachee) continue;
+    const plafond = p.pvMax - (p.degatsArgent ?? 0);
+    if (p.pv >= plafond) continue;
+    const pv = Math.min(plafond, p.pv + par);
+    s = noterFait(maj(s, p.id, { pv }), 'montrerSurLaCarte', p.id, { nom: 'Régénération' });
+    s = noter(s, `${p.nom} régénère : ${p.pv} → ${pv} PV${p.degatsArgent ? ` (les ${p.degatsArgent} PV perdus par l’argent ne reviennent pas)` : ''}`
+      + `${p.etat !== 'actif' ? ` ; il reste ${p.etat}, au Gardien d’en juger` : ''} (Gardien p. 338).`);
+  }
+  return s;
 }
 
 /**
@@ -193,7 +220,7 @@ function compterAttaque(state, id) {
  * `mode` : 'rendre' | 'esquiver' | 'aucune' (surprise). Surnombre : 1 dé bonus si la cible a déjà défendu autant de fois
  * qu'elle a d'attaques par round (1 pour un humain, 3 pour une goule) ; Gardien p. 96.
  */
-export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', bonus = 0, malus = 0 }, des) {
+export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', bonus = 0, malus = 0, natures = [] }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const a = participant(state, attaquantId), c = participant(state, cibleId);
@@ -201,45 +228,96 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   if (!arme) return noter(state, `${a.nom} n’a pas d’arme de mêlée.`, 'erreur');
   const compAttaque = arme.competence || 'Corps à corps';
   if (!Number.isFinite(a.competences[compAttaque])) return noter(state, `${a.nom} n’a pas de valeur pour « ${compAttaque} ».`, 'erreur');
+  const sansDefense = MODES_SANS_DEFENSE.includes(mode);
   const competenceDefense = mode === 'esquiver' ? 'Esquive' : 'Corps à corps';
-  if (mode !== 'aucune' && !Number.isFinite(c.competences[competenceDefense])) return noter(state, `${c.nom} n’a pas de valeur pour « ${competenceDefense} ».`, 'erreur');
+  if (!sansDefense && !Number.isFinite(c.competences[competenceDefense])) return noter(state, `${c.nom} n’a pas de valeur pour « ${competenceDefense} ».`, 'erreur');
   // La riposte inflige les dégâts de l'arme de mêlée de la cible : sans arme, la résolution n'aurait rien à lancer.
-  if (mode === 'rendre' && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver ou Aucune.`, 'erreur');
+  if (mode === 'rendre' && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver ou une défense sans réaction.`, 'erreur');
+  const naturesCoup = naturesDuChoix(natures);
   const surnombre = desBonusSurnombre({ defensesFaites: c.defensesRound, defensesParRound: c.attaquesParRound ?? 1 });
-  const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre, malus }), competence: compAttaque };
+  const surprise = mode === 'surpriseBonus' ? 1 : 0; // Gardien p. 95 : surprise, un dé bonus au choix du Gardien
+  const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre + surprise, malus }), competence: compAttaque };
   let defense = null;
-  if (mode !== 'aucune') defense = { ...jetTest(des, { valeur: c.competences[competenceDefense] }), competence: competenceDefense };
+  if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense] }), competence: competenceDefense };
   let s = compterAttaque(state, attaquantId);
-  s = maj(s, cibleId, { defensesRound: c.defensesRound + (mode === 'aucune' ? 0 : 1) });
-  s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${surnombre ? ' — surnombre : +1 dé bonus' : ''}.`, 'action');
+  s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
+  const precisions = [surnombre && 'surnombre : +1 dé bonus', REACTION[mode], naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`].filter(Boolean);
+  s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
   s = noter(s, decrireTest(a.nom, compAttaque, attaque));
   if (defense) s = noter(s, decrireTest(c.nom, `${mode === 'rendre' ? 'Rendre les coups' : 'Esquiver'} (${competenceDefense})`, defense));
-  return { ...s, enAttente: { type: 'melee', attaquantId, cibleId, mode, attaque, defense, chance: [] } };
+  return { ...s, enAttente: { type: 'melee', attaquantId, cibleId, mode, attaque, defense, chance: [], ...(naturesCoup.length ? { natures: naturesCoup } : {}) } };
 }
+
+/** Ce que le journal dit d'une défense sans jet (Gardien p. 95). */
+const REACTION = Object.freeze({
+  sansReaction: 'la cible ne réagit pas : seule une maladresse échoue (Gardien p. 95)',
+  surpriseAuto: 'surprise : réussite automatique sauf maladresse (Gardien p. 95)',
+  surpriseBonus: 'surprise : +1 dé bonus (Gardien p. 95)'
+});
+
+/** Natures choisies par le MJ pour ce coup : connues seulement, sans doublon. */
+const naturesDuChoix = natures => [...new Set((Array.isArray(natures) ? natures : []).filter(n => Object.hasOwn(NATURES, n)))];
+const libelleNatures = natures => natures.map(n => NATURES[n]).join(', ');
 
 // ---------------------------------------------------------------------------
 // Tir
 // ---------------------------------------------------------------------------
 
-export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0 }, des) {
+/**
+ * Tir. Champs facultatifs de l'arme (absents, le tir est celui de toute arme à feu) : `parCharge` (le tireur choisit
+ * `charges`, chacune retirée des munitions et comptant les dés de l'arme), `fonte` (risque de fonte au-delà de
+ * `auDela` charges, un 1D100 jeté après le tir), `parTranche` (portée par tranches, `preparerTirParTranches`),
+ * `usagesParRound` (arme à foudre : une fois par round, Gardien p. 295). Une arme fondue ne tire plus.
+ * `natures` : ce que le MJ ajoute à ce coup (balles d'argent…).
+ */
+export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [] }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
   const arme = armeDe(state, t.armeTir);
   if (!arme) return noter(state, `${t.nom} n’a pas d’arme à feu.`, 'erreur');
+  if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
+  const usages = t.usagesRound?.[arme.id] ?? 0;
+  if (arme.usagesParRound && usages >= arme.usagesParRound) {
+    return noter(state, `${t.nom} ne peut se servir de ${arme.nom} qu’${arme.usagesParRound === 1 ? 'une fois' : `${arme.usagesParRound} fois`} par round.`, 'erreur');
+  }
+  const n = arme.parCharge ? Number(charges) : 1;
+  if (!Number.isInteger(n) || n < 1) return noter(state, 'Le nombre de charges est un entier d’au moins 1.', 'erreur');
   if (t.munitions <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
-  const prep = preparerTir({ distance, porteeBase: arme.portee, dexTireur: t.carac.DEX, dansMelee, couvert });
-  if (prep.horsPortee) return noter(state, `${c.nom} est hors de portée (${distance} m, portée ${arme.portee} m ×4).`, 'erreur');
+  if (n > t.munitions) return noter(state, `${t.nom} n’a que ${t.munitions} charge(s) (${n} demandées).`, 'erreur');
+  const prep = arme.parTranche
+    ? preparerTirParTranches({ distance, porteeBase: arme.portee, parTranche: arme.parTranche, dexTireur: t.carac.DEX, dansMelee, couvert, bonus, malus })
+    : (p => ({ ...p, bonus: bonus + p.bonus, malus: malus + p.malus, malusDegats: 0 }))(preparerTir({ distance, porteeBase: arme.portee, dexTireur: t.carac.DEX, dansMelee, couvert }));
+  if (prep.horsPortee) {
+    return noter(state, arme.parTranche ? `${c.nom} est hors de portée (${distance} m : trop de dés malus, même au plus difficile — Gardien p. 101).`
+      : `${c.nom} est hors de portée (${distance} m, portée ${arme.portee} m ×4).`, 'erreur');
+  }
   if (!Number.isFinite(t.competences[arme.competence])) return noter(state, `${t.nom} n’a pas de valeur pour « ${arme.competence} ».`, 'erreur');
-  const attaque = { ...jetTest(des, { valeur: t.competences[arme.competence], difficulte: prep.difficulte, bonus: bonus + prep.bonus, malus: malus + prep.malus }),
+  const naturesCoup = naturesDuChoix(natures);
+  const attaque = { ...jetTest(des, { valeur: t.competences[arme.competence], difficulte: prep.difficulte, bonus: prep.bonus, malus: prep.malus }),
     competence: arme.competence };
   const details = [`${distance} m`, `difficulté ${LIBELLE_DIFFICULTE[prep.difficulte]}`, prep.boutPortant && 'bout portant',
-    dansMelee && 'tir dans la mêlée', couvert && 'cible à couvert'].filter(Boolean).join(', ');
+    prep.tranches && `${prep.tranches} tranche(s) au-delà de ${arme.portee} m : −${prep.malusDegats} aux dégâts`,
+    dansMelee && 'tir dans la mêlée', couvert && 'cible à couvert', arme.parCharge && `${n} charge(s)`,
+    naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`].filter(Boolean).join(', ');
   let s = compterAttaque(state, tireurId);
-  s = maj(s, tireurId, { munitions: t.munitions - 1, armeFeuPrete: true });
+  s = maj(s, tireurId, { munitions: t.munitions - n, armeFeuPrete: true,
+    ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
-  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert } };
+  // Fonte (Gardien p. 272 et 295) : le livre ne dit pas si le tir part avant ; il part, puis l'arme fond.
+  const risque = risqueFonte({ fonte: arme.fonte, charges: n });
+  let fonte = false;
+  if (risque > 0) {
+    const { jet } = des.d100(0);
+    fonte = jet <= risque;
+    s = noter(s, `Risque de fonte (${n} charges : ${risque} %) : ${String(jet).padStart(2, '0')} → ${fonte
+      ? `${arme.nom} FOND. Le tir part (le livre ne dit pas l’inverse), puis l’arme est inutilisable.` : 'l’arme tient.'}`, fonte ? 'alerte' : 'info');
+    if (fonte) s = maj(s, tireurId, { armesFondues: [...(t.armesFondues ?? []), arme.id] });
+  }
+  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert,
+    ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
+    ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}) } };
 }
 
 // ---------------------------------------------------------------------------
@@ -259,9 +337,13 @@ export function recharger(state, { id, chargeur = false } = {}) {
   if (p.etat === 'mort') return noter(state, `${p.nom} est mort.`, 'erreur');
   const arme = armeDe(state, p.armeTir);
   if (!arme) return noter(state, `${p.nom} n’a pas d’arme à feu.`, 'erreur');
+  if ((p.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${p.nom} a fondu : elle est inutilisable.`, 'erreur');
   if (p.munitions >= arme.capacite) return noter(state, `${p.nom} a déjà le chargeur plein (${p.munitions}/${arme.capacite}).`, 'erreur');
-  const nouveau = chargeur ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
+  // `rechargeComplete` : la batterie de l'arme à foudre se change en un round (Gardien p. 272 et 295).
+  const entier = chargeur || arme.rechargeComplete === true;
+  const nouveau = entier ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
   const s = noterFait(maj(state, id, { munitions: nouveau }), 'recharger', id);
+  if (arme.rechargeComplete === true) return noter(s, `${p.nom} change la batterie de ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round (Gardien p. 295).`, 'action');
   const maniere = chargeur ? 'changement de chargeur' : 'deux balles';
   return noter(s, `${p.nom} recharge ${arme.nom} (${nouveau}/${arme.capacite}) — ${maniere}, 1 round (Gardien p. 100).`, 'action');
 }
@@ -306,19 +388,71 @@ export function coutChance(state, role, niveauVise = 'ordinaire') {
 // Résolution : dégâts, blessure grave, jet de CON
 // ---------------------------------------------------------------------------
 
-/** Note au passage l'attaque résolue (`derniereAttaque`, contrat §9.3) : son `issue`, l'arme, et si elle empale ou cause une blessure grave. */
-function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisions = {}, tresLonguePortee = false }, des) {
+/**
+ * Paramètres de `calculerDegats` pour un coup : l'arme et ses natures, plus celles que le MJ a ajoutées au coup, l'Impact de
+ * l'auteur, et ce que la cible change aux dégâts (`modificateursCible`). Partagé avec la prédiction des dés (`saisie-des.js`).
+ */
+export function parametresDegats(state, { auteurId, cibleId, arme, niveau, natures = [], charges = 1, malusDegats = 0, tresLonguePortee = false }) {
   const auteur = participant(state, auteurId), cible = participant(state, cibleId);
-  const reduction = arme.type === 'feu' ? cible.reductionFeu ?? null : null;
-  const d = calculerDegats({ arme, impact: auteur.impact, niveau, armure: cible.armure, reduction, tresLonguePortee, lancer: des.lancer });
-  const forme = d.extreme ? (d.empale ? ` empalement : ${d.arme} max + ${d.empalement}${d.impact ? ` + Impact max ${d.impact}` : ''}`
+  const toutes = [...new Set([...(Array.isArray(arme.natures) ? arme.natures : []), ...natures])];
+  return { arme, impact: auteur.impact, niveau, tresLonguePortee, charges, malusDegats, natures: toutes, ...modificateursCible({ cible, arme, natures: toutes }) };
+}
+
+/**
+ * Le coup que porterait la résolution de l'action en attente, ou `null` s'il ne touche personne : auteur, cible, arme,
+ * niveau, natures, charges, malus de dégâts, très longue portée. La riposte (Rendre les coups) part de l'arme de la cible,
+ * sans les natures choisies pour l'attaque.
+ */
+export function coupEnAttente(state) {
+  const e = state.enAttente;
+  if (!e || (e.type !== 'tir' && e.type !== 'melee')) return null;
+  const a = participant(state, e.attaquantId), c = participant(state, e.cibleId);
+  const natures = Array.isArray(e.natures) ? e.natures : [];
+  if (e.type === 'tir') {
+    if (!e.attaque.reussi) return null;
+    return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeTir), niveau: e.attaque.niveau, natures,
+      charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, tresLonguePortee: e.tresLonguePortee === true };
+  }
+  const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
+  if (!r.touche) return null;
+  if (r.touche === 'defenseur') return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeMelee), niveau: r.niveauDegats, natures };
+  return { auteurId: c.id, cibleId: a.id, arme: armeDe(state, c.armeMelee), niveau: r.niveauDegats, natures: [], riposte: true };
+}
+
+/** Texte du calcul des dégâts pour le journal. */
+function formeDesDegats(d) {
+  if (d.immunise) return '';
+  if (d.minimaux) return ` dégâts minimaux de l’arme : ${d.arme}${d.impact ? ` + Impact min ${d.impact}` : ''}`;
+  return d.extreme ? (d.empale ? ` empalement : ${d.arme} max + ${d.empalement}${d.impact ? ` + Impact max ${d.impact}` : ''}`
     : ` maximum : ${d.arme}${d.impact ? ` + Impact max ${d.impact}` : ''}`) : ` ${d.arme}${d.impact ? ` + Impact ${d.impact}` : ''}`;
-  let s = noter(state, `Dégâts (${arme.nom},${forme})${reduction ? ` ÷ 2 (armes à feu)` : ''}${cible.armure ? ` − armure ${cible.armure}` : ''} = ${d.total}.`, 'degats');
+}
+
+/** Note au passage l'attaque résolue (`derniereAttaque`, contrat §9.3) : son `issue`, l'arme, et si elle empale ou cause une blessure grave. */
+function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisions = {}, tresLonguePortee = false, natures = [], charges = 1, malusDegats = 0 }, des) {
+  const cible = participant(state, cibleId);
+  const params = parametresDegats(state, { auteurId, cibleId, arme, niveau, natures, charges, malusDegats, tresLonguePortee });
+  const d = calculerDegats({ ...params, lancer: des.lancer });
+  const desArme = charges > 1 ? `${charges} charges, ` : '';
+  let s;
+  if (d.immunise) {
+    s = noter(state, `Dégâts (${arme.nom}) : ${cible.nom} est immunisé contre cette arme (seuls ${libelleNatures(cible.immuniteSauf)} le blessent) = 0.`, 'degats');
+  } else {
+    const reduction = params.reduction ? ` ÷ 2 (${arme.type === 'feu' && cible.reductionFeu ? 'armes à feu' : 'armes perforantes'})` : '';
+    s = noter(state, `Dégâts (${desArme}${arme.nom},${formeDesDegats(d)})${d.malusDegats ? ` − ${d.malusDegats} (portée)` : ''}${reduction}`
+      + `${params.armure ? ` − armure ${params.armure}` : arme.ignoreProtection && cible.armure ? ' (ignore la protection)' : ''} = ${d.total}.`, 'degats');
+  }
   const apres = appliquerBlessure(cible, d.total);
   const { grave, mortImmediate, jetCON, ...reste } = apres;
-  s = { ...maj(s, cibleId, reste), derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions,
+  // Loup-garou (Gardien p. 338) : les dégâts d'argent ne se régénèrent pas ; s'ils atteignent la moitié de ses PV totaux en un round, il meurt.
+  const argent = cible.mortParArgent === true && params.natures.includes('argent') && d.total > 0;
+  const argentRound = (cible.degatsArgentRound ?? 0) + (argent ? d.total : 0);
+  const tueParArgent = argent && reste.etat !== 'mort' && 2 * argentRound >= cible.pvMax;
+  const suiviArgent = argent ? { degatsArgentRound: argentRound, degatsArgent: (cible.degatsArgent ?? 0) + d.total } : {};
+  s = { ...maj(s, cibleId, { ...reste, ...suiviArgent, ...(tueParArgent ? { etat: 'mort' } : {}) }), derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions,
     ...(d.empale && d.total > 0 ? { empale: true } : {}), ...(grave ? { grave: true } : {}) } };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
+  if (tueParArgent) return noter(s, `${cible.nom} meurt sur-le-champ : l’argent lui a retiré ${argentRound} PV ce round, au moins la moitié de ses ${cible.pvMax} PV (Gardien p. 338).`, 'alerte');
+  if (argent) s = noter(s, `${cible.nom} ne régénérera pas ces ${d.total} PV d’argent (${argentRound} ce round sur ${Math.ceil(cible.pvMax / 2)} qui le tueraient).`);
   if (mortImmediate) return noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte');
   if (jetCON) {
     const con = jetTest(des, { valeur: cible.carac.CON });
@@ -345,11 +479,14 @@ export function resoudreEnAttente(state, des) {
   const arme = armeDe(s, e.type === 'tir' ? a.armeTir : a.armeMelee);
   const precisions = e.couvert ? { couvert: true } : {};
   const sansToucher = (etat, issue) => ({ ...etat, derniereAttaque: { attaquantId: e.attaquantId, cibleId: e.cibleId, issue, armeId: arme.id, ...precisions, ...maladresse } });
+  const coup = { natures: Array.isArray(e.natures) ? e.natures : [], charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0 };
   if (e.type === 'tir') {
-    if (!e.attaque.reussi) return sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss');
+    // L'arme à foudre qui a fondu au tir (`tirer`) se montre après le trait du tir : le dessin « Arme de Yith qui fond » part seul.
+    const fondue = etat => (e.fonte ? noterFait(etat, 'montrerSurLaCarte', a.id, { nom: 'Arme de Yith qui fond', cibleId: c.id }) : etat);
+    if (!e.attaque.reussi) return fondue(sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss'));
     s = noter(s, `Le tir de ${a.nom} touche ${c.nom}.`, 'resultat');
     const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)
-    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, issue, precisions, tresLonguePortee: e.tresLonguePortee }, des);
+    return fondue(infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, issue, precisions, tresLonguePortee: e.tresLonguePortee, ...coup }, des));
   }
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
   if (!r.touche) {
@@ -357,8 +494,10 @@ export function resoudreEnAttente(state, des) {
     return sansToucher(noter(s, esquive ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat'), esquive ? 'dodged' : 'miss');
   }
   if (r.touche === 'defenseur') {
-    s = noter(s, `${a.nom} touche ${c.nom}.`, 'resultat');
-    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: r.niveauDegats, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit' }, des);
+    const sansReussite = !estReussite(e.attaque.niveau);
+    s = noter(s, sansReussite ? `${a.nom} touche ${c.nom} : sans défense, un jet raté qui n’est pas une maladresse porte (dégâts ordinaires, Gardien p. 95).`
+      : `${a.nom} touche ${c.nom}.`, 'resultat');
+    return infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: r.niveauDegats, issue: e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit', natures: coup.natures }, des);
   }
   // « Rendre les coups » gagné par la cible : le trait part de la cible vers l'attaquant qu'elle touche (§9.3). La riposte inflige des
   // dégâts ordinaires (resoudreMelee), jamais un critique.
@@ -367,7 +506,11 @@ export function resoudreEnAttente(state, des) {
 }
 
 export function annulerEnAttente(state) {
-  return state.enAttente ? noter({ ...state, enAttente: null }, 'Action en attente abandonnée.') : state;
+  const e = state.enAttente;
+  if (!e) return state;
+  // Une arme fondue au tir reste fondue : le dessin part quand même.
+  const s = e.fonte ? noterFait(state, 'montrerSurLaCarte', e.attaquantId, { nom: 'Arme de Yith qui fond', cibleId: e.cibleId }) : state;
+  return noter({ ...s, enAttente: null }, 'Action en attente abandonnée.');
 }
 
 // ---------------------------------------------------------------------------

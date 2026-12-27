@@ -5,10 +5,17 @@
  *
  * Réserve : `{ version: 1, profils: [profil], armes: { [id]: arme } }`.
  * Profil : `{ id, nom, kind: 'PJ' | 'PNJ' | 'CREATURE', camp, image, carac, chance, competences, armeMelee, armeTir,
- *   armeFeuPrete, attaquesParRound, armure, reductionFeu, coutSan, cachee, mvt, notes, suivi }`.
+ *   armeFeuPrete, attaquesParRound, armure, reductionFeu, degatsMinimaux, reductionPerforantes, immuniteSauf, regeneration,
+ *   mortParArgent, coutSan, cachee, mvt, notes, suivi }` (dégâts propres à la cible : `modificateursCible`, regles.js).
  * `suivi` (investigateurs seulement) : ce qui reste d'une rencontre à l'autre, `null` tant qu'aucune n'a eu lieu.
  */
-import { impactEtCarrure, pvMax, analyserCoutSan } from './regles.js';
+import { impactEtCarrure, pvMax, analyserCoutSan, NATURES } from './regles.js';
+
+/** Valeurs du champ `degatsMinimaux` d'un profil (`modificateursCible`, regles.js) et leur libellé. */
+export const DEGATS_MINIMAUX = Object.freeze({
+  physiques: 'armes physiques (sauf enchantées, feu, chaleur, électricité)',
+  perforantes: 'armes perforantes (qui empalent), balles comprises'
+});
 
 export const VERSION_RESERVE = 1;
 export const KINDS = Object.freeze(['PJ', 'PNJ', 'CREATURE']);
@@ -60,6 +67,12 @@ export function normaliserProfil(donnees = {}) {
     attaquesParRound: nombreOuNull(donnees.attaquesParRound) ?? 1,
     armure: nombreOuNull(donnees.armure) ?? 0,
     reductionFeu: donnees.reductionFeu ?? null,
+    // Dégâts propres à la cible (lot 1, 27/12/2026 ; voir `modificateursCible`, regles.js). Toujours écrits, vides par défaut.
+    degatsMinimaux: donnees.degatsMinimaux ?? null,
+    reductionPerforantes: donnees.reductionPerforantes ?? null,
+    immuniteSauf: Array.isArray(donnees.immuniteSauf) ? [...new Set(donnees.immuniteSauf)] : null,
+    regeneration: nombreOuNull(donnees.regeneration) ?? 0,
+    mortParArgent: donnees.mortParArgent === true,
     coutSan: donnees.coutSan ?? null,
     cachee: donnees.cachee === true,
     mvt: nombreOuNull(donnees.mvt),
@@ -85,6 +98,13 @@ export function validerProfil(profil) {
   if (!Number.isInteger(profil.attaquesParRound) || profil.attaquesParRound < 1) erreurs.push('Le nombre d’attaques par round est un entier d’au moins 1.');
   if (!(profil.armure >= 0)) erreurs.push('L’armure est un nombre positif ou nul.');
   if (profil.reductionFeu !== null && profil.reductionFeu !== 'moitie') erreurs.push('La réduction des armes à feu ne peut être que « moitié ».');
+  if ((profil.reductionPerforantes ?? null) !== null && profil.reductionPerforantes !== 'moitie') erreurs.push('La réduction des armes perforantes ne peut être que « moitié ».');
+  if ((profil.degatsMinimaux ?? null) !== null && !Object.hasOwn(DEGATS_MINIMAUX, profil.degatsMinimaux)) {
+    erreurs.push(`Dégâts minimaux : « ${profil.degatsMinimaux} » inconnu (attendu : ${Object.keys(DEGATS_MINIMAUX).join(' ou ')}).`);
+  }
+  const inconnues = (profil.immuniteSauf ?? []).filter(n => !Object.hasOwn(NATURES, n));
+  if (inconnues.length) erreurs.push(`Immunité : nature inconnue ${inconnues.join(', ')}.`);
+  if (!(Number.isInteger(profil.regeneration ?? 0) && (profil.regeneration ?? 0) >= 0)) erreurs.push('La régénération est un nombre entier de PV par round, positif ou nul.');
   if (profil.coutSan !== null) {
     try { analyserCoutSan(profil.coutSan); } catch { erreurs.push(`Le coût de SAN « ${profil.coutSan} » est invalide (forme attendue : 1/1D6).`); }
   }
@@ -163,16 +183,33 @@ export function valeursDerivees(profil) {
  * Arme : `{ id, nom, competence, des, empalante, aImpact, type: 'melee' | 'feu', portee, capacite }`.
  * `des` ne contient pas l'Impact : `aImpact` dit s'il s'ajoute (mêlée et lancer).
  * `effet`, facultatif : dessin que le MJ a choisi pour la carte (`EFFETS_AU_CHOIX`, `effets-carte.js`) ; absent, il se déduit de l'arme.
+ * Règles particulières, vides par défaut : `natures` (`NATURES`, regles.js), `ignoreProtection`, `usagesParRound` ; pour une
+ * arme à feu, `parCharge`, `fonte: { auDela, risque }`, `parTranche: { malus, degats }`, `rechargeComplete` (voir `tirer`, rencontre.js).
  */
 export function normaliserArme(donnees = {}) {
   const arme = {
     id: donnees.id ?? null, nom: String(donnees.nom ?? '').trim(), competence: String(donnees.competence ?? '').trim(),
     des: String(donnees.des ?? '').trim(), empalante: donnees.empalante === true, aImpact: donnees.aImpact === true,
-    type: donnees.type ?? 'melee'
+    type: donnees.type ?? 'melee',
+    // Règles particulières (lot 1, 27/12/2026), toujours écrites : une valeur vide se distingue ainsi d'un champ absent,
+    // que `completerDepuisDepart` (donnees-depart.js) remplit pour une copie d'une arme de départ.
+    natures: Array.isArray(donnees.natures) ? [...new Set(donnees.natures)] : [],
+    ignoreProtection: donnees.ignoreProtection === true,
+    usagesParRound: nombreOuNull(donnees.usagesParRound)
   };
-  if (arme.type === 'feu') Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite) });
+  if (arme.type === 'feu') {
+    Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
+      parCharge: donnees.parCharge === true, fonte: paire(donnees.fonte, 'auDela', 'risque'), parTranche: paire(donnees.parTranche, 'malus', 'degats'),
+      rechargeComplete: donnees.rechargeComplete === true });
+  }
   if (typeof donnees.effet === 'string' && donnees.effet) arme.effet = donnees.effet;
   return arme;
+}
+
+/** `{ a, b }` de deux nombres, ou `null` si l'un manque. */
+function paire(v, a, b) {
+  const x = nombreOuNull(v?.[a]), y = nombreOuNull(v?.[b]);
+  return x === null || y === null ? null : { [a]: x, [b]: y };
 }
 
 export function validerArme(arme) {
@@ -181,9 +218,18 @@ export function validerArme(arme) {
   if (!arme.competence) erreurs.push('La compétence de l’arme est obligatoire.');
   if (!EXPRESSION_DES.test(arme.des)) erreurs.push(`Les dés de dégâts « ${arme.des} » sont invalides (forme attendue : 1D6+2).`);
   if (!TYPES_ARME.includes(arme.type)) erreurs.push(`Type d’arme inconnu : ${arme.type}.`);
+  const inconnues = (arme.natures ?? []).filter(n => !Object.hasOwn(NATURES, n));
+  if (inconnues.length) erreurs.push(`Nature inconnue : ${inconnues.join(', ')} (connues : ${Object.values(NATURES).join(', ')}).`);
+  if (arme.usagesParRound !== null && arme.usagesParRound !== undefined && !(Number.isInteger(arme.usagesParRound) && arme.usagesParRound >= 1)) {
+    erreurs.push('Les usages par round sont un entier d’au moins 1, ou rien.');
+  }
   if (arme.type === 'feu') {
     if (!(arme.portee > 0)) erreurs.push('Une arme à feu a une portée de base en mètres, supérieure à 0.');
     if (!Number.isInteger(arme.capacite) || arme.capacite < 1) erreurs.push('Une arme à feu a une capacité d’au moins 1 coup.');
+    if (arme.fonte && !(Number.isInteger(arme.fonte.auDela) && arme.fonte.auDela >= 0 && arme.fonte.risque > 0 && arme.fonte.risque <= 100)) {
+      erreurs.push('Fonte : un nombre de charges sans risque (0 ou plus) et un risque par charge en plus, de 1 à 100 %.');
+    }
+    if (arme.parTranche && !(arme.parTranche.malus >= 0 && arme.parTranche.degats >= 0)) erreurs.push('Portée par tranches : dés malus et dégâts retirés positifs ou nuls.');
   }
   return erreurs;
 }

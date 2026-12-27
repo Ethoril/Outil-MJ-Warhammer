@@ -21,10 +21,13 @@ export const LIBELLE_NIVEAU = Object.freeze({
   0: 'Maladresse', 1: 'Échec', 2: 'Réussite ordinaire', 3: 'Réussite majeure', 4: 'Réussite extrême', 5: 'Réussite critique'
 });
 
-/** Difficulté demandée → niveau minimal pour réussir. */
-export const DIFFICULTE = Object.freeze({ ordinaire: NIVEAU.ORDINAIRE, majeure: NIVEAU.MAJEURE, extreme: NIVEAU.EXTREME });
+/**
+ * Difficulté demandée → niveau minimal pour réussir. `critique` (seul un 01 réussit) n'apparaît que lorsque des dés malus
+ * au-delà de deux font monter la difficulté d'un cran (Manuel du Gardien p. 101).
+ */
+export const DIFFICULTE = Object.freeze({ ordinaire: NIVEAU.ORDINAIRE, majeure: NIVEAU.MAJEURE, extreme: NIVEAU.EXTREME, critique: NIVEAU.CRITIQUE });
 
-export const LIBELLE_DIFFICULTE = Object.freeze({ ordinaire: 'ordinaire', majeure: 'majeure', extreme: 'extrême' });
+export const LIBELLE_DIFFICULTE = Object.freeze({ ordinaire: 'ordinaire', majeure: 'majeure', extreme: 'extrême', critique: 'critique' });
 
 /** Seuils d'une valeur : entière, moitié, cinquième (arrondis à l'inférieur). */
 export function seuils(valeur) {
@@ -34,6 +37,7 @@ export function seuils(valeur) {
 
 /** Seuil effectif d'une difficulté (valeur, moitié ou cinquième). */
 export function seuilDeDifficulte(valeur, difficulte = 'ordinaire') {
+  if (difficulte === 'critique') return 1;
   const s = seuils(valeur);
   if (!(difficulte in s)) throw new RangeError(`Difficulté inconnue : ${difficulte}`);
   return s[difficulte];
@@ -157,19 +161,40 @@ export function resoudreTestOppose(a, b) {
 }
 
 /**
+ * Défenses de la mêlée proposées au Gardien (Manuel du Gardien p. 91 et p. 95). Les trois dernières ne jettent pas de
+ * défense ; `aucune` est l'ancien mode « Aucune (surprise) », gardé pour relire une attaque en attente enregistrée avant.
+ */
+export const MODES_MELEE = Object.freeze([
+  Object.freeze({ id: 'esquiver', libelle: 'Esquiver' }),
+  Object.freeze({ id: 'rendre', libelle: 'Rendre les coups' }),
+  Object.freeze({ id: 'sansReaction', libelle: 'Ne réagit pas (touche sauf maladresse)' }),
+  Object.freeze({ id: 'surpriseAuto', libelle: 'Surprise : touche sauf maladresse' }),
+  Object.freeze({ id: 'surpriseBonus', libelle: 'Surprise : 1 dé bonus' })
+]);
+export const MODES_SANS_DEFENSE = Object.freeze(['sansReaction', 'surpriseAuto', 'surpriseBonus', 'aucune']);
+const TOUCHE_SAUF_MALADRESSE = Object.freeze(['sansReaction', 'surpriseAuto']);
+
+/**
  * Mêlée : l'attaquant doit réussir et battre la défense (Manuel du Gardien p. 91-92).
  * - `rendre` (Rendre les coups) : égalité de niveau → l'attaquant gagne ; défense meilleure → le défenseur inflige ses
  *   dégâts, toujours au niveau ordinaire : les dégâts extrêmes et l'empalement n'existent qu'au tour d'initiative
  *   normal, jamais en rendant les coups (p. 92).
  * - `esquiver` : égalité de niveau → le défenseur esquive ; il n'inflige jamais de dégâts.
- * - `aucune` (surprise, défense impossible) : l'attaque touche si elle réussit.
+ * - Sans défense (p. 95) : `sansReaction` (cible incapable d'éviter ou de rendre les coups, ou qui choisit de ne pas
+ *   réagir) et `surpriseAuto` (surprise, réussite automatique) : le test se fait, seule une maladresse échoue. Un jet raté
+ *   qui n'est pas une maladresse touche au niveau ordinaire (dégâts normaux) ; une vraie réussite garde son niveau.
+ *   `surpriseBonus` (surprise, un dé bonus, ajouté par `attaquerMelee`) et l'ancien `aucune` : l'attaque touche si elle réussit.
  * Rend `{ vainqueur: 'attaquant' | 'defenseur' | 'aucun', touche: 'defenseur' | 'attaquant' | null, niveauDegats }`
  * où `touche` est celui qui subit les dégâts et `niveauDegats` le niveau du coup porté (empalement si Extrême ou mieux,
  * ce que seule l'attaque du tour normal peut produire).
  */
 export function resoudreMelee({ attaque, defense = null, mode = 'esquiver' }) {
   const attaqueReussie = estReussite(attaque.niveau);
-  if (mode === 'aucune' || !defense) {
+  if (TOUCHE_SAUF_MALADRESSE.includes(mode)) {
+    return attaque.niveau === NIVEAU.MALADRESSE ? { vainqueur: 'aucun', touche: null, niveauDegats: null }
+      : { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: Math.max(attaque.niveau, NIVEAU.ORDINAIRE) };
+  }
+  if (MODES_SANS_DEFENSE.includes(mode) || !defense) {
     return attaqueReussie ? { vainqueur: 'attaquant', touche: 'defenseur', niveauDegats: attaque.niveau }
       : { vainqueur: 'aucun', touche: null, niveauDegats: null };
   }
@@ -263,6 +288,84 @@ export function preparerTir({ distance, porteeBase, dexTireur, dansMelee = false
   };
 }
 
+/** Crans de difficulté d'un tir, du plus facile au plus dur ; au-delà de `critique`, le tir est impossible. */
+const CRANS_DIFFICULTE = Object.freeze(['ordinaire', 'majeure', 'extreme', 'critique']);
+
+/**
+ * Tir d'une arme à portée par tranches (`arme.parTranche = { malus, degats }`, arme à foudre de Yith, Manuel du Gardien
+ * p. 272 et 295), à la place des paliers généraux : jusqu'à la portée de base, difficulté ordinaire ; chaque tranche de
+ * `porteeBase` mètres en plus, entamée, donne `malus` dé(s) malus et retire `degats` points aux dégâts. Bout portant,
+ * couvert et tir dans la mêlée comme pour toute arme (p. 100). Bonus et malus s'annulent ; au-delà de deux dés malus nets,
+ * on reste à deux et la difficulté monte d'un cran par dé en trop, jusqu'à critique, puis le tir est impossible (règle du
+ * tir automatique, p. 101 : le livre ne donne pas de limite de portée à cette arme). Rend
+ * `{ difficulte, horsPortee, tresLonguePortee, boutPortant, bonus, malus, tranches, malusDegats }`.
+ */
+export function preparerTirParTranches({ distance, porteeBase, parTranche, dexTireur, dansMelee = false, couvert = false, bonus = 0, malus = 0 }) {
+  const tranches = porteeBase > 0 && distance > porteeBase ? Math.ceil((distance - porteeBase) / porteeBase) : 0;
+  const boutPortant = distance <= distanceBoutPortant(dexTireur);
+  const totalBonus = Math.max(0, bonus) + (boutPortant ? 1 : 0);
+  const totalMalus = Math.max(0, malus) + (dansMelee ? 1 : 0) + (couvert ? 1 : 0) + tranches * (Number(parTranche?.malus) || 0);
+  const enTrop = Math.max(0, totalMalus - totalBonus - DES_NETS_MAX);
+  const difficulte = CRANS_DIFFICULTE[enTrop] ?? null;
+  return {
+    difficulte: difficulte ?? 'critique', horsPortee: difficulte === null,
+    tresLonguePortee: difficulte === 'extreme' || difficulte === 'critique',
+    boutPortant, tranches, malusDegats: tranches * (Number(parTranche?.degats) || 0),
+    bonus: totalBonus, malus: totalMalus - enTrop
+  };
+}
+
+/**
+ * Risque de fonte d'une arme à charges (`arme.fonte = { auDela, risque }`, arme à foudre : au-delà de 4 charges, 5 % par
+ * charge en plus, cumulés ; Manuel du Gardien p. 272 et 295, exemple : 7 charges → 15 %). 0 si l'arme ne fond pas.
+ */
+export const risqueFonte = ({ fonte, charges }) => (fonte && charges > fonte.auDela ? (charges - fonte.auDela) * fonte.risque : 0);
+
+// ---------------------------------------------------------------------------
+// Nature d'un coup et dégâts propres à la cible
+// ---------------------------------------------------------------------------
+
+/** Natures d'un coup : celles de l'arme (`arme.natures`) et celles que le MJ ajoute au coup (balles d'argent, torche…). */
+export const NATURES = Object.freeze({ feu: 'feu', argent: 'argent', enchantee: 'enchantée', chaleur: 'chaleur', electricite: 'électricité' });
+
+/**
+ * Natures qui ne font pas d'une arme une arme « physique » pour le polype volant (Manuel du Gardien p. 305 : armes
+ * enchantées, attaques de chaleur ou d'électricité). Le feu est compté avec la chaleur : c'est une attaque de chaleur.
+ */
+export const NATURES_NON_PHYSIQUES = Object.freeze(['enchantee', 'chaleur', 'feu', 'electricite']);
+
+/**
+ * Ce que la cible change aux dégâts d'un coup (champs facultatifs du profil ; absents, rien ne change) :
+ * - `immuniteSauf` (liste de natures) : immunisée contre toute arme qui n'a aucune de ces natures (loup-garou : feu et
+ *   argent, p. 338) ;
+ * - `degatsMinimaux` : 'physiques' (polype volant, p. 305 : toute arme sans nature de `NATURES_NON_PHYSIQUES`) ou
+ *   'perforantes' (mi-go, p. 303 : toute arme qui empale, balles comprises ; le livre appelle perforantes les armes qui
+ *   empalent, p. 92) ;
+ * - `reductionFeu` (armes à feu, goule p. 293) ou `reductionPerforantes` (armes qui empalent, momie p. 339) : 'moitie' ;
+ * - la protection de la cible, sauf si l'arme l'ignore (`arme.ignoreProtection`, tentacules du polype, p. 305).
+ * Rend `{ immunise, minimaux, reduction, armure }` pour `calculerDegats`.
+ */
+export function modificateursCible({ cible, arme, natures = [] }) {
+  const immunise = Array.isArray(cible.immuniteSauf) && !cible.immuniteSauf.some(n => natures.includes(n));
+  const minimaux = cible.degatsMinimaux === 'physiques' ? !natures.some(n => NATURES_NON_PHYSIQUES.includes(n))
+    : cible.degatsMinimaux === 'perforantes' ? arme.empalante === true : false;
+  const reduction = (arme.type === 'feu' ? cible.reductionFeu ?? null : null) ?? (arme.empalante === true ? cible.reductionPerforantes ?? null : null);
+  return { immunise, minimaux, reduction, armure: arme.ignoreProtection === true ? 0 : Number(cible.armure) || 0 };
+}
+
+/**
+ * Natures qui changent quelque chose contre cette cible (`modificateursCible`), hors celles que l'arme a déjà : ce que
+ * l'écran d'attaque propose au MJ pour ce coup. Vide pour une cible ordinaire : l'écran n'en montre aucune.
+ */
+export function naturesQuiComptent(cible, arme = null) {
+  const utiles = new Set();
+  if (cible?.degatsMinimaux === 'physiques') for (const n of NATURES_NON_PHYSIQUES) utiles.add(n);
+  for (const n of Array.isArray(cible?.immuniteSauf) ? cible.immuniteSauf : []) utiles.add(n);
+  if (cible?.mortParArgent === true) utiles.add('argent');
+  for (const n of Array.isArray(arme?.natures) ? arme.natures : []) utiles.delete(n);
+  return Object.keys(NATURES).filter(n => utiles.has(n));
+}
+
 // ---------------------------------------------------------------------------
 // Dés de dégâts
 // ---------------------------------------------------------------------------
@@ -302,6 +405,7 @@ export const empalementPossible = ({ arme, niveau, tresLonguePortee = false }) =
 
 /**
  * Dégâts d'un coup qui touche. `arme` : `{ des, empalante, aImpact }` (`aImpact` : l'Impact s'ajoute, mêlée et lancer).
+ * `charges`, `malusDegats`, `minimaux`, `immunise` : voir l'arme à foudre et `modificateursCible` ; absents, rien ne change.
  * Réussite Extrême (ou Critique) : arme empalante → maximum de l'arme + un jet de l'arme en plus (+ Impact maximal si
  * `aImpact`) ; arme non empalante → maximum de l'arme + Impact maximal. Puis réduction propre à la cible
  * (`reduction` : 'moitie' pour une créature à demi-dégâts, appliquée avant l'armure, arrondi à l'inférieur), puis armure.
@@ -310,29 +414,51 @@ export const empalementPossible = ({ arme, niveau, tresLonguePortee = false }) =
  * `lancer(expression)` est injecté (tests) ; par défaut `lancerExpression` avec `rng`.
  */
 export function calculerDegats({ arme, impact = '0', niveau, armure = 0, reduction = null, tresLonguePortee = false,
-  lancer = null, rng = Math.random }) {
+  charges = 1, malusDegats = 0, minimaux = false, immunise = false, lancer = null, rng = Math.random }) {
   const jette = lancer || (e => lancerExpression(e, rng));
   const avecImpact = arme.aImpact === true && impact && impact !== '0';
+  // Arme à charges (arme à foudre, p. 295) : les dés de l'arme comptent une fois par charge (trois charges : 3D10).
+  const desArme = charges > 1 ? multiplierExpression(arme.des, charges) : arme.des;
   // Gardien p. 404 : à très longue portée, seuls les dégâts d'un critique (01) sont extrêmes.
   const extreme = niveau >= NIVEAU.EXTREME && !(tresLonguePortee && niveau === NIVEAU.EXTREME);
+  // Cible immunisée (loup-garou, p. 338) : aucun dégât, aucun dé. Dégâts minimaux (polype p. 305, mi-go p. 303) : le livre ne dit
+  // rien de la réussite extrême ; la limite vaut pour le coup entier : minimum de l'arme (et de l'Impact), sans empalement.
+  if (immunise) return { total: 0, brut: 0, reduit: 0, extreme, empale: false, immunise: true, minimaux: false, arme: 0, impact: 0, empalement: 0, malusDegats: 0 };
   let brut, detail;
-  if (!extreme) {
-    const armeJet = jette(arme.des);
+  if (minimaux) {
+    const armeMin = minExpression(desArme);
+    const impactMin = avecImpact ? minExpression(impact) : 0;
+    brut = armeMin + impactMin;
+    detail = { arme: armeMin, impact: impactMin, empalement: 0 };
+  } else if (!extreme) {
+    const armeJet = jette(desArme);
     const impactJet = avecImpact ? jette(impact) : 0;
     brut = armeJet + impactJet;
     detail = { arme: armeJet, impact: impactJet, empalement: 0 };
   } else {
-    const armeMax = maxExpression(arme.des);
+    const armeMax = maxExpression(desArme);
     const impactMax = avecImpact ? maxExpression(impact) : 0;
     const empale = empalementPossible({ arme, niveau, tresLonguePortee });
-    const empalement = empale ? jette(arme.des) : 0;
+    const empalement = empale ? jette(desArme) : 0;
     brut = armeMax + impactMax + empalement;
     detail = { arme: armeMax, impact: impactMax, empalement };
   }
-  brut = Math.max(0, brut);
+  // Arme à foudre au-delà de sa portée de base : −3 par tranche (p. 272), avant la réduction et la protection.
+  brut = Math.max(0, brut - (Number(malusDegats) || 0));
   const reduit = reduction === 'moitie' ? Math.floor(brut / 2) : brut;
   const total = Math.max(0, reduit - (Number(armure) || 0));
-  return { total, brut, reduit, extreme, empale: extreme && empalementPossible({ arme, niveau, tresLonguePortee }), ...detail };
+  const empale = !minimaux && extreme && empalementPossible({ arme, niveau, tresLonguePortee });
+  return { total, brut, reduit, extreme, empale, immunise: false, minimaux, malusDegats: Number(malusDegats) || 0, ...detail };
+}
+
+/** Minimum d'une expression (les dés négatifs comptent à leur maximum). */
+export function minExpression(expression) {
+  return analyserExpression(expression).reduce((s, t) => s + t.signe * (t.faces ? (t.signe > 0 ? t.n : t.n * t.faces) : t.n), 0);
+}
+
+/** Expression répétée `fois` fois : « 1D10 » × 3 → « 3D10 », « 1D6+2 » × 2 → « 2D6+4 ». */
+export function multiplierExpression(expression, fois) {
+  return analyserExpression(expression).map((t, i) => `${t.signe < 0 ? '-' : i ? '+' : ''}${t.faces ? `${t.n * fois}D${t.faces}` : t.n * fois}`).join('') || '0';
 }
 
 // ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ import { creerSeanceLocale } from '../js/core/seance-locale.js';
 import { lireCompetences as lireCompetencesCommune, ecrireCompetences } from '../js/core/saisie-commune.js';
 import { creerReserve, ajouterArme, ajouterProfil, supprimerProfil, valeursDerivees } from './profils.js';
 import * as R from './rencontre.js';
-import { reserveDeDepart } from './donnees-depart.js';
+import { reserveDeDepart, completerDepuisDepart } from './donnees-depart.js';
 
 export const JEU = JEUX.find(jeu => jeu.id === 'cthulhu');
 export const VERSION_ETAT = 1;
@@ -21,14 +21,18 @@ const CONTEXTE = 'local';
 
 export const etatDeDepart = () => ({ reserve: reserveDeDepart(), rencontre: null });
 
-/** Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. */
+/**
+ * Réserve relue pièce à pièce par les fonctions de `profils.js` : tout ce qui est invalide est refusé en français. Les copies
+ * des armes et créatures de départ reçoivent d'abord les champs nés depuis leur enregistrement (`completerDepuisDepart`).
+ */
 export function reconstruireReserve(brute) {
   if (!brute || typeof brute !== 'object' || !Array.isArray(brute.profils) || !brute.armes || typeof brute.armes !== 'object') {
     throw new RangeError('La réserve de ce fichier est illisible.');
   }
+  const complete = completerDepuisDepart(brute);
   let reserve = creerReserve();
-  for (const arme of Object.values(brute.armes)) reserve = ajouterArme(reserve, arme);
-  for (const profil of brute.profils) reserve = ajouterProfil(reserve, profil);
+  for (const arme of Object.values(complete.armes)) reserve = ajouterArme(reserve, arme);
+  for (const profil of complete.profils) reserve = ajouterProfil(reserve, profil);
   return reserve;
 }
 
