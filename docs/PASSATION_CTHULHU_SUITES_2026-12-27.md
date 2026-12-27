@@ -72,13 +72,30 @@ Commit `7e9d6df6`. Code d'Antigravity (22 minutes), les neuf points du brief. **
 
 Tests : `tests/unit/cthulhu` 144 (`.js`) + 317 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 6, tout vert. Aucun ancien test modifié.
 
-**Reprise** : contrôle de 5a et 5b par `docs/BRIEF_CTHULHU_CONTROLE_MAGIE_2026-12-27.md` (compte Team), corrections, puis lot 6, chacun dans un fil neuf. Limite de contexte portée à 40 % par David (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
+## Contrôle de la magie (5a et 5b), premier tour : fait (27/12, vers 16 h 35, heure de Paris)
+
+Contrôle par le compte Team (Opus ; le journal le confirme, son rapport se dit à tort « local ») : **conforme sous réserve**. 22 mutations du moteur, 19 rouges. Rapport : `tmp/verif/c5/rapport.md` de `cthulhu-verif` (non versionné). Corrigé par Claude, commit `47964b9f`, tests rouges d'abord :
+1. Lanceur abattu par le coût d'un sort long (débordement des PM) : la question « interrompu / continue » (p. 165) est maintenant posée, Sortilège de Mort compris.
+2. Mauvais Œil encore actif à la fin de la rencontre : la réserve garde la Chance d'avant, et un message prévient le MJ que l'effet dure jusqu'au lever du soleil au plus tard (p. 259). La victime qui meurt retrouve aussi sa Chance.
+3. Deux effets sans test, couverts : dés de chaque phase du Sortilège de Mort, effet lié arrêté au renvoi du lanceur. La troisième mutation verte touchait une branche jamais atteinte.
+
+Tests : `magie-controle1.test.mjs` (7) et un test d'écran dans `interface-magie.test.mjs`.
+
+Tests au commit `5e8a0f6d` : `tests/unit/cthulhu` 144 (`.js`) + 325 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur, tout vert.
+
+## Second et dernier tour : lancé, verdict à lire
+
+Compte Team, lot `cth-c6`, lancé vers 16 h 38, heure de Paris, sur `5e8a0f6d`. Il vise ce que le premier n'a pas vu : les 20 sorts un à un contre le livre, tout le diff de `app.js`, `remplacerProfil`, anciennes sauvegardes, annuler et rétablir, envoi à la carte, et les corrections ci-dessus. Brief : `E:/Outil MJ Warhammer/tmp/reprise-team/cth-c6/prompt.md`.
+- Fini quand une ligne `subtype:` apparaît dans `E:/Outil MJ Warhammer/tmp/reprise-team/cth-c6/run.log`. Pour attendre, en tâche de fond : `bash tmp/cth/attendre.sh cth-c6`.
+- Rapport : `E:/Outil MJ Warhammer/.claude/worktrees/cthulhu-verif/tmp/verif/c6/rapport.md`. Ne pas toucher à `cthulhu-verif` avant la fin. S'il manque (limite du compte), relancer le même brief par un sous-agent.
+
+**Reprise, dans un fil neuf** : lire ce rapport ; corriger chaque défaut, test rouge d'abord (les importants par Antigravity puis relus par Team ou un sous-agent, les petits par Claude) ; tests ciblés ; `timeout 120 node tests/cthulhu-rencontre.browser.mjs` ; commit, push, passation. Pas de troisième tour : ce qui resterait ouvert va au coordinateur. Ensuite le lot 6, dans un autre fil, par `docs/BRIEF_CTHULHU_LOT6_TIRS_2026-12-27.md` (règles, pages, test d'acceptation). Limite de contexte : 40 % (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
 
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. ~~Lot 5b~~ : fait. **Contre-vérification de 5a et 5b** ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. Contre-vérification de 5a et 5b : premier tour fait et corrigé, **second tour à lire et corriger** ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
