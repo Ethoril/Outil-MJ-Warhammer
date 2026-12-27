@@ -994,7 +994,7 @@ test('Q6 : tirage de Lame de démon (IPG p. 80) avec inversion choisie via chois
 
 test('mortSubiteRole : une Troupe est vaincue par tout critique même si les critiques sont ignorés (p. 216, 317)', () => {
   let reserve = reservePsyker();
-  reserve = ajouterProfil(reserve, profilCible('t1', { role: 'troupe', armure: 0 }));
+  reserve = ajouterProfil(reserve, profilCible('t1', { role: 'troupe', armure: 0, destinMax: 1 })); // un PNJ n’a de Destin que s’il est imprimé (p. 331-332)
   let s = composerRencontre(reserve, ['psy', 't1']);
   s = commencerRound(s);
   // Destin brûlé 'ignorerCritiques' (p. 220) : les effets des critiques sont ignorés ce tour

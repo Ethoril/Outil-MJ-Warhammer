@@ -7,7 +7,7 @@
  * Agrégats : `POUVOIRS_CATALOGUE` (91 pouvoirs), `ARMES_CATALOGUE` (armurerie complète),
  * `PROTECTIONS_CATALOGUE` (armures, boucliers, champs de force, augmétiques, équipements,
  * artefacts, stimulants), `VEHICULES_CATALOGUE` (Core/PL + Macharian), `BESTIAIRE_CATALOGUE`
- * (112 profils, variantes conservées sans écrasement) et `DOSSIERS_BESTIAIRE` (arborescence
+ * (119 profils, variantes conservées sans écrasement) et `DOSSIERS_BESTIAIRE` (arborescence
  * construite avec le module commun `js/core/bestiary-folder-tree.js`, comme Warhammer).
  *
  * Le livre d'un profil se déduit du préfixe de son `dossier` (« Livre / Sous-dossier ») :
@@ -26,6 +26,7 @@ import { ARMES_INQUISITION, ARMES_DIGITALES } from './armes-inquisition.js';
 import { ARMES_BESTIAIRE_CORE_1, BESTIAIRE_CORE_1 } from './bestiaire-core-1.js';
 import { ARMES_BESTIAIRE_CORE_2, BESTIAIRE_CORE_2 } from './bestiaire-core-2.js';
 import { ARMES_BESTIAIRE_CORE_3, BESTIAIRE_CORE_3 } from './bestiaire-core-3.js';
+import { BESTIAIRE_CORE_VARIANTES } from './bestiaire-core-variantes.js';
 import { ARMES_BESTIAIRE_CORE_4, BESTIAIRE_CORE_4 } from './bestiaire-core-4.js';
 import { ARMES_BESTIAIRE_MECHANICUS_JOUEUR, BESTIAIRE_MECHANICUS_JOUEUR } from './bestiaire-mechanicus-joueur.js';
 import { ARMES_BESTIAIRE_MECHANICUS_MJ, BESTIAIRE_MECHANICUS_MJ } from './bestiaire-mechanicus-mj.js';
@@ -115,11 +116,12 @@ export const PROTECTIONS_CATALOGUE = Object.freeze((() => {
 export const VEHICULES_CATALOGUE = Object.freeze([...VEHICULES_CORE_PL, ...VEHICULES_MACHARIAN]);
 
 // ---------------------------------------------------------------------------
-// Bestiaire : les 112 profils des 6 livres, variantes conservées telles quelles
+// Bestiaire : les 119 profils des 6 livres, variantes conservées telles quelles
 // ---------------------------------------------------------------------------
 
 export const BESTIAIRE_CATALOGUE = Object.freeze([
   ...BESTIAIRE_CORE_1, ...BESTIAIRE_CORE_2, ...BESTIAIRE_CORE_3, ...BESTIAIRE_CORE_4,
+  ...BESTIAIRE_CORE_VARIANTES,
   ...BESTIAIRE_MECHANICUS_JOUEUR, ...BESTIAIRE_MECHANICUS_MJ, ...BESTIAIRE_MACHARIAN,
   ...BESTIAIRE_INQUISITION_JOUEUR, ...BESTIAIRE_INQUISITION_MJ
 ]);
@@ -172,7 +174,7 @@ export const DOSSIERS_BESTIAIRE = Object.freeze(createFolderIndex(construireDoss
 const enMinusculesSansAccents = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
- * Filtre les 112 profils : `livre` (préfixe de dossier), `role` ('troupe' | 'elite' | 'chef'),
+ * Filtre les 119 profils : `livre` (préfixe de dossier), `role` ('troupe' | 'elite' | 'chef'),
  * `texte` (recherche plein texte, insensible aux accents et à la casse, dans nom, nom anglais,
  * id, traits, notes et source) et `dossier` (dossier ou sous-dossier, séparateur « / » ou «  /  »).
  * Un critère absent ou vide ne filtre rien.
@@ -240,11 +242,18 @@ function completerChamps(objet, modele, cles) {
   return Object.keys(ajouts).length ? { ...objet, ...ajouts } : objet;
 }
 
-/** Arme telle que l'outil la lit : `famille` et `effets` absents d'une copie ancienne viennent du catalogue. */
-export const completerArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']);
+/** Tir rapide copié sans rang (carabine laser avant le 27/12/2026) : le rang du catalogue. Un rang présent est gardé. */
+function completerRangTirRapide(arme) {
+  const sansRang = t => t?.id === 'rapid-fire' && !(Number(t.valeur) > 0);
+  const modele = ARMES_CATALOGUE[arme.id], rang = modele?.nom === arme.nom ? modele.traits?.find(t => t.id === 'rapid-fire')?.valeur : null;
+  return rang && Array.isArray(arme.traits) && arme.traits.some(sansRang) ? { ...arme, traits: arme.traits.map(t => (sansRang(t) ? { ...t, valeur: rang } : t)) } : arme;
+}
 
-/** Même chose pour le seul champ `effets` : arme d'une rencontre en cours, relue (seance.js). */
-export const completerEffetsArme = arme => completerChamps(arme, ARMES_CATALOGUE[arme.id], ['effets']);
+/** Arme telle que l'outil la lit : `famille`, `effets` et rang du Tir rapide absents d'une copie ancienne viennent du catalogue. */
+export const completerArme = arme => completerRangTirRapide(completerChamps(arme, ARMES_CATALOGUE[arme.id], ['famille', 'effets']));
+
+/** Même chose sans `famille` : arme d'une rencontre en cours, relue (seance.js). */
+export const completerEffetsArme = arme => completerRangTirRapide(completerChamps(arme, ARMES_CATALOGUE[arme.id], ['effets']));
 
 /** Bouclier choisi avant que la fiche garde son id : retrouvé par son nom et sa valeur (IPG p. 92-93). */
 function completerBouclier(profil) {
@@ -253,9 +262,15 @@ function completerBouclier(profil) {
   return modele ? { ...profil, bouclier: { ...b, id: modele.id } } : profil;
 }
 
-/** Profil tel que l'outil le lit : `demon`, `armureDes` et `formeEphemere` absents d'une copie ancienne viennent du bestiaire. */
-export const completerProfil = profil => completerBouclier(
-  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes', 'formeEphemere']));
+/** Rosarius d'un profil du catalogue copié avant le 27/12/2026 : le champ sans flash du profil (choix du MJ, Core p. 332). */
+function completerRosarius(profil) {
+  const modele = profil.champForce?.id === 'rosarius' ? BESTIAIRE_CATALOGUE.find(p => p.id === profil.id && p.nom === profil.nom)?.champForce : null;
+  return modele && modele.nom === profil.champForce.nom && modele.id !== 'rosarius' ? { ...profil, champForce: { ...profil.champForce, id: modele.id } } : profil;
+}
+
+/** Profil tel que l'outil le lit : `demon`, `armureDes`, `formeEphemere` et `capacites` absents d'une copie ancienne viennent du bestiaire. */
+export const completerProfil = profil => completerRosarius(completerBouclier(
+  completerChamps(profil, BESTIAIRE_CATALOGUE.find(p => p.id === profil.id), ['demon', 'armureDes', 'formeEphemere', 'capacites'])));
 
 /**
  * Réserve lue au moment de composer une rencontre : les copies du catalogue faites avant l'arrivée de ces champs

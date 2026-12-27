@@ -222,6 +222,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
       { id: 'caliver-plasma', competence: 'Tir (Arme longue)', valeur: 45, degatsBase: 10, ajouteBF: false, portee: 'longue', traits: [t('burst'), t('loud'), t('penetrating', 6), t('supercharge', 4), t('two-handed')] }, // p. 150
       { id: 'masse-a-choc-skitarii', competence: 'Mêlée (Une main)', valeur: 40, degatsBase: 2, ajouteBF: true, portee: 'immediate', traits: [t('defensive'), t('loud'), t('inflict', 'sonne')], note: '6 + DR imprimés = 2 + bonus de F 4 ; compétence Mêlée (Une main) non imprimée dans les compétences, repli sur CC 40 (p. 316)' } // p. 150
     ],
+    capacites: ['tireur-apres-viser'],
     traitsTexte: 'Protocoles de commandement : initiative augmentée de 5 (inclus dans les 17 imprimées) (p. 150). Œil de lynx : après l’action Viser, +1 DR au prochain test d’attaque à distance (p. 150). Liaison de données améliorée : tant qu’il est connecté, sa résolution ne peut pas s’épuiser, il ne peut pas devenir Désespéré et a l’avantage à tous les tests de FM (p. 150). Augmétiques omnispex : ignore les traits d’environnement Obscurité ou Mal éclairé de sa zone et des zones adjacentes (p. 150).',
     notes: 'Possessions : Opus Machina, raiments de Skitarii (p. 150). Coquille du livre : le trait Omnispex Augmetics du Ranger Alpha répète « Skitarii Vanguard » au lieu de « Ranger » (p. 150).',
     source: src(150)
@@ -238,6 +239,7 @@ export const BESTIAIRE_MECHANICUS_JOUEUR = Object.freeze([
       { id: 'fusil-galvanique', competence: 'Tir (Arme longue)', valeur: 45, degatsBase: 8, ajouteBF: false, portee: 'longue', traits: [t('loud'), t('penetrating', 2), t('two-handed')], note: 'Sonné (majeur) sur un coup critique blessant, règle des armes galvaniques (p. 80)' }, // p. 150
       { id: 'couteau', competence: 'Mêlée (Une main)', valeur: 25, degatsBase: 0, ajouteBF: true, portee: 'immediate', traits: [t('subtle'), t('thrown', 'courte')], note: '3 + DR imprimés = 0 + bonus de F 3, couteau du Livre de base p. 128 (Discret, Lancer (courte))' } // p. 150
     ],
+    capacites: ['tireur-apres-viser'],
     traitsTexte: 'Protocoles de commandement : initiative augmentée de 5 (inclus dans les 11 imprimées) (p. 150). Œil de lynx : après l’action Viser, +1 DR au prochain test d’attaque à distance (p. 150). Augmétiques omnispex : ignore Obscurité et Mal éclairé dans sa zone et les zones adjacentes (p. 150).',
     notes: 'Possessions : Opus Machina, raiments de Skitarii (p. 150). Coquille du livre : le bloc du Ranger p. 150 répète « Vanguard » (trait omnispex) et « Rangerrs » (protocoles de commandement), comme celui du Ranger Alpha. Poursuit sa proie des mois ou des années avec son fusil galvanique à long canon (p. 150).',
     source: src(150)

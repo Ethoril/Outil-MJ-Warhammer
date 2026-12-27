@@ -85,6 +85,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'baton-de-force', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 1, ajouteBF: true, portee: 'immediate', note: '3 + DR + Charge Warp imprimés (1 + bonus de F 2 + Charge Warp)' }, // p. 320
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 80, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 320)' }
     ],
+    capacites: ['focus-psy'],
     traitsTexte: 'Rituel astropathique : test ardu (-20) de Maîtrise psychique (Télépathie), 1 h non interruptible, pour envoyer/recevoir un message d’un autre astropathe ; le MJ peut moduler la difficulté du test et la durée du rituel selon la distance entre les deux astropathes et les interférences du Warp (p. 320). Aveugle : échoue automatiquement les tests de Vigilance (Vue), se repose sur Vigilance (Psyniscience), immunisé à l’état Aveuglé (p. 320). Psyker assermenté : Seuil Warp doublé (p. 320). Âme liée : avantage aux tests de résistance à la Corruption (p. 320). Pouvoirs : Châtiment et Vision des âmes (mineurs), Radiesthésie, Prémonition, Prescience, Psychométrie, Regard de voyance, Sentinelle (Divination) (p. 320).',
     notes: 'Possessions : robes d’astropathe, tarot de l’Empereur, jeu de regicide, psy focus (p. 320). Coquille du livre : Châtiment imprimé avec Maîtrise psychique 80 alors que la compétence imprimée est 70 (p. 320).',
     source: src(320)
@@ -101,7 +102,8 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'lame-executioner', competence: 'Mêlée (Deux mains)', valeur: 70, degatsBase: 6, ajouteBF: true, portee: 'immediate' }, // 11 + DR imprimés = 6 + bonus de F 5, p. 320
       { id: 'grenade-psyk-out', competence: 'Tir (Lancer)', valeur: 60, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 320
     ],
-    traitsTexte: 'Paria : aucun lien avec le Warp, coupe l’accès à l’immaterium alentour, gagne les tests opposés de résistance aux pouvoirs psychiques, immunisée à la possession démoniaque et indétectable par Psyniscience, la plupart des tests de Sociabilité à Désavantage, les tests de manifestation d’un pouvoir psychique ciblant sa zone, un individu dans sa zone ou effectués à portée Courte d’elle sont à Désavantage, les démons subissent sa zone comme un danger mineur, les individus liés à un esprit-ruche psychique commençant leur tour dans sa zone ou y entrant doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid), sinon ils sont Sonnés (mineur) (p. 320). Regard de la Paria : action, test opposé Présence (Intimidation) contre Discipline (Peur) d’un psyker visible à longue portée, -1 à la Supériorité du groupe si victoire (p. 320). Chasseuse de sorcières : avantage pour traquer un psyker, +1 DR aux attaques contre les psykers (p. 320). Vœu de tranquillité : ne parle jamais, communique en langue des signes (p. 96, 320).',
+    capacites: ['paria', 'chasse-psykers'],
+    traitsTexte: 'Paria : aucun lien avec le Warp, coupe l’accès à l’immaterium alentour, gagne les tests opposés de résistance aux pouvoirs psychiques, immunisée à la possession démoniaque et indétectable par la seule Psyniscience, la plupart des tests de Sociabilité à Désavantage, les tests de manifestation d’un pouvoir psychique ciblant sa zone, un individu dans sa zone ou effectués à portée Courte d’elle sont à Désavantage, les démons subissent sa zone comme un danger mineur, les individus liés à un esprit-ruche psychique commençant leur tour dans sa zone ou y entrant doivent réussir un test Intermédiaire (+0) de Discipline (Sang-froid), sinon ils sont Sonnés (mineur) (p. 320). Regard de la Paria : action, test opposé Présence (Intimidation) contre Discipline (Peur) d’un psyker visible à longue portée, -1 à la Supériorité du groupe si victoire (p. 320). Chasseuse de sorcières : avantage pour traquer un psyker, +1 DR aux attaques contre les psykers (p. 320). Vœu de tranquillité : ne parle jamais, communique en langue des signes (p. 96, 320).',
     notes: 'Possessions : une armure Vratine (p. 320). Grenade psyk-out : dégâts doublés contre psykers et démons (p. 320).',
     source: src(320)
   },
@@ -117,8 +119,9 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'baton-de-force-primaris', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp)' }, // p. 321
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 70, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, ignore l’armure, Warp Rating 2 (p. 321)' }
     ],
+    capacites: ['focus-psy'],
     traitsTexte: 'Psyker assermenté : Seuil Warp doublé (p. 321). Pouvoirs mineurs : Présence angoissante, Lévitation, Accalmie, Châtiment, Vision des âmes, Spasme, Mains spectrales ; pouvoirs de Télékinésie : Abjuration Mechanicum, Écrasement, Barrière psychique, Maelström psychique (p. 321).',
-    notes: 'Possessions : uniforme de psyker primaris, psy focus (p. 321). Variantes Biomancer/Pyromancer imprimées p. 321 (hors tranche de données).',
+    notes: 'Possessions : uniforme de psyker primaris, psy focus (p. 321). Variantes Biomancien et Pyromancien : profils à part (p. 321).',
     source: src(321)
   },
   {
@@ -133,6 +136,7 @@ export const BESTIAIRE_CORE_1 = Object.freeze([
       { id: 'fusil-a-pompe', competence: 'Tir (Arme longue)', valeur: 25, degatsBase: 6, ajouteBF: false, portee: 'moyenne' }, // p. 321
       { id: 'grenade-suffocante', competence: 'Tir (Lancer)', valeur: 25, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // p. 321, 136
     ],
+    capacites: ['endurci-sorcellerie'],
     traitsTexte: 'Endurci à la sorcellerie : +1 DR aux tests opposés de résistance aux pouvoirs psychiques (p. 321).',
     notes: 'Possessions : uniforme de cuir lourd ou combinaison spatiale, icône sacrée (p. 321). Grenade suffocante : 0 dégât, toute la zone fait un test ardu (-20) d’Endurance (Résistance) ou est Sonnée (mineur) 3 rounds, et quiconque entre ou commence son tour dans la zone pendant les 3 prochains rounds fait le même test (p. 321, 136). Coquille du livre : fusil à pompe imprimé « 6 dégâts » sans « + DR » (p. 321).',
     source: src(321)

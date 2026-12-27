@@ -27,7 +27,7 @@ const racine = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  */
 const LIVRE = [
   {
-    id: 'trooper', page: 329, nomEn: 'Trooper', role: 'troupe', taille: 'moyenne', vitesse: 'normale',
+    id: 'trooper', page: 329, nomEn: 'Astra Militarum Trooper', role: 'troupe', taille: 'moyenne', vitesse: 'normale',
     carac: { CC: 30, CT: 30, F: 40, E: 40, Ag: 30, Int: 25, Per: 30, FM: 30, Soc: 25 },
     armure: 4, blessures: 15, critiques: 0, initiative: 6, resolution: 2,
     competences: { Discipline: 40, Médecine: 30, Mêlée: 40, Tir: 40 },

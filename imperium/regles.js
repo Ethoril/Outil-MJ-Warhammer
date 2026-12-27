@@ -1020,7 +1020,10 @@ const INFLIGER_LAME_DEMON = Object.freeze({
 export const NUAGES_DE_ZONE = Object.freeze({
   'gaz-hallucinogene': Object.freeze({ nom: 'Gaz hallucinogène', rounds: 3, competence: 'Endurance (Poison)', difficulte: 'difficile', page: 89 }),
   'gaz-psychotroke': Object.freeze({ nom: 'Gaz psychotroke', rounds: 5, competence: 'Endurance (Résistance)', difficulte: 'tres-ardu', page: 90 }),
-  'bombe-incendiaire': Object.freeze({ nom: 'Flammes', rounds: 3, danger: 5, page: 135 })
+  'bombe-incendiaire': Object.freeze({ nom: 'Flammes', rounds: 3, danger: 5, page: 135 }),
+  // Core p. 124 : zone visée au lance-flammes, danger mineur (5 dégâts, p. 206) « until the end of your next turn » : le round
+  // en cours et le suivant (décompte en fin de round ; il peut durer un peu après le prochain tour du tireur)
+  'lance-flammes': Object.freeze({ nom: 'Flammes du lance-flammes', rounds: 2, danger: 5, page: 124 })
 });
 
 /** Explosif de spécialisation Ingénierie : il se pose et se déclenche (Core p. 134, IPG p. 89), il ne se tire ni ne se lance.
@@ -1030,8 +1033,46 @@ export const sePose = arme => (arme?.chargeur ?? null) === null && /^Tech\b/.tes
 /** Grenades sans le trait Explosion dont le texte vise pourtant la zone : Core p. 135, Mechanicus Joueur p. 84, Macharian p. 59. */
 const GRENADES_DE_ZONE = Object.freeze(['grenade-suffocante', 'grenade-haywire', 'grenade-gaz-effroi']);
 
-/** Arme qui vise une zone : trait Explosion (Core p. 124), ou grenade dont le texte vise la zone. */
-export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((arme.traits ?? []).some(x => x.id === 'blast') || GRENADES_DE_ZONE.includes(arme.id));
+/** Arme qui vise une zone : trait Explosion (Core p. 124), ou grenade dont le texte vise la zone (chargée en lanceur comprise). */
+export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((arme.traits ?? []).some(x => x.id === 'blast') || GRENADES_DE_ZONE.includes(arme.projectileId ?? arme.id));
+
+/** Lance-grenades ou lance-missiles (Core p. 130, 132) : sans munition chargée, il n'a ni dégâts ni effet. */
+export const estLanceur = arme => arme?.type === 'tir' && arme.famille === 'lanceur';
+
+const estLanceMissiles = lanceur => lanceur?.id === 'lance-missiles' || /Missile Launcher/.test(lanceur?.nomEn ?? '');
+
+/**
+ * Munition qu'un lanceur peut tirer (Core p. 134 : spécialisation Ordnance ; p. 136). Un missile (Artillerie, sans Lancer) va au
+ * lance-missiles ; une grenade de spécialisation Lancer et Artillerie, notée « lance-grenades » dans son résumé (p. 136, IPG p. 91),
+ * va au lance-grenades (les missiles sont réservés au lance-missiles, résumé du lanceur). Rend `{ ok, raison? }`.
+ */
+export function projectileCompatible(lanceur, projectile) {
+  if (!projectile || projectile.type !== 'tir' || projectile.famille !== 'grenades' || sePose(projectile)) return { ok: false, raison: 'ce n’est ni une grenade ni un missile' };
+  // IPG p. 91 : ses grenades sont « Thrown, Ordnance » par la spécialisation, sans le trait
+  const lancee = (projectile.traits ?? []).some(x => x.id === 'thrown') || /Lancer/.test(projectile.specialisation ?? '');
+  if (estLanceMissiles(lanceur)) {
+    return /Artillerie/.test(projectile.specialisation ?? '') && !lancee ? { ok: true } : { ok: false, raison: 'le lance-missiles ne tire que des missiles (p. 134)' };
+  }
+  return lancee && /lance-grenades/.test(projectile.resume ?? '') ? { ok: true } : { ok: false, raison: 'le lance-grenades ne tire que les grenades de spécialisation Artillerie (p. 134, 136)' };
+}
+
+/** Munitions du catalogue que ce lanceur peut tirer (Core p. 134, 136). */
+export const projectilesDuLanceur = (lanceur, armes) => Object.values(armes ?? {}).filter(a => projectileCompatible(lanceur, a).ok);
+
+/**
+ * Lanceur chargé (Core p. 130 « Launchers' effects change dramatically depending on what Grenade or Missile they are loaded with ») :
+ * dégâts, traits et effets de la munition ; id, portée, chargeur et spécialisation du lanceur, dont les traits propres (Lourd,
+ * Bruyant, Deux mains) restent. Choix : sans Lancer (la munition est tirée) ni Instable (p. 134 : le trait de l'explosif ; il
+ * détruirait le lanceur sur une maladresse, ce que le livre ne dit pas).
+ */
+export function armeChargee(lanceur, projectile) {
+  const propres = lanceur.traits ?? [];
+  const traits = [...propres, ...(projectile.traits ?? []).filter(x => !['thrown', 'unstable'].includes(x.id) && !propres.some(y => y.id === x.id))];
+  return {
+    ...projectile, id: lanceur.id, nom: `${lanceur.nom} (${projectile.nom})`, projectileId: projectile.id,
+    specialisation: lanceur.specialisation, portee: lanceur.portee, chargeur: lanceur.chargeur, ajouteBF: false, traits
+  };
+}
 
 /** Peut-elle viser une cible seule ? Une grenade à Explosion, non, sauf la bombe incendiaire (Core p. 135). */
 export const viseUneCible = arme => !sePose(arme) && (!viseUneZone(arme) || (arme.chargeur ?? null) !== null
@@ -1228,6 +1269,40 @@ export function resoudreArmeXenophase({ armure = 0, champForce = 0, pouvoirPsych
 export function armureXenophase({ armureTotale = 0, armureApresPenetrant = 0 } = {}) {
   return Math.max(0, Math.min(Number(armureApresPenetrant) || 0, resoudreArmeXenophase({ armure: armureTotale }).armureRestante));
 }
+
+/**
+ * Capacités de profil appliquées par le moteur : ids du champ facultatif `capacites` d'un profil ou d'un participant
+ * (absent = aucune). Le texte complet reste dans `traitsTexte`.
+ */
+export const CAPACITES_PROFIL = Object.freeze({
+  'nier-sorcier': Object.freeze({ nom: 'Abjurer le sorcier (trait)', resume: 'Réaction, test de FM à la difficulté du pouvoir, portée moyenne', page: 332 }),
+  'paria': Object.freeze({ nom: 'Paria', resume: 'Désavantage aux manifestations qui visent sa zone ou se font à courte portée d’elle, danger mineur pour les démons, gagne les tests opposés contre un pouvoir', page: 320 }),
+  'chasse-psykers': Object.freeze({ nom: 'Chasseuse de sorcières', resume: '+1 DR aux attaques contre un psyker', page: 320 }),
+  'endurci-sorcellerie': Object.freeze({ nom: 'Endurci à la sorcellerie', resume: '+1 DR aux tests opposés contre un pouvoir psychique', page: 321 }),
+  'tireur-apres-viser': Object.freeze({ nom: 'Tireur d’élite (Deadeye)', resume: '+1 DR au tir après Viser', page: 348 }),
+  'focus-psy': Object.freeze({ nom: 'Focus psy', resume: '+1 DR aux tests de Maîtrise psychique', page: 150 })
+});
+
+/** Vrai si le profil ou le participant porte cette capacité. */
+export const aCapacite = (acteur, id) => Array.isArray(acteur?.capacites) && acteur.capacites.includes(id);
+
+/** Focus psy (Core p. 150) : +1 DR aux tests de Maîtrise psychique, un seul à la fois. */
+export const drFocusPsy = acteur => (aCapacite(acteur, 'focus-psy') ? 1 : 0);
+
+/** Le même, pour un test de `competence` : rien hors de la Maîtrise psychique. */
+export const drFocusPsyTest = (acteur, competence) => (/^Maîtrise psychique/.test(competence ?? '') ? drFocusPsy(acteur) : 0);
+
+/** Capacités du profil qui jouent sur ce test d'attaque : `[{ id, dr }]` (Core p. 320, 348). `cible` absente = attaque de zone. */
+export const capacitesAttaque = (attaquant, cible, { tir = false } = {}) => [
+  ...(cible && aCapacite(attaquant, 'chasse-psykers') && estPsyker(cible) ? [{ id: 'chasse-psykers', dr: 1 }] : []),
+  ...(tir && attaquant?.viseeActive && aCapacite(attaquant, 'tireur-apres-viser') ? [{ id: 'tireur-apres-viser', dr: 1 }] : [])
+];
+
+// Rapport (Inquiry), Core p. 99 : deux noms français ont servi dans l'outil ; l'un se lit comme l'autre dans les fiches enregistrées.
+const ALIAS_COMPETENCES = Object.freeze({ 'Rapport (Questionnement)': 'Rapport (Enquête)', 'Rapport (Enquête)': 'Rapport (Questionnement)' });
+
+/** Valeur imprimée d'une compétence, sous son nom ou son autre nom connu ; undefined si elle n'y est pas. */
+export const valeurCompetence = (competences, nom) => competences?.[nom] ?? competences?.[ALIAS_COMPETENCES[nom]];
 
 /** Seuil d'un test de compétence d'un acteur brut (p. 92, 316) : compétence, compétence parente, caractéristique. */
 function seuilCompetenceActeur(acteur, competence, carac) {

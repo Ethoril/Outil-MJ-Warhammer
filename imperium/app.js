@@ -32,7 +32,7 @@ import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, trouverArmeCatalogue, completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP, tirageLame,
-  rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires } from './ui-armes.js';
+  rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires, projectileChoisi } from './ui-armes.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -67,7 +67,7 @@ const CHAMPS_ZONES_JOUER = Object.freeze({
   'psy-bonusdr': ['des-manifester', 'bonusdr'], 'psy-avantages': ['des-manifester', 'avantages'], 'psy-desavantages': ['des-manifester', 'desavantages'],
   'psy-horscombat': ['des-purgation', 'horscombat'], 'psy-scroll': ['des-purgation', 'scroll'], 'psy-aide': ['des-purgation', 'aide'],
   'psy-subtle': ['des-purgation', 'subtle'], 'psy-relancesur': ['des-purgation', 'relancesur'],
-  'abj-psyker': ['des-abjuration', 'id'], 'abj-abhor': ['des-abjuration', 'abhor'], 'abj-boon': ['des-abjuration', 'boon'],
+  'abj-psyker': ['des-abjuration', 'id'], 'abj-abhor': ['des-abjuration', 'abhor'], 'abj-boon': ['des-abjuration', 'boon'], 'abj-difficulte': ['des-abjuration', 'difficulte'],
   'abj-avantages': ['des-abjuration', 'avantages'], 'abj-desavantages': ['des-abjuration', 'desavantages'],
   'psykout-zone': ['des-psyk-out', 'zoneid'],
   'nullrod-cible': ['des-null-rod', 'cibleid'], 'nullrod-premiere': ['des-null-rod', 'premiere'],
@@ -599,7 +599,7 @@ function lancerInterface(compte) {
         : champ ? { id: champ.id, nom: champ.nom, protection: champ.protection, overload: champ.overload, actif: true, horsService: false } : null,
       bouclier: texte('bouclier') === 'du-profil' ? ancien.bouclier
         : bouclier ? { id: bouclier.id, nom: bouclier.nom, rating: bouclier.bouclierRating } : null,
-      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP),
+      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP), capacites: f.getAll('capacites').map(String),
         formeEphemere: f.get('formeEphemere') === 'on', protectionGaz: texte('protectionGaz') }),
       rouleauConsacre: f.get('rouleauConsacre') === 'on' // IPG p. 95 ; case absente -> false
     };
@@ -816,7 +816,15 @@ function lancerInterface(compte) {
       avantages: avantagesDe(nb('#tir-avantages', 0)),
       desavantages: avantagesDe(nb('#tir-desavantages', 0)),
       ...optionsArmeSaisies('#tir-options'),
+      ...victimesDispersion(),
     };
+  }
+  /** Victimes de la dispersion cochées (p. 125), sauf la cible ; rien si le champ est caché. */
+  function victimesDispersion() {
+    const champ = $('#tir-dispersion-champ'), sel = $('#tir-dispersion');
+    if (!champ || champ.hidden || !sel) return {};
+    const ids = [...sel.selectedOptions].map(o => o.value).filter(id => id !== $('#tir-cible').value);
+    return ids.length ? { victimesSpreadIds: ids } : {};
   }
   function paramsZone() {
     return {
@@ -825,6 +833,7 @@ function lancerInterface(compte) {
       zoneId: $('#zone-visee').value,
       esquive: $('#zone-esquive').value,
       contournerCouvert: $('#zone-couvert').value || null,
+      ...(projectileChoisi($('#zone-projectile')?.value) ? { projectile: projectileChoisi($('#zone-projectile').value) } : {}), // Core p. 130
       utiliserSuperiorite: !!$('#zone-superiorite')?.checked,
       avantages: avantagesDe(nb('#zone-avantages', 0)),
       desavantages: avantagesDe(nb('#zone-desavantages', 0)),
@@ -855,6 +864,7 @@ function lancerInterface(compte) {
       difficulte: $('#oppose-difficulte').value || 'intermediaire',
       bonusDRA: nb('#oppose-a-dr', 0),
       bonusDRB: nb('#oppose-b-dr', 0),
+      ...($('#oppose-pouvoir').checked ? { contrePouvoir: true } : {}),
     };
   }
   function paramsDestin(pid) {
@@ -1011,7 +1021,8 @@ function lancerInterface(compte) {
     if (!arme) return opts;
     const ids = new Set((arme.traits || []).map(t => t.id));
     if (ids.has('burst') || ids.has('rapid-fire')) opts.push({ id: 'rafale', libelle: 'Rafale' });
-    if (ids.has('rapid-fire')) {
+    // p. 125 : sans rang, pas de Tir rapide ; la Rafale reste
+    if (ids.has('rapid-fire') && Number((arme.traits || []).find(t => t.id === 'rapid-fire').valeur) > 0) {
       opts.push({ id: 'rapide-spread', libelle: 'Tir rapide (dispersion)' });
       opts.push({ id: 'rapide-degats', libelle: 'Tir rapide (dégâts)' });
     }
@@ -1028,6 +1039,7 @@ function lancerInterface(compte) {
       zone.innerHTML = rendreOptionsArme(r.armes[$('#' + prefixe + '-arme')?.value], acteur.id, $('#' + prefixe + '-cible')?.value, prefixe);
       rendreChamps(zone, choixOptionsArme);
     }
+    majDispersion(); // la munition d'un lanceur est dans ses options
   }
 
   function majModesTir() {
@@ -1041,6 +1053,16 @@ function lancerInterface(compte) {
     const opts = modesTirOptions(arme);
     sel.innerHTML = opts.map(o => '<option value="' + esc(o.id) + '">' + esc(o.libelle) + '</option>').join('');
     if (opts.some(o => o.id === courant)) sel.value = courant;
+    majDispersion(arme);
+  }
+  /** Le champ des victimes de la dispersion ne paraît que si le tir disperse (Spread, Flamer, Tir rapide en dispersion, p. 124-125). */
+  function majDispersion(arme = rencontre()?.armes[$('#tir-arme')?.value] ?? null) {
+    const champ = $('#tir-dispersion-champ');
+    if (!champ) return;
+    // Un lanceur prend les traits de la munition choisie (p. 130)
+    const munition = projectileChoisi($('#tir-options [data-option-arme="projectile"]')?.value);
+    const ids = new Set([...((arme && arme.traits) || []), ...((munition && munition.traits) || [])].map(t => t.id));
+    champ.hidden = !(ids.has('spread') || ids.has('flamer') || $('#tir-mode')?.value === 'rapide-spread');
   }
 
   function optionsCompetences(p) {
@@ -1093,6 +1115,12 @@ function lancerInterface(compte) {
     return html;
   }
 
+  /** Texte des Traits du profil, replié sous le nom : lu dans la réserve, à défaut dans le bestiaire. */
+  function capacitesDe(p) {
+    const texte = (trouverProfil(seance.etat.reserve, p.profilId) ?? BESTIAIRE_CATALOGUE.find(x => x.id === p.profilId))?.traitsTexte;
+    return texte ? '<details class="traits-profil" data-traits-de="' + esc(p.id) + '"><summary><small>Traits</small></summary><small>' + esc(texte) + '</small></details>' : '';
+  }
+
   function rendreParticipants(r) {
     const rang = {};
     r.ordre.forEach((id, i) => { rang[id] = i + 1; });
@@ -1123,6 +1151,7 @@ function lancerInterface(compte) {
             '<button type="button" data-action="parer-bouclier-zone" data-id="' + esc(p.id) + '">Parer la zone au bouclier (p. 142, 207)</button>' : '') +
         (p.rouleauConsacre ? '<br><small>Rouleau consacré (IPG p. 95)</small>' : '') +
         (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') +
+        capacitesDe(p) +
         (p.kind !== 'PJ' && !mort ? '<details><summary><small>Mise en scène sur la carte</small></summary>' +
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="reveal">Apparition</button> ' +
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="vanish">Disparition dans l’ombre</button>' +
@@ -1302,6 +1331,9 @@ function lancerInterface(compte) {
       '<span id="tir-options"></span>' +
       '<label>Mode <select id="tir-mode"></select></label>' +
       '<label>Cible <select id="tir-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
+      // p. 125 : Dispersion (Spread natif, Flamer p. 124, Tir rapide) — créatures en portée Immédiate de la cible, désignées par le MJ
+      '<label class="large" id="tir-dispersion-champ" hidden>Victimes de la dispersion (p. 125) <select id="tir-dispersion" multiple size="3" aria-label="Victimes de la dispersion">' +
+        optionsParticipants(r, p => p.id !== acteur.id) + '</select></label>' +
       '<label>Défense <select id="tir-defense"><option value="esquive">Esquive</option><option value="aucune">Aucune</option></select></label>' +
       '<label>Localisation <select id="tir-localisation">' + optsLoc + '</select></label>' +
       '<label><input type="checkbox" id="tir-retenir"> Retenir les coups</label>' +
@@ -1361,6 +1393,7 @@ function lancerInterface(compte) {
       '<label>B <select id="oppose-b">' + quiOpts + '</select></label>' +
       '<label>Compétence B <select id="oppose-b-comp"></select></label>' +
       '<label>DR B <input type="number" min="-5" max="5" id="oppose-b-dr" value="0"></label>' +
+      '<label><input type="checkbox" id="oppose-pouvoir"> B résiste à un pouvoir psychique (Paria, Endurci : p. 320-321)</label>' +
       '<label>Difficulté <select id="oppose-difficulte">' + diffOpts + '</select></label>' +
       '<span class="saisie-des" id="des-oppose" data-zone-des="oppose"></span>' +
       '<button type="button" id="oppose-lancer" class="principal">Lancer le test opposé</button></fieldset>';
@@ -1403,7 +1436,7 @@ function lancerInterface(compte) {
   let desSuspendus = null;
   // Options d'arme choisies dans cette rencontre (munition, vrai nom…), par id de champ : combattant, arme, cible.
   const choixOptionsArme = new Map();
-  let acteurRendu = null;
+  let acteurRendu = null, attaqueRendue;
   function oublierSaisiesJouer() {
     const panneau = $('#panneau-jouer');
     panneau.replaceChildren();
@@ -1431,6 +1464,7 @@ function lancerInterface(compte) {
       desSuspendus = null;
     }
     const ouverts = [...panneau.querySelectorAll('details.domaine[open]')].map(d => d.dataset.domaine);
+    const traitsOuverts = [...panneau.querySelectorAll('details.traits-profil[open]')].map(d => d.dataset.traitsDe);
     const menuOuvert = panneau.querySelector('.acces-domaines details')?.open;
     const actif = document.activeElement;
     const focusId = panneau.contains(actif) && actif.id;
@@ -1439,6 +1473,9 @@ function lancerInterface(compte) {
     // La cible d'un pouvoir est le choix d'un psyker : elle ne passe pas à celui qui joue ensuite.
     const acteurId = r.ordre.length ? R.acteurCourant(r)?.id ?? null : null;
     if (acteurId !== acteurRendu) gardees.delete('psy-cible');
+    // Les victimes d'une dispersion valent pour un seul tir : oubliées une fois l'attaque faite ou le tour passé.
+    if (acteurId !== acteurRendu || r.derniereAttaque !== attaqueRendue) gardees.delete('tir-dispersion');
+    attaqueRendue = r.derniereAttaque;
     acteurRendu = acteurId;
     // RV4 : les cases « opt-jouer-* » du domaine Corruption reflètent l'état de la rencontre (champ
     // désactivé, lecture seule) — jamais restaurées depuis l'ancien rendu, qui écraserait l'état courant.
@@ -1486,6 +1523,7 @@ function lancerInterface(compte) {
     majCompetences('#libre-qui', '#libre-competence');
     majCompetences('#oppose-a', '#oppose-a-comp');
     majCompetences('#oppose-b', '#oppose-b-comp');
+    for (const d of panneau.querySelectorAll('details.traits-profil')) d.open = traitsOuverts.includes(d.dataset.traitsDe);
     rendreChamps(panneau, gardees);
     resyncConditionnels(panneau);
     majModesTir();
@@ -2015,11 +2053,13 @@ function lancerInterface(compte) {
       return;
     } else if (el.id === 'tir-arme') {
       majModesTir(); majOptionsArme(); majDesZones(); return;
+    } else if (el.id === 'tir-mode') {
+      majModesTir(); majDesZones(); return;
     } else if (['melee-arme', 'melee-cible', 'tir-cible'].includes(el.id)) {
       majOptionsArme(); majDesZones(); return;
     } else if (el.dataset?.optionArme) {
       choixOptionsArme.set(el.id, el.type === 'checkbox' ? el.checked : el.value);
-      majDesZones(); return;
+      majDispersion(); majDesZones(); return;
     } else if (el.dataset?.destinBrule) {
       const jet = $('#destin-jet-' + el.dataset.destinBrule);
       if (jet) jet.hidden = el.value !== 'pourEmpereur';

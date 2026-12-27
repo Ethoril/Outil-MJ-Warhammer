@@ -55,7 +55,7 @@ const src = p => `${LIVRE} p. ${p}`;
  * portee, chargeur, traits, source }` (+ `nomEn`, `resume` en paraphrase courte).
  */
 export const ARMES_BESTIAIRE_CORE_2 = Object.freeze({
-  'pistolet-automatique-lourd-silencieux': figer({ id: 'pistolet-automatique-lourd-silencieux', nom: 'Pistolet automatique lourd silencieux', nomEn: 'Silenced Stub Pistol', type: 'tir', specialisation: 'Tir (Pistolet)', degatsBase: 6, ajouteBF: false, portee: 'moyenne', chargeur: null, traits: [t('burst'), t('close')], resume: 'Pistolet automatique lourd à silencieux de l’acolyte : 6 + DR, rafale courte, rapprochée, sans le trait Bruyant (p. 334 ; chargeur non imprimé).', source: src(334) }),
+  'pistolet-automatique-lourd-silencieux': figer({ id: 'pistolet-automatique-lourd-silencieux', nom: 'Pistolet automatique lourd silencieux', nomEn: 'Silenced Stub Pistol', type: 'tir', specialisation: 'Tir (Pistolet)', degatsBase: 6, ajouteBF: false, portee: 'moyenne', chargeur: 2, traits: [t('burst'), t('close')], resume: 'Pistolet automatique lourd à silencieux de l’acolyte : 6 + DR, rafale courte, rapprochée, sans le trait Bruyant (p. 334 ; chargeur 2 du pistolet automatique lourd, p. 133).', source: src(334) }),
   'lame-de-pouvoir-de-culte': figer({ id: 'lame-de-pouvoir-de-culte', nom: 'Lame de pouvoir de culte de mort', nomEn: 'Death Cult Power Blade', type: 'melee', specialisation: 'Mêlée (Une main)', degatsBase: 4, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('penetrating', 4)], resume: 'Lame cérémonielle de culte de mort : 8 + DR pour F 40 (4 + bonus de F 4), Pénétrant (4) (p. 334).', source: src(334) }),
   'epee-mono': figer({ id: 'epee-mono', nom: 'Épée mono', nomEn: 'Mono Sword', type: 'melee', specialisation: 'Mêlée (Une main)', degatsBase: 2, ajouteBF: true, portee: 'immediate', chargeur: null, traits: [t('penetrating', 2)], resume: 'Lame mono-moléculaire du libre-marchand : 5 + DR pour F 30 (2 + bonus de F 3), Pénétrant (2) (p. 338).', source: src(338) }),
   'pistolet-bolter-soeur': figer({ id: 'pistolet-bolter-soeur', nom: 'Pistolet bolter de Sœur de bataille', nomEn: 'Bolt Pistol (Battle Sister)', type: 'tir', specialisation: 'Tir (Pistolet)', degatsBase: 8, ajouteBF: false, portee: 'courte', chargeur: 2, traits: [t('burst'), t('close'), t('loud'), t('penetrating', 4), t('spread')], resume: 'Pistolet bolter de la Sœur de bataille : 8 + DR, rafale, rapprochée, bruyante, Pénétrant (4), Dispersion, chargeur 2 (p. 132) ; portée courte imprimée dans le statblock p. 332, au lieu de moyenne dans le tableau d’armes p. 132 — le statblock prime.', source: src(332) })
@@ -68,7 +68,7 @@ export const ARMES_BESTIAIRE_CORE_2 = Object.freeze({
  */
 export const BESTIAIRE_CORE_2 = Object.freeze([
   {
-    id: 'trooper', nom: 'Troupier', nomEn: 'Trooper', dossier: 'Livre de base / Astra Militarum',
+    id: 'trooper', nom: 'Troupier', nomEn: 'Astra Militarum Trooper', dossier: 'Livre de base / Astra Militarum',
     kind: 'PNJ', role: 'troupe', camp: 'ennemi', taille: 'moyenne', vitesse: 'normale',
     // p. 329 : CC 30 CT 30 F 40 E 40 Ag 30 Int 25 Per 30 FM 30 Soc 25 ; armure 4, blessures 15, critiques 0, initiative 6, vitesse normale, résolution 2
     carac: { CC: 30, CT: 30, F: 40, E: 40, Ag: 30, Int: 25, Per: 30, FM: 30, Soc: 25 },
@@ -81,7 +81,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'grenade-krak', competence: 'Tir (Lancer)', valeur: 30, degatsBase: 12, ajouteBF: false, portee: 'moyenne' } // p. 329, 136
     ],
     traitsTexte: 'Stoïque : avantage aux tests pour résister à l’état Effrayé ou en finir (p. 329).',
-    notes: 'Possessions : armure de flak de l’Astra Militarum, plaque d’identité, masque à gaz, outil de tranchée, exemplaire du Primer de l’infanterie impériale, uniforme, équipement de survie en sac à dos, 30 solars (p. 329). Variantes imprimées p. 328-329 : médecin (Médecine (Humains) 50 et trousse de chirurgien), spécialiste vox, lascutter (avec charge de brèche), spécialiste d’armes (armes spéciales imprimées p. 329) et équipes d’armes lourdes (attaques imprimées p. 329). Coquille du livre : grenades imprimées avec Tir (Lancer) 30 au lieu de Tir 40 (p. 329).',
+    notes: 'Possessions : armure de flak de l’Astra Militarum, plaque d’identité, masque à gaz, outil de tranchée, exemplaire du Primer de l’infanterie impériale, uniforme, équipement de survie en sac à dos, 30 solars (p. 329). Variantes (médecin, vox, lascutter, spécialiste d’armes, équipe d’armes lourdes) : profils à part (p. 328-329). Coquille du livre : grenades imprimées avec Tir (Lancer) 30 au lieu de Tir 40 (p. 329).',
     source: src(329)
   },
   {
@@ -144,6 +144,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'grenade-fragmentation', competence: 'Tir (Lancer)', valeur: 50, degatsBase: 6, ajouteBF: false, portee: 'moyenne' }, // p. 332, 136
       { id: 'grenade-krak', competence: 'Tir (Lancer)', valeur: 50, degatsBase: 12, ajouteBF: false, portee: 'moyenne' } // p. 332, 136
     ],
+    capacites: ['nier-sorcier'],
     traitsTexte: 'Abjurer le sorcier : en réaction quand un psyker à portée moyenne manifeste un pouvoir, test de FM de même difficulté que le pouvoir ; en cas de réussite, le DR du psyker est réduit d’autant, ce qui peut le faire échouer (p. 332). Foi sincère : 1 point de Destin (p. 332).',
     notes: 'Possessions : armure de pouvoir sororitas, icône sainte (p. 332). Coquilles du livre : pistolet bolter imprimé avec portée courte p. 332 (moyenne dans le tableau d’armes p. 132) — arme dédiée « Pistolet bolter de Sœur de bataille » ; grenades imprimées avec Tir (Lancer) 50 au lieu de Tir 60 (p. 332).',
     source: src(332)
@@ -155,13 +156,13 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
     carac: { CC: 30, CT: 30, F: 30, E: 30, Ag: 30, Int: 40, Per: 40, FM: 50, Soc: 40 },
     competences: { Vigilance: 50, Discipline: 60, 'Intuition (Humains)': 50, 'Linguistique (Haut Gothique)': 50, Erudition: 50, 'Erudition (Théologie)': 60, Présence: 50, 'Présence (Commandement)': 60, Rapport: 50 }, // p. 332
     armure: 1, armes: ['pistolet-automatique', 'epee-tronconneuse'], resolution: 1, destinMax: 1,
-    champForce: { id: 'rosarius', nom: 'Rosarius', protection: '1d10', overload: 10, actif: true, horsService: false }, // armure imprimée « 1 + 1d10 » p. 332 : base 1 + champ 1d10 (p. 316, 142)
+    champForce: { id: 'refractor', nom: 'Rosarius', protection: '1d10', overload: 10, actif: true, horsService: false }, // armure imprimée « 1 + 1d10 » p. 332 : base 1 + 1d10, soit un champ réfracteur (p. 316, 142)
     armesProfil: [
       { id: 'pistolet-automatique', competence: 'Tir (Pistolet)', valeur: 30, degatsBase: 5, ajouteBF: false, portee: 'moyenne' }, // p. 332, 133
       { id: 'epee-tronconneuse', competence: 'Mêlée (Une main)', valeur: 30, degatsBase: 3, ajouteBF: true, portee: 'immediate' } // 6 + DR imprimés = 3 + bonus de F 3, p. 332
     ],
     traitsTexte: 'Foi sincère : 1 point de Destin (p. 332). Hymne de guerre : action, test de Présence (Commandement) ; en cas de réussite, un allié de la faction Ecclésiarchie qui l’entend peut faire une seconde attaque de mêlée la prochaine fois qu’il en fait une (p. 332).',
-    notes: 'Possessions : robe de prêtre du Ministorum, icône sainte, haut-parleur laudateur, rosarius, 50 solars (p. 332). Armure imprimée « 1 + 1d10 » p. 332 : armure 1, plus 1d10 du champ de force (p. 316, 142). Coquille du livre : le statblock imprime « 1 + 1d10 » (champ réfracteur 1d10/surcharge 10, p. 142) mais les possessions nomment un Rosarius (variante de champ de conversion 2d10/surcharge 20 avec flash aveuglant, p. 142) — les valeurs imprimées du statblock sont conservées (p. 332 vs p. 142).',
+    notes: 'Possessions : robe de prêtre du Ministorum, icône sainte, haut-parleur laudateur, rosarius, 50 solars (p. 332). Armure imprimée « 1 + 1d10 » p. 332 : armure 1, plus 1d10 du champ de force (p. 316, 142). Le livre se contredit : un Rosarius est un champ de conversion, 2d10 avec flash aveuglant (p. 142) ; chiffres du profil gardés, sans flash (décision du MJ, 27/12/2026). Coquille du livre : le statblock imprime « 1 + 1d10 » (champ réfracteur 1d10/surcharge 10, p. 142) mais les possessions nomment un Rosarius (variante de champ de conversion 2d10/surcharge 20 avec flash aveuglant, p. 142) — les valeurs imprimées du statblock sont conservées (p. 332 vs p. 142).',
     source: src(332)
   },
   {
@@ -208,6 +209,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'couteau-de-pouvoir', competence: 'Mêlée (Une main)', valeur: 60, degatsBase: 2, ajouteBF: true, portee: 'immediate' }, // 5 + DR imprimés = 2 + bonus de F 3, p. 335
       { id: 'grenade-suffocante', competence: 'Tir (Lancer)', valeur: 40, degatsBase: 0, ajouteBF: false, portee: 'moyenne' } // 0 dégât (« — » p. 335), effet de zone détaillé dans `notes` (p. 335, 136)
     ],
+    capacites: ['nier-sorcier'],
     traitsTexte: 'Abjurer le sorcier : en réaction quand un psyker à portée moyenne manifeste un pouvoir, test de FM de même difficulté ; en cas de réussite, le DR du psyker est réduit d’autant, ce qui peut le faire échouer (p. 335). Extraire la vérité : après une blessure de mêlée, test opposé de Présence (Interrogatoire) contre Endurance (Douleur) ; en cas de victoire, la Supériorité du groupe perd 1 (p. 335). Contrôleur-chasseur : action pour ordonner à un allié impérial d’agir immédiatement (p. 335). Ordo : membre d’un Ordo (p. 334-335).',
     notes: 'Possessions : bodyglove armé sous des vêtements sombres, veste de flak, sac à dos, outils de chirurgien, chrono, tablette de données, kit d’excruciation, icône sainte, menottes, photo-viseurs, respirateur, alarme « Screamer », brouilleur de signaux, perle vox, 300 solars (p. 335). Grenade suffocante : 0 dégât (tiret « — » p. 335), test ardu (-20) d’Endurance (Résistance) ou Sonné (mineur) 3 rounds pour toute la zone, et quiconque entre ou commence son tour dans la zone pendant les 3 prochains rounds fait le même test (p. 335, 136).',
     source: src(335)
@@ -237,7 +239,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'fusil-de-combat', competence: 'Tir (Arme longue)', valeur: 50, degatsBase: 6, ajouteBF: false, portee: 'moyenne' }, // p. 337, 133
       { id: 'pistolet-laser', competence: 'Tir (Pistolet)', valeur: 50, degatsBase: 5, ajouteBF: false, portee: 'moyenne' } // p. 337, 132
     ],
-    traitsTexte: 'Maîtres des espaces exigus : lui et les Voidsmen alliés dans la même zone gagnent +1 DR aux attaques à distance contre une cible à courte portée (p. 337). Partie du vaisseau : défend son vaisseau jusqu’à la mort, avantage aux tests de Discipline et +1 Résolution à bord (p. 337). Jambes du vide : aucun désavantage lié à l’environnement du vide (p. 337).',
+    traitsTexte: 'Maîtres des espaces exigus : lui et les Voidsmen alliés dans la même zone gagnent +1 DR aux attaques à distance contre une cible à moins de 6 m (règle de grille p. 313 ; sans grille, dans leur zone) (p. 337). Partie du vaisseau : défend son vaisseau jusqu’à la mort, avantage aux tests de Discipline et +1 Résolution à bord (p. 337). Jambes du vide : aucun désavantage lié à l’environnement du vide (p. 337).',
     notes: 'Possessions : uniforme de cuir lourd ou combinaison spatiale, sac à dos, lascutter (p. 337).',
     source: src(337)
   },
@@ -253,7 +255,7 @@ export const BESTIAIRE_CORE_2 = Object.freeze([
       { id: 'pistolet-laser-hot-shot', competence: 'Tir (Pistolet)', valeur: 60, degatsBase: 8, ajouteBF: false, portee: 'moyenne' }, // p. 338, 132
       { id: 'epee', competence: 'Mêlée (Une main)', valeur: 50, degatsBase: 2, ajouteBF: true, portee: 'immediate' } // 5 + DR imprimés = 2 + bonus de F 3, p. 338
     ],
-    traitsTexte: 'Maîtres des espaces exigus : lui et les Voidsmen alliés dans la même zone gagnent +1 DR aux attaques à distance contre une cible à courte portée (p. 338). Mon vaisseau, mes règles : en réaction, quand un allié de la Navis Imperialis qui peut le voir ou l’entendre échoue un test, il peut lui permettre de le relancer (p. 338). Partie du vaisseau : défend son vaisseau jusqu’à la mort, avantage aux tests de Discipline et +1 Résolution à bord (p. 338). Jambes du vide : aucun désavantage lié à l’environnement du vide (p. 338).',
+    traitsTexte: 'Maîtres des espaces exigus : lui et les Voidsmen alliés dans la même zone gagnent +1 DR aux attaques à distance contre une cible à moins de 6 m (règle de grille p. 313 ; sans grille, dans leur zone) (p. 338). Mon vaisseau, mes règles : en réaction, quand un allié de la Navis Imperialis qui peut le voir ou l’entendre échoue un test, il peut lui permettre de le relancer (p. 338). Partie du vaisseau : défend son vaisseau jusqu’à la mort, avantage aux tests de Discipline et +1 Résolution à bord (p. 338). Jambes du vide : aucun désavantage lié à l’environnement du vide (p. 338).',
     notes: 'Possessions : uniforme de cuir lourd ornemental ou combinaison spatiale avec trait Léger, chrono, tablette de données remplie sur son vaisseau et son équipage, champ réfracteur, 300 solars (p. 338). Armure imprimée « 2 + 1d10 » p. 338 : armure 2, plus 1d10 du champ réfracteur (p. 316, 142).',
     source: src(338)
   },
