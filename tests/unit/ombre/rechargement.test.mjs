@@ -79,8 +79,10 @@ test('enrayé : total de 0 ou moins, 1d6 pair ; inutilisable jusqu’à la répa
 test('explosion : 1d6 impair, 2d6 au tireur, l’arme est perdue ; la sonde demande les deux dés (p. 102)', () => {
   const s = tirer(scene(), FUSIL, ...rate(3, [9]));
   assert.deepEqual([etat(s, FUSIL).panne, R.participant(s, 'lyna').degats, R.participant(s, 'gob').degats], ['explosee', 9, 0]);
-  assert.equal(dernier(R.reparerArme(s, { id: 'lyna', attaque: FUSIL })).type, 'erreur');
   assert.equal(dernier(recharger(s, FUSIL)).type, 'erreur');
+  const autre = R.reparerArme(s, { id: 'lyna', attaque: FUSIL });
+  assert.match(dernier(autre).texte, /remplacée/);
+  assert.deepEqual([etat(autre, FUSIL).panne, etat(autre, FUSIL).coups], [null, 0]);
   const requete = { action: 'attaquer', params: { attaquantId: 'lyna', cibleId: 'gob', attaque: FUSIL, abri: 'majeur' } };
   const champs = saisies => sondeAction(scene(), requete, saisies).champs.map(c => c.des);
   assert.deepEqual(champs({}), ['d20', 'd6', 'd6']);

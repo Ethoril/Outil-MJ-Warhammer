@@ -1062,11 +1062,15 @@ export function viderArme(state, { id, attaque } = {}) {
   return noter(majArme(state, id, attaque, { tirs: arme.capacite }), `« ${arme.nom} » de ${p.nom} n’est pas chargée.`, 'info');
 }
 
-/** Arme enrayée réparée avec des outils (p. 102), 1 min de travail (Écran du MJ) : le MJ décide que ce temps est passé. */
+/**
+ * Arme enrayée réparée avec des outils (p. 102), 1 min de travail (Écran du MJ) : le MJ décide que ce temps est passé. Le livre ne dit pas ce
+ * que devient une arme qui a explosé : l'outil la tient pour perdue jusqu'à ce que le MJ la dise remplacée. Dans les deux cas, elle reste à recharger.
+ */
 export function reparerArme(state, { id, attaque } = {}) {
   const { p, arme } = tireurEtArme(state, id, attaque);
-  if (arme.panne !== 'enrayee') return noter(state, `« ${arme.nom} » de ${p.nom} n’est pas enrayée : rien à réparer (p. 102).`, 'erreur');
-  return noter(majArme(state, id, attaque, { panne: null }), `« ${arme.nom} » de ${p.nom} est réparée (outils, p. 102 ; 1 min, Écran du MJ)${arme.coups ? '' : ' ; elle reste à recharger'}.`, 'action');
+  if (!arme.panne) return noter(state, `« ${arme.nom} » de ${p.nom} n’est pas enrayée : rien à réparer (p. 102).`, 'erreur');
+  if (arme.panne === 'explosee') return noter(majArme(state, id, attaque, { panne: null }), `« ${arme.nom} » de ${p.nom} est remplacée par décision du MJ ; elle reste à recharger.`, 'info');
+  return noter(majArme(state, id, attaque, { panne: null }), `« ${arme.nom} » de ${p.nom} est réparée (outils, p. 102 ; 1 min, Écran du MJ) ; elle reste à recharger.`, 'action');
 }
 
 /**

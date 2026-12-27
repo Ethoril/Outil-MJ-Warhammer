@@ -146,12 +146,11 @@ export const POUVOIRS_OMBRE = rattacher([
 ]);
 
 /**
- * Gestes que l'outil ne résout pas : la visée, que le livre ne chiffre pas, et le rechargement ou l'enrayage d'une arme à poudre hors du
- * livre de base (« Canon de bras ») ; ses propres armes passent par `rencontre.js`.
+ * Gestes que l'outil ne résout pas : la visée, que le livre ne chiffre pas, et l'enrayage du « Canon de bras » du Titan de fer, qui a sa
+ * propre règle (Compagnon). Les armes du livre de base passent par `rencontre.js`.
  */
 export const GESTES_OMBRE = rattacher([
   [montre('fx.action', 'action', 'aim'), ['Viser']],
-  [montre('fx.action', 'action', 'reload'), ['Recharger l’arme à poudre']],
   [montre('fx.attack', 'mishap', 'jam'), ['Arme enrayée']],
 ]);
 
@@ -188,6 +187,6 @@ export function montrablesDe(participant) {
   return [
     ...pouvoirsImprimes(participant).filter(nom => Object.hasOwn(POUVOIRS_OMBRE, nom)),
     ...(tirs.length ? ['Viser'] : []),
-    ...(aLaMain.includes('powder') ? ['Recharger l’arme à poudre', 'Arme enrayée'] : []),
+    ...(aLaMain.includes('powder') ? ['Arme enrayée'] : []),
   ];
 }

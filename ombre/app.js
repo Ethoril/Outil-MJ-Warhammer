@@ -963,7 +963,7 @@ function lancerInterface(compte) {
         const bouton = (action, libelle, titre, plus = '') => ` <button type="button" data-action="${action}" data-id="${esc(p.id)}" data-attaque="${arme.attaque}"${plus} title="${esc(titre)}" aria-label="${esc(`${libelle} : ${arme.nom} de ${p.nom}`)}">${libelle}</button>`;
         const etat = arme.panne ? { enrayee: 'enrayée', explosee: 'a explosé' }[arme.panne] : arme.capacite > 1 ? `${arme.coups}/${arme.capacite}` : arme.coups ? 'chargée' : 'non chargée';
         const boutons = p.etat === 'mort' ? '' : arme.panne === 'enrayee' ? bouton('reparer-arme', 'Réparer', 'Avec des outils, 1 min de travail (p. 102, Écran du MJ)')
-          : arme.panne ? '' : [
+          : arme.panne ? bouton('reparer-arme', 'Remplacer', 'Le tireur a une autre arme du même genre : décision du MJ') : [
             arme.coups < arme.capacite ? bouton('recharger-arme', 'Recharger', 'Une action et une munition (p. 49)') : '',
             arme.coups < arme.capacite && r.actif === p.id && (p.talents ?? []).includes(R.RECHARGEMENT_RAPIDE) ? bouton('recharger-arme', 'Rechargement rapide', 'Action déclenchée pendant son tour (p. 63)', ' data-declenchee="1"') : '',
             arme.coups ? bouton('vider-arme', 'Vider', 'L’arme n’est pas chargée : correction du MJ') : ''
