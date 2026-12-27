@@ -270,6 +270,22 @@ test('Lance-flammes : une zone hors de portée est refusée (p. 124 « a Zone wi
   assert.ok(nouvellesLignes(s, s1).some(t => /hors de portée/.test(t)));
 });
 
+// ---------------------------------------------------------------------------
+// Carabine laser (p. 132) : « Rapid Fire » sans rang imprimé
+// ---------------------------------------------------------------------------
+
+test('Carabine laser : les deux modes de Tir rapide sont refusés sans rang, la Rafale reste permise (p. 124-125, 132)', () => {
+  const s = rencontreDeTir(['carabine-laser']);
+  for (const mode of ['rapide-spread', 'rapide-degats']) {
+    const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'carabine-laser', mode, modeDefense: 'aucune' }, desScriptes());
+    assert.equal(participant(s1, 'tireur').munitionsParArme['carabine-laser'], 6, mode);
+    assert.ok(nouvellesLignes(s, s1).some(t => /Tir rapide.*sans rang.*p\. 132/.test(t)), mode);
+  }
+  const rafale = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'carabine-laser', mode: 'rafale', modeDefense: 'aucune' }, desScriptes({ d100: [21] }));
+  assert.equal(participant(rafale, 'tireur').munitionsParArme['carabine-laser'], 5);
+  assert.ok(participant(rafale, 'cible').blessures > 0);
+});
+
 test('Attaque de zone au lance-grenades sans grenade choisie : refus clair (p. 130)', () => {
   const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
   const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());

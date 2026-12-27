@@ -2022,6 +2022,10 @@ export function attaquerDistance(state, params, des) {
     if (!verif.ok) return noter(state, `Munition « ${params.munitionId} » refusée pour « ${arme.nom} » : ${verif.raison}.`, 'erreur');
   }
   const mode = params.mode ?? 'normal';
+  // p. 125 : le Tir rapide coûte et rapporte son rang ; sans rang imprimé (carabine laser, p. 132), il est refusé — la Rafale reste (p. 124)
+  if ((mode === 'rapide-spread' || mode === 'rapide-degats') && traitDe(arme, 'rapid-fire') && !(Number(traitDe(arme, 'rapid-fire').valeur) > 0)) {
+    return noter(state, `« ${arme.nom} » : Tir rapide sans rang imprimé (p. 132) — ni coût ni bonus connus, le Tir rapide est refusé ; la Rafale reste permise (p. 124-125).`, 'erreur');
+  }
   const cout = coutMode(arme, mode);
   if (!cout) return noter(state, `Mode « ${mode} » inutilisable avec « ${arme.nom} » (traits requis, p. 123-125).`, 'erreur');
   if (sePose(arme)) return noter(state, `« ${arme.nom} » se pose et se déclenche : elle ne se tire pas (p. 134).`, 'erreur');

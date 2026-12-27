@@ -1020,7 +1020,8 @@ function lancerInterface(compte) {
     if (!arme) return opts;
     const ids = new Set((arme.traits || []).map(t => t.id));
     if (ids.has('burst') || ids.has('rapid-fire')) opts.push({ id: 'rafale', libelle: 'Rafale' });
-    if (ids.has('rapid-fire')) {
+    // p. 125, 132 : sans rang imprimé (carabine laser), pas de Tir rapide ; la Rafale reste
+    if (ids.has('rapid-fire') && Number((arme.traits || []).find(t => t.id === 'rapid-fire').valeur) > 0) {
       opts.push({ id: 'rapide-spread', libelle: 'Tir rapide (dispersion)' });
       opts.push({ id: 'rapide-degats', libelle: 'Tir rapide (dégâts)' });
     }
