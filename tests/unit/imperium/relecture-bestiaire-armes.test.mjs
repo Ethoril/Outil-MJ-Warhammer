@@ -138,3 +138,47 @@ test('Note du Tir rapide en dispersion (p. 125) : test d’Esquive, et plein si 
   assert.ok(lignes.some(t => /Intermédiaire \(\+0\).*Réflexes \(Esquive\).*dégâts pleins \(11\).*déjà Dispersion.*p\. 125/.test(t)), lignes.join('\n'));
   assert.ok(!lignes.some(t => /subissent la moitié des dégâts \(p\. 125\)/.test(t)), 'plus l’ancienne note sans test');
 });
+
+// ---------------------------------------------------------------------------
+// N° 6. Plasma en Surcharge : maladresse -> détonation d'office (p. 130)
+// ---------------------------------------------------------------------------
+
+test('Pistolet plasma surchargé, maladresse 3 (« Arme lâchée » d’ordinaire) : il détone d’office (p. 130)', () => {
+  const s = rencontreDeTir(['pistolet-plasma']);
+  // 88 : échec double -> maladresse (p. 213) ; table 1d10 = 3 ; bras droit (Une main) ; 10 dégâts
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-plasma', mode: 'surcharger', modeDefense: 'aucune' },
+    desScriptes({ d100: [88, 99, 99], lancer: [['1d10', 3]] }));
+  assert.ok(!participant(s1, 'tireur').armes.includes('pistolet-plasma'), 'l’arme est détruite');
+  assert.ok(participant(s1, 'tireur').blessures > 0);
+  assert.ok(nouvellesLignes(s, s1).some(t => /Surcharge.*détone.*p\. 130/.test(t)));
+});
+
+test('Pistolet plasma sans Surcharge, maladresse 3 : arme lâchée, pas de détonation (p. 125, 355)', () => {
+  const s = rencontreDeTir(['pistolet-plasma']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-plasma', modeDefense: 'aucune' },
+    desScriptes({ d100: [88], lancer: [['1d10', 3]] }));
+  assert.ok(participant(s1, 'tireur').armes.includes('pistolet-plasma'));
+  assert.equal(participant(s1, 'tireur').blessures, 0);
+});
+
+// ---------------------------------------------------------------------------
+// N° 7. Armes à toile et à aiguilles (p. 131)
+// ---------------------------------------------------------------------------
+
+const etat = (s, id, etatId) => participant(s, id).etats.find(e => e.id === etatId);
+
+test('Toilleur : DR final +4 -> Entravé (majeur) ; DR +3 -> mineur (p. 131)', () => {
+  const fort = attaquerDistance(rencontreDeTir(['toilleur']), { id: 'tireur', cibleId: 'cible', armeId: 'toilleur', modeDefense: 'aucune' }, desScriptes({ d100: [10, 99, 99] }));
+  assert.equal(etat(fort, 'cible', 'entrave')?.niveau, 'majeur');
+  const faible = attaquerDistance(rencontreDeTir(['toilleur']), { id: 'tireur', cibleId: 'cible', armeId: 'toilleur', modeDefense: 'aucune' }, desScriptes({ d100: [21, 99, 99] }));
+  assert.equal(etat(faible, 'cible', 'entrave')?.niveau, 'mineur');
+});
+
+test('Pistolet à aiguilles : coup à la tête -> Empoisonné (majeur) ; ailleurs -> mineur (p. 131)', () => {
+  const tete = attaquerDistance(rencontreDeTir(['pistolet-a-aiguilles']), { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-a-aiguilles', modeDefense: 'aucune', cibleLocalisation: 'tete' },
+    desScriptes({ d100: [10, 99, 99] }));
+  assert.equal(etat(tete, 'cible', 'empoisonne')?.niveau, 'majeur');
+  const corps = attaquerDistance(rencontreDeTir(['pistolet-a-aiguilles']), { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-a-aiguilles', modeDefense: 'aucune', cibleLocalisation: 'corps' },
+    desScriptes({ d100: [10, 99, 99] }));
+  assert.equal(etat(corps, 'cible', 'empoisonne')?.niveau, 'mineur');
+});

@@ -482,6 +482,20 @@ function enregistrerCritique(s, id, localisation, severite, des = null) {
 }
 
 /**
+ * Armes spécialisées (Core p. 131) : arme à toile (Webber) -> Entravé (majeur) si le DR final du test de Tir
+ * atteint +4 ; arme à aiguilles (Needle) -> Empoisonné (majeur) si l'attaque touche la tête. Reconnues par
+ * leur id (pistolet à toile, toilleur, armes à aiguilles, copies comprises) ; une grenade (Explosion) n'en est pas.
+ * Rend la raison (pour le journal) ou null.
+ */
+function majeurArmeSpecialisee(arme, etatId, dr, localisation) {
+  if (!arme || arme.type !== 'tir' || aTrait(arme, 'blast')) return null;
+  const id = String(arme.id ?? '');
+  if (etatId === 'entrave' && /toile|toilleur/.test(id) && (Number(dr) || 0) >= 4) return 'DR final +4 ou plus, arme à toile, p. 131';
+  if (etatId === 'empoisonne' && /aiguilles/.test(id) && localisation === 'tete') return 'tête touchée, arme à aiguilles, p. 131';
+  return null;
+}
+
+/**
  * Applique des dégâts à une cible via appliquerDegats (p. 214-215) : blessures plafonnées, excédent,
  * critique (localisation au 1d10 pour un coup critique p. 215, sinon localisation de l'attaque p. 211),
  * test d'Endurance (Douleur) si blessures au max (p. 214), Rend (p. 125), Inflict (p. 124).
@@ -577,10 +591,14 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
         continue;
       }
       const nbEtatsAvant = participant(r, cibleId).etats.length;
-      // niveau porté par la donnée (« Inflict (Ablaze, Major) », MRG p. 80) ; sans niveau : mineur
-      r = appliquerEtatInterne(r, cibleId, etatId, inflict.niveau === 'majeur' ? 'majeur' : 'mineur', des); // durée par défaut : 1 round, p. 124
-      if (participant(r, cibleId).etats.length !== nbEtatsAvant) {
-        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId}${inflict.niveau === 'majeur' ? ' (majeur)' : ''} (Inflict, p. 124).`, 'etat');
+      // niveau porté par la donnée (« Inflict (Ablaze, Major) », MRG p. 80) ; sans niveau : mineur ;
+      // p. 131 : arme à toile -> Entravé (majeur) si le DR final atteint +4, arme à aiguilles -> Empoisonné (majeur) à la tête
+      const majeurSpecialise = majeurArmeSpecialisee(arme, etatId, dr, localisation);
+      const majeur = inflict.niveau === 'majeur' || Boolean(majeurSpecialise);
+      const niveauAvant = participant(r, cibleId).etats.find(e => e.id === etatId)?.niveau;
+      r = appliquerEtatInterne(r, cibleId, etatId, majeur ? 'majeur' : 'mineur', des); // durée par défaut : 1 round, p. 124
+      if (participant(r, cibleId).etats.length !== nbEtatsAvant || participant(r, cibleId).etats.find(e => e.id === etatId)?.niveau !== niveauAvant) {
+        r = noter(r, `${participant(r, cibleId).nom} subit la condition ${ETAT_DEFS[etatId]?.libelle ?? etatId}${majeur ? ' (majeur)' : ''} (Inflict, p. 124${majeurSpecialise ? `, ${majeurSpecialise}` : ''}).`, 'etat');
       }
     }
   }
@@ -666,7 +684,7 @@ function reduireArmure(s, id, loc, montant) {
 // Maladresse (p. 213, 355) et traits Reliable / Unstable (p. 125)
 // ---------------------------------------------------------------------------
 
-function appliquerMaladresse(s, id, arme, des) {
+function appliquerMaladresse(s, id, arme, des, { surcharge = false } = {}) {
   const p = participant(s, id);
   const jet = lancerDes(des, '1d10', { id, motif: 'maladresse' }); // p. 355 : table 1d10
   let r = s;
@@ -676,9 +694,13 @@ function appliquerMaladresse(s, id, arme, des) {
     if (jetR >= 4) return noter(r, `Maladresse ${de(p.nom)} (1d10=${jet}) annulée par Reliable (1d10=${jetR} >= 4, p. 125).`, 'resultat');
   }
   r = noterFait(r, 'maladresse', id);
-  // p. 125 : Unstable — 5+ sur la table, l'arme se détruit et inflige ses dégâts au bras qui la tient
-  if (aTrait(arme, 'unstable') && jet >= 5) {
-    r = noter(r, `Maladresse ${jet} + Unstable : ${arme.nom} se détruit (p. 125).`, 'alerte');
+  // p. 125 : Unstable — 5+ sur la table, l'arme se détruit et inflige ses dégâts au bras qui la tient ;
+  // p. 130 : une arme plasma qui s'enraye en Surcharge rate d'office ce test et détone
+  const detoneEnSurcharge = surcharge && aTrait(arme, 'unstable');
+  if (aTrait(arme, 'unstable') && (jet >= 5 || detoneEnSurcharge)) {
+    r = noter(r, detoneEnSurcharge && jet < 5
+      ? `Maladresse ${jet} en Surcharge : ${arme.nom} rate d'office son test d'Unstable et détone (p. 130).`
+      : `Maladresse ${jet} + Unstable : ${arme.nom} se détruit (p. 125).`, 'alerte');
     r = maj(r, id, { armes: p.armes.filter(x => x !== arme.id) }); // l'arme est détruite
     // p. 125 : dégâts au bras qui tient l'arme, ou à un bras aléatoire si Deux mains
     const loc = aTrait(arme, 'two-handed') ? localisationDuJet(lancerDes(des, '1d10', { id, motif: 'bras-aleatoire' })) : 'bras-d';
@@ -2150,7 +2172,7 @@ function finaliserAttaqueDistance(s, params, apA, apD, des) {
       r = appliquerSpreadVehicule(r, Math.max(0, degatsBaseV + drFinal), participant(r, victimeId), params, p, des, { plein: spreadNatif && cout.spread, traitsArme: armeV.traits ?? [] });
     }
   }
-  if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des); // p. 213, 355
+  if (apA.maladresse) r = appliquerMaladresse(r, p.id, arme, des, { surcharge: mode === 'surcharger' }); // p. 213, 355 ; p. 130
   // p. 212 : les munitions sont notées même si le tir rate ; p. 123-125 : coût du mode
   r = depenserMunitions(r, p.id, arme, cout.cout);
   // contrat §9.3 : l'issue de l'attaque finalisée part vers la carte (fx.attack) — p. 213-214 (critique), 212 (touché),
