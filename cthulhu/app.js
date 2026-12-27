@@ -946,7 +946,7 @@ function lancerInterface(compte) {
     if (sort.modeCout === 'dose_suleiman') {
       blocs.push(`<label>Doses <input type="number" id="sort-doses" min="1" value="1" class="d100-inline"></label>`);
       blocs.push(`<label title="0 PM si les doses ont déjà été préparées à l’avance (Gardien p. 262)"><input type="checkbox" id="sort-dose-prete"> dose déjà préparée (0 PM)</label>`);
-      blocs.push(`<label title="Extraterrestres et entités d’autres plans seulement ; sans effet sur Profond ou shoggoth (p. 262)">Cible <select id="sort-cible-valide"><option value="">auto (sans effet sur Profond)</option><option value="true">entité non terrestre valide</option><option value="false">sans effet sur cette cible</option></select></label>`);
+      blocs.push(`<label title="Extraterrestres et entités d’autres plans seulement ; sans effet sur Profond ou shoggoth (p. 262)">Cible <select id="sort-cible-valide"><option value="">auto (mi-go : oui ; humain, Profond : non ; autre créature : à choisir)</option><option value="true">entité non terrestre valide</option><option value="false">sans effet sur cette cible</option></select></label>`);
     }
     if (sort.opposition === 'POU' || sort.opposition === 'POU_PAR_ROUND' || sort.opposition === 'JET_POU') {
       blocs.push(`<label>Dés bonus lanceur <input type="number" id="sort-bonus-lanceur" min="0" max="2" value="0"></label>`);
@@ -1241,7 +1241,8 @@ function lancerInterface(compte) {
     const vivant = p.etat !== 'mort';
     return (perdue ? ` <span class="badge" title="Il perd son attaque et ne peut qu’esquiver (Gardien p. 100)">à couvert : attaque perdue</span> <button type="button" data-action="lever-couvert" data-id="${esc(p.id)}" title="Le livre ne prévoit pas de levée : choix du Gardien">Lever</button>` : '')
       + R.tenantsDe(r, p.id).map(t => ` <span class="badge">tenu par ${esc(R.participant(r, t)?.nom ?? t)}</span> <button type="button" data-action="lacher" data-id="${esc(t)}" data-cible="${esc(p.id)}" title="${esc(R.participant(r, t)?.nom ?? t)} relâche sa prise (Gardien p. 94)">Lâcher</button>`).join('')
-      + (vivant && p.etourdi ? ` <span class="badge" title="Il n’agit plus (Gardien p. 404)">étourdi jusqu’au round ${p.etourdi.jusqua}</span>` : '')
+      + (vivant && (p.etourdi?.aveugle || p.etourdi?.impuissant) ? ` <span class="badge" title="Tourmenter : la cécité cesse après 1D6 rounds, l’impuissance dure 3D10 minutes (Gardien p. 265)">impuissant${p.etourdi.aveugle ? `, aveuglé jusqu’au round ${p.etourdi.jusqua}` : ''}</span> <button type="button" data-action="lever-impuissance" data-id="${esc(p.id)}" title="Les 3D10 minutes sont écoulées : il peut agir à nouveau">Récupéré</button>`
+        : vivant && p.etourdi ? ` <span class="badge" title="Il n’agit plus (Gardien p. 404)">étourdi jusqu’au round ${p.etourdi.jusqua}</span>` : '')
       + (vivant && p.enFeu ? ` <span class="badge" title="Dégâts minimaux de l’arme, doublés à chaque round (Gardien p. 404)">brûle depuis le round ${p.enFeu.depuis}</span> <button type="button" data-action="eteindre" data-id="${esc(p.id)}">Éteindre</button>` : '')
       + (p.desavantage ? R.desavantagesDe(p).map(d => ` <span class="badge" title="Posé par ${esc(R.participant(r, d.source)?.nom ?? '?')}">${esc(R.DESAVANTAGES[d.type])}</span>`).join('') + ` <button type="button" data-action="retirer-desavantage" data-id="${esc(p.id)}">Retirer</button>` : '')
       + (vivant && p.paralyse ? ' <span class="badge grave">paralysé</span>' : '')
@@ -1973,8 +1974,14 @@ function lancerInterface(compte) {
       case 'nouvelle-journee': return agir('journee', etat => ({ ...etat, reserve: nouvelleJournee(etat.reserve) }));
       case 'terminer-rencontre': {
         const maudits = rencontre().participants.filter(p => p.kind === 'PJ' && p.mauvaisOeil && p.etat !== 'mort').map(p => p.nom);
+        const pertes = rencontre().participants.filter(p => p.kind === 'PJ' && R.pertesCaracDe(p).length)
+          .map(p => `${p.nom} (${R.pertesCaracDe(p).map(([nom, n]) => `${nom} −${n}`).join(', ')})`);
         const r = agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
-        if (r.change && maudits.length) message(`Mauvais Œil encore actif sur ${maudits.join(', ')} : Chance d’avant le sort reportée dans la réserve. Il dure jusqu’au lever du soleil au plus tard (Gardien p. 259), à suivre à la main.`);
+        const suites = [
+          maudits.length && `Mauvais Œil encore actif sur ${maudits.join(', ')} : Chance d’avant le sort reportée dans la réserve. Il dure jusqu’au lever du soleil au plus tard (Gardien p. 259), à suivre à la main.`,
+          pertes.length && `Caractéristiques perdues, reportées dans la réserve : ${pertes.join(' ; ')}.`
+        ].filter(Boolean);
+        if (r.change && suites.length) message(suites.join(' '));
         return r;
       }
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
@@ -1992,6 +1999,7 @@ function lancerInterface(compte) {
       }
       case 'declencher': { const armeId = $('#declencher-arme').value;
         return jouerSaisi('declencher', s => R.declencher(s, { auteurId: R.acteurCourant(s)?.id, armeId }), []); }
+      case 'lever-impuissance': return jouerSaisi('lever-impuissance', s => R.leverImpuissance(s, { id }), []);
       case 'decider-interruption': return jouerSaisi('interruption', s => R.deciderInterruption(s, { id, interrompre: b.dataset.interrompre === 'true' }), []);
       case 'lancer-sort': {
         const acteur = R.acteurCourant(rencontre());

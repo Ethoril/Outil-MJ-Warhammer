@@ -118,7 +118,7 @@ export const SORTS_CATALOGUE = Object.freeze({
     tempsRounds: 1, tempsTexte: '1 round pour appliquer 1 dose', portee: null, opposition: null,
     degats: '1D20', duree: 'instantané', conditions: 'Extraterrestres et entités d’autres plans seulement (sans effet sur shoggoth ou Profond) ; incantation au lancer.',
     puissant: false, cibleRequise: true,
-    joue: '1D20 PV par dose (armure ignorée, p. 96), 1 round par dose ; sans effet sur un Profond (surchargeable par le MJ) ; option dosePrete pour ne pas repayer les 10 PM de confection.',
+    joue: '1D20 PV par dose (armure ignorée, p. 96), 1 round par dose ; touche un mi-go, sans effet sur un humain ni un Profond, au choix du MJ pour toute autre créature ; option dosePrete pour ne pas repayer les 10 PM de confection.',
     rappel: 'Ingrédients de confection (momie égyptienne ≥ 2 000 ans, encens, soufre, salpêtre) ; valide uniquement sur entités non terrestres (p. 262).',
     approfondie: null
   }),
@@ -198,7 +198,7 @@ export const SORTS_CATALOGUE = Object.freeze({
     tempsRounds: 0, tempsTexte: 'instantané', portee: 'à vue', opposition: null,
     degats: null, duree: null, conditions: 'Voir la victime et pointer un doigt dans sa direction.',
     puissant: false, cibleRequise: true,
-    joue: 'Brise la concentration de la cible (visée, rechargement, incantation en cours) ; jet de SAN 0/1D6 sur la victime (PJ).',
+    joue: 'Brise la concentration de la cible (visée, rechargement, incantation en cours, sort maintenu) ; jet de SAN 0/1D6 sur la victime (PJ).',
     rappel: 'La victime ressent le besoin impérieux de trouver un endroit sûr, au calme (p. 240).',
     approfondie: null
   }),
@@ -257,10 +257,10 @@ export const SORTS_CATALOGUE = Object.freeze({
     id: 'tourmenter', nom: 'Tourmenter', categorie: 'controle', page: 265, pages: [265],
     coutPM: '3', coutPMDetail: null, coutSAN: '1', coutPOU: null, autreCout: null, modeCout: 'fixe',
     tempsRounds: 1, tempsTexte: '1 round', portee: 'moins de 10 m', opposition: 'POU',
-    degats: null, duree: '1D6 rounds d’incapacité et de cécité ; récupération complète en 3D10 minutes', conditions: 'Cible à moins de 10 m.',
+    degats: null, duree: '1D6 rounds de cécité ; impuissance totale pendant 3D10 minutes', conditions: 'Cible à moins de 10 m.',
     puissant: false, cibleRequise: true,
-    joue: 'Opposition POU contre POU ; cible hors de combat et aveuglée pendant 1D6 rounds (marques Sonné et Aveuglé) ; jet de SAN 1/1D6+1 sur la victime (PJ).',
-    rappel: 'Après 1D6 rounds la cécité cesse ; récupération complète en 3D10 minutes (p. 265).',
+    joue: 'Opposition POU contre POU ; cible aveuglée pendant 1D6 rounds et hors de combat jusqu’à ce que le Gardien lève l’impuissance (marques Aveuglé et Sonné) ; jet de SAN 1/1D6+1 sur la victime (PJ).',
+    rappel: 'Après 1D6 rounds la cécité cesse ; la cible ne peut agir à nouveau qu’après 3D10 minutes (p. 265).',
     approfondie: null
   })
 });

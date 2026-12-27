@@ -91,11 +91,25 @@ export function composerRencontre(reserve, entrees) {
 /** Chance d'avant le Mauvais Œil, s'il pèse encore : la moitié perdue revient au lever du soleil au plus tard (Gardien p. 259). */
 const chanceHorsMauvaisOeil = p => (Number.isFinite(p.mauvaisOeil?.chanceAvant) ? p.mauvaisOeil.chanceAvant : p.chance);
 
-/** Reporte sur la réserve ce qui reste aux investigateurs : PV, PM, blessure grave, état, SAN, journée de SAN, folie, Chance, sorts maîtrisés. */
+/** Changement d'un participant dont une caractéristique baisse pour de bon : valeur, et total perdu dans `pertesCarac` pour le report sur la réserve. */
+const baisseCarac = (p, nom, perte) => {
+  const avant = p.carac[nom] || 0, apres = Math.max(0, avant - perte);
+  return { carac: { ...p.carac, [nom]: apres }, pertesCarac: { ...p.pertesCarac, [nom]: (p.pertesCarac?.[nom] ?? 0) + avant - apres } };
+};
+
+/** Pertes de caractéristiques d'un investigateur pendant la rencontre (champ absent = aucune) : `[['CON', 4], …]`. */
+export const pertesCaracDe = p => Object.entries(p?.pertesCarac ?? {}).filter(([, n]) => n > 0);
+
+/**
+ * Reporte sur la réserve ce qui reste aux investigateurs : PV, PM, blessure grave, état, SAN, journée de SAN, folie, Chance,
+ * sorts maîtrisés, et les caractéristiques perdues (Atrophie d'un Membre p. 232, Chant d'Hastur p. 233, Malédiction d'Azathoth p. 265,
+ * POU dépensé). La perte est retirée de la valeur de la réserve, qui garde donc une correction faite entre-temps par le Gardien.
+ */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
   for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
-    r = modifierProfil(r, p.profilId, { suivi: {
+    const carac = Object.fromEntries(pertesCaracDe(p).map(([nom, n]) => [nom, Math.max(0, trouverProfil(r, p.profilId).carac[nom] - n)]));
+    r = modifierProfil(r, p.profilId, { carac, suivi: {
       pv: p.pv, pm: pmDe(p), blessureGrave: p.blessureGrave, etat: p.etat, san: p.san, journeeSan: clone(p.journeeSan),
       folie: p.folie, chance: chanceHorsMauvaisOeil(p), ...(p.sortsMaitrises?.length ? { sortsMaitrises: [...p.sortsMaitrises] } : {})
     } });
@@ -210,7 +224,10 @@ function regenerer(state) {
  */
 function sauterInactifs(state, neuf = false, des = null) {
   let s = state;
-  while (s.indexTour < s.ordre.length && !peutAgir(participant(s, s.ordre[s.indexTour].id))) s = { ...s, indexTour: s.indexTour + 1 };
+  while (s.indexTour < s.ordre.length && !peutAgir(participant(s, s.ordre[s.indexTour].id))) {
+    s = questionIncantationHorsEtat(s, s.ordre[s.indexTour].id);
+    s = { ...s, indexTour: s.indexTour + 1 };
+  }
   if (s.indexTour < s.ordre.length) return s.enAttente ? s : verifierIncantationTour(s);
   if (!s.ordre.length && !s.participants.some(enJeu)) return s;
   if (s.enAttente) return s;
@@ -1586,7 +1603,9 @@ function etourdir(state, { cibleId, arme, choix = {} }, des) {
   const fin = Math.max(c.etourdi?.jusqua ?? 0, s.round + duree);
   const garde = Boolean(c.etourdi) && fin === c.etourdi.jusqua && s.round + duree < c.etourdi.jusqua;
   const marques = c.marques ?? [];
-  s = maj(s, cibleId, { etourdi: { jusqua: fin, duree: garde ? c.etourdi.duree : duree }, marques: marques.includes('stunned') ? marques : [...marques, 'stunned'] });
+  // La cécité et l'impuissance de Tourmenter (p. 265) ne s'arrêtent pas avec un étourdissement ordinaire.
+  const tourment = { ...(c.etourdi?.aveugle ? { aveugle: true } : {}), ...(c.etourdi?.impuissant ? { impuissant: true } : {}) };
+  s = maj(s, cibleId, { etourdi: { ...tourment, jusqua: fin, duree: garde ? c.etourdi.duree : duree }, marques: marques.includes('stunned') ? marques : [...marques, 'stunned'] });
   if (arme.testDexEtourd) {
     const sansDex = !(Number.isFinite(c.carac?.DEX) && c.carac.DEX > 0) ? ' (cible sans DEX)' : '';
     return noter(s, garde
@@ -1598,16 +1617,35 @@ function etourdir(state, { cibleId, arme, choix = {} }, des) {
     : `${c.nom} est étourdi par ${arme.nom} : il n’agit plus pendant ${duree} round${duree > 1 ? 's' : ''} (${choisie ? 'durée choisie par le Gardien' : '1D6'}, Gardien p. 404).`, 'alerte');
 }
 
-/** Les étourdissements dont le dernier round est passé tombent, avec la marque « Sonné » (et « Aveuglé » pour Tourmenter). */
+/**
+ * Les étourdissements dont le dernier round est passé tombent, avec la marque « Sonné ». Tourmenter (p. 265) : seule la cécité cesse ;
+ * l'impuissance dure 3D10 minutes, bien plus qu'un combat, et reste jusqu'à `leverImpuissance`.
+ */
 function finirEtourdissements(state) {
   let s = state;
   for (const p of state.participants) {
     if (!p.etourdi || state.round <= p.etourdi.jusqua) continue;
-    const retrait = p.etourdi.aveugle ? ['stunned', 'blinded'] : ['stunned'];
-    s = sansCles(maj(s, p.id, { marques: (p.marques ?? []).filter(m => !retrait.includes(m)) }), p.id, ['etourdi']);
-    if (p.etat !== 'mort') s = noter(s, p.etourdi.aveugle ? `${p.nom} retrouve la vue et n’est plus étourdi (Tourmenter, récupération complète en 3D10 min, Gardien p. 265).` : `${p.nom} n’est plus étourdi.`);
+    if (p.etourdi.impuissant && !p.etourdi.aveugle) continue;
+    if (p.etourdi.aveugle) {
+      const { aveugle: _fini, ...reste } = p.etourdi;
+      s = maj(s, p.id, { marques: (p.marques ?? []).filter(m => m !== 'blinded'), etourdi: { ...reste, impuissant: true } });
+      if (p.etat !== 'mort') s = noter(s, `${p.nom} retrouve la vue mais reste réduit à l’impuissance : récupération complète en 3D10 minutes, à lever par le Gardien (Tourmenter, Gardien p. 265).`);
+      continue;
+    }
+    s = sansCles(maj(s, p.id, { marques: (p.marques ?? []).filter(m => m !== 'stunned') }), p.id, ['etourdi']);
+    if (p.etat !== 'mort') s = noter(s, `${p.nom} n’est plus étourdi.`);
   }
   return s;
+}
+
+/** Le Gardien dit les 3D10 minutes de Tourmenter écoulées : la cible peut agir à nouveau (p. 265). */
+export function leverImpuissance(state, { id } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p?.etourdi?.impuissant && !p?.etourdi?.aveugle) return noter(state, `${p?.nom ?? id} n’est pas réduit à l’impuissance par Tourmenter.`, 'erreur');
+  const s = sansCles(maj(state, id, { marques: (p.marques ?? []).filter(m => m !== 'stunned' && m !== 'blinded') }), id, ['etourdi']);
+  return noter(s, `${p.nom} a entièrement récupéré de Tourmenter et peut agir à nouveau (3D10 minutes, Gardien p. 265).`);
 }
 
 /**
@@ -2111,7 +2149,7 @@ function payerPouParticipant(state, id, exprPou, motif, des) {
   const avant = p.carac.POU ?? 0;
   const apres = Math.max(0, avant - perte);
   const nouveauMax = pmMax(apres);
-  const s = maj(state, id, { carac: { ...p.carac, POU: apres }, pmMax: nouveauMax });
+  const s = maj(state, id, { ...baisseCarac(p, 'POU', perte), pmMax: nouveauMax });
   return noter(s, `${p.nom} sacrifie ${perte} POU (${motif}) : ${avant} → ${apres} POU (PM max ${nouveauMax}).`, 'alerte');
 }
 
@@ -2122,6 +2160,12 @@ function payerCoutSort(state, id, cout, motif, des) {
   if (participant(s, id)?.etat === 'mort') return s;
   return payerPouParticipant(s, id, cout.pou, motif, des);
 }
+
+/**
+ * Poussière de Suleiman sans choix du Gardien (p. 262, « extraterrestres et entités d’autres plans » seulement) : le mi-go est touché,
+ * le Profond non, tous deux nommés au livre ; un investigateur ou un PNJ est humain, donc épargné. `null` : créature que le livre ne nomme pas.
+ */
+export const suleimanAuto = cible => (cible?.kind !== 'CREATURE' || cible.profilId === 'profond' ? false : cible.profilId === 'mi-go' ? true : null);
 
 /** Normalise un sort du catalogue ou un sort libre du MJ et calcule son coût effectif. */
 function preparerSort(state, params) {
@@ -2210,6 +2254,9 @@ function preparerSort(state, params) {
     options.palier = clef;
     coutBase = { pm: String(p.pm), san: p.san, pou: null };
   } else if (sort.modeCout === 'dose_suleiman') {
+    if (cibleValide === null && suleimanAuto(cible) === null) {
+      return { erreur: `Poussière de Suleiman sur ${cible.nom} : le livre ne nomme pas cette créature (Gardien p. 262). Choisissez « entité non terrestre valide » ou « sans effet sur cette cible ». Rien n’est dépensé.` };
+    }
     const d = Number(doses);
     if (!Number.isInteger(d) || d < 1) return { erreur: 'Poussière de Suleiman : le nombre de doses est un entier d’au moins 1.' };
     Object.assign(options, { doses: d, dosePrete: dosePrete === true, ...(cibleValide !== null ? { cibleValide: cibleValide === true } : {}) });
@@ -2241,9 +2288,9 @@ function effectuerOppositionPou(state, { lanceurId, cibleId, bonusLanceur = 0, m
   return { state: s, opposition: { auto: false, lanceur: tl, cible: tc, resultat } };
 }
 
-/** Pose l'incantation longue. Un lanceur que le coût du sort vient d'abattre ouvre aussitôt la question au Gardien (p. 165). */
-function poserIncantation(state, id, incantation) {
-  const s = maj(state, id, { incantation });
+/** Pose l'incantation longue et l'écrit au journal. Un lanceur que le coût du sort vient d'abattre ouvre aussitôt la question au Gardien (p. 165). */
+function poserIncantation(state, id, incantation, texte, type) {
+  const s = noter(maj(state, id, { incantation }), texte, type);
   return participant(s, id).etat === 'actif' ? s : suiteMagieSurDegats(s, id, 0);
 }
 
@@ -2277,8 +2324,8 @@ function avancerApresMaitrise(state, { lanceurId, cibleId, sort, cleSort, option
       return { ...s, enAttente: { type: 'sort', phase: 'concentration', lanceurId, cibleId, sort, cleSort, options, coutBase, duree, roundDebut: s.round, roundFin,
         opposition: opp.opposition, ciblesEffet: opp.opposition.resultat.vainqueur === 'a' ? [cibleId] : [] } };
     }
-    s = poserIncantation(s, lanceurId, { sort, cleSort, cibleId, options, coutBase, roundDebut: s.round, roundFin, roundsTotal: duree, oppositionParRound: false, interruptionEnAttente: null });
-    return noter({ ...s, enAttente: null }, `${lanceur.nom} commence l’incantation de ${sort.nom} (${duree} rounds : aboutira à son tour du round ${roundFin}, Gardien p. 227).`, 'action');
+    return poserIncantation({ ...s, enAttente: null }, lanceurId, { sort, cleSort, cibleId, options, coutBase, roundDebut: s.round, roundFin, roundsTotal: duree, oppositionParRound: false, interruptionEnAttente: null },
+      `${lanceur.nom} commence l’incantation de ${sort.nom} (${duree} rounds : aboutira à son tour du round ${roundFin}, Gardien p. 227).`, 'action');
   }
 
   // Sort instantané, 1 round, hors combat (round 0), ou incantation qui vient d'aboutir : opposition ou effet.
@@ -2429,7 +2476,11 @@ export function deciderInterruption(state, { id, interrompre } = {}) {
   }
   let s = maj(state, id, { incantation: { ...p.incantation, interruptionEnAttente: null } });
   s = noter(s, `${p.nom} garde sa concentration et continue l’incantation de ${p.incantation.sort.nom} (décision du Gardien, p. 165).`);
-  return acteurCourant(s)?.id === id && !s.enAttente ? verifierIncantationTour(s) : s;
+  if (s.enAttente) return s;
+  if (acteurCourant(s)?.id === id) return verifierIncantationTour(s);
+  // Lanceur hors d'état dont le rang est passé ce round : son tour ne viendra pas, le sort suit son cours tout de suite.
+  const rang = s.ordre.findIndex(o => o.id === id);
+  return !peutAgir(p) && rang >= 0 && rang < s.indexTour ? verifierIncantationTour(s, participant(s, id)) : s;
 }
 
 /** Arrête un effet de sort actif sur décision du Gardien (ou par identifiant de participant + sort). */
@@ -2540,7 +2591,7 @@ function appliquerEffetSurCible(state, e, cibleId, des) {
       const c1 = participant(s, cibleId);
       const newCon = Math.max(0, (c1.carac.CON || 0) - perteCon);
       const newPvMax = pvMax(newCon, c1.carac.TAI);
-      s = maj(s, cibleId, { carac: { ...c1.carac, CON: newCon }, pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
+      s = maj(s, cibleId, { ...baisseCarac(c1, 'CON', perteCon), pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
       s = noter(s, `${c1.nom} perd ${perteCon} CON de façon permanente (${c1.carac.CON} → ${newCon}, PV max ${newPvMax}) ; un membre dépérit (Gardien p. 232).`, 'alerte');
       if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
         s = jetSan(s, { id: cibleId, cout: '1D4/1D8' }, desStrictsSiAbsent(des));
@@ -2583,7 +2634,7 @@ function appliquerEffetSurCible(state, e, cibleId, des) {
       return s;
     }
     case 'poussiere-suleiman': {
-      const valide = options.cibleValide !== undefined ? options.cibleValide : cible.profilId !== 'profond';
+      const valide = options.cibleValide ?? suleimanAuto(cible) ?? false;
       if (!valide) return noter(s, `Poussière de Suleiman sans effet sur ${cible.nom} (extraterrestres et entités d’autres plans seulement, sans effet sur Profond ou shoggoth, Gardien p. 262).`, 'resultat');
       const deg = evaluerExpr(des, `${options.doses ?? 1}D20`, 'degats', cibleId);
       return infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte }, des);
@@ -2661,6 +2712,9 @@ function appliquerEffetSurCible(state, e, cibleId, des) {
         s = noterFait(s, 'montrerSurLaCarte', cibleId, { nom: 'Rater un sort' });
         s = noter(s, `Instiller la Peur brise la concentration de ${cible.nom} : incantation de ${nomInc} interrompue (Gardien p. 240).`, 'alerte');
       }
+      for (const eff of (s.effetsSorts ?? []).filter(x => x.lieAuLanceur && x.lanceurId === cibleId)) {
+        s = retirerEffetSort(s, eff.id, `Instiller la Peur brise la concentration de ${cible.nom}, Gardien p. 240`);
+      }
       if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
         s = jetSan(s, { id: cibleId, cout: '0/1D6' }, desStrictsSiAbsent(des));
       } else {
@@ -2726,15 +2780,15 @@ function appliquerEffetSurCible(state, e, cibleId, des) {
       const avant = cible.carac.POU || 0;
       const apres = Math.max(0, avant - pertePou);
       const newPmMax = pmMax(apres);
-      s = maj(s, cibleId, { carac: { ...cible.carac, POU: apres }, pmMax: newPmMax });
+      s = maj(s, cibleId, { ...baisseCarac(cible, 'POU', pertePou), pmMax: newPmMax });
       return noter(s, `Terrible Malédiction d’Azathoth : ${cible.nom} perd ${pertePou} POU (${avant} → ${apres} POU, PM max ${newPmMax}, Gardien p. 265).`, 'alerte');
     }
     case 'tourmenter': {
       const duree = evaluerExpr(des, '1D6', 'duree', cibleId);
       const fin = Math.max(cible.etourdi?.jusqua ?? 0, s.round + duree);
       const marques = [...new Set([...(cible.marques ?? []), 'stunned', 'blinded'])];
-      s = maj(s, cibleId, { etourdi: { jusqua: fin, duree, aveugle: true }, marques });
-      s = noter(s, `${cible.nom} est tourmenté : hors de combat et aveuglé pendant ${duree} round(s) (récupération complète en 3D10 minutes, Gardien p. 265).`, 'alerte');
+      s = maj(s, cibleId, { etourdi: { jusqua: fin, duree, aveugle: true, impuissant: true }, marques });
+      s = noter(s, `${cible.nom} est tourmenté : aveuglé pendant ${duree} round(s) et réduit à l’impuissance pendant 3D10 minutes, jusqu’à ce que le Gardien la lève (Gardien p. 265).`, 'alerte');
       if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
         s = jetSan(s, { id: cibleId, cout: '1/1D6+1' }, desStrictsSiAbsent(des));
       } else {
@@ -2778,9 +2832,9 @@ function resoudreSortEnAttente(state, e, des) {
         return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
           options: e.options, coutBase: e.coutBase, opposition: opp.opposition, ciblesEffet: [e.cibleId] } };
       }
-      s = poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
-        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null });
-      return noter(s, `${l.nom} maintient sa concentration sur ${e.sort.nom} (round ${s.round}/${e.roundFin}).`, 'resultat');
+      return poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null },
+      `${l.nom} maintient sa concentration sur ${e.sort.nom} (round ${s.round}/${e.roundFin}).`, 'resultat');
     }
     s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
     return noter(sansCles(s, e.lanceurId, ['incantation']), `${participant(s, e.cibleId).nom} résiste à ${e.sort.nom} : l’incantation échoue.`, 'resultat');
@@ -2792,9 +2846,9 @@ function resoudreSortEnAttente(state, e, des) {
         return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
           options: e.options, coutBase: e.coutBase, opposition: e.opposition, ciblesEffet: e.ciblesEffet } };
       }
-      s = poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
-        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null });
-      return noter(s, `${l.nom} entame sa concentration sur ${e.sort.nom} (${e.duree} rounds : aboutira au round ${e.roundFin}, Gardien p. 265).`, 'action');
+      return poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null },
+      `${l.nom} entame sa concentration sur ${e.sort.nom} (${e.duree} rounds : aboutira au round ${e.roundFin}, Gardien p. 265).`, 'action');
     }
     s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
     return noter(s, `${participant(s, e.cibleId).nom} résiste à ${e.sort.nom} : le sort échoue.`, 'resultat');
@@ -2854,9 +2908,22 @@ function trancherEgalitePou(state, e, issue, des) {
     options: e.options, coutBase: e.coutBase, opposition: e.opposition, ciblesEffet } };
 }
 
+/**
+ * Au rang d'un lanceur qui ne peut pas agir, si son incantation doit aboutir ou demande sa concentration ce round : la question
+ * « interrompu / continue » est (re)posée au Gardien (p. 165), même s'il a déjà répondu « continue » plus tôt.
+ */
+function questionIncantationHorsEtat(state, id) {
+  const p = participant(state, id), inc = p?.incantation;
+  if (!inc || inc.interruptionEnAttente || p.etat === 'mort') return state;
+  const echeance = state.round >= inc.roundFin || (inc.oppositionParRound && (inc.roundOppositionFait ?? 0) < state.round);
+  if (!echeance) return state;
+  const motif = p.etat !== 'actif' ? 'abattu' : 'hors d’état d’agir';
+  return noter(maj(state, id, { incantation: { ...inc, interruptionEnAttente: { motif, round: state.round } } }),
+    `${p.nom} est toujours ${motif} alors que son incantation de ${inc.sort.nom} arrive à échéance (round ${state.round}) : question au Gardien « interrompu / continue » (Gardien p. 165).`, 'alerte');
+}
+
 /** À l'arrivée du tour d'un participant ayant une incantation en cours, la fait aboutir ou demande la concentration du round. */
-function verifierIncantationTour(state) {
-  const acteur = acteurCourant(state);
+function verifierIncantationTour(state, acteur = acteurCourant(state)) {
   const inc = acteur?.incantation;
   if (!inc || state.round <= 0) return state;
   if (inc.interruptionEnAttente) {
@@ -2955,7 +3022,7 @@ function appliquerEffetsSortsRound(state, des, sousListe = null) {
         const perteApp = evaluerExpr(des, '3D10', 'perteAPP', eff.cibleId);
         const c1 = participant(s, eff.cibleId);
         const newApp = Math.max(0, (c1.carac.APP || 0) - perteApp);
-        s = maj(s, eff.cibleId, { carac: { ...c1.carac, APP: newApp } });
+        s = maj(s, eff.cibleId, baisseCarac(c1, 'APP', perteApp));
         s = noter(s, `${eff.nom} (round ${tours}) : ${c1.nom} perd ${perteApp} APP (${c1.carac.APP} → ${newApp}, Gardien p. 233).`, 'alerte');
       }
       if (participant(s, eff.cibleId).etat !== 'mort' && tours % 4 === 0) {
@@ -2963,7 +3030,7 @@ function appliquerEffetsSortsRound(state, des, sousListe = null) {
         const c1 = participant(s, eff.cibleId);
         const newCon = Math.max(0, (c1.carac.CON || 0) - perteCon);
         const newPvMax = pvMax(newCon, c1.carac.TAI);
-        s = maj(s, eff.cibleId, { carac: { ...c1.carac, CON: newCon }, pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
+        s = maj(s, eff.cibleId, { ...baisseCarac(c1, 'CON', perteCon), pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
         s = noter(s, `${eff.nom} (round ${tours}) : ${c1.nom} perd ${perteCon} CON (${c1.carac.CON} → ${newCon}, Gardien p. 233).`, 'alerte');
         if (newCon === 0) {
           s = nettoyerMort(maj(s, eff.cibleId, { etat: 'mort', pv: 0 }), eff.cibleId);

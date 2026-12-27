@@ -57,7 +57,7 @@ export const ACTIONS_CTHULHU = rattacher([
   [montre('fx.attack', 'outcome', 'hit'), ['declencher']],
   [aucun('Éteindre une cible qui brûle : le Gardien retire la flamme, rien à montrer aux joueurs.'), ['eteindre']],
   [aucun('Manœuvre de mêlée (p. 94-95) : sans dégâts, ses effets se lisent sur le pion par les marques « À terre » et « Entravé ou saisi » ; le coup rendu, s’il y en a un, part comme toute attaque.'), ['manoeuvrer', 'seLiberer']],
-  [aucun('Réglage du Gardien (lever la perte d’attaque d’un plongeon, retirer un désavantage durable), arme ramassée ou prise relâchée : rien à montrer aux joueurs.'), ['leverCouvert', 'retirerDesavantage', 'ramasserArme', 'lacher']],
+  [aucun('Réglage du Gardien (lever la perte d’attaque d’un plongeon, retirer un désavantage durable, dire l’impuissance de Tourmenter finie), arme ramassée ou prise relâchée : rien à montrer aux joueurs.'), ['leverCouvert', 'retirerDesavantage', 'leverImpuissance', 'ramasserArme', 'lacher']],
   [aucun('Réparer une arme enrayée : travail et test, rien à montrer aux joueurs.'), ['reparer']],
   [aucun('L’état se voit sur le pion : marque Mourant, mort, ou marque posée par le MJ.'), ['jetMourant', 'basculerMarque']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testLibre', 'testOppose', 'trancherEgalite', 'redoublerDernierTest']],

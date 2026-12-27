@@ -340,7 +340,7 @@ test('CA7 · arrêts automatiques : mort/renvoi du lanceur arrête les effets li
   assert.equal(R.effetsSortsActifs(sCre, 'cible').length, 0);
   assert.equal(R.peutAgir(R.participant(sCre, 'cible')), true, 'paralysie levée quand le lanceur est renvoyé');
 
-  // 3) Assaut physique brise Fascination ; Domination et Brume expirent à leur roundFin ; Tourmenter libère après 1D6 rounds
+  // 3) Assaut physique brise Fascination ; Domination et Brume expirent à leur roundFin ; la cécité de Tourmenter cesse après 1D6 rounds
   let sF = R.resoudreEnAttente(R.lancerSort(scene(['sorcier', 'cible']), { lanceurId: 'sorcier', sortId: 'fascination', cibleId: 'cible' }, des([20, 80])), des());
   assert.equal(R.effetsSortsActifs(sF, 'cible').length, 1);
   sF = R.resoudreEnAttente(R.tirer(sF, { tireurId: 'sorcier', cibleId: 'cible', distance: 10 }, des([20])), des([], [4])); // 4 - armure 3 = 1 dégât
@@ -357,8 +357,8 @@ test('CA7 · arrêts automatiques : mort/renvoi du lanceur arrête les effets li
   assert.equal(R.peutAgir(R.participant(sT, 'cible')), false);
   sT = R.commencerRound(sT); // round 2 : encore étourdi (round 1 + 1 = 2)
   assert.equal(R.peutAgir(R.participant(sT, 'cible')), false);
-  sT = R.commencerRound(sT); // round 3 : libéré, cécité partie
-  assert.equal(R.peutAgir(R.participant(sT, 'cible')), true);
+  sT = R.commencerRound(sT); // round 3 : cécité partie, impuissance jusqu'à la levée (3D10 minutes, p. 265)
+  assert.equal(R.peutAgir(R.participant(sT, 'cible')), false);
   assert.equal((R.participant(sT, 'cible').marques ?? []).includes('blinded'), false);
 
   // 4) Instiller la Peur interrompt une incantation en cours ; Immunisation épuisée peut être relancée
