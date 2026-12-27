@@ -239,7 +239,7 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre + surprise, malus }), competence: compAttaque };
   let defense = null;
   if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense] }), competence: competenceDefense };
-  let s = compterAttaque(state, attaquantId);
+  let s = compterAttaque(perdreVisee(state, attaquantId), attaquantId);
   s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
   const precisions = [surnombre && 'surnombre : +1 dé bonus', REACTION[mode], naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`].filter(Boolean);
   s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
@@ -263,20 +263,62 @@ const libelleNatures = natures => natures.map(n => NATURES[n]).join(', ');
 // Tir
 // ---------------------------------------------------------------------------
 
+/** Nombre signé écrit avec le vrai signe moins (« −2 »). */
+const signe = n => (n < 0 ? `−${-n}` : String(n));
+
+/**
+ * Modificateurs du tir que le livre tire de la situation (Gardien p. 100), en dés bonus ou malus, avec leur ligne de journal :
+ * - visée : un dé bonus si le tireur a visé au round précédent (`viser`) sans se déplacer depuis (case `deplace` : l'outil ne
+ *   suit pas les déplacements) ; les dégâts subis et toute autre action l'ont déjà effacée ;
+ * - taille de la cible : carrure −2 ou moins, un dé malus ; 4 ou plus, un dé bonus (carrure déjà calculée) ;
+ * - cible rapide : un dé malus si le MJ dit la cible lancée à pleine vitesse (`cibleRapide`) et que son MVT vaut au moins 8.
+ */
+function modificateursDuTir(state, t, c, { deplace = false, cibleRapide = false }) {
+  const mods = { bonus: 0, malus: 0, details: [] };
+  if (t.vise) {
+    const aTemps = t.vise.round === state.round - 1;
+    if (aTemps && !deplace) { mods.bonus++; mods.details.push('visée au round précédent : 1 dé bonus (Gardien p. 100)'); }
+    else if (aTemps) mods.details.push('s’est déplacé depuis sa visée : avantage perdu (Gardien p. 100)');
+  }
+  const carrure = Number(c.carrure) || 0;
+  if (carrure <= -2) { mods.malus++; mods.details.push(`cible de carrure ${signe(carrure)} : 1 dé malus`); }
+  if (carrure >= 4) { mods.bonus++; mods.details.push(`cible de carrure ${carrure} : 1 dé bonus`); }
+  if (cibleRapide) {
+    const mvt = Number(c.mvt) || 0;
+    if (mvt >= 8) { mods.malus++; mods.details.push(`cible à pleine vitesse (MVT ${mvt}) : 1 dé malus`); }
+    else mods.details.push(`cible à pleine vitesse mais MVT ${mvt} : pas de dé malus (il faut 8 ou plus)`);
+  }
+  return mods;
+}
+
+/** Allié du tireur que touche une maladresse en tirant dans la mêlée : celui de plus basse Chance (Gardien p. 101), le MJ confirme. */
+function allieDePlusBasseChance(state, t, c) {
+  const chance = p => (Number.isFinite(p.chance) ? p.chance : Infinity);
+  const allies = state.participants.filter(p => enJeu(p) && p.id !== t.id && p.id !== c.id && p.camp === t.camp);
+  return allies.reduce((min, p) => (min === null || chance(p) < chance(min) ? p : min), null)?.id ?? null;
+}
+
 /**
  * Tir. Champs facultatifs de l'arme (absents, le tir est celui de toute arme à feu) : `parCharge` (le tireur choisit
  * `charges`, chacune retirée des munitions et comptant les dés de l'arme), `fonte` (risque de fonte au-delà de
  * `auDela` charges, un 1D100 jeté après le tir), `parTranche` (portée par tranches, `preparerTirParTranches`),
  * `usagesParRound` (arme à foudre : une fois par round, Gardien p. 295). Une arme fondue ne tire plus.
- * `natures` : ce que le MJ ajoute à ce coup (balles d'argent…).
+ * `natures` : ce que le MJ ajoute à ce coup (balles d'argent…). `bonus`, `malus` : dés libres du MJ ; `deplace`, `cibleRapide` :
+ * voir `modificateursDuTir`. Une maladresse en tirant dans la mêlée note l'allié touché (`allieTouche`, modifiable par
+ * `choisirEnAttente`).
  */
-export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [] }, des) {
+export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [],
+  deplace = false, cibleRapide = false }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
   const arme = armeDe(state, t.armeTir);
   if (!arme) return noter(state, `${t.nom} n’a pas d’arme à feu.`, 'erreur');
   if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
+  const mods = modificateursDuTir(state, t, c, { deplace, cibleRapide });
+  const libres = { bonus: Math.max(0, Math.floor(Number(bonus) || 0)), malus: Math.max(0, Math.floor(Number(malus) || 0)) };
+  bonus = libres.bonus + mods.bonus;
+  malus = libres.malus + mods.malus;
   const usages = t.usagesRound?.[arme.id] ?? 0;
   if (arme.usagesParRound && usages >= arme.usagesParRound) {
     return noter(state, `${t.nom} ne peut se servir de ${arme.nom} qu’${arme.usagesParRound === 1 ? 'une fois' : `${arme.usagesParRound} fois`} par round.`, 'erreur');
@@ -299,9 +341,10 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const details = [`${distance} m`, `difficulté ${LIBELLE_DIFFICULTE[prep.difficulte]}`, prep.boutPortant && 'bout portant',
     prep.tranches && `${prep.tranches} tranche(s) au-delà de ${arme.portee} m : −${prep.malusDegats} aux dégâts`,
     dansMelee && 'tir dans la mêlée', couvert && 'cible à couvert', arme.parCharge && `${n} charge(s)`,
-    naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`].filter(Boolean).join(', ');
+    naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...mods.details,
+    libres.bonus && `${libres.bonus} dé(s) bonus du Gardien`, libres.malus && `${libres.malus} dé(s) malus du Gardien`].filter(Boolean).join(', ');
   let s = compterAttaque(state, tireurId);
-  s = maj(s, tireurId, { munitions: t.munitions - n, armeFeuPrete: true,
+  s = maj(s, tireurId, { munitions: t.munitions - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
     ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
@@ -315,10 +358,54 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
       ? `${arme.nom} FOND. Le tir part (le livre ne dit pas l’inverse), puis l’arme est inutilisable.` : 'l’arme tient.'}`, fonte ? 'alerte' : 'info');
     if (fonte) s = maj(s, tireurId, { armesFondues: [...(t.armesFondues ?? []), arme.id] });
   }
+  // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre.
+  const allie = dansMelee && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
+  if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
   return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
-    ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}) } };
+    ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}) } };
 }
+
+/**
+ * Choix du MJ sur le tir en attente, avant de le résoudre : `allieTouche` (id d'un participant, ou `null` : personne) après une
+ * maladresse dans la mêlée. Seules les clés données changent.
+ */
+export function choisirEnAttente(state, choix = {}) {
+  const e = state.enAttente;
+  if (!e || e.type !== 'tir') return noter(state, 'Aucun tir en attente.', 'erreur');
+  const changes = {};
+  if ('allieTouche' in choix) {
+    const id = choix.allieTouche || null;
+    if (id !== null && (!participant(state, id) || id === e.attaquantId)) return noter(state, `Allié inconnu : ${id}.`, 'erreur');
+    changes.allieTouche = id;
+  }
+  return { ...state, enAttente: { ...e, ...changes } };
+}
+
+// ---------------------------------------------------------------------------
+// Viser
+// ---------------------------------------------------------------------------
+
+/**
+ * Viser (Gardien p. 100, exemple p. 104) : le tireur passe son tour à viser ; son tir du round suivant a un dé bonus, un seul,
+ * s'il ne fait rien d'autre, ne se déplace pas et ne subit aucun dégât entre-temps. Le dessin « Viser » part sur la carte.
+ */
+export function viser(state, { id } = {}) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
+  if (!peutAgir(p)) return noter(state, `${p.nom} ne peut pas agir.`, 'erreur');
+  const arme = armeDe(state, p.armeTir);
+  if (!arme) return noter(state, `${p.nom} n’a pas d’arme à distance.`, 'erreur');
+  let s = noterFait(maj(state, id, { vise: { round: state.round } }), 'montrerSurLaCarte', id, { nom: 'Viser' });
+  s = noter(s, `${p.nom} vise avec ${arme.nom} : 1 dé bonus à son tir du round suivant, s’il ne fait rien d’autre, ne se déplace pas et ne subit aucun dégât (Gardien p. 100).`, 'action');
+  return acteurCourant(state)?.id === id ? passerTour(s) : s;
+}
+
+/** Toute autre action que tirer fait perdre la visée (Gardien p. 100). */
+const perdreVisee = (state, id) => (participant(state, id)?.vise ? maj(state, id, { vise: null }) : state);
 
 // ---------------------------------------------------------------------------
 // Recharger
@@ -342,7 +429,7 @@ export function recharger(state, { id, chargeur = false } = {}) {
   // `rechargeComplete` : la batterie de l'arme à foudre se change en un round (Gardien p. 272 et 295).
   const entier = chargeur || arme.rechargeComplete === true;
   const nouveau = entier ? arme.capacite : Math.min(arme.capacite, p.munitions + 2);
-  const s = noterFait(maj(state, id, { munitions: nouveau }), 'recharger', id);
+  const s = noterFait(maj(perdreVisee(state, id), id, { munitions: nouveau }), 'recharger', id);
   if (arme.rechargeComplete === true) return noter(s, `${p.nom} change la batterie de ${arme.nom} (${nouveau}/${arme.capacite}) — 1 round (Gardien p. 295).`, 'action');
   const maniere = chargeur ? 'changement de chargeur' : 'deux balles';
   return noter(s, `${p.nom} recharge ${arme.nom} (${nouveau}/${arme.capacite}) — ${maniere}, 1 round (Gardien p. 100).`, 'action');
@@ -409,7 +496,11 @@ export function coupEnAttente(state) {
   const a = participant(state, e.attaquantId), c = participant(state, e.cibleId);
   const natures = Array.isArray(e.natures) ? e.natures : [];
   if (e.type === 'tir') {
-    if (!e.attaque.reussi) return null;
+    if (!e.attaque.reussi) {
+      const allie = maladresseSurAllie(state, e);
+      return allie ? { auteurId: a.id, cibleId: allie.id, arme: armeDe(state, a.armeTir), niveau: NIVEAU.ORDINAIRE, natures,
+        charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, tresLonguePortee: false, allie: true } : null;
+    }
     return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeTir), niveau: e.attaque.niveau, natures,
       charges: e.charges ?? 1, malusDegats: e.malusDegats ?? 0, tresLonguePortee: e.tresLonguePortee === true };
   }
@@ -417,6 +508,13 @@ export function coupEnAttente(state) {
   if (!r.touche) return null;
   if (r.touche === 'defenseur') return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeMelee), niveau: r.niveauDegats, natures };
   return { auteurId: c.id, cibleId: a.id, arme: armeDe(state, c.armeMelee), niveau: r.niveauDegats, natures: [], riposte: true };
+}
+
+/** Allié touché par une maladresse en tirant dans la mêlée (Gardien p. 101), tel que le MJ l'a confirmé ; `null` sinon. */
+function maladresseSurAllie(state, e) {
+  if (!e.dansMelee || e.attaque.niveau !== NIVEAU.MALADRESSE || !e.allieTouche) return null;
+  const allie = participant(state, e.allieTouche);
+  return allie && allie.etat !== 'mort' ? allie : null;
 }
 
 /** Texte du calcul des dégâts pour le journal. */
@@ -448,7 +546,8 @@ function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisi
   const argentRound = (cible.degatsArgentRound ?? 0) + (argent ? d.total : 0);
   const tueParArgent = argent && reste.etat !== 'mort' && 2 * argentRound >= cible.pvMax;
   const suiviArgent = argent ? { degatsArgentRound: argentRound, degatsArgent: (cible.degatsArgent ?? 0) + d.total } : {};
-  s = { ...maj(s, cibleId, { ...reste, ...suiviArgent, ...(tueParArgent ? { etat: 'mort' } : {}) }), derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions,
+  // Des dégâts subis font perdre la visée (Gardien p. 100).
+  s = { ...maj(s, cibleId, { ...reste, ...suiviArgent, ...(tueParArgent ? { etat: 'mort' } : {}), ...(d.total > 0 && cible.vise ? { vise: null } : {}) }), derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions,
     ...(d.empale && d.total > 0 ? { empale: true } : {}), ...(grave ? { grave: true } : {}) } };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
   if (tueParArgent) return noter(s, `${cible.nom} meurt sur-le-champ : l’argent lui a retiré ${argentRound} PV ce round, au moins la moitié de ses ${cible.pvMax} PV (Gardien p. 338).`, 'alerte');
@@ -483,6 +582,11 @@ export function resoudreEnAttente(state, des) {
   if (e.type === 'tir') {
     // L'arme à foudre qui a fondu au tir (`tirer`) se montre après le trait du tir : le dessin « Arme de Yith qui fond » part seul.
     const fondue = etat => (e.fonte ? noterFait(etat, 'montrerSurLaCarte', a.id, { nom: 'Arme de Yith qui fond', cibleId: c.id }) : etat);
+    const allie = maladresseSurAllie(s, e);
+    if (allie) {
+      s = noter(s, `Maladresse en tirant dans la mêlée : le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).`, 'resultat');
+      return fondue(infligerDegats(s, { auteurId: a.id, cibleId: allie.id, arme, niveau: NIVEAU.ORDINAIRE, issue: 'hit', precisions: { ...precisions, ...maladresse }, ...coup }, des));
+    }
     if (!e.attaque.reussi) return fondue(sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss'));
     s = noter(s, `Le tir de ${a.nom} touche ${c.nom}.`, 'resultat');
     const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)

@@ -524,6 +524,22 @@ function lancerInterface(compte) {
 
   const naturesCochees = quoi => [...document.querySelectorAll(`#${quoi}-natures-zone [data-nature]:checked`)].map(el => el.dataset.nature);
 
+  /**
+   * Ce que la cible du tir change (Gardien p. 100) : sa carrure (dé bonus ou malus, sans case) et, si son MVT vaut au moins 8, la
+   * case « à pleine vitesse », jamais pré-cochée : le livre parle de la vitesse de ce round, que seul le MJ connaît.
+   */
+  function majTirCible(gardees = null) {
+    const zone = $('#tir-cible-zone');
+    const r = rencontre();
+    if (!zone || !r) return;
+    const cible = R.participant(r, $('#tir-cible')?.value);
+    const coche = gardees?.get('tir-rapide') ?? $('#tir-rapide')?.checked ?? false;
+    const carrure = Number(cible?.carrure) || 0;
+    const taille = carrure <= -2 ? `carrure ${carrure} : 1 dé malus` : carrure >= 4 ? `carrure ${carrure} : 1 dé bonus` : '';
+    zone.innerHTML = (taille ? `<small>${esc(taille)} (Gardien p. 100)</small> ` : '')
+      + ((Number(cible?.mvt) || 0) >= 8 ? `<label title="Cible lancée à pleine vitesse ce round, MVT 8 ou plus : 1 dé malus (Gardien p. 100)"><input type="checkbox" id="tir-rapide"${coche ? ' checked' : ''}> cible à pleine vitesse (MVT ${cible.mvt})</label>` : '');
+  }
+
   /** Case du jet de fonte de l'arme à foudre : seulement si les charges choisies dépassent la limite de l'arme. */
   function majTirFonte(gardees = null) {
     const zone = $('#tir-fonte-zone');
@@ -607,8 +623,12 @@ function lancerInterface(compte) {
           ? `<div class="saisie-des">${planRes.champsDegats.map(ch => `<label>${esc(ch.libelle)} <input type="number" min="0" id="res-degats-${ch.cle}" data-champ-des="lancer" data-des="${esc(ch.expression)}" class="d100-inline" inputmode="numeric"></label>`).join('')}<span id="res-con-zone">${resConHtml(planRes)}</span></div>`
           : '<p class="saisie-des"><small>Le coup ne touche pas : aucun dé de dégâts à saisir.</small></p>';
       }
+      // Maladresse en tirant dans la mêlée (Gardien p. 101) : le MJ confirme l'allié touché, proposé selon la plus basse Chance.
+      const allie = e.type === 'tir' && e.dansMelee && e.attaque.niveau === R.NIVEAU.MALADRESSE
+        ? `<p><label>Maladresse dans la mêlée, allié touché (plus basse Chance, Gardien p. 101) <select id="tir-allie"><option value="">personne</option>${r.participants.filter(p => R.enJeu(p) && p.id !== a.id)
+          .map(p => `<option value="${esc(p.id)}"${p.id === e.allieTouche ? ' selected' : ''}>${esc(p.nom)}${p.kind === 'PJ' ? ` (Chance ${p.chance})` : ''}</option>`).join('')}</select></label></p>` : '';
       return `<h3>${e.type === 'tir' ? 'Tir' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}</h3>
-        ${rendreTest(e.attaque, e.attaque.competence)}
+        ${rendreTest(e.attaque, e.attaque.competence)}${allie}
         ${rendreTest(e.defense, e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive')}
         ${boutonsChance(r, 'attaque')}${boutonsChance(r, 'defense')}
         ${blocDegats}
@@ -636,9 +656,14 @@ function lancerInterface(compte) {
         ${tir.parCharge ? `<label>Charges <input id="tir-charges" type="number" min="1" max="${acteur.munitions}" value="1"></label>` : ''}
         <label><input id="tir-couvert" type="checkbox"> cible à couvert</label>
         <label><input id="tir-melee" type="checkbox"> tir dans la mêlée</label>
+        <span id="tir-cible-zone"></span>
+        ${acteur.vise?.round === r.round - 1 ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
+        <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
         <span id="tir-natures-zone"></span>
         <label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="tir-fonte-zone"></span>
-        <button type="button" id="tirer">Tirer</button></fieldset>` : ''}
+        <button type="button" id="tirer">Tirer</button>
+        <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button></fieldset>` : ''}
       <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
   }
 
@@ -760,6 +785,7 @@ function lancerInterface(compte) {
     majMeleeDefense();
     majNatures('melee', gardees);
     majNatures('tir', gardees);
+    majTirCible(gardees);
     majTirFonte(gardees);
     majResCon();
     majSanSuite();
@@ -847,6 +873,7 @@ function lancerInterface(compte) {
       case 'tirer': { const acteur = R.acteurCourant(rencontre());
         const params = { tireurId: acteur.id, cibleId: $('#tir-cible').value, distance: nombre('#tir-distance'),
           couvert: $('#tir-couvert').checked, dansMelee: $('#tir-melee').checked, natures: naturesCochees('tir'),
+          bonus: nombre('#tir-bonus'), malus: nombre('#tir-malus'), cibleRapide: $('#tir-rapide')?.checked === true, deplace: $('#tir-deplace')?.checked === true,
           ...($('#tir-charges') ? { charges: nombre('#tir-charges') } : {}) };
         // Le tir, puis le jet de fonte de l'arme à foudre quand le moteur le demande.
         const possibles = [{ sel: '#tir-d100', id: 'tir-d100', type: 'd100', libelle: 'd100 tir' },
@@ -865,6 +892,7 @@ function lancerInterface(compte) {
         return jouerSaisi('resolution', (s, des) => R.resoudreEnAttente(s, des), champs);
       }
       case 'abandonner': return jouerSaisi('abandon', s => R.annulerEnAttente(s), []);
+      case 'viser': return jouerSaisi('viser', s => R.viser(s, { id: R.acteurCourant(s)?.id }), []);
       case 'reveler': {
         const r = rencontre();
         const quiMonstre = quiReveler(r);
@@ -939,7 +967,8 @@ function lancerInterface(compte) {
       const courant = ui.compo[el.dataset.cachee] ?? { n: 0 };
       ui.compo[el.dataset.cachee] = { ...courant, cachee: el.checked };
     } else if (el.id === 'melee-mode') majMeleeDefense();
-    else if (el.id === 'melee-cible' || el.id === 'tir-cible') majNatures(el.id === 'tir-cible' ? 'tir' : 'melee');
+    else if (el.id === 'melee-cible' || el.id === 'tir-cible') { majNatures(el.id === 'tir-cible' ? 'tir' : 'melee'); if (el.id === 'tir-cible') majTirCible(); }
+    else if (el.id === 'tir-allie') jouerSaisi('choix', s => R.choisirEnAttente(s, { allieTouche: el.value || null }), []);
     else if (el.id === 'reveler-qui') majRevelerZone();
     else if (el.id === 'san-qui' || el.id === 'san-cout') majSanSuite();
     else if (['libre-qui', 'oppose-a', 'oppose-b'].includes(el.id)) {
