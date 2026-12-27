@@ -1030,8 +1030,45 @@ export const sePose = arme => (arme?.chargeur ?? null) === null && /^Tech\b/.tes
 /** Grenades sans le trait Explosion dont le texte vise pourtant la zone : Core p. 135, Mechanicus Joueur p. 84, Macharian p. 59. */
 const GRENADES_DE_ZONE = Object.freeze(['grenade-suffocante', 'grenade-haywire', 'grenade-gaz-effroi']);
 
-/** Arme qui vise une zone : trait Explosion (Core p. 124), ou grenade dont le texte vise la zone. */
-export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((arme.traits ?? []).some(x => x.id === 'blast') || GRENADES_DE_ZONE.includes(arme.id));
+/** Arme qui vise une zone : trait Explosion (Core p. 124), ou grenade dont le texte vise la zone (chargée en lanceur comprise). */
+export const viseUneZone = arme => arme?.type === 'tir' && !sePose(arme) && ((arme.traits ?? []).some(x => x.id === 'blast') || GRENADES_DE_ZONE.includes(arme.projectileId ?? arme.id));
+
+/** Lance-grenades ou lance-missiles (Core p. 130, 132) : sans munition chargée, il n'a ni dégâts ni effet. */
+export const estLanceur = arme => arme?.type === 'tir' && arme.famille === 'lanceur';
+
+const estLanceMissiles = lanceur => lanceur?.id === 'lance-missiles' || /Missile Launcher/.test(lanceur?.nomEn ?? '');
+
+/**
+ * Munition qu'un lanceur peut tirer (Core p. 134 : spécialisation Ordnance ; p. 136). Un missile (Artillerie, sans Lancer) va au
+ * lance-missiles ; une grenade de spécialisation Lancer et Artillerie, notée « lance-grenades » dans son résumé (p. 136, IPG p. 91),
+ * va au lance-grenades (les missiles sont réservés au lance-missiles, résumé du lanceur). Rend `{ ok, raison? }`.
+ */
+export function projectileCompatible(lanceur, projectile) {
+  if (!projectile || projectile.type !== 'tir' || projectile.famille !== 'grenades' || sePose(projectile)) return { ok: false, raison: 'ce n’est ni une grenade ni un missile' };
+  const lancee = (projectile.traits ?? []).some(x => x.id === 'thrown');
+  if (estLanceMissiles(lanceur)) {
+    return /Artillerie/.test(projectile.specialisation ?? '') && !lancee ? { ok: true } : { ok: false, raison: 'le lance-missiles ne tire que des missiles (p. 134)' };
+  }
+  return lancee && /lance-grenades/.test(projectile.resume ?? '') ? { ok: true } : { ok: false, raison: 'le lance-grenades ne tire que les grenades de spécialisation Artillerie (p. 134, 136)' };
+}
+
+/** Munitions du catalogue que ce lanceur peut tirer (Core p. 134, 136). */
+export const projectilesDuLanceur = (lanceur, armes) => Object.values(armes ?? {}).filter(a => projectileCompatible(lanceur, a).ok);
+
+/**
+ * Lanceur chargé (Core p. 130 « Launchers' effects change dramatically depending on what Grenade or Missile they are loaded with ») :
+ * dégâts, traits et effets de la munition ; id, portée, chargeur et spécialisation du lanceur, dont les traits propres (Lourd,
+ * Bruyant, Deux mains) restent. Choix : sans Lancer (la munition est tirée) ni Instable (p. 134 : le trait de l'explosif ; il
+ * détruirait le lanceur sur une maladresse, ce que le livre ne dit pas).
+ */
+export function armeChargee(lanceur, projectile) {
+  const propres = lanceur.traits ?? [];
+  const traits = [...propres, ...(projectile.traits ?? []).filter(x => !['thrown', 'unstable'].includes(x.id) && !propres.some(y => y.id === x.id))];
+  return {
+    ...projectile, id: lanceur.id, nom: `${lanceur.nom} (${projectile.nom})`, projectileId: projectile.id,
+    specialisation: lanceur.specialisation, portee: lanceur.portee, chargeur: lanceur.chargeur, ajouteBF: false, traits
+  };
+}
 
 /** Peut-elle viser une cible seule ? Une grenade à Explosion, non, sauf la bombe incendiaire (Core p. 135). */
 export const viseUneCible = arme => !sePose(arme) && (!viseUneZone(arme) || (arme.chargeur ?? null) !== null

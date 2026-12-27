@@ -23,7 +23,8 @@ import {
   aSeuilWarp, modificateursCombatInquisition, malusProtectionsAntiWarp, imposeDesavantageManifestation,
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
   destinPerdu, surcroitCoeurNoir, surcroitEveilPsychique,
-  NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres
+  NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres,
+  estLanceur, projectileCompatible, armeChargee
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
 import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe } from './profils.js';
@@ -1980,9 +1981,33 @@ function finaliserAttaqueMelee(s, params, apA, apD, des, gagnantForce = null) {
  * params : { id, cibleId, armeId, mode = 'normal'|'rafale'|'rapide-spread'|'rapide-degats'|'surcharger',
  *            modeDefense = 'esquive'|'aucune', cibleLocalisation, utiliserSuperiorite, retenirCoups }.
  */
+/**
+ * Lanceur (Core p. 130, 134) : `params.projectile` (grenade ou missile du catalogue) est chargé le temps de l'attaque —
+ * l'arme du tireur devient `armeChargee` (dégâts, traits, effets de la munition ; portée, chargeur, spécialisation du
+ * lanceur), puis le lanceur reprend sa place. Sans munition, ou munition incompatible : refus clair, rien n'est dépensé.
+ * Rend null si l'arme n'est pas un lanceur.
+ */
+function tirerAuLanceur(state, params, des, attaque, zone) {
+  const p = participant(state, params?.id), lanceur = state.armes?.[params?.armeId];
+  if (!p || !estLanceur(lanceur) || !p.armes.includes(lanceur.id)) return null;
+  const quoi = /missile/i.test(lanceur.nomEn ?? lanceur.nom ?? '') ? 'le missile' : 'la grenade';
+  if (!params.projectile) return noter(state, `« ${lanceur.nom} » : choisissez ${quoi} chargé${quoi === 'la grenade' ? 'e' : ''} ; sans munition, le lanceur n'a ni dégâts ni effet (p. 130, 134).`, 'erreur');
+  const verif = projectileCompatible(lanceur, params.projectile);
+  if (!verif.ok) return noter(state, `« ${params.projectile.nom ?? params.projectile.id} » refusé pour « ${lanceur.nom} » : ${verif.raison}.`, 'erreur');
+  const chargee = armeChargee(lanceur, params.projectile);
+  if (!zone && viseUneZone(chargee)) return noter(state, `« ${chargee.nom} » vise une zone, pas une cible : utilisez l'attaque d'une zone (p. 124).`, 'erreur');
+  const r = attaque({ ...state, armes: { ...state.armes, [lanceur.id]: chargee } }, params, des);
+  const apres = r.armes?.[lanceur.id];
+  // maladresse « arme instable » (p. 355) : le lanceur garde le trait gagné
+  const instable = apres && apres !== chargee && aTrait(apres, 'unstable') && !aTrait(lanceur, 'unstable');
+  return { ...r, armes: { ...r.armes, [lanceur.id]: instable ? { ...lanceur, traits: [...lanceur.traits, { id: 'unstable' }] } : lanceur } };
+}
+
 export function attaquerDistance(state, params, des) {
   const refus = refuserSiEnAttente(state);
   if (refus) return refus;
+  const auLanceur = tirerAuLanceur(state, params, des, attaquerDistance, false);
+  if (auLanceur) return auLanceur;
   // Recette RV1 : un participant sans aucune arme à distance ne tire pas (p. 212), refus propre au journal.
   const attaquant = participant(state, params.id);
   if (attaquant && !attaquant.armes.some(id => state.armes[id] && state.armes[id].type === 'tir')) {
@@ -2220,6 +2245,8 @@ export function attaquerZone(state, params, des) {
   if (refus) return refus;
   const v = acteurAgissant(state, params?.id);
   if (v.erreur) return noter(state, v.erreur, 'erreur');
+  const auLanceur = tirerAuLanceur(state, params, des, attaquerZone, true);
+  if (auLanceur) return auLanceur;
   const p = v.p, arme = armeDe(state, params.armeId);
   if (!arme || !p.armes.includes(arme.id)) return noter(state, `Arme inconnue pour ${p.nom} : ${params.armeId}.`, 'erreur');
   if (sePose(arme)) return noter(state, `« ${arme.nom} » se pose et se déclenche : elle ne se lance pas (p. 134).`, 'erreur');

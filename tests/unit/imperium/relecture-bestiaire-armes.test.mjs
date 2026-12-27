@@ -1,9 +1,10 @@
 // Imperium Maledictum : seconde lecture du bestiaire et des armes du Core (un test par point corrigé).
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { composerRencontre, manifesterPouvoir, participant, attaquerDistance } from '../../../imperium/rencontre.js';
-import { importerCatalogueCompletDansReserve, completerReserve, POUVOIRS_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
+import { composerRencontre, manifesterPouvoir, participant, attaquerDistance, attaquerZone } from '../../../imperium/rencontre.js';
+import { importerCatalogueCompletDansReserve, completerReserve, POUVOIRS_CATALOGUE, ARMES_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterProfil } from '../../../imperium/profils.js';
+import { rendreOptionsArme, rendreAttaqueZone, lireOptionsArme } from '../../../imperium/ui-armes.js';
 
 /** Dés scriptés : un appel par dé ; dé manquant -> RangeError. */
 function desScriptes({ d100 = [], lancer = [] } = {}) {
@@ -81,9 +82,9 @@ test('Autres pouvoirs à dégâts des profils du Core (Nova, p. 169) : le journa
 
 const CARAC = { CC: 40, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 40, FM: 40, Soc: 40 };
 
-function rencontreDeTir(armeIds) {
+function rencontreDeTir(armeIds, competences = { Tir: 50 }) {
   let r = reserveCore();
-  r = ajouterProfil(r, { id: 'tireur', nom: 'Tireur', kind: 'PJ', camp: 'pj', carac: CARAC, competences: { Tir: 50 }, armure: 0, armes: armeIds, destinMax: 3 });
+  r = ajouterProfil(r, { id: 'tireur', nom: 'Tireur', kind: 'PJ', camp: 'pj', carac: CARAC, competences, armure: 0, armes: armeIds, destinMax: 3 });
   r = ajouterProfil(r, { id: 'cible', nom: 'Cible', kind: 'PNJ', camp: 'ennemi', role: 'elite', carac: CARAC, competences: {}, armure: 0, armes: [], destinMax: 0 });
   r = ajouterProfil(r, { id: 'voisin', nom: 'Voisin', kind: 'PNJ', camp: 'ennemi', role: 'elite', carac: CARAC, competences: {}, armure: 0, armes: [], destinMax: 0 });
   return enTour(composerRencontre(r, ['tireur', 'cible', 'voisin']), 'tireur');
@@ -181,4 +182,72 @@ test('Pistolet à aiguilles : coup à la tête -> Empoisonné (majeur) ; ailleur
   const corps = attaquerDistance(rencontreDeTir(['pistolet-a-aiguilles']), { id: 'tireur', cibleId: 'cible', armeId: 'pistolet-a-aiguilles', modeDefense: 'aucune', cibleLocalisation: 'corps' },
     desScriptes({ d100: [10, 99, 99] }));
   assert.equal(etat(corps, 'cible', 'empoisonne')?.niveau, 'mineur');
+});
+
+// ---------------------------------------------------------------------------
+// N° 8. Lance-grenades et lance-missiles (p. 130, 134, 136) : la munition chargée donne dégâts, traits et effets
+// ---------------------------------------------------------------------------
+
+const ARTILLEUR = { Tir: 50, 'Tir (Artillerie)': 60 };
+const munitionDe = id => ARMES_CATALOGUE[id];
+
+test('Lance-grenades sans grenade choisie : l’outil le dit, aucun dé, aucune munition dépensée (p. 130)', () => {
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-grenades', modeDefense: 'aucune' }, desScriptes());
+  assert.equal(participant(s1, 'tireur').munitionsParArme['lance-grenades'], 6);
+  assert.ok(nouvellesLignes(s, s1).some(t => /Lance-grenades.*choisissez la grenade.*p\. 130, 134/.test(t)));
+});
+
+test('Lance-grenades chargé d’une grenade krak : 12 + DR de la grenade, Tir (Artillerie) du lanceur, une munition (p. 130, 136)', () => {
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  // Artillerie 60, jet 41 -> DR +2 (avec Tir 50, ce serait +1) ; 12 + 2 = 14
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-grenades', modeDefense: 'aucune', projectile: munitionDe('grenade-krak') },
+    desScriptes({ d100: [41] }));
+  assert.equal(participant(s1, 'cible').blessures, 14);
+  assert.equal(participant(s1, 'tireur').munitionsParArme['lance-grenades'], 5);
+  assert.deepEqual(s1.armes['lance-grenades'], s.armes['lance-grenades'], 'le lanceur reste lui-même après le tir');
+});
+
+test('Lance-missiles : missile krak accepté, grenade krak refusée (missiles et grenades ne s’échangent pas, p. 134)', () => {
+  const s = rencontreDeTir(['lance-missiles'], ARTILLEUR);
+  const refus = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-missiles', modeDefense: 'aucune', projectile: munitionDe('grenade-krak') }, desScriptes());
+  assert.equal(participant(refus, 'cible').blessures, 0);
+  assert.ok(nouvellesLignes(s, refus).some(t => /Grenade krak.*refusé/.test(t)));
+  // F 40 < Lourd (4) : Désavantage ; jet 14 inversé en 41 -> DR +2 ; 16 + 2 - 0 = 18 -> 16 blessures (maximum), test d'Endurance
+  const tir = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-missiles', modeDefense: 'aucune', projectile: munitionDe('missile-krak') },
+    desScriptes({ d100: [14, 99, 99], lancer: [['1d10', 1], ['1d10', 1]] }));
+  assert.ok(nouvellesLignes(s, tir).some(t => /Lance-missiles portatif \(Missile krak\)/.test(t)));
+  assert.equal(participant(tir, 'tireur').munitionsParArme['lance-missiles'], 0);
+});
+
+test('Lance-grenades chargé d’une grenade à fragmentation : elle vise une zone (Explosion), 6 + DR à ceux qui n’esquivent pas (p. 124, 136)', () => {
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  const refus = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'lance-grenades', modeDefense: 'aucune', projectile: munitionDe('grenade-fragmentation') }, desScriptes());
+  assert.ok(nouvellesLignes(s, refus).some(t => /vise une zone/.test(t)));
+  // une seule zone : tous y sont, lanceur compris ; aucune esquive ; jet 41 -> DR +2 ; 6 + 2 = 8
+  const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune', projectile: munitionDe('grenade-fragmentation') }, desScriptes({ d100: [41] }));
+  assert.equal(participant(s1, 'cible').blessures, 8);
+  assert.equal(participant(s1, 'tireur').munitionsParArme['lance-grenades'], 5);
+});
+
+test('Écran : le tir au lanceur propose les munitions qui visent une créature, l’attaque de zone celles à Explosion (p. 130, 134, 136)', () => {
+  const tirLG = rendreOptionsArme(ARMES_CATALOGUE['lance-grenades'], 'tireur', 'cible', 'tir');
+  assert.match(tirLG, /data-option-arme="projectile"/);
+  assert.match(tirLG, /value="grenade-krak"/);
+  assert.doesNotMatch(tirLG, /value="grenade-fragmentation"|value="missile-krak"/);
+  const tirLM = rendreOptionsArme(ARMES_CATALOGUE['lance-missiles'], 'tireur', 'cible', 'tir');
+  assert.match(tirLM, /value="missile-krak"/);
+  assert.doesNotMatch(tirLM, /value="grenade-krak"/);
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  const zone = rendreAttaqueZone(s, participant(s, 'tireur'), false);
+  assert.match(zone, /id="zone-projectile"/);
+  assert.match(zone, /value="grenade-fragmentation"/);
+  assert.doesNotMatch(zone, /value="grenade-krak"/);
+  assert.equal(lireOptionsArme(o => (o === 'projectile' ? 'grenade-krak' : null)).projectile.id, 'grenade-krak');
+});
+
+test('Attaque de zone au lance-grenades sans grenade choisie : refus clair (p. 130)', () => {
+  const s = rencontreDeTir(['lance-grenades'], ARTILLEUR);
+  const s1 = attaquerZone(s, { id: 'tireur', armeId: 'lance-grenades', zoneId: 'zone-1', esquive: 'aucune' }, desScriptes());
+  assert.ok(nouvellesLignes(s, s1).some(t => /choisissez la grenade/.test(t)));
 });

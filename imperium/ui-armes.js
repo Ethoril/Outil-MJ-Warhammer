@@ -10,9 +10,9 @@
  * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
-import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone } from './regles.js';
+import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone, estLanceur, projectilesDuLanceur, armeChargee } from './regles.js';
 import { MUNITIONS_INQUISITION, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from './donnees/armes-inquisition.js';
-import { PROTECTIONS_CATALOGUE } from './donnees/catalogue.js';
+import { PROTECTIONS_CATALOGUE, ARMES_CATALOGUE } from './donnees/catalogue.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const aEffet = (arme, id) => (arme?.effets ?? []).some(e => e?.id === id);
@@ -42,6 +42,12 @@ export function rendreOptionsArme(arme, acteurId, cibleId, prefixe) {
   const attributs = option => 'id="' + esc([`${prefixe}-${option}`, acteurId, arme.id, ...(parCible.includes(option) ? [cibleId ?? ''] : [])].join('--')) + '" data-option-arme="' + option + '"';
   let html = '';
   if (arme.type === 'tir') {
+    // Core p. 130, 134 : un lanceur tire la grenade ou le missile chargé ; ici, ceux qui visent une créature (les autres : attaque d'une zone)
+    if (estLanceur(arme)) {
+      const munitions = projectilesDuLanceur(arme, ARMES_CATALOGUE).filter(m => !viseUneZone(armeChargee(arme, m)));
+      return '<label>Munition chargée <select ' + attributs('projectile') + '><option value="">— à choisir (p. 130) —</option>' +
+        munitions.map(m => '<option value="' + esc(m.id) + '">' + esc(m.nom) + '</option>').join('') + '</select></label>';
+    }
     const psycannon = aEffet(arme, 'psycannon');
     const munitions = MUNITIONS_INQUISITION.filter(m => verifierMunition(arme, m.id).ok && !(psycannon && m.id === 'munitions-psybolt'));
     if (munitions.length || psycannon) {
@@ -70,15 +76,29 @@ export function lireOptionsArme(valeurDe) {
   if (valeurDe('carac')) params.caracDegats = valeurDe('carac');
   if (valeurDe('vrai-nom') === true) params.vraiNomGrave = true;
   if (valeurDe('premiere') === false) params.premiereToucheDuJour = false;
+  const projectile = projectileChoisi(valeurDe('projectile'));
+  if (projectile) params.projectile = projectile;
   return params;
 }
 
-/** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion. */
+/** Grenade ou missile du catalogue choisi pour un lanceur (Core p. 130, 134) ; null si rien n'est choisi. */
+export const projectileChoisi = id => (id ? ARMES_CATALOGUE[id] ?? null : null);
+
+/** Munitions d'un lanceur qui visent une zone (Explosion, Core p. 124, 136). */
+const projectilesDeZone = lanceur => projectilesDuLanceur(lanceur, ARMES_CATALOGUE).filter(m => viseUneZone(armeChargee(lanceur, m)));
+
+/** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion ni lanceur à munition de zone. */
 export function rendreAttaqueZone(r, acteur, superiorite) {
-  const armes = acteur.armes.map(id => r.armes[id]).filter(viseUneZone);
+  const lanceurs = acteur.armes.map(id => r.armes[id]).filter(a => estLanceur(a) && projectilesDeZone(a).length);
+  const armes = [...acteur.armes.map(id => r.armes[id]).filter(viseUneZone), ...lanceurs];
   if (!armes.length) return '';
+  // Core p. 130 : le lanceur prend la grenade ou le missile chargé ; une liste par lanceur, le moteur refuse un mauvais choix
+  const choixProjectile = lanceurs.length ? '<label>Munition du lanceur <select id="zone-projectile"><option value="">— à choisir (p. 130) —</option>' +
+    lanceurs.map(l => '<optgroup label="' + esc(l.nom) + '">' + projectilesDeZone(l).map(m => '<option value="' + esc(m.id) + '">' + esc(m.nom) + '</option>').join('') + '</optgroup>').join('') +
+    '</select></label>' : '';
   return '<fieldset class="action-zone"><legend>Attaque d’une zone (Explosion, Core p. 124)</legend>' +
     '<label>Arme <select id="zone-arme">' + armes.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
+    choixProjectile +
     '<label>Zone visée <select id="zone-visee">' + r.zones.map(z => '<option value="' + esc(z.id) + '">' + esc(z.nom) + '</option>').join('') + '</select></label>' +
     '<label>Esquive <select id="zone-esquive"><option value="reaction">Chacun dépense sa Réaction</option><option value="aucune">Aucune</option></select></label>' +
     '<label>Contourner un couvert (Core p. 134) <select id="zone-couvert"><option value="">non</option><option value="leger">léger, Difficile</option><option value="moyen">moyen, Ardu</option><option value="lourd">lourd, Très ardu</option></select></label>' +

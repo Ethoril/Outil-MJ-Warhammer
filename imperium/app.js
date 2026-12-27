@@ -32,7 +32,7 @@ import { AUGMETIQUES_INQUISITION } from './donnees/protections-inquisition.js';
 import * as C from './campagne.js';
 import { copierProfilPourReserve, trouverArmeCatalogue, completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE, BESTIAIRE_CATALOGUE } from './donnees/catalogue.js';
 import { rendreOptionsArme, lireOptionsArme, champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP, tirageLame,
-  rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires } from './ui-armes.js';
+  rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEffetsTemporaires, projectileChoisi } from './ui-armes.js';
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendrePanneauPsychique, rendreRelanceScroll, REQUETES_ZONES as RZ_PSY } from './ui-psychique.js';
@@ -833,6 +833,7 @@ function lancerInterface(compte) {
       zoneId: $('#zone-visee').value,
       esquive: $('#zone-esquive').value,
       contournerCouvert: $('#zone-couvert').value || null,
+      ...(projectileChoisi($('#zone-projectile')?.value) ? { projectile: projectileChoisi($('#zone-projectile').value) } : {}), // Core p. 130
       utiliserSuperiorite: !!$('#zone-superiorite')?.checked,
       avantages: avantagesDe(nb('#zone-avantages', 0)),
       desavantages: avantagesDe(nb('#zone-desavantages', 0)),
