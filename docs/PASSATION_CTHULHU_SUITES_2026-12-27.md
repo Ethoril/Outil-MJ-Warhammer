@@ -61,13 +61,24 @@ Tests : `tests/unit/cthulhu` 144 (`.js`) + 296 (`.mjs`), `tests/unit/chapeau` 29
 
 Questions envoyées au coordinateur pour David, valeur par défaut déjà codée : Chance permise sur le premier lancement ; sorts sans opposition écrite (Fusion de la Chair, Instiller la Peur, Mauvais Œil) sans jet ; versions approfondies rappelées en texte, non jouées.
 
-**Reprise** : lot 5b par `docs/BRIEF_CTHULHU_LOT5B_ECRAN_2026-12-27.md`, puis contrôle de 5a et 5b ensemble, corrections, puis lot 6 dans un fil neuf.
+Réponses de David (27/12, vers 14:54 UTC), toutes égales au comportement codé : Chance permise au premier lancement, sauf test redoublé et maladresse (`cmsg_0138SupwiELtLRfb2NgnUzFNQpYj4ZNzneFhhoxcahtUKd`) ; Fusion de la Chair, Instiller la Peur et Mauvais Œil sans résistance (`cmsg_0138SupwiELtLRfb2NgnUzFN9ZnBQDXpx1vKz6XdxMZMqj`) ; versions approfondies en simple rappel (`cmsg_0138SupwiELtLRfb2NgnUzFN2C3m7ext6RjbWtb1G2xUcX`) ; Chant d'Hastur, un seul jet au début (`cmsg_0138SupwiELtLRfb2NgnUzFNAo8AVuLmDbwygFDcDkHrTE`).
+
+## Lot 5b, magie : écran : fait (27/12, après-midi)
+
+Commit `7e9d6df6`. Code d'Antigravity (22 minutes), les neuf points du brief. **Pas encore contrôlé par un tiers ; Claude n'a pas relu tout le diff de `app.js`.** Claude a relancé les tests et le parcours dans Edge, puis corrigé :
+- un défaut du lot : pendant une égalité à trancher, le test opposé libre affichait « écart de POU ≥ 100 : sans jet » et perdait ses cases (vu dans Edge, test rouge ajouté) ;
+- deux repères du nouveau parcours navigateur, qui désignaient deux lignes à la fois ;
+- quatre effets sans test, trouvés en cassant dix effets : armure au lancement, armure à la résolution, sort choisi gardé, Immunisation sur la ligne du lanceur. Les dix rougissent maintenant.
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 317 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 6, tout vert. Aucun ancien test modifié.
+
+**Reprise** : contrôle de 5a et 5b par `docs/BRIEF_CTHULHU_CONTROLE_MAGIE_2026-12-27.md` (compte Team), corrections, puis lot 6, chacun dans un fil neuf. Limite de contexte portée à 40 % par David (`cmsg_0138SupwiELtLRfb2NgnUzFNRRPyuK4RBtjJ89ivTW3WcE`).
 
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. **Lot 5b** écran de la magie, puis contre-vérification de 5a et 5b ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. ~~Lot 5b~~ : fait. **Contre-vérification de 5a et 5b** ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
