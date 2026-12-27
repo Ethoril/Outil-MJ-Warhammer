@@ -221,8 +221,8 @@ function compterAttaque(state, id) {
  * `mode` : 'rendre' | 'esquiver' | 'aucune' (surprise). Surnombre : 1 dé bonus si la cible a déjà défendu autant de fois
  * qu'elle a d'attaques par round (1 pour un humain, 3 pour une goule) ; Gardien p. 96.
  */
-export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', bonus = 0, malus = 0, natures = [] }, des) {
-  const refus = refuserSiEgalite(state);
+export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', bonus = 0, malus = 0, natures = [], contre = null }, des) {
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, attaquantId);
   if (refus) return refus;
   const a = participant(state, attaquantId), c = participant(state, cibleId);
   const arme = armeDe(state, a.armeMelee);
@@ -233,20 +233,23 @@ export function attaquerMelee(state, { attaquantId, cibleId, mode = 'esquiver', 
   const competenceDefense = mode === 'esquiver' ? 'Esquive' : 'Corps à corps';
   if (!sansDefense && !Number.isFinite(c.competences[competenceDefense])) return noter(state, `${c.nom} n’a pas de valeur pour « ${competenceDefense} ».`, 'erreur');
   // La riposte inflige les dégâts de l'arme de mêlée de la cible : sans arme, la résolution n'aurait rien à lancer.
-  if (mode === 'rendre' && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver ou une défense sans réaction.`, 'erreur');
+  if (mode === 'rendre' && !contre && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver ou une défense sans réaction.`, 'erreur');
+  const reponse = preparerReponse(state, a, c, mode, contre);
+  if (reponse.erreur) return noter(state, reponse.erreur, 'erreur');
   const naturesCoup = naturesDuChoix(natures);
   const surnombre = desBonusSurnombre({ defensesFaites: c.defensesRound, defensesParRound: c.attaquesParRound ?? 1 });
   const surprise = mode === 'surpriseBonus' ? 1 : 0; // Gardien p. 95 : surprise, un dé bonus au choix du Gardien
-  const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre + surprise, malus }), competence: compAttaque };
+  const desav = desavantagesDeAttaque(state, a, c);
+  const attaque = { ...jetTest(des, { valeur: a.competences[compAttaque], bonus: bonus + surnombre + surprise + desav.bonus, malus: malus + desav.malus }), competence: compAttaque };
   let defense = null;
-  if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense] }), competence: competenceDefense };
+  if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense], malus: reponse.malus }), competence: competenceDefense };
   let s = compterAttaque(perdreVisee(state, attaquantId), attaquantId);
   s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
-  const precisions = [surnombre && 'surnombre : +1 dé bonus', REACTION[mode], naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`].filter(Boolean);
+  const precisions = [surnombre && 'surnombre : +1 dé bonus', REACTION[mode], naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...desav.details, ...reponse.details].filter(Boolean);
   s = noter(s, `${a.nom} attaque ${c.nom} (${arme.nom})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
   s = noter(s, decrireTest(a.nom, compAttaque, attaque));
   if (defense) s = noter(s, decrireTest(c.nom, `${mode === 'rendre' ? 'Rendre les coups' : 'Esquiver'} (${competenceDefense})`, defense));
-  return { ...s, enAttente: { type: 'melee', attaquantId, cibleId, mode, attaque, defense, chance: [], ...(naturesCoup.length ? { natures: naturesCoup } : {}) } };
+  return { ...s, enAttente: { type: 'melee', attaquantId, cibleId, mode, attaque, defense, chance: [], ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(reponse.contre ? { contre: reponse.contre } : {}) } };
 }
 
 /** Ce que le journal dit d'une défense sans jet (Gardien p. 95). */
@@ -259,6 +262,266 @@ const REACTION = Object.freeze({
 /** Natures choisies par le MJ pour ce coup : connues seulement, sans doublon. */
 const naturesDuChoix = natures => [...new Set((Array.isArray(natures) ? natures : []).filter(n => Object.hasOwn(NATURES, n)))];
 const libelleNatures = natures => natures.map(n => NATURES[n]).join(', ');
+
+// ---------------------------------------------------------------------------
+// Plonger à couvert (Gardien p. 100)
+// ---------------------------------------------------------------------------
+
+const aAgiCeRound = (state, id) => { const i = state.ordre.findIndex(o => o.id === id); return i >= 0 && i < state.indexTour; };
+
+/**
+ * Le personnage qui s'est mis à couvert perd son attaque (celle de ce round s'il n'a pas encore agi, sinon celle du round suivant ;
+ * toutes s'il en a plusieurs) et ne peut qu'esquiver d'ici là (p. 100). Vrai jusqu'à ce que son tour du round perdu soit passé.
+ */
+export const attaquePerdue = (state, id) => {
+  const c = participant(state, id)?.aCouvert;
+  return Boolean(c) && (state.round < c.round || (state.round === c.round && !aAgiCeRound(state, id)));
+};
+
+const refuserSiCouvert = (state, id) => (attaquePerdue(state, id)
+  ? noter(state, `${participant(state, id).nom} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le Gardien peut lever cette restriction.`, 'erreur') : null);
+
+/**
+ * Se mettre à couvert (p. 100) : test d'Esquive de la cible d'un tir. Réussi : 1 dé malus au tireur (case « cible plongée » du tir,
+ * `plonge`). Réussi ou non, la cible perd sa prochaine attaque. Le dessin « Se mettre à couvert » part sur la carte.
+ */
+export function plongerACouvert(state, { id } = {}, des) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  if (!state.round) return noter(state, 'Le combat n’a pas commencé : ouvrez d’abord le round.', 'erreur');
+  if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
+  if (!peutAgir(p)) return noter(state, `${p.nom} ne peut pas agir.`, 'erreur');
+  if (attaquePerdue(state, id)) return noter(state, `${p.nom} est déjà à couvert : il perd son attaque.`, 'erreur');
+  if (!Number.isFinite(p.competences.Esquive)) return noter(state, `${p.nom} n’a pas de valeur pour « Esquive ».`, 'erreur');
+  const t = jetTest(des, { valeur: p.competences.Esquive });
+  const round = aAgiCeRound(state, id) ? state.round + 1 : state.round;
+  const quand = round === state.round ? 'de ce round' : 'du round suivant';
+  let s = noterFait(maj(state, id, { aCouvert: { round, reussi: t.reussi } }), 'montrerSurLaCarte', id, { nom: 'Se mettre à couvert' });
+  s = noter(s, `${p.nom} se met à couvert (Gardien p. 100).`, 'action');
+  s = noter(s, decrireTest(p.nom, 'Esquive (se mettre à couvert)', t));
+  return noter(s, t.reussi
+    ? `Réussi : 1 dé malus au tireur (le livre ne dit pas combien de temps : le Gardien garde ou retire la case à chaque tir). ${p.nom} perd son attaque ${quand} et ne peut qu’esquiver d’ici là.`
+    : `Raté : pas de dé malus au tireur, mais ${p.nom} perd son attaque ${quand} et ne peut qu’esquiver d’ici là.`, 'resultat');
+}
+
+/** Levée par le Gardien de la perte d'attaque d'un personnage à couvert (le livre n'en prévoit pas : choix du Gardien). */
+export function leverCouvert(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p?.aCouvert) return noter(state, `${p?.nom ?? id} n’est pas à couvert.`, 'erreur');
+  return noter(maj(state, id, { aCouvert: null }), `${p.nom} peut de nouveau agir : le Gardien lève la perte d’attaque du plongeon.`, 'info');
+}
+
+// ---------------------------------------------------------------------------
+// Manœuvres (Gardien p. 94-95, exemples p. 98-99)
+// ---------------------------------------------------------------------------
+
+export const BUTS_MANOEUVRE = Object.freeze({
+  desarmer: 'Désarmer ou arracher un objet', saisir: 'Saisir, immobiliser', terre: 'Mettre à terre', pousser: 'Pousser',
+  liberer: 'Se libérer d’une prise', autre: 'Autre (en texte libre)'
+});
+export const DESAVANTAGES = Object.freeze({ malus: '1 dé malus à ses actions', bonus: '1 dé bonus aux alliés contre lui' });
+/** Défenses permises à une manœuvre : celles de la mêlée (p. 95 : surprise, un dé bonus pour arracher une arme). */
+const REACTIONS_MANOEUVRE = Object.freeze(['esquiver', 'rendre', 'sansReaction', 'surpriseAuto', 'surpriseBonus']);
+
+const libelleBut = o => (o.but === 'autre' ? o.butTexte : BUTS_MANOEUVRE[o.but].toLowerCase());
+
+/** But, texte libre et désavantage choisis par le MJ, ou `{ erreur }` : une manœuvre sans but précis n'en est pas une (p. 95). */
+function lireBut({ but, butTexte = '', desavantage = null, armeVisee = null } = {}) {
+  if (!Object.hasOwn(BUTS_MANOEUVRE, but ?? '')) return { erreur: 'Une manœuvre a toujours un but précis (Gardien p. 95) : désarmer, saisir, mettre à terre, pousser, se libérer ou autre.' };
+  const texte = String(butTexte ?? '').trim();
+  if (but === 'autre' && !texte) return { erreur: 'But « autre » : décrivez-le en quelques mots, il n’y a pas de manœuvre sans but précis (Gardien p. 95).' };
+  if (desavantage && !Object.hasOwn(DESAVANTAGES, desavantage)) return { erreur: `Désavantage inconnu : ${desavantage}.` };
+  return { objectif: { but, ...(but === 'autre' ? { butTexte: texte } : {}), ...(desavantage ? { desavantage } : {}), ...(but === 'desarmer' && armeVisee ? { armeVisee } : {}) } };
+}
+
+/** Malus de carrure de celui qui manœuvre (1 dé par point en moins, 2 au plus) ; `null` à 3 points d'écart ou plus : impossible (p. 94). */
+function malusDeCarrure(a, c) {
+  const ecart = (Number(c.carrure) || 0) - (Number(a.carrure) || 0);
+  return ecart >= 3 ? null : Math.min(2, Math.max(0, ecart));
+}
+
+/**
+ * Réponse de la cible à une attaque de mêlée ou une manœuvre : refus si elle a plongé à couvert et veut rendre les coups, et
+ * contre-manœuvre (la cible « peut utiliser une manœuvre de son côté », p. 94) avec la carrure qui lui vaut des dés malus.
+ * Rend `{ erreur }` ou `{ contre, malus, details }`.
+ */
+function preparerReponse(state, a, c, mode, contre) {
+  if (mode === 'rendre' && attaquePerdue(state, c.id)) return { erreur: `${c.nom} a plongé à couvert : il ne peut qu’esquiver (Gardien p. 100).` };
+  if (!contre) return { contre: null, malus: 0, details: [] };
+  if (mode !== 'rendre') return { erreur: 'La contre-manœuvre remplace « Rendre les coups ».' };
+  const lu = lireBut(contre);
+  if (lu.erreur) return { erreur: `Contre-manœuvre : ${lu.erreur}` };
+  const malus = malusDeCarrure(c, a);
+  if (malus === null) return { erreur: `${c.nom} ne peut pas répondre par une manœuvre : carrure inférieure de 3 points ou plus à celle de ${a.nom} (Gardien p. 94).` };
+  return { contre: lu.objectif, malus, details: [`contre-manœuvre : ${libelleBut(lu.objectif)}${malus ? ` (${malus} dé(s) malus de carrure)` : ''}`] };
+}
+
+const memeCote = (x, y) => (['pj', 'allie'].includes(x.camp) ? ['pj', 'allie'].includes(y.camp) : x.camp === y.camp);
+
+/** Désavantage durable posé par une manœuvre : 1 dé malus aux actions de la victime, ou 1 dé bonus aux alliés de celui qui l'a posé contre elle (p. 94). */
+function desavantagesDeAttaque(state, a, c) {
+  const r = { bonus: 0, malus: 0, details: [] };
+  if (a.desavantage?.type === 'malus') { r.malus = 1; r.details.push('désavantage durable : 1 dé malus'); }
+  const source = c.desavantage?.type === 'bonus' ? participant(state, c.desavantage.source) : null;
+  if (source && memeCote(source, a)) { r.bonus = 1; r.details.push('désavantage durable de la cible : 1 dé bonus'); }
+  return r;
+}
+
+const sansCles = (state, id, cles) => ({ ...state, participants: state.participants.map(p => {
+  if (p.id !== id) return p;
+  const copie = { ...p };
+  for (const cle of cles) delete copie[cle];
+  return copie;
+}) });
+
+/** La prise tombe (marque, lien et désavantage de la prise) : celui qui tenait est hors d'état ou gravement blessé (p. 94). */
+function lacherPrises(state, tenantId, raison) {
+  let s = state;
+  for (const p of state.participants.filter(x => x.saisiPar === tenantId)) {
+    s = sansCles(s, p.id, ['saisiPar', ...(p.desavantage?.source === tenantId ? ['desavantage'] : [])]);
+    s = maj(s, p.id, { marques: (p.marques ?? []).filter(m => m !== 'entangled') });
+    s = noter(s, `${participant(state, tenantId).nom} lâche sa prise sur ${p.nom} (${raison}) : ${p.nom} est libre (Gardien p. 94).`, 'resultat');
+  }
+  return s;
+}
+
+/**
+ * Manœuvre de mêlée (Gardien p. 94-95). `but` obligatoire (BUTS_MANOEUVRE ; `butTexte` pour « autre »), `competence` au choix du Gardien
+ * (Corps à corps par défaut), `mode` : la réaction de la cible (esquiver, rendre, ou surprise p. 95). Carrure : 1 dé malus par point en
+ * moins (2 au plus), impossible à 3 points. `desavantage` : 'malus' | 'bonus', durable, choisi par le Gardien. `contre` : manœuvre de la
+ * cible qui gagne en rendant les coups, au lieu de dégâts. Les effets sont posés à la résolution (`resoudreEnAttente`).
+ */
+export function manoeuvrer(state, { attaquantId, cibleId, but, butTexte = '', competence = 'Corps à corps', mode = 'esquiver', contre = null,
+  desavantage = null, armeVisee = null, bonus = 0, malus = 0 }, des) {
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, attaquantId);
+  if (refus) return refus;
+  const a = participant(state, attaquantId), c = participant(state, cibleId);
+  if (!a || !c || a.id === c.id) return noter(state, 'Une manœuvre a besoin de deux participants différents.', 'erreur');
+  const lu = lireBut({ but, butTexte, desavantage, armeVisee });
+  if (lu.erreur) return noter(state, lu.erreur, 'erreur');
+  if (!REACTIONS_MANOEUVRE.includes(mode)) return noter(state, `Réaction inconnue : ${mode}.`, 'erreur');
+  if (!Number.isFinite(a.competences[competence])) return noter(state, `${a.nom} n’a pas de valeur pour « ${competence} ».`, 'erreur');
+  const carrure = malusDeCarrure(a, c);
+  if (carrure === null) return noter(state, `Manœuvre impossible : ${c.nom} a une carrure supérieure de 3 points ou plus à celle de ${a.nom} (Gardien p. 94).`, 'erreur');
+  const sansDefense = MODES_SANS_DEFENSE.includes(mode);
+  const competenceDefense = mode === 'esquiver' ? 'Esquive' : 'Corps à corps';
+  if (!sansDefense && !Number.isFinite(c.competences[competenceDefense])) return noter(state, `${c.nom} n’a pas de valeur pour « ${competenceDefense} ».`, 'erreur');
+  if (mode === 'rendre' && !contre && !armeDe(state, c.armeMelee)) return noter(state, `${c.nom} n’a pas d’arme de mêlée pour rendre les coups : choisir Esquiver, la contre-manœuvre ou une défense sans réaction.`, 'erreur');
+  const reponse = preparerReponse(state, a, c, mode, contre);
+  if (reponse.erreur) return noter(state, reponse.erreur, 'erreur');
+  const surnombre = desBonusSurnombre({ defensesFaites: c.defensesRound, defensesParRound: c.attaquesParRound ?? 1 });
+  const surprise = mode === 'surpriseBonus' ? 1 : 0;
+  const desav = desavantagesDeAttaque(state, a, c);
+  const attaque = { ...jetTest(des, { valeur: a.competences[competence], bonus: bonus + surnombre + surprise + desav.bonus, malus: malus + carrure + desav.malus }), competence };
+  let defense = null;
+  if (!sansDefense) defense = { ...jetTest(des, { valeur: c.competences[competenceDefense], malus: reponse.malus }), competence: competenceDefense };
+  let s = compterAttaque(perdreVisee(state, attaquantId), attaquantId);
+  s = maj(s, cibleId, { defensesRound: c.defensesRound + (sansDefense ? 0 : 1) });
+  const precisions = [surnombre && 'surnombre : +1 dé bonus', carrure && `carrure inférieure : ${carrure} dé(s) malus (p. 94)`, REACTION[mode],
+    ...desav.details, ...reponse.details].filter(Boolean);
+  s = noter(s, `${a.nom} tente une manœuvre contre ${c.nom} : ${libelleBut(lu.objectif)} (${competence})${precisions.length ? ` — ${precisions.join(' ; ')}` : ''}.`, 'action');
+  if (but === 'desarmer' && ['sansReaction', 'surpriseAuto'].includes(mode)) {
+    s = noter(s, 'Arracher une arme des mains de son adversaire ne devrait recevoir qu’un dé bonus (Gardien p. 95) : le Gardien peut préférer « Surprise : 1 dé bonus ».', 'alerte');
+  }
+  s = noter(s, decrireTest(a.nom, competence, attaque));
+  if (defense) s = noter(s, decrireTest(c.nom, `${mode === 'rendre' ? 'Rendre les coups' : 'Esquiver'} (${competenceDefense})`, defense));
+  return { ...s, enAttente: { type: 'manoeuvre', attaquantId, cibleId, mode, attaque, defense, chance: [], objectif: lu.objectif, ...(reponse.contre ? { contre: reponse.contre } : {}) } };
+}
+
+/**
+ * Se libérer d'une prise (p. 94) : manœuvre de la victime contre celui qui la tient (`cibleId` si le Gardien a posé la marque à la
+ * main, sans prise enregistrée). Le livre : sans cela, elle reste prisonnière jusqu'à ce que l'autre lâche, soit hors d'état ou blessé grave.
+ */
+export function seLiberer(state, { id, cibleId = null, ...reste } = {}, des) {
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  const tenant = cibleId ?? p.saisiPar;
+  if (!tenant) return noter(state, `${p.nom} n’est tenu par personne dans la rencontre : choisissez qui le tient.`, 'erreur');
+  return manoeuvrer(state, { ...reste, attaquantId: id, cibleId: tenant, but: 'liberer' }, des);
+}
+
+/** Issue d'une manœuvre en attente : réussie, ou la cible l'emporte en rendant les coups (dégâts, ou contre-manœuvre). */
+export function issueManoeuvre(e) {
+  const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
+  const riposte = r.touche === 'attaquant';
+  return { reussie: r.touche === 'defenseur', riposte, contre: riposte && Boolean(e.contre), niveauDegats: r.niveauDegats };
+}
+
+function resoudreManoeuvre(state, e, des) {
+  const a = participant(state, e.attaquantId), c = participant(state, e.cibleId), i = issueManoeuvre(e);
+  let s = state;
+  if (i.reussie) {
+    s = noter(s, `${a.nom} réussit sa manœuvre (${libelleBut(e.objectif)}) contre ${c.nom}.`, 'resultat');
+    return appliquerManoeuvre(s, { auteurId: a.id, cibleId: c.id, ...e.objectif });
+  }
+  if (i.contre) {
+    s = noter(s, `${c.nom} fait échouer la manœuvre de ${a.nom} et répond par la sienne (${libelleBut(e.contre)}) : pas de dégâts.`, 'resultat');
+    return appliquerManoeuvre(s, { auteurId: c.id, cibleId: a.id, ...e.contre });
+  }
+  if (i.riposte) {
+    s = noter(s, `${c.nom} rend les coups, la manœuvre de ${a.nom} échoue et ${c.nom} le touche !`, 'resultat');
+    return infligerDegats(s, { auteurId: c.id, cibleId: a.id, arme: armeDe(s, c.armeMelee), niveau: i.niveauDegats, issue: 'hit' }, des);
+  }
+  return noter(s, e.mode === 'esquiver' ? `${c.nom} esquive : la manœuvre de ${a.nom} échoue.` : `La manœuvre de ${a.nom} échoue (personne ne touche).`, 'resultat');
+}
+
+/**
+ * Effets d'une manœuvre réussie : les marques que le MJ pose aussi à la main (À terre, Entravé ou saisi), l'arme lâchée posée au sol
+ * (`auSol`, `ramasserArme`), le désavantage durable choisi. Aucun dégât ; pousser ne chiffre rien (une chute se juge à part).
+ */
+function appliquerManoeuvre(state, { auteurId, cibleId, but, butTexte = '', desavantage = null, armeVisee = null }) {
+  const auteur = participant(state, auteurId), v = participant(state, cibleId);
+  const marques = v.marques ?? [];
+  const avec = m => (marques.includes(m) ? marques : [...marques, m]);
+  let s = state;
+  if (but === 'desarmer') {
+    const cle = (armeVisee ?? (v.armeMelee ? 'melee' : 'tir')) === 'tir' ? 'armeTir' : 'armeMelee';
+    const armeId = v[cle];
+    if (!armeId) s = noter(s, `${v.nom} n’a pas ${cle === 'armeTir' ? 'd’arme à feu' : 'd’arme de mêlée'} en main : pour un autre objet, le Gardien le note lui-même (Gardien p. 94).`);
+    else {
+      s = { ...maj(s, v.id, { [cle]: null }), auSol: [...(s.auSol ?? []), { armeId, de: v.id, ...(cle === 'armeTir' ? { munitions: v.munitions } : {}) }] };
+      s = noter(s, `${v.nom} lâche ${armeDe(s, armeId).nom} : elle est au sol, n’importe qui peut la ramasser.`);
+    }
+  } else if (but === 'saisir') {
+    s = noter(maj(s, v.id, { marques: avec('entangled'), saisiPar: auteur.id }), `${v.nom} est saisi par ${auteur.nom} (Entravé ou saisi) : il reste prisonnier tant que l’autre ne lâche pas, n’est pas hors d’état ou gravement blessé, ou qu’il ne se libère pas (Gardien p. 94).`);
+  } else if (but === 'terre') {
+    s = noter(maj(s, v.id, { marques: avec('prone') }), `${v.nom} est mis à terre.`);
+  } else if (but === 'pousser') {
+    s = noter(s, `${v.nom} est poussé : le Gardien juge les dégâts d’une chute selon la fiction (Gardien p. 94).`);
+  } else if (but === 'liberer') {
+    // La victime est l'auteur : il se dégage de celui qu'il visait.
+    s = sansCles(s, auteur.id, ['saisiPar', ...(auteur.desavantage?.source === v.id ? ['desavantage'] : [])]);
+    s = noter(maj(s, auteur.id, { marques: (auteur.marques ?? []).filter(m => m !== 'entangled') }), `${auteur.nom} se libère de la prise de ${v.nom}.`);
+  } else {
+    s = noter(s, `${auteur.nom} atteint son but : ${butTexte} (le Gardien applique la suite).`);
+  }
+  if (desavantage && but !== 'liberer') {
+    s = noter(maj(s, v.id, { desavantage: { type: desavantage, source: auteur.id } }),
+      `Désavantage durable sur ${v.nom} : ${DESAVANTAGES[desavantage]}. Le Gardien le retire quand la situation change.`);
+  }
+  return s;
+}
+
+/** Le Gardien retire un désavantage durable (le livre ne dit pas quand il prend fin). */
+export function retirerDesavantage(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p?.desavantage) return noter(state, `${p?.nom ?? id} n’a aucun désavantage durable.`, 'erreur');
+  return noter(sansCles(state, id, ['desavantage']), `Le désavantage durable de ${p.nom} est retiré.`);
+}
+
+/** Ramasse une arme lâchée (`auSol[rang]`) : elle prend la place de l'arme tenue (mêlée ou à feu selon son type). */
+export function ramasserArme(state, { id, rang = 0 } = {}) {
+  const p = participant(state, id);
+  const objet = (state.auSol ?? [])[rang];
+  if (!p || !objet) return noter(state, 'Aucune arme à ramasser.', 'erreur');
+  if (!peutAgir(p)) return noter(state, `${p.nom} ne peut pas agir.`, 'erreur');
+  const arme = armeDe(state, objet.armeId);
+  const feu = arme.type === 'feu';
+  const s = { ...maj(state, id, feu ? { armeTir: arme.id, munitions: objet.munitions ?? 0 } : { armeMelee: arme.id }), auSol: state.auSol.filter((_, i) => i !== rang) };
+  return noter(s, `${p.nom} ramasse ${arme.nom}${(feu ? p.armeTir : p.armeMelee) ? ' et lâche celle qu’il tenait' : ''}.`, 'action');
+}
 
 // ---------------------------------------------------------------------------
 // Tir
@@ -309,8 +572,8 @@ function allieDePlusBasseChance(state, t, c) {
  * `choisirEnAttente`).
  */
 export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [],
-  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null }, des) {
-  const refus = refuserSiEgalite(state);
+  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null, plonge = false }, des) {
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, tireurId);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
   const arme = armeDe(state, t.armeTir);
@@ -318,6 +581,10 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
   if ((t.armesEnrayees ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} est enrayée : il faut d’abord la réparer (Gardien p. 102).`, 'erreur');
   const mods = modificateursDuTir(state, t, c, { deplace, cibleRapide });
+  // Cible plongée à couvert (Gardien p. 100) : 1 dé malus ; le livre ne dit pas combien de temps, le MJ garde ou retire la case à chaque tir.
+  if (plonge) { mods.malus += 1; mods.details.push('cible plongée à couvert : 1 dé malus (Gardien p. 100)'); }
+  const desav = desavantagesDeAttaque(state, t, c);
+  mods.bonus += desav.bonus; mods.malus += desav.malus; mods.details.push(...desav.details);
   const libres = { bonus: Math.max(0, Math.floor(Number(bonus) || 0)), malus: Math.max(0, Math.floor(Number(malus) || 0)) };
   bonus = libres.bonus + mods.bonus;
   malus = libres.malus + mods.malus;
@@ -472,7 +739,7 @@ export const competencesDeReparation = (p, arme) => [...new Set(['Mécanique', a
  * l'action une fois par round ; une seconde dans le même round est refusée.
  */
 export function reparer(state, { id, competence = null } = {}, des) {
-  const refus = refuserSiEgalite(state);
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
@@ -513,7 +780,7 @@ export function reparer(state, { id, competence = null } = {}, des) {
  * s'il ne fait rien d'autre, ne se déplace pas et ne subit aucun dégât entre-temps. Le dessin « Viser » part sur la carte.
  */
 export function viser(state, { id } = {}) {
-  const refus = refuserSiEgalite(state);
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
@@ -539,7 +806,7 @@ const perdreVisee = (state, id) => (participant(state, id)?.vise ? maj(state, id
  * chargeur (1 round, p. 100), qui remet l'arme à pleine capacité.
  */
 export function recharger(state, { id, chargeur = false } = {}) {
-  const refus = refuserSiEgalite(state);
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
@@ -580,7 +847,10 @@ export function recharger(state, { id, chargeur = false } = {}) {
  */
 const empreinteCoup = (state, e) => {
   const coup = coupEnAttente({ ...state, enAttente: e });
-  return coup ? `${coup.auteurId}>${coup.cibleId}:${coup.niveau >= NIVEAU.EXTREME ? coup.niveau : 0}` : null;
+  // Une manœuvre ou une contre-manœuvre se joue sans dégâts : ce qui compte est qui l'emporte.
+  const issue = e.type === 'manoeuvre' ? (i => `m${i.reussie}${i.contre}`)(issueManoeuvre(e))
+    : e.contre ? `c${resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode }).touche}` : '';
+  return coup ? `${coup.auteurId}>${coup.cibleId}:${coup.niveau >= NIVEAU.EXTREME ? coup.niveau : 0}${issue}` : (issue || null);
 };
 
 /**
@@ -598,7 +868,7 @@ function preparerChance(state, role, niveauVise) {
   if (!r.autorise) return { erreur: `Chance refusée (${p.nom}) : ${r.raison}` };
   const nouveau = { ...test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, test.valeur, { difficulte: test.difficulte }), chanceDepensee: r.cout };
   nouveau.reussi = nouveau.niveau >= DIFFICULTE[test.difficulte];
-  if ((e.type === 'tir' || e.type === 'melee') && empreinteCoup(state, e) === empreinteCoup(state, { ...e, [role]: nouveau })) {
+  if ((e.type === 'tir' || e.type === 'melee' || e.type === 'manoeuvre') && empreinteCoup(state, e) === empreinteCoup(state, { ...e, [role]: nouveau })) {
     return { erreur: `Chance refusée (${p.nom}) : cela ne changerait pas le coup.` };
   }
   return { p, r, nouveau, test };
@@ -658,9 +928,14 @@ export function parametresDegats(state, { auteurId, cibleId, arme, niveau, natur
  */
 export function coupEnAttente(state) {
   const e = state.enAttente;
-  if (!e || (e.type !== 'tir' && e.type !== 'melee')) return null;
+  if (!e || (e.type !== 'tir' && e.type !== 'melee' && e.type !== 'manoeuvre')) return null;
   const a = participant(state, e.attaquantId), c = participant(state, e.cibleId);
   const natures = Array.isArray(e.natures) ? e.natures : [];
+  // Manœuvre (p. 94) : aucun dégât, sauf si la cible gagne en rendant les coups (sans contre-manœuvre).
+  if (e.type === 'manoeuvre') {
+    const i = issueManoeuvre(e);
+    return i.riposte && !e.contre ? { auteurId: c.id, cibleId: a.id, arme: armeDe(state, c.armeMelee), niveau: i.niveauDegats, natures: [], riposte: true } : null;
+  }
   if (e.type === 'tir') {
     // Panne (Gardien p. 102) : le tir ne part pas ; seul « pire » après une maladresse dans la mêlée touche l'allié.
     if (e.panne && !(e.attaque.niveau === NIVEAU.MALADRESSE && e.choixPanne === 'pire')) return null;
@@ -674,6 +949,7 @@ export function coupEnAttente(state) {
   }
   const r = resoudreMelee({ attaque: e.attaque, defense: e.defense, mode: e.mode });
   if (!r.touche) return null;
+  if (r.touche === 'attaquant' && e.contre) return null; // la cible répond par une manœuvre : pas de dégâts
   if (r.touche === 'defenseur') return { auteurId: a.id, cibleId: c.id, arme: armeDe(state, a.armeMelee), niveau: r.niveauDegats, natures };
   return { auteurId: c.id, cibleId: a.id, arme: armeDe(state, c.armeMelee), niveau: r.niveauDegats, natures: [], riposte: true };
 }
@@ -694,7 +970,7 @@ function formeDesDegats(d) {
 }
 
 /** Note au passage l'attaque résolue (`derniereAttaque`, contrat §9.3) : son `issue`, l'arme, et si elle empale ou cause une blessure grave. */
-function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisions = {}, tresLonguePortee = false, natures = [], charges = 1, malusDegats = 0 }, des) {
+function appliquerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisions = {}, tresLonguePortee = false, natures = [], charges = 1, malusDegats = 0 }, des) {
   const cible = participant(state, cibleId);
   const params = parametresDegats(state, { auteurId, cibleId, arme, niveau, natures, charges, malusDegats, tresLonguePortee });
   const d = calculerDegats({ ...params, lancer: des.lancer });
@@ -733,6 +1009,14 @@ function infligerDegats(state, { auteurId, cibleId, arme, niveau, issue, precisi
   return s;
 }
 
+/** Dégâts, puis la prise tombe si celui qui tient est hors d'état ou gravement blessé (Gardien p. 94). */
+function infligerDegats(state, params, des) {
+  const s = appliquerDegats(state, params, des);
+  const c = participant(s, params.cibleId);
+  const grave = s.derniereAttaque?.cibleId === c.id && s.derniereAttaque.grave === true;
+  return c.etat !== 'actif' || grave ? lacherPrises(s, c.id, c.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : s;
+}
+
 export function resoudreEnAttente(state, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
@@ -741,6 +1025,7 @@ export function resoudreEnAttente(state, des) {
   if (e.type === 'tir' && e.panne) return resoudrePanne(state, e, des);
   let s = { ...state, enAttente: null };
   const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
+  if (e.type === 'manoeuvre') return resoudreManoeuvre(s, e, des);
   // §9.3 : l'issue de l'attaque résolue est notée dans l'état (`derniereAttaque`) pour partir en `fx.attack` sur la carte.
   // La maladresse (Gardien p. 89) est celle de l'attaquant : une riposte qui porte part de l'autre pion, elle ne la montre pas.
   const maladresse = e.attaque.niveau === NIVEAU.MALADRESSE ? { maladresse: true } : {};
@@ -765,6 +1050,10 @@ export function resoudreEnAttente(state, des) {
   if (!r.touche) {
     const esquive = r.vainqueur === 'defenseur';
     return sansToucher(noter(s, esquive ? `${c.nom} esquive l’attaque de ${a.nom}.` : `Personne ne touche (${a.nom} contre ${c.nom}).`, 'resultat'), esquive ? 'dodged' : 'miss');
+  }
+  if (r.touche === 'attaquant' && e.contre) {
+    s = noter(s, `${c.nom} répond par une manœuvre (${libelleBut(e.contre)}) et l’emporte sur ${a.nom} : pas de dégâts.`, 'resultat');
+    return appliquerManoeuvre(s, { auteurId: c.id, cibleId: a.id, ...e.contre });
   }
   if (r.touche === 'defenseur') {
     const sansReussite = !estReussite(e.attaque.niveau);
@@ -994,6 +1283,6 @@ export function renvoyerCreature(state, { id } = {}) {
   if (!p || p.kind !== 'CREATURE') return noter(state, 'Seule une créature peut être renvoyée.', 'erreur');
   if (p.etat === 'mort') return noter(state, `${p.nom} n’est plus en jeu.`, 'erreur');
   if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
-  const s = noter(noterFait(maj(state, id, { etat: 'mort' }), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte');
+  const s = lacherPrises(noter(noterFait(maj(state, id, { etat: 'mort' }), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte'), id, 'elle est renvoyée');
   return s.round ? sauterInactifs(s) : s;
 }

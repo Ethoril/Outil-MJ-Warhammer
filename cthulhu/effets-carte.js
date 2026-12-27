@@ -46,10 +46,13 @@ export const ACTIONS_CTHULHU = rattacher([
   [montre('fx.death', 'cause', 'banished'), ['renvoyerCreature']],
   [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU ; viser montre le geste « Viser ».'), ['montrerSurLaCarte', 'viser']],
   [aucun('Choix du Gardien sur le tir en attente : rien à montrer avant la résolution (une panne résolue montre le geste « Arme enrayée »).'), ['choisirEnAttente']],
+  [action('cover'), ['plongerACouvert']],
+  [aucun('Manœuvre de mêlée (p. 94-95) : sans dégâts, ses effets se lisent sur le pion par les marques « À terre » et « Entravé ou saisi » ; le coup rendu, s’il y en a un, part comme toute attaque.'), ['manoeuvrer', 'seLiberer']],
+  [aucun('Réglage du Gardien (lever la perte d’attaque d’un plongeon, retirer un désavantage durable) ou arme ramassée : rien à montrer aux joueurs.'), ['leverCouvert', 'retirerDesavantage', 'ramasserArme']],
   [aucun('Réparer une arme enrayée : travail et test, rien à montrer aux joueurs.'), ['reparer']],
   [aucun('L’état se voit sur le pion : marque Mourant, mort, ou marque posée par le MJ.'), ['jetMourant', 'basculerMarque']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testLibre', 'testOppose', 'trancherEgalite', 'redoublerDernierTest']],
-  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs (la régénération du début de round part comme le pouvoir « Régénération », la fonte d’un tir comme le geste « Arme de Yith qui fond »).'), ['commencerRound', 'passerTour', 'basculerArmePrete', 'coutChance', 'annulerEnAttente', 'parametresDegats', 'coupEnAttente']],
+  [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs (la régénération du début de round part comme le pouvoir « Régénération », la fonte d’un tir comme le geste « Arme de Yith qui fond »).'), ['commencerRound', 'passerTour', 'basculerArmePrete', 'coutChance', 'offresChance', 'annulerEnAttente', 'parametresDegats', 'coupEnAttente']],
 ]);
 
 /** Pouvoirs que les notes des créatures décrivent et que l'outil ne résout pas (Manuel du Gardien) : le MJ les montre par un bouton. */
