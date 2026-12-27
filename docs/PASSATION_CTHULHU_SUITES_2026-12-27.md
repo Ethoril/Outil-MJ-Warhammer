@@ -2,7 +2,7 @@
 
 But : jouer dans l'outil les règles relevées dans `docs/RELEVE_LIVRES_CTHULHU_OMBRE_2026-12-27.md`. David a tranché (27/12, 09:18 UTC) : **tout est publié d'un bloc** quand Cthulhu, L'Ombre et Imperium seront finis. On enchaîne les lots sur la branche, on la pousse à chaque point stable, on ne touche pas à `main`, à la version, ni aux notes de version. Prévenir le coordinateur quand tout est fini ou si une règle revient à David.
 
-- Branche : `claude/project-thread-36jgik`, poussée. Base : `main` 4.21.0 (`dccdfab0`) + le relevé.
+- **Branche active : `claude/project-thread-sdqer0`**, poussée ; elle contient tout `claude/project-thread-36jgik`, qui ne bouge plus. Base : `main` 4.21.0 (`dccdfab0`) + le relevé.
 - Dossier : `E:\Outil MJ Warhammer\.claude\worktrees\cthulhu-suites` (`npm ci` fait). Contre-vérification : `…\worktrees\cthulhu-verif`, détaché ; y poser le bon commit avec `git checkout --detach <commit>` avant chaque usage.
 - Non versionné, dans les deux dossiers : `tmp/livre/gardien.txt` et `tmp/livre/pdf/gardien.pdf` (page imprimée = page PDF − 2), `tmp/cth/` (relevé détaillé, armes, sorts, briefs `brief-lotN.md`, `attendre.sh`, `lire.mjs`).
 
@@ -49,11 +49,25 @@ Vu dans Edge en plus des tests : la frappe dans une case de DEX d'une zone garde
 
 Tests : `tests/unit/cthulhu` 144 (`.js`) + 260 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 5, tout vert.
 
+## Lot 5a, magie : données et moteur : fait (27/12, 16 h, heure de Paris)
+
+Code et tests d'Antigravity (25 minutes) ; tests et parcours navigateur relancés par Claude. **Pas d'écran : rien n'est encore jouable. Le code du moteur n'a pas été relu par un autre que son auteur**, et Claude n'a pas refait les mutations.
+- `cthulhu/sorts.js` : 20 sorts chiffrés, tables d'effets ; données comparées à une seconde lecture du livre par Team, sans écart de valeur (`docs/LECTURE_CTHULHU_MAGIE_2026-12-27.md`).
+- Moteur : points de magie, `lancerSort`, redoublement, incantation longue et interruption, POU contre POU, effets, dessins automatiques sur la carte (`docs/API_CTHULHU_MAGIE_2026-12-27.md`).
+- Claude a ajouté `sorts.js` à `sw.js` : le parcours « page hors ligne » échouait sans lui.
+- Contrôle Team des quatre corrections de `6c11c7d8` : **conforme**, 11 mutations sur 12 rouges (la douzième, le focus gardé, ne se voit que dans Edge). Deux défauts mineurs plus anciens, reportés au brief 5b.
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 296 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur vert. Ancien test adapté : `rencontre.test.js` (les PM sont reportés sur la réserve).
+
+Questions envoyées au coordinateur pour David, valeur par défaut déjà codée : Chance permise sur le premier lancement ; sorts sans opposition écrite (Fusion de la Chair, Instiller la Peur, Mauvais Œil) sans jet ; versions approfondies rappelées en texte, non jouées.
+
+**Reprise** : lot 5b par `docs/BRIEF_CTHULHU_LOT5B_ECRAN_2026-12-27.md`, puis contrôle de 5a et 5b ensemble, corrections, puis lot 6 dans un fil neuf.
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
 2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
-4. **Lot 5** magie, puis contre-vérification ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
+4. **Lot 5b** écran de la magie, puis contre-vérification de 5a et 5b ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 
 ## Réponses de David aux cinq choix (27/12, 12:29 à 12:30 UTC)
