@@ -225,6 +225,6 @@ test('fin de round : nouveau round, tours remis à zéro, tirage épique pour le
 test('module pur : imports limités aux modules du jeu', () => {
   const src = readFileSync(new URL('../../../ombre/rencontre.js', import.meta.url), 'utf8');
   const imports = [...src.matchAll(/^\s*import\s[^;]*?from\s+['"]([^'"]+)['"]/gm)].map(m => m[1]);
-  for (const i of imports) assert.ok(['./regles.js', './tour.js', './magie.js', './profils.js'].includes(i), i);
+  for (const i of imports) assert.ok(['./regles.js', './tour.js', './magie.js', './profils.js', './rechargement.js'].includes(i), i);
   assert.equal(/Math\.random|document\.|window\./.test(src), false);
 });

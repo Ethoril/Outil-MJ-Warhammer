@@ -12,7 +12,8 @@ import * as SEANCE from '../ombre/seance.js';
 import { validerMessage } from './fixtures/liaison-carte-exemples.mjs';
 
 let reserve = ajouterProfil(creerReserve(), { id: 'lyna', nom: 'Lyna', kind: 'PJ', camp: 'pj', sante: 14, vitesse: 10, gabarit: '1', folie: 0, corruption: 0, perception: 10,
-  attributs: { force: 12, agilite: 12, intellect: 13, volonte: 11 }, attaques: [{ nom: 'Arc', type: 'distance', bonus: 4, avantages: 0, degats: '1d6' }] });
+  attributs: { force: 12, agilite: 12, intellect: 13, volonte: 11 }, attaques: [{ nom: 'Arc', type: 'distance', bonus: 4, avantages: 0, degats: '1d6' },
+    { nom: 'Pistolet', type: 'distance', bonus: 0, avantages: 0, degats: '2d6' }] });
 reserve = ajouterProfil(reserve, { ...BESTIAIRE.find(c => c.nom === 'Dragon'), id: 'dragon' });
 
 const { origin, port, close } = await startStaticServer();
@@ -97,8 +98,36 @@ try {
   assert.deepEqual(await effets(), []);
   await montrer('Lyna : Viser', 'dragon');
   assert.equal((await effets()).length, 1, 'après un rétablissement, seul le nouvel effet part');
+
+  // Pistolet (p. 102) : vidé puis rechargé ; un total de 0 ou moins demande 1d6, un impair fait exploser l'arme sur le tireur
+  assert.ok(!quoi.some(q => q.startsWith('Lyna : Recharger') || q.includes('enrayée')), 'l’outil s’en charge : plus de bouton à montrer');
+  const ligne = page.locator('tr[data-participant="lyna"]');
+  await expect(ligne).toContainText('Pistolet : chargée');
+  await ligne.getByRole('button', { name: 'Vider : Pistolet de Lyna' }).click();
+  await expect(ligne).toContainText('Pistolet : non chargée');
+  await page.locator('#attaque-num').selectOption('1');
+  await clic('#attaquer');
+  await expect(page.locator('#message')).toContainText('arme non chargée');
+  assert.deepEqual(await effets(), []);
+  await ligne.getByRole('button', { name: 'Recharger : Pistolet de Lyna' }).click();
+  assert.deepEqual(await effets(), [['fx.action', { ref: 'pj:lyna', action: 'reload' }]]);
+  await page.locator('#attaque-num').selectOption('1');
+  await page.locator('#attaque-abri').selectOption('majeur');
+  const avant = await des6.count();
+  await page.locator('[data-form="attaque"] input[data-champ-des="d20"]').fill('1');
+  for (let i = 0; i < avant; i++) await des6.nth(i).fill('6');
+  assert.equal(await des6.count(), avant + 1, 'le d6 de l’enrayage apparaît');
+  await des6.nth(avant).fill('3');
+  await page.locator('[data-form="attaque"] input[data-champ-des="lancer"]').fill('5');
+  if (process.env.CAPTURE2) await page.screenshot({ path: process.env.CAPTURE2, fullPage: true });
+  await clic('#attaquer');
+  assert.deepEqual((await effets())[0], ['fx.attack', { attackerRef: 'pj:lyna', targetRef: 'p:dragon', outcome: 'miss', weapon: 'powder', defence: 'cover', mishap: 'explosion' }]);
+  await expect(ligne).toContainText('Pistolet : a explosé');
+  await expect(ligne).toContainText('Santé 5/14');
+  await page.getByRole('button', { name: /Annuler/ }).first().click();
+  await expect(ligne).toContainText('Pistolet : chargée');
   assert.deepEqual(erreurs, []);
-  console.log('PASS — effets de L’Ombre envoyés à la carte : abri, pouvoir montré, refus, annulation');
+  console.log('PASS — effets de L’Ombre envoyés à la carte : abri, pouvoir montré, refus, annulation, rechargement, explosion');
 } finally {
   await navigateur.close();
   await close();

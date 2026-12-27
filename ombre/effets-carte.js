@@ -5,6 +5,7 @@
  */
 import { montre, aucun, rattacher, precisionsDe } from '../js/core/rattachement-effets.js';
 import { ARMES_LDB } from './donnees/armes-ldb.js';
+import { armeARecharger, nomDArme as plat } from './rechargement.js';
 
 const arme = (effet, element = null) => montre('fx.attack', 'weapon', effet, element ? { element } : null);
 const MELEE = aucun('Coup de mêlée ordinaire : le dessin de base suffit.');
@@ -85,6 +86,8 @@ export const ACTIONS_OMBRE = rattacher([
   [montre('fx.spell', 'form', 'concentrate'), ['seConcentrerSur', 'testerConcentration']],
   [montre('fx.action', 'action', 'epic'), ['utiliserActionEpique']],
   [montre('fx.action', 'action', 'first-aid'), ['stabiliser']],
+  [montre('fx.action', 'action', 'reload'), ['rechargerArme']], // `reload-bolt` pour une arbalète
+  [aucun('Correction ou réparation notée par le MJ : l’état de l’arme se lit à son tableau.'), ['viderArme', 'reparerArme']],
   [montre('fx.trait', 'trait', 'reveal'), ['premiereVue']],
   [montre('fx.point', 'point', 'madness'), ['gagnerFolieEnCombat']],
   [montre('fx.point', 'point', 'blight'), ['gagnerCorruptionEnCombat']],
@@ -142,10 +145,12 @@ export const POUVOIRS_OMBRE = rattacher([
   [montre('fx.death', 'cause', 'decapitation'), ['Décapitation']],
 ]);
 
-/** Gestes sans effet dans l'outil (« rechargement » et « Enrayé », p. 102 ; visée, à vérifier au livre) : ils se montrent, le MJ applique la règle. */
+/**
+ * Gestes que l'outil ne résout pas : la visée, que le livre ne chiffre pas, et le rechargement ou l'enrayage d'une arme à poudre hors du
+ * livre de base (« Canon de bras ») ; ses propres armes passent par `rencontre.js`.
+ */
 export const GESTES_OMBRE = rattacher([
   [montre('fx.action', 'action', 'aim'), ['Viser']],
-  [montre('fx.action', 'action', 'reload-bolt'), ['Recharger l’arbalète']],
   [montre('fx.action', 'action', 'reload'), ['Recharger l’arme à poudre']],
   [montre('fx.attack', 'mishap', 'jam'), ['Arme enrayée']],
 ]);
@@ -153,10 +158,10 @@ export const GESTES_OMBRE = rattacher([
 /** Traits qui disent comment meurt leur porteur (contrat §9.2). */
 export const MORT_PAR_TRAIT = Object.freeze({ 'Détonation': 'explosion', 'Mort explosive': 'explosion', 'Mort ardente': 'explosion', 'Consumé par le feu de l’Enfer': 'fire' });
 
-const plat = nom => String(nom ?? '').trim().toLowerCase().replaceAll('\'', '’');
 const PAR_NOM = new Map(Object.entries(ATTAQUES_OMBRE).map(([nom, ligne]) => [plat(nom), ligne]));
 /** Armes du livre par nom, seules ou en liste (« Dague ou couteau »). */
-const ARMES_PAR_NOM = new Map(ARMES_LDB.flatMap(({ id, nom }) => [nom, ...nom.split(/, | ou /)].map(n => [plat(n), ARMES_OMBRE[id]])));
+const ARMES_PAR_NOM = new Map([['six-coups', ARMES_OMBRE.pistolet], // LDB p. 94
+  ...ARMES_LDB.flatMap(({ id, nom }) => [nom, ...nom.split(/, | ou /)].map(n => [plat(n), ARMES_OMBRE[id]]))]);
 
 /** Dessin d'une ligne d'attaque `{ nom, type }` : `{ weapon?, element? }`, vide pour un coup ordinaire. Une arme de jet n'en a un que lancée. */
 export function dessinDeLAttaque({ nom, type } = {}) {
@@ -179,11 +184,10 @@ export const cibleRequise = nom => ['fx.attack', 'fx.death'].includes(ligneMontr
 /** Pouvoirs et gestes que le MJ peut montrer pour ce participant : ceux de sa fiche, puis ceux de ses armes à distance. */
 export function montrablesDe(participant) {
   const tirs = (participant?.attaques ?? []).filter(attaque => attaque?.type === 'distance');
-  const dessins = tirs.map(attaque => dessinDeLAttaque(attaque).weapon);
+  const aLaMain = tirs.filter(attaque => !armeARecharger(attaque)).map(attaque => dessinDeLAttaque(attaque).weapon);
   return [
     ...pouvoirsImprimes(participant).filter(nom => Object.hasOwn(POUVOIRS_OMBRE, nom)),
     ...(tirs.length ? ['Viser'] : []),
-    ...(tirs.some(attaque => plat(attaque.nom).startsWith('arbalète')) ? ['Recharger l’arbalète'] : []),
-    ...(dessins.includes('powder') ? ['Recharger l’arme à poudre', 'Arme enrayée'] : []),
+    ...(aLaMain.includes('powder') ? ['Recharger l’arme à poudre', 'Arme enrayée'] : []),
   ];
 }

@@ -35,6 +35,7 @@ import { participantCamp } from '../js/core/participant-camp.js';
 import { etatSante, penalitesArmure, vitesseEffective, peutSeDeplacer, ARMURES } from './regles.js';
 import { tailleEnCases } from './profils.js';
 import { precisionsDe, effetDe } from '../js/core/rattachement-effets.js';
+import { nomDArme } from './rechargement.js';
 import { DEMENCES_OMBRE, MORT_PAR_TRAIT, TRADITIONS_OMBRE, dessinDeLAttaque, ligneMontrable, pouvoirsImprimes } from './effets-carte.js';
 
 /** `ref` stable d'un participant : `pj:<id du profil>` pour un PJ, sinon `p:<id du participant>`. */
@@ -218,6 +219,7 @@ export function attaqueDeLaRencontre(avant, apres) {
   return {
     attackerId: attaquantId, targetId: cibleId, outcome: issue, ...(issue === 'miss' ? {} : subis(avant, apres, cibleId)),
     ...dessinDeLAttaque(fait), ...(fait.abri ? { defence: 'cover' } : {}),
+    ...(fait.panne ? { mishap: fait.panne === 'explosee' ? 'explosion' : 'jam' } : {}), // p. 102
   };
 }
 
@@ -247,6 +249,7 @@ export function pouvoirsDeLaRencontre(avant, apres) {
       case 'testerConcentration': return [{ ...sort, form: fait.tenue ? 'concentrate' : 'concentrate-broken' }];
       case 'utiliserActionEpique': return [{ type: 'fx.action', authorId: id, action: 'epic' }];
       case 'stabiliser': return [{ type: 'fx.action', authorId: id, action: 'first-aid', ...vers }];
+      case 'rechargerArme': return [{ type: 'fx.action', authorId: id, action: nomDArme(fait.nom).startsWith('arbalète') ? 'reload-bolt' : 'reload' }];
       case 'premiereVue': return [{ type: 'fx.trait', authorId: id, trait: 'reveal' }];
       case 'gagnerFolieEnCombat': return point('madness');
       case 'demence': return point(effetDe(DEMENCES_OMBRE, fait.demence));
@@ -299,6 +302,7 @@ export function causesDesMorts(avant, apres) {
     const frappe = attaque?.targetId === p.id ? attaque : null;
     const source = faits.findLast(f => f.acte === 'degats' && f.id === p.id)?.source;
     const cause = pouvoirsImprimes(p).map(nom => (Object.hasOwn(MORT_PAR_TRAIT, nom) ? MORT_PAR_TRAIT[nom] : null)).find(Boolean)
+      ?? (attaque?.mishap === 'explosion' && attaque.attackerId === p.id ? 'explosion' : null)
       ?? (frappe && decapite(avant, frappe.attackerId, p.id) ? 'decapitation' : null)
       ?? CAUSE_DE_L_ELEMENT[frappe?.element]
       ?? CAUSE_DE_LA_SOURCE[source]

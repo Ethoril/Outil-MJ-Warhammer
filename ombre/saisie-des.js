@@ -173,6 +173,8 @@ function libelleDeChamp(copie, type, expr, meta = {}, signe = null) {
     case 'marque-des-tenebres': return `Test de Marque des ténèbres${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'numero-marque': return `Numéro de la Marque des ténèbres${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'marque-en-double': return `Folie de la marque en double${nom ? ` — ${nom}` : ''} (${expr})`;
+    case 'enrayement': return `Arme enrayée${nom ? ` — ${nom}` : ''} : pair, elle s’enraye ; impair, elle explose (p. 102, ${expr})`;
+    case 'explosion-arme': return `Explosion de l’arme${nom ? `, dégâts à ${nom}` : ''} (p. 102, ${expr})`;
     case 'premiere-vue': return `Première vue d’un effroi (p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'duree-effroi': return `Durée de l’effroi (1d3 + Folie, p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;
     case 'effroi-terrifiant': return `Folie de l’effroi terrifiant (1d3, p. 216)${nom ? ` — ${nom}` : ''} (${expr})`;

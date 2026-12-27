@@ -37,6 +37,7 @@ const ASSETS_TO_CACHE = [
   './ombre/saisie-des.js',
   './ombre/projection-carte.js',
   './ombre/effets-carte.js',
+  './ombre/rechargement.js',
   './ombre/donnees-depart.js',
   './ombre/donnees/sorts-ldb.js',
   './ombre/donnees/armes-ldb.js',

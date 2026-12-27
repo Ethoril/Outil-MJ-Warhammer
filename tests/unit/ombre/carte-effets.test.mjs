@@ -174,8 +174,9 @@ test('pouvoirs montrés par le MJ : souffle vers sa cible, trait sur l’auteur,
   assert.deepEqual(montrer('fantome', 'Possession', 'lyna'), [['fx.trait', { ref: 'pj:lyna', trait: 'possession' }]]);
   assert.deepEqual(montrer('dragon', 'Piétinement', 'lyna'), [['fx.trait', { ref: 'p:dragon', trait: 'trample', targets: [{ ref: 'pj:lyna' }] }]]);
   assert.deepEqual(montrer('lyna', 'Arme enrayée', 'gob'), [['fx.attack', { attackerRef: 'pj:lyna', targetRef: 'p:gob', outcome: 'miss', mishap: 'jam' }]]);
-  assert.deepEqual(montrer('lyna', 'Recharger l’arbalète'), [['fx.action', { ref: 'pj:lyna', action: 'reload-bolt' }]]);
+  assert.deepEqual(montrer('lyna', 'Recharger l’arme à poudre'), [['fx.action', { ref: 'pj:lyna', action: 'reload' }]]);
   assert.deepEqual(['Souffle de feu', 'Arme enrayée', 'Décapitation', 'Manifestation', 'Viser'].map(cibleRequise), [true, true, true, false, false]);
-  assert.deepEqual(montrablesDe({ attaques: [{ nom: 'Fusil', type: 'distance' }, { nom: 'Arbalète de poing', type: 'distance' }] }), ['Viser', 'Recharger l’arbalète', 'Recharger l’arme à poudre', 'Arme enrayée']);
+  assert.deepEqual(montrablesDe({ attaques: [{ nom: 'Fusil', type: 'distance' }, { nom: 'Arbalète de poing', type: 'distance' }] }), ['Viser'], 'ces armes se rechargent dans l’outil');
+  assert.deepEqual(montrablesDe({ attaques: [{ nom: 'Canon de bras', type: 'distance' }] }), ['Viser', 'Recharger l’arme à poudre', 'Arme enrayée']);
   assert.deepEqual(montrablesDe({ attaques: [{ nom: 'Épée', type: 'melee' }] }), []);
 });

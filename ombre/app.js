@@ -22,6 +22,7 @@ import { rendreRepos, confirmerRepos } from './repos-ui.js';
 import { preparerMagiePJ } from './magie-pj.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { cibleRequise, montrablesDe } from './effets-carte.js';
+import { armesARecharger } from './rechargement.js';
 import { rencontreAvecAuras } from '../js/core/auras-carte.js';
 import { SORTS } from './donnees/sorts.js';
 import { choixSorts, choixDuSort } from './references-sorts.js';
@@ -957,8 +958,20 @@ function lancerInterface(compte) {
         : '—';
       const folie = p.folie !== null && p.folie !== undefined ? ` <span class="badge folie">Folie ${p.folie}</span>` : '';
       const corruption = p.corruption !== null && p.corruption !== undefined ? ` <span class="badge corruption">Corruption ${p.corruption}</span>` : '';
+      // Armes à recharger (p. 102) : l'état, et ce que le MJ peut en faire.
+      const armes = armesARecharger(p).map(arme => {
+        const bouton = (action, libelle, titre, plus = '') => ` <button type="button" data-action="${action}" data-id="${esc(p.id)}" data-attaque="${arme.attaque}"${plus} title="${esc(titre)}" aria-label="${esc(`${libelle} : ${arme.nom} de ${p.nom}`)}">${libelle}</button>`;
+        const etat = arme.panne ? { enrayee: 'enrayée', explosee: 'a explosé' }[arme.panne] : arme.capacite > 1 ? `${arme.coups}/${arme.capacite}` : arme.coups ? 'chargée' : 'non chargée';
+        const boutons = p.etat === 'mort' ? '' : arme.panne === 'enrayee' ? bouton('reparer-arme', 'Réparer', 'Avec des outils, 1 min de travail (p. 102, Écran du MJ)')
+          : arme.panne ? '' : [
+            arme.coups < arme.capacite ? bouton('recharger-arme', 'Recharger', 'Une action et une munition (p. 49)') : '',
+            arme.coups < arme.capacite && r.actif === p.id && (p.talents ?? []).includes(R.RECHARGEMENT_RAPIDE) ? bouton('recharger-arme', 'Rechargement rapide', 'Action déclenchée pendant son tour (p. 63)', ' data-declenchee="1"') : '',
+            arme.coups ? bouton('vider-arme', 'Vider', 'L’arme n’est pas chargée : correction du MJ') : ''
+          ].join('');
+        return `<br><small>${esc(arme.nom)} : ${etat}</small>${boutons}`;
+      }).join('');
       return `<tr data-participant="${esc(p.id)}" class="camp-${participantCamp(p)} ${r.actif === p.id ? 'courant' : ''} etat-${esc(p.etat)}">
-        <td><strong>${esc(p.nom)}</strong><br><small>${LIBELLE_KIND[p.kind] ?? esc(p.kind)}${p.profilId && p.profilId !== p.id ? ` (${esc(p.profilId)})` : ''}${folie}${corruption}</small></td>
+        <td><strong>${esc(p.nom)}</strong><br><small>${LIBELLE_KIND[p.kind] ?? esc(p.kind)}${p.profilId && p.profilId !== p.id ? ` (${esc(p.profilId)})` : ''}${folie}${corruption}</small>${armes}</td>
         <td class="defense">Défense ${p.defense ?? '—'}</td>
         <td>Santé ${p.degats}/${p.sante}</td>
         <td>${ETAT_LIB[p.etat] ?? esc(p.etat)}</td>
@@ -1287,6 +1300,9 @@ function lancerInterface(compte) {
       }
       // Une affliction posée à la main n'a pas de durée : sans ce bouton, seul « Annuler » l'ôtait (p. 42).
       case 'retirer-affliction': return surRencontre('affliction', s => R.retirerAffliction(s, { id, affliction: b.dataset.retirer }));
+      case 'recharger-arme': return surRencontre('recharger', s => R.rechargerArme(s, { id, attaque: Number(b.dataset.attaque), declenchee: b.dataset.declenchee === '1' }));
+      case 'vider-arme': return surRencontre('vider-arme', s => R.viderArme(s, { id, attaque: Number(b.dataset.attaque) }));
+      case 'reparer-arme': return surRencontre('reparer-arme', s => R.reparerArme(s, { id, attaque: Number(b.dataset.attaque) }));
       case 'action-declenchee': return surRencontre('declenchee', s => {
         const res = R.utiliserActionDeclenchee(s, { id });
         if (!res.ok) throw new Error(`Action déclenchée refusée : ${res.raison}.`);
