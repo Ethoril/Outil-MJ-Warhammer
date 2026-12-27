@@ -120,9 +120,9 @@ function sondeResolution(etat, lancer, d100 = null) {
       demandes.push({ type: 'd100', ...(pour ? { pour } : {}), ...(motif ? { motif } : {}) });
       return d100 ? d100(net, pour, motif) : { jet: 50, candidats: [50] };
     },
-    lancer(expression, pour) {
+    lancer(expression, pour, qui) {
       const e = String(expression);
-      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}) });
+      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}), ...(qui ? { qui } : {}) });
       return lancer(e, pour);
     }
   };
@@ -230,6 +230,7 @@ export function evaluerJetConBlessure(plan, valeursDegats = {}) {
     ...(jetChance ? { jetChance: true } : {}),
     ...(jetDex ? { jetDex: true } : {}),
     ...(etourdissement ? { etourdissement: true } : {}),
+    ...(jetCON && jetDex ? { ordreD100: demandes.filter(x => x.type === 'd100').map(x => x.pour) } : {}), // deux d100 à la suite : leur ordre
     victime: plan.victime
   };
 }
@@ -253,8 +254,9 @@ export function planZone(etat) {
 }
 
 /**
- * Jets de CON et de Chance des cibles de la zone d'après les dégâts saisis : rejoue la résolution sur une copie.
- * `{ pret, jetsCON: [{ id, nom }], jetsChance: [{ id, nom }], jets: [{ id, nom, type }] }`, dans l'ordre où le moteur les demande.
+ * Jets des cibles de la zone d'après les dégâts saisis (CON, Chance, DEX du spray, 1D6 d'étourdissement) : rejoue la résolution sur une copie.
+ * `{ pret, jetsCON: [{ id, nom }], jetsChance: [{ id, nom }], jets: [{ id, nom, type, expression? }] }`, dans l'ordre où le moteur les demande ;
+ * `type` : 'con', 'chance', 'dex' ou 'etourdissement'. `valeursDegats['dex-<id>']` : la DEX saisie (absente : ratée, le 1D6 est proposé).
  */
 export function evaluerZone(plan, valeursDegats = {}) {
   if (!plan?.zone) return { pret: false, jetsCON: [], jetsChance: [], jets: [] };
@@ -264,12 +266,15 @@ export function evaluerZone(plan, valeursDegats = {}) {
   }
   const strict = fournisseurStrict({ lancers: plan.champsDegats.map(c => valeursDegats[c.cle]) }).lancer;
   const lancer = (expression, pour) => (pour === 'etourdissement' ? minExpression(expression) : strict(expression));
-  const { demandes } = sondeResolution(plan.etat, lancer);
-  const jets = demandes.filter(x => x.type === 'd100').map(x => ({
-    id: x.pour,
-    nom: participant(plan.etat, x.pour)?.nom ?? x.pour,
-    type: x.motif === 'chance' ? 'chance' : 'con'
-  }));
+  const { demandes } = sondeResolution(plan.etat, lancer, (net, id, motif) => {
+    const dex = valeursDegats[`dex-${id}`];
+    const jet = motif !== 'dex' ? 50 : Number.isInteger(dex) && dex >= 1 && dex <= 100 ? dex : 100;
+    return { jet, candidats: [jet] };
+  });
+  const nom = id => participant(plan.etat, id)?.nom ?? id;
+  const jets = demandes.filter(x => x.type === 'd100' || (x.type === 'lancer' && x.pour === 'etourdissement')).map(x => (x.type === 'lancer'
+    ? { id: x.qui, nom: nom(x.qui), type: 'etourdissement', expression: x.expression }
+    : { id: x.pour, nom: nom(x.pour), type: ['chance', 'dex'].includes(x.motif) ? x.motif : 'con' }));
   const jetsCON = jets.filter(j => j.type === 'con').map(({ id, nom }) => ({ id, nom }));
   const jetsChance = jets.filter(j => j.type === 'chance').map(({ id, nom }) => ({ id, nom }));
   return { pret: true, jetsCON, jetsChance, jets };

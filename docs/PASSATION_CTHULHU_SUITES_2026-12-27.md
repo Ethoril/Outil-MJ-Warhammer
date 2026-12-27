@@ -13,7 +13,7 @@ But : jouer dans l'outil les règles relevées dans `docs/RELEVE_LIVRES_CTHULHU_
 | 1. Surprise, natures des coups, polype, mi-go, momie, loup-garou, arme à foudre | codé, contre-vérifié, corrigé | `75c852db`, `16619af1`, `dba34280` |
 | 2. Tir complet, pannes, fusils de chasse, recharge, 62 armes de la Table XVII (toutes conformes au livre) | codé, contre-vérifié, corrigé | `ff59d9da` à `04199830`, `bde91687` à `8aae5e5f` |
 | 3. Plonger à couvert, manœuvres ; « Lancer » tire les dés bonus et malus | codé, contre-vérifié, corrigé | `534f854a`, `a1ebfb89`, `94dd0e99` |
-| 4. Explosifs, feu, « Étourd. », 19 armes de plus | moteur et écran corrigés, cinq armes p. 405 ajoutées ; reste le second contrôle | `3263fbb6`, `d096b69d`, puis le commit « Cthulhu, lot 4 : écran » |
+| 4. Explosifs, feu, « Étourd. », 19 armes de plus | moteur et écran corrigés, cinq armes p. 405 ajoutées ; second contrôle fait, quatre défauts corrigés | `3263fbb6`, `d096b69d`, puis le commit « Cthulhu, lot 4 : écran » |
 
 Les lots 1 à 3 ont eu leurs deux tours de contre-vérification : pas de troisième. Les 12 points laissés par le second sont **corrigés** (`d6daa1bd`, code d'Antigravity, moteur relu par Claude, `app.js` non relu en détail). Un ancien test corrigé d'après la p. 404 (cadence 1/4 dans `fusils-recharge.test.mjs`).
 
@@ -37,11 +37,22 @@ Code d'Antigravity (19 minutes) ; Claude a relu l'essentiel du diff, relancé le
 
 Tests : `tests/unit/cthulhu` 144 (`.js`) + 253 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 5, tout vert. Nouveaux : `lot4c-armes.test.mjs`, `interface-lot4c.test.mjs`. Anciens tests adaptés : `table-xvii.test.mjs` et `explosifs-feu-etourdissement.test.mjs` (cinq armes entrées au catalogue ; `carrureMax` vide n'est plus écrit).
 
+## Second contrôle des lots 1 à 4 : fait (27/12, 15 h, heure de Paris)
+
+Contrôle par le compte Team (Opus), verdict « conforme sous réserve », rapport dans `tmp/verif/c2/rapport.md` de `cthulhu-verif` (non versionné). Quatre défauts, corrigés par Claude (pas par Antigravity), test rouge d'abord, dans `tests/unit/cthulhu/corrections-lot4-controle2.test.mjs` :
+1. Arme personnalisée à rayon qui étourdit : « Résoudre » était bloqué. Une case 1D6 par cible, ou la durée choisie par le Gardien pour toutes.
+2. Panne de l'arc, de l'arbalète et du shuriken : plus de choix « cartouche / enrayement » (la p. 102 ne parle que des armes à feu) ; le tir ne part pas, la suite est au Gardien. Critère : compétence Arcs ou Lancer.
+3. Spray auquel le MJ a donné des dégâts, avec blessure grave : la CON et la DEX saisies s'échangeaient.
+4. Arme personnalisée à rayon avec test de DEX : même blocage que 1, case mal nommée ; une DEX réussie retire le 1D6 de sa cible.
+
+Vu dans Edge en plus des tests : la frappe dans une case de DEX d'une zone garde le curseur. Ces corrections n'ont pas été relues par un tiers : les deux tours sont épuisés, le contrôle du lot 5 ou 6 peut y jeter un œil. Vérifié par lecture seulement (selon le contrôle) : spray sur une cible sans DEX, immunisée, ou « sans effet ». Rien d'ouvert pour David.
+
+Tests : `tests/unit/cthulhu` 144 (`.js`) + 260 (`.mjs`), `tests/unit/chapeau` 299, parcours navigateur 5, tout vert.
+
 ## Reste à faire, dans l'ordre
 
 1. ~~Écran et cinq armes de la p. 405~~ : fait.
-2. **Second contrôle** (dernier tour), dans un fil neuf, par un autre qu'Antigravity : compte Team dès 15 h, heure de Paris, sinon un sous-agent. Brief prêt à donner tel quel : `docs/BRIEF_CTHULHU_LOT4_CONTROLE2_2026-12-27.md`. Avant de lancer : `git -C "E:/Outil MJ Warhammer/.claude/worktrees/cthulhu-verif" checkout --detach claude/project-thread-36jgik`.
-3. Corriger ce qu'il trouve. Deux tours au plus : ce qui reste ouvert est rapporté à David.
+2. ~~Second contrôle~~ et 3. ~~corrections~~ : faits, voir ci-dessus.
 4. **Lot 5** magie, puis contre-vérification ; **lot 6** tirs multiples et automatique, puis contre-vérification : un fil neuf par lot. Méthode commune des contre-vérifications : `tmp/cth/verif-commun.md`.
 5. Suite complète une seule fois à la fin, puis le dire au coordinateur avec la liste des choix ci-dessous.
 

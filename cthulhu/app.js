@@ -464,14 +464,20 @@ function lancerInterface(compte) {
 
   // --- Mises à jour en place des zones de saisie (sans re-rendre le panneau, pour garder le focus) -------------------
 
+  /** Case d'un jet propre à une cible de la zone, la même pour l'afficher et pour la lire : `{ id, type, des, titre, precision }`. */
+  const caseDeZone = j => ({
+    chance: { id: `res-chance-d100-${j.id}`, type: 'd100', des: 'd100', titre: `d100 Chance de ${j.nom}`, precision: 'ne pas prendre feu' },
+    dex: { id: `res-dex-d100-${j.id}`, type: 'd100', des: 'd100', titre: `d100 DEX extrême de ${j.nom}`, precision: 'éviter l’étourdissement' },
+    etourdissement: { id: `res-etourd-${j.id}`, type: 'lancer', des: j.expression, titre: `Rounds sans agir de ${j.nom}`, precision: j.expression },
+    con: { id: `res-con-d100-${j.id}`, type: 'd100', des: 'd100', titre: `d100 CON de ${j.nom}`, precision: 'blessure grave' }
+  })[j.type];
+
   /** Champs dynamiques de la fenêtre « Résoudre » : 1D6 étourdissement (si non mortel), d100 CON (blessure grave), d100 Chance (feu). */
   function resConHtml(plan, valeurs = {}) {
     if (!plan || plan.touche !== true) return '';
-    // Explosion : une case par jet demandé (CON blessure grave ou Chance contre le feu), dans l'ordre du moteur (Gardien p. 404).
+    // Explosion : une case par jet demandé (CON blessure grave, Chance contre le feu, DEX et 1D6 d'un étourdissement), dans l'ordre du moteur (Gardien p. 404).
     if (plan.zone) {
-      return evaluerZone(plan, valeurs).jets.map(j => (j.type === 'chance'
-        ? `<label>d100 Chance de ${esc(j.nom)} (ne pas prendre feu) <input type="number" min="1" max="100" id="res-chance-d100-${esc(j.id)}" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 Chance de ${esc(j.nom)}, ne pas prendre feu"></label>`
-        : `<label>d100 CON de ${esc(j.nom)} (blessure grave) <input type="number" min="1" max="100" id="res-con-d100-${esc(j.id)}" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 CON de ${esc(j.nom)}, blessure grave"></label>`)).join('');
+      return evaluerZone(plan, valeurs).jets.map(caseDeZone).map(c => `<label>${esc(c.titre)} (${esc(c.precision)}) <input type="number" min="1"${c.type === 'd100' ? ' max="100"' : ''} id="${esc(c.id)}" data-champ-des="${c.type}" data-des="${esc(c.des)}" class="d100-inline" aria-label="${esc(c.titre)}, ${esc(c.precision)}"></label>`).join('');
     }
     const ev = evaluerJetConBlessure(plan, valeurs);
     const champEtourd = plan.champsDegats.find(c => c.cle === 'etourdissement');
@@ -496,10 +502,13 @@ function lancerInterface(compte) {
     }
     const dexBrut = $('#res-dex-d100')?.value;
     if (dexBrut !== undefined && String(dexBrut).trim() !== '') valeurs.dex = Number(dexBrut);
+    for (const i of zone.querySelectorAll('input[id^="res-dex-d100-"]')) if (String(i.value).trim() !== '') valeurs[`dex-${i.id.slice('res-dex-d100-'.length)}`] = Number(i.value);
+    const actif = document.activeElement?.id;
     const avant = new Map([...zone.querySelectorAll('input')].map(i => [i.id, i.value]));
     const html = resConHtml(planRes, valeurs);
     if (zone.innerHTML !== html) zone.innerHTML = html;
     for (const i of zone.querySelectorAll('input')) if (avant.has(i.id)) i.value = avant.get(i.id);
+    if (actif && avant.has(actif) && document.activeElement?.id !== actif) document.getElementById(actif)?.focus(); // la case en cours de frappe garde la main
     ajouterBoutonsLancer(zone);
   }
 
@@ -779,9 +788,13 @@ function lancerInterface(compte) {
       ? `<label title="Le livre ne dit rien d’une réussite extrême sur une explosion : par défaut, les dégâts extrêmes de l’arme valent pour tous"><input type="checkbox" id="zone-extreme"${e.zoneExtreme === false ? '' : ' checked'}> réussite extrême : dégâts extrêmes de l’arme pour tous</label>` : '';
     const raté = e.type === 'tir' && !e.attaque.reussi ? '<p class="avis">Le projectile tombe à côté de sa cible (Gardien p. 60) : cochez les cibles de la zone si le Gardien le fait exploser quand même, sinon personne n’est touché.</p>' : '';
     return `<fieldset id="zone-explosion"><legend>Explosion de ${esc(arme.nom)} (rayon nominal ${arme.rayon} m : ÷ 2 au rayon doublé, ÷ 4 au triplé, rien au-delà — Gardien p. 404)</legend>
-      ${raté}<table><thead><tr><th>Cible</th><th>Tranche</th><th>ou distance</th></tr></thead><tbody>${lignes}</tbody></table>${extreme}
+      ${raté}<table><thead><tr><th>Cible</th><th>Tranche</th><th>ou distance</th></tr></thead><tbody>${lignes}</tbody></table>${extreme}${arme.etourdit ? dureeEtourdHtml(e) : ''}
       <small>Un seul jet de dégâts pour tous ; la protection, la blessure grave et le jet de CON restent propres à chaque cible. Une distance saisie l’emporte sur la tranche.</small></fieldset>`;
   }
+
+  /** Durée d'un étourdissement au choix du Gardien (p. 404), pour un coup comme pour une zone. */
+  const dureeEtourdHtml = e =>
+    `<label title="Le livre dit 1D6 rounds ou au choix du Gardien (p. 404) : vide, le dé est lancé">durée de l’étourdissement choisie (rounds) <input type="number" min="1" id="res-duree-etourd" value="${Number.isInteger(e.dureeEtourd) ? e.dureeEtourd : ''}" placeholder="1D6"></label>`;
 
   /** Choix du Gardien que le livre laisse ouvert sur un coup qui touche : spray sans effet (note 3, p. 408) et durée d'un étourdissement (p. 404). */
   function rendreChoixEffets(r, e, plan, cible) {
@@ -791,7 +804,7 @@ function lancerInterface(compte) {
     const sansEffet = plan.arme.testDexEtourd && !immunise
       ? `<label title="Efficace seulement contre les humains et la plupart des animaux (Gardien p. 408, note 3)${!(Number(cible.carac?.DEX) > 0) ? ' ; cible sans DEX : le Gardien tranche' : ''}"><input type="checkbox" id="res-sans-effet"${e.sansEffet ? ' checked' : ''}> sans effet sur cette cible</label>` : '';
     const etourd = plan.arme.etourdit && !horsCarrure(plan.arme, cible) && !immunise && !e.sansEffet
-      ? `<label title="Le livre dit 1D6 rounds ou au choix du Gardien (p. 404) : vide, le dé est lancé">durée de l’étourdissement choisie (rounds) <input type="number" min="1" id="res-duree-etourd" value="${Number.isInteger(e.dureeEtourd) ? e.dureeEtourd : ''}" placeholder="1D6"></label>` : '';
+      ? dureeEtourdHtml(e) : '';
     const morceaux = [sansEffet, etourd].filter(Boolean);
     return morceaux.length ? `<p>${morceaux.join(' ')}</p>` : '';
   }
@@ -1364,27 +1377,31 @@ function lancerInterface(compte) {
           const valeurs = {};
           champsBase.forEach((c, i) => { valeurs[c.cle] = lu.lancers[i]; });
           if (plan.zone) {
-            for (const j of evaluerZone(plan, valeurs).jets) {
-              champs.push(j.type === 'chance'
-                ? { sel: `#res-chance-d100-${j.id}`, id: `res-chance-d100-${j.id}`, type: 'd100', libelle: `d100 Chance de ${j.nom} (ne pas prendre feu)` }
-                : { sel: `#res-con-d100-${j.id}`, id: `res-con-d100-${j.id}`, type: 'd100', libelle: `d100 CON de ${j.nom} (blessure grave)` });
-            }
+            const enChamp = c => ({ sel: `#${c.id}`, id: c.id, type: c.type, ...(c.type === 'lancer' ? { des: c.des } : {}), libelle: `${c.titre} (${c.precision})` });
+            // Les DEX d'abord : une DEX réussie retire le 1D6 de sa cible.
+            const jetsDex = evaluerZone(plan, valeurs).jets.filter(j => j.type === 'dex');
+            const luDex = lireChamps(jetsDex.map(j => enChamp(caseDeZone(j))));
+            if (!luDex.ok) return bloquerSaisie(luDex.el, luDex.message);
+            jetsDex.forEach((j, i) => { valeurs[`dex-${j.id}`] = luDex.d100[i]; });
+            champs.push(...evaluerZone(plan, valeurs).jets.map(j => enChamp(caseDeZone(j))));
           } else {
             const ev0 = evaluerJetConBlessure(plan, valeurs);
+            const d100 = {};
             if (ev0.jetDex) {
               const champDex = { sel: '#res-dex-d100', id: 'res-dex-d100', type: 'd100', libelle: `d100 DEX extrême de ${plan.victime.nom} (éviter le spray)` };
               const luDex = lireChamps([champDex]);
               if (!luDex.ok) return bloquerSaisie(luDex.el, luDex.message);
               valeurs.dex = luDex.d100[0];
-              champs.push(champDex);
+              d100.dex = champDex;
             }
             const ev = ev0.jetDex ? evaluerJetConBlessure(plan, valeurs) : ev0;
             if (ev.etourdissement) {
               const et = plan.champsDegats.find(c => c.cle === 'etourdissement');
               champs.push({ sel: '#res-degats-etourdissement', id: 'res-degats-etourdissement', type: 'lancer', des: et.expression, libelle: et.libelle });
             }
-            if (ev.jetCON) champs.push({ sel: '#res-con-d100', id: 'res-con-d100', type: 'd100', libelle: 'd100 CON (blessure grave)' });
-            if (ev.jetChance) champs.push({ sel: '#res-chance-d100', id: 'res-chance-d100', type: 'd100', libelle: 'd100 Chance (ne pas prendre feu)' });
+            if (ev.jetCON) d100.con = { sel: '#res-con-d100', id: 'res-con-d100', type: 'd100', libelle: 'd100 CON (blessure grave)' };
+            if (ev.jetChance) d100.chance = { sel: '#res-chance-d100', id: 'res-chance-d100', type: 'd100', libelle: 'd100 Chance (ne pas prendre feu)' };
+            champs.push(...(ev.ordreD100 ?? Object.keys(d100)).map(q => d100[q]).filter(Boolean)); // dans l'ordre où le moteur les demande
           }
         }
         return jouerSaisi('resolution', (s, des) => R.resoudreEnAttente(s, des), champs);
@@ -1519,7 +1536,7 @@ function lancerInterface(compte) {
       }
     }
     if (el.closest?.('#form-profil')) return majDerives();
-    if (el.id === 'res-dex-d100' || (el.id?.startsWith('res-degats-') && el.id !== 'res-degats-etourdissement')) return majResCon();
+    if (el.id?.startsWith('res-dex-d100') || (el.id?.startsWith('res-degats-') && el.id !== 'res-degats-etourdissement')) return majResCon();
     if (el.id === 'san-d100' || el.id === 'san-perte') return majSanSuite();
     if (el.id === 'tir-charges') return majTirFonte();
     if (el.dataset?.revelerSan || el.dataset?.revelerPerte) return majRevelerSuite(el.dataset.revelerSan ?? el.dataset.revelerPerte);

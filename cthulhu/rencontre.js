@@ -137,7 +137,7 @@ export function commencerRound(state, des = null) {
   const avant = finirEtourdissements(bruler({ ...state, round }, des));
   const vivants = avant.participants.filter(enJeu);
   // Le +50 est celui des armes à feu prêtes à tirer (p. 100) : ni l'arc ni l'arbalète (compétence Arcs), ni une arme lancée (Lancer), ni un engin posé (« Sur place ») ne l'ont.
-  const aFeuPrete = p => { const a = armeDe(avant, p.armeTir); return Boolean(p.armeFeuPrete && a && !['Arcs', 'Lancer'].includes(a.competence) && !a.surPlace); };
+  const aFeuPrete = p => { const a = armeDe(avant, p.armeTir); return Boolean(p.armeFeuPrete && a && !SANS_CARTOUCHE.includes(a.competence) && !a.surPlace); };
   const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: aFeuPrete(p), combat: p.competences['Corps à corps'] })));
   let next = { ...avant, ordre, indexTour: 0, enAttente: null,
     participants: avant.participants.map(p => {
@@ -925,8 +925,10 @@ export function choisirEnAttente(state, choix = {}) {
 export const CHOIX_PANNE = Object.freeze({ panne: 'la panne', pire: 'pire (toucher un allié, se blesser…)' });
 /** Panne d'une arme dont le livre ne range pas le mécanisme : le Gardien choisit (Gardien p. 102). */
 export const CHOIX_MECANISME = Object.freeze({ cartouche: 'cartouche défectueuse : le tir ne part pas', levier: 'enrayement : l’arme est à réparer' });
-/** Panne d'une arme à feu (p. 102) : faut-il proposer « cartouche défectueuse / enrayement » ? Faux si le mécanisme est rangé ou ignoré (explosif, feu). */
-export const panneDemandeMecanisme = arme => Boolean(arme) && !arme.mecanisme && !(arme.rayon > 0) && arme.enflamme !== true;
+/** Panne d'une arme à feu (p. 102) : faut-il proposer « cartouche défectueuse / enrayement » ? Faux si le mécanisme est rangé ou ignoré (explosif, feu, arc, arbalète, arme lancée : la p. 102 ne parle que des armes à feu). */
+export const panneDemandeMecanisme = arme => Boolean(arme) && !arme.mecanisme && !(arme.rayon > 0) && arme.enflamme !== true && !SANS_CARTOUCHE.includes(arme.competence);
+/** Compétences des armes « à distance » qui ne sont pas des armes à feu : arc, arbalète, armes lancées. */
+const SANS_CARTOUCHE = ['Arcs', 'Lancer'];
 
 /**
  * Résolution d'un tir tombé en panne (Gardien p. 102) : aucun dégât. Maladresse en même temps : le Gardien choisit la panne ou
@@ -953,6 +955,9 @@ function resoudrePanne(state, e, des) {
     }
   }
   // Explosif ou lance-flammes : rien à réparer, l'engin ne part pas ; le livre n'en dit pas plus (p. 404), le Gardien juge.
+  if (!arme.mecanisme && !panneDemandeMecanisme(arme) && !(arme.rayon > 0) && arme.enflamme !== true) {
+    return noter(s, `Le tir de ${a.nom} ne part pas : panne de ${arme.nom} (Gardien p. 102). Le livre ne détaille la suite que pour les armes à feu : le Gardien la décide.`, 'resultat');
+  }
   if (!arme.mecanisme && !panneDemandeMecanisme(arme)) return noter(s, `Le tir de ${a.nom} ne part pas : ${arme.nom} fait long feu (Gardien p. 102 et 404). Le livre n’en dit pas plus : le Gardien juge ce que devient l’engin.`, 'resultat');
   const mecanisme = arme.mecanisme ?? e.choixMecanisme ?? null;
   if (!mecanisme) return noter(state, `Panne de ${arme.nom} : le livre ne range pas son mécanisme ; au Gardien de choisir cartouche défectueuse ou enrayement (Gardien p. 102).`, 'erreur');
@@ -1398,7 +1403,7 @@ function resoudreZone(state, e, des) {
     const desCible = {
       d100: (net, motif) => des.d100(net, cible.id, motif),
       lancer: (expression, motif) => {
-        if (motif === 'etourdissement') return des.lancer(expression, motif);
+        if (motif === 'etourdissement') return des.lancer(expression, motif, cible.id);
         if (i < jets.length) return jets[i++];
         const v = des.lancer(expression, motif);
         jets.push(v); i++;
