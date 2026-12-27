@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.20.0)
+# Outil MJ — Warhammer (v4.21.0)
 
 Application web progressive (PWA) qui assiste le Maître de Jeu de **Warhammer Fantasy 4e**, avec le combat et la magie **V5**. Un seul utilisateur (le MJ, francophone) ; HTML5 et modules ES natifs, sans bundler ; hors ligne grâce au service worker. En ligne : <https://ethoril.github.io/Outil-MJ-Warhammer/> (GitHub Pages, branche `main`).
 
@@ -15,7 +15,9 @@ Onglets de la barre du haut (raccourcis `1` à `4`).
 | **Campagne** (3) | Temps de campagne, synthèse des suivis des personnages (blessures, critiques, maladies, séquelles, convalescence), soins des participants de la rencontre et des personnages suivis hors rencontre. |
 | **Bibliothèque** (4) | Règles consultables, bestiaire, références (armes, armures, mots-clés, talents, sorts, prières). |
 
-**Depuis la 4.20.0.** Imperium Maledictum relu contre les livres : grenade mindscrambler, états majeurs du Hellhound et du Bane Wolf, équipage du Dunerider, armes à monter sur Jet Bike, Sentinel, Quad et Plateforme Vigilite, dégâts des pouvoirs affichés avec le bonus de Force mentale. Nouvelle section « Tarifs des services » dans l'écran Campagne.
+**Depuis la 4.21.0.** Imperium Maledictum relu contre les livres : grenade mindscrambler, états majeurs du Hellhound et du Bane Wolf, équipage du Dunerider, armes à monter sur Jet Bike, Sentinel, Quad et Plateforme Vigilite, dégâts des pouvoirs affichés avec le bonus de Force mentale. Nouvelle section « Tarifs des services » dans l'écran Campagne.
+
+**Depuis la 4.20.0.** L'Ombre du Seigneur Démon et L'Appel de Cthulhu : la vue joueurs de la carte montre les armes, la magie, la Santé mentale et la Folie, les soins, les morts. « Montrer sur la carte » joue un pouvoir ou un geste que l'outil ne résout pas : le MJ applique la règle. L'Ombre : abri de la cible au choix dans l'attaque. Cthulhu : marques posées par le MJ, renvoi d'une créature, « Effet sur la carte » au formulaire d'arme. Demande la carte du même lot.
 
 **Depuis la 4.19.0.** Imperium Maledictum : la vue joueurs de la carte montre les armes, les pouvoirs psychiques, les phénomènes et Périls du Warp, le Destin, les rites et les actions du tour ; une attaque de zone montre toutes ses cibles. Deux boutons par PNJ, « Apparition » et « Disparition dans l'ombre », sous « Mise en scène sur la carte ». Demande la carte du même lot.
 

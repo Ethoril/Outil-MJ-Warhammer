@@ -217,6 +217,16 @@ test('fx.attack : une attaque naturelle dit sa famille et la nature du Souffle',
   }
 });
 
+test('fx.trait : Se cabrer montre le Piétinement sur sa cible ; annuler ne montre rien', async () => {
+  const cheval = await setup([person('mage', 'pj', { traits: ['Size (Large)'] }), person('orc', 'ennemi', { hp: 20 })]);
+  const result = await cheval.store.rearUp('mage', 'orc', { rollLocation: () => 50, damage: 6 });
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.deepEqual(of(cheval, 'fx.trait').map(({ trait, targets }) => [trait, targets]), [['trample', [{ ref: 'p:orc' }]]]);
+  await cheval.store.undo();
+  assert.equal(of(cheval, 'fx.trait').length, 1);
+  conforme(cheval);
+});
+
 test('fx.trait : Régénération et Scission, celle-ci avant le retrait du pion', async () => {
   const troll = await setup([person('mage', 'pj'), person('orc', 'ennemi', { hp: 20, traits: [{ name: 'Régénération' }] })]);
   assert.equal((await troll.store.applyRegeneration('orc', 6)).ok, true);

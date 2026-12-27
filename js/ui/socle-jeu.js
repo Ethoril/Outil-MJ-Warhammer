@@ -154,7 +154,7 @@ export function creerSocleJeu({
 
   /** Action sur la rencontre en cours ; une ligne d'erreur ajoutée au journal par le moteur s'affiche aussi en message. */
   function jouer(type, fn, des = null, opts = {}) {
-    const avant = rencontre().journal.length;
+    const avant = rencontre()?.journal.length ?? 0;
     const rencontreAvant = rencontre(); // contrat §9.3 : l'attaque finalisée se lit en comparant avant/après l'action
     const r = agir(type, (etat, d) => {
       const suivante = fn(etat.rencontre, d);
@@ -166,7 +166,7 @@ export function creerSocleJeu({
         if (res.change) carte?.apresAction?.(rencontreAvant, rencontre());
       }
     });
-    const derniere = rencontre().journal.at(-1);
+    const derniere = rencontre()?.journal.at(-1);
     if (r.change && derniere?.type === 'erreur' && rencontre().journal.length > avant) message(derniere.texte, 'erreur');
     return r;
   }

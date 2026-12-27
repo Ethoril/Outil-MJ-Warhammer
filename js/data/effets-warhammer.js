@@ -2,7 +2,7 @@
  * Warhammer : ce que la carte montre pour chaque groupe d'armes, Trait de créature, type de sort et commande du Store
  * (`js/core/rattachement-effets.js`). `map-link.js` lit les groupes d'armes ici ; le reste sert au test de couverture.
  */
-import { montre, attente, aucun, rattacher, effetDe } from '../core/rattachement-effets.js';
+import { montre, aucun, rattacher, effetDe } from '../core/rattachement-effets.js';
 
 const arme = effet => montre('fx.attack', 'weapon', effet);
 const trait = effet => montre('fx.trait', 'trait', effet);
@@ -71,7 +71,7 @@ export const TRAITS_WARHAMMER = rattacher([
   [arme('engulf'), ['Engulf']],
   [trait('venom'), ['Venom']],
   [trait('drain'), ['Vampiric']],
-  [attente(4, 'Piétinement, avec le dessin de L’Ombre'), ['Rear']],
+  [montre('fx.trait', 'trait', 'trample'), ['Rear']],
   [aucun('L’attaque suit l’arme ou le groupe qui la porte.'), ['Ranged']],
   [aucun('Le sort ou la prière joués ont leur propre effet.'), ['Blessed', 'Coven Sorcerer', 'Miracles', 'Random Caster', 'Spellcaster', 'Tzeentch’s Fire']],
   [aucun('Seul l’état ou les Blessures qui en résultent se voient, par le marqueur ou la blessure du pion.'), ['Afraid', 'Anticoagulant Saliva', 'Constrictor',
@@ -123,7 +123,7 @@ export const COMMANDES_WARHAMMER = rattacher([
   [action('intimidate'), ['intimidate-v5']],
   [trait('venom'), ['creature-venom']],
   [trait('drain'), ['creature-vampiric-heal']],
-  [attente(4, 'Piétinement, avec le dessin de L’Ombre'), ['creature-rear-up']],
+  [montre('fx.trait', 'trait', 'trample'), ['creature-rear-up']],
   [aucun('Remise en place ou retour en arrière : rien ne se joue.'), ['import-replace', 'launch-encounter', 'reset-combat', 'resolve-followed-character-conflict', 'restart-combat', 'restore-point', 'resume-scene',
     'sync-fiches', 'v5-map-turn-reset']],
   [aucun('Suite d’une règle : l’état, les Blessures ou la mort qui en résultent se voient sur le pion.'), ['adjust-hp', 'apply-amputation-shock-v5', 'confirm-corruption-mutation-v5', 'corruption-absolution-v5', 'corruption-threshold-test-v5',

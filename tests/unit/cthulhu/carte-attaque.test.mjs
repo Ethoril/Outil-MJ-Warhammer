@@ -42,14 +42,14 @@ function melee(mode, jetAttaque, jetDefense, { attaquantId = 'goule', cibleId = 
 
 test('tir : raté → miss, sans dégâts', () => {
   const { avant, apres } = tir(90);
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'hale', targetId: 'goule', outcome: 'miss' });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'hale', targetId: 'goule', outcome: 'miss', weapon: 'slugs' });
 });
 
 test('tir : touché → hit, damage = PV perdus par la goule', () => {
   const { avant, apres } = tir(40);
   const perdus = participant(avant, 'goule').pv - participant(apres, 'goule').pv;
   assert.ok(perdus > 0);
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'hale', targetId: 'goule', outcome: 'hit', damage: perdus });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'hale', targetId: 'goule', outcome: 'hit', damage: perdus, weapon: 'slugs' });
 });
 
 test('tir : 01, réussite critique → critical', () => {
@@ -59,13 +59,13 @@ test('tir : 01, réussite critique → critical', () => {
 
 test('mêlée : la cible esquive mieux → dodged', () => {
   const { avant, apres } = melee('esquiver', 35, 10);
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'dodged' });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'dodged', weapon: 'claws' });
 });
 
 test('mêlée : coup qui porte malgré l’esquive ratée → hit avec les PV perdus', () => {
   const { avant, apres } = melee('esquiver', 15, 90, { resolution: [10] }); // blessure grave : jet de CON
   const perdus = participant(avant, 'hale').pv - participant(apres, 'hale').pv;
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'hit', damage: perdus });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'hit', damage: perdus, weapon: 'claws', grave: true });
 });
 
 test('mêlée : « Rendre les coups » gagné par la cible → le trait part de la cible vers l’attaquant touché', () => {
@@ -81,7 +81,7 @@ test('mêlée : riposte gagnée sur un 01 → hit, pas critical (la riposte fait
 
 test('mêlée : personne ne touche → miss', () => {
   const { avant, apres } = melee('rendre', 90, 90);
-  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'miss' });
+  assert.deepEqual(attaqueDeLaRencontre(avant, apres), { attackerId: 'goule', targetId: 'hale', outcome: 'miss', weapon: 'claws' });
 });
 
 test('rien sans attaque résolue : attaque en attente, attente abandonnée, action suivante sans attaque', () => {
@@ -111,7 +111,7 @@ test('liaison : apresAction envoie fx.attack conforme au contrat, avant le token
   assert.equal(types[0], 'fx.attack');
   assert.ok(types.includes('token.state'));
   assert.deepEqual(envoyes[0].payload, { attackerRef: 'pj:hale', targetRef: 'p:goule', outcome: 'hit',
-    damage: participant(avant, 'goule').pv - participant(apres, 'goule').pv });
+    damage: participant(avant, 'goule').pv - participant(apres, 'goule').pv, weapon: 'slugs' });
   assert.deepEqual(validerMessage(envoyes[0]), []);
   assert.equal(lien.apresAction(apres, apres), false, 'rien sans nouvelle attaque');
 });

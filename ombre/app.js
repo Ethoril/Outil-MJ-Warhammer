@@ -21,6 +21,7 @@ import { brancherBibliotheque } from './bibliotheque-ui.js';
 import { rendreRepos, confirmerRepos } from './repos-ui.js';
 import { preparerMagiePJ } from './magie-pj.js';
 import { creerLiaisonCarte } from './projection-carte.js';
+import { cibleRequise, montrablesDe } from './effets-carte.js';
 import { rencontreAvecAuras } from '../js/core/auras-carte.js';
 import { SORTS } from './donnees/sorts.js';
 import { choixSorts, choixDuSort } from './references-sorts.js';
@@ -37,6 +38,8 @@ const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
 const ATTRIBUTS_TEST = [...ATTRIBUTS, 'perception'];
 const ETAT_LIB = { actif: 'actif', mort: 'mort', 'hors-de-combat': 'hors de combat', agonise: 'agonise', inconscient: 'inconscient', retabli: 'rétabli' };
+/** Abri de la cible (p. 51), tel que le moteur le lit. */
+const ABRIS = Object.freeze({ aucun: 'aucun', mineur: 'mineur (1 désavantage)', majeur: 'majeur (2 désavantages)', total: 'total (attaque impossible)' });
 const PHASE_LIB = {
   'rapide-pj': 'tours rapides des PJ',
   'rapide-mj': 'tours rapides du MJ',
@@ -187,16 +190,9 @@ function lancerInterface(compte) {
 
   // --- Actions du moteur ------------------------------------------------------------------------------------------------
 
-  /** Action sur la rencontre en cours ; une ligne d'erreur ajoutée au journal par le moteur s'affiche aussi en message. */
+  /** Action sur la rencontre en cours (`jouer` du socle : message d'erreur du moteur, effets sur la carte) ; `des` sert tel quel, sans tirage au hasard. */
   function surRencontre(type, fn, des = null) {
-    const avant = rencontre()?.journal.length ?? 0;
-    const r = agir(type, etat => {
-      const suiv = fn(etat.rencontre, des);
-      return suiv === etat.rencontre ? etat : { ...etat, rencontre: suiv };
-    }, { des });
-    const derniere = rencontre()?.journal.at(-1);
-    if (r.change && derniere?.type === 'erreur' && (rencontre()?.journal.length ?? 0) > avant) message(derniere.texte, 'erreur');
-    return r;
+    return socle.jouer(type, r => fn(r, des), des);
   }
 
   /** Exécute l'action du moteur demandée par la sonde, avec les signatures exactes du moteur. */
@@ -292,7 +288,7 @@ function lancerInterface(compte) {
         if (!a) return null;
         const cibleId = val(fs, '#attaque-cible');
         if (!cibleId) return null;
-        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0), talents: talentsCoches(fs) } };
+        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0), abri: val(fs, '#attaque-abri') ?? 'aucun', talents: talentsCoches(fs) } };
       }
       case 'test':
         if (!a) return null;
@@ -1077,13 +1073,25 @@ function lancerInterface(compte) {
     fs.querySelector('[data-jouer="sort"]').disabled = !choix || !!choix.motif || !!motifCible;
   }
 
+  /** Pouvoirs du bestiaire et gestes que l'outil ne résout pas : le bouton les montre seulement, à tout moment du round. */
+  function rendreMontrer(r) {
+    const groupes = r.participants.filter(p => p.etat !== 'mort').map(p => [p, montrablesDe(p)]).filter(([, noms]) => noms.length);
+    if (!groupes.length) return '';
+    return `<fieldset data-form="montrer"><legend>Montrer sur la carte</legend>
+        <label>Quoi <select id="montrer-quoi">${groupes.map(([p, noms]) => `<optgroup label="${esc(p.nom)}">${noms.map(nom => `<option value="${esc(JSON.stringify([p.id, nom]))}">${esc(p.nom)} : ${esc(nom)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+        <label>Cible <select id="montrer-cible"><option value="">aucune</option>${options(r.participants)}</select></label>
+        <button type="button" data-action="montrer">Montrer</button>
+        <p><small>Effet pour les joueurs seulement : appliquez vous-même la règle de la fiche.</small></p>
+      </fieldset>`;
+  }
+
   function rendreAction(r) {
     if (!r.round) return '<p>Les participants sont en place : commencez le combat pour ouvrir le round 1.</p>';
     const a = r.actif ? R.participant(r, r.actif) : null;
     const epique = ui.epique && r.round.actionsEpiques?.[ui.epique] > 0 && r.round.phase !== 'fin-de-round'
       ? R.participant(r, ui.epique) : null;
     const sorts = rendreSorts(r, epique || a);
-    if (!a) return `<div id="zone-sorts">${sorts || '<p>Aucun participant actif. Choisissez un tour ou un sort épique dans le tableau des participants.</p>'}</div>`;
+    if (!a) return `<div id="zone-sorts">${sorts || '<p>Aucun participant actif. Choisissez un tour ou un sort épique dans le tableau des participants.</p>'}</div>${rendreMontrer(r)}`;
     const cibles = r.participants.filter(p => p.id !== a.id);
     const attaques = a.attaques ?? [];
     const avecEffroi = r.participants.filter(p => p.effroi && p.id !== a.id);
@@ -1096,6 +1104,7 @@ function lancerInterface(compte) {
       <fieldset data-form="attaque"><legend>Attaque</legend>
         <label>Cible <select id="attaque-cible">${options(cibles)}</select></label>
         <label>Attaque <select id="attaque-num">${attaques.map((at, i) => `<option value="${i}">${esc(at.nom)} (${at.type === 'melee' ? 'mêlée' : 'portée'}) +${at.bonus ?? 0} (${esc(at.degats)})</option>`).join('') || '<option value="0">aucune</option>'}</select></label>
+        <label>Abri de la cible (p. 51) <select id="attaque-abri">${Object.entries(ABRIS).map(([v, nom]) => `<option value="${v}">${nom}</option>`).join('')}</select></label>
         <div class="saisie-des" data-des-zone></div>
         ${zoneTalents}
         <button type="button" data-jouer="attaque" id="attaquer">Attaquer</button>
@@ -1148,7 +1157,8 @@ function lancerInterface(compte) {
           <button type="button" data-action="action-epique" data-id="${esc(a.id)}">Action épique</button>
           <button type="button" data-action="finir-tour" data-id="${esc(a.id)}" id="finir-tour" class="principal">Finir le tour</button>
         </p>
-      </fieldset>`;
+      </fieldset>
+      ${rendreMontrer(r)}`;
   }
 
   function rendreJouer() {
@@ -1162,8 +1172,8 @@ function lancerInterface(compte) {
     }
     const ancienLanceur = panneau.querySelector('[data-lanceur]')?.dataset.lanceur;
     // Les cases de dés repartent à vide à chaque rendu ; une coche manuelle de talent repart à son état par défaut
-    // (case d'office) après l'action.
-    const gardees = garderChamps(panneau, el => el.hasAttribute('data-champ-des') || el.matches('input[data-talent]'));
+    // (case d'office) après l'action ; l'abri ne vaut que pour le coup qu'on vient de jouer.
+    const gardees = garderChamps(panneau, el => el.hasAttribute('data-champ-des') || el.matches('input[data-talent], #attaque-abri'));
     panneau.innerHTML = `
       <section class="carte"><h2>Round</h2>
         <div data-form="phase">
@@ -1300,6 +1310,16 @@ function lancerInterface(compte) {
         const montant = Number(fs.querySelector('#soin-montant')?.value ?? 0);
         if (!cibleId) return message('Choisissez qui soigner.', 'erreur');
         return surRencontre('soin', s => R.soigner(s, { id: cibleId, montant }));
+      }
+      case 'montrer': {
+        const fs = b.closest('[data-form]'), choix = fs.querySelector('#montrer-cible');
+        const [auteurId, nom] = JSON.parse(fs.querySelector('#montrer-quoi').value);
+        const cibleId = choix.value || null;
+        if (cibleRequise(nom) && (!cibleId || cibleId === auteurId)) return bloquerSaisie(choix, `« ${nom} » : choisissez une autre créature comme cible.`);
+        if (socle.carte?.status?.() !== 'connected') return message('La carte n’est pas connectée : l’effet n’a pas été joué.', 'erreur');
+        const joue = surRencontre('montrer', s => R.montrerSurLaCarte(s, { id: auteurId, nom, cibleId }));
+        if (joue.change) message(nom === 'Décapitation' ? 'Décapitation annoncée : elle se verra si le prochain coup tue la cible.' : `« ${nom} » joué sur la carte.`);
+        return joue;
       }
       case 'terminer-rencontre': return confirmer(b, 'Confirmer : reporter sur la réserve', () => {
         agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));

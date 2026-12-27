@@ -162,6 +162,7 @@ export function valeursDerivees(profil) {
 /**
  * Arme : `{ id, nom, competence, des, empalante, aImpact, type: 'melee' | 'feu', portee, capacite }`.
  * `des` ne contient pas l'Impact : `aImpact` dit s'il s'ajoute (mêlée et lancer).
+ * `effet`, facultatif : dessin que le MJ a choisi pour la carte (`EFFETS_AU_CHOIX`, `effets-carte.js`) ; absent, il se déduit de l'arme.
  */
 export function normaliserArme(donnees = {}) {
   const arme = {
@@ -170,6 +171,7 @@ export function normaliserArme(donnees = {}) {
     type: donnees.type ?? 'melee'
   };
   if (arme.type === 'feu') Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite) });
+  if (typeof donnees.effet === 'string' && donnees.effet) arme.effet = donnees.effet;
   return arme;
 }
 
