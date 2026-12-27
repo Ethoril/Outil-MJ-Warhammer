@@ -120,12 +120,17 @@ function sondeResolution(etat, lancer) {
  */
 export function planAction(etat, action, params) {
   let d100 = 0;
+  const lancers = [];
   const des = {
     d100() { d100++; return { jet: 50, candidats: [50] }; },
-    lancer: expression => lancerExpression(expression)
+    // Une expression à dés demandée (les 1D6 rounds d'une réparation…) devient une case ; une constante passe sans case.
+    lancer(expression) {
+      if (analyserExpression(expression).some(t => t.faces)) lancers.push(String(expression));
+      return lancerExpression(expression);
+    }
   };
   action(JSON.parse(JSON.stringify(etat)), params, des);
-  return { d100 };
+  return { d100, lancers };
 }
 
 const LIBELLE_ROLE = { arme: 'Arme', impact: 'Impact', empalement: 'Empalement' };

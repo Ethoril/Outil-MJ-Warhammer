@@ -56,7 +56,12 @@ const base = { attackerRef: 'pj:hale', targetRef: 'p:goule' };
 test('tir : balles, abri, maladresse ; un tir qui empale et blesse gravement le dit', () => {
   assert.deepEqual(tir(40, { lancer: 4 }), [['fx.attack', { ...base, outcome: 'hit', damage: 2, weapon: 'slugs' }]]);
   assert.deepEqual(tir(65, { couvert: true }), [['fx.attack', { ...base, outcome: 'miss', weapon: 'slugs', defence: 'cover' }]]);
-  assert.deepEqual(tir(100), [['fx.attack', { ...base, outcome: 'miss', weapon: 'slugs', mishap: 'fumble' }]]);
+  // Le revolver cal. 38 du livre tombe en panne sur 100 (Gardien p. 406) : la maladresse seule se voit avec une arme sans seuil.
+  const sansPanne = { armes: { 'revolver-38': { ...RESERVE.armes['revolver-38'], panne: null } } };
+  assert.deepEqual(tir(100, { patch: sansPanne }), [['fx.attack', { ...base, outcome: 'miss', weapon: 'slugs', mishap: 'fumble' }]]);
+  // Maladresse et panne : le Gardien choisit la panne (p. 102) ; le dessin « Arme enrayée » part seul, sans trait de tir.
+  const panne = R.choisirEnAttente(R.tirer(scene(), { tireurId: 'hale', cibleId: 'goule', distance: 10 }, des([100])), { choixPanne: 'panne' });
+  assert.deepEqual(envois(panne, s => R.resoudreEnAttente(s, des())).fx, [['fx.attack', { ...base, outcome: 'miss', mishap: 'jam' }]]);
   // Réussite extrême : 10 (maximum) + 8 (empalement), moitié pour une goule = 9 sur 13 PV.
   assert.deepEqual(tir(5, { lancer: 8 }), [['fx.attack', { ...base, outcome: 'hit', damage: 9, weapon: 'slugs', impale: true, grave: true }]]);
 });

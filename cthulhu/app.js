@@ -16,7 +16,7 @@ import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MOD
 import { validerEntier, tirerCase, fournisseurStrict, planResolution, evaluerJetConBlessure, planJetSan, planAction } from './saisie-des.js';
 import {
   ajouterArme, modifierArme, supprimerArme, ajouterProfil, supprimerProfil, normaliserProfil, valeursDerivees,
-  nouvelleJournee, idDepuisNom, trouverProfil, CARACS, DEGATS_MINIMAUX
+  nouvelleJournee, idDepuisNom, trouverProfil, CARACS, DEGATS_MINIMAUX, MECANISMES
 } from './profils.js';
 import * as R from './rencontre.js';
 import { CREATURES_DEPART } from './donnees-depart.js';
@@ -210,6 +210,8 @@ function lancerInterface(compte) {
         <label>Type <select name="type"><option value="melee"${(a?.type ?? 'melee') === 'melee' ? ' selected' : ''}>mêlée</option><option value="feu"${a?.type === 'feu' ? ' selected' : ''}>arme à feu</option></select></label>
         <label>Portée de base (m, arme à feu) <input type="number" min="0" step="0.5" name="portee" value="${a?.portee ?? ''}"></label>
         <label>Capacité (coups, arme à feu) <input type="number" min="0" name="capacite" value="${a?.capacite ?? ''}"></label>
+        <label title="Jet d’attaque au seuil ou plus : le tir ne part pas (Gardien p. 102 et 404)">Panne (seuil ; vide : aucune) <input type="number" min="1" max="100" name="panne" value="${a?.panne ?? ''}"></label>
+        <label>En cas de panne <select name="mecanisme"><option value="">au Gardien de choisir (mécanisme non rangé)</option>${Object.entries(MECANISMES).map(([id, nom]) => `<option value="${id}"${a?.mecanisme === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
         <label>Effet sur la carte <select name="effet"><option value="">selon l’arme</option>${Object.entries(EFFETS_AU_CHOIX).map(([id, nom]) => `<option value="${id}"${a?.effet === id ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>
       </div>
       <div class="champs">
@@ -253,7 +255,7 @@ function lancerInterface(compte) {
       return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
     };
     const armes = Object.values(reserve.armes).map(a => `<tr><td><strong>${esc(a.nom)}</strong></td>
-      <td><small>${esc(a.competence)} · ${esc(a.des)}${a.aImpact ? ' + Impact' : ''}${a.empalante ? ' · empalante' : ''}${a.natures?.length ? ` · ${esc(a.natures.map(n => NATURES[n] ?? n).join(', '))}` : ''}${a.ignoreProtection ? ' · ignore la protection' : ''}${a.type === 'feu' ? ` · portée ${a.portee} m · ${a.capacite} ${a.parCharge ? 'charges' : 'coups'}` : ''}${a.usagesParRound ? ` · ${a.usagesParRound} fois par round` : ''}</small></td>
+      <td><small>${esc(a.competence)} · ${esc(a.des)}${a.aImpact ? ' + Impact' : ''}${a.empalante ? ' · empalante' : ''}${a.natures?.length ? ` · ${esc(a.natures.map(n => NATURES[n] ?? n).join(', '))}` : ''}${a.ignoreProtection ? ' · ignore la protection' : ''}${a.type === 'feu' ? ` · portée ${a.portee} m · ${a.capacite} ${a.parCharge ? 'charges' : 'coups'}` : ''}${a.usagesParRound ? ` · ${a.usagesParRound} fois par round` : ''}${a.panne ? ` · panne ${a.panne}` : ''}</small></td>
       <td class="actions"><button type="button" data-action="modifier-arme" data-id="${esc(a.id)}">Modifier</button>
         <button type="button" data-action="supprimer-arme" data-id="${esc(a.id)}">Supprimer</button></td></tr>`).join('');
     const enCours = r !== null;
@@ -340,7 +342,7 @@ function lancerInterface(compte) {
     const donnees = { nom: texte('nom'), competence: texte('competence'), des: texte('des'), type: texte('type'),
       portee: f.get('portee'), capacite: f.get('capacite'), empalante: f.get('empalante') === 'on', aImpact: f.get('aImpact') === 'on', effet: texte('effet'),
       natures: Object.keys(NATURES).filter(n => f.get(`nature-${n}`) === 'on'), ignoreProtection: f.get('ignoreProtection') === 'on',
-      usagesParRound: texte('usagesParRound') || null, parCharge: f.get('parCharge') === 'on', rechargeComplete: f.get('rechargeComplete') === 'on',
+      usagesParRound: texte('usagesParRound') || null, panne: texte('panne') || null, mecanisme: texte('mecanisme') || null, parCharge: f.get('parCharge') === 'on', rechargeComplete: f.get('rechargeComplete') === 'on',
       fonte: texte('fonteAuDela') && texte('fonteRisque') ? { auDela: texte('fonteAuDela'), risque: texte('fonteRisque') } : null,
       parTranche: texte('trancheMalus') || texte('trancheDegats') ? { malus: texte('trancheMalus') || 0, degats: texte('trancheDegats') || 0 } : null };
     const id = ui.edition.id;
@@ -627,8 +629,15 @@ function lancerInterface(compte) {
       const allie = e.type === 'tir' && e.dansMelee && e.attaque.niveau === R.NIVEAU.MALADRESSE
         ? `<p><label>Maladresse dans la mêlée, allié touché (plus basse Chance, Gardien p. 101) <select id="tir-allie"><option value="">personne</option>${r.participants.filter(p => R.enJeu(p) && p.id !== a.id)
           .map(p => `<option value="${esc(p.id)}"${p.id === e.allieTouche ? ' selected' : ''}>${esc(p.nom)}${p.kind === 'PJ' ? ` (Chance ${p.chance})` : ''}</option>`).join('')}</select></label></p>` : '';
+      // Panne (Gardien p. 102) : le tir ne part pas ; le Gardien choisit ce que le livre lui laisse (panne ou pire, mécanisme non rangé).
+      const armeTir = e.type === 'tir' ? r.armes[a.armeTir] : null;
+      const choixSelect = (id, libelle, choix, valeur) => `<label>${esc(libelle)} <select id="${id}"><option value="">— au Gardien de choisir —</option>${Object.entries(choix)
+        .map(([v, nom]) => `<option value="${v}"${v === valeur ? ' selected' : ''}>${esc(nom)}</option>`).join('')}</select></label>`;
+      const panne = e.type === 'tir' && e.panne ? `<div class="avis"><p>Panne : le tir ne part pas (seuil ${armeTir?.panne}, Gardien p. 102) ; la Chance n’y peut rien (p. 87).</p>
+        ${e.attaque.niveau === R.NIVEAU.MALADRESSE ? choixSelect('tir-choix-panne', 'Maladresse et panne à la fois :', R.CHOIX_PANNE, e.choixPanne) : ''}
+        ${!armeTir?.mecanisme && e.choixPanne !== 'pire' ? choixSelect('tir-mecanisme', 'Le livre ne range pas ce mécanisme :', R.CHOIX_MECANISME, e.choixMecanisme) : ''}</div>` : '';
       return `<h3>${e.type === 'tir' ? 'Tir' : 'Mêlée'} : ${esc(a.nom)} → ${esc(c.nom)}</h3>
-        ${rendreTest(e.attaque, e.attaque.competence)}${allie}
+        ${rendreTest(e.attaque, e.attaque.competence)}${panne}${allie}
         ${rendreTest(e.defense, e.mode === 'rendre' ? 'Rendre les coups' : 'Esquive')}
         ${boutonsChance(r, 'attaque')}${boutonsChance(r, 'defense')}
         ${blocDegats}
@@ -640,6 +649,7 @@ function lancerInterface(compte) {
     const cibles = adversaires.map(p => `<option value="${esc(p.id)}">${esc(p.nom)}${(p.camp === 'pj') === (acteur.camp === 'pj') ? ' (même camp)' : ''}</option>`).join('');
     if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p><p><button type="button" id="fin-tour">Fin du tour</button></p>`;
     const melee = r.armes[acteur.armeMelee], tir = r.armes[acteur.armeTir];
+    const enrayee = tir && (acteur.armesEnrayees ?? []).includes(tir.id);
     return `<h3>Au tour de ${esc(acteur.nom)}</h3>
       ${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
         <label>Cible <select id="melee-cible">${cibles}</select></label>
@@ -650,7 +660,8 @@ function lancerInterface(compte) {
         <label>d100 attaque <input type="number" min="1" max="100" id="melee-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label> <span id="melee-defense-zone">${defenseZoneHtml()}</span>
         <button type="button" id="attaquer">Attaquer</button></fieldset>` : '<p><small>Pas d’arme de mêlée.</small></p>'}
       ${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
-      ${tir && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.portee} m${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
+      ${enrayee ? rendreReparation(r, acteur, tir) : ''}
+      ${tir && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? `<fieldset><legend>Tir (${esc(tir.nom)}, ${acteur.competences[tir.competence] ?? '?'} %, portée ${tir.portee} m${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
         <label>Cible <select id="tir-cible">${cibles}</select></label>
         <label>Distance (m) <input id="tir-distance" type="number" min="0" step="0.5" value="8"></label>
         ${tir.parCharge ? `<label>Charges <input id="tir-charges" type="number" min="1" max="${acteur.munitions}" value="1"></label>` : ''}
@@ -665,6 +676,24 @@ function lancerInterface(compte) {
         <button type="button" id="tirer">Tirer</button>
         <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button></fieldset>` : ''}
       <p><button type="button" id="fin-tour" class="principal">Fin du tour</button></p>`;
+  }
+
+  /**
+   * Arme enrayée (Gardien p. 102) : 1D6 rounds de travail (case du dé à la première tentative), puis un test de Mécanique ou de la
+   * compétence de l'arme par round. Les cases suivent ce que le moteur demandera (`planAction`).
+   */
+  function rendreReparation(r, acteur, arme) {
+    const rep = acteur.reparation?.armeId === arme.id ? acteur.reparation : null;
+    const possibles = R.competencesDeReparation(acteur, arme);
+    let corps;
+    if (!rep) corps = '<label>Rounds de travail (1D6) <input type="number" min="1" max="6" id="reparer-rounds" data-champ-des="lancer" data-des="1D6" class="d100-inline"></label>';
+    else if (rep.dernierRound === r.round) corps = '<small>Déjà une tentative ce round : une par round.</small>';
+    else if (rep.faits < rep.rounds) corps = `<small>Round de travail ${rep.faits + 1} sur ${rep.rounds}, sans jet.</small>`;
+    else if (!possibles.length) corps = `<small>${esc(acteur.nom)} n’a ni Mécanique ni ${esc(arme.competence)} : impossible de réparer.</small>`;
+    else corps = `<label>Test de <select id="reparer-competence">${possibles.map(n => `<option>${esc(n)}</option>`).join('')}</select></label>
+      <label>d100 <input type="number" min="1" max="100" id="reparer-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 réparation"></label>`;
+    return `<fieldset><legend>${esc(arme.nom)} enrayée</legend>${corps}
+      <button type="button" id="reparer" title="1D6 rounds, puis un test de Mécanique ou de ${esc(arme.competence)}, une tentative par round (Gardien p. 102)">Réparer</button></fieldset>`;
   }
 
   /** Pouvoirs et gestes que l'outil ne résout pas, marques et renvoi : le Gardien applique la règle, ceci ne fait que la montrer. */
@@ -893,6 +922,13 @@ function lancerInterface(compte) {
       }
       case 'abandonner': return jouerSaisi('abandon', s => R.annulerEnAttente(s), []);
       case 'viser': return jouerSaisi('viser', s => R.viser(s, { id: R.acteurCourant(s)?.id }), []);
+      case 'reparer': {
+        const params = { id: R.acteurCourant(rencontre())?.id, ...($('#reparer-competence') ? { competence: $('#reparer-competence').value } : {}) };
+        const plan = planAction(rencontre(), R.reparer, params);
+        const champs = [...plan.lancers.map(des => ({ sel: '#reparer-rounds', id: 'reparer-rounds', type: 'lancer', des, libelle: 'Rounds de travail (1D6)' })),
+          ...Array.from({ length: plan.d100 }, () => ({ sel: '#reparer-d100', id: 'reparer-d100', type: 'd100', libelle: 'd100 réparation' }))];
+        return jouerSaisi('reparer', (s, des) => R.reparer(s, params, des), champs);
+      }
       case 'reveler': {
         const r = rencontre();
         const quiMonstre = quiReveler(r);
@@ -969,6 +1005,8 @@ function lancerInterface(compte) {
     } else if (el.id === 'melee-mode') majMeleeDefense();
     else if (el.id === 'melee-cible' || el.id === 'tir-cible') { majNatures(el.id === 'tir-cible' ? 'tir' : 'melee'); if (el.id === 'tir-cible') majTirCible(); }
     else if (el.id === 'tir-allie') jouerSaisi('choix', s => R.choisirEnAttente(s, { allieTouche: el.value || null }), []);
+    else if (el.id === 'tir-choix-panne') jouerSaisi('choix', s => R.choisirEnAttente(s, { choixPanne: el.value || null }), []);
+    else if (el.id === 'tir-mecanisme') jouerSaisi('choix', s => R.choisirEnAttente(s, { choixMecanisme: el.value || null }), []);
     else if (el.id === 'reveler-qui') majRevelerZone();
     else if (el.id === 'san-qui' || el.id === 'san-cout') majSanSuite();
     else if (['libre-qui', 'oppose-a', 'oppose-b'].includes(el.id)) {

@@ -195,12 +195,17 @@ export function normaliserArme(donnees = {}) {
     // que `completerDepuisDepart` (donnees-depart.js) remplit pour une copie d'une arme de départ.
     natures: Array.isArray(donnees.natures) ? [...new Set(donnees.natures)] : [],
     ignoreProtection: donnees.ignoreProtection === true,
-    usagesParRound: nombreOuNull(donnees.usagesParRound)
+    usagesParRound: nombreOuNull(donnees.usagesParRound),
+    // Lot 2 (27/12/2026), toujours écrit : seuil de panne de la Table XVII (Gardien p. 404), `null` = aucune panne.
+    panne: nombreOuNull(donnees.panne)
   };
   if (arme.type === 'feu') {
     Object.assign(arme, { portee: nombreOuNull(donnees.portee), capacite: nombreOuNull(donnees.capacite),
       parCharge: donnees.parCharge === true, fonte: paire(donnees.fonte, 'auDela', 'risque'), parTranche: paire(donnees.parTranche, 'malus', 'degats'),
-      rechargeComplete: donnees.rechargeComplete === true });
+      rechargeComplete: donnees.rechargeComplete === true,
+      // Panne (Gardien p. 102) : 'cartouche' (revolver, fusil de chasse à bascule, fusil à verrou), 'levier' (enrayement), `null` :
+      // mécanisme que le livre ne range pas, le MJ choisit quand la panne arrive.
+      mecanisme: donnees.mecanisme || null });
   }
   if (typeof donnees.effet === 'string' && donnees.effet) arme.effet = donnees.effet;
   return arme;
@@ -212,8 +217,18 @@ function paire(v, a, b) {
   return x === null || y === null ? null : { [a]: x, [b]: y };
 }
 
+/** Mécanismes d'une arme à feu en cas de panne (Gardien p. 102) et leur libellé. */
+export const MECANISMES = Object.freeze({
+  cartouche: 'revolver, fusil de chasse à bascule ou fusil à verrou : cartouche défectueuse',
+  levier: 'mécanisme à levier : enrayement'
+});
+
 export function validerArme(arme) {
   const erreurs = [];
+  if (arme.panne !== null && arme.panne !== undefined && !(Number.isInteger(arme.panne) && arme.panne >= 1 && arme.panne <= 100)) {
+    erreurs.push('Le seuil de panne est un entier de 1 à 100, ou rien.');
+  }
+  if ((arme.mecanisme ?? null) !== null && !Object.hasOwn(MECANISMES, arme.mecanisme)) erreurs.push(`Mécanisme inconnu : ${arme.mecanisme} (attendu : ${Object.keys(MECANISMES).join(' ou ')}).`);
   if (!arme.nom) erreurs.push('Le nom de l’arme est obligatoire.');
   if (!arme.competence) erreurs.push('La compétence de l’arme est obligatoire.');
   if (!EXPRESSION_DES.test(arme.des)) erreurs.push(`Les dés de dégâts « ${arme.des} » sont invalides (forme attendue : 1D6+2).`);

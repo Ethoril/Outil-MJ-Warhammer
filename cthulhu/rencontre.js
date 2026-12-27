@@ -315,6 +315,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const arme = armeDe(state, t.armeTir);
   if (!arme) return noter(state, `${t.nom} n’a pas d’arme à feu.`, 'erreur');
   if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
+  if ((t.armesEnrayees ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} est enrayée : il faut d’abord la réparer (Gardien p. 102).`, 'erreur');
   const mods = modificateursDuTir(state, t, c, { deplace, cibleRapide });
   const libres = { bonus: Math.max(0, Math.floor(Number(bonus) || 0)), malus: Math.max(0, Math.floor(Number(malus) || 0)) };
   bonus = libres.bonus + mods.bonus;
@@ -348,6 +349,13 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
     ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
+  // Panne (Gardien p. 102 et 404) : jet retenu au seuil ou plus, le tir ne part pas, quel que soit le niveau ; la Chance n'y peut rien (p. 87).
+  const panne = Number.isInteger(arme.panne) && attaque.jet >= arme.panne;
+  if (panne) {
+    s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${arme.panne} de ${arme.nom} : le tir ne part pas (Gardien p. 102). La Chance ne l’annule pas (p. 87).`, 'alerte');
+    return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert, panne: true,
+      ...(dansMelee ? { dansMelee: true, ...(attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {}) } : {}) } };
+  }
   // Fonte (Gardien p. 272 et 295) : le livre ne dit pas si le tir part avant ; il part, puis l'arme fond.
   const risque = risqueFonte({ fonte: arme.fonte, charges: n });
   let fonte = false;
@@ -379,7 +387,96 @@ export function choisirEnAttente(state, choix = {}) {
     if (id !== null && (!participant(state, id) || id === e.attaquantId)) return noter(state, `Allié inconnu : ${id}.`, 'erreur');
     changes.allieTouche = id;
   }
+  for (const [cle, permis] of [['choixPanne', CHOIX_PANNE], ['choixMecanisme', CHOIX_MECANISME]]) {
+    if (!(cle in choix)) continue;
+    const v = choix[cle] || null;
+    if (v !== null && !Object.hasOwn(permis, v)) return noter(state, `Choix inconnu : ${v} (attendu : ${Object.keys(permis).join(' ou ')}).`, 'erreur');
+    changes[cle] = v;
+  }
   return { ...state, enAttente: { ...e, ...changes } };
+}
+
+/** Panne doublée d'une maladresse : le Gardien choisit (Gardien p. 102). */
+export const CHOIX_PANNE = Object.freeze({ panne: 'la panne', pire: 'pire (toucher un allié, se blesser…)' });
+/** Panne d'une arme dont le livre ne range pas le mécanisme : le Gardien choisit (Gardien p. 102). */
+export const CHOIX_MECANISME = Object.freeze({ cartouche: 'cartouche défectueuse : le tir ne part pas', levier: 'enrayement : l’arme est à réparer' });
+
+/**
+ * Résolution d'un tir tombé en panne (Gardien p. 102) : aucun dégât. Maladresse en même temps : le Gardien choisit la panne ou
+ * pire (`choixPanne`) ; pire touche l'allié désigné dans une mêlée, sinon le Gardien l'applique. Panne : cartouche défectueuse
+ * (rien de plus) ou enrayement (l'arme est à réparer, `reparer`), selon `arme.mecanisme` ou, s'il manque, `choixMecanisme`. Le
+ * dessin « Arme enrayée » part sur la carte. Un choix qui manque laisse le tir en attente avec une ligne d'erreur.
+ */
+function resoudrePanne(state, e, des) {
+  let s = { ...state, enAttente: null };
+  const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
+  const arme = armeDe(s, a.armeTir);
+  if (e.attaque.niveau === NIVEAU.MALADRESSE) {
+    if (!e.choixPanne) return noter(state, 'Maladresse et panne à la fois : au Gardien de choisir la panne ou pire (Gardien p. 102).', 'erreur');
+    if (e.choixPanne === 'pire') {
+      s = noter(s, `Maladresse et panne : le Gardien choisit pire que la panne pour ${a.nom} (Gardien p. 102).`, 'resultat');
+      const allie = maladresseSurAllie(s, e);
+      if (allie) {
+        s = noter(s, `Le tir de ${a.nom} touche son allié ${allie.nom} (Gardien p. 101).`, 'resultat');
+        return infligerDegats(s, { auteurId: a.id, cibleId: allie.id, arme, niveau: NIVEAU.ORDINAIRE, issue: 'hit', precisions: { maladresse: true } }, des);
+      }
+      s = { ...s, derniereAttaque: { attaquantId: a.id, cibleId: c.id, issue: 'miss', armeId: arme.id, maladresse: true } };
+      return noter(s, 'Pire : au Gardien de décider et d’appliquer ce qui arrive (toucher un allié, se blesser…).', 'alerte');
+    }
+  }
+  const mecanisme = arme.mecanisme ?? e.choixMecanisme ?? null;
+  if (!mecanisme) return noter(state, `Panne de ${arme.nom} : le livre ne range pas son mécanisme ; au Gardien de choisir cartouche défectueuse ou enrayement (Gardien p. 102).`, 'erreur');
+  s = noterFait(s, 'montrerSurLaCarte', a.id, { nom: 'Arme enrayée', cibleId: c.id });
+  if (mecanisme === 'cartouche') {
+    return noter(s, `Le tir de ${a.nom} ne part pas : cartouche défectueuse (Gardien p. 102). La munition reste décomptée : le livre ne dit pas si elle est perdue.`, 'resultat');
+  }
+  s = maj(s, a.id, { armesEnrayees: [...new Set([...(a.armesEnrayees ?? []), arme.id])] });
+  return noter(s, `${arme.nom} de ${a.nom} s’enraye. Réparer : 1D6 rounds, puis un test de Mécanique ou de ${arme.competence} par round jusqu’à la réussite (Gardien p. 102).`, 'alerte');
+}
+
+// ---------------------------------------------------------------------------
+// Réparer une arme enrayée
+// ---------------------------------------------------------------------------
+
+/** Compétences qui réparent un enrayement (Gardien p. 102) : Mécanique ou la compétence de l'arme, celles que le participant a. */
+export const competencesDeReparation = (p, arme) => [...new Set(['Mécanique', arme.competence])].filter(n => Number.isFinite(p?.competences?.[n]));
+
+/**
+ * Réparer un enrayement (Gardien p. 102) : 1D6 rounds de travail (dé jeté à la première tentative), puis un test de Mécanique ou
+ * de la compétence de l'arme (`competence`, la plus haute par défaut) ; une tentative par round jusqu'à la réussite. Le MJ appelle
+ * l'action une fois par round ; une seconde dans le même round est refusée.
+ */
+export function reparer(state, { id, competence = null } = {}, des) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  const arme = armeDe(state, p.armeTir);
+  if (!arme || !(p.armesEnrayees ?? []).includes(arme.id)) return noter(state, `${p.nom} n’a pas d’arme enrayée.`, 'erreur');
+  if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
+  const rep = p.reparation?.armeId === arme.id ? p.reparation : null;
+  if (rep && rep.dernierRound === state.round) return noter(state, `${p.nom} a déjà travaillé sur ${arme.nom} ce round : une tentative par round (Gardien p. 102).`, 'erreur');
+  let s = perdreVisee(state, id);
+  if (!rep) {
+    const rounds = des.lancer('1D6');
+    s = maj(s, id, { reparation: { armeId: arme.id, rounds, faits: 1, dernierRound: state.round } });
+    return noter(s, `${p.nom} commence à réparer ${arme.nom} : ${rounds} round(s) de travail (1D6), puis un test par round (Gardien p. 102). Round 1 sur ${rounds}.`, 'action');
+  }
+  if (rep.faits < rep.rounds) {
+    s = maj(s, id, { reparation: { ...rep, faits: rep.faits + 1, dernierRound: state.round } });
+    return noter(s, `${p.nom} répare ${arme.nom} : round ${rep.faits + 1} sur ${rep.rounds}.`, 'action');
+  }
+  const possibles = competencesDeReparation(p, arme);
+  const comp = competence ?? possibles.reduce((m, n) => (m === null || p.competences[n] > p.competences[m] ? n : m), null);
+  if (!possibles.includes(comp)) return noter(state, `${p.nom} n’a pas de valeur pour « ${comp ?? 'Mécanique'} » (Mécanique ou ${arme.competence}).`, 'erreur');
+  const t = jetTest(des, { valeur: p.competences[comp] });
+  s = noter(s, decrireTest(p.nom, `${comp} (réparer ${arme.nom})`, t));
+  if (t.reussi) {
+    s = maj(s, id, { armesEnrayees: (p.armesEnrayees ?? []).filter(x => x !== arme.id), reparation: null });
+    return noter(s, `${arme.nom} de ${p.nom} est réparée.`, 'resultat');
+  }
+  s = maj(s, id, { reparation: { ...rep, dernierRound: state.round } });
+  return noter(s, `${arme.nom} reste enrayée : nouvel essai au round suivant.`, 'resultat');
 }
 
 // ---------------------------------------------------------------------------
@@ -449,6 +546,7 @@ export function depenserChanceEnAttente(state, { role, niveauVise = 'ordinaire' 
   const test = e[role];
   const p = participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
   if (!test || p.kind !== 'PJ') return noter(state, 'Seul un investigateur dépense de la Chance.', 'erreur');
+  if (e.panne && role === 'attaque') return noter(state, `Chance refusée (${p.nom}) : une panne d’arme à feu s’applique toujours (Gardien p. 87).`, 'erreur');
   const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
   const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.COMBAT });
   if (!r.autorise) return noter(state, `Chance refusée (${p.nom}) : ${r.raison}`, 'erreur');
@@ -465,7 +563,7 @@ export function coutChance(state, role, niveauVise = 'ordinaire') {
   const test = e?.[role];
   if (!test || egaliteEnAttente(state)) return null;
   const p = participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
-  if (p.kind !== 'PJ') return null;
+  if (p.kind !== 'PJ' || (e.panne && role === 'attaque')) return null;
   const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
   const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.COMBAT });
   return r.autorise ? r.cout : null;
@@ -496,6 +594,8 @@ export function coupEnAttente(state) {
   const a = participant(state, e.attaquantId), c = participant(state, e.cibleId);
   const natures = Array.isArray(e.natures) ? e.natures : [];
   if (e.type === 'tir') {
+    // Panne (Gardien p. 102) : le tir ne part pas ; seul « pire » après une maladresse dans la mêlée touche l'allié.
+    if (e.panne && !(e.attaque.niveau === NIVEAU.MALADRESSE && e.choixPanne === 'pire')) return null;
     if (!e.attaque.reussi) {
       const allie = maladresseSurAllie(state, e);
       return allie ? { auteurId: a.id, cibleId: allie.id, arme: armeDe(state, a.armeTir), niveau: NIVEAU.ORDINAIRE, natures,
@@ -570,6 +670,7 @@ export function resoudreEnAttente(state, des) {
   if (refus) return refus;
   const e = state.enAttente;
   if (!e) return state;
+  if (e.type === 'tir' && e.panne) return resoudrePanne(state, e, des);
   let s = { ...state, enAttente: null };
   const a = participant(s, e.attaquantId), c = participant(s, e.cibleId);
   // §9.3 : l'issue de l'attaque résolue est notée dans l'état (`derniereAttaque`) pour partir en `fx.attack` sur la carte.

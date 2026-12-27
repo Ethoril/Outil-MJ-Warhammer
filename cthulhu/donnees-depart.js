@@ -26,10 +26,11 @@ export const ARMES_DEPART = Object.freeze({
   'gourdin-petit': { id: 'gourdin-petit', nom: 'Petit gourdin (matraque)', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' },
   'gourdin-grand': { id: 'gourdin-grand', nom: 'Grand gourdin (batte)', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' },
   // Armes de poing (Gardien p. 405-406, tableau relu ligne par ligne) : portée de base 15 m (yards = mètres), empalantes
-  // (E), capacité de la colonne « Cap. » : revolver .32 = 6, revolver .38 = 8, automatique .45 = 7.
-  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6 },
-  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8 },
-  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7 },
+  // (E), capacité de la colonne « Cap. » : revolver .32 = 6, revolver .38 = 8, automatique .45 = 7 ; panne 100 pour les trois.
+  // Un revolver a une cartouche défectueuse en cas de panne (p. 102) ; le livre ne range pas l'automatique : le MJ choisit.
+  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6, panne: 100, mecanisme: 'cartouche' },
+  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8, panne: 100, mecanisme: 'cartouche' },
+  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7, panne: 100 },
   // Attaques naturelles des créatures : dégâts de la ligne « Combat rapproché » du bloc.
   'griffes-goule': { id: 'griffes-goule', nom: 'Griffes de goule', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // Gardien p. 293
   'coups-ghast': { id: 'coups-ghast', nom: 'Coups de ghast', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 293
@@ -219,7 +220,7 @@ export const SANS_BLOC_DEPART = Object.freeze([
 ]);
 
 /** Champs nés après la première version de la réserve, que la copie d'une arme ou d'une créature de départ peut ne pas avoir. */
-const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete']);
+const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme']);
 const CHAMPS_NOUVEAUX_PROFIL = Object.freeze(['degatsMinimaux', 'reductionPerforantes', 'immuniteSauf', 'regeneration', 'mortParArgent']);
 
 const completer = (brut, depart, champs) => {
