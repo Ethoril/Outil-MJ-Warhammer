@@ -1,4 +1,4 @@
-// Lot I29 : catalogue agrégé (112 profils / 91 pouvoirs / 6 livres, 6 livres du bestiaire), séance `campagne`
+// Lot I29 : catalogue agrégé (119 profils / 91 pouvoirs / 6 livres, 6 livres du bestiaire), séance `campagne`
 // (rétrocompatibilité v1 sans champ `campagne`) et carte `mounted`/`rider` (contrat §8 : le pion du cavalier
 // porte l'overlay de sa monture). Tous les agrégats proviennent des fichiers de imperium/donnees/ (valeurs
 // déjà citées page par page dans leur `source`) ; aucune valeur n'est inventée ici.
@@ -23,11 +23,11 @@ import { ARMES_CORE } from '../../../imperium/donnees/armes-core.js';
 
 // --- Catalogue agrégé : comptes exacts et zéro collision d'id ---------------------------------------------------------
 
-test('catalogue agrégé : 112 profils de bestiaire, 91 pouvoirs, 6 livres, ids sans collision', () => {
-  assert.equal(BESTIAIRE_CATALOGUE.length, 112, '49 Core + 12 Mechanicus PL + 14 Mechanicus MJ + 8 MRG + 9 IPG + 20 IGG');
+test('catalogue agrégé : 119 profils de bestiaire, 91 pouvoirs, 6 livres, ids sans collision', () => {
+  assert.equal(BESTIAIRE_CATALOGUE.length, 119, '49 Core + 7 variantes du Core + 12 Mechanicus PL + 14 Mechanicus MJ + 8 MRG + 9 IPG + 20 IGG');
   assert.equal(POUVOIRS_CATALOGUE.length, 91, '41 + 30 Core + 20 Inquisition');
   assert.deepEqual(LIVRES_BESTIAIRE, ['Livre de base', 'Mechanicus Joueur', 'Mechanicus MJ', 'Macharian', 'Inquisition Joueur', 'Inquisition MJ']);
-  assert.equal(new Set(BESTIAIRE_CATALOGUE.map(p => p.id)).size, 112, 'variantes conservées distinctes');
+  assert.equal(new Set(BESTIAIRE_CATALOGUE.map(p => p.id)).size, 119, 'variantes conservées distinctes');
   assert.equal(new Set(POUVOIRS_CATALOGUE.map(p => p.id)).size, 91);
   assert.equal(VEHICULES_CATALOGUE.length, 35, '12 Core/PL + 23 Macharian');
   // Le livre se déduit du préfixe de `dossier`, aucun champ `livre` n'est exigé.
@@ -41,7 +41,7 @@ test('armes : l’union de tous les fichiers ne perd rien (315 ids), priorité C
   for (const id of Object.keys(ARMES_DEPART)) assert.equal(ARMES_CATALOGUE[id], ARMES_CORE[id] ?? ARMES_DEPART[id], 'Core prioritaire sur ARMES_DEPART');
   // Ion Pistol IGG distinct du Mechanicus MJ.
   assert.ok(ARMES_CATALOGUE['pistolet-ion-igg'] && ARMES_CATALOGUE['pistolet-ion'] && ARMES_CATALOGUE['pistolet-ion-igg'] !== ARMES_CATALOGUE['pistolet-ion']);
-  // Toute arme référencée par les 112 profils est trouvée dans le catalogue (dans tous les fichiers).
+  // Toute arme référencée par les 119 profils est trouvée dans le catalogue (dans tous les fichiers).
   const refs = [...new Set(BESTIAIRE_CATALOGUE.flatMap(p => p.armes ?? []))];
   assert.ok(refs.length > 100);
   for (const id of refs) assert.ok(trouverArmeCatalogue(id), `arme du profil trouvée : ${id}`);
@@ -66,7 +66,7 @@ test('dossiers : arbre construit avec createFolderIndex depuis les chemins « Li
   assert.ok(DOSSIERS_BESTIAIRE.folders.has('Livre de base/Xenos'), 'sous-dossier avec séparateur « / »');
   assert.equal(DOSSIERS_BESTIAIRE.folders.get('Livre de base/Xenos').parent, 'Livre de base');
   assert.equal(DOSSIERS_BESTIAIRE.folders.get('Livre de base/Xenos').label, 'Xenos');
-  assert.equal(DOSSIERS_BESTIAIRE.folderOf.size, 112, 'chaque profil est classé');
+  assert.equal(DOSSIERS_BESTIAIRE.folderOf.size, 119, 'chaque profil est classé');
   const xenos = filterByFolder(DOSSIERS_BESTIAIRE, BESTIAIRE_CATALOGUE, 'Livre de base/Xenos');
   assert.equal(xenos.length, 4);
   assert.ok(xenos.every(p => idDossierDe(p) === 'Livre de base/Xenos'));
@@ -74,7 +74,7 @@ test('dossiers : arbre construit avec createFolderIndex depuis les chemins « Li
 });
 
 test('filtrerBestiaire : livre, rôle, texte et dossier, combinés ; un critère vide ne filtre rien', () => {
-  assert.equal(filtrerBestiaire({}).length, 112);
+  assert.equal(filtrerBestiaire({}).length, 119);
   assert.equal(filtrerBestiaire({ livre: 'Mechanicus MJ' }).length, 14);
   assert.equal(filtrerBestiaire({ livre: 'Inquisition MJ' }).length, 20);
   assert.equal(filtrerBestiaire({ role: 'chef' }).length, BESTIAIRE_CATALOGUE.filter(p => p.role === 'chef').length);
@@ -114,7 +114,7 @@ test('copierProfilPourReserve : un profil déjà en réserve (ganger, PNJ de dé
   assert.ok(Object.keys(apres.armes).length >= Object.keys(depart.armes).length);
 });
 
-test('importerCatalogueCompletDansReserve : importe les 112 profils sans écraser les créations du MJ', () => {
+test('importerCatalogueCompletDansReserve : importe les 119 profils sans écraser les créations du MJ', () => {
   let reserve = reserveDeDepart();
   reserve = modifierProfil(reserve, 'ganger', { notes: 'création du MJ' });
   reserve = modifierArme(reserve, 'hache', { nom: 'Hache du MJ' });
@@ -123,7 +123,7 @@ test('importerCatalogueCompletDansReserve : importe les 112 profils sans écrase
   assert.equal(trouverProfil(importee, 'ganger').notes, 'création du MJ', 'profil du MJ non écrasé');
   assert.equal(importee.armes['hache'].nom, 'Hache du MJ', 'arme du MJ non écrasée');
   for (const profil of BESTIAIRE_CATALOGUE) assert.ok(trouverProfil(importee, profil.id), `profil importé : ${profil.id}`);
-  assert.equal(importee.profils.length, reserve.profils.length - 1 + 112, 'les 10 PNJ de départ + 112 profils (ganger commun)');
+  assert.equal(importee.profils.length, reserve.profils.length - 1 + 119, 'les 10 PNJ de départ + 119 profils (ganger commun)');
   assert.ok(Object.keys(importee.armes).length >= 312, 'toutes les armes du catalogue sont en réserve');
 });
 

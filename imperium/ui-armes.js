@@ -10,7 +10,7 @@
  * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
-import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone, estLanceur, projectilesDuLanceur, armeChargee } from './regles.js';
+import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone, estLanceur, projectilesDuLanceur, armeChargee, CAPACITES_PROFIL, aCapacite } from './regles.js';
 import { MUNITIONS_INQUISITION, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from './donnees/armes-inquisition.js';
 import { PROTECTIONS_CATALOGUE, ARMES_CATALOGUE } from './donnees/catalogue.js';
 
@@ -198,16 +198,20 @@ export function champsWarpProfil(profil) {
       '<option value="' + id + '"' + ((profil?.protectionGaz ?? '') === id ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></label>' +
     ARMURES_ANTI_WARP.map(p => '<label title="' + esc(p.nomEn) + '"><input type="checkbox" name="protections" value="' + esc(p.id) + '"' +
       ((profil?.protections ?? []).includes(p.id) ? ' checked' : '') + '> ' + esc(p.nom) + ' (IPG p. 93)</label>').join('') +
+    '</fieldset><fieldset><legend>Capacités appliquées par l’outil</legend>' +
+    Object.entries(CAPACITES_PROFIL).map(([id, c]) => '<label title="' + esc(c.resume) + '"><input type="checkbox" name="capacites" value="' + id + '"' +
+      (aCapacite(profil, id) ? ' checked' : '') + '> ' + esc(c.nom) + ' (p. ' + c.page + ')</label>').join('') +
     '</fieldset>';
 }
 
-/** Champs `demon`, `armureDes` et `protections` saisis ; absents s'ils sont vides et que le profil ne les avait pas. */
-export function lireWarpProfil(profil, { demon, armureDes, protections, formeEphemere = false, protectionGaz = '' }) {
+/** Champs `demon`, `armureDes`, `capacites` et `protections` saisis ; absents s'ils sont vides et que le profil ne les avait pas. */
+export function lireWarpProfil(profil, { demon, armureDes, protections, formeEphemere = false, protectionGaz = '', capacites = [] }) {
   return {
     ...(demon || profil?.demon !== undefined ? { demon } : {}),
     ...(armureDes || profil?.armureDes !== undefined ? { armureDes } : {}),
     ...(formeEphemere || profil?.formeEphemere !== undefined ? { formeEphemere } : {}),
     ...(protectionGaz || profil?.protectionGaz !== undefined ? { protectionGaz } : {}),
+    ...(capacites.length || profil?.capacites !== undefined ? { capacites } : {}),
     ...(protections.length || profil?.protections !== undefined ? { protections } : {})
   };
 }

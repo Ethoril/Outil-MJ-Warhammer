@@ -24,10 +24,11 @@ import {
   verifierMunition, munitionDuTir, resoudreArmeGraviton, resoudreArmeDaemonbane, armureXenophase, libelleEffetInquisition, porteArmureLourde,
   destinPerdu, surcroitCoeurNoir, surcroitEveilPsychique,
   NOMS_PROTECTIONS_INQUISITION, NUAGES_DE_ZONE, protectionContreGaz, viseUneZone, viseUneCible, sePose, sansDegatsPropres,
-  estLanceur, projectileCompatible, armeChargee
+  estLanceur, projectileCompatible, armeChargee,
+  CAPACITES_PROFIL, aCapacite, capacitesAttaque, drFocusPsy
 } from './regles.js';
 import { TABLE_EFFETS_HALLUCINOGENES } from './donnees/armes-inquisition.js';
-import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe } from './profils.js';
+import { trouverProfil, valeursDerivees, armureDe, seuilCompetence, modifierProfil, garderSuivi, destinMaxDe, destinDeBase } from './profils.js';
 import {
   seuilWarpDe, manifesterPouvoir as moteurManifesterPouvoir, purgerWarp as moteurPurgerWarp,
   cesserSoutien, soutenirPouvoir, verifierDepassementWarp, resoudrePerilsWarp,
@@ -863,6 +864,7 @@ export function composerRencontre(reserve, entrees, { zones = [{ id: 'zone-1', n
       ...(Array.isArray(profil.protections) && profil.protections.length ? { protections: [...profil.protections] } : {}),
       ...(profil.armureDes ? { armureDes: profil.armureDes } : {}), // Core p. 351-354 : trait Démon mineur
       ...(profil.formeEphemere === true ? { formeEphemere: true } : {}), // Core p. 353-354, IGG p. 139
+      ...(Array.isArray(profil.capacites) && profil.capacites.length ? { capacites: [...profil.capacites] } : {}), // CAPACITES_PROFIL
       ...(profil.protectionGaz ? { protectionGaz: profil.protectionGaz } : {}) // Core p. 144
     };
   });
@@ -1799,7 +1801,8 @@ export function attaquerMelee(state, params, des) {
   const malusAW = malusAntiWarpAttaque(p, cible); // IPG p. 92-93 : sur le seuil (Core p. 188)
   const seuilA = seuilDe(p, arme.specialisation ?? 'Mêlée', 'CC') + malusAW.malus;
   const jetA = jetActeur(state, p, des, { id: p.id, competence: arme.specialisation ?? 'Mêlée', motif: 'attaque-melee', cible: cible.id, arme: arme.id });
-  const apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + mods.bonusDR, kind: 'melee' }); // p. 188, 211 ; Shuriken +1 DR, IPG p. 84
+  const capacites = capacitesAttaque(p, cible); // Core p. 320
+  const apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + mods.bonusDR + drCapacites(capacites), kind: 'melee' }); // p. 188, 211 ; Shuriken +1 DR, IPG p. 84
   let defensifIgnore = false;
   let apD = null;
   if (modeDefense !== 'aucune') {
@@ -1835,6 +1838,7 @@ export function attaquerMelee(state, params, des) {
   let s = noter(state, `Attaque de mêlée : ${p.nom} (${arme.nom}) contre ${cible.nom}${params.charge ? ' (Charge, p. 207)' : ''}.`, 'action');
   if (malusAW.malus) s = noter(s, texteMalusAntiWarp(malusAW, p, cible), 'effet');
   if (mods.bonusDR) s = noterEffet(s, 'shuriken', `Arme shuriken : +${mods.bonusDR} DR à l'attaque`);
+  s = noterCapacites(s, p, capacites);
   if (defensifIgnore) s = noterEffet(s, 'ignore-defensif', `${arme.nom} ignore la qualité Défensive de l'arme ${de(cible.nom)}`);
   // p. 189, 208, 220 : l'Avantage « au prochain test » et « Pour l'Empereur » ne valent que pour un seul test
   s = consommerBonusTest(s, p.id);
@@ -2022,9 +2026,9 @@ export function attaquerDistance(state, params, des) {
     if (!verif.ok) return noter(state, `Munition « ${params.munitionId} » refusée pour « ${arme.nom} » : ${verif.raison}.`, 'erreur');
   }
   const mode = params.mode ?? 'normal';
-  // p. 125 : le Tir rapide coûte et rapporte son rang ; sans rang imprimé (carabine laser, p. 132), il est refusé — la Rafale reste (p. 124)
+  // p. 125 : le Tir rapide coûte et rapporte son rang ; sans rang, il est refusé — la Rafale reste (p. 124)
   if ((mode === 'rapide-spread' || mode === 'rapide-degats') && traitDe(arme, 'rapid-fire') && !(Number(traitDe(arme, 'rapid-fire').valeur) > 0)) {
-    return noter(state, `« ${arme.nom} » : Tir rapide sans rang imprimé (p. 132) — ni coût ni bonus connus, le Tir rapide est refusé ; la Rafale reste permise (p. 124-125).`, 'erreur');
+    return noter(state, `« ${arme.nom} » : Tir rapide sans rang — ni coût ni bonus connus, le Tir rapide est refusé ; la Rafale reste permise (p. 124-125).`, 'erreur');
   }
   const cout = coutMode(arme, mode);
   if (!cout) return noter(state, `Mode « ${mode} » inutilisable avec « ${arme.nom} » (traits requis, p. 123-125).`, 'erreur');
@@ -2050,7 +2054,8 @@ export function attaquerDistance(state, params, des) {
   const malusAW = malusAntiWarpAttaque(p, cible); // IPG p. 92-93 : sur le seuil (Core p. 188)
   const seuilA = seuilDe(p, arme.specialisation ?? 'Tir', 'CT') + malusAW.malus;
   const jetA = jetActeur(state, p, des, { id: p.id, competence: arme.specialisation ?? 'Tir', motif: 'attaque-tir', cible: cible.id, arme: arme.id, mode });
-  let apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + cout.bonusDR + mods.bonusDR, kind: 'tir' }); // p. 212 : Intermédiaire (+0) ; Shuriken +1 DR, IPG p. 84
+  const capacites = capacitesAttaque(p, cible, { tir: true }); // Core p. 320, 348
+  let apA = prevoirTest({ seuil: seuilA, jet: jetA, difficulte: 'intermediaire', avantages, desavantages, bonusDR: sup.bonusDR + cout.bonusDR + mods.bonusDR + drCapacites(capacites), kind: 'tir' }); // p. 212 : Intermédiaire (+0) ; Shuriken +1 DR, IPG p. 84
   if (estAveugle(p)) apA = aveugleTestVue(apA); // p. 356 : Aveuglé, un test de Tir est un test de vue, réussi seulement sur 01-05
   let apD = null;
   if (modeDefense === 'esquive' && (!cible.reactionUtilisee || cible.esquiveActive)) {
@@ -2071,6 +2076,7 @@ export function attaquerDistance(state, params, des) {
   }
   if (malusAW.malus) s = noter(s, texteMalusAntiWarp(malusAW, p, cible), 'effet');
   if (mods.bonusDR) s = noterEffet(s, 'shuriken', `Arme shuriken : +${mods.bonusDR} DR à l'attaque`);
+  s = noterCapacites(s, p, capacites);
   // p. 189, 208, 220 : l'Avantage « au prochain test » et « Pour l'Empereur » ne valent que pour un seul test
   s = consommerBonusTest(s, p.id);
   if (apD) s = consommerBonusTest(s, cible.id);
@@ -2269,12 +2275,14 @@ export function attaquerZone(state, params, des) {
   if (heavy && bonusCarac(p.carac.F) < (Number(heavy.valeur) || 0)) desavantages.push('heavy'); // p. 124
   const competence = arme.specialisation || 'Tir';
   const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'attaque-zone', arme: arme.id });
+  const capacites = capacitesAttaque(p, null, { tir: true });
   let ap = prevoirTest({
     seuil: seuilDe(p, competence, 'CT'), jet, difficulte: contourner ? DIFFICULTE_CONTOURNER_COUVERT[contourner] : 'intermediaire',
-    avantages, desavantages, bonusDR: bonusSuperiorite(state, p, params).bonusDR, kind: 'tir' // p. 196
+    avantages, desavantages, bonusDR: bonusSuperiorite(state, p, params).bonusDR + drCapacites(capacites), kind: 'tir' // p. 196, 348
   });
   if (estAveugle(p)) ap = aveugleTestVue(ap); // p. 356
   let s = noter(state, `Attaque de zone : ${p.nom} (${arme.nom}) vise ${state.zones[iZone].nom} (Explosion, p. 124).`, 'action');
+  s = noterCapacites(s, p, capacites);
   s = consommerBonusTest(s, p.id);
   if (ap.choixRequis) return enAttenteInversion(s, 'attaquerZone', params, { attaque: ap }, [{ cote: 'attaque', apercu: ap }]);
   return finaliserAttaqueZone(s, params, ap, des);
@@ -2424,10 +2432,19 @@ export function mineCerebrale(state, { cibleId } = {}, des) {
 
 // --- Danger mineur, gaz et hallucinations (Core p. 206, IPG p. 78, 80, 89-90) ------------------------------------
 
-/** Porteur en jeu d'une arme Null dans la zone, ou null (IPG p. 78). */
+const porteArmeNull = (s, q) => (q.armes ?? []).some(a => effetDeArme(s.armes[a], 'arme-null'));
+
+/** Porteur en jeu d'une arme Null (IPG p. 78), ou Paria (Core p. 320, mêmes effets de zone), dans la zone ; sinon null. */
 function porteurArmeNull(s, zoneId) {
-  return s.participants.find(q => q.zoneId === zoneId && enJeu(q) && (q.armes ?? []).some(a => effetDeArme(s.armes[a], 'arme-null'))) ?? null;
+  return s.participants.find(q => q.zoneId === zoneId && enJeu(q) && (porteArmeNull(s, q) || aCapacite(q, 'paria'))) ?? null;
 }
+
+/** Nom et page de ce qui étouffe le Warp chez ce porteur, pour le journal. */
+const sourceNull = (s, q) => (porteArmeNull(s, q) ? { nom: `Arme Null ${de(q.nom)}`, page: 'IPG p. 78' } : { nom: `Paria, ${q.nom}`, page: 'Core p. 320' });
+
+/** Capacités du profil qui ont joué sur une attaque : une ligne de journal chacune. */
+const noterCapacites = (s, p, liste) => liste.reduce((r, c) => noter(r, `${CAPACITES_PROFIL[c.id].nom}, ${p.nom} : +${c.dr} DR à l'attaque (p. ${CAPACITES_PROFIL[c.id].page}).`, 'effet'), s);
+const drCapacites = liste => liste.reduce((n, c) => n + c.dr, 0);
 
 /**
  * Dégâts d'un danger (Core p. 206) : réduits par l'armure, le livre ne dit pas qu'ils l'ignorent (Core p. 139). Armure par
@@ -2522,7 +2539,8 @@ function subirZone(s, id, des) {
   let r = s;
   const porteur = p.demon === true ? porteurArmeNull(r, p.zoneId) : null;
   if (porteur) {
-    r = noter(r, `Arme Null ${de(porteur.nom)} : sa zone est un danger mineur pour le démon ${p.nom}, 5 dégâts (IPG p. 78, Core p. 206).`, 'effet');
+    const source = sourceNull(r, porteur);
+    r = noter(r, `${source.nom} : sa zone est un danger mineur pour le démon ${p.nom}, 5 dégâts (${source.page}, Core p. 206).`, 'effet');
     r = degatsDanger(r, id, 5, des);
   }
   const nuages = r.zones.find(z => z.id === p.zoneId)?.nuages ?? [];
@@ -2963,7 +2981,8 @@ function finaliserTestLibre(s, params, ap, des) {
 
 /**
  * Test opposé (p. 190). params : { idA, competenceA, caracFallbackA, idB, competenceB, caracFallbackB,
- * difficulte = 'intermediaire', bonusDRA, bonusDRB }. Gagnant et DR net journalisés ; égalité parfaite
+ * difficulte = 'intermediaire', bonusDRA, bonusDRB, contrePouvoir = false }. `contrePouvoir` : B résiste à un
+ * pouvoir psychique (Paria, p. 320 : gagne d'office ; Endurci à la sorcellerie, p. 321 : +1 DR). Gagnant et DR net journalisés ; égalité parfaite
  * -> enAttente résolue par trancherEgalite.
  */
 export function testOppose(state, params, des) {
@@ -2971,6 +2990,10 @@ export function testOppose(state, params, des) {
   if (refus) return refus;
   const a = participant(state, params.idA), b = participant(state, params.idB);
   if (!a || !enJeu(a) || !b || !enJeu(b)) return noter(state, 'Participants du test opposé introuvables ou hors de combat.', 'erreur');
+  if (params.contrePouvoir === true && aCapacite(b, 'paria')) {
+    return noter(state, `Test opposé : ${b.nom} résiste au pouvoir ${de(a.nom)} et gagne d'office (Paria, p. 320).`, 'test');
+  }
+  const endurci = params.contrePouvoir === true && aCapacite(b, 'endurci-sorcellerie');
   const mk = (p, competence, fb, bonusDR) => {
     const seuil = seuilDe(p, competence, fb ?? competence);
     const jet = jetActeur(state, p, des, { id: p.id, competence, motif: 'test-oppose' });
@@ -2980,8 +3003,9 @@ export function testOppose(state, params, des) {
     return estAveugle(p) && estTestDeVue(competence) ? aveugleTestVue(ap0) : ap0; // p. 356 : test de vue réussi seulement sur 01-05
   };
   const apA = mk(a, params.competenceA, params.caracFallbackA, params.bonusDRA ?? 0);
-  const apB = mk(b, params.competenceB, params.caracFallbackB, params.bonusDRB ?? 0);
+  const apB = mk(b, params.competenceB, params.caracFallbackB, (params.bonusDRB ?? 0) + (endurci ? 1 : 0));
   let s = noter(state, `Test opposé : ${a.nom} (${params.competenceA}) vs ${b.nom} (${params.competenceB}) (p. 190).`, 'action');
+  if (endurci) s = noter(s, `Endurci à la sorcellerie, ${b.nom} : +1 DR pour résister au pouvoir (p. 321).`, 'effet');
   s = consommerBonusTest(s, a.id); // p. 189, 208, 220 : un seul test par participant
   s = consommerBonusTest(s, b.id);
   const inversions = [];
@@ -3096,8 +3120,8 @@ export function brulerDestin(state, id, effet, params = {}) {
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${id}.`, 'erreur');
   if (!['survie', 'eviterDegats', 'pourEmpereur', 'renverserCours'].includes(effet)) throw new RangeError(`Effet de Destin brûlé inconnu : ${effet} (p. 220).`);
   const destinBrule = (p.destinBrule ?? 0) + 1;
-  if (destinBrule > (p.destinMax ?? 3)) return noter(state, `${p.nom} ne peut plus brûler de point de Destin (p. 220).`, 'erreur');
-  let r = maj(state, id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? 3) - destinBrule) }); // p. 220 : réduction permanente
+  if (destinBrule > (p.destinMax ?? destinDeBase(p))) return noter(state, `${p.nom} ne peut plus brûler de point de Destin (p. 220).`, 'erreur');
+  let r = maj(state, id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? destinDeBase(p)) - destinBrule) }); // p. 220 : réduction permanente
   switch (effet) {
     case 'survie':
       r = maj(r, id, { destinSurvie: true }); // p. 220 : consommé à la place de la mort (voir appliquerChangementEtat)
@@ -3214,7 +3238,8 @@ export function manifesterPouvoir(state, params, des) {
     poussee: params.pousser === true, cibles: viseesParPouvoir
   });
   if (protection.malus) r = noter(r, `${NOMS_PROTECTIONS_INQUISITION[protection.malus.protectionId] ?? protection.malus.protectionId} ${de(protection.malus.porteur.nom)} : ${protection.malus.malus} au test de manifestation ${de(p.nom)} (IPG p. ${protection.malus.page}).`, 'effet');
-  if (porteurNull) r = noter(r, `Arme Null ${de(porteurNull.nom)} : Désavantage à la manifestation (IPG p. 78).`, 'effet');
+  if (porteurNull) r = noter(r, `${sourceNull(r, porteurNull).nom} : Désavantage à la manifestation (${sourceNull(r, porteurNull).page}).`, 'effet');
+  if (drFocusPsy(p)) r = noter(r, `Focus psy ${de(p.nom)} : +1 DR à la manifestation (p. 150).`, 'effet');
   if (protection.desavantage) r = noter(r, `Armure gravée ${de(protection.desavantage.nom)} : Désavantage à la manifestation qui la vise, elle ou sa zone (IPG p. 93).`, 'effet');
   r = noter(r, `${p.nom} manifeste « ${pouvoir.nom ?? pouvoir.id ?? ''} » : ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}) ; Charge Warp +${res.gainWarp} = ${res.chargeWarp} (p. 161-163).`, 'test');
   if (res.test.reussi && !res.perils && pouvoir.degatsBase != null) r = degatsDuPouvoir(r, p, pouvoir, res.test.dr, cibleId, des);
@@ -3411,7 +3436,7 @@ export function testerSeuilCorruption(state, params, des) {
   const p = participant(state, params?.id);
   if (!p || !enJeu(p)) return noter(state, `Participant introuvable ou hors de combat : ${params?.id}.`, 'erreur');
   // p. 220 : « Forger son âme » est une option de Destin brûlé : impossible s'il ne reste aucun Destin à brûler
-  if (params?.forgerAme === true && (p.destinBrule ?? 0) + 1 > (p.destinMax ?? 3)) {
+  if (params?.forgerAme === true && (p.destinBrule ?? 0) + 1 > (p.destinMax ?? destinDeBase(p))) {
     return noter(state, `${p.nom} ne peut plus brûler de point de Destin pour Forger son âme (p. 220).`, 'erreur');
   }
   const res = resoudreTestSeuilCorruption({ acteur: versActeur(p), ...params, options: state.options ?? null }, des); // repli v1 : `options` absent
@@ -3424,7 +3449,7 @@ export function testerSeuilCorruption(state, params, des) {
       // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin
       const q = participant(r, p.id);
       const destinBrule = (q.destinBrule ?? 0) + 1;
-      r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? 3) - destinBrule) });
+      r = maj(r, p.id, { destinBrule, destin: Math.min(q.destin ?? 0, (q.destinMax ?? destinDeBase(q)) - destinBrule) });
       r = noterFait(r, 'brulerDestin', p.id);
       r = noter(r, `${p.nom} brûle 1 point de Destin : Forger son âme, ${phraseRefusee(res.dissolution)}, aucune perte de Corruption (p. 220).`, 'destin');
     }
@@ -3434,7 +3459,7 @@ export function testerSeuilCorruption(state, params, des) {
     return r;
   };
   // p. 220 : choix APRÈS le tirage, seulement pour une mutation tirée — proposition si un Destin est brûlable
-  if (res.enAttenteForgerAme === true && (p.destinBrule ?? 0) + 1 <= (p.destinMax ?? 3)) {
+  if (res.enAttenteForgerAme === true && (p.destinBrule ?? 0) + 1 <= (p.destinMax ?? destinDeBase(p))) {
     const e = {
       ...state,
       enAttente: {
@@ -3464,13 +3489,13 @@ export function choisirForgerAme(state, { forger } = {}) {
   let s = { ...state, enAttente: null };
   const d = e.dissolution;
   if (forger === true) {
-    if ((p.destinBrule ?? 0) + 1 > (p.destinMax ?? 3)) {
+    if ((p.destinBrule ?? 0) + 1 > (p.destinMax ?? destinDeBase(p))) {
       return noter(state, `${p.nom} ne peut plus brûler de point de Destin pour Forger son âme (p. 220).`, 'erreur');
     }
     // p. 220 : Destin brûlé (réduction permanente), même tenue que brulerDestin ; la mutation tirée
     // est refusée, l'acteur reste inchangé et ne perd aucune Corruption
     const destinBrule = (p.destinBrule ?? 0) + 1;
-    s = maj(s, p.id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? 3) - destinBrule) });
+    s = maj(s, p.id, { destinBrule, destin: Math.min(p.destin ?? 0, (p.destinMax ?? destinDeBase(p)) - destinBrule) });
     s = noterFait(s, 'brulerDestin', p.id);
     s = noter(s, `${p.nom} brûle 1 point de Destin : Forger son âme, ${phraseRefusee(d)}, aucune perte de Corruption (p. 220).`, 'destin');
   } else {
@@ -4431,7 +4456,9 @@ export function abjurerSorcier(state, params, des) {
   if (!p) return noter(state, `Participant introuvable : ${params?.id}.`, 'erreur');
   if (!enJeu(p) || !peutAgir(p)) return noter(state, `${p.nom} ne peut pas abjurer (hors de combat ou incapable d'agir, p. 163).`, 'erreur');
   const { id, ...reste } = params ?? {};
-  const res = moteurAbjurerSorcier(versActeur(p), des, reste);
+  const trait = aCapacite(p, 'nier-sorcier'); // Core p. 332, 335, 353-354 : trait du profil, il prend la Réaction
+  if (trait && p.reactionUtilisee) return noter(state, `${p.nom} a déjà utilisé sa Réaction : son trait la demande (p. 332).`, 'erreur');
+  const res = moteurAbjurerSorcier(versActeur(p), des, { ...reste, trait });
   if (res.enAttenteInversion) {
     return enAttenteMoteur(state, 'abjurerSorcier', params, { test: res.test }, [{ cote: 'test', apercu: res.test }]);
   }
@@ -4439,8 +4466,9 @@ export function abjurerSorcier(state, params, des) {
   // de manifestation le relise et le passe à `manifesterPouvoir(..., { abjurations })` ; champ
   // facultatif absent = liste vide au point de lecture (aucune migration).
   const abjurationsEnCours = [...(state.abjurationsEnCours ?? []), { id, dr: res.dr, reussi: res.reussi === true, round: state.round }];
-  return noter({ ...state, abjurationsEnCours },
-    `${p.nom} abjure le sorcier : Maîtrise psychique ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. 163).`, 'test');
+  const suite = trait ? maj({ ...state, abjurationsEnCours }, id, { reactionUtilisee: true }) : { ...state, abjurationsEnCours };
+  return noter(suite,
+    `${p.nom} abjure le sorcier : ${trait ? `test de FM ${DIFFICULTES[res.difficulte].libelle}, Réaction utilisée,` : 'Maîtrise psychique'} ${res.test.jet} -> ${res.test.reussi ? 'succès' : 'échec'} (DR ${res.test.dr >= 0 ? '+' : ''}${res.test.dr}, portée ${res.portee}, p. ${res.page}).`, 'test');
 }
 
 /**

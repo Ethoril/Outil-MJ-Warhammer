@@ -1269,6 +1269,37 @@ export function armureXenophase({ armureTotale = 0, armureApresPenetrant = 0 } =
   return Math.max(0, Math.min(Number(armureApresPenetrant) || 0, resoudreArmeXenophase({ armure: armureTotale }).armureRestante));
 }
 
+/**
+ * Capacités de profil appliquées par le moteur : ids du champ facultatif `capacites` d'un profil ou d'un participant
+ * (absent = aucune). Le texte complet reste dans `traitsTexte`.
+ */
+export const CAPACITES_PROFIL = Object.freeze({
+  'nier-sorcier': Object.freeze({ nom: 'Abjurer le sorcier (trait)', resume: 'Réaction, test de FM à la difficulté du pouvoir, portée moyenne', page: 332 }),
+  'paria': Object.freeze({ nom: 'Paria', resume: 'Désavantage aux manifestations qui visent sa zone ou se font à courte portée d’elle, danger mineur pour les démons, gagne les tests opposés contre un pouvoir', page: 320 }),
+  'chasse-psykers': Object.freeze({ nom: 'Chasseuse de sorcières', resume: '+1 DR aux attaques contre un psyker', page: 320 }),
+  'endurci-sorcellerie': Object.freeze({ nom: 'Endurci à la sorcellerie', resume: '+1 DR aux tests opposés contre un pouvoir psychique', page: 321 }),
+  'tireur-apres-viser': Object.freeze({ nom: 'Tireur d’élite (Deadeye)', resume: '+1 DR au tir après Viser', page: 348 }),
+  'focus-psy': Object.freeze({ nom: 'Focus psy', resume: '+1 DR aux tests de Maîtrise psychique', page: 150 })
+});
+
+/** Vrai si le profil ou le participant porte cette capacité. */
+export const aCapacite = (acteur, id) => Array.isArray(acteur?.capacites) && acteur.capacites.includes(id);
+
+/** Focus psy (Core p. 150) : +1 DR aux tests de Maîtrise psychique, un seul à la fois. */
+export const drFocusPsy = acteur => (aCapacite(acteur, 'focus-psy') ? 1 : 0);
+
+/** Capacités du profil qui jouent sur ce test d'attaque : `[{ id, dr }]` (Core p. 320, 348). `cible` absente = attaque de zone. */
+export const capacitesAttaque = (attaquant, cible, { tir = false } = {}) => [
+  ...(cible && aCapacite(attaquant, 'chasse-psykers') && estPsyker(cible) ? [{ id: 'chasse-psykers', dr: 1 }] : []),
+  ...(tir && attaquant?.viseeActive && aCapacite(attaquant, 'tireur-apres-viser') ? [{ id: 'tireur-apres-viser', dr: 1 }] : [])
+];
+
+// Rapport (Inquiry), Core p. 99 : deux noms français ont servi dans l'outil ; l'un se lit comme l'autre dans les fiches enregistrées.
+const ALIAS_COMPETENCES = Object.freeze({ 'Rapport (Questionnement)': 'Rapport (Enquête)', 'Rapport (Enquête)': 'Rapport (Questionnement)' });
+
+/** Valeur imprimée d'une compétence, sous son nom ou son autre nom connu ; undefined si elle n'y est pas. */
+export const valeurCompetence = (competences, nom) => competences?.[nom] ?? competences?.[ALIAS_COMPETENCES[nom]];
+
 /** Seuil d'un test de compétence d'un acteur brut (p. 92, 316) : compétence, compétence parente, caractéristique. */
 function seuilCompetenceActeur(acteur, competence, carac) {
   const c = acteur?.competences ?? {};

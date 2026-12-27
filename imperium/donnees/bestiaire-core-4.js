@@ -95,6 +95,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
       { id: 'fusil-long-aeldari', competence: 'Tir (Arme longue)', valeur: 70, degatsBase: 9, ajouteBF: false, portee: 'extreme' }, // p. 348
       { id: 'pistolet-shuriken', competence: 'Tir (Pistolet)', valeur: 60, degatsBase: 6, ajouteBF: false, portee: 'moyenne' } // p. 348
     ],
+    capacites: ['tireur-apres-viser'],
     traitsTexte: 'Cape caméléoline : avantage aux tests de Discrétion s’il ne s’est pas déplacé pendant son tour (p. 348). Sensibilité psychique : peut utiliser Psyniscience, mais subit un désavantage à tous les tests de résistance aux pouvoirs psychiques (p. 348). Tireur d’élite : +1 DR à son test d’attaque à distance quand il utilise l’action Viser (p. 348).',
     notes: 'Possessions : une armure de mailles aeldari (p. 348). Coquille du livre : le fusil long est imprimé avec Tir (Arme longue) 70 dans le bloc d’attaques alors que la compétence imprimée est 80 (p. 348).',
     source: src(348)
@@ -111,7 +112,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
       { id: 'couteau-kabalite', competence: 'Mêlée (Une main)', valeur: 50, degatsBase: 0, ajouteBF: true, portee: 'immediate' } // 4 + DR imprimés = 0 + bonus de F 4, p. 348
     ],
     traitsTexte: 'Maître d’armes : à chaque attaque de mêlée avec une arme tranchante, gagne le trait Pénétrant (+1) (p. 348). Puissance tirée de la douleur : quand il tue un individu, lancer 1d10, tous les drukhari présents gagnent l’effet tiré jusqu’à la fin de la rencontre (une fois par effet et par rencontre) : 1-2 endurcis à la souffrance (avantage aux tests d’Endurance), 3-4 impatients d’écorcher (+1 DR aux attaques de mêlée lors d’une charge), 5-6 fureur écorcheuse (+2 au trait Déchirant de leurs armes tranchantes de mêlée), 7-8 manteau d’agonie (+1 armure), 9-0 enhardis par le carnage (avantage aux tests de Discipline) (p. 348).',
-    notes: 'Possessions : une armure kabalite, une collection de trophées de bataille horrifiques (p. 348).',
+    notes: 'Possessions : une armure kabalite, une collection de trophées de bataille horrifiques (p. 348). Coquille du livre : le fusil splinter et le couteau sont imprimés à 50 dans le bloc d’attaques alors que les compétences imprimées sont Tir 60 et Mêlée (Une main) 75 (p. 348).',
     source: src(348)
   },
   {
@@ -226,6 +227,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
       { id: 'griffes-demoniaques', competence: 'Mêlée (Mains nues)', valeur: 40, degatsBase: 0, ajouteBF: true, portee: 'immediate' }, // 3 + DR imprimés = 0 + bonus de F 3, p. 353
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 80, degatsBase: 9, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 9 + DR, ignore l’armure, Warp Rating 2 (p. 353)' }
     ],
+    capacites: ['nier-sorcier'],
     traitsTexte: 'Nier le sorcier : quand un psyker à portée Moyenne manifeste un pouvoir, peut utiliser sa réaction pour tenter de le perturber, test de FM au même niveau de difficulté que le pouvoir ; en cas de réussite, soustrait ses DR à ceux du psyker, ce qui peut faire échouer le pouvoir (p. 353). Forme éphémère : immunisée aux traits d’arme Pénétrant et Déchirant (p. 353). Démon mineur : à chaque attaque subie, lancer 1d5 + 2 pour déterminer son armure (p. 353). Psyker : connaît le pouvoir Châtiment ; en tant que démon, pas de Seuil Warp (p. 353). Source de corruption : comme le nurgling (exposition mineure à la vue, modérée au contact) (p. 353). Division : quand elle mourrait, se scinde en 2 horreurs bleues (p. 353).',
     notes: 'Possessions : aucune (p. 353). Armure imprimée « 2 + 1d5 » (p. 353) : partie fixe 2 dans le champ armure, le 1d5 est lancé à chaque attaque (trait Démon mineur).',
     source: src(353)
@@ -247,6 +249,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
       { id: 'griffes-demoniaques', competence: 'Mêlée (Mains nues)', valeur: 30, degatsBase: 0, ajouteBF: true, portee: 'immediate' }, // 2 + DR imprimés = 0 + bonus de F 2, p. 354
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 60, degatsBase: 7, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 7 + DR, ignore l’armure, Warp Rating 2 (p. 354)' }
     ],
+    capacites: ['nier-sorcier'],
     traitsTexte: 'Nier le sorcier : mêmes règles que l’horreur rose (réaction pour perturber un pouvoir manifesté à portée Moyenne, test de FM, soustraction des DR) (p. 354). Forme éphémère : immunisée aux traits Pénétrant et Déchirant (p. 354). Démon mineur : à chaque attaque subie, lancer 1d5 + 1 pour déterminer son armure (p. 354). Psyker : connaît le pouvoir Châtiment ; en tant que démon, pas de Seuil Warp (p. 354). Source de corruption : comme le nurgling (exposition mineure à la vue, modérée au contact) (p. 354). Division : quand elle mourrait, se scinde en 2 horreurs de soufre (p. 354).',
     notes: 'Possessions : aucune (p. 354). Armure imprimée « 1 + 1d5 » (p. 354) : partie fixe 1 dans le champ armure, le 1d5 est lancé à chaque attaque (trait Démon mineur).',
     source: src(354)
@@ -267,6 +270,7 @@ export const BESTIAIRE_CORE_4 = Object.freeze([
       { id: 'griffes-demoniaques', competence: 'Mêlée (Mains nues)', valeur: 20, degatsBase: 0, ajouteBF: true, portee: 'immediate' }, // 1 + DR imprimés = 0 + bonus de F 1, p. 354
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 40, degatsBase: 5, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 5 + DR, ignore l’armure, Warp Rating 2 (p. 354)' }
     ],
+    capacites: ['nier-sorcier'],
     traitsTexte: 'Nier le sorcier : mêmes règles que l’horreur rose (p. 354). Forme éphémère : immunisée aux traits Pénétrant et Déchirant (p. 354). Démon mineur : à chaque attaque subie, lancer 1d5 pour déterminer son armure (p. 354). Psyker : connaît le pouvoir Châtiment ; en tant que démon, pas de Seuil Warp (p. 354). Source de corruption : comme le nurgling (exposition mineure à la vue, modérée au contact) (p. 354).',
     notes: 'Possessions : aucune (p. 354). Armure imprimée « 1d5 » (p. 354) : pas de partie fixe, le champ armure vaut 0 et le 1d5 est lancé à chaque attaque (trait Démon mineur).',
     source: src(354)

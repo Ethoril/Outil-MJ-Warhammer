@@ -1,7 +1,7 @@
 // Imperium Maledictum : seconde lecture du bestiaire et des armes du Core (un test par point corrigé).
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { composerRencontre, manifesterPouvoir, participant, attaquerDistance, attaquerZone } from '../../../imperium/rencontre.js';
+import { composerRencontre, manifesterPouvoir, participant, attaquerDistance, attaquerZone, choisirInversion } from '../../../imperium/rencontre.js';
 import { importerCatalogueCompletDansReserve, completerReserve, POUVOIRS_CATALOGUE, ARMES_CATALOGUE } from '../../../imperium/donnees/catalogue.js';
 import { creerReserve, ajouterProfil } from '../../../imperium/profils.js';
 import { rendreOptionsArme, rendreAttaqueZone, lireOptionsArme } from '../../../imperium/ui-armes.js';
@@ -34,13 +34,13 @@ const nouvellesLignes = (avant, apres) => apres.journal.slice(avant.journal.leng
 // N° 1. Châtiment (Core p. 170) : 2 + bonus de FM + DR, ignore l'Armure
 // ---------------------------------------------------------------------------
 
-test('Châtiment manifesté par l’Astropathe (p. 170, 320) : 2 + bonus de FM 6 + DR 4 = 12 dégâts, sans armure', () => {
+test('Châtiment manifesté par l’Astropathe (p. 170, 320) : 2 + bonus de FM 6 + DR 5 = 13 dégâts, sans armure', () => {
   const s = enTour(composerRencontre(reserveCore(), ['astropath', 'cult-leader']), 'astropath');
-  // Maîtrise psychique (Télépathie) 70, Difficile (-10) -> seuil 60 ; jet 21 -> DR +4
+  // Maîtrise psychique (Télépathie) 70, Difficile (-10) -> seuil 60 ; jet 21 -> DR +4, +1 du Focus psy (p. 150)
   const s1 = manifesterPouvoir(s, { id: 'astropath', pouvoir: pouvoir('chatiment'), cibleId: 'cult-leader' }, desScriptes({ d100: [21] }));
-  assert.equal(participant(s1, 'cult-leader').blessures, 12, 'l’armure 2 du chef de culte est ignorée');
+  assert.equal(participant(s1, 'cult-leader').blessures, 13, 'l’armure 2 du chef de culte est ignorée');
   assert.equal(participant(s1, 'astropath').chargeWarp, 2, 'la Charge Warp reste gagnée');
-  assert.ok(nouvellesLignes(s, s1).some(t => /Châtiment.*2 \+ bonus de FM 6 \+ DR 4 = 12.*ignore l’armure.*p\. 170/.test(t)));
+  assert.ok(nouvellesLignes(s, s1).some(t => /Châtiment.*2 \+ bonus de FM 6 \+ DR 5 = 13.*ignore l’armure.*p\. 170/.test(t)));
 });
 
 test('Châtiment raté : aucun dégât', () => {
@@ -53,7 +53,7 @@ test('Châtiment sans cible désignée : le journal donne la formule, rien n’e
   const s = enTour(composerRencontre(reserveCore(), ['astropath', 'cult-leader']), 'astropath');
   const s1 = manifesterPouvoir(s, { id: 'astropath', pouvoir: pouvoir('chatiment') }, desScriptes({ d100: [21] }));
   assert.equal(participant(s1, 'cult-leader').blessures, 0);
-  assert.ok(nouvellesLignes(s, s1).some(t => /2 \+ bonus de FM 6 \+ DR 4 = 12.*désignez la cible/.test(t)));
+  assert.ok(nouvellesLignes(s, s1).some(t => /2 \+ bonus de FM 6 \+ DR 5 = 13.*désignez la cible/.test(t)));
 });
 
 test('Châtiment d’un PJ psyker : dégâts appliqués une seule fois', () => {
@@ -271,15 +271,24 @@ test('Lance-flammes : une zone hors de portée est refusée (p. 124 « a Zone wi
 });
 
 // ---------------------------------------------------------------------------
-// Carabine laser (p. 132) : « Rapid Fire » sans rang imprimé
+// Carabine laser (p. 132) : « Rapid Fire » sans rang imprimé, rang 2 fixé par le MJ le 27/12/2026
 // ---------------------------------------------------------------------------
 
-test('Carabine laser : les deux modes de Tir rapide sont refusés sans rang, la Rafale reste permise (p. 124-125, 132)', () => {
+test('Carabine laser : Tir rapide au rang 2 du MJ, deux munitions et +2 dégâts (p. 125, 132)', () => {
   const s = rencontreDeTir(['carabine-laser']);
+  const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'carabine-laser', mode: 'rapide-degats', modeDefense: 'aucune' }, desScriptes({ d100: [23] }));
+  const s2 = s1.enAttente ? choisirInversion(s1, 'keep', desScriptes()) : s1;
+  assert.equal(participant(s2, 'tireur').munitionsParArme['carabine-laser'], 4);
+  assert.match(ARMES_CATALOGUE['carabine-laser'].resume, /rang 2 fixé par le MJ le 27\/12\/2026/);
+});
+
+test('Tir rapide sans rang : les deux modes sont refusés, la Rafale reste permise (p. 124-125)', () => {
+  const avec = rencontreDeTir(['carabine-laser']);
+  const s = { ...avec, armes: { ...avec.armes, 'carabine-laser': { ...avec.armes['carabine-laser'], traits: avec.armes['carabine-laser'].traits.map(t => (t.id === 'rapid-fire' ? { id: t.id } : t)) } } };
   for (const mode of ['rapide-spread', 'rapide-degats']) {
     const s1 = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'carabine-laser', mode, modeDefense: 'aucune' }, desScriptes());
     assert.equal(participant(s1, 'tireur').munitionsParArme['carabine-laser'], 6, mode);
-    assert.ok(nouvellesLignes(s, s1).some(t => /Tir rapide.*sans rang.*p\. 132/.test(t)), mode);
+    assert.ok(nouvellesLignes(s, s1).some(t => /Tir rapide.*sans rang.*p. 124-125/.test(t)), mode);
   }
   const rafale = attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: 'carabine-laser', mode: 'rafale', modeDefense: 'aucune' }, desScriptes({ d100: [21] }));
   assert.equal(participant(rafale, 'tireur').munitionsParArme['carabine-laser'], 5);

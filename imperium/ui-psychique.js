@@ -29,7 +29,7 @@
  */
 import { DISCIPLINES, seuilWarpDe, plancherWarpSoutenu } from './psychique.js';
 import { acteurCourant, enJeu } from './rencontre.js';
-import { estPsykerOuCreatureWarp } from './regles.js';
+import { estPsykerOuCreatureWarp, aCapacite, DIFFICULTES } from './regles.js';
 import { POUVOIRS_CATALOGUE } from './donnees/catalogue.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -131,6 +131,7 @@ export const REQUETES_ZONES = Object.freeze({
       id: dataset?.id,
       abhorTheWitch: dataset?.abhor === '1' || dataset?.abhor === 'true', // p. 108
       condemnorsBoon: Number(dataset?.boon ?? 0) || 0, // p. 64
+      ...(dataset?.difficulte ? { difficulte: dataset.difficulte } : {}), // trait du profil, p. 332
       avantages: repeter(dataset?.avantages),
       desavantages: repeter(dataset?.desavantages)
     }
@@ -277,16 +278,23 @@ export function rendrePanneauPsychique(etat, ui = {}) {
   }
 
   // --- Abjurer le sorcier, y compris hors du tour de l'acteur courant (p. 163) ---
-  if (psykers.length) {
+  // Core p. 332, 335, 353-354 : des profils non psykers l'ont comme trait (test de FM à la difficulté du pouvoir, portée Moyenne, Réaction)
+  const peutAbjurer = p => estPsykerOuCreatureWarp(p) || aCapacite(p, 'nier-sorcier');
+  const abjurateurs = (etat?.participants ?? []).filter(p => enJeu(p) && peutAbjurer(p));
+  if (abjurateurs.length) {
     html += '<fieldset class="action-abjuration"><legend>Abjurer le sorcier (p. 163, Courte portée)</legend>' +
-      '<label>Psyker abjurateur <select id="abj-psyker">' + optionsParticipants(etat, p => estPsykerOuCreatureWarp(p)) + '</select></label>' +
+      '<label>Abjurateur <select id="abj-psyker">' + optionsParticipants(etat, peutAbjurer) + '</select></label>' +
+      (abjurateurs.some(p => aCapacite(p, 'nier-sorcier'))
+        ? '<label>Difficulté du pouvoir visé (trait du profil, portée Moyenne, p. 332) <select id="abj-difficulte">' + Object.values(DIFFICULTES).map(d =>
+          '<option value="' + esc(d.id) + '"' + (d.id === 'intermediaire' ? ' selected' : '') + '>' + esc(d.libelle) + ' (' + (d.modif > 0 ? '+' : '') + d.modif + ')</option>').join('') + '</select></label>'
+        : '') +
       '<label><input type="checkbox" id="abj-abhor"> Abhorre la sorcière (+10, p. 108)</label>' +
       '<label>Faveur du condamnateur <select id="abj-boon"><option value="0">rang 0 (Courte portée)</option><option value="1">rang 1 (Avantage)</option>' +
       '<option value="2">rang 2 (Moyenne portée)</option><option value="3">rang 3 (Longue portée)</option></select></label>' +
       '<label>Avantages <input type="number" min="0" max="5" id="abj-avantages" value="0"></label>' +
       '<label>Désavantages <input type="number" min="0" max="5" id="abj-desavantages" value="0"></label>' +
-      '<span class="saisie-des" id="des-abjuration" data-zone-des="abjuration" data-id="' + esc(psykers[0].id) +
-      '" data-abhor="0" data-boon="0" data-avantages="0" data-desavantages="0"></span>' +
+      '<span class="saisie-des" id="des-abjuration" data-zone-des="abjuration" data-id="' + esc(abjurateurs[0].id) +
+      '" data-difficulte="intermediaire" data-abhor="0" data-boon="0" data-avantages="0" data-desavantages="0"></span>' +
       '<button type="button" id="abjurer" class="principal">Abjurer le sorcier</button></fieldset>';
   }
 

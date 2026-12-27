@@ -403,7 +403,7 @@ const LIBELLES_MOTIF_CAMPAGNE = {
     const a = ACTIVITES_ENTRE_MISSIONS.find(x => x.id === id);
     return `Activité entre missions « ${a?.nom ?? id} » (${m.competence ?? 'sans test'}, ${a?.source ?? 'Core p. 229-234'})`;
   },
-  'jauger-subtilite': m => `Jauger la Subtilité (${m.competence ?? 'Rapport (Enquête)'}, IPG p. 117-118)`,
+  'jauger-subtilite': m => `Jauger la Subtilité (${m.competence ?? 'Rapport (Questionnement)'}, IPG p. 117-118)`,
   'requisition-inquisition': m => `Réquisition de l'Inquisition (${m.competence ?? 'Rapport'}, IPG p. 98-99)`,
   'debriefing': m => `Débriefing (${m.competence ?? 'Rapport'}, IGG p. 60)`,
   'table-mrg:*': m => `Table du Macharian « ${String(m.motif ?? '').slice('table-mrg:'.length)} » (MRG)`,

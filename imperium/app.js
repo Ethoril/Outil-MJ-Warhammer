@@ -67,7 +67,7 @@ const CHAMPS_ZONES_JOUER = Object.freeze({
   'psy-bonusdr': ['des-manifester', 'bonusdr'], 'psy-avantages': ['des-manifester', 'avantages'], 'psy-desavantages': ['des-manifester', 'desavantages'],
   'psy-horscombat': ['des-purgation', 'horscombat'], 'psy-scroll': ['des-purgation', 'scroll'], 'psy-aide': ['des-purgation', 'aide'],
   'psy-subtle': ['des-purgation', 'subtle'], 'psy-relancesur': ['des-purgation', 'relancesur'],
-  'abj-psyker': ['des-abjuration', 'id'], 'abj-abhor': ['des-abjuration', 'abhor'], 'abj-boon': ['des-abjuration', 'boon'],
+  'abj-psyker': ['des-abjuration', 'id'], 'abj-abhor': ['des-abjuration', 'abhor'], 'abj-boon': ['des-abjuration', 'boon'], 'abj-difficulte': ['des-abjuration', 'difficulte'],
   'abj-avantages': ['des-abjuration', 'avantages'], 'abj-desavantages': ['des-abjuration', 'desavantages'],
   'psykout-zone': ['des-psyk-out', 'zoneid'],
   'nullrod-cible': ['des-null-rod', 'cibleid'], 'nullrod-premiere': ['des-null-rod', 'premiere'],
@@ -599,7 +599,7 @@ function lancerInterface(compte) {
         : champ ? { id: champ.id, nom: champ.nom, protection: champ.protection, overload: champ.overload, actif: true, horsService: false } : null,
       bouclier: texte('bouclier') === 'du-profil' ? ancien.bouclier
         : bouclier ? { id: bouclier.id, nom: bouclier.nom, rating: bouclier.bouclierRating } : null,
-      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP),
+      ...lireWarpProfil(ancien, { demon: f.get('demon') === 'on', armureDes: texte('armureDes'), protections: selection('protections', ancien?.protections, ARMURES_ANTI_WARP), capacites: f.getAll('capacites').map(String),
         formeEphemere: f.get('formeEphemere') === 'on', protectionGaz: texte('protectionGaz') }),
       rouleauConsacre: f.get('rouleauConsacre') === 'on' // IPG p. 95 ; case absente -> false
     };
@@ -864,6 +864,7 @@ function lancerInterface(compte) {
       difficulte: $('#oppose-difficulte').value || 'intermediaire',
       bonusDRA: nb('#oppose-a-dr', 0),
       bonusDRB: nb('#oppose-b-dr', 0),
+      ...($('#oppose-pouvoir').checked ? { contrePouvoir: true } : {}),
     };
   }
   function paramsDestin(pid) {
@@ -1020,7 +1021,7 @@ function lancerInterface(compte) {
     if (!arme) return opts;
     const ids = new Set((arme.traits || []).map(t => t.id));
     if (ids.has('burst') || ids.has('rapid-fire')) opts.push({ id: 'rafale', libelle: 'Rafale' });
-    // p. 125, 132 : sans rang imprimé (carabine laser), pas de Tir rapide ; la Rafale reste
+    // p. 125 : sans rang, pas de Tir rapide ; la Rafale reste
     if (ids.has('rapid-fire') && Number((arme.traits || []).find(t => t.id === 'rapid-fire').valeur) > 0) {
       opts.push({ id: 'rapide-spread', libelle: 'Tir rapide (dispersion)' });
       opts.push({ id: 'rapide-degats', libelle: 'Tir rapide (dégâts)' });
@@ -1111,6 +1112,12 @@ function lancerInterface(compte) {
     return html;
   }
 
+  /** Texte des Traits du profil, replié sous le nom : lu dans la réserve, à défaut dans le bestiaire. */
+  function capacitesDe(p) {
+    const texte = (trouverProfil(seance.etat.reserve, p.profilId) ?? BESTIAIRE_CATALOGUE.find(x => x.id === p.profilId))?.traitsTexte;
+    return texte ? '<details class="traits-profil" data-traits-de="' + esc(p.id) + '"><summary><small>Traits</small></summary><small>' + esc(texte) + '</small></details>' : '';
+  }
+
   function rendreParticipants(r) {
     const rang = {};
     r.ordre.forEach((id, i) => { rang[id] = i + 1; });
@@ -1141,6 +1148,7 @@ function lancerInterface(compte) {
             '<button type="button" data-action="parer-bouclier-zone" data-id="' + esc(p.id) + '">Parer la zone au bouclier (p. 142, 207)</button>' : '') +
         (p.rouleauConsacre ? '<br><small>Rouleau consacré (IPG p. 95)</small>' : '') +
         (p.montureId ? '<br><small>Monté sur ' + esc(r.participants.find(x => x.id === p.montureId)?.nom ?? p.montureId) + ' (p. 203)</small>' : '') +
+        capacitesDe(p) +
         (p.kind !== 'PJ' && !mort ? '<details><summary><small>Mise en scène sur la carte</small></summary>' +
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="reveal">Apparition</button> ' +
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="vanish">Disparition dans l’ombre</button>' +
@@ -1382,6 +1390,7 @@ function lancerInterface(compte) {
       '<label>B <select id="oppose-b">' + quiOpts + '</select></label>' +
       '<label>Compétence B <select id="oppose-b-comp"></select></label>' +
       '<label>DR B <input type="number" min="-5" max="5" id="oppose-b-dr" value="0"></label>' +
+      '<label><input type="checkbox" id="oppose-pouvoir"> B résiste à un pouvoir psychique (Paria, Endurci : p. 320-321)</label>' +
       '<label>Difficulté <select id="oppose-difficulte">' + diffOpts + '</select></label>' +
       '<span class="saisie-des" id="des-oppose" data-zone-des="oppose"></span>' +
       '<button type="button" id="oppose-lancer" class="principal">Lancer le test opposé</button></fieldset>';
@@ -1452,6 +1461,7 @@ function lancerInterface(compte) {
       desSuspendus = null;
     }
     const ouverts = [...panneau.querySelectorAll('details.domaine[open]')].map(d => d.dataset.domaine);
+    const traitsOuverts = [...panneau.querySelectorAll('details.traits-profil[open]')].map(d => d.dataset.traitsDe);
     const menuOuvert = panneau.querySelector('.acces-domaines details')?.open;
     const actif = document.activeElement;
     const focusId = panneau.contains(actif) && actif.id;
@@ -1507,6 +1517,7 @@ function lancerInterface(compte) {
     majCompetences('#libre-qui', '#libre-competence');
     majCompetences('#oppose-a', '#oppose-a-comp');
     majCompetences('#oppose-b', '#oppose-b-comp');
+    for (const d of panneau.querySelectorAll('details.traits-profil')) d.open = traitsOuverts.includes(d.dataset.traitsDe);
     rendreChamps(panneau, gardees);
     resyncConditionnels(panneau);
     majModesTir();
