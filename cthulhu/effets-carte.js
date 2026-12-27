@@ -49,6 +49,8 @@ export const ACTIONS_CTHULHU = rattacher([
   [trait('reveal'), ['revelerCreature']],
   [montre('fx.point', 'point', 'sanity'), ['jetSan']],
   [montre('fx.death', 'cause', 'banished'), ['renvoyerCreature']],
+  [montre('fx.spell', 'domain', 'mythos', { outcome: 'cast' }), ['lancerSort', 'redoublerSort']],
+  [aucun('Réglage des PM, préparation d’un sort instantané (+50 DEX), décision d’interruption ou gestion des effets actifs de sorts : rien à montrer aux joueurs (une interruption montre le geste « Rater un sort »).'), ['fixerPm', 'recupererPm', 'basculerSortPret', 'deciderInterruption', 'arreterEffetSort', 'configurerEffetSort']],
   [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU ; viser montre le geste « Viser ».'), ['montrerSurLaCarte', 'viser']],
   [aucun('Choix du Gardien sur le tir en attente : rien à montrer avant la résolution (une panne résolue montre le geste « Arme enrayée »).'), ['choisirEnAttente']],
   [action('cover'), ['plongerACouvert']],

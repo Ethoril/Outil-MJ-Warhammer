@@ -25,7 +25,10 @@ import {
   analyserExpression, lancerExpression, minExpression, analyserCoutSan, niveauDuJet,
   perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX
 } from './regles.js';
-import { participant, resoudreEnAttente, coupEnAttente, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE } from './rencontre.js';
+import {
+  participant, resoudreEnAttente, coupEnAttente, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE,
+  lancerSort, redoublerSort, passerTour, commencerRound
+} from './rencontre.js';
 import { bornesExpression } from '../js/core/saisie-commune.js';
 
 // ---------------------------------------------------------------------------
@@ -147,7 +150,9 @@ export function planAction(etat, action, params) {
       return minExpression(expression);
     }
   };
-  action(JSON.parse(JSON.stringify(etat)), params, des);
+  const copie = JSON.parse(JSON.stringify(etat));
+  if (params === undefined && action.length <= 2) action(copie, des);
+  else action(copie, params, des);
   return { d100, lancers, nets, ...(pour.some(Boolean) ? { pour } : {}) };
 }
 
@@ -191,6 +196,7 @@ function planDegats(etat, coup) {
  * avec `degatsFixes` lu sur la copie rejouée par le moteur.
  */
 export function planResolution(rencontre) {
+  if (rencontre.enAttente?.type === 'sort' || rencontre.enAttente?.type === 'sort-redoublement-rate') return planSortResolution(rencontre);
   if (rencontre.enAttente && !rencontre.enAttente.panne && zoneEnAttente(rencontre)) return planZone(rencontre);
   const coup = coupEnAttente(rencontre);
   return coup ? planDegats(rencontre, { tresLonguePortee: false, ...coup }) : { touche: false };
@@ -315,4 +321,119 @@ export function planJetSan(pj, cout, { jetSan = null, perte = null } = {}) {
     jetIntRequis,
     cout: { reussite, echec }
   };
+}
+
+
+// ---------------------------------------------------------------------------
+// Prédiction des dés de magie et du passage de tour (lot 5a)
+// ---------------------------------------------------------------------------
+
+const LIBELLE_POUR_MAGIE = Object.freeze({
+  coutPM: 'Coût en PM', coutSAN: 'Coût en SAN', coutPOU: 'Coût en POU', temps: 'Temps d’incantation',
+  incantation: 'POU majeur (premier lancement)', 'pou-lanceur': 'POU du lanceur', 'pou-cible': 'POU de la cible',
+  multiplicateur: 'Multiplicateur de redoublement raté (1D6)', 'table-collaterale': 'Effet collatéral (1D8)',
+  degats: 'Dégâts du sort', perteCON: 'Perte permanente de CON', perteAPP: 'Perte d’APP', pertePOU: 'Perte de POU',
+  immunisation: 'Points d’armure (Immunisation)', forSort: 'FOR du sort', duree: 'Durée (rounds)',
+  'con-sort': 'Test de CON (sort)', con: 'Test de CON (blessure grave)', int: 'Test d’INT (folie)',
+  san: 'Test de SAN', dex: 'Test de DEX', chance: 'Test de Chance'
+});
+
+function libelleDemande(etat, { type, expression, pour, qui }) {
+  const nom = qui ? participant(etat, qui)?.nom : null;
+  const base = LIBELLE_POUR_MAGIE[pour] ?? (type === 'd100' ? 'Test d100' : 'Jet de dés');
+  const expr = type === 'd100' ? 'd100' : expression;
+  return `${base}${nom ? ` (${nom})` : ''} [${expr}]`;
+}
+
+/**
+ * Sonde générique d'une action du moteur sur une copie de `etat`, alimentée par les `saisies` déjà entrées
+ * (`{ d100: [entiers], lancers: [entiers] }`). Tout dé non encore saisi reçoit une valeur déterministe (50 pour un d100,
+ * minimum pour un lancer) afin de découvrir la suite des demandes sans hasard. `pret` est vrai ssi tous les dés demandés
+ * ont une saisie valide dans `saisies`.
+ */
+function sonderMagie(etat, executer, saisies = {}) {
+  const d100Saisis = Array.isArray(saisies?.d100) ? saisies.d100 : [];
+  const lancersSaisis = Array.isArray(saisies?.lancers) ? saisies.lancers : [];
+  let iD100 = 0, iLancer = 0, pret = true;
+  const demandes = [], lancers = [], nets = [], pourListe = [];
+  const des = {
+    d100(net, pour, motif) {
+      const brut = d100Saisis[iD100++];
+      const valide = Number.isInteger(brut) && brut >= 1 && brut <= 100;
+      if (!valide) pret = false;
+      const clePour = motif ?? pour ?? null;
+      const jet = valide ? brut : (clePour === 'dex' ? 100 : 50);
+      const qui = motif && pour && participant(etat, pour) ? pour : null;
+      nets.push(net ?? 0);
+      pourListe.push(clePour);
+      demandes.push({ type: 'd100', net: net ?? 0, pour: clePour, ...(qui ? { qui } : {}), saisi: valide,
+        libelle: libelleDemande(etat, { type: 'd100', pour: clePour, qui }) });
+      return { jet, candidats: [jet] };
+    },
+    lancer(expression, pour, qui) {
+      const e = String(expression);
+      if (!analyserExpression(e).some(t => t.faces)) return lancerExpression(e);
+      const bornes = bornesExpression(e);
+      const brut = lancersSaisis[iLancer++];
+      const valide = Number.isInteger(brut) && (!bornes || (brut >= bornes.min && brut <= bornes.max));
+      if (!valide) pret = false;
+      const v = valide ? brut : minExpression(e);
+      lancers.push(e);
+      demandes.push({ type: 'lancer', expression: e, pour: pour ?? null, ...(qui ? { qui } : {}),
+        min: bornes?.min ?? 0, max: bornes?.max ?? null, saisi: valide,
+        libelle: libelleDemande(etat, { type: 'lancer', expression: e, pour, qui }) });
+      return v;
+    }
+  };
+  const apres = executer(JSON.parse(JSON.stringify(etat)), des);
+  return {
+    demandes, d100: nets.length, lancers, nets,
+    ...(pourListe.some(Boolean) ? { pour: pourListe } : {}),
+    pret, apres
+  };
+}
+
+/** Prédit tous les dés que `lancerSort(etat, params, des)` va demander (coûts en dés, INT/CON conditionnels, 1er lancement ou opposition). */
+export function planLancerSort(etat, params, saisies = {}) {
+  const { apres: _a, ...plan } = sonderMagie(etat, (s, d) => lancerSort(s, params, d), saisies);
+  return plan;
+}
+
+/** Prédit tous les dés que `redoublerSort(etat, params, des)` va demander (coût repayé + test majeur redoublé). */
+export function planRedoublerSort(etat, params, saisies = {}) {
+  const { apres: _a, ...plan } = sonderMagie(etat, (s, d) => redoublerSort(s, params, d), saisies);
+  return plan;
+}
+
+/** Plan de résolution d'un sort ou d'un redoublement raté en attente (`planResolution`). */
+function planSortResolution(rencontre, saisies = {}) {
+  const e = rencontre.enAttente;
+  const { apres: _a, ...sonde } = sonderMagie(rencontre, (s, d) => resoudreEnAttente(s, d), saisies);
+  const touche = e.type === 'sort-redoublement-rate'
+    || e.phase === 'premier-lancement' || e.phase === 'abouti' || e.phase === 'concentration' || e.phase === 'concentration-a-jeter'
+    || !e.sort?.cibleRequise || (e.ciblesEffet?.length ?? 0) > 0;
+  return { sort: true, touche, type: e.type, phase: e.phase ?? null, ...sonde, etat: rencontre };
+}
+
+/**
+ * Ré-évalue les dés d'une résolution de sort en attente (`plan` rendu par `planResolution`) avec les `saisies` déjà
+ * entrées (`{ d100, lancers }`) : révèle les dés conditionnels (SAN multipliée par le 1D6, CON de blessure grave,
+ * difficulté de Poing de Yog-Sothoth, SAN/INT de la cible…).
+ */
+export function evaluerResolutionSort(plan, saisies = {}) {
+  if (!plan?.sort || !plan.etat) return { pret: false, demandes: [], d100: 0, lancers: [], nets: [] };
+  const { apres: _a, ...sonde } = sonderMagie(plan.etat, (s, d) => resoudreEnAttente(s, d), saisies);
+  return sonde;
+}
+
+/** Prédit tous les dés demandés au passage de tour (`passerTour`, y compris les dégâts par round à l'ouverture du round suivant). */
+export function planPassageTour(etat, saisies = {}) {
+  const { apres: _a, ...plan } = sonderMagie(etat, (s, d) => passerTour(s, d), saisies);
+  return plan;
+}
+
+/** Prédit tous les dés demandés à l'ouverture d'un round (`commencerRound` : feu, sorts par round, CON/INT conditionnels). */
+export function planDebutRound(etat, saisies = {}) {
+  const { apres: _a, ...plan } = sonderMagie(etat, (s, d) => commencerRound(s, d), saisies);
+  return plan;
 }

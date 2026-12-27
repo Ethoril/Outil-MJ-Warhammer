@@ -13,10 +13,13 @@ import {
   resoudreMelee, resoudreTestOppose, desBonusSurnombre, ordreDex, preparerTir, calculerDegats, appliquerBlessure,
   suiteJetConBlessure, suiteJetConMourant, perteSan, appliquerPerteSan, nouvelleJourneeSan, foliePassagere,
   depenseChance, peutRedoubler, MODES_SANS_DEFENSE, NATURES, modificateursCible, preparerTirParTranches, risqueFonte,
-  preparerTirFusilDeChasse, LIBELLE_TRANCHES, DES_NETS_MAX, minExpression, estArmeAFeu, horsCarrure
+  preparerTirFusilDeChasse, LIBELLE_TRANCHES, DES_NETS_MAX, minExpression, estArmeAFeu, horsCarrure,
+  pmMax, tauxRegenerationPm, recupererPm as recupererPmRegle, depensePm, ecartPouAutomatique, resoudreOppositionPou,
+  ISSUES_EGALITE_POU, difficulteContreValeur, multiplierExpression, analyserExpression, lancerExpression, pvMax
 } from './regles.js';
-import { trouverProfil, valeursDerivees, modifierProfil } from './profils.js';
+import { trouverProfil, valeursDerivees, modifierProfil, CARACS, idDepuisNom } from './profils.js';
 import { ARMES_DEPART } from './donnees-depart.js';
+import { trouverSort, effetCollateral, PALIERS_SUGGESTION } from './sorts.js';
 
 export const VERSION_RENCONTRE = 1;
 
@@ -33,10 +36,13 @@ function participantDe(profil, id, nom, reserve) {
   const p = {
     ...clone(profil), id, nom, profilId: profil.id, suivi: undefined,
     pv: suivi?.pv ?? d.pvMax, pvMax: d.pvMax, blessureGrave: suivi?.blessureGrave ?? false, etat: suivi?.etat ?? 'actif',
+    pm: suivi?.pm ?? d.pm, pmMax: d.pm,
     armure: profil.armure, impact: d.impact, carrure: d.carrure, mvt: d.mvt, defensesRound: 0, attaquesRound: 0,
     munitions: armeTir ? armeTir.capacite : 0
   };
   delete p.suivi;
+  const maitrises = [...new Set([...(profil.sortsMaitrises ?? []), ...(suivi?.sortsMaitrises ?? [])])];
+  if (maitrises.length) p.sortsMaitrises = maitrises;
   if (profil.kind === 'PJ') {
     const san = suivi?.san ?? profil.carac.POU;
     Object.assign(p, { san, journeeSan: suivi?.journeeSan ?? nouvelleJourneeSan(san), folie: suivi?.folie ?? null,
@@ -82,16 +88,33 @@ export function composerRencontre(reserve, entrees) {
     journal: [], participants, armes };
 }
 
-/** Reporte sur la réserve ce qui reste aux investigateurs : PV, blessure grave, état, SAN, journée de SAN, folie, Chance. */
+/** Reporte sur la réserve ce qui reste aux investigateurs : PV, PM, blessure grave, état, SAN, journée de SAN, folie, Chance, sorts maîtrisés. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
   for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
     r = modifierProfil(r, p.profilId, { suivi: {
-      pv: p.pv, blessureGrave: p.blessureGrave, etat: p.etat, san: p.san, journeeSan: clone(p.journeeSan), folie: p.folie, chance: p.chance
+      pv: p.pv, pm: pmDe(p), blessureGrave: p.blessureGrave, etat: p.etat, san: p.san, journeeSan: clone(p.journeeSan),
+      folie: p.folie, chance: p.chance, ...(p.sortsMaitrises?.length ? { sortsMaitrises: [...p.sortsMaitrises] } : {})
     } });
   }
   return r;
 }
+
+/** PM courants d'un participant (champ absent dans une ancienne rencontre = maximum, Gardien p. 162). */
+export const pmDe = p => (Number.isFinite(p?.pm) ? p.pm : pmMax(p?.carac?.POU));
+/** Maximum de PM d'un participant (POU ÷ 5 arrondi vers le bas, Gardien p. 162). */
+export const pmMaxDe = p => (Number.isFinite(p?.pmMax) ? p.pmMax : pmMax(p?.carac?.POU));
+/** Ce participant maîtrise-t-il déjà ce sort (pas de test majeur de POU, Gardien p. 164) ? */
+export const estSortMaitrise = (p, cleSort) => Boolean(p && cleSort && Array.isArray(p.sortsMaitrises) && p.sortsMaitrises.includes(cleSort));
+/** Participants ayant une question « interrompu / continue » en attente sur leur incantation (Gardien p. 165). */
+export const interruptionsEnAttente = state => (state?.participants ?? [])
+  .filter(p => p.incantation?.interruptionEnAttente)
+  .map(p => ({ id: p.id, nom: p.nom, sort: p.incantation.sort.nom, ...p.incantation.interruptionEnAttente }));
+/** Sorts ratés au premier lancement par ce lanceur et encore redoublables (Gardien p. 164). */
+export const sortsEnAttenteRedoublement = (state, lanceurId) => participant(state, lanceurId)?.sortsRates ?? [];
+/** Effets de sorts en cours dans la rencontre, filtrés sur un participant (`id`) si donné. */
+export const effetsSortsActifs = (state, id = null) => (state?.effetsSorts ?? [])
+  .filter(e => !id || e.cibleId === id || e.lanceurId === id || (e.ciblesZone ?? []).some(z => z.id === id));
 
 // ---------------------------------------------------------------------------
 // Outils d'état
@@ -115,30 +138,34 @@ const noterFait = (state, acte, id, precisions = {}) => ({ ...state, faits: [...
  * de CON en fin de round (Manuel du Gardien p. 107-108) : comme un inconscient, il reste en jeu dans l'ordre de DEX
  * mais son tour est sauté.
  */
-export const peutAgir = p => p && p.etat === 'actif' && !p.cachee && !p.etourdi;
+export const peutAgir = p => p && p.etat === 'actif' && !p.cachee && !p.etourdi && !p.paralyse;
 export const enJeu = p => p && p.etat !== 'mort' && !p.cachee;
 
-export const decisionEgalite = state => (state.enAttente?.type === 'egalite'
+export const decisionEgalite = state => (state.enAttente?.type === 'egalite' || state.enAttente?.type === 'egalite-pou'
   ? { a: state.enAttente.a, b: state.enAttente.b, issues: state.enAttente.issues } : null);
-const egaliteEnAttente = state => state.enAttente?.type === 'egalite';
+const egaliteEnAttente = state => state.enAttente?.type === 'egalite' || state.enAttente?.type === 'egalite-pou';
 const refuserSiEgalite = state => (egaliteEnAttente(state)
-  ? noter(state, 'Une égalité attend la décision du Gardien (match nul ou relance).', 'erreur') : null);
+  ? noter(state, 'Une égalité attend la décision du Gardien.', 'erreur') : null);
 const refuserSiAttente = state => refuserSiEgalite(state)
   ?? (state.enAttente ? noter(state, 'Terminez d’abord l’action en attente.', 'erreur') : null);
 
+/** Dé malus imposé par Mauvais Œil sur tout test de caractéristique (Gardien p. 259). */
+const malusMauvaisOeil = (p, comp) => (p?.mauvaisOeil && CARACS.includes(comp) ? 1 : 0);
+
 /**
- * Nouveau round : le feu fait son dégât, les étourdissements finis tombent, puis ordre DEX recalculé parmi ceux qui sont en jeu,
- * défenses et attaques remises à zéro. `des` : seulement pour le jet de CON d'une blessure grave que le feu cause ; sans lui, ce jet lève.
+ * Nouveau round : le feu fait son dégât, les étourdissements et effets de sorts finis tombent, puis ordre DEX recalculé
+ * parmi ceux qui sont en jeu, défenses et attaques remises à zéro, régénération et effets de sorts par round.
+ * `des` : nécessaire si le feu cause une blessure grave ou si un sort actif demande des dés à ce round.
  */
 export function commencerRound(state, des = null) {
   // Le passage de l’enquête au combat ne doit pas trancher une opposition en suspens.
   if (state.round === 0 && state.enAttente) return state;
   const round = state.round + 1;
-  const avant = finirEtourdissements(bruler({ ...state, round }, des));
+  const avant = expirerEffetsSorts(finirEtourdissements(bruler({ ...state, round }, des)));
   const vivants = avant.participants.filter(enJeu);
-  // Le +50 est celui des armes à feu prêtes à tirer (p. 100) : ni l'arc ni l'arbalète (compétence Arcs), ni une arme lancée (Lancer), ni un engin posé (« Sur place ») ne l'ont.
+  // Le +50 est celui des armes à feu prêtes à tirer (p. 100) ou d'un sort instantané prêt (p. 227) : ni l'arc ni l'arbalète, ni arme lancée, ni engin posé.
   const aFeuPrete = p => { const a = armeDe(avant, p.armeTir); return Boolean(p.armeFeuPrete && a && !SANS_CARTOUCHE.includes(a.competence) && !a.surPlace); };
-  const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: aFeuPrete(p), combat: p.competences['Corps à corps'] })));
+  const ordre = ordreDex(vivants.map(p => ({ id: p.id, dex: p.carac.DEX, armeFeuPrete: aFeuPrete(p), sortInstantanePret: p.sortInstantanePret === true, combat: p.competences['Corps à corps'] })));
   let next = { ...avant, ordre, indexTour: 0, enAttente: null,
     participants: avant.participants.map(p => {
       const remis = { ...p, defensesRound: 0, attaquesRound: 0 };
@@ -149,6 +176,7 @@ export function commencerRound(state, des = null) {
     }) };
   next = noter(next, `Round ${round} — ordre : ${ordre.map(o => `${participant(avant, o.id).nom} (${o.dex})`).join(', ')}`, 'round');
   next = regenerer(next);
+  next = appliquerEffetsSortsRound(next, des);
   return sauterInactifs(next, true, des);
 }
 
@@ -180,8 +208,9 @@ function regenerer(state) {
 function sauterInactifs(state, neuf = false, des = null) {
   let s = state;
   while (s.indexTour < s.ordre.length && !peutAgir(participant(s, s.ordre[s.indexTour].id))) s = { ...s, indexTour: s.indexTour + 1 };
-  if (s.indexTour < s.ordre.length) return s;
+  if (s.indexTour < s.ordre.length) return s.enAttente ? s : verifierIncantationTour(s);
   if (!s.ordre.length && !s.participants.some(enJeu)) return s;
+  if (s.enAttente) return s;
   if (neuf && !s.ordre.some(o => peutAgir(participant(s, o.id)))) return noter(s, 'Aucun participant ne peut agir : le round est terminé.', 'round');
   return commencerRound(s, des);
 }
@@ -842,9 +871,12 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
   s = noter(s, decrireTest(t.nom, arme.competence, attaque));
   // Panne (Gardien p. 102 et 404) : jet retenu au seuil ou plus, le tir ne part pas, quel que soit le niveau ; la Chance n'y peut rien (p. 87).
-  const panne = Number.isInteger(arme.panne) && attaque.jet >= arme.panne;
+  // Mauvais Œil (Gardien p. 259) : les armes à feu s'enrayent sur un jet de 75 et plus.
+  const seuilPanne = t.mauvaisOeil && estArmeAFeu(arme) ? Math.min(arme.panne ?? 100, 75) : arme.panne;
+  const panne = Number.isInteger(seuilPanne) && attaque.jet >= seuilPanne;
   if (panne) {
-    s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${arme.panne} de ${arme.nom} : le tir ne part pas (Gardien p. 102). La Chance ne l’annule pas (p. 87).`, 'alerte');
+    const parMauvaisOeil = t.mauvaisOeil && estArmeAFeu(arme) && attaque.jet < (arme.panne ?? 101);
+    s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${seuilPanne} de ${arme.nom}${parMauvaisOeil ? ' (Mauvais Œil, p. 259)' : ''} : le tir ne part pas (Gardien p. 102). La Chance ne l’annule pas (p. 87).`, 'alerte');
     // Le coup garde ce qui fait ses dégâts (charges, tranche, balle, natures) : « pire » peut encore toucher un allié (p. 102).
     return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert, panne: true,
       ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}), ...(naturesCoup.length ? { natures: naturesCoup } : {}),
@@ -888,8 +920,25 @@ export function armeDuCoup(arme, e = {}) {
  */
 export function choisirEnAttente(state, choix = {}) {
   const e = state.enAttente;
-  if (!e || !['tir', 'melee', 'manoeuvre', 'explosion'].includes(e.type)) return noter(state, 'Aucun tir en attente.', 'erreur');
+  if (!e || !['tir', 'melee', 'manoeuvre', 'explosion', 'sort', 'sort-redoublement-rate'].includes(e.type)) return noter(state, 'Aucun tir en attente.', 'erreur');
   const changes = {};
+  if (e.type === 'sort-redoublement-rate') {
+    if ('table' in choix) {
+      const t = choix.table === 2 || choix.table === 'table2' ? 2 : choix.table === 1 || choix.table === 'table1' ? 1 : null;
+      if (!t) return noter(state, `Table d’effets collatéraux inconnue : ${choix.table} (attendu : 1 ou 2).`, 'erreur');
+      changes.table = t;
+    }
+    if ('ligne' in choix) {
+      const l = choix.ligne === null || choix.ligne === undefined || choix.ligne === '' ? null : Number(choix.ligne);
+      if (l !== null && (!Number.isInteger(l) || l < 1 || l > 8)) return noter(state, `Ligne d’effet collatéral invalide : ${choix.ligne} (attendu : 1 à 8 ou rien).`, 'erreur');
+      changes.ligne = l;
+    }
+    return { ...state, enAttente: { ...e, ...changes } };
+  }
+  if (e.type === 'sort') {
+    if ('armureCompte' in choix) changes.options = { ...(e.options ?? {}), armureCompte: choix.armureCompte === true };
+    return { ...state, enAttente: { ...e, ...changes } };
+  }
   if ('allieTouche' in choix) {
     const id = choix.allieTouche || null;
     if (id !== null && (!participant(state, id) || id === e.attaquantId)) return noter(state, `Allié inconnu : ${id}.`, 'erreur');
@@ -1126,9 +1175,46 @@ const empreinteCoup = (state, e) => {
  */
 function preparerChance(state, role, niveauVise) {
   const e = state.enAttente;
+  if (e?.type === 'sort-redoublement-rate') return { erreur: 'Chance refusée : interdite sur un test redoublé (Gardien p. 87).' };
+  if (e?.type === 'sort') {
+    if (role === 'incantation') {
+      if (e.phase !== 'premier-lancement' || !e.test) return { erreur: 'Aucun test de premier lancement en attente.' };
+      if (e.redouble) return { erreur: 'Chance refusée : interdite sur un test redoublé (Gardien p. 87).' };
+      const p = participant(state, e.lanceurId);
+      if (!p || p.kind !== 'PJ') return { erreur: 'Seul un investigateur dépense de la Chance.' };
+      if (p.mauvaisOeil) return { erreur: `Chance refusée (${p.nom}) : sous l’effet du Mauvais Œil, il ne peut plus dépenser de Chance (Gardien p. 259).` };
+      const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[e.test.difficulte] ? niveauVise : e.test.difficulte;
+      const r = depenseChance({ jet: e.test.jet, valeur: e.test.valeur, difficulte, niveau: e.test.niveau, chance: p.chance, typeTest: TYPE_TEST.CARACTERISTIQUE });
+      if (!r.autorise) return { erreur: `Chance refusée (${p.nom}) : ${r.raison}` };
+      const nouveau = { ...e.test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, e.test.valeur, { difficulte: e.test.difficulte }), chanceDepensee: r.cout };
+      nouveau.reussi = nouveau.niveau >= DIFFICULTE[e.test.difficulte];
+      if (e.test.reussi === nouveau.reussi) return { erreur: `Chance refusée (${p.nom}) : cela ne changerait pas l’issue du lancement.` };
+      return { p, r, nouveau, test: e.test, cibleChamp: 'test' };
+    }
+    if ((role === 'lanceur' || role === 'cible') && e.opposition && !e.opposition.auto) {
+      const test = e.opposition[role];
+      const p = test && participant(state, role === 'lanceur' ? e.lanceurId : e.cibleId);
+      if (!test || p.kind !== 'PJ') return { erreur: 'Seul un investigateur dépense de la Chance.' };
+      if (p.mauvaisOeil) return { erreur: `Chance refusée (${p.nom}) : sous l’effet du Mauvais Œil, il ne peut plus dépenser de Chance (Gardien p. 259).` };
+      const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
+      const r = depenseChance({ jet: test.jet, valeur: test.valeur, difficulte, niveau: test.niveau, chance: p.chance, typeTest: TYPE_TEST.OPPOSE });
+      if (!r.autorise) return { erreur: `Chance refusée (${p.nom}) : ${r.raison}` };
+      const nouveau = { ...test, jet: r.nouveauJet, niveau: niveauDuJet(r.nouveauJet, test.valeur, { difficulte: test.difficulte }), chanceDepensee: r.cout };
+      nouveau.reussi = nouveau.niveau >= DIFFICULTE[test.difficulte];
+      const oppApres = { ...e.opposition, [role]: nouveau };
+      const avantRes = resoudreOppositionPou(e.opposition.lanceur, e.opposition.cible);
+      const apresRes = resoudreOppositionPou(oppApres.lanceur, oppApres.cible);
+      if (avantRes.vainqueur === apresRes.vainqueur && avantRes.egalite === apresRes.egalite) {
+        return { erreur: `Chance refusée (${p.nom}) : cela ne changerait pas l’opposition de POU.` };
+      }
+      return { p, r, nouveau, test, cibleChamp: `opp:${role}`, oppApres, apresRes };
+    }
+    return { erreur: 'Aucune dépense de Chance possible sur ce sort en attente.' };
+  }
   const test = e?.[role];
   const p = test && participant(state, role === 'attaque' ? e.attaquantId : e.cibleId);
   if (!test || p.kind !== 'PJ') return { erreur: 'Seul un investigateur dépense de la Chance.' };
+  if (p.mauvaisOeil) return { erreur: `Chance refusée (${p.nom}) : sous l’effet du Mauvais Œil, il ne peut plus dépenser de Chance (Gardien p. 259).` };
   if (e.panne && role === 'attaque') return { erreur: `Chance refusée (${p.nom}) : une panne d’arme s’applique toujours (Gardien p. 87).` };
   if (e.panneDefense && role === 'defense') return { erreur: `Chance refusée (${p.nom}) : une panne d’arme s’applique toujours (Gardien p. 87).` };
   const difficulte = DIFFICULTE[niveauVise] > DIFFICULTE[test.difficulte] ? niveauVise : test.difficulte;
@@ -1143,22 +1229,33 @@ function preparerChance(state, role, niveauVise) {
 }
 
 /**
- * Dépense de Chance sur le jet d'attaque ou de défense en attente, pour un PJ, jusqu'au niveau visé.
+ * Dépense de Chance sur le jet d'attaque, de défense ou de sort en attente, pour un PJ, jusqu'au niveau visé.
  * Rend l'état inchangé avec une ligne de journal si c'est interdit.
  */
 export function depenserChanceEnAttente(state, { role, niveauVise = 'ordinaire' }) {
   const e = state.enAttente;
   if (!e || egaliteEnAttente(state)) return state;
-  const { erreur, p, r, nouveau, test } = preparerChance(state, role, niveauVise);
+  const { erreur, p, r, nouveau, test, cibleChamp, oppApres, apresRes } = preparerChance(state, role, niveauVise);
   if (erreur) return noter(state, erreur, 'erreur');
   let s = noterFait(maj(state, p.id, { chance: r.chanceRestante }), 'chance', p.id);
   s = noter(s, `${p.nom} dépense ${r.cout} point(s) de Chance : ${String(test.jet).padStart(2, '0')} devient ${String(r.nouveauJet).padStart(2, '0')} → ${LIBELLE_NIVEAU[nouveau.niveau]} (Chance ${r.chanceRestante}).`, 'chance');
+  if (cibleChamp === 'test') return { ...s, enAttente: { ...e, test: nouveau } };
+  if (cibleChamp?.startsWith('opp:')) {
+    if (apresRes.egalite) {
+      s = noter(s, 'Égalité parfaite de POU après dépense de Chance : au Gardien de trancher (Gardien p. 227).', 'alerte');
+      return { ...s, enAttente: { ...e, type: 'egalite-pou', a: { id: e.lanceurId, ...oppApres.lanceur }, b: { id: e.cibleId, ...oppApres.cible }, issues: ISSUES_EGALITE_POU, opposition: { ...oppApres, resultat: apresRes } } };
+    }
+    const ciblesEffet = apresRes.vainqueur === 'a' ? [e.cibleId] : [];
+    return { ...s, enAttente: { ...e, opposition: { ...oppApres, resultat: apresRes }, ciblesEffet } };
+  }
   return { ...s, enAttente: { ...e, [role]: nouveau } };
 }
 
 /** Coût en Chance pour atteindre un niveau (affichage), ou null si interdit / inutile. */
 export function coutChance(state, role, niveauVise = 'ordinaire') {
-  if (!state.enAttente?.[role] || egaliteEnAttente(state)) return null;
+  const e = state.enAttente;
+  if (!e || egaliteEnAttente(state)) return null;
+  if (e.type !== 'sort' && !e[role]) return null;
   const { erreur, r } = preparerChance(state, role, niveauVise);
   return erreur ? null : r.cout;
 }
@@ -1169,7 +1266,15 @@ export function coutChance(state, role, niveauVise = 'ordinaire') {
  * intouchables que les critiques et maladresses déjà obtenus par le jet.
  */
 export function offresChance(state, role) {
-  const test = state.enAttente?.[role];
+  const e = state.enAttente;
+  if (!e) return [];
+  if (e.type === 'sort') {
+    const test = role === 'incantation' ? e.test : e.opposition?.[role];
+    if (!test) return [];
+    const niveaux = ['ordinaire', 'majeure', 'extreme'].filter(n => DIFFICULTE[n] >= DIFFICULTE[test.difficulte]);
+    return niveaux.map(niveau => ({ niveau, cout: coutChance(state, role, niveau) })).filter(o => o.cout);
+  }
+  const test = e[role];
   if (!test) return [];
   const niveaux = test.difficulte === 'critique' ? ['critique'] : ['ordinaire', 'majeure', 'extreme'].filter(n => DIFFICULTE[n] >= DIFFICULTE[test.difficulte]);
   return niveaux.map(niveau => ({ niveau, cout: coutChance(state, role, niveau) })).filter(o => o.cout);
@@ -1243,30 +1348,40 @@ function appliquerDegats(state, { auteurId, cibleId, arme, niveau, issue, precis
   const params = parametresDegats(state, { auteurId, cibleId, arme, niveau, natures, charges, malusDegats, diviseur, tresLonguePortee });
   const d = calculerDegats({ ...params, lancer: des.lancer });
   const desArme = charges > 1 ? `${charges} charges, ` : '';
-  let s;
+  let s = state;
+  let totalFinal = d.total;
+  let texteImm = '';
+  // Immunisation (Gardien p. 240) : réserve d'armure qui s'use uniquement contre les attaques non magiques (pas les armes enchantées).
+  if (!d.immunise && !params.natures.includes('enchantee') && cible.immunisation?.points > 0 && totalFinal > 0) {
+    const absorbe = Math.min(cible.immunisation.points, totalFinal);
+    const restant = cible.immunisation.points - absorbe;
+    totalFinal -= absorbe;
+    s = restant > 0 ? maj(s, cibleId, { immunisation: { ...cible.immunisation, points: restant } }) : sansCles(s, cibleId, ['immunisation']);
+    texteImm = ` − Immunisation ${absorbe} (${restant > 0 ? `reste ${restant}` : 'épuisée'})`;
+  }
   if (d.immunise) {
-    s = noter(state, `Dégâts (${arme.nom}) : ${cible.nom} est immunisé contre cette arme (seuls ${libelleNatures(cible.immuniteSauf)} le blessent) = 0.`, 'degats');
+    s = noter(s, `Dégâts (${arme.nom}) : ${cible.nom} est immunisé contre cette arme (seuls ${libelleNatures(cible.immuniteSauf)} le blessent) = 0.`, 'degats');
   } else {
     const reduction = params.reduction ? ` ÷ 2 (${estArmeAFeu(arme) && cible.reductionFeu ? 'armes à feu' : 'armes perforantes'})` : '';
     const zone = d.diviseur > 1 ? ` ÷ ${d.diviseur} (${LIBELLE_TRANCHES_ZONE[d.diviseur === 2 ? 1 : 2]})` : '';
-    s = noter(state, `Dégâts (${desArme}${arme.nom},${formeDesDegats(d)})${d.malusDegats ? ` − ${d.malusDegats} (portée)` : ''}${zone}${reduction}`
-      + `${params.armure ? ` − armure ${params.armure}` : arme.ignoreProtection && cible.armure ? ' (ignore la protection)' : ''} = ${d.total}.`, 'degats');
+    s = noter(s, `Dégâts (${desArme}${arme.nom},${formeDesDegats(d)})${d.malusDegats ? ` − ${d.malusDegats} (portée)` : ''}${zone}${reduction}`
+      + `${params.armure ? ` − armure ${params.armure}` : arme.ignoreProtection && cible.armure ? ' (ignore la protection)' : ''}${texteImm} = ${totalFinal}.`, 'degats');
   }
-  return subirDegats(s, { auteurId, cibleId, armeId: arme.id, issue, precisions, natures: params.natures, d }, des);
+  return subirDegats(s, { auteurId, cibleId, armeId: arme.id, issue, precisions, natures: params.natures, d: { ...d, total: totalFinal } }, des);
 }
 
-/** Un mort n'est plus ni en feu ni étourdi (et leurs marques « En feu » / « Sonné » partent avec). */
+/** Un mort n'est plus ni en feu, ni étourdi, ni paralysé, ni sous Immunisation/Mauvais Œil (leurs marques partent avec). */
 function nettoyerMort(state, id) {
   const p = participant(state, id);
   if (!p || p.etat !== 'mort') return state;
-  let s = sansCles(state, id, ['enFeu', 'etourdi']);
-  if (p.marques) s = maj(s, id, { marques: p.marques.filter(m => m !== 'ablaze' && m !== 'stunned') });
-  return s;
+  let s = sansCles(state, id, ['enFeu', 'etourdi', 'paralyse', 'immunisation', 'mauvaisOeil', 'incantation']);
+  if (p.marques) s = maj(s, id, { marques: p.marques.filter(m => m !== 'ablaze' && m !== 'stunned' && m !== 'blinded') });
+  return nettoyerEffetsMortOuDepart(s, id, 'est mort');
 }
 
 /**
  * Ce que `total` points de dégâts font à la cible : PV, blessure grave et jet de CON, mort ou mourant, dégâts d'argent du loup-garou.
- * `issue` absente : des dégâts sans attaque (le feu), aucune `derniereAttaque`.
+ * `issue` absente : des dégâts sans attaque (le feu, la magie, le débordement de PM), aucune `derniereAttaque`.
  */
 function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null, precisions = {}, natures = [], d }, des) {
   const cible = participant(s, cibleId);
@@ -1284,7 +1399,8 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
     ...(d.empale && d.total > 0 ? { empale: true } : {}), ...(grave ? { grave: true } : {}) } };
   const lacherSiHorsEtat = etat => {
     const q = participant(etat, cibleId);
-    return q.etat !== 'actif' || grave ? lacherPrises(etat, q.id, q.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : etat;
+    let r = q.etat !== 'actif' || grave ? lacherPrises(etat, q.id, q.etat !== 'actif' ? 'il est hors d’état' : 'il est gravement blessé') : etat;
+    return suiteMagieSurDegats(r, cibleId, d.total);
   };
   s = noter(s, `${cible.nom} : ${cible.pv} → ${apres.pv} PV${grave ? ' — BLESSURE GRAVE' : ''}.`, grave ? 'alerte' : 'info');
   if (grave && armeId && armeDe(s, armeId)?.tronconneuse) {
@@ -1294,7 +1410,7 @@ function subirDegats(s, { auteurId = null, cibleId, armeId = null, issue = null,
   if (argent) s = noter(s, `${cible.nom} ne régénérera pas ces ${d.total} PV d’argent (${argentRound} ce round sur ${Math.ceil(cible.pvMax / 2)} qui le tueraient).`);
   if (mortImmediate) return lacherSiHorsEtat(noter(s, `${cible.nom} est tué sur le coup (dégâts supérieurs aux PV max).`, 'alerte'));
   if (jetCON) {
-    const con = jetTest(des, { valeur: cible.carac.CON, pour: 'con' });
+    const con = jetTest(des, { valeur: cible.carac.CON, malus: malusMauvaisOeil(cible, 'CON'), pour: 'con' });
     s = noter(s, decrireTest(cible.nom, 'CON (blessure grave)', con));
     const suite = suiteJetConBlessure(participant(s, cibleId), con.niveau);
     s = maj(s, cibleId, { etat: suite.etat });
@@ -1456,7 +1572,7 @@ function etourdir(state, { cibleId, arme, choix = {} }, des) {
   let s = state;
   if (arme.testDexEtourd) {
     if (Number.isFinite(c.carac?.DEX) && c.carac.DEX > 0) {
-      const t = jetTest(des, { valeur: c.carac.DEX, difficulte: 'extreme', pour: 'dex' });
+      const t = jetTest(des, { valeur: c.carac.DEX, difficulte: 'extreme', malus: malusMauvaisOeil(c, 'DEX'), pour: 'dex' });
       s = noter(s, decrireTest(c.nom, 'DEX extrême (spray lacrymogène)', t));
       if (t.reussi) return noter(s, `${c.nom} réussit son test extrême de DEX et évite ${arme.nom} : aucun effet (Gardien p. 408, note 3).`);
     }
@@ -1478,13 +1594,14 @@ function etourdir(state, { cibleId, arme, choix = {} }, des) {
     : `${c.nom} est étourdi par ${arme.nom} : il n’agit plus pendant ${duree} round${duree > 1 ? 's' : ''} (${choisie ? 'durée choisie par le Gardien' : '1D6'}, Gardien p. 404).`, 'alerte');
 }
 
-/** Les étourdissements dont le dernier round est passé tombent, avec la marque « Sonné » (début de round). */
+/** Les étourdissements dont le dernier round est passé tombent, avec la marque « Sonné » (et « Aveuglé » pour Tourmenter). */
 function finirEtourdissements(state) {
   let s = state;
   for (const p of state.participants) {
     if (!p.etourdi || state.round <= p.etourdi.jusqua) continue;
-    s = sansCles(maj(s, p.id, { marques: (p.marques ?? []).filter(m => m !== 'stunned') }), p.id, ['etourdi']);
-    if (p.etat !== 'mort') s = noter(s, `${p.nom} n’est plus étourdi.`);
+    const retrait = p.etourdi.aveugle ? ['stunned', 'blinded'] : ['stunned'];
+    s = sansCles(maj(s, p.id, { marques: (p.marques ?? []).filter(m => !retrait.includes(m)) }), p.id, ['etourdi']);
+    if (p.etat !== 'mort') s = noter(s, p.etourdi.aveugle ? `${p.nom} retrouve la vue et n’est plus étourdi (Tourmenter, récupération complète en 3D10 min, Gardien p. 265).` : `${p.nom} n’est plus étourdi.`);
   }
   return s;
 }
@@ -1524,8 +1641,16 @@ function bruler(state, des) {
     const brut = q.enFeu.base * 2 ** (n - 1);
     const m = modificateursCible({ cible: q, arme: { type: 'melee', empalante: false }, natures: ['feu'] });
     const reduit = m.reduction === 'moitie' ? Math.floor(brut / 2) : brut;
-    const total = m.immunise ? 0 : Math.max(0, reduit - m.armure);
-    s = noter(s, `${q.nom} brûle : dégâts minimaux ${q.enFeu.base}${n > 1 ? ` × ${2 ** (n - 1)} (doublés chaque round)` : ''}${m.immunise ? ` : immunisé contre le feu` : m.armure ? ` − armure ${m.armure}` : ''} = ${total}.`, 'degats');
+    let total = m.immunise ? 0 : Math.max(0, reduit - m.armure);
+    let texteImm = '';
+    if (q.immunisation?.points > 0 && total > 0) {
+      const absorbe = Math.min(q.immunisation.points, total);
+      const restant = q.immunisation.points - absorbe;
+      total -= absorbe;
+      s = restant > 0 ? maj(s, q.id, { immunisation: { ...q.immunisation, points: restant } }) : sansCles(s, q.id, ['immunisation']);
+      texteImm = ` − Immunisation ${absorbe} (${restant > 0 ? `reste ${restant}` : 'épuisée'})`;
+    }
+    s = noter(s, `${q.nom} brûle : dégâts minimaux ${q.enFeu.base}${n > 1 ? ` × ${2 ** (n - 1)} (doublés chaque round)` : ''}${m.immunise ? ` : immunisé contre le feu` : m.armure ? ` − armure ${m.armure}` : ''}${texteImm} = ${total}.`, 'degats');
     s = subirDegats(s, { cibleId: q.id, natures: ['feu'], d: { total, empale: false } },
       pourCible(des ?? { d100() { throw new RangeError('Jet de d100 manquant (blessure grave par le feu : saisie requise).'); }, lancer: e => lancerExpressionConst(e) }, q.id));
   }
@@ -1549,6 +1674,8 @@ export function resoudreEnAttente(state, des) {
   if (refus) return refus;
   const e = state.enAttente;
   if (!e) return state;
+  if (e.type === 'sort') return resoudreSortEnAttente(state, e, des);
+  if (e.type === 'sort-redoublement-rate') return resoudreRedoublementRate(state, e, des);
   if (e.type === 'tir' && e.panne) return resoudrePanne(state, e, des);
   if (zoneEnAttente(state, e)) return resoudreZone(state, e, des);
   let s = { ...state, enAttente: null };
@@ -1615,7 +1742,7 @@ export function jetMourant(state, { id }, des) {
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
   if (p.etat !== 'mourant') return noter(state, `${p.nom} n’est pas mourant.`, 'erreur');
-  const con = jetTest(des, { valeur: p.carac.CON });
+  const con = jetTest(des, { valeur: p.carac.CON, malus: malusMauvaisOeil(p, 'CON') });
   let s = noter(state, decrireTest(p.nom, 'CON (mourant)', con));
   const suite = suiteJetConMourant(p, con.niveau);
   s = maj(s, id, { etat: suite.etat });
@@ -1662,14 +1789,14 @@ export function jetSan(state, { id, cout, source = null }, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const pj = participant(state, id);
-  const test = jetTest(des, { valeur: pj.san });
+  const test = jetTest(des, { valeur: pj.san, pour: 'san' });
   let s = noter(state, decrireTest(pj.nom, 'SAN', test));
   const perte = perteSan({ cout, niveau: test.niveau, lancer: des.lancer });
   const r = appliquerPerteSan({ san: pj.san, journee: pj.journeeSan }, perte);
   let folie = pj.folie, crise = null;
   s = noter(s, `${pj.nom} perd ${perte} SAN (${pj.san} → ${r.san} ; ${r.journee.perteJour} perdus aujourd’hui sur un seuil de ${Math.max(1, Math.floor(pj.san / 5))}).`, perte ? 'san' : 'info');
   if (r.jetIntRequis) {
-    const int = jetTest(des, { valeur: pj.carac.INT });
+    const int = jetTest(des, { valeur: pj.carac.INT, malus: malusMauvaisOeil(pj, 'INT'), pour: 'int' });
     s = noter(s, decrireTest(pj.nom, 'INT (comprendre l’horreur)', int));
     if (foliePassagere({ perte, niveauINT: int.niveau })) { folie = crise = 'temporaire'; s = noter(s, `${pj.nom} comprend ce que ses yeux ont vu : FOLIE TEMPORAIRE de 1D10 heures (crise passagère de 1D10 rounds).`, 'alerte'); }
     else s = noter(s, `${pj.nom} refoule l’horreur (jet d’INT raté) : pas de folie temporaire.`);
@@ -1690,7 +1817,7 @@ export function testLibre(state, { id, competence, difficulte = 'ordinaire', bon
   const p = participant(state, id);
   const valeur = valeurDe(p, competence);
   if (!Number.isFinite(valeur)) return noter(state, `${p.nom} n’a pas de valeur pour « ${competence} ».`, 'erreur');
-  const t = jetTest(des, { valeur, difficulte, bonus, malus });
+  const t = jetTest(des, { valeur, difficulte, bonus, malus: malus + malusMauvaisOeil(p, competence) });
   let s = noter(state, `${redouble ? 'Test redoublé — ' : ''}${decrireTest(p.nom, competence, t)}`, redouble ? 'action' : 'info');
   // Le livre ne dit pas qu'un test libre soit une « autre action » qui fait perdre la visée (p. 100) : elle est gardée, au Gardien d'en juger.
   if (p.vise) s = noter(s, `${p.nom} garde sa visée : le livre ne dit pas si ce test est une action (Gardien p. 100). Le Gardien la retire s’il le juge.`, 'alerte');
@@ -1714,6 +1841,7 @@ export function chanceSurDernierTest(state) {
   const d = state.dernierTest;
   if (!d) return state;
   const p = participant(state, d.id);
+  if (p.mauvaisOeil) return noter(state, `Chance refusée (${p.nom}) : sous l’effet du Mauvais Œil, il ne peut plus dépenser de Chance (Gardien p. 259).`, 'erreur');
   if (d.plongeon && !p.aCouvert) return noter(state, 'Chance refusée : le plongeon a été levé.', 'erreur');
   const r = depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble });
   if (!r.autorise) return noter(state, `Chance refusée : ${r.raison}`, 'erreur');
@@ -1733,7 +1861,8 @@ export const etatsDernierTest = state => {
   const p = participant(state, d.id);
   return {
     redoubler: peutRedoubler({ niveau: d.niveau, typeTest: d.typeTest, dejaRedouble: d.redouble, chanceDepensee: d.chanceDepensee }),
-    chance: d.plongeon && !p.aCouvert ? { autorise: false, raison: 'Le plongeon a été levé : la Chance ne changerait plus rien.' }
+    chance: p.mauvaisOeil ? { autorise: false, raison: 'Sous l’effet du Mauvais Œil (Gardien p. 259).' }
+      : d.plongeon && !p.aCouvert ? { autorise: false, raison: 'Le plongeon a été levé : la Chance ne changerait plus rien.' }
       : p.kind === 'PJ' ? depenseChance({ jet: d.jet, valeur: d.valeur, difficulte: d.difficulte, niveau: d.niveau, chance: p.chance, typeTest: d.typeTest, redouble: d.redouble })
         : { autorise: false, raison: 'PNJ' }
   };
@@ -1757,8 +1886,18 @@ export function testOppose(state, params, des, { relance = false } = {}) {
   const valeurA = valeurDe(a, aCompetence), valeurB = valeurDe(b, bCompetence);
   if (!Number.isFinite(valeurA)) return noter(state, `${a.nom} n’a pas de valeur pour « ${aCompetence} ».`, 'erreur');
   if (!Number.isFinite(valeurB)) return noter(state, `${b.nom} n’a pas de valeur pour « ${bCompetence} ».`, 'erreur');
-  const ta = { ...jetTest(des, { valeur: valeurA, bonus: bonusA, malus: malusA }), competence: aCompetence };
-  const tb = { ...jetTest(des, { valeur: valeurB, bonus: bonusB, malus: malusB }), competence: bCompetence };
+  // Opposition de POU (Gardien p. 227) : un écart de 100 ou plus fait gagner le plus fort sans jet.
+  if (aCompetence === 'POU' && bCompetence === 'POU') {
+    const auto = ecartPouAutomatique(valeurA, valeurB);
+    if (auto) {
+      const gagnant = auto === 'a' ? a : b;
+      let s = noter(state, `Test opposé : ${a.nom} (POU ${valeurA}) contre ${b.nom} (POU ${valeurB}).`, 'action');
+      s = noter(s, `${gagnant.nom} l’emporte automatiquement sans jet (écart de POU ≥ 100, Gardien p. 227).`, 'resultat');
+      return { ...s, enAttente: null, dernierOppose: { aId, bId, vainqueur: gagnant.id, egalite: false, aucun: false, auto: true } };
+    }
+  }
+  const ta = { ...jetTest(des, { valeur: valeurA, bonus: bonusA, malus: malusA + malusMauvaisOeil(a, aCompetence) }), competence: aCompetence };
+  const tb = { ...jetTest(des, { valeur: valeurB, bonus: bonusB, malus: malusB + malusMauvaisOeil(b, bCompetence) }), competence: bCompetence };
   let s = noter(state, `${relance ? 'Relance — ' : ''}Test opposé : ${a.nom} (${aCompetence}) contre ${b.nom} (${bCompetence}).`, 'action');
   s = noter(s, decrireTest(a.nom, aCompetence, ta));
   s = noter(s, decrireTest(b.nom, bCompetence, tb));
@@ -1773,10 +1912,11 @@ export function testOppose(state, params, des, { relance = false } = {}) {
   return { ...s, enAttente: null, dernierOppose: { aId, bId, vainqueur: gagnant ? gagnant.id : null, egalite: false, aucun: r.aucun } };
 }
 
-/** Choix du Gardien devant une égalité parfaite : `issue` vaut 'nul' (match nul) ou 'relance' (les deux camps relancent). */
+/** Choix du Gardien devant une égalité parfaite : `'nul'` / `'relance'` pour un test opposé libre ; `'a'` / `'b'` / `'deux'` / `'rien'` pour une opposition magique de POU (p. 227). */
 export function trancherEgalite(state, { issue }, des) {
   const e = state.enAttente;
   if (!egaliteEnAttente(state)) return noter(state, 'Aucune égalité n’attend de décision.', 'erreur');
+  if (e.type === 'egalite-pou') return trancherEgalitePou(state, e, issue, des);
   const choix = e.issues.find(i => i.id === issue);
   if (!choix) return noter(state, `Issue inconnue : ${issue} (attendu : ${e.issues.map(i => i.id).join(' ou ')}).`, 'erreur');
   const sans = { ...state, enAttente: null };
@@ -1831,4 +1971,1059 @@ export function renvoyerCreature(state, { id } = {}, des = null) {
   if (state.enAttente) return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
   const s = lacherPrises(noter(noterFait(nettoyerMort(maj(state, id, { etat: 'mort' }), id), 'renvoyerCreature', id), `${p.nom} est renvoyée par une faille.`, 'alerte'), id, 'elle est renvoyée');
   return s.round ? sauterInactifs(s, false, des) : s;
+}
+
+
+// ---------------------------------------------------------------------------
+// Magie : Points de magie, incantation, premier lancement, redoublement,
+// opposition de POU et effets des 20 sortilèges (Manuel du Gardien p. 162-166, 227, 232-265)
+// ---------------------------------------------------------------------------
+
+/** Fixe les PM d'un participant (entier ≥ 0 ; surplus au-dessus du maximum permis, Gardien p. 162-163). */
+export function fixerPm(state, { id, pm } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  const n = Number(pm);
+  if (!Number.isInteger(n) || n < 0) return noter(state, 'Les points de magie doivent être un entier positif ou nul.', 'erreur');
+  const avant = pmDe(p), max = pmMaxDe(p);
+  const s = maj(state, id, { pm: n, pmMax: max });
+  return noter(s, `${p.nom} : PM fixés à ${n}/${max} (avant : ${avant})${n > max ? ' — surplus conservé, non régénéré (Gardien p. 163)' : ''}.`);
+}
+
+/**
+ * Récupération de PM par heures écoulées (1/h, 2/h si POU > 100, 3/h si POU > 200…, Gardien p. 162-163).
+ * `id` : un participant ou `null` pour tous les participants vivants. Ne dépasse jamais le max et ne rogne aucun surplus.
+ */
+export function recupererPm(state, { id = null, heures } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
+  const h = Number(heures);
+  if (!Number.isFinite(h) || h < 0) return noter(state, 'Le nombre d’heures écoulées doit être positif ou nul.', 'erreur');
+  if (id !== null && !participant(state, id)) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  let s = state;
+  for (const p of state.participants) {
+    if (p.etat === 'mort' || (id !== null && p.id !== id)) continue;
+    const avant = pmDe(p), max = pmMaxDe(p);
+    const apres = recupererPmRegle({ pm: avant, pmMax: max, pou: p.carac.POU, heures: h });
+    if (apres !== avant) {
+      s = maj(s, p.id, { pm: apres, pmMax: max });
+      s = noter(s, `${p.nom} récupère ${apres - avant} PM en ${h} h (${tauxRegenerationPm(p.carac.POU)}/h) : ${avant} → ${apres}/${max} (Gardien p. 162).`);
+    } else if (avant > max) {
+      s = noter(s, `${p.nom} conserve son surplus de PM (${avant}/${max}, non régénéré, Gardien p. 163).`);
+    }
+  }
+  return s;
+}
+
+/**
+ * Prépare un sort instantané pour le prochain round : +50 au rang de DEX (réutilise le mécanisme `dexInitiative` de
+ * l'arme prête, sans cumul +100 ; Gardien p. 227).
+ */
+export function basculerSortPret(state, id) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
+  const actif = p.sortInstantanePret !== true;
+  const s = actif ? maj(state, id, { sortInstantanePret: true }) : sansCles(state, id, ['sortInstantanePret']);
+  return noter(s, `${p.nom} ${actif ? 'prépare un sort instantané (+50 DEX au prochain round, Gardien p. 227)' : 'n’est plus en attente de sort instantané'}.`);
+}
+
+const desStrictsSiAbsent = des => des ?? {
+  d100(net, pour) { throw new RangeError(`Jet de d100 manquant (${pour ?? 'magie'} : saisie requise).`); },
+  lancer(e) {
+    if (!analyserExpression(String(e)).some(t => t.faces)) return lancerExpression(String(e));
+    throw new RangeError(`Jet manquant pour ${e} (saisie requise).`);
+  }
+};
+
+function evaluerExpr(des, expr, pour = null, qui = null) {
+  if (expr === null || expr === undefined || expr === '') return 0;
+  const s = String(expr).trim();
+  if (!s || s === '0') return 0;
+  if (!analyserExpression(s).some(t => t.faces)) return Math.max(0, lancerExpression(s));
+  return Math.max(0, desStrictsSiAbsent(des).lancer(s, pour, qui));
+}
+
+function ajouterMaitrise(state, id, cleSort) {
+  const p = participant(state, id);
+  if (!p || !cleSort) return state;
+  const liste = [...new Set([...(p.sortsMaitrises ?? []), cleSort])];
+  const rates = (p.sortsRates ?? []).filter(r => r.cleSort !== cleSort);
+  let s = maj(state, id, { sortsMaitrises: liste });
+  return rates.length ? maj(s, id, { sortsRates: rates }) : sansCles(s, id, ['sortsRates']);
+}
+
+function enregistrerSortRate(state, id, entree) {
+  const p = participant(state, id);
+  if (!p) return state;
+  const autres = (p.sortsRates ?? []).filter(r => r.cleSort !== entree.cleSort);
+  return maj(state, id, { sortsRates: [...autres, entree] });
+}
+
+function payerPmParticipant(state, id, exprPm, motif, des) {
+  const cout = evaluerExpr(des, exprPm, 'coutPM', id);
+  if (cout <= 0) return state;
+  const p = participant(state, id);
+  const avant = pmDe(p), max = pmMaxDe(p);
+  const r = depensePm({ pm: avant, cout });
+  let s = maj(state, id, { pm: r.pm, pmMax: max });
+  s = noter(s, `${p.nom} dépense ${cout} PM (${motif}) : ${avant} → ${r.pm}/${max} PM${r.debordementPV ? ` ; ${r.debordementPV} point(s) retiré(s) des PV (1 pour 1, sans armure, Gardien p. 162-163)` : ''}.`);
+  if (r.debordementPV > 0) {
+    s = subirDegats(s, { cibleId: id, d: { total: r.debordementPV, empale: false } }, pourCible(desStrictsSiAbsent(des), id));
+  }
+  return s;
+}
+
+function payerSanParticipant(state, id, exprSan, motif, des) {
+  if (!exprSan || String(exprSan).trim() === '' || String(exprSan).trim() === '0') return state;
+  const p = participant(state, id);
+  if (!p || p.kind !== 'PJ' || !Number.isFinite(p.san)) return state;
+  if (p.san === 0) return noter(state, `${p.nom} est à 0 SAN : cela n’empêche pas d’utiliser la magie (Gardien p. 164).`);
+  const perte = evaluerExpr(des, exprSan, 'coutSAN', id);
+  const r = appliquerPerteSan({ san: p.san, journee: p.journeeSan }, perte);
+  let folie = p.folie, crise = null;
+  let s = noter(state, `${p.nom} perd ${perte} SAN (${motif} : ${p.san} → ${r.san} ; ${r.journee.perteJour} perdus aujourd’hui sur un seuil de ${Math.max(1, Math.floor(p.san / 5))}).`, perte ? 'san' : 'info');
+  if (r.jetIntRequis) {
+    const int = jetTest(desStrictsSiAbsent(des), { valeur: p.carac.INT, malus: malusMauvaisOeil(p, 'INT'), pour: 'int' });
+    s = noter(s, decrireTest(p.nom, 'INT (comprendre l’horreur)', int));
+    if (foliePassagere({ perte, niveauINT: int.niveau })) {
+      folie = crise = 'temporaire';
+      s = noter(s, `${p.nom} comprend l’horreur de la magie : FOLIE TEMPORAIRE de 1D10 heures (crise passagère de 1D10 rounds, Gardien p. 140 et 165).`, 'alerte');
+    } else s = noter(s, `${p.nom} refoule l’horreur (jet d’INT raté) : pas de folie temporaire.`);
+  }
+  if (r.persistante) { folie = crise = 'persistante'; s = noter(s, `${p.nom} a perdu 1/5 de sa SAN aujourd’hui : FOLIE PERSISTANTE.`, 'alerte'); }
+  if (r.permanente) { folie = crise = 'permanente'; s = noter(s, `${p.nom} sombre dans la folie permanente.`, 'alerte'); }
+  if (perte > 0) s = noterFait(s, 'jetSan', id, { perte, ...(crise ? { folie: crise } : {}) });
+  return maj(s, id, { san: r.san, journeeSan: r.journee, folie });
+}
+
+function payerPouParticipant(state, id, exprPou, motif, des) {
+  const perte = evaluerExpr(des, exprPou, 'coutPOU', id);
+  if (perte <= 0) return state;
+  const p = participant(state, id);
+  const avant = p.carac.POU ?? 0;
+  const apres = Math.max(0, avant - perte);
+  const nouveauMax = pmMax(apres);
+  const s = maj(state, id, { carac: { ...p.carac, POU: apres }, pmMax: nouveauMax });
+  return noter(s, `${p.nom} sacrifie ${perte} POU (${motif}) : ${avant} → ${apres} POU (PM max ${nouveauMax}).`, 'alerte');
+}
+
+function payerCoutSort(state, id, cout, motif, des) {
+  let s = payerPmParticipant(state, id, cout.pm, motif, des);
+  if (participant(s, id)?.etat === 'mort') return s;
+  s = payerSanParticipant(s, id, cout.san, motif, des);
+  if (participant(s, id)?.etat === 'mort') return s;
+  return payerPouParticipant(s, id, cout.pou, motif, des);
+}
+
+/** Normalise un sort du catalogue ou un sort libre du MJ et calcule son coût effectif. */
+function preparerSort(state, params) {
+  const { lanceurId, sortId = null, sortLibre = null, cibleId = null, pmInvestis = null, chairVivante = true,
+    tranchesTai = null, palier = null, doses = 1, dosePrete = false, distance = 0, ciblesZone = null,
+    armureCompte = false, bonusLanceur = 0, malusLanceur = 0, bonusCible = 0, malusCible = 0, cibleValide = null } = params;
+  const lanceur = participant(state, lanceurId);
+  if (!lanceur) return { erreur: `Lanceur introuvable : ${lanceurId}.` };
+  if (!peutAgir(lanceur)) return { erreur: `${lanceur.nom} ne peut pas agir.` };
+  if (lanceur.incantation) return { erreur: `${lanceur.nom} est déjà en train d’incanter ${lanceur.incantation.sort.nom}.` };
+
+  let sort, cleSort;
+  if (sortId) {
+    sort = trouverSort(sortId);
+    if (!sort) return { erreur: `Sort inconnu dans le catalogue : ${sortId}.` };
+    cleSort = sort.id;
+  } else if (sortLibre && String(sortLibre.nom ?? '').trim()) {
+    const nom = String(sortLibre.nom).trim();
+    const id = String(sortLibre.id ?? '').trim() || idDepuisNom(nom);
+    const coutPOU = sortLibre.coutPOU && String(sortLibre.coutPOU).trim() !== '0' ? String(sortLibre.coutPOU).trim() : null;
+    sort = {
+      id, nom, libre: true, page: sortLibre.page ?? null,
+      coutPM: sortLibre.coutPM !== undefined && sortLibre.coutPM !== null && String(sortLibre.coutPM).trim() !== '' ? String(sortLibre.coutPM).trim() : '0',
+      coutSAN: sortLibre.coutSAN && String(sortLibre.coutSAN).trim() !== '' ? String(sortLibre.coutSAN).trim() : null,
+      coutPOU, modeCout: 'fixe',
+      tempsRounds: sortLibre.tempsRounds ?? 0,
+      opposition: sortLibre.opposition === true ? 'POU' : (sortLibre.opposition || null),
+      degats: sortLibre.degats && String(sortLibre.degats).trim() !== '' ? String(sortLibre.degats).trim() : null,
+      duree: sortLibre.duree ?? null,
+      effet: String(sortLibre.effet ?? '').trim(),
+      puissant: sortLibre.puissant !== undefined ? Boolean(sortLibre.puissant) : Boolean(coutPOU),
+      cibleRequise: Boolean(sortLibre.opposition || sortLibre.degats || cibleId)
+    };
+    cleSort = id;
+  } else {
+    return { erreur: 'Choisissez un sort du catalogue (`sortId`) ou décrivez un sort libre (`sortLibre.nom`).' };
+  }
+
+  const cibleEffId = sort.id === 'immunisation' ? (cibleId ?? lanceurId) : cibleId;
+  const cible = cibleEffId ? participant(state, cibleEffId) : null;
+  if (sort.cibleRequise && !cible) return { erreur: `Le sort ${sort.nom} exige une cible.` };
+  if (cibleEffId && !cible) return { erreur: `Cible introuvable : ${cibleEffId}.` };
+  if (cible && cible.etat === 'mort') return { erreur: `${cible.nom} est déjà mort.` };
+  if (sort.id === 'immunisation' && cible.immunisation?.points > 0) {
+    return { erreur: `${cible.nom} bénéficie déjà d’une Immunisation (${cible.immunisation.points} points restants) : ni renforcement ni relance avant épuisement (Gardien p. 240).` };
+  }
+
+  const options = {
+    armureCompte: armureCompte === true || sortLibre?.armureCompte === true,
+    bonusLanceur: entierPositif(bonusLanceur), malusLanceur: entierPositif(malusLanceur),
+    bonusCible: entierPositif(bonusCible), malusCible: entierPositif(malusCible)
+  };
+  let coutBase;
+  if (sort.modeCout === 'variable_fletrissement') {
+    const n = Number(pmInvestis);
+    if (!Number.isInteger(n) || n < 1) return { erreur: 'Flétrissement : saisissez un nombre entier de PM investis (au moins 1).' };
+    options.pmInvestis = n;
+    coutBase = { pm: String(n), san: String(Math.floor(n / 2)), pou: null };
+  } else if (sort.modeCout === 'variable_immunisation') {
+    const n = Number(pmInvestis);
+    if (!Number.isInteger(n) || n < 1) return { erreur: 'Immunisation : saisissez un nombre entier de PM investis (au moins 1).' };
+    options.pmInvestis = n;
+    coutBase = { pm: String(n), san: '1D4', pou: null };
+  } else if (sort.modeCout === 'variable_poing') {
+    const n = Number(pmInvestis);
+    const dist = Math.max(0, Number(distance) || 0);
+    const coutPortee = dist > 10 ? Math.ceil((dist - 10) / 10) : 0;
+    if (!Number.isInteger(n) || n < 1) return { erreur: 'Poing de Yog-Sothoth : saisissez les PM investis (au moins 1).' };
+    const pmForce = n - coutPortee;
+    if (pmForce < 1) return { erreur: `Poing de Yog-Sothoth à ${dist} m : il faut au moins ${coutPortee + 1} PM (${coutPortee} pour la portée + au moins 1 pour la FOR, Gardien p. 260).` };
+    Object.assign(options, { pmInvestis: n, distance: dist, coutPortee, pmForce });
+    coutBase = { pm: String(n), san: '1D6', pou: null };
+  } else if (sort.modeCout === 'tranches_tai') {
+    const vivante = chairVivante !== false;
+    const coutParTranche = vivante ? 5 : 1;
+    let tranches = tranchesTai !== null && tranchesTai !== undefined ? Number(tranchesTai)
+      : pmInvestis !== null && pmInvestis !== undefined ? Math.floor(Number(pmInvestis) / coutParTranche)
+        : Math.max(1, Math.floor((cible?.carac?.TAI ?? 15) / 15));
+    if (!Number.isInteger(tranches) || tranches < 1) return { erreur: 'Fusion de la Chair : au moins 1 tranche de 15 TAI est requise.' };
+    Object.assign(options, { chairVivante: vivante, tranchesTai: tranches });
+    coutBase = { pm: String(tranches * coutParTranche), san: vivante ? '1D6' : '1D4', pou: null };
+  } else if (sort.modeCout === 'palier_suggestion') {
+    const clef = palier && Object.hasOwn(PALIERS_SUGGESTION, palier) ? palier
+      : Number(pmInvestis) >= 15 ? 'dangereux' : Number(pmInvestis) >= 10 ? 'risque' : 'sansDanger';
+    const p = PALIERS_SUGGESTION[clef];
+    options.palier = clef;
+    coutBase = { pm: String(p.pm), san: p.san, pou: null };
+  } else if (sort.modeCout === 'dose_suleiman') {
+    const d = Number(doses);
+    if (!Number.isInteger(d) || d < 1) return { erreur: 'Poussière de Suleiman : le nombre de doses est un entier d’au moins 1.' };
+    Object.assign(options, { doses: d, dosePrete: dosePrete === true, ...(cibleValide !== null ? { cibleValide: cibleValide === true } : {}) });
+    coutBase = { pm: dosePrete === true ? '0' : String(10 * Math.ceil(d / 3)), san: null, pou: null };
+  } else {
+    if (sort.id === 'signe-rouge-shudde-mell') {
+      options.ciblesZone = Array.isArray(ciblesZone)
+        ? ciblesZone.filter(z => participant(state, z?.id)).map(z => ({ id: z.id, zone: z.zone === 'loin' ? 'loin' : 'proche' }))
+        : (cible ? [{ id: cible.id, zone: 'proche' }] : []);
+    }
+    coutBase = { pm: sort.coutPM ?? '0', san: sort.coutSAN ?? null, pou: sort.coutPOU ?? null };
+  }
+  return { lanceur, cible, cibleEffId, sort, cleSort, options, coutBase };
+}
+
+function effectuerOppositionPou(state, { lanceurId, cibleId, bonusLanceur = 0, malusLanceur = 0, bonusCible = 0, malusCible = 0 }, des) {
+  const l = participant(state, lanceurId), c = participant(state, cibleId);
+  const auto = ecartPouAutomatique(l.carac.POU, c.carac.POU);
+  if (auto) {
+    const gagnant = auto === 'a' ? l : c;
+    const s = noter(state, `Opposition de POU (${l.nom} ${l.carac.POU} contre ${c.nom} ${c.carac.POU}) : ${gagnant.nom} l’emporte automatiquement sans jet (écart ≥ 100, Gardien p. 227).`, 'resultat');
+    return { state: s, opposition: { auto: true, resultat: { vainqueur: auto, auto: true, egalite: false, aucun: false, issues: [] } } };
+  }
+  const tl = { ...jetTest(desStrictsSiAbsent(des), { valeur: l.carac.POU, bonus: bonusLanceur, malus: malusLanceur + malusMauvaisOeil(l, 'POU'), pour: 'pou-lanceur' }), competence: 'POU' };
+  const tc = { ...jetTest(desStrictsSiAbsent(des), { valeur: c.carac.POU, bonus: bonusCible, malus: malusCible + malusMauvaisOeil(c, 'POU'), pour: 'pou-cible' }), competence: 'POU' };
+  let s = noter(state, decrireTest(l.nom, 'POU (opposition)', tl));
+  s = noter(s, decrireTest(c.nom, 'POU (opposition)', tc));
+  const resultat = resoudreOppositionPou(tl, tc);
+  return { state: s, opposition: { auto: false, lanceur: tl, cible: tc, resultat } };
+}
+
+/**
+ * Fait avancer le sort après la maîtrise (ou directement pour un sort maîtrisé / PNJ) : lance l'incantation longue
+ * si plusieurs rounds en combat, ou jette l'opposition / prépare l'effet.
+ */
+function avancerApresMaitrise(state, { lanceurId, cibleId, sort, cleSort, options, coutBase, dejaEnCours = false }, des) {
+  let s = state;
+  const lanceur = participant(s, lanceurId);
+  const duree = dejaEnCours ? 1
+    : sort.tempsRounds === '1D3' ? evaluerExpr(des, '1D3', 'temps', lanceurId)
+      : sort.id === 'poussiere-suleiman' ? (options.doses ?? 1)
+        : (Number(sort.tempsRounds) || 0);
+
+  if (!dejaEnCours && duree === 0 && !lanceur.sortInstantanePret) {
+    s = noter(s, `Sort instantané : rang de DEX + 50 (Gardien p. 227 ; activez « sort prêt » avant le round pour l’ordre DEX).`);
+  }
+
+  // Sort de plusieurs rounds en combat : incantation en cours jusqu'au tour du lanceur du bon round (p. 227).
+  if (!dejaEnCours && s.round > 0 && duree >= 2) {
+    const roundFin = s.round + duree - 1;
+    if (sort.id === 'sortilege-mort') {
+      const opp = effectuerOppositionPou(s, { lanceurId, cibleId, ...options }, des);
+      s = opp.state;
+      if (opp.opposition.resultat.egalite) {
+        s = noter(s, 'Égalité parfaite de POU (concentration round 1 de Sortilège de Mort) : au Gardien de trancher (Gardien p. 227).', 'alerte');
+        return { ...s, enAttente: { type: 'egalite-pou', suite: 'concentration', lanceurId, cibleId, sort, cleSort, options, coutBase, duree, roundDebut: s.round, roundFin,
+          opposition: opp.opposition, a: { id: lanceurId, ...opp.opposition.lanceur }, b: { id: cibleId, ...opp.opposition.cible }, issues: ISSUES_EGALITE_POU } };
+      }
+      return { ...s, enAttente: { type: 'sort', phase: 'concentration', lanceurId, cibleId, sort, cleSort, options, coutBase, duree, roundDebut: s.round, roundFin,
+        opposition: opp.opposition, ciblesEffet: opp.opposition.resultat.vainqueur === 'a' ? [cibleId] : [] } };
+    }
+    s = maj(s, lanceurId, { incantation: { sort, cleSort, cibleId, options, coutBase, roundDebut: s.round, roundFin, roundsTotal: duree, oppositionParRound: false, interruptionEnAttente: null } });
+    return noter({ ...s, enAttente: null }, `${lanceur.nom} commence l’incantation de ${sort.nom} (${duree} rounds : aboutira à son tour du round ${roundFin}, Gardien p. 227).`, 'action');
+  }
+
+  // Sort instantané, 1 round, hors combat (round 0), ou incantation qui vient d'aboutir : opposition ou effet.
+  if (sort.opposition === 'POU' || sort.opposition === 'POU_PAR_ROUND') {
+    const opp = effectuerOppositionPou(s, { lanceurId, cibleId, ...options }, des);
+    s = opp.state;
+    if (opp.opposition.resultat.egalite) {
+      s = noter(s, `Égalité parfaite de POU sur ${sort.nom} : au Gardien de choisir l’issue (Gardien p. 227).`, 'alerte');
+      return { ...s, enAttente: { type: 'egalite-pou', suite: 'effet', lanceurId, cibleId, sort, cleSort, options, coutBase,
+        opposition: opp.opposition, a: { id: lanceurId, ...opp.opposition.lanceur }, b: { id: cibleId, ...opp.opposition.cible }, issues: ISSUES_EGALITE_POU } };
+    }
+    const ciblesEffet = opp.opposition.resultat.vainqueur === 'a' ? [cibleId] : [];
+    return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId, cibleId, sort, cleSort, options, coutBase, opposition: opp.opposition, ciblesEffet } };
+  }
+  if (sort.opposition === 'JET_POU') {
+    const t = jetTest(desStrictsSiAbsent(des), { valeur: lanceur.carac.POU, bonus: options.bonusLanceur ?? 0, malus: (options.malusLanceur ?? 0) + malusMauvaisOeil(lanceur, 'POU'), pour: 'pou-lanceur' });
+    s = noter(s, decrireTest(lanceur.nom, `POU (${sort.nom})`, t));
+    return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId, cibleId, sort, cleSort, options, coutBase, testPou: t, ciblesEffet: t.reussi ? [cibleId] : [] } };
+  }
+  return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId, cibleId, sort, cleSort, options, coutBase, ciblesEffet: cibleId ? [cibleId] : [] } };
+}
+
+/**
+ * Lance un sortilège du catalogue (`sortId`) ou un sort libre du MJ (`sortLibre`).
+ * Paie les coûts (PM avec débordement PV 1:1, SAN par le chemin normal, POU permanent), consomme l'action du tour,
+ * fait le test majeur de POU pour le premier lancement d'un PJ (jamais pour PNJ/créature), gère le temps d'incantation
+ * (instantané, 1 round, n rounds) et prépare l'opposition / la résolution (`resoudreEnAttente`).
+ */
+export function lancerSort(state, params = {}, des = null) {
+  const refus = refuserSiAttente(state) ?? refuserSiCouvert(state, params.lanceurId);
+  if (refus) return refus;
+  const prep = preparerSort(state, params);
+  if (prep.erreur) return noter(state, prep.erreur, 'erreur');
+  const { lanceur, cible, cibleEffId, sort, cleSort, options, coutBase } = prep;
+
+  let s = compterAttaque(perdreVisee(state, lanceur.id), lanceur.id);
+  const pageTxt = sort.page ? ` (Gardien p. ${sort.page})` : '';
+  s = noter(s, `${lanceur.nom} lance ${sort.nom}${cible && cible.id !== lanceur.id ? ` sur ${cible.nom}` : ''}${pageTxt}.`, 'action');
+  if (sort.id === 'fletrissement' && (options.pmInvestis % 2 === 1)) {
+    s = noter(s, `Flétrissement : ${options.pmInvestis} PM → ${Math.floor(options.pmInvestis / 2)} SAN (arrondi à l’inférieur, le livre ne précise pas l’arrondi).`);
+  }
+
+  s = payerCoutSort(s, lanceur.id, coutBase, sort.nom, des);
+  if (participant(s, lanceur.id).etat === 'mort') {
+    return noter(noterFait(s, 'montrerSurLaCarte', lanceur.id, { nom: 'Rater un sort', ...(cibleEffId ? { cibleId: cibleEffId } : {}) }),
+      `${lanceur.nom} succombe au coût du sort avant son achèvement.`, 'alerte');
+  }
+
+  // Premier lancement (Gardien p. 164) : PJ seulement, test majeur de POU. PNJ et créatures : jamais de test.
+  const besoinPremierTest = lanceur.kind === 'PJ' && !estSortMaitrise(participant(s, lanceur.id), cleSort) && params.maitrise !== true;
+  if (besoinPremierTest) {
+    const l = participant(s, lanceur.id);
+    const test = { ...jetTest(desStrictsSiAbsent(des), { valeur: l.carac.POU, difficulte: 'majeure', malus: malusMauvaisOeil(l, 'POU'), pour: 'incantation' }), competence: 'POU' };
+    s = noter(s, decrireTest(l.nom, `POU majeur (premier lancement : ${sort.nom})`, test));
+    if (test.niveau === NIVEAU.MALADRESSE) {
+      s = noterFait(s, 'montrerSurLaCarte', lanceur.id, { nom: 'Rater un sort', ...(cibleEffId ? { cibleId: cibleEffId } : {}) });
+      return noter({ ...s, enAttente: null }, `Maladresse au premier lancement de ${sort.nom} : rien ne se passe, ni Chance ni redoublement possibles (Gardien p. 79, 87 et 164). Il faudra réapprendre le sort (2D6 semaines, test majeur d’INT).`, 'alerte');
+    }
+    return { ...s, enAttente: { type: 'sort', phase: 'premier-lancement', lanceurId: lanceur.id, cibleId: cibleEffId, sort, cleSort, options, coutBase, test, redouble: false } };
+  }
+
+  return avancerApresMaitrise(s, { lanceurId: lanceur.id, cibleId: cibleEffId, sort, cleSort, options, coutBase }, des);
+}
+
+/**
+ * Redouble le premier lancement raté d'un sort par un PJ (immédiatement depuis l'attente ou plus tard depuis `sortsRates`,
+ * Gardien p. 164-165). Repaie tout le coût, jette un nouveau test majeur de POU (sans Chance possible, p. 87) ;
+ * réussi : sort normal + maîtrisé ; raté : attente `sort-redoublement-rate` (coût × 1D6 + table 1D8, puis sort part + maîtrisé).
+ */
+export function redoublerSort(state, { lanceurId, sortId = null, cleSort = null, cibleId = null, table = null, ligne = null } = {}, des = null) {
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, lanceurId);
+  if (refus) return refus;
+  const e = state.enAttente;
+  let source = null, depuisAttente = false;
+  if (e?.type === 'sort' && e.phase === 'premier-lancement' && e.lanceurId === lanceurId && !e.test.reussi) {
+    source = e;
+    depuisAttente = true;
+  } else if (e) {
+    return noter(state, 'Terminez d’abord l’action en attente.', 'erreur');
+  } else {
+    const l = participant(state, lanceurId);
+    if (!l) return noter(state, `Lanceur introuvable : ${lanceurId}.`, 'erreur');
+    const cle = cleSort ?? sortId;
+    source = cle ? (l.sortsRates ?? []).find(r => r.cleSort === cle) : (l.sortsRates ?? []).at(-1);
+    if (!source) return noter(state, `${l.nom} n’a aucun sort raté à redoubler.`, 'erreur');
+  }
+
+  const l = participant(state, lanceurId);
+  if (l.kind !== 'PJ') return noter(state, 'Seul un investigateur redouble un premier lancement.', 'erreur');
+  if (!peutAgir(l)) return noter(state, `${l.nom} ne peut pas agir.`, 'erreur');
+  if (estSortMaitrise(l, source.cleSort)) return noter(state, `${l.nom} maîtrise déjà ${source.sort.nom}.`, 'erreur');
+
+  const cibleEffId = cibleId ?? source.cibleId;
+  let s = depuisAttente ? { ...state, enAttente: null } : compterAttaque(perdreVisee(state, lanceurId), lanceurId);
+  s = noter(s, `${l.nom} redouble son premier lancement de ${source.sort.nom} en repayant le coût (Gardien p. 164).`, 'action');
+  s = payerCoutSort(s, lanceurId, source.coutBase, `${source.sort.nom} (redoublement)`, des);
+  if (participant(s, lanceurId).etat === 'mort') {
+    return noter(noterFait(s, 'montrerSurLaCarte', lanceurId, { nom: 'Rater un sort', ...(cibleEffId ? { cibleId: cibleEffId } : {}) }),
+      `${l.nom} succombe en repayant le coût du redoublement.`, 'alerte');
+  }
+
+  const lApres = participant(s, lanceurId);
+  const test = { ...jetTest(desStrictsSiAbsent(des), { valeur: lApres.carac.POU, difficulte: 'majeure', malus: malusMauvaisOeil(lApres, 'POU'), pour: 'incantation' }), competence: 'POU' };
+  s = noter(s, decrireTest(lApres.nom, `POU majeur redoublé (${source.sort.nom})`, test));
+  if (test.reussi) {
+    s = ajouterMaitrise(s, lanceurId, source.cleSort);
+    s = noter(s, `Redoublement réussi : ${source.sort.nom} fonctionne sans conséquence négative et est désormais maîtrisé (Gardien p. 164).`, 'resultat');
+    return avancerApresMaitrise(s, { lanceurId, cibleId: cibleEffId, sort: source.sort, cleSort: source.cleSort, options: source.options, coutBase: source.coutBase }, des);
+  }
+  const tableDefaut = table === 2 || table === 'table2' ? 2 : table === 1 || table === 'table1' ? 1 : (source.sort.puissant ? 2 : 1);
+  s = noter(s, `Redoublement raté ! Le sort fonctionne quand même, mais le coût habituel est multiplié par 1D6 + effet collatéral (Table ${tableDefaut}, 1D8 ou choix du Gardien, p. 164-165).`, 'alerte');
+  return { ...s, enAttente: { type: 'sort-redoublement-rate', lanceurId, cibleId: cibleEffId, sort: source.sort, cleSort: source.cleSort,
+    options: source.options, coutBase: source.coutBase, test, redouble: true, table: tableDefaut, ligne: Number.isInteger(ligne) ? ligne : null } };
+}
+
+function resoudreRedoublementRate(state, e, des) {
+  let s = { ...state, enAttente: null };
+  const l = participant(s, e.lanceurId);
+  const mult = evaluerExpr(des, '1D6', 'multiplicateur', e.lanceurId);
+  const pmMult = e.coutBase.pm && String(e.coutBase.pm).trim() !== '0' ? multiplierExpression(String(e.coutBase.pm), mult) : null;
+  const sanMult = e.coutBase.san ? multiplierExpression(String(e.coutBase.san), mult) : null;
+  const pouMult = e.coutBase.pou && String(e.coutBase.pou).trim() !== '0' ? multiplierExpression(String(e.coutBase.pou), mult) : null;
+  s = noter(s, `Conséquences du redoublement raté (1D6 = ${mult}) : surcoût ${[pmMult && `${pmMult} PM`, sanMult && `${sanMult} SAN`, pouMult && `${pouMult} POU`].filter(Boolean).join(', ')} (Gardien p. 164-165).`, 'alerte');
+  s = payerCoutSort(s, e.lanceurId, { pm: pmMult, san: sanMult, pou: pouMult }, `${e.sort.nom} (× ${mult})`, des);
+  const ligne = Number.isInteger(e.ligne) ? e.ligne : evaluerExpr(des, '1D8', 'table-collaterale', e.lanceurId);
+  const eff = effetCollateral(e.table, ligne);
+  s = noter(s, `Effet collatéral (Table ${eff.table}, ligne ${eff.ligne}) : ${eff.texte} — non appliqué automatiquement, au Gardien (Gardien p. 164).`, 'alerte');
+  s = ajouterMaitrise(s, e.lanceurId, e.cleSort);
+  s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+  if (participant(s, e.lanceurId).etat === 'mort') {
+    return noter(s, `${l.nom} succombe aux conséquences du redoublement.`, 'alerte');
+  }
+  s = noter(s, `${e.sort.nom} fonctionne quand même et est désormais maîtrisé par ${l.nom} (Gardien p. 164-165).`, 'resultat');
+  return avancerApresMaitrise(s, { lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort, options: e.options, coutBase: e.coutBase }, des);
+}
+
+/** Décision du Gardien quand un lanceur est blessé ou abattu pendant son incantation (Gardien p. 165). */
+export function deciderInterruption(state, { id, interrompre } = {}) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const p = participant(state, id);
+  if (!p?.incantation?.interruptionEnAttente) return noter(state, `${p?.nom ?? id} n’a aucune question d’interruption en attente.`, 'erreur');
+  if (interrompre === true) {
+    const nomSort = p.incantation.sort.nom;
+    let s = sansCles(state, id, ['incantation']);
+    s = noterFait(s, 'montrerSurLaCarte', id, { nom: 'Rater un sort', ...(p.incantation.cibleId ? { cibleId: p.incantation.cibleId } : {}) });
+    return noter(s, `Incantation de ${nomSort} par ${p.nom} INTERROMPUE : le coût reste payé ; les tables d’effets collatéraux peuvent inspirer le Gardien (Gardien p. 165).`, 'alerte');
+  }
+  let s = maj(state, id, { incantation: { ...p.incantation, interruptionEnAttente: null } });
+  s = noter(s, `${p.nom} garde sa concentration et continue l’incantation de ${p.incantation.sort.nom} (décision du Gardien, p. 165).`);
+  return acteurCourant(s)?.id === id && !s.enAttente ? verifierIncantationTour(s) : s;
+}
+
+/** Arrête un effet de sort actif sur décision du Gardien (ou par identifiant de participant + sort). */
+export function arreterEffetSort(state, { effetId = null, id = null, sortId = null } = {}) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const liste = state.effetsSorts ?? [];
+  const cibleEff = effetId ? liste.find(x => x.id === effetId)
+    : liste.find(x => (!id || x.cibleId === id || x.lanceurId === id) && (!sortId || x.sortId === sortId));
+  if (!cibleEff) {
+    // Cas Mauvais Œil / Immunisation arrêtés directement par id+sortId
+    const p = id ? participant(state, id) : null;
+    if (p && sortId === 'mauvais-oeil' && p.mauvaisOeil) return leverMauvaisOeil(state, id, 'levé par le Gardien');
+    if (p && sortId === 'immunisation' && p.immunisation) return noter(sansCles(state, id, ['immunisation']), `Immunisation de ${p.nom} retirée par le Gardien.`);
+    return noter(state, 'Aucun effet de sort correspondant à arrêter.', 'erreur');
+  }
+  return retirerEffetSort(state, cibleEff.id, 'arrêté par le Gardien');
+}
+
+/** Met à jour les cibles dans la zone d'un effet actif (Signe Rouge de Shudde M'ell : proche ≤ 10 m, loin 10-30 m). */
+export function configurerEffetSort(state, { effetId, ciblesZone = [] } = {}) {
+  const refus = refuserSiEgalite(state);
+  if (refus) return refus;
+  const liste = state.effetsSorts ?? [];
+  const eff = liste.find(x => x.id === effetId);
+  if (!eff) return noter(state, `Effet de sort introuvable : ${effetId}.`, 'erreur');
+  const propres = ciblesZone.filter(z => participant(state, z?.id)).map(z => ({ id: z.id, zone: z.zone === 'loin' ? 'loin' : 'proche' }));
+  const majListe = liste.map(x => (x.id === effetId ? { ...x, ciblesZone: propres } : x));
+  return noter({ ...state, effetsSorts: majListe }, `${eff.nom} : cibles en zone mises à jour (${propres.length}).`);
+}
+
+function nouvelIdEffet(state, sortId) {
+  const n = (state.effetsSorts ?? []).length + 1;
+  let id = `${sortId}-${state.round}-${n}`;
+  const pris = new Set((state.effetsSorts ?? []).map(x => x.id));
+  for (let i = n; pris.has(id); i++) id = `${sortId}-${state.round}-${i}`;
+  return id;
+}
+
+function ajouterEffetSort(state, entree) {
+  return { ...state, effetsSorts: [...(state.effetsSorts ?? []), entree] };
+}
+
+function leverMauvaisOeil(state, cibleId, raison) {
+  const p = participant(state, cibleId);
+  if (!p?.mauvaisOeil) return state;
+  const restore = Number.isFinite(p.mauvaisOeil.chanceAvant) ? { chance: p.mauvaisOeil.chanceAvant } : {};
+  let s = sansCles(maj(state, cibleId, restore), cibleId, ['mauvaisOeil']);
+  const restants = (s.effetsSorts ?? []).filter(x => !(x.sortId === 'mauvais-oeil' && x.cibleId === cibleId));
+  s = restants.length ? { ...s, effetsSorts: restants } : (s.effetsSorts ? { ...s, effetsSorts: [] } : s);
+  return noter(s, `Mauvais Œil sur ${p.nom} terminé (${raison})${Number.isFinite(restore.chance) ? ` : Chance restaurée à ${restore.chance}` : ''} (Gardien p. 259).`);
+}
+
+function retirerEffetSort(state, effetId, raison) {
+  const liste = state.effetsSorts ?? [];
+  const eff = liste.find(x => x.id === effetId);
+  if (!eff) return state;
+  let s = { ...state, effetsSorts: liste.filter(x => x.id !== effetId) };
+  if (eff.sortId === 'mauvais-oeil' && eff.cibleId) return leverMauvaisOeil(s, eff.cibleId, raison);
+  if (eff.sortId === 'poigne-nyogtha' && eff.cibleId && participant(s, eff.cibleId)?.paralyse) {
+    s = sansCles(s, eff.cibleId, ['paralyse']);
+  }
+  return noter(s, `${eff.nom}${eff.cibleId && participant(s, eff.cibleId) ? ` sur ${participant(s, eff.cibleId).nom}` : ''} prend fin (${raison}).`);
+}
+
+function infligerDegatsMagiques(state, { cibleId, brut, nomSort, armureCompte = false, mortAZero = false }, des) {
+  const cible = participant(state, cibleId);
+  const armure = armureCompte ? (Number(cible.armure) || 0) : 0;
+  const total = Math.max(0, brut - armure);
+  let s = noter(state, `Dégâts (${nomSort}, ${brut})${armureCompte && armure ? ` − armure ${armure} (choix du Gardien)` : cible.armure ? ' (armure ignorée, Gardien p. 96)' : ''} = ${total}.`, 'degats');
+  s = subirDegats(s, { cibleId, d: { total, empale: false } }, pourCible(desStrictsSiAbsent(des), cibleId));
+  if (mortAZero && participant(s, cibleId).pv === 0 && participant(s, cibleId).etat !== 'mort') {
+    s = nettoyerMort(maj(s, cibleId, { etat: 'mort' }), cibleId);
+    s = noter(s, `${cible.nom} atteint 0 PV sous ${nomSort} : son corps éclate (mort immédiate) !`, 'alerte');
+  }
+  return s;
+}
+
+/** Applique les effets d'un sort résolu sur une cible donnée (ou sans cible pour Brume / Signe Rouge). */
+function appliquerEffetSurCible(state, e, cibleId, des) {
+  const { sort, lanceurId, options } = e;
+  const lanceur = participant(state, lanceurId);
+  const cible = cibleId ? participant(state, cibleId) : null;
+  const armureCompte = options.armureCompte === true;
+  let s = state;
+
+  if (sort.libre) {
+    if (sort.degats && cible) {
+      const brut = evaluerExpr(des, sort.degats, 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut, nomSort: sort.nom, armureCompte }, des);
+    }
+    if (sort.effet || sort.duree) {
+      const roundFin = Number.isInteger(sort.duree) && s.round > 0 ? s.round + sort.duree - 1 : null;
+      if (cible || roundFin !== null) {
+        s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: sort.page, lanceurId, cibleId: cible?.id ?? null,
+          lieAuLanceur: false, depuisRound: s.round, roundFin, note: sort.effet || `${sort.nom}` });
+      }
+      s = noter(s, `${sort.nom}${cible ? ` sur ${cible.nom}` : ''} : ${sort.effet || 'effet actif'}${sort.duree ? ` (durée : ${sort.duree})` : ''}.`, 'resultat');
+    }
+    return s;
+  }
+
+  switch (sort.id) {
+    case 'atrophie-membre': {
+      const deg = evaluerExpr(des, '1D8', 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte }, des);
+      const perteCon = evaluerExpr(des, '2D10', 'perteCON', cibleId);
+      const c1 = participant(s, cibleId);
+      const newCon = Math.max(0, (c1.carac.CON || 0) - perteCon);
+      const newPvMax = pvMax(newCon, c1.carac.TAI);
+      s = maj(s, cibleId, { carac: { ...c1.carac, CON: newCon }, pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
+      s = noter(s, `${c1.nom} perd ${perteCon} CON de façon permanente (${c1.carac.CON} → ${newCon}, PV max ${newPvMax}) ; un membre dépérit (Gardien p. 232).`, 'alerte');
+      if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
+        s = jetSan(s, { id: cibleId, cout: '1D4/1D8' }, desStrictsSiAbsent(des));
+      } else if (participant(s, cibleId).etat !== 'mort') {
+        s = noter(s, `${c1.nom} (hors PJ) : perte de 1D4/1D8 SAN au Gardien si applicable (p. 232).`);
+      }
+      return s;
+    }
+    case 'chant-hastur': {
+      const deg = evaluerExpr(des, '1D6', 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte, mortAZero: true }, des);
+      if (participant(s, cibleId).etat !== 'mort') {
+        s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 233, lanceurId, cibleId,
+          lieAuLanceur: true, depuisRound: s.round, roundFin: null, toursActifs: 1, armureCompte,
+          note: '1D6 PV/round ; APP −3D10 tous les 2 rounds ; CON −3D10 tous les 4 rounds ; 1D4 PM + 1D4 SAN/round.' });
+      }
+      return noter(s, `Rappel Chant d’Hastur : nuit et Aldébaran visible ; un chant défensif en opposition neutralise les deux (Gardien p. 233).`);
+    }
+    case 'fletrissement': {
+      return infligerDegatsMagiques(s, { cibleId, brut: options.pmInvestis, nomSort: sort.nom, armureCompte }, des);
+    }
+    case 'fusion-chair': {
+      const expr = `${options.tranchesTai}D4`;
+      const deg = evaluerExpr(des, expr, 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte }, des);
+      return noter(s, `Rappel Fusion de la Chair (p. 240) : déformations (visage → cécité/surdité/étouffement au Gardien) ; témoins : test de SAN 1/1D6.`);
+    }
+    case 'poigne-nyogtha': {
+      const deg = evaluerExpr(des, '1D3', 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte, mortAZero: true }, des);
+      s = payerPmParticipant(s, lanceurId, String(2 * deg), `${sort.nom} (2 × ${deg} dégâts)`, des);
+      const cApres = participant(s, cibleId), lApres = participant(s, lanceurId);
+      if (cApres.etat !== 'mort' && lApres.etat === 'actif') {
+        s = maj(s, cibleId, { paralyse: true });
+        s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 260, lanceurId, cibleId,
+          lieAuLanceur: true, depuisRound: s.round, roundFin: null, armureCompte,
+          note: 'Paralysé ; POU opposé chaque round ; 1D3 PV/round ; 2 × dégâts en PM au lanceur.' });
+        s = noter(s, `${cApres.nom} est temporairement paralysé sous l’étreinte de ${sort.nom} (Gardien p. 260).`, 'alerte');
+      }
+      return s;
+    }
+    case 'poussiere-suleiman': {
+      const valide = options.cibleValide !== undefined ? options.cibleValide : cible.profilId !== 'profond';
+      if (!valide) return noter(s, `Poussière de Suleiman sans effet sur ${cible.nom} (extraterrestres et entités d’autres plans seulement, sans effet sur Profond ou shoggoth, Gardien p. 262).`, 'resultat');
+      const deg = evaluerExpr(des, `${options.doses ?? 1}D20`, 'degats', cibleId);
+      return infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte }, des);
+    }
+    case 'signe-rouge-shudde-mell': {
+      const zones = options.ciblesZone ?? [];
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 264, lanceurId, cibleId: null,
+        ciblesZone: zones, lieAuLanceur: true, depuisRound: s.round, roundFin: null, armureCompte,
+        note: 'Actif dès le round suivant : 3 PM + 1 PV/round au sorcier ; ≤ 10 m : 1D3 PV ; 10-30 m : 1 PV ; barrière opaque protège.' });
+      return noter(s, `Signe Rouge de Shudde M’ell formé : ses effets se manifestent dès le round suivant (3 PM + 1 PV/round au sorcier, Gardien p. 264).`, 'resultat');
+    }
+    case 'sortilege-mort': {
+      const deg = evaluerExpr(des, '1D3', 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: `${sort.nom} (phase 1 : cloques)`, armureCompte }, des);
+      if (participant(s, cibleId).etat !== 'mort') {
+        s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 265, lanceurId, cibleId,
+          lieAuLanceur: false, depuisRound: s.round, roundFin: null, phase: 1, armureCompte,
+          note: 'Phase 1 (1D3) faite → round suivant 1D6, puis 1D10/round + feu (brûle de l’intérieur).' });
+      }
+      return s;
+    }
+    case 'souffle-profondeurs': {
+      const marques = cible.marques ?? [];
+      s = maj(s, cibleId, { marques: marques.includes('prone') ? marques : [...marques, 'prone'] });
+      s = noter(s, `${cible.nom} tombe au sol, les poumons emplis d’eau de mer (Gardien p. 265).`, 'alerte');
+      const deg = evaluerExpr(des, '1D8', 'degats', cibleId);
+      s = infligerDegatsMagiques(s, { cibleId, brut: deg, nomSort: sort.nom, armureCompte }, des);
+      if (participant(s, cibleId).etat !== 'mort') {
+        const cNow = participant(s, cibleId);
+        const con = jetTest(desStrictsSiAbsent(des), { valeur: cNow.carac.CON, difficulte: 'extreme', malus: malusMauvaisOeil(cNow, 'CON'), pour: 'con-sort' });
+        s = noter(s, decrireTest(cNow.nom, 'CON extrême (Souffle des Profondeurs)', con));
+        if (con.reussi) s = noter(s, `${cNow.nom} recrache l’eau de mer : Souffle des Profondeurs cesse immédiatement (Gardien p. 265).`, 'resultat');
+        else {
+          s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 265, lanceurId, cibleId,
+            lieAuLanceur: false, depuisRound: s.round, roundFin: null, armureCompte,
+            note: '1D8 PV/round jusqu’à réussite d’un test extrême de CON.' });
+        }
+      }
+      return s;
+    }
+    case 'immunisation': {
+      const points = evaluerExpr(des, `${options.pmInvestis}D6`, 'immunisation', cibleId);
+      s = maj(s, cibleId, { immunisation: { points, max: points, lanceurId, depuisRound: s.round } });
+      return noter(s, `${cible.nom} reçoit ${points} points d’armure d’Immunisation contre les attaques non magiques (24 h ou jusqu’à usure, Gardien p. 240).`, 'resultat');
+    }
+    case 'deflagration-mentale': {
+      if (cible.kind !== 'PJ' || !Number.isFinite(cible.san)) {
+        return noter(s, `${cible.nom} subit Déflagration Mentale : −5 SAN et folie temporaire (hors PJ, au Gardien, p. 238-239).`, 'resultat');
+      }
+      const r = appliquerPerteSan({ san: cible.san, journee: cible.journeeSan }, 5);
+      let folie = 'temporaire', crise = 'temporaire';
+      if (r.persistante) { folie = crise = 'persistante'; }
+      if (r.permanente) { folie = crise = 'permanente'; }
+      s = noter(s, `${cible.nom} perd 5 SAN (${cible.san} → ${r.san}) et tombe sous le coup d’une FOLIE ${folie.toUpperCase()} (crise passagère puis flashbacks/cauchemars, Gardien p. 238-239).`, 'alerte');
+      s = noterFait(s, 'jetSan', cibleId, { perte: 5, folie: crise });
+      return maj(s, cibleId, { san: r.san, journeeSan: r.journee, folie });
+    }
+    case 'domination': {
+      const roundFin = s.round > 0 ? s.round + 1 : null;
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 239, lanceurId, cibleId,
+        lieAuLanceur: false, depuisRound: s.round, roundFin, note: 'Obéit sans exception jusqu’à la fin du round suivant.' });
+      return noter(s, `${cible.nom} est sous Domination jusqu’à la fin du round ${roundFin ?? 'suivant'} (ordre intelligible, brisé s’il contredit sa nature, Gardien p. 239).`, 'resultat');
+    }
+    case 'fascination': {
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 240, lanceurId, cibleId,
+        lieAuLanceur: false, depuisRound: s.round, roundFin: null, note: 'Figé jusqu’à un assaut physique ou un événement choquant.' });
+      return noter(s, `${cible.nom} est figé par Fascination jusqu’à un assaut physique ou un événement choquant (Gardien p. 240).`, 'resultat');
+    }
+    case 'instiller-peur': {
+      if (cible.vise) s = maj(s, cibleId, { vise: null });
+      s = interrompreChargement(s, cibleId);
+      if (participant(s, cibleId).incantation) {
+        const nomInc = participant(s, cibleId).incantation.sort.nom;
+        s = sansCles(s, cibleId, ['incantation']);
+        s = noterFait(s, 'montrerSurLaCarte', cibleId, { nom: 'Rater un sort' });
+        s = noter(s, `Instiller la Peur brise la concentration de ${cible.nom} : incantation de ${nomInc} interrompue (Gardien p. 240).`, 'alerte');
+      }
+      if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
+        s = jetSan(s, { id: cibleId, cout: '0/1D6' }, desStrictsSiAbsent(des));
+      } else {
+        s = noter(s, `${cible.nom} subit Instiller la Peur (0/1D6 SAN au Gardien si applicable, p. 240).`);
+      }
+      return noter(s, `${cible.nom} ressent le besoin impérieux de trouver un endroit sûr, au calme (Gardien p. 240).`, 'resultat');
+    }
+    case 'brume-rlyeh': {
+      const duree = evaluerExpr(des, '1D6+4', 'duree', lanceurId);
+      const roundFin = s.round > 0 ? s.round + duree - 1 : null;
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 257, lanceurId, cibleId: null,
+        lieAuLanceur: false, depuisRound: s.round, roundFin, duree, note: `Brume épaisse 3 × 3 × 5 m devant ${lanceur.nom}, obscurcit la vision (${duree} rounds).` });
+      return noter(s, `Brume de R’lyeh (3 × 3 × 5 m perpendiculaire au regard de ${lanceur.nom}) : dure ${duree} rounds${roundFin ? ` (jusqu’au round ${roundFin})` : ''} (Gardien p. 257).`, 'resultat');
+    }
+    case 'mauvais-oeil': {
+      const chanceAvant = Number.isFinite(cible.chance) ? cible.chance : null;
+      const nouvelleChance = chanceAvant !== null ? Math.floor(chanceAvant / 2) : null;
+      s = maj(s, cibleId, { ...(nouvelleChance !== null ? { chance: nouvelleChance } : {}),
+        mauvaisOeil: { lanceurId, chanceAvant, depuisRound: s.round } });
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 259, lanceurId, cibleId,
+        lieAuLanceur: false, depuisRound: s.round, roundFin: null,
+        note: 'Chance ÷ 2 (dépense/gain interdits), 1 dé malus aux caractéristiques, panne d’arme à feu dès 75+, Invoquer/Contrôler ÷ 2.' });
+      return noter(s, `${cible.nom} subit le Mauvais Œil${nouvelleChance !== null ? ` (Chance ${chanceAvant} → ${nouvelleChance}, dépense interdite)` : ''}, 1 dé malus aux tests de caractéristiques, panne d’arme à feu à 75+ (Gardien p. 259).`, 'alerte');
+    }
+    case 'poing-yog-sothoth': {
+      const forSort = evaluerExpr(des, `${2 * options.pmForce}D10`, 'forSort', lanceurId);
+      const recul = Math.max(0, Math.floor((forSort - (cible.carac.TAI || 0)) / 3));
+      s = noter(s, `Poing de Yog-Sothoth : FOR ${forSort} (${2 * options.pmForce}D10) contre ${cible.nom} (CON ${cible.carac.CON}, TAI ${cible.carac.TAI}) — recul de ${recul} m (Gardien p. 260).`, 'resultat');
+      let assomme = false;
+      if (forSort >= (cible.carac.CON || 0) + 100) {
+        assomme = true;
+        s = noter(s, `FOR ${forSort} dépasse CON + 100 : impossible de résister (limites humaines, Gardien p. 79) — ${cible.nom} est assommé !`, 'alerte');
+      } else {
+        const diff = difficulteContreValeur(forSort);
+        const con = jetTest(desStrictsSiAbsent(des), { valeur: cible.carac.CON, difficulte: diff, malus: malusMauvaisOeil(cible, 'CON'), pour: 'con-sort' });
+        s = noter(s, decrireTest(cible.nom, `CON ${LIBELLE_DIFFICULTE[diff]} (Poing de Yog-Sothoth, exemple p. 260 / règle p. 75)`, con));
+        assomme = !con.reussi;
+      }
+      if (assomme && cible.etat === 'actif') {
+        s = maj(s, cibleId, { etat: 'inconscient' });
+        s = lacherPrises(s, cibleId, 'il est assommé');
+        s = suiteMagieSurDegats(s, cibleId, 0);
+        s = noter(s, `${cible.nom} est assommé par le choc (inconscient) et repoussé de ${recul} m.`, 'alerte');
+      } else {
+        s = noter(s, `${cible.nom} garde ses esprits mais est repoussé de ${recul} m.`);
+      }
+      return s;
+    }
+    case 'suggestion-mentale': {
+      const dureeRounds = cible.kind === 'PJ' ? (lanceur.carac.INT || 1) : null;
+      const roundFin = dureeRounds && s.round > 0 ? s.round + dureeRounds - 1 : null;
+      s = ajouterEffetSort(s, { id: nouvelIdEffet(s, sort.id), sortId: sort.id, nom: sort.nom, page: 265, lanceurId, cibleId,
+        lieAuLanceur: false, depuisRound: s.round, roundFin, note: `Suggestion Mentale (${PALIERS_SUGGESTION[options.palier]?.libelle ?? options.palier}).` });
+      const rappels = [
+        dureeRounds ? `durée ${dureeRounds} round(s) (INT du sorcier${roundFin ? `, jusqu’au round ${roundFin}` : ''})` : 'durée selon le Gardien (PNJ)',
+        options.palier === 'dangereux' && 'ordre extrême : un 2e test opposé de POU est requis au livre (p. 265)',
+        (cible.carac.INT || 0) > (lanceur.carac.INT || 0) && `INT de ${cible.nom} > INT de ${lanceur.nom} : nouveau test de POU tous les 10 rounds (p. 265)`
+      ].filter(Boolean).join(' ; ');
+      return noter(s, `${cible.nom} est soumis à Suggestion Mentale — ${rappels} (Gardien p. 265).`, 'resultat');
+    }
+    case 'malediction-azathoth': {
+      const pertePou = evaluerExpr(des, '3D6', 'pertePOU', cibleId);
+      const avant = cible.carac.POU || 0;
+      const apres = Math.max(0, avant - pertePou);
+      const newPmMax = pmMax(apres);
+      s = maj(s, cibleId, { carac: { ...cible.carac, POU: apres }, pmMax: newPmMax });
+      return noter(s, `Terrible Malédiction d’Azathoth : ${cible.nom} perd ${pertePou} POU (${avant} → ${apres} POU, PM max ${newPmMax}, Gardien p. 265).`, 'alerte');
+    }
+    case 'tourmenter': {
+      const duree = evaluerExpr(des, '1D6', 'duree', cibleId);
+      const fin = Math.max(cible.etourdi?.jusqua ?? 0, s.round + duree);
+      const marques = [...new Set([...(cible.marques ?? []), 'stunned', 'blinded'])];
+      s = maj(s, cibleId, { etourdi: { jusqua: fin, duree, aveugle: true }, marques });
+      s = noter(s, `${cible.nom} est tourmenté : hors de combat et aveuglé pendant ${duree} round(s) (récupération complète en 3D10 minutes, Gardien p. 265).`, 'alerte');
+      if (participant(s, cibleId).kind === 'PJ' && participant(s, cibleId).etat !== 'mort') {
+        s = jetSan(s, { id: cibleId, cout: '1/1D6+1' }, desStrictsSiAbsent(des));
+      } else {
+        s = noter(s, `${cible.nom} (hors PJ) : 1/1D6+1 SAN au Gardien si applicable (p. 265).`);
+      }
+      return s;
+    }
+    default:
+      return s;
+  }
+}
+
+function resoudreSortEnAttente(state, e, des) {
+  let s = { ...state, enAttente: null };
+  const l = participant(s, e.lanceurId);
+  if (e.phase === 'premier-lancement') {
+    if (!e.test.reussi) {
+      s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+      s = enregistrerSortRate(s, e.lanceurId, { cleSort: e.cleSort, sort: e.sort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase });
+      return noter(s, `Premier lancement de ${e.sort.nom} raté par ${l.nom} : rien ne se passe (Gardien p. 164). Redoublement possible en repayant le coût, ou réapprentissage (2D6 semaines + INT majeur).`, 'resultat');
+    }
+    s = ajouterMaitrise(s, e.lanceurId, e.cleSort);
+    s = noter(s, `${l.nom} réussit son premier lancement et maîtrise désormais ${e.sort.nom} (Gardien p. 164).`, 'resultat');
+    return avancerApresMaitrise(s, { lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort, options: e.options, coutBase: e.coutBase }, des);
+  }
+  if (e.phase === 'abouti') {
+    return avancerApresMaitrise(s, { lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort, options: e.options, coutBase: e.coutBase, dejaEnCours: true }, des);
+  }
+  if (e.phase === 'concentration-a-jeter') {
+    const opp = effectuerOppositionPou(s, { lanceurId: e.lanceurId, cibleId: e.cibleId, ...e.options }, des);
+    s = opp.state;
+    if (opp.opposition.resultat.egalite) {
+      s = noter(s, `Égalité parfaite de POU (concentration de ${e.sort.nom}) : au Gardien de trancher (Gardien p. 227).`, 'alerte');
+      return { ...s, enAttente: { type: 'egalite-pou', suite: 'concentration', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
+        options: e.options, coutBase: e.coutBase, roundDebut: e.roundDebut, roundFin: e.roundFin, duree: e.duree,
+        opposition: opp.opposition, a: { id: e.lanceurId, ...opp.opposition.lanceur }, b: { id: e.cibleId, ...opp.opposition.cible }, issues: ISSUES_EGALITE_POU } };
+    }
+    if (opp.opposition.resultat.vainqueur === 'a') {
+      s = noter(s, `Gain de POU possible pour ${l.nom} : si 1D100 > ${l.carac.POU} ou ≥ 96, POU +1D10 permanent (Gardien p. 166).`);
+      if (s.round >= e.roundFin) {
+        return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
+          options: e.options, coutBase: e.coutBase, opposition: opp.opposition, ciblesEffet: [e.cibleId] } };
+      }
+      s = maj(s, e.lanceurId, { incantation: { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null } });
+      return noter(s, `${l.nom} maintient sa concentration sur ${e.sort.nom} (round ${s.round}/${e.roundFin}).`, 'resultat');
+    }
+    s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+    return noter(sansCles(s, e.lanceurId, ['incantation']), `${participant(s, e.cibleId).nom} résiste à ${e.sort.nom} : l’incantation échoue.`, 'resultat');
+  }
+  if (e.phase === 'concentration') {
+    if (e.ciblesEffet?.length) {
+      s = noter(s, `Gain de POU possible pour ${l.nom} : si 1D100 > ${l.carac.POU} ou ≥ 96, POU +1D10 permanent (Gardien p. 166).`);
+      if (s.round >= e.roundFin) {
+        return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
+          options: e.options, coutBase: e.coutBase, opposition: e.opposition, ciblesEffet: e.ciblesEffet } };
+      }
+      s = maj(s, e.lanceurId, { incantation: { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null } });
+      return noter(s, `${l.nom} entame sa concentration sur ${e.sort.nom} (${e.duree} rounds : aboutira au round ${e.roundFin}, Gardien p. 265).`, 'action');
+    }
+    s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+    return noter(s, `${participant(s, e.cibleId).nom} résiste à ${e.sort.nom} : le sort échoue.`, 'resultat');
+  }
+  // phase === 'effet'
+  const sansCibleReussie = !e.sort.cibleRequise && !e.opposition && !e.testPou;
+  const echecOpp = (e.opposition && !e.ciblesEffet?.length) || (e.testPou && !e.testPou.reussi);
+  if (echecOpp) {
+    s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+    return noter(s, `${e.sort.nom} lancé par ${l.nom} échoue (${e.cibleId ? `${participant(s, e.cibleId).nom} résiste` : 'test raté'}).`, 'resultat');
+  }
+  if (e.opposition && (e.opposition.resultat?.vainqueur === 'a' || e.ciblesEffet?.includes(e.cibleId))) {
+    s = noter(s, `Gain de POU possible pour ${l.nom} : si 1D100 > ${l.carac.POU} ou ≥ 96, POU +1D10 permanent (Gardien p. 166).`);
+  }
+  const cibleCarte = e.ciblesEffet?.[0] ?? e.cibleId ?? null;
+  s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Lancer un sort', ...(cibleCarte && cibleCarte !== e.lanceurId ? { cibleId: cibleCarte } : {}) });
+  if (sansCibleReussie) return appliquerEffetSurCible(s, e, e.cibleId, des);
+  for (const cid of e.ciblesEffet) {
+    if (!participant(s, cid) || participant(s, cid).etat === 'mort') continue;
+    s = appliquerEffetSurCible(s, e, cid, des);
+  }
+  return s;
+}
+
+function trancherEgalitePou(state, e, issue, des) {
+  const choix = e.issues.find(i => i.id === issue);
+  if (!choix) return noter(state, `Issue inconnue : ${issue} (attendu : ${e.issues.map(i => i.id).join(', ')}).`, 'erreur');
+  let s = noter({ ...state, enAttente: null }, `Égalité parfaite de POU : ${choix.libelle} (décision du Gardien, p. 227).`, 'resultat');
+  // Cas d'une égalité survenue au maintien par round de Poigne de Nyogtha
+  if (e.suite === 'poigne-round') {
+    if (issue === 'rien' || issue === 'b') {
+      s = retirerEffetSort(s, e.effetId, issue === 'b' ? 'la cible l’emporte sur égalité' : 'match nul sur égalité');
+      return e.effetsRestants?.length ? appliquerEffetsSortsRound(s, des, e.effetsRestants) : s;
+    }
+    const cibles = issue === 'deux' ? [e.cibleId, e.lanceurId] : [e.cibleId];
+    for (const cid of cibles) {
+      const deg = evaluerExpr(des, '1D3', 'degats', cid);
+      s = infligerDegatsMagiques(s, { cibleId: cid, brut: deg, nomSort: 'Poigne de Nyogtha', armureCompte: e.armureCompte, mortAZero: true }, des);
+      if (cid === e.cibleId) s = payerPmParticipant(s, e.lanceurId, String(2 * deg), `Poigne de Nyogtha (2 × ${deg} dégâts)`, des);
+    }
+    return e.effetsRestants?.length ? appliquerEffetsSortsRound(s, des, e.effetsRestants) : s;
+  }
+  if (issue === 'rien') {
+    s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+    return s;
+  }
+  const ciblesEffet = issue === 'a' ? [e.cibleId] : issue === 'b' ? [e.lanceurId] : [e.cibleId, e.lanceurId];
+  if (e.suite === 'concentration') {
+    if (issue === 'b') {
+      s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
+      return sansCles(s, e.lanceurId, ['incantation']);
+    }
+    return { ...s, enAttente: { type: 'sort', phase: 'concentration', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
+      options: e.options, coutBase: e.coutBase, duree: e.duree, roundDebut: e.roundDebut, roundFin: e.roundFin, opposition: e.opposition, ciblesEffet } };
+  }
+  return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
+    options: e.options, coutBase: e.coutBase, opposition: e.opposition, ciblesEffet } };
+}
+
+/** À l'arrivée du tour d'un participant ayant une incantation en cours, la fait aboutir ou demande la concentration du round. */
+function verifierIncantationTour(state) {
+  const acteur = acteurCourant(state);
+  const inc = acteur?.incantation;
+  if (!inc || state.round <= 0) return state;
+  if (inc.interruptionEnAttente) {
+    return noter(state, `Incantation de ${inc.sort.nom} par ${acteur.nom} suspendue : le Gardien doit décider « interrompu / continue » (Gardien p. 165).`, 'alerte');
+  }
+  if (inc.oppositionParRound && (inc.roundOppositionFait ?? 0) < state.round) {
+    const s = state.round >= inc.roundFin ? sansCles(state, acteur.id, ['incantation']) : state;
+    return { ...noter(s, `${acteur.nom} poursuit sa concentration sur ${inc.sort.nom} (round ${state.round}/${inc.roundFin}) : opposition de POU requise (Gardien p. 265).`, 'action'),
+      enAttente: { type: 'sort', phase: 'concentration-a-jeter', lanceurId: acteur.id, cibleId: inc.cibleId, sort: inc.sort, cleSort: inc.cleSort,
+        options: inc.options, coutBase: inc.coutBase, roundDebut: inc.roundDebut, roundFin: inc.roundFin, duree: inc.roundsTotal } };
+  }
+  if (state.round < inc.roundFin) return state;
+  let s = sansCles(state, acteur.id, ['incantation']);
+  s = noter(s, `L’incantation de ${inc.sort.nom} par ${acteur.nom} aboutit (round ${state.round}, Gardien p. 227) !`, 'action');
+  const aOpposition = Boolean(inc.sort.opposition && inc.sort.opposition !== 'CON_CONTRE_FOR');
+  return { ...s, enAttente: { type: 'sort', phase: aOpposition ? 'abouti' : 'effet', lanceurId: acteur.id, cibleId: inc.cibleId, sort: inc.sort,
+    cleSort: inc.cleSort, options: inc.options, coutBase: inc.coutBase, ciblesEffet: inc.cibleId ? [inc.cibleId] : [] } };
+}
+
+/** Expire en début de round les effets de sorts à durée chiffrée dépassée (Domination, Brume, Suggestion…). */
+function expirerEffetsSorts(state) {
+  const liste = state.effetsSorts ?? [];
+  if (!liste.length) return state;
+  let s = state;
+  for (const eff of liste) {
+    if (Number.isInteger(eff.roundFin) && state.round > eff.roundFin) {
+      s = retirerEffetSort(s, eff.id, 'durée écoulée');
+    }
+  }
+  return s;
+}
+
+/** Applique en début de round les dégâts et entretiens des sorts par round actifs (Souffle, Sortilège de Mort, Poigne, Chant d'Hastur, Signe Rouge). */
+function appliquerEffetsSortsRound(state, des, sousListe = null) {
+  const liste = sousListe ?? [...(state.effetsSorts ?? [])];
+  if (!liste.length) return state;
+  let s = state;
+  for (let i = 0; i < liste.length; i++) {
+    const eff = (s.effetsSorts ?? []).find(x => x.id === liste[i].id);
+    if (!eff || eff.depuisRound >= s.round) continue;
+    const lanceur = participant(s, eff.lanceurId);
+    const cible = eff.cibleId ? participant(s, eff.cibleId) : null;
+    if (eff.lieAuLanceur && (!lanceur || !peutAgir(lanceur))) {
+      s = retirerEffetSort(s, eff.id, `${lanceur?.nom ?? 'le lanceur'} ne peut plus se concentrer`);
+      continue;
+    }
+    if (eff.cibleId && (!cible || cible.etat === 'mort')) {
+      s = retirerEffetSort(s, eff.id, 'cible morte');
+      continue;
+    }
+
+    if (eff.sortId === 'souffle-profondeurs') {
+      const deg = evaluerExpr(des, '1D8', 'degats', eff.cibleId);
+      s = infligerDegatsMagiques(s, { cibleId: eff.cibleId, brut: deg, nomSort: eff.nom, armureCompte: eff.armureCompte }, des);
+      const cNow = participant(s, eff.cibleId);
+      if (cNow.etat === 'mort') { s = retirerEffetSort(s, eff.id, 'cible morte'); continue; }
+      const con = jetTest(desStrictsSiAbsent(des), { valeur: cNow.carac.CON, difficulte: 'extreme', malus: malusMauvaisOeil(cNow, 'CON'), pour: 'con-sort' });
+      s = noter(s, decrireTest(cNow.nom, 'CON extrême (Souffle des Profondeurs)', con));
+      if (con.reussi) s = retirerEffetSort(s, eff.id, `${cNow.nom} recrache l’eau de mer`);
+    } else if (eff.sortId === 'sortilege-mort') {
+      const phase = (eff.phase ?? 1) + 1;
+      const expr = phase === 2 ? '1D6' : '1D10';
+      const deg = evaluerExpr(des, expr, 'degats', eff.cibleId);
+      s = infligerDegatsMagiques(s, { cibleId: eff.cibleId, brut: deg, nomSort: `${eff.nom} (phase ${phase})`, armureCompte: eff.armureCompte }, des);
+      if (phase === 3 && participant(s, eff.cibleId).etat !== 'mort') {
+        const m = participant(s, eff.cibleId).marques ?? [];
+        s = maj(s, eff.cibleId, { marques: m.includes('ablaze') ? m : [...m, 'ablaze'] });
+        s = noter(s, `${cible.nom} prend soudain feu de l’intérieur (1D10 PV/round ; témoins : test de SAN 1/1D6, Gardien p. 265).`, 'alerte');
+      }
+      if (participant(s, eff.cibleId).etat === 'mort') s = retirerEffetSort(s, eff.id, 'cible morte');
+      else s = { ...s, effetsSorts: (s.effetsSorts ?? []).map(x => (x.id === eff.id ? { ...x, phase } : x)) };
+    } else if (eff.sortId === 'poigne-nyogtha') {
+      const opp = effectuerOppositionPou(s, { lanceurId: eff.lanceurId, cibleId: eff.cibleId }, des);
+      s = opp.state;
+      if (opp.opposition.resultat.egalite) {
+        s = noter(s, `Égalité parfaite de POU (maintien de Poigne de Nyogtha) : au Gardien de trancher (Gardien p. 227).`, 'alerte');
+        return { ...s, enAttente: { type: 'egalite-pou', suite: 'poigne-round', effetId: eff.id, lanceurId: eff.lanceurId, cibleId: eff.cibleId,
+          armureCompte: eff.armureCompte, effetsRestants: liste.slice(i + 1), a: { id: eff.lanceurId, ...opp.opposition.lanceur }, b: { id: eff.cibleId, ...opp.opposition.cible }, issues: ISSUES_EGALITE_POU } };
+      }
+      if (opp.opposition.resultat.vainqueur !== 'a') {
+        s = retirerEffetSort(s, eff.id, `${cible.nom} résiste à l’étreinte`);
+        continue;
+      }
+      const deg = evaluerExpr(des, '1D3', 'degats', eff.cibleId);
+      s = infligerDegatsMagiques(s, { cibleId: eff.cibleId, brut: deg, nomSort: eff.nom, armureCompte: eff.armureCompte, mortAZero: true }, des);
+      s = payerPmParticipant(s, eff.lanceurId, String(2 * deg), `${eff.nom} (2 × ${deg} dégâts)`, des);
+      if (participant(s, eff.cibleId).etat === 'mort') s = retirerEffetSort(s, eff.id, 'cible morte');
+      else if (!peutAgir(participant(s, eff.lanceurId))) s = retirerEffetSort(s, eff.id, 'lanceur hors d’état');
+    } else if (eff.sortId === 'chant-hastur') {
+      s = payerCoutSort(s, eff.lanceurId, { pm: '1D4', san: '1D4', pou: null }, `${eff.nom} (maintien)`, des);
+      if (!peutAgir(participant(s, eff.lanceurId))) { s = retirerEffetSort(s, eff.id, 'lanceur hors d’état'); continue; }
+      const tours = (eff.toursActifs ?? 1) + 1;
+      const deg = evaluerExpr(des, '1D6', 'degats', eff.cibleId);
+      s = infligerDegatsMagiques(s, { cibleId: eff.cibleId, brut: deg, nomSort: eff.nom, armureCompte: eff.armureCompte, mortAZero: true }, des);
+      if (participant(s, eff.cibleId).etat !== 'mort' && tours % 2 === 0) {
+        const perteApp = evaluerExpr(des, '3D10', 'perteAPP', eff.cibleId);
+        const c1 = participant(s, eff.cibleId);
+        const newApp = Math.max(0, (c1.carac.APP || 0) - perteApp);
+        s = maj(s, eff.cibleId, { carac: { ...c1.carac, APP: newApp } });
+        s = noter(s, `${eff.nom} (round ${tours}) : ${c1.nom} perd ${perteApp} APP (${c1.carac.APP} → ${newApp}, Gardien p. 233).`, 'alerte');
+      }
+      if (participant(s, eff.cibleId).etat !== 'mort' && tours % 4 === 0) {
+        const perteCon = evaluerExpr(des, '3D10', 'perteCON', eff.cibleId);
+        const c1 = participant(s, eff.cibleId);
+        const newCon = Math.max(0, (c1.carac.CON || 0) - perteCon);
+        const newPvMax = pvMax(newCon, c1.carac.TAI);
+        s = maj(s, eff.cibleId, { carac: { ...c1.carac, CON: newCon }, pvMax: newPvMax, pv: Math.min(c1.pv, newPvMax) });
+        s = noter(s, `${eff.nom} (round ${tours}) : ${c1.nom} perd ${perteCon} CON (${c1.carac.CON} → ${newCon}, Gardien p. 233).`, 'alerte');
+        if (newCon === 0) {
+          s = nettoyerMort(maj(s, eff.cibleId, { etat: 'mort', pv: 0 }), eff.cibleId);
+          s = noter(s, `${c1.nom} atteint 0 CON sous ${eff.nom} : son corps éclate (mort immédiate, Gardien p. 233) !`, 'alerte');
+        }
+      }
+      if (participant(s, eff.cibleId).etat === 'mort') s = retirerEffetSort(s, eff.id, 'cible morte');
+      else s = { ...s, effetsSorts: (s.effetsSorts ?? []).map(x => (x.id === eff.id ? { ...x, toursActifs: tours } : x)) };
+    } else if (eff.sortId === 'signe-rouge-shudde-mell') {
+      s = payerPmParticipant(s, eff.lanceurId, '3', `${eff.nom} (maintien)`, des);
+      if (participant(s, eff.lanceurId).etat !== 'mort') {
+        s = infligerDegatsMagiques(s, { cibleId: eff.lanceurId, brut: 1, nomSort: `${eff.nom} (proximité du sorcier)`, armureCompte: false }, des);
+      }
+      if (!peutAgir(participant(s, eff.lanceurId))) { s = retirerEffetSort(s, eff.id, 'lanceur hors d’état'); continue; }
+      for (const z of eff.ciblesZone ?? []) {
+        const cz = participant(s, z.id);
+        if (!cz || cz.etat === 'mort') continue;
+        const brut = z.zone === 'loin' ? 1 : evaluerExpr(des, '1D3', 'degats', z.id);
+        s = infligerDegatsMagiques(s, { cibleId: z.id, brut, nomSort: `${eff.nom} (${z.zone === 'loin' ? '10-30 m' : '≤ 10 m'})`, armureCompte: eff.armureCompte }, des);
+      }
+    }
+  }
+  return s;
+}
+
+/** Conséquences magiques quand un participant subit des dégâts ou perd connaissance (Fascination, Mauvais Œil, interruption, concentration). */
+function suiteMagieSurDegats(state, id, degats) {
+  let s = state;
+  const p = participant(s, id);
+  if (!p) return s;
+  if (degats > 0) {
+    // Assaut physique brise Fascination (Gardien p. 240)
+    for (const eff of (s.effetsSorts ?? []).filter(x => x.sortId === 'fascination' && x.cibleId === id)) {
+      s = retirerEffetSort(s, eff.id, 'assaut physique');
+    }
+    // Sorcier saigné lève Mauvais Œil (Gardien p. 259)
+    for (const victime of s.participants.filter(v => v.mauvaisOeil?.lanceurId === id)) {
+      s = leverMauvaisOeil(s, victime.id, `${p.nom} a été saigné`);
+    }
+  }
+  const q = participant(s, id);
+  if (q.incantation) {
+    if (q.etat === 'mort') {
+      const nomSort = q.incantation.sort.nom;
+      s = sansCles(s, id, ['incantation']);
+      s = noterFait(s, 'montrerSurLaCarte', id, { nom: 'Rater un sort' });
+      s = noter(s, `Incantation de ${nomSort} interrompue : ${q.nom} est mort (le coût reste payé, Gardien p. 165).`, 'alerte');
+    } else if (degats > 0 || q.etat !== 'actif') {
+      const motif = q.etat !== 'actif' ? 'abattu' : 'blessé';
+      s = maj(s, id, { incantation: { ...q.incantation, interruptionEnAttente: { motif, round: s.round } } });
+      s = noter(s, `${q.nom} est ${motif} pendant l’incantation de ${q.incantation.sort.nom} : question au Gardien « interrompu / continue » (Gardien p. 165).`, 'alerte');
+    }
+  }
+  if (q.etat !== 'actif') {
+    for (const eff of (s.effetsSorts ?? []).filter(x => x.lieAuLanceur && x.lanceurId === id)) {
+      s = retirerEffetSort(s, eff.id, `${q.nom} est hors d’état`);
+    }
+  }
+  return s;
+}
+
+/** Nettoyage complet des effets de sorts quand un participant meurt ou est renvoyé. */
+function nettoyerEffetsMortOuDepart(state, id, raison) {
+  let s = state;
+  for (const eff of [...(s.effetsSorts ?? [])]) {
+    if (eff.cibleId === id || (eff.lieAuLanceur && eff.lanceurId === id)) {
+      s = retirerEffetSort(s, eff.id, `${participant(s, id)?.nom ?? id} ${raison}`);
+    } else if (eff.ciblesZone?.some(z => z.id === id)) {
+      s = { ...s, effetsSorts: (s.effetsSorts ?? []).map(x => (x.id === eff.id ? { ...x, ciblesZone: x.ciblesZone.filter(z => z.id !== id) } : x)) };
+    }
+  }
+  return s;
 }

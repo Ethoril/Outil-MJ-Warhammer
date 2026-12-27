@@ -13,6 +13,7 @@ const ASSETS_TO_CACHE = [
   './cthulhu/rencontre.js',
   './cthulhu/donnees-depart.js',
   './cthulhu/armes-table-xvii.js',
+  './cthulhu/sorts.js',
   './cthulhu/projection-carte.js',
   './cthulhu/effets-carte.js',
   './cthulhu/saisie-des.js',

@@ -9,7 +9,7 @@
  *   mortParArgent, coutSan, cachee, mvt, notes, suivi }` (dégâts propres à la cible : `modificateursCible`, regles.js).
  * `suivi` (investigateurs seulement) : ce qui reste d'une rencontre à l'autre, `null` tant qu'aucune n'a eu lieu.
  */
-import { impactEtCarrure, pvMax, analyserCoutSan, NATURES } from './regles.js';
+import { impactEtCarrure, pvMax, pmMax, recupererPm, analyserCoutSan, NATURES } from './regles.js';
 
 /** Valeurs du champ `degatsMinimaux` d'un profil (`modificateursCible`, regles.js) et leur libellé. */
 export const DEGATS_MINIMAUX = Object.freeze({
@@ -52,7 +52,7 @@ export function normaliserProfil(donnees = {}) {
   for (const c of CARACS) carac[c] = nombreOuNull(donnees.carac?.[c]) ?? (CARACS_REQUISES.includes(c) ? null : 0);
   const competences = {};
   for (const [nom, valeur] of Object.entries(donnees.competences ?? {})) competences[nom] = nombreOuNull(valeur);
-  return {
+  const profil = {
     id: donnees.id ?? null,
     nom: String(donnees.nom ?? '').trim(),
     kind,
@@ -79,6 +79,12 @@ export function normaliserProfil(donnees = {}) {
     notes: String(donnees.notes ?? ''),
     suivi: copie(donnees.suivi) ?? null
   };
+  // Lot 5a : champs magie facultatifs ; absents ils ne sont pas écrits (absent = tout le catalogue / aucun sort maîtrisé).
+  if (Array.isArray(donnees.sorts)) profil.sorts = [...new Set(donnees.sorts.map(s => String(s ?? '').trim()).filter(Boolean))];
+  if (Array.isArray(donnees.sortsMaitrises) && donnees.sortsMaitrises.length) {
+    profil.sortsMaitrises = [...new Set(donnees.sortsMaitrises.map(s => String(s ?? '').trim()).filter(Boolean))];
+  }
+  return profil;
 }
 
 /** Liste des erreurs d'un profil normalisé (vide si valide), en français. */
@@ -107,6 +113,12 @@ export function validerProfil(profil) {
   if (!(Number.isInteger(profil.regeneration ?? 0) && (profil.regeneration ?? 0) >= 0)) erreurs.push('La régénération est un nombre entier de PV par round, positif ou nul.');
   if (profil.coutSan !== null) {
     try { analyserCoutSan(profil.coutSan); } catch { erreurs.push(`Le coût de SAN « ${profil.coutSan} » est invalide (forme attendue : 1/1D6).`); }
+  }
+  if ('sorts' in profil && profil.sorts !== undefined && (!Array.isArray(profil.sorts) || profil.sorts.some(s => typeof s !== 'string' || !s.trim()))) {
+    erreurs.push('Les sorts connus doivent être une liste d’identifiants.');
+  }
+  if ('sortsMaitrises' in profil && profil.sortsMaitrises !== undefined && (!Array.isArray(profil.sortsMaitrises) || profil.sortsMaitrises.some(s => typeof s !== 'string' || !s.trim()))) {
+    erreurs.push('Les sorts maîtrisés doivent être une liste d’identifiants.');
   }
   return erreurs;
 }
@@ -346,4 +358,38 @@ export function nouvelleJournee(reserve) {
       ? { ...p, suivi: { ...p.suivi, journeeSan: { sanDebut: p.suivi.san, perteJour: 0, persistanteDeclenchee: false } } }
       : p))
   };
+}
+
+/**
+ * Récupération de PM sur la réserve après `heures` écoulées (Gardien p. 162-163) : pour un investigateur (`id`) ou tous.
+ * Ne dépasse jamais le maximum (`POU ÷ 5`) et ne rogne jamais un surplus déjà au-dessus du maximum.
+ */
+export function recupererPmReserve(reserve, { id = null, heures } = {}) {
+  const h = Number(heures);
+  if (!Number.isFinite(h) || h < 0) throw new RangeError('Le nombre d’heures écoulées doit être positif ou nul.');
+  if (id !== null && !trouverProfil(reserve, id)) throw new RangeError(`Profil introuvable : ${id}.`);
+  return {
+    ...reserve,
+    profils: reserve.profils.map(p => {
+      if (p.kind !== 'PJ' || (id !== null && p.id !== id) || !p.suivi) return p;
+      const max = pmMax(p.carac.POU);
+      const courant = Number.isFinite(p.suivi.pm) ? p.suivi.pm : max;
+      const nouveau = recupererPm({ pm: courant, pmMax: max, pou: p.carac.POU, heures: h });
+      return nouveau === courant ? p : { ...p, suivi: { ...p.suivi, pm: nouveau } };
+    })
+  };
+}
+
+/** Fixe les PM d'un investigateur dans la réserve (valeur ≥ 0, surplus au-dessus du maximum permis, Gardien p. 163). */
+export function fixerPmReserve(reserve, { id, pm } = {}) {
+  const p = trouverProfil(reserve, id);
+  if (!p) throw new RangeError(`Profil introuvable : ${id}.`);
+  const n = Number(pm);
+  if (!Number.isInteger(n) || n < 0) throw new RangeError('Les points de magie doivent être un entier positif ou nul.');
+  const d = valeursDerivees(p);
+  const suivi = p.suivi ? { ...p.suivi, pm: n } : {
+    pv: d.pvMax, blessureGrave: false, etat: 'actif', san: d.sanDepart,
+    journeeSan: { sanDebut: d.sanDepart, perteJour: 0, persistanteDeclenchee: false }, folie: null, chance: p.chance, pm: n
+  };
+  return modifierProfil(reserve, id, { suivi });
 }

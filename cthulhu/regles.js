@@ -229,8 +229,9 @@ export function desBonusSurnombre({ defensesFaites = 0, defensesParRound = 1 } =
 
 export const BONUS_DEX_ARME_PRETE = 50;
 
-/** DEX d'initiative : +50 avec une arme à feu dégainée et prête. */
-export const dexInitiative = ({ dex, armeFeuPrete = false }) => (Number(dex) || 0) + (armeFeuPrete ? BONUS_DEX_ARME_PRETE : 0);
+/** DEX d'initiative : +50 avec une arme à feu dégainée et prête (p. 100) ou un sort instantané prêt (p. 227). */
+export const dexInitiative = ({ dex, armeFeuPrete = false, sortInstantanePret = false }) =>
+  (Number(dex) || 0) + (armeFeuPrete || sortInstantanePret ? BONUS_DEX_ARME_PRETE : 0);
 
 /**
  * Ordre du round par DEX décroissante (+50 arme à feu prête). Égalité : la plus haute compétence de combat (`combat`)
@@ -647,4 +648,84 @@ export function peutRedoubler({ niveau, typeTest = TYPE_TEST.COMPETENCE, dejaRed
   if (niveau === NIVEAU.MALADRESSE) return { autorise: false, raison: 'Impossible après une maladresse.' };
   if (niveau !== NIVEAU.ECHEC) return { autorise: false, raison: 'Seul un échec se redouble.' };
   return { autorise: true };
+}
+
+// ---------------------------------------------------------------------------
+// Magie : Points de magie et opposition de POU (Manuel du Gardien p. 162-163, 227)
+// ---------------------------------------------------------------------------
+
+/** Maximum de points de magie : POU ÷ 5, arrondi à l'inférieur (Gardien p. 162). */
+export const pmMax = pou => Math.floor(Math.max(0, Number(pou) || 0) / 5);
+
+/** Régénération horaire de PM : 1 par heure, 2 si POU > 100, 3 si POU > 200, et ainsi de suite (Gardien p. 162). */
+export function tauxRegenerationPm(pou) {
+  const v = Math.max(0, Math.floor(Number(pou) || 0));
+  return v > 100 ? 1 + Math.floor((v - 1) / 100) : 1;
+}
+
+/**
+ * Récupération de PM après `heures` écoulées (Gardien p. 162-163) : jamais au-delà du maximum (`pmMax`), sans jamais
+ * rogner un surplus déjà au-dessus du maximum.
+ */
+export function recupererPm({ pm, pmMax: max, pou, heures }) {
+  const courant = Math.max(0, Math.floor(Number(pm) || 0));
+  const plafond = Math.max(0, Math.floor(Number(max) || 0));
+  const h = Number(heures);
+  if (!(h > 0) || courant >= plafond) return courant;
+  return Math.min(plafond, courant + Math.floor(h * tauxRegenerationPm(pou)));
+}
+
+/**
+ * Dépense de `cout` PM depuis `pm` disponibles (Gardien p. 162-163) : à 0 PM, tout excédent est retiré des PV,
+ * 1 pour 1. Rend `{ pm, prisSurPm, debordementPV }`.
+ */
+export function depensePm({ pm, cout }) {
+  const dispo = Math.max(0, Math.floor(Number(pm) || 0));
+  const c = Math.max(0, Math.floor(Number(cout) || 0));
+  const prisSurPm = Math.min(dispo, c);
+  return { pm: dispo - prisSurPm, prisSurPm, debordementPV: c - prisSurPm };
+}
+
+/** Écart de POU à partir duquel la valeur la plus élevée l'emporte automatiquement sans jet (Gardien p. 227). */
+export const ECART_POU_AUTO = 100;
+
+/** Issues au choix du Gardien en cas d'égalité parfaite sur une opposition magique de POU (Gardien p. 227). */
+export const ISSUES_EGALITE_POU = Object.freeze([
+  Object.freeze({ id: 'a', libelle: 'La cible est affectée (le lanceur l’emporte)', relance: false }),
+  Object.freeze({ id: 'b', libelle: 'Le lanceur est affecté (la cible l’emporte)', relance: false }),
+  Object.freeze({ id: 'deux', libelle: 'Les deux sont affectés (Gardien p. 227)', relance: false }),
+  Object.freeze({ id: 'rien', libelle: 'Rien ne se passe', relance: false })
+]);
+
+/** Écart de POU ≥ 100 : rend `'a'` si A domine, `'b'` si B domine, `null` s'il faut jeter les dés (Gardien p. 227). */
+export function ecartPouAutomatique(pouA, pouB) {
+  const a = Number(pouA) || 0, b = Number(pouB) || 0;
+  if (a - b >= ECART_POU_AUTO) return 'a';
+  if (b - a >= ECART_POU_AUTO) return 'b';
+  return null;
+}
+
+/**
+ * Résolution d'une opposition magique de POU (Gardien p. 227) : écart ≥ 100 → victoire automatique ; sinon meilleur
+ * niveau, égalité → POU le plus haut, encore égal → choix du Gardien (`ISSUES_EGALITE_POU`).
+ */
+export function resoudreOppositionPou(a, b) {
+  const auto = ecartPouAutomatique(a.valeur, b.valeur);
+  if (auto) return { vainqueur: auto, auto: true, egalite: false, aucun: false, issues: [] };
+  const r = testOppose(a, b);
+  return {
+    vainqueur: r === 'a' || r === 'b' ? r : null,
+    auto: false,
+    egalite: r === 'egalite',
+    aucun: r === 'aucun',
+    issues: r === 'egalite' ? ISSUES_EGALITE_POU : []
+  };
+}
+
+/** Difficulté contre une valeur adverse passive (Gardien p. 75 ; exemple Poing de Yog-Sothoth p. 260). */
+export function difficulteContreValeur(valeur) {
+  const v = Number(valeur) || 0;
+  if (v >= 90) return 'extreme';
+  if (v >= 50) return 'majeure';
+  return 'ordinaire';
 }

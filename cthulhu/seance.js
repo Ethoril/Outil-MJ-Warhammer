@@ -81,6 +81,11 @@ export function corrigerSuivi(reserve, id, changements) {
   if (!profil?.suivi) throw new RangeError('Aucun suivi à corriger pour ce profil.');
   const suivi = { ...profil.suivi };
   if ('pv' in changements) suivi.pv = entierBorne('PV', changements.pv, valeursDerivees(profil).pvMax);
+  if ('pm' in changements) {
+    const n = String(changements.pm ?? '').trim() === '' ? NaN : Number(changements.pm);
+    if (!Number.isInteger(n) || n < 0) throw new RangeError('PM : un nombre entier positif ou nul est attendu.');
+    suivi.pm = n;
+  }
   if ('chance' in changements) suivi.chance = entierBorne('Chance', changements.chance, 99);
   if ('etat' in changements) {
     if (!ETATS_SUIVI.includes(changements.etat)) throw new RangeError(`État inconnu : ${changements.etat}.`);
