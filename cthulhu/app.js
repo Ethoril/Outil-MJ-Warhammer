@@ -995,10 +995,10 @@ function lancerInterface(compte) {
         const cibleId = $('#man-cible').value;
         const base = { ...lireButs('man'), competence: $('#man-competence').value, mode: contre ? 'rendre' : mode, ...(contre ? { contre: lireButs('man-contre') } : {}) };
         // Se libérer est une manœuvre contre celui qui tient ; les autres buts visent la cible choisie.
-        const jouer = (s, p, des) => (p.but === 'liberer' ? R.seLiberer(s, { id: acteur.id, cibleId, ...p }, des) : R.manoeuvrer(s, { attaquantId: acteur.id, cibleId, ...p }, des));
+        const manoeuvre = (s, p, des) => (p.but === 'liberer' ? R.seLiberer(s, { id: acteur.id, cibleId, ...p }, des) : R.manoeuvrer(s, { attaquantId: acteur.id, cibleId, ...p }, des));
         const possibles = [{ sel: '#man-attaque-d100', id: 'man-attaque-d100', type: 'd100', libelle: 'd100 manœuvre' },
           { sel: '#man-defense-d100', id: 'man-defense-d100', type: 'd100', libelle: mode === 'esquiver' ? 'd100 Esquive' : contre ? 'd100 Contre-manœuvre' : 'd100 Rendre les coups' }];
-        return jouerSaisi('manoeuvre', (s, des) => jouer(s, base, des), possibles.slice(0, planAction(rencontre(), jouer, base).d100)); }
+        return jouerSaisi('manoeuvre', (s, des) => manoeuvre(s, base, des), possibles.slice(0, planAction(rencontre(), manoeuvre, base).d100)); }
       case 'plonger': { const cibleId = $('#tir-cible').value;
         champsAVider.add('tir-plonge'); // la case suit l'état de la cible après le plongeon
         return jouerSaisi('plonger', (s, des) => R.plongerACouvert(s, { id: cibleId }, des), [{ sel: '#plonge-d100', id: 'plonge-d100', type: 'd100', libelle: 'd100 Esquive (plongeon)' }]); }
