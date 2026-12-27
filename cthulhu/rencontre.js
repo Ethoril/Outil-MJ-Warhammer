@@ -88,13 +88,16 @@ export function composerRencontre(reserve, entrees) {
     journal: [], participants, armes };
 }
 
+/** Chance d'avant le Mauvais Œil, s'il pèse encore : la moitié perdue revient au lever du soleil au plus tard (Gardien p. 259). */
+const chanceHorsMauvaisOeil = p => (Number.isFinite(p.mauvaisOeil?.chanceAvant) ? p.mauvaisOeil.chanceAvant : p.chance);
+
 /** Reporte sur la réserve ce qui reste aux investigateurs : PV, PM, blessure grave, état, SAN, journée de SAN, folie, Chance, sorts maîtrisés. */
 export function reporterSurReserve(reserve, rencontre) {
   let r = reserve;
   for (const p of rencontre.participants.filter(x => x.kind === 'PJ' && trouverProfil(r, x.profilId))) {
     r = modifierProfil(r, p.profilId, { suivi: {
       pv: p.pv, pm: pmDe(p), blessureGrave: p.blessureGrave, etat: p.etat, san: p.san, journeeSan: clone(p.journeeSan),
-      folie: p.folie, chance: p.chance, ...(p.sortsMaitrises?.length ? { sortsMaitrises: [...p.sortsMaitrises] } : {})
+      folie: p.folie, chance: chanceHorsMauvaisOeil(p), ...(p.sortsMaitrises?.length ? { sortsMaitrises: [...p.sortsMaitrises] } : {})
     } });
   }
   return r;
@@ -1374,7 +1377,8 @@ function appliquerDegats(state, { auteurId, cibleId, arme, niveau, issue, precis
 function nettoyerMort(state, id) {
   const p = participant(state, id);
   if (!p || p.etat !== 'mort') return state;
-  let s = sansCles(state, id, ['enFeu', 'etourdi', 'paralyse', 'immunisation', 'mauvaisOeil', 'incantation']);
+  // La Chance divisée par le Mauvais Œil est rendue avant que la marque ne parte (Gardien p. 259).
+  let s = sansCles(leverMauvaisOeil(state, id, `${p.nom} est mort`), id, ['enFeu', 'etourdi', 'paralyse', 'immunisation', 'incantation']);
   if (p.marques) s = maj(s, id, { marques: p.marques.filter(m => m !== 'ablaze' && m !== 'stunned' && m !== 'blinded') });
   return nettoyerEffetsMortOuDepart(s, id, 'est mort');
 }
@@ -2237,6 +2241,12 @@ function effectuerOppositionPou(state, { lanceurId, cibleId, bonusLanceur = 0, m
   return { state: s, opposition: { auto: false, lanceur: tl, cible: tc, resultat } };
 }
 
+/** Pose l'incantation longue. Un lanceur que le coût du sort vient d'abattre ouvre aussitôt la question au Gardien (p. 165). */
+function poserIncantation(state, id, incantation) {
+  const s = maj(state, id, { incantation });
+  return participant(s, id).etat === 'actif' ? s : suiteMagieSurDegats(s, id, 0);
+}
+
 /**
  * Fait avancer le sort après la maîtrise (ou directement pour un sort maîtrisé / PNJ) : lance l'incantation longue
  * si plusieurs rounds en combat, ou jette l'opposition / prépare l'effet.
@@ -2267,7 +2277,7 @@ function avancerApresMaitrise(state, { lanceurId, cibleId, sort, cleSort, option
       return { ...s, enAttente: { type: 'sort', phase: 'concentration', lanceurId, cibleId, sort, cleSort, options, coutBase, duree, roundDebut: s.round, roundFin,
         opposition: opp.opposition, ciblesEffet: opp.opposition.resultat.vainqueur === 'a' ? [cibleId] : [] } };
     }
-    s = maj(s, lanceurId, { incantation: { sort, cleSort, cibleId, options, coutBase, roundDebut: s.round, roundFin, roundsTotal: duree, oppositionParRound: false, interruptionEnAttente: null } });
+    s = poserIncantation(s, lanceurId, { sort, cleSort, cibleId, options, coutBase, roundDebut: s.round, roundFin, roundsTotal: duree, oppositionParRound: false, interruptionEnAttente: null });
     return noter({ ...s, enAttente: null }, `${lanceur.nom} commence l’incantation de ${sort.nom} (${duree} rounds : aboutira à son tour du round ${roundFin}, Gardien p. 227).`, 'action');
   }
 
@@ -2768,8 +2778,8 @@ function resoudreSortEnAttente(state, e, des) {
         return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
           options: e.options, coutBase: e.coutBase, opposition: opp.opposition, ciblesEffet: [e.cibleId] } };
       }
-      s = maj(s, e.lanceurId, { incantation: { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
-        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null } });
+      s = poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null });
       return noter(s, `${l.nom} maintient sa concentration sur ${e.sort.nom} (round ${s.round}/${e.roundFin}).`, 'resultat');
     }
     s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });
@@ -2782,8 +2792,8 @@ function resoudreSortEnAttente(state, e, des) {
         return { ...s, enAttente: { type: 'sort', phase: 'effet', lanceurId: e.lanceurId, cibleId: e.cibleId, sort: e.sort, cleSort: e.cleSort,
           options: e.options, coutBase: e.coutBase, opposition: e.opposition, ciblesEffet: e.ciblesEffet } };
       }
-      s = maj(s, e.lanceurId, { incantation: { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
-        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null } });
+      s = poserIncantation(s, e.lanceurId, { sort: e.sort, cleSort: e.cleSort, cibleId: e.cibleId, options: e.options, coutBase: e.coutBase,
+        roundDebut: e.roundDebut, roundFin: e.roundFin, roundsTotal: e.duree, oppositionParRound: true, roundOppositionFait: s.round, interruptionEnAttente: null });
       return noter(s, `${l.nom} entame sa concentration sur ${e.sort.nom} (${e.duree} rounds : aboutira au round ${e.roundFin}, Gardien p. 265).`, 'action');
     }
     s = noterFait(s, 'montrerSurLaCarte', e.lanceurId, { nom: 'Rater un sort', ...(e.cibleId ? { cibleId: e.cibleId } : {}) });

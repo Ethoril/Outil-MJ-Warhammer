@@ -1971,7 +1971,12 @@ function lancerInterface(compte) {
         return jouerSaisi('recuperer-pm', s => R.recupererPm(s, { id: qui, heures: h }), []);
       }
       case 'nouvelle-journee': return agir('journee', etat => ({ ...etat, reserve: nouvelleJournee(etat.reserve) }));
-      case 'terminer-rencontre': return agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
+      case 'terminer-rencontre': {
+        const maudits = rencontre().participants.filter(p => p.kind === 'PJ' && p.mauvaisOeil && p.etat !== 'mort').map(p => p.nom);
+        const r = agir('fin-rencontre', etat => ({ reserve: R.reporterSurReserve(etat.reserve, etat.rencontre), rencontre: null }));
+        if (r.change && maudits.length) message(`Mauvais Œil encore actif sur ${maudits.join(', ')} : Chance d’avant le sort reportée dans la réserve. Il dure jusqu’au lever du soleil au plus tard (Gardien p. 259), à suivre à la main.`);
+        return r;
+      }
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
       case 'commencer': {
         const champs = champsZoneDemandes($('#commencer-des-zone'), 'commencer', saisies => planDebutRound(rencontre(), saisies));

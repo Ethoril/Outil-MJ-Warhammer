@@ -910,3 +910,20 @@ test('Immunisation posée sur un autre : visible aussi sur la ligne du lanceur',
   const lignes = [...page.doc.querySelectorAll('#participants tr')].map(l => l.textContent);
   assert.ok(lignes.some(t => /Immunisation → Cible Blindée \(8\/8\)/.test(t)));
 });
+
+test('fin de rencontre sous Mauvais Œil : la réserve garde la Chance d’avant et le MJ est prévenu (Gardien p. 259)', async () => {
+  const page = await ouvrir('cthulhu');
+  page.seance.agir('setup', etat => {
+    let r = ajouterProfil(etat.reserve, { id: 'al', nom: 'Alice', kind: 'PJ', chance: 60, carac: carac(), competences: COMPS, armeMelee: 'poing' });
+    r = ajouterProfil(r, { id: 'mage', nom: 'Mage', kind: 'PNJ', carac: carac(80, 60, 60, 90), competences: COMPS, armeMelee: 'poing' });
+    let s = R.commencerRound(R.composerRencontre(r, ['al', 'mage']));
+    s = R.resoudreEnAttente(R.lancerSort(s, { lanceurId: 'mage', sortId: 'mauvais-oeil', cibleId: 'al' }), null);
+    assert.equal(R.participant(s, 'al').chance, 30);
+    return { reserve: r, rencontre: s };
+  });
+  page.clic('#onglet-jouer');
+  page.clic('[data-action="terminer-rencontre"]');
+  assert.equal(page.seance.etat.rencontre, null);
+  assert.equal(page.seance.etat.reserve.profils.find(p => p.id === 'al').suivi.chance, 60);
+  assert.match(page.doc.querySelector('#message').textContent, /Mauvais Œil encore actif sur Alice/);
+});
