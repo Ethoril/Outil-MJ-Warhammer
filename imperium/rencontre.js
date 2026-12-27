@@ -570,6 +570,12 @@ function appliquerDegatsCible(s, cibleId, { degats, degatsBase = null, dr = 0, a
     // Mindscrambler (PL p. 84) : le trait ne s'applique qu'à ceux que les dégâts n'ont PAS blessés, après un test (attaquerZone)
     for (const inflict of effetDeArme(arme, 'mindscrambler') ? [] : (arme.traits ?? []).filter(t => t.id === 'inflict')) {
       const etatId = String(inflict.valeur ?? 'sonne');
+      // Fusée de secours (« Inflict (Ablaze)* », Macharian p. 58-59) : seulement sur une matière inflammable, que l'outil
+      // ne connaît pas. Un rappel ; le MJ applique l'état. Par l'id : une copie déjà enregistrée suit la même règle.
+      if (arme.id === 'fusee-de-secours' && etatId === 'enflamme') {
+        r = noter(r, `${arme.nom} : Enflammé seulement au contact d'une matière inflammable, à appliquer à ${participant(r, cibleId).nom} par le MJ (Macharian p. 58-59).`, 'alerte');
+        continue;
+      }
       const nbEtatsAvant = participant(r, cibleId).etats.length;
       // niveau porté par la donnée (« Inflict (Ablaze, Major) », MRG p. 80) ; sans niveau : mineur
       r = appliquerEtatInterne(r, cibleId, etatId, inflict.niveau === 'majeur' ? 'majeur' : 'mineur', des); // durée par défaut : 1 round, p. 124

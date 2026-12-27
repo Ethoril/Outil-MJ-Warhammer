@@ -69,12 +69,16 @@ test('open-passengers : la définition cite le MRG p. 84 et le Dunerider (PL p. 
 function tirerAvec(armeVehiculeId, vehiculeId) {
   const arme = vehicule(vehiculeId).armes.find(a => a.id === armeVehiculeId);
   assert.ok(arme, armeVehiculeId);
+  return tirerArme(arme);
+}
+
+function tirerArme(arme, d100 = [45, 50, 50]) {
   let r = creerReserve();
   r = ajouterArme(r, arme);
   r = ajouterProfil(r, {
     id: 'tireur', nom: 'Tireur', kind: 'PJ', camp: 'pj',
     carac: { CC: 40, CT: 50, F: 40, E: 40, Ag: 40, Int: 40, Per: 40, FM: 40, Soc: 40 },
-    competences: { Tir: 50 }, armure: 0, armes: [arme.id], destinMax: 3
+    competences: { Tir: 50, Tech: 50 }, armure: 0, armes: [arme.id], destinMax: 3
   });
   r = ajouterProfil(r, {
     id: 'cible', nom: 'Cible', kind: 'PNJ', camp: 'ennemi',
@@ -84,12 +88,20 @@ function tirerAvec(armeVehiculeId, vehiculeId) {
   let s = composerRencontre(r, ['tireur', 'cible']);
   s = { ...s, round: 1, ordre: ['tireur'], indexTour: 0 };
   return attaquerDistance(s, { id: 'tireur', cibleId: 'cible', armeId: arme.id, modeDefense: 'aucune' },
-    desScriptes({ d100: [45, 50, 50], lancer: [['1d10', 5], ['1d10', 5], ['1d10', 5]] }));
+    desScriptes({ d100, lancer: [['1d10', 5], ['1d10', 5], ['1d10', 5]] }));
 }
 
 test('Hellhound (MRG p. 80) : le canon inferno enflamme (majeur) par une vraie attaque', () => {
   const s = tirerAvec('hellhound-canon-inferno', 'hellhound');
   assert.deepEqual(participant(s, 'cible').etats.find(e => e.id === 'enflamme'), { id: 'enflamme', niveau: 'majeur' });
+});
+
+test('Fusée de secours (MRG p. 58-59) : Enflammé n’est pas appliqué d’office, le journal rappelle la condition', () => {
+  const s = tirerArme(trouverArmeCatalogue('fusee-de-secours'), [21, 50, 50]);
+  const cible = participant(s, 'cible');
+  assert.ok(cible.blessures > 0, 'la cible est blessée');
+  assert.ok(!cible.etats.some(e => e.id === 'enflamme'));
+  assert.ok(s.journal.some(l => /matière inflammable.*Macharian p\. 58-59/.test(l.texte)));
 });
 
 test('Bane Wolf (MRG p. 79) : le canon chimique empoisonne (majeur), même profil que le canon inferno', () => {

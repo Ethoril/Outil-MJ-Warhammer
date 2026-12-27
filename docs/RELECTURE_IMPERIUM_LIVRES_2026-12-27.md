@@ -28,6 +28,7 @@ Suite de `DECISIONS_IMPERIUM_HORS_COMBAT_2026-12-26.md`. Tableaux lus sur l'imag
 - Chair ferrocrète (Core p. 172) imprime « Challenging (+20) » : le nom prime, Intermédiaire (+0).
 - Critique d'aéronef 8-9 (Macharian p. 72) : le livre ne donne pas l'armure du véhicule aux occupants ; seul « Open (Passengers) » la laisse à l'équipage.
 - Poignée avant, bâton omnissien, Sentinel close, Little Grox : données gardées telles quelles.
+- Fusée de secours (Macharian p. 58-59) : Enflammé demande une matière inflammable. Choix de David sur la carte de décision du 27/12/2026 : l'outil le rappelle au journal, le MJ applique l'état.
 
 ## Effets visuels face aux livres (constat seul, aucun dessin changé)
 
@@ -38,5 +39,4 @@ Suite de `DECISIONS_IMPERIUM_HORS_COMBAT_2026-12-26.md`. Tableaux lus sur l'imag
 
 ## Reste ouvert
 
-- Fusée de secours (Macharian p. 58-59) : choix de David attendu.
 - Non relus : bestiaire et armes du Core, déjà vus par sondage le 26/12.
