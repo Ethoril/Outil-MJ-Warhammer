@@ -249,6 +249,22 @@ export function normaliserArme(donnees = {}) {
         ? { des: String(donnees.ballePleine.des).trim(), portee: nombreOuNull(donnees.ballePleine.portee) } : null,
       rechargeRounds: nombreOuNull(donnees.rechargeRounds),
       alimentation: donnees.alimentation || null });
+    // Lot 6 (27/12/2026), toujours écrits pour une arme à feu (une valeur vidée par le MJ se distingue d'un champ absent) ; une
+    // valeur hors bornes se lit vide. `tirsMax` : balles du round au coup par coup (cadence « 1 (N) », entier ≥ 2) ; `tirsSansMalus` :
+    // cadence « 2 », sans dé malus (p. 404) ; `rafale` : 2 ou 3 balles (p. 101) ; `auto`, `autoSeul` (pas de coup par coup) ;
+    // `competenceAuto` : compétence de la rafale et de l'automatique si elle diffère (fusil d'assaut : Mitraillettes, note 8 p. 408) ;
+    // `carrureMinSansSupport` : Minigun (note 9, p. 408).
+    const tirsMax = nombreOuNull(donnees.tirsMax);
+    const rafale = nombreOuNull(donnees.rafale);
+    const auto = donnees.auto === true;
+    Object.assign(arme, {
+      tirsMax: Number.isInteger(tirsMax) && tirsMax >= 2 ? tirsMax : null,
+      tirsSansMalus: donnees.tirsSansMalus === true,
+      rafale: rafale === 2 || rafale === 3 ? rafale : null,
+      auto, autoSeul: auto && donnees.autoSeul === true,
+      competenceAuto: typeof donnees.competenceAuto === 'string' && donnees.competenceAuto.trim() ? donnees.competenceAuto.trim() : null,
+      carrureMinSansSupport: Number.isFinite(nombreOuNull(donnees.carrureMinSansSupport)) ? nombreOuNull(donnees.carrureMinSansSupport) : null
+    });
   }
   if (typeof donnees.effet === 'string' && donnees.effet) arme.effet = donnees.effet;
   return arme;

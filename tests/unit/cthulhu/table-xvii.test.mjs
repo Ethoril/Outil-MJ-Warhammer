@@ -14,7 +14,8 @@ import { fournisseurStrict } from '../../../cthulhu/saisie-des.js';
 
 const RELEVE = JSON.parse(readFileSync(new URL('../../fixtures/cthulhu-table-xvii.json', import.meta.url), 'utf8'));
 const parNom = nom => Object.values(ARMES_TABLE_XVII).find(a => a.nom === nom);
-const nombre = t => { const m = /\d+/.exec(t); return m ? Number(m[0]) : null; };
+// « 4 000 » (Minigun, p. 407) : un nombre écrit avec une espace des milliers.
+const nombre = t => { const m = /\d+(?:[  ]\d{3})*/.exec(t); return m ? Number(m[0].replace(/[  ]/g, '')) : null; };
 const degatsImprimes = a => `${a.des}${a.aImpact ? (a.impactMoitie ? '+Imp/2' : '+Imp') : ''}${a.rayon > 0 ? `/${a.rayon} m` : ''}${a.enflamme ? '+Feu' : ''}${a.etourdit ? (a.des ? '+Étourd.' : 'Étourd.') : ''}${a.empalante ? ' (E)' : ''}`;
 // Portée imprimée : en mètres, ou le texte du livre (« FOR/3 m », « Sur place ») pour les engins que le livre ne chiffre pas.
 const porteeImprimee = a => (a.portee > 0 ? (a.portee >= 1000 && a.portee % 1000 === 0 ? `${a.portee / 1000} km` : `${a.portee} m`) : a.porteeTexte);
@@ -80,19 +81,47 @@ test('cas particuliers du tableau : Imp/2, panne vide, cadences 1/2 à 1/4, levi
   assert.deepEqual(parNom('Calibre 20 (2C)').ballePleine, { des: '1D10+4', portee: 50 });
   assert.deepEqual(parNom('Calibre 12 (2C, canon scié)').tranches.map(t => t.portee), [5, 10]);
   assert.match(parNom('Calibre 12 (2C)').notes, /le livre ne chiffre pas/);
-  assert.match(parNom('AK–47 ou AKM').notes, /Coup par coup seulement/);
-  assert.match(parNom('Thompson').notes, /Coup par coup seulement/);
+  // Lot 6 : la rafale et le tir automatique se jouent ; plus aucune arme n'est dite « coup par coup seulement ».
+  for (const a of Object.values(ARMES_TABLE_XVII)) assert.doesNotMatch(a.notes, /Coup par coup seulement|n’en joue qu’un par round/, a.nom);
+  assert.match(parNom('AK–47 ou AKM').notes, /Fusils.*Mitraillettes/);
   assert.match(parNom('Thompson').notes, /20, 30, 50/);
   assert.equal(parNom('Thompson').capacite, 20);
   assert.equal(parNom('Fusil auto. Browning M1918').competence, 'Mitrailleuses');
   assert.match(parNom('Automatique cal. 22 court').notes, /dé malus/);
-  for (const nom of ['Gatling modèle 1882', 'Garrot', 'Javeline']) {
+  for (const nom of ['Garrot', 'Javeline']) {
     assert.ok(TABLE_XVII_LAISSEES.some(l => l.nom === nom), nom);
   }
   for (const nom of ['Poing américain', 'Shuriken', 'Spray lacrymogène', 'Torche enflammée', 'Tronçonneuse']) {
     assert.ok(parNom(nom), `${nom} recalé au catalogue`);
     assert.match(parNom(nom).notes, /Ligne décalée dans le livre \(p\. 405\), recalée par l’outil avec l’accord du MJ/);
   }
+});
+
+test('lot 6 : modes de tir d’après la cadence (p. 404-407, notes 8 et 9 p. 408) ; les six automatiques entrent au catalogue', () => {
+  const modes = a => [a.tirsMax ?? null, a.tirsSansMalus ?? false, a.rafale ?? null, a.auto ?? false, a.autoSeul ?? false, a.competenceAuto ?? null];
+  assert.deepEqual(modes(parNom('Automatique cal. 22 court')), [3, false, null, false, false, null], '1 (3)');
+  assert.deepEqual(modes(parNom('Carabine SKS')), [2, false, null, false, false, null], '1 (2)');
+  assert.deepEqual(modes(parNom('Thompson')), [null, false, null, true, false, null], '1 ou auto');
+  assert.deepEqual(modes(parNom('Uzi SMG')), [2, false, null, true, false, null], '1 (2) ou auto');
+  assert.deepEqual(modes(parNom('AK–47 ou AKM')), [2, false, 3, true, false, 'Mitraillettes'], 'fusil d’assaut : rafale de 3 pour tous (note 8)');
+  assert.deepEqual(modes(parNom('M4')), [null, false, 3, false, false, 'Mitraillettes'], '1 ou raf. 3');
+  assert.deepEqual(modes(parNom('Beretta M70/90')), [null, false, 3, true, false, 'Mitraillettes']);
+  assert.deepEqual(modes(parNom('Shuriken')), [2, true, null, false, false, null], 'cadence 2 (p. 405)');
+  assert.deepEqual(modes(parNom('Calibre 12 (semi–auto.)')), [2, true, null, false, false, null], 'cadence 2 (p. 406)');
+  for (const nom of ['Calibre 12 (2C)', 'Fusil à éléphant (2C)', 'Mortier de 81 mm', 'Canon de marine 5 pouces anti-recul (monté sur un navire)']) {
+    assert.deepEqual(modes(parNom(nom)), [null, false, null, false, false, null], `${nom} : inchangé`);
+  }
+  for (const nom of ['Browning cal. 30 M1917A1 (bande)', 'Fusil Lewis Mark I', 'Gatling modèle 1882', 'Minigun', 'Mitrailleuse Vickers cal. 303', 'FN Minimi, 5,56 mm']) {
+    const a = parNom(nom);
+    assert.ok(a, `${nom} au catalogue`);
+    assert.deepEqual([a.auto, a.autoSeul, a.competence], [true, true, 'Mitrailleuses'], nom);
+    assert.ok(!TABLE_XVII_LAISSEES.some(l => l.nom === nom), nom);
+  }
+  assert.equal(parNom('Minigun').capacite, 4000, '« 4 000 » au livre');
+  assert.equal(parNom('Minigun').carrureMinSansSupport, 2);
+  assert.match(parNom('Minigun').notes, /carrure de 2.*note 9/);
+  assert.equal(parNom('Browning cal. 30 M1917A1 (bande)').alimentation, 'bande');
+  assert.match(parNom('Shuriken').notes, /sans dé malus/);
 });
 
 test('les armes du tableau sont dans la réserve de départ, rangées par catégorie, avec leur dessin sur la carte', () => {

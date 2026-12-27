@@ -96,7 +96,7 @@ test('p. 405 · Shuriken : Lancer, 1D3+Imp/2 (E), portée 20 m, sans décompte, 
   assert.equal(a.aImpact, true);
   assert.equal(a.impactMoitie, true);
   assert.equal(a.empalante, true);
-  assert.match(a.notes, /Cadence 2.*un par round/i);
+  assert.match(a.notes, /Cadence 2.*sans dé malus/i, 'lot 6 : deux attaques dans le round, sans dé malus (p. 404)');
   assert.deepEqual(dessinDeLArme(a), { weapon: 'thrown' });
 
   const r = ajouterProfil(RESERVE, {

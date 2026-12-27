@@ -53,6 +53,7 @@ export const ACTIONS_CTHULHU = rattacher([
   [aucun('Réglage des PM, préparation d’un sort instantané (+50 DEX), décision d’interruption ou gestion des effets actifs de sorts : rien à montrer aux joueurs (une interruption montre le geste « Rater un sort »).'), ['fixerPm', 'recupererPm', 'basculerSortPret', 'deciderInterruption', 'arreterEffetSort', 'configurerEffetSort']],
   [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_CTHULHU et GESTES_CTHULHU ; viser montre le geste « Viser ».'), ['montrerSurLaCarte', 'viser']],
   [aucun('Choix du Gardien sur le tir en attente : rien à montrer avant la résolution (une panne résolue montre le geste « Arme enrayée »).'), ['choisirEnAttente']],
+  [aucun('Annonce ou arrêt d’une série de tirs (tirs multiples, rafale, automatique) : sans dé, rien à montrer ; chaque test de la série montre son tir, une salve par dessin.'), ['annoncerTirs', 'arreterTirs']],
   [action('cover'), ['plongerACouvert']],
   [montre('fx.attack', 'outcome', 'hit'), ['declencher']],
   [aucun('Éteindre une cible qui brûle : le Gardien retire la flamme, rien à montrer aux joueurs.'), ['eteindre']],

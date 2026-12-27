@@ -23,7 +23,7 @@
  */
 import {
   analyserExpression, lancerExpression, minExpression, analyserCoutSan, niveauDuJet,
-  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX
+  perteSan, appliquerPerteSan, lancerD100, DES_NETS_MAX, ballesDeLaSalve
 } from './regles.js';
 import {
   participant, resoudreEnAttente, coupEnAttente, zoneEnAttente, zoneDeLAttente, armeDeZone, niveauDeZone, trancheDeZone, DIVISEURS_ZONE,
@@ -123,9 +123,10 @@ function sondeResolution(etat, lancer, d100 = null) {
       demandes.push({ type: 'd100', ...(pour ? { pour } : {}), ...(motif ? { motif } : {}) });
       return d100 ? d100(net, pour, motif) : { jet: 50, candidats: [50] };
     },
-    lancer(expression, pour, qui) {
+    // `balle` : numéro de la balle d'une salve (lot 6), pour nommer sa case.
+    lancer(expression, pour, qui, balle) {
       const e = String(expression);
-      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}), ...(qui ? { qui } : {}) });
+      demandes.push({ type: analyserExpression(e).some(t => t.faces) ? 'lancer' : 'const', expression: e, ...(pour ? { pour } : {}), ...(qui ? { qui } : {}), ...(balle ? { balle } : {}) });
       return lancer(e, pour);
     }
   };
@@ -181,6 +182,11 @@ function planDegats(etat, coup) {
     .map(x => {
       if (x.pour === 'etourdissement') return { cle: 'etourdissement', libelle: 'Rounds sans agir (1D6)', expression: x.expression };
       const role = x.pour || 'arme';
+      // Salve (lot 6) : une case par balle qui touche, « Balle 2, empale (1D10+2) ».
+      if (x.balle) {
+        const quoi = role === 'empalement' ? ', empale' : role === 'impact' ? ', Impact' : '';
+        return { cle: `${role}-${x.balle}`, libelle: `Balle ${x.balle}${quoi} (${x.expression}${role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: x.expression, balle: x.balle };
+      }
       return { cle: role, libelle: `${LIBELLE_ROLE[role]} (${x.expression}${role === 'impact' && arme.impactMoitie ? ', ÷ 2' : ''})`, expression: x.expression };
     });
   const degatsFixes = champsDegats.length || jetDex || !arme.des ? null : totalDeDegats(sonde.apres.journal);
@@ -199,7 +205,12 @@ export function planResolution(rencontre) {
   if (rencontre.enAttente?.type === 'sort' || rencontre.enAttente?.type === 'sort-redoublement-rate') return planSortResolution(rencontre);
   if (rencontre.enAttente && !rencontre.enAttente.panne && zoneEnAttente(rencontre)) return planZone(rencontre);
   const coup = coupEnAttente(rencontre);
-  return coup ? planDegats(rencontre, { tresLonguePortee: false, ...coup }) : { touche: false };
+  if (!coup) return { touche: false };
+  const plan = planDegats(rencontre, { tresLonguePortee: false, ...coup });
+  // Salve ou rafale qui touche (lot 6) : combien de balles touchent et empalent, selon le moteur (`ballesDeLaSalve`).
+  const e = rencontre.enAttente;
+  if (e?.salve && !coup.allie) plan.salve = { balles: e.salve.balles, ...ballesDeLaSalve({ balles: e.salve.balles, niveau: e.attaque.niveau, difficulte: e.attaque.difficulte }) };
+  return plan;
 }
 
 /**

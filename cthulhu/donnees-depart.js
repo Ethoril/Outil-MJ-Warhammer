@@ -29,9 +29,10 @@ const ARMES_CHOISIES = {
   // Armes de poing (Gardien p. 405-406, tableau relu ligne par ligne) : portée de base 15 m (yards = mètres), empalantes
   // (E), capacité de la colonne « Cap. » : revolver .32 = 6, revolver .38 = 8, automatique .45 = 7 ; panne 100 pour les trois.
   // Un revolver a une cartouche défectueuse en cas de panne (p. 102) ; le livre ne range pas l'automatique : le MJ choisit.
-  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6, panne: 100, mecanisme: 'cartouche' },
-  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8, panne: 100, mecanisme: 'cartouche' },
-  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7, panne: 100 },
+  // Cadence « 1 (3) » des trois (p. 405-406) : jusqu'à trois tirs annoncés dans le round, un dé malus chacun (p. 100-101).
+  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6, panne: 100, mecanisme: 'cartouche', tirsMax: 3 },
+  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8, panne: 100, mecanisme: 'cartouche', tirsMax: 3 },
+  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7, panne: 100, tirsMax: 3 },
   // Attaques naturelles des créatures : dégâts de la ligne « Combat rapproché » du bloc.
   'griffes-goule': { id: 'griffes-goule', nom: 'Griffes de goule', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // Gardien p. 293
   'coups-ghast': { id: 'coups-ghast', nom: 'Coups de ghast', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 293
@@ -234,7 +235,14 @@ export const SANS_BLOC_DEPART = Object.freeze([
 ]);
 
 /** Champs nés après la première version de la réserve, que la copie d'une arme ou d'une créature de départ peut ne pas avoir. */
-const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme', 'categorie']);
+/** Modes de tir (lot 6) : tirs multiples, rafale, automatique. */
+const CHAMPS_TIR_LOT6 = Object.freeze(['tirsMax', 'tirsSansMalus', 'rafale', 'auto', 'autoSeul', 'competenceAuto', 'carrureMinSansSupport']);
+const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme', 'categorie', ...CHAMPS_TIR_LOT6]);
+/**
+ * Arme de la Table XVII copiée dans la réserve (lot 2 ou plus tard) : elle reçoit seulement les modes de tir du lot 6. Elle se reconnaît
+ * à son nom et à sa catégorie, ceux du tableau : une arme du MJ qui porterait le même identifiant (« arc ») ne reçoit rien.
+ */
+const copieDuTableau = (brut, id) => Object.hasOwn(ARMES_TABLE_XVII, id) && brut?.nom === ARMES_TABLE_XVII[id].nom && brut?.categorie === ARMES_TABLE_XVII[id].categorie;
 const CHAMPS_NOUVEAUX_PROFIL = Object.freeze(['degatsMinimaux', 'reductionPerforantes', 'immuniteSauf', 'regeneration', 'mortParArgent']);
 
 const completer = (brut, depart, champs) => {
@@ -247,14 +255,16 @@ const completer = (brut, depart, champs) => {
  * Réserve enregistrée (brute, avant relecture) dont les copies des armes et créatures de départ, reconnues à leur
  * identifiant, reçoivent les champs nés depuis leur enregistrement, seulement là où le champ est absent : une valeur que le
  * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide). Les armes ajoutées
- * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David.
+ * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David ;
+ * seule leur copie reconnue (`copieDuTableau`) reçoit les modes de tir du lot 6, là où ils manquent.
  * Les armes de la Table XVII jamais proposées à cette réserve y entrent une fois (`armesProposees`) : une arme que le MJ a
  * supprimée ensuite, ou un identifiant qu'il utilise déjà, reste comme il l'a laissé.
  */
 export function completerDepuisDepart(brute) {
   if (!brute || typeof brute !== 'object') return brute;
   const armes = brute.armes && typeof brute.armes === 'object'
-    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
+    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, copieDuTableau(a, id) ? completer(a, ARMES_TABLE_XVII[id], CHAMPS_TIR_LOT6)
+      : completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
     : brute.armes;
   const proposees = Array.isArray(brute.armesProposees) ? brute.armesProposees : [];
   if (armes && typeof armes === 'object') {

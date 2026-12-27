@@ -532,9 +532,10 @@ test('défaut 18 · engin « Sur place » sans +50 DEX ; declencher refuse inact
   assert.equal(R.participant(dec, 'alice').agiRound, dec.round);
 });
 
-test('défaut 18 · Mortier 81 mm et Canon de marine (Cadence 2) ont une note disant que l’outil n’en joue qu’un par round', () => {
+// Lot 6 : la phrase « n’en joue qu’un par round » est remplacée (brief du lot 6) ; ces deux armes lourdes restent à un tir à la fois.
+test('défaut 18 · Mortier 81 mm et Canon de marine (Cadence 2) ont une note disant que l’outil joue un tir à la fois', () => {
   for (const id of ['mortier-de-81-mm', 'canon-de-marine-5-pouces-anti-recul-monte-sur-un-navire']) {
-    assert.match(ARMES_TABLE_XVII[id].notes, /Cadence 2.*un par round/i, id);
+    assert.match(ARMES_TABLE_XVII[id].notes, /Cadence 2.*un tir à la fois/i, id);
   }
 });
 

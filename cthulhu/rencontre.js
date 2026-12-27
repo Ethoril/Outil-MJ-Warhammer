@@ -15,7 +15,8 @@ import {
   depenseChance, peutRedoubler, MODES_SANS_DEFENSE, NATURES, modificateursCible, preparerTirParTranches, risqueFonte,
   preparerTirFusilDeChasse, LIBELLE_TRANCHES, DES_NETS_MAX, minExpression, estArmeAFeu, horsCarrure,
   pmMax, tauxRegenerationPm, recupererPm as recupererPmRegle, depensePm, ecartPouAutomatique, resoudreOppositionPou,
-  ISSUES_EGALITE_POU, difficulteContreValeur, multiplierExpression, analyserExpression, lancerExpression, pvMax
+  ISSUES_EGALITE_POU, difficulteContreValeur, multiplierExpression, analyserExpression, lancerExpression, pvMax,
+  plafondSalve, ballesDeLaSalve, difficulteMontee
 } from './regles.js';
 import { trouverProfil, valeursDerivees, modifierProfil, CARACS, idDepuisNom } from './profils.js';
 import { ARMES_DEPART } from './donnees-depart.js';
@@ -177,6 +178,7 @@ const malusMauvaisOeil = (p, comp) => (p?.mauvaisOeil && CARACS.includes(comp) ?
 export function commencerRound(state, des = null) {
   // Le passage de l’enquête au combat ne doit pas trancher une opposition en suspens.
   if (state.round === 0 && state.enAttente) return state;
+  if (state.serieTir) state = finirSerie(state, 'fin du round');
   const round = state.round + 1;
   const avant = expirerEffetsSorts(finirEtourdissements(bruler({ ...state, round }, des)));
   const vivants = avant.participants.filter(enJeu);
@@ -240,6 +242,8 @@ export const acteurCourant = state => (state.ordre[state.indexTour] ? participan
 export function passerTour(state, des = null) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
+  // Fin du tour : la série de tirs en cours s'arrête (lot 6).
+  if (state.serieTir) state = finirSerie({ ...state, enAttente: null }, 'fin du tour');
   if (!state.round) return commencerRound(state, des);
   return sauterInactifs({ ...state, indexTour: state.indexTour + 1, enAttente: null, dernierTest: null }, false, des);
 }
@@ -369,15 +373,20 @@ export const attaquePerdue = (state, id) => {
   return Boolean(c) && (state.round < c.round || (state.round === c.round && !aAgiCeRound(state, id)));
 };
 
-const refuserSiCouvert = (state, id) => (attaquePerdue(state, id)
+const refuserSiCouvertSeul = (state, id) => (attaquePerdue(state, id)
   ? noter(state, `${participant(state, id).nom} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le Gardien peut lever cette restriction.`, 'erreur') : null);
+/** Le tireur d'une série de tirs en cours ne fait rien d'autre tant qu'elle n'est ni finie ni arrêtée (lot 6). */
+const refuserSiSerie = (state, id) => (state.serieTir && state.serieTir.tireurId === id
+  ? noter(state, `${participant(state, id)?.nom ?? id} est en pleine série de tirs : finissez-la ou arrêtez-la (« Arrêter les tirs ») avant une autre action.`, 'erreur') : null);
+/** Refus communs d'une action du participant : série de tirs en cours, puis attaque perdue par un plongeon à couvert. */
+const refuserSiCouvert = (state, id) => refuserSiSerie(state, id) ?? refuserSiCouvertSeul(state, id);
 
 /**
  * Se mettre à couvert (p. 100) : test d'Esquive de la cible d'un tir. Réussi : 1 dé malus au tireur (case « cible plongée » du tir,
  * `plonge`). Réussi ou non, la cible perd sa prochaine attaque. Le dessin « Se mettre à couvert » part sur la carte.
  */
 export function plongerACouvert(state, { id } = {}, des) {
-  const refus = refuserSiAttente(state);
+  const refus = refuserSiAttente(state) ?? refuserSiSerie(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   if (!p) return noter(state, `Participant introuvable : ${id}.`, 'erreur');
@@ -649,7 +658,7 @@ export function seLiberer(state, { id, cibleId = null, ...reste } = {}, des) {
 
 /** Celui qui tient relâche sa prise sur `cibleId` quand il le veut (p. 94) ; les autres prises sur la même cible restent. */
 export function lacher(state, { id, cibleId } = {}) {
-  const refus = refuserSiAttente(state);
+  const refus = refuserSiAttente(state) ?? refuserSiSerie(state, id);
   if (refus) return refus;
   const p = participant(state, id), v = participant(state, cibleId);
   if (!p || !v) return noter(state, `Participant introuvable : ${!p ? id : cibleId}.`, 'erreur');
@@ -744,7 +753,7 @@ export function retirerDesavantage(state, { id } = {}) {
  * ramassée. Refusé à celui qui a plongé à couvert (p. 100) ; pour quelqu'un de saisi, le livre ne dit rien : le Gardien est prévenu.
  */
 export function ramasserArme(state, { id, rang = 0 } = {}) {
-  const refus = refuserSiAttente(state);
+  const refus = refuserSiAttente(state) ?? refuserSiSerie(state, id);
   if (refus) return refus;
   const p = participant(state, id);
   const objet = (state.auSol ?? [])[rang];
@@ -815,14 +824,27 @@ function allieDePlusBasseChance(state, t, c) {
  * voir `modificateursDuTir`. `foulee` : une balle placée dans la chambre et tirée dans le même round, pour un dé malus (p. 100) ;
  * elle est chargée puis tirée, les munitions ne bougent pas. Une maladresse en tirant dans la mêlée note l'allié touché (`allieTouche`, modifiable par
  * `choisirEnAttente`).
+ * Pendant une série de tirs du même tireur (`annoncerTirs`, lot 6), joue le test suivant de la série (`tirerEnSerie`) : `balles` (salve du tir
+ * automatique), `metres` (distance depuis la cible précédente, balles perdues). Sans série, une arme `autoSeul` ne tire pas.
  */
 export function tirer(state, { tireurId, cibleId, distance, couvert = false, dansMelee = false, bonus = 0, malus = 0, charges = 1, natures = [],
-  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null, plonge = false, foulee = false, portee: porteeDonnee = null }, des) {
-  const refus = refuserSiEgalite(state) ?? refuserSiCouvert(state, tireurId);
+  deplace = false, cibleRapide = false, munition = null, difficulteTranche = null, plonge = false, foulee = false, portee: porteeDonnee = null,
+  balles = null, metres = null }, des) {
+  const refus = refuserSiEgalite(state) ?? refuserSiCouvertSeul(state, tireurId);
   if (refus) return refus;
   const t = participant(state, tireurId), c = participant(state, cibleId);
   const arme = armeDe(state, t.armeTir);
   if (!arme) return noter(state, `${t.nom} n’a pas d’arme à feu.`, 'erreur');
+  const serie = state.serieTir?.tireurId === tireurId ? state.serieTir : null;
+  if (serie) {
+    if (serie.armeId !== arme.id) return noter(state, `${t.nom} n’a plus en main l’arme de sa série de tirs : arrêtez d’abord la série.`, 'erreur');
+    if (foulee) return noter(state, 'Pas de balle chargée et tirée dans la foulée pendant une série de tirs : la série tire ce qui est au chargeur.', 'erreur');
+    if (!c) return noter(state, `Cible introuvable : ${cibleId}.`, 'erreur');
+  } else if (arme.autoSeul) {
+    return noter(state, `${arme.nom} ne tire qu’en automatique (Gardien p. 101) : annoncez d’abord le nombre de balles (« Annoncer des tirs »).`, 'erreur');
+  }
+  // Compétence du test : celle de l'arme au coup par coup, celle de la rafale et de l'automatique sinon (fusil d'assaut : Mitraillettes, note 8 p. 408).
+  const competence = serie && serie.mode !== 'multiple' ? (arme.competenceAuto || arme.competence) : arme.competence;
   if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
   if ((t.armesEnrayees ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} est enrayée : il faut d’abord la réparer (Gardien p. 102).`, 'erreur');
   if (arme.surPlace) return noter(state, `${arme.nom} est un engin posé : pas de jet d’attaque, utilisez « Faire exploser » (Gardien p. 59 et 404).`, 'erreur');
@@ -858,6 +880,13 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   const dispo = t.munitions + (foulee ? 1 : 0);
   if (!arme.tirSansRecharge && dispo <= 0) return noter(state, `${t.nom} n’a plus de munitions.`, 'erreur');
   if (!arme.tirSansRecharge && n > dispo) return noter(state, `${t.nom} n’a que ${dispo} charge(s) (${n} demandées).`, 'erreur');
+  const enSerie = serie ? preparerTestDeSerie(state, { serie, t, arme, cibleId, balles, metres, deplace, valeur: t.competences[competence] }) : null;
+  if (enSerie?.erreur) return noter(state, enSerie.erreur, 'erreur');
+  // Balles retirées du chargeur : la salve et les balles perdues entre deux cibles (Gardien p. 102), sinon les charges du tir.
+  const consommees = enSerie ? enSerie.salve + enSerie.perdues : n;
+  if (enSerie) {
+    bonus += enSerie.bonus; malus += enSerie.malus; mods.details.push(...enSerie.details);
+  }
   if (munition === 'balle' && !arme.ballePleine) return noter(state, `${arme.nom} ne tire pas de balles pleines.`, 'erreur');
   // Le coup tel qu'il part : balles pleines d'un fusil de chasse, ou tranche de portée de ses plombs (`armeDuCoup`).
   const coupArme = armeDuCoup({ ...arme, portee: porteeBase }, { munition });
@@ -872,24 +901,44 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
       : plombs ? `${c.nom} est hors de portée (${distance} m) : le livre ne donne les dégâts de ${arme.nom} que jusqu’à ${coupArme.tranches.at(-1).portee} m (Gardien p. 406).`
         : `${c.nom} est hors de portée (${distance} m, portée ${coupArme.portee} m ×4).`, 'erreur');
   }
+  // Tir automatique (Gardien p. 101, exemple p. 106) : au-delà de deux dés malus nets, on reste à deux et la difficulté monte d'un cran par
+  // dé en trop, depuis celle de la portée ; au-delà de critique, le tir est impossible.
+  let difficulte = prep.difficulte, malusTest = prep.malus, tresLonguePortee = prep.tresLonguePortee;
+  if (enSerie?.mode === 'auto') {
+    const crans = Math.max(0, prep.malus - prep.bonus - DES_NETS_MAX);
+    if (crans) {
+      difficulte = difficulteMontee(prep.difficulte, crans);
+      if (difficulte === null) return noter(state, `Tir impossible : ${crans} dé(s) malus au-delà de deux, la difficulté dépasserait « critique » (Gardien p. 101).`, 'erreur');
+      malusTest = prep.malus - crans;
+      mods.details.push(`${crans} dé(s) malus au-delà de deux : difficulté montée de ${crans} cran(s) (Gardien p. 101 et 106)`);
+    }
+  }
+  // Une série jugée à difficulté extrême ou plus : dégâts extrêmes et empalement sur un critique seulement (p. 102 et 404).
+  if (enSerie) tresLonguePortee = tresLonguePortee || DIFFICULTE[difficulte] >= NIVEAU.EXTREME;
   const tranche = plombs ? coupArme.tranches[prep.tranche] : null;
   const detailFusil = tranche && `portée ${LIBELLE_TRANCHES[prep.tranche] ?? prep.tranche + 1} (jusqu’à ${tranche.portee} m) : ${tranche.des}, plombs sans empalement`
     + (prep.choisie ? ', difficulté choisie par le Gardien (le livre ne la donne pas)' : ', difficulté proposée par défaut : le livre ne la donne pas, le Gardien peut la changer');
-  if (!Number.isFinite(t.competences[arme.competence])) return noter(state, `${t.nom} n’a pas de valeur pour « ${arme.competence} ».`, 'erreur');
+  if (!Number.isFinite(t.competences[competence])) return noter(state, `${t.nom} n’a pas de valeur pour « ${competence} ».`, 'erreur');
   const naturesCoup = naturesDuChoix(natures);
-  const attaque = { ...jetTest(des, { valeur: t.competences[arme.competence], difficulte: prep.difficulte, bonus: prep.bonus, malus: prep.malus }),
-    competence: arme.competence };
-  const details = [`${distance} m`, `difficulté ${LIBELLE_DIFFICULTE[prep.difficulte]}`, prep.boutPortant && 'bout portant',
+  const attaque = { ...jetTest(des, { valeur: t.competences[competence], difficulte, bonus: prep.bonus, malus: malusTest }),
+    competence };
+  const details = [`${distance} m`, `difficulté ${LIBELLE_DIFFICULTE[difficulte]}`, prep.boutPortant && 'bout portant',
     prep.tranches && `${prep.tranches} tranche(s) au-delà de ${porteeBase} m : −${prep.malusDegats} aux dégâts`, detailFusil,
     munition === 'balle' && `balles pleines : ${coupArme.des}, portée de base ${coupArme.portee} m (note 7 p. 408)`,
     dansMelee && 'tir dans la mêlée', couvert && 'cible à couvert', arme.parCharge && `${n} charge(s)`,
     naturesCoup.length && `coup ${libelleNatures(naturesCoup)}`, ...mods.details,
     libres.bonus && `${libres.bonus} dé(s) bonus du Gardien`, libres.malus && `${libres.malus} dé(s) malus du Gardien`].filter(Boolean).join(', ');
-  let s = compterAttaque(state, tireurId);
-  s = maj(s, tireurId, { munitions: arme.tirSansRecharge ? t.munitions : dispo - n, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
+  // Une série compte UNE attaque, à l'annonce (`annoncerTirs`) ; ses tests n'en comptent pas d'autre.
+  let s = enSerie ? state : compterAttaque(state, tireurId);
+  s = maj(s, tireurId, { munitions: arme.tirSansRecharge ? t.munitions : dispo - consommees, armeFeuPrete: true, ...(t.vise ? { vise: null } : {}),
     ...(arme.usagesParRound ? { usagesRound: { ...(t.usagesRound ?? {}), [arme.id]: usages + 1 } } : {}) });
+  if (enSerie) {
+    s = { ...s, serieTir: { ...serie, tirees: serie.tirees + enSerie.salve, tests: serie.tests + 1, derniereCible: cibleId, vise: enSerie.viseApres } };
+  }
   s = noter(s, `${t.nom} tire sur ${c.nom} (${arme.nom} ; ${details}).`, 'action');
-  s = noter(s, decrireTest(t.nom, arme.competence, attaque));
+  s = noter(s, decrireTest(t.nom, competence, attaque));
+  // Test d'une série (lot 6) : l'attente le dit, et porte la salve d'une rafale ou d'un tir automatique.
+  const champsSerie = enSerie ? { serie: true, ...(enSerie.mode !== 'multiple' ? { salve: { balles: enSerie.salve } } : {}) } : {};
   // Panne (Gardien p. 102 et 404) : jet retenu au seuil ou plus, le tir ne part pas, quel que soit le niveau ; la Chance n'y peut rien (p. 87).
   // Mauvais Œil (Gardien p. 259) : les armes à feu s'enrayent sur un jet de 75 et plus.
   const seuilPanne = t.mauvaisOeil && estArmeAFeu(arme) ? Math.min(arme.panne ?? 100, 75) : arme.panne;
@@ -898,7 +947,7 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
     const parMauvaisOeil = t.mauvaisOeil && estArmeAFeu(arme) && attaque.jet < (arme.panne ?? 101);
     s = noter(s, `PANNE : ${String(attaque.jet).padStart(2, '0')} atteint le seuil ${seuilPanne} de ${arme.nom}${parMauvaisOeil ? ' (Mauvais Œil, p. 259)' : ''} : le tir ne part pas (Gardien p. 102). La Chance ne l’annule pas (p. 87).`, 'alerte');
     // Le coup garde ce qui fait ses dégâts (charges, tranche, balle, natures) : « pire » peut encore toucher un allié (p. 102).
-    return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert, panne: true,
+    return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee, couvert, panne: true, ...champsSerie,
       ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}), ...(naturesCoup.length ? { natures: naturesCoup } : {}),
       ...(tranche ? { tranche: prep.tranche } : {}), ...(munition === 'balle' ? { munition } : {}),
       ...(dansMelee ? { dansMelee: true, ...(!(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {}) } : {}) } };
@@ -916,10 +965,166 @@ export function tirer(state, { tireurId, cibleId, distance, couvert = false, dan
   // Maladresse en tirant dans la mêlée (Gardien p. 101) : un allié est touché, celui de plus basse Chance ; le MJ confirme avant de résoudre (hors arme de zone, où le Gardien choisit les cibles dans le rayon).
   const allie = dansMelee && !(arme.rayon > 0) && attaque.niveau === NIVEAU.MALADRESSE ? { allieTouche: allieDePlusBasseChance(state, t, c) } : {};
   if (allie.allieTouche) s = noter(s, `Maladresse dans la mêlée : ${participant(s, allie.allieTouche).nom} (plus basse Chance) serait touché ; le Gardien confirme qui (Gardien p. 101).`, 'alerte');
-  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee: prep.tresLonguePortee, couvert,
+  return { ...s, enAttente: { type: 'tir', attaquantId: tireurId, cibleId, attaque, defense: null, chance: [], tresLonguePortee, couvert, ...champsSerie,
     ...(arme.parCharge ? { charges: n } : {}), ...(prep.malusDegats ? { malusDegats: prep.malusDegats } : {}),
     ...(naturesCoup.length ? { natures: naturesCoup } : {}), ...(fonte ? { fonte: true } : {}), ...(dansMelee ? { dansMelee: true, ...allie } : {}),
     ...(tranche ? { tranche: prep.tranche } : {}), ...(munition === 'balle' ? { munition } : {}) } };
+}
+
+// ---------------------------------------------------------------------------
+// Tirs multiples, rafale et tir automatique (lot 6 ; Gardien p. 100-102, 404, 408, 410)
+// ---------------------------------------------------------------------------
+
+/** Modes d'une série de tirs et leur libellé. */
+export const MODES_SERIE = Object.freeze({ multiple: 'tirs multiples au coup par coup', rafale: 'rafale', auto: 'tir automatique' });
+
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+
+/** Modes de série qu'une arme permet (champs `tirsMax`, `rafale`, `auto` ; absents : aucun). */
+export const modesDeSerie = arme => (!arme || arme.parCharge || arme.rayon > 0 || arme.surPlace ? []
+  : [arme.tirsMax >= 2 && !arme.autoSeul && 'multiple', arme.rafale && !arme.autoSeul && 'rafale', arme.auto && 'auto'].filter(Boolean));
+
+/**
+ * Annonce d'une série de tirs, sans dé (Gardien p. 100-101) : `mode` 'multiple' (2 à `tirsMax` tirs au coup par coup), 'rafale' (une salve de
+ * `rafale` balles) ou 'auto' (`balles` annoncées avant le jet, au plus le contenu du chargeur). Refus du tir simple (arme, enrayée, fondue, visée
+ * ou recharge de ce round…), balles au-delà des munitions ou hors des bornes du mode. Compte UNE attaque ; aucune munition n'est encore retirée.
+ * Pose `state.serieTir = { tireurId, armeId, mode, round, annoncees, tirees, tests, derniereCible, vise }` ; les tests se jouent par `tirer`.
+ */
+export function annoncerTirs(state, { tireurId, mode, balles = null } = {}) {
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
+  const t = participant(state, tireurId);
+  if (!t) return noter(state, `Participant introuvable : ${tireurId}.`, 'erreur');
+  if (state.serieTir) return noter(state, `Une série de tirs est déjà en cours (${participant(state, state.serieTir.tireurId)?.nom ?? state.serieTir.tireurId}) : finissez-la ou arrêtez-la.`, 'erreur');
+  const couvert = refuserSiCouvertSeul(state, tireurId);
+  if (couvert) return couvert;
+  if (!peutAgir(t)) return noter(state, `${t.nom} ne peut pas agir.`, 'erreur');
+  const arme = armeDe(state, t.armeTir);
+  if (!arme) return noter(state, `${t.nom} n’a pas d’arme à feu.`, 'erreur');
+  if ((t.armesFondues ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} a fondu : elle est inutilisable.`, 'erreur');
+  if ((t.armesEnrayees ?? []).includes(arme.id)) return noter(state, `${arme.nom} de ${t.nom} est enrayée : il faut d’abord la réparer (Gardien p. 102).`, 'erreur');
+  if (arme.parCharge || arme.rayon > 0 || arme.surPlace) return noter(state, `${arme.nom} ne tire pas en série : un tir à la fois.`, 'erreur');
+  if (t.vise?.round === state.round) return noter(state, `${t.nom} a passé son round à viser : le tir a lieu au round suivant (Gardien p. 100 et 104).`, 'erreur');
+  if (state.round > 0 && t.rechargeFinie?.armeId === arme.id && t.rechargeFinie.round === state.round) {
+    return noter(state, `${t.nom} a passé ce round entier à charger ${arme.nom} : le tir aura lieu au round suivant (Gardien p. 100 et 404).`, 'erreur');
+  }
+  if (!Object.hasOwn(MODES_SERIE, mode)) return noter(state, `Mode de tir inconnu : ${mode} (attendu : ${Object.keys(MODES_SERIE).join(', ')}).`, 'erreur');
+  const munitions = arme.tirSansRecharge ? Infinity : t.munitions;
+  const voulu = balles === null || balles === undefined || balles === '' ? null : Number(balles);
+  let n;
+  if (mode === 'multiple') {
+    if (!modesDeSerie(arme).includes('multiple')) return noter(state, `${arme.nom} ne tire pas plusieurs coups par round au coup par coup (cadence de la Table XVII, p. 404).`, 'erreur');
+    n = voulu;
+    if (!Number.isInteger(n) || n < 2 || n > arme.tirsMax) return noter(state, `Tirs multiples avec ${arme.nom} : de 2 à ${arme.tirsMax} tirs annoncés (un seul tir : tirez simplement, sans dé malus).`, 'erreur');
+  } else if (mode === 'rafale') {
+    if (!modesDeSerie(arme).includes('rafale')) return noter(state, `${arme.nom} ne tire pas en rafale (cadence de la Table XVII, p. 101).`, 'erreur');
+    n = voulu ?? Math.min(arme.rafale, munitions);
+    if (!(n === arme.rafale || (munitions < arme.rafale && n === munitions && n >= 1))) return noter(state, `Une rafale de ${arme.nom} est de ${arme.rafale} balles, moins seulement s’il n’en reste pas assez (Gardien p. 101).`, 'erreur');
+  } else {
+    if (!arme.auto) return noter(state, `${arme.nom} ne tire pas en automatique (cadence de la Table XVII, p. 101).`, 'erreur');
+    n = voulu;
+    if (!Number.isInteger(n) || n < 1) return noter(state, 'Tir automatique : annoncez le nombre de balles avant le jet (Gardien p. 101).', 'erreur');
+    if (n < 3 && munitions >= 3) return noter(state, 'Tir automatique : une salve compte au moins 3 balles, annoncez-en 3 ou plus (Gardien p. 101 et 410).', 'erreur');
+  }
+  if (n > munitions) return noter(state, `${t.nom} n’a que ${t.munitions} balle(s) au chargeur (${n} annoncées ; Gardien p. 101).`, 'erreur');
+  const competence = mode === 'multiple' ? arme.competence : (arme.competenceAuto || arme.competence);
+  if (!Number.isFinite(t.competences[competence])) return noter(state, `${t.nom} n’a pas de valeur pour « ${competence} ».`, 'erreur');
+  // Visée du round précédent (p. 100) : gardée par la série ; en automatique tant que la cible ne change pas, au coup par coup pour la première balle.
+  const vise = t.vise?.round === state.round - 1;
+  let s = compterAttaque(state, tireurId);
+  if (t.vise) s = maj(s, tireurId, { vise: null });
+  s = { ...s, serieTir: { tireurId, armeId: arme.id, mode, round: state.round, annoncees: n, tirees: 0, tests: 0, derniereCible: null, vise } };
+  const plafond = plafondSalve(t.competences[competence]);
+  const quoi = mode === 'multiple'
+    ? `${n} tirs au coup par coup, un test par tir${arme.tirsSansMalus ? ', sans dé malus (cadence 2, Gardien p. 404)' : ' avec un dé malus chacun (Gardien p. 100-101)'}`
+    : mode === 'rafale' ? `une rafale de ${pluriel(n, 'balle')} : une salve, un seul test (Gardien p. 101 et 410)`
+      : `${pluriel(n, 'balle')} en tir automatique : salves de 3 à ${plafond} balles (${competence} ${t.competences[competence]} ÷ 10), un test par salve ou par nouvelle cible, un dé malus de plus à chaque test (Gardien p. 101-102)`;
+  s = noter(s, `${t.nom} annonce ${quoi}, avec ${arme.nom} (${competence}).`, 'action');
+  // Minigun (note 9, p. 408) : sans support, une carrure de 2 au moins ; le Gardien juge (support, appui), l'outil ne refuse pas.
+  if (Number.isFinite(arme.carrureMinSansSupport) && (Number(t.carrure) || 0) < arme.carrureMinSansSupport) {
+    s = noter(s, `${arme.nom} : sans support, il faut une carrure de ${arme.carrureMinSansSupport} au moins pour la manier (note 9, p. 408) ; ${t.nom} a une carrure de ${signe(Number(t.carrure) || 0)}. Au Gardien de juger.`, 'alerte');
+  }
+  return s;
+}
+
+/**
+ * Test suivant d'une série (appelé par `tirer`) : taille de la salve, balles perdues, dés de la série. Au coup par coup, une balle et un dé
+ * malus par test (sauf `tirsSansMalus`) ; en rafale, la salve entière en un test ; en automatique, une salve de 3 balles au moins (moins pour
+ * les dernières balles annoncées ou du chargeur) jusqu'au plafond, un dé malus par test déjà fait, et `metres` exigés quand la cible change
+ * (une balle perdue par mètre, retirée du chargeur, hors salve et hors malus ; p. 102). Rend `{ erreur }` ou
+ * `{ mode, salve, perdues, bonus, malus, details, viseApres }`.
+ */
+function preparerTestDeSerie(state, { serie, t, arme, cibleId, balles, metres, deplace, valeur }) {
+  const mode = serie.mode;
+  const restant = serie.annoncees - serie.tirees;
+  if (restant <= 0) return { erreur: 'Toutes les balles annoncées sont tirées : la série est finie.' };
+  const changeCible = serie.derniereCible !== null && serie.derniereCible !== undefined && serie.derniereCible !== cibleId;
+  const munitions = arme.tirSansRecharge ? Infinity : t.munitions;
+  const details = [`test ${serie.tests + 1} de la série (${MODES_SERIE[mode]})`];
+  let salve = 1, perdues = 0;
+  if (mode === 'rafale') salve = restant;
+  if (mode === 'auto') {
+    const plafond = plafondSalve(valeur);
+    if (changeCible) {
+      const m = metres === null || metres === undefined || metres === '' ? NaN : Number(metres);
+      if (!Number.isInteger(m) || m < 0) return { erreur: 'Nouvelle cible : donnez les mètres qui la séparent de la précédente (une balle perdue par mètre, Gardien p. 102).' };
+      perdues = m;
+    }
+    const voulu = balles === null || balles === undefined || balles === '' ? null : Number(balles);
+    salve = voulu ?? Math.min(plafond, restant, munitions - perdues);
+    if (!Number.isInteger(salve) || salve < 1) return { erreur: 'Une salve compte au moins une balle.' };
+    if (salve > plafond) return { erreur: `Salve de ${salve} balles : ${plafond} balles au plus (${valeur} ÷ 10, jamais moins de 3 ; Gardien p. 101).` };
+    if (salve > restant) return { erreur: `Il ne reste que ${pluriel(restant, 'balle')} annoncée${restant > 1 ? 's' : ''} dans la série.` };
+    if (salve < 3 && salve !== restant && salve !== munitions - perdues) return { erreur: 'Une salve compte au moins 3 balles, sauf les dernières balles annoncées ou du chargeur (Gardien p. 101).' };
+  }
+  if (salve + perdues > munitions) {
+    return { erreur: `${t.nom} n’a que ${pluriel(t.munitions, 'balle')} au chargeur : salve de ${salve}${perdues ? ` et ${perdues} perdue(s) entre les cibles` : ''} (Gardien p. 102).` };
+  }
+  if (mode !== 'multiple') details.push(`salve de ${pluriel(salve, 'balle')}`);
+  if (perdues) details.push(`${pluriel(perdues, 'balle')} perdue${perdues > 1 ? 's' : ''} en passant à cette cible (${perdues} m ; Gardien p. 102)`);
+  const malus = mode === 'multiple' ? (arme.tirsSansMalus ? 0 : 1) : mode === 'auto' ? serie.tests : 0;
+  if (mode === 'multiple') details.push(arme.tirsSansMalus ? 'cadence 2 : sans dé malus (Gardien p. 404)' : 'tirs multiples : 1 dé malus (Gardien p. 100-101)');
+  else if (malus) details.push(`${pluriel(malus, 'test')} déjà fait${malus > 1 ? 's' : ''} : ${malus} dé(s) malus (Gardien p. 101)`);
+  let vise = serie.vise === true;
+  if (vise && deplace) { vise = false; details.push('s’est déplacé depuis sa visée : avantage perdu (Gardien p. 100)'); }
+  if (vise && mode === 'auto' && changeCible) { vise = false; details.push('nouvelle cible : le dé bonus de la visée est perdu (Gardien p. 101)'); }
+  const bonus = vise && (mode !== 'multiple' || serie.tests === 0) ? 1 : 0;
+  if (bonus) details.push('visée au round précédent : 1 dé bonus (Gardien p. 100)');
+  return { mode, salve, perdues, bonus, malus, details, viseApres: mode === 'multiple' ? false : vise };
+}
+
+/** Fin d'une série de tirs : le journal dit les balles annoncées non tirées (elles restent au chargeur ; le livre est muet, p. 101-102). */
+function finirSerie(state, raison) {
+  const serie = state.serieTir;
+  if (!serie) return state;
+  const { serieTir: _finie, ...s } = state;
+  const nom = participant(state, serie.tireurId)?.nom ?? serie.tireurId;
+  const reste = serie.annoncees - serie.tirees;
+  const texte = `Série de tirs de ${nom} terminée (${raison}) : ${serie.tirees} sur ${serie.annoncees} annoncée${serie.annoncees > 1 ? 's' : ''}.`
+    + (reste > 0 ? ` ${pluriel(reste, 'balle')} annoncée${reste > 1 ? 's' : ''} non tirée${reste > 1 ? 's' : ''} : ${reste > 1 ? 'elles restent' : 'elle reste'} au chargeur ; le livre ne dit pas ce qu’elles deviennent (Gardien p. 101-102), au Gardien d’en juger.` : '');
+  return noter(s, texte, reste > 0 ? 'alerte' : 'info');
+}
+
+/** Après chaque test résolu : la série finit quand tout est tiré, le chargeur vide, l'arme enrayée ou fondue, ou le tireur hors d'état d'agir. */
+function verifierFinSerie(state) {
+  const serie = state.serieTir;
+  if (!serie || state.enAttente) return state;
+  const t = participant(state, serie.tireurId), arme = armeDe(state, serie.armeId);
+  if (serie.tirees >= serie.annoncees) return finirSerie(state, 'toutes les balles annoncées sont parties');
+  if (!t || !arme || t.armeTir !== arme.id) return finirSerie(state, 'arme changée');
+  if ((t.armesEnrayees ?? []).includes(arme.id)) return finirSerie(state, `${arme.nom} est enrayée`);
+  if ((t.armesFondues ?? []).includes(arme.id)) return finirSerie(state, `${arme.nom} a fondu`);
+  if (!arme.tirSansRecharge && !(t.munitions > 0)) return finirSerie(state, 'chargeur vide');
+  if (!peutAgir(t)) return finirSerie(state, `${t.nom} ne peut plus agir`);
+  return state;
+}
+
+/** Le Gardien arrête la série en cours (bouton « Arrêter les tirs ») ; refusé tant qu'un test attend sa résolution. */
+export function arreterTirs(state) {
+  if (!state.serieTir) return noter(state, 'Aucune série de tirs en cours.', 'erreur');
+  const refus = refuserSiAttente(state);
+  if (refus) return refus;
+  return finirSerie(state, 'arrêtée par le Gardien');
 }
 
 /**
@@ -1479,6 +1684,50 @@ function infligerDegats(state, params, des) {
   return s;
 }
 
+/**
+ * Une salve ou une rafale qui touche (Gardien p. 102) : `ballesDeLaSalve` dit combien de balles touchent et combien empalent. Chaque balle a
+ * ses dégâts (`calculerDegats`) : une balle qui empale au niveau du jet (extrême ou critique), une autre au niveau ordinaire, jamais au
+ * maximum ; réduction de la cible, armure et Immunisation à chaque balle. Puis UN SEUL `subirDegats` avec le total : une salve est une seule
+ * attaque, la blessure grave et la mort sur le coup se jugent sur le total, un seul jet de CON (p. 119 ; lecture de l'outil). Journal : une
+ * ligne par balle, puis le total. « Étourd. » et « Feu » une fois par salve. Chaque `des.lancer` reçoit en quatrième argument le numéro de la
+ * balle (prédiction des cases, `saisie-des.js`).
+ */
+function infligerSalve(state, { auteurId, cibleId, arme, niveau, difficulte, balles, issue, precisions = {}, tresLonguePortee = false, natures = [], choix = {} }, des) {
+  const cible = participant(state, cibleId);
+  const { touchent, empalent } = ballesDeLaSalve({ balles, niveau, difficulte });
+  let s = noter(state, `${pluriel(touchent, 'balle')} sur ${balles} touche${touchent > 1 ? 'nt' : ''} ${cible.nom}${empalent ? `, dont ${empalent} qui empale${empalent > 1 ? 'nt' : ''}` : ''} (Gardien p. 102).`, 'resultat');
+  const derniere = etat => ({ ...etat, derniereAttaque: { attaquantId: auteurId, cibleId, issue, armeId: arme.id, ...precisions } });
+  if (horsCarrure(arme, cible)) return derniere(noter(s, `${cible.nom} (carrure ${Number(cible.carrure) || 0}) est trop massif pour ${arme.nom} : aucun effet au-delà de la carrure ${arme.carrureMax} (Gardien p. 408, note 2).`));
+  if (arme.testDexEtourd && choix.sansEffet === true) return derniere(noter(s, `${arme.nom} est sans effet sur ${cible.nom} (choix du Gardien — Gardien p. 408, note 3).`));
+  const base = parametresDegats(s, { auteurId, cibleId, arme, niveau: NIVEAU.ORDINAIRE, natures, tresLonguePortee });
+  if (base.immunise) return derniere(noter(s, `Dégâts (${arme.nom}) : ${cible.nom} est immunisé contre cette arme (seuls ${libelleNatures(cible.immuniteSauf)} le blessent) = 0.`, 'degats'));
+  if (String(arme.des ?? '').trim()) {
+    let total = 0, empale = false;
+    for (let i = 1; i <= touchent; i++) {
+      const params = parametresDegats(s, { auteurId, cibleId, arme, niveau: i <= empalent ? niveau : NIVEAU.ORDINAIRE, natures, tresLonguePortee });
+      const d = calculerDegats({ ...params, lancer: (e, motif) => des.lancer(e, motif, null, i) });
+      let points = d.total, texteImm = '';
+      // Immunisation (Gardien p. 240) : réserve d'armure qui s'use à chaque balle non magique.
+      const imm = participant(s, cibleId).immunisation;
+      if (!params.natures.includes('enchantee') && imm?.points > 0 && points > 0) {
+        const absorbe = Math.min(imm.points, points), restant = imm.points - absorbe;
+        points -= absorbe;
+        s = restant > 0 ? maj(s, cibleId, { immunisation: { ...imm, points: restant } }) : sansCles(s, cibleId, ['immunisation']);
+        texteImm = ` − Immunisation ${absorbe} (${restant > 0 ? `reste ${restant}` : 'épuisée'})`;
+      }
+      const reduction = params.reduction ? ` ÷ 2 (${estArmeAFeu(arme) && cible.reductionFeu ? 'armes à feu' : 'armes perforantes'})` : '';
+      s = noter(s, `Balle ${i} (${arme.nom},${formeDesDegats(d)})${reduction}${params.armure ? ` − armure ${params.armure}` : ''}${texteImm} = ${points}.`, 'degats');
+      total += points;
+      empale = empale || (d.empale && points > 0);
+    }
+    s = noter(s, `Dégâts de la salve (${pluriel(touchent, 'balle')}, une seule attaque : blessure grave jugée sur le total) = ${total}.`, 'degats');
+    s = subirDegats(s, { auteurId, cibleId, armeId: arme.id, issue, precisions, natures: base.natures, d: { total, empale } }, des);
+  } else s = derniere(s);
+  if (arme.etourdit) s = etourdir(s, { cibleId, arme, choix }, des);
+  if (arme.enflamme) s = enflammer(s, { cibleId, arme }, des);
+  return s;
+}
+
 // ---------------------------------------------------------------------------
 // Explosions (rayon), feu et « Étourd. » (Gardien p. 404)
 // ---------------------------------------------------------------------------
@@ -1711,7 +1960,14 @@ export function eteindre(state, { id } = {}) {
   return noter(sansCles(maj(state, id, { marques: (p.marques ?? []).filter(m => m !== 'ablaze') }), id, ['enFeu']), `${p.nom} éteint les flammes.`, 'action');
 }
 
+/** Résout l'action en attente ; après un test de série résolu, la série finit si elle doit finir (`verifierFinSerie`). */
 export function resoudreEnAttente(state, des) {
+  const e = state.enAttente;
+  const s = resoudreAttente(state, des);
+  return e?.serie && !s.enAttente ? verifierFinSerie(s) : s;
+}
+
+function resoudreAttente(state, des) {
   const refus = refuserSiEgalite(state);
   if (refus) return refus;
   const e = state.enAttente;
@@ -1741,6 +1997,10 @@ export function resoudreEnAttente(state, des) {
     if (!e.attaque.reussi) return fondue(sansToucher(noter(s, `Le tir de ${a.nom} manque ${c.nom}.`, 'resultat'), 'miss'));
     s = noter(s, `Le tir de ${a.nom} touche ${c.nom}.`, 'resultat');
     const issue = e.attaque.niveau === NIVEAU.CRITIQUE ? 'critical' : 'hit'; // 01 = réussite critique (Gardien p. 89)
+    if (e.salve) {
+      return infligerSalve(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, difficulte: e.attaque.difficulte, balles: e.salve.balles,
+        issue, precisions, tresLonguePortee: e.tresLonguePortee === true, natures: coup.natures, choix: coup.choix }, des);
+    }
     return fondue(infligerDegats(s, { auteurId: a.id, cibleId: c.id, arme, niveau: e.attaque.niveau, issue, precisions, tresLonguePortee: e.tresLonguePortee, ...coup }, des));
   }
   if (e.panne) s = noter(s, textePanneMelee(arme), 'resultat');
@@ -1771,7 +2031,9 @@ export function annulerEnAttente(state) {
   if (!e) return state;
   // Une arme fondue au tir reste fondue : le dessin part quand même.
   const s = e.fonte ? noterFait(state, 'montrerSurLaCarte', e.attaquantId, { nom: 'Arme de Yith qui fond', cibleId: e.cibleId }) : state;
-  return noter({ ...s, enAttente: null }, 'Action en attente abandonnée.');
+  // Un test de série abandonné reste compté (balles parties) : la série finit si elle doit finir.
+  const apres = noter({ ...s, enAttente: null }, 'Action en attente abandonnée.');
+  return e.serie ? verifierFinSerie(apres) : apres;
 }
 
 // ---------------------------------------------------------------------------

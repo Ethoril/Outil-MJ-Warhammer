@@ -318,6 +318,37 @@ export function preparerTirParTranches({ distance, porteeBase, parTranche, dexTi
   };
 }
 
+/**
+ * Difficulté montée de `crans` crans (dés malus au-delà de deux, tir automatique, Gardien p. 101 et exemple p. 106), `null` au-delà
+ * de `critique` : le tir est impossible.
+ */
+export function difficulteMontee(difficulte, crans = 0) {
+  const i = CRANS_DIFFICULTE.indexOf(difficulte);
+  if (i < 0) throw new RangeError(`Difficulté inconnue : ${difficulte}`);
+  return CRANS_DIFFICULTE[i + Math.max(0, Math.floor(crans))] ?? null;
+}
+
+/**
+ * Plafond d'une salve en tir automatique (Gardien p. 101 et 410) : compétence (mitraillettes ou mitrailleuses) ÷ 10, arrondi à
+ * l'inférieur, jamais moins de 3.
+ */
+export const plafondSalve = competence => Math.max(3, Math.floor((Number(competence) || 0) / 10));
+
+/**
+ * Balles d'une salve ou d'une rafale qui touchent et qui empalent (Gardien p. 102). Test raté : aucune. Réussite : la moitié des
+ * balles, arrondie à l'inférieur, une au moins. Réussite extrême : toutes, et la moitié empale (une au moins). Difficulté extrême ou
+ * plus : la réussite (déjà extrême) fait toucher toutes les balles, l'empalement n'a lieu que sur un critique. Rend `{ touchent, empalent }`.
+ */
+export function ballesDeLaSalve({ balles, niveau, difficulte = 'ordinaire' }) {
+  const n = Math.max(0, Math.floor(Number(balles) || 0));
+  const moitie = Math.max(1, Math.floor(n / 2));
+  if (!n || niveau < (DIFFICULTE[difficulte] ?? NIVEAU.ORDINAIRE)) return { touchent: 0, empalent: 0 };
+  const difficileExtreme = DIFFICULTE[difficulte] >= NIVEAU.EXTREME;
+  if (difficileExtreme) return { touchent: n, empalent: niveau === NIVEAU.CRITIQUE ? moitie : 0 };
+  if (niveau >= NIVEAU.EXTREME) return { touchent: n, empalent: moitie };
+  return { touchent: moitie, empalent: 0 };
+}
+
 /** Difficultés proposées par défaut pour les tranches d'un fusil de chasse : le livre ne les donne pas (p. 406, note 7 p. 408). */
 export const DIFFICULTES_TRANCHES = Object.freeze(['ordinaire', 'majeure', 'extreme']);
 export const LIBELLE_TRANCHES = Object.freeze(['courte', 'moyenne', 'longue']);

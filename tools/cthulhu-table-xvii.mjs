@@ -34,17 +34,17 @@ const DEJA_LA = {
 };
 
 const LANCER = 'Arme de lancer : la portée dépend de la FOR du lanceur, que l’outil ne calcule pas.';
-const AUTO_SEUL = 'Tir automatique seulement (p. 101) : le moteur ne joue pas le tir automatique.';
 /** Cinq lignes décalées à l'impression p. 405, recalées d'après l'image avec l'accord du MJ. */
 const RECALEES_P405 = ['Poing américain', 'Shuriken', 'Spray lacrymogène', 'Torche enflammée', 'Tronçonneuse'];
 
 /** Nom imprimé → raison de laisser l'arme de côté (lot 4 : explosifs, feu, « Étourd. » et 5 armes recalées p. 405 au catalogue). */
 const LAISSEES = {
   'Boomerang de guerre': LANCER, Javeline: LANCER, Pierre: LANCER,
-  Garrot: 'Règle propre (note 1, p. 408) : la victime tente chaque round une manœuvre pour s’échapper ; non jouée.',
-  'Browning cal. 30 M1917A1 (bande)': AUTO_SEUL, 'Fusil Lewis Mark I': AUTO_SEUL, 'Gatling modèle 1882': AUTO_SEUL, Minigun: AUTO_SEUL,
-  'Mitrailleuse Vickers cal. 303': AUTO_SEUL, 'FN Minimi, 5,56 mm': AUTO_SEUL
+  Garrot: 'Règle propre (note 1, p. 408) : la victime tente chaque round une manœuvre pour s’échapper ; non jouée.'
 };
+
+/** Armes lourdes à cadence 2 (canon de marine, mortier) : leur chargement ne permet pas le second tir ; elles restent à un tir par round. */
+const LOURDES = 'Explosifs, armes lourdes, etc.';
 
 const CATEGORIES_FEU = ['Armes de poing', 'Fusils', 'Fusils de chasse', 'Fusils d’assaut', 'Mitraillettes', 'Mitrailleuses', 'Explosifs, armes lourdes, etc.'];
 const TRAIT_FEU = ['Arc', 'Arbalète', 'Pistolet électrique', 'Shuriken'];
@@ -78,21 +78,49 @@ function lireDegats(texte) {
 /** Portée imprimée en mètres : « 25 m », « 2 km » ; `null` pour « FOR/3 m », « Sur place » et « — ». */
 const porteeEnMetres = texte => { const m = /^(\d+) (m|km)$/.exec(texte.trim()); return m ? Number(m[1]) * (m[2] === 'km' ? 1000 : 1) : null; };
 
-const premierNombre = texte => { const m = /\d+/.exec(texte); return m ? Number(m[0]) : null; };
+// « 4 000 » (Minigun, p. 407) : l'espace des milliers fait partie du nombre.
+const premierNombre = texte => { const m = /\d+(?:[  ]\d{3})*/.exec(texte); return m ? Number(m[0].replace(/[  ]/g, '')) : null; };
+
+/**
+ * Modes de tir lus dans la cadence (p. 404) et les notes 8 et 9 (p. 408) : « 1 (N) » → `tirsMax` N (tirs multiples, un dé malus
+ * chacun, p. 100-101) ; « 2 » → deux attaques sans dé malus (`tirsSansMalus`), sauf armes lourdes ; « raf. 3 » → `rafale` 3 ;
+ * « auto » → `auto`, « Auto » seul → `autoSeul`. Fusils d'assaut (note 8) : rafale de trois pour tous, rafale et automatique à la
+ * compétence Mitraillettes (`competenceAuto`). Minigun (note 9) : carrure 2 au moins sans support.
+ */
+function modesDe(ligne) {
+  const cad = ligne.cadence;
+  const modes = {};
+  const multiples = /^1 \((\d)\)/.exec(cad);
+  if (multiples) modes.tirsMax = Number(multiples[1]);
+  if (cad === '2' && ligne.categorie !== LOURDES) Object.assign(modes, { tirsMax: 2, tirsSansMalus: true });
+  const rafale = /raf\. (\d)/.exec(cad);
+  if (rafale) modes.rafale = Number(rafale[1]);
+  if (/auto/i.test(cad)) modes.auto = true;
+  if (cad === 'Auto') modes.autoSeul = true;
+  if (ligne.categorie === 'Fusils d’assaut') Object.assign(modes, { rafale: 3, competenceAuto: 'Mitraillettes' });
+  if ((ligne.notes ?? []).includes(9)) modes.carrureMinSansSupport = 2;
+  return modes;
+}
 
 function notesDe(ligne, arme) {
   const n = [`Table XVII, Gardien p. ${ligne.page}.`];
   if (RECALEES_P405.includes(ligne.nom)) n.push('Ligne décalée dans le livre (p. 405), recalée par l’outil avec l’accord du MJ.');
   const cad = ligne.cadence;
-  const multiples = /^1 \((\d)\)/.exec(cad);
-  if (multiples) n.push(`Cadence ${cad} : jusqu’à ${multiples[1]} tirs dans le round, chacun avec un dé malus (p. 100 et 404).`);
-  if (/auto|raf\./i.test(cad)) {
-    n.push(ligne.categorie === 'Fusils d’assaut'
-      ? 'Coup par coup seulement : la rafale et le tir automatique (compétence Mitraillettes, note 8 p. 408 ; p. 101) ne sont pas joués.'
-      : 'Coup par coup seulement : la rafale et le tir automatique (p. 101) ne sont pas joués.');
+  if (arme.tirsMax && !arme.tirsSansMalus) {
+    n.push(`Cadence ${cad} : un tir sans malus, ou ${arme.tirsMax === 2 ? '2' : `de 2 à ${arme.tirsMax}`} tirs annoncés dans le round, un test par tir avec un dé malus chacun (p. 100-101 et 404).`);
   }
+  if (arme.tirsSansMalus) n.push('Cadence 2 : deux attaques annoncées dans le round, sans dé malus de tirs multiples (p. 404).');
+  if (arme.autoSeul) n.push('Tir automatique seulement (p. 101) : salves de 3 balles au moins, jusqu’au dixième de la compétence ; un test par salve, un dé malus de plus à chaque test.');
+  else if (arme.auto || arme.rafale) {
+    const quoi = [arme.rafale && `rafale de ${arme.rafale} (une salve, un seul test)`, arme.auto && 'tir automatique (salves de 3 balles au moins, jusqu’au dixième de la compétence)'].filter(Boolean).join(' ou ');
+    n.push(arme.competenceAuto
+      ? `Sélecteur (note 8, p. 408) : coup par coup à la compétence ${arme.competence}, ${quoi} à la compétence ${arme.competenceAuto} (p. 101).`
+      : `Coup par coup, ou ${quoi} (p. 101).`);
+  }
+  if (arme.carrureMinSansSupport) n.push(`Sans support, il faut une carrure de ${arme.carrureMinSansSupport} au moins pour la manier (note 9, p. 408) : l’outil le rappelle au journal, sans refuser.`);
+  if (arme.alimentation === 'bande') n.push('Alimentée par bande : 2 rounds pour la changer (p. 100).');
   if (cad === '1 ou 2') n.push('Cadence 1 ou 2 : les deux canons peuvent tirer ensemble (p. 404) ; le livre ne chiffre pas ce tir, l’outil tire un canon.');
-  if (cad === '2' && arme.capacite === 1) n.push('Cadence 2 au livre (p. 404) : capacité 1 dans l’outil, qui n’en joue qu’un par round.');
+  if (cad === '2' && arme.capacite === 1 && !arme.tirsSansMalus) n.push('Cadence 2 au livre (p. 404) avec une capacité de 1 : le livre ne dit pas comment tirer deux fois sans recharger ; l’outil joue un tir à la fois, au Gardien de juger du second.');
   if (/^1\/\d$/.test(cad)) n.push(`Cadence ${cad} : ${arme.rechargeRounds} round${arme.rechargeRounds > 1 ? 's' : ''} entier${arme.rechargeRounds > 1 ? 's' : ''} pour charger (p. 404).`);
   if (/\//.test(ligne.capacite) && ligne.categorie !== 'Fusils de chasse') n.push(`Chargeurs de ${ligne.capacite.split('/').join(', ')} coups (p. 404) : capacité réglée sur le premier.`);
   if (ligne.capacite === '—' && arme.type === 'feu' && !arme.tirSansRecharge) n.push('Capacité « — » au livre : un trait par tir.');
@@ -150,6 +178,9 @@ function armeDe(ligne) {
     arme.rechargeRounds = fraction ? Number(fraction[1]) - 1 : null;
     // Arc (cadence 1, p. 404-405) et Shuriken : sans recharge à compter (le livre ne chiffre pas les projectiles).
     if ((ligne.competence === 'Arcs' && ligne.cadence === '1') || ligne.nom === 'Shuriken') arme.tirSansRecharge = true;
+    // Modes de tir (lot 6) ; « (bande) » dans le nom imprimé : bande de munitions, 2 rounds pour la changer (p. 100).
+    Object.assign(arme, modesDe(ligne));
+    if (/\(bande\)/.test(ligne.nom)) arme.alimentation = 'bande';
   } else {
     arme.panne = premierNombre(ligne.panne);
   }
