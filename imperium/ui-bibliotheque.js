@@ -19,7 +19,7 @@
  * - les filtres (livre / rôle / texte) sont des champs `data-biblio-*` que app.js (I32)
  *   recopie dans `ui.biblio` à chaque changement.
  *
- * Périmètre : arborescence du bestiaire (`DOSSIERS_BESTIAIRE`, 112 profils des 6 livres)
+ * Périmètre : arborescence du bestiaire (`DOSSIERS_BESTIAIRE`, 119 profils des 6 livres)
  * avec fil d'Ariane et filtres (`filtrerBestiaire`), fiche lecture seule (source / page,
  * coquilles du livre visibles depuis `note` / `noteCoquille` / `source`), boutons
  * « Copier dans la réserve » et « Ajouter à la rencontre (N) » ; onglets secondaires
@@ -40,6 +40,7 @@ import {
 } from './donnees/catalogue.js';
 import { MUNITIONS_CORE, MODIFICATIONS_ARMES_CORE } from './donnees/armes-core.js';
 import { seuilWarpDe } from './psychique.js';
+import { seuilCompetence } from './profils.js';
 import { MUNITIONS_MECHANICUS } from './donnees/armes-mechanicus.js';
 import { MUNITIONS_MACHARIAN, MODIFICATIONS_ARMES_MACHARIAN } from './donnees/armes-macharian.js';
 import { MUNITIONS_INQUISITION } from './donnees/armes-inquisition.js';
@@ -71,7 +72,7 @@ const LIBELLE_KIND = Object.freeze({ PJ: 'PJ', PNJ: 'PNJ' });
 const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}${t.niveau === 'majeur' ? ' majeur' : ''}` : t.id)).join(', ');
 
 /** Au plus 100 lignes affichées par liste, comme le modèle Warhammer. */
-// Onglets complets (112 profils, 312 armes, toutes les protections) : aucune troncature.
+// Onglets complets (119 profils, 312 armes, toutes les protections) : aucune troncature.
 const MAX_LIGNES = Number.POSITIVE_INFINITY;
 
 // ---------------------------------------------------------------------------
@@ -220,6 +221,14 @@ function nomAttaqueProfil(a) {
   return { nom: depuisNote || 'Attaque du profil', nomEn: null };
 }
 
+/** Seuil que le moteur lance (la compétence du profil) ; la valeur du bloc d'attaques est rappelée quand le livre en imprime une autre. */
+function seuilAttaque(profil, a) {
+  const carac = /^Mêlée/.test(a.competence) ? 'CC' : /^Tir/.test(a.competence) ? 'CT' : 'FM';
+  const seuil = seuilCompetence(profil, a.competence, carac);
+  if (a.valeur === null || a.valeur === undefined || seuil === Number(a.valeur) || !seuil) return a.valeur ?? '—';
+  return `${seuil}, imprimé ${a.valeur} dans le bloc d’attaques`;
+}
+
 /** Fiche lecture seule d'un profil du bestiaire (valeurs imprimées telles quelles). */
 function ficheProfil(profil) {
   const carac = Object.entries(profil.carac ?? {}).map(([c, v]) => `${c} ${v}`).join(' · ');
@@ -228,7 +237,7 @@ function ficheProfil(profil) {
   const attaques = (profil.armesProfil ?? []).map(a => {
     const { nom, nomEn } = nomAttaqueProfil(a);
     return '<strong' + (nomEn ? ' title="' + esc(nomEn) + '"' : '') + '>' + esc(nom) + '</strong>' +
-      ` (${a.competence} ${a.valeur ?? '—'}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + esc(a.note) : ''}`;
+      ` (${a.competence} ${seuilAttaque(profil, a)}) : dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''}${a.portee ? ', portée ' + (LIBELLE_PORTEE[a.portee] ?? a.portee) : ''}${a.warpRating ? ', <span title="Warp Rating">Indice Warp</span> ' + a.warpRating : ''}${a.note ? ' — ' + esc(a.note) : ''}`;
   }).join(' ; ');
   const psyker = profil.psyker
     ? `Psyker${profil.psyker.assermente ? ' assermenté' : ''} : Seuil Warp ${seuilWarpDe(profil)}, pouvoirs : ${(profil.psyker.pouvoirs ?? []).join(', ')}`
@@ -258,7 +267,7 @@ function ficheProfil(profil) {
 /**
  * Onglet Bestiaire : filtres livre / rôle / texte (`data-biblio-*`, recopiés par app.js dans
  * `ui.biblio`), arborescence (`folderView` sur `DOSSIERS_BESTIAIRE`), fil d'Ariane, lignes des
- * 112 profils avec « Copier dans la réserve » et « Ajouter à la rencontre (N) », fiche lecture seule.
+ * 119 profils avec « Copier dans la réserve » et « Ajouter à la rencontre (N) », fiche lecture seule.
  */
 function rendreBestiaire(etat, biblio) {
   const filtres = { livre: biblio.livre || null, role: biblio.role || null, texte: biblio.texte, dossier: biblio.dossier };
@@ -397,7 +406,7 @@ function rendreTalents() {
 // ---------------------------------------------------------------------------
 
 /**
- * Sous-vue « Bibliothèque » : 8 onglets (Bestiaire 112 profils avec arbre, fil d'Ariane,
+ * Sous-vue « Bibliothèque » : 8 onglets (Bestiaire 119 profils avec arbre, fil d'Ariane,
  * filtres livre / rôle / texte, fiche, copie en réserve et intention « Ajouter à la rencontre (N) » ;
  * Armurerie / Protections / Pouvoirs / Véhicules / Munitions / Mods / Talents sans XP en
  * référence courte, économie en affichage seul, coquilles du livre visibles).

@@ -132,7 +132,7 @@ test('champForceDe : chaque id de champ de force présent dans imperium/donnees/
     assert.ok(Object.prototype.hasOwnProperty.call(CHAMPS_FORCE, def.id), `'${id}' -> définition CHAMPS_FORCE ('${def.id}')`);
   }
   // Les id relevés incluent bien les deux formes.
-  for (const attendu of ['refractor', 'champ-refracteur', 'conversion', 'champ-de-conversion', 'rosarius', 'icon-of-the-just']) {
+  for (const attendu of ['refractor', 'champ-refracteur', 'conversion', 'champ-de-conversion', 'icon-of-the-just']) { // rosarius : réfracteur dans le profil du Prêtre (MJ, 27/12/2026)
     assert.ok(ids.has(attendu), `id attendu présent dans les catalogues : ${attendu}`);
   }
 });

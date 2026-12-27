@@ -57,7 +57,7 @@ const LIVRE = [
   // --- Tir, armes las (p. 132) ---
   ['pistolet-laser', 132, 'Laspistol', 'Tir (Pistolet)', 5, false, 'moyenne', 4, 0, 400, 'Commune', [['burst'], ['close'], ['loud'], ['reliable']]],
   ['fusil-laser', 132, 'Lasgun', 'Tir (Arme longue)', 6, false, 'longue', 8, 2, 600, 'Commune', [['burst'], ['loud'], ['reliable'], ['two-handed']]],
-  ['carabine-laser', 132, 'Las Carbine', 'Tir (Arme longue)', 5, false, 'moyenne', 6, 1, 800, 'Commune', [['loud'], ['rapid-fire'], ['reliable'], ['two-handed']]],
+  ['carabine-laser', 132, 'Las Carbine', 'Tir (Arme longue)', 5, false, 'moyenne', 6, 1, 800, 'Commune', [['loud'], ['rapid-fire', 2], ['reliable'], ['two-handed']]],
   ['las-long', 132, 'Long Las', 'Tir (Arme longue)', 6, false, 'extreme', 4, 2, 1000, 'Rare', [['burst'], ['loud'], ['penetrating', 1], ['reliable'], ['two-handed']]],
   ['pistolet-laser-hot-shot', 132, 'Hot-Shot Laspistol', 'Tir (Pistolet)', 8, false, 'moyenne', 2, 1, 900, 'Très rare', [['burst'], ['close'], ['loud'], ['penetrating', 2]]],
   ['fusil-laser-hot-shot', 132, 'Hot-Shot Lasgun', 'Tir (Arme longue)', 8, false, 'longue', 4, 3, 1000, 'Très rare', [['burst'], ['loud'], ['penetrating', 2], ['two-handed']]],
@@ -297,11 +297,11 @@ test('resume en paraphrase française courte, sans recopier le texte anglais du 
 });
 
 test('coquilles internes du livre : note visible dans resume, aucune valeur inventée', () => {
-  // Carabine laser : « Rapid Fire » sans rang imprimé p. 132 — trait stocké sans valeur, coquille notée.
+  // Carabine laser : « Rapid Fire » sans rang imprimé p. 132 — rang 2 fixé par le MJ (27/12/2026), coquille notée.
   const carabine = ARMES_CORE['carabine-laser'];
   const rf = carabine.traits.find(tr => tr.id === 'rapid-fire');
   assert.ok(rf, 'carabine-laser : trait rapid-fire présent');
-  assert.equal(rf.valeur, undefined, 'carabine-laser : aucun rang inventé (coquille p. 132)');
+  assert.equal(rf.valeur, 2, 'carabine-laser : rang fixé par le MJ (coquille p. 132)');
   assert.match(carabine.resume, /sans rang/, 'carabine-laser : coquille notée dans resume');
   // Épée de force : « — » p. 128 = aucun trait.
   assert.deepEqual(enTuples(ARMES_CORE['epee-de-force'].traits), [], 'epee-de-force : aucun trait (— p. 128)');

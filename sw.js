@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.21.0';
+const CACHE_NAME = 'wfrp-cache-v4.22.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -12,6 +12,8 @@ const ASSETS_TO_CACHE = [
   './cthulhu/profils.js',
   './cthulhu/rencontre.js',
   './cthulhu/donnees-depart.js',
+  './cthulhu/armes-table-xvii.js',
+  './cthulhu/sorts.js',
   './cthulhu/projection-carte.js',
   './cthulhu/effets-carte.js',
   './cthulhu/saisie-des.js',
@@ -37,6 +39,7 @@ const ASSETS_TO_CACHE = [
   './ombre/saisie-des.js',
   './ombre/projection-carte.js',
   './ombre/effets-carte.js',
+  './ombre/rechargement.js',
   './ombre/donnees-depart.js',
   './ombre/donnees/sorts-ldb.js',
   './ombre/donnees/armes-ldb.js',
@@ -99,6 +102,7 @@ const ASSETS_TO_CACHE = [
   './imperium/donnees/bestiaire-core-2.js',
   './imperium/donnees/bestiaire-core-3.js',
   './imperium/donnees/bestiaire-core-4.js',
+  './imperium/donnees/bestiaire-core-variantes.js',
   './imperium/donnees/bestiaire-mechanicus-joueur.js',
   './imperium/donnees/bestiaire-mechanicus-mj.js',
   './imperium/donnees/protections-inquisition.js',

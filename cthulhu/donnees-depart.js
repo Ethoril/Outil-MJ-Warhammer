@@ -10,12 +10,13 @@
  * Les capacités que le modèle ne sait pas jouer sont décrites dans `notes`, pas codées.
  */
 import { creerReserve, ajouterArme, ajouterProfil } from './profils.js';
+import { ARMES_TABLE_XVII, TABLE_XVII_DEJA_LA } from './armes-table-xvii.js';
 
 const GARDIEN = 'Manuel du Gardien';
 const AVENTURES = 'Aventures effroyables';
 
-/** Armes. Le catalogue est une donnée de la réserve : `creerReserve()` n'en contient aucune. */
-export const ARMES_DEPART = Object.freeze({
+/** Armes choisies une à une, et attaques naturelles des créatures. */
+const ARMES_CHOISIES = {
   // Mains nues des humains : 1D3 + Impact (Gardien p. 92).
   poing: { id: 'poing', nom: 'Coup de poing', competence: 'Corps à corps', des: '1D3', empalante: false, aImpact: true, type: 'melee' },
   // Tableau des armes blanches (Gardien p. 405) : petit couteau 1D4+Imp (E), couteau de cuisine 1D4+2+Imp (E), grand
@@ -26,24 +27,42 @@ export const ARMES_DEPART = Object.freeze({
   'gourdin-petit': { id: 'gourdin-petit', nom: 'Petit gourdin (matraque)', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' },
   'gourdin-grand': { id: 'gourdin-grand', nom: 'Grand gourdin (batte)', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' },
   // Armes de poing (Gardien p. 405-406, tableau relu ligne par ligne) : portée de base 15 m (yards = mètres), empalantes
-  // (E), capacité de la colonne « Cap. » : revolver .32 = 6, revolver .38 = 8, automatique .45 = 7.
-  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6 },
-  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8 },
-  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7 },
+  // (E), capacité de la colonne « Cap. » : revolver .32 = 6, revolver .38 = 8, automatique .45 = 7 ; panne 100 pour les trois.
+  // Un revolver a une cartouche défectueuse en cas de panne (p. 102) ; le livre ne range pas l'automatique : le MJ choisit.
+  // Cadence « 1 (3) » des trois (p. 405-406) : jusqu'à trois tirs annoncés dans le round, un dé malus chacun (p. 100-101).
+  'revolver-32': { id: 'revolver-32', nom: 'Revolver cal. 32', competence: 'Armes de poing', des: '1D8', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 6, panne: 100, mecanisme: 'cartouche', tirsMax: 3 },
+  'revolver-38': { id: 'revolver-38', nom: 'Revolver cal. 38', competence: 'Armes de poing', des: '1D10', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 8, panne: 100, mecanisme: 'cartouche', tirsMax: 3 },
+  'automatique-45': { id: 'automatique-45', nom: 'Automatique cal. 45', competence: 'Armes de poing', des: '1D10+2', empalante: true, aImpact: false, type: 'feu', portee: 15, capacite: 7, panne: 100, tirsMax: 3 },
   // Attaques naturelles des créatures : dégâts de la ligne « Combat rapproché » du bloc.
   'griffes-goule': { id: 'griffes-goule', nom: 'Griffes de goule', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // Gardien p. 293
   'coups-ghast': { id: 'coups-ghast', nom: 'Coups de ghast', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 293
   'pinces-yith': { id: 'pinces-yith', nom: 'Pinces de la Grande Race', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 295
-  // Arme à foudre de la Grande Race (Gardien p. 295) : 1D10 par charge, portée de 100 m, batterie de 32 charges ; Combat à
-  // distance 30 %. Les charges multiples, le risque de fusion et le dé malus tous les 100 m ne sont pas modélisés.
-  'arme-foudre': { id: 'arme-foudre', nom: 'Arme à foudre', competence: 'Arme à foudre', des: '1D10', empalante: false, aImpact: false, type: 'feu', portee: 100, capacite: 32 },
+  // Arme à foudre de la Grande Race (Gardien p. 295, fusil à éclairs p. 272) : arcs électriques ; autant de charges que voulu
+  // par tir, 1D10 chacune, batterie de 32 changée en un round ; au-delà de 4 charges, 5 % de fonte par charge en plus ; portée
+  // de 100 m, puis par tranche de 100 m un dé malus et −3 aux dégâts (p. 272) ; une seule fois par round (p. 295).
+  'arme-foudre': { id: 'arme-foudre', nom: 'Arme à foudre', competence: 'Arme à foudre', des: '1D10', empalante: false, aImpact: false, type: 'feu', portee: 100, capacite: 32,
+    natures: ['electricite'], parCharge: true, fonte: { auDela: 4, risque: 5 }, parTranche: { malus: 1, degats: 3 }, usagesParRound: 1, rechargeComplete: true },
   'pinces-mi-go': { id: 'pinces-mi-go', nom: 'Pinces de mi-go', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 303
   'pattes-maigre-bete': { id: 'pattes-maigre-bete', nom: 'Pattes de maigre bête de la nuit', competence: 'Corps à corps', des: '1D4', empalante: false, aImpact: true, type: 'melee' }, // p. 302
-  'tentacules-polype': { id: 'tentacules-polype', nom: 'Tentacules de polype volant', competence: 'Corps à corps', des: '1D10', empalante: false, aImpact: false, type: 'melee' }, // p. 305, sans Impact
+  // p. 305 : sans Impact ; les dégâts des tentacules ignorent toute protection.
+  'tentacules-polype': { id: 'tentacules-polype', nom: 'Tentacules de polype volant', competence: 'Corps à corps', des: '1D10', empalante: false, aImpact: false, type: 'melee', ignoreProtection: true },
   'mains-profond': { id: 'mains-profond', nom: 'Mains griffues de Profond', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' }, // p. 306
   harpon: { id: 'harpon', nom: 'Harpon de Profond', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' }, // p. 306 : le livre prend le harpon en exemple, à 1D8 + Impact
   'crocs-loup-garou': { id: 'crocs-loup-garou', nom: 'Crocs et griffes de loup-garou', competence: 'Corps à corps', des: '1D8', empalante: false, aImpact: true, type: 'melee' }, // p. 338
   'coups-momie': { id: 'coups-momie', nom: 'Coups de momie', competence: 'Corps à corps', des: '1D6', empalante: false, aImpact: true, type: 'melee' } // p. 339
+};
+
+const BLANCHES = 'Armes blanches et de trait', POING = 'Armes de poing';
+const categorieChoisie = id => (id === 'poing' ? 'Mains nues' : !Object.values(TABLE_XVII_DEJA_LA).includes(id) ? 'Créatures'
+  : ARMES_CHOISIES[id].type === 'feu' ? POING : BLANCHES);
+
+/**
+ * Armes de départ : les armes choisies ci-dessus, puis le reste de la Table XVII (`armes-table-xvii.js`, généré).
+ * Le catalogue est une donnée de la réserve : `creerReserve()` n'en contient aucune.
+ */
+export const ARMES_DEPART = Object.freeze({
+  ...Object.fromEntries(Object.values(ARMES_CHOISIES).map(a => [a.id, { ...a, categorie: categorieChoisie(a.id) }])),
+  ...ARMES_TABLE_XVII
 });
 
 /**
@@ -86,7 +105,7 @@ export const CREATURES_DEPART = Object.freeze([
     competences: { 'Corps à corps': 40, 'Arme à foudre': 30, Esquive: 25, Biologie: 80, Chimie: 70, Électricité: 60, Psychologie: 30 },
     mvt: 7, attaquesParRound: 2, armeMelee: 'pinces-yith', armeTir: 'arme-foudre', armure: 8, coutSan: '0/1D6',
     notes: 'Voyage temporel : échange d’esprit avec un hôte à travers les âges (p. 295), non modélisé. 10 % de chances de connaître 1D3 sorts. '
-      + 'L’arme à foudre porte à 100 m ; plusieurs charges par tir et risque de fusion (p. 295) ne sont pas modélisés.'
+      + 'Arme à foudre jouée : charges au choix par tir, risque de fonte au-delà de 4, portée par tranches de 100 m, une fois par round (p. 272 et 295).'
   },
   {
     id: 'mi-go', nom: 'Mi-go', kind: 'CREATURE', camp: 'ennemi',
@@ -96,8 +115,9 @@ export const CREATURES_DEPART = Object.freeze([
     // Protection aucune ; perte de SAN 0/1D6.
     carac: { FOR: 50, CON: 50, TAI: 50, DEX: 70, APP: 0, INT: 65, POU: 65, EDU: 0 },
     competences: { 'Corps à corps': 45, Esquive: 35 },
-    mvt: 7, attaquesParRound: 2, armeMelee: 'pinces-mi-go', coutSan: '0/1D6',
-    notes: 'Mouvement 13 en volant. Les armes perforantes (balles comprises) ne lui infligent que des dégâts minimums (p. 303), non modélisé. '
+    // Armes perforantes, balles comprises : dégâts minimums (p. 303) ; perforante = arme qui empale (p. 92).
+    mvt: 7, attaquesParRound: 2, armeMelee: 'pinces-mi-go', coutSan: '0/1D6', degatsMinimaux: 'perforantes',
+    notes: 'Mouvement 13 en volant. Les armes perforantes (balles comprises) ne lui infligent que des dégâts minimums (p. 303) : joué. '
       + 'Saisir (porter une victime de carrure égale ou inférieure), hypnose, lumières du vide : non modélisés. 25 % de chances de connaître 1D3 sorts.'
   },
   {
@@ -132,10 +152,12 @@ export const CREATURES_DEPART = Object.freeze([
     // Combat rapproché 85 % (1D10, ignore la protection), Bourrasque 70 %, Esquive 30 % ; Protection 4 ; perte de SAN 1D3/1D20.
     carac: { FOR: 250, CON: 125, TAI: 250, DEX: 65, APP: 0, INT: 70, POU: 80, EDU: 0 },
     competences: { 'Corps à corps': 85, Esquive: 30 },
-    mvt: 8, armeMelee: 'tentacules-polype', armure: 4, coutSan: '1D3/1D20',
+    // Armes physiques : dégâts minimaux, puis protection 4 ; armes enchantées, chaleur, électricité : dégâts normaux (p. 305).
+    mvt: 8, armeMelee: 'tentacules-polype', armure: 4, coutSan: '1D3/1D20', degatsMinimaux: 'physiques',
     notes: 'Attaques par round : 2D6 tentacules chaque round (le livre ne donne pas un entier ; le modèle lit une attaque faute de valeur). '
-      + 'Les tentacules ignorent toute protection de la victime. Bourrasque 70 % (dégâts égaux à l’Impact +5D6, moins 1D6 par multiple de 20 m), attaque immobilisante, '
-      + 'attaque tourbillon, invisibilité (1 point de magie par round) : non modélisées. Protection 4 plus invisibilité : dégâts minimaux des armes physiques. '
+      + 'Joués : les tentacules ignorent toute protection de la victime ; les armes physiques ne lui font que leurs dégâts minimaux, réduits de 4 '
+      + '(dégâts normaux pour une arme enchantée, le feu, la chaleur, l’électricité). Bourrasque 70 % (dégâts égaux à l’Impact +5D6, moins 1D6 par multiple de 20 m), '
+      + 'attaque immobilisante, attaque tourbillon, invisibilité (1 point de magie par round) : non modélisées. '
       + 'Mouvement 12 en volant. 70 % de chances de connaître 1D10 sorts (p. 304-305).'
   },
   {
@@ -157,10 +179,14 @@ export const CREATURES_DEPART = Object.freeze([
     // Esquive 32 % ; Protection 1 (fourrure) ; Discrétion 60 %, Pister (à l'odorat) 90 % ; perte de SAN 0/1D8.
     carac: { FOR: 105, CON: 65, TAI: 55, DEX: 65, APP: 0, INT: 20, POU: 65, EDU: 0 },
     competences: { 'Corps à corps': 50, Esquive: 32, Discrétion: 60, 'Pister (à l’odorat)': 90 },
+    // p. 338 : immunisé contre la plupart des armes, blessé par le feu ou l'argent ; 1 PV par round sous forme bestiale ;
+    // au moins la moitié de ses PV totaux perdus par l'argent en un round : mort ; sinon, ces dégâts ne se régénèrent pas.
     mvt: 12, attaquesParRound: 2, armeMelee: 'crocs-loup-garou', armure: 1, coutSan: '0/1D8',
+    immuniteSauf: ['feu', 'argent'], regeneration: 1, mortParArgent: true,
     notes: 'Bloc de la forme humanoïde bestiale ; TAI 65 sous la forme de loup géant (non modélisé). Perte de SAN 0/1D3 pour voir la transformation. '
-      + 'Régénère 1 PV par round sous forme animale ou semi-bestiale ; immunisé à la plupart des armes, blessé par le feu et l’argent (une blessure grave par argent le tue) : '
-      + 'non modélisé. La morsure transmet la malédiction (p. 338).'
+      + 'Joués : immunisé contre toute arme sauf le feu et l’argent ; régénère 1 PV au début de chaque round ; meurt s’il perd par l’argent au moins la moitié de ses PV en un round, '
+      + 'et ne régénère pas les PV perdus par l’argent. Sous forme humaine, il a les caractéristiques d’un humain ordinaire et ne régénère pas : profil à créer à part. '
+      + 'Fourrure en feu : il perd des PV plus vite qu’il ne régénère, au Gardien de les retirer (marque « En feu »). La morsure transmet la malédiction (p. 338).'
   },
   {
     id: 'momie', nom: 'Momie', kind: 'CREATURE', camp: 'ennemi',
@@ -170,9 +196,10 @@ export const CREATURES_DEPART = Object.freeze([
     // perte de SAN 1/1D8.
     carac: { FOR: 105, CON: 80, TAI: 65, DEX: 35, APP: 0, INT: 55, POU: 75, EDU: 0 },
     competences: { 'Corps à corps': 70, Esquive: 17, Discrétion: 50 },
-    mvt: 6, attaquesParRound: 2, armeMelee: 'coups-momie', armure: 2, coutSan: '1/1D8',
-    notes: 'Les armes perforantes lui infligent la moitié des dégâts (p. 339) : non modélisé (la réduction de moitié du modèle ne porte que sur les armes à feu et les projectiles). '
-      + 'Une momie égyptienne est très sensible au feu (p. 339).'
+    // Armes perforantes : demi-dégâts (p. 339).
+    mvt: 6, attaquesParRound: 2, armeMelee: 'coups-momie', armure: 2, coutSan: '1/1D8', reductionPerforantes: 'moitie',
+    notes: 'Les armes perforantes (qui empalent) lui infligent la moitié des dégâts, avant la protection (p. 339) : joué. '
+      + 'Une momie égyptienne est très sensible au feu (p. 339) : le livre ne chiffre pas, au Gardien d’en juger.'
   },
   {
     id: 'disciple-jacob-smith', nom: 'Disciple de Jacob Smith', kind: 'PNJ', camp: 'ennemi',
@@ -207,10 +234,45 @@ export const SANS_BLOC_DEPART = Object.freeze([
   }
 ]);
 
+/** Champs nés après la première version de la réserve, que la copie d'une arme ou d'une créature de départ peut ne pas avoir. */
+/** Modes de tir (lot 6) : tirs multiples, rafale, automatique. */
+const CHAMPS_TIR_LOT6 = Object.freeze(['tirsMax', 'tirsSansMalus', 'rafale', 'auto', 'autoSeul', 'competenceAuto', 'carrureMinSansSupport']);
+const CHAMPS_NOUVEAUX_ARME = Object.freeze(['natures', 'ignoreProtection', 'usagesParRound', 'parCharge', 'fonte', 'parTranche', 'rechargeComplete', 'panne', 'mecanisme', 'categorie', ...CHAMPS_TIR_LOT6]);
+const CHAMPS_NOUVEAUX_PROFIL = Object.freeze(['degatsMinimaux', 'reductionPerforantes', 'immuniteSauf', 'regeneration', 'mortParArgent']);
+
+const completer = (brut, depart, champs) => {
+  if (!brut || typeof brut !== 'object' || !depart) return brut;
+  const manquants = champs.filter(c => !Object.hasOwn(brut, c) && Object.hasOwn(depart, c));
+  return manquants.length ? { ...brut, ...Object.fromEntries(manquants.map(c => [c, JSON.parse(JSON.stringify(depart[c]))])) } : brut;
+};
+
+/**
+ * Réserve enregistrée (brute, avant relecture) dont les copies des armes et créatures de départ, reconnues à leur
+ * identifiant, reçoivent les champs nés depuis leur enregistrement, seulement là où le champ est absent : une valeur que le
+ * MJ a changée, même vidée, reste la sienne. Les autres profils et armes ne changent pas (absent = vide). Les armes ajoutées
+ * par la Table XVII (lot 2) ne complètent rien : une arme d'avant le lot qui porte le même identifiant (« arc », « hache ») est celle de David.
+ * Les armes de la Table XVII jamais proposées à cette réserve y entrent une fois (`armesProposees`) : une arme que le MJ a
+ * supprimée ensuite, ou un identifiant qu'il utilise déjà, reste comme il l'a laissé.
+ */
+export function completerDepuisDepart(brute) {
+  if (!brute || typeof brute !== 'object') return brute;
+  const armes = brute.armes && typeof brute.armes === 'object'
+    ? Object.fromEntries(Object.entries(brute.armes).map(([id, a]) => [id, completer(a, Object.hasOwn(ARMES_DEPART, id) && !Object.hasOwn(ARMES_TABLE_XVII, id) ? ARMES_DEPART[id] : null, CHAMPS_NOUVEAUX_ARME)]))
+    : brute.armes;
+  const proposees = Array.isArray(brute.armesProposees) ? brute.armesProposees : [];
+  if (armes && typeof armes === 'object') {
+    for (const [id, arme] of Object.entries(ARMES_TABLE_XVII)) if (!proposees.includes(id) && !Object.hasOwn(armes, id)) armes[id] = arme;
+  }
+  const profils = Array.isArray(brute.profils)
+    ? brute.profils.map(p => completer(p, CREATURES_DEPART.find(c => c.id === p?.id) ?? null, CHAMPS_NOUVEAUX_PROFIL))
+    : brute.profils;
+  return { ...brute, armes, profils, armesProposees: [...new Set([...proposees, ...Object.keys(ARMES_DEPART)])] };
+}
+
 /** Réserve prête à l'emploi : les armes, les dix créatures et le PNJ humain des livres. Aucun investigateur. */
 export function reserveDeDepart() {
   let reserve = creerReserve();
   for (const arme of Object.values(ARMES_DEPART)) reserve = ajouterArme(reserve, arme);
   for (const profil of CREATURES_DEPART) reserve = ajouterProfil(reserve, profil);
-  return reserve;
+  return { ...reserve, armesProposees: Object.keys(ARMES_DEPART) };
 }

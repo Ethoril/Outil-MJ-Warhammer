@@ -19,7 +19,7 @@
  * etats, perilsEnAttente }`. Pouvoir : `{ id, nom, warpRating, competence?, caracFallback?,
  * difficulte?, kind? }` (`kind` = 'test' par défaut, 'melee'/'tir' pour une attaque psychique).
  */
-import { ETATS, surcroitEveilPsychique, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
+import { DIFFICULTES, drFocusPsy, ETATS, surcroitEveilPsychique, bonusCarac, normaliserJet, normaliserLancer, inverserJet, prevoirTest, selectionnerOptionTest, lancerExpression } from './regles.js';
 
 // ---------------------------------------------------------------------------
 // Dés injectés : un appel par dé, RangeError si le dé manque
@@ -248,7 +248,7 @@ export function manifesterPouvoir(params, des) {
     desavantagesN = [...desavantages, ...mods.desavantagesManifestation];
     modifDiff += mods.malusTestRelaisWarp; // p. 108 : -10 cité-ruche, -20 continent, -30 au-delà
   }
-  let bonusDRTotal = Number(bonusDR) || 0;
+  let bonusDRTotal = (Number(bonusDR) || 0) + drFocusPsy(acteur); // Core p. 150
   (abjurations ?? []).forEach((a, i) => {
     const dr = typeof a === 'number' ? a : Number(a?.dr ?? 0);
     const apresPenalite = dr - i; // p. 163 : -1 DR cumulé à partir de la 2e tentative contre le même pouvoir
@@ -314,27 +314,30 @@ export function manifesterPouvoir(params, des) {
  *   difficulté/modificateur de test (p. 188), le +10 s'ajoute au seuil, pas au DR ;
  * - `condemnorsBoon: 1|2|3` : rang du talent (p. 64) -> Avantage au test à partir du rang 1,
  *   portée 'moyenne' au rang 2, 'longue' au rang 3 (Courte portée par défaut, p. 163).
+ * - `trait: true` : trait imprimé du profil (Core p. 332, 335, 353-354) : « a Willpower Test with the same
+ *   Difficulty as the Psychic Power », portée Moyenne ; `difficulte` est celle du pouvoir visé.
  */
 export function abjurerSorcier(acteur, des, opts = {}) {
   if (!acteur) throw new RangeError('abjurerSorcier exige un acteur.');
-  const { abhorTheWitch = false, condemnorsBoon = 0, avantages = [], desavantages = [], optionId } = opts ?? {};
+  const { abhorTheWitch = false, condemnorsBoon = 0, avantages = [], desavantages = [], optionId, trait = false } = opts ?? {};
   const desN = normaliserDes(des);
-  const competence = 'Maîtrise psychique';
+  const competence = trait ? 'Force Mentale' : 'Maîtrise psychique';
+  const difficulte = trait && DIFFICULTES[opts.difficulte] ? opts.difficulte : 'intermediaire'; // Challenging (+0), p. 163
   const bonusSeuil = abhorTheWitch ? 10 : 0; // p. 108 Abhor the Witch : +10 au test « Deny the Witch! » (ajouté au seuil, p. 188)
-  const seuil = seuilDe(acteur, competence, 'FM') + bonusSeuil;
+  const seuil = (trait ? Number(acteur.carac?.FM) || 0 : seuilDe(acteur, competence, 'FM')) + bonusSeuil;
   const rang = Number(condemnorsBoon) || 0;
   const av = rang >= 1 ? [...avantages, 'condemnors-boon'] : [...avantages]; // p. 64 : Avantage au test
-  const portee = rang >= 3 ? 'longue' : rang === 2 ? 'moyenne' : 'courte'; // p. 64 (rangs 2/3) ; Courte par défaut, p. 163
+  const portee = rang >= 3 ? 'longue' : rang === 2 || trait ? 'moyenne' : 'courte'; // p. 64 (rangs 2/3) ; trait, p. 332 ; Courte par défaut, p. 163
   const jet = d100(desN, { id: acteur.id, competence, motif: 'abjurer-sorcier', abhorTheWitch: abhorTheWitch === true, rangCondemnorsBoon: rang });
-  let ap = prevoirTest({ seuil, jet, difficulte: 'intermediaire', kind: 'test', avantages: av, desavantages }); // Challenging (+0), p. 163
+  let ap = prevoirTest({ seuil, jet, difficulte, kind: 'test', avantages: av, desavantages, bonusDR: trait ? 0 : drFocusPsy(acteur) }); // Core p. 150 : Maîtrise psychique seulement
   if (ap.choixRequis) {
     if (optionId) {
       ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion
     } else {
-      return { enAttenteInversion: true, test: ap, dr: ap.dr, reussi: ap.reussi, portee, bonusSeuil, acteur };
+      return { enAttenteInversion: true, test: ap, dr: ap.dr, reussi: ap.reussi, portee, bonusSeuil, difficulte, acteur };
     }
   }
-  return { test: ap, dr: ap.dr, reussi: ap.reussi, enAttenteInversion: ap.choixRequis === true, portee, bonusSeuil, rangCondemnorsBoon: rang, abhorTheWitch: abhorTheWitch === true, page: 163 };
+  return { test: ap, dr: ap.dr, reussi: ap.reussi, enAttenteInversion: ap.choixRequis === true, portee, bonusSeuil, rangCondemnorsBoon: rang, abhorTheWitch: abhorTheWitch === true, difficulte, page: trait ? 332 : 163 };
 }
 
 /**
@@ -394,7 +397,7 @@ export function resoudrePsykOutGrenade({ cible }, des) {
   const desN = normaliserDes(des);
   const seuil = seuilDe(cible, 'Maîtrise psychique', 'FM');
   const jet = d100(desN, { id: cible.id, competence: 'Maîtrise psychique', motif: 'psyk-out' });
-  const ap = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test' }); // p. 91 : Difficult (-10)
+  const ap = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test', bonusDR: drFocusPsy(cible) }); // p. 91 : Difficult (-10) ; Focus psy, Core p. 150
   const etat = ap.reussi ? null : { id: 'sonne', niveau: 'mineur' }; // p. 91 : échec -> Sonné
   let cible2 = { ...cible };
   if (etat) cible2 = appliquerEtats(cible2, [etat]);
@@ -435,7 +438,7 @@ export function resoudreNullRodSurPsyker({ cible, premiereFoisDuJour = false }, 
   if (premiereFoisDuJour === true) {
     const seuil = seuilDe(cible, 'Maîtrise psychique', 'FM');
     const jet = d100(desN, { id: cible.id, competence: 'Maîtrise psychique', motif: 'null-rod' });
-    test = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test' }); // p. 79 : Difficult (-10)
+    test = prevoirTest({ seuil, jet, difficulte: 'difficile', kind: 'test', bonusDR: drFocusPsy(cible) }); // p. 79 : Difficult (-10) ; Focus psy, Core p. 150
     if (!test.reussi) {
       const excedent = Math.max(0, charge - seuilWarpDe(cible)); // p. 166 : +10 au jet de Périls par point au-delà du Seuil
       perils = resoudrePerilsWarpInterne(cible, excedent, desN);
@@ -682,7 +685,7 @@ export function verifierDepassementWarp(acteur, des, { avantages = [], desavanta
   const competence = 'Maîtrise psychique';
   const seuilTest = seuilDe(acteur, competence, 'FM');
   const jet = d100(desN, { id: acteur.id, competence, motif: 'controle-warp' });
-  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages }); // Challenging (+0), p. 166
+  let ap = prevoirTest({ seuil: seuilTest, jet, difficulte: 'intermediaire', kind: 'test', avantages, desavantages, bonusDR: drFocusPsy(acteur) }); // Challenging (+0), p. 166 ; Focus psy, p. 150
   if (ap.choixRequis) {
     if (optionId) {
       ap = selectionnerOptionTest(ap, optionId); // p. 189 : le MJ a choisi l'inversion (VERIF-I10)

@@ -10,9 +10,9 @@
  * lourde) : un choix ne passe jamais à un autre combattant ni à une autre cible, et se retrouve au tour suivant.
  * Aucune règle ici : tout calcul est dans regles.js et rencontre.js. Un champ facultatif absent se lit comme vide.
  */
-import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone } from './regles.js';
+import { EFFETS_ARMES_INQUISITION, NUAGES_DE_ZONE, PROTECTIONS_INQUISITION_EFFETS, verifierMunition, viseUneZone, estLanceur, projectilesDuLanceur, armeChargee, CAPACITES_PROFIL, aCapacite } from './regles.js';
 import { MUNITIONS_INQUISITION, TABLE_DAEMONBLADE_FEATURES, TABLE_DEFAUTS_DAEMONBLADE } from './donnees/armes-inquisition.js';
-import { PROTECTIONS_CATALOGUE } from './donnees/catalogue.js';
+import { PROTECTIONS_CATALOGUE, ARMES_CATALOGUE } from './donnees/catalogue.js';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const aEffet = (arme, id) => (arme?.effets ?? []).some(e => e?.id === id);
@@ -42,6 +42,12 @@ export function rendreOptionsArme(arme, acteurId, cibleId, prefixe) {
   const attributs = option => 'id="' + esc([`${prefixe}-${option}`, acteurId, arme.id, ...(parCible.includes(option) ? [cibleId ?? ''] : [])].join('--')) + '" data-option-arme="' + option + '"';
   let html = '';
   if (arme.type === 'tir') {
+    // Core p. 130, 134 : un lanceur tire la grenade ou le missile chargé ; ici, ceux qui visent une créature (les autres : attaque d'une zone)
+    if (estLanceur(arme)) {
+      const munitions = projectilesDuLanceur(arme, ARMES_CATALOGUE).filter(m => !viseUneZone(armeChargee(arme, m)));
+      return '<label>Munition chargée <select ' + attributs('projectile') + '><option value="">— à choisir (p. 130) —</option>' +
+        munitions.map(m => '<option value="' + esc(m.id) + '">' + esc(m.nom) + '</option>').join('') + '</select></label>';
+    }
     const psycannon = aEffet(arme, 'psycannon');
     const munitions = MUNITIONS_INQUISITION.filter(m => verifierMunition(arme, m.id).ok && !(psycannon && m.id === 'munitions-psybolt'));
     if (munitions.length || psycannon) {
@@ -70,15 +76,30 @@ export function lireOptionsArme(valeurDe) {
   if (valeurDe('carac')) params.caracDegats = valeurDe('carac');
   if (valeurDe('vrai-nom') === true) params.vraiNomGrave = true;
   if (valeurDe('premiere') === false) params.premiereToucheDuJour = false;
+  const projectile = projectileChoisi(valeurDe('projectile'));
+  if (projectile) params.projectile = projectile;
   return params;
 }
 
-/** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion. */
+/** Grenade ou missile du catalogue choisi pour un lanceur (Core p. 130, 134) ; null si rien n'est choisi. */
+export const projectileChoisi = id => (id ? ARMES_CATALOGUE[id] ?? null : null);
+
+/** Munitions d'un lanceur qui visent une zone (Explosion, Core p. 124, 136). */
+const projectilesDeZone = lanceur => projectilesDuLanceur(lanceur, ARMES_CATALOGUE).filter(m => viseUneZone(armeChargee(lanceur, m)));
+
+/** Attaque d'une zone (Core p. 124, 134) de l'acteur courant ; vide s'il n'a aucune arme à Explosion ni lanceur à munition de zone. */
 export function rendreAttaqueZone(r, acteur, superiorite) {
-  const armes = acteur.armes.map(id => r.armes[id]).filter(viseUneZone);
+  const lanceurs = acteur.armes.map(id => r.armes[id]).filter(a => estLanceur(a) && projectilesDeZone(a).length);
+  // Core p. 124 : un lance-flammes peut viser une zone (danger mineur) au lieu d'une créature
+  const armes = [...acteur.armes.map(id => r.armes[id]).filter(a => viseUneZone(a) || (a?.type === 'tir' && (a.traits ?? []).some(t => t.id === 'flamer'))), ...lanceurs];
   if (!armes.length) return '';
+  // Core p. 130 : le lanceur prend la grenade ou le missile chargé ; une liste par lanceur, le moteur refuse un mauvais choix
+  const choixProjectile = lanceurs.length ? '<label>Munition du lanceur <select id="zone-projectile"><option value="">— à choisir (p. 130) —</option>' +
+    lanceurs.map(l => '<optgroup label="' + esc(l.nom) + '">' + projectilesDeZone(l).map(m => '<option value="' + esc(m.id) + '">' + esc(m.nom) + '</option>').join('') + '</optgroup>').join('') +
+    '</select></label>' : '';
   return '<fieldset class="action-zone"><legend>Attaque d’une zone (Explosion, Core p. 124)</legend>' +
     '<label>Arme <select id="zone-arme">' + armes.map(a => '<option value="' + esc(a.id) + '">' + esc(a.nom) + '</option>').join('') + '</select></label>' +
+    choixProjectile +
     '<label>Zone visée <select id="zone-visee">' + r.zones.map(z => '<option value="' + esc(z.id) + '">' + esc(z.nom) + '</option>').join('') + '</select></label>' +
     '<label>Esquive <select id="zone-esquive"><option value="reaction">Chacun dépense sa Réaction</option><option value="aucune">Aucune</option></select></label>' +
     '<label>Contourner un couvert (Core p. 134) <select id="zone-couvert"><option value="">non</option><option value="leger">léger, Difficile</option><option value="moyen">moyen, Ardu</option><option value="lourd">lourd, Très ardu</option></select></label>' +
@@ -177,16 +198,20 @@ export function champsWarpProfil(profil) {
       '<option value="' + id + '"' + ((profil?.protectionGaz ?? '') === id ? ' selected' : '') + '>' + lib + '</option>').join('') + '</select></label>' +
     ARMURES_ANTI_WARP.map(p => '<label title="' + esc(p.nomEn) + '"><input type="checkbox" name="protections" value="' + esc(p.id) + '"' +
       ((profil?.protections ?? []).includes(p.id) ? ' checked' : '') + '> ' + esc(p.nom) + ' (IPG p. 93)</label>').join('') +
+    '</fieldset><fieldset><legend>Capacités appliquées par l’outil</legend>' +
+    Object.entries(CAPACITES_PROFIL).map(([id, c]) => '<label title="' + esc(c.resume) + '"><input type="checkbox" name="capacites" value="' + id + '"' +
+      (aCapacite(profil, id) ? ' checked' : '') + '> ' + esc(c.nom) + ' (p. ' + c.page + ')</label>').join('') +
     '</fieldset>';
 }
 
-/** Champs `demon`, `armureDes` et `protections` saisis ; absents s'ils sont vides et que le profil ne les avait pas. */
-export function lireWarpProfil(profil, { demon, armureDes, protections, formeEphemere = false, protectionGaz = '' }) {
+/** Champs `demon`, `armureDes`, `capacites` et `protections` saisis ; absents s'ils sont vides et que le profil ne les avait pas. */
+export function lireWarpProfil(profil, { demon, armureDes, protections, formeEphemere = false, protectionGaz = '', capacites = [] }) {
   return {
     ...(demon || profil?.demon !== undefined ? { demon } : {}),
     ...(armureDes || profil?.armureDes !== undefined ? { armureDes } : {}),
     ...(formeEphemere || profil?.formeEphemere !== undefined ? { formeEphemere } : {}),
     ...(protectionGaz || profil?.protectionGaz !== undefined ? { protectionGaz } : {}),
+    ...(capacites.length || profil?.capacites !== undefined ? { capacites } : {}),
     ...(protections.length || profil?.protections !== undefined ? { protections } : {})
   };
 }

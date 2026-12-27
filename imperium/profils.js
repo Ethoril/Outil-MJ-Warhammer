@@ -31,7 +31,7 @@
  */
 import {
   CARACS, PORTEES, VITESSES, TAILLES, ROLES_PNJ,
-  bonusCarac, blessuresMax, critiquesMax, initiativeDe, destinPerdu
+  bonusCarac, blessuresMax, critiquesMax, initiativeDe, destinPerdu, valeurCompetence
 } from './regles.js';
 
 export const VERSION_RESERVE = 1;
@@ -64,8 +64,11 @@ export const EFFETS_MISSION = Object.freeze({
 });
 const sommeEffetsMission = (profil, cle) => (profil?.suivi?.effetsMission ?? []).reduce((n, id) => n + (EFFETS_MISSION[id]?.[cle] ?? 0), 0);
 
-/** Destin total d'un personnage : 3 au départ (p. 220), +1 du Culte fervent jusqu'à la fin de la mission (p. 233), 0 avec « Régénération du Warp » (p. 222). */
-export const destinMaxDe = profil => (destinPerdu(profil.suivi) ? 0 : (profil.destinMax ?? 3) + sommeEffetsMission(profil, 'destinMax'));
+/** Destin sans valeur saisie : 3 pour un PJ (p. 220), aucun pour un PNJ (le livre l'imprime quand il en a : Foi sincère, p. 331-332). */
+export const destinDeBase = acteur => (acteur?.kind === 'PJ' ? 3 : 0);
+
+/** Destin total d'un personnage : `destinDeBase` (3 pour un PJ, p. 220), +1 du Culte fervent jusqu'à la fin de la mission (p. 233), 0 avec « Régénération du Warp » (p. 222). */
+export const destinMaxDe = profil => (destinPerdu(profil.suivi) ? 0 : (profil.destinMax ?? destinDeBase(profil)) + sommeEffetsMission(profil, 'destinMax'));
 
 export const creerReserve = () => ({ version: VERSION_RESERVE, profils: [], armes: {} });
 
@@ -259,6 +262,8 @@ export function normaliserProfil(donnees = {}) {
     // `formeEphemere` : immunisé aux traits Pénétrant et Déchirant (horreurs de Tzeentch, Core p. 353-354, IGG p. 139).
     // `protectionGaz` : 'bouchons' (+2 DR) ou 'respirateur' (réussite automatique) aux tests contre les gaz (Core p. 144).
     ...(typeof donnees.formeEphemere === 'boolean' ? { formeEphemere: donnees.formeEphemere } : {}),
+    // `capacites` : ids de CAPACITES_PROFIL (regles.js), les capacités du profil que le moteur applique.
+    ...(Array.isArray(donnees.capacites) ? { capacites: donnees.capacites.map(String) } : {}),
     ...(typeof donnees.protectionGaz === 'string' ? { protectionGaz: donnees.protectionGaz } : {})
   };
 }
@@ -412,7 +417,7 @@ export function armureDe(profil, localisation) {
  */
 export function seuilCompetence(profil, nomCompetence, caracFallback) {
   const c = profil.competences ?? {};
-  const direct = nombreOuNull(c[nomCompetence]);
+  const direct = nombreOuNull(valeurCompetence(c, nomCompetence));
   if (direct !== null) return direct;
   const m = String(nomCompetence).match(/^(.+)\s*\((.+)\)$/);
   if (m) {

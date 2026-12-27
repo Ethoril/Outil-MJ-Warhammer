@@ -1,6 +1,6 @@
 // Lot I31d : sous-vue « Bibliothèque » (imperium/ui-bibliotheque.js) — contrat POINT-8 :
 // fonctions rendre…(etat, ui) en chaîne HTML sans DOM, arbre et fil d'Ariane du bestiaire
-// (DOSSIERS_BESTIAIRE, 112 profils, 6 livres), filtres livre / rôle / texte (filtrerBestiaire),
+// (DOSSIERS_BESTIAIRE, 119 profils, 6 livres), filtres livre / rôle / texte (filtrerBestiaire),
 // fiche lecture seule, boutons d'intention « Copier dans la réserve » (copierProfilPourReserve)
 // et « Ajouter à la rencontre (N) » (copie en réserve puis ui.compo[id].n = N, branché en I32,
 // aucune fonction moteur inventée), onglets secondaires armes / protections / pouvoirs /
@@ -69,14 +69,14 @@ test('onglets — les 8 onglets sont rendus comme boutons data-action="biblio-on
   assert.equal(etatBiblio({ biblio: { onglet: 'inexistant' } }).onglet, 'bestiaire', 'onglet inconnu -> bestiaire');
 });
 
-test('bestiaire racine — 6 livres en dossiers, 112 profils au total, fil d’Ariane racine', () => {
+test('bestiaire racine — 6 livres en dossiers, 119 profils au total, fil d’Ariane racine', () => {
   assert.equal(LIVRES_BESTIAIRE.length, 6);
-  assert.equal(BESTIAIRE_CATALOGUE.length, 112);
+  assert.equal(BESTIAIRE_CATALOGUE.length, 119);
   const html = rendreBibliotheque(ETAT, {});
   assert.equal((html.match(/class="biblio-dossier"/g) ?? []).length, 6, 'les 6 livres sont des dossiers racine');
   assert.ok(html.includes('Tout le bestiaire'), 'bouton racine du fil d’Ariane');
   assert.ok(html.includes('aria-current="location"'), 'dossier courant signalé');
-  assert.match(statut(html), /112 profils/);
+  assert.match(statut(html), /119 profils/);
   // à la racine sans filtre, ce sont les dossiers qui mènent aux profils (comme le modèle Warhammer)
   assert.equal(lignes(html), 0);
   assert.ok(DOSSIERS_BESTIAIRE.folders.size > 6, 'arborescence construite');

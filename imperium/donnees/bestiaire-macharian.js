@@ -211,6 +211,7 @@ export const BESTIAIRE_MACHARIAN = Object.freeze([
       { id: 'baton-de-force-sanctionne', competence: 'Mêlée (Deux mains)', valeur: 25, degatsBase: 2, ajouteBF: true, portee: 'immediate', note: '4 + DR + Charge Warp imprimés (2 + bonus de F 2 + Charge Warp), Défensif, Deux mains (p. 103)' },
       { id: 'chatiment', competence: 'Maîtrise psychique', valeur: 50, degatsBase: 8, ajouteBF: false, portee: 'moyenne', traits: [t('ignore-armure')], warpRating: 2, note: 'Châtiment : 8 + DR, moyenne portée, ignore l’armure, Warp Rating 2 (p. 103)' }
     ],
+    capacites: ['focus-psy'],
     traitsTexte: 'Psyker assermenté : Seuil Warp égal au double du bonus de FM, soit 10 imprimé (p. 103). Pouvoirs psychiques : connaît Châtiment, plus deux pouvoirs mineurs au choix, et deux pouvoirs d’une discipline au choix (Biomancie, Divination, Pyromancie, Télékinésie, Télépathie) (p. 103).',
     notes: 'Possessions : uniforme de psyker sanctionné, focus psy (p. 103). Coût par mission : 1 500 solars (tableau p. 97). Seuil Warp 10 imprimé (p. 103). Coquilles p. 103 : Châtiment imprimé Maîtrise psychique 50 (ligne attaques) contre Maîtrise psychique 60 (ligne compétences) ; Force Staff imprimé 4 + DR + Charge Warp, soit 2 + bonus de F 2 + Charge Warp pour F 25, contre 1 + bonus de F à l’armurerie p. 128 du Livre de base (2 + bonus de F retenu, écart noté).',
     source: src(103)
