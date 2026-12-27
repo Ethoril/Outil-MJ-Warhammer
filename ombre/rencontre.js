@@ -36,6 +36,7 @@ import {
   rayonAura, debutConcentration, seConcentrer, perdreConcentration
 } from './magie.js';
 import { trouverProfil, valeursDerivees, normaliserProfil } from './profils.js';
+import { armesARecharger } from './rechargement.js';
 // Catalogue des effets de talents (voies du LDB, p. 55+) chargé dynamiquement : le contrat de
 // pureté du module limite les imports statiques aux modules du jeu (regles, tour, magie, profils).
 const { EFFETS_TALENTS_LDB } = await import('./donnees/effets-talents-ldb.js');
@@ -881,6 +882,8 @@ function appliquerConsequences(state, id, res) {
  *   'reduction-desavantages' → retire des désavantages avant l'annulation, jamais d'avantage ;
  *   'degats' → lancés à part après un succès et ajoutés aux dégâts ; 'degats-20' → idem, seulement
  *   sur un jet d'attaque 20+ (p. 114). Le journal nomme chaque talent appliqué.
+ * - arme à recharger (`rechargement.js`, p. 94, p. 102) : non chargée ou en panne, refus sans dé ; sinon le coup part, et une
+ *   arme « Enrayé » dont le total du jet est de 0 ou moins demande 1d6 (`etape: 'enrayement'`), puis 2d6 au tireur sur un impair.
  * Le journal nomme toujours les deux participants.
  */
 export function attaquer(state, params = {}, des) {
@@ -902,6 +905,12 @@ export function attaquer(state, params = {}, des) {
   if (abri === 'total') {
     // abri total : l'attaque est impossible, aucun dé lancé (p. 51)
     const s = noter(state, `${a.nom} ne peut pas attaquer ${c.nom} : abri total, aucune attaque possible (p. 51).`, 'erreur');
+    return { ...s, derniereAttaque: null };
+  }
+  const arme = armesARecharger(a).find(x => x.attaque === attaque) ?? null;
+  if (arme && (arme.panne || !arme.coups)) {
+    // arme en panne ou non chargée : aucune attaque, aucun dé lancé (p. 102)
+    const s = noter(state, `${a.nom} ne peut pas attaquer avec « ${ligne.nom} » : ${arme.panne ? PANNES[arme.panne] : 'arme non chargée'} (p. 102).`, 'erreur');
     return { ...s, derniereAttaque: null };
   }
   // talents de l'attaquant (voies, p. 55+) : cochés par le MJ, ou sans condition appliqués seuls
@@ -980,11 +989,88 @@ export function attaquer(state, params = {}, des) {
     s = noter(s, `${c.nom} subit ${degats} dégât(s) : ${c.degats} → ${res.degats}/${c.sante}${res.mort ? ' — mort' : res.neutralise ? ' — neutralisé' : ''}.`, 'degats');
     if (degats > 0) s = menacerConcentration(s, c.id); // p. 49 : dégâts subis pendant une Concentration
   }
+  let panne = null;
+  if (arme) {
+    s = majArme(s, attaquantId, attaque, { tirs: arme.capacite - arme.coups + 1 }); // le coup est parti (p. 102)
+    if (arme.enraye && jet.total <= 0) {
+      // Enrayé (p. 102) : total de 0 ou moins, puis 1d6, pair enrayée, impair elle explose
+      const de = d6(des, { attaquantId, attaque, etape: 'enrayement' });
+      panne = de % 2 === 0 ? 'enrayee' : 'explosee';
+      s = noter(majArme(s, attaquantId, attaque, { panne }), panne === 'enrayee'
+        ? `« ${ligne.nom} » de ${a.nom} s’enraye (1d6 : ${de}) : inutilisable tant que l’arme n’est pas réparée avec des outils (p. 102), 1 min de travail (Écran du MJ).`
+        : `« ${ligne.nom} » de ${a.nom} explose (1d6 : ${de}) : 2d6 dégâts au tireur (p. 102).`, 'critique');
+      if (panne === 'explosee') s = appliquerDegatsDirects(s, { id: attaquantId, montant: lancer(des, '2d6', { attaquantId, attaque, etape: 'explosion-arme' }) });
+    }
+  }
   const issue = !jet.reussi ? 'miss' : (jet.jet20Plus ? 'critical' : 'hit');
-  s = noterFait(s, 'attaquer', attaquantId, { cibles: [cibleId], nom: ligne.nom, type: ligne.type, ...(abri !== 'aucun' ? { abri } : {}) });
+  s = noterFait(s, 'attaquer', attaquantId, { cibles: [cibleId], nom: ligne.nom, type: ligne.type, ...(abri !== 'aucun' ? { abri } : {}), ...(panne ? { panne } : {}) });
   // `nbAttaques` est incrémenté à chaque attaque finalisée : la liaison carte détecte une attaque
   // nouvelle à ce compteur (et non à l'identité de l'objet), pour ne pas la rejouer sur une copie (contrat §9.3)
   return { ...s, derniereAttaque: { attaquantId, cibleId, issue, degats }, nbAttaques: (Number(state.nbAttaques) || 0) + 1 };
+}
+
+/** Clés des deux talents qui changent le coût d'un rechargement (p. 63, p. 94). */
+export const RECHARGEMENT_RAPIDE = 'combattant/liste/Rechargement rapide';
+const CHARGEMENT_RAPIDE = 'pistolero/10/Chargement rapide';
+
+/** Pannes d'une arme « Enrayé » (p. 102), telles que le MJ les lit. */
+const PANNES = Object.freeze({ enrayee: 'arme enrayée, à réparer', explosee: 'l’arme a explosé' });
+
+/** Copie de l'état avec un changement sur l'arme `attaque` du participant (`rechargement.js`). */
+const majArme = (state, id, attaque, changement) => {
+  const armes = participant(state, id).armes ?? {};
+  return maj(state, id, { armes: { ...armes, [attaque]: { ...armes[attaque], ...changement } } });
+};
+
+/** Participant et arme à recharger d'une action du MJ ; RangeError quand l'un des deux n'existe pas. */
+function tireurEtArme(state, id, attaque) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  const arme = armesARecharger(p).find(x => x.attaque === attaque);
+  if (!arme) throw new RangeError(`${p.nom} n’a pas d’arme à recharger à la ligne d’attaque ${attaque}.`);
+  return { p, arme };
+}
+
+/**
+ * Recharge une arme (p. 49) : une action et une munition, que l'outil ne compte pas ; un six-coups reprend ses six balles (p. 94).
+ * `declenchee` : « Rechargement rapide » (p. 63), l'action déclenchée du round, pendant son propre tour. « Chargement rapide » (p. 94)
+ * en fait une activité mineure, dite au journal. Refus (journal 'erreur') : tireur hors d'état d'agir, arme en panne ou déjà pleine.
+ */
+export function rechargerArme(state, { id, attaque, declenchee = false } = {}) {
+  const { p, arme } = tireurEtArme(state, id, attaque);
+  const refus = raison => noter(state, `${p.nom} ne peut pas recharger « ${arme.nom} » : ${raison}.`, 'erreur');
+  if (ETATS_HORS_JEU.includes(p.etat) || !peutAgir(p.afflictions ?? [])) return refus('il ne peut pas agir (p. 40-42)');
+  if (arme.panne) return refus(`${PANNES[arme.panne]} (p. 102)`);
+  if (arme.coups === arme.capacite) return refus('l’arme est déjà chargée');
+  let s = state;
+  let cout = (p.talents ?? []).includes(CHARGEMENT_RAPIDE) ? 'activité mineure, Chargement rapide, p. 94' : 'une action, p. 49';
+  if (declenchee) {
+    if (!(p.talents ?? []).includes(RECHARGEMENT_RAPIDE)) return refus('il n’a pas le talent Rechargement rapide (p. 63)');
+    if (state.actif !== id) return refus('Rechargement rapide ne sert que pendant son propre tour (p. 63)');
+    const r = utiliserActionDeclenchee(state, { id });
+    if (!r.ok) return r.etat;
+    s = r.etat;
+    cout = 'action déclenchée, Rechargement rapide, p. 63';
+  }
+  s = noterFait(majArme(s, id, attaque, { tirs: 0 }), 'rechargerArme', id, { nom: arme.nom });
+  return noter(s, `${p.nom} recharge « ${arme.nom} » (${cout}).`, 'action');
+}
+
+/** Correction du MJ : l'arme n'est pas chargée (le livre ne dit pas si elle l'est au début du combat). */
+export function viderArme(state, { id, attaque } = {}) {
+  const { p, arme } = tireurEtArme(state, id, attaque);
+  return noter(majArme(state, id, attaque, { tirs: arme.capacite }), `« ${arme.nom} » de ${p.nom} n’est pas chargée.`, 'info');
+}
+
+/**
+ * Arme enrayée réparée avec des outils (p. 102), 1 min de travail (Écran du MJ) : le MJ décide que ce temps est passé. Le livre ne dit pas ce
+ * que devient une arme qui a explosé : l'outil la tient pour perdue jusqu'à ce que le MJ la dise remplacée. Dans les deux cas, elle reste à recharger.
+ */
+export function reparerArme(state, { id, attaque } = {}) {
+  const { p, arme } = tireurEtArme(state, id, attaque);
+  if (!arme.panne) return noter(state, `« ${arme.nom} » de ${p.nom} n’est pas enrayée : rien à réparer (p. 102).`, 'erreur');
+  if (arme.panne === 'explosee') return noter(majArme(state, id, attaque, { panne: null }), `« ${arme.nom} » de ${p.nom} est remplacée par décision du MJ ; elle reste à recharger.`, 'info');
+  return noter(majArme(state, id, attaque, { panne: null }), `« ${arme.nom} » de ${p.nom} est réparée (outils, p. 102 ; 1 min, Écran du MJ) ; elle reste à recharger.`, 'action');
 }
 
 /**
