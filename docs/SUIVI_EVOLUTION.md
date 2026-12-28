@@ -10,6 +10,12 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## À publier — noms de cibles entiers dans la résolution (28/12/2026)
+
+- **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.
+- **Panneau de la cible** : « Traits de créature » passe sous la pastille d'état au lieu de la recouvrir.
+- Test : `tests/noms-cibles-lisibles.browser.mjs` (huit tailles, de 390 à 1920 px, six et neuf combattants).
+
 ## 4.22.0 — Cthulhu au complet, Imperium relu, rechargement de L'Ombre
 
 Trois chantiers publiés d'un bloc (David, 27/12/2026). La carte ne change pas ; contrat toujours en version 3.

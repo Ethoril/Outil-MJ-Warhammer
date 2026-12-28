@@ -49,7 +49,7 @@ import { rangedDodgeRight, rangedDodgeSync, rangedDodgeAnswer, mapAnswerContext,
 import { deducedCircumstances } from './resolution-panel/circonstances.js';
 import { carriesTailleArme, tailleArmeModel } from './resolution-panel/taille-arme.js';
 import { otherMenuEntries, OTHER_MENU_MAGIC } from './resolution-panel/menu-autres.js';
-import { targetRowModel } from './resolution-panel/target-row.js';
+import { targetRowModel, fitTargetRow } from './resolution-panel/target-row.js';
 import { hasV5Talent, V5_TALENT_IDS } from '../core/v5-talents.js';
 import { ammunitionCompatibility, equipmentAttackContext, weaponSkillGroupInfo, conjuredWeaponMetadata, weaponHandsForParticipant } from '../core/equipment.js';
 import { isBlackpowderIncidentEligible } from '../core/v5-combat-fumbles.js';
@@ -613,12 +613,13 @@ export function renderResolutionPanel(options) {
   const targetChips = node('div', 'workspace-chip-list');
   // G11 : au-delà de huit cibles, seules les prioritaires restent en puces (cible choisie, puis engagés) ;
   // les autres passent dans le menu « Autres cibles (…) » pour que la ligne ne défile jamais en largeur.
+  const engagedIds = actor ? engagedWith({ participants }, participants, actor.id) : [];
   const targetRow = targetRowModel({
     adversaries: groups.adversaries,
     allies: groups.allies,
     targetId: target?.id ?? null,
     actorId: actor?.id ?? null,
-    engagedIds: actor ? engagedWith({ participants }, participants, actor.id) : []
+    engagedIds
   });
   [['Adversaires', targetRow.shown.filter(entry => entry.group === 'Adversaires')], ['Alliés', targetRow.shown.filter(entry => entry.group === 'Alliés')]].forEach(([label, list]) => {
     if (!list.length) return;
@@ -630,16 +631,20 @@ export function renderResolutionPanel(options) {
       const item = chip(participant.name, { pressed: participant.id === target?.id, key: `target-${participant.id}` });
       if (!targetChips.querySelector?.('[data-blocking-field="target"]')) item.dataset.blockingField = 'target';
       item.classList.add('combatant-name');
+      item.dataset.targetId = participant.id;
+      if (engagedIds.includes(participant.id)) item.dataset.engaged = 'true';
       item.addEventListener('click', () => handlers.select({ targetId: participant.id }));
       group.appendChild(item);
     });
     targetChips.appendChild(group);
   });
-  if (targetRow.hidden.length) {
+  // Toujours présent (caché s'il est vide) : fitTargetRow y range aussi les puces qui ne tiennent pas en hauteur.
+  if (targetRow.shown.length + targetRow.hidden.length) {
     const moreSelect = document.createElement('select');
     moreSelect.className = 'workspace-target-more';
     moreSelect.setAttribute('aria-label', 'Autres cibles');
     moreSelect.append(new Option(`Autres cibles (${targetRow.hidden.length})…`, ''));
+    moreSelect.hidden = !targetRow.hidden.length;
     for (const participant of targetRow.hidden) moreSelect.append(new Option(participant.name, participant.id));
     moreSelect.addEventListener('change', () => { if (moreSelect.value) handlers.select({ targetId: moreSelect.value }); });
     targetChips.appendChild(moreSelect);
@@ -651,6 +656,7 @@ export function renderResolutionPanel(options) {
       targetChips.appendChild(selfChip);
     }
     const none = chip('Aucune cible', { pressed: !target, key: 'target-none' });
+    none.dataset.targetNone = '';
     none.addEventListener('click', () => handlers.select({ targetId: 'none' }));
     targetChips.appendChild(none);
     targetBlock.appendChild(targetChips);
@@ -3868,10 +3874,11 @@ function arrangeResolutionSteps(section, { actionBlock, targetBlock, rolls, comm
   section.classList.toggle('has-result', hasResult);
   if (!hasResult && commands?.parentElement === rollsStep) footer.prepend(commands);
   section.append(actionStep, rollsStep, resultStep, footer, backdrop, drawer);
-  // Bandes d'une ligne (actions, cibles) : la puce choisie reste en vue.
+  if (targetBlock) fitTargetRow(section, { row: targetBlock, rolls: rollsStep, footer });
+  // Bande d'une ligne (actions) : la puce choisie reste en vue.
   globalThis.requestAnimationFrame?.(() => {
     if (!section.isConnected) return;
-    for (const strip of section.querySelectorAll(':scope .workspace-resolution-row:is(.is-action, .is-target) > .workspace-chip-list')) {
+    for (const strip of section.querySelectorAll(':scope .workspace-resolution-row.is-action > .workspace-chip-list')) {
       const chosen = strip.querySelector('[aria-pressed="true"]');
       if (!chosen || strip.scrollWidth <= strip.clientWidth) continue;
       const left = chosen.getBoundingClientRect().left - strip.getBoundingClientRect().left + strip.scrollLeft;

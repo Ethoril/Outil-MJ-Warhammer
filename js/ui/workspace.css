@@ -2382,9 +2382,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-resolution .workspace-chip { min-height: 24px; padding: 1px 8px; font-size: 12.5px; }
   .workspace-area[data-zone="centre"] .workspace-resolution .workspace-chip.combatant-name { font-family: var(--font-ui); font-size: 12.5px; }
   .workspace-area[data-zone="centre"] .workspace-chip-group-label { font-size: 11px; }
-  .workspace-area[data-zone="centre"] .workspace-resolution-row:is(.is-action, .is-target) > .workspace-chip-list { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 1px; }
-  .workspace-area[data-zone="centre"] .workspace-resolution-row:is(.is-action, .is-target) > .workspace-chip-list .workspace-chip { flex: none; white-space: nowrap; }
-  .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group { flex-wrap: nowrap; flex: none; gap: 3px; }
+  .workspace-area[data-zone="centre"] .workspace-resolution-row.is-action > .workspace-chip-list { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding-bottom: 1px; }
+  .workspace-area[data-zone="centre"] .workspace-resolution-row.is-action > .workspace-chip-list .workspace-chip { flex: none; white-space: nowrap; }
   .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target.has-toggle { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .workspace-area[data-zone="centre"] .workspace-resolution-row.is-action { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .workspace-area[data-zone="centre"] .workspace-resolution-row.is-action .workspace-chip { font-size: 11.5px; padding: 1px 6px; min-height: 22px; }
@@ -2523,6 +2522,9 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 .workspace-area[data-zone="droite"] .workspace-sheet-target > * { grid-column: 1 / -1; }
 .workspace-area[data-zone="droite"] .workspace-sheet-target > .workspace-sheet-states { grid-column: 1; }
 .workspace-area[data-zone="droite"] .workspace-sheet-target > .workspace-sheet-more { grid-column: 2; justify-content: flex-end; }
+/* Avec un état, sa pastille prend la largeur du panneau : les pastilles vers la fiche passent dessous au lieu de la recouvrir. */
+.workspace-area[data-zone="droite"] .workspace-sheet-target:has(.workspace-state-chip) > :is(.workspace-sheet-states, .workspace-sheet-more) { grid-column: 1 / -1; }
+.workspace-area[data-zone="droite"] .workspace-sheet-target:has(.workspace-state-chip) > .workspace-sheet-more { justify-content: flex-start; }
 .workspace-area[data-zone="droite"] .workspace-sheet-target .workspace-caracs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; }
 .workspace-area[data-zone="droite"] .workspace-sheet-target .workspace-carac { padding: 2px 0; }
 .workspace-area[data-zone="droite"] .workspace-sheet-target .workspace-carac dt { font-size: 9.5px; letter-spacing: 0; }
@@ -2766,21 +2768,26 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 /* ==========================================================================
    LOT G11 · ligne des cibles : jamais de défilement horizontal, même à vingt
    combattants (recette j-vingt). Les cibles surnuméraires passent dans le menu
-   « Autres cibles (…) » ; la ligne Cible tient sur UNE seule ligne à toutes
-   largeurs : quand la case est étroite (résultat en deux colonnes, écran
-   520 px), puces, groupes et menu rétrécissent avec ellipse dans leur cellule
-   minmax(0, 1fr) au lieu de passer à la ligne, pour ne jamais pousser le
-   contenu de la résolution sous le pied.
-   La ligne Action garde son comportement d'origine (bande d'une ligne).
+   « Autres cibles (…) ». Un nom n'est jamais coupé : quand la case est étroite
+   (résultat en deux colonnes, petit écran), les puces passent à la ligne ; si la
+   résolution n'a plus la hauteur, fitTargetRow (resolution-panel/target-row.js)
+   envoie les dernières dans le menu, pour ne rien pousser sous le pied.
+   La ligne Action garde son comportement d'origine.
    ========================================================================== */
 /* Les règles G11 s'appliquent à toutes largeurs (menu « Autres cibles » et
    longues puces existent aussi en écran étroit) : le bloc @media (min-width: 1000px)
    de la préparation a été refermé plus haut dans ce fichier. */
-.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list { flex-wrap: nowrap; overflow: hidden; scrollbar-width: none; padding-bottom: 0; min-width: 0; }
-.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group { flex: 0 1 auto; flex-wrap: nowrap; min-width: 0; max-width: 100%; overflow: hidden; gap: 3px; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list { flex-wrap: wrap; overflow: visible; padding-bottom: 0; min-width: 0; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group { flex: 0 1 auto; flex-wrap: wrap; min-width: 0; max-width: 100%; gap: 3px; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target .workspace-chip-group-label { flex: none; white-space: nowrap; }
-.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list .workspace-chip { flex: 0 1 auto; min-width: 0; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list .workspace-chip { flex: 0 1 auto; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list > .workspace-target-more { flex: 0 1 auto; width: auto; min-width: 0; max-width: 100%; min-height: 24px; padding: 1px 8px; border-radius: 999px; font-family: var(--font-ui); font-size: 12.5px; color: inherit; background: var(--panel-2, transparent); }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target > .workspace-chip-list :is(.workspace-chip-group, .workspace-chip, .workspace-target-more)[hidden] { display: none; }
+/* Ligne serrée (case trop basse même avec une seule puce) : cible choisie, menu et « + autres… » se suivent sans colonnes. */
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target.is-tight { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target.is-tight > .workspace-chip-list { display: contents; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target.is-tight .workspace-chip-group-label { display: none; }
+.workspace-area[data-zone="centre"] .workspace-resolution-row.is-target.is-tight > .workspace-chip-list > .workspace-target-more { flex: 1 1 72px; max-width: 150px; }
 
 /* Infobulles des termes de règle V5 (EV-01) : survol et focus clavier ; le texte vient de data-infobulle. */
 .terme-regle { position: relative; text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
