@@ -24,7 +24,7 @@ Faits : relevé (`docs/specs/refonte-cthulhu/releve-fonctions.md`), contrastes, 
 Le lot 4 a été vérifié par six mutations, sans relecteur indépendant.
 
 ## Reste à faire
-1. Publication sur `main`, après l'accord de David sur la carte de décision, puis statut Pages et suppression des branches.
+1. Publication sur `main` avec les autres chantiers prêts, en une seule mise en ligne (choix de David, 28/12) ; puis statut Pages et suppression des branches. Relecture indépendante faite, neuf défauts corrigés (`tests/cthulhu-relecture.browser.mjs`).
 2. Cadrages courts d'Imperium, puis de L'Ombre. Avant : sortir de `cthulhu/app.js` le HTML de Préparer (conseil de l'audit des gros fichiers).
 
 ## À dire à David à la fin

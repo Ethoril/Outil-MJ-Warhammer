@@ -38,6 +38,7 @@
     "cthulhu-ecran.browser.mjs": {"famille":"general"},
     "cthulhu-preparer.browser.mjs": {"famille":"general"},
     "cthulhu-enquete.browser.mjs": {"famille":"general"},
+    "cthulhu-relecture.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "cthulhu-rencontre.browser.mjs": {"famille":"general","socle":true},
     "ombre-bibliotheque.browser.mjs": {"famille":"general"},
     "ombre-magie-pj.browser.mjs": {"famille":"general"},

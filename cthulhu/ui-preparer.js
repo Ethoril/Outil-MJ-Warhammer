@@ -6,7 +6,7 @@ import { participantCamp } from '../js/core/participant-camp.js';
 import { esc } from '../js/ui/socle-jeu.js';
 import { filtresHtml, appliquerFiltre } from '../js/ui/socle-ecran.js';
 import {
-  investigateurChoisi, GENRES_PROFILS, GENRES_ARMES, choisisHtml, filtresVides, composerSelection, supprimerProfilDeSeance
+  investigateurChoisi, GENRES_PROFILS, GENRES_ARMES, choisisHtml, composerSelection, supprimerProfilDeSeance
 } from './ecran-preparer.js';
 import { NATURES } from './regles.js';
 import { validerEntier } from './saisie-des.js';
@@ -231,6 +231,13 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     }
   }
 
+  /** Place de chaque longue liste, notée quand le MJ la fait défiler : une liste cachée (formulaire, autre onglet) la perd. */
+  const hautsListes = new Map();
+  document.addEventListener('scroll', ev => {
+    const liste = ev.target.dataset?.liste;
+    if (liste && ev.target.clientHeight) hautsListes.set(liste, ev.target.scrollTop);
+  }, true);
+
   function rendrePreparer() {
     const { reserve, rencontre: r } = lireEtat();
     const groupe = kind => {
@@ -253,7 +260,6 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     const hautBrouillon = brouillon?.querySelector('.defile').scrollTop ?? 0;
     if (modele) ui.edition.modele = modele;
     const panneau = $('#panneau-preparer');
-    const defilements = new Map([...panneau.querySelectorAll('[data-liste]')].map(el => [el.dataset.liste, el.scrollTop]));
     panneau.innerHTML = `
       <section class="carte pleine" aria-labelledby="t-reserve">
         <div class="titre-liste"><h2 id="t-reserve">Réserve</h2>
@@ -295,7 +301,7 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     }
     majChoisis();
     for (const liste of ['profils', 'armes']) appliquerFiltre(panneau, liste, ui.filtres[liste]);
-    for (const [liste, haut] of defilements) panneau.querySelector(`[data-liste="${liste}"]`).scrollTop = haut;
+    for (const [liste, haut] of hautsListes) panneau.querySelector(`[data-liste="${liste}"]`).scrollTop = haut;
     majDerives();
   }
 
@@ -304,10 +310,19 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     if (zone) zone.innerHTML = choisisHtml(lireEtat().reserve.profils, ui.compo);
   }
 
+  /** Ce qui vient d'être enregistré reste visible : la recherche s'efface si la ligne n'y répond plus (ou si elle est neuve). */
+  function montrerLigne(liste, action, id) {
+    const bouton = id && $(`#panneau-preparer [data-action="${action}"][data-id="${CSS.escape(id)}"]`);
+    if (bouton?.closest('[data-cherche]:not([hidden])')) return;
+    filtrer(liste, { texte: '', genre: '' });
+    $(`[data-filtre-texte="${liste}"]`).value = '';
+  }
+
   function filtrer(liste, changement) {
     Object.assign(ui.filtres[liste], changement);
     appliquerFiltre($('#panneau-preparer'), liste, ui.filtres[liste]);
     $(`[data-liste="${liste}"]`).scrollTop = 0;
+    hautsListes.set(liste, 0);
   }
 
   function lireFormulaireProfil(form) {
@@ -354,7 +369,7 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     const id = ui.edition.id;
     const r = agir(id ? 'profil-modifie' : 'profil-cree', etat => ({ ...etat,
       reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }));
-    if (r.change) { ui.edition = null; if (!id) ui.filtres.profils = filtresVides().profils; rendre(); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('profils', 'modifier-profil', id); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
   }
 
   function enregistrerArme(form) {
@@ -376,7 +391,7 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
-    if (r.change) { ui.edition = null; if (!id) ui.filtres.armes = filtresVides().armes; rendre(); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('armes', 'modifier-arme', id); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
   }
 
   function composer(enquete = false) {
@@ -395,8 +410,13 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
       const champ = $(`#panneau-preparer [data-compo="${CSS.escape(id)}"]`);
       if (champ?.type === 'checkbox') champ.checked = false;
       else if (champ) champ.value = '0';
+      const rang = [...document.querySelectorAll('[data-retirer-compo]')].indexOf(b);
       majChoisis();
-      majBoutonsEnquete(); return true;
+      majBoutonsEnquete();
+      // Au clavier, le focus passe au voisin au lieu de repartir du haut de la page.
+      const restants = [...document.querySelectorAll('[data-retirer-compo]')];
+      (restants[rang] ?? restants.at(-1) ?? $('#composer:not(:disabled)') ?? $('[data-filtre-texte="profils"]')).focus();
+      return true;
     }
     const id = b.dataset.id;
     switch (b.dataset.action ?? b.id) {

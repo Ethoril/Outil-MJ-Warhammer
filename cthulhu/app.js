@@ -66,8 +66,12 @@ function lancerInterface(compte) {
     jeu: 'cthulhu', ui, creerSeance, creerLiaisonCarte, tirerCase: tirerCaseDeLaPage, fournisseurStrict,
     apresCreerSeance: s => { seance = s; },
     texteRound: r => !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat',
-    rendrePanneaux: () => { preparer.rendrePreparer(); rendreJouer(); preparer.majBoutonsEnquete(); },
-    remettreAZero: () => { ui.edition = null; ui.compo = {}; ui.filtres = filtresVides(); acteurDuRendu = null; lances.clear(); },
+    rendrePanneaux: () => {
+      // Avant les panneaux : sans la hauteur fixe, une liste ne peut pas reprendre sa place.
+      document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || Boolean(rencontre()));
+      preparer.rendrePreparer(); rendreJouer(); preparer.majBoutonsEnquete();
+    },
+    remettreAZero: () => { ui.edition = null; ui.compo = {}; acteurDuRendu = null; lances.clear(); },
     resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`
   });
   const {
@@ -697,10 +701,13 @@ function lancerInterface(compte) {
     afficherCible();
   }
 
+  /** Sort ouvert avec sa propre cible (Immunisation, sort libre) : c'est elle qui est montrée, pas celle des autres actions. */
   function afficherCible() {
     const panneau = $('#panneau-jouer');
-    for (const b of panneau.querySelectorAll('[data-choisir-cible]')) b.setAttribute('aria-pressed', String(b.dataset.choisirCible === vue.cible));
-    for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== vue.cible;
+    const duSort = $('#sort-cible');
+    const montree = vue.bloc === 'sort' && duSort && !('suitCible' in duSort.dataset) ? duSort.value : vue.cible;
+    for (const b of panneau.querySelectorAll('[data-choisir-cible]')) b.setAttribute('aria-pressed', String(b.dataset.choisirCible === montree));
+    for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== montree;
   }
 
   /** Après un rendu : cible, fiche et bloc du contexte (résolution, tour d'un personnage, scène d'enquête). */
@@ -711,8 +718,10 @@ function lancerInterface(compte) {
     if (acteur && !r.enAttente) {
       const tenant = nouveauTour ? R.tenantsDe(r, acteur.id)[0] : null;
       const memeCamp = p => (p?.camp === 'pj') === (acteur.camp === 'pj');
+      // Jamais relu dans les listes : elles viennent de reprendre la cible du tour précédent, peut-être un allié de celui qui joue.
+      const adversaire = possibles.find(id => !memeCamp(R.participant(r, id)));
       const garde = possibles.includes(vue.cible) && !(nouveauTour && memeCamp(R.participant(r, vue.cible)));
-      choisirCible(tenant ?? (garde ? vue.cible : $('#tir-cible')?.value || $('#melee-cible')?.value || $('#man-cible')?.value || possibles[0] || null), { rendu: true });
+      choisirCible(tenant ?? (garde ? vue.cible : adversaire ?? possibles[0] ?? null), { rendu: true });
     }
     if (nouveauTour || !R.participant(r, vue.fiche)) vue.fiche = null;
     montrerFiche(panneau, vue.fiche ?? acteur?.id ?? (r.participants.find(p => p.kind === 'PJ') ?? r.participants[0])?.id);
@@ -722,12 +731,12 @@ function lancerInterface(compte) {
     vue.contexte = contexte;
     if (!presents.has(vue.bloc)) vue.bloc = blocParDefaut(r, acteur, presents);
     montrerBloc(panneau, vue.bloc);
+    afficherCible();
   }
 
   function rendreJouer() {
     const panneau = $('#panneau-jouer');
     const r = rencontre();
-    document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || Boolean(r));
     panneau.classList.toggle('ecran-jeu', Boolean(r));
     if (!r) {
       rendreBarreTour(null, null, 0, false);
@@ -920,6 +929,7 @@ function lancerInterface(compte) {
       vue.bloc = b.dataset.choisirBloc;
       vue.memoire.set(vue.contexte, vue.bloc);
       montrerBloc($('#panneau-jouer'), vue.bloc);
+      afficherCible();
       if (vue.bloc === 'journal') defilerJournal();
       return;
     }
@@ -1201,7 +1211,7 @@ function lancerInterface(compte) {
     else if (el.id === 'tir-mode') majTirMode(true);
     else if (el.id === 'sort-id') { majSortZone(); choisirCible(vue.cible, { rendu: true }); }
     else if (el.id === 'sort-libre-opposition') { const m = $('#sort-libre-mods'); if (m) m.hidden = !el.checked; majSortDes(); }
-    else if (el.id === 'sort-cible') { suivreReglage(el); if ('suitCible' in el.dataset) choisirCible(el.value, { sauf: el.id }); }
+    else if (el.id === 'sort-cible') { suivreReglage(el); if ('suitCible' in el.dataset) choisirCible(el.value, { sauf: el.id }); else afficherCible(); }
     else if (el.closest?.('#action-sort')) majSortDes();
     else if (el.id === 'res-sort-armure') jouerSaisi('choix', s => R.choisirEnAttente(s, { armureCompte: el.checked }), []);
     else if (el.id === 'res-sort-table') jouerSaisi('choix', s => R.choisirEnAttente(s, { table: Number(el.value) }), []);

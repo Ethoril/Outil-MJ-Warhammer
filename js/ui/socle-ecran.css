@@ -119,8 +119,37 @@
 .ecran-preparer .formulaire { margin: 0; padding: 0; border: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .ecran-preparer .formulaire > .defile { flex: 1; min-height: 0; overflow-y: auto; }
 .ecran-preparer .formulaire > .pied { margin: 0; }
+.ecran-preparer td.actions { width: 1%; }
+
+/* Fenêtre plus étroite que l'écran visé : les boutons d'une ligne s'empilent, */
+@media (max-width: 1200px) {
+  .ecran-preparer td.actions { white-space: normal; }
+  .ecran-preparer td.actions button { display: block; width: 100%; margin: 2px 0; }
+}
+/* puis la page défile et l'en-tête passe à la ligne : rien n'est hors d'atteinte. */
+@media (max-width: 1100px) {
+  .entete-ecran { flex-wrap: wrap; height: auto; padding: 8px 12px; }
+  .entete-ecran .tour { margin: 0; flex-wrap: wrap; }
+  .entete-ecran .fichiers { margin-left: auto; }
+  .ecran-fixe { height: auto; min-height: 100dvh; overflow: visible; }
+  .ecran-preparer tr td.compo { white-space: normal; }
+  .ecran-fixe .message { bottom: 12px; max-width: calc(100vw - 32px); }
+  .ecran-jeu { height: auto; padding: 8px 12px 12px; grid-template: "frise frise" auto "bas bas" auto "centre droite" auto "centre acteur" 1fr / minmax(0, 1fr) 290px; }
+  .zone-bas { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); }
+  .zone-centre .action, .a-decider { overflow: visible; }
+  .cartouches { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}
 @media (max-width: 1000px) {
-  .ecran-fixe:has(.ecran-preparer:not([hidden])) main { overflow-y: auto; }
-  .ecran-preparer { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .ecran-preparer { height: auto; grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
   .ecran-preparer .pleine { flex: none; max-height: 80dvh; }
+}
+@media (max-width: 700px) {
+  .ecran-jeu { grid-template: "frise" auto "bas" auto "centre" auto "droite" auto "acteur" auto / minmax(0, 1fr); }
+  .ecran-jeu button { white-space: normal; }
+  .ecran-jeu fieldset { min-width: 0; }
+  .ecran-jeu label { max-width: 100%; flex-wrap: wrap; }
+  /* Lignes d'un tableau posées en blocs : une colonne de téléphone ne tient pas quatre cellules. */
+  .ecran-preparer tr[data-cherche]:not([hidden]) { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; border-bottom: 1px solid var(--bord); padding: 4px 0; }
+  .ecran-preparer tr[data-cherche] > td { border: 0; width: auto !important; }
+  .ecran-preparer tr[data-cherche] > td.actions { display: flex; gap: 6px; }
 }
