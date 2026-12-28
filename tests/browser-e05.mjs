@@ -38,8 +38,9 @@ async function main() {
         import { createSyncSession } from '/js/core/sync-session.js';
         const roots = new Map(JSON.parse(sessionStorage.getItem('__e05-roots') || '[]'));
         const persistRoots = () => sessionStorage.setItem('__e05-roots', JSON.stringify([...roots]));
-        let activeContext = 'account:e05';
+        let activeContext = sessionStorage.getItem('__e05-context') || 'account:e05';
         let connect = null;
+        let disconnect = null;
         let externalSequence = Number(sessionStorage.getItem('__e05-external-sequence') || 0);
         const liveListeners = new Map();
         const transportFor = contextId => ({
@@ -61,7 +62,7 @@ async function main() {
             return () => listeners.delete(fn);
           }
         });
-        let liveEnabled = false;
+        let liveEnabled = sessionStorage.getItem('__e05-live') === '1';
         const makeHandle = contextId => ({
           dbRef: 'fixture-' + contextId, contextId,
           createSession: options => createSyncSession({ ...options, contextId, transport: transportFor(contextId), deviceId: 'browser-' + contextId })
@@ -82,6 +83,7 @@ async function main() {
           },
           enableLive() {
             liveEnabled = true;
+            sessionStorage.setItem('__e05-live', '1');
           },
           pushLive() {
             const current = roots.get(activeContext) || null;
@@ -94,14 +96,27 @@ async function main() {
             persistRoots();
             liveListeners.get(activeContext)?.forEach(fn => fn(roots.get(activeContext)));
           },
+          signOut() {
+            activeContext = 'signedOut';
+            sessionStorage.setItem('__e05-context', activeContext);
+            disconnect?.();
+          },
           switchContext(contextId) {
             activeContext = contextId;
+            sessionStorage.setItem('__e05-context', contextId);
             connect?.(makeHandle(contextId));
           }
         };
-        export function initFirebaseSync(onConnected, onStatus) {
+        export const firebaseReady = () => true;
+        export function initFirebaseSync(onConnected, onStatus, onDisconnected) {
           connect = onConnected;
-          onConnected(makeHandle('account:e05'));
+          disconnect = onDisconnected;
+          if (activeContext === 'signedOut') {
+            onStatus('signedOut');
+            onDisconnected?.();
+            return;
+          }
+          onConnected(makeHandle(activeContext));
           onStatus('connected');
         }
       `
@@ -160,12 +175,15 @@ async function main() {
     await expect(page.locator('#reserve-list')).toContainText('Profil à conserver');
 
     // Simulate logout then a different account through the provider boundary.
-    // The visible reserve must follow the active context and never inherit A.
-    await page.evaluate(() => window.__e05Remote.switchContext('guest'));
-    await expect(page.locator('#sync-status')).toHaveText('Synchronisé', { timeout: 10000 });
-    await expect(page.locator('#reserve-list')).not.toContainText('Profil compte A');
+    // Depuis le 10/12/2026 (plus de mode invité), la déconnexion recharge la page sur l'écran de connexion ;
+    // la connexion au compte B ouvre ensuite une réserve isolée qui n'hérite jamais du compte A.
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => window.__e05Remote.signOut())]);
+    await expect(page.locator('#login-screen')).toBeVisible();
+    await expect(page.locator('#app-content')).toBeHidden();
+    await page.waitForFunction(() => Boolean(window.__e05Remote));
     await page.evaluate(() => window.__e05Remote.enableLive());
     await page.evaluate(() => window.__e05Remote.switchContext('account:b'));
+    await expect(page.locator('#app-content')).toBeVisible();
     await expect(page.locator('#sync-status')).toHaveText('Synchronisé', { timeout: 10000 });
     await expect(page.locator('#reserve-list')).not.toContainText('Profil compte A');
     await addProfile(page, 'Profil compte B');
