@@ -142,6 +142,7 @@
     "imperium-grenades.browser.mjs": {"famille":"general"},
     "synchro-jeux.browser.mjs": {"famille":"general"},
     "synchro-jeux-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},
+    "synchro-warhammer-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},
     "synchro-deux-appareils-emulator.mjs": {"famille":"hors-serie","note":"émulateurs Firebase requis (npm run test:firebase-emulators)"},
     "imperium-preparer-et-campagne.browser.mjs": {"famille":"general"},
     "imperium-reedition.browser.mjs": {"famille":"general"},

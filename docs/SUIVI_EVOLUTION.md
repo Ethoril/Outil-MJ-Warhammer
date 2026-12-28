@@ -49,7 +49,8 @@ Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » po
 - **Bug** : elle restait sur le poste jusqu'à la modification suivante. Elle part maintenant d'elle-même, annuler et rétablir compris, de même qu'une modification faite pendant le règlement d'un conflit.
 - Si l'autre poste a écrit entre-temps, un conflit s'ouvre au lieu d'un écrasement. Une rencontre « test » lancée pendant l'ouverture n'est plus envoyée.
 - **Reste connu, sans perte ni conflit** : si une note s'écrit au journal juste après une modification faite pendant l'ouverture, la même partie peut partir deux fois (`js/core/store.js`, condition `sharedChanged || persistedState.syncPending`). Ne pas retirer simplement `|| persistedState.syncPending` : cet envoi efface la marque « à envoyer ».
-- Tests : `tests/unit/stockage/synchro-commande-ouverture.test.mjs` ; l'image d'un pion passe d'un poste à l'autre, `tests/unit/stockage/liaison-images.test.js`.
+- L'avis « Conflit distant » s'affichait en double et l'un des deux restait après le choix : un seul maintenant.
+- Tests : `tests/synchro-warhammer-emulator.mjs` (deux appareils simulés, émulateur Firebase), `tests/unit/stockage/synchro-commande-ouverture.test.mjs` ; l'image d'un pion passe d'un poste à l'autre, `tests/unit/stockage/liaison-images.test.js`.
 
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 

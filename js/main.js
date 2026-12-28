@@ -2329,6 +2329,8 @@ Bus.on('combat', renderAppMenu);
 Bus.on('reserve', refreshHistoryButtons);
 Bus.on('combat', refreshHistoryButtons);
 Bus.on('log', refreshHistoryButtons);
+// Un conflit peut être signalé plusieurs fois : le nouvel avis remplace le précédent, qui resterait après le choix.
+let avisConflit = null;
 Bus.on('sync:conflict', () => {
   const resolve = (operation, message) => Promise.resolve(operation())
     .then(() => {
@@ -2378,7 +2380,8 @@ Bus.on('sync:conflict', () => {
     row.append(download, close); modal.appendChild(row); document.body.appendChild(modal);
   };
 
-  showToast('Conflit distant : choisissez une version avant de reprendre l’envoi.', 'warning', {
+  avisConflit?.remove();
+  avisConflit = showToast('Conflit distant : choisissez une version avant de reprendre l’envoi.', 'warning', {
     actions: [
       { label: 'Garder local', onClick: () => resolve(() => Store.resolveSyncLocal(), 'Version locale conservée et renvoyée') },
       { label: 'Prendre distant', onClick: () => resolve(() => Store.resolveSyncRemote(), 'Version distante appliquée') },
