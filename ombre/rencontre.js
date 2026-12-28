@@ -1146,7 +1146,9 @@ export function lancerDegats(state, { cibleId, expression, demi = false, source 
  * (dégâts < Santé) alors qu'il était 'hors-de-combat' ou 'agonise' redevient 'actif' et perd UNE
  * occurrence de 'vulnerable' (celle du hors de combat) et, seulement s'il agonisait, UNE
  * occurrence d'« inconscient » (celle de l'agonie, la dernière posée) — jamais plus d'une (p. 42) ;
- * « à terre » est conservé (p. 40-41).
+ * « à terre » est conservé (p. 40-41). Un participant 'inconscient' (1d3 h, p. 40) perd lui aussi
+ * la 'vulnerable' du hors de combat, mais le soin ne le réveille pas (choix du MJ, 28/12/2026) :
+ * seul `reveiller` le fait.
  */
 export function soigner(state, { id, montant = 0 } = {}) {
   const p = participant(state, id);
@@ -1172,8 +1174,57 @@ export function soigner(state, { id, montant = 0 } = {}) {
     }
     s = maj(s, id, { etat: 'actif', afflictions });
     s = noter(s, `${p.nom} n’est plus neutralisé : il redevient « actif » (p. 40).`, 'info');
+  } else if (p.etat === 'inconscient') {
+    if (degats < p.sante) s = maj(s, id, { afflictions: sansVulnerableDuHorsDeCombat(p) });
+    s = noter(s, `${p.nom} reste inconscient jusqu’à la fin des 1d3 h : utilisez « Réveiller » quand elles sont écoulées (p. 40).`, 'info');
   }
   return s;
+}
+
+/** Afflictions d'un inconscient sans la 'vulnerable' du hors de combat (PJ encore neutralisé seulement, p. 40). */
+function sansVulnerableDuHorsDeCombat({ kind, sante, degats, afflictions }) {
+  const restantes = [...(afflictions ?? [])];
+  const i = restantes.lastIndexOf('vulnerable');
+  if (kind === 'PJ' && (Number(degats) || 0) >= sante && i !== -1) restantes.splice(i, 1);
+  return restantes;
+}
+
+/**
+ * Ce que change la fin des 1d3 h d'inconscience (p. 40) : 'actif', UNE occurrence d'« inconscient »
+ * retirée (p. 42), 1 dégât soigné. « À terre » est conservé. L'affaibli d'1 min est posé par `reveiller`.
+ */
+function finInconscience(p) {
+  const afflictions = sansVulnerableDuHorsDeCombat(p);
+  const i = afflictions.lastIndexOf('inconscient');
+  if (i !== -1) afflictions.splice(i, 1);
+  return { etat: 'actif', afflictions, degats: Math.max(0, (Number(p.degats) || 0) - 1) };
+}
+
+/**
+ * Réveille un participant d'état 'inconscient', une fois ses 1d3 h écoulées (décision du MJ : la
+ * rencontre ne compte pas les heures) : il « soigne 1 dégât » et est « affaibli pendant 1 min » (p. 40).
+ * Un PNJ épargné suit la même règle. Tout autre état : journal 'erreur', aucun changement.
+ */
+export function reveiller(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  if (p.etat !== 'inconscient') {
+    return noter(state, `${p.nom} n’est pas inconscient depuis sa neutralisation : aucun réveil à jouer (p. 40).`, 'erreur');
+  }
+  let s = maj(state, id, { ...finInconscience(p), roundsHorsDeCombat: 0 });
+  s = noter(s, `${p.nom} se réveille après 1d3 h : il soigne 1 dégât et est affaibli 1 min (p. 40).`, 'info');
+  return poserAffliction(s, { id, affliction: 'affaibli', duree: { type: 'minutes', n: 1 } });
+}
+
+/**
+ * Même réveil pour un PJ de la réserve, entre deux rencontres (p. 40). L'affaibli d'1 min n'est pas
+ * gardé : une affliction à durée ne passe pas d'une rencontre à l'autre (`reporterSurReserve`).
+ */
+export function reveillerProfil(reserve, profilId) {
+  const profil = reserve.profils.find(p => p.id === profilId);
+  if (profil?.suivi?.etat !== 'inconscient') throw new RangeError('Ce personnage n’est pas inconscient : aucun réveil à jouer (p. 40).');
+  const suivi = { ...profil.suivi, ...finInconscience({ ...profil.suivi, kind: profil.kind, sante: profil.sante }) };
+  return { ...reserve, profils: reserve.profils.map(p => (p === profil ? { ...p, suivi } : p)) };
 }
 
 /**
@@ -1280,7 +1331,10 @@ export function poserAffliction(state, { id, affliction, duree = null } = {}) {
   return s;
 }
 
-/** Retire UNE occurrence de l'affliction (p. 42) ; sans occurrence, rien ne change. */
+/**
+ * Retire UNE occurrence de l'affliction (p. 42) ; sans occurrence, rien ne change. Retirer le dernier
+ * « inconscient » d'un participant d'état 'inconscient' le réveille (`reveiller`, p. 40).
+ */
 export function retirerAffliction(state, { id, affliction } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
@@ -1290,6 +1344,7 @@ export function retirerAffliction(state, { id, affliction } = {}) {
   if (i === -1) return noter(state, `${p.nom} n’a pas l’affliction « ${ref.libelle} » : rien à retirer.`, 'info');
   const afflictions = [...(p.afflictions ?? [])];
   afflictions.splice(i, 1);
+  if (affliction === 'inconscient' && p.etat === 'inconscient' && !afflictions.includes('inconscient')) return reveiller(state, { id });
   return noter(maj(state, id, { afflictions }), `${p.nom} perd l’affliction « ${ref.libelle} » (p. ${ref.page}).`, 'info');
 }
 
