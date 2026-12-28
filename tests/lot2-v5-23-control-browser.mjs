@@ -18,7 +18,7 @@ async function setup({ width = 1440, both = false, states = [], extraTarget = fa
   const context = await browser.newContext({ viewport: { width, height: 980 }, serviceWorkers: 'block' });
   await blockExternalNetwork(context, origin);
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${origin}/blank`); await page.setContent('<main><div id="mount"></div><button id="test-undo">Annuler la dernière commande</button><div id="editor"></div><div id="dice-prep-results"></div><button id="test-quick-roll">Jet rapide V5</button><button id="test-next-turn">Terminer le tour de recette</button></main>');
+  await page.goto(`${origin}/blank`); await page.setContent('<main><div id="mount"></div><button id="test-undo">Annuler la dernière commande</button><div id="editor"></div><button id="test-next-turn">Terminer le tour de recette</button></main>');
   await page.addStyleTag({ path: join(root, 'MJ.css') }); await page.addStyleTag({ path: join(root, 'js/ui/workspace.css') });
   await page.evaluate(async ({ origin, both, states, extraTarget, actorMomentum, actorTalents, targetTalents }) => {
     const [{ initWorkspaceView }, { createStore }, { renderReferenceTables }, { withMomentum }, { createCombatEngine }, { openV5EffectInputDialog, chooseV5RecoveryMethod, recoveryOptionsFor }, { openV5FortuneDialog }] = await Promise.all([

@@ -142,7 +142,7 @@ function commands() {
 
 // Appels sans argument du golden master (store-golden), hors synchronisation et hors appels qui remplacent tout l'état.
 const SWEEP_SKIP = new Set(['detachSync', 'attachSync', 'switchContext', 'resolveSyncRemote', 'resolveSyncLocal', 'importGuestSnapshot', 'retryHydration', 'exportSyncConflict', 'executeCommand', 'batch', 'ready',
-  'loadFromJSON', 'resetCombat', 'clearReserve', 'clearLog', 'getFullJSON', 'captureSnapshot', 'whenIdle', 'listRestorePoints']);
+  'loadFromJSON', 'resetCombat', 'clearReserve', 'getFullJSON', 'captureSnapshot', 'whenIdle', 'listRestorePoints']);
 /** Déroule les commandes puis tous les appels sans argument ; chaque résultat est rangé sous son libellé. */
 async function play(store) {
   const results = [];

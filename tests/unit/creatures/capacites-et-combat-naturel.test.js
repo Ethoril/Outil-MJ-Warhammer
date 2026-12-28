@@ -389,9 +389,9 @@ test('Q22 : le bloc de carte affiche le texte et deux boutons par rappel, rien s
 });
 
 test('Q22 : branchement — la carte appelle le Store et le clic résout', () => {
-  const card = readFileSync('js/ui/card.js', 'utf8');
-  assert.match(card, /Store\.getParticipantReminders\?\.\(p\.id\)/);
-  assert.match(card, /Store\.resolveParticipantReminder\(id, reminderId/);
+  const card = readFileSync('js/ui/workspace-view.js', 'utf8');
+  assert.match(card, /Store\.getParticipantReminders\?\.\(participant\.id\)/);
+  assert.match(card, /Store\.resolveParticipantReminder\(participant\.id, reminderId/);
   assert.match(readFileSync('js/main.js', 'utf8'), /'participant-reminder': 'Rappel du participant'/);
 });
 });

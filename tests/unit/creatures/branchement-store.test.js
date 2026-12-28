@@ -1455,7 +1455,7 @@ test('B8c : un refus { ok:false, message } montre sa raison, sans formule de rep
   const error = refusalError({ ok: false, reason: 'refused', message: 'Régénération : d10 de début de Round à saisir (1 à 10).' }, 'Régénération');
   assert.equal(userMessage(error), 'Régénération : d10 de début de Round à saisir (1 à 10).');
   assert.equal(refusalError(false, 'État').message, 'État impossible.');
-  assert.match(readFileSync('js/ui/card.js', 'utf8'), /throw refusalError\(value, label\)/);
+  assert.match(readFileSync('js/ui/workspace-view.js', 'utf8'), /throw refusalError\(value, label\)/);
 });
 
 test('B8c : un 10 régénère le critique et ses États, annulable ; un critique de feu coché reste', async () => {

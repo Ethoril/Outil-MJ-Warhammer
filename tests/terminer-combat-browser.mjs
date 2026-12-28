@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
@@ -44,6 +45,18 @@ try {
   await page.getByRole('button', { name: 'Annuler', exact: true }).last().click();
   await page.waitForFunction(() => document.querySelectorAll('.workspace-token').length >= 2, null, { timeout: 5000 });
   await btn.waitFor({ state: 'visible', timeout: 5000 });
+  // « Sauvegarder » et « Charger » du menu ne passent plus par les boutons de l'ancien écran de combat (retiré).
+  assert.equal(await page.locator('#panel-combat, .actor-card, #dlg-import').count(), 0, 'ancien écran absent');
+  await page.locator('#btn-menu').click();
+  const [fichier] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.locator('#workspace-save').click()]);
+  const chemin = await fichier.path();
+  assert.equal(JSON.parse(readFileSync(chemin, 'utf8')).combat.participants.length, 2, 'le fichier contient le combat');
+  await btn.click();
+  await page.waitForFunction(() => document.querySelectorAll('.workspace-token').length === 0, null, { timeout: 5000 });
+  if (!await page.locator('#workspace-load').isVisible()) await page.locator('#btn-menu').click();
+  const [choix] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }), page.locator('#workspace-load').click()]);
+  await choix.setFiles(chemin);
+  await page.waitForFunction(() => document.querySelectorAll('.workspace-token').length >= 2, null, { timeout: 5000 });
   assert.deepEqual(errors, []);
   console.log('terminer-combat: OK');
 } finally { await browser.close(); server.close(); }

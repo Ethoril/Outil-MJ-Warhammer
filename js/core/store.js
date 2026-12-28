@@ -202,7 +202,7 @@ const unlinkEngagementsInMap = (participantsMap, id, markDirty, self = null) => 
 };
 const fallFromSaddle = (participants, id) => dismountLinkedRiders(participants.map(row => row.id === id && row.extensions?.v5?.mounted === true ? clearMountedRelation(row) : row), id);
 
-export function createStore({ storage = safeLocalStorage(), sync = null, persistence = null, persistenceFactory = null, contextId = 'guest', divineAuthority = 'MJ', appVersion = 'unknown', bus = null, now = () => new Date().toLocaleTimeString(), onSyncStatus = null, onLocalStatus = null, onReady = null } = {}) {
+export function createStore({ storage = safeLocalStorage(), persistence = null, persistenceFactory = null, contextId = 'guest', divineAuthority = 'MJ', appVersion = 'unknown', bus = null, now = () => new Date().toLocaleTimeString(), onSyncStatus = null, onLocalStatus = null, onReady = null } = {}) {
   const CLIENT_ID = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : uid();
 
   let reserve = new Map();
@@ -231,7 +231,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   let mountGate = null;
   let lastRemoteRevision = -1;
   let turnSelectionPending = false;
-  let lastAppliedTimestamp = 0;
   let hydrationComplete = !persistence;
   let hydrationFailed = false;
   // Mode de repli localStorage : une sauvegarde illisible par cette version
@@ -268,7 +267,8 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   let importInFlight = null;
   let resolveReady;
   const readyPromise = new Promise(resolve => { resolveReady = resolve; });
-  let syncEnabled = !persistence;
+  // Poignée du compte connecté, fournie par sync.js via attachSync().
+  let sync = null;
   let syncSession = null;
   let syncSessionReady = false;
   // Rencontre nommée « test » : bac à sable. Instantané pris au lancement, aucune écriture locale ni distante tant que la
@@ -295,7 +295,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   function refuserPendantTest() {
     if (sandbox) throw Object.assign(new Error('Rencontre « test » en cours : terminez-la avant de charger une autre partie.'), { code: 'SANDBOX_ACTIVE', userFacing: true });
   }
-  let syncSessionStarting = false;
   let syncContextId = null;
   let syncAttachEpoch = 0;
   let pendingProtocolState = false;
@@ -305,15 +304,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   let batchDepth = 0;
   let savePending = false;
   const pendingEvents = new Set();
-
-  function parseTimestamp(ts) {
-    if (typeof ts === 'number') return ts;
-    if (typeof ts === 'string') {
-      const parsed = Date.parse(ts);
-      if (!isNaN(parsed)) return parsed;
-    }
-    return 0;
-  }
 
   function validateCommandEnvelope(value) {
     const visit = (node, path = '$') => {
@@ -376,7 +366,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
   }
 
   const dirtyPaths = new Map();
-  let firstFlush = true;
 
   function markDirty(path, val) {
     dirtyPaths.set(path, val);
@@ -549,11 +538,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
     diceLines = sanitizeArray(data.diceLines).map(x => new DiceLine(x));
   }
 
-  const pendingSync = new Map();
-  let syncTimer = null;
-  let syncInFlight = false;
-  let syncRetryDelay = 300;
-
   function reportSyncStatus(status) {
     if (typeof onSyncStatus === 'function') onSyncStatus(status);
   }
@@ -564,85 +548,6 @@ export function createStore({ storage = safeLocalStorage(), sync = null, persist
 
   function canMutate() {
     return !importInFlight && (!persistence || (hydrationComplete && !hydrationFailed));
-  }
-
-  function mergePathUpdates(target, incoming) {
-    for (const [path, value] of Object.entries(incoming)) {
-      // Un remplacement/suppression d'un parent rend obsolètes ses enfants.
-      for (const existingPath of target.keys()) {
-        if (existingPath === path || existingPath.startsWith(`${path}/`)) target.delete(existingPath);
-      }
-      // Si le parent est déjà en file, intégrer le dernier enfant dans sa
-      // valeur évite d'envoyer deux chemins qui se recouvrent à Firebase.
-      const parentPath = [...target.keys()].find(existingPath => path.startsWith(`${existingPath}/`));
-      if (parentPath) {
-        const parentValue = target.get(parentPath);
-        const mergedParent = parentValue && typeof parentValue === 'object'
-          ? JSON.parse(JSON.stringify(parentValue)) : {};
-        let cursor = mergedParent;
-        const segments = path.slice(parentPath.length + 1).split('/');
-        segments.forEach((segment, index) => {
-          if (index === segments.length - 1) cursor[segment] = JSON.parse(JSON.stringify(value));
-          else {
-            if (!cursor[segment] || typeof cursor[segment] !== 'object') cursor[segment] = {};
-            cursor = cursor[segment];
-          }
-        });
-        target.set(parentPath, mergedParent);
-        continue;
-      }
-      target.set(path, value === undefined ? value : JSON.parse(JSON.stringify(value)));
-    }
-  }
-
-  function scheduleSync(delay = 300) {
-    if (syncTimer || syncInFlight || pendingSync.size === 0) return;
-    syncTimer = setTimeout(() => {
-      syncTimer = null;
-      flushSync();
-    }, delay);
-  }
-
-  function flushSync() {
-    if (syncInFlight || pendingSync.size === 0 || !(sync && sync.dbRef)) return;
-    const batch = new Map([...pendingSync].map(([path, value]) => [path, value === undefined ? value : JSON.parse(JSON.stringify(value))]));
-    pendingSync.clear();
-    syncInFlight = true;
-    reportSyncStatus('sending');
-    const updates = Object.fromEntries(batch);
-    let write;
-    try {
-      if (sync.update) write = sync.update(sync.dbRef, updates);
-      else if (sync.set) write = sync.set(sync.dbRef, updates);
-      else write = Promise.resolve();
-    } catch (error) {
-      write = Promise.reject(error);
-    }
-    Promise.resolve(write).then(() => {
-      syncInFlight = false;
-      syncRetryDelay = 300;
-      reportSyncStatus(pendingSync.size > 0 ? 'pending' : 'synced');
-      scheduleSync();
-    }).catch(error => {
-      console.error('❌ Erreur sync → Firebase:', error);
-      // Les modifications arrivées pendant l'envoi restent prioritaires en cas
-      // de chevauchement ; le lot échoué est remis avant leurs chemins.
-      const retry = new Map(batch);
-      mergePathUpdates(retry, Object.fromEntries(pendingSync));
-      pendingSync.clear();
-      mergePathUpdates(pendingSync, Object.fromEntries(retry));
-      syncInFlight = false;
-      reportSyncStatus('error');
-      scheduleSync(syncRetryDelay);
-      syncRetryDelay = Math.min(syncRetryDelay * 2, 10000);
-    });
-  }
-
-  function enqueueSync(updates) {
-    if (!syncEnabled || !sync || !sync.dbRef) return;
-    mergePathUpdates(pendingSync, updates);
-    reportSyncStatus('pending');
-    scheduleSync();
   }
 
   function currentEnvelope() {
@@ -1157,9 +1062,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         storage.setItem(KEY.LOG, JSON.stringify(log));
         storage.setItem(KEY.DICE, JSON.stringify(diceLines));
         storage.setItem(KEY.EXTENSIONS, JSON.stringify(stateExtensions));
-        if (lastAppliedTimestamp) {
-          storage.setItem(KEY.TS, String(lastAppliedTimestamp));
-        }
         reportLocalStatus('saved');
       } catch (e) {
         erreurSauvegarde = erreurLocale(e);
@@ -1205,26 +1107,11 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       return persistLocal();
     }
 
-    const ts = Date.now();
-    lastAppliedTimestamp = ts;
+    // Trace locale des changements faits avant l'ouverture de la session distante : sync-session la reconnaît dans la
+    // file et marque alors l'état du poste « à envoyer ». Elle n'est jamais envoyée telle quelle.
+    const updates = { writer: CLIENT_ID, timestamp: Date.now() };
 
-    const updates = {};
-    updates['writer'] = CLIENT_ID;
-    updates['timestamp'] = ts;
-
-    if (firstFlush) {
-      updates['log'] = null; // Purge du nœud log vestige (§9.2)
-      firstFlush = false;
-    }
-
-    // Sans update(), les clés à chemin ('reserve/xxx') seraient invalides dans un set() :
-    // on retombe alors sur l'instantané complet, c'est-à-dire le comportement d'avant le lot 9.
-    const peutEcrireParChemin = !!(sync && sync.update);
-
-    // Ne PAS retomber sur l'instantané complet quand rien n'est marqué : Store.log() sauvegarde
-    // sans rien salir, et le journal n'est plus synchronisé. Un lot vide ne doit donc pousser
-    // que writer et timestamp, qui suffisent à garder l'arbitrage cohérent.
-    if (fullSync || !peutEcrireParChemin) {
+    if (fullSync) {
       updates['extensions'] = cloneValue(stateExtensions);
       const reserveMap = {};
       reserve.forEach((p, id) => { reserveMap[id] = p; });
@@ -1266,7 +1153,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     const hasSharedChange = Object.keys(updates).some(key => key !== 'writer' && key !== 'timestamp');
     if (persistence && syncSession && !protocolReady && hasSharedChange) {
       // A click may happen while account reconciliation is still opening. Do
-      // not emit a legacy path update; replay the captured local envelope as
+      // not drop it; replay the captured local envelope as
       // one v2 operation once the session is ready.
       pendingProtocolState = true;
     }
@@ -1285,8 +1172,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         return { ok: false, error };
       });
     }
-    if (persistence && syncSession) return persisted;
-    enqueueSync(updates);
     return persisted;
   }
 
@@ -1357,7 +1242,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       log = normalizeLogEntries(stored.log);
       const d = stored.diceLines;
       diceLines = (Array.isArray(d) ? d : []).map(x => new DiceLine(x));
-      lastAppliedTimestamp = Number(storage.getItem(KEY.TS) || '0') || 0;
       const resourceEnvelope = currentEnvelope();
       reserve = new Map(projectV5Resources(resourceEnvelope, Array.from(reserve.values())).map(row => [row.id, new Profile(row)]));
       combat.participants = new Map(projectV5Resources(resourceEnvelope, Array.from(combat.participants.values())).map(row => [row.id, new Participant(row)]));
@@ -3649,88 +3533,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       save();
       emitBus('combat');
     },
-    updateDiceLine(id, patch, noRender = false) {
-      if (!canMutate()) return false;
-      const i = diceLines.findIndex(x => x.id === id);
-      if (i < 0) return;
-      if (persistence) {
-        const capturedPatch = JSON.parse(JSON.stringify(patch || {}));
-        return api.executeCommand('update-dice-line', draft => ({ ...draft, diceLines: (draft.diceLines || []).map(item => item.id === id ? { ...item, ...capturedPatch } : item) }));
-      }
-      beginCommand('update-dice-line');
-      Object.assign(diceLines[i], patch);
-      markDirty(`diceLines/${id}`, diceLines[i]);
-      save();
-      if (!noRender) emitBus('combat');
-    },
-    removeDiceLine(id) {
-      if (!canMutate()) return false;
-      beginCommand('remove-dice-line');
-      if (!diceLines.some(item => item.id === id)) return;
-      if (persistence) return api.executeCommand('remove-dice-line', draft => ({ ...draft, diceLines: (draft.diceLines || []).filter(item => item.id !== id) }));
-      recordSnapshot('delete-dice-line');
-      diceLines = diceLines.filter(x => x.id !== id);
-      markDirty(`diceLines/${id}`, null);
-      save();
-      emitBus('combat');
-    },
-    duplicateDiceLine(id) {
-      const src = diceLines.find(x => x.id === id);
-      if (!src) return;
-      this.addDiceLine(new DiceLine({ ...src, id: uid() }));
-    },
-
-    importFromReserve(ids) {
-      if (!canMutate()) return false;
-      const selectedIds = Array.isArray(ids) ? [...ids] : [];
-      if (persistence) return api.executeCommand('import-reserve', draft => {
-        const profiles = new Map((draft.reserve || []).map(profile => [profile.id, profile]));
-        const participants = [...(draft.combat?.participants || [])];
-        const lines = [...(draft.diceLines || [])];
-        for (const id of selectedIds) {
-          const prof = profiles.get(id);
-          if (!prof) continue;
-          const participant = participantFromProfile(prof);
-          participants.push(participant);
-          lines.push(...diceLinesFromProfile(prof, participant.id));
-        }
-        const order = participants.slice().sort((a, b) => Number(b.initiative) - Number(a.initiative) || String(a.name).localeCompare(String(b.name))).map(item => item.id);
-        return {
-          ...draft,
-          combat: { ...draft.combat, participants, order },
-          diceLines: lines,
-          log: [{ id: uid(), ts: Date.now(), kind: 'management', text: `Import: ${selectedIds.length} participant(s)` }, ...(draft.log || [])].slice(0, 300)
-        };
-      });
-      beginCommand('import-reserve');
-      this.batch(() => {
-        selectedIds.forEach(id => {
-          const prof = reserve.get(id);
-          if (!prof) return;
-          const p = new Participant({
-            profileId: prof.id, name: prof.name, kind: prof.kind,
-            initiative: prof.initiative, hp: prof.hp, maxHp: prof.maxHp ?? prof.hp,
-      ...normalizeFicheFields(prof), extensions: cloneValue(prof.extensions || {}),
-            armor: { ...prof.armor }, caracs: { ...prof.caracs }, zone: 'bench'
-          });
-          this.addParticipant(p);
-
-          if (prof.diceLines && Array.isArray(prof.diceLines)) {
-            prof.diceLines.forEach(tpl => {
-              this.addDiceLine(new DiceLine({
-                participantId: p.id,
-                base: tpl.base,
-                note: tpl.note,
-                damage: tpl.damage || 0,
-                damageFormula: tpl.damageFormula ?? null,
-                qualities: tpl.qualities || []
-              }));
-            });
-          }
-        });
-        this.log(`Import: ${selectedIds.length} participant(s)`);
-      });
-    },
     /**
      * Library « Ajouter au combat »: one participant per profile id (repeat an id
      * to add several copies). Bench participants stay out of the turn order, as
@@ -3751,55 +3553,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         };
       });
     },
-    exportToReserve() {
-      if (!canMutate()) return false;
-      let warnings = [];
-      const commit = api.executeCommand('export-reserve', draft => {
-        const participants = draft.combat?.participants || [];
-        const byProfile = new Map(participants.filter(participant => participant.profileId).map(participant => [participant.profileId, participant]));
-        const missing = new Set();
-        const updatedPersistent = new Map();
-        const conflicted = new Set();
-        const conflicts = new Set();
-        const reserve = (draft.reserve || []).map(profile => {
-          const participant = byProfile.get(profile.id);
-          if (!participant) return profile;
-          if (!profile.extensions?.ficheId) return { ...profile, hp: participant.hp, maxHp: participant.maxHp };
-          // Current health belongs to each explicitly linked persistent character.
-          for (const copy of participants.filter(item => item.profileId === profile.id)) {
-            // CA26 : une copie sans lien ne représente pas un personnage déjà représenté par un autre exemplaire du combat.
-            const represented = id => participants.some(item => item.id !== copy.id && item.persistentCharacterId === id);
-            const candidates = (draft.persistentCharacters || []).filter(character => copy.persistentCharacterId
-              ? character.id === copy.persistentCharacterId
-              : character.profileId === profile.id || character.extensions?.ficheId === profile.extensions.ficheId);
-            if (!copy.persistentCharacterId && candidates.length && candidates.every(character => represented(character.id))) continue;
-            if (candidates.length !== 1) {
-              missing.add(profile.name);
-              continue;
-            }
-            const character = candidates[0];
-            if (conflicted.has(character.id)) continue;
-            const current = { ...character, hp: copy.hp, maxHp: copy.maxHp, states: cloneValue(copy.states || []) };
-            const previous = updatedPersistent.get(character.id);
-            if (previous && !sameValue({ hp: previous.hp, maxHp: previous.maxHp, states: previous.states }, { hp: current.hp, maxHp: current.maxHp, states: current.states })) {
-              updatedPersistent.delete(character.id);
-              conflicted.add(character.id);
-              conflicts.add(`Santé de ${character.name || profile.name} non reportée : plusieurs états de participants liés sont différents. Choisissez l’état à conserver.`);
-            } else updatedPersistent.set(character.id, current);
-          }
-          return { ...profile, hp: profile.maxHp ?? profile.hp };
-        });
-        const count = reserve.filter(profile => byProfile.has(profile.id)).length;
-        warnings = [...conflicts, ...[...missing].map(name => `Santé de ${name} non reportée : aucun personnage persistant lié de façon unique. Maximum de réserve conservé.`)];
-        const notice = warnings.length ? ` ; ${warnings.join(' ')}` : '';
-        return { ...draft, reserve,
-          persistentCharacters: (draft.persistentCharacters || []).map(character => updatedPersistent.get(character.id) || character),
-          log: [{ id: uid(), ts: Date.now(), kind: 'management', text: `Export → Réserve: ${count} profil(s) traités${notice}` }, ...(draft.log || [])].slice(0, 300) };
-      });
-      const withWarnings = result => ({ ...(result || {}), warnings });
-      return commit?.then ? commit.then(withWarnings) : withWarnings(commit);
-    },
-
     canUndo() { return historyCanUndo(historyState) || Boolean(lastSnapshot); },
     canRedo() { return historyCanRedo(historyState); },
     getHistory() { return historySnapshot(historyState); },
@@ -3979,16 +3732,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       const persisted = save();
       emitBus('log');
       return persisted;
-    },
-    clearLog() {
-      if (!canMutate()) return false;
-      if (persistence) return api.executeCommand('clear-log', draft => ({ ...draft, log: [] }), { recordHistory: false });
-      beginCommand('clear-log');
-      recordSnapshot('clear-log');
-      log = [];
-      save();
-      emitBus('log');
-      return true;
     },
     /** Participants à garder ou non à la fin du combat, ou au retrait de `participantIds` (CA8, CA9). */
     previewEncounterEnd({ participantIds = null } = {}) {
@@ -6375,7 +6118,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     syncSessionReady = false;
     pendingProtocolState = false;
     sync = null;
-    syncSessionStarting = false;
   };
   // Un conflit tranché remet la session en service : sans cela, un conflit ouvert dès la réconciliation initiale
   // laissait syncSessionReady à faux pour toute la séance, chaque commande restait marquée « à envoyer » sans partir,
@@ -6421,254 +6163,195 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     resolveReady({ ok: true });
   }
 
-  let syncListenerStarted = false;
-
-  function startSyncListener() {
-    if (syncListenerStarted) return;
-    if (!(sync && sync.onValue && sync.dbRef)) return;
-    syncListenerStarted = true;
-
-    sync.onValue(sync.dbRef, (snapshot) => {
-      const data = snapshot.val();
-      if (!data) return;
-      if (data.writer === CLIENT_ID) return;
-
-      const incomingTs = parseTimestamp(data.timestamp);
-      if (incomingTs && lastAppliedTimestamp && incomingTs < lastAppliedTimestamp) {
-        console.warn('⚠️ Données serveur plus anciennes que l\'état local — ignorées');
-        api.log('⚠️ Données serveur plus anciennes que l\'état local — conservées localement en attente de résolution');
-        return;
-      }
-
-      try {
-        // Les anciens listeners Firebase pouvaient ne livrer qu’un sous-ensemble
-        // du document. Compléter les branches absentes avec l’état courant évite
-        // qu’un événement de journal ou de métadonnées ne soit interprété comme
-        // un document vide, tout en faisant passer le résultat par la migration
-        // commune avant application.
-        const current = currentEnvelope();
-        const migrated = migrateSnapshot({
-          ...data,
-          reserve: data.reserve ?? current.reserve,
-          combat: data.combat ?? current.combat,
-          diceLines: data.diceLines ?? current.diceLines
-        }, { appVersion, contextId });
-        applyDataToState(migrated.data);
-        if (incomingTs) {
-          lastAppliedTimestamp = incomingTs;
-        }
-        persistLocal();
-        if (bus && bus.emit) {
-          bus.emit('reserve');
-          bus.emit('combat');
-          bus.emit('log');
-        }
-        console.log('🔄 Sync Firebase → Local');
-      } catch (e) {
-        console.error('❌ Erreur sync Firebase → Local:', e);
-      }
-    });
-  }
-
   // L'authentification Firebase est asynchrone : le handle de synchro n'existe pas
   // encore quand main.js construit le Store. Sans ce point d'attache, sync resterait
   // null pour toujours et l'application tournerait en localStorage seul, sans erreur
   // ni symptôme visible.
   api.attachSync = (handle) => {
-    if (!handle || syncListenerStarted) return;
-    // BOOT-02 : le protocole v3 (`createSession`) repose sur le stockage local. Sans lui, l'ancien chemin d'écriture
-    // (update/set) serait refusé par les règles distantes, en boucle : on ne s'attache pas, et on le dit.
-    if (!persistence && typeof handle.createSession === 'function') { reportSyncStatus('noLocalStore'); return; }
+    if (!handle) return;
+    // BOOT-02 : la session du compte (`createSession`) repose sur le stockage local. Sans lui, on ne s'attache pas,
+    // et on le dit.
+    if (!persistence) { reportSyncStatus('noLocalStore'); return; }
     sync = handle;
-    if (persistence) {
-      // E05 lit/réconcilie le serveur avant toute publication. Les mutations
-      // locales arrivées avant cette étape restent dans l’outbox de transition
-      // et sont converties ou écartées explicitement par sync-session.
-      if (typeof handle.createSession !== 'function') {
-        reportSyncStatus('connected');
-        return;
-      }
-      const requestedContext = handle.contextId || contextId;
-      // Authentication may switch directly from account A to account B. A
-      // session is scoped to its context and cannot be reused for the other
-      // account.
-      if (syncSession && syncContextId === requestedContext) return;
-      if (contextId === 'guest' && requestedContext.startsWith('account:')) {
-        const candidate = currentEnvelope();
-        const hasGuestData = candidate.reserve.length > 0 || candidate.combat.participants.length > 0
-          || candidate.log.length > 0 || candidate.diceLines.length > 0;
-        guestImportCandidate = hasGuestData ? JSON.parse(JSON.stringify(candidate)) : null;
-      }
-      const attachEpoch = ++syncAttachEpoch;
-      lastRemoteRevision = -1;
-      syncSessionStarting = true;
-      const startSession = () => {
-        if (attachEpoch !== syncAttachEpoch) return Promise.resolve(null);
-        syncSession = handle.createSession({
-          persistence,
-          contextId: requestedContext,
-          deviceId: `${requestedContext}:${CLIENT_ID}`,
-          onStatus: status => reportSyncStatus(status),
-          onConflict: conflict => {
-            reportSyncStatus('conflict');
-            if (bus && bus.emit) bus.emit('sync:conflict', conflict);
-          },
-          onRemoteState: (data, root = {}) => {
-            const remoteData = cloneValue(data || {});
-            const remoteRoot = cloneValue(root || {});
-            // Pendant une rencontre « test », le distant s'applique à la partie mise de côté, jamais à la scène d'essai.
-            const current = sandbox ? sandbox.state : currentEnvelope();
-            const remoteRevision = Number.isInteger(remoteRoot.revision) ? remoteRoot.revision : null;
-            const remoteChanged = remoteRevision !== null
-              ? remoteRevision > lastRemoteRevision
-              : !sameSharedState(remoteData, current);
-            if (!remoteChanged) return null;
-            // Receiving our already persisted cloud snapshot after a reload is
-            // an acknowledgement, not an external edit. Retain undo/redo and
-            // the local revision; sync-session saves this with its cursor.
-            if (sameSharedState(remoteData, current)) return {
-              state: { ...current, syncPending: false },
-              commit: () => {
-                if (attachEpoch !== syncAttachEpoch) return;
-                if (sandbox) sandbox.pending = false; else pendingProtocolState = false;
-                if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
-              }
-            };
-            // Build the complete next envelope before touching the live store.
-            // sync-session persists this candidate together with its session and
-            // invokes commit only after that transaction succeeds.
-            const nextHistory = markExternalBoundary(sandbox ? sandbox.history : historyState, {
-              reason: 'remote-sync', revision: remoteRoot.revision ?? 0
-            });
-            const nextLocalRevision = (sandbox ? sandbox.revision : localRevision) + 1;
-            const nextData = {
-              ...adoptSharedState(current, remoteData),
-              log: current.log,
-              history: nextHistory,
-              archives: current.archives,
-              reminderChoices: current.reminderChoices,
-              appliedResolutionIds: current.appliedResolutionIds,
-              syncPending: false,
-              localRevision: nextLocalRevision
-            };
-            return {
-              state: nextData,
-              commit: () => {
-                if (attachEpoch !== syncAttachEpoch) return;
-                if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
-                // Relu ici : le test a pu s'ouvrir ou se fermer pendant l'écriture locale.
-                if (sandbox) {
-                  Object.assign(sandbox, { state: nextData, history: nextHistory, revision: nextLocalRevision, pending: false });
-                  return;
-                }
-                historyState = nextHistory;
-                localRevision = nextLocalRevision;
-                applyDataToState(nextData);
-                if (bus && bus.emit) {
-                  bus.emit('reserve');
-                  bus.emit('combat');
-                  bus.emit('log');
-                }
-              }
-            };
-          }
-        });
-        syncContextId = requestedContext;
-        return syncSession.open({ initialState: currentEnvelope() })
-        .then(() => syncSession.reconcile({ localState: currentEnvelope() }))
-        .then(result => {
-            if (attachEpoch !== syncAttachEpoch) return result;
-            syncSessionReady = result.status === 'synced' || result.status === 'pending';
-            // Only offer the guest snapshot when reconciliation found an
-            // empty remote root and there is no account-local work to publish.
-            // Keep this decision from the initial read: flush() can retain
-            // remoteAvailable=false after creating the first remote root.
-            const guestImportEligible = result.status === 'pending'
-              && result.remoteAvailable === false
-              && !pendingProtocolState
-              && (!Array.isArray(result.outbox) || result.outbox.length === 0);
-            const readyState = currentEnvelope();
-            // Un envoi refusé au démarrage (réseau, « maxretry » de Firebase) laisse l'opération dans la file : la session
-            // la renvoie d'elle-même et reste en service pour la suite de la séance. Seule une erreur de protocole l'arrête
-            // (Mac de David, 11/12/2026 : plus rien ne partait après un « maxretry » au rechargement).
-            const flushTolerant = () => syncSession.flush({ localState: currentEnvelope() }).catch(error => {
-              if (error?.name === 'SyncProtocolError') throw error;
-              console.warn('⚠️ Envoi Firebase différé, nouvel essai automatique :', error);
-              reportSyncStatus('error');
-              return { status: 'pending', remoteAvailable: result.remoteAvailable, error };
-            });
-            const replay = pendingProtocolState && (result.status === 'pending' || result.status === 'synced')
-              ? syncSession.enqueue({ state: readyState, localState: readyState })
-                .then(() => {
-                  // L'état est dans la file durable : le marqueur « à envoyer » n'a plus lieu d'être, même si l'envoi échoue.
-                  pendingProtocolState = false;
-                  return persistence.saveAtomic({ state: currentEnvelope() });
-                })
-                .then(flushTolerant)
-              : result.status === 'pending'
-                ? flushTolerant()
-                : Promise.resolve(result);
-            return replay.then(async value => {
-              // The old root is read only as a migration source. It is never
-              // attached to the v2 session and cannot trigger a write before
-              // the user explicitly imports it.
-              if (typeof handle.legacyMigration === 'function' && requestedContext.startsWith('account:')) {
-                try {
-                  const legacy = await handle.legacyMigration();
-                  if (legacy && value?.remoteAvailable === false) {
-                    const migrated = migrateSnapshot(legacy, { appVersion, contextId: requestedContext });
-                    const hasData = migrated.data.reserve.length > 0
-                      || migrated.data.combat.participants.length > 0
-                      || migrated.data.log.length > 0;
-                    if (hasData) legacyImportCandidate = JSON.parse(JSON.stringify(migrated.data));
-                  }
-                } catch (error) {
-                  console.warn('⚠️ Migration distante legacy indisponible:', error);
-                }
-              }
-              if (guestImportCandidate && attachEpoch === syncAttachEpoch) {
-                // A guest draft is only offered when the account has no v2
-                // document and the read completed online. Never surface an
-                // import action beside an already-synced account: importing
-                // it replaces the account state with this older snapshot.
-                if (guestImportEligible && bus?.emit) {
-                  bus.emit('sync:guest-import-available', { snapshot: guestImportCandidate, contextId: requestedContext });
-                } else if (bus?.emit) {
-                  // Compte déjà rempli : l'ancien brouillon invité n'est ni importé ni effacé ; il est proposé en fichier.
-                  bus.emit('sync:guest-export-available', { snapshot: guestImportCandidate, contextId: requestedContext });
-                }
-                guestImportCandidate = null;
-              }
-              if (legacyImportCandidate && attachEpoch === syncAttachEpoch && bus?.emit) {
-                bus.emit('sync:guest-import-available', {
-                  snapshot: legacyImportCandidate,
-                  contextId: requestedContext,
-                  kind: 'legacy'
-                });
-                legacyImportCandidate = null;
-              }
-              return value;
-            });
-          });
-      };
-      const contextSwitch = requestedContext !== contextId && persistenceFactory
-        ? api.switchContext(requestedContext)
-        : hydrationInFlight ?? Promise.resolve({ ok: hydrationComplete && !hydrationFailed });
-      // open() peut écrire l’état initial. Ne jamais lui confier un compte non relu.
-      contextSwitch.then(result => result.ok ? startSession() : null).catch(error => {
-        if (attachEpoch !== syncAttachEpoch) return;
-        syncSessionReady = false;
-        console.error('❌ Réconciliation Firebase → Local impossible:', error);
-        reportSyncStatus('error');
-      }).finally(() => {
-        if (attachEpoch === syncAttachEpoch) syncSessionStarting = false;
-      });
+    // E05 lit/réconcilie le serveur avant toute publication. Les mutations
+    // locales arrivées avant cette étape restent dans l’outbox de transition
+    // et sont converties ou écartées explicitement par sync-session.
+    if (typeof handle.createSession !== 'function') {
+      reportSyncStatus('connected');
       return;
     }
-    startSyncListener();
-    // Instantané complet explicite : à la connexion, rien n'est marqué comme sale et il faut
-    // pourtant pousser tout le travail fait avant l'authentification.
-    save(true);
+    const requestedContext = handle.contextId || contextId;
+    // Authentication may switch directly from account A to account B. A
+    // session is scoped to its context and cannot be reused for the other
+    // account.
+    if (syncSession && syncContextId === requestedContext) return;
+    if (contextId === 'guest' && requestedContext.startsWith('account:')) {
+      const candidate = currentEnvelope();
+      const hasGuestData = candidate.reserve.length > 0 || candidate.combat.participants.length > 0
+        || candidate.log.length > 0 || candidate.diceLines.length > 0;
+      guestImportCandidate = hasGuestData ? JSON.parse(JSON.stringify(candidate)) : null;
+    }
+    const attachEpoch = ++syncAttachEpoch;
+    lastRemoteRevision = -1;
+    const startSession = () => {
+      if (attachEpoch !== syncAttachEpoch) return Promise.resolve(null);
+      syncSession = handle.createSession({
+        persistence,
+        contextId: requestedContext,
+        deviceId: `${requestedContext}:${CLIENT_ID}`,
+        onStatus: status => reportSyncStatus(status),
+        onConflict: conflict => {
+          reportSyncStatus('conflict');
+          if (bus && bus.emit) bus.emit('sync:conflict', conflict);
+        },
+        onRemoteState: (data, root = {}) => {
+          const remoteData = cloneValue(data || {});
+          const remoteRoot = cloneValue(root || {});
+          // Pendant une rencontre « test », le distant s'applique à la partie mise de côté, jamais à la scène d'essai.
+          const current = sandbox ? sandbox.state : currentEnvelope();
+          const remoteRevision = Number.isInteger(remoteRoot.revision) ? remoteRoot.revision : null;
+          const remoteChanged = remoteRevision !== null
+            ? remoteRevision > lastRemoteRevision
+            : !sameSharedState(remoteData, current);
+          if (!remoteChanged) return null;
+          // Receiving our already persisted cloud snapshot after a reload is
+          // an acknowledgement, not an external edit. Retain undo/redo and
+          // the local revision; sync-session saves this with its cursor.
+          if (sameSharedState(remoteData, current)) return {
+            state: { ...current, syncPending: false },
+            commit: () => {
+              if (attachEpoch !== syncAttachEpoch) return;
+              if (sandbox) sandbox.pending = false; else pendingProtocolState = false;
+              if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
+            }
+          };
+          // Build the complete next envelope before touching the live store.
+          // sync-session persists this candidate together with its session and
+          // invokes commit only after that transaction succeeds.
+          const nextHistory = markExternalBoundary(sandbox ? sandbox.history : historyState, {
+            reason: 'remote-sync', revision: remoteRoot.revision ?? 0
+          });
+          const nextLocalRevision = (sandbox ? sandbox.revision : localRevision) + 1;
+          const nextData = {
+            ...adoptSharedState(current, remoteData),
+            log: current.log,
+            history: nextHistory,
+            archives: current.archives,
+            reminderChoices: current.reminderChoices,
+            appliedResolutionIds: current.appliedResolutionIds,
+            syncPending: false,
+            localRevision: nextLocalRevision
+          };
+          return {
+            state: nextData,
+            commit: () => {
+              if (attachEpoch !== syncAttachEpoch) return;
+              if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
+              // Relu ici : le test a pu s'ouvrir ou se fermer pendant l'écriture locale.
+              if (sandbox) {
+                Object.assign(sandbox, { state: nextData, history: nextHistory, revision: nextLocalRevision, pending: false });
+                return;
+              }
+              historyState = nextHistory;
+              localRevision = nextLocalRevision;
+              applyDataToState(nextData);
+              if (bus && bus.emit) {
+                bus.emit('reserve');
+                bus.emit('combat');
+                bus.emit('log');
+              }
+            }
+          };
+        }
+      });
+      syncContextId = requestedContext;
+      return syncSession.open({ initialState: currentEnvelope() })
+      .then(() => syncSession.reconcile({ localState: currentEnvelope() }))
+      .then(result => {
+          if (attachEpoch !== syncAttachEpoch) return result;
+          syncSessionReady = result.status === 'synced' || result.status === 'pending';
+          // Only offer the guest snapshot when reconciliation found an
+          // empty remote root and there is no account-local work to publish.
+          // Keep this decision from the initial read: flush() can retain
+          // remoteAvailable=false after creating the first remote root.
+          const guestImportEligible = result.status === 'pending'
+            && result.remoteAvailable === false
+            && !pendingProtocolState
+            && (!Array.isArray(result.outbox) || result.outbox.length === 0);
+          const readyState = currentEnvelope();
+          // Un envoi refusé au démarrage (réseau, « maxretry » de Firebase) laisse l'opération dans la file : la session
+          // la renvoie d'elle-même et reste en service pour la suite de la séance. Seule une erreur de protocole l'arrête
+          // (Mac de David, 11/12/2026 : plus rien ne partait après un « maxretry » au rechargement).
+          const flushTolerant = () => syncSession.flush({ localState: currentEnvelope() }).catch(error => {
+            if (error?.name === 'SyncProtocolError') throw error;
+            console.warn('⚠️ Envoi Firebase différé, nouvel essai automatique :', error);
+            reportSyncStatus('error');
+            return { status: 'pending', remoteAvailable: result.remoteAvailable, error };
+          });
+          const replay = pendingProtocolState && (result.status === 'pending' || result.status === 'synced')
+            ? syncSession.enqueue({ state: readyState, localState: readyState })
+              .then(() => {
+                // L'état est dans la file durable : le marqueur « à envoyer » n'a plus lieu d'être, même si l'envoi échoue.
+                pendingProtocolState = false;
+                return persistence.saveAtomic({ state: currentEnvelope() });
+              })
+              .then(flushTolerant)
+            : result.status === 'pending'
+              ? flushTolerant()
+              : Promise.resolve(result);
+          return replay.then(async value => {
+            // The old root is read only as a migration source. It is never
+            // attached to the v2 session and cannot trigger a write before
+            // the user explicitly imports it.
+            if (typeof handle.legacyMigration === 'function' && requestedContext.startsWith('account:')) {
+              try {
+                const legacy = await handle.legacyMigration();
+                if (legacy && value?.remoteAvailable === false) {
+                  const migrated = migrateSnapshot(legacy, { appVersion, contextId: requestedContext });
+                  const hasData = migrated.data.reserve.length > 0
+                    || migrated.data.combat.participants.length > 0
+                    || migrated.data.log.length > 0;
+                  if (hasData) legacyImportCandidate = JSON.parse(JSON.stringify(migrated.data));
+                }
+              } catch (error) {
+                console.warn('⚠️ Migration distante legacy indisponible:', error);
+              }
+            }
+            if (guestImportCandidate && attachEpoch === syncAttachEpoch) {
+              // A guest draft is only offered when the account has no v2
+              // document and the read completed online. Never surface an
+              // import action beside an already-synced account: importing
+              // it replaces the account state with this older snapshot.
+              if (guestImportEligible && bus?.emit) {
+                bus.emit('sync:guest-import-available', { snapshot: guestImportCandidate, contextId: requestedContext });
+              } else if (bus?.emit) {
+                // Compte déjà rempli : l'ancien brouillon invité n'est ni importé ni effacé ; il est proposé en fichier.
+                bus.emit('sync:guest-export-available', { snapshot: guestImportCandidate, contextId: requestedContext });
+              }
+              guestImportCandidate = null;
+            }
+            if (legacyImportCandidate && attachEpoch === syncAttachEpoch && bus?.emit) {
+              bus.emit('sync:guest-import-available', {
+                snapshot: legacyImportCandidate,
+                contextId: requestedContext,
+                kind: 'legacy'
+              });
+              legacyImportCandidate = null;
+            }
+            return value;
+          });
+        });
+    };
+    const contextSwitch = requestedContext !== contextId && persistenceFactory
+      ? api.switchContext(requestedContext)
+      : hydrationInFlight ?? Promise.resolve({ ok: hydrationComplete && !hydrationFailed });
+    // open() peut écrire l’état initial. Ne jamais lui confier un compte non relu.
+    contextSwitch.then(result => result.ok ? startSession() : null).catch(error => {
+      if (attachEpoch !== syncAttachEpoch) return;
+      syncSessionReady = false;
+      console.error('❌ Réconciliation Firebase → Local impossible:', error);
+      reportSyncStatus('error');
+    });
   };
 
   api.ready = readyPromise;
@@ -6682,8 +6365,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     const state = currentEnvelope(), actor = findObstinateActor(state, actorId);
     return actor ? (v5ResourceIdentity(state, actor) || `instance:${actor.id}`) : null;
   };
-
-  startSyncListener();
 
   return api;
 }

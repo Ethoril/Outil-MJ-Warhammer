@@ -28,16 +28,6 @@ test('image conservée dans IndexedDB après réhydratation', async () => {
   assert.equal(reopened.getProfile('g').tokenImage, image);
   persistence.close();
 });
-test('image conservée dans les échanges Firebase de la réserve', async () => {
-  const pushes = [];
-  const sync = { dbRef: 'ref', onValue(_ref, cb) { this.cb = cb; }, set(_ref, data) { pushes.push(data); return Promise.resolve(); }, update(_ref, data) { pushes.push(data); return Promise.resolve(); } };
-  const store = createStore({ storage: makeStorage(), sync });
-  store.addProfile(new Profile({ id: 'g', name: 'Gobelin', hp: 8, tokenImage: image }));
-  await new Promise(resolve => setTimeout(resolve, 400));
-  assert.ok(pushes.some(batch => batch['reserve/g']?.tokenImage === image || batch.reserve?.g?.tokenImage === image));
-  sync.cb({ val: () => ({ writer: 'remote', timestamp: Date.now() + 60000, reserve: [{ id: 'remote', name: 'Distant', hp: 8, tokenImage: image }] }) });
-  assert.equal(store.getProfile('remote').tokenImage, image);
-});
 test('couleur du pion conservée au rechargement, effacée par un patch null (contrat §4, lot P2)', () => {
   const storage = makeStorage();
   const store = createStore({ storage });
