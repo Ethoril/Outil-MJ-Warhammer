@@ -1,4 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
+import {attendre} from './helpers/attendre.mjs';
 import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** B14 : démon et Serviteur divin confirmés par le MJ dans les vrais champs, création unique, IndexedDB et historique. */
 import assert from 'node:assert/strict';
@@ -29,7 +30,7 @@ try{
  await panel.locator('[data-divine-action="calculate"]').click();assert.equal(await panel.locator('[data-divine-action="apply"]').isDisabled(),false);
  assert.equal((await summoned()).length,0,'l’aperçu ne crée rien');
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement '+width);const file='b14-demon-'+width+'.png';await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
- await page.setViewportSize({width:1440,height:900});await panel.locator('[data-divine-action="apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().some(r=>r.extensions?.v5?.divineWrathSummon);});
+ await page.setViewportSize({width:1440,height:900});await panel.locator('[data-divine-action="apply"]').click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().some(r=>r.extensions?.v5?.divineWrathSummon);});
  let made=await summoned();assert.equal(made.length,1);assert.equal(made[0].camp,'ennemi');assert.equal(made[0].hp,12);assert.equal(made[0].extensions.v5.divineWrathSummon.targetId,'ally');assert.equal((await snap()).combat.participants.find(r=>r.id==='priest').extensions.v5.divine.sin,0);
  receipt.checks.push('Démon inférieur : profil, distance, position et cible saisis dans les vrais champs ; un seul participant hostile créé');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal((await summoned()).length,1);
@@ -41,7 +42,7 @@ try{
  await panel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).fill('91');await panel.locator('[data-divine-action="calculate"]').click();
  await panel.getByRole('textbox',{name:'Nom du profil confirmé',exact:true}).fill('Loup blanc B14');await panel.getByRole('spinbutton',{name:'Blessures du profil',exact:true}).fill('11');await panel.getByRole('spinbutton',{name:'Initiative du profil',exact:true}).fill('40');
  await panel.getByRole('spinbutton',{name:'Distance d’apparition (d100 m)',exact:true}).fill('64');await panel.getByRole('textbox',{name:'Position d’apparition confirmée',exact:true}).fill('Sur le toit voisin');await panel.getByRole('combobox',{name:'Camp du Serviteur divin',exact:true}).selectOption('allie');await panel.getByRole('textbox',{name:'Conduite du Serviteur divin',exact:true}).fill('Observe puis réprimande');
- await panel.locator('[data-divine-action="calculate"]').click();await panel.locator('[data-divine-action="apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().filter(r=>r.extensions?.v5?.divineWrathSummon).length===2;});
+ await panel.locator('[data-divine-action="calculate"]').click();await panel.locator('[data-divine-action="apply"]').click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().filter(r=>r.extensions?.v5?.divineWrathSummon).length===2;});
  made=await summoned();assert.deepEqual(made.map(row=>row.extensions.v5.divineWrathSummon.kind).sort(),['demon','servant']);assert.equal(made.find(row=>row.extensions.v5.divineWrathSummon.kind==='servant').camp,'allie');
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement '+width);const file='b14-servant-'+width+'.png';await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
  receipt.checks.push('Serviteur divin : camp et conduite choisis par le MJ, un seul participant créé');

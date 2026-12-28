@@ -1,4 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
+import {attendre} from './helpers/attendre.mjs';
 import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** Principal acceptance: real application, gestures and native IndexedDB. */
 import assert from 'node:assert/strict';
@@ -58,7 +59,7 @@ try{
  assert.equal(await zeroPanel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).count(),0,'Q12 : aucune table sur maladresse à zéro');
  assert.equal(await zeroPanel.locator('[data-divine-action="apply"]').isEnabled(),true);
  await zeroPanel.locator('[data-divine-action="apply"]').click();
- await page.waitForFunction(async()=>{const {Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.some(row=>row.prayer.fumble&&!row.wrath.triggered);});
+ await attendre(page,async()=>{const {Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.some(row=>row.prayer.fumble&&!row.wrath.triggered);});
  assert.equal((await caps()).length,0);check('Q12 : le vrai formulaire applique la maladresse à zéro sans table ni sanction');
  const historical=await page.evaluate(async()=>{
   const {Store}=await import('/js/main.js');const {previewHistoricalWrath}=await import('/tests/fixtures/divine-wrath-history.mjs');
@@ -70,7 +71,7 @@ try{
  assert.equal(historical.unchanged,true,'l’aperçu historique reste inerte');
  assert.equal((await caps()).length,0,'l’aperçu ne pose pas la sanction');
  await page.evaluate(async()=>{const {Store}=await import('/js/main.js');const {imposeHistoricalWrath}=await import('/tests/fixtures/divine-wrath-history.mjs');const result=await imposeHistoricalWrath(Store);if(!result.result.ok)throw Error(result.result.error);});
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='priest').extensions?.v5?.divineEffects?.some(e=>e.type==='prayer-sl-cap');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='priest').extensions?.v5?.divineEffects?.some(e=>e.type==='prayer-sl-cap');});
  assert.equal((await caps())[0].deadline.atSeconds,8*86400);
  check('Pose directe d’une sanction historique6–10 sourcée, sans jet actuel à zéro ; aperçu inerte');
  let panel=await prepare('divine:blessing:myrmidia:courage',23);
@@ -82,20 +83,20 @@ try{
   const file=`wrath-${width}-${theme}.png`;await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);
  }
  await panel.locator('[data-divine-action="apply"]').click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='ally').caracs.FM===60;});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='ally').caracs.FM===60;});
  const active=panel.locator('details').filter({hasText:'Prières actives du personnage'});
  if(!await active.evaluate(el=>el.open))await active.locator('summary').click();
  await panel.getByRole('textbox',{name:'Raison de fin de prière',exact:true}).fill('Fin du bonus sans retirer la sanction');
  await panel.locator('[data-divine-action="end"]').click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='ally').caracs.FM===50;});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(p=>p.id==='ally').caracs.FM===50;});
  assert.equal((await caps()).length,1);check('DR plafonnés visibles et Terminer une prière conserve la sanction autonome');
  await advanceDays(7);assert.equal((await caps()).length,1,'sept jours ne font pas une semaine impériale');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal((await caps()).length,1,'native IndexedDB garde sanction et ancre après reload');
  assert.equal((await state()).extensions.v5.gameClock.campaignSeconds,7*86400);
  await advanceDays(1);assert.equal((await caps()).length,0);assert.equal((await state()).extensions.v5.gameClock.campaignSeconds,8*86400);
  check('Le menu de temps garde le plafond après sept jours et reload, puis l’expire exactement au huitième');
- await page.getByRole('button',{name:'Annuler',exact:true}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds===7*86400;});assert.equal((await caps()).length,1);
- await page.getByRole('button',{name:'Menu',exact:true}).click();await page.getByRole('button',{name:'Rétablir',exact:false}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds===8*86400;});assert.equal((await caps()).length,0);
+ await page.getByRole('button',{name:'Annuler',exact:true}).click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds===7*86400;});assert.equal((await caps()).length,1);
+ await page.getByRole('button',{name:'Menu',exact:true}).click();await page.getByRole('button',{name:'Rétablir',exact:false}).click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds===8*86400;});assert.equal((await caps()).length,0);
  check('Annuler/Rétablir rétablissent ensemble le curseur de temps et la sanction');
  await page.getByRole('tab',{name:'Jouer',exact:true}).click();
  panel=await prepare('divine:blessing:myrmidia:courage',23);assert.match(await panel.locator('.workspace-divine-preview').innerText(),/Prière réussie\s*·\s*4 DR/);

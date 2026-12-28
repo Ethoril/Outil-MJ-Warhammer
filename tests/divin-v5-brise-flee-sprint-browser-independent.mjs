@@ -1,4 +1,5 @@
 import {chooseBoolean, confirmationValue} from './helpers/confirmation.mjs';
+import {attendre} from './helpers/attendre.mjs';
 import { openU1Settings, closeU1Drawer, openU1Types } from './helpers/u1-drawer.mjs';
 /** Recette indépendante Playwright pour Flee/Sprint Brisé: gestes visibles, preview, persistence et quatre vues. */
 import assert from 'node:assert/strict';
@@ -42,7 +43,7 @@ try{
  const before=await state();assert.equal((before.extensions?.v5?.actionLedger?.quotaUsage||[]).length,0,'Calculer reste pur et ne débite pas le Move');assert.equal(before.combat.participants.find(row=>row.id==='priest').states.find(row=>row.key==='brise').level,1);
  for(const [width,theme] of [[1440,'dark'],[1440,'light'],[390,'dark'],[390,'light']])await view(width,theme);
  await actor.getByRole('button',{name:'Appliquer Move (Flee)',exact:true}).click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='flee');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='flee');});
  let after=await state();assert.equal(after.combat.participants.find(row=>row.id==='priest').states.find(row=>row.key==='brise').level,1,'la fuite ne crée ni ne retire Brisé');assert.ok(after.extensions.v5.actionLedger.quotaUsage.some(row=>row.actorId==='priest'&&row.quotaId==='system:turn-move'&&row.used===1));
  check('Le geste Calculer présente Move(Flee) et la distance; l’aperçu n’écrit rien. Appliquer enregistre une fois le Move et son reçu.');
  actor=actorPanel();await choose(actor,'Visibilité par rapport aux ennemis','true');await choose(actor,'Visibilité après cette étape','false');await actor.getByLabel('Jet d’Athlétisme pour Sprint',{exact:true}).fill('23');
@@ -52,14 +53,14 @@ try{
  const beforeSprint=await state();assert.equal(beforeSprint.extensions.v5.actionLedger.quotaUsage.filter(row=>row.actorId==='priest'&&row.quotaId==='system:turn-action'&&row.used>0).length,0,'Sprint aperçu ne dépense pas encore Action');
  for(const [width,theme] of [[1440,'dark'],[1440,'light'],[390,'dark'],[390,'light']])await view(width,theme);
  await actor.getByRole('button',{name:'Appliquer Action (Sprint)',exact:true}).click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
  after=await state();const receipts=after.extensions.v5.brokenEscape.receipts.filter(row=>row.actorId==='priest');assert.equal(receipts.filter(row=>row.action==='flee').length,1);assert.equal(receipts.filter(row=>row.action==='sprint').length,1);
  assert.ok(after.extensions.v5.actionLedger.quotaUsage.some(row=>row.actorId==='priest'&&row.quotaId==='system:turn-action'&&row.used===1));assert.match(await actorPanel().innerText(),/Sortie de vue confirmée|hors de vue/i);
  check('Le geste Sprint appelle le Test V5 Athlétisme +2, affiche Move et Sprint séparés; Appliquer conserve un reçu d100 et une Action.');
  const committed=JSON.stringify(receipts);
- await page.locator('#btn-undo').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return !(JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
+ await page.locator('#btn-undo').click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return !(JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
  after=await state();assert.equal(after.extensions.v5.actionLedger.quotaUsage.some(row=>row.actorId==='priest'&&row.quotaId==='system:turn-action'&&row.used===1),false,'Undo restitue aussi le quota Action');
- await page.locator('#btn-menu').click();await page.locator('#btn-redo').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
+ await page.locator('#btn-menu').click();await page.locator('#btn-redo').click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts||[]).some(row=>row.actorId==='priest'&&row.action==='sprint');});
  after=await state();assert.equal(JSON.stringify(after.extensions.v5.brokenEscape.receipts.filter(row=>row.actorId==='priest')),committed,'Redo restaure les mêmes reçus sémantiques');assert.equal(after.extensions.v5.actionLedger.quotaUsage.filter(row=>row.actorId==='priest'&&row.quotaId==='system:turn-action'&&row.used===1).length,1);
  await page.reload({waitUntil:'domcontentloaded'});await ready();after=await state();assert.equal(JSON.stringify(after.extensions.v5.brokenEscape.receipts.filter(row=>row.actorId==='priest')),committed,'reload restaure les reçus après Redo');
  check('Les gestes UI Undo/Redo retirent et restaurent ensemble dépense/reçu Sprint; le reload restaure le résultat de Redo.');
