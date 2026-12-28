@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { openParticipantEditor } from './helpers/ecran-combat.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const base = '/Outil-MJ-Warhammer/';
@@ -276,8 +277,8 @@ try {
   assert.deepEqual(twoState.order.map(id => twoState.people.find(person => person.id === id)?.name), ['Émile', 'Daria']);
   assert.equal(twoState.audit.matches.length, 1, 'deux ex aequo produisent un seul Test opposé tracé');
   await page.locator('#tab-combat').click();
-  await page.locator('#workspace-play [aria-label="Modifier Daria"]').click();
-  const participantEditor = page.locator('dialog.tool-sheet'); await participantEditor.waitFor({ state: 'visible' });
+  // Refonte E3 : « Modifier… » est dans le menu ⋯ de la fiche.
+  const participantEditor = await openParticipantEditor(page, 'Daria');
   await participantEditor.locator('[data-order="up"]').click();
   await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().order[0] === Store.listParticipants().find(person => person.name === 'Daria')?.id; });
   const manualOrder = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { mode: Store.getOrderMode(), names: Store.getCombat().order.map(id => Store.getCombat().participants.get(id)?.name) }; });
