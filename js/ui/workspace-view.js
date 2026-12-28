@@ -1459,8 +1459,12 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     if (sheetMenu && !people.some(row => row.id === sheetMenu.id)) sheetMenu = null;
     if (fullSheet && !people.some(row => row.id === fullSheet.id)) fullSheet = null;
     if (state.stateForm && !people.some(row => row.id === state.stateForm.participantId)) state.stateForm = null;
+    // Le participant reste en rencontre mais sa fiche n'est plus à l'écran (ni acteur ni cible) : plus d'ancre, le
+    // formulaire d'état et le menu ⋯ se ferment au lieu de flotter seuls.
     const stateAnchor = state.stateForm && refs.play.querySelector(`[data-focus-key="state-add-${state.stateForm.participantId}"]`);
+    if (state.stateForm && !stateAnchor) state.stateForm = null;
     const menuAnchor = sheetMenu && refs.play.querySelector(`[data-sheet-menu-button][data-menu-owner="${sheetMenu.key}"]`);
+    if (sheetMenu && !menuAnchor) sheetMenu = null;
     if (state.stateForm) {
       const owner = people.find(row => row.id === state.stateForm.participantId);
       const popover = node('div', 'workspace-state-popover');
