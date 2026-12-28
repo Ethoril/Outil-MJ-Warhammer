@@ -187,7 +187,7 @@ const CAS = {
     await page.locator('[data-action="nouveau-profil"]').click();
     await page.locator('#form-profil [name="nom"]').fill('Profil neuf');
     await page.locator('#form-profil [name="kind"]').selectOption('CREATURE');
-    for (const c of ['FOR', 'CON', 'TAI', 'DEX', 'POU']) await page.locator(`#form-profil [name="carac-${c}"]`).fill('50');
+    for (const c of ['FOR', 'CON', 'TAI', 'DEX', 'APP', 'INT', 'POU', 'EDU']) await page.locator(`#form-profil [name="carac-${c}"]`).fill('50');
     await page.locator('#form-profil [type="submit"]').click();
     assert.ok(await aLEcran('Profil neuf', 'profils'), 'profil créé');
   },
