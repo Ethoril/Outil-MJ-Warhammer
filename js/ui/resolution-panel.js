@@ -187,7 +187,8 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
     const link = reasonButton(reason, 'workspace-ghost workspace-blocking-link');
     // Cas 4.1 : un champ exigé rangé dans le tiroir « autres… » est ramené dès le rendu dans la ligne de sa raison,
     // pour être toujours visible là où l'outil le demande (le clic du lien ne fait plus que défiler et focaliser).
-    if (field.closest('.workspace-resolution-drawer')) {
+    // Exception G3-a : un dé magique déjà en vue dans le panneau Magie ouvert (.workspace-magic-requested) y reste.
+    if (field.closest('.workspace-resolution-drawer') && !(field.closest('.workspace-magic-requested') && draft?.circumstancesOpen !== false)) {
       const control = inlineControlOf(field);
       if (control.parentElement !== item) { control.classList.add('is-inline-from-drawer'); item.appendChild(control); }
     }

@@ -391,13 +391,13 @@ async function v26(ctx) {
     if (!/aucune valeur saisie/.test(await page.locator('#message').innerText())) ecarts.push('Manifester sans dé : pas de refus « aucune valeur saisie ».');
     if ((await lignes(page)).length !== j0) ecarts.push('Manifester sans dé : une ligne est écrite au journal.');
 
-    // 1. Châtiment, jet 25 : Maîtrise psychique 70 - 10 = 60 -> succès DR +4 ; Charge Warp +2 (WR 2, p. 162).
+    // 1. Châtiment, jet 25 : Maîtrise psychique 70 - 10 = 60 (+1 DR Focus psy, p. 150) -> succès DR +5 ; Charge Warp +2 (WR 2, p. 162).
     await ouvrirDomaine(page, 'psychique');
     await page.locator('#psy-pouvoir').selectOption('chatiment');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
     const j1 = await nouvelles(page, () => page.locator('#manifester').click());
     remarques.push(`Châtiment (jet 25) : ${j1.split('\n').find(l => /manifeste/.test(l)) ?? j1}`);
-    if (!/Châtiment.*25 -> succès \(DR \+4\).*Charge Warp \+2 = 2/s.test(j1)) ecarts.push(`Châtiment : attendu succès DR +4 (Maîtrise psychique 70, Difficile -10 : seuil 60, p. 170, 321) et Charge Warp +2 = 2 (WR 2, p. 162) ; journal : ${j1.slice(0, 300)}`);
+    if (!/Châtiment.*25 -> succès \(DR \+5\).*Charge Warp \+2 = 2/s.test(j1)) ecarts.push(`Châtiment : attendu succès DR +5 (Maîtrise psychique 70, Difficile -10 : seuil 60, +1 DR Focus psy p. 150, 170, 321) et Charge Warp +2 = 2 (WR 2, p. 162) ; journal : ${j1.slice(0, 300)}`);
     if (!/p\. 16[1-3]/.test(j1)) ecarts.push('Manifester : page absente du journal.');
 
     // 2. Pousser (p. 162) : Avantage + 1d10 de Charge Warp. Jet 52 (inversé 25 avec l'Avantage), 1d10 = 3.
@@ -428,13 +428,13 @@ async function v26(ctx) {
     const jauge1 = await page.locator('#carte-action details.domaine[data-domaine="psychique"] .jauge-warp').first().innerText();
     if (!/Charge Warp : 7 \/ Seuil 12/.test(jauge1)) ecarts.push(`Jauge après Pousser : attendu « Charge Warp : 7 / Seuil 12 » ; constaté « ${jauge1} ».`);
 
-    // 3. Barrière psychique (Soutenu, WR 3, Télékinésie 80 - 10 = 70), jet 25 -> succès, soutien posé (p. 162).
+    // 3. Barrière psychique (Soutenu, WR 3, Télékinésie 80 - 10 = 70, +1 DR Focus psy), jet 25 -> succès DR +6, soutien posé (p. 162).
     await page.locator('#psy-pousser').uncheck();
     await page.locator('#psy-pouvoir').selectOption('psychic-barrier');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
     const j3 = await nouvelles(page, () => page.locator('#manifester').click());
     remarques.push(`Barrière psychique (jet 25) : ${j3.replace(/\n/g, ' / ')}`);
-    if (!/Barrière psychique.*succès \(DR \+5\)/s.test(j3)) ecarts.push(`Barrière psychique (discipline Télékinésie) : jet 25, attendu DR +5 avec Maîtrise psychique (Télékinésie) 80 - 10 = 70 du primaris (spécialisation par discipline p. 98, profil p. 321) ; l'outil teste « Maîtrise psychique » 70 (DR +4). Journal : ${j3.split('\n')[0]}`);
+    if (!/Barrière psychique.*succès \(DR \+6\)/s.test(j3)) ecarts.push(`Barrière psychique (discipline Télékinésie) : jet 25, attendu DR +6 avec Maîtrise psychique (Télékinésie) 80 - 10 = 70 + Focus psy (+1 DR) du primaris (spécialisation par discipline p. 98, Focus psy p. 150, profil p. 321) ; journal : ${j3.split('\n')[0]}`);
     if (!/Charge Warp \+3 = 10/.test(j3)) ecarts.push(`Barrière psychique : attendu Charge Warp +3 = 10 (WR 3, p. 162) ; journal : ${j3.slice(0, 200)}`);
     if (!/soutient « Barrière psychique » \(p\. 162\)/.test(j3)) ecarts.push('Barrière psychique : pas de soutien noté au journal (p. 162).');
     await ouvrirDomaine(page, 'psychique');
@@ -506,13 +506,13 @@ async function v27(ctx) {
     const jA = await nouvelles(page, () => page.locator('#abjurer').click());
     remarques.push(`Abjuration (Acolyte, jet 25) : ${jA}`);
     if (!/Acolyte abjure le sorcier.*25 -> succès \(DR \+3/s.test(jA)) ecarts.push(`Abjuration : attendu « Acolyte abjure … 25 -> succès (DR +3) » (Maîtrise psychique 50, Ardu +0, p. 163) ; journal : ${jA.slice(0, 300)}`);
-    // Le primaris manifeste Châtiment, jet 25 : DR +4 sans abjuration, +1 avec (-3, p. 163).
+    // Le primaris manifeste Châtiment, jet 25 : DR +5 sans abjuration (+1 Focus psy, p. 150), +2 avec (-3, p. 163).
     await ouvrirDomaine(page, 'psychique');
     await page.locator('#psy-pouvoir').selectOption('chatiment');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
     const jM = await nouvelles(page, () => page.locator('#manifester').click());
     remarques.push(`Châtiment sous abjuration (jet 25) : ${jM.replace(/\n/g, ' / ')}`);
-    if (!/DR \+1\)/.test(jM)) ecarts.push(`Abjuration : la manifestation (jet 25, DR +4) devait être réduite de 3 DR (DR +1, p. 163) ; journal : ${jM.slice(0, 300)}`);
+    if (!/DR \+2\)/.test(jM)) ecarts.push(`Abjuration : la manifestation (jet 25, DR +5 avec Focus psy) devait être réduite de 3 DR (DR +2, p. 150, 163) ; journal : ${jM.slice(0, 300)}`);
     await ctx.capture(page, 'abjuration');
 
     // 2. Purge avec Rouleau consacré (IPG p. 95) : Phénomènes, choix « Relancer ».
@@ -582,7 +582,7 @@ async function v27(ctx) {
         if (await z.count()) cM.push(...await remplir(page, z, i => i.type === 'd100' ? 0.5 : rD10(10)));
         jM2 += '\n' + await nouvelles(page, () => bb.click());
       }
-      if (/DR \+1\)/.test(jM2)) ecarts.push(`Abjuration : la manifestation n° ${k + 3} du primaris dans le même round (jet 25, DR +4 attendu) est encore réduite à DR +1 ; le livre réduit le seul test de manifestation visé (« reduces their target's Manifest Test », p. 163).`);
+      if (/DR \+2\)/.test(jM2)) ecarts.push(`Abjuration : la manifestation n° ${k + 3} du primaris dans le même round (jet 25, DR +5 attendu) est encore réduite à DR +2 ; le livre réduit le seul test de manifestation visé (« reduces their target's Manifest Test », p. 163).`);
       remarques.push(`Châtiment poussé n° ${k + 1} (cases ${cM.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jM2.split('\n').filter(l => /manifeste|Périls|erreur|n'est pas/.test(l)).join(' / ')}`);
     }
     const charge = (await ligneP(page, 'primaris-psyker').innerText()).match(/Charge Warp (\d+)\/Seuil (\d+)/);
@@ -619,7 +619,7 @@ async function v27(ctx) {
     const fichePr = await ligneP(page, 'primaris-psyker').innerText();
     if (!/Charge Warp 0\//.test(fichePr) && !/mort|vaincu/i.test(fichePr)) ecarts.push(`Après les Périls : Charge Warp remise à 0 attendue (p. 166) ; fiche : ${fichePr.replace(/\s+/g, ' ').slice(0, 200)}`);
     if (/Corruption 0\//.test(fichePr)) ecarts.push('Après les Périls : aucune Corruption gagnée (la table des Périls en donne toujours, p. 165).');
-    // Round suivant : l'abjuration du round 1 ne s'applique plus (jet 25 -> DR +4).
+    // Round suivant : l'abjuration du round 1 ne s'applique plus (jet 25 -> DR +5 avec Focus psy).
     if (/primaris/i.test(await acteur(page)) && await page.locator('#manifester').count() === 0) await ouvrirDomaine(page, 'psychique');
     if (/primaris/i.test(await acteur(page))) {
       await ouvrirDomaine(page, 'psychique');
@@ -628,7 +628,7 @@ async function v27(ctx) {
       await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
       const jR2 = await agir(page, '#manifester');
       remarques.push(`Round ${(await page.locator('#round').innerText()).replace('Round ', '')}, Châtiment (jet 25) : ${jR2.split('\n').filter(l => /manifeste/.test(l)).join(' / ')} ; bandeau : « ${abjTxt} ».`);
-      if (!/25 -> succès \(DR \+4\)/.test(jR2)) ecarts.push(`Abjuration : au round suivant, la manifestation (jet 25) devait retrouver DR +4 ; journal : ${jR2.slice(0, 200)}`);
+      if (!/25 -> succès \(DR \+5\)/.test(jR2)) ecarts.push(`Abjuration : au round suivant, la manifestation (jet 25) devait retrouver DR +5 (avec Focus psy) ; journal : ${jR2.slice(0, 200)}`);
     } else remarques.push(`Round suivant : le primaris n'est pas l'acteur (${await acteur(page)}), manifestation du round 2 non jouée.`);
     await ctx.capture(page, 'round-2');
     // RV4 : le Rouleau consacré du profil reste visible sur la fiche en Jouer après les re-rendus (IPG p. 95).

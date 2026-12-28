@@ -604,7 +604,8 @@ export function createV5AftermathPanel({ Store, refresh = () => {} } = {}) {
     return advanceForm;
   }
 
-  function renderReceiptStatus() {
+  function renderReceiptStatus(participants) {
+    if (Array.isArray(participants)) ui.participants = participants;
     const status = node('p', receiptText(ui.lastReceipt));
     status.setAttribute('role', 'status');
     status.className = 'workspace-aftermath-status';

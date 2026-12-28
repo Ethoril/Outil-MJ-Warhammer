@@ -787,7 +787,7 @@ async function v2_14(ctx) {
         else ecarts.push(`Hors ligne : l'onglet ${o} ne s'ouvre pas.`);
       }
       const total = (await page.locator('#panneau-bibliotheque').innerText()).match(/(\d+) profils dans tout le bestiaire/)?.[1];
-      if (total !== '112') ecarts.push(`Hors ligne : Bibliothèque attendue à 112 profils, constaté ${total ?? 'aucun total'}.`);
+      if (total !== '119') ecarts.push(`Hors ligne : Bibliothèque attendue à 119 profils, constaté ${total ?? 'aucun total'}.`);
       await ctx.capture(page, 'hors-ligne-bibliotheque');
       await page.locator('[data-biblio-texte]').fill('serberys');
       await page.locator('[data-biblio-texte]').press('Tab');
