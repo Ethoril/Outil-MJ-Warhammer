@@ -10,6 +10,8 @@ Avant de parcourir des fichiers pour trouver une fonction, une classe ou un expo
 - `node tools/index-symboles.mjs --ecrire` : index complet dans `tmp/index-symboles.tsv` (non versionné), pour un `grep`.
 Ne lire ensuite que les lignes indiquées. Limites : analyse par motifs, pas par AST (un `export` indenté ou construit dynamiquement n'est pas vu) ; les usages sans import (globaux, `window.x`) ne sont pas suivis.
 
+Avant de découper ou d’agrandir un gros fichier (`store.js`, `workspace-view.js`, `main.js`, `rencontre.js`, `app.js`…) : [docs/GROS_FICHIERS.md](docs/GROS_FICHIERS.md) dit lesquels se découpent au passage, comment, et lesquels se laissent tels quels.
+
 ## Tests
 - Suite complète (deux commandes, dans cet ordre) :
   - `node --test "tests/unit/**/*.test.js"`

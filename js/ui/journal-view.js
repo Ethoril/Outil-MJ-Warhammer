@@ -1,6 +1,5 @@
-import { DOM, qs, escapeHtml } from './dom.js';
+import { escapeHtml } from './dom.js';
 import { groupLogByTurn } from './journal-turns.js';
-import { confirmInTool } from './encounter-end-dialog.js';
 import { describeResolutionDetail, formatDamageFormula, formatWeaponDamage } from '../core/resolution.js';
 
 const signed = value => { const number = Number(value) || 0; return number < 0 ? `−${Math.abs(number)}` : `+${number}`; };
@@ -19,13 +18,13 @@ function readableDetail(key, value, detail) {
   return null;
 }
 
-export function renderLog(Store, target = DOM.combat.log, { contextual = target !== DOM.combat.log } = {}) {
-  let container = contextual ? (target?.querySelector('[data-context-log-list]') || target) : target;
-  if (!container) return;
+export function renderLog(Store, target) {
+  if (!target) return;
+  let container = target.querySelector('[data-context-log-list]') || target;
 
-  let kindSelect = contextual ? target.querySelector('[data-context-log-kind]') : qs('#log-filter-kind');
-  let actorSelect = contextual ? target.querySelector('[data-context-log-actor]') : qs('#log-filter-actor');
-  if (contextual && !kindSelect) {
+  let kindSelect = target.querySelector('[data-context-log-kind]');
+  let actorSelect = target.querySelector('[data-context-log-actor]');
+  if (!kindSelect) {
     target.replaceChildren();
     const filters = document.createElement('div'); filters.className = 'workspace-inline-actions';
     kindSelect = document.createElement('select'); kindSelect.dataset.contextLogKind = 'true'; kindSelect.setAttribute('aria-label', 'Filtrer le journal par type');
@@ -35,15 +34,15 @@ export function renderLog(Store, target = DOM.combat.log, { contextual = target 
     filters.append(kindLabel, actorLabel);
     const list = document.createElement('div'); list.dataset.contextLogList = 'true';
     target.append(filters, list);
-    kindSelect.addEventListener('change', () => renderLog(Store, target, { contextual: true }));
-    actorSelect.addEventListener('change', () => renderLog(Store, target, { contextual: true }));
+    kindSelect.addEventListener('change', () => renderLog(Store, target));
+    actorSelect.addEventListener('change', () => renderLog(Store, target));
     container = list;
   }
   const kindFilter = kindSelect?.value || '';
   const actorFilter = actorSelect?.value || '';
   const rawLogs = Store.getLog();
 
-  if (contextual && kindSelect) {
+  if (kindSelect) {
     const currentVal = kindSelect.value;
     const kinds = [...new Set(rawLogs.filter(entry => entry && typeof entry === 'object' && entry.kind).map(entry => entry.kind))].sort();
     const labels = { management: 'Gestion', roll: 'Jets', damage: 'Dégâts', state: 'États', resolution: 'Résolutions', effect: 'Effets', legacy: 'Anciennes entrées' };
@@ -135,21 +134,4 @@ export function renderLog(Store, target = DOM.combat.log, { contextual = target 
   }
 
   container.replaceChildren(frag);
-}
-
-export function initLogViewUI(Store) {
-  const kindSelect = qs('#log-filter-kind');
-  const actorSelect = qs('#log-filter-actor');
-  const clearBtn = qs('#btn-clear-log');
-
-  if (kindSelect) kindSelect.addEventListener('change', () => renderLog(Store));
-  if (actorSelect) actorSelect.addEventListener('change', () => renderLog(Store));
-  if (clearBtn) {
-    // Pas de boîte native (décision du MJ du 06/11) : l'effacement n'est pas annulable par ↶ (recordHistory: false), d'où la confirmation dans la page.
-    clearBtn.addEventListener('click', async () => {
-      if (await confirmInTool({ title: 'Effacer tout l\'historique ?', text: 'Le journal est vidé définitivement ; ↶ ne le rétablit pas.', confirmLabel: 'Effacer' })) {
-        Store.clearLog();
-      }
-    });
-  }
 }

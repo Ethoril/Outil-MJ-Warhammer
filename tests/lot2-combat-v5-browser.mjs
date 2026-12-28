@@ -19,7 +19,7 @@ async function setup({ width = 1440, both = false, states = [], extraTarget = fa
   const context = await browser.newContext({ viewport: { width, height: 980 }, serviceWorkers: 'block' });
   await blockExternalNetwork(context, origin);
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`${origin}/blank`); await page.setContent('<main><div id="mount"></div><button id="test-undo">Annuler la dernière commande</button><div id="editor"></div><div id="dice-prep-results"></div><button id="test-quick-roll">Jet rapide V5</button><button id="test-next-turn">Terminer le tour de recette</button></main>');
+  await page.goto(`${origin}/blank`); await page.setContent('<main><div id="mount"></div><button id="test-undo">Annuler la dernière commande</button><div id="editor"></div><button id="test-next-turn">Terminer le tour de recette</button></main>');
   await page.addStyleTag({ path: join(root, 'MJ.css') }); await page.addStyleTag({ path: join(root, 'js/ui/workspace.css') });
   await page.evaluate(async ({ origin, both, states, extraTarget, actorMomentum }) => {
     const [{ initWorkspaceView }, { createStore }, { renderReferenceTables }, { withMomentum }, { createCombatEngine }, { openV5EffectInputDialog, chooseV5RecoveryMethod, recoveryOptionsFor }, { openV5FortuneDialog }] = await Promise.all([
@@ -119,30 +119,18 @@ try {
   await p.locator('#editor').getByLabel('Modificateur V5 (DR)', { exact: true }).fill('2'); await p.keyboard.press('Tab');
   const savedAction = await p.evaluate(() => window.actionEditorTest.getValue());
   assert.equal(savedAction.base, '50'); assert.equal(savedAction.mod, 0); assert.equal(savedAction.extensions.v5.slModifier, 2); assert.equal(savedAction.extensions.custom.preserved, true);
-  await p.evaluate(async origin => {
-    const { runDiceLine } = await import(`${origin}/js/ui/dice-line.js`);
-    await window.lot2UI.store.addDiceLine({ id: 'quick', participantId: 'actor', note: 'Compétence de fiche liée', type: 'skill', base: 45, damage: 0, extensions: { ficheSkill: 'Perception' } });
-    Math.random = () => { window.randomDraws += 1; return 0.215; };
-    document.querySelector('#test-quick-roll').addEventListener('click', () => { window.quickResult = runDiceLine('quick', window.lot2UI.store); });
-  }, origin);
-  await p.getByRole('button', { name: 'Jet rapide V5' }).click();
-  await expect(p.locator('#dice-prep-results')).toContainText('d100 22'); await expect(p.locator('#dice-prep-results')).toContainText('DR 5');
-  await expect(p.locator('#dice-prep-results details')).not.toHaveAttribute('open');
-  const quick = await p.evaluate(() => window.quickResult); assert.equal(quick.preview.test.kind, 'test'); assert.equal(quick.preview.location, null); assert.equal(quick.preview.damage, null); assert.equal(quick.preview.test.critical, true);
-  await expect.poll(() => p.evaluate(() => window.lot2UI.store.getLog().find(row => row.kind === 'roll')?.detail.test.sl)).toBe(5);
   await desktop.context.close();
 
-  // A quick generic roll that needs a choice resumes the same d100 in Jouer, including an ad hoc line beside existing actions.
+  // Un d100 déjà tiré qui demande un choix se reprend dans Jouer sans nouveau tirage, y compris pour une ligne ponctuelle à côté des actions existantes.
   const quickResume=await setup({states:[{name:'À Terre',level:1}]});const quickPage=quickResume.page;
-  await quickPage.evaluate(async origin=>{
-    const {runDiceLine}=await import(`${origin}/js/ui/dice-line.js`);
+  assert.equal(await quickPage.evaluate(async()=>{
     await window.lot2UI.store.addDiceLine({id:'quick-resume',participantId:'actor',note:'Test ponctuel à poursuivre',type:'skill',base:45,damage:0});
     window.randomDraws=0;Math.random=()=>{window.randomDraws+=1;return 0.615;};
-    document.querySelector('#test-quick-roll').addEventListener('click',()=>{const result=runDiceLine('quick-resume',window.lot2UI.store);window.quickResult=result;if(result?.status==='requires-resolution')window.quickOpened=window.lot2UI.view.openResolution(window.lot2UI.store.getDiceLines().find(line=>line.id==='quick-resume'),{roll:result.initialRoll});});
-  },origin);
-  await quickPage.getByRole('button',{name:'Jet rapide V5'}).click();assert.equal(await quickPage.evaluate(()=>window.quickResult.status),'requires-resolution');assert.equal(await quickPage.evaluate(()=>window.quickOpened),true);await expect(panel(quickPage).locator('[data-roll-input="attack"]')).toHaveValue('62');assert.equal(await quickPage.evaluate(()=>window.randomDraws),1);
+    return window.lot2UI.view.openResolution(window.lot2UI.store.getDiceLines().find(line=>line.id==='quick-resume'),{roll:62});
+  }),true);
+  await expect(panel(quickPage).locator('[data-roll-input="attack"]')).toHaveValue('62');assert.equal(await quickPage.evaluate(()=>window.randomDraws),0);
   await openU1Settings(panel(quickPage));
-  await panel(quickPage).getByText('Circonstances des Tests',{exact:true}).click();await chooseBoolean(panel(quickPage).getByLabel('Le Test implique un mouvement',{exact:true}),'false');await panel(quickPage).getByLabel('Sources supplémentaires d’Avantage',{exact:true}).fill('1');await quickPage.keyboard.press('Tab');await panel(quickPage).getByRole('button',{name:'Calculer',exact:true}).click();await expect(panel(quickPage).locator('input[name="v5-choice-actor"]')).toHaveCount(2);await panel(quickPage).locator('input[name="v5-choice-actor"][value="reverse"]').check();await expect(panel(quickPage).locator('[data-roll-input="attack"]')).toHaveValue('62');assert.equal(await quickPage.evaluate(()=>window.randomDraws),1);assert.equal(await quickPage.evaluate(()=>window.lot2UI.view.getViewState().resolution.preview.roll),26);await quickResume.context.close();
+  await panel(quickPage).getByText('Circonstances des Tests',{exact:true}).click();await chooseBoolean(panel(quickPage).getByLabel('Le Test implique un mouvement',{exact:true}),'false');await panel(quickPage).getByLabel('Sources supplémentaires d’Avantage',{exact:true}).fill('1');await quickPage.keyboard.press('Tab');await panel(quickPage).getByRole('button',{name:'Calculer',exact:true}).click();await expect(panel(quickPage).locator('input[name="v5-choice-actor"]')).toHaveCount(2);await panel(quickPage).locator('input[name="v5-choice-actor"][value="reverse"]').check();await expect(panel(quickPage).locator('[data-roll-input="attack"]')).toHaveValue('62');assert.equal(await quickPage.evaluate(()=>window.randomDraws),0);assert.equal(await quickPage.evaluate(()=>window.lot2UI.view.getViewState().resolution.preview.roll),26);await quickResume.context.close();
 
   // Two players each select their own voluntary inversion. Defender advice minimizes received wounds.
   const dual = await setup({ both: true }); const q = dual.page;

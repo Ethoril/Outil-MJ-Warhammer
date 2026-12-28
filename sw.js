@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.22.1';
+const CACHE_NAME = 'wfrp-cache-v4.23.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -6,6 +6,14 @@ const ASSETS_TO_CACHE = [
   './MJ.css',
   './cthulhu/index.html',
   './cthulhu/app.js',
+  './cthulhu/ecran-jouer.js',
+  './cthulhu/ecran-preparer.js',
+  './cthulhu/ui-preparer.js',
+  './cthulhu/ui-attaques.js',
+  './cthulhu/ui-magie.js',
+  './cthulhu/ui-commun.js',
+  './cthulhu/zone-des.js',
+  './cthulhu/journal.js',
   './cthulhu/seance.js',
   './cthulhu/cthulhu.css',
   './cthulhu/regles.js',
@@ -388,7 +396,6 @@ const ASSETS_TO_CACHE = [
   './js/data/magic.js',
   './js/data/states.js',
   './js/ui/bus.js',
-  './js/ui/card.js',
   './js/ui/heads-block.js',
   './js/ui/regeneration-block.js',
   './js/ui/psychology-block.js',
@@ -399,10 +406,7 @@ const ASSETS_TO_CACHE = [
   './js/ui/combat-decisions.js',
   './js/ui/combat-distance.js',
   './js/ui/combat-frise.js',
-  './js/ui/combat-view.js',
-  './js/ui/dice-line.js',
   './js/ui/dom.js',
-  './js/ui/import-modal.js',
   './js/ui/action-editor.js',
   './js/ui/keyboard.js',
   './js/ui/journal-view.js',
@@ -413,6 +417,8 @@ const ASSETS_TO_CACHE = [
   './js/ui/socle-jeu.js',
   './js/ui/synchro-jeu.js',
   './js/ui/socle-jeu.css',
+  './js/ui/socle-ecran.js',
+  './js/ui/socle-ecran.css',
   './js/ui/map-link-feedback.js',
   './js/ui/messages.js',
   './js/ui/reserve.js',

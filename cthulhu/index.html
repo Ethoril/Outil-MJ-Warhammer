@@ -9,6 +9,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../js/ui/chapeau-theme.css">
   <link rel="stylesheet" href="../js/ui/socle-jeu.css">
+  <link rel="stylesheet" href="../js/ui/socle-ecran.css">
   <link rel="stylesheet" href="./cthulhu.css">
   <link rel="stylesheet" href="../js/ui/sortie-sure.css">
   <link rel="stylesheet" href="../js/ui/auras-carte.css">
@@ -39,24 +40,30 @@
       <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
     </div>
   </div>
-  <header class="entete">
-    <h1>L’Appel de Cthulhu <small>7e édition</small></h1>
-    <div id="app-menu-jeux" class="menu-jeux" role="group" aria-labelledby="app-menu-h-jeux" hidden>
-      <span id="app-menu-h-jeux">Jeu</span>
-      <span id="app-menu-jeux-liste" class="liste-jeux"></span>
-    </div>
+  <header class="entete entete-ecran">
+    <h1>Cthulhu</h1>
     <nav class="onglets" role="tablist" aria-label="Écrans">
       <button type="button" role="tab" id="onglet-preparer" data-onglet="preparer" aria-controls="panneau-preparer" aria-selected="true">Préparer</button>
       <button type="button" role="tab" id="onglet-jouer" data-onglet="jouer" aria-controls="panneau-jouer" aria-selected="false">Jouer</button>
     </nav>
-    <span id="round" class="round"></span>
-    <button type="button" id="annuler" disabled>↶ Annuler</button>
-    <button type="button" id="retablir" disabled>↷ Rétablir</button>
+    <div class="tour">
+      <span id="round" class="round"></span><span id="tour-de"></span>
+      <span id="compteur-decisions" class="compteur" hidden></span>
+      <button type="button" id="fin-tour" class="principal" hidden>Tour suivant</button>
+    </div>
+    <button type="button" id="terminer-rencontre" data-action="terminer-rencontre" title="Reporte PV, SAN, Chance et folies sur les investigateurs de la réserve" hidden>Terminer la rencontre</button>
     <span id="statut-sauvegarde" class="statut" role="status" aria-live="polite"></span>
-    <button type="button" id="btn-theme-toggle">Thème : Sombre</button>
+    <button type="button" id="annuler" title="Annuler" aria-label="Annuler" disabled>↶</button>
+    <button type="button" id="retablir" title="Rétablir" aria-label="Rétablir" disabled>↷</button>
     <details class="fichiers">
-      <summary>Fichiers</summary>
+      <summary aria-label="Menu : jeux, thème et fichiers" title="Jeux, thème et fichiers">⋯</summary>
       <div class="menu">
+        <button type="button" id="abandonner-rencontre" class="danger" data-action="abandonner-rencontre" title="Sans rien reporter sur les investigateurs" hidden>Abandonner la rencontre</button>
+        <div id="app-menu-jeux" class="menu-jeux" role="group" aria-labelledby="app-menu-h-jeux" hidden>
+          <span id="app-menu-h-jeux">Jeu</span>
+          <span id="app-menu-jeux-liste" class="liste-jeux"></span>
+        </div>
+        <button type="button" id="btn-theme-toggle">Thème : Sombre</button>
         <button type="button" data-action="exporter">Sauvegarder dans un fichier</button>
         <button type="button" data-action="importer">Charger un fichier</button>
         <input type="file" id="fichier-import" accept=".json,application/json" hidden>
@@ -71,8 +78,8 @@
   </header>
   <p id="message" class="message" role="status" aria-live="polite" hidden></p>
   <main id="cthulhu-app">
-    <div id="panneau-preparer" role="tabpanel" aria-labelledby="onglet-preparer"></div>
-    <div id="panneau-jouer" class="jeu" role="tabpanel" aria-labelledby="onglet-jouer" hidden></div>
+    <div id="panneau-preparer" class="ecran-preparer" role="tabpanel" aria-labelledby="onglet-preparer"></div>
+    <div id="panneau-jouer" role="tabpanel" aria-labelledby="onglet-jouer" hidden></div>
   </main>
   <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
   <script type="module" src="./app.js"></script>

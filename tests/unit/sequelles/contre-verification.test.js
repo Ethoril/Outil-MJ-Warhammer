@@ -41,19 +41,6 @@ test('3 — supprimer une rencontre suspendue archive les suivis de ses particip
   assert.equal(store.getAftermathState().incidents[0].status, 'archived');
 });
 
-test('4 — exporter vers la réserve : la copie non liée d’un PJ à fiche ne conteste pas la santé du personnage suivi', async () => {
-  const profile = { id: 'profil-hilda', name: 'Hilda', kind: 'PJ', hp: 20, maxHp: 20, caracs: { E: 30 }, extensions: { ficheId: 'fiche-hilda' } };
-  const pc = { id: 'pc-hilda', name: 'Hilda', kind: 'PJ', profileId: 'profil-hilda', hp: 8, maxHp: 20, states: [], extensions: { ficheId: 'fiche-hilda' } };
-  const store = await storeWith({ reserve: [profile], persistentCharacters: [pc], encounters: [{ id: 'e', title: 'Pont', entries: [{ id: 'l', profileId: 'profil-hilda', quantity: 2, camp: 'pj', zone: 'active' }] }] });
-  await store.launchEncounter('e');
-  const [first, second] = store.listParticipants().sort((a, b) => (a.persistentCharacterId ? -1 : 1));
-  assert.deepEqual([first.persistentCharacterId, second.persistentCharacterId], ['pc-hilda', null]);
-  await store.updateParticipant(first.id, { hp: 3 });
-  const result = await store.exportToReserve();
-  assert.deepEqual(result.warnings, []);
-  assert.equal(store.listPersistentCharacters()[0].hp, 3);
-});
-
 test('5 — fin de combat, fiche portée par deux personnages : aucun n’est choisi, et garder ne crée pas un troisième porteur de la fiche', () => {
   const twin = id => ({ id, name: `Hilda (${id})`, kind: 'PJ', hp: 5, maxHp: 20, states: [], extensions: { ficheId: 'fiche-hilda' } });
   const hilda = { id: 'p', name: 'Hilda', kind: 'PJ', hp: 4, maxHp: 20, states: [], extensions: { ficheId: 'fiche-hilda' } };

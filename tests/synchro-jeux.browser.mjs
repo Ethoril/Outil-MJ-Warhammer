@@ -65,6 +65,13 @@ try {
       buffer: Buffer.from(JSON.stringify({ jeu, format: 'outil-mj-sauvegarde', formatVersion: 1, contenu })) });
     await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
   };
+  // Chargement sur A, attendu jusqu'à son arrivée sur le compte : le statut seul peut encore dater de l'envoi précédent.
+  const envoyer = async (page, jeu, contenu) => {
+    const avant = enLigne[jeu];
+    await charger(page, jeu, contenu);
+    await expect.poll(() => enLigne[jeu] !== avant).toBe(true);
+    await statut(page, 'Synchronisé avec le compte');
+  };
   const sans = (contenu, n) => ({ ...contenu, reserve: { ...contenu.reserve, profils: contenu.reserve.profils.slice(n) } });
 
   for (const jeu of ['cthulhu', 'imperium', 'ombre']) {
@@ -74,8 +81,7 @@ try {
     const depart = await exporte(a);
 
     // Une modification sur A arrive sur B sans question
-    await charger(a, jeu, sans(depart, 1));
-    await statut(a, 'Synchronisé avec le compte');
+    await envoyer(a, jeu, sans(depart, 1));
     await expect(b.locator('#message')).toContainText('Séance reçue de votre compte');
     assert.deepEqual(await exporte(b), await exporte(a));
 
@@ -83,8 +89,7 @@ try {
     await b.evaluate(() => window.reseau(false));
     await statut(b, 'Hors ligne');
     await charger(b, jeu, sans(depart, 2));
-    await charger(a, jeu, sans(depart, 3));
-    await statut(a, 'Synchronisé avec le compte');
+    await envoyer(a, jeu, sans(depart, 3));
     const deA = enLigne[jeu];
     await b.evaluate(() => window.reseau(true));
     const boite = b.locator('dialog.synchro-jeu');
@@ -98,13 +103,17 @@ try {
     await expect(boite).toHaveCount(0);
     assert.equal(enLigne[jeu], deA);
     // reportée, la question ne se rouvre pas quand l'autre poste continue
-    await charger(a, jeu, sans(depart, 4)); await statut(a, 'Synchronisé avec le compte');
-    await charger(a, jeu, sans(depart, 3)); await statut(a, 'Synchronisé avec le compte');
+    await envoyer(a, jeu, sans(depart, 4));
+    await envoyer(a, jeu, sans(depart, 3));
     await b.waitForTimeout(300);
     await expect(boite).toHaveCount(0);
-    const dernier = enLigne[jeu];
     await b.locator('#synchro-choisir').click();
     await expect(boite).toBeVisible();
+    // rouverte par le MJ, elle reste ouverte et se met à jour quand l'autre poste continue
+    await envoyer(a, jeu, sans(depart, 4));
+    await expect(boite.locator('[data-en-ligne]')).toContainText(`${depart.reserve.profils.length - 4} profil`);
+    await envoyer(a, jeu, sans(depart, 3));
+    const dernier = enLigne[jeu];
     await expect(boite.locator('[data-en-ligne]')).toContainText(`${depart.reserve.profils.length - 3} profil`);
     if (jeu === 'cthulhu') {
       await boite.getByRole('button', { name: 'Prendre celle du compte' }).click();
@@ -144,7 +153,7 @@ try {
   const encore = c.locator('[data-confirmer="1"]'); if (await encore.count()) await encore.first().click();
   await statut(c, 'Hors ligne : envoi au retour du réseau');
   const base = await exporte(a);
-  await charger(a, 'cthulhu', sans(base, 2)); await statut(a, 'Synchronisé avec le compte');
+  await envoyer(a, 'cthulhu', sans(base, 2));
   await c.evaluate(() => window.reseau(true));
   const boite = c.locator('dialog.synchro-jeu');
   await expect(boite).toBeVisible();

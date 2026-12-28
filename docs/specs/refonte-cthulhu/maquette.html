@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette · Jouer, L’Appel de Cthulhu</title>
+<style>
+:root{--bg:#17130f;--panel:#221c17;--panel2:#2b231d;--text:#ece3d6;--h:#f0dcc0;--muted:#a89a88;--bord:#3b3028;--acc:#5aa38c;--acct:#10201b;--pj:#7fc4ac;--enn:#e0735a;--ch:#e0c26a;--san:#b3a6ee;--danger:#ff8a80;--pm:#7fb2e0;--ok:#7cc68a}
+*{box-sizing:border-box}body{margin:0;height:100vh;min-height:800px;background:var(--bg);color:var(--text);font:13px/1.35 -apple-system,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-rows:52px 92px 1fr 118px;gap:8px;overflow:hidden}
+button,.b{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--bord);border-radius:7px;padding:4px 10px;white-space:nowrap}
+.pr{background:var(--acc);color:var(--acct);border-color:var(--acc);font-weight:650}
+.top{display:flex;align-items:center;gap:8px;padding:0 22px;border-bottom:1px solid var(--bord);background:#120e0b}
+.top b.o{padding:6px 11px;border-radius:7px;font-weight:500;color:var(--muted)}.top b.on{background:var(--panel2);color:var(--text)}
+.top .mid{margin:0 auto;display:flex;gap:10px;align-items:center}.top .mid strong{color:var(--h)}
+.pill{border:1px solid var(--ch);color:var(--ch);border-radius:20px;padding:2px 10px}
+.frise{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;padding:0 22px}
+.p{position:relative;background:var(--panel);border:1px solid var(--bord);border-bottom:3px solid var(--enn);border-radius:9px;padding:7px 9px;display:grid;grid-template-columns:34px 1fr;gap:0 8px;align-content:center;min-width:0}
+.p.pj{border-bottom-color:var(--pj)}.p.t{border-color:var(--ch);box-shadow:0 0 0 1px var(--ch);background:#2a241a}.p.done{opacity:.6}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--enn);color:#1a0f0b;font-weight:700;font-size:12px;grid-row:1/3}.pj .av{background:var(--pj)}
+.p .n{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p .s{font-size:12px;color:var(--muted)}
+.bar{grid-column:1/3;height:4px;border-radius:3px;background:#3b3028;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.bang{position:absolute;top:-6px;right:-5px;width:19px;height:19px;border-radius:50%;background:var(--ch);color:#1a1408;font-weight:800;text-align:center;line-height:19px}
+.main{display:grid;grid-template-columns:300px 1fr 320px;gap:10px;padding:0 22px;min-height:0}
+.c{background:var(--panel);border:1px solid var(--bord);border-radius:10px;padding:11px 13px;min-width:0}
+.col{display:grid;gap:10px;align-content:start;min-height:0}
+.k{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+h2{font-size:18px;margin:2px 0 8px;color:var(--h);font-weight:650}
+.jg{display:grid;grid-template-columns:62px 1fr 60px;gap:6px 8px;align-items:center}.jg .bar{margin:0;grid-column:auto;height:6px}.jg b{text-align:right}
+.car{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:11px 0}.car div{background:var(--panel2);border-radius:6px;text-align:center;padding:4px 0;font-weight:650}.car small{display:block;color:var(--muted);font-weight:500;font-size:11px}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tag{border-radius:20px;padding:2px 9px;background:var(--panel2);border:1px solid var(--bord)}.tag.w{border-color:var(--danger);color:var(--danger)}
+.cart{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:6px}.ct{background:var(--panel2);border:1px solid var(--bord);border-left:3px solid var(--enn);border-radius:7px;padding:6px 9px;display:flex;gap:8px;justify-content:space-between;min-width:0}.ct.pj{border-left-color:var(--pj)}.ct.sel{outline:2px solid var(--enn)}.ct span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct b{font-weight:600}
+.res{display:grid;gap:11px;align-content:start}.l{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center}
+.ch{border:1px solid var(--bord);border-radius:20px;padding:4px 11px;background:transparent}.ch.on{background:var(--acc);color:var(--acct);border-color:var(--acc);font-weight:650}.ch.d{border-style:dashed}
+.in{width:62px;height:34px;border:2px solid var(--ch);border-radius:7px;background:#14100c;display:inline-grid;place-items:center;font-size:17px;font-weight:700}.in.v{border:1px solid var(--bord);color:var(--muted);font-weight:400;font-size:13px}
+.note{color:var(--muted);font-size:12px}
+.foot{display:flex;gap:8px;border-top:1px solid var(--bord);padding-top:11px;align-items:center}
+.dec{border-color:var(--ch)}.dec .it{border-top:1px solid var(--bord);padding:8px 0 2px;margin-top:8px}
+.bas{display:grid;grid-template-columns:1fr 320px;gap:10px;padding:0 22px 14px}
+.act{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:6px}.a{background:var(--panel2);border:1px solid var(--bord);border-radius:8px;padding:7px 9px;min-width:0}.a b{display:block}.a small{color:var(--muted);font-size:12px;line-height:1.25;display:block}.a.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.tabs button{padding:8px 0}
+</style></head><body>
+<header class="top"><b class="o">Préparer</b><b class="o on">Jouer</b>
+<div class="mid"><span>Round 2 · au tour de <strong>Margaret Hale</strong></span><span class="pill">2 à décider</span><button class="pr">Tour suivant</button></div>
+<button>Terminer la rencontre</button><span class="note">● Carte</span><button>Auras</button><button>↶</button><button>⋯</button></header>
+<section class="frise">
+<div class="p pj t"><span class="av">MH</span><span class="n">Margaret Hale</span><span class="s">DEX 130 · SAN 59</span><div class="bar"><i style="width:73%"></i></div></div>
+<div class="p"><span class="av">G1</span><span class="n">Goule</span><span class="s">DEX 65 · 13/13</span><div class="bar"><i style="width:100%"></i></div></div>
+<div class="p"><span class="av">G2</span><span class="n">Goule 2</span><span class="s">DEX 65 · 8/13</span><div class="bar"><i style="width:61%"></i></div></div>
+<div class="p"><span class="bang">!</span><span class="av">D1</span><span class="n">Disciple</span><span class="s">Mourant · 0/12</span><div class="bar"></div></div>
+<div class="p"><span class="av">D2</span><span class="n">Disciple 2</span><span class="s">DEX 60 · 12/12</span><div class="bar"><i style="width:100%"></i></div></div>
+<div class="p"><span class="av">D3</span><span class="n">Disciple 3</span><span class="s">DEX 60 · 12/12</span><div class="bar"><i style="width:100%"></i></div></div>
+<div class="p pj"><span class="bang">!</span><span class="av">AL</span><span class="n">Pr Arthur Lindqvist</span><span class="s">DEX 40 · SAN 50</span><div class="bar"><i style="width:100%"></i></div></div>
+</section>
+<main class="main">
+<div class="col"><section class="c"><div class="k">Celui qui agit</div><h2>Margaret Hale</h2>
+<div class="jg"><span>PV</span><div class="bar"><i style="width:73%"></i></div><b>8/11</b><span>SAN</span><div class="bar"><i style="width:59%;background:var(--san)"></i></div><b>59</b><span>Chance</span><div class="bar"><i style="width:70%;background:var(--ch)"></i></div><b>70</b><span>PM</span><div class="bar"><i style="width:100%;background:var(--pm)"></i></div><b>13/13</b></div>
+<div class="car"><div><small>FOR</small>55</div><div><small>CON</small>60</div><div><small>TAI</small>55</div><div><small>DEX</small>80</div><div><small>APP</small>60</div><div><small>INT</small>70</div><div><small>POU</small>65</div><div><small>ÉDU</small>65</div></div>
+<div class="row"><span class="tag">Impact 0</span><span class="tag">Folie temporaire</span></div>
+<div class="row" style="margin-top:9px"><span>Revolver .38 <b>7/8</b></span><button>Recharger</button><button>Rengainer</button></div></section></div>
+<div class="col"><section class="c"><div class="k">Participants · un clic choisit la cible</div><div class="cart">
+<div class="ct sel"><span>Goule</span><b>13/13</b></div><div class="ct"><span>Goule 2</span><b>8/13</b></div><div class="ct"><span>Disciple</span><b>0/12</b></div><div class="ct"><span>Disciple 2</span><b>12/12</b></div><div class="ct"><span>Disciple 3</span><b>12/12</b></div><div class="ct pj"><span>Pr Arthur Lindqvist</span><b>10/10</b></div></div></section>
+<section class="c res"><div class="k">Tir · Revolver cal. 38 sur Goule</div>
+<div class="l"><span>Distance</span><div class="row"><span class="in v">8 m</span><span class="note">dans la portée de base (15 m)</span></div></div>
+<div class="l"><span>Circonstances</span><div class="row"><span class="ch on">1 dé bonus</span><span class="ch">Cible à couvert</span><span class="ch">Tir dans la mêlée</span><span class="ch d">+ autres…</span></div></div>
+<div class="l"><span>Plusieurs tirs</span><div class="row"><span class="ch on">1 tir</span><span class="ch">2 tirs</span><span class="ch">3 tirs</span></div></div>
+<div class="l"><span>d100 tir</span><div class="row"><span class="in">25</span><button>Lancer</button><span class="note">Armes de poing 60 · majeure 30 · extrême 12</span></div></div>
+<div class="foot"><button class="pr">Tirer</button><button>La cible plonge à couvert</button><button style="margin-left:auto">Effacer</button></div></section></div>
+<div class="col"><section class="c dec"><div class="k" style="color:var(--ch)">À décider · 2</div>
+<div class="it" style="border:0;margin:0"><b>Disciple est mourant</b><div class="note">Jet de CON en fin de round (Gardien p. 107-108)</div><div class="row" style="margin-top:6px"><span class="in v">d100</span><button>Lancer</button><button>Valider</button><button>Premiers soins</button></div></div>
+<div class="it"><b>Pr Lindqvist voit la goule</b><div class="note">Jet de SAN 50, perte 0/1D6</div><div class="row" style="margin-top:6px"><span class="in v">d100</span><button>Lancer</button><button>Valider</button><button>Plus tard</button></div></div></section>
+<section class="c"><div class="k">Cible</div><h2>Goule</h2><div class="jg"><span>PV</span><div class="bar"><i style="width:100%"></i></div><b>13/13</b></div>
+<div class="row" style="margin-top:9px"><span class="tag">Corps à corps 40</span><span class="tag">Esquive 40</span><span class="tag">Impact +1D4</span><span class="tag w">Armes à feu : dégâts ÷ 2</span></div></section></div>
+</main>
+<footer class="bas"><section><div class="k">Margaret Hale · actions possibles</div><div class="act">
+<div class="a"><b>Mêlée</b><small>Grand couteau<br>Corps à corps 45</small></div><div class="a on"><b>Tirer</b><small>Revolver cal. 38<br>Armes de poing 60</small></div><div class="a"><b>Viser</b><small>passe le tour, 1 dé bonus ensuite</small></div><div class="a"><b>Manœuvre</b><small>saisir, désarmer, mettre à terre</small></div><div class="a"><b>Sort</b><small>PM 13/13</small></div><div class="a"><b>Test</b><small>simple ou opposé, Chance</small></div><div class="a"><b>Autres</b><small>engin explosif, montrer sur la carte</small></div></div></section>
+<section><div class="k">Outils</div><div class="tabs"><button>Horreur et SAN</button><button>Journal</button><button>Effets des sorts</button><button>Points de magie</button></div></section></footer>
+</body></html>

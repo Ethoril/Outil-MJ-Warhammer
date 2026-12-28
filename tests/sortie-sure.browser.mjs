@@ -10,6 +10,12 @@ const nom = 'Jeanne Carton';
 const jet = `${nom} — Bibliothèque 60 % : 32 → Réussite ordinaire`;
 const profil = page => page.locator('#panneau-preparer tr[data-profil]', { hasText: nom });
 const entree = page => page.locator('#journal li', { hasText: jet });
+/** Le choix du jeu est dans le menu « ⋯ » de Cthulhu, à découvert ailleurs. */
+async function choisirJeu(page, id) {
+  await page.locator('body[data-pret="1"]').waitFor(); // juste après un changement de jeu, l'en-tête n'est pas encore là
+  if (await page.locator('details.fichiers:not([open]) #app-menu-jeux-liste').count()) await page.locator('details.fichiers > summary').click();
+  await jeu(page, id).click();
+}
 const jeu = (page, id) => page.locator(`#app-menu-jeux-liste button[data-jeu="${id}"]`);
 const bouton = (zone, name) => zone.getByRole('button', { name, exact: true });
 
@@ -43,7 +49,7 @@ async function jouer(page) {
   await page.locator('#libre-competence').selectOption('Bibliothèque');
   await page.locator('#libre-d100').fill('32');
   await page.locator('#libre-lancer').click();
-  await expect(entree(page)).toBeVisible();
+  await expect(entree(page)).toHaveCount(1);
 }
 
 async function constater(page, present) {
@@ -55,7 +61,7 @@ async function constater(page, present) {
 async function revenir(page, origin) {
   await expect(page).toHaveURL(`${origin}/imperium/`);
   await expect(page.locator('body')).toHaveAttribute('data-pret', '1');
-  await jeu(page, 'cthulhu').click();
+  await choisirJeu(page, 'cthulhu');
   await expect(page).toHaveURL(`${origin}/cthulhu/`);
   await expect(page.locator('body')).toHaveAttribute('data-pret', '1');
 }
@@ -79,7 +85,7 @@ async function parcours(browser, origin, sansStockage) {
   await jouer(page);
   await constater(page, true);
   console.log(`${jet} · ${await page.locator('#statut-sauvegarde').innerText()}`);
-  await jeu(page, 'imperium').click();
+  await choisirJeu(page, 'imperium');
   if (!sansStockage) {
     await revenir(page, origin);
     await constater(page, true);
@@ -102,7 +108,7 @@ async function parcours(browser, origin, sansStockage) {
     await expect(dialogue).toBeHidden();
     await constater(page, true);
 
-    await jeu(page, 'imperium').click();
+    await choisirJeu(page, 'imperium');
     // Le navigateur peut refuser la préparation du fichier. Garder la séance et permettre de réessayer.
     await page.evaluate(() => {
       const origine = URL.createObjectURL;
@@ -119,7 +125,7 @@ async function parcours(browser, origin, sansStockage) {
     await expect(page).toHaveURL(`${origin}/cthulhu/`);
     await constater(page, true);
     // L'export ne vaut pas autorisation de quitter, que la boîte soit restée ouverte ou non.
-    if (!await dialogue.isVisible()) await jeu(page, 'imperium').click();
+    if (!await dialogue.isVisible()) await choisirJeu(page, 'imperium');
     await quitter.click();
     await revenir(page, origin);
     await constater(page, false);
@@ -144,12 +150,12 @@ async function autresJeux(browser, origin, module, sansStockage) {
     await expect(cible.locator('#round')).toContainText('Round 1');
     assert.equal(await cible.locator('#journal').innerText(), journal);
   };
-  await jeu(page, 'cthulhu').click();
+  await choisirJeu(page, 'cthulhu');
   if (sansStockage) {
     const dialogue = page.locator('dialog.sortie-jeu');
     await bouton(dialogue, 'Rester').click();
     await verifier(page);
-    await jeu(page, 'cthulhu').click();
+    await choisirJeu(page, 'cthulhu');
     const [fichier] = await Promise.all([page.waitForEvent('download'), bouton(dialogue, 'Exporter').click()]);
     await expect(dialogue).toContainText('Vérifiez le fichier');
     const neuf = await ouvrir(browser, origin, false, module);
@@ -163,7 +169,7 @@ async function autresJeux(browser, origin, module, sansStockage) {
     await bouton(dialogue, 'Quitter malgré la perte').click();
   }
   await expect(page).toHaveURL(`${origin}/cthulhu/`);
-  await jeu(page, module).click();
+  await choisirJeu(page, module);
   await expect(page).toHaveURL(`${origin}/${module}/`);
   await expect(page.locator('body')).toHaveAttribute('data-pret', '1');
   if (sansStockage) await expect(page.locator('#participants tr[data-participant]')).toHaveCount(0);
@@ -187,8 +193,8 @@ async function ecrituresSuccessives(browser, origin) {
   await page.evaluate(() => { window.suspendre = []; });
   await page.locator('#annuler').click();
   await page.waitForFunction(() => window.suspendre.length > 0);
-  await jeu(page, 'imperium').click();
-  await jeu(page, 'ombre').click(); // ne doit pas prendre la main
+  await choisirJeu(page, 'imperium');
+  await choisirJeu(page, 'ombre'); // ne doit pas prendre la main
   await page.locator('#retablir').click();
   await page.evaluate(() => window.suspendre.shift()());
   await page.waitForFunction(() => window.suspendre.length > 0);

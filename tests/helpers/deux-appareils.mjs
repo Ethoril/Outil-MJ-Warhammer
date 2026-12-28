@@ -95,10 +95,10 @@ export async function creerAppareil(nom, compte, jeu) {
   const navigateur = await launchBrowser();
   const contexte = await navigateur.newContext({ viewport: { width: 1300, height: 900 }, compteFactice: false });
   const permis = new Set([site.port, relais.base.port, relais.auth.port].map(String));
-  const appareil = { nom, contexte, erreurs: [], page: null };
+  const appareil = { nom, contexte, erreurs: [], page: null, origine: `http://outil.localhost:${site.port}` };
   await contexte.route(url => !permis.has(url.port) && /^https?:$/.test(url.protocol), r => r.abort());
 
-  const origine = `http://outil.localhost:${site.port}`;
+  const { origine } = appareil;
   const entree = await contexte.newPage();
   await entree.goto(`${origine}/connexion-essai`);
   await expect(entree).toHaveTitle('ok');

@@ -2,7 +2,7 @@
 // permet à un compte déjà connecté de rouvrir l’outil même si le CDN est indisponible ;
 // le réseau reste nécessaire pour une nouvelle connexion et la base distante.
 import { initializeApp } from '../../vendor/firebase/firebase-app.js';
-import { getDatabase, ref, get, runTransaction, onValue, set, update } from '../../vendor/firebase/firebase-database.js';
+import { getDatabase, ref, get, runTransaction, onValue, update } from '../../vendor/firebase/firebase-database.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, onIdTokenChanged, signOut } from '../../vendor/firebase/firebase-auth.js';
 import { transactionUpdate } from './sync-protocol.js';
 import { createSyncSession, normalizeRemoteDocument } from './sync-session.js';
@@ -164,7 +164,7 @@ export function initFirebaseSync(onUserConnected, onStatus = () => {}, onUserDis
         }
       };
       syncHandle = {
-        dbRef, legacyDbRef, set, update, onValue, contextId: `account:${user.uid}`,
+        contextId: `account:${user.uid}`,
         legacyMigration: () => transport.readLegacy(),
         createSession: options => createSyncSession({ ...options, transport, contextId: `account:${user.uid}` })
       };

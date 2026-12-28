@@ -9,17 +9,12 @@ import { createStore } from './core/store.js';
 import { Profile, uid } from './core/models.js';
 import { createPersistence } from './core/persistence.js';
 import { createCombatEngine } from './core/combat.js';
-import { d100 } from './core/dice.js';
 import { initReserveUI } from './ui/reserve.js';
 import { createBestiaryLibrary } from './ui/bestiary-library.js';
 import { registerSummonLibrary, buildReserveProfileFromBestiary } from './core/bestiary-profiles.js';
 import { sharedBestiaryLoader } from './core/bestiary-loader.js';
-import { initImportModalUI } from './ui/import-modal.js';
-import { initCardUI } from './ui/card.js';
-import { initCombatViewUI } from './ui/combat-view.js';
-import { runDiceLine } from './ui/dice-line.js';
 import { renderReferenceTables } from './ui/rules-view.js';
-import { renderLog, initLogViewUI } from './ui/journal-view.js';
+import { renderLog } from './ui/journal-view.js';
 import { showToast } from './ui/toast.js';
 import { appliquerMiseAJour, brancherBoutonMiseAJour } from './ui/recherche-mise-a-jour.js';
 import { creerSortieSure } from './ui/sortie-sure.js';
@@ -47,7 +42,7 @@ import { userError, userMessage, contextMessage, refusalError, storeFailure } fr
 import { deriveReminders, pendingReminders, resolveReminder, REMINDER_DECISIONS } from './core/reminders.js';
 import { createScene, proposeSceneEvent } from './core/scene-events.js';
 import { normalizeEffects, normalizeState } from './core/effects.js';
-import { previewHpLoss, inferActionType } from './core/resolution.js';
+import { previewHpLoss } from './core/resolution.js';
 import { initCombatBanner } from './ui/combat-banner.js';
 import { openCampaignTimeDialog } from './ui/v5-campaign-time-dialog.js';
 import { renderMapLinkIndicator } from './ui/map-link-indicator.js';
@@ -125,7 +120,6 @@ try {
 const stockageLocal = safeLocalStorage();
 export const Store = createStore({
   storage: stockageLocal,
-  sync: null, // Sera injecté lors de la connexion Firebase
   persistence: appPersistence,
   persistenceFactory: indexedDbDisponible ? persistenceFactory : null,
   contextId: 'guest',
@@ -408,39 +402,11 @@ qs('#bestiary-library').addEventListener('toggle', event => { if (event.target.o
 // Les sorts d'invocation (Relever les morts, Réanimation, Manifestation de Démon Mineur) lisent leurs profils dans L06.
 sharedBestiaryLoader()
   .book('L06').then(registerSummonLibrary).catch(error => console.warn('Profils d’invocation (L06) indisponibles', error));
-const importModalUI = initImportModalUI(Store);
-const cardUI = initCardUI(Store, Combat);
-const combatViewUI = initCombatViewUI(Store, Combat, cardUI, id => {
-  const line = Store.getDiceLines().find(item => item.id === id);
-  if (line) {
-    const actor = Store.getCombat().participants.get(line.participantId);
-    if (!actor || actor.zone !== 'active') { showToast('Faites entrer ce combattant en jeu pour résoudre son action.', 'info'); return; }
-  }
-  if (line && inferActionType(line) === 'attack') {
-    goToSpace('play');
-    if (!workspaceView?.openResolution(line)) showToast('Cette action a changé : choisissez son attaque dans Jouer.', 'info');
-    return;
-  }
-  const result = runDiceLine(id, Store);
-  if (result?.status === 'requires-resolution' && line) {
-    goToSpace('play');
-    if (!workspaceView?.openResolution(line, { roll: result.initialRoll })) showToast('Cette action a changé : choisissez son Test dans Jouer.', 'info');
-  }
-}, (id, zone, beforeId) => moveParticipantWithInitiative(id, zone, beforeId));
-
-initLogViewUI(Store);
 
 // Avance d'un tour, ou démarre le combat s'il n'a pas commencé. Partagé par le
 // bandeau, le raccourci N / Espace et la commande « Terminer le tour » de Jouer.
 let advancingTurn = false;
 // Démarrage direct seulement si chaque combattant actif a son initiative (Store.isCombatInitiativeComplete) ; sinon, plateau.
-async function startCombatFromButton() {
-  try {
-    const result=Store.isCombatInitiativeComplete()?await Combat.start():await startFromInitiativeBoard();
-    if(result?.status==='cancelled')return result;
-    await awaitStore(result,'Démarrer le combat'); return result;
-  } catch(error) { showToast(contextMessage('Combat non démarré',error,'réessayez.'),'error'); return {status:'error'}; }
-}
 async function advanceTurn() {
   if (advancingTurn) return { status: 'pending' };
   advancingTurn = true;
@@ -1034,7 +1000,7 @@ function openCombatInitiativeDialog({ staging = null, startCombat = false, title
   });
 }
 
-async function moveParticipantWithInitiative(id, zone, beforeId = null) {
+async function moveParticipantWithInitiative(id, zone) {
   try {
     const staging=zone==='active'?Store.previewCombatParticipantActivation?.(id):null;
     if(staging){
@@ -1043,7 +1009,7 @@ async function moveParticipantWithInitiative(id, zone, beforeId = null) {
       await awaitStore(result,'Activation et initiative');
       return result;
     }
-    return await awaitStore(Store.moveParticipant(id,zone,beforeId),'Entrée en jeu');
+    return await awaitStore(Store.moveParticipant(id,zone),'Entrée en jeu');
   } catch(error) {
     showToast(contextMessage('Combattant non activé',error,'réessayez.'),'error');
     return {status:'error'};
@@ -2178,7 +2144,7 @@ const workspaceView = DOM.panels.workspace && qs('#workspace-root') ? initWorksp
     },
     renderRules: content => { renderReferenceTables('', content, { getEnvelope:()=>JSON.parse(Store.getFullJSON()) }); },
     renderOverview: renderWorkspaceOverview,
-    renderLog: content => { renderLog(Store, content, { contextual: true }); },
+    renderLog: content => { renderLog(Store, content); },
     adjustHp: ({ participantId, delta, source }) => {
       if (Number(delta) > 0 && typeof Store.healWounds === 'function') return resolveV5EffectOperation((inputs, baseRevision) => Store.healWounds(participantId, Number(delta), { ...(inputs[participantId] || {}), ...(source ? { source } : {}), baseRevision }), { title: 'Récupérer des Blessures' });
       if (typeof Store.executeCommand === 'function') {
@@ -2211,31 +2177,10 @@ on(qs('#workspace-import-text'), 'click', () => safeOpen(openTextImportView));
 on(qs('#workspace-fiche-sync'), 'click', () => { openFicheSyncView().catch(error => showToast(contextMessage('Fiches indisponibles', error, 'vérifiez votre connexion, puis réessayez.'), 'error')); });
 on(qs('#workspace-fiche-writeback'), 'click', () => { openFicheWritebackView().catch(error => showToast(contextMessage('Fiches indisponibles', error, 'vérifiez votre connexion, puis réessayez.'), 'error')); });
 on(qs('#workspace-restart-combat'), 'click', () => { restartCombat(); });
-on(qs('#workspace-save'), 'click', () => DOM.combat.btnSaveFile?.click());
-on(qs('#workspace-load'), 'click', () => DOM.combat.btnLoadFile?.click());
+on(qs('#workspace-save'), 'click', sauvegarderFichier);
+on(qs('#workspace-load'), 'click', () => DOM.fileInput?.click());
 on(qs('#workspace-restores'), 'click', () => safeOpen(openRestoresView));
 
-// Boutons de combat globaux
-on(DOM.combat.btnImport, 'click', () => {
-  const fi = qs('#import-filter'); if (fi) fi.value = '';
-  importModalUI.renderImportModal();
-  DOM.importModal.dialog.showModal();
-});
-on(qs('#import-filter'), 'input', () => importModalUI.renderImportModal());
-on(DOM.importModal.confirm, 'click', async (e) => {
-  e.preventDefault();
-  const ids = importModalUI.getSelectedIds?.() || [];
-  DOM.importModal.confirm.disabled = true;
-  try { await awaitStore(Store.importFromReserve(ids), 'Import'); importModalUI.clearSelection?.(); DOM.importModal.dialog.close(); showToast(ids.length > 1 ? `${ids.length} profils importés en combat` : `${ids.length} profil importé en combat`, 'success'); }
-  catch (error) { showToast(contextMessage('Import impossible', error, 'réessayez.'), 'error'); }
-  finally { DOM.importModal.confirm.disabled = false; }
-});
-on(DOM.combat.btnExport, 'click', async () => {
-  if (await confirmInTool({ title: 'Appliquer les PV aux profils correspondants ?', text: 'Les PV actuels du combat sont reportés sur les profils de la Réserve et sur les fiches liées.', confirmLabel: 'Appliquer' })) {
-    try { const result = await awaitStore(Store.exportToReserve(), 'Export'); showToast(result?.warnings?.length ? result.warnings.join(' ') : 'Profils de la réserve mis à jour', result?.warnings?.length ? 'warning' : 'success'); }
-    catch (error) { showToast(contextMessage('Export impossible', error, 'réessayez.'), 'error'); }
-  }
-});
 function sauvegarderFichier() {
   const json = Store.getFullJSON({ includeHistory: false });
   const blob = new Blob([json], { type: "application/json" });
@@ -2249,9 +2194,7 @@ function sauvegarderFichier() {
   URL.revokeObjectURL(url);
   showToast('Téléchargement demandé. Vérifiez le fichier de sauvegarde.', 'info');
 }
-on(DOM.combat.btnSaveFile, 'click', sauvegarderFichier);
-on(DOM.combat.btnLoadFile, 'click', () => { if (DOM.combat.fileInput) DOM.combat.fileInput.click(); });
-on(DOM.combat.fileInput, 'change', (e) => {
+on(DOM.fileInput, 'change', (e) => {
   const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
   reader.onload = async (ev) => {
@@ -2272,10 +2215,6 @@ on(DOM.combat.fileInput, 'change', (e) => {
   reader.readAsText(file);
   e.target.value = '';
 });
-on(DOM.combat.btnStart, 'click', startCombatFromButton);
-on(DOM.combat.btnNextTurn, 'click', advanceTurn);
-on(DOM.combat.btnReset, 'click', () => { DOM.combat.results.replaceChildren(); });
-// Un seul gestionnaire pour l'ancien bouton masqué et pour la barre d'outils de séance.
 // Décision du MJ (06/11) : pas de boîte native (le navigateur intégré de l'app la refuse sans l'afficher) ; le filet est le toast « Annuler ».
 // CAMP-10 : PV, États et Blessures Critiques des personnages suivis sont reportés ; la fenêtre « Garder ou archiver »
 // ne s'ouvre que si un PNJ, une créature ou un PJ sans fiche a un suivi ouvert (CA8, CA9). Un seul ↶ annule tout (CA11).
@@ -2289,17 +2228,10 @@ const endCombat = async () => {
   }
   try { await (typeof Store.endEncounter === 'function' ? Store.endEncounter({ keepIds }) : Store.resetCombat()); }
   catch (error) { showToast(contextMessage('Combat non terminé', error, 'réessayez.'), 'error'); return; }
-  DOM.combat.results?.replaceChildren();
   const kept = keepIds.length ? ` ; ${keepIds.length} personnage(s) gardé(s) pour le suivi` : '';
   showToast(`Combat terminé : tous les combattants retirés, round remis à zéro${kept}`, 'warning', { label: 'Annuler', onClick: () => Store.undo() });
 };
-if (DOM.combat.btnEndCombat) on(DOM.combat.btnEndCombat, 'click', endCombat);
 on(qs('#workspace-end-combat'), 'click', endCombat);
-on(DOM.combat.btnD100, 'click', () => {
-  const roll = d100();
-  Store.log({ kind: 'roll', text: `🎲 Jet de d100 simple → ${roll}`, detail: { Jet: roll } });
-  showToast(`🎲 d100 = ${roll}`, 'info');
-});
 
 // Liaison RPG Map Display (docs/CONTRAT_LIAISON_MAP_DISPLAY.md) : onglet gm.html du même navigateur, même origine.
 demarrerLiaisonCarte = () => {
@@ -2392,24 +2324,17 @@ if (porteConnexion.estOuvert()) demarrerLiaisonCarte();
 
 // Abonnements Bus
 Bus.on('reserve', reserveUI.renderReserve);
-Bus.on('combat', combatViewUI.renderCombat);
 Bus.on('combat', renderAppMenu);
 ['combat', 'combat:update', 'reserve'].forEach(event => Bus.on(event, () => combatBanner?.render(activeSpace())));
-Bus.on('combat:update', ({ id, patch }) => {
-  if (!cardUI.updateCardUI(id, patch)) {
-    combatViewUI.renderCombat();
-  }
-});
-Bus.on('log', () => renderLog(Store));
 Bus.on('reserve', refreshHistoryButtons);
 Bus.on('combat', refreshHistoryButtons);
 Bus.on('log', refreshHistoryButtons);
+// Un conflit peut être signalé plusieurs fois : le nouvel avis remplace le précédent, qui resterait après le choix.
+let avisConflit = null;
 Bus.on('sync:conflict', () => {
   const resolve = (operation, message) => Promise.resolve(operation())
     .then(() => {
       reserveUI.renderReserve();
-      combatViewUI.renderCombat();
-      renderLog(Store);
       showToast(message, 'success');
     })
     .catch(error => showToast(contextMessage('Conflit non résolu', error, 'exportez les deux versions, puis réessayez.'), 'error'));
@@ -2455,7 +2380,8 @@ Bus.on('sync:conflict', () => {
     row.append(download, close); modal.appendChild(row); document.body.appendChild(modal);
   };
 
-  showToast('Conflit distant : choisissez une version avant de reprendre l’envoi.', 'warning', {
+  avisConflit?.remove();
+  avisConflit = showToast('Conflit distant : choisissez une version avant de reprendre l’envoi.', 'warning', {
     actions: [
       { label: 'Garder local', onClick: () => resolve(() => Store.resolveSyncLocal(), 'Version locale conservée et renvoyée') },
       { label: 'Prendre distant', onClick: () => resolve(() => Store.resolveSyncRemote(), 'Version distante appliquée') },
@@ -2503,7 +2429,5 @@ Bus.on('sync:guest-import-available', ({ snapshot, contextId, kind } = {}) => {
 
 // Rendu initial
 reserveUI.renderReserve();
-combatViewUI.renderCombat();
 renderReferenceTables('', null, { getEnvelope:()=>JSON.parse(Store.getFullJSON()) });
-renderLog(Store);
 startRemoteAdapter();

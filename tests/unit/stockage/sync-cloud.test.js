@@ -345,145 +345,11 @@ test('Store — un échec IDB lors d’une frontière distante ne remplace pas l
 });
 });
 
-describe('Synchronisation cloud E02', () => {
-const wait = (ms = 340) => new Promise(resolve => setTimeout(resolve, ms));
-const localStorage = () => {
-  const values = new Map();
-  return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
-};
-
-function deferredSync() {
-  const sync = { dbRef: 'test', calls: [], pending: [], onValue() {} };
-  sync.update = (ref, payload) => new Promise((resolve, reject) => {
-    sync.calls.push(payload);
-    sync.pending.push({ resolve, reject });
-  });
-  return sync;
-}
-
-test('E02 — les modifications arrivées pendant un envoi forment un second lot', async () => {
-  const sync = deferredSync();
-  const store = createStore({ storage: localStorage(), sync });
-  store.addProfile(new Profile({ id: 'p', name: 'Initial', hp: 10 }));
-  await wait();
-  assert.equal(sync.calls.length, 1);
-
-  store.updateProfile('p', { hp: 7 });
-  assert.equal(sync.calls.length, 1, 'la modification concurrente ne doit pas contaminer le lot en vol');
-  assert.equal(sync.calls[0]['reserve/p'].hp, 10, 'le lot en vol doit être isolé des objets mutés ensuite');
-  sync.pending.shift().resolve();
-  await wait();
-
-  assert.equal(sync.calls.length, 2);
-  assert.equal(sync.calls[1]['reserve/p'].hp, 7);
-});
-
-test('E02 — une écriture parent et son ajout enfant sont fusionnés sans chemins recouvrants', async () => {
-  const sync = deferredSync();
-  const store = createStore({ storage: localStorage() });
-  store.addProfile(new Profile({ id: 'avant', name: 'Avant', hp: 10 }));
-  store.attachSync(sync);
-  store.addProfile(new Profile({ id: 'apres', name: 'Après', hp: 12 }));
-  await wait();
-
-  assert.equal(sync.calls.length, 1);
-  const payload = sync.calls[0];
-  assert.ok(payload.reserve && payload.reserve.avant && payload.reserve.apres);
-  assert.equal(Object.keys(payload).some(key => key === 'reserve/apres'), false);
-  sync.pending[0].resolve();
-});
-
-test('E02 — une suppression parent suivie d’un ajout recrée le sous-arbre courant', async () => {
-  const sync = deferredSync();
-  const store = createStore({ storage: localStorage(), sync: null });
-  store.addProfile(new Profile({ id: 'ancien', name: 'Ancien', hp: 10 }));
-  store.attachSync(sync);
-  store.clearReserve();
-  store.addProfile(new Profile({ id: 'nouveau', name: 'Nouveau', hp: 12 }));
-  await wait();
-
-  assert.equal(sync.calls.length, 1);
-  assert.deepEqual(Object.keys(sync.calls[0].reserve), ['nouveau']);
-  sync.pending[0].resolve();
-});
-
-test('E02 — un journal local ne rend pas un instantané distant légitime obsolète', async () => {
-  const sync = deferredSync();
-  let listener;
-  sync.onValue = (ref, callback) => { listener = callback; };
-  const store = createStore({ storage: localStorage(), sync });
-  store.addProfile(new Profile({ id: 'local', name: 'Local', hp: 10 }));
-  await wait();
-  const stateTimestamp = sync.calls[0].timestamp;
-  sync.pending.shift().resolve();
-  store.log('entrée locale');
-  listener({ val: () => ({ writer: 'other', timestamp: stateTimestamp + 1, reserve: [{ id: 'distant', name: 'Distant' }] }) });
-  assert.equal(store.getReserve().has('distant'), true);
-});
-
-test('E02 — un instantané ancien est ignoré sans faux réalignement distant', async () => {
-  const sync = deferredSync();
-  let listener;
-  sync.onValue = (ref, callback) => { listener = callback; };
-  const store = createStore({ storage: localStorage(), sync });
-  store.addProfile(new Profile({ id: 'local', name: 'Local', hp: 10 }));
-  await wait();
-  const localTimestamp = sync.calls[0].timestamp;
-  sync.pending.shift().resolve();
-  await wait(0);
-  sync.calls.length = 0;
-
-  listener({ val: () => ({
-    writer: 'other', timestamp: localTimestamp - 1,
-    reserve: [{ id: 'ancien', name: 'Ancien' }]
-  }) });
-  await wait(0);
-
-  assert.equal(sync.calls.length, 0, 'le signal local ne doit pas publier un réalignement fantôme');
-  assert.match(store.getLog()[0].text, /conservées localement/);
-  assert.equal(store.getReserve().has('local'), true);
-  assert.equal(store.getReserve().has('ancien'), false);
-});
-
-test('E02 — un échec conserve le lot et le rejoue après reprise', async () => {
-  const sync = deferredSync();
-  const store = createStore({ storage: localStorage(), sync });
-  store.addParticipant(new Participant({ id: 'c', name: 'Combattant', hp: 10 }));
-  await wait();
-  assert.equal(sync.calls.length, 1);
-  const firstPayload = JSON.stringify(sync.calls[0]);
-  sync.pending.shift().reject(new Error('réseau indisponible'));
-  await wait(360);
-
-  assert.equal(sync.calls.length, 2);
-  assert.equal(JSON.stringify(sync.calls[1]), firstPayload);
-  sync.pending.shift().resolve();
-});
-});
-
 describe('Controle acces et sessions E03', () => {
 const localStorage = () => {
   const values = new Map();
   return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
 };
-
-test('E03 — le Store distingue attente, envoi et synchronisation locale', async () => {
-  const statuses = [];
-  let resolveWrite;
-  const sync = {
-    dbRef: 'test',
-    onValue() {},
-    update() { return new Promise(resolve => { resolveWrite = resolve; }); }
-  };
-  const store = createStore({ storage: localStorage(), sync, onSyncStatus: status => statuses.push(status) });
-  store.addProfile(new Profile({ id: 'p', name: 'Profil', hp: 10 }));
-  await new Promise(resolve => setTimeout(resolve, 320));
-  assert.ok(statuses.includes('pending'));
-  assert.ok(statuses.includes('sending'));
-  resolveWrite();
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(statuses.at(-1), 'synced');
-});
 
 test('E03 — une erreur de quota reste distincte de l’état réseau', () => {
   const statuses = [];
@@ -1197,114 +1063,11 @@ const mkStorage = (init = {}) => {
   };
 };
 const mkBus = () => { const e = []; return { emit: ev => e.push(ev), events: e, clear: () => (e.length = 0) }; };
-const mkSync = () => {
-  const s = { cb: null, pushes: [], dbRef: 'ref', onValueCalls: 0 };
-  s.onValue = (ref, cb) => { s.onValueCalls++; s.cb = cb; };
-  s.set = (ref, data) => { s.pushes.push(data); return Promise.resolve(); };
-  s.update = (ref, data) => { s.pushes.push(data); return Promise.resolve(); };
-  return s;
-};
-// depuis le lot 9, reserve/participants/diceLines voyagent en objets indexés par id
-const idsDe = obj => Object.keys(obj || {});
-const snap = o => ({ val: () => o });
 // depuis le lot 10, le journal contient des objets { kind, text, … } et non des chaînes
 const texteJournal = store => store.getLog().map(e => (typeof e === 'string' ? e : (e && e.text) || '')).join(' | ');
-const wait = () => new Promise(r => setTimeout(r, 360));
 
-// ─────────── amorçage : la synchro arrive APRÈS la construction du Store ───────────
-// L'authentification Firebase est asynchrone. Si le handle n'est pas rattachable,
-// l'application tourne en localStorage seul — sans erreur ni symptôme visible.
-
-test('amorçage — attachSync() branche le listener et pousse l\'état local', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync: null }); // comme main.js
-  store.addProfile(new Profile({ id: 'avant', name: 'Avant connexion', hp: 10 }));
-  await wait();
-  assert.equal(sync.pushes.length, 0, 'rien ne part tant que la synchro n\'est pas attachée');
-  assert.equal(sync.cb, null, 'et aucun listener n\'est enregistré');
-
-  store.attachSync(sync);
-  await wait();
-  assert.ok(sync.cb, 'attachSync doit enregistrer le listener onValue');
-  assert.equal(sync.pushes.length, 1, 'et repousser l\'état local vers Firebase');
-  assert.ok(idsDe(sync.pushes[0].reserve).includes('avant'),
-    'le travail fait avant la connexion doit être poussé');
-
-  // le listener est bien vivant
-  sync.cb(snap({ writer: 'autre', timestamp: Date.now() + 60000, reserve: [{ id: 'distant', name: 'D' }] }));
-  assert.equal(store.getReserve().has('distant'), true, 'le listener doit appliquer les données distantes');
-});
-
-test('amorçage — attachSync() est idempotent', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync: null });
-  store.attachSync(sync);
-  store.attachSync(sync);
-  store.attachSync(null);
-  await wait();
-  assert.equal(sync.onValueCalls, 1, 'un seul enregistrement de listener');
-});
-
-// ─────────────────── D-02 : l'écriture doit rester ciblée ───────────────────
-// Store.log() sauvegarde sans rien marquer comme sale, et il est appelé à chaque jet,
-// chaque PV, chaque tour. Si un lot vide retombe sur l'instantané complet, le bénéfice
-// de l'écriture par chemin est annulé en usage réel.
-
-test('écriture ciblée — un seul participant modifié ne pousse que lui', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  store.batch(() => {
-    for (let i = 0; i < 10; i++) store.addProfile(new Profile({ name: `P${i}`, hp: 10 }));
-    for (let i = 0; i < 5; i++) store.addParticipant(new Participant({ id: `c${i}`, name: `C${i}`, hp: 10 }));
-  });
-  await wait();
-  sync.pushes.length = 0;
-
-  store.updateParticipant('c2', { hp: 7 });
-  await wait();
-  const cles = Object.keys(sync.pushes[0]);
-  assert.ok(cles.includes('combat/participants/c2'), 'le chemin du participant doit être poussé');
-  assert.ok(!cles.includes('reserve'), 'la réserve entière ne doit pas repartir');
-  assert.ok(!cles.includes('diceLines'), 'les lignes de jet non plus');
-});
-
-test('écriture ciblée — une entrée de journal ne pousse pas tout le document', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  store.batch(() => { for (let i = 0; i < 10; i++) store.addProfile(new Profile({ name: `P${i}`, hp: 10 })); });
-  await wait();
-  sync.pushes.length = 0;
-
-  store.log('🎲 un jet de dé');
-  await wait();
-  assert.equal(sync.pushes.length, 0,
-    'le journal local ne doit ni remplacer ni déclencher un lot partagé');
-});
-
-test('écriture ciblée — repli sur l\'instantané complet sans update()', async () => {
-  const sync = mkSync();
-  delete sync.update; // handle dépourvu d'écriture par chemin
-  const store = createStore({ storage: mkStorage(), sync });
-  store.addProfile(new Profile({ id: 'seul', name: 'Seul', hp: 10 }));
-  await wait();
-  const cles = Object.keys(sync.pushes.at(-1));
-  assert.ok(cles.includes('reserve'), 'sans update(), on repasse en document complet');
-  assert.ok(!cles.some(k => k.includes('/')), 'et jamais de clé à chemin, invalide dans un set()');
-});
-
-test('journal — sorti de Firebase, mais conservé dans les fichiers (§9.2)', () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  store.log('entrée locale');
-
-  // le chemin Firebase ne doit plus apporter de journal
-  sync.cb(snap({ writer: 'autre', timestamp: Date.now(), reserve: [], log: ['venu du serveur'] }));
-  assert.ok(!texteJournal(store).includes('venu du serveur'),
-    'le journal ne doit plus être lu depuis Firebase');
-  assert.ok(texteJournal(store).includes('entrée locale'),
-    'et le journal local ne doit pas être écrasé');
-
-  // le chemin fichier, lui, doit le restaurer
+test('journal — conservé dans les fichiers (§9.2)', () => {
+  const store = createStore({ storage: mkStorage() });
   globalThis.alert = () => {};
   store.loadFromJSON(JSON.stringify({
     reserve: [{ id: 'p1', name: 'R', hp: 14 }],
@@ -1357,85 +1120,7 @@ test('journal — les anciennes entrées en chaîne sont acceptées (kind: legac
   assert.ok(e.text.includes('ancienne entrée texte'));
 });
 
-// ─────────────────────── A-03 / A-04 : synchronisation ───────────────────────
-
-test('sync — écho de sa propre écriture ignoré (A-03)', async () => {
-  const sync = mkSync(), bus = mkBus();
-  const store = createStore({ storage: mkStorage(), sync, bus });
-  store.addProfile(new Profile({ id: 'local', name: 'Local', hp: 10 }));
-  await wait();
-  const monId = sync.pushes.at(-1).writer;
-  assert.ok(monId, 'le payload doit porter un writer');
-
-  bus.clear();
-  sync.cb(snap({ writer: monId, timestamp: Date.now() + 5000, reserve: [{ id: 'echo', name: 'Echo' }] }));
-  assert.equal(store.getReserve().has('echo'), false, 'son propre écho ne doit rien appliquer');
-  assert.equal(bus.events.length, 0, 'et ne doit provoquer aucun rendu');
-});
-
-test('sync — snapshot vide sans effet', () => {
-  const sync = mkSync(), bus = mkBus();
-  createStore({ storage: mkStorage(), sync, bus });
-  bus.clear();
-  sync.cb(snap(null));
-  assert.equal(bus.events.length, 0);
-});
-
-test('sync — client neuf accepte le serveur', () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  sync.cb(snap({ writer: 'autre', timestamp: 5000, reserve: [{ id: 'srv', name: 'Serveur' }] }));
-  assert.equal(store.getReserve().has('srv'), true);
-});
-
-test('sync — serveur plus récent appliqué', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  store.addProfile(new Profile({ id: 'local', name: 'Local', hp: 10 }));
-  await wait();
-  sync.cb(snap({ writer: 'autre', timestamp: Date.now() + 60000, reserve: [{ id: 'neuf', name: 'Neuf' }] }));
-  assert.equal(store.getReserve().has('neuf'), true);
-});
-
-test('sync — horodatage ISO hérité comparé dans les deux sens (A-04)', async () => {
-  const s1 = mkSync();
-  const st1 = createStore({ storage: mkStorage(), sync: s1 });
-  st1.addProfile(new Profile({ id: 'l', name: 'L', hp: 10 }));
-  await wait();
-  s1.cb(snap({ writer: 'autre', timestamp: '2020-01-01T00:00:00Z', reserve: [{ id: 'vieux', name: 'V' }] }));
-  assert.equal(st1.getReserve().has('vieux'), false, 'ISO ancien doit être rejeté');
-
-  const s2 = mkSync();
-  const st2 = createStore({ storage: mkStorage(), sync: s2 });
-  s2.cb(snap({ writer: 'autre', timestamp: '2099-01-01T00:00:00Z', reserve: [{ id: 'futur', name: 'F' }] }));
-  assert.equal(st2.getReserve().has('futur'), true, 'ISO récent doit être appliqué');
-});
-
-test('sync — horodatage absent ou illisible : appliqué plutôt que bloqué', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  store.addProfile(new Profile({ id: 'l', name: 'L', hp: 10 }));
-  await wait();
-  sync.cb(snap({ writer: 'autre', reserve: [{ id: 'sansts', name: 'X' }] }));
-  assert.equal(store.getReserve().has('sansts'), true);
-
-  const s2 = mkSync();
-  const st2 = createStore({ storage: mkStorage(), sync: s2 });
-  s2.cb(snap({ writer: 'autre', timestamp: 'pas une date', reserve: [{ id: 'pourri', name: 'Y' }] }));
-  assert.equal(st2.getReserve().has('pourri'), true);
-});
-
 // ─────────────────────────── A-08 : groupage réel ───────────────────────────
-
-test('batch — un lot de 15 ne produit qu\'UNE sauvegarde Firebase', async () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  await wait();
-  sync.pushes.length = 0;
-  store.batch(() => { for (let i = 0; i < 15; i++) store.addProfile(new Profile({ name: `P${i}`, hp: 10 })); });
-  await wait();
-  assert.equal(sync.pushes.length, 1, '15 opérations groupées = 1 seul push');
-});
 
 test('batch — événements distincts dédoublonnés', () => {
   const bus = mkBus();
@@ -1475,17 +1160,6 @@ test('batch — le Store n\'est pas bloqué après une exception', () => {
 
 // ─────────────────────────── A-07 : quota ───────────────────────────
 
-test('quota — Firebase tenté malgré l\'échec local', async () => {
-  const sync = mkSync(), storage = mkStorage();
-  const store = createStore({ storage, sync });
-  await wait();
-  sync.pushes.length = 0;
-  storage.boom(true);
-  store.addProfile(new Profile({ name: 'Q', hp: 10 }));
-  await wait();
-  assert.equal(sync.pushes.length, 1, 'le quota local ne doit pas empêcher la synchro distante');
-});
-
 test('quota — journal réellement plafonné à 300', () => {
   const store = createStore({ storage: mkStorage() });
   for (let i = 0; i < 340; i++) store.log(`entrée ${i}`);
@@ -1502,11 +1176,9 @@ test('maxHp — profil introuvable : maximum inconnu conservé pour R37', () => 
   assert.equal(createStore({ storage }).getCombat().participants.get('p').maxHp, null);
 });
 
-test('maxHp — migration aussi sur le chemin de synchronisation', () => {
-  const sync = mkSync();
-  const store = createStore({ storage: mkStorage(), sync });
-  sync.cb(snap({
-    writer: 'autre', timestamp: Date.now(),
+test('maxHp — migration aussi au chargement d\'un fichier', () => {
+  const store = createStore({ storage: mkStorage() });
+  store.loadFromJSON(JSON.stringify({
     reserve: [{ id: 'prof', name: 'Guerrier', hp: 15 }],
     combat: { round: 1, order: ['p'], participants: [{ id: 'p', profileId: 'prof', name: 'Guerrier', hp: 4 }] },
   }));
@@ -2190,6 +1862,37 @@ test('C8 rechargement — marqueur « à envoyer » face à un distant inchangé
     await A2.store.whenIdle();
     await until(() => net.root.revision > revision && net.root.state.combat.participants.find(p => p.id === 'ally').hp === 4, 'la modification remonte');
     assert.equal(A2.conflicts.length, 0);
+  } finally { A2.close(); }
+});
+
+test('C8 ouverture — un changement fait pendant l’ouverture de la session remonte par elle, sans écriture directe', async () => {
+  const net = cloud();
+  const dbName = `p4c-sync-avant-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const A = await device(net, 'a', dbName);
+  A.attach();
+  await A.store.loadFromJSON(combatState([priest(), base('ally', { initiative: 20 })]));
+  await until(() => net.root?.state.combat.participants?.length === 2, 'A publie la base');
+  await A.store.whenIdle();
+  A.close();
+  const A2 = await device(net, 'a', dbName);
+  const directes = [];
+  try {
+    net.readDelay = 150;
+    const transport = net.transportFor('a');
+    A2.store.attachSync({
+      dbRef: 'racine', contextId: 'account:test',
+      update: (...args) => { directes.push(args); return Promise.resolve(); },
+      set: (...args) => { directes.push(args); return Promise.resolve(); },
+      onValue: (...args) => { directes.push(args); },
+      createSession: options => createSyncSession({ ...options, transport, deviceId: 'a-device' })
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    assert.ok(!A2.statuses.includes('synced'), 'la session est encore en ouverture');
+    await A2.store.updateParticipant('ally', { hp: 3 });
+    await until(() => net.root.state.combat.participants.find(p => p.id === 'ally').hp === 3 || A2.conflicts.length, 'le changement remonte');
+    assert.equal(A2.conflicts.length, 0);
+    assert.equal(net.root.state.combat.participants.find(p => p.id === 'ally').hp, 3);
+    assert.deepEqual(directes, [], 'ni écoute ni écriture hors de la session');
   } finally { A2.close(); }
 });
 

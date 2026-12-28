@@ -675,7 +675,7 @@ function appliquerJetDestinee(s, p, valeur, numeroRound) {
   const degats = soin > 0 ? Math.max(0, (p.degats ?? 0) - soin) : p.degats;
   if (res.etat !== p.etat) s = noterFait(s, 'destinee', p.id, { issue: res.etat });
   s = maj(s, p.id, { etat, afflictions, degats, roundsHorsDeCombat, effets });
-  s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h, pas de soin pendant la rencontre' : ''}.`, 'destinee');
+  s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h' : ''}.`, 'destinee');
   if (res.inconscient1d3h) {
     s = noter(s, `${p.nom} : trois rounds hors de combat sans résultat — inconscient pendant 1d3 h ; au réveil, il soignera 1 dégât et sera affaibli 1 min après 1d3 h (p. 40).`, 'destinee');
   }
@@ -1112,14 +1112,14 @@ export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, p
  * Dégâts d'un sort ou d'un effet (p. 39, 217) : `expression` (« 2d6 + 3 ») est lancée avec
  * `lancer`, réduite de moitié si `demi` (`demiDegats`, p. 39), puis appliquée à la cible par
  * le même chemin que `appliquerDegatsDirects` (`source` = type de dégâts pour l'immunité,
- * p. 217).
+ * p. 217 ; `pnjSurvit` = PNJ épargné par le MJ, p. 40, p. 217).
  * `talents` (effets cochés par le MJ, `[{ cle, index, … }]`) : sans le paramètre, les effets
  * 'demi-degats' SANS condition dont les sources correspondent à `source` s'appliquent seuls,
  * ainsi que ceux ACTIVÉS par le MJ (`basculerTalent`, p. 55+, ex. Résistance aux éléments, p. 64,
  * Bénédiction des flammes, p. 94) : la moitié des dégâts de ces sources est retirée
  * (`demiDegats`). Le journal nomme chaque talent appliqué.
  */
-export function lancerDegats(state, { cibleId, expression, demi = false, source = null, talents } = {}, des) {
+export function lancerDegats(state, { cibleId, expression, demi = false, pnjSurvit = false, source = null, talents } = {}, des) {
   const cible = participant(state, cibleId);
   if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
   if (typeof expression !== 'string' || !expression.trim()) throw new RangeError(`Expression de dégâts requise : « ${expression} » (p. 217).`);
@@ -1132,7 +1132,7 @@ export function lancerDegats(state, { cibleId, expression, demi = false, source 
     demiFinal = true; // moitié des dégâts de cette source (p. 39)
     s = noter(s, `${cible.nom} — ${e.nom} (p. ${e.page}) : moitié des dégâts de « ${source} »${e.condition ? ` (${e.condition})` : ''}.`, 'info');
   }
-  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi: demiFinal, source });
+  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi: demiFinal, pnjSurvit, source });
 }
 
 // ---------------------------------------------------------------------------
@@ -1146,7 +1146,9 @@ export function lancerDegats(state, { cibleId, expression, demi = false, source 
  * (dégâts < Santé) alors qu'il était 'hors-de-combat' ou 'agonise' redevient 'actif' et perd UNE
  * occurrence de 'vulnerable' (celle du hors de combat) et, seulement s'il agonisait, UNE
  * occurrence d'« inconscient » (celle de l'agonie, la dernière posée) — jamais plus d'une (p. 42) ;
- * « à terre » est conservé (p. 40-41).
+ * « à terre » est conservé (p. 40-41). Un participant 'inconscient' (1d3 h, p. 40) perd lui aussi
+ * la 'vulnerable' du hors de combat, mais le soin ne le réveille pas (choix du MJ, 28/12/2026) :
+ * seul `reveiller` le fait.
  */
 export function soigner(state, { id, montant = 0 } = {}) {
   const p = participant(state, id);
@@ -1172,8 +1174,57 @@ export function soigner(state, { id, montant = 0 } = {}) {
     }
     s = maj(s, id, { etat: 'actif', afflictions });
     s = noter(s, `${p.nom} n’est plus neutralisé : il redevient « actif » (p. 40).`, 'info');
+  } else if (p.etat === 'inconscient') {
+    if (degats < p.sante) s = maj(s, id, { afflictions: sansVulnerableDuHorsDeCombat(p) });
+    s = noter(s, `${p.nom} reste inconscient jusqu’à la fin des 1d3 h : utilisez « Réveiller » quand elles sont écoulées (p. 40).`, 'info');
   }
   return s;
+}
+
+/** Afflictions d'un inconscient sans la 'vulnerable' du hors de combat (PJ encore neutralisé seulement, p. 40). */
+function sansVulnerableDuHorsDeCombat({ kind, sante, degats, afflictions }) {
+  const restantes = [...(afflictions ?? [])];
+  const i = restantes.lastIndexOf('vulnerable');
+  if (kind === 'PJ' && (Number(degats) || 0) >= sante && i !== -1) restantes.splice(i, 1);
+  return restantes;
+}
+
+/**
+ * Ce que change la fin des 1d3 h d'inconscience (p. 40) : 'actif', UNE occurrence d'« inconscient »
+ * retirée (p. 42), 1 dégât soigné. « À terre » est conservé. L'affaibli d'1 min est posé par `reveiller`.
+ */
+function finInconscience(p) {
+  const afflictions = sansVulnerableDuHorsDeCombat(p);
+  const i = afflictions.lastIndexOf('inconscient');
+  if (i !== -1) afflictions.splice(i, 1);
+  return { etat: 'actif', afflictions, degats: Math.max(0, (Number(p.degats) || 0) - 1) };
+}
+
+/**
+ * Réveille un participant d'état 'inconscient', une fois ses 1d3 h écoulées (décision du MJ : la
+ * rencontre ne compte pas les heures) : il « soigne 1 dégât » et est « affaibli pendant 1 min » (p. 40).
+ * Un PNJ épargné suit la même règle. Tout autre état : journal 'erreur', aucun changement.
+ */
+export function reveiller(state, { id } = {}) {
+  const p = participant(state, id);
+  if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
+  if (p.etat !== 'inconscient') {
+    return noter(state, `${p.nom} n’est pas inconscient depuis sa neutralisation : aucun réveil à jouer (p. 40).`, 'erreur');
+  }
+  let s = maj(state, id, { ...finInconscience(p), roundsHorsDeCombat: 0 });
+  s = noter(s, `${p.nom} se réveille après 1d3 h : il soigne 1 dégât et est affaibli 1 min (p. 40).`, 'info');
+  return poserAffliction(s, { id, affliction: 'affaibli', duree: { type: 'minutes', n: 1 } });
+}
+
+/**
+ * Même réveil pour un PJ de la réserve, entre deux rencontres (p. 40). L'affaibli d'1 min n'est pas
+ * gardé : une affliction à durée ne passe pas d'une rencontre à l'autre (`reporterSurReserve`).
+ */
+export function reveillerProfil(reserve, profilId) {
+  const profil = reserve.profils.find(p => p.id === profilId);
+  if (profil?.suivi?.etat !== 'inconscient') throw new RangeError('Ce personnage n’est pas inconscient : aucun réveil à jouer (p. 40).');
+  const suivi = { ...profil.suivi, ...finInconscience({ ...profil.suivi, kind: profil.kind, sante: profil.sante }) };
+  return { ...reserve, profils: reserve.profils.map(p => (p === profil ? { ...p, suivi } : p)) };
 }
 
 /**
@@ -1280,7 +1331,10 @@ export function poserAffliction(state, { id, affliction, duree = null } = {}) {
   return s;
 }
 
-/** Retire UNE occurrence de l'affliction (p. 42) ; sans occurrence, rien ne change. */
+/**
+ * Retire UNE occurrence de l'affliction (p. 42) ; sans occurrence, rien ne change. Retirer le dernier
+ * « inconscient » d'un participant d'état 'inconscient' le réveille (`reveiller`, p. 40).
+ */
 export function retirerAffliction(state, { id, affliction } = {}) {
   const p = participant(state, id);
   if (!p) throw new RangeError(`Participant introuvable : ${id}.`);
@@ -1290,6 +1344,7 @@ export function retirerAffliction(state, { id, affliction } = {}) {
   if (i === -1) return noter(state, `${p.nom} n’a pas l’affliction « ${ref.libelle} » : rien à retirer.`, 'info');
   const afflictions = [...(p.afflictions ?? [])];
   afflictions.splice(i, 1);
+  if (affliction === 'inconscient' && p.etat === 'inconscient' && !afflictions.includes('inconscient')) return reveiller(state, { id });
   return noter(maj(state, id, { afflictions }), `${p.nom} perd l’affliction « ${ref.libelle} » (p. ${ref.page}).`, 'info');
 }
 

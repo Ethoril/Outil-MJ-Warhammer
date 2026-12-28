@@ -47,9 +47,6 @@ try {
   assert.equal(state.participants.find(row => row.id === 'f2a-pj').extensions.v5.combatInitiative.characteristic, 35);
   assert.equal(state.participants.find(row => row.id === 'f2a-pj').initiative, 0);
   await page.locator('#tab-combat').click();
-  const pjCombatScore=state.participants.find(row=>row.id==='f2a-pj').extensions.v5.combatInitiative.score;
-  assert.match(await page.locator('#init-tracker .init-token').filter({hasText:'Aline'}).innerText(),new RegExp(`Combat ${pjCombatScore} · I 0`));
-  assert.match(await page.locator('.actor-card[data-id="f2a-pj"] .init-badge').innerText(),new RegExp(`I 0 · ordre ${pjCombatScore}`));
   assert.ok(state.participants.find(row => row.id === 'f2a-npc').states.some(row => row.key === 'surpris'));
   assert.ok(!state.participants.find(row => row.id === 'f2a-pj').states.some(row => row.key === 'surpris'));
   const exactApplied = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return JSON.parse(Store.getFullJSON()); });
@@ -90,21 +87,6 @@ try {
   await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
   const shortcutState = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().map(row => [row.id, row.extensions.v5.combatInitiative.die]); });
   assert.equal(shortcutState.find(row => row[0] === 'f2b-npc')[1], shortcutDie);
-
-  // The legacy DOM.combat.btnStart listener is retained separately; its panel is hidden in the current workspace, so force-click only verifies that binding.
-  await page.evaluate(async () => {
-    const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.resetCombat();
-    await Store.addParticipant({ id: 'f2a-fresh-npc', name: 'Nouvelle sentinelle', kind: 'PNJ', camp: 'ennemi', zone: 'active', hp: 12, maxHp: 12, initiative: 40, caracs: { I: 40 } });
-    await Store.addParticipant({ id: 'f2a-fresh-pj', name: 'Nouvelle héroïne', kind: 'PJ', camp: 'pj', zone: 'active', hp: 12, maxHp: 12, initiative: 38, caracs: { I: 38 } });
-  });
-  await page.evaluate(() => document.querySelector('#btn-start').click());
-  const legacyStartDialog = page.locator('[data-zone="centre"] .workspace-initiative'); await legacyStartDialog.waitFor({ state: 'visible' });
-  const freshDie = Number(await legacyStartDialog.locator('input[name="die:f2a-fresh-npc"]').inputValue());
-  await legacyStartDialog.locator('input[name="die:f2a-fresh-pj"]').fill('4');
-  await legacyStartDialog.getByRole('button', { name: 'Commencer le round 1' }).click();
-  const freshCombat = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { round: Store.getCombat().round, die: Store.listParticipants().find(row => row.id === 'f2a-fresh-npc')?.extensions?.v5?.combatInitiative?.die }; });
-  assert.equal(freshCombat.round, 1, 'le handler historique démarre aussi un combat nouvellement vidé');
-  assert.equal(freshCombat.die, freshDie);
 
   // The encounter-list launch route stages the scene. Closing the dialog is a true cancel.
   await page.evaluate(async () => {
@@ -196,7 +178,7 @@ try {
   assert.equal(insertion.order.at(-1), insertion.added, 'le renfort est classé selon son jet d’Initiative');
   await page.keyboard.press('Escape');
   await page.locator('#tab-combat').click();
-  assert.ok(await page.locator('.actor-card').filter({ hasText: 'Renfort recette' }).count() >= 1);
+  assert.ok(await page.locator('.workspace-token').filter({ hasText: 'Renfort recette' }).count() >= 1);
   await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.undo(); });
   assert.equal(await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().some(row => row.profileId === 'rg-reinforcement'); }), false);
   await page.evaluate(() => { Math.random = window.__f2OriginalRandom; delete window.__f2OriginalRandom; });
@@ -385,13 +367,6 @@ try {
   await directDialog.getByRole('button',{name:'Confirmer et appliquer'}).click();
   const directApplied=await page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.listParticipants().find(row=>row.profileId==='f2a-direct-profile');});
   assert.equal(directApplied.zone,'active');assert.equal(directApplied.extensions.v5.combatInitiative.die,directDie);
-  const activeBadge=page.locator('.actor-card[data-id="f2a-round0-active"] .init-badge');
-  const beforeBadge=await activeBadge.innerText(),combatScore=beforeBadge.match(/ordre (\d+)/)?.[1];assert.ok(combatScore);
-  await activeBadge.evaluate(el=>el.click());await activeBadge.locator('input').evaluate(input=>{input.value='41';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));});
-  await page.waitForFunction(({selector,score})=>{const text=document.querySelector(selector)?.textContent||'';return text.includes('I 41')&&text.includes(`ordre ${score}`);},{selector:'.actor-card[data-id="f2a-round0-active"] .init-badge',score:combatScore});
-  await activeBadge.evaluate(el=>el.click());await activeBadge.locator('input').evaluate(input=>{input.value='99';input.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));});
-  assert.match(await activeBadge.innerText(),new RegExp(`I 41 · ordre ${combatScore}`),'édition annulée garde le badge du score de combat');
-
   // An encounter whose entire composition is on the bench still opens and commits the encounter launch route.
   await page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');if(Store.getActiveScene())await Store.suspendActiveScene();await Store.resetCombat();await Store.saveEncounter({id:'f2a-all-bench',title:'Rencontre tout au banc',entries:[{id:'f2a-all-bench-entry',profileId:'f2a-direct-profile',quantity:1,camp:'ennemi',zone:'bench'}]});});
   await page.locator('#tab-prepare').click();

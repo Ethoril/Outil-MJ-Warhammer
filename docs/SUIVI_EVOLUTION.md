@@ -10,6 +10,63 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.23.0 — nouvel écran de Cthulhu, réveil dans L'Ombre, ménage de Warhammer (28/12/2026)
+
+### Cthulhu : nouvel écran
+
+Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et relevé des fonctions : `docs/specs/refonte-cthulhu/`. Règles, sauvegardes et liaison carte inchangées.
+
+- **Jouer** tient dans la fenêtre à 1440 × 800 (3 150 px de haut avant) : frise des combattants, fiche à gauche, une action à la fois au centre, « À décider » et la cible à droite, « Tour suivant » en haut. Un clic sur un nom choisit la cible de toutes les actions.
+- **Préparer** aussi (18 093 px avant) : réserve et armes défilent dans leur case, avec recherche et filtres ; « La rencontre » montre qui est choisi ; « Enregistrer » reste visible dans les formulaires.
+- **Contrastes** : textes au niveau AA dans les deux thèmes ; les combattants qui ont joué, sont morts ou cachés ne sont plus estompés.
+- **Synchronisation des trois jeux** : la question rouverte par le MJ ne se ferme plus seule quand l'autre poste continue.
+- **Relecture indépendante** (28/12, neuf défauts corrigés) : au tour suivant, la cible par défaut est toujours un adversaire ; Immunisation et le sort libre montrent leur propre cible ; sous 1 100 px de large, la page défile et rien n'est hors d'atteinte ; les listes de Préparer gardent leur place, leur recherche et le focus au clavier. Test : `tests/cthulhu-relecture.browser.mjs`.
+- **Contre-vérification** (28/12, trois petits défauts corrigés) : « ↶ » après « Tour suivant » rend la cible qui était choisie ; une arme ou un profil renommé ou créé reste à l'écran ; entre 1 001 et 1 100 px, les listes de Préparer gardent leur place. Même fichier de test, cas N1 à N3.
+- Socle commun `js/ui/socle-ecran.js` et `.css`, pour Imperium et L'Ombre, qui ne changent pas encore d'aspect.
+- Tests : `tests/cthulhu-ecran.browser.mjs`, `tests/cthulhu-preparer.browser.mjs`, `tests/helpers/contraste.mjs`.
+
+### L'Ombre : réveil d'un personnage inconscient
+
+- **Bug** : après trois rounds hors de combat, un PJ tombait inconscient 1d3 h (livre de base p. 40) et rien ne l'en sortait, ni un soin, ni le retrait de l'affliction, ni la rencontre suivante.
+- **« Réveiller »** : bouton sur la ligne du participant (Jouer) et sur celle du PJ dans la réserve (Préparer, hors rencontre). Une fois les 1d3 h écoulées, le personnage soigne 1 dégât et est affaibli 1 min (p. 40). L'outil ne compte pas les heures : le MJ clique au bon moment. Depuis la réserve, l'affaibli d'1 min n'est pas gardé pour la rencontre suivante.
+- **Soin** : il ne réveille pas avant la fin des 1d3 h (choix de David, 28/12/2026 ; le livre n'en dit rien p. 40-42). Le journal le rappelle.
+- **Retrait à la main** du dernier « Inconscient » : même effet que « Réveiller ».
+- **PNJ épargné** : inconscient 1d3 h lui aussi (p. 40) ; le livre ne décrit pas son réveil, il suit la règle des PJ.
+- Tests : `tests/unit/ombre/reveil.test.js`, `tests/ombre-reveil.browser.mjs`.
+
+### Warhammer : ancien écran de combat et ancienne synchro retirés
+
+Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » pour l'effacement du journal).
+
+- **Ancien écran de combat**, invisible depuis la refonte : `card.js`, `combat-view.js`, `dice-line.js`, `import-modal.js`, leur HTML et leur CSS. Partent avec lui cinq fonctions qu'il était seul à offrir : importer des profils en plein combat, reporter les PV sur la Réserve, d100 libre, effacer les jets, effacer le journal (qui garde ses 300 dernières entrées).
+- **« Sauvegarder » et « Charger »** du menu passaient par des boutons de cet écran : ils appellent maintenant directement l'export et le choix du fichier.
+- **Ancienne synchro Firebase** (écriture directe de la v1 depuis le Store) : elle ne pouvait plus démarrer, avec ou sans IndexedDB.
+- **Gardés, car ils servent encore** : la reprise des données v1 et v2, l'ancien `localStorage`, l'import des données invité, le secours sans IndexedDB, la trace locale des changements à envoyer, et `#panel-reserve`, dont les fenêtres empruntent le formulaire.
+- Tests : référence du Store régénérée sur l'ancien code avec un scénario sans les commandes retirées, puis comparée au nouveau ; `tests/terminer-combat-browser.mjs` vérifie « Sauvegarder » et « Charger » au navigateur.
+
+### Warhammer : modification faite pendant l'ouverture de la synchro
+
+- **Bug** : elle restait sur le poste jusqu'à la modification suivante. Elle part maintenant d'elle-même, annuler et rétablir compris, de même qu'une modification faite pendant le règlement d'un conflit.
+- Si l'autre poste a écrit entre-temps, un conflit s'ouvre au lieu d'un écrasement. Une rencontre « test » lancée pendant l'ouverture n'est plus envoyée.
+- **Reste connu, sans perte ni conflit** : si une note s'écrit au journal juste après une modification faite pendant l'ouverture, la même partie peut partir deux fois (`js/core/store.js`, condition `sharedChanged || persistedState.syncPending`). Ne pas retirer simplement `|| persistedState.syncPending` : cet envoi efface la marque « à envoyer ».
+- L'avis « Conflit distant » s'affichait en double et l'un des deux restait après le choix : un seul maintenant.
+- Tests : `tests/synchro-warhammer-emulator.mjs` (deux appareils simulés, émulateur Firebase), `tests/unit/stockage/synchro-commande-ouverture.test.mjs` ; l'image d'un pion passe d'un poste à l'autre, `tests/unit/stockage/liaison-images.test.js`.
+
+### Cthulhu, Imperium, L'Ombre : action faite pendant une réception
+
+- **Bug**, présent depuis la synchro des trois jeux : une action faite à l'instant précis où une séance arrivait d'un autre poste était refusée, et la séance reçue la remplaçait. L'action est maintenant gardée et la question « Quelle séance garder ? » se pose.
+- Tests : `tests/unit/chapeau/synchro-jeux.test.mjs`. La partie au hasard de `tests/synchro-deux-appareils-emulator.mjs` attend la fin des reprises avant de juger : elle échouait parfois sur une question encore à l'écran.
+
+### Recette du 28/12/2026 : quatre défauts corrigés
+
+Recette jouée par Gemini sur la branche réunie, avant l'action gardée pendant une réception et avant ces corrections (16 points bons). Les quatre défauts ci-dessous étaient déjà en 4.22.1, sauf les deux de Cthulhu, venus du nouvel écran.
+
+- **Warhammer, « Terminer le combat »** : la scène restait ouverte et vide. La rencontre s'affichait « En cours », plus rien ne pouvait être lancé, et le bouton restait affiché. La scène se ferme maintenant avec le combat et la rencontre redevient « Préparée » ; « ↶ » rétablit tout. Tests : `tests/unit/combat/initiative-et-tours.test.js`, `tests/terminer-combat-browser.mjs` ; référence du Store régénérée (premier écart à `resetCombat`, comme attendu).
+- **L'Ombre, PNJ épargné** : la règle (p. 40, p. 217) était codée sans aucun contrôle à l'écran. Case « Épargner le PNJ neutralisé » dans Attaque, Dégâts lancés et Dégâts directs, à recocher à chaque coup. Un seul coup égal ou supérieur à la Santé tue quand même (p. 39). Tests : `tests/unit/ombre/rencontre.test.js`, `tests/ombre-reveil.browser.mjs`.
+- **L'Ombre, journal** : le jet de destinée n'annonce plus « pas de soin pendant la rencontre », contredit par « Soigner ».
+- **Cthulhu sur téléphone** : ouvrir un formulaire de profil ou d'arme l'amène à l'écran, le curseur dans le nom ; la frise montre DEX et PV en entier. Tests : cas T1 et T2 de `tests/cthulhu-relecture.browser.mjs`.
+- **Reste connu** : importer, effacer ou restaurer une séance pendant qu'une autre arrive du compte est refusé ; il suffit de recommencer (`js/core/suivi-sauvegarde.js`).
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.

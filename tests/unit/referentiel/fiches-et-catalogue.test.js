@@ -388,7 +388,7 @@ test('Store.applyFicheSync — répare le combat même quand la bibliothèque es
   const store = createStore({ persistence: memoryPersistence() });
   await store.ready;
   await store.addProfile(profile());
-  await store.importFromReserve(['caelel-pj']);
+  await store.addProfilesToCombat(['caelel-pj']);
   // État produit par la version précédente : seule la bibliothèque était actualisée.
   const entry = { charId: 'caelel', profileId: 'caelel-pj', snapshot, ...confirmed };
   const updated = applyFicheSync({ reserve: [profile()] }, [entry]).reserve[0];
@@ -1248,41 +1248,6 @@ test('Contrôle final §5.4 — réserve historique blessée reprend le maximum,
   const next = applyFicheSync({ reserve: [old], combat: { participants: [actor()] } }, [{ profileId: 'pj', snapshot: source }]);
   assert.equal(next.reserve[0].hp, 16, 'réserve : maximum de compatibilité, §5.4');
   assert.equal(next.combat.participants[0].hp, 10, 'état courant : six Blessures subies conservées');
-});
-
-for (const linked of [true, false]) test(`Contrôle final §5.4 — export santé PJ ${linked ? 'avec' : 'sans'} personnage persistant lié`, async () => {
-  const store = createStore({ persistence: memory() }); await store.ready;
-  const pc = { id: 'pc', profileId: 'pj', name: 'Caelel', hp: 14, maxHp: 14, states: [] };
-  const p = profile({ extensions: { ficheId: 'caelel' } });
-  const participant = actor([], { hp: -2, states: ['Sonné|3'], ...(linked ? { persistentCharacterId: 'pc' } : {}) });
-  await store.loadFromJSON({ schemaVersion: 3, reserve: [p], persistentCharacters: linked ? [pc] : [], combat: { participants: [participant], order: ['actor'], round: 1 }, diceLines: [], log: [] });
-  const result = await store.exportToReserve();
-  assert.equal(store.getProfile('pj').hp, 14); assert.equal(store.getProfile('pj').maxHp, 14);
-  if (linked) {
-    const current = store.listPersistentCharacters()[0];
-    assert.equal(current.hp, -2); assert.equal(current.maxHp, 14);
-    assert.deepEqual(current.states, store.listParticipants()[0].states);
-    assert.equal(result.warnings.length, 0);
-  } else {
-    assert.deepEqual(store.listPersistentCharacters(), [], 'aucun personnage créé implicitement');
-    assert.equal(result.warnings.length, 1); assert.match(result.warnings[0], /aucun personnage persistant lié/);
-  }
-  await store.undo(); assert.equal(store.getProfile('pj').hp, 14);
-  if (linked) assert.equal(store.listPersistentCharacters()[0].hp, 14);
-});
-
-for (const conflict of [true, false]) test(`Contrôle final §5.4 — deux copies vers le même persistant avec états ${conflict ? 'différents' : 'identiques'}`, async () => {
-  const store = createStore({ persistence: memory() }); await store.ready;
-  const pc = { id: 'pc', name: 'Caelel', hp: 14, maxHp: 14, states: [] };
-  const p = profile({ extensions: { ficheId: 'caelel' } });
-  const first = actor([], { persistentCharacterId: 'pc', hp: 8, states: [] });
-  const second = { ...first, id: 'second-copy', hp: conflict ? 3 : 8 };
-  await store.loadFromJSON({ schemaVersion: 3, reserve: [p], persistentCharacters: [pc], combat: { participants: [first, second], order: ['actor', 'second-copy'], round: 1 }, diceLines: [], log: [] });
-  const result = await store.exportToReserve();
-  assert.equal(store.getProfile('pj').hp, 14);
-  assert.equal(store.listPersistentCharacters()[0].hp, conflict ? 14 : 8, 'aucun arbitrage par dernière copie');
-  assert.equal(result.warnings.length, conflict ? 1 : 0);
-  if (conflict) assert.match(result.warnings[0], /plusieurs états/);
 });
 
 // Recette réelle complémentaire, déclenchée explicitement avec LOT1_BROWSER_FINAL=1.

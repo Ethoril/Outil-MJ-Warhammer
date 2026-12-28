@@ -456,7 +456,7 @@ test('point 4 · Sort prêt (+50 DEX à côté d’Arme prête), incantation aff
   page.saisir('#sort-id', 'immunisation');
   page.saisir('#sort-pm', '2');
   page.clic('#lancer-sort');
-  const ligneBruno = () => [...page.$('#participants').querySelectorAll('tr')].find(tr => tr.textContent.includes('Bruno'));
+  const ligneBruno = () => [...page.$('#participants').querySelectorAll('.fiche')].find(tr => tr.textContent.includes('Bruno'));
   assert.match(ligneBruno().textContent, /Immunisation.*round 5/i, 'incantation et round d’aboutissement affichés sur le participant');
 
   // Round 2, Hale tire sur Bruno (3 dégâts) -> question « Interrompu / Continue » affichée
@@ -498,7 +498,7 @@ test('point 5a · effets actifs listés sur lanceur et cible, bouton d’arrêt 
   page.saisir('#sort-cible', 'hale');
   page.clic('#lancer-sort');
   page.clic('#resoudre');
-  const ligneDe = nom => [...page.$('#participants').querySelectorAll('tr')].find(tr => tr.textContent.includes(nom));
+  const ligneDe = nom => [...page.$('#participants').querySelectorAll('.fiche')].find(tr => tr.textContent.includes(nom));
   assert.match(ligneDe('Sorcier').textContent, /Mauvais Œil/, 'effet actif listé sur le lanceur');
   assert.match(ligneDe('Margaret Hale').textContent, /Mauvais Œil/, 'effet actif listé sur la cible');
   assert.equal(R.participant(page.seance.etat.rencontre, 'hale').chance, 35);
@@ -753,7 +753,7 @@ test('point 8 · miroir exact du parcours navigateur magie (tous les sélecteurs
   assert.match(page.$('#participants').textContent, /12\/12/);
   page.clic('#commencer');
 
-  const ligneDe = nom => [...page.$('#participants').querySelectorAll('tr')].find(tr => tr.textContent.includes(nom));
+  const ligneDe = nom => [...page.$('#participants').querySelectorAll('.fiche')].find(tr => tr.textContent.includes(nom));
   const verifierBoutons = sel => {
     const inputs = page.doc.querySelectorAll(`${sel} input[data-champ-des]`);
     assert.ok(inputs.length > 0, `aucune case sous ${sel}`);
@@ -907,7 +907,7 @@ test('Immunisation posée sur un autre : visible aussi sur la ligne du lanceur',
   page.seance.agir('setup', etat => ({ ...etat, rencontre: { ...etat.rencontre,
     participants: etat.rencontre.participants.map(p => (p.id === 'cible' ? { ...p, immunisation: { points: 8, max: 8, lanceurId: 'sorc', depuisRound: 1 } } : p)) } }));
   page.clic('#onglet-jouer');
-  const lignes = [...page.doc.querySelectorAll('#participants tr')].map(l => l.textContent);
+  const lignes = [...page.doc.querySelectorAll('#participants .fiche')].map(l => l.textContent);
   assert.ok(lignes.some(t => /Immunisation → Cible Blindée \(8\/8\)/.test(t)));
 });
 

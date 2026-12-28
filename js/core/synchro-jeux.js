@@ -179,6 +179,7 @@ export function creerSynchroJeu({ uid, port, depot, surEtat = () => {}, surConfl
     // Rien à perdre ici : rien de changé, séance d'un poste neuf, ou dernier état du poste déjà envoyé puis continué ailleurs.
     if (!modifiee() || suiteDe(document).includes(jeton) || (!curseur() && posteNeuf())) {
       try { await port.recevoir(recu, { curseur: curseurDe(document), date: document.date }); } catch (erreur) {
+        if (erreur.code === 'action-locale') return true; // le MJ a agi entre-temps : repasser, la question se posera
         if (erreur.code !== 'autre-onglet') throw erreur;
         await port.relire();
         if (!fermee) surRelecture();

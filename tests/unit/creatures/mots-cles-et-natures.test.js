@@ -225,7 +225,7 @@ test('K3 : les mots-clés traversent réserve → combat et la migration de sauv
   const store = createStore({ storage: storage() });
   store.executeCommand('add-profile', draft => ({ ...draft, reserve: [new Profile({ id: 'g1', name: 'Gobelin', hp: 9, initiative: 30, keywords: ['gobelin'], keywordExclusions: ['snotling'] })] }));
   assert.deepEqual(store.getProfile('g1').keywords, ['gobelin']);
-  store.importFromReserve(['g1']);
+  store.addProfilesToCombat(['g1']);
   const participant = JSON.parse(store.getFullJSON()).combat.participants[0];
   assert.deepEqual(participant.keywords, ['gobelin']);
   assert.deepEqual(participant.keywordExclusions, ['snotling']);
