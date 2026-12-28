@@ -14,6 +14,7 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.
 - **Panneau de la cible** : « Traits de créature » passe sous la pastille d'état au lieu de la recouvrir.
+- **Petits écrans (1280 × 720)** : « Comparer les cibles » ne dépasse plus sur le résultat, « Lancer » de la défense n'est plus coupé avant le calcul, et ce qui manque passe sur une seconde ligne du pied au lieu d'être coupé. Si la case reste trop basse, les jets défilent au lieu de passer sous le pied.
 - Test : `tests/noms-cibles-lisibles.browser.mjs` (huit tailles, de 390 à 1920 px, six et neuf combattants).
 
 ## 4.22.0 — Cthulhu au complet, Imperium relu, rechargement de L'Ombre

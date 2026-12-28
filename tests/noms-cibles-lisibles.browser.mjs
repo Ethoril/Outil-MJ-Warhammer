@@ -63,10 +63,16 @@ try {
     }).map(el => `${el.textContent} (${Math.round(el.getBoundingClientRect().width)} px)`);
     const overlap = boxes.some((a, i) => boxes.slice(i + 1).some(b => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1));
     const more = row.querySelector('.workspace-target-more');
-    return { cut, overlap, names: chips.map(el => el.textContent), more: more && seen(more) ? [...more.options].slice(1).map(o => o.text) : [],
+    // Boutons des jets et liens du pied : entiers, dans leur colonne.
+    const spill = [...section.querySelectorAll('.is-jets button, .workspace-resolution-footer :is(button, input)')].filter(seen).filter(el => {
+      const limit = el.closest('.is-jets, .workspace-resolution-footer').getBoundingClientRect(), r = el.getBoundingClientRect();
+      const list = el.closest('ul')?.getBoundingClientRect();
+      return el.scrollWidth > el.clientWidth + 1 || r.right > limit.right + 1 || r.left < limit.left - 1 || (list && r.right > list.right + 1);
+    }).map(el => el.textContent || el.placeholder);
+    return { cut, spill, overlap, names: chips.map(el => el.textContent), more: more && seen(more) ? [...more.options].slice(1).map(o => o.text) : [],
       moreCut: Boolean(more && seen(more) && more.getBoundingClientRect().right > box.right + 1),
       pressed: chips.filter(el => el.getAttribute('aria-pressed') === 'true').map(el => el.textContent),
-      under: Math.round(Math.max(rolls.bottom - footer.top, section.scrollHeight - section.clientHeight)), height: Math.round(box.height), pageWide: document.documentElement.scrollWidth > innerWidth };
+      under: Math.round(Math.max(rolls.bottom - footer.top, section.scrollHeight - section.clientHeight)), scrolls: section.querySelector('.is-jets').classList.contains('is-scrolling'), height: Math.round(box.height), pageWide: document.documentElement.scrollWidth > innerWidth };
   });
   const everyone = ['Orque 1', 'Orque 2', 'Gobelin', 'Humain', 'Nain'];
   const check = async (step, expected) => {
@@ -76,13 +82,15 @@ try {
       const m = await measure(), at = `${step}, ${width} × ${height}`;
       if (process.env.CIBLES_DUMP) console.log(at, JSON.stringify(m));
       if (m.cut.length) failures.push(`${at} : noms coupés ${m.cut.join(', ')}`);
+      if (m.spill.length && width >= 1280) failures.push(`${at} : boutons coupés ou hors de leur colonne ${m.spill.join(', ')}`);
       if (m.overlap) failures.push(`${at} : boutons superposés`);
       if (m.moreCut) failures.push(`${at} : menu « Autres cibles » coupé`);
       if (!m.pressed.includes('Orque 1')) failures.push(`${at} : la cible choisie n’est plus en bouton`);
       const missing = expected.filter(name => !m.names.includes(name) && !m.more.includes(name));
       if (missing.length) failures.push(`${at} : cibles introuvables ${missing.join(', ')}`);
-      // Quand la résolution manque de hauteur, la ligne Cible n'y est pour rien : elle tient alors sur une seule ligne.
-      if (m.under > 1 && width >= 1280 && m.height > 30) failures.push(`${at} : la résolution passe sous le pied (${m.under} px) avec une ligne Cible de ${m.height} px`);
+      if (m.under > 1 && width >= 1280) failures.push(`${at} : la résolution passe sous le pied (${m.under} px)`);
+      // Les jets ne défilent qu'en dernier recours, une fois la ligne Cible réduite à une ligne.
+      if (m.scrolls && width >= 1280 && m.height > 30) failures.push(`${at} : les jets défilent avec une ligne Cible de ${m.height} px`);
       if (width < 1000 && expected.length < 8 && m.more.length) failures.push(`${at} : la page défile, aucune cible ne devrait passer dans le menu`);
       if (m.pageWide) failures.push(`${at} : la page défile en largeur`);
       await page.screenshot({ path: `${shots}${step.replace(/\W+/g, '-')}-${width}.png` });

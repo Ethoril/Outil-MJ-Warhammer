@@ -77,12 +77,14 @@ export function fitTargetRow(section, { row, rolls, footer }) {
   const fit = () => {
     if (!section.isConnected || !section.clientHeight) return;
     let count = 0;
+    rolls.classList.remove('is-scrolling');
     show(count);
     // Petit écran : la page défile et rien n'est rogné, tous les noms restent en puces.
     if (getComputedStyle(section).overflowY !== 'hidden') return;
     while (count <= retreat.length && tooTall()) show(++count);
+    rolls.classList.toggle('is-scrolling', tooTall());
   };
-  // La ligne Cible n'est pas observée : c'est elle que l'ajustement modifie.
+  // Ni la ligne Cible ni l'étape Jets ne sont observées : ce sont elles que l'ajustement modifie.
   const observer = new ResizeObserver(fit);
-  for (const part of [section, rolls, footer, ...row.parentElement.children]) if (part !== row) observer.observe(part);
+  for (const part of [section, footer, ...rolls.children, ...row.parentElement.children]) if (part !== row) observer.observe(part);
 }

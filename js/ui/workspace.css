@@ -2371,6 +2371,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-resolution-step { display: flex; flex-direction: column; gap: 3px; padding: 0; border: 0; background: none; flex: none; }
   .workspace-area[data-zone="centre"] .workspace-resolution-step.is-action { grid-area: action; }
   .workspace-area[data-zone="centre"] .workspace-resolution-step.is-jets { grid-area: jets; align-self: start; flex-wrap: nowrap; }
+  /* Dernier recours (fitTargetRow) : la case est trop basse même avec une ligne Cible serrée ; les jets défilent, rien ne passe sous le pied. */
+  .workspace-area[data-zone="centre"] .workspace-resolution-step.is-jets.is-scrolling { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   /* Dernier recours : un résultat très long (critique, choc, détail) défile dans sa colonne plutôt que d'être coupé. */
   .workspace-area[data-zone="centre"] .workspace-resolution-step.is-resultat { grid-area: resultat; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; border-left: 1px solid var(--j-line); padding-left: 10px; }
 
@@ -2401,6 +2403,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   /* Avec un résultat, la bande des actions garde la largeur de sa colonne ; les outils passent dessous. */
   .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-row.is-action { grid-template-columns: 64px minmax(0, 1fr); }
   .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-action-tools { grid-column: 2; justify-content: flex-start; }
+  /* Sans puce dans la bande, les outils restent à la hauteur du titre « Action » : une ligne de gagnée. */
+  .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-row.is-action > .workspace-chip-list:empty { display: none; }
   .workspace-distance-row .workspace-chip[disabled] { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
   .workspace-distance-explain { grid-column: 2; margin: 0; font-size: 12px; line-height: 1.3; color: var(--j-soft); }
   .workspace-deduced-chip.is-on { border-color: var(--j-red-border, var(--accent)); background: var(--j-token-bg, var(--panel-2)); color: var(--j-ink); font-weight: 600; }
@@ -2416,7 +2420,7 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-resolution .workspace-roll-input { height: 30px; min-height: 30px; width: 3.6em; padding: 0 4px; box-sizing: border-box; font-size: 16px; }
   .workspace-area[data-zone="centre"] .workspace-resolution :is(.workspace-roll-row button, .workspace-resolution-commands button) { min-height: 30px; padding: 2px 10px; font-size: 13px; }
   .workspace-area[data-zone="centre"] .workspace-defense { display: flex !important; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; padding: 0 0 0 6px; border-left: 2px solid var(--j-line); }
-  .workspace-area[data-zone="centre"] .workspace-resolution:not(.has-result) .workspace-defense { flex-wrap: nowrap; }
+  .workspace-area[data-zone="centre"] .workspace-resolution:not(.has-result) .workspace-defense { flex-wrap: wrap; }
   .workspace-area[data-zone="centre"] .workspace-defense > .workspace-roll-label { flex: 1 1 100%; min-width: 0; margin: 0; font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .workspace-area[data-zone="centre"] .workspace-resolution:not(.has-result) .workspace-defense > .workspace-roll-label { flex: 0 1 auto; }
   .workspace-area[data-zone="centre"] .workspace-defense > :is(.workspace-roll-row, .workspace-roll) { flex: none; gap: 4px; }
@@ -2426,7 +2430,7 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-roll-hint { display: none; }
   .workspace-area[data-zone="centre"] .workspace-resolution-calc { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
   .workspace-area[data-zone="centre"] .workspace-resolution-calc > button { min-height: 28px; padding: 1px 10px; font-size: 12.5px; }
-  .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-calc { flex-wrap: nowrap; gap: 4px; }
+  .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-calc { gap: 4px; }
   .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-calc > button { min-height: 26px; padding: 0 7px; font-size: 12px; white-space: nowrap; }
   .workspace-area[data-zone="centre"] .workspace-resolution.has-result .workspace-resolution-calc > [data-focus-key="roll-all-npc"]:disabled { display: none; }
 
@@ -2447,17 +2451,18 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
   .workspace-area[data-zone="centre"] .workspace-result .workspace-critical-item { margin: 0; font-size: 12.5px; }
   .workspace-area[data-zone="centre"] .workspace-result details > summary { padding: 0; font-size: 12px; }
 
-  /* Pied sur une ligne : (Calculer avant un résultat,) Appliquer, Effacer, puis ce qui manque — d100 de déviation compris. */
-  .workspace-area[data-zone="centre"] .workspace-resolution-footer { grid-area: pied; position: static; flex: none; display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 4px 12px; margin: 0; padding: 4px 8px; overflow: hidden; box-shadow: none; border-top-width: 1px; }
+  /* Pied sur une ligne, deux si la case est étroite : (Calculer avant un résultat,) Appliquer, Effacer, puis ce qui manque — d100 de déviation compris. */
+  .workspace-area[data-zone="centre"] .workspace-resolution-footer { grid-area: pied; position: static; flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px 12px; margin: 0; padding: 4px 8px; overflow: hidden; box-shadow: none; border-top-width: 1px; }
   .workspace-area[data-zone="centre"] .workspace-resolution-footer > * { flex: none; }
   .workspace-area[data-zone="centre"] .workspace-resolution-footer .workspace-resolution-commands { flex-wrap: nowrap; gap: 6px; }
   .workspace-area[data-zone="centre"] .workspace-resolution-footer button[data-focus-key="apply"] { min-height: 30px; padding: 2px 14px; font-size: 13.5px; }
   .workspace-area[data-zone="centre"] .workspace-resolution:not(.has-result) .workspace-resolution-footer button[data-focus-key="apply"]:disabled { display: none; }
   .workspace-area[data-zone="centre"] .workspace-resolution-footer > .workspace-field-error { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 0; font-size: 12.5px; }
   .workspace-area[data-zone="centre"] .workspace-resolution-footer .workspace-field-error > p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .workspace-area[data-zone="centre"] .workspace-resolution-footer .workspace-field-error ul { display: flex; flex-wrap: nowrap; gap: 2px 10px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
-  .workspace-area[data-zone="centre"] .workspace-blocking-reason { display: flex; align-items: center; gap: 4px; }
-  .workspace-area[data-zone="centre"] .workspace-blocking-link { white-space: nowrap; }
+  .workspace-area[data-zone="centre"] .workspace-resolution-footer .workspace-field-error ul { display: flex; flex-wrap: wrap; min-width: 0; gap: 2px 10px; margin: 0; padding: 0; list-style: none; overflow: hidden; }
+  .workspace-area[data-zone="centre"] .workspace-blocking-reason { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+  /* Pied étroit : le texte du lien passe sur deux lignes au lieu d’être coupé. */
+  .workspace-area[data-zone="centre"] .workspace-blocking-link { flex: 0 1 auto; min-width: 0; white-space: normal; text-align: left; line-height: 1.2; }
   .workspace-area[data-zone="centre"] .workspace-blocking-reason .workspace-roll-input { min-height: 26px; height: 26px; width: 3.4em; font-size: 14px; }
   .workspace-area[data-zone="centre"] .workspace-blocking-reason button { min-height: 26px; padding: 1px 8px; font-size: 12.5px; }
   .workspace-deviation-roll { display: inline-flex; align-items: center; gap: 4px; }
