@@ -5,7 +5,15 @@ export async function chooseConfirmation(group, value) {
 /** Fait de cible d'une prière (G3-b) : case compacte précochée à « oui » ; le MJ la laisse cochée ou la décoche.
  *  `name` = libellé complet « Cible · fait » (aria-label), `value` = 'true' | 'false'. */
 export async function setTargetFact(scope, name, value) {
-  await scope.getByRole('checkbox', { name, exact: true }).setChecked(value === 'true');
+  if (value !== 'true' && value !== 'false') throw new Error(`setTargetFact « ${name} » : valeur ${JSON.stringify(value)} refusée, 'true' ou 'false' attendu.`);
+  const wanted = value === 'true';
+  const box = scope.getByRole('checkbox', { name, exact: true });
+  // Même déjà dans le bon état, la case doit être utilisable par le MJ : visible, active, non recouverte.
+  await box.waitFor({ state: 'visible', timeout: 5000 });
+  if (!await box.isEnabled()) throw new Error(`setTargetFact « ${name} » : case désactivée.`);
+  await box.click({ trial: true, timeout: 5000 });
+  if (await box.isChecked() !== wanted) await box.setChecked(wanted);
+  if (await box.isChecked() !== wanted) throw new Error(`setTargetFact « ${name} » : la case reste ${wanted ? 'décochée' : 'cochée'}.`);
 }
 export async function chooseBoolean(field, value) {
   const visible = field.filter({ visible: true });
