@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { attendre } from './helpers/attendre.mjs';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
 import { chooseConfirmation } from './helpers/confirmation.mjs';
@@ -62,7 +63,7 @@ try {
     await combat.getByRole('textbox', { name: /Jet de défense/ }).fill('80');
     await combat.getByRole('button', { name: 'Calculer', exact: true }).click();
     await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer .* à Garde/ }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
     // La cible, Brisée, doit préciser si elle fuit ou se cache avant le Test d'Endurance de la chute.
     await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.updateParticipant('b', { states: [{ id: 'broken-1', key: 'brise', name: 'Brisé', level: 1 }] }); });
     await openU1TurnActions(combat);
@@ -91,7 +92,7 @@ try {
     await chooseConfirmation(page.getByRole('group', { name: 'Le Test sert à fuir ou se cacher (défense)' }), 'false');
     if (await combat.getByRole('button', { name: 'Calculer', exact: true }).count()) await combat.getByRole('button', { name: 'Calculer', exact: true }).click();
     await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Enregistrer le résultat/ }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const t = Store.getCombat().participants.get('b'); return t?.extensions?.v5?.mounted === false && (t.states || []).some(s => s.key === 'aterre'); });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const t = Store.getCombat().participants.get('b'); return t?.extensions?.v5?.mounted === false && (t.states || []).some(s => s.key === 'a-terre'); }, undefined, { message: 'chute : Garde quitte sa monture et passe À terre (clé a-terre)' });
   });
 
   // Écran 2 : Filet, Test de Force pour s'échapper d'un Empêtré dont la source participante est Inconsciente ou À terre.
@@ -125,7 +126,7 @@ try {
     await live.waitFor();
     assert.doesNotMatch(await live.innerText(), /Filet : saisir|à préciser/i, 'rien ne bloque le Test');
     await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer|Enregistrer le résultat/ }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return (Store.listParticipants().find(row => row.id === 'v').states.find(row => row.id === 'net-state')?.level ?? 0) === 0; });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return (Store.listParticipants().find(row => row.id === 'v').states.find(row => row.id === 'net-state')?.level ?? 0) === 0; });
     assert.equal(await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().find(row => row.id === 'v').hp; }), 30, 'le Filet à crochets ne fait pas de dégâts');
   });
   await parcours('2b. Filet : la source consciente garde son d100 opposé, pas de note « lâche prise »', async () => {
@@ -203,7 +204,7 @@ try {
     assert.equal(await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().find(row => row.id === 'hero').extensions.v5.lodgedProjectiles[0].removed === true; }), false, 'rien n’est retiré sans réponse');
     await box.locator('select').selectOption('false');
     await panel.getByRole('button', { name: 'Enregistrer le retrait' }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().find(row => row.id === 'hero').extensions.v5.lodgedProjectiles.every(row => row.removed === true); });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().find(row => row.id === 'hero').extensions.v5.lodgedProjectiles.every(row => row.removed === true); });
   });
 
   // Écran 5 : embuscade, dialogue d'initiative (main.js), cavalier Surpris dont le Test de Chevaucher pose une question.
@@ -239,7 +240,7 @@ try {
     assert.match(await dialog.innerText(), /Cavalier : Chevaucher 40/, 'le Test de Chevaucher est calculé');
     assert.equal(await dialog.locator('select[data-ride-condition]').count(), 0, 'la question répondue ne bloque plus');
     await dialog.getByRole('button', { name: 'Commencer le round 1' }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
   });
 
   // Écran 6 : fuite de Brisé, Sprint avec une séquelle de jambe.
@@ -256,7 +257,7 @@ try {
     await actor.getByLabel('Visibilité après cette étape', { exact: true }).selectOption('true');
     await actor.getByRole('button', { name: 'Calculer l’aperçu', exact: true }).click();
     await actor.getByRole('button', { name: 'Appliquer Move (Flee)', exact: true }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'flee'); });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'flee'); });
     // Étape 2 : Sprint.
     await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.whenIdle(); });
     await page.waitForTimeout(300);
@@ -283,7 +284,7 @@ try {
     const drs = text => Number(/(-?\d+) DR/.exec(text.replace('−', '-'))?.[1]);
     assert.equal(drs(uses), drs(spared) - 1, `la jambe blessée pèse 1 DR quand elle sert : ${drs(spared)} puis ${drs(uses)}`);
     await actor.getByRole('button', { name: 'Appliquer Action (Sprint)', exact: true }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'sprint'); });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'sprint'); });
   });
 
   // Écran 7 : convalescence, deux patients À terre avec une blessure ouverte, avance d'un jour.
@@ -334,7 +335,7 @@ try {
       if (alma) assert.equal(alma[1], 'false', 'la réponse d’Alma reste visible et corrigeable');
       await second.getByLabel(/Bruno/).selectOption('true');
       await confirm.click();
-      await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getAftermathState().calendar.currentDay === 1; });
+      await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getAftermathState().calendar.currentDay === 1; });
       assert.equal(await campaign.locator('.workspace-test-questions').count(), 0, 'plus de question une fois l’avance enregistrée');
     } finally {
       await page.locator('#tab-combat').click();
