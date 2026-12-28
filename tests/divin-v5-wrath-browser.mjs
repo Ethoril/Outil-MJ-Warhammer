@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** Principal acceptance: real application, gestures and native IndexedDB. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -21,7 +21,7 @@ const prepare=async(contractId,roll)=>{
  const panel=await openPanel();await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption(contractId);
  assert.equal(await panel.evaluate(el=>el.open),true,'Le panneau ouvert reste ouvert après choix de prière');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié · Portée / zone confirmée','true');
  await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');
  await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill(String(roll));
  await panel.getByRole('combobox',{name:'Fin de l’effet (choix du MJ)',exact:true}).selectOption('endOfRound');

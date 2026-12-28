@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** T5 acceptance: panneau de prières piloté par le contrat, application réelle, gestes réels, IndexedDB native. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -68,8 +68,8 @@ try{
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
  const warning=panel.getByText('Allié est un allié du prêtre',{exact:false});
  await warning.waitFor();assert.equal(await warning.getAttribute('role'),'status','l’avertissement de zone est annoncé');
- for(const name of ['Goule','Allié'])await chooseConfirmation(panel.getByRole('group',{name:`${name} · Portée / zone confirmée`,exact:true}),'true');
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Serviteur de la Ruine, orque ou gobelin',exact:true}),'false');
+ for(const name of ['Goule','Allié'])await setTargetFact(panel,`${name} · Portée / zone confirmée`,'true');
+ await setTargetFact(panel,'Allié · Serviteur de la Ruine, orque ou gobelin','false');
  await baseFields(panel);
  let preview=await calculate(panel);
  assert.match(await preview.innerText(),/À fournir avant d’appliquer/i);
@@ -106,7 +106,7 @@ try{
  // 2. Retrait d'État avec choix : Secours de Rhya.
  await loadState();panel=await choose(await openPanel(),'divine:miracle:rhya:rhya-s-succour');
  await panel.getByRole('checkbox',{name:'Destinataire Cultiste',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Cultiste · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Cultiste · Portée / zone confirmée','true');
  await baseFields(panel);
  preview=await calculate(panel);
  assert.match(await preview.innerText(),/État retiré chez Cultiste|Cultiste/);
@@ -157,7 +157,7 @@ try{
  // 5. Bénédiction (régression) : le formulaire historique reste utilisable.
  await loadState();panel=await choose(await openPanel(),'divine:blessing:sigmar:battle');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié · Portée / zone confirmée','true');
  await baseFields(panel);await panel.getByRole('combobox',{name:'Fin de l’effet (choix du MJ)',exact:true}).selectOption('endOfRound');
  preview=await calculate(panel);await waitFor(async()=>!await panel.locator('[data-divine-action="apply"]').isDisabled(),'bénédiction prête');
  await panel.locator('summary',{hasText:'Extensions de la prière'}).click();

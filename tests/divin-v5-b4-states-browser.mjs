@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** B04 : champs réels, récupération source, garde manuel, IndexedDB et historique. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -21,7 +21,7 @@ try{
  await page.evaluate(async()=>{const{Store}=await import('/js/main.js');const person=id=>({id,name:id==='priest'?'Prêtre B04':'Allié B04',kind:'PJ',camp:'pj',zone:'active',initiative:60,hp:20,maxHp:30,caracs:{CC:40,CT:40,F:30,E:40,I:40,Ag:40,Dex:40,Int:50,FM:50,Soc:60,M:4},armor:{head:0,body:0,arms:0,legs:0},states:[],skills:[{name:'Prière',status:'resolved',carac:'Soc',total:60}],talents:[{id:'talent-bless',status:'resolved',rank:1,specialization:'Myrmidia'}],extensions:{v5:{hasMomentum:true,divine:{sin:id==='priest'?1:0}}}});await Store.loadFromJSON({schemaVersion:3,reserve:[],log:[],diceLines:[],combat:{round:1,currentActorId:'priest',order:['priest','ally'],participants:[person('priest'),person('ally')]},extensions:{v5:{turnIndex:1}}});});
  await page.getByRole('tab',{name:'Jouer',exact:true}).click();const actor=page.locator('[data-workspace-select="priest"]');if(await actor.count())await actor.click();let panel=await openPanel();
  await panel.getByRole('combobox',{name:'Culte',exact:true}).selectOption('Myrmidia');await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B04',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié B04 · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié B04 · Portée / zone confirmée','true');
  await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();await panel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).fill('56');const before=await snap();await panel.locator('[data-divine-action="calculate"]').click();
  assert.match(await panel.locator('.workspace-divine-preview').innerText(),/Aveuglé 3/);assert.equal(await panel.getByRole('textbox',{name:'Conséquences du Courroux traitées par le MJ',exact:true}).count(),0);assert.deepEqual(await snap(),before);
  await panel.locator('[data-divine-action="apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(row=>row.id==='priest').states.some(row=>row.key==='aveugle');});receipt.checks.push('66–70 : aperçu inerte, trois Aveuglé et À Terre réellement acquis, sans note libre');

@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** B15 : Jugement dernier, Destin et proposition de rejet dans les vrais champs. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -23,7 +23,7 @@ try{
 
  await page.evaluate(async()=>{const{Store}=await import('/js/main.js');const a=Store.listParticipants().find(r=>r.id==='priest');await Store.updateParticipant('priest',{fate:1,skills:a.skills.map(row=>row.name==='Prière'?{...row,advances:10,total:70}:row),extensions:{...a.extensions,v5:{...a.extensions.v5,fate:1}}});});
  await page.getByRole('tab',{name:'Jouer',exact:true}).click();const actor=page.locator('[data-workspace-select="priest"]');if(await actor.count())await actor.click();let panel=await openPanel();
- await panel.getByRole('combobox',{name:'Culte',exact:true}).selectOption('Myrmidia');await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B15',exact:true}).check();await chooseConfirmation(panel.getByRole('group',{name:'Allié B15 · Portée / zone confirmée',exact:true}),'true');await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();
+ await panel.getByRole('combobox',{name:'Culte',exact:true}).selectOption('Myrmidia');await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B15',exact:true}).check();await setTargetFact(panel,'Allié B15 · Portée / zone confirmée','true');await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();
  await panel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).fill('91');await panel.locator('[data-divine-action="calculate"]').click();
  assert.match(await panel.innerText(),/Rendez des comptes/);assert.equal(await panel.locator('[data-divine-action="apply"]').isDisabled(),false);await panel.locator('[data-divine-action="apply"]').click();
  await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divineJudgments?.[0]?.status==='departed';});

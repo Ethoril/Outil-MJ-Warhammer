@@ -2,6 +2,11 @@ export async function chooseConfirmation(group, value) {
   const choice = group.getByRole('button', { name: value === 'true' ? 'Oui' : 'Non', exact: true });
   if (await choice.getAttribute('aria-pressed') !== 'true') await choice.click();
 }
+/** Fait de cible d'une prière (G3-b) : case compacte précochée à « oui » ; le MJ la laisse cochée ou la décoche.
+ *  `name` = libellé complet « Cible · fait » (aria-label), `value` = 'true' | 'false'. */
+export async function setTargetFact(scope, name, value) {
+  await scope.getByRole('checkbox', { name, exact: true }).setChecked(value === 'true');
+}
 export async function chooseBoolean(field, value) {
   const visible = field.filter({ visible: true });
   if (await visible.getAttribute('role') === 'group') {

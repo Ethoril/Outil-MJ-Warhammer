@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** B05 : champs réels, récupération source, garde manuel, IndexedDB et historique. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -22,7 +22,7 @@ try{
  await page.getByRole('tab',{name:'Jouer',exact:true}).click();const actor=page.locator('[data-workspace-select="priest"]');if(await actor.count())await actor.click();let panel=await openPanel();
 
  await panel.getByRole('combobox',{name:'Culte',exact:true}).selectOption('Myrmidia');await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B05',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié B05 · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié B05 · Portée / zone confirmée','true');
  await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();await panel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).fill('11');await panel.locator('[data-divine-action="calculate"]').click();
  await panel.getByRole('spinbutton',{name:'Jet de durée du Courroux (1d10)',exact:true}).fill('1');assert.equal(await panel.getByRole('combobox',{name:'Premier Round de la sanction',exact:true}).count(),0);assert.match(await panel.innerText(),/Le Round en cours compte comme le premier de la sanction\./);const before=await snap();await panel.locator('[data-divine-action="calculate"]').click();assert.match(await panel.locator('.workspace-divine-preview').innerText(),/Prière sera interdit|Prière.*interdit|Test de Prière/);assert.deepEqual(await snap(),before);assert.equal(await panel.getByRole('textbox',{name:'Conséquences du Courroux traitées par le MJ',exact:true}).count(),0);
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const file='b5-rounds-'+width+'.png';await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
