@@ -1,4 +1,4 @@
-import { openU1Settings, openU1Types } from './helpers/u1-drawer.mjs';
+import { clickU1Magic, openU1Types } from './helpers/u1-drawer.mjs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
@@ -73,19 +73,18 @@ try {
   assert.equal((await grim(false)).ready, false, 'sans Élan, pas d’attaque gratuite');
   // L'interface propose la case de l'attaque gratuite de Grim.
   await page.locator('#workspace-root [data-workspace-select="m"]').click();
-  await page.locator('#workspace-root [data-action-key="claw"]').click();
+  await page.locator('#workspace-root [data-zone="bas"] [data-bar-action="prepared-claw"]').click();
   await openU1Types(page);await page.locator('#workspace-root').getByLabel('Type d’action').selectOption('attack');
   assert.ok(await page.locator('#workspace-root').getByLabel(/Attaque gratuite de Grim/u).count() >= 1, 'case Grim présente');
   // 4. Souffle : la cible choisie dans l'espace de travail reste la cible cochée par défaut (jamais le lanceur).
   await load(fixture());
   await page.locator('#workspace-root [data-workspace-select="a"]').click();
   await page.locator('#workspace-root').locator('[data-focus-key="target-m"]').click();
-  await openU1Types(page);await page.locator('#workspace-root').getByLabel('Type d’action').selectOption('cast');
-  await openU1Settings(page);
-  const spellSelect = page.locator('#workspace-root').getByLabel(/Sort/u).first();
+  await clickU1Magic(page, 'cast');
+  const spellSelect = page.locator('#workspace-root').getByLabel('Sort à lancer', { exact: true });
   await spellSelect.selectOption({ label: 'Souffle · NI 6 (arcane)' });
-  const box = page.locator('#workspace-root details.workspace-v5-context-details', { hasText: 'Cibles multiples' });
-  await box.locator('summary').click();
+  const box = page.locator('#workspace-root [data-magic-options]');
+  if (!(await box.evaluate(el => el.open))) await box.locator(':scope > summary').click();
   assert.equal(await box.getByLabel('Cible du sort : Fauve').isChecked(), true, 'la cible choisie reste cochée');
   assert.equal(await box.getByLabel('Cible du sort : Orque').isChecked(), false);
   assert.equal(await box.getByLabel('Cible du sort : Mage').isChecked(), false, 'le lanceur n’est pas coché');
