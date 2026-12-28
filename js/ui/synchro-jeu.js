@@ -67,7 +67,7 @@ export async function brancherSynchro({ compte, jeu, seance, apres, resume, mess
       const ouverte = dialogue;
       dialogue = null;
       ouverte?.close();
-      if (conflit && !reporte) demander(conflit);
+      if (conflit && (ouverte || !reporte)) demander(conflit); // question rouverte à la main puis changée sous les yeux : la reposer à jour
     },
     surReception: () => { surReception(); message('Séance reçue de votre compte.'); },
     surRelecture: () => { surReception(); message('Séance reprise : un autre onglet de ce poste l’avait changée.'); }
