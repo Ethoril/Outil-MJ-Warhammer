@@ -29,7 +29,7 @@ try{
   bonebreaker.id='f-bonebreaker';bonebreaker.name='Rat Ogre Bonebreaker test';bonebreaker.zone='active';bonebreaker.camp='ennemi';bonebreaker.extensions.v5.corruptionPoints=0;
   await page.evaluate(async state=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');await Store.ready;await Store.loadFromJSON(JSON.stringify(state));},{schemaVersion:3,reserve:[],diceLines:[],log:[],combat:{round:1,currentActorId:actor.id,orderMode:'manual',order:[actor.id,target.id,bonebreaker.id],participants:[actor,target,bonebreaker]},extensions:{v5:{combatId:'f-review',turnIndex:1}}});
   await page.locator('#tab-combat').click();
-  await page.locator('[data-action-key="antler-attack"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-antler-attack"]').click();
   const workspace=page.locator('#workspace-root');
   const openSettings=async()=>openU1Settings(workspace);
   // Refonte E4b : la corruption s'ouvre dans la case centrale (menu « Sort, prière, Corruption… ») ; un changement d'acteur la referme.
@@ -37,7 +37,7 @@ try{
   await openSettings();
   assert.equal(await workspace.getByLabel('Origine de la poignée en bois de Grand Cerf').count(),1);
   // Warp Blade : score et d100 du Test de Résistance saisis dans le panneau, gardés d’un rendu à l’autre, oubliés au changement de cible.
-  await page.locator('[data-action-key="warp-attack"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-warp-attack"]').click();
   const foe=name=>workspace.getByRole('group',{name:'Adversaires'}).getByRole('button',{name,exact:true});
   await foe('Cible F').click();
   const warpScore=workspace.getByLabel('Warp Blade : score de fiche de Résistance de la cible, sans modificateurs (Test +2 DR si >1 Blessure)',{exact:true});
@@ -50,7 +50,7 @@ try{
   await foe('Rat Ogre Bonebreaker test').click();await foe('Cible F').click();
   await page.waitForFunction(()=>document.querySelector('[aria-label="Warp Blade : jet d100 du Test de Résistance de la cible"]')?.value==='');
   assert.equal(await warpScore.inputValue(),'','les réponses de l’ancienne cible sont oubliées');
-  await page.locator('[data-action-key="focus-test"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-focus-test"]').click();
   assert.equal(await workspace.getByLabel('Objet de focalisation utilisé').count(),1);
   assert.equal(await workspace.getByText('Le bonus s’applique uniquement à Focalisation dans le domaine indiqué; le bâton ne réduit pas le niveau d’incantation.',{exact:true}).count(),1);
   // Refonte E3 : les puces d’équipement sont dans la fiche complète (menu ⋯), panneau modal qu’on referme avant d’agir ailleurs.
@@ -95,7 +95,7 @@ try{
   await page.waitForFunction(()=>document.querySelector('.workspace-corruption-panel')?.textContent.includes('Malepierre portée : Warpstone Shard* · Jour Bonebreaker'));
   // Griffes du tigre : la case du panneau écrit v5.context.felidWoundDisguise ; cochée, la blessure appliquée est enregistrée comme griffure de grand félin, décochée rien n'est enregistré.
   await page.locator('[data-workspace-select="f-review-actor"]').click();
-  await page.locator('[data-action-key="tiger-attack"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-tiger-attack"]').click();
   await openSettings();
   const disguise=workspace.getByLabel('Maquiller la blessure en griffure de grand félin');
   assert.equal(await disguise.count(),1);
@@ -113,7 +113,7 @@ try{
   const disguises=()=>page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');return (Store.listParticipants().find(row=>row.id==='f-review-target').extensions?.v5?.felidWoundDisguises||[]).length;});
   await strikeTiger();
   assert.equal(await disguises(),0,'case décochée : aucune blessure maquillée');
-  await page.locator('[data-action-key="tiger-attack"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-tiger-attack"]').click();
   await disguise.check();
   await strikeTiger();
   assert.equal(await disguises(),1,'case cochée : la blessure est enregistrée comme griffure de grand félin');

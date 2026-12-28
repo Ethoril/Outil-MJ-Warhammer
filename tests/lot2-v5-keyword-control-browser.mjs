@@ -94,7 +94,7 @@ async function customAction(page,{name='Charme',type='skill',base=50,damage=0,qu
   await window.lot2UI.store.updateParticipant('actor',{actions:[{id:'control24-action',type,base,damage,attr:type==='attack'||name.startsWith('Corps à corps')?'CC':'Soc',note:'Test de recette '+name,qualities,extensions:{fiche:{skillId:id}}}]});
  },{name,type,base,damage,qualities});
  if (page.viewportSize().width <= 900) await closeU1Drawer(page);
- await page.locator('[data-action-key="control24-action"]').click();
+ await page.locator('.workspace-action-bar [data-bar-action="prepared-control24-action"]').click();
 }
 const preview=page=>page.evaluate(()=>window.lot2UI.view.getViewState().resolution.preview);
 async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,'Mobile page must not overflow');}
@@ -111,7 +111,7 @@ async function configure(page,{actor,target,actionId}){
   if(actor)await window.lot2UI.store.updateParticipant('actor',actor);if(target)await window.lot2UI.store.updateParticipant('target',target);
  },{actor,target});
  if (page.viewportSize().width <= 900) await closeU1Drawer(page);
- if(actionId)await page.locator('[data-action-key="'+actionId+'"]').click();
+ if(actionId)await page.locator('.workspace-action-bar [data-bar-action="prepared-'+actionId+'"]').click();
 }
 async function criticalInput(page,field,value){if(page.viewportSize().width <= 900)await closeU1Drawer(page);await panel(page).locator('[data-roll-input="'+field+'"]').fill(String(value));await panel(page).getByRole('button',{name:'Calculer',exact:true}).click();}
 async function protectionChoice(page,label,value){await openU1Settings(page);const details=panel(page).locator('details.workspace-defense').filter({has:page.getByText('Protection et bouclier pour cette attaque',{exact:true})});if(await details.getAttribute('open')===null)await details.locator('summary').click();await chooseBoolean(panel(page).getByLabel(label,{exact:true}),value);}
