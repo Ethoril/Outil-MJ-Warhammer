@@ -95,7 +95,7 @@ try{
  await panel.locator('.workspace-divine-receipt').waitFor();
  assert.match(await panel.locator('.workspace-divine-receipt').innerText(),/Goule : 8 Blessure\(s\) perdue\(s\)/);
  const log=(await fullState()).log.map(row=>row.text);
- assert.ok(log.some(line=>/ghoul perd 8 Blessure\(s\) \(1d10 = 6, bonus ciblé \+2\)/.test(line)),'le journal garde dés, bonus et Blessures perdues');
+ /* K3 (88f8e1e4) : le journal nomme la cible, jamais par son identifiant. */assert.ok(log.some(line=>/Goule perd 8 Blessure\(s\) \(1d10 = 6, bonus ciblé \+2\)/.test(line)),'le journal garde dés, bonus et Blessures perdues');assert.ok(!log.some(line=>/\bghoul\b/.test(line||'')),'le journal ne montre pas l’identifiant de la cible');
  check('Dégâts directs : jet commun et jet propre saisis, projection nommée, application, reçu et journal avec dé, DR et Blessures perdues');
  await page.getByRole('button',{name:'Annuler',exact:true}).click();
  await waitFor(async()=>(await person('ghoul')).hp===20&&(await person('ally')).hp===20,'Annuler');
@@ -147,7 +147,7 @@ try{
  // 4. Durée calendaire : l'échéance vient de l'horloge de jeu.
  await loadState();panel=await choose(await openPanel(),'divine:miracle:morr:stay-morr-s-hand');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- for(const label of ['Cible à portée de contact','À 0 Blessure','Consentante'])await chooseConfirmation(panel.getByRole('group',{name:`Allié · ${label}`,exact:true}),'true');
+ for(const label of ['Cible à portée de contact','À 0 Blessure','Consentante'])await setTargetFact(panel,`Allié · ${label}`,'true');
  await baseFields(panel);
  preview=await calculate(panel);
  await waitFor(async()=>/Échéance calendaire : 6 h de temps de campagne/.test(await preview.innerText().catch(()=>'')),'échéance calendaire');
