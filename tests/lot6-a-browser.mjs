@@ -75,8 +75,12 @@ try {
   const secondary = page.locator('[data-focus-key="magicSecondaryDurationRoll"]');
   await secondary.waitFor({ timeout: 5000 });
   assert.equal(await secondary.getAttribute('data-blocking-field'), 'magic-secondary');
-  // G2 : le lien affiche un libellé raccourci ; son nom accessible garde le texte entier.
-  assert.ok(await page.locator('.workspace-field-error').getByRole('button', { name: 'Saisir : dé de Force de l’incident (1d10).', exact: true }).count(), 'la liste « À saisir » nomme le dé manquant, avec un lien');
+  // G2-c (docs/specs/refonte-interface/tasks.md) : le lien affiche au plus 40 caractères ; son nom accessible garde le
+  // libellé entier et son infobulle le texte complet.
+  const forceLink = page.locator('.workspace-field-error').getByRole('button', { name: 'Saisir : dé de Force de l’incident (1d10).', exact: true });
+  assert.equal(await forceLink.count(), 1, 'la liste « À saisir » nomme le dé manquant, avec un lien');
+  assert.equal((await forceLink.textContent()).trim(), 'Saisir : dé de Force de l’incident…', 'texte visible coupé à 40 caractères, au mot');
+  assert.match(await forceLink.getAttribute('title'), /1d10/, 'l’infobulle garde le dé à lancer');
   await page.getByRole('button', { name: 'Lancer tous les dés des PNJ' }).click();
   await page.waitForFunction(() => Number(document.querySelector('[data-focus-key="magicSecondaryDurationRoll"]')?.value) >= 1);
   const value = Number(await page.locator('[data-focus-key="magicSecondaryDurationRoll"]').inputValue());
