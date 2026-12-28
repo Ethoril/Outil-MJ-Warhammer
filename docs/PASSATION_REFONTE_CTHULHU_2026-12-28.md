@@ -15,7 +15,7 @@ Ce choix n'autorise pas le push sur `main` : poser une carte de publication à l
 
 ## Vérifié
 - Unitaires Cthulhu, chapeau et synchro-jeux : 835 verts. **Suite complète non lancée.**
-- Navigateur, verts : `cthulhu-ecran` (CA1 à CA4, douze combattants, 1440 × 800), `cthulhu-rencontre`, `cthulhu-enquete`, `sortie-sure`, `sortie-warhammer`, `synchro-jeux`. `cthulhu-effets-carte` et `auras-carte` verts avant les derniers réglages de style du bloc Sort : à relancer au lot 5.
+- Navigateur, verts : `cthulhu-ecran` (CA1 à CA4, douze combattants, 1440 × 800), `cthulhu-rencontre`, `cthulhu-enquete`, `sortie-sure`, `sortie-warhammer`, `synchro-jeux`, `cthulhu-effets-carte`, `auras-carte`.
 - Mutations vues rouges : cible non reportée aux actions, tous les blocs montrés, mourant absent de « À décider », question de synchronisation non reposée.
 - `tests/refonte-ecran-browser.mjs` (Warhammer) échoue sous Linux sur du code non modifié (en-tête 81 px au lieu de 52).
 
