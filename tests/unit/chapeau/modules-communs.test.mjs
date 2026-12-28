@@ -27,7 +27,7 @@ const MODULES_COMMUNS = Object.freeze([
   // Socle commun d’interface des pages de Cthulhu, d’Imperium et de L’Ombre (lot 7A) et saisie commune des dés.
   // Synchronisation de ces trois jeux entre postes (lot 8).
   'js/core/synchro-jeux.js', 'js/core/depot-jeux.js', 'js/ui/synchro-jeu.js', 'js/version.js', 'vendor/firebase/firebase-database.js',
-  'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/core/saisie-commune.js'
+  'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/ui/socle-ecran.js', 'js/ui/socle-ecran.css', 'js/core/saisie-commune.js'
 ]);
 
 function fermeture(entree) {

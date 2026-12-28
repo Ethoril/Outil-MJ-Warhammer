@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
+import { au, cibler, fiche as ouvrirFiche } from './helpers/ecran-jeu.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
 import { MAP_LINK_CHANNEL } from '../js/core/map-link-protocol.js';
 import { ajouterArme, ajouterProfil } from '../cthulhu/profils.js';
@@ -48,21 +49,21 @@ try {
 
   // L'effet se choisit au formulaire de l'arme
   await clic('[data-action="modifier-arme"][data-id="fusil-essai"]');
-  await page.locator('#form-arme [name="effet"]').selectOption({ label: 'Arme à dispersion' });
+  await (await au(page, '#form-arme [name="effet"]')).selectOption({ label: 'Arme à dispersion' });
   await clic('#form-arme [type="submit"]');
   await clic('[data-action="modifier-arme"][data-id="fusil-essai"]');
   await expect(page.locator('#form-arme [name="effet"]')).toHaveValue('scatter');
   await clic('#form-arme [data-action="fermer-formulaire"]');
 
-  await page.locator('[data-compo="hale"]').check();
+  await (await au(page, '[data-compo="hale"]')).check();
   for (const id of ['goule', 'polype-volant']) { await page.locator(`[data-compo="${id}"]`).fill('1'); await page.locator(`[data-compo="${id}"]`).dispatchEvent('change'); }
   await clic('[data-action="composer"], #composer');
   await clic('#commencer');
-  await expect(page.locator('#montrer-quoi')).toBeVisible();
+  await expect(await au(page, '#montrer-quoi')).toBeVisible();
 
   const montrer = async (nom, cible) => {
-    await page.locator('#montrer-quoi').selectOption({ label: nom });
-    await page.locator('#montrer-cible').selectOption(cible);
+    await (await au(page, '#montrer-quoi')).selectOption({ label: nom });
+    await (await au(page, '#montrer-cible')).selectOption(cible);
     await clic('[data-action="montrer"]');
   };
   await montrer('Polype volant : Bourrasque', 'hale');
@@ -80,9 +81,9 @@ try {
   assert.deepEqual(await effets(), [['fx.trait', { ref: 'p:polype-volant', trait: 'gust', targets: [{ ref: 'pj:hale' }] }]]);
 
   // Tir de Hale à couvert, avec l'effet choisi
-  await page.locator('#tir-cible').selectOption('goule');
-  await page.locator('#tir-couvert').check();
-  await page.locator('#tir-d100').fill('90');
+  await cibler(page, 'goule');
+  await (await au(page, '#tir-couvert')).check();
+  await (await au(page, '#tir-d100')).fill('90');
   await clic('#tirer');
   assert.deepEqual(await effets(), [], 'rien avant la résolution');
   await clic('#resoudre');
@@ -90,23 +91,23 @@ try {
   assert.deepEqual(await effets(), rate);
 
   // Santé mentale perdue : un effet, aucun chiffre
-  await page.locator('#san-cout').fill('0/1');
-  await page.locator('#san-d100').fill('90');
+  await (await au(page, '#san-cout')).fill('0/1');
+  await (await au(page, '#san-d100')).fill('90');
   const perte = page.locator('#san-perte');
   if (await perte.count()) await perte.fill('1');
   await clic('#jet-san');
   assert.deepEqual(await effets(), [['fx.point', { ref: 'pj:hale', point: 'sanity' }]]);
 
   // Marque posée par le MJ, puis créature renvoyée
-  await page.locator('#marque-qui').selectOption('goule');
-  await page.locator('#marque-quoi').selectOption({ label: 'En feu' });
+  await (await au(page, '#marque-qui')).selectOption('goule');
+  await (await au(page, '#marque-quoi')).selectOption({ label: 'En feu' });
   await clic('[data-action="marquer"]');
-  await expect(page.locator('#participants tr', { hasText: 'Goule' })).toContainText('En feu');
+  await expect(page.locator('#participants .fiche', { hasText: 'Goule' })).toContainText('En feu');
   assert.deepEqual(await effets(), []);
   assert.deepEqual(dernierEtat['p:goule'].markers, ['ablaze']);
   await page.locator('[data-action="renvoyer"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: process.env.CAPTURE || '/tmp/cthulhu-effets.png', fullPage: true });
-  await page.locator('#renvoyer-qui').selectOption('goule');
+  await (await au(page, '#renvoyer-qui')).selectOption('goule');
   await clic('[data-action="renvoyer"]');
   assert.deepEqual(await effets(), [['fx.death', { ref: 'p:goule', cause: 'banished' }]]);
   assert.equal(await page.locator('#renvoyer-qui option').count(), 1, 'la goule n’est plus proposée');

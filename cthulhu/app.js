@@ -11,6 +11,8 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
+import { grilleHtml, friseHtml, cartouchesHtml, barreActionsHtml, decisionsHtml, jaugeHtml, montrerBloc, montrerFiche } from '../js/ui/socle-ecran.js';
+import { portraitsDe, cartesActions, blocParDefaut, ficheCibleHtml } from './ecran-jouer.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES, horsCarrure, difficulteContreValeur, plafondSalve } from './regles.js';
 import {
@@ -962,12 +964,9 @@ function lancerInterface(compte) {
       blocs.push(`<label title="Extraterrestres et entités d’autres plans seulement ; sans effet sur Profond ou shoggoth (p. 262)">Cible <select id="sort-cible-valide"><option value="">auto (mi-go : oui ; humain, Profond : non ; autre créature : à choisir)</option><option value="true">entité non terrestre valide</option><option value="false">sans effet sur cette cible</option></select></label>`);
     }
     if (sort.opposition === 'POU' || sort.opposition === 'POU_PAR_ROUND' || sort.opposition === 'JET_POU') {
-      blocs.push(`<label>Dés bonus lanceur <input type="number" id="sort-bonus-lanceur" min="0" max="2" value="0"></label>`);
-      blocs.push(`<label>Dés malus lanceur <input type="number" id="sort-malus-lanceur" min="0" max="2" value="0"></label>`);
-      if (sort.opposition !== 'JET_POU') {
-        blocs.push(`<label>Dés bonus cible <input type="number" id="sort-bonus-cible" min="0" max="2" value="0"></label>`);
-        blocs.push(`<label>Dés malus cible <input type="number" id="sort-malus-cible" min="0" max="2" value="0"></label>`);
-      }
+      const de = (libelle, id) => `<label>${libelle} <input type="number" id="${id}" min="0" max="2" value="0"></label>`;
+      blocs.push(`<details class="autres-reglages"><summary>+ dés du Gardien…</summary>${de('Dés bonus lanceur', 'sort-bonus-lanceur')}${de('Dés malus lanceur', 'sort-malus-lanceur')}${
+        sort.opposition !== 'JET_POU' ? de('Dés bonus cible', 'sort-bonus-cible') + de('Dés malus cible', 'sort-malus-cible') : ''}</details>`);
     }
     if (sort.degats) {
       blocs.push(`<label title="Par défaut, une protection ne réduit pas les dégâts des attaques par magie (Gardien p. 96)"><input type="checkbox" id="sort-armure"> l’armure compte</label>`);
@@ -1235,7 +1234,7 @@ function lancerInterface(compte) {
   function rendreLancerSort(r, acteur) {
     if (acteur.incantation) {
       return `<fieldset id="action-sort"><legend>Magie (PM ${R.pmDe(acteur)}/${R.pmMaxDe(acteur)})</legend>
-        <p class="avis">Incantation en cours : <strong>${esc(acteur.incantation.sort.nom)}</strong> — aboutira au round ${acteur.incantation.roundFin} (Gardien p. 227).${acteur.incantation.interruptionEnAttente ? ' Décidez dans la liste des participants : interrompu ou continue.' : ''}</p></fieldset>`;
+        <p class="avis">Incantation en cours : <strong>${esc(acteur.incantation.sort.nom)}</strong> — aboutira au round ${acteur.incantation.roundFin} (Gardien p. 227).${acteur.incantation.interruptionEnAttente ? ' Décidez dans « À décider » : interrompu ou continue.' : ''}</p></fieldset>`;
     }
     const proposes = sortsProposes(acteur);
     const opts = proposes.map(s => `<option value="${esc(s.id)}">${esc(s.nom)} (p. ${s.page})${acteur.kind === 'PJ' && R.estSortMaitrise(acteur, s.id) ? ' ★ maîtrisé' : ''}</option>`).join('')
@@ -1245,7 +1244,7 @@ function lancerInterface(compte) {
       <div id="sort-infos" class="sort-infos"></div>
       <div id="sort-params-zone"></div>
       <div id="sort-des-zone" class="saisie-des"></div>
-      <button type="button" id="lancer-sort">Lancer le sort</button></fieldset>`;
+      <button type="button" id="lancer-sort" class="principal">Lancer le sort</button></fieldset>`;
   }
 
   /** Ce que le plongeon et les manœuvres ont posé sur le participant, avec la levée ou le retrait par le Gardien. */
@@ -1259,8 +1258,7 @@ function lancerInterface(compte) {
       + (vivant && p.enFeu ? ` <span class="badge" title="Dégâts minimaux de l’arme, doublés à chaque round (Gardien p. 404)">brûle depuis le round ${p.enFeu.depuis}</span> <button type="button" data-action="eteindre" data-id="${esc(p.id)}">Éteindre</button>` : '')
       + (p.desavantage ? R.desavantagesDe(p).map(d => ` <span class="badge" title="Posé par ${esc(R.participant(r, d.source)?.nom ?? '?')}">${esc(R.DESAVANTAGES[d.type])}</span>`).join('') + ` <button type="button" data-action="retirer-desavantage" data-id="${esc(p.id)}">Retirer</button>` : '')
       + (vivant && p.paralyse ? ' <span class="badge grave">paralysé</span>' : '')
-      + (vivant && p.incantation ? ` <span class="badge incantation" title="Incantation en cours (Gardien p. 227)">incante ${esc(p.incantation.sort.nom)} (round ${p.incantation.roundFin})</span>` : '')
-      + (vivant && p.incantation?.interruptionEnAttente ? ` <span class="interruption-question"><strong>${esc(p.incantation.interruptionEnAttente.motif)} :</strong> <button type="button" data-action="decider-interruption" data-id="${esc(p.id)}" data-interrompre="true">Interrompu</button> <button type="button" data-action="decider-interruption" data-id="${esc(p.id)}" data-interrompre="false">Continue</button></span>` : '');
+      + (vivant && p.incantation ? ` <span class="badge incantation" title="Incantation en cours (Gardien p. 227)">incante ${esc(p.incantation.sort.nom)} (round ${p.incantation.roundFin})</span>` : '');
   }
 
   /** Badges d'effets de sorts actifs affichés sur la ligne du lanceur, de la cible et des cibles en zone (point 5). */
@@ -1327,11 +1325,10 @@ function lancerInterface(compte) {
   function rendreParticipants(r) {
     const acteur = R.acteurCourant(r);
     const ordre = new Map(r.ordre.map((o, i) => [o.id, { ...o, rang: i + 1 }]));
-    const lignes = [...r.participants].sort((a, b) => (ordre.get(a.id)?.rang ?? 99) - (ordre.get(b.id)?.rang ?? 99)).map(p => {
+    const fiches = [...r.participants].sort((a, b) => (ordre.get(a.id)?.rang ?? 99) - (ordre.get(b.id)?.rang ?? 99)).map(p => {
       const o = ordre.get(p.id);
       const arme = r.armes[p.armeTir];
-      const boutonsEtat = (p.etat === 'mourant' ? ` <button type="button" data-action="jet-mourant" data-id="${esc(p.id)}" title="Jet de CON en fin de round tant qu’il est mourant (échec : mort, réussite : survit) — Gardien p. 107-108">Jet CON mourant</button>` : '')
-        + (p.etat === 'mourant' || (p.etat !== 'mort' && p.pv < p.pvMax) ? ` <button type="button" data-action="premiers-soins" data-id="${esc(p.id)}" title="Premiers soins réussis : stabilise un mourant (1 PV, inconscient), sinon +1 PV">Premiers soins</button>` : '');
+      const boutonsEtat = (p.etat !== 'mort' && p.pv < p.pvMax ? ` <button type="button" data-action="premiers-soins" data-id="${esc(p.id)}" title="Premiers soins réussis : stabilise un mourant (1 PV, inconscient), sinon +1 PV">Premiers soins</button>` : '');
       const fondue = arme && (p.armesFondues ?? []).includes(arme.id);
       // Recharger (Gardien p. 100) : deux balles par round ; cadence 1/N : N − 1 rounds entiers (p. 404) ; changer un chargeur ou un
       // barillet : 1 round ; une bande : 2 rounds. Le livre ne dit pas quelles armes ont un chargeur amovible : le MJ choisit le bouton.
@@ -1343,8 +1340,6 @@ function lancerInterface(compte) {
       const boutonRecharger = arme && !fondue && p.etat !== 'mort' && p.munitions < arme.capacite
         ? ` <button type="button" data-action="recharger" data-id="${esc(p.id)}" title="${titreRecharger}">Recharger</button>`
           + (!arme.rechargeComplete && arme.capacite > 1 ? ` <button type="button" data-action="recharger-chargeur" data-id="${esc(p.id)}" title="${titreChargeur}">${arme.alimentation === 'bande' ? 'Changer de bande' : 'Changer de chargeur'}</button>` : '') : '';
-      const champMourant = p.etat === 'mourant'
-        ? ` <input type="number" min="1" max="100" id="mourant-d100-${esc(p.id)}" data-mourant-d100="${esc(p.id)}" data-champ-des="d100" data-des="d100" placeholder="d100" class="d100-inline" aria-label="d100 CON mourant pour ${esc(p.nom)}">` : '';
       const pmVal = R.pmDe(p), pmMaxVal = R.pmMaxDe(p);
       const boutonSortPret = p.etat !== 'mort'
         ? ` <button type="button" data-sort-pret="${esc(p.id)}" aria-pressed="${p.sortInstantanePret ? 'true' : 'false'}" title="Sort instantané prêt : +50 DEX au prochain round, sans cumul avec l’arme prête (Gardien p. 227)">${p.sortInstantanePret ? 'Sort prêt ✓' : 'Sort prêt'}</button>`
@@ -1353,24 +1348,50 @@ function lancerInterface(compte) {
         : arme && p.etat === 'mort' ? `${p.munitions}/${arme.capacite}`
           : arme ? `${p.munitions}/${arme.capacite} <button type="button" data-arme="${esc(p.id)}">${p.armeFeuPrete ? 'Rengainer' : 'Dégainer'}</button>${boutonSortPret}${boutonRecharger}`
             : boutonSortPret || '—';
-      return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })} ${acteur?.id === p.id ? 'courant' : ''} etat-${p.etat}${p.cachee ? ' cachee' : ''}"${acteur?.id === p.id ? ' aria-current="true"' : ''}>
-        <td>${o ? o.rang : '—'}</td>
-        <td><strong>${esc(p.nom)}</strong>${p.cachee ? ' <em>(cachée)</em>' : ''}<br><small>DEX ${p.carac.DEX}${o ? ` → ${o.dex}` : ''} · Impact ${esc(p.impact)}</small></td>
-        <td>${p.pv}/${p.pvMax}${p.blessureGrave ? ' <span class="badge grave">grave</span>' : ''}</td>
-        <td><span class="pm-affiche">${pmVal}/${pmMaxVal}</span>${p.etat !== 'mort' ? ` <input type="number" min="0" data-pm-val="${esc(p.id)}" value="${pmVal}" class="pm-inline" aria-label="PM de ${esc(p.nom)}"> <button type="button" data-action="fixer-pm" data-id="${esc(p.id)}" title="Fixer les PM (surplus au-dessus du maximum autorisé, Gardien p. 163)">Fixer</button>` : ''}</td>
-        <td>${p.kind === 'PJ' ? `${p.san}${p.folie ? ` <span class="badge folie">${esc(p.folie)}</span>` : ''}` : '—'}</td>
-        <td>${p.kind === 'PJ' ? p.chance : '—'}</td>
-        <td>${ETAT[p.etat]}${(p.marques ?? []).filter(m => p.etat !== 'mort' || (m !== 'ablaze' && m !== 'stunned')).map(m => ` <span class="badge">${esc(MARQUES_CTHULHU[m] ?? m)}</span>`).join('')}${badgesManoeuvres(r, p)}${badgesEffetsSorts(r, p)}${boutonsEtat}${champMourant}</td>
-        <td>${celluleArme}</td>
-      </tr>`;
+      const camp = participantCamp({ camp: p.camp, kind: p.kind });
+      const fixerPm = p.etat !== 'mort' ? `<span class="fixer-pm"><input type="number" min="0" data-pm-val="${esc(p.id)}" value="${pmVal}" class="pm-inline" aria-label="PM de ${esc(p.nom)}"> <button type="button" data-action="fixer-pm" data-id="${esc(p.id)}" title="Fixer les PM (surplus au-dessus du maximum autorisé, Gardien p. 163)">Fixer</button></span>` : '';
+      return `<article class="fiche camp-${camp} etat-${p.etat}${p.cachee ? ' cachee' : ''}" data-fiche="${esc(p.id)}" hidden>
+        <h2>${acteur?.id === p.id ? 'Celui qui agit' : 'Fiche consultée'}</h2>
+        <h3><strong>${esc(p.nom)}</strong>${p.cachee ? ' <em>(cachée)</em>' : ''}</h3>
+        ${jaugeHtml({ nom: 'PV', valeur: p.pv, max: p.pvMax })}
+        ${p.kind === 'PJ' ? jaugeHtml({ nom: 'SAN', valeur: p.san, max: 99, ton: 'san', texte: String(p.san) }) + jaugeHtml({ nom: 'Chance', valeur: p.chance, max: 99, ton: 'chance', texte: String(p.chance) }) : ''}
+        ${jaugeHtml({ nom: 'PM', valeur: pmVal, max: pmMaxVal, ton: 'pm', html: fixerPm })}
+        <div class="caracs">${CARACS.map(c => `<div><small>${esc(c)}</small>${esc(p.carac[c] ?? '—')}</div>`).join('')}</div>
+        <p class="etats"><span class="badge">${ETAT[p.etat]}</span>${p.blessureGrave ? ' <span class="badge grave">blessure grave</span>' : ''}${p.folie ? ` <span class="badge folie">${esc(p.folie)}</span>` : ''} <span class="badge">Impact ${esc(p.impact)}</span>${o ? ` <span class="badge" title="+50 DEX pour une arme à feu prête (p. 100) ou un sort instantané prêt (p. 227), sans cumul">DEX du round ${o.dex}</span>` : ''}${(p.marques ?? []).filter(m => p.etat !== 'mort' || (m !== 'ablaze' && m !== 'stunned')).map(m => ` <span class="badge">${esc(MARQUES_CTHULHU[m] ?? m)}</span>`).join('')}${badgesManoeuvres(r, p)}${badgesEffetsSorts(r, p)}</p>
+        <p class="arme-fiche">${arme ? `${esc(arme.nom)} ` : ''}${celluleArme}</p>${p.etat !== 'mourant' ? `<p>${boutonsEtat}</p>` : ''}
+      </article>`;
     }).join('');
-    const vivantsPm = r.participants.filter(x => x.etat !== 'mort');
-    return `<table id="participants"><thead><tr><th>#</th><th>Personnage</th><th>PV</th><th>PM</th><th>SAN</th><th>Chance</th><th>État</th><th>Arme / Sort</th></tr></thead><tbody>${lignes}</tbody></table>
-      <p><small>+50 DEX pour une arme à feu prête (p. 100) ou un sort instantané prêt (p. 227), sans cumul.</small></p>
-      ${rendreEffetsSortsActifs(r)}
-      ${vivantsPm.length ? `<p class="barre barre-pm"><label>Récupérer PM : <select id="rencontre-pm-qui"><option value="">tous les vivants</option>${options(vivantsPm)}</select></label> <label>Heures <input type="number" min="0" step="1" id="rencontre-pm-heures" value="1" class="d100-inline"></label> <button type="button" data-action="recuperer-pm" title="1 PM/h, 2 si POU > 100, 3 si POU > 200 ; ne rogne pas un surplus (Gardien p. 162-163)">Récupérer les PM</button></p>` : ''}
-      ${(r.auSol ?? []).map((o, i) => `<p>Au sol : ${esc(r.armes[o.armeId]?.nom ?? o.armeId)} (lâchée par ${esc(R.participant(r, o.de)?.nom ?? '?')}) <select id="sol-qui-${i}">${options(r.participants.filter(x => R.peutAgir(x)))}</select> <button type="button" data-action="ramasser" data-rang="${i}">Ramasser</button></p>`).join('')}`;
+    return `<div id="participants" class="cadre">${fiches}</div>`;
   }
+
+  /** Décisions que l'écran attend du Gardien, dans la case toujours visible : `{ id, titre, detail, html }` (`id` : participant marqué dans la frise). */
+  function decisionsDe(r) {
+    const liste = [];
+    const versCentre = texte => `<button type="button" data-nav data-choisir-bloc="resolution">${texte}</button>`;
+    if (R.decisionEgalite(r)) liste.push({ titre: 'Égalité parfaite', detail: 'La rencontre attend votre choix.', html: versCentre('Trancher') });
+    if (r.serieTir && !r.enAttente) liste.push({ id: r.serieTir.tireurId, titre: `${R.participant(r, r.serieTir.tireurId)?.nom ?? '?'} : série de tirs en cours`, detail: 'Finissez-la ou arrêtez-la.', html: versCentre('Voir la série') });
+    for (const p of r.participants) {
+      const q = p.etat !== 'mort' && p.incantation?.interruptionEnAttente;
+      if (q) liste.push({ id: p.id, titre: `${p.nom} incante ${p.incantation.sort.nom}`, detail: `${q.motif} : le sort est-il interrompu ?`,
+        html: `<button type="button" data-action="decider-interruption" data-id="${esc(p.id)}" data-interrompre="true">Interrompu</button><button type="button" data-action="decider-interruption" data-id="${esc(p.id)}" data-interrompre="false">Continue</button>` });
+    }
+    for (const p of [...r.participants].filter(x => x.etat === 'mourant').sort((x, y) => Number(y.kind === 'PJ') - Number(x.kind === 'PJ'))) {
+      liste.push({ id: p.id, titre: `${p.nom} est mourant`, detail: `CON ${p.carac.CON} en fin de round (Gardien p. 107-108)`,
+        html: `<input type="number" min="1" max="100" id="mourant-d100-${esc(p.id)}" data-mourant-d100="${esc(p.id)}" data-champ-des="d100" data-des="d100" placeholder="d100" class="d100-inline" aria-label="d100 CON mourant pour ${esc(p.nom)}">
+          <button type="button" data-action="jet-mourant" data-id="${esc(p.id)}" title="Jet de CON en fin de round tant qu’il est mourant (échec : mort, réussite : survit) — Gardien p. 107-108">Jet CON mourant</button>
+          <button type="button" data-action="premiers-soins" data-id="${esc(p.id)}" title="Premiers soins réussis : stabilise un mourant (1 PV, inconscient), sinon +1 PV">Premiers soins</button>` });
+    }
+    return liste;
+  }
+
+  /** Effets de sorts en cours et récupération des points de magie. */
+  function rendreMagieEnCours(r) {
+    const vivantsPm = r.participants.filter(x => x.etat !== 'mort');
+    return `<h3>Magie en cours</h3>${rendreEffetsSortsActifs(r) || '<p><small>Aucun effet de sort actif.</small></p>'}
+      ${vivantsPm.length ? `<p class="barre barre-pm"><label>Récupérer PM : <select id="rencontre-pm-qui"><option value="">tous les vivants</option>${options(vivantsPm)}</select></label> <label>Heures <input type="number" min="0" step="1" id="rencontre-pm-heures" value="1" class="d100-inline"></label> <button type="button" data-action="recuperer-pm" title="1 PM/h, 2 si POU > 100, 3 si POU > 200 ; ne rogne pas un surplus (Gardien p. 162-163)">Récupérer les PM</button></p>` : ''}`;
+  }
+
+  const rendreAuSol = r => (r.auSol ?? []).map((o, i) => `<p>Au sol : ${esc(r.armes[o.armeId]?.nom ?? o.armeId)} (lâchée par ${esc(R.participant(r, o.de)?.nom ?? '?')}) <select id="sol-qui-${i}">${options(r.participants.filter(x => R.peutAgir(x)))}</select> <button type="button" data-action="ramasser" data-rang="${i}">Ramasser</button></p>`).join('');
 
   function rendreDecisionEgalite(r, decision) {
     const nom = id => R.participant(r, id).nom;
@@ -1444,14 +1465,15 @@ function lancerInterface(compte) {
   }
 
   /** Boutons de passage de tour / round : zones dynamiques alimentées par le moteur (brûlure et sorts par round). */
-  const finTourHtml = (r, classe = ' class="principal"') => `<span id="fin-tour-des-zone" class="saisie-des"></span> <button type="button" id="fin-tour"${classe}>Fin du tour</button>`;
-  const viserHtml = () => `<span id="viser-des-zone" class="saisie-des"></span> <button type="button" id="viser" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button>`;
+const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgalite(r) && (r.participants.some(R.peutAgir) || r.participants.some(p => R.enJeu(p) && p.etourdi));
+  const viserHtml = () => `<span id="viser-des-zone" class="saisie-des"></span> <button type="button" id="viser" class="principal" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button>`;
   const commencerHtml = (r, classe = '') => `<span id="commencer-des-zone" class="saisie-des"></span> <button type="button" id="commencer"${classe}>Commencer le round 1</button>`;
 
   function majFinTourDes(gardees = null) {
     const r = rencontre(), zone = $('#fin-tour-des-zone');
     if (!r || !zone || !r.round || r.enAttente) return;
     majZoneDemandes(zone, 'fin-tour', saisies => planPassageTour(r, saisies), gardees);
+    $('#fin-tour-bloc').hidden = !zone.querySelector('input');
   }
 
   function majViserDes(gardees = null) {
@@ -1473,6 +1495,8 @@ function lancerInterface(compte) {
     if (!r.round || !qui || r.enAttente) { zone.dataset.htmlDemandes = ''; zone.innerHTML = ''; return; }
     majZoneDemandes(zone, 'renvoyer', saisies => planActionMagie(r, (s, d) => R.renvoyerCreature(s, { id: qui }, d), saisies), gardees);
   }
+
+  const visable = (acteur, tir) => Boolean(tir) && !tir.surPlace && !(acteur.armesEnrayees ?? []).includes(tir.id) && !(acteur.armesFondues ?? []).includes(tir.id);
 
   function rendreAction(r) {
     const acteur = R.acteurCourant(r);
@@ -1539,14 +1563,14 @@ function lancerInterface(compte) {
         <p><button type="button" id="resoudre" class="principal">${manoeuvre && !planRes?.touche ? 'Appliquer la manœuvre' : 'Résoudre (dégâts)'}</button> <button type="button" id="abandonner">Abandonner</button></p>`;
     }
     if (!acteur || personneNePeutAgir) {
-      if (desEtourdis) return `<h3>Aucun participant ne peut agir ce round</h3><p>Des participants encore vivants sont étourdis : passez au round suivant pour faire avancer l’étourdissement.</p><p>${finTourHtml(r)}</p>`;
+      if (desEtourdis) return `<h3>Aucun participant ne peut agir ce round</h3><p>Des participants encore vivants sont étourdis : passez au round suivant pour faire avancer l’étourdissement.</p>`;
       return '<h3>Plus personne ne peut agir</h3><p>Tous les participants sont inconscients, mourants ou morts. Terminez la rencontre ou annulez le dernier geste.</p>';
     }
     const adversaires = r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id);
     adversaires.sort((x, y) => Number((x.camp === 'pj') === (acteur.camp === 'pj')) - Number((y.camp === 'pj') === (acteur.camp === 'pj')));
     const cibles = adversaires.map(p => `<option value="${esc(p.id)}">${esc(p.nom)}${(p.camp === 'pj') === (acteur.camp === 'pj') ? ' (même camp)' : ''}</option>`).join('');
-    if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p><p>${finTourHtml(r, '')}</p>`;
-    if (R.attaquePerdue(r, acteur.id)) return `<h3>Au tour de ${esc(acteur.nom)}</h3><p class="avis">${esc(acteur.nom)} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le bouton « Lever » de la liste ci-dessus rend l’action au Gardien.</p><p>${finTourHtml(r)}</p>`;
+    if (!adversaires.length) return `<h3>Plus aucune cible</h3><p>Personne d’autre n’est en jeu.</p>`;
+    if (R.attaquePerdue(r, acteur.id)) return `<h3>Au tour de ${esc(acteur.nom)}</h3><p class="avis">${esc(acteur.nom)} a plongé à couvert : il perd cette attaque et ne peut qu’esquiver (Gardien p. 100). Le bouton « Lever » de sa fiche rend l’action au Gardien.</p>`;
     const melee = r.armes[acteur.armeMelee], tir = r.armes[acteur.armeTir];
     const tenus = R.tenantsDe(r, acteur.id);
     const enrayee = tir && (acteur.armesEnrayees ?? []).includes(tir.id);
@@ -1555,38 +1579,39 @@ function lancerInterface(compte) {
     if (serie) {
       return `<h3>Au tour de ${esc(acteur.nom)} : ${esc(R.MODES_SERIE[serie.mode] ?? serie.mode)}</h3>
         ${tir ? rendreTir(r, acteur, tir, cibles, serie) : `<p class="avis">Arme de la série introuvable.</p><p><button type="button" id="arreter-tirs">Arrêter les tirs</button></p>`}
-        <p>${finTourHtml(r)}</p>`;
+        `;
     }
-    return `<h3>Au tour de ${esc(acteur.nom)}</h3>
-      ${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
-        <label>Cible <select id="melee-cible">${cibles}</select></label>
+    return `<h3 class="sr-only">Au tour de ${esc(acteur.nom)}</h3>
+      <div data-bloc="melee">${melee ? `<fieldset><legend>Mêlée (${esc(melee.nom)}, ${esc(melee.competence)} ${acteur.competences[melee.competence] ?? '?'} %)</legend>
+        <label class="choix-cible">Cible <select id="melee-cible">${cibles}</select></label>
         <label>Défense <select id="melee-mode" title="Surprise ou cible qui ne réagit pas : Gardien p. 95">${optionsModes()}</select></label>
-        <label>Dés bonus <input id="melee-bonus" type="number" min="0" max="2" value="0"></label>
-        <label>Dés malus <input id="melee-malus" type="number" min="0" max="2" value="0"></label>
+        <details class="autres-reglages"><summary>+ dés du Gardien…</summary><label>Dés bonus <input id="melee-bonus" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus <input id="melee-malus" type="number" min="0" max="2" value="0"></label></details>
         <span id="melee-natures-zone"></span>
         <label>d100 attaque <input type="number" min="1" max="100" id="melee-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('melee-attaque-d100')} <span id="melee-defense-zone">${defenseZoneHtml()}</span>
         <span id="melee-contre-zone" hidden>${champsBut('melee-contre')}</span>
-        <button type="button" id="attaquer">Attaquer</button></fieldset>` : '<p><small>Pas d’arme de mêlée.</small></p>'}
-      <fieldset><legend>Manœuvre (désarmer, saisir, mettre à terre, pousser, se libérer : Gardien p. 94-95)</legend>
-        <label>Cible <select id="man-cible">${tenus.length ? options(adversaires, tenus[0]) : cibles}</select></label>
+        <button type="button" id="attaquer" class="principal">Attaquer</button></fieldset>` : '<p><small>Pas d’arme de mêlée.</small></p>'}</div>
+      <div data-bloc="manoeuvre"><fieldset><legend>Manœuvre (désarmer, saisir, mettre à terre, pousser, se libérer : Gardien p. 94-95)</legend>
+        <label class="choix-cible">Cible <select id="man-cible">${tenus.length ? options(adversaires, tenus[0]) : cibles}</select></label>
         ${champsBut('man', tenus.length ? 'liberer' : 'terre')}
         <label title="Corps à corps le plus souvent ; une autre compétence selon la situation (épées pour désarmer un escrimeur) : au Gardien">Compétence <select id="man-competence">${Object.keys(acteur.competences).map(n => `<option${n === 'Corps à corps' ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <label>Réaction de la cible <select id="man-mode">${optionsModes()}</select></label>
-        <label title="Dés du Gardien pour celui qui manœuvre (p. 99 en accorde un)">Dés bonus <input id="man-bonus" type="number" min="0" max="2" value="0"></label>
+        <details class="autres-reglages"><summary>+ dés du Gardien…</summary><label title="Dés du Gardien pour celui qui manœuvre (p. 99 en accorde un)">Dés bonus <input id="man-bonus" type="number" min="0" max="2" value="0"></label>
         <label>Dés malus <input id="man-malus" type="number" min="0" max="2" value="0"></label>
         <label title="Dés du Gardien pour la défense de la cible">Dés bonus de la cible <input id="man-bonus-cible" type="number" min="0" max="2" value="0"></label>
-        <label>Dés malus de la cible <input id="man-malus-cible" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus de la cible <input id="man-malus-cible" type="number" min="0" max="2" value="0"></label></details>
         <label>d100 manœuvre <input type="number" min="1" max="100" id="man-attaque-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('man-attaque-d100')} <span id="man-defense-zone">${defenseZoneHtml('man')}</span>
         <span id="man-contre-zone" hidden>${champsBut('man-contre')}</span>
-        <small>1 dé malus par point de carrure en moins (2 au plus), impossible à 3 points d’écart ; sans but précis, pas de manœuvre.</small>
-        <button type="button" id="manoeuvrer">Manœuvre</button></fieldset>
-      ${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
+        <button type="button" id="manoeuvrer" class="principal">Manœuvre</button>
+        <p><small>1 dé malus par point de carrure en moins (2 au plus), impossible à 3 points d’écart ; sans but précis, pas de manœuvre.</small></p></fieldset></div>
+      <div data-bloc="tir">${tir ? '' : '<p><small>Pas d’arme à distance.</small></p>'}${tir && (acteur.armesFondues ?? []).includes(tir.id) ? `<p><small>${esc(tir.nom)} a fondu : inutilisable.</small></p>` : ''}
       ${enrayee ? rendreReparation(r, acteur, tir) : ''}
-      ${tir && !tir.surPlace && !enrayee && !(acteur.armesFondues ?? []).includes(tir.id) ? rendreTir(r, acteur, tir, cibles) : ''}
-      ${rendreEngins(r, acteur)}
-      ${rendreLancerSort(r, acteur)}
-      ${rendreRedoublerSortDiffere(r, acteur)}
-      <p>${finTourHtml(r)}</p>`;
+      ${visable(acteur, tir) ? rendreTir(r, acteur, tir, cibles) : ''}</div>
+      ${visable(acteur, tir) ? `<div data-bloc="viser"><fieldset><legend>Viser avec ${esc(tir.nom)}</legend><p>Il passe son tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100).</p>${viserHtml()}</fieldset></div>` : ''}
+      <div data-bloc="autres">${rendreEngins(r, acteur)}</div>
+      <div data-bloc="sort">${rendreLancerSort(r, acteur)}
+      ${rendreRedoublerSortDiffere(r, acteur)}</div>
+      `;
   }
 
   /** Compétence d'un mode de tir : celle de l'arme au coup par coup, `competenceAuto` en rafale et en automatique (note 8, p. 408). */
@@ -1615,11 +1640,11 @@ function lancerInterface(compte) {
     const vise = serie ? serie.vise === true : acteur.vise?.round === r.round - 1;
     return `<fieldset><legend>Tir (${esc(tir.nom)}, ${serie && competence !== tir.competence ? `${esc(competence)} ` : ''}${acteur.competences[competence] ?? '?'} %, portée ${tir.tranches ? `${tir.tranches.map(t => t.portee).join('/')} m` : `${tir.portee > 0 ? `${tir.portee} m` : tir.porteeTexte}`}${tir.parTranche ? ' puis par tranches' : ''}, ${acteur.munitions} ${tir.parCharge ? 'charges' : 'coups'})</legend>
         ${tir.notes ? `<p><small>${esc(tir.notes)}</small></p>` : ''}
-        ${modes.length ? `<div class="serie-tir"><label title="Annoncé avant le premier jet ; une seule attaque dans le round (Gardien p. 100-102)">Plusieurs tirs <select id="tir-mode">${modes.map(m => `<option value="${m}">${esc(R.MODES_SERIE[m])}</option>`).join('')}</select></label>
+        ${modes.length ? `<details class="autres-reglages serie-tir"${simplePermis ? '' : ' open'}><summary>+ plusieurs tirs…</summary><label title="Annoncé avant le premier jet ; une seule attaque dans le round (Gardien p. 100-102)">Plusieurs tirs <select id="tir-mode">${modes.map(m => `<option value="${m}">${esc(R.MODES_SERIE[m])}</option>`).join('')}</select></label>
           <label>Balles <input id="tir-balles" type="number" min="1"></label> <small id="tir-bornes"></small>
-          <button type="button" id="annoncer-tirs">Annoncer les tirs</button></div>` : ''}
+          <button type="button" id="annoncer-tirs">Annoncer les tirs</button></details>` : ''}
         ${blocSerie}
-        <label>Cible <select id="tir-cible">${cibles}</select></label>
+        <label class="choix-cible">Cible <select id="tir-cible">${cibles}</select></label>
         <label>Distance (m) <input id="tir-distance" type="number" min="0" step="0.5" value="8"></label>
         ${tir.portee > 0 ? '' : `<label title="Le livre écrit « ${esc(tir.porteeTexte ?? '?')} » sans l’expliquer (p. 405) ; le Lancer vaut FOR mètres (p. 60) : au Gardien de donner la portée de base">Portée de base (m) <input id="tir-portee" type="number" min="1" step="0.5" value="${Math.max(1, Math.floor((Number(acteur.carac.FOR) || 0) / 3))}"></label>`}
         ${tir.parCharge ? `<label>Charges <input id="tir-charges" type="number" min="1" max="${acteur.munitions}" value="1"></label>` : ''}
@@ -1633,14 +1658,12 @@ function lancerInterface(compte) {
         <span id="tir-cible-zone"></span>
         ${vise ? '<label title="Se déplacer fait perdre la visée (Gardien p. 100)"><input id="tir-deplace" type="checkbox"> s’est déplacé depuis sa visée</label>' : ''}
         ${simplePermis && !tir.tirSansRecharge && !(tir.rechargeRounds >= 1) && !tir.parCharge && !tir.rechargeComplete && acteur.munitions < tir.capacite ? `<label title="Une balle placée dans la chambre et tirée dans le même round : 1 dé malus (Gardien p. 100)"><input id="tir-foulee" type="checkbox"> une balle et tir dans la foulée (1 dé malus)</label>` : ''}
-        <label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
-        <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label>
+        <details class="autres-reglages"><summary>+ dés du Gardien…</summary><label>Dés bonus <input id="tir-bonus" type="number" min="0" max="2" value="0"></label>
+        <label>Dés malus <input id="tir-malus" type="number" min="0" max="2" value="0"></label></details>
         <span id="tir-natures-zone"></span>
         ${serie || simplePermis ? `<label>d100 tir <input type="number" min="1" max="100" id="tir-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('tir-d100')} <span id="tir-fonte-zone"></span>
-        <button type="button" id="tirer">Tirer</button>` : `<p><small>${esc(tir.nom)} tire en automatique seulement : annoncez les tirs.</small></p>`}
-        ${serie ? '<button type="button" id="arreter-tirs" title="Les balles annoncées et non tirées restent au chargeur ; le livre ne dit pas ce qu’elles deviennent (Gardien p. 101-102)">Arrêter les tirs</button>' : `
-
-        ${viserHtml(r, acteur)}`}</fieldset>`;
+        <button type="button" id="tirer" class="principal">Tirer</button>` : `<p><small>${esc(tir.nom)} tire en automatique seulement : annoncez les tirs.</small></p>`}
+        ${serie ? '<button type="button" id="arreter-tirs" title="Les balles annoncées et non tirées restent au chargeur ; le livre ne dit pas ce qu’elles deviennent (Gardien p. 101-102)">Arrêter les tirs</button>' : ''}</fieldset>`;
   }
 
   /** Bornes des balles annoncées selon le mode choisi (Gardien p. 100-102) ; `reinit` : le mode vient de changer, la valeur repart du défaut. */
@@ -1771,13 +1794,13 @@ function lancerInterface(compte) {
         <label>d100 SAN <input type="number" min="1" max="100" id="san-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>
         <button type="button" id="jet-san"${jets.length ? '' : ' disabled'}>Jet de SAN</button></p>
       <div id="san-suite-zone" class="saisie-des"></div>`;
-    const tests = `<h2${enquete ? ' id="t-action"' : ''}>Test hors combat</h2>
+    const tests = `<h2>Test hors combat</h2>
       <p><label>Qui <select id="libre-qui">${options(tous, qui)}</select></label>
         <label>Compétence <select id="libre-competence">${optionsComp(qui)}</select></label>
         <label>Difficulté <select id="libre-difficulte"><option value="ordinaire">ordinaire</option><option value="majeure">majeure</option><option value="extreme">extrême</option></select></label>
         <label>Dés (+bonus, −malus) <input type="number" id="libre-des" min="-2" max="2" value="0"></label>
         <label>d100 <input type="number" min="1" max="100" id="libre-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('libre-d100')}
-        <button type="button" id="libre-lancer">Lancer</button></p>
+        <button type="button" id="libre-lancer" class="principal">Faire le test</button></p>
       <div id="libre-resultat">${d ? rendreTest(d, `${R.participant(r, d.id).nom} — ${d.competence}${d.redouble ? ' (redoublé)' : ''}`) : ''}</div>
       <p><button type="button" id="redoubler"${etats?.redoubler.autorise ? '' : ' disabled'} title="${esc(etats?.redoubler.raison ?? '')}">Redoubler le test</button>
         ${etats?.redoubler.autorise ? `<label>d100 <input type="number" min="1" max="100" id="redoubler-d100" data-champ-des="d100" data-des="d100" class="d100-inline" aria-label="d100 du test redoublé"></label>${zoneDesNets('redoubler-d100')}` : ''}
@@ -1793,7 +1816,7 @@ function lancerInterface(compte) {
         <label>Dés B (+bonus, −malus) <input type="number" id="oppose-b-des" min="-2" max="2" value="0"></label>
         <span id="oppose-b-des-zone"><label>d100 B <input type="number" min="1" max="100" id="oppose-b-d100" data-champ-des="d100" data-des="d100" class="d100-inline"></label>${zoneDesNets('oppose-b-d100')}</span></p>
       <p><button type="button" id="oppose-lancer">Lancer le test opposé</button></p>`;
-    return (enquete ? tests + horreur : horreur + tests) + rendreMontrer(r);
+    return `<div data-bloc="test">${tests}</div><div data-bloc="horreur">${horreur}</div><div data-bloc="autres">${rendreAuSol(r)}${rendreMontrer(r)}</div>`;
   }
 
   function rendreChoixEnquete() {
@@ -1815,10 +1838,72 @@ function lancerInterface(compte) {
       <button type="button" data-onglet="preparer">Aller à Préparer</button></section>`;
   }
 
+  /** Barre du haut : à qui le tour, nombre de décisions, tour suivant, fin de la rencontre. */
+  function rendreBarreTour(r, acteur, nbDecisions, enquete) {
+    $('#tour-de').textContent = r?.round && acteur ? `au tour de ${acteur.nom}` : '';
+    $('#compteur-decisions').textContent = nbDecisions ? `${nbDecisions} à décider` : '';
+    $('#compteur-decisions').hidden = !nbDecisions;
+    $('#fin-tour').hidden = !r || !finTourPossible(r);
+    const fige = Boolean(r) && R.decisionEgalite(r) !== null;
+    for (const [id, texte] of [['#terminer-rencontre', enquete ? 'Terminer la scène' : 'Terminer la rencontre'], ['#abandonner-rencontre', enquete ? 'Abandonner la scène' : 'Abandonner la rencontre']]) {
+      const b = $(id);
+      b.hidden = !r;
+      b.disabled = fige;
+      b.textContent = texte;
+    }
+  }
+
+  /** Affichage retenu d'un rendu à l'autre : cible commune à toutes les actions, fiche consultée, bloc ouvert par contexte. */
+  const vue = { cible: null, fiche: null, contexte: null, bloc: null, memoire: new Map() };
+  const SELECTS_CIBLE = ['melee-cible', 'man-cible', 'tir-cible', 'sort-cible'];
+
+  /** Pose la cible dans chaque action qui la propose, puis dans les cartouches et la fiche de droite. */
+  function choisirCible(id, { sauf = null } = {}) {
+    vue.cible = id;
+    for (const nom of SELECTS_CIBLE) {
+      const el = $(`#${nom}`);
+      if (!el || nom === sauf || el.value === id || ![...el.options].some(o => o.value === id)) continue;
+      el.value = id;
+      suivreReglage(el);
+    }
+    afficherCible();
+  }
+
+  function afficherCible() {
+    const panneau = $('#panneau-jouer');
+    for (const b of panneau.querySelectorAll('[data-choisir-cible]')) b.setAttribute('aria-pressed', String(b.dataset.choisirCible === vue.cible));
+    for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== vue.cible;
+  }
+
+  /** Après un rendu : cible, fiche et bloc du contexte (résolution, tour d'un personnage, scène d'enquête). */
+  function placerVue(r, nouveauTour) {
+    const panneau = $('#panneau-jouer');
+    const acteur = R.acteurCourant(r);
+    const possibles = r.participants.filter(p => R.enJeu(p) && p.id !== acteur?.id).map(p => p.id);
+    if (acteur && !r.enAttente) {
+      const tenant = nouveauTour ? R.tenantsDe(r, acteur.id)[0] : null;
+      const memeCamp = p => (p?.camp === 'pj') === (acteur.camp === 'pj');
+      const garde = possibles.includes(vue.cible) && !(nouveauTour && memeCamp(R.participant(r, vue.cible)));
+      choisirCible(tenant ?? (garde ? vue.cible : $('#tir-cible')?.value || $('#melee-cible')?.value || $('#man-cible')?.value || possibles[0] || null));
+    }
+    if (nouveauTour || !R.participant(r, vue.fiche)) vue.fiche = null;
+    montrerFiche(panneau, vue.fiche ?? acteur?.id ?? (r.participants.find(p => p.kind === 'PJ') ?? r.participants[0])?.id);
+    const presents = new Set([...panneau.querySelectorAll('[data-choisir-bloc]')].map(b => b.dataset.choisirBloc));
+    const contexte = presents.has('resolution') ? `resolution:${r.enAttente?.type ?? 'phase'}` : acteur && r.round ? `tour:${acteur.id}` : 'scene';
+    if (contexte !== vue.contexte) vue.bloc = contexte.startsWith('resolution') ? 'resolution' : vue.memoire.get(contexte) ?? null;
+    vue.contexte = contexte;
+    if (!presents.has(vue.bloc)) vue.bloc = blocParDefaut(r, acteur, presents);
+    montrerBloc(panneau, vue.bloc);
+  }
+
   function rendreJouer() {
     const panneau = $('#panneau-jouer');
     const r = rencontre();
+    document.body.classList.toggle('ecran-fixe', Boolean(r) && ui.onglet === 'jouer');
+    panneau.classList.toggle('ecran-jeu', Boolean(r));
     if (!r) {
+      rendreBarreTour(null, null, 0, false);
+      vue.memoire.clear(); vue.cible = vue.fiche = vue.contexte = vue.bloc = null;
       acteurDuRendu = null;
       lances.clear();
       panneau.innerHTML = rendreChoixEnquete();
@@ -1840,7 +1925,8 @@ function lancerInterface(compte) {
     // un joueur tenu repart en outre sur « se libérer » de celui qui le tient.
     const acteurRendu = R.acteurCourant(r);
     const cleActeur = r.round && acteurRendu ? `${r.round}:${acteurRendu.id}` : null;
-    if (cleActeur !== acteurDuRendu) {
+    const nouveauTour = cleActeur !== acteurDuRendu;
+    if (nouveauTour) {
       if (acteurDuRendu !== null) {
         for (const id of CHAMPS_TOUR) { gardees.delete(id); lances.delete(id); }
         for (const id of [...gardees.keys()]) if (id.startsWith('sort-') || id.startsWith('redoubler-sort-')) { gardees.delete(id); lances.delete(id); }
@@ -1865,17 +1951,26 @@ function lancerInterface(compte) {
     for (const id of champsAVider) gardees.delete(id);
     const attente = R.decisionEgalite(r) !== null;
     const enquete = estEnquete(r);
-    const action = `<div id="action">${rendreAction(r)}</div>
-      ${enquete ? '<hr><p>Terminer reporte les pertes et l’état des investigateurs dans la réserve. Abandonner laisse la réserve inchangée.</p>' : ''}
-      <p class="barre fin"><button type="button" data-action="terminer-rencontre" title="Reporte PV, SAN, Chance et folies sur les investigateurs de la réserve">${enquete ? 'Terminer la scène' : 'Terminer la rencontre'}</button>
-      <button type="button" data-action="abandonner-rencontre" title="Sans rien reporter sur les investigateurs">${enquete ? 'Abandonner' : 'Abandonner la rencontre'}</button></p>`;
-    panneau.innerHTML = `
-      <section class="carte" aria-labelledby="t-ordre"><h2 id="t-ordre">${enquete ? 'Participants' : 'Ordre du round (DEX)'}</h2>
-        <div id="zone-ordre">${rendreParticipants(r)}</div>${enquete ? action : ''}</section>
-      <section class="carte" aria-labelledby="t-action">
-        ${enquete ? '' : `<h2 id="t-action">Action</h2>${action}<hr>`}<div class="outils">${rendreOutils(r)}</div></section>
-      <section class="carte" aria-labelledby="t-journal"><h2 id="t-journal">Journal</h2>
-        <ol id="journal">${r.journal.map(l => `<li class="j-${esc(l.type)}">${l.round ? `<span class="r">R${l.round}</span> ` : ''}${esc(l.texte)}</li>`).join('')}</ol></section>`;
+    const htmlAction = rendreAction(r);
+    // Une résolution, une série ou l'attente du premier round n'ont qu'un bloc ; le tour ordinaire en a un par action.
+    const unSeulBloc = !htmlAction.includes('data-bloc=');
+    const acteur = R.acteurCourant(r);
+    const decisions = decisionsDe(r);
+    const cibles = !r.enAttente && acteur ? r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id) : [];
+    const action = `<div id="action">${unSeulBloc && !enquete ? `<div data-bloc="resolution">${htmlAction}</div>` : htmlAction}</div>`;
+    panneau.innerHTML = grilleHtml({
+      frise: friseHtml(portraitsDe(r, new Set(decisions.map(d => d.id).filter(Boolean)))),
+      acteur: rendreParticipants(r),
+      centre: `${cibles.length ? `<div class="cadre"><h2>Un clic choisit la cible</h2><div class="cartouches">${cartouchesHtml(cibles.map(p => ({ id: p.id, nom: p.nom, camp: participantCamp({ camp: p.camp, kind: p.kind }), detail: `${p.pv}/${p.pvMax}` })))}</div></div>` : ''}
+        <div class="cadre action">${enquete ? '' : action}<div class="outils">${rendreOutils(r)}</div>
+        <div data-bloc="magie">${rendreMagieEnCours(r)}</div>
+        <div data-bloc="journal"><h2>Journal</h2><ol id="journal">${r.journal.map(l => `<li class="j-${esc(l.type)}">${l.round ? `<span class="r">R${l.round}</span> ` : ''}${esc(l.texte)}</li>`).join('')}</ol></div></div>`,
+      droite: `<div class="cadre a-decider">${decisionsHtml(decisions)}<div id="fin-tour-bloc" class="decision" hidden><strong>Avant de passer au tour suivant</strong><span id="fin-tour-des-zone" class="saisie-des"></span></div></div>
+        ${enquete ? `<div class="cadre"><h2>Suite de la scène</h2>${action}<p><small>Terminer reporte les pertes et l’état des investigateurs dans la réserve. Abandonner (menu ⋯) laisse la réserve inchangée.</small></p></div>` : ''}
+        ${cibles.map(p => ficheCibleHtml(r, p)).join('')}`,
+      bas: barreActionsHtml(cartesActions(r, acteur, { resolution: unSeulBloc && !enquete, viser: Boolean(acteur) && visable(acteur, r.armes[acteur.armeTir]) }))
+    });
+    rendreBarreTour(r, acteur, decisions.length, enquete);
     // Les sélecteurs de personnage d’abord : `majCompetences` peuple leurs listes de compétences, puis les autres
     // champs (dont #libre-competence, #oppose-a-comp, #oppose-b-comp) sont restaurés dans ces nouvelles options.
     const selecteursQui = ['libre-qui', 'oppose-a', 'oppose-b', 'sort-id'];
@@ -1923,13 +2018,14 @@ function lancerInterface(compte) {
     majSanSuite();
     for (const p of r.participants) if (p.kind === 'PJ') majRevelerSuite(p.id);
     majArmesVisees(gardees);
+    placerVue(r, nouveauTour);
     majDesNets();
     // Un bouton « Lancer » à côté de chaque case de dé affichée (les zones dynamiques viennent d'être réécrites).
     ajouterBoutonsLancer(panneau);
     const journal = $('#journal');
     journal.scrollTop = journal.scrollHeight;
     if (attente) {
-      for (const b of panneau.querySelectorAll('button')) if (!b.closest('.egalite')) b.disabled = true;
+      for (const b of panneau.querySelectorAll('button')) if (!b.closest('.egalite') && !b.hasAttribute('data-nav')) b.disabled = true;
     } else if (r.enAttente) {
       const sel = '[data-action="ramasser"], [data-action="lacher"], [data-action="lever-couvert"], [data-action="lever-impuissance"], [data-action="recharger"], [data-action="recharger-chargeur"], [data-action="retirer-desavantage"], [data-action="eteindre"], [data-action="marquer"], [data-action="renvoyer"], [data-action="fixer-pm"], [data-action="recuperer-pm"]';
       for (const b of panneau.querySelectorAll(sel)) { b.disabled = true; b.title = 'Terminez d’abord l’action en attente.'; }
@@ -2049,6 +2145,15 @@ function lancerInterface(compte) {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     if (cliquer(b)) return; // onglets, Annuler, Rétablir, fichiers, fermeture du formulaire (socle)
+    if (b.dataset.choisirBloc) {
+      vue.bloc = b.dataset.choisirBloc;
+      vue.memoire.set(vue.contexte, vue.bloc);
+      montrerBloc($('#panneau-jouer'), vue.bloc);
+      if (vue.bloc === 'journal') $('#journal').scrollTop = $('#journal').scrollHeight;
+      return;
+    }
+    if (b.dataset.voirFiche) { vue.fiche = b.dataset.voirFiche; return montrerFiche($('#panneau-jouer'), vue.fiche); }
+    if (b.dataset.choisirCible) { choisirCible(b.dataset.choisirCible); majArmesVisees(); return majDesNets(); }
     if (b.dataset.egalite) {
       const decision = R.decisionEgalite(rencontre());
       const nomA = decision ? R.participant(rencontre(), decision.a.id).nom : 'A';
@@ -2337,6 +2442,20 @@ function lancerInterface(compte) {
     }
   });
 
+  /** Suites d'un changement de cible dans une action. */
+  function suivreReglage(el) {
+    if (el.id === 'melee-cible') { majModesDefense('melee'); majMeleeDefense('melee'); majContre(); majNatures('melee'); }
+    else if (el.id === 'man-cible') { majModesDefense('man'); majMeleeDefense('man'); majContre(); }
+    else if (el.id === 'tir-cible') { majNatures('tir'); majTirCible(); majTirPlonge(); majTirPlonger(); majTirMetres(); }
+    else if (el.id === 'sort-cible') {
+      if ($('#sort-tranches-tai') && $('#sort-id')?.value === 'fusion-chair') {
+        const cible = R.participant(rencontre(), el.value);
+        if (cible) $('#sort-tranches-tai').value = String(Math.max(1, Math.floor((cible.carac?.TAI ?? 15) / 15)));
+      }
+      majSortDes();
+    }
+  }
+
   document.addEventListener('change', ev => {
     const el = ev.target;
     const idCompo = el.dataset?.compo ?? el.dataset?.enquetePj;
@@ -2348,19 +2467,11 @@ function lancerInterface(compte) {
       const courant = ui.compo[el.dataset.cachee] ?? { n: 0 };
       ui.compo[el.dataset.cachee] = { ...courant, cachee: el.checked };
     } else if (el.id === 'melee-mode' || el.id === 'man-mode') { majMeleeDefense(el.id === 'man-mode' ? 'man' : 'melee'); majContre(); }
-    else if (el.id === 'melee-cible') { majModesDefense('melee'); majMeleeDefense('melee'); majContre(); majNatures('melee'); }
-    else if (el.id === 'man-cible') { majModesDefense('man'); majMeleeDefense('man'); majContre(); }
-    else if (el.id === 'tir-cible') { majNatures('tir'); majTirCible(); majTirPlonge(); majTirPlonger(); majTirMetres(); }
+    else if (['melee-cible', 'man-cible', 'tir-cible'].includes(el.id)) { suivreReglage(el); choisirCible(el.value, { sauf: el.id }); }
     else if (el.id === 'tir-mode') majTirMode(true);
     else if (el.id === 'sort-id') majSortZone();
     else if (el.id === 'sort-libre-opposition') { const m = $('#sort-libre-mods'); if (m) m.hidden = !el.checked; majSortDes(); }
-    else if (el.id === 'sort-cible') {
-      if ($('#sort-tranches-tai') && $('#sort-id')?.value === 'fusion-chair') {
-        const cible = R.participant(rencontre(), el.value);
-        if (cible) $('#sort-tranches-tai').value = String(Math.max(1, Math.floor((cible.carac?.TAI ?? 15) / 15)));
-      }
-      majSortDes();
-    }
+    else if (el.id === 'sort-cible') suivreReglage(el);
     else if (el.closest?.('#action-sort')) majSortDes();
     else if (el.id === 'res-sort-armure') jouerSaisi('choix', s => R.choisirEnAttente(s, { armureCompte: el.checked }), []);
     else if (el.id === 'res-sort-table') jouerSaisi('choix', s => R.choisirEnAttente(s, { table: Number(el.value) }), []);

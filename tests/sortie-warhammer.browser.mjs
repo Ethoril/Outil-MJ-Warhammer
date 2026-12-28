@@ -65,6 +65,7 @@ async function quitterWarhammer(page) {
 async function revenir(page, origin) {
   await expect(page).toHaveURL(`${origin}/cthulhu/`);
   await expect(page.locator('body')).toHaveAttribute('data-pret', '1');
+  await page.locator('details.fichiers:not([open]) > summary').click(); // Cthulhu range le choix du jeu dans « ⋯ »
   await jeu(page, 'warhammer').click();
   await expect(page).toHaveURL(`${origin}/index.html`);
   await expect(page.locator('#app-content')).toBeVisible();

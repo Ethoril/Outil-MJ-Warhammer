@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { MAP_LINK_CHANNEL, MAP_LINK_VERSION } from '../js/core/map-link-protocol.js';
+import { au, cibler, fiche as ouvrirFiche } from './helpers/ecran-jeu.mjs';
 import { launchBrowser } from './helpers/browser.mjs';
 import { CONNEXION_REQUISE_FACTICE, SYNC_COMPTE_FACTICE } from './helpers/compte-connecte.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
@@ -13,18 +14,18 @@ const journal = page => page.locator('#journal li').allTextContents();
 const jouer = page => page.locator('#panneau-jouer [data-action="enquete"]');
 const preparer = page => page.locator('#panneau-preparer [data-action="enquete"]');
 const fiche = page => page.locator('[data-profil="jeanne"]');
-const ligne = page => page.locator('#participants tr', { hasText: 'Jeanne' });
+const ligne = page => page.locator('#participants .fiche', { hasText: 'Jeanne' });
 
 async function verifierEnquete(page) {
   await expect(page.locator('#round')).toHaveText('Scène d’enquête');
-  await expect(page.locator('#participants [aria-current], #fin-tour, #tirer, #attaquer')).toHaveCount(0);
-  await expect(page.locator('#libre-lancer')).toBeVisible();
-  await expect(page.locator('#jet-san')).toBeVisible();
-  await expect(page.locator('#oppose-lancer')).toBeVisible();
+  await expect(page.locator('.portrait[aria-current], #fin-tour:not([hidden]), #tirer, #attaquer')).toHaveCount(0);
+  await expect(await au(page, '#libre-lancer')).toBeVisible();
+  await expect(await au(page, '#jet-san')).toBeVisible();
+  await expect(await au(page, '#oppose-lancer')).toBeVisible();
 }
 
 async function enqueteSeule(page) {
-  await page.locator('#onglet-jouer').click();
+  await (await au(page, '#onglet-jouer')).click();
   await expect(jouer(page)).toBeDisabled();
   await bouton(page, 'Créer un investigateur').click();
   const form = page.locator('#form-profil');
@@ -37,26 +38,26 @@ async function enqueteSeule(page) {
   await form.locator('[name=armeFeuPrete]').check();
   await bouton(form, 'Créer le profil').click();
   await expect(preparer(page)).toBeDisabled();
-  await page.locator('#onglet-jouer').click();
+  await (await au(page, '#onglet-jouer')).click();
   await expect(jouer(page)).toBeDisabled();
-  await page.locator('[data-enquete-pj="jeanne"]').check();
+  await (await au(page, '[data-enquete-pj="jeanne"]')).check();
   await jouer(page).click();
   await verifierEnquete(page);
-  await expect(page.locator('#participants tbody tr')).toHaveCount(1);
-  await page.locator('#onglet-preparer').click();
+  await expect(page.locator('#participants .fiche')).toHaveCount(1);
+  await (await au(page, '#onglet-preparer')).click();
   await expect(preparer(page)).toBeDisabled();
   await expect(page.locator('#composer')).toBeDisabled();
   await expect(bouton(page, 'Nouvelle journée')).toBeDisabled();
-  await page.locator('#onglet-jouer').click();
+  await (await au(page, '#onglet-jouer')).click();
 
   // Aucun jet de l'outil à l'ouverture ni sur une case vide.
-  await page.locator('#libre-competence').selectOption('Bibliothèque');
+  await (await au(page, '#libre-competence')).selectOption('Bibliothèque');
   const lancer = page.locator('#libre-lancer');
   await lancer.click();
   await expect(page.locator('#libre-d100')).toHaveAttribute('aria-invalid', 'true');
   assert.deepEqual(await journal(page), []);
   const tester = async jet => {
-    await page.locator('#libre-d100').fill(String(jet));
+    await (await au(page, '#libre-d100')).fill(String(jet));
     await lancer.click();
   };
   await tester(32);
@@ -64,26 +65,26 @@ async function enqueteSeule(page) {
   await expect(page.locator('#journal')).toContainText('Bibliothèque 60 % : 32 → Réussite ordinaire');
   await tester(63);
   await expect(page.locator('#action .avis')).toContainText('redoubler le test ou dépenser 3 points de Chance');
-  await page.locator('#chance-libre').click();
+  await (await au(page, '#chance-libre')).click();
   await expect(page.locator('#libre-resultat')).toContainText('Chance dépensée');
-  await expect(ligne(page).locator('td').nth(5)).toHaveText('32');
+  await expect(ligne(page).locator('.jauge', { hasText: 'Chance' }).locator('b')).toHaveText('32');
   await expect(page.locator('#redoubler')).toBeDisabled();
   await tester(65);
-  await page.locator('#redoubler-d100').fill('64');
-  await page.locator('#redoubler').click();
+  await (await au(page, '#redoubler-d100')).fill('64');
+  await (await au(page, '#redoubler')).click();
   await expect(page.locator('#chance-libre')).toBeDisabled();
   await expect(page.locator('.outils')).toContainText('Chance interdite sur un test redoublé.');
   await expect(page.locator('#journal')).toContainText('Test redoublé — Jeanne — Bibliothèque 60 % : 64 → Échec');
 
-  await page.locator('#san-d100').fill('80');
-  await page.locator('#san-perte').fill('5');
-  await page.locator('#san-int-d100').fill('20');
-  await page.locator('#jet-san').click();
+  await (await au(page, '#san-d100')).fill('80');
+  await (await au(page, '#san-perte')).fill('5');
+  await (await au(page, '#san-int-d100')).fill('20');
+  await (await au(page, '#jet-san')).click();
   await expect(page.locator('#journal')).toContainText('5 perdus aujourd’hui');
   await verifierEnquete(page);
   await bouton(page, 'Terminer la scène').click();
   await expect(page.locator('#round')).toHaveText('Aucune rencontre');
-  await page.locator('#onglet-preparer').click();
+  await (await au(page, '#onglet-preparer')).click();
   await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 55 · Chance 32 · folie temporaire');
 }
 
@@ -112,29 +113,29 @@ async function verifierCarte(page, tour) {
 }
 
 async function enquetePuisCombat(page) {
-  await page.locator('[data-compo="jeanne"]').check();
-  await page.locator('[data-compo="goule"]').fill('1');
-  await page.locator('[data-cachee="goule"]').check();
+  await (await au(page, '[data-compo="jeanne"]')).check();
+  await (await au(page, '[data-compo="goule"]')).fill('1');
+  await (await au(page, '[data-cachee="goule"]')).check();
   await preparer(page).click();
   await verifierEnquete(page);
   await expect(page.locator('#libre-qui')).toHaveValue('jeanne');
-  await expect(page.locator('#participants tr.cachee')).toContainText('Goule');
+  await expect(page.locator('#participants .fiche.cachee')).toContainText('Goule');
   await expect(page.locator('#journal li')).toHaveCount(0);
-  await page.locator('[data-reveler-san="jeanne"]').fill('80');
-  await page.locator('[data-reveler-perte="jeanne"]').fill('3');
-  await page.locator('#reveler').click();
+  await (await au(page, '[data-reveler-san="jeanne"]')).fill('80');
+  await (await au(page, '[data-reveler-perte="jeanne"]')).fill('3');
+  await (await au(page, '#reveler')).click();
   await expect(page.locator('#journal')).toContainText('Apparition : Goule');
   await expect(page.locator('#journal')).toContainText('3 SAN (55 → 52 ; 8 perdus aujourd’hui');
-  await expect(page.locator('#participants tr.cachee')).toHaveCount(0);
+  await expect(page.locator('#participants .fiche.cachee')).toHaveCount(0);
 
   // L'égalité suspend le passage au combat. Le choix reste à faire lors de la reprise.
-  await page.locator('#oppose-a').selectOption('jeanne');
-  await page.locator('#oppose-b').selectOption('goule');
+  await (await au(page, '#oppose-a')).selectOption('jeanne');
+  await (await au(page, '#oppose-b')).selectOption('goule');
   for (const camp of ['a', 'b']) {
     await page.locator(`#oppose-${camp}-comp`).selectOption('FOR');
     await page.locator(`#oppose-${camp}-d100`).fill('60');
   }
-  await page.locator('#oppose-lancer').click();
+  await (await au(page, '#oppose-lancer')).click();
   await expect(page.locator('#action .egalite')).toContainText('Égalité parfaite');
   await expect(page.locator('#commencer')).toHaveCount(0);
   await expect(bouton(page, 'Terminer la scène')).toBeDisabled();
@@ -154,36 +155,37 @@ async function enquetePuisCombat(page) {
   await pret(page);
   await verifierEnquete(page);
   assert.deepEqual(await journal(page), avant);
-  await expect(page.locator('#action .egalite')).toBeVisible();
+  await expect(await au(page, '#action .egalite')).toBeVisible();
   await expect(page.locator('#commencer')).toHaveCount(0);
-  await page.locator('#annuler').click();
+  await (await au(page, '#annuler')).click();
   await expect(page.locator('#commencer')).toBeEnabled();
   await expect(page.locator('#journal')).not.toContainText('Test opposé');
-  await page.locator('#retablir').click();
+  await (await au(page, '#retablir')).click();
   assert.deepEqual(await journal(page), avant);
   await bouton(page, 'Match nul').click();
   const enquete = await journal(page);
   assert.match(enquete.at(-1), /match nul/);
-  await page.locator('#commencer').click();
+  await (await au(page, '#commencer')).click();
   await expect(page.locator('#round')).toHaveText('Round 1');
   await expect(page.locator('#action h3')).toContainText('Au tour de Jeanne');
-  await expect(ligne(page)).toContainText('DEX 50 → 100');
-  await expect(ligne(page).locator('td').nth(4)).toHaveText('52 temporaire');
+  await expect(ligne(page)).toContainText('DEX du round 100');
+  await expect(ligne(page).locator('.jauge', { hasText: 'SAN' }).locator('b')).toHaveText('52');
+  await expect(ligne(page).locator('.badge.folie')).toHaveText('temporaire');
   assert.deepEqual(await journal(page), [...enquete, 'R1 Round 1 — ordre : Jeanne (100), Goule (65)']);
   await verifierCarte(page, { ref: 'pj:jeanne', round: 1, order: ['pj:jeanne', 'p:goule'] });
   await bouton(page, 'Terminer la rencontre').click();
-  await page.locator('#onglet-preparer').click();
+  await (await au(page, '#onglet-preparer')).click();
   await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 52 · Chance 32 · folie temporaire');
 }
 
 async function nouvelleJournee(page) {
   await bouton(page, 'Nouvelle journée').click();
-  await page.locator('[data-compo="jeanne"]').check();
-  await page.locator('#composer').click(); // la composition ordinaire reste accessible
-  await page.locator('#san-d100').fill('20');
-  await page.locator('#jet-san').click();
+  await (await au(page, '[data-compo="jeanne"]')).check();
+  await (await au(page, '#composer')).click(); // la composition ordinaire reste accessible
+  await (await au(page, '#san-d100')).fill('20');
+  await (await au(page, '#jet-san')).click();
   await expect(page.locator('#journal')).toContainText(/1 SAN \(52 → 51 ; 1 perdu/);
-  await bouton(page, 'Abandonner').click();
+  await (await au(page, '#abandonner-rencontre')).click();
   await bouton(page, 'Confirmer : rien n’est reporté').click();
   await expect(fiche(page)).toContainText('PV 11/11 · PM 12/12 · SAN 52 · Chance 32');
 }
@@ -222,7 +224,7 @@ async function ancienneSauvegarde(page) {
     name: 'enquete-v1.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(ancienFichier))
   });
   await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
-  await page.locator('#onglet-jouer').click();
+  await (await au(page, '#onglet-jouer')).click();
   await verifierEnquete(page);
   assert.deepEqual(await journal(page), ['Luc — Bibliothèque 60 % : 68 → Échec']);
   await bouton(page, 'Dépenser 8 Chance').click();

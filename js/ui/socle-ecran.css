@@ -1,0 +1,90 @@
+/* Écran de jeu commun : grille fixe à cinq zones et ses briques (js/ui/socle-ecran.js). Chargée après socle-jeu.css ; n'agit que sous
+   body.ecran-fixe, .entete-ecran et .ecran-jeu : un jeu qui ne les pose pas garde son aspect. */
+
+.entete-ecran { flex-wrap: nowrap; height: 52px; padding: 0 16px; gap: 8px; }
+.entete-ecran h1 { white-space: nowrap; margin: 0; }
+.entete-ecran .tour { display: flex; align-items: center; gap: 10px; margin: 0 auto; min-width: 0; white-space: nowrap; }
+.entete-ecran .tour .round { font-size: 14px; }
+.entete-ecran #tour-de { overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--heading-color); }
+.entete-ecran .compteur { border: 1px solid var(--marque); color: var(--marque); border-radius: 20px; padding: 1px 10px; }
+.entete-ecran .statut { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entete-ecran .fichiers { margin-left: 0; }
+.entete-ecran button, .entete-ecran .map-link-indicator { white-space: nowrap; }
+.entete-ecran .fichiers .menu { z-index: 20; }
+.entete-ecran .menu .menu-jeux, .entete-ecran .menu .liste-jeux { display: grid; gap: 4px; justify-items: stretch; }
+
+.ecran-fixe { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+.ecran-fixe .entete { flex: none; }
+.ecran-fixe main { flex: 1; min-height: 0; padding: 0; }
+.ecran-fixe .message { position: fixed; z-index: 30; right: 16px; bottom: 102px; width: 310px; margin: 0; box-shadow: 0 6px 20px rgba(0, 0, 0, .4); pointer-events: none; }
+
+.ecran-jeu { height: 100%; display: grid; gap: 8px 10px; padding: 8px 16px 10px; grid-template: "frise frise frise" 80px "acteur centre droite" minmax(0, 1fr) "bas bas bas" 84px / 290px minmax(0, 1fr) 310px; }
+.ecran-jeu > section { min-width: 0; min-height: 0; }
+.zone-frise { grid-area: frise; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px 2px 0; }
+.zone-acteur { grid-area: acteur; }
+.zone-centre { grid-area: centre; display: flex; flex-direction: column; gap: 8px; }
+.zone-droite { grid-area: droite; display: flex; flex-direction: column; gap: 8px; }
+.zone-bas { grid-area: bas; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 7px; }
+
+.ecran-jeu .cadre { background: var(--carte); border: 1px solid var(--bord); border-radius: 9px; padding: 9px 12px; min-width: 0; }
+.ecran-jeu h2 { font-size: 11px; margin: 0 0 6px; }
+.ecran-jeu h3 { margin: 0 0 6px; }
+.ecran-jeu input[type=number], .ecran-jeu input[type=text] { background: var(--bg); color: var(--texte); border: 1px solid var(--bord); border-radius: 5px; padding: 4px 6px; }
+.ecran-jeu input[data-champ-des] { border-color: var(--marque); font-weight: 700; text-align: center; }
+.ecran-jeu button { white-space: nowrap; }
+
+.portrait { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto 4px; gap: 0 7px; align-content: center; text-align: left; padding: 4px 8px 6px; border-radius: 8px; border-bottom: 3px solid var(--ton-camp); background: var(--carte); --ton-camp: var(--camp-neutre); }
+.portrait > * { min-width: 0; }
+.camp-pj { --ton-camp: var(--pj, var(--camp-pj)); }
+.camp-ennemi { --ton-camp: var(--ennemi, var(--camp-ennemi)); }
+.portrait .initiales { grid-row: 1 / 3; align-self: center; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ton-camp); color: var(--bg); font-weight: 700; font-size: 11px; }
+.portrait .nom { font-weight: 600; font-size: 13px; }
+.portrait .detail { font-size: 11px; color: var(--doux); }
+.portrait .nom { font-size: 12px; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+.portrait .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portrait .jauge-barre { grid-column: 1 / 3; margin-top: 3px; }
+.portrait.tour { border-color: var(--marque); outline: 1px solid var(--marque); }
+.portrait.consulte { background: var(--ligne-courante); }
+.portrait.joue { opacity: .65; }
+.portrait.hors, .portrait.cachee { opacity: .5; }
+.marque-decision { position: absolute; top: -6px; right: -3px; width: 18px; height: 18px; line-height: 18px; border-radius: 50%; text-align: center; font-weight: 800; font-size: 12px; background: var(--marque); color: var(--bg); }
+
+.jauge-barre { display: block; height: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--texte) 16%, transparent); }
+.jauge-barre i { display: block; height: 100%; background: var(--success); }
+.jauge { display: grid; grid-template-columns: 54px minmax(30px, 1fr) auto auto; gap: 8px; align-items: center; min-height: 24px; }
+.caracs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0; }
+.caracs div { background: var(--bouton); border-radius: 5px; text-align: center; font-weight: 600; padding: 2px 0; }
+.caracs small { display: block; font-weight: 400; font-size: 11px; }
+
+.cartouches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px 6px; }
+.cartouche { display: flex; justify-content: space-between; gap: 6px; min-width: 0; padding: 4px 9px; border-left: 3px solid var(--ton-camp); }
+.cartouche { text-align: left; line-height: 1.25; }
+.cartouche span { white-space: normal; overflow-wrap: anywhere; }
+.cartouche[aria-pressed="true"] { outline: 2px solid var(--ton-camp); background: var(--ligne-courante); }
+
+.zone-centre .action { flex: 1; min-height: 0; overflow-y: auto; } /* rien ne défile à 1440 × 800 ; sous cette taille, le bloc défile dans sa case */
+.zone-centre .action p { margin: 5px 0; }
+.zone-centre .action h2 { margin-top: 4px; }
+.zone-centre .action .saisie-des:empty { display: none; }
+.ecran-jeu fieldset { border: 0; padding: 0; margin: 0 0 8px; }
+.ecran-jeu legend { padding: 0; margin-bottom: 6px; color: var(--heading-color); font-size: 14px; }
+.ecran-jeu label:has(> input[type=checkbox]) { border: 1px solid var(--bord); border-radius: 20px; padding: 3px 10px; cursor: pointer; }
+.ecran-jeu label:has(> input[type=checkbox]:checked) { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+.ecran-jeu label > input[type=checkbox] { margin: 0; accent-color: var(--accent); }
+.choix-cible { display: none; }
+.pied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--bord); }
+.autres-reglages { margin: 4px 0; }
+.autres-reglages summary { cursor: pointer; display: inline-block; border: 1px dashed var(--bord); border-radius: 20px; padding: 2px 11px; }
+.ecran-jeu .principal { padding: 5px 16px; font-weight: 600; }
+
+.a-decider:has(.decision:not([hidden])) { border-color: var(--marque) !important; }
+.a-decider { overflow-y: auto; flex: 0 1 auto; }
+.decision + .decision { border-top: 1px solid var(--bord); margin-top: 7px; padding-top: 7px; }
+.decision > small { display: block; }
+.decision .commandes { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 4px; }
+.rien { margin: 0; }
+
+.carte-action { text-align: left; padding: 6px 10px; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; }
+.carte-action small { line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.carte-action[aria-pressed="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
+.ecran-jeu .champs > .autres-reglages { flex-basis: 100%; }

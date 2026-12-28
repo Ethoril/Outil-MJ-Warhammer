@@ -21,6 +21,7 @@
   --avis: #352c1d;
   --chance: #e0c26a;
   --san: #b3a6ee;
+  --marque: #e0c26a;
 }
 
 :root[data-theme="light"] {
@@ -31,6 +32,7 @@
   --avis: #e4d3ae;
   --chance: #6b500c;
   --san: #43357d;
+  --marque: #6b500c;
 }
 
 @media (prefers-color-scheme: light) {
@@ -42,12 +44,12 @@
     --avis: #e4d3ae;
     --chance: #6b500c;
     --san: #43357d;
+    --marque: #6b500c;
   }
 }
 
 .entete h1 small { font-weight: 400; opacity: .8; }
 
-.jeu { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(260px, .9fr); gap: 12px; }
 #panneau-preparer { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 tr.cachee { opacity: .65; }
 
@@ -88,4 +90,27 @@ input.pm-inline { width: 52px; }
 .effets-sorts ul { margin: 4px 0 0; padding-left: 18px; }
 .effets-sorts li { margin: 4px 0; }
 
-@media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { #panneau-preparer { grid-template-columns: 1fr; } }
+
+/* Écran de jeu (socle : js/ui/socle-ecran.css) */
+.jauge-barre .ton-san { background: var(--san); }
+.jauge-barre .ton-chance { background: var(--chance); }
+.jauge-barre .ton-pm { background: var(--accent); }
+.fiche p { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.fixer-pm { display: inline-flex; gap: 4px; }
+.fiche .pm-inline { width: 48px; }
+.fiche-cible p { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.ecran-jeu #journal { max-height: calc(100dvh - 330px); }
+.ecran-jeu #zone-explosion tbody { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.ecran-jeu #zone-explosion thead { display: none; }
+.ecran-jeu .sort-infos { margin: 4px 0; padding: 4px 8px; line-height: 1.3; }
+.ecran-jeu .outils h2 { margin-top: 4px; }
+.zone-centre .action .sort-infos p { margin: 1px 0; }
+/* Sort : réglages à gauche, texte du livre à droite. */
+.ecran-jeu #action-sort { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; align-items: start; justify-items: start; }
+.ecran-jeu #action-sort > * { grid-column: 1; }
+.ecran-jeu #action-sort > .sort-infos { grid-column: 2; grid-row: 1 / span 6; }
+.ecran-jeu #action-sort > p:only-of-type { grid-column: 1 / -1; }
+.ecran-jeu #action-sort .autres-reglages label { display: inline-block; width: 49%; margin: 2px 0; }
+.ecran-jeu #action-sort .autres-reglages input[type=number] { width: 44px; }
+.ecran-jeu #action-sort .saisie-des { padding: 2px 8px; margin: 2px 0; }
