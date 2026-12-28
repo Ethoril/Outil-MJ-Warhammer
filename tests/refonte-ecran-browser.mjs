@@ -18,6 +18,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { attendre } from './helpers/attendre.mjs';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
 
@@ -250,7 +251,7 @@ try {
   // Cavalier : « monté » et « sans monture » (la monture déclarée quitte la rencontre, puis revient).
   const mountGroup = board().locator('.workspace-initiative-mount');
   await mountGroup.getByRole('button', { name: 'Sans monture' }).click();
-  await page.waitForFunction(async name => (await import('/js/main.js')).Store.listParticipants().some(row => row.name === name && row.extensions?.v5?.mountAbsent === true), NAMES.RIDER);
+  await attendre(page, async name => (await import('/js/main.js')).Store.listParticipants().some(row => row.name === name && row.extensions?.v5?.mountAbsent === true), NAMES.RIDER);
   assert.equal(await board().locator('.workspace-initiative-mount [aria-pressed="true"]').innerText(), 'Sans monture');
   assert.equal(await rows().count(), 19, 'la monture quitte la rencontre : 19 cases');
   await mountGroup.getByRole('button', { name: 'Monté' }).click();
@@ -296,7 +297,7 @@ try {
   }
   assert.equal(await start.getAttribute('data-ready'), 'true', 'saisie complète : l’ordre est calculable');
   await start.click();
-  await page.waitForFunction(async () => (await import('/js/main.js')).Store.getCombat().round === 1);
+  await attendre(page, async () => (await import('/js/main.js')).Store.getCombat().round === 1);
   assert.equal(await page.locator('[data-initiative]').count(), 0, 'le round 1 a remplacé la saisie');
   await measure('initiative appliquée, round 1');
   for (const [key, name] of Object.entries(NAMES)) ID[key] = await storeCall((Store, wanted) => Store.listParticipants().find(row => row.name === wanted)?.id, name);
@@ -428,12 +429,12 @@ try {
   const mountState = () => page.evaluate(async ids => { const { Store } = await import('/js/main.js'); const list = Store.listParticipants(); return { absent: list.find(row => row.id === ids[0])?.extensions?.v5?.mountAbsent === true, mount: list.some(row => row.id === ids[1] && row.zone === 'active') }; }, [ID.LYNATHRYN, ID.CHEVAL]);
   await sheetMenu('acteur').click();
   await menuItem(/Sans monture pour cette rencontre/).click();
-  await page.waitForFunction(async ids => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === ids[0])?.extensions?.v5?.mountAbsent === true, [ID.LYNATHRYN]);
+  await attendre(page, async ids => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === ids[0])?.extensions?.v5?.mountAbsent === true, [ID.LYNATHRYN]);
   assert.deepEqual(await mountState(), { absent: true, mount: false }, 'sans monture : la monture quitte la rencontre');
   await sheetsStep('fiches : sans monture');
   await sheetMenu('acteur').click();
   await menuItem(/Remettre la monture|Monture présente/).click();
-  await page.waitForFunction(async ids => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === ids[0])?.extensions?.v5?.mountAbsent !== true, [ID.LYNATHRYN]);
+  await attendre(page, async ids => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === ids[0])?.extensions?.v5?.mountAbsent !== true, [ID.LYNATHRYN]);
 
   // Formulaire « + état » (couche des fiches), renommer, changer de camp, sorts et prières d'un lanceur : tout tient dans la fenêtre.
   await selectActor(ID.SHAMAN);
@@ -449,7 +450,7 @@ try {
   await sheetMenu('acteur').click();
   await menuItem(/Changer de camp/).click();
   await page.locator('[role="menu"][data-sheet-menu]').getByRole('menuitem', { name: 'Neutre' }).click();
-  await page.waitForFunction(async id => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === id)?.camp === 'neutre', ID.SHAMAN);
+  await attendre(page, async id => (await import('/js/main.js')).Store.listParticipants().find(row => row.id === id)?.camp === 'neutre', ID.SHAMAN);
   await sheetMenu('acteur').click();
   await menuItem(/Renommer/).click();
   await page.locator('[data-zone="acteur"] .workspace-sheet-name-input').fill('Swilegrakk le Bray');
@@ -665,7 +666,7 @@ try {
   await page.locator(`[data-zone="droite"] [data-decisions] [data-decision-kind="retrait"][data-participant-id="${ID.UNGOR}"]`).waitFor();
   await measure('retrait d’un participant (confirmation)');
   await confirm.getByRole('button', { name: /^Retirer/ }).first().click();
-  await page.waitForFunction(async id => !(await import('/js/main.js')).Store.listParticipants().some(row => row.id === id && row.zone === 'active'), ID.UNGOR);
+  await attendre(page, async id => !(await import('/js/main.js')).Store.listParticipants().some(row => row.id === id && row.zone === 'active'), ID.UNGOR);
   await measure('participant retiré');
 
   // 10. Tour suivant, puis changement de round.
