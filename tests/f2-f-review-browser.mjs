@@ -1,4 +1,5 @@
 import { openU1Settings, openCenterPanel } from './helpers/u1-drawer.mjs';
+import { chooseTarget } from './helpers/ecran-combat.mjs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import reference from '../js/data/reference-snapshot.json' with { type: 'json' };
@@ -38,7 +39,8 @@ try{
   assert.equal(await workspace.getByLabel('Origine de la poignée en bois de Grand Cerf').count(),1);
   // Warp Blade : score et d100 du Test de Résistance saisis dans le panneau, gardés d’un rendu à l’autre, oubliés au changement de cible.
   await page.locator('.workspace-action-bar [data-bar-action="prepared-warp-attack"]').click();
-  const foe=name=>workspace.getByRole('group',{name:'Adversaires'}).getByRole('button',{name,exact:true});
+  // Cible choisie dans la ligne Cible : puce en vue, sinon menu « Autres cibles » (puces repliées quand la ligne est serrée).
+  const foe=name=>({click:()=>chooseTarget(workspace,name)});
   await foe('Cible F').click();
   const warpScore=workspace.getByLabel('Warp Blade : score de fiche de Résistance de la cible, sans modificateurs (Test +2 DR si >1 Blessure)',{exact:true});
   const warpRoll=workspace.getByLabel('Warp Blade : jet d100 du Test de Résistance de la cible',{exact:true});
@@ -100,7 +102,7 @@ try{
   const disguise=workspace.getByLabel('Maquiller la blessure en griffure de grand félin');
   assert.equal(await disguise.count(),1);
   const strikeTiger=async()=>{
-    await workspace.getByRole('group',{name:'Adversaires'}).getByRole('button',{name:'Cible F',exact:true}).click();
+    await chooseTarget(workspace,'Cible F');
     await workspace.locator('.workspace-defense-base').fill('30');
     await workspace.locator('[data-roll-input="defense"]').fill('34');
     await workspace.locator('[data-roll-input="attack"]').fill('52');
