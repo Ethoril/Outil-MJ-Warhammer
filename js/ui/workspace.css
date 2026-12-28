@@ -1133,6 +1133,7 @@
    ========================================================================== */
 .workspace-resolution {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
   width: 100%;
@@ -1641,6 +1642,8 @@
 }
 .workspace-resolution-footer .workspace-field-error {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--j-sans);
   font-size: 13px;
   color: var(--j-red);
@@ -1659,9 +1662,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   margin: 4px 0;
 }
 .workspace-blocking-link {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
   color: var(--j-red);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -2743,7 +2751,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
 .workspace-defense > [hidden], .workspace-defense .workspace-roll[hidden] { display: none !important; }
 .workspace-defense-reason { font-style: italic; }
 /* Contrôle amené du panneau « autres… » dans la ligne d'une raison (G2-d). */
-.workspace-blocking-reason > .is-inline-from-drawer { display: inline-flex; margin-left: 6px; }
+.workspace-blocking-reason > .is-inline-from-drawer { display: inline-flex; flex-wrap: wrap; min-width: 0; max-width: 100%; margin-left: 6px; }
+.workspace-blocking-reason > .is-inline-from-drawer :is(select, input, textarea) { min-width: 0; max-width: 100%; }
 /* ==========================================================================
    LOT G4 · Sort de zone : point d'impact (case), rayon, carte, combattants dans la zone (R16)
    ========================================================================== */
