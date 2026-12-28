@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
 import { openParticipantEditor } from './helpers/ecran-combat.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const base = '/Outil-MJ-Warhammer/';
@@ -36,7 +37,7 @@ try {
   await dialog.locator('select[name="surprisedCamp"]').selectOption('ennemi');
   assert.equal(Number(await dialog.locator('input[name="die:f2a-npc"]').inputValue()), npcDie, 'le d10 PNJ reste identique après un second calcul');
   await dialog.getByRole('button', { name: 'Commencer le round 1' }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1;
   });
   const state = await page.evaluate(async () => {
@@ -85,7 +86,7 @@ try {
   const shortcutDie = Number(await shortcutDialog.locator('input[name="die:f2b-npc"]').inputValue());
   await shortcutDialog.locator('input[name="die:f2b-pj"]').fill('4');
   await shortcutDialog.getByRole('button', { name: 'Commencer le round 1' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
   const shortcutState = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().map(row => [row.id, row.extensions.v5.combatInitiative.die]); });
   assert.equal(shortcutState.find(row => row[0] === 'f2b-npc')[1], shortcutDie);
 
@@ -142,7 +143,7 @@ try {
   assert.deepEqual(await callbackDialog.locator('select[name="surprisedCamp"] option').evaluateAll(options => options.map(option => option.value).sort()), ['', 'ennemi', 'pj']);
   await callbackDialog.locator('input[name^="die:"]:not([readonly])').fill('6');
   await callbackDialog.getByRole('button', { name: 'Commencer le round 1' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().round === 1; });
   const launchedScene = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getActiveScene(); });
   assert.equal(launchedScene.title, 'Via préparation');
   assert.equal(new Set(launchedScene.participants.map(row => row.id)).size, launchedScene.participants.length, 'UIDs uniques après lancement');
@@ -165,7 +166,7 @@ try {
   await reinforcementDialog.waitFor({ state: 'visible' });
   await reinforcementDialog.getByRole('button', { name: 'Annuler', exact: true }).click();
   await reinforcementDialog.waitFor({ state: 'detached' });
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return !Store.listParticipants().some(row => row.profileId === 'rg-reinforcement'); });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return !Store.listParticipants().some(row => row.profileId === 'rg-reinforcement'); });
   await page.waitForFunction(() => document.querySelectorAll('.encounter-composition li').length === 2);
   await editDialog.getByLabel('Profil').selectOption('rg-reinforcement');
   await editDialog.getByRole('button', { name: 'Ajouter', exact: true }).click();
@@ -173,7 +174,7 @@ try {
   assert.equal(await reinforcementDialog.locator('input[name^="die:"]').count(), 3);
   await reinforcementDialog.getByRole('button', { name: 'Calculer / actualiser l’ordre' }).click();
   await reinforcementDialog.getByRole('button', { name: 'Confirmer et appliquer' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().some(row => row.profileId === 'rg-reinforcement'); });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().some(row => row.profileId === 'rg-reinforcement'); });
   const insertion = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const added = Store.listParticipants().find(row => row.profileId === 'rg-reinforcement'); return { order: Store.getEffectiveOrder(), added: added.id, initiative: added.extensions?.v5?.combatInitiative }; });
   assert.equal(insertion.initiative.initialized, true);
   assert.equal(insertion.order.at(-1), insertion.added, 'le renfort est classé selon son jet d’Initiative');
@@ -185,7 +186,7 @@ try {
   await page.evaluate(() => { Math.random = window.__f2OriginalRandom; delete window.__f2OriginalRandom; });
   await page.locator('#tab-prepare').click();
   await page.locator('#workspace-prepare [data-workspace-action="suspend-scene"]').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getActiveScene() === null; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getActiveScene() === null; });
   await page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');await Store.addParticipant({id:'f2a-after-suspend',name:'Combat libre suivant',kind:'PNJ',camp:'ennemi',zone:'active',hp:10,maxHp:10,initiative:40,caracs:{I:40}});});
   await page.locator('#tab-combat').click();await page.locator('#combat-banner .combat-banner-primary').click();
   const afterSuspendDialog=page.locator('[data-zone="centre"] .workspace-initiative');await afterSuspendDialog.waitFor({state:'visible'});
@@ -194,7 +195,7 @@ try {
   await page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');await Store.resetCombat();});
   await page.locator('#btn-menu').click();
   await page.locator('#app-menu').getByRole('button', { name: 'Reprendre « Via préparation »' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getActiveScene()?.status === 'active'; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getActiveScene()?.status === 'active'; });
   const resumed = await page.evaluate(async id => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { round: Store.getCombat().round, die: Store.getCombat().participants.get(id)?.extensions?.v5?.combatInitiative?.die }; }, launchNpc.id);
   assert.deepEqual(resumed, { round: 1, die: launchDie }, 'reprendre une scène suspendue conserve Round et d10 sans redemander de jet');
 
@@ -280,12 +281,12 @@ try {
   // Refonte E3 : « Modifier… » est dans le menu ⋯ de la fiche.
   const participantEditor = await openParticipantEditor(page, 'Daria');
   await participantEditor.locator('[data-order="up"]').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().order[0] === Store.listParticipants().find(person => person.name === 'Daria')?.id; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().order[0] === Store.listParticipants().find(person => person.name === 'Daria')?.id; });
   const manualOrder = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { mode: Store.getOrderMode(), names: Store.getCombat().order.map(id => Store.getCombat().participants.get(id)?.name) }; });
   assert.equal(manualOrder.mode, 'manual');
   assert.deepEqual(manualOrder.names, ['Daria', 'Émile']);
   await participantEditor.locator('[data-order="initiative"]').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const order = Store.getCombat().order, people = Store.listParticipants(); return order[0] === people.find(person => person.name === 'Émile')?.id; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const order = Store.getCombat().order, people = Store.listParticipants(); return order[0] === people.find(person => person.name === 'Émile')?.id; });
   const automaticOrder = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { mode: Store.getOrderMode(), names: Store.getCombat().order.map(id => Store.getCombat().participants.get(id)?.name) }; });
   assert.equal(automaticOrder.mode, 'automatic');
   assert.deepEqual(automaticOrder.names, ['Émile', 'Daria'], 'Trier par initiative restaure l’ordre résolu canonique');
