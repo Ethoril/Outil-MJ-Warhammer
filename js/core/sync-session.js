@@ -380,8 +380,14 @@ export function createSyncSession({
     return opening;
   }
 
-  async function enqueue({ state, localState: nextLocalState = localState, restore = null } = {}) {
-    const adoptionsVues = adoptions, revisionVue = session?.baseRevision ?? 0;
+  // Ce que la session a reçu à cet instant. Une commande calculée maintenant et mise en file plus tard le joint à
+  // `enqueue`, pour qu'un distant adopté entre les deux ouvre un conflit au lieu d'être écrasé.
+  function reperer() {
+    return { adoptions, revision: session?.baseRevision ?? 0 };
+  }
+
+  async function enqueue({ state, localState: nextLocalState = localState, restore = null, repere = null } = {}) {
+    const { adoptions: adoptionsVues, revision: revisionVue } = repere ?? reperer();
     const task = mutationQueue.then(async () => {
       await open();
       const existing = typeof persistence.listOutbox === 'function' ? await persistence.listOutbox() : [];
@@ -426,7 +432,10 @@ export function createSyncSession({
   async function adoptRemote(remoteState, remoteDocument, { resetOutbox = false, restore = null, verifier } = {}) {
     const prepared = await Promise.resolve(onRemoteState(clone(remoteState), clone(remoteDocument)));
     const state = prepared?.state ? clone(prepared.state) : mergeRemoteState(remoteState, localState);
-    const change = !sameSharedState(remoteState, localState ?? {});
+    // Relire la révision déjà reçue n'apprend rien de l'autre poste, même si les branches vides, que Firebase omet, la
+    // font paraître différente.
+    const change = (resetOutbox || !baseKnown || remoteDocument.revision > session.baseRevision)
+      && !sameSharedState(remoteState, localState ?? {});
     const candidate = { ...session, baseRevision: remoteDocument.revision, sequence: remoteDocument.receipts[session.deviceId] || 0 };
     await persistence.saveAtomic({ state, session: candidate, resetOutbox, restore, verifier });
     session = candidate;
@@ -677,7 +686,7 @@ export function createSyncSession({
     return mutationQueue;
   }
 
-  return Object.freeze({ contextId, deviceId: localDeviceId, open, enqueue, reconcile, flush, resolveRemote, resolveLocal, exportConflict, stop, idle });
+  return Object.freeze({ contextId, deviceId: localDeviceId, open, repere: reperer, enqueue, reconcile, flush, resolveRemote, resolveLocal, exportConflict, stop, idle });
 }
 
 export { normalizeRemoteDocument };

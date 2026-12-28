@@ -287,8 +287,9 @@ export function createStore({ storage = safeLocalStorage(), persistence = null, 
     const saved = sandbox; sandbox = null;
     revisionSauvegarde = saved.revisionSauvegarde;
     // Historique fermé : un « Annuler » après la fin du test ne doit pas défaire une commande antérieure au test.
-    historyState = markExternalBoundary(saved.history, { reason: 'test-sandbox', revision: saved.revision }); localRevision = saved.revision; pendingProtocolState = saved.pending;
+    historyState = markExternalBoundary(saved.history, { reason: 'test-sandbox', revision: saved.revision }); localRevision = saved.revision;
     applyDataToState(saved.state, { includeLog: true, includeHistory: false });
+    pendingProtocolState = saved.pending; // après l'application, qui relit la marque de l'instantané
     lastSnapshot = null;
     reportLocalStatus('saved');
   }
@@ -298,6 +299,22 @@ export function createStore({ storage = safeLocalStorage(), persistence = null, 
   let syncContextId = null;
   let syncAttachEpoch = 0;
   let pendingProtocolState = false;
+  // Ce que la session avait reçu quand la plus ancienne modification « à envoyer » a été calculée, et nombre de marquages.
+  let repereEnAttente = null;
+  let marquages = 0;
+  const repereSession = () => syncSession?.repere?.() ?? { adoptions: 0, revision: 0 };
+  function marquerAEnvoyer(repere) {
+    pendingProtocolState = true;
+    repereEnAttente ??= repere;
+    marquages++;
+  }
+  // Rend le repère à joindre à l'envoi, et efface la marque.
+  function effacerMarqueAEnvoyer() {
+    const repere = repereEnAttente;
+    pendingProtocolState = false;
+    repereEnAttente = null;
+    return repere;
+  }
   let guestImportCandidate = null;
   let legacyImportCandidate = null;
 
@@ -965,14 +982,23 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
 
   function publishRevisionedStateIfNeeded(sharedChanged) {
     if (!sharedChanged || !syncSession || !syncSessionReady || sandbox) return Promise.resolve(null);
-    pendingProtocolState = false;
+    const repere = effacerMarqueAEnvoyer();
     const state = currentEnvelope();
-    return syncSession.enqueue({ state, localState: state })
+    return syncSession.enqueue({ state, localState: state, repere })
       .then(() => syncSession.flush({ localState: currentEnvelope() }))
       .catch(error => {
         reportSyncStatus('error');
         return { ok: false, error };
       });
+  }
+
+  // Fin d'une commande calculée hors session. La session a pu finir de s'ouvrir pendant l'écriture locale : sa reprise
+  // n'a alors rien vu à envoyer, et c'est ici que la modification part. Sinon la marque reste, et la reprise l'enverra.
+  // Une commande d'une rencontre « test » n'est jamais à envoyer.
+  function envoyerSiSessionOuverte(aEnvoyer, dansTest, repere) {
+    if (!aEnvoyer || dansTest || !syncSession) return;
+    marquerAEnvoyer(repere);
+    publishRevisionedStateIfNeeded(true);
   }
 
   function queuePersistenceSave(updates = {}, restore = null, stateOverride = null, { includeOperation = true } = {}) {
@@ -1155,7 +1181,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
       // A click may happen while account reconciliation is still opening. Do
       // not drop it; replay the captured local envelope as
       // one v2 operation once the session is ready.
-      pendingProtocolState = true;
+      marquerAEnvoyer(repereSession());
     }
     if (protocolReady) {
       const protocolState = currentEnvelope();
@@ -1776,8 +1802,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         const nextHistory = externalBoundary ? markExternalBoundary(recordedHistory, { ...externalBoundary, revision: nextRevision }) : recordedHistory;
         enterSandboxIfTest(after, type);
         const protocolReady = Boolean(syncSession && syncSessionReady && !sandbox);
-        const remoteNeeded = recordHistory && (hasSharedStateChange(before, after) || pendingProtocolState);
-        const markPending = !protocolReady && Boolean(syncSession) && hasSharedStateChange(before, after);
+        const dansTest = Boolean(sandbox), repere = repereSession();
+        const sharedChanged = hasSharedStateChange(before, after);
+        const markPending = !protocolReady && Boolean(syncSession) && sharedChanged;
+        const remoteNeeded = recordHistory && (sharedChanged || pendingProtocolState);
         const operationQueued = protocolReady && remoteNeeded;
         const persistedState = { ...after, history: nextHistory, syncPending: pendingProtocolState || markPending };
         // A restore point may be supplied as a factory so queued commands
@@ -1793,7 +1821,6 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               if (result?.ok === false) return result;
               historyState = nextHistory;
               localRevision = nextRevision;
-              pendingProtocolState = Boolean(persistedState.syncPending);
               applyDataToState(after, { includeLog: true, includeHistory: false });
               settleSandbox(type === 'reset-combat');
               for (const proposal of newEventProposals) emitBus('scene:event-proposed', proposal);
@@ -1805,19 +1832,15 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
                 // The v2 session may still be opening (or offline).  Keep a
                 // durable replay marker so reconciliation cannot adopt a
                 // remote empty root over this local command.
-                if (syncSession) pendingProtocolState = Boolean(persistedState.syncPending);
+                envoyerSiSessionOuverte(sharedChanged || persistedState.syncPending, dansTest, repere);
                 return result;
               }
               // Local-only commands (journal/history) are durable but never
               // become remote operations. A pending pre-handshake state is
               // published once, then its local marker is cleared.
-              pendingProtocolState = false;
-              if (remoteNeeded && !operationQueued) {
-                syncSession.enqueue({ state: currentEnvelope(), localState: currentEnvelope() })
-                  .then(() => syncSession.flush({ localState: currentEnvelope() }))
-                  .catch(() => reportSyncStatus('error'));
-              } else if (operationQueued) {
-                syncSession.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
+              effacerMarqueAEnvoyer();
+              if (operationQueued) {
+                syncSession?.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
               } else {
                 queuePersistenceSave({}, null, { ...currentEnvelope(), syncPending: false }, { includeOperation: false });
               }
@@ -3577,7 +3600,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             ? hasSharedStateChange(current, state)
             : hasSharedStateChange(transition.command.result.state, transition.command.inverse.state);
           const protocolReady = Boolean(syncSession && syncSessionReady && !sandbox);
-          const operationQueued = protocolReady && sharedChanged;
+          const operationQueued = protocolReady && sharedChanged, dansTest = Boolean(sandbox), repere = repereSession();
           const persistState = { ...state, history: transition.history, ...(!protocolReady && syncSession && sharedChanged ? { syncPending: true } : {}) };
           const finish = result => {
             if (result?.ok === false) return false;
@@ -3595,11 +3618,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             emitBus('combat');
             emitBus('log');
             if (operationQueued) {
-              pendingProtocolState = false;
-              syncSession.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
+              effacerMarqueAEnvoyer();
+              syncSession?.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
             } else {
-              if (!protocolReady && syncSession && sharedChanged) pendingProtocolState = true;
-              publishRevisionedStateIfNeeded(sharedChanged);
+              envoyerSiSessionOuverte(sharedChanged, dansTest, repere);
             }
             return true;
           };
@@ -3649,7 +3671,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           ? hasSharedStateChange(current, state)
           : hasSharedStateChange(transition.command.inverse.state, transition.command.result.state);
         const protocolReady = Boolean(syncSession && syncSessionReady && !sandbox);
-        const operationQueued = protocolReady && sharedChanged;
+        const operationQueued = protocolReady && sharedChanged, dansTest = Boolean(sandbox), repere = repereSession();
         const persistState = { ...state, history: transition.history, ...(!protocolReady && syncSession && sharedChanged ? { syncPending: true } : {}) };
         const finish = result => {
           if (result?.ok === false) return false;
@@ -3661,11 +3683,10 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           emitBus('combat');
           emitBus('log');
           if (operationQueued) {
-            pendingProtocolState = false;
-            syncSession.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
+            effacerMarqueAEnvoyer();
+            syncSession?.flush({ localState: currentEnvelope() }).catch(() => reportSyncStatus('error'));
           } else {
-            if (!protocolReady && syncSession && sharedChanged) pendingProtocolState = true;
-            publishRevisionedStateIfNeeded(sharedChanged);
+            envoyerSiSessionOuverte(sharedChanged, dansTest, repere);
           }
           return true;
         };
@@ -6073,7 +6094,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     syncSession = null;
     syncContextId = null;
     syncSessionReady = false;
-    pendingProtocolState = false;
+    effacerMarqueAEnvoyer();
     legacyImportCandidate = null;
     hydrationComplete = false;
     hydrationFailed = false;
@@ -6116,17 +6137,21 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
     syncSession = null;
     syncContextId = null;
     syncSessionReady = false;
-    pendingProtocolState = false;
+    effacerMarqueAEnvoyer();
     sync = null;
   };
   // Un conflit tranché remet la session en service : sans cela, un conflit ouvert dès la réconciliation initiale
   // laissait syncSessionReady à faux pour toute la séance, chaque commande restait marquée « à envoyer » sans partir,
   // et le rechargement suivant rouvrait le même conflit face à un distant de plus en plus ancien (11/12/2026).
-  const sessionRetablie = (session, epoch) => result => {
+  // Une modification finie pendant ce règlement n'est pas dans l'état choisi : elle part à la suite.
+  const sessionRetablie = (session, epoch, marquagesVus = marquages) => result => {
     if (epoch === syncAttachEpoch && syncSession === session) {
       syncSessionReady = true;
-      pendingProtocolState = false;
-      if (sandbox) sandbox.pending = false;
+      if (pendingProtocolState && marquages !== marquagesVus) publishRevisionedStateIfNeeded(true);
+      else {
+        effacerMarqueAEnvoyer();
+        if (sandbox) sandbox.pending = false;
+      }
     }
     return result;
   };
@@ -6221,7 +6246,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
             state: { ...current, syncPending: false },
             commit: () => {
               if (attachEpoch !== syncAttachEpoch) return;
-              if (sandbox) sandbox.pending = false; else pendingProtocolState = false;
+              if (sandbox) sandbox.pending = false; else effacerMarqueAEnvoyer();
               if (remoteRevision !== null) lastRemoteRevision = Math.max(lastRemoteRevision, remoteRevision);
             }
           };
@@ -6255,6 +6280,7 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
               historyState = nextHistory;
               localRevision = nextLocalRevision;
               applyDataToState(nextData);
+              effacerMarqueAEnvoyer();
               if (bus && bus.emit) {
                 bus.emit('reserve');
                 bus.emit('combat');
@@ -6265,35 +6291,36 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
         }
       });
       syncContextId = requestedContext;
-      return syncSession.open({ initialState: currentEnvelope() })
-      .then(() => syncSession.reconcile({ localState: currentEnvelope() }))
+      return syncSession.open({ initialState: partieReelle() })
+      .then(() => syncSession.reconcile({ localState: partieReelle() }))
       .then(result => {
           if (attachEpoch !== syncAttachEpoch) return result;
           syncSessionReady = result.status === 'synced' || result.status === 'pending';
+          const aEnvoyer = sandbox ? sandbox.pending : pendingProtocolState;
           // Only offer the guest snapshot when reconciliation found an
           // empty remote root and there is no account-local work to publish.
           // Keep this decision from the initial read: flush() can retain
           // remoteAvailable=false after creating the first remote root.
           const guestImportEligible = result.status === 'pending'
             && result.remoteAvailable === false
-            && !pendingProtocolState
+            && !aEnvoyer
             && (!Array.isArray(result.outbox) || result.outbox.length === 0);
-          const readyState = currentEnvelope();
+          const readyState = partieReelle();
           // Un envoi refusé au démarrage (réseau, « maxretry » de Firebase) laisse l'opération dans la file : la session
           // la renvoie d'elle-même et reste en service pour la suite de la séance. Seule une erreur de protocole l'arrête
           // (Mac de David, 11/12/2026 : plus rien ne partait après un « maxretry » au rechargement).
-          const flushTolerant = () => syncSession.flush({ localState: currentEnvelope() }).catch(error => {
+          const flushTolerant = () => syncSession.flush({ localState: partieReelle() }).catch(error => {
             if (error?.name === 'SyncProtocolError') throw error;
             console.warn('⚠️ Envoi Firebase différé, nouvel essai automatique :', error);
             reportSyncStatus('error');
             return { status: 'pending', remoteAvailable: result.remoteAvailable, error };
           });
-          const replay = pendingProtocolState && (result.status === 'pending' || result.status === 'synced')
-            ? syncSession.enqueue({ state: readyState, localState: readyState })
+          const replay = aEnvoyer && (result.status === 'pending' || result.status === 'synced')
+            ? syncSession.enqueue({ state: readyState, localState: readyState, repere: effacerMarqueAEnvoyer() })
               .then(() => {
                 // L'état est dans la file durable : le marqueur « à envoyer » n'a plus lieu d'être, même si l'envoi échoue.
-                pendingProtocolState = false;
-                return persistence.saveAtomic({ state: currentEnvelope() });
+                if (sandbox) sandbox.pending = false;
+                return persistence.saveAtomic({ state: { ...partieReelle(), syncPending: false } });
               })
               .then(flushTolerant)
             : result.status === 'pending'
