@@ -205,6 +205,19 @@ try {
   const press = (name, key = 'Enter') => page.locator(`[data-roll-input="${name}"]`).first().press(key);
 
   const storeCall = (fn, arg) => page.evaluate(async ([source, argument]) => { const { Store } = await import('/js/main.js'); return new Function('Store', 'arg', `return (${source})(Store, arg)`)(Store, argument); }, [fn.toString(), arg]);
+  // Le prochain retrait est refusé par le Store ({ ok: false }, comme une commande refusée) ; `open` ouvre la confirmation.
+  // Attendu : avis « Combattant non retiré », aucun avis de succès, le combattant reste actif.
+  async function refusedRemoval(open, name, where) {
+    await storeCall(Store => { const real = Store.removeParticipant; Store.removeParticipant = () => { Store.removeParticipant = real; return { ok: false, message: 'Retrait refusé (essai).' }; }; });
+    await page.locator('.toast').evaluateAll(toasts => toasts.forEach(toast => toast.remove()));
+    await open();
+    const dialog = page.locator('dialog[open]').last();
+    await dialog.waitFor({ state: 'visible' });
+    await dialog.getByRole('button', { name: /^Retirer/ }).first().click();
+    await page.locator('.toast', { hasText: 'Combattant non retiré' }).waitFor();
+    assert.equal(await page.locator('.toast', { hasText: 'Combattant retiré du combat' }).count(), 0, `${where} : retrait refusé, aucun avis de succès`);
+    assert.equal(await storeCall((Store, wanted) => Store.listParticipants().some(row => row.name === wanted && row.zone === 'active'), name), true, `${where} : retrait refusé, ${name} reste`);
+  }
   const activeCount = () => storeCall(Store => Store.listParticipants().filter(row => row.zone === 'active').length);
   const board = () => page.locator('[data-zone="centre"] .workspace-initiative');
   const rows = () => page.locator('[data-initiative-row]');
@@ -257,6 +270,9 @@ try {
   await storeCall(async Store => { await Store.addProfile({ id: 'r20-renfort', name: 'Renfort ungor', kind: 'Créature', hp: 8, initiative: 30, caracs: { I: 30 } }); await Store.addProfilesToCombat(['r20-renfort'], {}); });
   await page.locator('.workspace-bench').getByRole('button', { name: 'Faire entrer Renfort ungor' }).click();
   await page.waitForFunction(() => document.querySelectorAll('[data-initiative-row]').length === 21);
+  // Retrait refusé par le Store (lecture seule, commande refusée) : l'avis le dit, le combattant reste.
+  await refusedRemoval(() => board().getByRole('button', { name: 'Retirer Ungor 4 de la rencontre' }).click(), 'Ungor 4', 'initiative');
+  assert.equal(await rows().count(), 21, 'retrait refusé : la case du combattant reste');
   await board().getByRole('button', { name: 'Retirer Ungor 4 de la rencontre' }).click();
   const confirmRemoval = page.locator('dialog[open]').last();
   await confirmRemoval.waitFor({ state: 'visible' });
@@ -640,6 +656,7 @@ try {
 
   // 9. Retrait d'un participant : confirmation de l'outil, puis retrait.
   await selectActor(ID.UNGOR);
+  await refusedRemoval(async () => { await sheetMenu('acteur').click(); await menuItem(/Retirer du combat/).click(); }, NAMES.UNGOR, 'menu ⋯');
   await sheetMenu('acteur').click();
   await menuItem(/Retirer du combat/).click();
   const confirm = page.locator('dialog[open]').last();

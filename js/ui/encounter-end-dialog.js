@@ -109,7 +109,7 @@ export function confirmInTool({ title, text, confirmLabel = 'Confirmer' } = {}) 
 /**
  * Retrait d'un participant en cours de rencontre (lot C du 21/11/2026) : une confirmation dans l'outil, jamais une boîte native.
  * La fenêtre reprend la question des suivis ouverts (CA10) et, pour un cavalier dont la monture est en jeu, propose de la
- * retirer avec lui (cochée par défaut). Rend `false` si le MJ annule.
+ * retirer avec lui (cochée par défaut). Rend `false` si le MJ annule ; un refus du Store lève une erreur portant sa raison.
  */
 export async function confirmParticipantRemoval(Store, id) {
   const people = Store.listParticipants?.() || [];
@@ -167,6 +167,9 @@ export async function confirmParticipantRemoval(Store, id) {
     cancel.focus();
   });
   if (!outcome) return false;
-  await Store.removeParticipant(id, outcome);
+  // Refus du Store (`false` en lecture seule, `{ ok: false }` d'une commande refusée) : erreur portant sa raison, que
+  // l'appelant (menu ⋯, initiative) montre en « Combattant non retiré » au lieu d'un faux succès.
+  const removed = await Store.removeParticipant(id, outcome);
+  if (removed === false || removed?.ok === false) throw refusalError(removed, 'Retrait');
   return true;
 }
