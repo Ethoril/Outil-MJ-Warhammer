@@ -132,7 +132,8 @@ async function v2_0(ctx) {
     await page.waitForURL(/\/cthulhu\/$/);
     await attendrePret(page);
     await controle(ecarts, 'L’Appel de Cthulhu : titre et onglets Préparer / Jouer attendus', async () => {
-      await expect(page.locator('h1')).toContainText('L’Appel de Cthulhu');
+      await expect(page).toHaveTitle(/L’Appel de Cthulhu/);
+      await expect(page.locator('h1')).toHaveText('Cthulhu');
       await expect(page.locator('#panneau-preparer')).toBeVisible();
       await page.locator('#onglet-jouer').click();
       await expect(page.locator('#panneau-jouer')).toBeVisible();
@@ -140,7 +141,8 @@ async function v2_0(ctx) {
       await expect(page.locator('#panneau-preparer tr[data-profil]').first()).toBeVisible();
     });
     await ctx.capture(page, 'cthulhu');
-    // Imperium par le menu « Jeu » de Cthulhu.
+    // Imperium par le menu « Jeu » de Cthulhu (dans le repli Fichiers depuis la refonte de l'écran).
+    await page.locator('details.fichiers > summary').click();
     await page.locator('#app-menu-jeux-liste [data-jeu="imperium"]').click();
     await page.waitForURL(/\/imperium\/$/);
     await attendrePret(page);
