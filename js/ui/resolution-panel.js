@@ -188,9 +188,18 @@ function blockingReasonItem(reason, field, { section, handlers, draft }) {
     // Cas 4.1 : un champ exigé rangé dans le tiroir « autres… » est ramené dès le rendu dans la ligne de sa raison,
     // pour être toujours visible là où l'outil le demande (le clic du lien ne fait plus que défiler et focaliser).
     // Exception G3-a : un dé magique déjà en vue dans le panneau Magie ouvert (.workspace-magic-requested) y reste.
-    if (field.closest('.workspace-resolution-drawer') && !(field.closest('.workspace-magic-requested') && draft?.circumstancesOpen !== false)) {
+    const inline = () => {
       const control = inlineControlOf(field);
       if (control.parentElement !== item) { control.classList.add('is-inline-from-drawer'); item.appendChild(control); }
+    };
+    if (field.closest('.workspace-resolution-drawer')) {
+      if (!(field.closest('.workspace-magic-requested') && draft?.circumstancesOpen !== false)) inline();
+      // Panneau Magie fermé ensuite (Fermer, Échap, clic à côté) : le champ revient dans sa ligne de raison (garantie 4.1).
+      else section?.addEventListener('workspace-circumstances-toggle', function onToggle(event) {
+        if (event.detail?.open !== false) return;
+        section.removeEventListener('workspace-circumstances-toggle', onToggle);
+        if (item.parentElement && field.closest('.workspace-resolution-drawer')) inline();
+      });
     }
     link.addEventListener('click', () => {
       for (let parent = field.parentElement; parent; parent = parent.parentElement) if (parent.tagName === 'DETAILS') parent.open = true;
