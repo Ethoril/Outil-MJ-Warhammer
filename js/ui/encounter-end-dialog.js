@@ -5,6 +5,7 @@
 // ouverte ; le retrait d'un participant s'ouvre sans bloquer le reste de l'écran (non modal), seule la confirmation de
 // « Terminer le combat » reste modale.
 import { publishDecision, withdrawDecision } from './combat-decisions.js';
+import { refusalError } from './messages.js';
 
 const el = (tag, text = null, className = '') => {
   const node = document.createElement(tag);
@@ -69,7 +70,8 @@ export function openEncounterEndDialog({ candidates = [], removal = false } = {}
   });
 }
 
-/** Retrait d'un participant avec la même règle que la fin du combat (CA10). Rend `false` si le MJ annule. */
+/** Retrait d'un participant avec la même règle que la fin du combat (CA10). Rend `false` si le MJ annule ; un refus du
+ *  Store (`false` ou `{ ok: false }`) lève une erreur portant sa raison, que l'appelant montre en gardant la feuille ouverte. */
 export async function removeParticipantWithChoice(Store, id) {
   const candidates = typeof Store.previewEncounterEnd === 'function' ? Store.previewEncounterEnd({ participantIds: [id] }) : [];
   let keep = false;
@@ -78,7 +80,8 @@ export async function removeParticipantWithChoice(Store, id) {
     if (!choice) return false;
     keep = choice.keepIds.includes(id);
   }
-  await Store.removeParticipant(id, { keep });
+  const result = await Store.removeParticipant(id, { keep });
+  if (result === false || result?.ok === false) throw refusalError(result, 'Retrait');
   return true;
 }
 
