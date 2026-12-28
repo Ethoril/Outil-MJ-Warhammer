@@ -44,6 +44,7 @@
     "ombre-magie-pj.browser.mjs": {"famille":"general"},
     "ombre-rencontre.browser.mjs": {"famille":"general","socle":true},
     "ombre-repos.browser.mjs": {"famille":"general"},
+    "ombre-reveil.browser.mjs": {"famille":"general"},
     "ombre-sorts.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "ombre-recette-06-12.browser.mjs": {"famille":"ticket","chantier":"correctif"},
     "critique-excedent.browser.mjs": {"famille":"general"},

@@ -39,6 +39,7 @@ const LIBELLE_KIND = { PJ: 'PJ', PNJ: 'PNJ', CREATURE: 'Créature' };
 const LIBELLE_ATTR = { force: 'Force', agilite: 'Agilité', intellect: 'Intellect', volonte: 'Volonté' };
 const ATTRIBUTS_TEST = [...ATTRIBUTS, 'perception'];
 const ETAT_LIB = { actif: 'actif', mort: 'mort', 'hors-de-combat': 'hors de combat', agonise: 'agonise', inconscient: 'inconscient', retabli: 'rétabli' };
+const TITRE_REVEIL = 'Une fois les 1d3 h écoulées : soigne 1 dégât, affaibli 1 min (p. 40)';
 /** Abri de la cible (p. 51), tel que le moteur le lit. */
 const ABRIS = Object.freeze({ aucun: 'aucun', mineur: 'mineur (1 désavantage)', majeur: 'majeur (2 désavantages)', total: 'total (attaque impossible)' });
 const PHASE_LIB = {
@@ -476,6 +477,7 @@ function lancerInterface(compte) {
       p.modeleId ? `Copie · ${esc(p.id)}` : null,
       p.difficulte !== null && p.difficulte !== undefined ? `Difficulté ${p.difficulte}` : null,
       `Santé ${p.sante}`,
+      p.suivi?.etat === 'inconscient' ? 'Inconscient 1d3 h' : null,
       source
     ].filter(Boolean).join(' · ');
     const attaques = (p.attaques ?? []).map(a => `${esc(a.nom)} (${a.type === 'melee' ? 'mêlée' : 'portée'}) +${a.bonus ?? 0} (${esc(a.degats)})`).join('<br>');
@@ -483,7 +485,7 @@ function lancerInterface(compte) {
       <td class="compo">${compo}</td>
       <td><strong>${esc(p.nom)}</strong>${p.descripteur ? ` <small>(${esc(p.descripteur)})</small>` : ''}<br><small>${infos}</small></td>
       <td><small>${attaques || '—'}</small></td>
-      <td class="actions"><button type="button" data-action="modifier-profil" data-id="${esc(p.id)}">Modifier</button> <button type="button" data-action="supprimer-profil" data-id="${esc(p.id)}">Supprimer</button></td>
+      <td class="actions">${p.suivi?.etat === 'inconscient' && !seance.etat.rencontre ? `<button type="button" data-action="reveiller-profil" data-id="${esc(p.id)}" title="${TITRE_REVEIL}" aria-label="Réveiller ${esc(p.nom)}">Réveiller</button> ` : ''}<button type="button" data-action="modifier-profil" data-id="${esc(p.id)}">Modifier</button> <button type="button" data-action="supprimer-profil" data-id="${esc(p.id)}">Supprimer</button></td>
     </tr>`;
   }
 
@@ -974,7 +976,7 @@ function lancerInterface(compte) {
         <td><strong>${esc(p.nom)}</strong><br><small>${LIBELLE_KIND[p.kind] ?? esc(p.kind)}${p.profilId && p.profilId !== p.id ? ` (${esc(p.profilId)})` : ''}${folie}${corruption}</small>${armes}</td>
         <td class="defense">Défense ${p.defense ?? '—'}</td>
         <td>Santé ${p.degats}/${p.sante}</td>
-        <td>${ETAT_LIB[p.etat] ?? esc(p.etat)}</td>
+        <td>${ETAT_LIB[p.etat] ?? esc(p.etat)}${p.etat === 'inconscient' ? `<br><button type="button" data-action="reveiller" data-id="${esc(p.id)}" title="${TITRE_REVEIL}" aria-label="Réveiller ${esc(p.nom)}">Réveiller</button>` : ''}</td>
         <td>${aff || '—'}</td>
         <td>${effets || '—'}</td>
         <td class="talents-etat">${etats}</td>
@@ -1279,6 +1281,8 @@ function lancerInterface(compte) {
       case 'nouveau-profil': ui.edition = { type: 'profil' }; return rendre();
       case 'modifier-profil': ui.edition = { type: 'profil', profilId: id }; return rendre();
       case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id)));
+      case 'reveiller-profil': return agir('reveil', etat => ({ ...etat, reserve: R.reveillerProfil(etat.reserve, id) }));
+      case 'reveiller': return surRencontre('reveil', s => R.reveiller(s, { id }));
       case 'commencer-combat': return jouerActionSondee('commencer', requeteDeForm(document.querySelector('[data-form="phase"]')), $('#des-phase'));
       case 'phase-suivante': return surRencontre('phase', s => R.passerPhase(s));
       case 'finir-round': return jouerActionSondee('finir-round', requeteDeForm(document.querySelector('[data-form="phase"]')), $('#des-phase'));

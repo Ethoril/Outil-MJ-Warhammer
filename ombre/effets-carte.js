@@ -94,7 +94,7 @@ export const ACTIONS_OMBRE = rattacher([
   [montre('fx.point', 'point', 'doom-dying'), ['finirRound', 'commencerCombat']],
   [aucun('Montre le pouvoir ou le geste choisi, rattaché dans POUVOIRS_OMBRE et GESTES_OMBRE.'), ['montrerSurLaCarte']],
   [aucun('Fin voulue par le lanceur : la durée du sort se lit au tableau du MJ.'), ['revoquerEffet']],
-  [aucun('L’affliction, les dégâts ou le soin qui en résultent se voient sur le pion.'), ['appliquerDegatsDirects', 'lancerDegats', 'soigner', 'poserAffliction', 'retirerAffliction']],
+  [aucun('L’affliction, les dégâts ou le soin qui en résultent se voient sur le pion.'), ['appliquerDegatsDirects', 'lancerDegats', 'soigner', 'reveiller', 'poserAffliction', 'retirerAffliction']],
   [aucun('Test sans coup porté : son résultat se lit au journal du MJ.'), ['testAttribut']],
   [aucun('Gestion du tour ou calcul : rien à montrer aux joueurs.'), ['talentsApplicables', 'basculerTalent', 'actionsDeTalents', 'choisirTour', 'participantsAttendus',
     'finirTour', 'passerPhase', 'utiliserActionDeclenchee', 'desavantagesAttaque', 'nomEffet']],

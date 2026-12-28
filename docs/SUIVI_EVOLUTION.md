@@ -22,6 +22,15 @@ Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et rele
 - Socle commun `js/ui/socle-ecran.js` et `.css`, pour Imperium et L'Ombre, qui ne changent pas encore d'aspect.
 - Tests : `tests/cthulhu-ecran.browser.mjs`, `tests/cthulhu-preparer.browser.mjs`, `tests/helpers/contraste.mjs`.
 
+### L'Ombre : réveil d'un personnage inconscient
+
+- **Bug** : après trois rounds hors de combat, un PJ tombait inconscient 1d3 h (livre de base p. 40) et rien ne l'en sortait, ni un soin, ni le retrait de l'affliction, ni la rencontre suivante.
+- **« Réveiller »** : bouton sur la ligne du participant (Jouer) et sur celle du PJ dans la réserve (Préparer, hors rencontre). Une fois les 1d3 h écoulées, le personnage soigne 1 dégât et est affaibli 1 min (p. 40). L'outil ne compte pas les heures : le MJ clique au bon moment. Depuis la réserve, l'affaibli d'1 min n'est pas gardé pour la rencontre suivante.
+- **Soin** : il ne réveille pas avant la fin des 1d3 h (choix de David, 28/12/2026 ; le livre n'en dit rien p. 40-42). Le journal le rappelle.
+- **Retrait à la main** du dernier « Inconscient » : même effet que « Réveiller ».
+- **PNJ épargné** : inconscient 1d3 h lui aussi (p. 40) ; le livre ne décrit pas son réveil, il suit la règle des PJ.
+- Tests : `tests/unit/ombre/reveil.test.js`, `tests/ombre-reveil.browser.mjs`.
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.

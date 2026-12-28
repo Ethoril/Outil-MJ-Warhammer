@@ -68,6 +68,7 @@ L'historique complet, version par version, est dans [docs/SUIVI_EVOLUTION.md](do
 ### Décembre 2026
 
 - **4.23** : nouvel écran pour Cthulhu, sur le modèle de Warhammer. Tout le combat tient dans la fenêtre, la cible se choisit d'un clic, et la réserve de profils se cherche et se filtre.
+- **4.23** : dans L'Ombre, un personnage tombé inconscient peut enfin se réveiller, d'un clic, en combat ou entre deux rencontres.
 - **4.22.1** : dans Warhammer, les noms des cibles restent entiers après « Calculer », et plus aucun bouton de la résolution n'est coupé sur un petit écran d'ordinateur.
 - **4.22** : Cthulhu gagne la surprise, les pannes d'armes, les manœuvres, les explosifs, les rafales et 20 sorts. Rechargement et armes enrayées dans L'Ombre.
 - **4.18 à 4.21** : les armes, pouvoirs et sorts des quatre jeux ont leurs effets sur la carte. Imperium est relu contre ses livres.
