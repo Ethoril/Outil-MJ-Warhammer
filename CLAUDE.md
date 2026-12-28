@@ -1,6 +1,6 @@
 # Outil MJ Warhammer — règles de travail
 
-Point d'entrée : [README.md](README.md) (ce qu'est l'outil, arborescence, contrats, liaisons). Historique : `docs/SUIVI_EVOLUTION.md`.
+Points d'entrée : [README.md](README.md) (ce qu'est l'outil et ses nouveautés, écrit pour un lecteur extérieur) et [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md) (arborescence, contrats, liaisons). Historique : `docs/SUIVI_EVOLUTION.md`.
 Un seul utilisateur, le MJ, francophone, sous Windows.
 
 ## Trouver du code : l'index des symboles d'abord
@@ -33,7 +33,7 @@ Ne lire ensuite que les lignes indiquées. Limites : analyse par motifs, pas par
 - Une absence de champ facultatif (mots-clés, etc.) se lit comme vide au point de lecture, sans réécrire les données.
 
 ## Version et publication
-- La version ne change que par `node tools/bump-version.mjs X.Y.Z` (elle écrit `js/version.js`, `package.json`, `package-lock.json`, `index.html`, README et le nom du cache de `sw.js`, qui suit la version). Les notes de version se rédigent à la main (README, `docs/SUIVI_EVOLUTION.md`).
+- La version ne change que par `node tools/bump-version.mjs X.Y.Z` (elle écrit `js/version.js`, `package.json`, `package-lock.json`, `index.html`, README et le nom du cache de `sw.js`, qui suit la version). Les notes de version se rédigent à la main : le détail dans `docs/SUIVI_EVOLUTION.md`, une ligne sans jargon dans « Nouveautés » du README.
 - Publication = push sur `main` (GitHub Pages), seulement après le feu vert du MJ, suite unitaire verte.
 - Une seule branche durable sur GitHub : `main`. Une branche de travail `claude/…` peut être poussée ; elle est supprimée après fusion. Archives locales en tags `archive/*`.
 - `tmp/` n'est pas versionné ; chaque worktree a son propre `npm ci`. Avant de supprimer un worktree, chercher les jonctions `node_modules` (`dir /AL`).
