@@ -1098,11 +1098,9 @@ test('Store — Migration du tour (A-02) [9 cas]', () => {
   assert.equal(createStore({ storage: storage8 }).getCombat().currentActorId, null);
 
   // 9. Vérification sur applyDataToState
-  let syncCB = null;
-  const mockSync = { dbRef: 'ref', onValue(ref, cb) { syncCB = cb; } };
-  const storeSync = createStore({ storage: createMockStorage(), sync: mockSync });
-  syncCB({ val: () => ({ combat: { round: 1, turnIndex: 1, order: ['p1', 'p2'], participants: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }] } }) });
-  assert.equal(storeSync.getCombat().currentActorId, 'p2');
+  const storeFichier = createStore({ storage: createMockStorage() });
+  storeFichier.loadFromJSON(JSON.stringify({ reserve: [], combat: { round: 1, turnIndex: 1, order: ['p1', 'p2'], participants: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }] } }));
+  assert.equal(storeFichier.getCombat().currentActorId, 'p2');
 });
 
 test('Store & Combat — Avancement du tour avec nextTurn() (A-05, A-06)', () => {
@@ -1233,41 +1231,6 @@ test('Store — Quota et journal (A-07)', () => {
   assert.ok(logs.length <= 300);
 });
 
-test('Store — Synchronisation Firebase (A-03, A-04)', async () => {
-  let firebaseListener = null;
-  let firebasePushedData = null;
-
-  const mockSync = {
-    dbRef: 'ref',
-    onValue(ref, cb) { firebaseListener = cb; },
-    set(ref, data) {
-      firebasePushedData = data;
-      return Promise.resolve();
-    },
-    update(ref, data) {
-      firebasePushedData = data;
-      return Promise.resolve();
-    }
-  };
-
-  const storage = createMockStorage();
-  const bus = createMockBus();
-  const store = createStore({ storage, sync: mockSync, bus });
-
-  store.addProfile(new Profile({ name: 'LocalCurrent', hp: 10 }));
-  bus.clear();
-  firebasePushedData = null;
-
-  const pastTs = Date.now() - 10000;
-  firebaseListener({ val: () => ({ writer: 'other_client', timestamp: pastTs, reserve: [{ id: 'old', name: 'Old' }] }) });
-
-  // Attente du debounce de 300ms
-  await new Promise(r => setTimeout(r, 350));
-
-  assert.equal(store.getReserve().has('old'), false); // Non appliqué
-  assert.ok(firebasePushedData !== null); // Local repoussé !
-});
-
 test('Store — Migration maxHp (E-01)', () => {
   const reserveProfiles = [{ id: 'prof1', name: 'Guerrier', hp: 15 }];
   const legacyParticipants = [
@@ -1292,52 +1255,6 @@ test('Store — Migration maxHp (E-01)', () => {
   assert.equal(parts.find(p => p.id === 'part4').maxHp, 0);
 });
 
-test('Store — Synchronisation par chemin & isolation du journal (Lot 9)', async () => {
-  let updatesSent = null;
-
-  const mockSync = {
-    dbRef: 'ref',
-    onValue() {},
-    update(ref, data) {
-      updatesSent = data;
-      return Promise.resolve();
-    }
-  };
-
-  const storage = createMockStorage();
-  const store = createStore({ storage, sync: mockSync });
-
-  // 1. Premier flush -> log: null est présent pour purger l'ancien nœud serveur (§9.2)
-  store.addProfile(new Profile({ id: 'prof1', name: 'Orc', hp: 12 }));
-  await new Promise(r => setTimeout(r, 350));
-  assert.equal(updatesSent['log'], null);
-  assert.ok(updatesSent['reserve/prof1']);
-
-  // 2. Deuxième flush sur modification -> écriture ciblée sans log
-  updatesSent = null;
-  store.addParticipant(new Participant({ id: 'part1', name: 'Gobelin', hp: 8, zone: 'active' }));
-  await new Promise(r => setTimeout(r, 350));
-
-  assert.equal('log' in updatesSent, false); // Log hors du payload Firebase
-  assert.ok(updatesSent['combat/participants/part1']); // Participant ciblé
-  assert.ok(updatesSent['combat/meta']); // Méta ciblée
-
-  // 3. Suppression -> écriture de null sur la clé ciblée (§9.1)
-  updatesSent = null;
-  store.removeProfile('prof1');
-  await new Promise(r => setTimeout(r, 350));
-
-  assert.equal(updatesSent['reserve/prof1'], null);
-
-  // 4. Le journal local reste intact après réception de snapshot Firebase sans journal (§9.2)
-  let syncCB = null;
-  const mockSyncReceive = { dbRef: 'ref', onValue(ref, cb) { syncCB = cb; } };
-  const storeReceive = createStore({ storage: createMockStorage(), sync: mockSyncReceive });
-  storeReceive.log('Entrée locale unique');
-
-  syncCB({ val: () => ({ writer: 'other_user', timestamp: Date.now() + 100, reserve: [] }) });
-  assert.ok(storeReceive.getLog().some(l => (typeof l === 'string' ? l : l.text).includes('Entrée locale unique')));
-});
 });
 
 describe('Comportements UX et interface', () => {

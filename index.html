@@ -68,6 +68,7 @@
         <div id="app-menu-h-session" class="app-menu-heading">Fichiers et imports</div>
         <button id="workspace-save" type="button">Sauvegarder dans un fichier</button>
         <button id="workspace-load" type="button">Charger un fichier</button>
+        <input type="file" id="file-input" accept=".json" aria-label="Fichier de sauvegarde à charger" hidden>
         <button id="workspace-restores" type="button">Versions précédentes</button>
         <button id="workspace-import-text" type="button">Importer du texte</button>
         <button id="workspace-fiche-sync" type="button">Mettre à jour les PJ</button>
@@ -174,80 +175,6 @@
       </div>
     </section>
 
-    <section id="panel-combat" class="panel" role="tabpanel" aria-labelledby="tab-combat">
-      
-      <div class="controls row card">
-        <div class="row">
-            <button id="btn-save-file" style="border-color:var(--border);">💾 Sauvegarder</button>
-            <button id="btn-load-file" class="ghost">📂 Charger</button>
-            <input type="file" id="file-input" accept=".json" style="display:none;" />
-        </div>
-        <div class="spacer"></div>
-        <div class="row">
-            <button id="btn-import" class="ghost">Imp. Réserve</button>
-            <button id="btn-export" class="ghost">Exp. Réserve</button>
-        </div>
-        <div class="spacer"></div>
-        <div class="row">
-          <button id="btn-start">Démarrer</button>
-          <button id="btn-next-turn" class="ghost">Tour suivant ▶</button>
-          <button id="btn-d100">Lancer d100</button>
-          <button id="btn-reset" class="ghost">Effacer les jets</button>
-          <button id="btn-end-combat" class="danger ghost">Terminer le combat</button>
-        </div>
-      </div>
-
-      <div class="row meta card">
-        <span class="pill" id="pill-round">Round: 0</span>
-        <span class="pill" id="pill-turn">Tour: –</span>
-        <div class="spacer"></div>
-        <span class="muted">Glissez-déposez les cartes pour organiser l'ordre</span>
-      </div>
-
-      <div id="dice-prep-results" class="dice-result-stream card" style="min-height: 60px; margin-bottom: 16px;"></div>
-
-      <div id="init-tracker" class="init-tracker card row"></div>
-
-      <div class="zone-container active-container">
-        <h3>🔥 Zone Active (Au cœur de l'action)</h3>
-        <div id="zone-active" class="drop-zone" data-zone="active">
-            <div class="placeholder">Glissez les combattants actifs ici...</div>
-        </div>
-      </div>
-
-      <div class="zone-container bench-container">
-        <h3>💤 En attente / Réserve tactique</h3>
-        <div id="zone-bench" class="drop-zone" data-zone="bench"></div>
-      </div>
-
-      <details class="card" style="margin-top: 16px;">
-        <summary class="row" style="cursor:pointer; font-weight:bold; color:var(--heading-color); padding:4px 0;">
-          📜 Journal (Cliquer pour afficher/masquer)
-        </summary>
-        <div class="row" style="margin-top:10px; border-bottom:1px solid #ccc; padding-bottom:8px;">
-            <label class="muted">Type
-              <select id="log-filter-kind" aria-label="Filtrer le journal par type">
-                <option value="">Tous les événements</option>
-                <option value="management">Gestion</option>
-                <option value="roll">Jets</option>
-                <option value="damage">Dégâts</option>
-                <option value="state">États</option>
-                <option value="legacy">Anciennes entrées</option>
-              </select>
-            </label>
-            <label class="muted">Combattant
-              <select id="log-filter-actor" aria-label="Filtrer le journal par combattant">
-                <option value="">Tous les combattants</option>
-              </select>
-            </label>
-            <div class="spacer"></div>
-            <button id="btn-clear-log" class="ghost">Effacer l'historique</button>
-        </div>
-        <div id="log" class="log"></div>
-      </details>
-
-    </section>
-
     <section id="panel-rules" class="panel" role="region" aria-label="Règles"></section>
 
     <section id="panel-workspace" class="panel" role="tabpanel" aria-label="Espace de travail" hidden>
@@ -259,78 +186,6 @@
     </section>
 
   </main>
-
-  <template id="tpl-actor">
-    <div class="actor-card" draggable="true">
-      <div class="actor-header row">
-        <div class="actor-info">
-            <strong class="name">Nom</strong>
-            <div class="sub-info">
-                <span class="badge clickable init-badge">Init 0</span>
-                <span class="badge clickable hp-badge">PV 0</span>
-            </div>
-            <div class="states" style="margin-top:4px; display:flex; gap:4px; flex-wrap:wrap;"></div>
-        </div>
-        <div class="actor-actions">
-            <button class="icon-btn btn-color" title="Couleur">🎨</button>
-            <button class="icon-btn danger btn-remove" title="Retirer">✕</button>
-        </div>
-      </div>
-      
-      <div class="color-palette hidden">
-          <div class="color-option" data-c="default"><span class="color-swatch" style="background:var(--card-bg-default);"></span> Défaut</div>
-          <div class="color-option" data-c="red"><span class="color-swatch" style="background:var(--card-bg-red);"></span> Ennemi</div>
-          <div class="color-option" data-c="green"><span class="color-swatch" style="background:var(--card-bg-green);"></span> Allié</div>
-          <div class="color-option" data-c="blue"><span class="color-swatch" style="background:var(--card-bg-blue);"></span> Magie</div>
-          <div class="color-option" data-c="purple"><span class="color-swatch" style="background:var(--card-bg-purple);"></span> Chaos</div>
-          <div class="color-option" data-c="orange"><span class="color-swatch" style="background:var(--card-bg-orange);"></span> Boss</div>
-      </div>
-
-      <div class="actor-controls row">
-        <button type="button" class="tiny btn-hp-minus" title="Retirer PV">−</button>
-        <input type="number" class="hp-delta" placeholder="1" title="Valeur PV à retirer/ajouter">
-        <button type="button" class="tiny btn-hp-plus" title="Ajouter PV">+</button>
-        <div class="spacer"></div>
-        <input type="number" class="state-turns" min="1" max="99" placeholder="∞" title="Tours (vide = infini)">
-        <select class="state-select">
-          <option value="">État…</option>
-          <option value="Blessé">Blessé</option>
-          <option value="À Terre">À Terre</option>
-          <option value="Sonné">Sonné</option>
-          <option value="Inconscient">Inconscient</option>
-          <option value="Aveuglé">Aveuglé</option>
-          <option value="Assourdi">Assourdi</option>
-          <option value="Exténué">Exténué</option>
-          <option value="Hémorragique">Hémorragique</option>
-          <option value="Surpris">Surpris</option>
-          <option value="Enchevêtré">Enchevêtré</option>
-          <option value="Enflammé">Enflammé</option>
-          <option value="Brisé">Brisé</option>
-        </select>
-        <button type="button" class="tiny btn-add-state" title="Ajouter l'état">+</button>
-      </div>
-
-      <div class="actor-armor muted"></div>
-
-      <div class="actor-dice-section">
-        <div class="dice-list"></div>
-        <button class="btn-add-dice full-width ghost small">+ Ajouter un jet</button>
-      </div>
-    </div>
-  </template>
-
-  <dialog id="dlg-import">
-    <form method="dialog" class="card">
-      <h3>Importer depuis la Réserve</h3>
-      <input id="import-filter" placeholder="Filtrer par nom ou groupe…" style="width:100%; margin-bottom:10px;">
-      <div id="import-list"></div>
-      <div class="row actions" style="margin-top:10px;">
-        <div class="spacer"></div>
-        <button value="cancel" class="ghost">Annuler</button>
-        <button id="confirm-import">Importer</button>
-      </div>
-    </form>
-  </dialog>
 
 <script type="module">
   // Ce point d’entrée reste indépendant du graphe métier : une ressource bloquée

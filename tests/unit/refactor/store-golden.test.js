@@ -122,13 +122,9 @@ function scenarioSteps() {
 
   // Lignes de dés, journal
   add('addDiceLine', s => s.addDiceLine({ id: 'dl1', participantId: 'hero', type: 'attack', attr: 'CC', base: 55, damage: 4 }));
-  add('updateDiceLine', s => s.updateDiceLine('dl1', { mod: 10 }));
-  add('duplicateDiceLine', s => s.duplicateDiceLine('dl1'));
   add('getDiceLines', s => s.getDiceLines());
-  add('removeDiceLine', s => s.removeDiceLine('dl1'));
   add('log', s => s.log('Essai de journal'));
   add('getLog', s => s.getLog());
-  add('clearLog', s => s.clearLog());
 
   // Chance, Destin
   add('setFortune', s => s.setFortune('hero', 3, { reason: 'Début de séance' }));

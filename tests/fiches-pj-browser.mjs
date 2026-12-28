@@ -166,24 +166,6 @@ async function main() {
   await visual.screenshot({ path: join(output, 'combat-desktop-dark.png'), fullPage: true });
   await visual.setViewportSize({ width: 390, height: 900 });
   await visual.screenshot({ path: join(output, 'combat-mobile-dark.png'), fullPage: true });
-  // Historical overview must route source attacks into the canonical resolver.
-  const legacyBefore = await visual.evaluate(async () => {
-    const { Store } = await import('/js/main.js');
-    const actor = Store.listParticipants().find(row => row.profileId === 'visual-pj');
-    const action = actor.actions.find(row => row.extensions?.fiche?.equipmentId === 'shield' && row.type === 'attack');
-    if (!action) throw new Error('Expected source shield action');
-    await Store.addDiceLine({ ...action, id: 'legacy-overview-test', participantId: actor.id, extensions: { ...action.extensions, profileActionId: action.id } });
-    const line = Store.getDiceLines().find(row => row.id === 'legacy-overview-test');
-    const button = [...document.querySelectorAll('.mini-dice-line')].find(row => row.dataset.diceId === line.id)?.querySelector('.btn-roll');
-    if (!button) throw new Error('Historical attack button absent');
-    const before = { revision: Store.getLocalRevision(), health: Store.listParticipants().map(row => [row.id, row.hp]), note: line.note };
-    button.click();
-    return before;
-  });
-  await expect(visual.locator('[data-zone="bas"] [data-bar-action^="prepared-"][aria-pressed="true"]')).toContainText(legacyBefore.note);
-  await expect(visual.locator('.workspace-resolution [data-roll-input="attack"]')).toHaveValue('');
-  assert.deepEqual(await visual.evaluate(async () => { const { Store } = await import('/js/main.js'); return { revision: Store.getLocalRevision(), health: Store.listParticipants().map(row => [row.id, row.hp]) }; }), { revision: legacyBefore.revision, health: legacyBefore.health }, 'historical attack navigation must not roll or mutate combat');
-  console.log('PASS — historical attack button selects the canonical action without rolling or damage');
   // Actual combat UI: ammunition compatibility and Inoffensive's two gravities.
   await visual.setViewportSize({ width: 1440, height: 1000 });
   await visual.evaluate(async ({ bow, arrows }) => {

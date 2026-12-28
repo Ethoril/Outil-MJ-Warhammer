@@ -10,7 +10,9 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
-## 4.23.0 — nouvel écran de Cthulhu (28/12/2026)
+## 4.23.0 — nouvel écran de Cthulhu, réveil dans L'Ombre, ménage de Warhammer (28/12/2026)
+
+### Cthulhu : nouvel écran
 
 Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et relevé des fonctions : `docs/specs/refonte-cthulhu/`. Règles, sauvegardes et liaison carte inchangées.
 
@@ -30,6 +32,16 @@ Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et rele
 - **Retrait à la main** du dernier « Inconscient » : même effet que « Réveiller ».
 - **PNJ épargné** : inconscient 1d3 h lui aussi (p. 40) ; le livre ne décrit pas son réveil, il suit la règle des PJ.
 - Tests : `tests/unit/ombre/reveil.test.js`, `tests/ombre-reveil.browser.mjs`.
+
+### Warhammer : ancien écran de combat et ancienne synchro retirés
+
+Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » pour l'effacement du journal).
+
+- **Ancien écran de combat**, invisible depuis la refonte : `card.js`, `combat-view.js`, `dice-line.js`, `import-modal.js`, leur HTML et leur CSS. Partent avec lui cinq fonctions qu'il était seul à offrir : importer des profils en plein combat, reporter les PV sur la Réserve, d100 libre, effacer les jets, effacer le journal (qui garde ses 300 dernières entrées).
+- **« Sauvegarder » et « Charger »** du menu passaient par des boutons de cet écran : ils appellent maintenant directement l'export et le choix du fichier.
+- **Ancienne synchro Firebase** (écriture directe de la v1 depuis le Store) : elle ne pouvait plus démarrer, avec ou sans IndexedDB.
+- **Gardés, car ils servent encore** : la reprise des données v1 et v2, l'ancien `localStorage`, l'import des données invité, le secours sans IndexedDB, la trace locale des changements à envoyer, et `#panel-reserve`, dont les fenêtres empruntent le formulaire.
+- Tests : référence du Store régénérée sur l'ancien code avec un scénario sans les commandes retirées, puis comparée au nouveau ; `tests/terminer-combat-browser.mjs` vérifie « Sauvegarder » et « Charger » au navigateur.
 
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 

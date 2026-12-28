@@ -68,7 +68,6 @@ try{
   return {actorId:actor.id,targetId:target.id,secondaryTargetId:secondary.id,lineId:'f2-canon-action',skillId:skill.id};
  });
  await page.locator('#tab-combat').click();
- await page.locator('.mini-dice-line[data-dice-id="f2-canon-action"]').dispatchEvent('click');
  await page.waitForSelector('#workspace-play .workspace-resolution');
  await openU1Settings(page);
  const explosionDetails=page.locator('#workspace-play details.workspace-v5-context-details').filter({hasText:'Explosion : cibles dans le diamètre'});
@@ -123,7 +122,6 @@ try{
   return {targetId:target.id,lineId:'f2-catapult-generic-action'};
  });
  await page.locator('#tab-combat').click();
- await page.locator('.mini-dice-line[data-dice-id="f2-catapult-generic-action"]').dispatchEvent('click');
  await openU1Settings(page);
  const genericSpecialty=page.getByLabel('Spécialité de tir pour cette arme (choix MJ si le catalogue ne la précise pas)');
  const engineeringOption=await genericSpecialty.locator('option').evaluateAll(options=>options.find(option=>option.textContent.includes('Projectiles (Ingénierie)'))?.value);

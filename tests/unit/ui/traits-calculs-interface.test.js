@@ -194,10 +194,10 @@ test('case « corps intact » : seulement pour un porteur d’Increvable, lue pa
   assert.equal(readBodyIntact(null), false);
 }));
 
-test('constat 7 : la fiche convertit un refus ok:false du Store en message français, comme workspace-view', () => {
-  const card = readFileSync('js/ui/card.js', 'utf8');
-  assert.match(card, /import \{[^}]*userError[^}]*\} from '\.\/messages\.js'/);
-  assert.match(card, /next\?\.ok === false && next\.status !== 'requires-input' \? \{ \.\.\.next, error: userError\(next\.message \|\| 'Commande refusée\.'\) \}/);
+test('constat 7 : la fiche convertit un refus ok:false du Store en message français', () => {
+  const view = readFileSync('js/ui/workspace-view.js', 'utf8');
+  assert.match(view, /if \(next\?\.status === 'requires-input'\) return/);
+  assert.match(view, /next\?\.ok === false \? \{ \.\.\.next, error: userError\(next\.message \|\| 'Commande refusée\.'\) \}/);
 });
 
 test('constat 6 : le panneau refuse Réussite avec des DR négatifs et Échec avec des DR positifs, comme le dialogue', () => withDom(async () => {
