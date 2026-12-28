@@ -239,6 +239,22 @@ const CAS = {
       assert.deepEqual(coupes, [], `${largeur} px`);
     }
   },
+  async T4() { // téléphone (390 px) : un nom long dans la frise se lit en entier, sans troncature ni « … »
+    const page = await ouvrir({ largeur: 390, hauteur: 780 });
+    const reserveLong = ajouterProfil(reserve, { id: 'long', nom: 'Professeur Arthur Lindqvist d’Arkham', kind: 'PJ', carac: { FOR: 40, CON: 45, TAI: 55, DEX: 50, APP: 60, INT: 75, POU: 55, EDU: 80 }, chance: 60, competences: { 'Corps à corps': 40, Esquive: 25 }, armeMelee: 'couteau-grand' });
+    const fichierLong = { name: 'seance.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ jeu: 'cthulhu', format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, contenu: { reserve: reserveLong, rencontre: R.composerRencontre(reserveLong, ['hale', 'long', 'disciple-jacob-smith', 'goule']) } })) };
+    await page.locator('#fichier-import').setInputFiles(fichierLong);
+    await page.locator('#onglet-jouer').click();
+    await page.locator('#commencer').click();
+    const coupes = await page.locator('.portrait .nom').evaluateAll(list => list.flatMap(el => {
+      const clamp = getComputedStyle(el).webkitLineClamp;
+      const tronque = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight || (clamp && clamp !== 'none');
+      return tronque ? [`${el.textContent.trim()} : ${el.scrollWidth}×${el.scrollHeight} pour ${el.clientWidth}×${el.clientHeight} (clamp=${clamp})`] : [];
+    }));
+    assert.deepEqual(coupes, [], 'noms tronqués dans la frise à 390 px');
+    const docOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    assert.ok(docOverflow <= 0, `la page ne doit pas défiler de côté (overflow ${docOverflow} px)`);
+  },
   async D9() { // même remise à zéro (`remettreAZero`) pour une séance chargée d'un fichier ou reçue d'un autre poste
     const page = await ouvrir();
     await page.locator('[data-filtre-texte="armes"]').fill('thompson');
