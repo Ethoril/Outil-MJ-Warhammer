@@ -476,10 +476,10 @@ async function v2_3(ctx) {
       }
     }
     await parcourir(null);
-    await controle(ecarts, 'Arbre parcouru dossier par dossier : 112 profils distincts affichés', async () => {
-      if (vus.size !== 112) throw new Error(`${vus.size} profils vus dans l’arbre`);
+    await controle(ecarts, 'Arbre parcouru dossier par dossier : 119 profils distincts affichés', async () => {
+      if (vus.size !== 119) throw new Error(`${vus.size} profils vus dans l’arbre`);
     });
-    // Filtre par livre : somme des six livres = 112, et chaque compte = lignes réellement affichées.
+    // Filtre par livre : somme des six livres = 119, et chaque compte = lignes réellement affichées.
     let somme = 0;
     const parLivre = [];
     for (const l of LIVRES_BESTIAIRE) {
@@ -493,9 +493,9 @@ async function v2_3(ctx) {
         if (!statut.startsWith(`${n} profil`)) throw new Error(`${n} lignes, statut « ${statut} »`);
       });
     }
-    await controle(ecarts, 'Filtre livre : 112 profils au total sur les six livres', async () => { if (somme !== 112) throw new Error(`${somme} (${parLivre.join(', ')})`); });
+    await controle(ecarts, 'Filtre livre : 119 profils au total sur les six livres', async () => { if (somme !== 119) throw new Error(`${somme} (${parLivre.join(', ')})`); });
     remarques.push(`Profils affichés par livre : ${parLivre.join(', ')} (total ${somme}).`);
-    // Filtre par rôle (tous livres) : Troupe + Élite + Chef = 112.
+    // Filtre par rôle (tous livres) : Troupe + Élite + Chef = 119.
     await biblio.locator('[data-biblio-livre]').selectOption('');
     let sommeRole = 0; const parRole = [];
     for (const r of ['troupe', 'elite', 'chef']) {
@@ -503,7 +503,7 @@ async function v2_3(ctx) {
       const n = await biblio.locator('li.biblio-profil').count();
       parRole.push(`${r} ${n}`); sommeRole += n;
     }
-    await controle(ecarts, 'Filtre rôle : Troupe + Élite + Chef = 112', async () => { if (sommeRole !== 112) throw new Error(`${sommeRole} (${parRole.join(', ')})`); });
+    await controle(ecarts, 'Filtre rôle : Troupe + Élite + Chef = 119', async () => { if (sommeRole !== 119) throw new Error(`${sommeRole} (${parRole.join(', ')})`); });
     // Rôle + livre combinés.
     await biblio.locator('[data-biblio-livre]').selectOption('Mechanicus MJ');
     await biblio.locator('[data-biblio-role]').selectOption('chef');
