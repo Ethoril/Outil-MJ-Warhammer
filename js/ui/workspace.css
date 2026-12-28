@@ -2682,6 +2682,8 @@ dialog.tool-sheet.campaign-time-dialog { position:fixed; inset:auto; top:50%; le
    Miracles : une ligne par cible, faits en cases compactes précochées à « oui ».
    ========================================================================== */
 /* Sort et dés réclamés côte à côte : un double ou une maladresse n'allonge pas le panneau. */
+.workspace-circumstances-group.is-magic > .workspace-v5-context,
+.workspace-v5-magic:has(> [data-magic-options]) { padding:0; }
 .workspace-v5-magic:has(> [data-magic-options]) { display:flex; flex-wrap:wrap; align-items:flex-end; gap:4px 12px; }
 .workspace-v5-magic:has(> [data-magic-options]) > * { flex:1 1 100%; }
 .workspace-v5-magic:has(> [data-magic-options]) > label.workspace-type { flex:1 1 240px; }
