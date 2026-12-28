@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseBoolean} from './helpers/confirmation.mjs';
+import {chooseBoolean,setTargetFact} from './helpers/confirmation.mjs';
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -38,6 +38,8 @@ try {
 
   // Create then revoke a once grant through the actual panel controls.
   const prayerSelect=page.locator('[aria-label="Prière divine"]');
+  // bfc42dd4 : la liste se limite aux prières de la fiche ; « Toutes les prières » rouvre le catalogue pour une dérogation.
+  await panel.getByRole('checkbox',{name:/Toutes les prières/}).check();
   await prayerSelect.selectOption('divine:miracle:appel-a-la-fureur');
   const grantBox=panel.locator('details.workspace-v5-context-details').filter({hasText:'Accès à la prière'});
   await grantBox.locator('[aria-label="Portée de la dérogation"]').selectOption('once');
@@ -92,7 +94,7 @@ try {
   assert.equal(furySource.source.fileSha256,'53e84b3d484782279df8d09f67cbaeaeca58977285cff4c9230ebac28bd2d9de',
     'le hash du livre V5 source reste intact');
   await page.locator('[aria-label="Destinataire Allié"]').check();
-  await chooseBoolean(page.locator('[aria-label="Allié · Portée / zone confirmée"]'),'true');
+  await setTargetFact(page,'Allié · Portée / zone confirmée','true');
   await chooseBoolean(page.locator('[aria-label="Le personnage peut prononcer la prière"]'),'true');
   await page.locator('[aria-label="Jet de Prière (d100)"]').fill('23');
   await page.locator('[aria-label="Arbitrage DIV-05 pour pénalités incomparables"]').selectOption('sl');
@@ -113,9 +115,9 @@ try {
   await page.waitForFunction(()=>window.__TEST__.Store.listParticipants().find(p=>p.id==='priest').extensions.v5.divine.sin===1);
 
   await page.locator('[aria-label="Destinataire Allié"]').check();
-  await chooseBoolean(page.locator('[aria-label="Allié · Portée / zone confirmée"]'),'true');
-  await chooseBoolean(page.locator('[aria-label="Allié · Ne vénère pas Myrmidia"]'),'true');
-  await chooseBoolean(page.locator('[aria-label="Allié · Regarde le prêtre"]'),'true');
+  await setTargetFact(page,'Allié · Portée / zone confirmée','true');
+  await setTargetFact(page,'Allié · Ne vénère pas Myrmidia','true');
+  await setTargetFact(page,'Allié · Regarde le prêtre','true');
   await chooseBoolean(page.locator('[aria-label="Le personnage peut prononcer la prière"]'),'true');
   await page.locator('[aria-label="Jet de Prière (d100)"]').fill('21');
   const statesBox=panel.locator('details.workspace-v5-context-details').filter({hasText:'États appliqués au Test de Prière (Soc)'});
