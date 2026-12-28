@@ -8,7 +8,7 @@ import { creerReserve, ajouterProfil } from '../../../ombre/profils.js';
 import { BESTIAIRE_LDB } from '../../../ombre/donnees/bestiaire-ldb.js';
 import {
   VERSION_RENCONTRE, composerRencontre, participant, commencerCombat, choisirTour, finirTour, passerPhase,
-  attaquer, appliquerDegatsDirects, poserAffliction, retirerAffliction, testAttribut, finirRound, desavantagesAttaque
+  attaquer, appliquerDegatsDirects, lancerDegats, poserAffliction, retirerAffliction, testAttribut, finirRound, desavantagesAttaque
 } from '../../../ombre/rencontre.js';
 
 const GOBELIN = BESTIAIRE_LDB.find(c => c.nom === 'Gobelin');
@@ -200,6 +200,15 @@ test('PNJ épargné sur décision du MJ : inconscient au lieu de mort (p. 40)', 
   const e = appliquerDegatsDirects(r, { id: g1, montant: 3, pnjSurvit: true });
   assert.equal(participant(e, g1).etat, 'inconscient');
   assert.ok(participant(e, g1).afflictions.includes('inconscient'));
+});
+
+test('dégâts lancés : PNJ épargné sur décision du MJ (p. 40, p. 217)', () => {
+  const s = commencerCombat(base(), des());
+  const g1 = s.participants[1].id;
+  const { sante } = participant(s, g1);
+  const r = appliquerDegatsDirects(s, { id: g1, montant: sante - 1 });
+  assert.equal(participant(lancerDegats(r, { cibleId: g1, expression: '1' }, des({ lancer: [1] })), g1).etat, 'mort');
+  assert.equal(participant(lancerDegats(r, { cibleId: g1, expression: '1', pnjSurvit: true }, des({ lancer: [1] })), g1).etat, 'inconscient');
 });
 
 test('test d’attribut : seuil 10, désavantages des afflictions, échec automatique (p. 31, p. 41-42)', () => {

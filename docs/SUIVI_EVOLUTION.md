@@ -57,6 +57,16 @@ Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » po
 - **Bug**, présent depuis la synchro des trois jeux : une action faite à l'instant précis où une séance arrivait d'un autre poste était refusée, et la séance reçue la remplaçait. L'action est maintenant gardée et la question « Quelle séance garder ? » se pose.
 - Tests : `tests/unit/chapeau/synchro-jeux.test.mjs`. La partie au hasard de `tests/synchro-deux-appareils-emulator.mjs` attend la fin des reprises avant de juger : elle échouait parfois sur une question encore à l'écran.
 
+### Recette du 28/12/2026 : quatre défauts corrigés
+
+Recette jouée par Gemini sur la branche réunie, avant l'action gardée pendant une réception et avant ces corrections (16 points bons). Les quatre défauts ci-dessous étaient déjà en 4.22.1, sauf les deux de Cthulhu, venus du nouvel écran.
+
+- **Warhammer, « Terminer le combat »** : la scène restait ouverte et vide. La rencontre s'affichait « En cours », plus rien ne pouvait être lancé, et le bouton restait affiché. La scène se ferme maintenant avec le combat et la rencontre redevient « Préparée » ; « ↶ » rétablit tout. Tests : `tests/unit/combat/initiative-et-tours.test.js`, `tests/terminer-combat-browser.mjs` ; référence du Store régénérée (premier écart à `resetCombat`, comme attendu).
+- **L'Ombre, PNJ épargné** : la règle (p. 40, p. 217) était codée sans aucun contrôle à l'écran. Case « Épargner le PNJ neutralisé » dans Attaque, Dégâts lancés et Dégâts directs, à recocher à chaque coup. Un seul coup égal ou supérieur à la Santé tue quand même (p. 39). Tests : `tests/unit/ombre/rencontre.test.js`, `tests/ombre-reveil.browser.mjs`.
+- **L'Ombre, journal** : le jet de destinée n'annonce plus « pas de soin pendant la rencontre », contredit par « Soigner ».
+- **Cthulhu sur téléphone** : ouvrir un formulaire de profil ou d'arme l'amène à l'écran, le curseur dans le nom ; la frise montre DEX et PV en entier. Tests : cas T1 et T2 de `tests/cthulhu-relecture.browser.mjs`.
+- **Reste connu** : importer, effacer ou restaurer une séance pendant qu'une autre arrive du compte est refusé ; il suffit de recommencer (`js/core/suivi-sauvegarde.js`).
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.

@@ -20,7 +20,7 @@
 
 .ecran-jeu { height: 100%; display: grid; gap: 8px 10px; padding: 8px 16px 10px; grid-template: "frise frise frise" 80px "acteur centre droite" minmax(0, 1fr) "bas bas bas" 84px / 290px minmax(0, 1fr) 310px; }
 .ecran-jeu > section { min-width: 0; min-height: 0; }
-.zone-frise { grid-area: frise; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(104px, 1fr); gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px 2px 0; }
+.zone-frise { grid-area: frise; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(110px, 1fr); gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 6px 2px 0; }
 .zone-acteur { grid-area: acteur; }
 .zone-centre { grid-area: centre; display: flex; flex-direction: column; gap: 8px; }
 .zone-droite { grid-area: droite; display: flex; flex-direction: column; gap: 8px; }
@@ -37,9 +37,9 @@
 .portrait > * { min-width: 0; }
 .camp-pj { --ton-camp: var(--pj, var(--camp-pj)); }
 .camp-ennemi { --ton-camp: var(--ennemi, var(--camp-ennemi)); }
-.portrait .initiales { grid-row: 1 / 3; align-self: center; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ton-camp); color: var(--bg); font-weight: 700; font-size: 11px; }
+.portrait .initiales { grid-row: 1; align-self: center; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--ton-camp); color: var(--bg); font-weight: 700; font-size: 11px; }
 .portrait .nom { font-weight: 600; font-size: 13px; }
-.portrait .detail { font-size: 11px; color: var(--doux); }
+.portrait .detail { grid-column: 1 / 3; font-size: 11px; color: var(--doux); }
 .portrait .nom { font-size: 12px; line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
 .portrait .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .portrait .jauge-barre { grid-column: 1 / 3; margin-top: 3px; }

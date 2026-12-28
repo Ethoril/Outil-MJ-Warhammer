@@ -42,6 +42,7 @@ try {
 
   await $('[data-compo="alba"]').check();
   await $('[data-compo="boris"]').check();
+  await $('input[data-compo="gobelin"]').fill('1');
   await $('[data-action="composer"]').click();
   await $('[data-action="commencer-combat"]').click();
   await expect($('[data-action="tour"][data-id="alba"]')).toBeVisible();
@@ -53,6 +54,26 @@ try {
   await expect(boris).toContainText('Santé 13/14');
   await expect(boris).toContainText('Affaibli');
   await expect($('[data-action="tour"][data-id="boris"]')).toBeVisible();
+  // PNJ épargné par le MJ (p. 40, p. 217) : sans la case il meurt, avec elle il reste inconscient et se réveille.
+  await $('[data-action="tour"][data-id="alba"]').click();
+  const pnj = $('#participants tr[data-participant]:has-text("Gobelin")');
+  const idPnj = await pnj.getAttribute('data-participant');
+  const reste = async () => { const [, d, s] = (await pnj.textContent()).match(/Santé (\d+)\/(\d+)/); return s - d; };
+  const frapper = async (montant, epargner) => {
+    await $('#direct-cible').selectOption(idPnj);
+    await $('#direct-montant').fill(String(montant));
+    if (epargner) await $('[data-form="direct"] [data-epargner]').check();
+    await $('[data-action="degats-directs"]').click();
+  };
+  await frapper(1);
+  await frapper(await reste());
+  await expect(pnj).toContainText('mort');
+  await $('#annuler').click();
+  await frapper(await reste(), true);
+  await expect(pnj).toContainText('inconscient');
+  assert.equal(await $('[data-form="direct"] [data-epargner]').isChecked(), false, 'à recocher à chaque coup');
+  await pnj.locator('[data-action="reveiller"]').click();
+  await expect(pnj).toContainText('actif');
   assert.deepEqual(erreurs, []);
   console.log('OK · réveil depuis la réserve et en rencontre');
 } finally {

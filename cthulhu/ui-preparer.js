@@ -323,6 +323,13 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     ligne.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Le curseur dans le nom amène aussi le formulaire à l'écran, là où la page défile (téléphone). */
+  function ouvrirFormulaire(cible, id) {
+    ui.edition = { cible, id };
+    rendre();
+    $(`#form-${cible} [name="nom"]`).focus();
+  }
+
   const idsDe = liste => (liste === 'armes' ? Object.keys(lireEtat().reserve.armes) : lireEtat().reserve.profils.map(p => p.id));
   const idNeuf = (liste, avant) => idsDe(liste).find(id => !avant.includes(id));
 
@@ -434,13 +441,11 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
       case 'enquete': composer(true); break;
       case 'creer-investigateur':
         ui.onglet = 'preparer';
-        ui.edition = { cible: 'profil', id: null };
-        rendre();
-        $('#form-profil [name="nom"]').focus(); break;
-      case 'nouveau-profil': ui.edition = { cible: 'profil', id: null }; rendre(); break;
-      case 'modifier-profil': ui.edition = { cible: 'profil', id }; rendre(); break;
-      case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; rendre(); break;
-      case 'modifier-arme': ui.edition = { cible: 'arme', id }; rendre(); break;
+        ouvrirFormulaire('profil', null); break;
+      case 'nouveau-profil': ouvrirFormulaire('profil', null); break;
+      case 'modifier-profil': ouvrirFormulaire('profil', id); break;
+      case 'nouvelle-arme': ouvrirFormulaire('arme', null); break;
+      case 'modifier-arme': ouvrirFormulaire('arme', id); break;
       case 'supprimer-profil': confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id))); break;
       case 'supprimer-arme': agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) })); break;
       case 'corriger-suivi': {

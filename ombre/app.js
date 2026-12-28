@@ -290,7 +290,7 @@ function lancerInterface(compte) {
         if (!a) return null;
         const cibleId = val(fs, '#attaque-cible');
         if (!cibleId) return null;
-        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0), abri: val(fs, '#attaque-abri') ?? 'aucun', talents: talentsCoches(fs) } };
+        return { action: 'attaquer', params: { attaquantId: a.id, cibleId, attaque: Number(val(fs, '#attaque-num') ?? 0), abri: val(fs, '#attaque-abri') ?? 'aucun', pnjSurvit: epargner(fs), talents: talentsCoches(fs) } };
       }
       case 'test':
         if (!a) return null;
@@ -317,7 +317,7 @@ function lancerInterface(compte) {
         const expression = String(val(fs, '#degats-expression') ?? '').trim();
         if (!cibleId || !expression) return null;
         const source = String(val(fs, '#degats-source') ?? '').trim() || null;
-        return { action: 'lancerDegats', params: { cibleId, expression, source, talents: talentsCoches(fs) } };
+        return { action: 'lancerDegats', params: { cibleId, expression, source, pnjSurvit: epargner(fs), talents: talentsCoches(fs) } };
       }
       case 'folie': {
         const id = val(fs, '#folie-cible') ?? a?.id;
@@ -1100,6 +1100,10 @@ function lancerInterface(compte) {
       </fieldset>`;
   }
 
+  /** Décision du MJ (p. 40, p. 217) : un PNJ neutralisé meurt, sauf si le MJ l'épargne. Sans effet sur un PJ ; à recocher à chaque coup. */
+  const CASE_EPARGNER = '<label title="Un PNJ neutralisé meurt, sauf décision du MJ (p. 40, p. 217). Dégâts d’un seul coup égaux ou supérieurs à la Santé : mort quand même (p. 39)."><input type="checkbox" data-epargner> Épargner le PNJ neutralisé : inconscient 1d3 h</label>';
+  const epargner = fs => fs.querySelector('[data-epargner]')?.checked === true;
+
   function rendreAction(r) {
     if (!r.round) return '<p>Les participants sont en place : commencez le combat pour ouvrir le round 1.</p>';
     const a = r.actif ? R.participant(r, r.actif) : null;
@@ -1121,6 +1125,7 @@ function lancerInterface(compte) {
         <label>Attaque <select id="attaque-num">${attaques.map((at, i) => `<option value="${i}">${esc(at.nom)} (${at.type === 'melee' ? 'mêlée' : 'portée'}) +${at.bonus ?? 0} (${esc(at.degats)})</option>`).join('') || '<option value="0">aucune</option>'}</select></label>
         <label>Abri de la cible (p. 51) <select id="attaque-abri">${Object.entries(ABRIS).map(([v, nom]) => `<option value="${v}">${nom}</option>`).join('')}</select></label>
         <div class="saisie-des" data-des-zone></div>
+        ${CASE_EPARGNER}
         ${zoneTalents}
         <button type="button" data-jouer="attaque" id="attaquer">Attaquer</button>
       </fieldset>
@@ -1136,12 +1141,14 @@ function lancerInterface(compte) {
         <label>Expression <input type="text" id="degats-expression" size="8" value="1d6"></label>
         <label>Type <input type="text" id="degats-source" size="8" placeholder="feu, froid… (p. 217)"></label>
         <div class="saisie-des" data-des-zone></div>
+        ${CASE_EPARGNER}
         ${zoneTalents}
         <button type="button" data-jouer="degats">Lancer les dégâts</button>
       </fieldset>
       <fieldset data-form="direct"><legend>Dégâts directs</legend>
         <label>Cible <select id="direct-cible">${options(cibles)}</select></label>
         <label>Montant <input type="number" id="direct-montant" min="0" value="1"></label>
+        ${CASE_EPARGNER}
         <button type="button" data-action="degats-directs">Appliquer</button>
       </fieldset>
       <fieldset data-form="soin"><legend>Soigner</legend>
@@ -1322,7 +1329,7 @@ function lancerInterface(compte) {
         const cibleId = fs.querySelector('#direct-cible')?.value;
         const montant = Number(fs.querySelector('#direct-montant')?.value ?? 0);
         if (!cibleId) return message('Choisissez une cible.', 'erreur');
-        return surRencontre('degats-directs', s => R.appliquerDegatsDirects(s, { id: cibleId, montant }));
+        return surRencontre('degats-directs', s => R.appliquerDegatsDirects(s, { id: cibleId, montant, pnjSurvit: epargner(fs) }));
       }
       case 'soigner': {
         const fs = b.closest('[data-form]');

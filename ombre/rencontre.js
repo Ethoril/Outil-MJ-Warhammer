@@ -675,7 +675,7 @@ function appliquerJetDestinee(s, p, valeur, numeroRound) {
   const degats = soin > 0 ? Math.max(0, (p.degats ?? 0) - soin) : p.degats;
   if (res.etat !== p.etat) s = noterFait(s, 'destinee', p.id, { issue: res.etat });
   s = maj(s, p.id, { etat, afflictions, degats, roundsHorsDeCombat, effets });
-  s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h, pas de soin pendant la rencontre' : ''}.`, 'destinee');
+  s = noter(s, `Jet de destinée de ${p.nom} (p. 40) : d6 = ${valeur} → ${res.etat}${res.soin > 0 && !res.inconscient1d3h ? `, soigne ${res.soin} dégât(s)` : ''}${res.affaibli1min ? ', affaibli 1 min' : ''}${res.inconscient1d3h ? ', inconscient 1d3 h' : ''}.`, 'destinee');
   if (res.inconscient1d3h) {
     s = noter(s, `${p.nom} : trois rounds hors de combat sans résultat — inconscient pendant 1d3 h ; au réveil, il soignera 1 dégât et sera affaibli 1 min après 1d3 h (p. 40).`, 'destinee');
   }
@@ -1112,14 +1112,14 @@ export function appliquerDegatsDirects(state, { id, montant = 0, demi = false, p
  * Dégâts d'un sort ou d'un effet (p. 39, 217) : `expression` (« 2d6 + 3 ») est lancée avec
  * `lancer`, réduite de moitié si `demi` (`demiDegats`, p. 39), puis appliquée à la cible par
  * le même chemin que `appliquerDegatsDirects` (`source` = type de dégâts pour l'immunité,
- * p. 217).
+ * p. 217 ; `pnjSurvit` = PNJ épargné par le MJ, p. 40, p. 217).
  * `talents` (effets cochés par le MJ, `[{ cle, index, … }]`) : sans le paramètre, les effets
  * 'demi-degats' SANS condition dont les sources correspondent à `source` s'appliquent seuls,
  * ainsi que ceux ACTIVÉS par le MJ (`basculerTalent`, p. 55+, ex. Résistance aux éléments, p. 64,
  * Bénédiction des flammes, p. 94) : la moitié des dégâts de ces sources est retirée
  * (`demiDegats`). Le journal nomme chaque talent appliqué.
  */
-export function lancerDegats(state, { cibleId, expression, demi = false, source = null, talents } = {}, des) {
+export function lancerDegats(state, { cibleId, expression, demi = false, pnjSurvit = false, source = null, talents } = {}, des) {
   const cible = participant(state, cibleId);
   if (!cible) throw new RangeError(`Participant introuvable : ${cibleId}.`);
   if (typeof expression !== 'string' || !expression.trim()) throw new RangeError(`Expression de dégâts requise : « ${expression} » (p. 217).`);
@@ -1132,7 +1132,7 @@ export function lancerDegats(state, { cibleId, expression, demi = false, source 
     demiFinal = true; // moitié des dégâts de cette source (p. 39)
     s = noter(s, `${cible.nom} — ${e.nom} (p. ${e.page}) : moitié des dégâts de « ${source} »${e.condition ? ` (${e.condition})` : ''}.`, 'info');
   }
-  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi: demiFinal, source });
+  return appliquerDegatsDirects(s, { id: cibleId, montant: valeur, demi: demiFinal, pnjSurvit, source });
 }
 
 // ---------------------------------------------------------------------------

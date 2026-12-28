@@ -1046,1732 +1046,1732 @@
    {
     "label": "resetCombat",
     "result": "4062edaf750fb807",
-    "state": "4d869ad7c5fee926"
+    "state": "6abdb4bea940fb2c"
    },
    {
     "label": "clearReserve",
     "result": "4062edaf750fb807",
-    "state": "9409699a57a712fc"
+    "state": "a06dc9d7afd8aa4b"
    },
    {
     "label": "loadFromJSON",
     "result": "bb096a7e00d7aa70",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "loadFromJSON invalide",
     "error": "MigrationError: Enveloppe de sauvegarde invalide",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "listRestorePoints",
     "result": "4f53cda18c2baa0c",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "usesPersistence",
     "result": "b5bea41b6c623f7c",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "whenIdle",
     "result": "65d0cffc354d7db0",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep etatSauvegarde",
     "result": "a0c2f9bb0d222441",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep attendreSauvegarde",
     "result": "0f7d52c75e67041d",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep addProfile",
     "error": "SyntaxError: \"undefined\" is not valid JSON",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep updateProfile",
     "result": "0f7d52c75e67041d",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep applyFicheSync",
     "result": "4692962246347ffa",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep isTestSandbox",
     "result": "fcbcf165908dd18a",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep planFicheWriteback",
     "result": "2604f65195fc15b3",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep applyFicheWritebackSuccess",
     "error": "TypeError: Réponse de la fonction invalide.",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep applyFicheWritebackConflictChoice",
     "error": "TypeError: Choix « fiche » ou « outil » attendu.",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep applyFicheWritebackUndoDismissed",
     "error": "TypeError: Opération d’annulation introuvable.",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep removeProfile",
     "result": "0f7d52c75e67041d",
-    "state": "b17e09ced7b45b54"
+    "state": "5bfd483d5f11c924"
    },
    {
     "label": "sweep clearReserve",
     "result": "4062edaf750fb807",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep duplicateProfile",
     "result": "0f7d52c75e67041d",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep listProfiles",
     "result": "4f53cda18c2baa0c",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep getProfile",
     "result": "74234e98afe7498f",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep addParticipant",
     "error": "SyntaxError: \"undefined\" is not valid JSON",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep removeParticipant",
     "result": "0f7d52c75e67041d",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep updateParticipant",
     "result": "0f7d52c75e67041d",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep acquireConditions",
     "result": "2c97889f54fcd745",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep advanceCampaignTime",
     "error": "TypeError: Commande de temps de campagne invalide",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep advanceTalentMinutes",
     "error": "TypeError: Durée de campagne positive en secondes entières requise",
-    "state": "82f9c7268f81a0c0"
+    "state": "c1bad620dce127b9"
    },
    {
     "label": "sweep startTalentSession",
     "result": "4062edaf750fb807",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep getFortune",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep getFate",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep declareV5FortuneAdvantage",
     "error": "TypeError: Acteur requis pour déclarer Chance → Avantage",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setFate",
     "error": "TypeError: Montant et motif MJ requis pour le Destin",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setFortune",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep getCorruptionStatus",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep declareWarpstoneDailyExposure",
     "error": "TypeError: Confirmez la journée et l’objet de malepierre porté hors boîte plombée.",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep getCorruptionMutationCatalog",
     "result": "66b715c3a7f922c7",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setCorruptionPoints",
     "error": "TypeError: Valeur entière connue et motif MJ requis",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep previewCorruptionExposure",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep applyCorruptionExposure",
     "error": "TypeError: Aperçu de Corruption prêt requis",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep previewCorruptionThresholdTest",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep applyCorruptionThresholdTest",
     "error": "TypeError: Aperçu du Test de Corruption requis",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep resolveObsoleteCorruptionThresholdTest",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep confirmCorruptionMutation",
     "error": "TypeError: Description ou référence de mutation choisie par le MJ requise",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep markCorruptionMutationManifested",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep declineCorruptionMutation",
     "error": "TypeError: Personnage introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep applyCorruptionAbsolution",
     "error": "TypeError: Motif de l’absolution fixé par le MJ requis",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideCorruptionCharacterLoss",
     "error": "TypeError: Décision et motif MJ requis pour la perte de personnage",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep healCriticalWound",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideCriticalDeath",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideImmediateCriticalDeath",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideStateDeath",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideExcessCritical",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setSuddenDeathEnabled",
     "error": "TypeError: Réglage Mort subite invalide",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep previewSuddenDeath",
     "result": "21fd63bc339a3531",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep decideSuddenDeath",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setSuddenDeathDeclined",
     "error": "TypeError: Participant introuvable",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep previewAmputationShock",
     "result": "21fd63bc339a3531",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep deferAmputationShock",
     "error": "Error: Participant introuvable.",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep applyAmputationShock",
     "result": "e0040670d32541c6",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep recoverCondition",
     "result": "2c97889f54fcd745",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep healWounds",
     "result": "2c97889f54fcd745",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep moveParticipant",
     "result": "0f7d52c75e67041d",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep listParticipants",
     "result": "4f53cda18c2baa0c",
-    "state": "7ed321e4a2ec847d"
+    "state": "7259422d82699f45"
    },
    {
     "label": "sweep setRoundTurn",
     "result": "4062edaf750fb807",
-    "state": "cf7c0ba66b0809af"
+    "state": "70dce040199a2583"
    },
    {
     "label": "sweep rebuildOrder",
     "result": "4062edaf750fb807",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep getEffectiveOrder",
     "result": "4f53cda18c2baa0c",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep getOrderMode",
     "result": "73d805be762751aa",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep isCombatInitiativeInitialized",
     "result": "fcbcf165908dd18a",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep isCombatInitiativeComplete",
     "result": "fcbcf165908dd18a",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewEncounterLaunch",
     "error": "Error: Rencontre introuvable",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewEncounterEdit",
     "result": "74234e98afe7498f",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewCombatRestart",
     "result": "c4e156181503d40e",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewCombatInitialization",
     "result": "5af88015615f99ba",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewCombatParticipantActivation",
     "error": "Error: Combattant introuvable",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep previewCombatParticipantAddition",
     "result": "74234e98afe7498f",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep applyCombatInitialization",
     "result": "485cdec427283572",
-    "state": "b7d3d049bc24b092"
+    "state": "3532149c1861b086"
    },
    {
     "label": "sweep setOrderMode",
     "result": "4062edaf750fb807",
-    "state": "d6022f643980ce31"
+    "state": "036ff4d9b28b962a"
    },
    {
     "label": "sweep moveInOrder",
     "result": "fcbcf165908dd18a",
-    "state": "d6022f643980ce31"
+    "state": "036ff4d9b28b962a"
    },
    {
     "label": "sweep insertReinforcement",
     "result": "fcbcf165908dd18a",
-    "state": "d6022f643980ce31"
+    "state": "036ff4d9b28b962a"
    },
    {
     "label": "sweep nextTurn",
     "result": "4062edaf750fb807",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep playTurnNowCheck",
     "result": "ab8cbf5828788650",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getPlayedThisRound",
     "result": "4f53cda18c2baa0c",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep playTurnNow",
     "result": "99c3aba1be997e26",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep consumeTurnSelection",
     "result": "fcbcf165908dd18a",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep usesPersistence",
     "result": "b5bea41b6c623f7c",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getCombat",
     "result": "cd7ef776426d87ff",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getReserve",
     "result": "1f722262a9334201",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getDiceLines",
     "result": "091e98555c1c90b7",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getLog",
     "result": "8bb5ebfa40f94497",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep addDiceLine",
     "error": "SyntaxError: \"undefined\" is not valid JSON",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep addProfilesToCombat",
     "error": "Error: Aucun profil à ajouter",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep canUndo",
     "result": "b5bea41b6c623f7c",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep canRedo",
     "result": "fcbcf165908dd18a",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep getHistory",
-    "result": "c9c5786f128df496",
-    "state": "f5dda484da5e6294"
+    "result": "c5363985f2ab5b89",
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep captureSnapshot",
     "result": "0f7d52c75e67041d",
-    "state": "f5dda484da5e6294"
+    "state": "606f9b4c7f38a637"
    },
    {
     "label": "sweep undo",
     "result": "b5bea41b6c623f7c",
-    "state": "25b0d4d613d282ef"
+    "state": "6e89587be98ed7b5"
    },
    {
     "label": "sweep redo",
     "result": "b5bea41b6c623f7c",
-    "state": "c2dc0eb51114ec98"
+    "state": "948645a1d57d95ad"
    },
    {
     "label": "sweep log",
     "result": "0f7d52c75e67041d",
-    "state": "c2dc0eb51114ec98"
+    "state": "948645a1d57d95ad"
    },
    {
     "label": "sweep previewEncounterEnd",
     "result": "4f53cda18c2baa0c",
-    "state": "c2dc0eb51114ec98"
+    "state": "948645a1d57d95ad"
    },
    {
     "label": "sweep endEncounter",
     "result": "4062edaf750fb807",
-    "state": "0df8dede84095b17"
+    "state": "a458db84a7fe69bb"
    },
    {
     "label": "sweep resetCombat",
     "result": "4062edaf750fb807",
-    "state": "1f0a0ee980e485e6"
+    "state": "d1201d8fb3d4d0a1"
    },
    {
     "label": "sweep getLocalRevision",
     "result": "108c995b953c8a35",
-    "state": "1f0a0ee980e485e6"
+    "state": "d1201d8fb3d4d0a1"
    },
    {
     "label": "sweep listEncounters",
     "result": "bfb047284abf10e5",
-    "state": "1f0a0ee980e485e6"
+    "state": "d1201d8fb3d4d0a1"
    },
    {
     "label": "sweep saveEncounter",
     "result": "4062edaf750fb807",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep deleteEncounter",
     "error": "TypeError: Cannot read properties of undefined (reading 'id')",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep duplicateEncounter",
     "error": "Error: Rencontre introuvable",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setEncounterEntry",
     "error": "Error: Rencontre introuvable",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep getKeywordReferential",
     "result": "a34b50554e16d3fa",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep addCreatureKeyword",
     "result": "b7c77de0deac2ab8",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep linkFamiliar",
     "result": "ab4a9fd4052d6d11",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep createFamiliar",
     "result": "ab4a9fd4052d6d11",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep unlinkFamiliar",
     "result": "da54d55cf134566d",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setProfileMount",
     "result": "78f321085d238bb7",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setMountAbsent",
     "result": "768a2f0f2cc415dc",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setMounted",
     "result": "768a2f0f2cc415dc",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setMountGate",
     "result": "0f7d52c75e67041d",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setFamiliarRange",
     "result": "3e22de28bea39f4a",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep resolveFamiliarDeath",
     "result": "8f0bad8618a08993",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep applyRegeneration",
     "result": "3dae9aa8bef26a6e",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep applyCreaturePsychology",
     "result": "dce93024cffd7860",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep applySwarmEndOfRound",
     "result": "d299ef6a696a5fb2",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep applyCreatureVenom",
     "result": "b4777bd585121ab2",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setHeadState",
     "result": "ac7cba615529dde6",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep setSlannAboard",
     "result": "aef88699a33c9b1d",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep applySlannContemplation",
     "result": "c67a93f9b3071fcd",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep listPersistentCharacters",
     "result": "4f53cda18c2baa0c",
-    "state": "768f816d66026afb"
+    "state": "c650217e1c0933e3"
    },
    {
     "label": "sweep savePersistentCharacter",
     "result": "4062edaf750fb807",
-    "state": "7435035841f5ff75"
+    "state": "cbdf65cc29ddde16"
    },
    {
     "label": "sweep previewFollowedCharacterRemoval",
     "result": "5ac2671b752fadc2",
-    "state": "7435035841f5ff75"
+    "state": "cbdf65cc29ddde16"
    },
    {
     "label": "sweep deletePersistentCharacter",
     "result": "4062edaf750fb807",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep listAftermathSubjects",
     "result": "1fd5217aca138657",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep listFollowedCharacters",
     "result": "7c794a2ad531b639",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep listFollowedCharacterConflicts",
     "result": "4f53cda18c2baa0c",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep resolveFollowedCharacterConflict",
     "error": "Error: Ce personnage n’est plus en double.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getAftermathRowLabel",
     "result": "fa56682fe9f3fd9f",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getAftermathSubjectPlace",
     "result": "79f1ba2382e562a6",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getActiveScene",
     "result": "74234e98afe7498f",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep listSuspendedScenes",
     "result": "4f53cda18c2baa0c",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep launchEncounter",
     "error": "Error: Rencontre introuvable",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep restartCombat",
     "error": "Error: Aucun combat à recommencer",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep addImprovisedParticipant",
     "error": "Error: Aucune scène active",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep suspendActiveScene",
     "error": "Error: Aucune scène active",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep discardOrphanScene",
     "error": "Error: Scène introuvable, ou rattachée à une rencontre : rien n’a été écarté.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep resumeScene",
     "error": "Error: Scène suspendue introuvable",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getReactionOpportunities",
     "result": "4f53cda18c2baa0c",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep listEngagedWith",
     "result": "4f53cda18c2baa0c",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep engageParticipants",
     "error": "Error: Deux combattants distincts du combat sont requis.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep disengageParticipant",
     "error": "Error: Combattant introuvable.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewDisengage",
     "result": "9572453ac9ab4694",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyDisengage",
     "error": "Error: Combattant introuvable.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyFlee",
     "error": "Error: Combattant introuvable.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getSceneCircumstances",
     "result": "44136fa355b3678a",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep setSceneCircumstances",
     "result": "1e98272ec29191cc",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep setParticipantPosition",
     "error": "Error: Combattant introuvable.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep setProfileOptionalChoices",
     "result": "78f321085d238bb7",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyCreatureEncounter",
     "result": "5c2e0ec023938f7d",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applySkittish",
     "result": "0623364b8aaa34ee",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep enterTraitFrenzy",
     "result": "ceedfe9b59ae8547",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyVampiricHeal",
     "result": "dbe47d585b4e3fdc",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep rearUp",
     "result": "1fc737210bcd4853",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep markFreshCorpse",
     "result": "b88efac933d97d6e",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep setCreatureFlag",
     "result": "ad3c5b2f55a030b3",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewRally",
     "result": "eaa79ee7ecd7d8e8",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyRally",
     "error": "Error: Meneur introuvable dans le combat.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewIntimidation",
     "result": "292a6cbc0ae1227f",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyIntimidation",
     "error": "Error: Intimidateur introuvable ou hors de combat.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applySplit",
     "result": "ac07666f07d16760",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyDeathBlast",
     "result": "ac07666f07d16760",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep spawnDeathZombies",
     "result": "ac07666f07d16760",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep noteDeathReturn",
     "result": "ac07666f07d16760",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep dismissDeathEffect",
     "result": "ac07666f07d16760",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep confirmBrokenEscapeVisibility",
     "result": "b7d3ad04c3a38476",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep confirmBrokenMidturnDecision",
     "result": "0ac8edec5351f689",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewV5ProjectileExtraction",
     "result": "9f96e934df2e496e",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyV5ProjectileExtraction",
     "result": "d9b450db3f743780",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewV5PaviseDeployment",
     "result": "9b91c7a6c883b7ce",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyV5PaviseDeployment",
     "result": "01393f71bbecd60b",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewV5WeaponReload",
     "result": "cd5ea59291f567b6",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyV5WeaponReload",
     "result": "4824b913cbcdc391",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getFleeFreeAttacks",
     "result": "f55e1c0c5e8d0c40",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep declareFleeEngagedEnemies",
     "result": "0f7d52c75e67041d",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep passFleeFreeAttack",
     "error": "Error: Attaque gratuite de fuite : le combattant du Tour doit être Brisé.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewBrokenEscape",
     "result": "f69a0b5e78c04bf2",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyBrokenEscape",
     "error": "Error: Aperçu de fuite absent ou modifié; recalculez.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewResolution",
     "error": "ResolutionError: Le résultat d100 doit être compris entre 1 et 100",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewV5CombatAction",
     "result": "891e1e2060b10a76",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep spendV5RunAction",
     "result": "639fba694f971f80",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep resetV5TurnFromMap",
     "result": "2f569e489ac1bf5e",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getV5TurnFacts",
     "result": "7e89d3c262fd5790",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep declareV5CombatMovement",
     "result": "d46deb443d3fb7b4",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyV5CombatAction",
     "result": "cc4acc34cb24c32b",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyResolution",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep simulateAction",
     "error": "TypeError: Action de simulation requise",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applySimulation",
     "error": "TypeError: Cannot read properties of undefined (reading 'preview')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep getSimulationState",
     "result": "9e113d4862bf23a7",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep discardSimulation",
     "error": "TypeError: Simulation invalide",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewChannelling",
     "error": "TypeError: Cannot read properties of undefined (reading 'extensions')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyChannelling",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'extensions')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewMiscast",
     "result": "98e06f6de7237d0a",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyMiscast",
     "error": "TypeError: Aperçu d’incident incomplet",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewBurnout",
     "result": "da2e5fdfa5bda0f3",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyBurnout",
     "error": "TypeError: Aperçu d’épuisement incomplet ou non prêt",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep previewBurnoutRecovery",
     "result": "e5d0534253c7ea02",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep applyBurnoutRecovery",
     "error": "TypeError: Annulation d’épuisement impossible ou invalide",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep rerollCorruptionWithCadai",
     "error": "Error: Acteur introuvable.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep activateMindOverBody",
     "error": "Error: Contemplation active et rang 3 requis.",
-    "state": "c6aec2304644cca6"
+    "state": "78305a173561a14d"
    },
    {
     "label": "sweep startMagicAdventure",
     "result": "4062edaf750fb807",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyMagicMeditation",
     "error": "Error: Acteur introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getCadaiRunes",
     "result": "e3eb16a1ab34e4fe",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep deployCadaiRune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep consumeCadaiRune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDispelCasting",
     "result": "83dec0a4607b90fa",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDispelCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'dispellerId')",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDispelPersistent",
     "error": "TypeError: Dissipateur requis",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDispelPersistent",
     "error": "TypeError: Cannot read properties of undefined (reading 'baseRevision')",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applySpellEffects",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep expireSpellEffects",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep consumeTemporaryFortune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep consumeTemporaryFate",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewLoreAttribute",
     "result": "85f0affabafef387",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyLoreAttribute",
     "error": "TypeError: Cannot read properties of undefined (reading 'casterId')",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewBeastForm",
     "error": "TypeError: Lanceur et profil de bête requis",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyBeastForm",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep revertBeastForm",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewVerdantApotheosis",
     "result": "33b7b5232cdb4f6b",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyVerdantApotheosis",
     "error": "TypeError: Aperçu d’Apothéose Verdoyante invalide",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDaemonbane",
     "error": "TypeError: Lanceur et cible requis pour previewDaemonbane",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDaemonbane",
     "error": "Error: Participant démon introuvable",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep restoreDaemonbaneMaxHp",
     "error": "Error: Aucune Blessure maximale divisée à restaurer.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep listDaemonbaneReductions",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewHandOfGlory",
     "result": "c2ed73b73c79b4d6",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyHandOfGlory",
     "error": "TypeError: Aperçu de Main de Gloire invalide",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getHighMagicExecutions",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivineAccessGrants",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep resolveDivineAccess",
     "result": "f868e0882c7f25ec",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep grantDivineAccess",
     "result": "6b7b766851af871f",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep revokeDivineAccessGrant",
     "result": "4837740505bed92b",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivineContract",
     "result": "74234e98afe7498f",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getAllDivineContracts",
     "result": "5b4409a8fafa8f95",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep canManageDivinePenances",
     "result": "b5bea41b6c623f7c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivinePenanceExamples",
     "result": "bb91a1d8929aa131",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep createDivinePenance",
     "error": "Error: Fiche de pénitence introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep completeDivinePenance",
     "error": "Error: Pénitence introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDivineAbsolution",
     "result": "2c3534d758e6f7ec",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep resolveDivineImposedTest",
     "result": "ec20fecb4426220d",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep setDivineZoneMembers",
     "result": "f6ccffb24947bbb4",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep spendDivineCounter",
     "result": "f74f951d18c495c6",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep pushDivineCounter",
     "result": "bfc48257703a9d34",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep setDivineFlag",
     "result": "b6705409271024fa",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDivineAbsolution",
     "error": "Error: Aperçu d’absolution requis.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep setSanctifiedGround",
     "error": "Error: Nom du lieu requis (120 caractères au plus).",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep removeSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep enterSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep leaveSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDivineNavalEvent",
     "error": "Error: Événement naval inconnu.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDivineNavalEvent",
     "result": "b6a329c0ca3d5c98",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivineDailyWrathStatus",
     "result": "74234e98afe7498f",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep startDivineDailyWrath",
     "error": "Error: Personnage introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep waiveDivineDailyWrathDay",
     "error": "Error: Suivi quotidien introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep closeDivineDailyWrath",
     "error": "Error: Suivi quotidien introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep setDivineRelic",
     "error": "Error: Personnage introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep removeDivineRelic",
     "error": "Error: Relique introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivineSinEvents",
     "result": "39ada4d61eb76fa8",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getDivineSinReminders",
     "result": "642e77df0ca4c571",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDivineSinEvent",
     "result": "f296741d71cee441",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDivineSinEvent",
     "error": "Error: Événement de Péché inconnu.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep returnDivineJudgment",
     "error": "Error: Jugement divin introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep decideDivineJudgmentRejection",
     "error": "Error: Jugement divin introuvable.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDivineWrathRecovery",
     "result": "970313485be4e4c0",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDivineWrathRecovery",
     "error": "Error: L’aperçu de récupération a été modifié : recalculez.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewDivineExecution",
     "result": "4362485889dfc977",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applyDivineExecution",
     "error": "Error: Calculez cette prière avant de l’appliquer.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep endDivinePrayer",
     "error": "Error: Indiquez la raison de la fin de cette prière.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep setDivineSin",
     "error": "Error: Le total de Péchés doit être un entier positif ou nul.",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getSpellContract",
     "result": "74234e98afe7498f",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getContractChoiceOptions",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep validateSpellTargets",
     "result": "ef2e1ea31b0fd2cf",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep validateSpellFingerprint",
     "result": "4a8bc553c49a93a5",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewSpellExecution",
     "error": "TypeError: Cannot read properties of null (reading 'id')",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applySpellExecution",
     "error": "TypeError: Cannot read properties of null (reading 'id')",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewSpellInteraction",
     "result": "f56d255ffb4fe53b",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applySpellInteraction",
     "result": "7c040862cf3d0ddb",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getReminders",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep getParticipantReminders",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep resolveParticipantReminder",
     "error": "TypeError: Décision de rappel invalide",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep listReminderChoices",
     "result": "4f53cda18c2baa0c",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep resolveReminder",
     "result": "fcbcf165908dd18a",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep saveReminderDecision",
     "result": "fcbcf165908dd18a",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep createIntention",
     "error": "SceneEventError: id requis",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep createSceneEvent",
     "error": "SceneEventError: condition structurée requise",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep saveSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep deleteSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep createSceneClock",
     "error": "SceneEventError: clockId requis",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep saveSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep deleteSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep proposeSceneEvent",
     "result": "3f9eccb654a72c1a",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep previewSceneEvent",
     "result": "77381638708272d1",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep applySceneEvent",
     "result": "a5d07454836cc031",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep resolveSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep advanceSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "88292388cc103a8e"
+    "state": "60fd1b2a4b1f0ee1"
    },
    {
     "label": "sweep importParsedProfiles",
     "result": "4062edaf750fb807",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep setMountedState",
     "error": "Error: Le cavalier doit être un participant de la rencontre.",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getAftermathState",
     "result": "e4cbd96d6211d8c8",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep previewAftermathAdvance",
     "result": "b4c1c197d75c5cfa",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep listAftermathProposals",
     "result": "4f53cda18c2baa0c",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep registerAftermathIncident",
     "result": "8c740bf10b0d28b3",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep advanceAftermathCalendar",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep archiveAftermathIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep archiveAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep archiveAftermathSequela",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep healAftermathFully",
     "result": "4d0ad02ada5b8d97",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep treatAftermathWound",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep treatAftermathInfection",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep treatAftermathSurgicalIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep closeAftermathIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep listAftermathSequelae",
     "result": "5ca6fee45cab712a",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep openAftermathSequelae",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep setAftermathSequelaFacts",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep immobilizeAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep unbindAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep resolveAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep treatAftermathTornMuscle",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep confirmAftermathResetLimb",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep recordAftermathPostEncounterTest",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep decideAftermathSurgeryDeadline",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep recordAftermathRelearning",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep decideAftermathImpressiveScars",
     "result": "af73cf7dc1298c8a",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep recordAftermathCharacteristicLoss",
     "result": "ad63e90df06e2328",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep registerAftermathDisease",
     "result": "4a083ff60b02e5f7",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep careForAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getTurnIndex",
     "result": "6b86b273ff34fce1",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep isSuddenDeathEnabled",
     "result": "b5bea41b6c623f7c",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getCampaignSeconds",
     "result": "bfb04fd3defa6d04",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getActionClock",
     "result": "3ad89124d1a66215",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep listTurnActions",
     "result": "4f53cda18c2baa0c",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getFullJSON",
-    "result": "4fd541fead7a1d73",
-    "state": "28b9f6499bd8dd8f"
+    "result": "f1f8534b8b42e230",
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep listRestorePoints",
     "result": "4f53cda18c2baa0c",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep previewRestorePoint",
     "error": "TypeError: restore id invalide",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep restorePoint",
     "error": "TypeError: restore id invalide",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep previewImport",
     "error": "MigrationError: Enveloppe de sauvegarde invalide",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep loadFromJSON",
     "error": "MigrationError: Enveloppe de sauvegarde invalide",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep whenIdle",
     "result": "65d0cffc354d7db0",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getObstinateStatus",
     "result": "2e224ab41c199f98",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    },
    {
     "label": "sweep getObstinateIdentity",
     "result": "74234e98afe7498f",
-    "state": "28b9f6499bd8dd8f"
+    "state": "55697c18ce41e01b"
    }
   ]
  },
@@ -4322,1232 +4322,1232 @@
    {
     "label": "sweep endEncounter",
     "result": "956aa1a63eb40a26",
-    "state": "ddb01892e96e4830"
+    "state": "fa3b40fe2bde806e"
    },
    {
     "label": "sweep resetCombat",
     "result": "0f7d52c75e67041d",
-    "state": "8fa4cc3bc3881410"
+    "state": "ebe84c0e72cb5a66"
    },
    {
     "label": "sweep getLocalRevision",
     "result": "7a61b53701befdae",
-    "state": "8fa4cc3bc3881410"
+    "state": "ebe84c0e72cb5a66"
    },
    {
     "label": "sweep listEncounters",
     "result": "316c6905afb0bbb0",
-    "state": "8fa4cc3bc3881410"
+    "state": "ebe84c0e72cb5a66"
    },
    {
     "label": "sweep saveEncounter",
     "result": "956aa1a63eb40a26",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep deleteEncounter",
     "error": "TypeError: Cannot read properties of undefined (reading 'id')",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep duplicateEncounter",
     "error": "Error: Rencontre introuvable",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setEncounterEntry",
     "error": "Error: Rencontre introuvable",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep getKeywordReferential",
     "result": "a34b50554e16d3fa",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep addCreatureKeyword",
     "result": "b7c77de0deac2ab8",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep linkFamiliar",
     "result": "ab4a9fd4052d6d11",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep createFamiliar",
     "result": "ab4a9fd4052d6d11",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep unlinkFamiliar",
     "result": "da54d55cf134566d",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setProfileMount",
     "result": "78f321085d238bb7",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setMountAbsent",
     "result": "768a2f0f2cc415dc",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setMounted",
     "result": "768a2f0f2cc415dc",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setMountGate",
     "result": "0f7d52c75e67041d",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setFamiliarRange",
     "result": "3e22de28bea39f4a",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep resolveFamiliarDeath",
     "result": "8f0bad8618a08993",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep applyRegeneration",
     "result": "3dae9aa8bef26a6e",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep applyCreaturePsychology",
     "result": "dce93024cffd7860",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep applySwarmEndOfRound",
     "result": "d299ef6a696a5fb2",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep applyCreatureVenom",
     "result": "b4777bd585121ab2",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setHeadState",
     "result": "ac7cba615529dde6",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep setSlannAboard",
     "result": "aef88699a33c9b1d",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep applySlannContemplation",
     "result": "c67a93f9b3071fcd",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep listPersistentCharacters",
     "result": "4f53cda18c2baa0c",
-    "state": "40d5111444e79245"
+    "state": "c28a7ec0f7a98ff9"
    },
    {
     "label": "sweep savePersistentCharacter",
     "result": "956aa1a63eb40a26",
-    "state": "30b481bec48e19b9"
+    "state": "ac277514f3426890"
    },
    {
     "label": "sweep previewFollowedCharacterRemoval",
     "result": "5ac2671b752fadc2",
-    "state": "30b481bec48e19b9"
+    "state": "ac277514f3426890"
    },
    {
     "label": "sweep deletePersistentCharacter",
     "result": "956aa1a63eb40a26",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep listAftermathSubjects",
     "result": "677bb175c1be7f9e",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep listFollowedCharacters",
     "result": "7c0b966f35e4ba48",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep listFollowedCharacterConflicts",
     "result": "4f53cda18c2baa0c",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep resolveFollowedCharacterConflict",
     "error": "Error: Ce personnage n’est plus en double.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getAftermathRowLabel",
     "result": "fa56682fe9f3fd9f",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getAftermathSubjectPlace",
     "result": "79f1ba2382e562a6",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getActiveScene",
     "result": "74234e98afe7498f",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep listSuspendedScenes",
     "result": "4f53cda18c2baa0c",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep launchEncounter",
     "error": "Error: Rencontre introuvable",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep restartCombat",
     "error": "Error: Aucun combat à recommencer",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep addImprovisedParticipant",
     "error": "Error: Aucune scène active",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep suspendActiveScene",
     "error": "Error: Aucune scène active",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep discardOrphanScene",
     "error": "Error: Scène introuvable, ou rattachée à une rencontre : rien n’a été écarté.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep resumeScene",
     "error": "Error: Scène suspendue introuvable",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getReactionOpportunities",
     "result": "4f53cda18c2baa0c",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep listEngagedWith",
     "result": "4f53cda18c2baa0c",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep engageParticipants",
     "error": "Error: Deux combattants distincts du combat sont requis.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep disengageParticipant",
     "error": "Error: Combattant introuvable.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewDisengage",
     "result": "9572453ac9ab4694",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyDisengage",
     "error": "Error: Combattant introuvable.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyFlee",
     "error": "Error: Combattant introuvable.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getSceneCircumstances",
     "result": "44136fa355b3678a",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep setSceneCircumstances",
     "result": "1e98272ec29191cc",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep setParticipantPosition",
     "error": "Error: Combattant introuvable.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep setProfileOptionalChoices",
     "result": "78f321085d238bb7",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyCreatureEncounter",
     "result": "5c2e0ec023938f7d",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applySkittish",
     "result": "0623364b8aaa34ee",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep enterTraitFrenzy",
     "result": "ceedfe9b59ae8547",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyVampiricHeal",
     "result": "dbe47d585b4e3fdc",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep rearUp",
     "result": "1fc737210bcd4853",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep markFreshCorpse",
     "result": "b88efac933d97d6e",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep setCreatureFlag",
     "result": "ad3c5b2f55a030b3",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewRally",
     "result": "f048f7ccc2eda656",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyRally",
     "error": "Error: Meneur introuvable dans le combat.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewIntimidation",
     "result": "292a6cbc0ae1227f",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyIntimidation",
     "error": "Error: Intimidateur introuvable ou hors de combat.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applySplit",
     "result": "ac07666f07d16760",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyDeathBlast",
     "result": "ac07666f07d16760",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep spawnDeathZombies",
     "result": "ac07666f07d16760",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep noteDeathReturn",
     "result": "ac07666f07d16760",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep dismissDeathEffect",
     "result": "ac07666f07d16760",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep confirmBrokenEscapeVisibility",
     "result": "b7d3ad04c3a38476",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep confirmBrokenMidturnDecision",
     "result": "0ac8edec5351f689",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewV5ProjectileExtraction",
     "result": "9f96e934df2e496e",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyV5ProjectileExtraction",
     "result": "d9b450db3f743780",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewV5PaviseDeployment",
     "result": "9b91c7a6c883b7ce",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyV5PaviseDeployment",
     "result": "01393f71bbecd60b",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewV5WeaponReload",
     "result": "cd5ea59291f567b6",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyV5WeaponReload",
     "result": "4824b913cbcdc391",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getFleeFreeAttacks",
     "result": "f55e1c0c5e8d0c40",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep declareFleeEngagedEnemies",
     "result": "0f7d52c75e67041d",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep passFleeFreeAttack",
     "error": "Error: Attaque gratuite de fuite : le combattant du Tour doit être Brisé.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewBrokenEscape",
     "result": "f69a0b5e78c04bf2",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyBrokenEscape",
     "error": "Error: Aperçu de fuite absent ou modifié; recalculez.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewResolution",
     "error": "ResolutionError: Le résultat d100 doit être compris entre 1 et 100",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewV5CombatAction",
     "result": "ac2f007128aa9733",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep spendV5RunAction",
     "result": "639fba694f971f80",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep resetV5TurnFromMap",
     "result": "2f569e489ac1bf5e",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getV5TurnFacts",
     "result": "7e89d3c262fd5790",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep declareV5CombatMovement",
     "result": "d46deb443d3fb7b4",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyV5CombatAction",
     "result": "cc4acc34cb24c32b",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyResolution",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep simulateAction",
     "error": "TypeError: Action de simulation requise",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applySimulation",
     "error": "TypeError: Cannot read properties of undefined (reading 'preview')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep getSimulationState",
     "result": "0624322cbe628090",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep discardSimulation",
     "error": "TypeError: Simulation invalide",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewChannelling",
     "error": "TypeError: Cannot read properties of undefined (reading 'extensions')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyChannelling",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'extensions')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'input')",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewMiscast",
     "result": "98e06f6de7237d0a",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyMiscast",
     "error": "TypeError: Aperçu d’incident incomplet",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewBurnout",
     "result": "da2e5fdfa5bda0f3",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyBurnout",
     "error": "TypeError: Aperçu d’épuisement incomplet ou non prêt",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep previewBurnoutRecovery",
     "result": "fd10f3dec52e7445",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep applyBurnoutRecovery",
     "error": "TypeError: Annulation d’épuisement impossible ou invalide",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep rerollCorruptionWithCadai",
     "error": "Error: Acteur introuvable.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep activateMindOverBody",
     "error": "Error: Contemplation active et rang 3 requis.",
-    "state": "b82f9b59977bb86b"
+    "state": "eaa8152475617116"
    },
    {
     "label": "sweep startMagicAdventure",
     "result": "956aa1a63eb40a26",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyMagicMeditation",
     "error": "Error: Acteur introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getCadaiRunes",
     "result": "e3eb16a1ab34e4fe",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep deployCadaiRune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep consumeCadaiRune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDispelCasting",
     "result": "83dec0a4607b90fa",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDispelCasting",
     "error": "TypeError: Cannot read properties of undefined (reading 'dispellerId')",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDispelPersistent",
     "error": "TypeError: Dissipateur requis",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDispelPersistent",
     "error": "TypeError: Cannot read properties of undefined (reading 'baseRevision')",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applySpellEffects",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep expireSpellEffects",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep consumeTemporaryFortune",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep consumeTemporaryFate",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewLoreAttribute",
     "result": "0ffcf10ec87afcf0",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyLoreAttribute",
     "error": "TypeError: Cannot read properties of undefined (reading 'casterId')",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewBeastForm",
     "error": "TypeError: Lanceur et profil de bête requis",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyBeastForm",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep revertBeastForm",
     "error": "Error: Participant introuvable dans le combat",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewVerdantApotheosis",
     "result": "e6e2e3c47e8733ff",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyVerdantApotheosis",
     "error": "TypeError: Aperçu d’Apothéose Verdoyante invalide",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDaemonbane",
     "error": "TypeError: Lanceur et cible requis pour previewDaemonbane",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDaemonbane",
     "error": "Error: Participant démon introuvable",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep restoreDaemonbaneMaxHp",
     "error": "Error: Aucune Blessure maximale divisée à restaurer.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep listDaemonbaneReductions",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewHandOfGlory",
     "result": "2b5160e9d88aa12a",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyHandOfGlory",
     "error": "TypeError: Aperçu de Main de Gloire invalide",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getHighMagicExecutions",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivineAccessGrants",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep resolveDivineAccess",
     "result": "f868e0882c7f25ec",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep grantDivineAccess",
     "result": "6b7b766851af871f",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep revokeDivineAccessGrant",
     "result": "4837740505bed92b",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivineContract",
     "result": "74234e98afe7498f",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getAllDivineContracts",
     "result": "5b4409a8fafa8f95",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep canManageDivinePenances",
     "result": "b5bea41b6c623f7c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivinePenanceExamples",
     "result": "bb91a1d8929aa131",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep createDivinePenance",
     "error": "Error: Fiche de pénitence introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep completeDivinePenance",
     "error": "Error: Pénitence introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDivineAbsolution",
     "result": "4c81c6260e9a6b71",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep resolveDivineImposedTest",
     "result": "ec20fecb4426220d",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep setDivineZoneMembers",
     "result": "f6ccffb24947bbb4",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep spendDivineCounter",
     "result": "f74f951d18c495c6",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep pushDivineCounter",
     "result": "bfc48257703a9d34",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep setDivineFlag",
     "result": "b6705409271024fa",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDivineAbsolution",
     "error": "Error: Aperçu d’absolution requis.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep setSanctifiedGround",
     "error": "Error: Nom du lieu requis (120 caractères au plus).",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep removeSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep enterSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep leaveSanctifiedGround",
     "error": "Error: Terre sanctifiée introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDivineNavalEvent",
     "error": "Error: Événement naval inconnu.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDivineNavalEvent",
     "result": "b6a329c0ca3d5c98",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivineDailyWrathStatus",
     "result": "74234e98afe7498f",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep startDivineDailyWrath",
     "error": "Error: Personnage introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep waiveDivineDailyWrathDay",
     "error": "Error: Suivi quotidien introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep closeDivineDailyWrath",
     "error": "Error: Suivi quotidien introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep setDivineRelic",
     "error": "Error: Personnage introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep removeDivineRelic",
     "error": "Error: Relique introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivineSinEvents",
     "result": "39ada4d61eb76fa8",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getDivineSinReminders",
     "result": "642e77df0ca4c571",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDivineSinEvent",
     "result": "f296741d71cee441",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDivineSinEvent",
     "error": "Error: Événement de Péché inconnu.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep returnDivineJudgment",
     "error": "Error: Jugement divin introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep decideDivineJudgmentRejection",
     "error": "Error: Jugement divin introuvable.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDivineWrathRecovery",
     "result": "9c0eb2bd71770e2b",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDivineWrathRecovery",
     "error": "Error: L’aperçu de récupération a été modifié : recalculez.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewDivineExecution",
     "result": "4362485889dfc977",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applyDivineExecution",
     "error": "Error: Calculez cette prière avant de l’appliquer.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep endDivinePrayer",
     "error": "Error: Indiquez la raison de la fin de cette prière.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep setDivineSin",
     "error": "Error: Le total de Péchés doit être un entier positif ou nul.",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getSpellContract",
     "result": "74234e98afe7498f",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getContractChoiceOptions",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep validateSpellTargets",
     "result": "ef2e1ea31b0fd2cf",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep validateSpellFingerprint",
     "result": "4a8bc553c49a93a5",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewSpellExecution",
     "error": "TypeError: Cannot read properties of null (reading 'id')",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applySpellExecution",
     "error": "TypeError: Cannot read properties of null (reading 'id')",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewSpellInteraction",
     "result": "2607845f0b410235",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applySpellInteraction",
     "result": "f323bf09ddbbb5e0",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getReminders",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep getParticipantReminders",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep resolveParticipantReminder",
     "error": "TypeError: Décision de rappel invalide",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep listReminderChoices",
     "result": "4f53cda18c2baa0c",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep resolveReminder",
     "result": "fcbcf165908dd18a",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep saveReminderDecision",
     "result": "fcbcf165908dd18a",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep createIntention",
     "error": "SceneEventError: id requis",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep createSceneEvent",
     "error": "SceneEventError: condition structurée requise",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep saveSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep deleteSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep createSceneClock",
     "error": "SceneEventError: clockId requis",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep saveSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep deleteSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep proposeSceneEvent",
     "result": "3f9eccb654a72c1a",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep previewSceneEvent",
     "result": "77381638708272d1",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep applySceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep resolveSceneEvent",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep advanceSceneClock",
     "error": "Error: Aucune scène active",
-    "state": "a38f19dfb8dbadfc"
+    "state": "8cfab7e347ff5ef2"
    },
    {
     "label": "sweep importParsedProfiles",
     "result": "956aa1a63eb40a26",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep setMountedState",
     "error": "Error: Le cavalier doit être un participant de la rencontre.",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getAftermathState",
     "result": "e4cbd96d6211d8c8",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep previewAftermathAdvance",
     "result": "b4c1c197d75c5cfa",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep listAftermathProposals",
     "result": "4f53cda18c2baa0c",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep registerAftermathIncident",
     "result": "8c740bf10b0d28b3",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep advanceAftermathCalendar",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep archiveAftermathIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep archiveAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep archiveAftermathSequela",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep healAftermathFully",
     "result": "4d0ad02ada5b8d97",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep treatAftermathWound",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep treatAftermathInfection",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep treatAftermathSurgicalIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep closeAftermathIncident",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep listAftermathSequelae",
     "result": "5ca6fee45cab712a",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep openAftermathSequelae",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep setAftermathSequelaFacts",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep immobilizeAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep unbindAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep resolveAftermathFracture",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep treatAftermathTornMuscle",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep confirmAftermathResetLimb",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep recordAftermathPostEncounterTest",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep decideAftermathSurgeryDeadline",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep recordAftermathRelearning",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep decideAftermathImpressiveScars",
     "result": "af73cf7dc1298c8a",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep recordAftermathCharacteristicLoss",
     "result": "ad63e90df06e2328",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep registerAftermathDisease",
     "result": "4a083ff60b02e5f7",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep careForAftermathDisease",
     "error": "TypeError: identifiant d’opération requis",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getTurnIndex",
     "result": "6b86b273ff34fce1",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep isSuddenDeathEnabled",
     "result": "b5bea41b6c623f7c",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getCampaignSeconds",
     "result": "b045dd9c18caa8be",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getActionClock",
     "result": "47bb7e0206d0e3d0",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep listTurnActions",
     "result": "4f53cda18c2baa0c",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getFullJSON",
-    "result": "7bd7ed9f410d6396",
-    "state": "7aefc96185022ae0"
+    "result": "9f2ffc03cb091fd0",
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep listRestorePoints",
     "result": "4f53cda18c2baa0c",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep previewRestorePoint",
     "error": "Error: Points de restauration indisponibles",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep restorePoint",
     "error": "Error: Points de restauration indisponibles",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep previewImport",
     "error": "MigrationError: Enveloppe de sauvegarde invalide",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep loadFromJSON",
     "error": "MigrationError: Enveloppe de sauvegarde invalide",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep whenIdle",
     "result": "07891df578f1d4d3",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getObstinateStatus",
     "result": "2e224ab41c199f98",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    },
    {
     "label": "sweep getObstinateIdentity",
     "result": "74234e98afe7498f",
-    "state": "7aefc96185022ae0"
+    "state": "b72e797de7bf8664"
    }
   ]
  }

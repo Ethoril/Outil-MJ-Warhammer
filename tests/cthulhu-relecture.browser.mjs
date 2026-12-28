@@ -205,6 +205,26 @@ const CAS = {
       assert.ok(Math.abs(await haut() - avant) <= 2, `${largeur} px : la ligne passe de ${avant} à ${await haut()}`);
     }
   },
+  async T1() { // téléphone (recette du 28/12/2026) : le formulaire demandé arrive à l'écran, le curseur dans le nom
+    const page = await ouvrir({ largeur: 390, hauteur: 780 });
+    const nomALEcran = form => page.locator(`${form} [name="nom"]`).evaluate(e => {
+      const b = e.getBoundingClientRect();
+      return document.activeElement === e && b.top >= 0 && b.bottom <= innerHeight;
+    });
+    for (const [action, form] of [['nouveau-profil', '#form-profil'], ['modifier-profil', '#form-profil'], ['nouvelle-arme', '#form-arme'], ['modifier-arme', '#form-arme']]) {
+      await page.locator(`#panneau-preparer [data-action="${action}"]`).first().click();
+      assert.ok(await nomALEcran(form), action);
+      await page.locator(`${form} [data-action="fermer-formulaire"]`).click();
+    }
+  },
+  async T2() { // téléphone : la frise montre DEX et PV en entier
+    const page = await ouvrir({ largeur: 390, hauteur: 780, combat: true });
+    for (const largeur of [390, 700, 1000, 1440]) {
+      await page.setViewportSize({ width: largeur, height: 780 });
+      const coupes = await page.locator('.portrait .detail').evaluateAll(l => l.filter(e => e.scrollWidth > e.clientWidth).map(e => `${e.textContent} : ${e.scrollWidth} px pour ${e.clientWidth}`));
+      assert.deepEqual(coupes, [], `${largeur} px`);
+    }
+  },
   async D9() { // même remise à zéro (`remettreAZero`) pour une séance chargée d'un fichier ou reçue d'un autre poste
     const page = await ouvrir();
     await page.locator('[data-filtre-texte="armes"]').fill('thompson');

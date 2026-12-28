@@ -780,6 +780,7 @@ for (const jeu of Object.keys(JEUX)) {
     await jusqua(() => resultat, 'action de B pendant la réception');
     assert.equal(resultat.change, true, 'l’action n’est pas refusée');
     await jusqua(() => b.synchro.conflit, 'question sur B');
+    assert.ok(!b.etats.includes('erreur'), 'la réception interrompue ne s’affiche pas comme une panne');
     const deB = b.contenu();
     assert.ok(deB.rencontre, 'B montre encore sa séance, avec son action');
     assert.equal(deB.reserve.profils.length, a.contenu().reserve.profils.length - 1);

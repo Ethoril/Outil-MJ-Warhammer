@@ -3768,9 +3768,19 @@ const corruptionTestPending = (participant, baseRevision, test) => ({ status: te
           plan.created.length ? `personnage(s) suivi(s) : ${plan.created.map(row => row.name).join(', ')}` : '',
           plan.archived.length ? `${plan.archived.length} suivi(s) archivé(s)` : ''
         ].filter(Boolean).join(' ; ');
+        const extensions = withoutCombatInitiativeResolution(base.extensions);
+        if (extensions?.v5 && 'advancedTurn' in extensions.v5) {
+          const { advancedTurn, ...v5SansTourAvance } = extensions.v5;
+          extensions.v5 = v5SansTourAvance;
+        }
+        const encounterId = base.activeScene?.encounterId;
         return {
           ...base,
-          extensions: withoutCombatInitiativeResolution(base.extensions),
+          extensions,
+          // La scène se ferme avec le combat : laissée active et vide, elle bloquait tout nouveau
+          // lancement et la rencontre restait « En cours » (recette du 28/12/2026).
+          activeScene: null,
+          encounters: (base.encounters || []).map(item => encounterId && item.id === encounterId ? { ...item, status: 'prepared' } : item),
           combat: { ...base.combat, round: 0, currentActorId: null, order: [], participants: [] },
           diceLines: [],
           log: [{ id: uid(), ts: Date.now(), kind: 'management', text: `Combat terminé.${notes ? ` Hors rencontre : ${notes}.` : ''}` }, ...(base.log || [])].slice(0, 300)

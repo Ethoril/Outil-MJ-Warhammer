@@ -57,6 +57,23 @@ try {
   const [choix] = await Promise.all([page.waitForEvent('filechooser', { timeout: 5000 }), page.locator('#workspace-load').click()]);
   await choix.setFiles(chemin);
   await page.waitForFunction(() => document.querySelectorAll('.workspace-token').length >= 2, null, { timeout: 5000 });
+  // Rencontre lancée depuis Préparer (recette du 28/12/2026) : elle se ferme avec le combat et peut être relancée.
+  accept = true;
+  const seance = { schemaVersion: 4, reserve: [fighter('orc', 'Orc', 'ennemi', 50)], activeScene: null, suspendedScenes: [], persistentCharacters: [], log: [], diceLines: [],
+    encounters: [{ id: 'enc', title: 'Embuscade', status: 'prepared', entries: [{ profileId: 'orc', quantity: 2 }] }], combat: { round: 0, currentActorId: null, order: [], participants: [] } };
+  await page.locator('#file-input').setInputFiles({ name: 'seance.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(seance)) });
+  await page.locator('#tab-prepare').click();
+  const carte = page.locator('#workspace-prepare [data-encounter-id="enc"]:not(button)').first();
+  const lancer = carte.locator('[data-workspace-action="launch-encounter"]');
+  for (let fois = 0; fois < 2; fois += 1) {
+    await lancer.click({ timeout: 5000 });
+    await page.locator('#tab-combat').click();
+    await page.waitForFunction(() => document.querySelectorAll('.workspace-token').length === 2, null, { timeout: 5000 });
+    await btn.click();
+    await btn.waitFor({ state: 'hidden', timeout: 5000 });
+    await page.locator('#tab-prepare').click();
+    assert.match(await carte.textContent(), /Préparée/);
+  }
   assert.deepEqual(errors, []);
   console.log('terminer-combat: OK');
 } finally { await browser.close(); server.close(); }

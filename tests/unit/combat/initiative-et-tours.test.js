@@ -2344,6 +2344,25 @@ test('« Terminer le combat » clôt aussi le test', async () => {
   assert.equal(persistence.writes(), writes);
   assert.equal(JSON.parse(store.getFullJSON()).activeScene ?? null, null);
 });
+test('« Terminer le combat » ferme la scène et la rencontre se relance ; ↶ rétablit tout', async () => {
+  const { store } = await setup('Embuscade');
+  const lire = () => JSON.parse(store.getFullJSON());
+  await store.launchEncounter('enc');
+  const lancee = lire();
+  assert.equal(lancee.activeScene.status, 'active');
+  await store.endEncounter();
+  const finie = lire();
+  assert.equal(finie.activeScene ?? null, null);
+  assert.equal(finie.encounters.find(item => item.id === 'enc').status, 'prepared');
+  assert.equal(finie.combat.participants.length, 0);
+  await store.undo();
+  assert.equal(lire().activeScene.id, lancee.activeScene.id);
+  assert.equal(lire().combat.participants.length, lancee.combat.participants.length);
+  await store.endEncounter();
+  await store.launchEncounter('enc');
+  assert.equal(lire().activeScene.status, 'active');
+  assert.equal(lire().combat.participants.length, lancee.combat.participants.length);
+});
 test('une rencontre d’un autre nom reste persistée', async () => {
   const { store, persistence } = await setup('Test du pont');
   const writes = persistence.writes();
