@@ -85,4 +85,4 @@ td.talents-etat label.talent-etat { display: inline-flex; margin: 1px 8px 1px 0;
 .j-affliction { color: var(--folie); }
 .j-degats { color: var(--corruption); }
 
-@media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: minmax(0, 1fr); } }

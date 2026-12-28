@@ -283,6 +283,45 @@ async function edition(browser, origin, port) {
   await context.close();
 }
 
+// Téléphone (390 px) : la page Jouer ne doit pas défiler de côté (ni avant le combat, ni en tour actif, ni avec afflictions).
+async function ecranTelephone(browser, origin, port) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await blockExternalNetwork(context, port);
+  const page = await context.newPage();
+  const erreurs = [];
+  page.on('pageerror', e => erreurs.push(e.message));
+  await page.goto(`${origin}/ombre/`);
+  await attendrePret(page);
+  const sansDefilement = async etape => {
+    const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+    assert.ok(m.sw <= m.cw, `${etape} à 390 px : la page défile de côté (scrollWidth ${m.sw} > clientWidth ${m.cw})`);
+  };
+  await sansDefilement('Préparer');
+  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  const form = page.locator('#form-profil');
+  await form.locator('[name=nom]').fill('Aldric');
+  await form.locator('[name=kind]').selectOption('PJ');
+  for (const [k, v] of Object.entries({ force: 15, agilite: 11, intellect: 10, volonte: 9, sante: 14, vitesse: 10 })) await form.locator(`[name=${k}]`).fill(String(v));
+  await form.locator('[name=attaques]').fill('Épée (mêlée) +5 (1d6 + 2)');
+  await form.getByRole('button', { name: 'Créer le profil' }).click();
+  const reserve = page.locator('#panneau-preparer');
+  await reserve.locator('[data-compo="aldric"]').check();
+  await reserve.locator('input[data-compo="gobelin"]').fill('2');
+  await reserve.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await expect(page.locator('#panneau-jouer')).toBeVisible();
+  await sansDefilement('Jouer avant le combat');
+  await page.getByRole('button', { name: 'Commencer le combat' }).click();
+  await sansDefilement('Jouer au début du round');
+  const ligneAldric = page.locator('#participants tr', { hasText: 'Aldric' });
+  await ligneAldric.locator('select[data-affliction]').selectOption('affaibli');
+  await ligneAldric.getByRole('button', { name: 'Poser' }).click();
+  await sansDefilement('Jouer avec affliction');
+  await ligneAldric.getByRole('button', { name: 'Tour rapide' }).click();
+  await sansDefilement('Jouer en tour rapide');
+  assert.deepEqual(erreurs, []);
+  await context.close();
+}
+
 async function main() {
   const { server, origin, port } = await startStaticServer({ root });
   const browser = await launchBrowser();
@@ -294,6 +333,8 @@ async function main() {
     catch (erreur) { resultats.push(`FAIL — talents : ${erreur.stack ?? erreur.message}`); }
     try { await edition(browser, origin, port); resultats.push('PASS — édition du profil, saisies et talents d’état'); }
     catch (erreur) { resultats.push(`FAIL — édition : ${erreur.stack ?? erreur.message}`); }
+    try { await ecranTelephone(browser, origin, port); resultats.push('PASS — Jouer sans défilement horizontal à 390 px'); }
+    catch (erreur) { resultats.push(`FAIL — téléphone 390 px : ${erreur.stack ?? erreur.message}`); }
   } finally {
     await browser.close();
     server.close();
