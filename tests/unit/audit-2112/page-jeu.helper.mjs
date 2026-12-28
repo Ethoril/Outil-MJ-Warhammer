@@ -90,6 +90,9 @@ export class El extends Noeud {
   remove() { if (this.parentElement) this.parentElement._oter(this); }
   contains(x) { for (let e = x; e; e = e.parentElement) if (e === this) return true; return false; }
   focus() { globalThis.document.activeElement = this; }
+  // Aucune mise en page ici : tout est à la même place, rien ne défile.
+  getBoundingClientRect() { return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }; }
+  scrollIntoView() {}
   matches(sel) { return lireSel(sel).some(ch => correspond(this, ch)); }
   closest(sel) { for (let e = this; e; e = e.parentElement) if (e.matches(sel)) return e; return null; }
   querySelectorAll(sel) {

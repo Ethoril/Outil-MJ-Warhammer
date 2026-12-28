@@ -120,7 +120,6 @@ try {
 const stockageLocal = safeLocalStorage();
 export const Store = createStore({
   storage: stockageLocal,
-  sync: null, // Sera injecté lors de la connexion Firebase
   persistence: appPersistence,
   persistenceFactory: indexedDbDisponible ? persistenceFactory : null,
   contextId: 'guest',

@@ -4,7 +4,7 @@
 export const SYNC_COMPTE_FACTICE = `export const firebaseReady = () => true;
 export function initFirebaseSync(onConnected, onStatus = () => {}) {
   onStatus('connected');
-  onConnected({ dbRef: 'compte-factice', onValue() {}, update() { return Promise.resolve(); } });
+  onConnected({});
 }`;
 
 /** `target` : contexte ou page Playwright. */

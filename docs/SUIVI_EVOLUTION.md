@@ -44,6 +44,12 @@ Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » po
 - **Gardés, car ils servent encore** : la reprise des données v1 et v2, l'ancien `localStorage`, l'import des données invité, le secours sans IndexedDB, la trace locale des changements à envoyer, et `#panel-reserve`, dont les fenêtres empruntent le formulaire.
 - Tests : référence du Store régénérée sur l'ancien code avec un scénario sans les commandes retirées, puis comparée au nouveau ; `tests/terminer-combat-browser.mjs` vérifie « Sauvegarder » et « Charger » au navigateur.
 
+### Warhammer : modification faite pendant l'ouverture de la synchro
+
+- **Bug** : elle restait sur le poste jusqu'à la modification suivante. Elle part maintenant d'elle-même, annuler et rétablir compris, de même qu'une modification faite pendant le règlement d'un conflit.
+- Si l'autre poste a écrit entre-temps, un conflit s'ouvre au lieu d'un écrasement. Une rencontre « test » lancée pendant l'ouverture n'est plus envoyée.
+- Tests : `tests/unit/stockage/synchro-commande-ouverture.test.mjs` ; l'image d'un pion passe d'un poste à l'autre, `tests/unit/stockage/liaison-images.test.js`.
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.
