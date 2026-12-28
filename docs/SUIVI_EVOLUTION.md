@@ -52,6 +52,11 @@ Choix de David du 28/12/2026 (« Tout retirer », puis « Le retirer aussi » po
 - L'avis « Conflit distant » s'affichait en double et l'un des deux restait après le choix : un seul maintenant.
 - Tests : `tests/synchro-warhammer-emulator.mjs` (deux appareils simulés, émulateur Firebase), `tests/unit/stockage/synchro-commande-ouverture.test.mjs` ; l'image d'un pion passe d'un poste à l'autre, `tests/unit/stockage/liaison-images.test.js`.
 
+### Cthulhu, Imperium, L'Ombre : action faite pendant une réception
+
+- **Bug**, présent depuis la synchro des trois jeux : une action faite à l'instant précis où une séance arrivait d'un autre poste était refusée, et la séance reçue la remplaçait. L'action est maintenant gardée et la question « Quelle séance garder ? » se pose.
+- Tests : `tests/unit/chapeau/synchro-jeux.test.mjs`. La partie au hasard de `tests/synchro-deux-appareils-emulator.mjs` attend la fin des reprises avant de juger : elle échouait parfois sur une question encore à l'écran.
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.

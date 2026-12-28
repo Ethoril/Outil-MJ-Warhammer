@@ -28,6 +28,7 @@ Choix de David (23/12/2026) : 1A séance entière, 2A automatique, 3A la questio
 14. Après « Décider plus tard », la question ne se rouvre que par le bouton de l'en-tête.
 
 15. Sur un réseau qui ne répond pas, un navigateur déjà connecté ouvre la séance de l'appareil en quelques secondes, sans attendre la vérification du compte (`js/core/connexion-requise.js`) ; si ce compte n'est plus ouvert, la page se referme dès que Firebase répond.
+16. Une action (ou « ↶ ») faite pendant qu'une séance arrive du compte n'est ni refusée ni recouverte : elle reste, et la question se pose.
 
 ## Essai entre deux appareils simulés
 

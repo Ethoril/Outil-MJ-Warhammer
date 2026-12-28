@@ -128,11 +128,14 @@ async function eprouver(jeu) {
       await pause(tire(1200));
     }
     for (const x of [A, B]) { await x.reseau('coupe'); await x.reseau('ouvert'); }
-    for (let calme = 0; calme < 4; calme++) {
+    // Une question peut encore venir tant qu'un appareil n'est pas synchronisé : la reprise du lien prend plusieurs secondes.
+    const limite = Date.now() + 60_000;
+    for (let calme = 0; calme < 4 && Date.now() < limite; calme++) {
       await pause(700);
       for (const y of [A, B]) {
         if (await y.question().count()) { await choisir(y, tire(2) === 1); calme = 0; }
         else if (await y.page.locator('#synchro-choisir').isVisible()) { await y.page.locator('#synchro-choisir').click(); calme = 0; }
+        else if (await y.page.locator('#statut-synchro').textContent() !== 'Synchronisé avec le compte') calme = 0;
       }
     }
     await pareils(`partie au hasard (GRAINE=${graine})`);

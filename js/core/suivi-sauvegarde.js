@@ -6,7 +6,7 @@
 export function creerSuiviSauvegarde({ creerPersistance, version, instantane, reprendre, surSauvegarde }) {
   let revision = 0, confirmee = 0, enCours = 0;
   let erreur = null, persistance = null, ouverture = null;
-  let remplacement = false;
+  let remplacement = false; // `reception` : séance reçue sans rien à perdre ici, qui cède si le MJ agit avant la fin
   /** Dernier point commun avec le compte (js/core/synchro-jeux.js), écrit avec la séance dans le même enregistrement. */
   let curseur = null;
   let file = Promise.resolve();
@@ -73,10 +73,13 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
   // `preparer` peut rendre un nouveau `curseur` et un `point` à garder à la place de la séance courante.
   // `garde` : remplacement demandé par la synchronisation. Sans `reason`, il échoue (code `autre-onglet`) si un autre onglet a
   // enregistré autre chose ; avec `reason`, cette autre séance passe elle aussi dans les versions précédentes.
+  // Une réception sans `reason` ne bloque pas le MJ : s'il agit avant la fin, elle échoue (code `action-locale`) et son action reste.
   // `memeSansEcrire` : le MJ a déjà mis l'autre version à l'abri ; si l'écriture échoue, la séance change en mémoire et l'erreur reste dite.
   async function remplacer(reason, preparer, { garde = false, memeSansEcrire = false } = {}) {
     if (remplacement) throw new Error('Un remplacement de séance est déjà en cours.');
-    remplacement = true;
+    const reception = garde && !reason;
+    const depart = revision;
+    remplacement = reception ? 'reception' : true;
     try {
       return await ajouter(async () => {
         const refus = !persistance && curseur && reason === 'avant-import'
@@ -105,6 +108,8 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
             if (!memeSansEcrire) throw e.message === FUTUR || !reason ? e : sansCopie(e);
           }
         }
+        // L'écriture de l'action attend déjà dans la file : elle remettra la séance du poste à la place de celle reçue.
+        if (reception && revision !== depart) throw Object.assign(new Error('La séance a changé pendant la réception.'), { code: 'action-locale' });
         curseur = suivant;
         appliquer();
         if (persistance || reason) revision++;
@@ -194,7 +199,7 @@ export function creerSuiviSauvegarde({ creerPersistance, version, instantane, re
     demarrer: () => ouverture ??= ajouter(ouvrir),
     ecrire, remplacer, poserCurseur, relire,
     curseur: () => curseur,
-    remplacementEnCours: () => remplacement,
+    remplacementEnCours: () => remplacement === true,
     points: async () => persistance ? persistance.listRestorePoints() : [],
     fermer: () => persistance?.close()
   };

@@ -763,3 +763,39 @@ test('avis en retard d’une séance venue d’un autre poste : pas de retour en
   assert.equal(a.receptions, 2); assert.deepEqual(a.contenu(), b.contenu());
   await a.fermer(); await b.fermer();
 });
+
+for (const jeu of Object.keys(JEUX)) {
+  test(`${jeu} · une action faite pendant qu’une séance arrive du compte est gardée : la question se pose, rien n’est perdu`, async () => {
+    const c = compte();
+    const a = await poste(c, jeu); a.jouer(); await a.repos();
+    const pendant = {};
+    const b = await poste(c, jeu, { avant(p) {
+      const recevoir = p.seance.synchro.recevoir;
+      p.seance.synchro.recevoir = (...args) => { const r = recevoir(...args); pendant.agir?.(); pendant.agir = null; return r; };
+    } });
+    await jusqua(() => b.receptions === 1, 'B à jour'); await b.repos();
+    let resultat;
+    pendant.agir = () => { resultat = b.retirer(1); };
+    a.ranger(); await a.repos();
+    await jusqua(() => resultat, 'action de B pendant la réception');
+    assert.equal(resultat.change, true, 'l’action n’est pas refusée');
+    await jusqua(() => b.synchro.conflit, 'question sur B');
+    const deB = b.contenu();
+    assert.ok(deB.rencontre, 'B montre encore sa séance, avec son action');
+    assert.equal(deB.reserve.profils.length, a.contenu().reserve.profils.length - 1);
+    // La séance de B est bien celle enregistrée sur le poste.
+    await b.seance.attendre();
+    const relu = JEUX[jeu].module.creerSeance({ indexedDB: b.idb, stockage: null });
+    await relu.demarrer(); assert.deepEqual(json(relu.exporter().contenu), deB); relu.fermer();
+    await b.synchro.resoudre('ici', b.synchro.conflit.id); await b.repos(); await jusqua(() => a.receptions === 1, 'choix de B reçu par A'); await a.repos();
+    assert.deepEqual(a.contenu(), deB);
+    // « ↶ » au même moment : même règle.
+    let annule;
+    pendant.agir = () => { annule = b.seance.annuler(); };
+    a.retirer(1); await a.repos();
+    await jusqua(() => annule !== undefined, '« ↶ » de B pendant la réception');
+    assert.equal(annule, true);
+    await jusqua(() => b.synchro.conflit, 'question après « ↶ »');
+    await a.fermer(); await b.fermer();
+  });
+}
