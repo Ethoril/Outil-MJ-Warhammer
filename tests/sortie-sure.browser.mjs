@@ -12,6 +12,7 @@ const profil = page => page.locator('#panneau-preparer tr[data-profil]', { hasTe
 const entree = page => page.locator('#journal li', { hasText: jet });
 /** Le choix du jeu est dans le menu « ⋯ » de Cthulhu, à découvert ailleurs. */
 async function choisirJeu(page, id) {
+  await page.locator('body[data-pret="1"]').waitFor(); // juste après un changement de jeu, l'en-tête n'est pas encore là
   if (await page.locator('details.fichiers:not([open]) #app-menu-jeux-liste').count()) await page.locator('details.fichiers > summary').click();
   await jeu(page, id).click();
 }

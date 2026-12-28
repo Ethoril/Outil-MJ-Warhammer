@@ -11,8 +11,9 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc, creerSocleJeu } from '../js/ui/socle-jeu.js';
-import { grilleHtml, friseHtml, cartouchesHtml, barreActionsHtml, decisionsHtml, jaugeHtml, montrerBloc, montrerFiche } from '../js/ui/socle-ecran.js';
+import { grilleHtml, friseHtml, cartouchesHtml, barreActionsHtml, decisionsHtml, jaugeHtml, montrerBloc, montrerFiche, filtresHtml, appliquerFiltre } from '../js/ui/socle-ecran.js';
 import { portraitsDe, cartesActions, blocParDefaut, ficheCibleHtml } from './ecran-jouer.js';
+import { filtresVides, GENRES_PROFILS, GENRES_ARMES, choisisHtml } from './ecran-preparer.js';
 import { creerLiaisonCarte } from './projection-carte.js';
 import { LIBELLE_NIVEAU, LIBELLE_DIFFICULTE, seuilDeDifficulte, MODES_MELEE, MODES_SANS_DEFENSE, NATURES, naturesQuiComptent, risqueFonte, DIFFICULTES_TRANCHES, horsCarrure, difficulteContreValeur, plafondSalve } from './regles.js';
 import {
@@ -93,7 +94,7 @@ const CHAMPS_TOUR = Object.freeze([
 
 function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
-  const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false };
+  const ui = { onglet: 'preparer', edition: null, compo: {}, versions: false, filtres: filtresVides() };
   let seance = null;
   /** Dernier tirage fait au bouton « Lancer » par id de case d100 : permet d'effacer un jet périmé quand les dés nets changent. */
   const lances = new Map();
@@ -128,7 +129,7 @@ function lancerInterface(compte) {
     apresCreerSeance: s => { seance = s; },
     texteRound: r => !r ? 'Aucune rencontre' : estEnquete(r) ? 'Scène d’enquête' : r.round ? `Round ${r.round}` : 'Avant le combat',
     rendrePanneaux: () => { rendrePreparer(); rendreJouer(); majBoutonsEnquete(); },
-    remettreAZero: () => { ui.edition = null; ui.compo = {}; acteurDuRendu = null; lances.clear(); },
+    remettreAZero: () => { ui.edition = null; ui.compo = {}; ui.filtres = filtresVides(); acteurDuRendu = null; lances.clear(); },
     resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`
   });
   const {
@@ -206,14 +207,14 @@ function lancerInterface(compte) {
     const c = ui.compo[p.id] ?? { n: 0, cachee: p.cachee };
     const source = SOURCES[p.id];
     const compo = p.kind === 'PJ'
-      ? `<label><input type="checkbox" data-compo="${esc(p.id)}"${c.n ? ' checked' : ''}> dans la rencontre</label>`
+      ? `<label title="Dans la rencontre"><input type="checkbox" data-compo="${esc(p.id)}"${c.n ? ' checked' : ''}> présent</label>`
       : `<label>× <input type="number" min="0" max="9" value="${c.n}" data-compo="${esc(p.id)}" aria-label="Nombre de ${esc(p.nom)} dans la rencontre"></label>
-         <label><input type="checkbox" data-cachee="${esc(p.id)}"${c.cachee ? ' checked' : ''}> cachée au départ</label>`;
+         <label title="Cachée au départ"><input type="checkbox" data-cachee="${esc(p.id)}"${c.cachee ? ' checked' : ''}> cachée</label>`;
     const reglagePm = p.kind === 'PJ' && !enRencontre
       ? `<span class="reglage-pm-reserve"><label>PM <input type="number" min="0" data-reserve-pm="${esc(p.id)}" value="${pmActuel}" class="pm-inline" aria-label="Points de magie de ${esc(p.nom)}"></label> <button type="button" data-action="fixer-pm-reserve" data-id="${esc(p.id)}" title="Fixer les PM (surplus au-dessus du maximum autorisé, Gardien p. 163)">Fixer PM</button></span>`
       : '';
     const valeurs = `PV ${d.pvMax} · PM ${pmActuel}/${d.pm} · DEX ${p.carac.DEX} · MVT ${d.mvt}${p.armure ? ` · armure ${p.armure}` : ''}${p.attaquesParRound > 1 ? ` · ${p.attaquesParRound} attaques/round` : ''}${p.coutSan ? ` · SAN ${esc(p.coutSan)}` : ''}${p.sorts?.length ? ` · ${p.sorts.length} sort(s) connu(s)` : ''}`;
-    return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })}" data-profil="${esc(p.id)}">
+    return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })}" data-profil="${esc(p.id)}" data-genre="${esc(p.kind)}" data-cherche="${esc(`${p.nom} ${source?.livre ?? ''}`)}">
       <td class="compo">${compo}</td>
       <td><strong>${esc(p.nom)}</strong>${source ? `<br><small>${esc(source.livre)} p. ${esc(source.pages.at(-1))}</small>` : ''}${p.kind === 'PJ' ? `<br>${etatDuSuivi(p)}${reglagePm ? `<br>${reglagePm}` : ''}${correctionDuSuivi(p)}` : ''}</td>
       <td><small>${valeurs}</small></td>
@@ -247,6 +248,7 @@ function lancerInterface(compte) {
     const nombre = (nom, valeur, extra = '') => `<label>${nom} <input type="number" min="0" max="999" name="carac-${nom}" value="${valeur ?? ''}" ${extra}></label>`;
     return `<form id="form-profil" class="formulaire" aria-label="${p ? `Modifier ${esc(p.nom)}` : 'Nouveau profil'}">
       <h3>${p ? `Modifier ${esc(p.nom)}` : 'Nouveau profil'}</h3>
+      <div class="defile">
       <div class="champs">
         <label>Nom <input type="text" name="nom" required value="${esc(p?.nom)}"></label>
         <label>Type <select name="kind">${['PJ', 'PNJ', 'CREATURE'].map(k => `<option value="${k}"${(p?.kind ?? 'PJ') === k ? ' selected' : ''}>${{ PJ: 'Investigateur', PNJ: 'PNJ', CREATURE: 'Créature' }[k]}</option>`).join('')}</select></label>
@@ -289,7 +291,8 @@ function lancerInterface(compte) {
             <label class="large">Autres sorts maîtrisés (sorts libres, identifiants séparés par des virgules)<input type="text" name="sortsMaitrisesLibres" value="${esc(autresMaitrises.join(', '))}"></label></fieldset></details>`;
       })()}
       <label class="large">Notes <textarea name="notes" rows="2">${esc(p?.notes)}</textarea></label>
-      <p><button type="submit" class="principal">${p ? 'Enregistrer' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
+      </div>
+      <p class="pied"><button type="submit" class="principal">${p ? 'Enregistrer' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
 
@@ -298,6 +301,7 @@ function lancerInterface(compte) {
     const a = ui.edition.id ? reserve.armes[ui.edition.id] : null;
     return `<form id="form-arme" class="formulaire" aria-label="${a ? `Modifier ${esc(a.nom)}` : 'Nouvelle arme'}">
       <h3>${a ? `Modifier ${esc(a.nom)}` : 'Nouvelle arme'}</h3>
+      <div class="defile">
       <div class="champs">
         <label>Nom <input type="text" name="nom" required value="${esc(a?.nom)}"></label>
         <label>Compétence <input type="text" name="competence" required value="${esc(a?.competence ?? 'Corps à corps')}"></label>
@@ -351,7 +355,8 @@ function lancerInterface(compte) {
           <label>Balles pleines : dégâts <input type="text" name="balleDes" value="${esc(a?.ballePleine?.des ?? '')}"></label>
           <label>et portée (m) <input type="number" min="0" name="ballePortee" value="${a?.ballePleine?.portee ?? ''}"></label>
         </div></details>
-      <p><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
+      </div>
+      <p class="pied"><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
 
@@ -371,33 +376,42 @@ function lancerInterface(compte) {
     const { reserve, rencontre: r } = seance.etat;
     const groupe = kind => {
       const lignes = reserve.profils.filter(p => p.kind === kind).map(ligneProfil).join('');
-      return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
+      return lignes ? `<tbody data-groupe><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
     };
     const porteeArme = a => (a.portee > 0 ? `${a.portee} m` : a.porteeTexte || (a.surPlace ? 'Sur place' : null));
-    const ligneArme = a => `<tr><td><strong>${esc(a.nom)}</strong></td>
-      <td><small>${esc(a.competence)} · ${esc(a.tranches ? a.tranches.map(t => `${t.des} à ${t.portee} m`).join(' / ') : (a.des || (a.etourdit ? 'Étourd. (aucun dégât)' : '')))}${a.aImpact ? (a.impactMoitie ? ' + Impact ÷ 2' : ' + Impact') : ''}${a.empalante ? ' · empalante' : ''}${a.natures?.length ? ` · ${esc(a.natures.map(n => NATURES[n] ?? n).join(', '))}` : ''}${a.ignoreProtection ? ' · ignore la protection' : ''}${a.type === 'feu' ? `${porteeArme(a) ? ` · portée ${esc(porteeArme(a))}` : ''} · ${a.capacite} ${a.parCharge ? 'charges' : 'coups'}` : ''}${a.usagesParRound ? ` · ${a.usagesParRound} fois par round` : ''}${a.panne ? ` · panne ${a.panne}` : ''}${a.rechargeRounds ? ` · ${a.rechargeRounds} rounds pour charger` : ''}${a.notes ? `<br>${esc(a.notes)}` : ''}</small></td>
+    const ligneArme = a => `<tr data-genre="${esc(a.type)}" data-cherche="${esc(`${a.nom} ${a.competence} ${a.categorie ?? ''}`)}"><td><strong>${esc(a.nom)}</strong></td>
+      <td><small>${esc(a.competence)} · ${esc(a.tranches ? a.tranches.map(t => `${t.des} à ${t.portee} m`).join(' / ') : (a.des || (a.etourdit ? 'Étourd. (aucun dégât)' : '')))}${a.aImpact ? (a.impactMoitie ? ' + Impact ÷ 2' : ' + Impact') : ''}${a.empalante ? ' · empalante' : ''}${a.natures?.length ? ` · ${esc(a.natures.map(n => NATURES[n] ?? n).join(', '))}` : ''}${a.ignoreProtection ? ' · ignore la protection' : ''}${a.type === 'feu' ? `${porteeArme(a) ? ` · portée ${esc(porteeArme(a))}` : ''} · ${pluriel(a.capacite, a.parCharge ? 'charge' : 'coup')}` : ''}${a.usagesParRound ? ` · ${a.usagesParRound} fois par round` : ''}${a.panne ? ` · panne ${a.panne}` : ''}${a.rechargeRounds ? ` · ${pluriel(a.rechargeRounds, 'round')} pour charger` : ''}${a.notes ? `<br>${esc(a.notes)}` : ''}</small></td>
       <td class="actions"><button type="button" data-action="modifier-arme" data-id="${esc(a.id)}">Modifier</button>
         <button type="button" data-action="supprimer-arme" data-id="${esc(a.id)}">Supprimer</button></td></tr>`;
     const armes = groupesDArmes(Object.values(reserve.armes)).map(([categorie, liste]) =>
-      `<tbody><tr class="groupe"><th colspan="3">${esc(categorie)}</th></tr>${liste.map(ligneArme).join('')}</tbody>`).join('');
+      `<tbody data-groupe><tr class="groupe"><th colspan="3">${esc(categorie)}</th></tr>${liste.map(ligneArme).join('')}</tbody>`).join('');
     const enCours = r !== null;
     // Un refus ou un changement d'onglet redessine Préparer : garder les saisies du même
     // formulaire tant que ni la fiche de départ ni les choix proposés n'ont changé.
     const cible = ui.edition?.cible ?? null;
     const modele = cible === 'profil' ? formulaireProfil(reserve) : cible === 'arme' ? formulaireArme() : '';
     const brouillon = modele && ui.edition.modele === modele ? $(`#form-${cible}`) : null;
+    const hautBrouillon = brouillon?.querySelector('.defile').scrollTop ?? 0;
     if (modele) ui.edition.modele = modele;
-    $('#panneau-preparer').innerHTML = `
-      <section class="carte" aria-labelledby="t-reserve">
-        <h2 id="t-reserve">Réserve de profils</h2>
-        ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
-        <table><thead><tr><th>Rencontre</th><th>Profil</th><th>Valeurs</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    const panneau = $('#panneau-preparer');
+    const defilements = new Map([...panneau.querySelectorAll('[data-liste]')].map(el => [el.dataset.liste, el.scrollTop]));
+    panneau.innerHTML = `
+      <section class="carte pleine" aria-labelledby="t-reserve">
+        <div class="titre-liste"><h2 id="t-reserve">Réserve</h2>
+          ${filtresHtml('profils', { libelle: 'Chercher un profil', genres: GENRES_PROFILS, actif: ui.filtres.profils })}
+          <button type="button" data-action="nouveau-profil">Nouveau profil</button></div>
+        <div class="defile" data-liste="profils"><table><thead class="sr-only"><tr><th>Rencontre</th><th>Profil</th><th>Valeurs</th><th>Actions</th></tr></thead>
           ${groupe('PJ')}${groupe('PNJ')}${groupe('CREATURE')}</table>
-        ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}
+        ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}</div>
+      </section>
+      <div class="colonne">
+      <section class="carte" aria-labelledby="t-composer">
+        <h2 id="t-composer">La rencontre</h2>
+        ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
+        <div id="choisis" class="choisis"></div>
         <p class="barre">
           <button type="button" id="composer" class="principal" data-action="composer"${enCours ? ' disabled' : ''}>Composer la rencontre</button>
           ${boutonEnquete}
-          <button type="button" data-action="nouveau-profil">Nouveau profil</button>
           <button type="button" data-action="nouvelle-journee"${enCours ? ' disabled' : ''} title="Le cumul des pertes de SAN du jour repart de la SAN actuelle de chaque investigateur">Nouvelle journée</button>
         </p>
         ${reserve.profils.some(p => p.kind === 'PJ') ? `<p class="barre barre-pm">
@@ -405,20 +419,36 @@ function lancerInterface(compte) {
           <label>Heures <input type="number" min="0" step="1" id="reserve-pm-heures" value="1" class="d100-inline"${enCours ? ' disabled' : ''}></label>
           <button type="button" data-action="recuperer-pm-reserve"${enCours ? ' disabled' : ''} title="1 PM/h, 2 si POU > 100, 3 si POU > 200 ; ne rogne pas un surplus (Gardien p. 162-163)">Récupérer les PM</button>
         </p>` : ''}
-        ${cible === 'profil' ? modele : ''}
       </section>
-      <section class="carte" aria-labelledby="t-armes">
-        <h2 id="t-armes">Armes</h2>
-        <table>${armes}</table>
-        <p class="barre"><button type="button" data-action="nouvelle-arme">Nouvelle arme</button></p>
-        ${cible === 'arme' ? modele : ''}
-      </section>`;
+      ${modele ? `<section class="carte pleine" data-edition>${modele}</section>` : ''}
+      <section class="carte pleine" aria-labelledby="t-armes"${modele ? ' hidden' : ''}>
+        <div class="titre-liste"><h2 id="t-armes">Armes</h2>
+          ${filtresHtml('armes', { libelle: 'Chercher une arme', genres: GENRES_ARMES, actif: ui.filtres.armes })}
+          <button type="button" data-action="nouvelle-arme">Nouvelle arme</button></div>
+        <div class="defile" data-liste="armes"><table>${armes}</table></div>
+      </section>
+      </div>`;
     if (brouillon) {
       const neuf = $(`#form-${cible}`);
       neuf.after(brouillon);
       neuf.remove();
+      brouillon.querySelector('.defile').scrollTop = hautBrouillon;
     }
+    majChoisis();
+    for (const liste of ['profils', 'armes']) appliquerFiltre(panneau, liste, ui.filtres[liste]);
+    for (const [liste, haut] of defilements) panneau.querySelector(`[data-liste="${liste}"]`).scrollTop = haut;
     majDerives();
+  }
+
+  function majChoisis() {
+    const zone = $('#choisis');
+    if (zone) zone.innerHTML = choisisHtml(seance.etat.reserve.profils, ui.compo);
+  }
+
+  function filtrer(liste, changement) {
+    Object.assign(ui.filtres[liste], changement);
+    appliquerFiltre($('#panneau-preparer'), liste, ui.filtres[liste]);
+    $(`[data-liste="${liste}"]`).scrollTop = 0;
   }
 
   function lireFormulaireProfil(form) {
@@ -465,7 +495,7 @@ function lancerInterface(compte) {
     const id = ui.edition.id;
     const r = agir(id ? 'profil-modifie' : 'profil-cree', etat => ({ ...etat,
       reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }));
-    if (r.change) { ui.edition = null; rendre(); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
+    if (r.change) { ui.edition = null; if (!id) ui.filtres.profils = filtresVides().profils; rendre(); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
   }
 
   function enregistrerArme(form) {
@@ -487,7 +517,7 @@ function lancerInterface(compte) {
     const id = ui.edition.id;
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
-    if (r.change) { ui.edition = null; rendre(); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
+    if (r.change) { ui.edition = null; if (!id) ui.filtres.armes = filtresVides().armes; rendre(); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
   }
 
   function composer(enquete = false) {
@@ -936,7 +966,7 @@ function lancerInterface(compte) {
       const tous = [acteur, ...adversaires];
       blocs.push(`<label>Cible <select id="sort-cible">${tous.map(p => `<option value="${esc(p.id)}"${p.id === acteur.id ? ' selected' : ''}>${esc(p.nom)}${p.id === acteur.id ? ' (soi-même)' : ''}</option>`).join('')}</select></label>`);
     } else if (sort.cibleRequise) {
-      blocs.push(`<label>Cible <select id="sort-cible">${optsAdv}</select></label>`);
+      blocs.push(`<label>Cible <select id="sort-cible" data-suit-cible>${optsAdv}</select></label>`);
     }
     if (sort.id === 'signe-rouge-shudde-mell') {
       const ciblesZone = adversaires.map(p => `<label><input type="checkbox" data-sort-zone-cible="${esc(p.id)}"> ${esc(p.nom)}</label> <select data-sort-zone-dist="${esc(p.id)}" aria-label="Zone de ${esc(p.nom)}"><option value="proche">≤ 10 m (1D3 PV)</option><option value="loin">10-30 m (1 PV)</option></select>`).join(' · ');
@@ -1465,7 +1495,7 @@ function lancerInterface(compte) {
   }
 
   /** Boutons de passage de tour / round : zones dynamiques alimentées par le moteur (brûlure et sorts par round). */
-const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgalite(r) && (r.participants.some(R.peutAgir) || r.participants.some(p => R.enJeu(p) && p.etourdi));
+  const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgalite(r) && (r.participants.some(R.peutAgir) || r.participants.some(p => R.enJeu(p) && p.etourdi));
   const viserHtml = () => `<span id="viser-des-zone" class="saisie-des"></span> <button type="button" id="viser" class="principal" title="Passe le tour : 1 dé bonus au tir du round suivant, perdu s’il se déplace, subit des dégâts ou fait autre chose (Gardien p. 100)">Viser</button>`;
   const commencerHtml = (r, classe = '') => `<span id="commencer-des-zone" class="saisie-des"></span> <button type="button" id="commencer"${classe}>Commencer le round 1</button>`;
 
@@ -1857,12 +1887,15 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
   const vue = { cible: null, fiche: null, contexte: null, bloc: null, memoire: new Map() };
   const SELECTS_CIBLE = ['melee-cible', 'man-cible', 'tir-cible', 'sort-cible'];
 
-  /** Pose la cible dans chaque action qui la propose, puis dans les cartouches et la fiche de droite. */
-  function choisirCible(id, { sauf = null } = {}) {
+  /**
+   * Pose la cible dans chaque action qui la propose, puis dans les cartouches et la fiche de droite. Au `rendu`, un sort qui ne vise pas
+   * d'office un adversaire (Immunisation, sort libre) garde la sienne ; seul un clic du MJ la change.
+   */
+  function choisirCible(id, { sauf = null, rendu = false } = {}) {
     vue.cible = id;
     for (const nom of SELECTS_CIBLE) {
       const el = $(`#${nom}`);
-      if (!el || nom === sauf || el.value === id || ![...el.options].some(o => o.value === id)) continue;
+      if (!el || nom === sauf || (rendu && nom === 'sort-cible' && !('suitCible' in el.dataset)) || el.value === id || ![...el.options].some(o => o.value === id)) continue;
       el.value = id;
       suivreReglage(el);
     }
@@ -1884,7 +1917,7 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
       const tenant = nouveauTour ? R.tenantsDe(r, acteur.id)[0] : null;
       const memeCamp = p => (p?.camp === 'pj') === (acteur.camp === 'pj');
       const garde = possibles.includes(vue.cible) && !(nouveauTour && memeCamp(R.participant(r, vue.cible)));
-      choisirCible(tenant ?? (garde ? vue.cible : $('#tir-cible')?.value || $('#melee-cible')?.value || $('#man-cible')?.value || possibles[0] || null));
+      choisirCible(tenant ?? (garde ? vue.cible : $('#tir-cible')?.value || $('#melee-cible')?.value || $('#man-cible')?.value || possibles[0] || null), { rendu: true });
     }
     if (nouveauTour || !R.participant(r, vue.fiche)) vue.fiche = null;
     montrerFiche(panneau, vue.fiche ?? acteur?.id ?? (r.participants.find(p => p.kind === 'PJ') ?? r.participants[0])?.id);
@@ -1899,7 +1932,7 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
   function rendreJouer() {
     const panneau = $('#panneau-jouer');
     const r = rencontre();
-    document.body.classList.toggle('ecran-fixe', Boolean(r) && ui.onglet === 'jouer');
+    document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || Boolean(r));
     panneau.classList.toggle('ecran-jeu', Boolean(r));
     if (!r) {
       rendreBarreTour(null, null, 0, false);
@@ -2151,6 +2184,16 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
       montrerBloc($('#panneau-jouer'), vue.bloc);
       if (vue.bloc === 'journal') $('#journal').scrollTop = $('#journal').scrollHeight;
       return;
+    }
+    if (b.dataset.filtreGenre) return filtrer(b.dataset.filtreGenre, { genre: b.dataset.valeur });
+    if (b.dataset.retirerCompo) {
+      const id = b.dataset.retirerCompo;
+      ui.compo[id] = { ...ui.compo[id], n: 0 };
+      const champ = $(`#panneau-preparer [data-compo="${CSS.escape(id)}"]`);
+      if (champ?.type === 'checkbox') champ.checked = false;
+      else if (champ) champ.value = '0';
+      majChoisis();
+      return majBoutonsEnquete();
     }
     if (b.dataset.voirFiche) { vue.fiche = b.dataset.voirFiche; return montrerFiche($('#panneau-jouer'), vue.fiche); }
     if (b.dataset.choisirCible) { choisirCible(b.dataset.choisirCible); majArmesVisees(); return majDesNets(); }
@@ -2462,16 +2505,18 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
     if (idCompo) {
       const courant = ui.compo[idCompo] ?? { n: 0, cachee: trouverProfil(seance.etat.reserve, idCompo)?.cachee === true };
       ui.compo[idCompo] = { ...courant, n: el.type === 'checkbox' ? Number(el.checked) : Math.max(0, Math.min(9, Number(el.value) || 0)) };
+      majChoisis();
       majBoutonsEnquete();
     } else if (el.dataset?.cachee) {
       const courant = ui.compo[el.dataset.cachee] ?? { n: 0 };
       ui.compo[el.dataset.cachee] = { ...courant, cachee: el.checked };
+      majChoisis();
     } else if (el.id === 'melee-mode' || el.id === 'man-mode') { majMeleeDefense(el.id === 'man-mode' ? 'man' : 'melee'); majContre(); }
     else if (['melee-cible', 'man-cible', 'tir-cible'].includes(el.id)) { suivreReglage(el); choisirCible(el.value, { sauf: el.id }); }
     else if (el.id === 'tir-mode') majTirMode(true);
-    else if (el.id === 'sort-id') majSortZone();
+    else if (el.id === 'sort-id') { majSortZone(); choisirCible(vue.cible, { rendu: true }); }
     else if (el.id === 'sort-libre-opposition') { const m = $('#sort-libre-mods'); if (m) m.hidden = !el.checked; majSortDes(); }
-    else if (el.id === 'sort-cible') suivreReglage(el);
+    else if (el.id === 'sort-cible') { suivreReglage(el); if ('suitCible' in el.dataset) choisirCible(el.value, { sauf: el.id }); }
     else if (el.closest?.('#action-sort')) majSortDes();
     else if (el.id === 'res-sort-armure') jouerSaisi('choix', s => R.choisirEnAttente(s, { armureCompte: el.checked }), []);
     else if (el.id === 'res-sort-table') jouerSaisi('choix', s => R.choisirEnAttente(s, { table: Number(el.value) }), []);
@@ -2516,6 +2561,7 @@ const finTourPossible = r => Boolean(r.round) && !r.enAttente && !R.decisionEgal
   });
   document.addEventListener('input', ev => {
     const el = ev.target;
+    if (el.dataset?.filtreTexte) return filtrer(el.dataset.filtreTexte, { texte: el.value });
     if (el.id && el.dataset?.champDes === 'd100') {
       const lance = lances.get(el.id);
       if (lance?.justeLance) lance.justeLance = false;

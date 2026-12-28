@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { contrastes } from './helpers/contraste.mjs';
 import { ajouterProfil } from '../cthulhu/profils.js';
 import { reserveDeDepart } from '../cthulhu/donnees-depart.js';
 import { FORMAT_FICHIER, VERSION_FICHIER } from '../cthulhu/seance.js';
@@ -32,6 +33,7 @@ try {
   await page.locator('.portrait').nth(11).waitFor({ state: 'attached' });
   await page.locator('#onglet-jouer').click();
   const defauts = [];
+  if (process.env.THEME) await page.evaluate(t => { document.documentElement.dataset.theme = t; }, process.env.THEME);
   const mesurer = async etape => {
     const trouve = await page.evaluate(() => {
       const doc = document.documentElement, out = [];
@@ -44,6 +46,7 @@ try {
       return out;
     });
     defauts.push(...trouve.map(t => `${etape} : ${t}`));
+    for (const theme of ['dark', 'light']) defauts.push(...(await contrastes(page, theme)).map(t => `${etape} : ${t}`));
     if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${etape}.png` });
   };
   const bloc = nom => page.locator(`[data-choisir-bloc="${nom}"]`).click();
@@ -66,6 +69,19 @@ try {
   assert.equal(await page.locator('#tir-cible').inputValue(), 'disciple-jacob-smith-2');
   assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'goule');
   assert.equal(await page.locator('#tour-de').textContent(), 'au tour de Margaret Hale');
+  // Un sort choisi après la cible la reprend ; Immunisation vise le lanceur, et un nouveau rendu ne la détourne pas vers l'ennemi.
+  await bloc('sort');
+  await page.locator('#sort-id').selectOption('fletrissement');
+  assert.equal(await page.locator('#sort-cible').inputValue(), 'disciple-jacob-smith-2');
+  await page.locator('#sort-cible').selectOption('goule');
+  assert.equal(await page.locator('[data-choisir-cible][aria-pressed="true"]').getAttribute('data-choisir-cible'), 'goule', 'la cible du sort vaut pour toutes les actions');
+  await page.locator('[data-choisir-cible="disciple-jacob-smith-2"]').click();
+  await page.locator('#sort-id').selectOption('immunisation');
+  assert.equal(await page.locator('#sort-cible').inputValue(), 'hale');
+  await page.locator('.portrait[data-voir-fiche="hale"]').click();
+  await page.locator('.fiche:not([hidden]) [data-sort-pret]').click();
+  assert.equal(await page.locator('#sort-cible').inputValue(), 'hale', 'un rendu ne détourne pas Immunisation');
+  await page.locator('.fiche:not([hidden]) [data-sort-pret]').click();
   // CA3 : une saisie survit au passage par une autre action.
   await bloc('tir');
   await page.locator('#tir-d100').fill('25');

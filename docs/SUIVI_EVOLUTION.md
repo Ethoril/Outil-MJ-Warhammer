@@ -10,6 +10,17 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.23.0 — nouvel écran de Cthulhu (28/12/2026)
+
+Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et relevé des fonctions : `docs/specs/refonte-cthulhu/`. Règles, sauvegardes et liaison carte inchangées.
+
+- **Jouer** tient dans la fenêtre à 1440 × 800 (3 150 px de haut avant) : frise des combattants, fiche à gauche, une action à la fois au centre, « À décider » et la cible à droite, « Tour suivant » en haut. Un clic sur un nom choisit la cible de toutes les actions.
+- **Préparer** aussi (18 093 px avant) : réserve et armes défilent dans leur case, avec recherche et filtres ; « La rencontre » montre qui est choisi ; « Enregistrer » reste visible dans les formulaires.
+- **Contrastes** : textes au niveau AA dans les deux thèmes ; les combattants qui ont joué, sont morts ou cachés ne sont plus estompés.
+- **Synchronisation des trois jeux** : la question rouverte par le MJ ne se ferme plus seule quand l'autre poste continue.
+- Socle commun `js/ui/socle-ecran.js` et `.css`, pour Imperium et L'Ombre, qui ne changent pas encore d'aspect.
+- Tests : `tests/cthulhu-ecran.browser.mjs`, `tests/cthulhu-preparer.browser.mjs`, `tests/helpers/contraste.mjs`.
+
 ## 4.22.1 — noms de cibles entiers dans la résolution (28/12/2026)
 
 - **Ligne « Cible » de Warhammer** : après « Calculer », la colonne du résultat rétrécissait la ligne et les noms devenaient « O… », « G… ». Les noms passent maintenant à la ligne. Si la hauteur manque, les dernières cibles vont dans « Autres cibles (…) » ; la cible choisie reste en bouton.

@@ -45,8 +45,12 @@
 .portrait .jauge-barre { grid-column: 1 / 3; margin-top: 3px; }
 .portrait.tour { border-color: var(--marque); outline: 1px solid var(--marque); }
 .portrait.consulte { background: var(--ligne-courante); }
-.portrait.joue { opacity: .65; }
-.portrait.hors, .portrait.cachee { opacity: .5; }
+/* Déjà joué, hors jeu, caché : vidés de leur fond plutôt qu'estompés, le texte reste lisible (AA). */
+.portrait:is(.joue, .hors, .cachee):not(.consulte) { background: none; }
+.portrait:is(.joue, .hors, .cachee) .initiales { background: none; color: inherit; border: 2px solid var(--ton-camp); }
+.portrait:is(.joue, .hors, .cachee) .nom { font-weight: 400; }
+.portrait.cachee { border-style: dashed; border-bottom-style: solid; }
+.portrait.hors .nom { text-decoration: line-through; }
 .marque-decision { position: absolute; top: -6px; right: -3px; width: 18px; height: 18px; line-height: 18px; border-radius: 50%; text-align: center; font-weight: 800; font-size: 12px; background: var(--marque); color: var(--bg); }
 
 .jauge-barre { display: block; height: 4px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--texte) 16%, transparent); }
@@ -88,3 +92,35 @@
 .carte-action small { line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .carte-action[aria-pressed="true"] { border-color: var(--accent); outline: 1px solid var(--accent); }
 .ecran-jeu .champs > .autres-reglages { flex-basis: 100%; }
+
+/* Écran de préparation : des colonnes à la hauteur de la fenêtre, les longues listes défilent dans leur case (.defile). */
+.ecran-preparer { height: 100%; display: grid; gap: 10px; padding: 10px 16px; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.ecran-preparer .colonne { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.ecran-preparer .carte { display: flex; flex-direction: column; overflow: hidden; }
+.ecran-preparer .carte > * { flex: none; }
+.ecran-preparer .pleine { flex: 1; min-height: 0; }
+.ecran-preparer .carte > .defile { flex: 1; min-height: 0; overflow-y: auto; }
+.ecran-preparer .barre { margin: 8px 0 0; }
+.titre-liste { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.titre-liste h2 { margin: 0; }
+.titre-liste > button { margin-left: auto; }
+.titre-liste button, .titre-liste h2 { white-space: nowrap; }
+.filtres { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.ecran-preparer input[type=number] { background: var(--bg); color: var(--texte); border: 1px solid var(--bord); border-radius: 5px; padding: 3px 6px; }
+.filtres input { width: 150px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--bord); border-radius: 5px; padding: 4px 8px; }
+.filtres input::placeholder, .ecran-jeu input::placeholder { color: var(--doux); opacity: 1; }
+.filtres button { border-radius: 20px; padding: 3px 10px; }
+.filtres button[aria-pressed="true"] { background: var(--accent); color: var(--accent-texte); border-color: var(--accent); }
+.ecran-preparer .defile td { padding: 4px; vertical-align: middle; }
+.defile tr.groupe th { position: sticky; top: 0; z-index: 1; background: var(--bouton); }
+.choisis { display: flex; flex-wrap: wrap; gap: 5px; max-height: 98px; overflow-y: auto; }
+.choisi { display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--bord); border-left: 3px solid var(--ton-camp, var(--camp-neutre)); border-radius: 6px; padding: 1px 3px 1px 8px; background: var(--bouton); }
+.choisi button { padding: 0 7px; border: 0; background: none; }
+.ecran-preparer .formulaire { margin: 0; padding: 0; border: 0; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ecran-preparer .formulaire > .defile { flex: 1; min-height: 0; overflow-y: auto; }
+.ecran-preparer .formulaire > .pied { margin: 0; }
+@media (max-width: 1000px) {
+  .ecran-fixe:has(.ecran-preparer:not([hidden])) main { overflow-y: auto; }
+  .ecran-preparer { height: auto; grid-template-columns: minmax(0, 1fr); }
+  .ecran-preparer .pleine { flex: none; max-height: 80dvh; }
+}

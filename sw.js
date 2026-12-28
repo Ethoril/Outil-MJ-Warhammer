@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wfrp-cache-v4.22.1';
+const CACHE_NAME = 'wfrp-cache-v4.23.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -7,6 +7,7 @@ const ASSETS_TO_CACHE = [
   './cthulhu/index.html',
   './cthulhu/app.js',
   './cthulhu/ecran-jouer.js',
+  './cthulhu/ecran-preparer.js',
   './cthulhu/seance.js',
   './cthulhu/cthulhu.css',
   './cthulhu/regles.js',

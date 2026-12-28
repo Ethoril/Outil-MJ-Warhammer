@@ -63,3 +63,33 @@ export function montrerFiche(racine, id) {
   for (const el of racine.querySelectorAll('[data-fiche]')) el.hidden = el.dataset.fiche !== id;
   for (const el of racine.querySelectorAll('[data-voir-fiche]')) el.classList.toggle('consulte', el.dataset.voirFiche === id);
 }
+
+/** Recherche et filtre d'une longue liste : `genres` = `[[valeur, libellé]]`, `actif` = `{ texte, genre }`. */
+export const filtresHtml = (liste, { libelle, genres, actif }) => `<div class="filtres" data-filtres="${esc(liste)}" role="search">
+    <input type="search" data-filtre-texte="${esc(liste)}" value="${esc(actif.texte)}" placeholder="${esc(libelle)}" aria-label="${esc(libelle)}">
+    ${genres.map(([v, nom]) => `<button type="button" data-nav data-filtre-genre="${esc(liste)}" data-valeur="${esc(v)}" aria-pressed="${v === actif.genre}">${esc(nom)}</button>`).join('')}
+    <small data-filtre-compte="${esc(liste)}" role="status" aria-live="polite"></small></div>`;
+
+const sansAccent = texte => String(texte ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[’`]/g, "'").toLowerCase();
+
+/** Tous les mots cherchés se trouvent-ils dans le texte ? Accents, casse et forme de l'apostrophe ignorés. */
+export function correspond(texte, recherche) {
+  const t = sansAccent(texte);
+  return sansAccent(recherche).split(/\s+/).filter(Boolean).every(mot => t.includes(mot));
+}
+
+/** Cache les lignes (`data-cherche`, `data-genre`) qui ne répondent pas au filtre, puis les groupes devenus vides. */
+export function appliquerFiltre(racine, liste, { texte, genre }) {
+  const conteneur = racine.querySelector(`[data-liste="${liste}"]`);
+  if (!conteneur) return;
+  let vues = 0;
+  const lignes = [...conteneur.querySelectorAll('[data-cherche]')];
+  for (const l of lignes) {
+    l.hidden = Boolean(genre && l.dataset.genre !== genre) || !correspond(l.dataset.cherche, texte);
+    if (!l.hidden) vues += 1;
+  }
+  for (const g of conteneur.querySelectorAll('[data-groupe]')) g.hidden = !g.querySelector('[data-cherche]:not([hidden])');
+  for (const b of racine.querySelectorAll(`[data-filtre-genre="${liste}"]`)) b.setAttribute('aria-pressed', String(b.dataset.valeur === genre));
+  const compte = racine.querySelector(`[data-filtre-compte="${liste}"]`);
+  if (compte) compte.textContent = vues === lignes.length ? String(vues) : vues ? `${vues} sur ${lignes.length}` : 'aucun résultat';
+}

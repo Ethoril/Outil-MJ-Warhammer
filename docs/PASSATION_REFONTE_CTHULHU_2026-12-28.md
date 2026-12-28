@@ -1,7 +1,7 @@
 # Passation : refonte de l'écran de Cthulhu (28/12/2026)
 
 Spec, critères CA1 à CA9 et lots : `docs/specs/refonte-cthulhu/spec.md` (maquette à côté).
-Branche : `claude/project-thread-77kace`, partie de `main` 4.22.1. Rien n'est en ligne, la version n'est pas montée.
+Branche : `claude/project-thread-77kace`, partie de `main` 4.22.1. Rien n'est en ligne avant l'accord de David.
 
 ## Décision de David (carte du 28/12)
 « Oui, Jouer puis Préparer » : cinq lots, publiés en une fois à la fin **avec son accord**, puis Imperium et L'Ombre sur la même base.
@@ -19,12 +19,13 @@ Ce choix n'autorise pas le push sur `main` : poser une carte de publication à l
 - Mutations vues rouges : cible non reportée aux actions, tous les blocs montrés, mourant absent de « À décider », question de synchronisation non reposée.
 - `tests/refonte-ecran-browser.mjs` (Warhammer) échoue sous Linux sur du code non modifié (en-tête 81 px au lieu de 52).
 
+## Lots 4 et 5 (28/12, fil « Finir la refonte de l'interface Cthulhu », branche `claude/project-thread-2k0e4s`)
+Faits : relevé (`docs/specs/refonte-cthulhu/releve-fonctions.md`), contrastes, Préparer, relecture des lots 1 à 3 (cible d'un sort corrigée), version 4.23.0, notes, suite complète verte.
+Le lot 4 a été vérifié par six mutations, sans relecteur indépendant.
+
 ## Reste à faire
-1. Lot 1, dette : le relevé écrit des fonctions de l'ancien écran (CA5), à comparer à `git show origin/main:cthulhu/app.js`.
-2. CA7 : contrastes et thème clair, jamais regardés.
-3. Lot 4 : Préparer sans défilement de page (18 093 px avant), listes qui défilent dans leur case, recherche et filtres.
-4. Lot 5 : relevé coché, parcours navigateur, mutations, contre-vérification indépendante (deux tours au plus), suite complète, `node tools/bump-version.mjs`, notes (`docs/SUIVI_EVOLUTION.md`, une ligne dans « Nouveautés » du README), carte de publication.
-5. Cadrages courts d'Imperium, puis de L'Ombre.
+1. Publication sur `main`, après l'accord de David sur la carte de décision, puis statut Pages et suppression des branches.
+2. Cadrages courts d'Imperium, puis de L'Ombre. Avant : sortir de `cthulhu/app.js` le HTML de Préparer (conseil de l'audit des gros fichiers).
 
 ## À dire à David à la fin
 - Au-delà d'environ quatre décisions, « À décider » défile dans sa case ; sous 1440 × 800, le centre aussi.
@@ -34,7 +35,7 @@ Ce choix n'autorise pas le push sur `main` : poser une carte de publication à l
 
 ## Reprise
 ```bash
-git fetch origin claude/project-thread-77kace && git checkout claude/project-thread-77kace && npm ci
+git fetch origin claude/project-thread-2k0e4s && git checkout claude/project-thread-2k0e4s && npm ci
 PLAYWRIGHT_EXECUTABLE_PATH=/opt/pw-browsers/chromium timeout 120 node tests/cthulhu-ecran.browser.mjs   # CAPTURES=<dossier> : images
 SEUL="magie" PLAYWRIGHT_EXECUTABLE_PATH=/opt/pw-browsers/chromium timeout 120 node tests/cthulhu-rencontre.browser.mjs   # un scénario
 ```

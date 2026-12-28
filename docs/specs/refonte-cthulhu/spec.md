@@ -1,6 +1,6 @@
 # Spec et plan · Refonte de l'écran de Cthulhu, socle pour Imperium et L'Ombre
 
-28/12/2026. **Cadrage soumis à David, pas encore validé ; aucun code.** Demande : porter sur les autres jeux le travail d'interface fait pour Warhammer (4.0.0, [refonte-interface](../refonte-interface/spec.md)), Cthulhu d'abord. Maquette : [maquette.html](maquette.html) (1440 × 800).
+28/12/2026. **Validé par David le 28/12 (« Oui, Jouer puis Préparer ») ; lots 1 à 5 codés, relevé CA5 : [releve-fonctions.md](releve-fonctions.md).** Demande : porter sur les autres jeux le travail d'interface fait pour Warhammer (4.0.0, [refonte-interface](../refonte-interface/spec.md)), Cthulhu d'abord. Maquette : [maquette.html](maquette.html) (1440 × 800).
 
 ## 1. Constat (4.22.1, fenêtre de 1440 × 800)
 
