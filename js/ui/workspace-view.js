@@ -1262,9 +1262,16 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
 
   // Fenêtre redimensionnée (tablette tournée, fenêtre réduite) : le formulaire d'état et le menu ⋯ ouverts, placés en
   // position fixe à l'ouverture, reviennent près de leur ancre au lieu de rester hors de la fenêtre.
+  // Clavier virtuel d'une tablette ou d'un téléphone : seule la hauteur baisse pendant une saisie dans la couche ; la
+  // fenêtre reste où elle est (sinon elle sauterait en haut sous les doigts du MJ). Une rotation change la largeur.
+  let lastViewWidth = pressDocument.defaultView?.innerWidth;
   function placeSheetLayer() {
     const layer = refs.play.querySelector(':scope > .workspace-sheet-layer');
+    const width = pressDocument.defaultView.innerWidth, sameWidth = width === lastViewWidth;
+    lastViewWidth = width;
     if (!layer) return;
+    const typing = layer.contains(pressDocument.activeElement) && pressDocument.activeElement.matches?.('input, textarea, select, [contenteditable="true"]');
+    if (sameWidth && typing) return;
     const popover = layer.querySelector(':scope > .workspace-state-popover');
     if (popover && state.stateForm) placeNear(popover, refs.play.querySelector(`[data-focus-key="state-add-${state.stateForm.participantId}"]`), { align: 'start' });
     const menu = layer.querySelector(':scope > .workspace-sheet-menu');
@@ -1273,12 +1280,15 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   pressDocument.defaultView?.addEventListener('resize', placeSheetLayer);
 
   // Place un élément `position: fixed` près de son ancre sans dépasser la fenêtre (retourné au-dessus si le bas manque).
+  // Ancre absente ou masquée (son rectangle vaut 0, 0) : l'élément déjà placé garde sa place, ramenée dans la fenêtre ;
+  // sinon il se centre. Il ne se colle plus en (8, 8).
   function placeNear(element, anchor, { align = 'end', gap = 4 } = {}) {
-    const box = anchor?.getBoundingClientRect?.();
+    const box = anchor?.getClientRects?.().length ? anchor.getBoundingClientRect() : null;
     const view = { width: pressDocument.defaultView.innerWidth, height: pressDocument.defaultView.innerHeight };
     const size = element.getBoundingClientRect();
-    const left = box ? (align === 'end' ? box.right - size.width : box.left) : (view.width - size.width) / 2;
-    let top = box ? box.bottom + gap : (view.height - size.height) / 2;
+    const placed = !box && element.style.left !== '' && element.style.top !== '';
+    const left = box ? (align === 'end' ? box.right - size.width : box.left) : placed ? size.left : (view.width - size.width) / 2;
+    let top = box ? box.bottom + gap : placed ? size.top : (view.height - size.height) / 2;
     if (box && top + size.height > view.height - 8) top = Math.max(8, box.top - size.height - gap);
     element.style.left = `${Math.max(8, Math.min(left, view.width - size.width - 8))}px`;
     element.style.top = `${Math.max(8, Math.min(top, view.height - size.height - 8))}px`;
@@ -1449,12 +1459,14 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     if (sheetMenu && !people.some(row => row.id === sheetMenu.id)) sheetMenu = null;
     if (fullSheet && !people.some(row => row.id === fullSheet.id)) fullSheet = null;
     if (state.stateForm && !people.some(row => row.id === state.stateForm.participantId)) state.stateForm = null;
+    const stateAnchor = state.stateForm && refs.play.querySelector(`[data-focus-key="state-add-${state.stateForm.participantId}"]`);
+    const menuAnchor = sheetMenu && refs.play.querySelector(`[data-sheet-menu-button][data-menu-owner="${sheetMenu.key}"]`);
     if (state.stateForm) {
       const owner = people.find(row => row.id === state.stateForm.participantId);
       const popover = node('div', 'workspace-state-popover');
       popover.append(renderStateForm(owner));
       layer.appendChild(popover);
-      placeNear(popover, refs.play.querySelector(`[data-focus-key="state-add-${owner.id}"]`), { align: 'start' });
+      placeNear(popover, stateAnchor, { align: 'start' });
     }
     if (fullSheet) {
       const owner = people.find(row => row.id === fullSheet.id);
@@ -1470,7 +1482,7 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
       scrim.addEventListener('click', () => closeSheetMenu());
       const menu = renderSheetMenu(owner);
       layer.append(scrim, menu);
-      placeNear(menu, refs.play.querySelector(`[data-sheet-menu-button][data-menu-owner="${sheetMenu.key}"]`));
+      placeNear(menu, menuAnchor);
       if (sheetMenu.focus) { sheetMenu.focus = false; menu.querySelector('[role="menuitem"]:not(:disabled)')?.focus(); }
     }
   }
