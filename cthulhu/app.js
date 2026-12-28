@@ -683,7 +683,7 @@ function lancerInterface(compte) {
   }
 
   /** Affichage retenu d'un rendu à l'autre : cible commune à toutes les actions, fiche consultée, bloc ouvert par contexte. */
-  const vue = { cible: null, fiche: null, contexte: null, bloc: null, memoire: new Map() };
+  const vue = { cible: null, fiche: null, contexte: null, bloc: null, memoire: new Map(), ciblesDesTours: new Map() };
   const SELECTS_CIBLE = ['melee-cible', 'man-cible', 'tir-cible', 'sort-cible'];
 
   /**
@@ -710,18 +710,34 @@ function lancerInterface(compte) {
     for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== montree;
   }
 
+  /**
+   * Changement de tour : note la cible du tour quitté. Un tour déjà noté est un retour par « ↶ » : sa cible est rendue, et les tours
+   * suivants sont oubliés, pour repartir de leur cible par défaut quand ils seront rejoués.
+   */
+  function cibleDuTourRetrouve(quitte, tour) {
+    const notees = vue.ciblesDesTours;
+    if (!quitte || !tour) { notees.clear(); return null; }
+    if (!notees.has(tour)) { notees.set(quitte, vue.cible); return null; }
+    const cible = notees.get(tour);
+    const cles = [...notees.keys()];
+    for (const cle of cles.slice(cles.indexOf(tour))) notees.delete(cle);
+    return cible;
+  }
+
   /** Après un rendu : cible, fiche et bloc du contexte (résolution, tour d'un personnage, scène d'enquête). */
-  function placerVue(r, nouveauTour) {
+  function placerVue(r, nouveauTour, retrouvee) {
     const panneau = $('#panneau-jouer');
     const acteur = R.acteurCourant(r);
     const possibles = r.participants.filter(p => R.enJeu(p) && p.id !== acteur?.id).map(p => p.id);
+    const rendue = possibles.includes(retrouvee) ? retrouvee : null;
+    if (rendue) vue.cible = rendue;
     if (acteur && !r.enAttente) {
       const tenant = nouveauTour ? R.tenantsDe(r, acteur.id)[0] : null;
       const memeCamp = p => (p?.camp === 'pj') === (acteur.camp === 'pj');
       // Jamais relu dans les listes : elles viennent de reprendre la cible du tour précédent, peut-être un allié de celui qui joue.
       const adversaire = possibles.find(id => !memeCamp(R.participant(r, id)));
       const garde = possibles.includes(vue.cible) && !(nouveauTour && memeCamp(R.participant(r, vue.cible)));
-      choisirCible(tenant ?? (garde ? vue.cible : adversaire ?? possibles[0] ?? null), { rendu: true });
+      choisirCible(rendue ?? tenant ?? (garde ? vue.cible : adversaire ?? possibles[0] ?? null), { rendu: true });
     }
     if (nouveauTour || !R.participant(r, vue.fiche)) vue.fiche = null;
     montrerFiche(panneau, vue.fiche ?? acteur?.id ?? (r.participants.find(p => p.kind === 'PJ') ?? r.participants[0])?.id);
@@ -740,7 +756,7 @@ function lancerInterface(compte) {
     panneau.classList.toggle('ecran-jeu', Boolean(r));
     if (!r) {
       rendreBarreTour(null, null, 0, false);
-      vue.memoire.clear(); vue.cible = vue.fiche = vue.contexte = vue.bloc = null;
+      vue.memoire.clear(); vue.ciblesDesTours.clear(); vue.cible = vue.fiche = vue.contexte = vue.bloc = null;
       acteurDuRendu = null;
       lances.clear();
       panneau.innerHTML = rendreChoixEnquete();
@@ -763,6 +779,7 @@ function lancerInterface(compte) {
     const acteurRendu = R.acteurCourant(r);
     const cleActeur = r.round && acteurRendu ? `${r.round}:${acteurRendu.id}` : null;
     const nouveauTour = cleActeur !== acteurDuRendu;
+    const retrouvee = nouveauTour ? cibleDuTourRetrouve(acteurDuRendu, cleActeur) : null;
     if (nouveauTour) {
       if (acteurDuRendu !== null) {
         for (const id of CHAMPS_TOUR) { gardees.delete(id); lances.delete(id); }
@@ -855,7 +872,7 @@ function lancerInterface(compte) {
     majSanSuite();
     for (const p of r.participants) if (p.kind === 'PJ') majRevelerSuite(p.id);
     majArmesVisees(gardees);
-    placerVue(r, nouveauTour);
+    placerVue(r, nouveauTour, retrouvee);
     majDesNets();
     // Un bouton « Lancer » à côté de chaque case de dé affichée (les zones dynamiques viennent d'être réécrites).
     ajouterBoutonsLancer(panneau);

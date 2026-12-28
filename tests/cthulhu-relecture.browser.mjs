@@ -1,4 +1,4 @@
-// Non-régression de la relecture du 28/12/2026 (Cthulhu 4.23.0), défauts D1 à D9 : cible par défaut, cible montrée d'un sort, petites
+// Non-régression de la relecture du 28/12/2026 (Cthulhu 4.23.0), défauts D1 à D9, et de la contre-vérification, N1 à N3 : cible par défaut, cible montrée d'un sort, petites
 // fenêtres, place des listes, focus et recherche. À lancer sous `timeout 120` ; SEUL=D3 pour un seul cas.
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -142,6 +142,68 @@ const CAS = {
     await page.locator('[data-action="modifier-profil"][data-id="hale"]').click();
     await page.locator('#form-profil [type="submit"]').click();
     assert.equal(await page.locator('[data-filtre-texte="profils"]').inputValue(), 'peggy');
+  },
+  async N1() { // « ↶ » après « Tour suivant » rend la cible choisie, puis le tour refait repart d'une cible par défaut
+    const page = await ouvrir({ combat: true });
+    const tour = () => page.locator('.portrait.tour').getAttribute('data-voir-fiche');
+    const premier = await tour();
+    await page.locator('[data-choisir-cible="goule-2"]').click();
+    await page.locator('#fin-tour').click();
+    assert.notEqual(await tour(), premier);
+    const parDefaut = await cibleMontree(page);
+    await page.locator('[data-choisir-cible="goule"]').click();
+    await page.locator('#fin-tour').click();
+    await page.locator('#annuler').click();
+    assert.deepEqual(await cibleMontree(page), ['goule'], 'un tour en arrière');
+    await page.locator('#annuler').click();
+    assert.equal(await tour(), premier);
+    assert.deepEqual(await cibleMontree(page), ['goule-2'], 'deux tours en arrière');
+    assert.equal(await page.locator('#melee-cible').inputValue(), 'goule-2');
+    await page.locator('#fin-tour').click();
+    assert.deepEqual(await cibleMontree(page), parDefaut, 'tour refait');
+  },
+  async N2() { // ce qui vient d'être enregistré est à l'écran, même loin dans la liste
+    const page = await ouvrir();
+    const aLEcran = (nom, liste = 'armes') => page.locator(`[data-liste="${liste}"] tr`, { hasText: nom }).evaluate(e => {
+      const b = e.getBoundingClientRect(), l = e.closest('.defile').getBoundingClientRect();
+      return b.top >= Math.max(0, l.top) - 1 && b.bottom <= Math.min(innerHeight, l.bottom) + 1;
+    });
+    for (const largeur of [1440, 1050, 900]) {
+      await page.setViewportSize({ width: largeur, height: 700 });
+      const nom = `Zzz renommée ${largeur}`;
+      await page.locator('[data-filtre-texte="armes"]').fill(largeur === 1440 ? 'thompson' : 'zzz');
+      await page.locator('[data-liste="armes"] [data-action="modifier-arme"]:visible').first().click();
+      await page.locator('#form-arme [name="nom"]').fill(largeur === 1440 ? nom : `Yyy ${largeur}`);
+      await page.locator('#form-arme [type="submit"]').click();
+      assert.ok(await aLEcran(largeur === 1440 ? nom : `Yyy ${largeur}`), `renommée, ${largeur} px`);
+      await page.locator('[data-action="nouvelle-arme"]').click();
+      await page.locator('#form-arme [name="nom"]').fill(`Zzz créée ${largeur}`);
+      await page.locator('#form-arme [name="competence"]').fill('Corps à corps');
+      await page.locator('#form-arme [name="des"]').fill('1D6');
+      await page.locator('#form-arme [type="submit"]').click();
+      assert.ok(await aLEcran(`Zzz créée ${largeur}`), `créée, ${largeur} px`);
+    }
+    await page.setViewportSize({ width: 1440, height: 500 });
+    await page.locator('[data-action="nouveau-profil"]').click();
+    await page.locator('#form-profil [name="nom"]').fill('Profil neuf');
+    await page.locator('#form-profil [name="kind"]').selectOption('CREATURE');
+    for (const c of ['FOR', 'CON', 'TAI', 'DEX', 'POU']) await page.locator(`#form-profil [name="carac-${c}"]`).fill('50');
+    await page.locator('#form-profil [type="submit"]').click();
+    assert.ok(await aLEcran('Profil neuf', 'profils'), 'profil créé');
+  },
+  async N3() { // reste de D6 : la page défile dès 1100 px, la liste doit garder sa place là aussi
+    const page = await ouvrir({ largeur: 1050, hauteur: 700 });
+    for (const largeur of [1100, 1050, 1001, 1000]) {
+      await page.setViewportSize({ width: largeur, height: 700 });
+      const bouton = page.locator('[data-liste="armes"] [data-action="modifier-arme"]').nth(60);
+      await bouton.evaluate(e => e.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(100);
+      const haut = () => bouton.evaluate(e => Math.round(e.getBoundingClientRect().top));
+      const avant = await haut();
+      await bouton.click();
+      await page.locator('#form-arme [data-action="fermer-formulaire"]').click();
+      assert.ok(Math.abs(await haut() - avant) <= 2, `${largeur} px : la ligne passe de ${avant} à ${await haut()}`);
+    }
   },
   async D9() { // même remise à zéro (`remettreAZero`) pour une séance chargée d'un fichier ou reçue d'un autre poste
     const page = await ouvrir();

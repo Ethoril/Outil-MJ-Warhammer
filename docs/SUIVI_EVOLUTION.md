@@ -21,6 +21,7 @@ Portage sur Cthulhu de l'interface de Warhammer (4.0.0). Spec, critères et rele
 - **Contrastes** : textes au niveau AA dans les deux thèmes ; les combattants qui ont joué, sont morts ou cachés ne sont plus estompés.
 - **Synchronisation des trois jeux** : la question rouverte par le MJ ne se ferme plus seule quand l'autre poste continue.
 - **Relecture indépendante** (28/12, neuf défauts corrigés) : au tour suivant, la cible par défaut est toujours un adversaire ; Immunisation et le sort libre montrent leur propre cible ; sous 1 100 px de large, la page défile et rien n'est hors d'atteinte ; les listes de Préparer gardent leur place, leur recherche et le focus au clavier. Test : `tests/cthulhu-relecture.browser.mjs`.
+- **Contre-vérification** (28/12, trois petits défauts corrigés) : « ↶ » après « Tour suivant » rend la cible qui était choisie ; une arme ou un profil renommé ou créé reste à l'écran ; entre 1 001 et 1 100 px, les listes de Préparer gardent leur place. Même fichier de test, cas N1 à N3.
 - Socle commun `js/ui/socle-ecran.js` et `.css`, pour Imperium et L'Ombre, qui ne changent pas encore d'aspect.
 - Tests : `tests/cthulhu-ecran.browser.mjs`, `tests/cthulhu-preparer.browser.mjs`, `tests/helpers/contraste.mjs`.
 

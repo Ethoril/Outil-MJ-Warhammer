@@ -132,6 +132,9 @@
   .entete-ecran .tour { margin: 0; flex-wrap: wrap; }
   .entete-ecran .fichiers { margin-left: auto; }
   .ecran-fixe { height: auto; min-height: 100dvh; overflow: visible; }
+  /* La page défile : les listes gardent leur propre défilement, sinon leur place se perd quand un formulaire les cache. */
+  .ecran-preparer { height: auto; }
+  .ecran-preparer .pleine { flex: none; max-height: 80dvh; }
   .ecran-preparer tr td.compo { white-space: normal; }
   .ecran-fixe .message { bottom: 12px; max-width: calc(100vw - 32px); }
   .ecran-jeu { height: auto; padding: 8px 12px 12px; grid-template: "frise frise" auto "bas bas" auto "centre droite" auto "centre acteur" 1fr / minmax(0, 1fr) 290px; }
@@ -140,8 +143,7 @@
   .cartouches { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 }
 @media (max-width: 1000px) {
-  .ecran-preparer { height: auto; grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
-  .ecran-preparer .pleine { flex: none; max-height: 80dvh; }
+  .ecran-preparer { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
 }
 @media (max-width: 700px) {
   .ecran-jeu { grid-template: "frise" auto "bas" auto "centre" auto "droite" auto "acteur" auto / minmax(0, 1fr); }

@@ -310,13 +310,21 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     if (zone) zone.innerHTML = choisisHtml(lireEtat().reserve.profils, ui.compo);
   }
 
-  /** Ce qui vient d'être enregistré reste visible : la recherche s'efface si la ligne n'y répond plus (ou si elle est neuve). */
+  /** Ce qui vient d'être enregistré reste à l'écran : la recherche s'efface si la ligne n'y répond plus, et la liste défile jusqu'à elle. */
   function montrerLigne(liste, action, id) {
-    const bouton = id && $(`#panneau-preparer [data-action="${action}"][data-id="${CSS.escape(id)}"]`);
-    if (bouton?.closest('[data-cherche]:not([hidden])')) return;
-    filtrer(liste, { texte: '', genre: '' });
-    $(`[data-filtre-texte="${liste}"]`).value = '';
+    const ligne = $(`#panneau-preparer [data-action="${action}"][data-id="${CSS.escape(id)}"]`).closest('[data-cherche]');
+    if (ligne.hidden) {
+      filtrer(liste, { texte: '', genre: '' });
+      $(`[data-filtre-texte="${liste}"]`).value = '';
+    }
+    const zone = ligne.closest('.defile');
+    const l = ligne.getBoundingClientRect(), z = zone.getBoundingClientRect();
+    if (l.top < z.top || l.bottom > z.bottom) zone.scrollTop += l.top - z.top - (z.height - l.height) / 2;
+    ligne.scrollIntoView({ block: 'nearest' });
   }
+
+  const idsDe = liste => (liste === 'armes' ? Object.keys(lireEtat().reserve.armes) : lireEtat().reserve.profils.map(p => p.id));
+  const idNeuf = (liste, avant) => idsDe(liste).find(id => !avant.includes(id));
 
   function filtrer(liste, changement) {
     Object.assign(ui.filtres[liste], changement);
@@ -367,9 +375,10 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
     let donnees;
     try { donnees = lireFormulaireProfil(form); } catch (erreur) { return message(erreur.message, 'erreur'); }
     const id = ui.edition.id;
+    const avant = idsDe('profils');
     const r = agir(id ? 'profil-modifie' : 'profil-cree', etat => ({ ...etat,
       reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }));
-    if (r.change) { ui.edition = null; rendre(); montrerLigne('profils', 'modifier-profil', id); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('profils', 'modifier-profil', id ?? idNeuf('profils', avant)); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
   }
 
   function enregistrerArme(form) {
@@ -389,9 +398,10 @@ export function creerPreparer({ ui, lireEtat, rencontre, message, agir, rendre, 
       auto: f.get('auto') === 'on', autoSeul: f.get('autoSeul') === 'on', competenceAuto: texte('competenceAuto') || null,
       tranches: lireTranches(texte('tranches')), ballePleine: texte('balleDes') ? { des: texte('balleDes'), portee: texte('ballePortee') } : null };
     const id = ui.edition.id;
+    const avant = idsDe('armes');
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
-    if (r.change) { ui.edition = null; rendre(); montrerLigne('armes', 'modifier-arme', id); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('armes', 'modifier-arme', id ?? idNeuf('armes', avant)); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
   }
 
   function composer(enquete = false) {
