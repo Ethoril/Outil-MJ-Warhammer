@@ -1260,6 +1260,18 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
     return menu;
   }
 
+  // Fenêtre redimensionnée (tablette tournée, fenêtre réduite) : le formulaire d'état et le menu ⋯ ouverts, placés en
+  // position fixe à l'ouverture, reviennent près de leur ancre au lieu de rester hors de la fenêtre.
+  function placeSheetLayer() {
+    const layer = refs.play.querySelector(':scope > .workspace-sheet-layer');
+    if (!layer) return;
+    const popover = layer.querySelector(':scope > .workspace-state-popover');
+    if (popover && state.stateForm) placeNear(popover, refs.play.querySelector(`[data-focus-key="state-add-${state.stateForm.participantId}"]`), { align: 'start' });
+    const menu = layer.querySelector(':scope > .workspace-sheet-menu');
+    if (menu && sheetMenu) placeNear(menu, refs.play.querySelector(`[data-sheet-menu-button][data-menu-owner="${sheetMenu.key}"]`));
+  }
+  pressDocument.defaultView?.addEventListener('resize', placeSheetLayer);
+
   // Place un élément `position: fixed` près de son ancre sans dépasser la fenêtre (retourné au-dessus si le bas manque).
   function placeNear(element, anchor, { align = 'end', gap = 4 } = {}) {
     const box = anchor?.getBoundingClientRect?.();
