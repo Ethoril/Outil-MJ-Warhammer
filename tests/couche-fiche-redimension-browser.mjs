@@ -35,13 +35,24 @@ try {
     await page.getByRole('button', { name: 'Ajouter un état à Cible', exact: true }).click();
     const form = page.getByRole('group', { name: 'Ajouter un état à Cible', exact: true });
     const popover = page.locator('.workspace-state-popover');
-    await form.getByLabel('Niveau', { exact: true }).focus();
+    const niveau = form.getByLabel('Niveau', { exact: true });
+    await niveau.focus();
     const before = await position(popover);
     assert.notEqual(before.top, '8px', 'le formulaire s’ouvre sous son bouton, pas collé en haut');
+    const fieldBefore = await niveau.boundingBox();
+    // Clavier court : le champ reste dans la hauteur visible, la fenêtre ne bouge pas.
+    const shortKeyboard = Math.ceil(fieldBefore.y + fieldBefore.height + 40);
+    await page.setViewportSize({ width: 820, height: shortKeyboard });
+    await page.waitForTimeout(100);
+    assert.deepEqual(await position(popover), before, 'clavier court : le champ reste visible, le formulaire ne bouge pas');
+    // Clavier haut : le champ passerait dessous ; le formulaire monte juste de ce qu'il faut, sans changer de colonne.
     await page.setViewportSize({ width: 820, height: 560 });
     await page.waitForTimeout(100);
-    assert.deepEqual(await position(popover), before, 'clavier virtuel ouvert : le formulaire reste où il était pendant la saisie');
-    assert.equal(await form.getByLabel('Niveau', { exact: true }).evaluate(input => input === document.activeElement), true, 'la saisie garde le focus');
+    const field = await niveau.boundingBox(), after = await position(popover);
+    assert.ok(field.y >= 0 && field.y + field.height <= 560, `clavier ouvert : le champ en saisie est dans la hauteur visible (haut ${field.y}, bas ${field.y + field.height}, hauteur 560)`);
+    assert.ok(field.y + field.height >= 560 - 8 - 1, `clavier ouvert : le formulaire monte juste de ce qu'il faut (bas du champ ${field.y + field.height})`);
+    assert.equal(after.left, before.left, 'clavier ouvert : le formulaire reste dans sa colonne');
+    assert.equal(await niveau.evaluate(input => input === document.activeElement), true, 'la saisie garde le focus');
     // Une vraie rotation (la largeur change) replace toujours le formulaire près de son bouton.
     await page.setViewportSize({ width: 390, height: 900 });
     await page.waitForTimeout(100);
@@ -72,6 +83,12 @@ try {
     await page.setViewportSize({ width: 1200, height: 1000 });
     await page.waitForTimeout(100);
     assert.deepEqual(await position(menu), menuBefore, 'ancre masquée : le menu ⋯ garde sa place');
+    // Écran Jouer masqué (autre onglet) pendant un redimensionnement : le menu garde sa place, pas (8, 8).
+    const hiddenMenu = page.locator('.workspace-sheet-layer > .workspace-sheet-menu');
+    await hiddenMenu.evaluate(element => { element.closest('.workspace-sheet-layer').parentElement.hidden = true; });
+    await page.setViewportSize({ width: 1100, height: 950 });
+    await page.waitForTimeout(100);
+    assert.deepEqual(await position(hiddenMenu), menuBefore, 'écran Jouer masqué : le menu ⋯ garde sa place');
     await context.close();
   }
 

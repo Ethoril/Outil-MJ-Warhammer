@@ -1263,21 +1263,35 @@ export function initWorkspaceView({ Store, Combat = {}, Bus = null, mount, actio
   // Fenêtre redimensionnée (tablette tournée, fenêtre réduite) : le formulaire d'état et le menu ⋯ ouverts, placés en
   // position fixe à l'ouverture, reviennent près de leur ancre au lieu de rester hors de la fenêtre.
   // Clavier virtuel d'une tablette ou d'un téléphone : seule la hauteur baisse pendant une saisie dans la couche ; la
-  // fenêtre reste où elle est (sinon elle sauterait en haut sous les doigts du MJ). Une rotation change la largeur.
+  // fenêtre ne bouge que si le champ en saisie sort de la hauteur visible, et juste de ce qu'il faut (sinon elle sauterait
+  // sous les doigts du MJ). Une rotation change la largeur. Écran Jouer masqué : rien à mesurer, le prochain rendu replace.
   let lastViewWidth = pressDocument.defaultView?.innerWidth;
   function placeSheetLayer() {
     const layer = refs.play.querySelector(':scope > .workspace-sheet-layer');
     const width = pressDocument.defaultView.innerWidth, sameWidth = width === lastViewWidth;
     lastViewWidth = width;
-    if (!layer) return;
-    const typing = layer.contains(pressDocument.activeElement) && pressDocument.activeElement.matches?.('input, textarea, select, [contenteditable="true"]');
-    if (sameWidth && typing) return;
+    if (!layer || refs.play.hidden) return;
+    const active = pressDocument.activeElement;
+    const typing = layer.contains(active) && active.matches?.('input, textarea, select, [contenteditable="true"]');
+    if (sameWidth && typing) {
+      const holder = [...layer.children].find(child => child.contains(active));
+      if (holder) keepFieldInView(holder, active);
+      return;
+    }
     const popover = layer.querySelector(':scope > .workspace-state-popover');
     if (popover && state.stateForm) placeNear(popover, refs.play.querySelector(`[data-focus-key="state-add-${state.stateForm.participantId}"]`), { align: 'start' });
     const menu = layer.querySelector(':scope > .workspace-sheet-menu');
     if (menu && sheetMenu) placeNear(menu, refs.play.querySelector(`[data-sheet-menu-button][data-menu-owner="${sheetMenu.key}"]`));
   }
   pressDocument.defaultView?.addEventListener('resize', placeSheetLayer);
+
+  // Décale verticalement un élément `position: fixed` du strict nécessaire pour que le champ reste dans la hauteur visible.
+  function keepFieldInView(element, field) {
+    const height = pressDocument.defaultView.innerHeight;
+    const box = field.getBoundingClientRect(), top = element.getBoundingClientRect().top;
+    const shift = box.bottom > height - 8 ? height - 8 - box.bottom : box.top < 8 ? 8 - box.top : 0;
+    if (shift) element.style.top = `${top + shift}px`;
+  }
 
   // Place un élément `position: fixed` près de son ancre sans dépasser la fenêtre (retourné au-dessus si le bas manque).
   // Ancre absente ou masquée (son rectangle vaut 0, 0) : l'élément déjà placé garde sa place, ramenée dans la fenêtre ;
