@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.22.0)
+# Outil MJ — Warhammer (v4.22.1)
 
 Un assistant de combat et de campagne pour meneur de jeu, dans le navigateur. Il tient l'initiative, résout les attaques, les sorts et les blessures selon les règles du livre, et garde l'état de chaque personnage d'une séance à l'autre. Le meneur saisit les dés lancés à la table, ou laisse l'outil les lancer.
 
@@ -67,6 +67,7 @@ L'historique complet, version par version, est dans [docs/SUIVI_EVOLUTION.md](do
 
 ### Décembre 2026
 
+- **4.22.1** : dans Warhammer, les noms des cibles restent entiers après « Calculer », et plus aucun bouton de la résolution n'est coupé sur un petit écran d'ordinateur.
 - **4.22** : Cthulhu gagne la surprise, les pannes d'armes, les manœuvres, les explosifs, les rafales et 20 sorts. Rechargement et armes enrayées dans L'Ombre.
 - **4.18 à 4.21** : les armes, pouvoirs et sorts des quatre jeux ont leurs effets sur la carte. Imperium est relu contre ses livres.
 - **4.17** : Imperium hors combat, avec le repos, les activités entre missions et l'état des personnages gardé après la rencontre.

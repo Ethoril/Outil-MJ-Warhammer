@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { targetRowModel } from '../../../js/ui/resolution-panel/target-row.js';
+import { targetRowModel, targetRowRetreat } from '../../../js/ui/resolution-panel/target-row.js';
 
 // LOT G11 (recette j-vingt) : la ligne « Cible » de la résolution ne défile jamais en largeur — au-delà de
 // huit cibles, seules les prioritaires restent en puces et les autres passent dans « Autres cibles (…) ».
@@ -66,4 +66,14 @@ test('neuf cibles : max personnalisé à 9 affiche tout, max à 8 donne le sous-
   const engagedOnly = targetRowModel({ adversaries, allies, targetId: null, actorId: 'pj1', engagedIds: ['e2', 'e3'] });
   assert.deepEqual(ids(engagedOnly.shown), ['e2', 'e3']);
   assert.equal(engagedOnly.hidden.length, 7);
+});
+
+test('hauteur insuffisante : les puces partent de la dernière à la première, les engagées après, la cible choisie jamais', () => {
+  const chips = [{ id: 'e1', engaged: true }, { id: 'e2', pressed: true }, { id: 'e3' }, { id: 'a1', engaged: true }, { id: 'a2' }];
+  assert.deepEqual(targetRowRetreat(chips), ['a2', 'e3', 'a1', 'e1']);
+});
+
+test('hauteur insuffisante sans cible choisie : la première puce reste', () => {
+  assert.deepEqual(targetRowRetreat([{ id: 'e1' }, { id: 'e2' }]), ['e2']);
+  assert.deepEqual(targetRowRetreat([{ id: 'e1' }]), []);
 });
