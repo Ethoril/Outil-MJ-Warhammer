@@ -35,7 +35,7 @@ const isObject = value => value !== null && typeof value === 'object' && !Array.
  * Une sauvegarde sans numéro est lue comme la version 0, celle d'avant le
  * versionnage. Les étapes 0→1, 1→2 et 2→3 n'ont rien à transformer (l'étape 3→4 est la première vraie) : la
  * normalisation tolérante de `migrateSnapshot`, rejouée à chaque lecture,
- * absorbe déjà ces anciennes formes. Pour ajouter une migration : voir README,
+ * absorbe déjà ces anciennes formes. Pour ajouter une migration : voir docs/DEVELOPPEMENT.md,
  * section « Version des sauvegardes ».
  */
 const rowsOf = value => (Array.isArray(value) ? value : (isObject(value) ? Object.values(value) : [])).filter(isObject);
