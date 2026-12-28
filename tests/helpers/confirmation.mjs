@@ -55,6 +55,11 @@ export async function chooseBoolean(field, value) {
       if (await selected.count()) {
         if (!await selected.isEnabled()) throw new Error('chooseBoolean : réponse pressée désactivée, « À préciser » impossible.');
         await selected.click();
+      } else {
+        // Rien de pressé : « À préciser » est déjà l'état, mais le groupe doit rester utilisable par le MJ.
+        for (const name of ['Oui', 'Non']) {
+          if (!await visible.getByRole('button', { name, exact: true }).isEnabled()) throw new Error(`chooseBoolean : bouton « ${name} » désactivé, groupe inutilisable.`);
+        }
       }
       return until(() => groupValue(visible), '', 'chooseBoolean « À préciser »');
     }
