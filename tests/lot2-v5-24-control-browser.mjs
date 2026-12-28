@@ -95,7 +95,7 @@ async function customAction(page,{name='Charme',type='skill',base=50,damage=0,qu
   await window.lot2UI.store.updateParticipant('actor',{actions:[{id:'control24-action',type,base,damage,attr:type==='attack'||name.startsWith('Corps à corps')?'CC':'Soc',note:'Test de recette '+name,qualities,extensions:{fiche:{skillId:id}}}]});
  },{name,type,base,damage,qualities});
  if (page.viewportSize().width <= 900) await closeU1Drawer(page);
- await page.locator('[data-action-key="control24-action"]').click();
+ await page.locator('.workspace-action-bar [data-bar-action="prepared-control24-action"]').click();
 }
 const preview=page=>page.evaluate(()=>window.lot2UI.view.getViewState().resolution.preview);
 async function noOverflow(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth),false,'Mobile page must not overflow');}

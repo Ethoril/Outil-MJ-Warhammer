@@ -185,7 +185,7 @@ try {
 
   // Conditions have fully accessible contextual selectors; legacy modifiers need a conscious DR choice.
   const contexts = await setup({ states: [{ name: 'Brisé', level: 1 }, { name: 'Enchevêtré', level: 1 }, { name: 'Aveuglé', level: 1 }] }); const x = contexts.page;
-  await panel(x).locator('[data-action-key="search"]').click(); await chooseBoolean(panel(x).locator('[data-broken-escape-visibility="resolution"]'),'false'); await enterRolls(x, 23);
+  await x.locator('.workspace-action-bar [data-bar-action="prepared-search"]').click(); await chooseBoolean(panel(x).locator('[data-broken-escape-visibility="resolution"]'),'false'); await enterRolls(x, 23);
   await panel(x).getByText('Circonstances des Tests', { exact: true }).evaluate(el => { el.closest('details').open = true; }); await chooseBoolean(panel(x).getByLabel('Le Test consomme l’Action du Tour', { exact: true }),'false'); await panel(x).getByText('Circonstances des Tests', { exact: true }).evaluate(el => { el.closest('details').open = true; }); await enterRolls(x, 23);
   await expect(panel(x)).toContainText('Préciser si le Test implique un mouvement'); await expect(applyButton(x)).toBeDisabled();
   await panel(x).getByText('Circonstances des Tests', { exact: true }).evaluate(el => { el.closest('details').open = true; });
@@ -194,7 +194,7 @@ try {
     await panel(x).getByText('Circonstances des Tests', { exact: true }).evaluate(el => { el.closest('details').open = true; });
   }
   await enterRolls(x, 23); await expect(applyButton(x)).toBeEnabled();
-  await panel(x).locator('[data-action-key="legacy"]').click();
+  await x.locator('.workspace-action-bar [data-bar-action="prepared-legacy"]').click();
   for (const name of ['Le Test consomme l’Action du Tour','Le Test implique un mouvement','Le Test sert à fuir ou se cacher','Le Test est réalisable sans voir mais repose sur la vue']) {
     await panel(x).getByText('Circonstances des Tests', { exact: true }).evaluate(el => { el.closest('details').open = true; });
     await chooseBoolean(panel(x).getByLabel(name, { exact: true }),'false');

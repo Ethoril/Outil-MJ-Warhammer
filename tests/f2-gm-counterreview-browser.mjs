@@ -26,7 +26,7 @@ try {
     await Store.loadFromJSON(state);
   }, { schemaVersion:3, reserve:[], diceLines:[], log:[], combat:{round:1,currentActorId:actor.id,order:[actor.id,target.id],participants:[actor,target]} });
   await page.locator('#tab-combat').click();
-  await page.locator('[data-action-key="gm-ui-attack"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-gm-ui-attack"]').click();
   const workspace = page.locator('#workspace-root');
   await openU1Types(workspace);await workspace.getByLabel('Type d’action').selectOption('attack');
   assert.equal(await workspace.getByLabel('Morphologie de la cible (choix du MJ)').count(), 1);
