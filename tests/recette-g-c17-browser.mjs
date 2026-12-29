@@ -66,7 +66,7 @@ try{
  assert.equal(await panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}).getByRole('button',{name:'Oui',exact:true}).getAttribute('aria-pressed'),'true');
  await choose(panel,'divine:blessing:myrmidia:protection');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- assert.equal(await panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}).getByRole('button',{name:'Oui',exact:true}).getAttribute('aria-pressed'),'true');
+ assert.equal(await panel.getByRole('checkbox',{name:'Allié · Portée / zone confirmée',exact:true}).isChecked(),true);
  await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('25');
  await panel.getByRole('combobox',{name:'Fin de l’effet (choix du MJ)',exact:true}).selectOption('endOfTurn');
  const ext=panel.locator('details').filter({hasText:'Extensions de la prière'}).first();if(!await ext.evaluate(el=>el.open))await ext.locator('summary').click();

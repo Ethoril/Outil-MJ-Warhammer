@@ -1,5 +1,6 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {attendre} from './helpers/attendre.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** Independent UI gesture control for Courroux 11–15, real app + IndexedDB. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -22,7 +23,7 @@ const prepare=async(roll)=>{
  const panel=await openPanel();await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');
  assert.equal(await panel.evaluate(el=>el.open),true,'le panneau reste ouvert après sélection de prière');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié · Portée / zone confirmée','true');
  await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');
  await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill(String(roll));
  await panel.locator('[data-divine-action="calculate"]').click();return panel;
@@ -65,7 +66,7 @@ try{
  assert.notEqual(themeColors.dark,themeColors.light,'le contrôle clair/parchemin doit changer le fond calculé réel');
  assert.equal(await effect(),undefined,'l’aperçu n’écrit aucune sanction');
  await panel.locator('[data-divine-action="apply"]').click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(p=>p.id==='priest').extensions?.v5?.divineEffects?.some(e=>e.ruleId==='wrath:11-15:pray-sl-modifier');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(p=>p.id==='priest').extensions?.v5?.divineEffects?.some(e=>e.ruleId==='wrath:11-15:pray-sl-modifier');});
  const applied=await effect();assert.equal(applied.amount,-1);assert.equal(applied.duration.rounds,5);assert.equal(applied.expiry.round,5);
  check('Le formulaire exige un d10 visible et explicite; l’aperçu calcule 4 + 1 Péché et l’application pose la couche');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal((await effect()).id,applied.id,'IndexedDB restaure la sanction après reload');

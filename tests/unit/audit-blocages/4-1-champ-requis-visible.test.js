@@ -121,6 +121,7 @@ class El {
   get textContent() { return this._text + this.children.map(c => c.textContent || '').join(''); }
   set textContent(v) { this._text = String(v ?? ''); for (const c of this.children) c.parentElement = null; this.children = []; }
   get childNodes() { return this.children; }
+  get childElementCount() { return this.children.filter(isEl).length; }
   get firstChild() { return this.children[0] || null; }
   get lastChild() { return this.children.at(-1) || null; }
   get firstElementChild() { return this.children.find(c => isEl(c)) || null; }
@@ -344,4 +345,68 @@ test('4.1 — mort instantanée sur critique : d100 saisi (125), « Mort instant
       assert.ok(!link, `aucune raison ne doit renvoyer à un champ restant : ${item.textContent}`);
     }
   } finally { restore(); }
+});
+
+test('4.1 + G3-a — incantation sur un double : le jet d’incident reste dans le panneau Magie ouvert (hors Options), pas déplacé dans le pied', () => {
+  const restore = installDom();
+  try {
+    const mage = { ...actor, skills: [{ name: 'Langue (Magick)', status: 'resolved', total: 60 }] };
+    const castPreview = {
+      v5MagicKind: 'cast', ready: false, missing: ['miscastRoll'],
+      castPreview: { testSuccess: true, testSl: 3, spellSuccess: true, totalCastingSl: 3, miscast: { initialRoll: null, cancelled: false, severity: 'MINOR' } },
+      spellPreview: { ready: true, valid: true }
+    };
+    const handlers = { select() {}, input() {}, roll() {}, calculate() {}, compare() {}, choose() {}, apply() {}, cancel() {}, setScene() {} };
+    const draft = { attackRoll: '33', defenseRoll: '', v5Context: {}, defenseContext: {}, preview: castPreview, round: 1 };
+    const panel = renderResolutionPanel({
+      draft, actor: mage, participants: [mage, target], actions: [action], actionKey: 'att', type: 'cast', target,
+      groups: { allies: [mage], adversaries: [target] },
+      defense: { options: [], option: null },
+      previousWeaponAttacks: [], resolutionClock: { currentRound: 1, currentTurnIndex: 1 },
+      canCalculate: true, canApply: true, handlers
+    });
+    globalThis.document.body.appendChild(panel);
+    const drawer = panel.querySelector('.workspace-resolution-drawer');
+    assert.equal(drawer.hidden, false, 'le panneau Magie est ouvert par défaut');
+    const miscast = drawer.querySelector('[data-focus-key="magicMiscastRoll"]');
+    assert.ok(miscast, 'le jet d’incident reste dans le panneau Magie');
+    assert.equal(Boolean(miscast.closest('[data-magic-options]')), false, 'le jet d’incident est hors du repli Options');
+    assert.ok(estVisible(miscast), 'le jet d’incident est directement visible');
+  } finally { restore(); }
+});
+
+test('4.1 + G3-a — panneau Magie fermé après le rendu (Fermer, Échap, clic à côté) : le jet d’incident revient dans sa ligne de raison', () => {
+  const mage = { ...actor, skills: [{ name: 'Langue (Magick)', status: 'resolved', total: 60 }] };
+  const handlers = { select() {}, input() {}, roll() {}, calculate() {}, compare() {}, choose() {}, apply() {}, cancel() {}, setScene() {} };
+  const fermetures = {
+    Fermer: panel => panel.querySelectorAll('button').find(b => b.textContent === 'Fermer').click(),
+    Échap: panel => panel.emit('keydown', { key: 'Escape' }),
+    'clic à côté': panel => panel.querySelector('.workspace-circumstances-backdrop').click()
+  };
+  for (const [geste, fermer] of Object.entries(fermetures)) {
+    const restore = installDom();
+    try {
+      const castPreview = {
+        v5MagicKind: 'cast', ready: false, missing: ['miscastRoll'],
+        castPreview: { testSuccess: true, testSl: 3, spellSuccess: true, totalCastingSl: 3, miscast: { initialRoll: null, cancelled: false, severity: 'MINOR' } },
+        spellPreview: { ready: true, valid: true }
+      };
+      const draft = { attackRoll: '33', defenseRoll: '', v5Context: {}, defenseContext: {}, preview: castPreview, round: 1 };
+      const panel = renderResolutionPanel({
+        draft, actor: mage, participants: [mage, target], actions: [action], actionKey: 'att', type: 'cast', target,
+        groups: { allies: [mage], adversaries: [target] },
+        defense: { options: [], option: null },
+        previousWeaponAttacks: [], resolutionClock: { currentRound: 1, currentTurnIndex: 1 },
+        canCalculate: true, canApply: true, handlers
+      });
+      globalThis.document.body.appendChild(panel);
+      const drawer = panel.querySelector('.workspace-resolution-drawer');
+      assert.equal(drawer.hidden, false, `${geste} : le panneau Magie est ouvert au rendu`);
+      fermer(panel);
+      assert.equal(drawer.hidden, true, `${geste} : le panneau Magie est fermé`);
+      const miscast = panel.querySelector('[data-focus-key="magicMiscastRoll"]');
+      assert.ok(miscast.closest('.workspace-blocking-reason'), `${geste} : le jet d’incident est dans sa ligne de raison`);
+      assert.ok(estVisible(miscast), `${geste} : le jet d’incident reste visible`);
+    } finally { restore(); }
+  }
 });

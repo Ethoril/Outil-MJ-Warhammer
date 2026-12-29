@@ -40,8 +40,8 @@ try {
   const terrain = () => page.locator('.workspace-resolution-drawer [data-circumstance="terrain"]');
   await terrain().check();
   assert.match(await toggle.textContent(), /\(1\)$/, 'point de départ : une circonstance active');
-  await page.getByRole('button', { name: /^Dague/ }).first().click();
-  await page.getByRole('button', { name: /^Épée/ }).first().click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-a-dagger"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-a-sword"]').click();
   assert.match(await toggle.textContent(), /\(1\)$/, 'le compteur ne doit pas retomber à 0 après un aller-retour Épée → Dague → Épée');
   if (await drawer.isHidden()) await toggle.click();
   assert.equal(await terrain().isChecked(), true, 'Terrain difficile reste coché');

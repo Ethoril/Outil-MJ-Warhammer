@@ -42,7 +42,7 @@ try {
   await page.waitForSelector('.workspace-resolution');
 
   // G-U1-1 : tir d'un PNJ esquivé par un PJ, la ligne de confirmation mène au champ.
-  await page.locator('[data-action-key="pshot"]').click();
+  await page.locator('.workspace-action-bar [data-bar-action="prepared-pshot"]').click();
   await openU1Types(page); await page.getByLabel('Type d’action').selectOption('attack');
   await openU1Settings(page); await page.getByLabel('Nature du Test').selectOption('ranged');
   // Chance → Avantage se choisit avant le jet.
@@ -50,10 +50,12 @@ try {
   await page.fill('[data-roll-input="attack"]', '31');
   if (await page.locator('[data-roll-input="defense"]').count()) await page.fill('[data-roll-input="defense"]', '45');
   await page.click('[data-focus-key="calculate"]');
-  const link = page.locator('.workspace-field-error button', { hasText: 'Confirmer la règle autorisant cette défense contre un tir' });
+  // Passe G2 (3115e8eb) : raisons courtes ; la règle du tir esquivé se lit « Esquive contre ce tir : à confirmer… » dans « À saisir ».
+  const link = page.locator('.workspace-field-error button', { hasText: 'Esquive contre ce tir : à confirmer' });
   await link.waitFor({ timeout: 5000 });
   await link.click();
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.blockingField), 'ranged-opposition', 'le lien place le curseur sur la confirmation du tir esquivé');
+  // G2-a : la confirmation est un groupe Oui / Non ; le lien place le curseur sur sa première réponse.
+  assert.deepEqual(await page.evaluate(() => ({ field: document.activeElement?.closest('[data-blocking-field]')?.dataset.blockingField, answer: document.activeElement?.dataset?.dodgeAnswer })), { field: 'ranged-opposition', answer: 'oui' }, 'le lien place le curseur sur la confirmation du tir esquivé');
 
   // G-DES-2 : le coût en Chance nomme le payeur et son solde.
   const live = await page.locator('.workspace-result-live').innerText();
@@ -73,7 +75,12 @@ try {
   const secondary = page.locator('[data-focus-key="magicSecondaryDurationRoll"]');
   await secondary.waitFor({ timeout: 5000 });
   assert.equal(await secondary.getAttribute('data-blocking-field'), 'magic-secondary');
-  assert.ok(await page.locator('.workspace-field-error button', { hasText: 'dé de Force de l’incident (1d10)' }).count(), 'la liste « À saisir » nomme le dé manquant, avec un lien');
+  // G2-c (docs/specs/refonte-interface/tasks.md) : le lien affiche au plus 40 caractères ; son nom accessible garde le
+  // libellé entier et son infobulle le texte complet.
+  const forceLink = page.locator('.workspace-field-error').getByRole('button', { name: 'Saisir : dé de Force de l’incident (1d10).', exact: true });
+  assert.equal(await forceLink.count(), 1, 'la liste « À saisir » nomme le dé manquant, avec un lien');
+  assert.equal((await forceLink.textContent()).trim(), 'Saisir : dé de Force de l’incident…', 'texte visible coupé à 40 caractères, au mot');
+  assert.match(await forceLink.getAttribute('title'), /1d10/, 'l’infobulle garde le dé à lancer');
   await page.getByRole('button', { name: 'Lancer tous les dés des PNJ' }).click();
   await page.waitForFunction(() => Number(document.querySelector('[data-focus-key="magicSecondaryDurationRoll"]')?.value) >= 1);
   const value = Number(await page.locator('[data-focus-key="magicSecondaryDurationRoll"]').inputValue());

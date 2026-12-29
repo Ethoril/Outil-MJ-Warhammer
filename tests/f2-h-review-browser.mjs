@@ -1,4 +1,5 @@
 import { openU1Settings } from './helpers/u1-drawer.mjs';
+import { chooseTarget } from './helpers/ecran-combat.mjs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import L18 from '../js/data/bestiary/L18.json' with { type: 'json' };
@@ -29,7 +30,8 @@ try{
   const workspace=page.locator('#workspace-root');
   const openSettings=async()=>openU1Settings(workspace);
   // Les puces de cible sont dans le groupe « Adversaires » : la liste des combattants porte des boutons du même nom.
-  const foe=name=>workspace.getByRole('group',{name:'Adversaires'}).getByRole('button',{name,exact:true});
+  // Ligne serrée : les puces qui ne tiennent pas passent dans le menu « Autres cibles », où le MJ les choisit.
+  const foe=name=>({click:()=>chooseTarget(workspace,name)});
 
   // Gargantuan : décharge, puis cible ; la section du profil et ses saisies apparaissent.
   await page.locator('[data-workspace-select="h-garg"]').click();

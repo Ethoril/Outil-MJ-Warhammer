@@ -262,7 +262,7 @@ export function mountCampaignWorkspace({ root, Store, onAdvanceTime = () => {}, 
         // Reçu d'opération en direct même sans sélection : une erreur ou une question d'État déclenchée depuis
         // « Toutes les opérations de convalescence » reste visible (audit 3.10).
         if (typeof aftermath.renderReceiptStatus === 'function') {
-          detail.append(aftermath.renderReceiptStatus());
+          detail.append(aftermath.renderReceiptStatus(participants));
         }
       } else {
         const { incidents: ownIncidents, diseases: ownDiseases, sequelae: ownSequelae, proposals: ownProposals } = followupsOf(chosen.id, registry);
@@ -285,7 +285,7 @@ export function mountCampaignWorkspace({ root, Store, onAdvanceTime = () => {}, 
 
         // Reçu d'opération en direct (statut accessible)
         if (typeof aftermath.renderReceiptStatus === 'function') {
-          detail.append(aftermath.renderReceiptStatus());
+          detail.append(aftermath.renderReceiptStatus(participants));
         }
 
         if (chosen.absent) {

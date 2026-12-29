@@ -24,6 +24,8 @@ try {
   });
   await clickU1Magic(page,'cast');
   await page.selectOption('[data-focus-key="magic-spell"]',await page.evaluate(async()=>(await import('/js/core/v5-spell-contracts.js')).getSpellContract('Destruction des Arcanes').id));
+  const options = page.locator('[data-magic-options]');
+  if (!(await options.evaluate(el => el.open))) await options.locator(':scope > summary').click();
   await page.selectOption('[data-focus-key="magic-arcane-item-present-foe"]','present');
   await page.selectOption('[data-focus-key="arcane-focalisation-obstinate-foe"]','strong-minded');
   await page.fill('[data-focus-key="magic-arcane-focalisationRoll-foe"]','25');

@@ -1,4 +1,4 @@
-// C43 · prêtre sans action préparée : Prière à portée de main, « Allié admissible » déduit du camp, « Fin de l’effet » par défaut, Pénitences repliées.
+// C43 · prêtre sans action préparée : Prière à portée de main, « Allié du prêtre » précoché (G3-b), « Fin de l’effet » par défaut, Pénitences repliées.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -57,19 +57,20 @@ try {
     if (await box.count()) assert.equal(await box.first().evaluate(element => element.open), false);
   });
 
-  await check('Bonne fortune (alliés) : « Allié admissible » est déduit Oui pour un allié du même camp ; « Fin de l’effet » vaut Fin de Round', async () => {
+  // Passe G3 (58929b18) : « Allié admissible » est devenu la case « Allié du prêtre » ; depuis 5ee50170, ce fait de nature
+  // se déduit du camp de la fiche (cochée pour un allié, décochée pour un ennemi) ; le MJ corrige d'un clic.
+  await check('Bonne fortune (alliés) : « Allié du prêtre » est déduit coché pour un allié du même camp ; « Fin de l’effet » vaut Fin de Round', async () => {
     await page.getByLabel('Prière divine', { exact: true }).selectOption('divine:miracle:ranald:bountiful-fortune');
     await page.getByLabel('Destinataire PJ Alpha').check();
-    const ally = page.getByRole('group', { name: 'PJ Alpha · Allié admissible' });
-    assert.equal(await ally.getByRole('button', { name: 'Oui' }).getAttribute('aria-pressed'), 'true', 'Allié admissible déduit du camp');
+    assert.equal(await page.getByRole('checkbox', { name: 'PJ Alpha · Allié du prêtre', exact: true }).isChecked(), true, 'Allié du prêtre déduit du camp');
     assert.equal(await page.locator('select[aria-label="Fin de l’effet (choix du MJ)"]').inputValue(), 'endOfRound');
   });
 
-  await check('Bonne fortune : pour un camp ennemi, « Allié admissible » reste à préciser', async () => {
+  // L'ancien « reste à préciser » (Oui/Non) n'existe plus : la case d'un ennemi est déduite décochée.
+  await check('Bonne fortune : pour un camp ennemi, « Allié du prêtre » est déduit décoché', async () => {
     await page.getByLabel('Destinataire Brigand').check();
-    const foeAlly = page.getByRole('group', { name: 'Brigand · Allié admissible' });
-    assert.equal(await foeAlly.getByRole('button', { name: 'Oui' }).getAttribute('aria-pressed'), 'false');
-    assert.equal(await foeAlly.getByRole('button', { name: 'Non' }).getAttribute('aria-pressed'), 'false');
+    assert.equal(await page.getByRole('checkbox', { name: 'Brigand · Allié du prêtre', exact: true }).isChecked(), false, 'ennemi : pas allié');
+    assert.equal(await page.getByRole('checkbox', { name: 'PJ Alpha · Allié du prêtre', exact: true }).isChecked(), true, 'l’allié n’est pas touché');
   });
   assert.equal(pageErrors.length, 0, pageErrors.join(' | '));
 } finally { await browser.close(); await new Promise(r => server.close(r)); }

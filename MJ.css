@@ -378,8 +378,8 @@ body:has(dialog.tool-sheet[open]) #toast-container { right: calc(clamp(480px, 50
 @media (max-width: 600px) {
   .topbar .topbar-main { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; }
   .topbar-main > .spacer { display: none; }
-  .topbar-main .tabs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .topbar-main .tab { padding-inline: 4px; min-width: 0; font-size: 14px; }
+  .topbar-main .tabs { grid-column: 1 / -1; grid-row: 2; display: flex; }
+  .topbar-main .tab { flex: 1 1 auto; padding-inline: 4px; min-width: 0; font-size: 14px; }
   /* Vu en passant (K6) : la règle de style-maquette.css (padding 5px 10px), plus forte, rognait « Bibliothèque » à 390 px. */
   :root .topbar .wrap.topbar-main .tabs > .tab { padding-inline: 4px; }
   /* Outils de séance et voyant de la carte (05/11) : une ligne pleine chacun, sinon la barre déborde à 390 px. */

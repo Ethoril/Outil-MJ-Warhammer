@@ -10,10 +10,13 @@ const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const OUT = join(ROOT, 'tmp/divin/campaign-ui-independent');
 const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/MJ.css"><link rel="stylesheet" href="/js/ui/workspace.css"></head><body><button id="open">Ouvrir temps</button><script type="module">
 import {openCampaignTimeDialog} from '/js/ui/v5-campaign-time-dialog.js';
+import {initKeyboardShortcuts} from '/js/ui/keyboard.js';
 const probe={revision:5,calls:[],mode:'blocked',closed:0};
 const Store={getLocalRevision:()=>probe.revision,getFullJSON:()=>JSON.stringify({extensions:{v5:{gameClock:{revision:0,campaignSeconds:0}}}}),
  advanceCampaignTime:async(...args)=>{probe.calls.push(args);if(probe.mode==='pending')return new Promise(resolve=>probe.finish=resolve);if(probe.mode==='false')return false;return {ok:false,status:'requires-input',needsInput:[{path:'persistentCharacters[0].extensions.v5.spellEffects[0]',message:'Durée calendaire sans ancre : personnage durable.'}]};}};
 document.querySelector('#open').onclick=()=>openCampaignTimeDialog({Store}).then(()=>probe.closed++);window.__probe=probe;
+// Échap ferme la fenêtre non modale par le gestionnaire global de l’application (main.js), pas par le navigateur.
+initKeyboardShortcuts(Store,{},()=>{});
 </script></body></html>`;
 const server=createStaticServer({ root: ROOT, pages: { '/__independent__': () => html } });
 await mkdir(OUT,{recursive:true});await new Promise(done=>server.listen(0,'127.0.0.1',done));

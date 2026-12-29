@@ -1,5 +1,6 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {attendre} from './helpers/attendre.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** Contrôle indépendant des gestes Courroux 61–65 / 89–95, navigateur + IndexedDB natif. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -30,7 +31,7 @@ const seed=async()=>page.evaluate(async()=>{
 const prepare=async({roll,wrathRoll})=>{
  const panel=await openPanel();await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié · Portée / zone confirmée','true');
  await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');
  await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill(String(roll));
  await panel.locator('[data-divine-action="calculate"]').click();
@@ -59,7 +60,7 @@ try{
  assert.equal((await state()).combat.participants.find(row=>row.id==='priest').states.length,0,'l’aperçu reste inerte');
  assert.equal((await state()).combat.participants.find(row=>row.id==='priest').extensions.v5.hasMomentum,true,'l’aperçu ne consomme pas Élan');
  await panel.locator('[data-divine-action="apply"]').click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(row=>row.id==='priest').states.some(row=>row.key==='hemorragique');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(row=>row.id==='priest').states.some(row=>row.key==='hemorragique');});
  let after=await state();assert.equal(after.combat.participants.find(row=>row.id==='priest').states.find(row=>row.key==='hemorragique').level,2);
  assert.equal(after.combat.participants.find(row=>row.id==='priest').extensions.v5.hasMomentum,false,'Élan est perdu au commit de l’acquisition réelle');
  assert.equal(after.combat.participants.find(row=>row.id==='ally').states.some(row=>row.key==='hemorragique'),false);
@@ -75,7 +76,7 @@ try{
  assert.match(brokenText,/Brisé/);assert.match(brokenText,/2 état/i);assert.doesNotMatch(brokenText,/résultat du Courroux reste à résoudre/i);
  assert.match(brokenText,/Sprint|se cacher/i);assert.match(brokenText,/facultatif|vous pouvez/i,'se cacher est présenté comme facultatif');
  await panel.locator('[data-divine-action="apply"]').click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(row=>row.id==='priest').states.some(row=>row.key==='brise');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');await Store.whenIdle();return Store.listParticipants().find(row=>row.id==='priest').states.some(row=>row.key==='brise');});
  assert.equal((await state()).combat.participants.find(row=>row.id==='priest').states.find(row=>row.key==='brise').level,2);
  check('Le geste Courroux 89–95 applique Brisé 2; l’interface garde la fuite/Sprint manuels et le Test de dissimulation facultatif.');
  assert.deepEqual(errors,[]);receipt.passed=true;

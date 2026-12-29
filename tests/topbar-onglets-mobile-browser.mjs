@@ -16,10 +16,17 @@ try {
   await page.locator('#app-content').waitFor({ state: 'visible' });
   const measure = () => page.evaluate(() => {
     const tabs = [...document.querySelectorAll('.topbar-main .tabs [role="tab"]')];
+    const textOverflowsBox = tab => {
+      const style = getComputedStyle(tab);
+      const innerWidth = tab.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const range = document.createRange();
+      range.selectNodeContents(tab);
+      return range.getBoundingClientRect().width > innerWidth + 0.5;
+    };
     return {
       labels: tabs.map(t => t.textContent.trim()),
       tops: tabs.map(t => Math.round(t.getBoundingClientRect().top)),
-      clipped: tabs.filter(t => t.scrollWidth > t.clientWidth).map(t => t.textContent.trim()),
+      clipped: tabs.filter(t => t.scrollWidth > t.clientWidth || textOverflowsBox(t)).map(t => t.textContent.trim()),
       docOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth
     };
   });

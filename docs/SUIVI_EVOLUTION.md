@@ -10,6 +10,26 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.23.1 — tri des parcours navigateur et défauts d'affichage (29/12/2026)
+
+Les 53 parcours navigateur déjà rouges en 4.22.1 sont triés : 45 tests vieillis (réparés, aucun retiré ; deux cachaient aussi un vrai défaut), 5 vrais défauts, 3 liés à la machine ou déjà verts. Règles, sauvegardes et liaison carte inchangées.
+
+### Défauts corrigés
+
+- **L'Ombre à 390 px** : la page Jouer ne défile plus de côté.
+- **Cthulhu** : « Magie en cours » entier à 1050 px ; noms longs entiers dans la frise à 390 px.
+- **Magie** : le jet d'incident reste dans le panneau ouvert, et revient dans la résolution si le panneau est fermé ; le panneau de zone ne déborde plus.
+- **Résolution sur téléphone** : un champ ne fait plus déborder la page. **Barre du haut sur téléphone** : « Bibliothèque » n'est plus coupé. **Initiative à 1440 × 800** : les cartes d'égalité tiennent.
+- **Campagne** : les participants figurent au reçu dès le premier affichage.
+- **Formulaire d'état et menu ⋯** : ils suivent leur fiche quand la fenêtre change de taille, et se ferment quand elle quitte l'écran.
+- **Retrait d'un combattant** : un refus s'affiche « Combattant non retiré », plus de faux succès.
+
+### Tests
+
+- `tests/helpers/attendre.mjs` remplace `page.waitForFunction(async …)`, qui cédait aussitôt sans rien vérifier. Il en reste 54 dans 20 autres parcours.
+- Nouveau parcours : `tests/couche-fiche-redimension-browser.mjs`.
+- Sous Linux (cloud), `k6-entete-largeurs` et `refonte-ecran` (hauteur de la barre du haut) restent rouges alors qu'ils sont verts sous Windows ; polices soupçonnées, non prouvé.
+
 ## 4.23.0 — nouvel écran de Cthulhu, réveil dans L'Ombre, ménage de Warhammer (28/12/2026)
 
 ### Cthulhu : nouvel écran

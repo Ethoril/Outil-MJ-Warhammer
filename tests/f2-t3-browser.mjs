@@ -1,4 +1,5 @@
 import { openU1Types } from './helpers/u1-drawer.mjs';
+import { openParticipantEditor } from './helpers/ecran-combat.mjs';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
@@ -27,8 +28,8 @@ try{
 
   // M : choix du lien dans l’éditeur réel du participant puis chute déclenchée
   // par l’état Surprise de la monture via le vrai Store.
-  await page.getByRole('button',{name:'Modifier Cavalier T3'}).click();
-  const edit=page.getByRole('dialog');await edit.getByLabel('Le personnage est monté').check();await edit.getByLabel('Monture active').selectOption(horse.id);await edit.getByRole('button',{name:/Enregistrer|Valider/}).click();
+  // Refonte E3 : « Modifier… » est dans le menu ⋯ de la fiche.
+  const edit=await openParticipantEditor(page,'Cavalier T3');await edit.getByLabel('Le personnage est monté').check();await edit.getByLabel('Monture active').selectOption(horse.id);await edit.getByRole('button',{name:/Enregistrer|Valider/}).click();
   assert.equal((await readParticipant(actor.id)).extensions.v5.mounted,true,'le formulaire réel enregistre l’état monté');
   assert.equal((await readParticipant(actor.id)).extensions.v5.mountId,horse.id,'le formulaire réel conserve l’identifiant de la monture');
   const surprise=await call('acquireConditions',horse.id,['Surpris'],{[`mountedRideScore:${actor.id}`]:55,[`mountedRideRoll:${actor.id}`]:99});
@@ -37,7 +38,7 @@ try{
 
   // G : l’attaque s’ouvre avec la morphologie du profil réel, le choix MJ est
   // modifiable dans la résolution et le critique conserve la localisation adaptée.
-  const action=page.locator(`[data-action-key="${attack.id}"]`);await action.waitFor();await action.click();
+  const action=page.locator(`.workspace-action-bar [data-bar-action="prepared-${attack.id}"]`);await action.waitFor();await action.click();
   const workspace=page.locator('#workspace-root');await openU1Types(workspace);await workspace.getByLabel('Type d’action').selectOption('attack');
   const morphology=workspace.getByLabel('Morphologie de la cible (choix du MJ)');assert.equal(await morphology.inputValue(),'quadruped','la cible quadrupède expose sa morphologie issue du profil');
   // Vérifier le calcul complet via le Store réel (la preview UI n’est pas

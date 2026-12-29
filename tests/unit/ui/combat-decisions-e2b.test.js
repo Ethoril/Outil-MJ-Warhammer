@@ -131,6 +131,16 @@ test('16 · retrait confirmé depuis la case : même appel au store que le bouto
   assert.equal(published('retrait:u'), null);
 });
 
+test('16 · retrait confirmé puis refusé par le Store (false ou { ok: false }) : erreur portant le refus, pas un succès', async () => {
+  for (const [refus, attendu] of [[false, /Retrait impossible/], [{ ok: false, message: 'Partie en lecture seule.' }, /Partie en lecture seule\./]]) {
+    installFakeDocument();
+    const Store = { listParticipants: () => [{ id: 'u', name: 'Ungor 1', kind: 'PNJ', extensions: {} }], previewEncounterEnd: () => [], removeParticipant: async () => refus };
+    const pending = confirmParticipantRemoval(Store, 'u');
+    await published('retrait:u').onChoose('confirm');
+    await assert.rejects(pending, attendu);
+  }
+});
+
 test('16 et 17 · « Garder ou archiver » : non modale au retrait, modale (seule exception) à la fin du combat ; question publiée', async () => {
   const dom = installFakeDocument();
   const candidates = [{ participantId: 'u', name: 'Ungor 1', count: 1 }];

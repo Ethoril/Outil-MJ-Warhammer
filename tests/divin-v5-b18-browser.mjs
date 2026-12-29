@@ -1,5 +1,6 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {attendre} from './helpers/attendre.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** B18 : reliques, terre sanctifiée dans les vrais champs. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -29,19 +30,19 @@ try{
  await panel.getByRole('combobox',{name:'Culte',exact:true}).selectOption('Myrmidia');
  await panel.locator('summary').filter({hasText:/^Suppléments du Courroux/}).click();
  await panel.getByRole('textbox',{name:'Nom de la relique',exact:true}).fill('Lance de Myrmidia');await panel.getByRole('combobox',{name:'Bonus de Prière de la relique',exact:true}).selectOption('2');await panel.getByRole('combobox',{name:'Réduction de la table de Courroux',exact:true}).selectOption('20');await panel.getByRole('textbox',{name:'Motif MJ (reliques, suivis, terres, retraits)',exact:true}).fill('Relique authentique');
- await panel.getByRole('button',{name:'Poser la relique',exact:true}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return (Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divineRelics||[]).length===1;});
+ await panel.getByRole('button',{name:'Poser la relique',exact:true}).click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return (Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divineRelics||[]).length===1;});
  receipt.checks.push('Relique posée dans les vrais champs (valeurs bornées par la source)');
- await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B18',exact:true}).check();await chooseConfirmation(panel.getByRole('group',{name:'Allié B18 · Portée / zone confirmée',exact:true}),'true');await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();
+ await panel.getByRole('combobox',{name:'Prière divine',exact:true}).selectOption('divine:blessing:myrmidia:battle');await panel.getByRole('checkbox',{name:'Destinataire Allié B18',exact:true}).check();await setTargetFact(panel,'Allié B18 · Portée / zone confirmée','true');await chooseConfirmation(panel.getByRole('group',{name:'Le personnage peut prononcer la prière',exact:true}),'true');await panel.getByRole('spinbutton',{name:'Jet de Prière (d100)',exact:true}).fill('99');await panel.locator('[data-divine-action="calculate"]').click();
  await panel.getByRole('spinbutton',{name:'Jet de Courroux (d100)',exact:true}).fill('10');await panel.locator('[data-divine-action="calculate"]').click();
  assert.ok((await panel.innerText()).includes('Courroux évité'));assert.equal(await panel.locator('[data-divine-action="apply"]').isDisabled(),false);
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement '+width);const file='b18-relic-'+width+'.png';await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
- await page.setViewportSize({width:1440,height:900});await panel.locator('[data-divine-action="apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.getFullJSON().includes('divineExecutions');});
+ await page.setViewportSize({width:1440,height:900});await panel.locator('[data-divine-action="apply"]').click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.getFullJSON().includes('divineExecutions');});
  assert.equal((await priestOf()).extensions.v5.divine.sin,1,'Courroux évité : Péché inchangé');assert.deepEqual((await priestOf()).states,[]);
  receipt.checks.push('Courroux évité par la relique : aucun tableau, Péché inchangé');
  await panel.getByRole('textbox',{name:'Nom du lieu sanctifié',exact:true}).fill('Ermitage');await panel.getByRole('spinbutton',{name:'Rayon (1 à 30 m)',exact:true}).fill('30');await panel.getByRole('spinbutton',{name:'Seuil de Péchés (fait MJ)',exact:true}).fill('1');await panel.getByRole('combobox',{name:'Effet de la terre sanctifiée',exact:true}).selectOption('ablaze');
- await panel.getByRole('button',{name:'Poser la terre sanctifiée',exact:true}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return (JSON.parse(Store.getFullJSON()).extensions.v5.sanctifiedGrounds||[]).length===1;});
+ await panel.getByRole('button',{name:'Poser la terre sanctifiée',exact:true}).click();await attendre(page,async()=>{const{Store}=await import('/js/main.js');return (JSON.parse(Store.getFullJSON()).extensions.v5.sanctifiedGrounds||[]).length===1;});
  await panel.getByRole('combobox',{name:/^Participant concerné par/}).selectOption('priest');await panel.getByRole('combobox',{name:'Nature du participant',exact:true}).selectOption('character');await panel.getByRole('button',{name:/^Entrée sur/}).click();
- await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').states.some(s=>s.name==='Enflammé');});
+ await attendre(page,async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').states.some(s=>s.name==='Enflammé');});
  receipt.checks.push('Terre sanctifiée : seuil MJ, Enflammé canonique à l’entrée');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal((await priestOf()).extensions.v5.divineRelics.length,1);
  await page.evaluate(async()=>{const{Store}=await import('/js/main.js');await Store.undo();if(Store.listParticipants().find(r=>r.id==='priest').states.some(s=>s.name==='Enflammé'))throw Error('Undo entrée incomplet');await Store.redo();});

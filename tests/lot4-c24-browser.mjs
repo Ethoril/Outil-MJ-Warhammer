@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { startApp } from './helpers/lot4-ca-app.mjs';
+import { openParticipantEditor } from './helpers/ecran-combat.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 // C24 (G-DEC-4) : un PJ dont on passe le camp à Neutre puis « Enregistrer » doit rester Neutre
 // (valeur stockée, pastille de la fiche et valeur du formulaire à la réouverture).
@@ -16,15 +18,14 @@ try {
   });
   await page.locator('#tab-combat').click();
   const openEditor = async () => {
-    await page.locator('#workspace-play [aria-label="Modifier Cobaye"]').click();
-    const dialog = page.locator('dialog.tool-sheet'); await dialog.waitFor({ state: 'visible' });
-    return dialog;
+    // Refonte E3 : « Modifier… » est dans le menu ⋯ de la fiche.
+    return openParticipantEditor(page, 'Cobaye');
   };
   let dialog = await openEditor();
   assert.equal(await dialog.locator('[name=camp]').inputValue(), 'pj', 'point de départ : camp PJ');
   await dialog.locator('[name=camp]').selectOption('neutre');
   await dialog.getByRole('button', { name: 'Enregistrer' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); return Store.listParticipants().find(item => item.name === 'Cobaye')?.camp === 'neutre'; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); return Store.listParticipants().find(item => item.name === 'Cobaye')?.camp === 'neutre'; });
   const stored = await page.evaluate(async () => { const { Store } = await import('/js/main.js'); return Store.listParticipants().find(item => item.name === 'Cobaye').camp; });
   assert.equal(stored, 'neutre', 'camp stocké');
   if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Fermer', exact: true }).click();

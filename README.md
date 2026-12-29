@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.23.0)
+# Outil MJ — Warhammer (v4.23.1)
 
 Un assistant de combat et de campagne pour meneur de jeu, dans le navigateur. Il tient l'initiative, résout les attaques, les sorts et les blessures selon les règles du livre, et garde l'état de chaque personnage d'une séance à l'autre. Le meneur saisit les dés lancés à la table, ou laisse l'outil les lancer.
 
@@ -67,6 +67,7 @@ L'historique complet, version par version, est dans [docs/SUIVI_EVOLUTION.md](do
 
 ### Décembre 2026
 
+- **4.23.1** : corrections d'affichage, surtout sur téléphone et petits écrans, et dans Warhammer le jet d'incident de magie reste dans son panneau.
 - **4.23** : nouvel écran pour Cthulhu, sur le modèle de Warhammer. Tout le combat tient dans la fenêtre, la cible se choisit d'un clic, et la réserve de profils se cherche et se filtre.
 - **4.23** : dans L'Ombre, un personnage tombé inconscient peut enfin se réveiller, d'un clic, en combat ou entre deux rencontres, et le MJ peut épargner un PNJ.
 - **4.23** : dans Warhammer, « Terminer le combat » referme la rencontre, qui peut être relancée aussitôt.

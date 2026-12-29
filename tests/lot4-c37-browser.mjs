@@ -82,7 +82,8 @@ try {
     };
     await clickU1Magic(page, 'cast'); await openU1Settings(page);
     const box = page.getByLabel('Cible du sort : PJ Alpha');
-    if (!await box.isVisible()) await page.getByText(/Cibles multiples/).click();
+    // Passe G3 (58929b18) : les cibles multiples sont un groupe à plat du repli « Options » du sort, que le MJ ouvre.
+    if (!await box.isVisible()) await page.locator('details[data-magic-options] > summary').click();
     const onAlpha = await castOn('PJ Alpha'), onMage = await castOn('Mage');
     assert.equal(pick(onAlpha), pick(without) - 2, 'cible protégée : −2 DR');
     assert.equal(pick(onMage), pick(without), 'cible non protégée : aucun malus');

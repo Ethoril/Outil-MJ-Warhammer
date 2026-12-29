@@ -1,5 +1,5 @@
 import { openCenterPanel } from './helpers/u1-drawer.mjs';
-import {chooseConfirmation} from './helpers/confirmation.mjs';
+import {chooseConfirmation,setTargetFact} from './helpers/confirmation.mjs';
 /** T5 acceptance: panneau de prières piloté par le contrat, application réelle, gestes réels, IndexedDB native. */
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -68,8 +68,8 @@ try{
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
  const warning=panel.getByText('Allié est un allié du prêtre',{exact:false});
  await warning.waitFor();assert.equal(await warning.getAttribute('role'),'status','l’avertissement de zone est annoncé');
- for(const name of ['Goule','Allié'])await chooseConfirmation(panel.getByRole('group',{name:`${name} · Portée / zone confirmée`,exact:true}),'true');
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Serviteur de la Ruine, orque ou gobelin',exact:true}),'false');
+ for(const name of ['Goule','Allié'])await setTargetFact(panel,`${name} · Portée / zone confirmée`,'true');
+ await setTargetFact(panel,'Allié · Serviteur de la Ruine, orque ou gobelin','false');
  await baseFields(panel);
  let preview=await calculate(panel);
  assert.match(await preview.innerText(),/À fournir avant d’appliquer/i);
@@ -95,7 +95,7 @@ try{
  await panel.locator('.workspace-divine-receipt').waitFor();
  assert.match(await panel.locator('.workspace-divine-receipt').innerText(),/Goule : 8 Blessure\(s\) perdue\(s\)/);
  const log=(await fullState()).log.map(row=>row.text);
- assert.ok(log.some(line=>/ghoul perd 8 Blessure\(s\) \(1d10 = 6, bonus ciblé \+2\)/.test(line)),'le journal garde dés, bonus et Blessures perdues');
+ /* K3 (88f8e1e4) : le journal nomme la cible, jamais par son identifiant. */assert.ok(log.some(line=>/Goule perd 8 Blessure\(s\) \(1d10 = 6, bonus ciblé \+2\)/.test(line)),'le journal garde dés, bonus et Blessures perdues');assert.ok(!log.some(line=>/\bghoul\b/.test(line||'')),'le journal ne montre pas l’identifiant de la cible');
  check('Dégâts directs : jet commun et jet propre saisis, projection nommée, application, reçu et journal avec dé, DR et Blessures perdues');
  await page.getByRole('button',{name:'Annuler',exact:true}).click();
  await waitFor(async()=>(await person('ghoul')).hp===20&&(await person('ally')).hp===20,'Annuler');
@@ -106,7 +106,7 @@ try{
  // 2. Retrait d'État avec choix : Secours de Rhya.
  await loadState();panel=await choose(await openPanel(),'divine:miracle:rhya:rhya-s-succour');
  await panel.getByRole('checkbox',{name:'Destinataire Cultiste',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Cultiste · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Cultiste · Portée / zone confirmée','true');
  await baseFields(panel);
  preview=await calculate(panel);
  assert.match(await preview.innerText(),/État retiré chez Cultiste|Cultiste/);
@@ -147,7 +147,7 @@ try{
  // 4. Durée calendaire : l'échéance vient de l'horloge de jeu.
  await loadState();panel=await choose(await openPanel(),'divine:miracle:morr:stay-morr-s-hand');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- for(const label of ['Cible à portée de contact','À 0 Blessure','Consentante'])await chooseConfirmation(panel.getByRole('group',{name:`Allié · ${label}`,exact:true}),'true');
+ for(const label of ['Cible à portée de contact','À 0 Blessure','Consentante'])await setTargetFact(panel,`Allié · ${label}`,'true');
  await baseFields(panel);
  preview=await calculate(panel);
  await waitFor(async()=>/Échéance calendaire : 6 h de temps de campagne/.test(await preview.innerText().catch(()=>'')),'échéance calendaire');
@@ -157,7 +157,7 @@ try{
  // 5. Bénédiction (régression) : le formulaire historique reste utilisable.
  await loadState();panel=await choose(await openPanel(),'divine:blessing:sigmar:battle');
  await panel.getByRole('checkbox',{name:'Destinataire Allié',exact:true}).check();
- await chooseConfirmation(panel.getByRole('group',{name:'Allié · Portée / zone confirmée',exact:true}),'true');
+ await setTargetFact(panel,'Allié · Portée / zone confirmée','true');
  await baseFields(panel);await panel.getByRole('combobox',{name:'Fin de l’effet (choix du MJ)',exact:true}).selectOption('endOfRound');
  preview=await calculate(panel);await waitFor(async()=>!await panel.locator('[data-divine-action="apply"]').isDisabled(),'bénédiction prête');
  await panel.locator('summary',{hasText:'Extensions de la prière'}).click();
