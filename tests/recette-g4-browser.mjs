@@ -77,7 +77,8 @@ try {
     await drawer.locator('[data-magic-options]').waitFor({ state: 'attached' });
   }
   /** Sorts proposés au chamane : un de zone au rayon chiffré, un sans zone. */
-  const spells = await page.evaluate(async actorId => {
+  const reach = Math.floor(shaman.skills.find(skill => skill.name === 'Langue (Magick)').total / 10);
+  const spells = await page.evaluate(async ([actorId, reach]) => {
     const { spellHasZone, zoneRadius } = await import('/js/ui/resolution-panel/magic.js');
     const { getSpellContract } = await import('/js/core/v5-spell-contracts.js');
     const { spellChoices } = await import('/js/core/magic-lists.js');
@@ -85,10 +86,11 @@ try {
     const actor = Store.listParticipants().find(row => row.id === actorId);
     const rows = choices => choices.map(spell => getSpellContract(spell.id)).filter(Boolean);
     const own = rows(spellChoices(actor, { showAll: false }).own), all = rows(spellChoices(actor, { showAll: true }).others);
-    const zoned = list => list.find(contract => spellHasZone(contract) && zoneRadius(contract, actor).meters > 0);
+    // Sort de zone que le jet de 5 atteint seul (Langue (Magick) 45 → 4 DR, NI 4 au plus), et qui fait des dégâts : l'application aux cibles se voit.
+    const zoned = list => list.find(contract => spellHasZone(contract) && zoneRadius(contract, actor).meters > 0 && contract.cn <= reach && contract.effects?.type === 'magic-missile');
     const pick = zoned(own) || zoned(all), plain = own.find(contract => !spellHasZone(contract)) || all.find(contract => !spellHasZone(contract));
     return { zone: { id: pick.id, name: pick.name, meters: zoneRadius(pick, actor).meters, own: own.includes(pick) }, plain: { id: plain.id, name: plain.name, own: own.includes(plain) } };
-  }, shaman.id);
+  }, [shaman.id, reach]);
   console.log(`  sort de zone : ${spells.zone.name} (rayon ${spells.zone.meters} m${spells.zone.own ? '' : ', hors liste'}) ; sans zone : ${spells.plain.name}`);
   const chooseSpell = async spell => {
     const all = drawer.locator('[data-focus-key="magic-all-spells"]');
@@ -206,10 +208,17 @@ try {
     assert.deepEqual(await fits(), { page: true, drawer: true });
     const apply = resolution.locator('[data-focus-key="apply"]').first();
     assert.equal(await apply.isEnabled(), true, `Appliquer actif (${await apply.getAttribute('title')})`);
+    const hpOf = () => page.evaluate(async () => { const { Store } = await import('/js/main.js'); return Object.fromEntries(Store.listParticipants().map(row => [row.id, row.hp])); });
+    const hpBefore = await hpOf();
     await apply.click();
-    // Le sort de zone choisi (Purification, NI 10) n'est pas atteignable avec le seul jet : l'application s'inscrit au journal,
-    // en « Sort X lancé » ou en « Échec d'incantation de X ». Les deux prouvent que l'Appliquer est passé.
-    await attendre(page, name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`) || row.text.includes(`incantation de ${name} `))), spells.zone.name);
+    // Le sort de zone choisi est atteint par le seul jet : « Sort X lancé » est exigé (un échec d'incantation ne passe pas),
+    // sur exactement les deux cibles rendues par la carte.
+    await attendre(page, name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`))), spells.zone.name);
+    const logged = (await page.evaluate(async () => { const { Store } = await import('/js/main.js'); return Store.getLog().map(row => row.text); })).find(text => text.includes(`Sort ${spells.zone.name} lancé`));
+    assert.match(logged, /sur 2 cible\(s\)/, 'le reçu porte sur les deux cibles de la carte');
+    const hpAfter = await hpOf();
+    for (const hit of [gor1, hero]) assert.ok(hpAfter[hit.id] < hpBefore[hit.id], `${hit.name} touché par le sort (PV ${hpBefore[hit.id]} → ${hpAfter[hit.id]})`);
+    for (const spared of [gor2, ungor1]) assert.equal(hpAfter[spared.id], hpBefore[spared.id], `${spared.name} hors de la liste cochée : intact`);
     assert.equal((await received('mj.impactQuery')).length, 1, 'toujours une seule demande');
   });
 
