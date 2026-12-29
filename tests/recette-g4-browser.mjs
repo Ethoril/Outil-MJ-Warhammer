@@ -207,7 +207,9 @@ try {
     const apply = resolution.locator('[data-focus-key="apply"]').first();
     assert.equal(await apply.isEnabled(), true, `Appliquer actif (${await apply.getAttribute('title')})`);
     await apply.click();
-    await attendre(page, name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`))), spells.zone.name);
+    // Le sort de zone choisi (Purification, NI 10) n'est pas atteignable avec le seul jet : l'application s'inscrit au journal,
+    // en « Sort X lancé » ou en « Échec d'incantation de X ». Les deux prouvent que l'Appliquer est passé.
+    await attendre(page, name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`) || row.text.includes(`incantation de ${name} `))), spells.zone.name);
     assert.equal((await received('mj.impactQuery')).length, 1, 'toujours une seule demande');
   });
 
