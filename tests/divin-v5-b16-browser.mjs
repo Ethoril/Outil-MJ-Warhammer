@@ -37,6 +37,7 @@ try{
  receipt.checks.push('Pénitence d’Altdorf : échec ordinaire = Exténué à rappeler (aucun État posé, B-C45), Péchés inchangés');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal(await sinOf(),1);
  await page.evaluate(async()=>{const{Store}=await import('/js/main.js');await Store.undo();if((JSON.parse(Store.getFullJSON()).extensions?.v5?.divineWrathRecoveries||[]).length!==1)throw Error('Undo incomplet');await Store.undo();if(Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divine.sin!==3)throw Error('Undo absolution incomplet');await Store.redo();await Store.redo();});
+ const rebuilt=await snap();const rowsAfter=rebuilt.extensions?.v5?.divineWrathRecoveries||[];assert.equal(rowsAfter.length,2,'après deux Rétablir : 2 reçus');assert.equal(rowsAfter[1].absolution?.fatigued,true,'après Rétablir : rappel d’Exténué');assert.equal(rebuilt.combat.participants.find(r=>r.id==='priest').extensions.v5.divine.sin,1,'après Rétablir : 1 Péché');
  receipt.checks.push('IndexedDB natif, Annuler et Rétablir des deux commandes');
  assert.deepEqual(errors,[]);receipt.passed=true;
 }catch(error){receipt.error=error.stack;if(page)await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});throw error;}finally{receipt.completedAt=new Date().toISOString();writeFileSync(resolve(output,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');await browser?.close();await new Promise(done=>server.close(done));}console.log(JSON.stringify(receipt));
