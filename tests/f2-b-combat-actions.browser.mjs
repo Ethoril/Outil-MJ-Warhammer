@@ -261,7 +261,7 @@ try {
   await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     const target = Store.getCombat().participants.get('b');
-    return target?.extensions?.v5?.mounted === false && (target?.states || []).some(s => s.key === 'aterre');
+    return target?.extensions?.v5?.mounted === false && (target?.states || []).some(s => s.key === 'a-terre');
   });
 
   // Attaque immédiate de la seconde arme à une main après réacquisition d’Élan
