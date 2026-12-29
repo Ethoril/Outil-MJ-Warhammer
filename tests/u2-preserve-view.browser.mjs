@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url)),base='/Outil-MJ-Warhammer/';
 const server=createStaticServer({ root, base, headers: { 'Cache-Control': 'no-store' } });
@@ -37,7 +38,7 @@ try{
  const before=await scroll(false);
  assert.ok(before>0,`le panneau doit être défilé pour mesurer un saut (scrollTop=${before})`);
  await minus.evaluate(el=>el.click());
- await page.waitForFunction(async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return JSON.parse(Store.getFullJSON()).combat.participants.find(p=>p.id==='hero').hp===19;});
+ await attendre(page, async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return JSON.parse(Store.getFullJSON()).combat.participants.find(p=>p.id==='hero').hp===19;});
  await page.waitForTimeout(150);
  assert.equal(await hp(),19,'1 PV retiré');
  const after=await scroll(false);

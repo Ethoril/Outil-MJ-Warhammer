@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
 import { getReferenceCatalogue } from '../js/core/reference-catalog.js';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const shots = `${root}tmp/recette-g6/`;
@@ -104,14 +105,14 @@ try {
 
   // Application : Vigilance réussie = pas Surpris ; les autres du camp surpris le sont avant le round 1.
   await start.click();
-  await page.waitForFunction(async () => (await import('/js/main.js')).Store.getCombat().round === 1);
+  await attendre(page, async () => (await import('/js/main.js')).Store.getCombat().round === 1);
   assert.deepEqual(await surprised(), { Vigile: false, Distrait: true, 'Autre PJ': true, 'Gor embusqué': false });
   assert.ok(await storeCall(Store => Store.getLog().some(entry => /Vigile : Vigilance/.test(entry.text || ''))), 'jet de Vigilance au journal');
   await page.screenshot({ path: `${shots}round-1.png` });
 
   // Annuler rétablit tout : plus de Surpris, retour avant le round 1.
   await storeCall(Store => Store.undo());
-  await page.waitForFunction(async () => (await import('/js/main.js')).Store.getCombat().round === 0);
+  await attendre(page, async () => (await import('/js/main.js')).Store.getCombat().round === 0);
   assert.deepEqual(await surprised(), { Vigile: false, Distrait: false, 'Autre PJ': false, 'Gor embusqué': false });
 
   assert.deepEqual(errors, [], `erreurs de page : ${errors.join(' | ')}`);

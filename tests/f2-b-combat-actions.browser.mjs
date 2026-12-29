@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const base = '/Outil-MJ-Warhammer/';
@@ -38,14 +39,14 @@ try {
   await actorCard.click();
   // Viser et Se déplacer sont dans la barre d'actions du plateau (recette du 04/11) : un clic, l'arme du tir préparé.
   await combat.locator('[data-focus-key="plateau-aim-b"]').click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     const state = JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a;
     return state?.kind === 'aim' && state.targetId === 'b' && state.weaponName === 'Tir à l’arc';
   });
 
   await combat.locator('[data-focus-key="plateau-move"]').click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     const combatActions = JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions;
     return !combatActions?.byActorId?.a && combatActions?.movementByActorId?.a?.actorId === 'a';
@@ -58,7 +59,7 @@ try {
   await openU1TurnActions(combat);
   await combat.getByRole('combobox', { name: 'Compétence choisie pour l’Action défensive' }).selectOption('dodge');
   await combat.getByRole('button', { name: 'Déclarer l’Action défensive' }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     const row = JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a;
     return row?.kind === 'defensive' && row.skillId === 'dodge';
@@ -92,17 +93,17 @@ try {
   assert.match(detailedShotPreview, /Météo et lumière \(niveau le plus sévère\) : −2 DR/);
   assert.match(detailedShotPreview, /Bande de portée choisie par le MJ : .* DR/);
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer/ }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30;
   });
   const appliedShot = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const state=JSON.parse(Store.getFullJSON()); return { hp:Store.getCombat().participants.get('b').hp, log:state.log[0] }; });
   assert.ok(appliedShot.hp < 30, 'l’action modifiée a appliqué de vraies Blessures');
   assert.equal(appliedShot.log?.detail?.input?.v5?.context?.shotRange, 'point-blank', 'le reçu consigne la bande retenue');
   await page.locator('#btn-undo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp === 30; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp === 30; });
   await page.locator('#btn-menu').click();
   await page.locator('#btn-redo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block', { timeout: 20000 });
   const redoneAfterReload = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.ready; return { hp:Store.getCombat().participants.get('b')?.hp, log:JSON.parse(Store.getFullJSON()).log[0] }; });
@@ -127,25 +128,25 @@ try {
   await combat.getByRole('button', { name: 'Calculer' }).click();
   assert.match(await combat.locator('.workspace-result-live').innerText(), /OPTION LÉTALE CONFIRMÉE PAR LE MJ/);
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer/ }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const target=Store.getCombat().participants.get('b'); return target?.hp===0&&target?.extensions?.v5?.dead===true; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const target=Store.getCombat().participants.get('b'); return target?.hp===0&&target?.extensions?.v5?.dead===true; });
   const lethalApplied = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return { target:Store.getCombat().participants.get('b'), log:JSON.parse(Store.getFullJSON()).log[0] }; });
   assert.equal(lethalApplied.target.hp, 0, 'la confirmation létale applique les PV à zéro');
   assert.equal(lethalApplied.target.extensions.v5.dead, true, 'la confirmation létale pose mort');
   assert.equal(lethalApplied.log?.detail?.input?.v5?.context?.confirmLethalDeath, true, 'le reçu conserve la confirmation explicite');
   await page.locator('#btn-undo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const target=Store.getCombat().participants.get('b'); return target?.extensions?.v5?.dead!==true&&target?.hp===30; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const target=Store.getCombat().participants.get('b'); return target?.extensions?.v5?.dead!==true&&target?.hp===30; });
 
   await page.evaluate(async state => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.loadFromJSON(state); }, fixture());
   await actorCard.click();
   await openU1TurnActions(combat);
   await combat.getByRole('combobox', { name: 'Compétence choisie pour l’Action défensive' }).selectOption('dodge');
   await combat.getByRole('button', { name: 'Déclarer l’Action défensive' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a?.kind === 'defensive'; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a?.kind === 'defensive'; });
   const turnAdvance = page.locator('#combat-banner .combat-banner-primary');
   await turnAdvance.click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const combat=Store.getCombat(); return combat.currentActorId==='b'&&JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a?.kind==='defensive'; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const combat=Store.getCombat(); return combat.currentActorId==='b'&&JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions?.byActorId?.a?.kind==='defensive'; });
   await turnAdvance.click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const combat=Store.getCombat(), actions=JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions; return combat.currentActorId==='a'&&!actions?.byActorId?.a; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); const combat=Store.getCombat(), actions=JSON.parse(Store.getFullJSON()).extensions?.v5?.combatActions; return combat.currentActorId==='a'&&!actions?.byActorId?.a; });
 
   const sharpshooterFixture = fixture();
   sharpshooterFixture.combat.participants[0].talents = [{ id: 'talent-sharpshooter', name: 'Tireur d’élite', status: 'resolved', rank: 1 }];
@@ -206,7 +207,7 @@ try {
   await engagedRoll.press('Enter');
   assert.match(await combat.locator('.workspace-result-live').innerText(), /Tir dévié vers Allié \(d100 80\), jet 28 retenu/);
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer .* à Allié/ }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     return Store.getCombat().participants.get('c')?.hp < 25 && Store.getCombat().participants.get('b')?.hp === 30;
   });
@@ -238,7 +239,7 @@ try {
   await combat.getByRole('textbox', { name: /Jet de défense/ }).fill('80');
   await combat.getByRole('button', { name: 'Calculer' }).click();
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer .* à Garde/ }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     return Store.getCombat().participants.get('b')?.hp < 30;
   });
@@ -257,7 +258,7 @@ try {
   assert.match(await combat.locator('.workspace-result-live').innerText(), /Opposition de Croche-pied : victoire de Aline\. Coût prévu : 1 Élan\. Garde reçoit À Terre\./);
   assert.match(await combat.locator('.workspace-result-live').innerText(), /Chute verticale de 2 m/);
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Enregistrer le résultat/ }).click();
-  await page.waitForFunction(async () => {
+  await attendre(page, async () => {
     const { Store } = await import('/Outil-MJ-Warhammer/js/main.js');
     const target = Store.getCombat().participants.get('b');
     return target?.extensions?.v5?.mounted === false && (target?.states || []).some(s => s.key === 'aterre');

@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
 import { openU1Settings } from './helpers/u1-drawer.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), base = '/Outil-MJ-Warhammer/';
 const server = createStaticServer({ root, base, headers: { 'Cache-Control': 'no-store' } });
@@ -32,7 +33,7 @@ try {
   await combat.getByRole('textbox', { name: /Jet de défense/ }).fill('50');
   await combat.getByRole('button', { name: 'Calculer', exact: true }).click();
   await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer|Enregistrer le résultat/ }).click();
-  await page.waitForFunction(async () => !(await import('/Outil-MJ-Warhammer/js/main.js')).Store.getObstinateStatus('b').available);
+  await attendre(page, async () => !(await import('/Outil-MJ-Warhammer/js/main.js')).Store.getObstinateStatus('b').available);
   const beforeUndo = await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return [Store.getObstinateStatus('a'), Store.getObstinateStatus('b')]; });
   assert.equal(beforeUndo[1].available, false);
   await page.evaluate(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); await Store.undo(); });

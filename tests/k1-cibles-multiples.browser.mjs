@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
 import { closeU1Drawer } from './helpers/u1-drawer.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 // K1 : Explosion (Bombe) et Dispersion — la liste entière des cibles possibles est à l'écran principal, sous la Cible, et y reste
 // pendant qu'on coche ; la cible de l'attaque est en tête et précochée ; la décocher redit ce qui manque ; changer de cible déplace
@@ -97,9 +98,9 @@ try {
   await calculate();
   assert.equal(await proposal(), automatic);
   await page.getByRole('button', { name: `Appliquer ${automatic} dégâts à Troll` }).click();
-  await page.waitForFunction(async expected => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return Store.listParticipants().find(row => row.id === 'troll').hp === expected; }, 30 - Number(automatic));
+  await attendre(page, async expected => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return Store.listParticipants().find(row => row.id === 'troll').hp === expected; }, 30 - Number(automatic));
   await page.locator('#btn-undo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return Store.listParticipants().find(row => row.id === 'troll').hp === 30; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return Store.listParticipants().find(row => row.id === 'troll').hp === 30; });
   assert.equal(await hp('troll'), 30, '↶ rend les PV');
   console.log('PASS 1 — Explosion : liste entière à l’écran principal, cible précochée, décochage signalé, changement de cible, application et ↶');
 

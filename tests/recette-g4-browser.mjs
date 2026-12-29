@@ -15,6 +15,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { attendre } from './helpers/attendre.mjs';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
 
@@ -206,7 +207,7 @@ try {
     const apply = resolution.locator('[data-focus-key="apply"]').first();
     assert.equal(await apply.isEnabled(), true, `Appliquer actif (${await apply.getAttribute('title')})`);
     await apply.click();
-    await page.waitForFunction(name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`))), spells.zone.name);
+    await attendre(page, name => import('/js/main.js').then(({ Store }) => Store.getLog().some(row => row.text.includes(`Sort ${name} lancé`))), spells.zone.name);
     assert.equal((await received('mj.impactQuery')).length, 1, 'toujours une seule demande');
   });
 

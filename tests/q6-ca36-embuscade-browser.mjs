@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url)),base='/Outil-MJ-Warhammer/';
 const server=createStaticServer({ root, base, headers: { 'Cache-Control': 'no-store' } });
@@ -24,7 +25,7 @@ try{
  await dialog.locator('[data-focus-key="initiative-ride-obstinate-rider"]').selectOption('strong-minded');
  await dialog.locator('[data-mounted-rider="rider"][data-field="roll"]').fill('40');
  await dialog.getByRole('button',{name:'Commencer le round 1'}).click();
- await page.waitForFunction(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getCombat().round===1;});
+ await attendre(page, async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getCombat().round===1;});
  assert.equal(await page.evaluate(async()=>(await import('/Outil-MJ-Warhammer/js/main.js')).Store.getObstinateStatus('rider').available),false);
  await page.evaluate(async()=>{const {Store}=await import('/Outil-MJ-Warhammer/js/main.js');await Store.undo();});
  assert.equal(await page.evaluate(async()=>(await import('/Outil-MJ-Warhammer/js/main.js')).Store.getObstinateStatus('rider').available),true);

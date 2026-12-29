@@ -4,6 +4,7 @@ import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
 import { closeU1Drawer } from './helpers/u1-drawer.mjs';
 import { engagedWith } from '../js/core/engagements.js';
+import { attendre } from './helpers/attendre.mjs';
 
 // Fuite d'un Brisé encore engagé (L06 p. 163, 185-186) : le panneau « Brisé · fuite obligatoire » pré-remplit les adversaires
 // engagés du plateau et demande les deux confirmations du MJ ; Appliquer retire l'engagement, rend l'Élan aux adversaires et
@@ -69,7 +70,7 @@ try {
   assert.equal(brokenLevel(person(before, 'priest')), 1);
   assert.deepEqual(engagedOf(before, 'priest'), ['orc']);
   await apply.click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'flee'); });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).some(row => row.actorId === 'priest' && row.action === 'flee'); });
   const after = await state();
   assert.equal(brokenLevel(person(after, 'priest')), 2, '1 Brisé initial + 1 pour l’Orc engagé');
   assert.equal(person(after, 'orc').extensions.v5.hasMomentum, true, 'l’Orc gagne l’Élan');
@@ -79,7 +80,7 @@ try {
   assert.deepEqual(receipt.engagedEscapeEffects.engagedEnemyIds, ['orc']);
   // ↶ rend l'engagement et l'état d'avant.
   await page.locator('#btn-undo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return !(JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).length; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return !(JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).length; });
   const undone = await state();
   assert.equal(brokenLevel(person(undone, 'priest')), 1, 'Undo retire le Brisé ajouté');
   assert.notEqual(person(undone, 'orc').extensions?.v5?.hasMomentum, true, 'Undo retire l’Élan');
@@ -87,7 +88,7 @@ try {
   // Redo puis rechargement : le résultat persiste.
   await page.locator('#btn-menu').click();
   await page.locator('#btn-redo').click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).length === 1; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return (JSON.parse(Store.getFullJSON()).extensions?.v5?.brokenEscape?.receipts || []).length === 1; });
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.querySelector('#app-content')?.style.display === 'block');
   const reloaded = await state();

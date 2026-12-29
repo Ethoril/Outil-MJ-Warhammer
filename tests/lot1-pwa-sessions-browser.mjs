@@ -7,6 +7,7 @@ import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyOperation } from '../js/core/sync-protocol.js';
 import { launchBrowser } from './helpers/browser.mjs';
+import { attendre } from './helpers/attendre.mjs';
 const cacheName = `wfrp-cache-v${APP_VERSION}`, updatedCacheName = `${cacheName}-qa-update`;
 const root = fileURLToPath(new URL('../', import.meta.url));
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/fiche-caelel.json', import.meta.url)));
@@ -109,7 +110,7 @@ try {
   assert.deepEqual(offline.profile, seeded.profile); assert.equal(offline.keywords, seeded.keywords); assert.equal(offline.changed, false); assert.equal(offline.before, offline.after); assert.ok(offline.controlled);
   await pwaContext.setOffline(false); updateWorker = true;
   await page.evaluate(async () => { await caches.open('wfrp-cache-qa-obsolete'); await caches.open('qa-autre-appli'); const registration = await navigator.serviceWorker.getRegistration(); await registration.update(); });
-  await page.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
+  await attendre(page, async () => !!(await navigator.serviceWorker.getRegistration())?.waiting);
   const revision = offline.after;
   await page.waitForFunction(() => document.querySelector('#local-status')?.dataset.status === 'saved');
   await page.getByRole('button', { name: 'Actualiser', exact: true }).click();
@@ -169,9 +170,9 @@ try {
   }, seeded.state);
   await accountPage.goto(origin);
   await accountPage.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await accountPage.waitForFunction(async () => (await import('/js/main.js')).Store.getProfile('pwa-pj')?.extensions?.ficheId === 'caelel');
+  await attendre(accountPage, async () => (await import('/js/main.js')).Store.getProfile('pwa-pj')?.extensions?.ficheId === 'caelel');
   await accountContext.setOffline(true); await accountPage.reload();
-  await accountPage.waitForFunction(async () => (await import('/js/main.js')).Store.getProfile('pwa-pj')?.extensions?.ficheId === 'caelel');
+  await attendre(accountPage, async () => (await import('/js/main.js')).Store.getProfile('pwa-pj')?.extensions?.ficheId === 'caelel');
   // The remembered local context can hydrate before the deferred Auth adapter.
   // Wait for Auth itself, rather than treating the presence of a profile as its completion.
   await accountPage.waitForFunction(() => Number(localStorage.getItem('qa-auth-restores')) >= 2);
