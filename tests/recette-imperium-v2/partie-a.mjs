@@ -4,6 +4,7 @@
 // Aides recopiées de tests/imperium-extension.browser.mjs et tests/imperium-rencontre.browser.mjs.
 import { expect } from 'playwright/test';
 import { blockExternalNetwork } from '../helpers/static-server.mjs';
+import { au } from '../helpers/ecran-jeu.mjs';
 import {
   BESTIAIRE_CATALOGUE, LIVRES_BESTIAIRE, ARMES_CATALOGUE, PROTECTIONS_CATALOGUE, POUVOIRS_CATALOGUE, VEHICULES_CATALOGUE
 } from '../../imperium/donnees/catalogue.js';
@@ -59,7 +60,7 @@ async function remplirZone(page, zone, v = 0.5) {
 async function creerPj(page, nom, { psyker = null, champForce = null, bouclier = null } = {}) {
   await page.keyboard.press('1');
   await expect(page.locator('#panneau-preparer')).toBeVisible();
-  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  await (await au(page, '[data-action="nouveau-profil"]')).click();
   const form = page.locator('#form-profil');
   await expect(form).toBeVisible();
   await form.locator('[name=nom]').fill(nom);
@@ -182,19 +183,20 @@ async function v2_0(ctx) {
     if ((await page.locator('#action h3').innerText()).includes('Ganger')) await page.locator('#fin-tour').click();
     await expect(page.locator('#action h3')).toContainText('Au tour de Acolyte');
     // Mêlée avec Charge (Avantage) : case vide refusée, puis 72 / 90 -> échec, inversion proposée en 27 (p. 189).
-    await page.locator('#melee-charge').check();
+    await (await au(page, '#melee-charge')).check();
     const casesMelee = page.locator('#des-melee input[data-champ-des]');
     const j0 = await journal(page);
-    await page.locator('#attaquer').click();
+    await (await au(page, '#attaquer')).click();
     await controle(ecarts, 'Case vide + « Attaquer » : refus « aucune valeur saisie », journal inchangé', async () => {
       await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
       if (await journal(page) !== j0) throw new Error('le journal a changé');
     });
+    await au(page, '#des-melee input[data-champ-des]');
     await amorcerJet(page, 0.715); await boutonLancer(casesMelee.nth(0)).click();
     await expect(casesMelee.nth(0)).toHaveValue('72');
     await amorcerJet(page, 0.895); await boutonLancer(casesMelee.nth(1)).click();
     await expect(casesMelee.nth(1)).toHaveValue('90');
-    await page.locator('#attaquer').click();
+    await (await au(page, '#attaquer')).click();
     const inversion = page.locator('#decision .inversion');
     const okInv = await controle(ecarts, 'Avantage (Charge) + échec à 72 : cadre d’inversion « Inverser en 27 » attendu (Livre de base p. 189)', async () => {
       await expect(inversion).toBeVisible();
@@ -210,27 +212,29 @@ async function v2_0(ctx) {
       });
     }
     // Destin (p. 220) : test libre Vigilance 90 raté, puis relance par Destin (d100 dans une case + « Lancer »).
-    await page.locator('#libre-qui').selectOption({ label: 'Acolyte' });
-    await page.locator('#libre-competence').selectOption('Vigilance');
+    await (await au(page, '#libre-qui')).selectOption({ label: 'Acolyte' });
+    await (await au(page, '#libre-competence')).selectOption('Vigilance');
+    await au(page, '#des-libre input[data-champ-des]');
     await amorcerJet(page, 0.895); await boutonLancer(page.locator('#des-libre input[data-champ-des]')).click();
-    await page.locator('#libre-lancer').click();
+    await (await au(page, '#libre-lancer')).click();
     await controle(ecarts, 'Test libre Vigilance 90 : « échec » au journal', async () => { if (!/Vigilance 90 : échec/.test(await journal(page))) throw new Error('ligne absente'); });
-    await page.locator('#destin-effet-acolyte').selectOption('relancer');
+    await (await au(page, '#destin-effet-acolyte')).selectOption('relancer');
     const caseDestin = page.locator('#des-destin-acolyte input[data-champ-des]');
+    await au(page, '#des-destin-acolyte input[data-champ-des]');
     await amorcerJet(page, 0.195); await boutonLancer(caseDestin).click();
-    await page.locator('[data-action="depenser-destin"][data-id="acolyte"]').click();
+    await (await au(page, '[data-action="depenser-destin"][data-id="acolyte"]')).click();
     await controle(ecarts, 'Destin « relancer » (p. 220) : Destin 2/3 et relance à 20 au journal', async () => {
       await expect(page.locator('#participants tr[data-participant="acolyte"] .badge.destin', { hasText: 'Destin 2/3' })).toHaveCount(1);
       if (!/relance son test de Vigilance : 20/.test(await journal(page))) throw new Error('relance absente du journal');
     });
     // Brûler « Renverser le cours » : +1 Supériorité (p. 220).
-    await page.locator('#destin-brule-acolyte').selectOption('renverserCours');
-    await page.locator('[data-action="bruler-destin"][data-id="acolyte"]').click();
+    await (await au(page, '#destin-brule-acolyte')).selectOption('renverserCours');
+    await (await au(page, '[data-action="bruler-destin"][data-id="acolyte"]')).click();
     await controle(ecarts, 'Brûler 1 Destin « Renverser le cours » : Supériorité 2 -> 3 (p. 220)', async () => {
       await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 3');
     });
     // Zones : déplacement par la liste de zone du participant.
-    await page.locator('#zone-p-ganger').selectOption({ label: 'Abri' });
+    await (await au(page, '#zone-p-ganger')).selectOption({ label: 'Abri' });
     await controle(ecarts, 'Zones : Ganger déplacé dans « Abri » par sa liste de zone', async () => {
       await expect(page.locator('#zone-p-ganger option:checked')).toHaveText('Abri');
     });
@@ -282,8 +286,8 @@ async function v2_1(ctx) {
         libelles[cle] = (await page.locator(`label:has(#opt-${cle})`).innerText()).trim();
       });
     }
-    await page.locator('#opt-tirEnMelee').check();
-    await page.locator('#opt-resistanceEtats').check();
+    await (await au(page, '#opt-tirEnMelee')).check();
+    await (await au(page, '#opt-resistanceEtats')).check();
     await ctx.capture(page, 'options');
     await creerPj(page, 'Acolyte');
     const prep = page.locator('#panneau-preparer');
@@ -298,6 +302,7 @@ async function v2_1(ctx) {
     await commencerRound1(page);
     const ligne = page.locator('#carte-etat .options-actives');
     await controle(ecarts, 'En Jouer, ligne « Options actives » : Tir en mêlée et Résistance aux états, sans Possession ni Marques', async () => {
+      await au(page, '#carte-etat .options-actives');
       await expect(ligne).toBeVisible();
       const t = await ligne.innerText();
       if (!/Options actives/.test(t) || !/Tir en mêlée/.test(t) || !/Résistance aux états/i.test(t)) throw new Error(t);
@@ -322,7 +327,7 @@ async function v2_2(ctx) {
   const { context, page } = await ouvrir(ctx, '/imperium/', erreurs);
   try {
     await attendrePret(page);
-    await page.getByRole('button', { name: 'Nouveau profil' }).click();
+    await (await au(page, '[data-action="nouveau-profil"]')).click();
     const form = page.locator('#form-profil');
     await controle(ecarts, 'Formulaire : catalogue de 91 pouvoirs dans « Pouvoirs du catalogue »', async () => {
       const n = await form.locator('[name=psyker-pouvoirs] option').count();
@@ -360,6 +365,7 @@ async function v2_2(ctx) {
     await commencerRound1(page);
     const voyant = page.locator('#participants tr[data-participant="voyant"]');
     const garde = page.locator('#participants tr[data-participant="garde"]');
+    await au(page, '#participants tr[data-participant="voyant"]');
     const tVoyant = await voyant.innerText();
     const tGarde = await garde.innerText();
     remarques.push(`Fiche Jouer du psyker : « ${tVoyant.split('\n').slice(0, 6).join(' / ')} ».`);
@@ -379,6 +385,7 @@ async function v2_2(ctx) {
       await expect(garde).toContainText(/Bouclier .+ \d+ \(p\. 141-142\)/);
       await expect(garde).toContainText(/Corruption 0\/Seuil \d+/);
     });
+    await au(page, '#participants tr[data-participant="voyant"]');
     await voyant.scrollIntoViewIfNeeded();
     await ctx.capture(page, 'jouer-fiches');
     // Mise en page : le tableau des participants tient dans son panneau (colonne Destin lisible).
@@ -391,7 +398,7 @@ async function v2_2(ctx) {
     // RV7 : augmétiques au formulaire (toutes celles du catalogue, par livre) ; un PJ avec l'attache de données
     // noosphérique (Mechanicus Joueur p. 97) se connecte à la Noosphère en Jouer (p. 131).
     await page.keyboard.press('1');
-    await page.getByRole('button', { name: 'Nouveau profil' }).click();
+    await (await au(page, '[data-action="nouveau-profil"]')).click();
     await controle(ecarts, 'Formulaire : toutes les augmétiques du catalogue, groupées par livre, anglais en infobulle', async () => {
       const f = page.locator('#form-profil');
       const n = await f.locator('input[name=augmetiques]').count();
@@ -404,7 +411,7 @@ async function v2_2(ctx) {
     const noo = await ouvrir(ctx, '/imperium/', erreurs);
     try {
       await attendrePret(noo.page);
-      await noo.page.getByRole('button', { name: 'Nouveau profil' }).click();
+      await (await au(noo.page, '[data-action="nouveau-profil"]')).click();
       const f = noo.page.locator('#form-profil');
       await f.locator('[name=nom]').fill('Technoprêtre');
       for (const [c, v] of Object.entries({ CC: 30, CT: 30, F: 30, E: 40, Ag: 30, Int: 40, Per: 40, FM: 50, Soc: 40 })) await f.locator(`[name="carac-${c}"]`).fill(String(v));
@@ -416,12 +423,14 @@ async function v2_2(ctx) {
       await noo.page.locator('[data-compo="technopretre"]').check();
       await noo.page.getByRole('button', { name: 'Composer la rencontre' }).click();
       await commencerRound1(noo.page);
+      await au(noo.page, '#carte-action details.domaine[data-domaine="corruption"]');
       await noo.page.locator('#carte-action details.domaine[data-domaine="corruption"]').evaluate(el => { el.open = true; });
       await controle(ecarts, 'Noosphère : PJ avec l’attache de données, plus d’avis « connexion impossible »', async () => {
         await expect(noo.page.locator('#carte-action .action-noosphere')).not.toContainText(/la connexion est impossible/);
       });
+      await au(noo.page, '#des-connexion-noosphere input[data-champ-des]');
       await remplirZone(noo.page, noo.page.locator('#des-connexion-noosphere'), 0.1);
-      await noo.page.locator('#connecter-noosphere').click();
+      await (await au(noo.page, '#connecter-noosphere')).click();
       await controle(ecarts, 'Noosphère : le PJ se connecte (journal), sans refus « data-tether absent »', async () => {
         const j = await journal(noo.page);
         if (/data-tether absent|attache de données absente/.test(j) || !/connexion (acceptée|rejetée)/.test(j)) throw new Error(j.slice(-200));

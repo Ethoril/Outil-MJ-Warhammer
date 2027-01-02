@@ -4,6 +4,7 @@
 // Aides recopiées de tests/imperium-extension.browser.mjs (non importé : il exécute son main()).
 import { expect } from 'playwright/test';
 import { blockExternalNetwork } from '../helpers/static-server.mjs';
+import { au } from '../helpers/ecran-jeu.mjs';
 
 // --- Aides communes -------------------------------------------------------------------------------------------------
 
@@ -57,6 +58,7 @@ async function remplir(page, zoneSel, choix = () => 0.5) {
   const zone = typeof zoneSel === 'string' ? page.locator(zoneSel) : zoneSel;
   const faites = [];
   for (let passe = 0; passe < 12; passe++) {
+    if (typeof zoneSel === 'string') await au(page, `${zoneSel} input[data-champ-des]`).catch(() => {}); // ouvre le bloc de la zone de dés
     const cases = zone.locator('input[data-champ-des]');
     const n = await cases.count();
     let rempli = false;
@@ -87,19 +89,28 @@ async function resoudreInversions(page, pref = 'keep') {
     const b = (await voulu.count()) ? voulu : page.locator('[data-inversion]').first();
     const z = b.locator('xpath=..').locator('.saisie-des');
     if (await z.count()) await remplir(page, z, () => 0.5);
-    j += '\n' + await nouvelles(page, () => b.click());
+    j += '\n' + await nouvelles(page, async () => { await atteindre(page, b); await b.click(); });
   }
   return j;
 }
 
 /** Clique un bouton d'action, garde les inversions proposées (« Garder »), renvoie les lignes ajoutées. */
 async function agir(page, sel, pref = 'keep') {
-  const j = await nouvelles(page, () => page.locator(sel).click());
+  const j = await nouvelles(page, async () => (await au(page, sel)).click());
   return j + await resoudreInversions(page, pref);
 }
 
+/** Ouvre, comme le MJ, le bloc ou la fiche qui contient l'élément du locator (au() ne prend qu'un sélecteur). */
+async function atteindre(page, loc) {
+  await loc.first().evaluate(el => el.setAttribute('data-recette-cible', '1'));
+  await au(page, '[data-recette-cible="1"]');
+  await loc.first().evaluate(el => el.removeAttribute('data-recette-cible'));
+}
+
 async function ouvrirDomaine(page, nom) {
-  await page.locator(`#carte-action details.domaine[data-domaine="${nom}"]`).evaluate(el => { el.open = true; });
+  const sel = `#carte-action details.domaine[data-domaine="${nom}"]`;
+  await au(page, sel); // ouvre le bloc qui contient le domaine, comme le MJ
+  await page.locator(sel).evaluate(el => { el.open = true; });
 }
 
 /** Crée un profil au formulaire de Préparer. */
@@ -107,7 +118,7 @@ async function creerProfil(page, { nom, kind = 'PJ', camp = 'pj', role = '', car
   psyker = false, champForce = null, bouclier = null, destin = null, armure = '1' }) {
   await page.keyboard.press('1');
   await expect(page.locator('#panneau-preparer')).toBeVisible();
-  await page.getByRole('button', { name: 'Nouveau profil' }).click();
+  await (await au(page, '[data-action="nouveau-profil"]')).click();
   const form = page.locator('#form-profil');
   await expect(form).toBeVisible();
   await form.locator('[name=nom]').fill(nom);
@@ -151,17 +162,16 @@ async function ajouterBiblio(page, recherche, profilId, attendu = 'ajouté à la
 /** Coche/compte les profils de la composition, compose et commence le round 1. */
 async function composerEtCommencer(page, compo) {
   await page.keyboard.press('1');
-  const prep = page.locator('#panneau-preparer');
   for (const [id, n] of Object.entries(compo)) {
-    const champ = prep.locator(`[data-compo="${id}"]`);
+    const champ = await au(page, `[data-compo="${id}"]`);
     if ((await champ.getAttribute('type')) === 'checkbox') await champ.check(); else await champ.fill(String(n));
   }
-  await prep.getByRole('button', { name: 'Composer la rencontre' }).click();
+  await (await au(page, '#composer')).click();
   await expect(page.locator('#panneau-jouer')).toBeVisible();
-  await page.getByRole('button', { name: 'Commencer le round 1' }).click();
+  await (await au(page, '#commencer')).click();
   await expect(page.locator('#round')).toHaveText('Round 1');
   for (let i = 0; i < 6 && await page.locator('[data-egalite-init]').count(); i++) {
-    await page.locator('[data-egalite-init]').first().click();
+    await (await au(page, '[data-egalite-init]')).first().click();
     await page.waitForTimeout(150);
   }
   await expect(page.locator('#action h3')).toContainText('Au tour de');
@@ -172,9 +182,8 @@ const ligneP = (page, id) => page.locator(`#participants tr[data-participant="${
 
 /** Passe le tour de l'acteur courant (dés de fin de tour remplis par « Lancer » avec `choix`). */
 async function passerTour(page, choix = () => 0.5) {
-  const zone = page.locator('#des-tour');
-  if (await zone.count()) await remplir(page, zone, choix);
-  return nouvelles(page, () => page.locator('#fin-tour').click());
+  if (await page.locator('#des-tour').count()) await remplir(page, '#des-tour', choix);
+  return nouvelles(page, async () => (await au(page, '#fin-tour')).click());
 }
 
 // --- V2-5 · Tir en mêlée, boucliers, champs de force ----------------------------------------------------------------
@@ -185,7 +194,7 @@ async function v25(ctx) {
   try {
     // Champs de force et bouclier proposés par le formulaire (catalogue, p. 142).
     await page.keyboard.press('1');
-    await page.getByRole('button', { name: 'Nouveau profil' }).click();
+    await (await au(page, '[data-action="nouveau-profil"]')).click();
     const optsChamp = await page.locator('#form-profil [name=champForce] option').allInnerTexts();
     const optsBouclier = await page.locator('#form-profil [name=bouclier] option').evaluateAll(os => os.map(o => ({ v: o.value, t: o.textContent })));
     const valChamp = await page.locator('#form-profil [name=champForce] option').evaluateAll(os => os.map(o => ({ v: o.value, t: o.textContent })));
@@ -195,6 +204,8 @@ async function v25(ctx) {
     if (!refr || !/1d10/.test(refr.t) || !/surcharge 10/.test(refr.t)) ecarts.push(`Champ réfracteur : attendu Protection 1d10, Surcharge 10 (p. 142) ; constaté : ${refr?.t ?? 'absent'}.`);
     const bouclier = optsBouclier.find(o => o.v);
     remarques.push(`Formulaire : champs ${valChamp.filter(o => o.v).map(o => o.t.trim()).join(' ; ')} ; bouclier retenu « ${bouclier?.t?.trim()} ».`);
+    // Le formulaire ouvert masque la réserve : le MJ le ferme (Annuler) avant de créer ses profils.
+    await page.locator('#form-profil').getByRole('button', { name: 'Annuler' }).click();
 
     // Tireur ennemi (Init fixe 99) ; PJ à bouclier, à champ réfracteur, à champ de conversion ; une cible prise en mêlée.
     await creerProfil(page, { nom: 'Tireur hérétique', kind: 'PNJ', camp: 'ennemi', role: 'elite', carac: { CC: 40, CT: 70, F: 40, E: 40, Ag: 40, Int: 30, Per: 40, FM: 30, Soc: 20 },
@@ -206,7 +217,7 @@ async function v25(ctx) {
     // Options : Tir en mêlée coché (p. 314), éteint par défaut.
     await page.keyboard.press('1');
     if (await page.locator('#opt-tirEnMelee').isChecked()) ecarts.push('Option Tir en mêlée cochée par défaut (attendu : éteinte, décision MJ 25/11).');
-    await page.locator('#opt-tirEnMelee').check();
+    await (await au(page, '#opt-tirEnMelee')).check();
     // Deux zones : le tireur reste hors de la zone du flash.
     await composerEtCommencer(page, { 'tireur-heretique': 1, 'porte-bouclier': 1, 'porte-refracteur': 1, 'porte-conversion': 1, 'cible-engagee': 1, ganger: 2 });
     if (!/Tireur hérétique/.test(await acteur(page))) throw new Error(`le tireur devait agir le premier : ${await acteur(page)}`);
@@ -214,13 +225,13 @@ async function v25(ctx) {
 
     // 1. Tir en mêlée : la Cible engagée est engagée avec Ganger et Ganger 2 (-2 DR, p. 314).
     for (const autre of ['ganger', 'ganger-2']) {
-      await page.locator('#engager-a').selectOption('cible-engagee');
-      await page.locator('#engager-b').selectOption(autre);
-      await page.locator('[data-action="engager"]').click();
+      await (await au(page, '#engager-a')).selectOption('cible-engagee');
+      await (await au(page, '#engager-b')).selectOption(autre);
+      await (await au(page, '[data-action="engager"]')).click();
     }
-    await page.locator('#tir-arme').selectOption('pistolet-laser');
-    await page.locator('#tir-cible').selectOption('cible-engagee');
-    await page.locator('#tir-defense').selectOption('aucune');
+    await (await au(page, '#tir-arme')).selectOption('pistolet-laser');
+    await (await au(page, '#tir-cible')).selectOption('cible-engagee');
+    await (await au(page, '#tir-defense')).selectOption('aucune');
     // Tir (Pistolet) 80, jet 71 : DR +1 sans pénalité (réussite), -1 avec les 2 engagés -> balle perdue (p. 314).
     const casesTir = await remplir(page, '#des-tir', i => i.type === 'd100' ? rD100(71) : 0.5);
     if (!casesTir.length) ecarts.push('Tir : aucune case de dé vide demandée avant « Tirer ».');
@@ -236,7 +247,7 @@ async function v25(ctx) {
       const b = (await cible2.count()) ? cible2 : choixBalle.first();
       const zid = '#des-tir-en-melee-' + (await b.getAttribute('data-tir-en-melee'));
       await remplir(page, zid, () => 0.5);
-      jBalle = await nouvelles(page, () => b.click());
+      jBalle = await nouvelles(page, async () => { await atteindre(page, b); await b.click(); });
       if (!/Balle perdue.*Ganger 2 est touché/s.test(jBalle)) ecarts.push(`Balle perdue : attendu « Ganger 2 est touché » au journal (p. 314) ; constaté : ${jBalle.slice(0, 300)}`);
       if (!/p\. 314/.test(jBalle)) ecarts.push('Balle perdue : page 314 absente du journal.');
       if (/Cible engagee subit/.test(jBalle)) ecarts.push('Balle perdue : la cible visée subit aussi des dégâts.');
@@ -247,23 +258,23 @@ async function v25(ctx) {
     const btnParer = page.locator('[data-action="parer-bouclier-zone"][data-id="porte-bouclier"]');
     if (!await btnParer.count()) ecarts.push('Bouclier : aucun bouton « parer une zone » sur la ligne du porteur (p. 142 : +valeur d\'armure contre les tirs d\'une zone, p. 207) ; parerBouclierZone n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
     else {
-      const jParer = await nouvelles(page, () => btnParer.click());
+      const jParer = await nouvelles(page, async () => { await atteindre(page, btnParer); await btnParer.click(); });
       remarques.push(`Parer la zone au bouclier : ${jParer.replace(/\n/g, ' / ').slice(0, 300)}`);
       if (!/pare la zone/i.test(jParer) || !/p\. 142/.test(jParer)) ecarts.push(`Parer une zone au bouclier : attendu « pare la zone … (+rating, p. 142, 207) » au journal ; journal : ${jParer.slice(0, 300)}`);
     }
 
     // 2. Bouclier : attaque de mêlée à la hache (Rend 1) contre Porte-bouclier qui pare à la Mêlée (p. 142).
-    await page.locator('#engager-a').selectOption('tireur-heretique');
-    await page.locator('#engager-b').selectOption('porte-bouclier');
-    await page.locator('[data-action="engager"]').click();
-    await page.locator('#melee-arme').selectOption('hache');
-    await page.locator('#melee-cible').selectOption('porte-bouclier');
+    await (await au(page, '#engager-a')).selectOption('tireur-heretique');
+    await (await au(page, '#engager-b')).selectOption('porte-bouclier');
+    await (await au(page, '[data-action="engager"]')).click();
+    await (await au(page, '#melee-arme')).selectOption('hache');
+    await (await au(page, '#melee-cible')).selectOption('porte-bouclier');
     const defs = await page.locator('#melee-defense option').evaluateAll(os => os.map(o => ({ v: o.value, t: o.textContent })));
     const defMelee = defs.find(o => /mêlée|parer|parade/i.test(o.t)) ?? defs[0];
-    await page.locator('#melee-defense').selectOption(defMelee.v);
+    await (await au(page, '#melee-defense')).selectOption(defMelee.v);
     // Attaque 25 (Mêlée 60 -> DR +4), défense 80 (échec) : l'attaque touche ; Rend 1 <= Bouclier -> annulée et bouclier détruit.
     await remplir(page, '#des-melee', i => i.type === 'd100' ? (i.rang === 0 ? rD100(25) : rD100(80)) : 0.5);
-    let jBouclier = await nouvelles(page, () => page.locator('#attaquer').click());
+    let jBouclier = await nouvelles(page, async () => (await au(page, '#attaquer')).click());
     // Bouclier + arme de mêlée : l'arme gagne Défensive (p. 142) -> Avantage en défense (p. 124), inversion proposée.
     const invDef = await page.locator('[data-inversion^="defense"], [data-inversion]').allInnerTexts();
     if (!invDef.length) ecarts.push('Bouclier + épée en défense : l\'arme devait gagner Défensive (p. 142) et donc l\'Avantage (p. 124) ; aucun choix d\'inversion proposé.');
@@ -283,10 +294,10 @@ async function v25(ctx) {
     const btnChamp = () => page.locator('[data-action="basculer-champ-force"][data-id="porte-refracteur"]');
     if (!await btnChamp().count()) ecarts.push('Champ de force : aucun bouton pour l\'activer ou le désactiver sur la ligne du porteur (action gratuite, p. 142) ; basculerChampForce n\'est appelé par aucun écran (pas d\'accès par l\'interface).');
     else {
-      const jOff = await nouvelles(page, () => btnChamp().click()); // actif -> désactivé
+      const jOff = await nouvelles(page, async () => { await atteindre(page, btnChamp()); await btnChamp().click(); }); // actif -> désactivé
       if (!/désactivé \(p\. 142\)/.test(jOff)) ecarts.push(`Champ de force : attendu « … désactivé (p. 142) » au journal ; journal : ${jOff.slice(0, 300)}`);
       if (!/\(inactif\)/.test(await ligneP(page, 'porte-refracteur').innerText())) ecarts.push('Champ de force : la fiche ne montre pas « (inactif) » après désactivation (p. 142).');
-      const jOn = await nouvelles(page, () => btnChamp().click()); // inactif -> réactivé
+      const jOn = await nouvelles(page, async () => { await atteindre(page, btnChamp()); await btnChamp().click(); }); // inactif -> réactivé
       if (!/(^|\s)activé \(p\. 142\)/m.test(jOn)) ecarts.push(`Champ de force : attendu « … activé (p. 142) » au journal après réactivation ; journal : ${jOn.slice(0, 300)}`);
       if (!/\(actif\)/.test(await ligneP(page, 'porte-refracteur').innerText())) ecarts.push('Champ de force : la fiche ne montre pas « (actif) » après réactivation (p. 142).');
       remarques.push(`Champ de force activé/désactivé en action gratuite (p. 142) : ${jOff.replace(/\n/g, ' / ')} puis ${jOn.replace(/\n/g, ' / ')}`);
@@ -294,10 +305,10 @@ async function v25(ctx) {
 
     // Déplacer le tireur dans une autre zone pour qu'il échappe au flash ? Une seule zone par défaut : on garde la zone unique.
     // 3. Champ réfracteur (1d10, Surcharge 10) : pistolet plasma, jet 51 -> DR +3, 10 + 3 = 13 >= 10 -> Surcharge (p. 142).
-    await page.locator('#tir-arme').selectOption('pistolet-plasma');
-    await page.locator('#tir-mode').selectOption({ index: 0 });
-    await page.locator('#tir-cible').selectOption('porte-refracteur');
-    await page.locator('#tir-defense').selectOption('aucune');
+    await (await au(page, '#tir-arme')).selectOption('pistolet-plasma');
+    await (await au(page, '#tir-mode')).selectOption({ index: 0 });
+    await (await au(page, '#tir-cible')).selectOption('porte-refracteur');
+    await (await au(page, '#tir-defense')).selectOption('aucune');
     const cRefr = await remplir(page, '#des-tir', i => i.type === 'd100' ? rD100(51) : rD10(5));
     const jRefr = await agir(page, '#tirer');
     remarques.push(`Réfracteur (13 dégâts entrants) : ${jRefr.split('\n').filter(l => /Champ|subit|Flash/.test(l)).join(' / ')}`);
@@ -308,8 +319,8 @@ async function v25(ctx) {
     if (cRefr.some(c => /Champ de force/.test(c.libelle))) ecarts.push('Réfracteur : une case « Champ de force » est demandée alors que la Surcharge annule sans jet (p. 142).');
 
     // 4. Champ de conversion (2d10, Surcharge 20) : 13 dégâts entrants, 2d10 = 20 -> 13 réduits (>= 10) -> flash (p. 142).
-    await page.locator('#tir-cible').selectOption('porte-conversion');
-    await page.locator('#tir-defense').selectOption('aucune');
+    await (await au(page, '#tir-cible')).selectOption('porte-conversion');
+    await (await au(page, '#tir-defense')).selectOption('aucune');
     const cConv = await remplir(page, '#des-tir', i => i.type === 'd100' ? rD100(51) : rD10(10));
     if (!cConv.some(c => /Champ de force/.test(c.libelle))) ecarts.push(`Conversion : la réduction 2d10 n'est pas demandée dans une case vide (cases : ${cConv.map(c => c.libelle).join(', ')}).`);
     const jConv = await agir(page, '#tirer');
@@ -331,13 +342,13 @@ async function v25(ctx) {
     // Le Porte-conversion n'a plus d'état Aveuglé : on retire ceux des autres pour voir le second flash.
     for (const id of ['porte-bouclier', 'cible-engagee']) {
       const b = page.locator(`[data-action="retirer-etat"][data-id="${id}"][data-etat="aveugle"]`);
-      if (await b.count()) await b.click();
+      if (await b.count()) { await atteindre(page, b); await b.click(); }
     }
-    await page.locator('#tir-cible').selectOption('porte-conversion');
-    await page.locator('#tir-defense').selectOption('aucune');
+    await (await au(page, '#tir-cible')).selectOption('porte-conversion');
+    await (await au(page, '#tir-defense')).selectOption('aucune');
     const modes = await page.locator('#tir-mode option').evaluateAll(os => os.map(o => o.value));
     if (!modes.includes('surcharger')) ecarts.push(`Pistolet plasma : mode Surcharge (Supercharge 4, p. 133) absent ; modes : ${modes.join(', ')}.`);
-    else await page.locator('#tir-mode').selectOption('surcharger');
+    else await (await au(page, '#tir-mode')).selectOption('surcharger');
     await remplir(page, '#des-tir', i => i.type === 'd100' ? rD100(5) : rD10(10));
     const jSur = await agir(page, '#tirer');
     await ctx.capture(page, 'surcharge-conversion');
@@ -350,10 +361,10 @@ async function v25(ctx) {
     if (!/hors service/.test(await ligneP(page, 'porte-conversion').innerText())) ecarts.push('Conversion : fiche sans « hors service » après la Surcharge (p. 142).');
     // Effet du flash : le tireur, Aveuglé, ne réussit un tir que sur 01-05 (état Aveuglé, Conditions p. 356).
     if (/Aveuglé/.test(await etats('tireur-heretique'))) {
-      await page.locator('#tir-arme').selectOption('pistolet-laser');
-      await page.locator('#tir-mode').selectOption({ index: 0 });
-      await page.locator('#tir-cible').selectOption('porte-bouclier');
-      await page.locator('#tir-defense').selectOption('aucune');
+      await (await au(page, '#tir-arme')).selectOption('pistolet-laser');
+      await (await au(page, '#tir-mode')).selectOption({ index: 0 });
+      await (await au(page, '#tir-cible')).selectOption('porte-bouclier');
+      await (await au(page, '#tir-defense')).selectOption('aucune');
       await remplir(page, '#des-tir', i => i.type === 'd100' ? rD100(25) : 0.5);
       const jAv = await agir(page, '#tirer');
       remarques.push(`Tir du tireur Aveuglé (jet 25, Tir 80) : ${jAv.split('\n').find(l => /tir \(/.test(l)) ?? jAv.slice(0, 150)}`);
@@ -387,26 +398,26 @@ async function v26(ctx) {
     await ouvrirDomaine(page, 'psychique');
     // Refus sur case vide.
     const j0 = (await lignes(page)).length;
-    await page.locator('#manifester').click();
+    await (await au(page, '#manifester')).click();
     if (!/aucune valeur saisie/.test(await page.locator('#message').innerText())) ecarts.push('Manifester sans dé : pas de refus « aucune valeur saisie ».');
     if ((await lignes(page)).length !== j0) ecarts.push('Manifester sans dé : une ligne est écrite au journal.');
 
     // 1. Châtiment, jet 25 : Maîtrise psychique 70 - 10 = 60 (+1 DR Focus psy, p. 150) -> succès DR +5 ; Charge Warp +2 (WR 2, p. 162).
     await ouvrirDomaine(page, 'psychique');
-    await page.locator('#psy-pouvoir').selectOption('chatiment');
+    await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const j1 = await nouvelles(page, () => page.locator('#manifester').click());
+    const j1 = await nouvelles(page, async () => (await au(page, '#manifester')).click());
     remarques.push(`Châtiment (jet 25) : ${j1.split('\n').find(l => /manifeste/.test(l)) ?? j1}`);
     if (!/Châtiment.*25 -> succès \(DR \+5\).*Charge Warp \+2 = 2/s.test(j1)) ecarts.push(`Châtiment : attendu succès DR +5 (Maîtrise psychique 70, Difficile -10 : seuil 60, +1 DR Focus psy p. 150, 170, 321) et Charge Warp +2 = 2 (WR 2, p. 162) ; journal : ${j1.slice(0, 300)}`);
     if (!/p\. 16[1-3]/.test(j1)) ecarts.push('Manifester : page absente du journal.');
 
     // 2. Pousser (p. 162) : Avantage + 1d10 de Charge Warp. Jet 52 (inversé 25 avec l'Avantage), 1d10 = 3.
     await ouvrirDomaine(page, 'psychique');
-    await page.locator('#psy-pouvoir').selectOption('chatiment');
-    await page.locator('#psy-pousser').check();
+    await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
+    await (await au(page, '#psy-pousser')).check();
     const cP = await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(52) : rD10(3));
     let caseD10 = cP.find(c => /1d10|Charge/i.test(c.libelle));
-    let j2 = await nouvelles(page, () => page.locator('#manifester').click());
+    let j2 = await nouvelles(page, async () => (await au(page, '#manifester')).click());
     // Avantage (p. 189) : choix d'inversion possible.
     if (await page.locator('[data-inversion]').count()) {
       const opts = await page.locator('[data-inversion]').evaluateAll(bs => bs.map(b => ({ v: b.dataset.inversion, t: b.textContent })));
@@ -419,7 +430,7 @@ async function v26(ctx) {
         caseD10 = caseD10 ?? cInv.find(c => c.libelle);
         remarques.push(`Pousser : cases sous « Inverser » : ${cInv.map(c => `${c.libelle}=${c.valeur}`).join(', ') || 'aucune'}.`);
       }
-      j2 += '\n' + await nouvelles(page, () => b.click());
+      j2 += '\n' + await nouvelles(page, async () => { await atteindre(page, b); await b.click(); });
     } else ecarts.push(`Pousser : jet 52 avec Avantage, attendu le choix d'inverser en 25 (Avantage, p. 162, 189) ; aucun choix proposé. Journal : ${j2.slice(0, 200)}`);
     if (!caseD10) ecarts.push('Pousser : le 1d10 de Charge Warp n\'est demandé dans aucune case vide (ni avant « Manifester », ni au choix d\'inversion).');
     remarques.push(`Pousser (jet 52, 1d10=${caseD10?.valeur ?? '?'}) :${j2.split('\n').filter(l => /manifeste|Inversion/.test(l)).join(' / ')}`);
@@ -429,10 +440,10 @@ async function v26(ctx) {
     if (!/Charge Warp : 7 \/ Seuil 12/.test(jauge1)) ecarts.push(`Jauge après Pousser : attendu « Charge Warp : 7 / Seuil 12 » ; constaté « ${jauge1} ».`);
 
     // 3. Barrière psychique (Soutenu, WR 3, Télékinésie 80 - 10 = 70, +1 DR Focus psy), jet 25 -> succès DR +6, soutien posé (p. 162).
-    await page.locator('#psy-pousser').uncheck();
-    await page.locator('#psy-pouvoir').selectOption('psychic-barrier');
+    await (await au(page, '#psy-pousser')).uncheck();
+    await (await au(page, '#psy-pouvoir')).selectOption('psychic-barrier');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const j3 = await nouvelles(page, () => page.locator('#manifester').click());
+    const j3 = await nouvelles(page, async () => (await au(page, '#manifester')).click());
     remarques.push(`Barrière psychique (jet 25) : ${j3.replace(/\n/g, ' / ')}`);
     if (!/Barrière psychique.*succès \(DR \+6\)/s.test(j3)) ecarts.push(`Barrière psychique (discipline Télékinésie) : jet 25, attendu DR +6 avec Maîtrise psychique (Télékinésie) 80 - 10 = 70 + Focus psy (+1 DR) du primaris (spécialisation par discipline p. 98, Focus psy p. 150, profil p. 321) ; journal : ${j3.split('\n')[0]}`);
     if (!/Charge Warp \+3 = 10/.test(j3)) ecarts.push(`Barrière psychique : attendu Charge Warp +3 = 10 (WR 3, p. 162) ; journal : ${j3.slice(0, 200)}`);
@@ -445,7 +456,7 @@ async function v26(ctx) {
     // 4. Plancher (p. 162-163) : purger pendant le soutien ne descend pas sous 3 (WR de la Barrière).
     //    Discipline (Psychique) 70, jet 25 -> DR +5 ; retrait possible BFM 6 + 5 = 11 ; plancher 3 -> retrait 7.
     const cPur = await remplir(page, '#des-purgation', i => i.type === 'd100' ? (i.rang === 0 ? rD100(25) : rD100(20)) : 0.5);
-    const j4 = await nouvelles(page, () => page.locator('#purgation').click());
+    const j4 = await nouvelles(page, async () => (await au(page, '#purgation')).click());
     remarques.push(`Purgation pendant le soutien (jet 25, cases ${cPur.map(c => c.valeur).join('/')}) : ${j4.replace(/\n/g, ' / ')}`);
     if (!/Charge Warp -7 = 3/.test(j4)) ecarts.push(`Plancher du soutien : attendu Charge Warp -7 = 3 (plancher = WR 3 de la Barrière, p. 162-163) ; journal : ${j4.slice(0, 300)}`);
     // Phénomène : +10 par Charge Warp évacuée (p. 163) : 20 + 70 = 90 -> Voile de ténèbres (86-95, p. 164).
@@ -453,7 +464,7 @@ async function v26(ctx) {
 
     // 5. Cesser le soutien (p. 162) : le pouvoir disparaît, le plancher tombe.
     await ouvrirDomaine(page, 'psychique');
-    const j5 = await nouvelles(page, () => page.locator('#carte-action button[data-action="cesser-pouvoir-soutenu"][data-pouvoir-id="psychic-barrier"]').click());
+    const j5 = await nouvelles(page, async () => (await au(page, '#carte-action button[data-action="cesser-pouvoir-soutenu"][data-pouvoir-id="psychic-barrier"]')).click());
     remarques.push(`Cesser le soutien : ${j5}`);
     if (/psychic-barrier/.test(j5)) ecarts.push(`« Cesser le soutien » : le journal affiche l'identifiant technique au lieu du nom français (« ${j5.trim()} »).`);
     await ouvrirDomaine(page, 'psychique');
@@ -462,7 +473,7 @@ async function v26(ctx) {
     remarques.push(`Jauge après « Cesser » : ${jauge2}.`);
     // Le plancher a disparu : une purge peut maintenant descendre à 0.
     await remplir(page, '#des-purgation', i => i.type === 'd100' ? (i.rang === 0 ? rD100(25) : rD100(20)) : 0.5);
-    const j6 = await nouvelles(page, () => page.locator('#purgation').click());
+    const j6 = await nouvelles(page, async () => (await au(page, '#purgation')).click());
     if (!/Charge Warp -3 = 0/.test(j6)) ecarts.push(`Après « Cesser », purge : attendu Charge Warp -3 = 0 (plus de plancher, p. 162) ; journal : ${j6.slice(0, 200)}`);
     await ouvrirDomaine(page, 'psychique');
     await ctx.capture(page, 'apres-cesser');
@@ -483,12 +494,12 @@ async function v27(ctx) {
     await ajouterBiblio(page, 'primaris', 'primaris-psyker');
     // RV4 : le primaris porte un Rouleau consacré (IPG p. 95) — case au formulaire de profil, recopiée sur le participant.
     await page.keyboard.press('1');
-    await page.locator('[data-action="modifier-profil"][data-id="primaris-psyker"]').click();
-    await page.locator('#form-profil [name=rouleauConsacre]').check();
+    await (await au(page, '[data-action="modifier-profil"][data-id="primaris-psyker"]')).click();
+    await (await au(page, '#form-profil [name=rouleauConsacre]')).check();
     await page.locator('#form-profil').getByRole('button', { name: 'Enregistrer' }).click();
     await expect(page.locator('#panneau-preparer tr[data-profil="primaris-psyker"]')).toBeVisible();
     // le champ est relu coché à la réouverture du formulaire (persisté sur le profil)
-    await page.locator('[data-action="modifier-profil"][data-id="primaris-psyker"]').click();
+    await (await au(page, '[data-action="modifier-profil"][data-id="primaris-psyker"]')).click();
     if (!await page.locator('#form-profil [name=rouleauConsacre]').isChecked()) ecarts.push('Formulaire de profil : la case « Rouleau consacré » (IPG p. 95) n’est pas relue cochée après enregistrement.');
     await page.locator('#form-profil').getByRole('button', { name: 'Annuler' }).click();
     // Acolyte psyker assermenté (FM 50, Maîtrise psychique 50), Init 7 < primaris 8.
@@ -501,26 +512,26 @@ async function v27(ctx) {
     await ouvrirDomaine(page, 'psychique');
     const optsAbj = await page.locator('#abj-psyker option').allInnerTexts();
     if (!optsAbj.some(t => /Acolyte/.test(t))) ecarts.push(`Abjurer : l'Acolyte (psyker, autre que l'acteur) n'est pas proposé ; options : ${optsAbj.join(', ')}.`);
-    await page.locator('#abj-psyker').selectOption({ label: optsAbj.find(t => /Acolyte/.test(t))?.trim() ?? optsAbj[0].trim() });
+    await (await au(page, '#abj-psyker')).selectOption({ label: optsAbj.find(t => /Acolyte/.test(t))?.trim() ?? optsAbj[0].trim() });
     await remplir(page, '#des-abjuration', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jA = await nouvelles(page, () => page.locator('#abjurer').click());
+    const jA = await nouvelles(page, async () => (await au(page, '#abjurer')).click());
     remarques.push(`Abjuration (Acolyte, jet 25) : ${jA}`);
     if (!/Acolyte abjure le sorcier.*25 -> succès \(DR \+3/s.test(jA)) ecarts.push(`Abjuration : attendu « Acolyte abjure … 25 -> succès (DR +3) » (Maîtrise psychique 50, Ardu +0, p. 163) ; journal : ${jA.slice(0, 300)}`);
     // Le primaris manifeste Châtiment, jet 25 : DR +5 sans abjuration (+1 Focus psy, p. 150), +2 avec (-3, p. 163).
     await ouvrirDomaine(page, 'psychique');
-    await page.locator('#psy-pouvoir').selectOption('chatiment');
+    await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jM = await nouvelles(page, () => page.locator('#manifester').click());
+    const jM = await nouvelles(page, async () => (await au(page, '#manifester')).click());
     remarques.push(`Châtiment sous abjuration (jet 25) : ${jM.replace(/\n/g, ' / ')}`);
     if (!/DR \+2\)/.test(jM)) ecarts.push(`Abjuration : la manifestation (jet 25, DR +5 avec Focus psy) devait être réduite de 3 DR (DR +2, p. 150, 163) ; journal : ${jM.slice(0, 300)}`);
     await ctx.capture(page, 'abjuration');
 
     // 2. Purge avec Rouleau consacré (IPG p. 95) : Phénomènes, choix « Relancer ».
     await ouvrirDomaine(page, 'psychique');
-    await page.locator('#psy-scroll').check();
-    await page.locator('#psy-relancesur').selectOption('phenomenes');
+    await (await au(page, '#psy-scroll')).check();
+    await (await au(page, '#psy-relancesur')).selectOption('phenomenes');
     await remplir(page, '#des-purgation', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jP = await nouvelles(page, () => page.locator('#purgation').click());
+    const jP = await nouvelles(page, async () => (await au(page, '#purgation')).click());
     remarques.push(`Purge avec Rouleau : ${jP.replace(/\n/g, ' / ')}`);
     if (/relancerScroll/.test(jP)) ecarts.push('Journal de la purge avec Rouleau : « — relancerScroll. » affiche un nom de fonction du moteur au MJ.');
     const relancer = page.locator('[data-relance-scroll="true"], [data-relance-scroll="1"]');
@@ -532,7 +543,7 @@ async function v27(ctx) {
       if (!/Relancer/.test(libs[0]) || !/Garder/.test(libs[1])) ecarts.push(`Rouleau consacré : libellés « ${libs.join(' / ')} » (attendu Relancer / Garder).`);
       // Première purge : « Garder » (le rouleau reste intact, IPG p. 95). Phénomène : 25 + 10 × 2 = 45 -> Givre (11-45, p. 164).
       await remplir(page, '#des-relance-scroll-garder', () => 0.5);
-      const jG = await nouvelles(page, () => garder.click());
+      const jG = await nouvelles(page, async () => { await atteindre(page, garder); await garder.click(); });
       remarques.push(`Rouleau « Garder » : ${jG.replace(/\n/g, ' / ')}`);
       if (!/premier jet retenu/.test(jG)) ecarts.push(`Rouleau « Garder » : attendu « premier jet retenu » (IPG p. 95) ; journal : ${jG.slice(0, 200)}`);
       if (/Rouleau consacré consommé/.test(jG)) ecarts.push('Rouleau « Garder » : le rouleau est consommé alors qu\'il n\'est détruit qu\'en cas de relance (IPG p. 95).');
@@ -541,22 +552,22 @@ async function v27(ctx) {
     }
     // Seconde purge avec Rouleau, après une nouvelle manifestation : « Relancer » (second jet 40 + 20 = 60 -> Reflet distordu, 59-62).
     await ouvrirDomaine(page, 'psychique');
-    await page.locator('#psy-pouvoir').selectOption('chatiment');
-    await page.locator('#psy-pousser').uncheck().catch(() => {});
+    await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
+    await (await au(page, '#psy-pousser')).uncheck().catch(() => {});
     await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
-    await nouvelles(page, () => page.locator('#manifester').click());
+    await nouvelles(page, async () => (await au(page, '#manifester')).click());
     await ouvrirDomaine(page, 'psychique');
     const scrollAvant = await page.locator('#psy-scroll').isChecked();
-    await page.locator('#psy-scroll').check();
+    await (await au(page, '#psy-scroll')).check();
     const diagScroll = { avant: scrollAvant, coche: await page.locator('#psy-scroll').isChecked(), zone: await page.locator('#des-purgation').getAttribute('data-scroll') };
     remarques.push(`Seconde purge : case Rouleau cochée avant le clic = ${diagScroll.avant}, après = ${diagScroll.coche}, data-scroll de la zone = ${diagScroll.zone}.`);
     if (diagScroll.coche && diagScroll.zone !== '1' && diagScroll.zone !== 'true') ecarts.push(`Case « Rouleau consacré » : affichée cochée après une action (état gardé au re-rendu) mais non transmise à la zone de dés (data-scroll=${diagScroll.zone}) : la purge ignore le Rouleau sans le dire.`);
     const cP2 = await remplir(page, '#des-purgation', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jP2 = await nouvelles(page, () => page.locator('#purgation').click());
+    const jP2 = await nouvelles(page, async () => (await au(page, '#purgation')).click());
     remarques.push(`Seconde purge avec la case Rouleau cochée (cases ${cP2.map(c => c.valeur).join('/')}) : ${jP2.replace(/\n/g, ' / ')}`);
     if (await relancer.count()) {
       await remplir(page, '#des-relance-scroll-relancer', i => i.type === 'd100' ? rD100(40) : 0.5);
-      const jR = await nouvelles(page, () => relancer.click());
+      const jR = await nouvelles(page, async () => { await atteindre(page, relancer); await relancer.click(); });
       remarques.push(`Rouleau « Relancer » (second jet 40) : ${jR.replace(/\n/g, ' / ')}`);
       if (!/relance du jet/.test(jR) || !/Rouleau consacré consommé/.test(jR)) ecarts.push(`Rouleau « Relancer » : attendu relance et rouleau détruit (IPG p. 95) ; journal : ${jR.slice(0, 300)}`);
       if (!/Reflet distordu/.test(jR)) ecarts.push(`Rouleau « Relancer » : second jet 40 + 10 × 2 = 60, attendu Reflet distordu (59-62, p. 164) ; journal : ${jR.slice(0, 300)}`);
@@ -566,21 +577,21 @@ async function v27(ctx) {
     // 3. Dépasser le Seuil (12) : deux Châtiments poussés avec 1d10 = 10 -> 0 + 12 + 12 = 24.
     for (let k = 0; k < 2; k++) {
       await ouvrirDomaine(page, 'psychique');
-      await page.locator('#psy-scroll').uncheck().catch(() => {});
-      await page.locator('#psy-pouvoir').selectOption('chatiment');
+      await (await au(page, '#psy-scroll')).uncheck().catch(() => {});
+      await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
       const pAvant = await page.locator('#psy-pousser').isChecked();
-      await page.locator('#psy-pousser').check();
+      await (await au(page, '#psy-pousser')).check();
       const pZone = await page.locator('#des-manifester').getAttribute('data-pousser');
       remarques.push(`Pousser n° ${k + 1} : case cochée avant le clic = ${pAvant}, data-pousser de la zone = ${pZone}.`);
       if (pZone !== '1' && pZone !== 'true') ecarts.push(`Case « Pousser » (n° ${k + 1}) : affichée cochée (état gardé au re-rendu) mais non transmise à la zone de dés (data-pousser=${pZone}) : la manifestation part sans Poussée (Charge +2 au lieu de +2 + 1d10, p. 162).`);
       const cM = await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : rD10(10));
-      let jM2 = await nouvelles(page, () => page.locator('#manifester').click());
+      let jM2 = await nouvelles(page, async () => (await au(page, '#manifester')).click());
       if (await page.locator('[data-inversion]').count()) {
         const b = page.locator('[data-inversion*="keep"]').first();
         const bb = (await b.count()) ? b : page.locator('[data-inversion]').first();
         const z = bb.locator('xpath=..').locator('.saisie-des');
         if (await z.count()) cM.push(...await remplir(page, z, i => i.type === 'd100' ? 0.5 : rD10(10)));
-        jM2 += '\n' + await nouvelles(page, () => bb.click());
+        jM2 += '\n' + await nouvelles(page, async () => { await atteindre(page, bb); await bb.click(); });
       }
       if (/DR \+2\)/.test(jM2)) ecarts.push(`Abjuration : la manifestation n° ${k + 3} du primaris dans le même round (jet 25, DR +5 attendu) est encore réduite à DR +2 ; le livre réduit le seul test de manifestation visé (« reduces their target's Manifest Test », p. 163).`);
       remarques.push(`Châtiment poussé n° ${k + 1} (cases ${cM.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jM2.split('\n').filter(l => /manifeste|Périls|erreur|n'est pas/.test(l)).join(' / ')}`);
@@ -591,15 +602,15 @@ async function v27(ctx) {
     // Fin de tour au-delà du Seuil (p. 166) : test de Maîtrise psychique demandé, jet 99 -> échec.
     const casesTour = await remplir(page, '#des-tour', i => i.type === 'd100' ? rD100(99) : 0.5);
     if (!casesTour.length) ecarts.push('Fin de tour au-delà du Seuil : aucun test de contrôle demandé dans une case vide (p. 166).');
-    const jF = await nouvelles(page, () => page.locator('#fin-tour').click());
+    const jF = await nouvelles(page, async () => (await au(page, '#fin-tour')).click());
     remarques.push(`Fin de tour (Charge ${charge?.[1]} > 12, jet 99) : ${jF.split('\n').filter(l => /Maîtrise|Périls|Charge/.test(l)).join(' / ')}`);
     if (!new RegExp(`Périls du Warp en attente.*excédent ${excedent}`).test(jF)) ecarts.push(`Seuil dépassé : attendu échec du contrôle et Périls en attente, excédent ${excedent} (p. 166) ; journal : ${jF.slice(0, 300)}`);
     // Tour de l'Acolyte puis début du tour suivant du primaris : Périls tirés (jet 25 + 10 × 12 = 145).
     let jPe = '';
     for (let k = 0; k < 4 && !/Périls du Warp pour|Périls du Warp de|Périls du Warp :/.test(jPe); k++) {
-      if (await page.getByRole('button', { name: /Commencer le round/ }).count()) {
+      if (await page.locator('#commencer').count()) {
         await remplir(page, '#des-commencer', i => i.type === 'd100' ? rD100(25) : 0.5);
-        jPe += '\n' + await nouvelles(page, () => page.getByRole('button', { name: /Commencer le round/ }).click());
+        jPe += '\n' + await nouvelles(page, async () => (await au(page, '#commencer')).click());
       } else jPe += '\n' + await passerTour(page, i => i.type === 'd100' ? rD100(25) : 0.5);
     }
     await ctx.capture(page, 'perils');
@@ -608,7 +619,7 @@ async function v27(ctx) {
     if (!await relancerP.count()) ecarts.push('Rouleau consacré (IPG p. 95) sur les Périls du début de tour (p. 166) : « Relancer »/« Garder » non proposés alors que le primaris porte le rouleau (case du formulaire de profil).');
     else {
       await remplir(page, '#des-relance-scroll-relancer', i => i.type === 'd100' ? rD100(25) : 0.5);
-      jPe += '\n' + await nouvelles(page, () => relancerP.first().click());
+      jPe += '\n' + await nouvelles(page, async () => { await atteindre(page, relancerP.first()); await relancerP.first().click(); });
       remarques.push(`Rouleau consacré sur les Périls, « Relancer » (second jet 25) : ${jPe.split('\n').filter(l => /Rouleau|Périls/.test(l)).join(' / ').slice(0, 400)}`);
       if (!/relance du jet/.test(jPe)) ecarts.push(`Rouleau consacré sur les Périls : attendu « relance du jet » au journal (IPG p. 95) ; journal : ${jPe.slice(0, 400)}`);
     }
@@ -623,7 +634,7 @@ async function v27(ctx) {
     if (/primaris/i.test(await acteur(page)) && await page.locator('#manifester').count() === 0) await ouvrirDomaine(page, 'psychique');
     if (/primaris/i.test(await acteur(page))) {
       await ouvrirDomaine(page, 'psychique');
-      await page.locator('#psy-pouvoir').selectOption('chatiment');
+      await (await au(page, '#psy-pouvoir')).selectOption('chatiment');
       const abjTxt = await page.locator('.abjurations-adverses').innerText().catch(() => '');
       await remplir(page, '#des-manifester', i => i.type === 'd100' ? rD100(25) : 0.5);
       const jR2 = await agir(page, '#manifester');
@@ -661,31 +672,31 @@ async function v28(ctx) {
     let jExpo = '';
     for (let k = 0; k < 3; k++) {
       await ouvrirDomaine(page, 'corruption');
-      await page.locator('#corr-cible-expo').selectOption(acolyte);
-      await page.locator('#corr-niveau').selectOption('majeure');
+      await (await au(page, '#corr-cible-expo')).selectOption(acolyte);
+      await (await au(page, '#corr-niveau')).selectOption('majeure');
       await remplir(page, '#des-exposition', i => i.type === 'd100' ? rD100(99) : 0.5);
-      jExpo += '\n' + await nouvelles(page, () => page.locator('#exposer-corruption').click());
+      jExpo += '\n' + await nouvelles(page, async () => (await au(page, '#exposer-corruption')).click());
     }
     remarques.push(`Expositions majeures (jets 99) : ${jExpo.split('\n').filter(Boolean).slice(-2).join(' / ').slice(0, 300)}`);
     const c1 = (await lA()).match(/Corruption (\d+)\/Seuil (\d+)/);
     if (c1?.[1] !== '12') ecarts.push(`Exposition majeure : attendu +4 par exposition ratée (p. 221), soit 12 ; fiche : Corruption ${c1?.[1]}.`);
     // Exposition résistée : modérée (2), jet 25 sur Discipline 50 -> DR +3 -> 0 gagné (p. 221) ; testé sur le Tech-prêtre.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#corr-cible-expo').selectOption('tech-priest');
-    await page.locator('#corr-niveau').selectOption('moderee');
+    await (await au(page, '#corr-cible-expo')).selectOption('tech-priest');
+    await (await au(page, '#corr-niveau')).selectOption('moderee');
     await remplir(page, '#des-exposition', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jRes = await nouvelles(page, () => page.locator('#exposer-corruption').click());
+    const jRes = await nouvelles(page, async () => (await au(page, '#exposer-corruption')).click());
     remarques.push(`Exposition modérée résistée (Tech-prêtre, jet 25) : ${jRes.replace(/\n/g, ' / ').slice(0, 300)}`);
 
     // 2. Test de seuil raté (jet 99) : -5 (BFM) puis 1d10 = 4 (pair) -> Mutation (p. 224). RV3 p. 220 : une
     // Mutation tirée propose « Forger son âme » APRÈS le tirage (bloc .forger-ame) ; ici on la développe.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#seuil-cible').selectOption(acolyte);
+    await (await au(page, '#seuil-cible')).selectOption(acolyte);
     const cS = await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? (i.rang === 0 ? rD100(99) : rD100(30)) : rD10(4));
-    const jS = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    const jS = await nouvelles(page, async () => (await au(page, '#tester-seuil')).click());
     const blocS = await page.locator('.forger-ame button[data-forger-ame]').count();
     if (blocS !== 2) ecarts.push(`Test de seuil raté, mutation tirée : le choix « Forger son âme » doit être proposé après le tirage (bloc .forger-ame, 2 boutons, p. 220) ; boutons vus : ${blocS}.`);
-    const jDev = await nouvelles(page, () => page.locator('button[data-forger-ame="false"]').click());
+    const jDev = await nouvelles(page, async () => (await au(page, 'button[data-forger-ame="false"]')).click());
     if (!/développe la mutation/.test(jDev)) ecarts.push(`Test de seuil raté, mutation tirée : « Développer la mutation » (p. 224) attendu au journal ; journal : ${jDev.slice(0, 200)}`);
     await ouvrirDomaine(page, 'corruption');
     await ctx.capture(page, 'mutation');
@@ -701,14 +712,14 @@ async function v28(ctx) {
 
     // Malignité : exposition pour repasser au-dessus du seuil, test raté, 1d10 = 3 (impair) -> Malignité.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#corr-cible-expo').selectOption(acolyte);
-    await page.locator('#corr-niveau').selectOption('majeure');
+    await (await au(page, '#corr-cible-expo')).selectOption(acolyte);
+    await (await au(page, '#corr-niveau')).selectOption('majeure');
     await remplir(page, '#des-exposition', i => i.type === 'd100' ? rD100(99) : 0.5);
-    await nouvelles(page, () => page.locator('#exposer-corruption').click()); // 7 + 4 = 11
+    await nouvelles(page, async () => (await au(page, '#exposer-corruption')).click()); // 7 + 4 = 11
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#seuil-cible').selectOption(acolyte);
+    await (await au(page, '#seuil-cible')).selectOption(acolyte);
     await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? (i.rang === 0 ? rD100(99) : rD100(30)) : rD10(3));
-    const jMal = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    const jMal = await nouvelles(page, async () => (await au(page, '#tester-seuil')).click());
     // RV3 p. 220 : « Forger son âme » ne refuse qu'une Mutation, pas une Malignité -> aucune attente ici.
     if (await page.locator('.forger-ame').count() !== 0) ecarts.push('Malignité (p. 224) : un bloc .forger-ame est proposé alors que p. 220 ne permet de refuser qu\'une Mutation.');
     remarques.push(`Test de seuil raté, 1d10 impair : ${jMal.replace(/\n/g, ' / ').slice(0, 300)}`);
@@ -717,25 +728,25 @@ async function v28(ctx) {
     // 3. Forger son âme (p. 220) : test raté, mutation tirée, puis choix « Forger son âme » (1 Destin brûlé,
     //    mutation refusée, aucune perte de Corruption) -> aucune mutation, aucune perte, 1 Destin brûlé.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#corr-cible-expo').selectOption(acolyte);
-    await page.locator('#corr-niveau').selectOption('majeure');
+    await (await au(page, '#corr-cible-expo')).selectOption(acolyte);
+    await (await au(page, '#corr-niveau')).selectOption('majeure');
     await remplir(page, '#des-exposition', i => i.type === 'd100' ? rD100(99) : 0.5);
-    await nouvelles(page, () => page.locator('#exposer-corruption').click()); // 6 + 4 = 10 > 9
+    await nouvelles(page, async () => (await au(page, '#exposer-corruption')).click()); // 6 + 4 = 10 > 9
     const avantF = await lA();
     const corrAvant = avantF.match(/Corruption (\d+)\//)?.[1];
     // RV8 : fiche du personnage relue avant le test (liste des Mutations/Malignités de l'acteur courant).
     await ouvrirDomaine(page, 'corruption');
     const mutAvant = await page.locator('.listes-corruption ul').innerText();
-    await page.locator('#seuil-cible').selectOption(acolyte);
+    await (await au(page, '#seuil-cible')).selectOption(acolyte);
     // RV3 p. 220 : plus de case « Forger son âme » avant le jet ; le choix se fait APRÈS le tirage.
     if (await page.locator('#seuil-forgerame').count()) ecarts.push('Forger son âme : la case cochée avant le jet est encore présente (p. 220 : le choix est après le tirage).');
     const cF = await remplir(page, '#des-test-seuil', i => i.type === 'd100' ? rD100(99) : rD10(4));
-    const jF = await nouvelles(page, () => page.locator('#tester-seuil').click());
+    const jF = await nouvelles(page, async () => (await au(page, '#tester-seuil')).click());
     // p. 220/224 : la Dissolution est d'abord tirée (1d10 + table), puis le bloc .forger-ame propose le choix.
     if (cF.length < 2) ecarts.push('Forger son âme : la Dissolution doit être tirée avant le choix (d100 + 1d10, p. 224) ; cases demandées : ' + cF.map(c => c.libelle).join(', ') + '.');
     const blocF = await page.locator('.forger-ame button[data-forger-ame]').count();
     if (blocF !== 2) ecarts.push(`Forger son âme : après une mutation tirée, le bloc .forger-ame (2 boutons, p. 220) doit apparaître ; vus : ${blocF}.`);
-    const jForge = await nouvelles(page, () => page.locator('button[data-forger-ame="true"]').click());
+    const jForge = await nouvelles(page, async () => (await au(page, 'button[data-forger-ame="true"]')).click());
     await ctx.capture(page, 'forger-son-ame');
     const jFTout = jF + '\n' + jForge;
     remarques.push(`Forger son âme (cases ${cF.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jF.replace(/\n/g, ' / ').slice(0, 400)}`);
@@ -754,16 +765,16 @@ async function v28(ctx) {
 
     // 4. Rite binaire avec le Tech-prêtre (Mechanicus Joueur p. 125) : jet 25, à son tour.
     for (let k = 0; k < 4 && !/Tech-prêtre/.test(await acteur(page)); k++) {
-      if (await page.getByRole('button', { name: /Commencer le round/ }).count()) {
+      if (await page.locator('#commencer').count()) {
         await remplir(page, '#des-commencer', () => 0.5);
-        await page.getByRole('button', { name: /Commencer le round/ }).click();
+        await (await au(page, '#commencer')).click();
       } else await passerTour(page, i => i.type === 'd100' ? rD100(25) : 0.5);
     }
     remarques.push(`Acteur pour le rite : ${await acteur(page)}.`);
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#rite-id').selectOption('tech-priest');
+    await (await au(page, '#rite-id')).selectOption('tech-priest');
     await remplir(page, '#des-rite-binaire', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jR = await nouvelles(page, () => page.locator('#executer-rite').click());
+    const jR = await nouvelles(page, async () => (await au(page, '#executer-rite')).click());
     remarques.push(`Rite binaire (Tech-prêtre, jet 25) : ${jR.replace(/\n/g, ' / ').slice(0, 300)}`);
     if (!/rite binaire/i.test(jR)) ecarts.push(`Rite binaire : rien au journal ; ${jR.slice(0, 200)}`);
     if (!/Tech-prêtre|Tech-priest/i.test(jR)) ecarts.push('Rite binaire : l\'exécutant (Tech-prêtre) n\'est pas nommé au journal.');
@@ -795,10 +806,10 @@ async function v29(ctx) {
     const legende = await dom.locator('.action-possession > legend').innerText().catch(() => '');
     if (!/éteinte/.test(legende)) ecarts.push(`Possession : attendu « éteinte » avant activation ; légende : « ${legende} ».`);
     // Option éteinte : initier ne fait rien (aucun dé, aucun effet).
-    await page.locator('#poss-id').selectOption(acolyte).catch(() => {});
+    await (await au(page, '#poss-id')).selectOption(acolyte).catch(() => {});
     const casesEteinte = await dom.locator('#des-initier-possession input[data-champ-des]').count();
     if (await page.locator('#initier-possession').count()) {
-      const jOff = await nouvelles(page, () => page.locator('#initier-possession').click());
+      const jOff = await nouvelles(page, async () => (await au(page, '#initier-possession')).click());
       remarques.push(`Initier avec l'option éteinte (${casesEteinte} case(s)) : ${jOff || (await page.locator('#message').innerText())}`);
       if (/possédé/.test(jOff) && !/non initiée/.test(jOff)) ecarts.push('Option éteinte : « Initier la possession » possède quand même le personnage.');
       if (/option possessionDemoniaque/.test(jOff)) ecarts.push(`Journal, option éteinte : « ${jOff.trim()} » montre l'identifiant technique de l'option au lieu de « Possession démoniaque ».`);
@@ -806,7 +817,7 @@ async function v29(ctx) {
     // Hôte de démon ajouté AVANT l'activation : ne doit pas entrer possédé.
     // 1. Activer l'option en cours de rencontre.
     await ouvrirDomaine(page, 'corruption');
-    const jOpt = await nouvelles(page, () => page.locator('[data-action="basculer-option"][data-option="possessionDemoniaque"]').click());
+    const jOpt = await nouvelles(page, async () => (await au(page, '[data-action="basculer-option"][data-option="possessionDemoniaque"]')).click());
     remarques.push(`Activation en rencontre : ${jOpt}`);
     if (/possessionDemoniaque=/.test(jOpt)) ecarts.push(`Journal de l'activation : « ${jOpt.trim()} » montre l'identifiant technique de l'option${/p\. 314/.test(jOpt) ? ' et cite p. 314 (options du Livre de base) au lieu d\'IGG p. 79' : ''}.`);
     await ouvrirDomaine(page, 'corruption');
@@ -833,10 +844,10 @@ async function v29(ctx) {
 
     // 3. Initier la possession de l'Acolyte : +2d10 Corruption (IGG p. 81) ; 2d10 = 4 + 4.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#poss-id').selectOption(acolyte);
+    await (await au(page, '#poss-id')).selectOption(acolyte);
     const cI = await remplir(page, '#des-initier-possession', i => i.type === 'd100' ? rD100(50) : rD10(4));
     const avantI = Number((await ligneP(page, acolyte).innerText()).match(/Corruption (\d+)\//)?.[1]);
-    const jI = await nouvelles(page, () => page.locator('#initier-possession').click());
+    const jI = await nouvelles(page, async () => (await au(page, '#initier-possession')).click());
     const apresI = Number((await ligneP(page, acolyte).innerText()).match(/Corruption (\d+)\//)?.[1]);
     remarques.push(`Initier (cases ${cI.map(c => `${c.libelle}=${c.valeur}`).join(', ')}) : ${jI.replace(/\n/g, ' / ').slice(0, 300)} ; Corruption ${avantI} -> ${apresI}.`);
     if (!cI.length) ecarts.push('Initier : le 2d10 de Corruption n\'est pas demandé dans une case vide (IGG p. 81).');
@@ -846,18 +857,18 @@ async function v29(ctx) {
 
     // 4. Résister (Discipline (Sang-froid), palier Marionnette 01-30 : Difficile -10, IGG p. 81) : jet 25.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#poss-resister-id').selectOption(acolyte);
+    await (await au(page, '#poss-resister-id')).selectOption(acolyte);
     await remplir(page, '#des-resister-possession', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jRe = await nouvelles(page, () => page.locator('#resister-possession').click());
+    const jRe = await nouvelles(page, async () => (await au(page, '#resister-possession')).click());
     remarques.push(`Résister (jet 25) : ${jRe.replace(/\n/g, ' / ').slice(0, 300)}`);
     if (!/résist|Résist/.test(jRe)) ecarts.push(`Résister : rien d'explicite au journal ; ${jRe.slice(0, 200)}`);
     if (!/p\. 8[0-3]/.test(jRe)) ecarts.push('Résister : page IGG absente du journal.');
 
     // 5. Exorciser l'Acolyte (test étendu, IGG p. 82) : jet 25.
     await ouvrirDomaine(page, 'corruption');
-    await page.locator('#poss-exorciser-id').selectOption(acolyte);
+    await (await au(page, '#poss-exorciser-id')).selectOption(acolyte);
     await remplir(page, '#des-exorcisme', i => i.type === 'd100' ? rD100(25) : 0.5);
-    const jEx = await nouvelles(page, () => page.locator('#exorciser-demon').click());
+    const jEx = await nouvelles(page, async () => (await au(page, '#exorciser-demon')).click());
     remarques.push(`Exorciser (jet 25) : ${jEx.replace(/\n/g, ' / ').slice(0, 300)}`);
     if (!/exorcis/i.test(jEx)) ecarts.push(`Exorciser : rien au journal ; ${jEx.slice(0, 200)}`);
     // Test étendu : DR à atteindre = Corruption totale (IGG p. 82) ; palier Marionnette Difficile (-10) : 25 sur 50 - 10 -> DR +2.
