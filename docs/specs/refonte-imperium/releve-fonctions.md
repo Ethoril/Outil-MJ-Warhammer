@@ -1,42 +1,48 @@
 # Relevé des fonctions des écrans d'Imperium Maledictum (CA5)
 
 02/01/2027. Ancien écran : `imperium/app.js`, `imperium/index.html` et `imperium/ui-*.js` de la branche `claude/project-thread-cymj99` (4.23.1).
-Relevé fait sur le source (identifiants, `data-action`, `data-zone-des`, légendes des `fieldset`). Chaque ligne se coche au lot 7, après
-comptage dans le navigateur de ce qu'il faut ouvrir avant la commande : **2 ouvertures au plus** (CA5).
+Relevé fait sur le source (identifiants, `data-action`, valeurs de `data-zone-des`, légendes des `fieldset`, informations affichées).
+Chaque ligne se coche au lot 9 (recette), après comptage dans le navigateur de ce qu'il faut ouvrir avant la commande : **2 ouvertures au plus** (CA5).
 Emplacements : **haut** (barre du haut), **⋯** (menu), **frise**, **fiche** (fiche d'un combattant, zone acteur), **cartouches**,
 **à décider**, **bloc X** (bloc du centre montré par la carte X de la barre d'actions), **Préparer / réserve**, **Préparer / armes**,
-**Préparer / rencontre**. Les identifiants ne changent pas.
+**Préparer / rencontre**, **Campagne / bloc X** (bloc du centre de Campagne montré par sa carte), **Campagne / journal** (zone droite).
+« zone `x` » désigne la valeur `data-zone-des="x"` d'une zone de dés ; chaque zone garde son bouton « Lancer » (`ajouterBoutonsLancer`)
+et, en cas de saisie refusée, son `#refus-de` (`app.js:249`, retiré à la saisie suivante). Les identifiants ne changent pas.
 
-## Barre du haut et menu
+## Barre du haut, menu, porte de connexion
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
+| [ ] | `#ecran-connexion`, `[data-connexion-statut]`, `[data-connexion-google]`, `[data-connexion-reessayer]` (`index.html:34-41`) | porte de connexion Google avant tout écran | plein écran, inchangé |
 | [ ] | `#onglet-preparer`, `#onglet-jouer`, `#onglet-campagne`, `#onglet-bibliotheque` | quatre écrans | haut |
+| [ ] | touches `1` à `4` hors saisie (`app.js:2133-2139`) | raccourcis des quatre onglets | inchangé |
 | [ ] | `#round` | round en cours | haut |
-| [ ] | `#superiorite-entete`, `superiorite-moins`, `superiorite-plus` | Supériorité du groupe et réglage ± (p. 196-197) | haut (les ± quittent « État de la rencontre ») |
+| [ ] | `#superiorite-entete`, `superiorite-moins`, `superiorite-plus` (`.superiorite-outils`) | Supériorité du groupe et réglage ± (p. 196-197) | haut (les ± quittent « État de la rencontre ») |
 | [ ] | `#annuler`, `#retablir` | historique | haut |
 | [ ] | `#statut-sauvegarde` | état de la sauvegarde | haut |
-| [ ] | `#fin-tour`, zone `des-tour` | passer le tour, dés du passage de tour (Enflammé 1d5…) | haut ; dés demandés dans « à décider » |
+| [ ] | `#fin-tour`, zone `tour` (`#des-tour`) | passer le tour, dés du passage de tour (Enflammé 1d5…) | haut ; dés demandés dans « à décider » |
 | [ ] | `terminer-rencontre` | report sur la réserve (p. 214-215, 220) | haut |
 | [ ] | `abandonner-rencontre` | abandon sans report | ⋯ |
-| [ ] | `#app-menu-jeux`, `#btn-theme-toggle` | jeu, thème | ⋯ |
-| [ ] | `exporter`, `importer`, `#fichier-import`, `versions`, `effacer` | menu Fichiers | ⋯ |
+| [ ] | `#app-menu-jeux`, `#app-menu-jeux-liste`, `#btn-theme-toggle` | jeu, thème | ⋯ |
+| [ ] | `details.fichiers` : `exporter`, `importer`, `#fichier-import`, `versions` et sa liste `#versions`, `effacer` | menu Fichiers | ⋯ |
 | [ ] | `#btn-maj-recherche`, `#btn-maj-appliquer`, `#maj-statut` | mise à jour | ⋯ |
-| [ ] | `#message` | messages et refus | sous la barre du haut (inchangé) |
+| [ ] | `#message` | messages, refus, résultats des tables de Campagne | sous la barre du haut (inchangé) |
 
 ## Rencontre composée, décisions
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
+| [ ] | carte « Aucune rencontre en cours », bouton `data-onglet="preparer"` « Aller à Préparer » (`app.js:1451-1456`) | Jouer sans rencontre | centre de Jouer |
 | [ ] | `#commencer`, zone `commencer` | commencer le round 1 (surprise en round 0) | bloc « Rencontre » ouvert d'office avant le round 1 |
 | [ ] | `#decision`, `#titre-decision` | cadre de la décision en attente | à décider |
 | [ ] | `#egalite-init`, `data-egalite-init`, zone `egalite-init` | égalité d'initiative (p. 198) | à décider |
 | [ ] | `#inversion`, `data-inversion`, zone `inversion` | inverser le jet (p. 189) | à décider |
 | [ ] | `#egalite`, `data-egalite`, zone `egalite` | égalité parfaite, relancer (p. 190) | à décider |
 | [ ] | `data-tir-en-melee`, zone `tir-en-melee` | balle perdue (option p. 314) | à décider |
-| [ ] | `rendreRelanceScroll` (`ui-psychique.js`) | relance du rouleau consacré (IPG p. 95) | à décider |
+| [ ] | `.relance-scroll`, `data-relance-scroll` (`true`/`false`), `#des-relance-scroll-relancer`, `#des-relance-scroll-garder` (`ui-psychique.js:355-360`) | relance du rouleau consacré (IPG p. 95) | à décider |
 | [ ] | `#entree-zone`, zone `entree-zone` | entrée dans une zone piégée ou gazée (IPG p. 78, 89-90) | à décider |
-| [ ] | `rendreForgerAme` (`ui-corruption.js`) | forger son âme (p. 220) | à décider |
+| [ ] | `.forger-ame`, `data-forger-ame` (`true`/`false`) (`ui-corruption.js:511-514`) | forger son âme (p. 220) | à décider |
+| [ ] | lien « Revenir à la décision » / « Revenir à l'action » après chaque `summary` de domaine (`app.js:1531-1537`) | retour à `#decision` ou `#action` | remplacé par « à décider » toujours visible et la barre d'actions |
 
 ## Frise et fiche d'un combattant (ligne `#participants tr[data-participant]`)
 
@@ -45,17 +51,18 @@ Emplacements : **haut** (barre du haut), **⋯** (menu), **frise**, **fiche** (f
 | [ ] | rang, nom, genre, rôle, camp | ordre d'initiative | frise |
 | [ ] | Blessures x/max | blessures | frise et fiche |
 | [ ] | Résolution, Init, Psyker et Charge Warp, Corruption et seuil | valeurs suivies | fiche |
-| [ ] | `basculer-champ-force` | champ de force (p. 142) | fiche |
-| [ ] | `data-parer-zone`, `parer-bouclier-zone` | parer une zone au bouclier (p. 142, 207) | fiche |
+| [ ] | champ de force (hors service, actif, inactif), `basculer-champ-force` (`app.js:1144`) | champ de force (p. 142) | fiche |
+| [ ] | bouclier (nom, valeur), `#parer-zone-<id>`, `data-parer-zone`, `parer-bouclier-zone` (`app.js:1147-1149`) | parer une zone au bouclier (p. 142, 207) | fiche |
 | [ ] | rouleau consacré, monture portée | rappels | fiche |
 | [ ] | `details.traits-profil[data-traits-de]` | Traits du profil | fiche |
 | [ ] | `scene-carte` (`reveal`, `vanish`) | apparition, disparition sur la carte | fiche |
 | [ ] | `#zone-p-<id>` (`data-zone-p`) | zone du combattant | fiche |
-| [ ] | critiques, `traiter-critique` | critiques et nombre à traiter | fiche ; nombre à traiter aussi sur la frise |
+| [ ] | critiques, `traiter-critique`, avis « à traiter au round 1 » (`app.js:1166`) | critiques et nombre à traiter | fiche ; nombre à traiter aussi sur la frise |
 | [ ] | `retirer-etat`, `#etat-add-<id>`, `#etat-niveau-<id>`, `ajouter-etat` | états | fiche |
 | [ ] | `rendreEffetsTemporaires`, `terminer-effet` | effets en cours | fiche |
-| [ ] | `#destin-effet-<id>`, `#destin-etat-<id>`, zone `destin`, `depenser-destin` | dépenser le Destin (p. 220) | fiche (PJ) |
-| [ ] | `#destin-brule-<id>`, `#destin-jet-<id>`, `bruler-destin` | brûler le Destin (p. 220) | fiche (PJ) |
+| [ ] | `.badge.destin` « Destin x/max », « brûlé n » (`app.js:1185-1186`) | Destin restant et brûlé | fiche ; frise (PJ) |
+| [ ] | `#destin-effet-<id>` (`data-destin-effet`), `#destin-etat-<id>`, zone `destin` (`#des-destin-<id>`, `data-destin-pid`), `depenser-destin` | dépenser le Destin (p. 220) | fiche (PJ) |
+| [ ] | `#destin-brule-<id>` (`data-destin-brule`), `#destin-jet-<id>`, `bruler-destin` | brûler le Destin (p. 220) | fiche (PJ) |
 | [ ] | munitions par arme | chargeurs | fiche |
 
 ## Zones et engagements
@@ -74,54 +81,106 @@ Emplacements : **haut** (barre du haut), **⋯** (menu), **frise**, **fiche** (f
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
 | [ ] | `.action-melee` : `#melee-arme`, `#melee-options`, `#melee-cible`, `#melee-defense`, `#melee-localisation`, `#melee-charge`, `#melee-retenir`, `#melee-superiorite`, `#melee-avantages`, `#melee-desavantages`, zone `melee`, `#attaquer` | attaque de mêlée (p. 211) | bloc « Mêlée » ; cible depuis les cartouches |
-| [ ] | `.action-tir` : `#tir-arme`, `#tir-options`, `#tir-mode`, `#tir-cible`, `#tir-dispersion`, `#tir-defense`, `#tir-localisation`, `#tir-retenir`, `#tir-superiorite`, `#tir-avantages`, `#tir-desavantages`, zone `tir`, `#tirer` | attaque à distance (p. 212), dispersion (p. 125) | bloc « Tirer » ; cible depuis les cartouches |
-| [ ] | `#zone-arme`, `#zone-projectile`, `#zone-couvert`, `#zone-esquive`, `#zone-visee`, `#zone-superiorite`, `#zone-avantages`, `#zone-desavantages`, zone `attaque-zone`, `#attaquer-zone` | attaque d'une zone (Explosion, p. 124) | bloc « Explosion » |
-| [ ] | `viser`, `esquiver`, `#tactique-couvert`, `se-couvrir`, `se-desengager`, `prendre-initiative`, `#tactique-recharger`, `recharger`, `#tactique-aider`, `aider`, `fuir` | actions tactiques | bloc « Tactique » |
-| [ ] | `#soins-cible`, `#soins-mode`, `#soins-competence`, zone `soins`, `#soigner` | premiers soins, traiter une critique | bloc « Soins » ; cible depuis les cartouches |
+| [ ] | `.action-tir` : `#tir-arme`, `#tir-options`, `#tir-mode`, `#tir-cible`, `#tir-dispersion` (dans `#tir-dispersion-champ`), `#tir-defense`, `#tir-localisation`, `#tir-retenir`, `#tir-superiorite`, `#tir-avantages`, `#tir-desavantages`, zone `tir`, `#tirer` | attaque à distance (p. 212), dispersion (p. 125) | bloc « Tirer » ; cible depuis les cartouches |
+| [ ] | `[data-option-arme]` dans `#melee-options` et `#tir-options` (munition, projectile, lourde, carac, vrai nom, première ; `ui-armes.js:39-66`) | options de l'arme choisie | blocs « Mêlée » et « Tirer » |
+| [ ] | `.action-zone` : `#zone-arme`, `#zone-projectile`, `#zone-couvert`, `#zone-esquive`, `#zone-visee`, `#zone-superiorite`, `#zone-avantages`, `#zone-desavantages`, zone `attaque-zone`, `#attaquer-zone` | attaque d'une zone (Explosion, p. 124) | bloc « Explosion » |
+| [ ] | `.action-tactiques` : `viser`, `esquiver`, `#tactique-couvert`, `se-couvrir`, `se-desengager`, `prendre-initiative`, `#tactique-recharger`, `recharger`, `#tactique-aider`, `aider`, `fuir` | actions tactiques | bloc « Tactique » |
+| [ ] | `.action-soins` : `#soins-cible`, `#soins-mode`, `#soins-competence`, zone `soins`, `#soigner` | premiers soins, traiter une critique | bloc « Soins » ; cible depuis les cartouches |
 
 ## Outils
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [ ] | `#libre-qui`, `#libre-competence`, `#libre-difficulte`, `#libre-avantages`, `#libre-desavantages`, `#libre-superiorite`, zone `libre`, `#libre-lancer` | test libre | bloc « Test » |
-| [ ] | `#oppose-a`, `#oppose-a-comp`, `#oppose-a-dr`, `#oppose-b`, `#oppose-b-comp`, `#oppose-b-dr`, `#oppose-pouvoir`, `#oppose-difficulte`, zone `oppose`, `#oppose-lancer` | test opposé | bloc « Test » |
-| [ ] | `#mine-cible`, zone `mine-cerebrale`, `#mine-declencher` | mine cérébrale (IPG p. 89) | bloc « Explosion » |
+| [ ] | `.outil-libre` : `#libre-qui`, `#libre-competence`, `#libre-difficulte`, `#libre-avantages`, `#libre-desavantages`, `#libre-superiorite`, zone `libre`, `#libre-lancer` | test libre | bloc « Test » |
+| [ ] | `.outil-oppose` : `#oppose-a`, `#oppose-a-comp`, `#oppose-a-dr`, `#oppose-b`, `#oppose-b-comp`, `#oppose-b-dr`, `#oppose-pouvoir`, `#oppose-difficulte`, zone `oppose`, `#oppose-lancer` | test opposé | bloc « Test » |
+| [ ] | `.outil-mine` : `#mine-cible`, zone `mine-cerebrale`, `#mine-declencher` | mine cérébrale (IPG p. 89) | bloc « Explosion » |
 | [ ] | `#filtre-round`, `#journal` | journal filtré par round | bloc « Journal » (dernière ligne sur la carte) |
 
 ## Domaines (`details.domaine[data-domaine]`, accès rapide `.acces-domaines`)
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [ ] | `.acces-domaines`, `data-ouvrir` (`proposerDomaines`) | domaines suggérés pour l'acteur | marque sur les cartes de la barre d'actions |
-| [ ] | `#manifester`, zone `des-manifester`, `psy-*` | manifester un pouvoir (p. 161-163) | bloc « Psychique » |
-| [ ] | `cesser-pouvoir-soutenu` | pouvoirs soutenus | bloc « Psychique » |
-| [ ] | `#purgation`, `#abjurer`, `#psyk-out`, `#null-rod`, `#warp-buffer`, `#invocation`, `opposer-attaque-daemonhost` | purgation, abjuration, anti-psychique, invocation, Daemonhost (p. 163-164 ; IPG p. 78, 79, 91, 93, 95-96, 108 ; IGG p. 82, 172) | bloc « Psychique » |
-| [ ] | `#exposer-corruption`, `#tester-seuil`, `corr-*`, `seuil-*` | exposition et seuil de Corruption (p. 221, 224 ; PL p. 126-127) | bloc « Corruption » |
-| [ ] | `#executer-rite`, `#connecter-noosphere`, `#duel-noosphere` | rite binaire, Noosphère, duel (PL p. 122-131) | bloc « Corruption » |
-| [ ] | `#initier-possession`, `#resister-possession`, `#dechainer-demon`, `#exorciser-demon`, `lier-demon` | possession démoniaque (IGG p. 79-83, option) | bloc « Corruption » |
-| [ ] | `#tirer-daemonblade`, `corruption-daemonblade`, `#fortify-sanctity` | lame démoniaque, sanctité | bloc « Corruption » |
-| [ ] | `basculer-option`, `opt-jouer-*` | options de règles en cours de rencontre | bloc « Corruption » (inchangé) |
-| [ ] | mutations, malignités, périls, marques | suivi | bloc « Corruption » |
+| [ ] | `nav.acces-domaines`, `.suggestions`, `data-ouvrir` (`proposerDomaines`) | domaines suggérés pour l'acteur | marque sur les cartes de la barre d'actions |
+| [ ] | `.jauges-warp`, `.jauge-psyker`, `p.jauge-warp` (alerte Seuil dépassé), `ul.pouvoirs-soutenus`, `cesser-pouvoir-soutenu` | Charge Warp des psykers, pouvoirs soutenus | bloc « Psychique » ; Charge Warp aussi sur la frise |
+| [ ] | `#manifester`, zone `manifester` (`#des-manifester`) : `#psy-pouvoir`, `#psy-cible`, `#psy-pousser`, `#psy-antipsy-null-zone`, `#psy-antipsy-null-courte`, `#psy-antipsy-null-hood`, `#psy-antipsy-armure-gravee`, `#psy-antipsy-sceaux`, `#psy-antipsy-relais`, `#psy-antipsy-emprunte-sens`, `#psy-bonusdr`, `#psy-avantages`, `#psy-desavantages` | manifester un pouvoir (p. 161-163), protections anti-psychiques | bloc « Psychique » |
+| [ ] | `#purgation`, zone `purgation` (`#des-purgation`) : `#psy-horscombat`, `#psy-scroll`, `#psy-aide`, `#psy-subtle`, `#psy-relancesur` | purgation (p. 163-164 ; IPG p. 95) | bloc « Psychique » |
+| [ ] | `fieldset.antipsy`, `p.abjurations-adverses` | abjurations adverses en cours | bloc « Psychique » |
+| [ ] | `.action-abjuration` : `#abj-psyker`, `#abj-difficulte` (si un profil nie le sorcier), `#abj-abhor`, `#abj-boon`, `#abj-avantages`, `#abj-desavantages`, zone `abjuration`, `#abjurer` | abjurer le sorcier | bloc « Psychique » |
+| [ ] | `.action-psyk-out` : `#psykout-zone`, zone `psyk-out`, `#psyk-out` ; `.action-null-rod` : `#nullrod-cible`, `#nullrod-premiere`, zone `null-rod`, `#null-rod` ; `.action-warp-buffer` : `#buffer-maitre`, `#buffer-familier`, zone `warp-buffer`, `#warp-buffer` | grenade psyk-out, bâton de Null, tampon Warp (IPG p. 78, 79, 91, 93, 108) | bloc « Psychique » |
+| [ ] | `.action-invocation` : `#invocation-id`, `#invocation-dr`, zone `invocation`, `#invocation` ; `.action-daemonhost` : `#dh-attaque`, `#dh-dr`, `#dh-jet`, `#daemonhost` (`opposer-attaque-daemonhost`) | invocation, Daemonhost (IPG p. 95-96 ; IGG p. 82, 172) | bloc « Psychique » |
+| [ ] | `.jauges-corruption`, `p.jauge-corruption[data-participant]` (seuil, possédé et palier, connecté à la noosphère) | Corruption de chacun | bloc « Corruption » |
+| [ ] | `#exposer-corruption`, zone `exposition` : `#corr-cible-expo`, `#corr-niveau`, `#corr-origine`, `#corr-nbaugmetiques`, `#corr-bonusdr`, `#corr-avantages`, `#corr-desavantages`, `#corr-inspireddefiance` | exposition à la Corruption (p. 221) | bloc « Corruption » |
+| [ ] | `#tester-seuil`, zone `test-seuil` : `#seuil-cible`, `#seuil-origine`, `#seuil-competence`, `#seuil-taintedvessel`, `#seuil-mutationssubtiles`, `#seuil-marqueschaos`, `#seuil-avantages`, `#seuil-desavantages` | test de seuil (p. 224 ; PL p. 126-127) | bloc « Corruption » |
+| [ ] | `#executer-rite`, zone `rite-binaire` : `#rite-id`, `#rite-competence`, `#rite-difficulte`, `#rite-origineobjet`, `#rite-avantages`, `#rite-desavantages` | rite binaire (PL p. 122-131) | bloc « Corruption » |
+| [ ] | attache de données noosphérique (présente ou absente), `#connecter-noosphere`, zone `connexion-noosphere` : `#noos-id`, `#noos-avantages`, `#noos-desavantages` | Noosphère (PL) | bloc « Corruption » |
+| [ ] | `fieldset.duel-noosphere`, `#duel-noosphere`, zone `duel-noosphere` : `#duel-a`, `#duel-b`, `#duel-avantagesa`, `#duel-desavantagesa`, `#duel-avantagesb`, `#duel-desavantagesb` | duel noosphérique (PL) | bloc « Corruption » |
+| [ ] | `.possession-initier` : `#initier-possession`, zone `initier-possession`, `#poss-id`, `#poss-demon`, `#poss-bruledestin` ; `.possession-resister` : `#resister-possession`, zone `resister-possession`, `#poss-resister-id`, `#poss-avantages`, `#poss-desavantages` | possession démoniaque (IGG p. 79-83, option) | bloc « Corruption » |
+| [ ] | `.possession-dechainer` : `#dechainer-demon`, zone `dechainement-demon`, `#poss-dechainer-id`, `#poss-choix` ; `.possession-exorciser` : `#exorciser-demon`, zone `exorcisme`, `#poss-exorciser-id`, `#poss-progression`, `#poss-drajoute` | déchaîner, exorciser (IGG p. 79-83) | bloc « Corruption » |
+| [ ] | `.possession-lier` : `#lier-role`, `#lier-progression`, `#lier-drajoute`, `#lier-maladresse`, `lier-demon` (sans dé) | lier un démon (IGG) | bloc « Corruption » |
+| [ ] | `#tirer-daemonblade`, zone `tirer-daemonblade` : `#lame-id`, `#lame-avantages`, `#lame-desavantages`, `#lame-destin` ; `corruption-daemonblade` | lame démoniaque (IPG) | bloc « Corruption » |
+| [ ] | `#fortify-sanctity`, zone `fortify-sanctity` : `#sanctity-id`, `#sanctity-niveau`, `#sanctity-competence`, `#sanctity-avantages`, `#sanctity-desavantages` | fortifier la sanctité | bloc « Corruption » |
+| [ ] | `.options-regles`, `.option-regle`, `basculer-option`, `opt-jouer-*` | options de règles en cours de rencontre | bloc « Corruption » (inchangé) |
+| [ ] | `.listes-corruption`, `#corr-liste-cible` (choisit le participant listé, `ui.cibleListe`) ; mutations, malignités, périls, marques | suivi par participant | bloc « Corruption » |
 | [ ] | `#monture-candidate`, `#monture-sanglage`, `monter`, `descendre` | monter, descendre (p. 203) | bloc « Montures » |
-| [ ] | `#thrall-*`, `#changer-instinct` | tech-thralls (PL p. 112-114) | bloc « Montures » |
-| [ ] | `#familier-*`, `#entretien-familier`, `obeissance-familier` | familiers (IPG p. 101-103) | bloc « Montures » |
-| [ ] | `ajouter-vehicule` | ajouter un véhicule du catalogue (p. 225-226) | bloc « Véhicules » |
-| [ ] | `fieldset.vehicule[data-vehicule-id]` : `embarquer-vehicule`, `descendre-vehicule`, `reprendre-controle-vehicule`, `deplacer-vehicule` (`.veh-deplacer-zone`) | occupants, conduite, déplacement | bloc « Véhicules » |
-| [ ] | `.veh-attaquer`, `.veh-evasive`, `.veh-eperonner`, `.veh-reparer`, `.veh-critique`, `.veh-action-mrg`, `.veh-ejection` et leurs zones | attaque, manœuvre évasive, éperonner, réparer, critiques, actions MRG, éjection (p. 226-227, MRG p. 69-84) | bloc « Véhicules » |
+| [ ] | `#changer-instinct`, zone `instinct-tech-thrall` (`#des-instinct-thrall`) : `#thrall-cible`, `#thrall-type`, `#thrall-instinct` | tech-thralls (PL p. 112-114) | bloc « Montures » |
+| [ ] | `#entretien-familier`, zone `entretien-familier` (`#des-entretien-familier`) : `#familier-cible`, `#familier-ordre`, `#familier-conforme`, `#familier-missions`, `#familier-echecs` ; `obeissance-familier` | familiers (IPG p. 101-103) | bloc « Montures » |
+| [ ] | `#vehicule-catalogue`, `#vehicule-zone`, `ajouter-vehicule` | ajouter un véhicule du catalogue (p. 225-226) | bloc « Véhicules » |
+| [ ] | `fieldset.vehicule[data-vehicule-id]` : `p.fiche-vehicule`, `p.occupants-vehicule`, `p.traits-vehicule-mrg`, rappel « -X DR actif » de la manœuvre évasive | fiche, occupants, traits MRG du véhicule | bloc « Véhicules » |
+| [ ] | `.actions-vehicule-base` : `.veh-embarquer-id`, `.veh-embarquer-poste`, `embarquer-vehicule`, `.veh-descendre-id`, `descendre-vehicule`, `reprendre-controle-vehicule`, `.veh-deplacer-zone`, `deplacer-vehicule` | occupants, conduite, déplacement | bloc « Véhicules » |
+| [ ] | `.actions-vehicule-combat` : `.veh-degats`, `.veh-face`, `.veh-type-attaque`, `.veh-arme-attaque`, `.veh-seuil-tir`, `.veh-attaquer` ; `.veh-evasive` ; `.veh-cible-id`, `.veh-cible-vehicule`, `.veh-face-cible`, `.veh-eperonner` ; `.veh-technicien`, `.choix-reparation` (`.veh-choix-reparation`), `.veh-reparer` ; `.veh-bonus-critique`, `.veh-face-critique`, `.veh-critique` | attaque, manœuvre évasive, éperonner, réparer, critiques (p. 226-227) | bloc « Véhicules » |
+| [ ] | `.veh-action`, `.veh-mrg-cible-id`, `.veh-mrg-cible-vehicule`, `.veh-mrg-personne`, `.veh-mrg-oppose`, `.veh-mrg-occupant`, `.veh-mrg-arme`, `.veh-mrg-ausol`, `.veh-mrg-conducteur`, `.veh-action-mrg` ; `.actions-vehicule-ejection` : `.veh-ejection-occupant`, `.veh-ejection-degats`, `.veh-ejection` | actions MRG, éjection (MRG p. 69-84) | bloc « Véhicules » |
+| [ ] | zones par véhicule `#des-attaque-<vid>`, `-evasive-`, `-eperonner-`, `-reparer-`, `-critique-`, `-action-`, `-ejection-` (zones `attaque-vehicule`, `manoeuvre-evasive`, `eperonner`, `reparer-vehicule`, `critique-vehicule`, `action-vehicule`, `ejection`) | dés des actions de véhicule | bloc « Véhicules » |
+| [ ] | `fieldset.tables-critiques-vehicule`, 4 `details.table-critique[data-type]` (roues, chenilles, marcheur, aéronef) | tables de critiques de véhicule, lecture seule | bloc « Véhicules » |
 
 ## Préparer
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [ ] | `tr[data-profil]`, `data-compo`, `data-compo-zone` | choisir et compter un profil, sa zone de départ | Préparer / réserve |
-| [ ] | `modifier-profil`, `supprimer-profil`, `nouveau-profil` | profils | Préparer / réserve |
-| [ ] | `data-suivi`, `data-suivi-retirer`, `corriger-suivi`, `corriger-destin` | corriger le suivi et le Destin d'un PJ | Préparer / réserve (« Corriger l'état » : 1 ouverture) |
+| [ ] | `tr.groupe` (PJ, PNJ), `tr[data-profil]`, `data-compo`, `data-compo-zone` | choisir et compter un profil, sa zone de départ | Préparer / réserve |
+| [ ] | valeurs dérivées de la ligne (Blessures, Critiques, Init, Armure, Résolution, armes ; `app.js:441`) | lecture du profil | Préparer / réserve |
+| [ ] | suivi affiché (`etatDuSuivi`, `app.js:400-408`) : état, Blessures, critiques, Destin (PJ), Corruption, états | état d'un profil suivi | Préparer / réserve |
+| [ ] | `modifier-profil`, `supprimer-profil`, `nouveau-profil` (barre des options, à côté de `#composer`) | profils | Préparer / réserve |
+| [ ] | `details.corriger-suivi` : `data-suivi`, `data-suivi-retirer`, `corriger-suivi` (tout profil suivi hors rencontre en cours), `corriger-destin` (PJ seulement) | corriger le suivi ; le Destin d'un PJ | Préparer / réserve (« Corriger l'état » : 1 ouverture) |
 | [ ] | `#form-profil`, `#derives`, `fermer-formulaire` | formulaire de profil | remplace la case « Réserve » pendant l'édition |
+| [ ] | `#profil-augmetiques` (`.groupe-augmetiques` par livre, `name="augmetiques"`) | augmétiques du profil | formulaire de profil |
+| [ ] | `champsWarpProfil` (`ui-armes.js:192-205`) : « Démon et protections anti-Warp » (`demon`, `armureDes`, `formeEphemere`, `protectionGaz`, `protections`), « Capacités appliquées par l'outil » (`capacites`) | profil démoniaque et anti-Warp | formulaire de profil |
 | [ ] | `nouvelle-seance`, `repos-nuit`, `repos-journee`, `fin-de-mission` | séance, repos (p. 219-220), fin de mission (p. 233-234) | Préparer / rencontre |
 | [ ] | `#liste-zones`, `data-zone-nom`, `ajouter-zone`, `supprimer-zone` | zones de la rencontre | Préparer / rencontre |
-| [ ] | `#superiorite-initiale`, `#surprise`, `data-option-regle` | Supériorité initiale, surprise (p. 196, 199), options de règles | Préparer / rencontre |
-| [ ] | `#composer` | composer la rencontre | Préparer / rencontre |
+| [ ] | `#superiorite-initiale`, `#surprise`, `data-option-regle` (`#opt-<clé>`) | Supériorité initiale, surprise (p. 196, 199), options de règles | Préparer / rencontre |
+| [ ] | `#composer`, avis « Une rencontre est en cours » (`app.js:723`) | composer la rencontre | Préparer / rencontre |
 | [ ] | lignes d'armes, `modifier-arme`, `supprimer-arme`, `nouvelle-arme`, `#form-arme` | armes ; formulaire à la place de la liste pendant l'édition | Préparer / armes |
-| [ ] | tirage de la lame démoniaque (IPG p. 80) | bouton « Lancer » du formulaire d'arme | Préparer / armes |
+| [ ] | `fieldset.tirage-lame`, trois cases d100 `[data-tirage-lame]` : `#demon-pouvoir` (IPG p. 80), `#demon-bizarrerie` (IPG p. 80), `#demon-defaut` (IPG p. 134), champ `bizarrerie` | trois tirages de la lame démoniaque, chacun avec « Lancer » | Préparer / armes |
 
-Campagne et Bibliothèque ne changent pas dans ce chantier (spec, § 4).
+## Campagne (`#panneau-campagne` ; rendu `rendrePanneauCampagne` de `imperium/ui-campagne.js`, `rendreCampagne` et actions de `app.js`)
+
+| ✓ | Identifiant | Rôle | Emplacement prévu |
+|---|---|---|---|
+| [ ] | `#carte-campagne`, `fieldset.panneau-campagne` (légende et pages) | cadre des blocs | Campagne / centre |
+| [ ] | `.fiche-patron` en lecture : `.patron-nom` et source, Faction, Devoir, Motivation, Comportement (anglais du livre en infobulle), Solde, `.ordo-nom`, `.philosophie-nom`, Axe, Avantages, Handicaps, Notes ; avis « Aucun Patron défini » | fiche du Patron (Core p. 17-44 ; IPG p. 26-31) | Campagne / bloc « Patron » ; nom du Patron sur la carte |
+| [ ] | `#camp-patron-predef`, `patron-predefini` | Patron pré-tiré Decantus (MRG p. 123-124) | Campagne / bloc « Patron » |
+| [ ] | `#camp-patron-iggj`, `patron-inquisition-mj` | six Patrons Inquisiteurs, Influence du Patron appliquée (IGG p. 62-73) | Campagne / bloc « Patron » |
+| [ ] | `.patron-form` : `#camp-patron-nom`, `#camp-patron-faction`, `#camp-patron-ordo`, `#camp-patron-philosophie`, `#camp-patron-devoir`, `#camp-patron-motivation`, `#camp-patron-comportement`, `#camp-patron-solde`, `#camp-patron-boons`, `#camp-patron-liabilities`, `#camp-patron-notes`, `definir-patron`, `remplacer-patron` (confirmation) | définir, modifier, remplacer le Patron (Core p. 18-41 ; IPG p. 25-31) | Campagne / bloc « Patron » |
+| [ ] | `.crise-de-foi` : `#camp-crise-philosophie` (axe opposé), `#camp-crise-faction`, `#camp-crise-boon`, `#camp-crise-liability`, `crise-de-foi` | crise de foi (IPG p. 35) | Campagne / bloc « Patron » |
+| [ ] | `.influence` : `#camp-inf-motif`, `.table-influence` (9 factions × Patron et chaque personnage ; `td.inf-patron`, `td.inf-perso`), `ajuster-influence-patron`, `ajuster-influence-personnelle` (±1) | Influence du Patron (secrète MJ) et personnelle, bornée -5..+5 (Core p. 192-193) ; le motif sert aussi au ± des contacts | Campagne / bloc « Influence » |
+| [ ] | `.liste-contacts` (nom, faction, personnage, Influence, rôle, secret, verrouillé par le chantage, source), `modifier-influence-contact` (±1) ; avis « Aucun contact » | contacts (Core p. 193 ; IGG p. 123-124) | Campagne / bloc « Contacts » ; nombre sur la carte |
+| [ ] | `.contact-form` : `#camp-contact-nom`, `#camp-contact-faction` (dont hors faction), `#camp-contact-perso`, `#camp-contact-influence`, `#camp-contact-role`, `ajouter-contact` | ajouter un contact (Core p. 193) | Campagne / bloc « Contacts » |
+| [ ] | `.contact-predef` : `#camp-contact-predef`, `contact-predefini` (personnage et Influence lus dans `.contact-form`) | dix contacts nommés (IGG p. 125-134) | Campagne / bloc « Contacts » |
+| [ ] | `.consolidation` : `#camp-consol-perso`, `#camp-consol-faction`, `consolider-influence` | consolider l'Influence (Core p. 194, 232) | Campagne / bloc « Contacts » |
+| [ ] | `.erosion` : `#camp-erosion-perso`, `#camp-erosion-faction`, `verifier-erosion` | érosion des contacts (Core p. 194) | Campagne / bloc « Contacts » |
+| [ ] | `.subtilite-etat` (note, niveau, page) ou avis « Subtilité inactive », `#camp-sub-note`, `activer-subtilite` (activer, désactiver) | Subtilité, option de campagne (IPG p. 116-118) | Campagne / bloc « Subtilité » ; état sur la carte |
+| [ ] | `.checklist-subtilite` : `#camp-sub-temoins`, `#camp-sub-preuves`, `#camp-sub-positif`, `appliquer-checklist-subtilite` | checklist de fin de rencontre (IPG p. 117, 123-124) | Campagne / bloc « Subtilité » |
+| [ ] | `.jauger-subtilite` : `#camp-sub-participant`, `#camp-sub-competence`, `#camp-sub-seuil`, `#camp-sub-difficulte`, `#camp-sub-bonusdr`, `#camp-sub-avantages`, `#camp-sub-desavantages`, zone `jauger-subtilite` (`#des-jauger-subtilite`), `#jauger-subtilite` | jauger la Subtilité, test secret (IPG p. 118) | Campagne / bloc « Subtilité » |
+| [ ] | `.liste-hirelings` (nom, type, faction, personnage, Loyauté et comportement, rôle, source), `ajuster-loyaute-hireling` (±1) ; avis « Aucun mercenaire » | mercenaires et Loyauté (MRG p. 97-98) | Campagne / bloc « Mercenaires » ; nombre sur la carte |
+| [ ] | `.hireling-form` : `#camp-hire-nom`, `#camp-hire-type`, `#camp-hire-faction`, `#camp-hire-perso`, `#camp-hire-loyaute`, `#camp-hire-role`, `#camp-loy-motif` (lu aussi par le ± de Loyauté), `ajouter-hireling` | ajouter un mercenaire (MRG p. 97-98) | Campagne / bloc « Mercenaires » |
+| [ ] | `.requisitions` : `#camp-req-participant`, `#camp-req-faction`, `#camp-req-ressource`, `#camp-req-patron`, `#camp-req-autorite`, `#camp-req-contact`, `#camp-req-competence`, `#camp-req-seuil`, `#camp-req-difficulte`, `#camp-req-bonusdr`, `#camp-req-avantages`, `#camp-req-desavantages`, zone `requisition-inquisition` (`#des-requisition`), `#lancer-requisition` | réquisition inquisitoriale (IPG p. 98-99) | Campagne / bloc « Réquisition et débriefing » |
+| [ ] | `.debriefing` : `#camp-deb-participant`, `#camp-deb-preuves`, `#camp-deb-competence`, `#camp-deb-seuil`, `#camp-deb-difficulte`, `#camp-deb-bonusdr`, `#camp-deb-avantages`, `#camp-deb-desavantages`, zone `debriefing` (`#des-debriefing`), `#lancer-debriefing` | débriefing (IGG p. 60) | Campagne / bloc « Réquisition et débriefing » |
+| [ ] | `.table-mrg` : `#camp-table-mrg`, `#camp-table-mrg-modif` (modificateur de transit repris du dernier vaisseau), zone `table-mrg`, `#tirer-table-mrg` ; résultat dans `#message` | six tables MRG (p. 88-92, 121, 124) | Campagne / bloc « Tables du MJ » |
+| [ ] | `.table-iggj` : `#camp-table-iggj`, zone `table-inquisition-mj`, `#tirer-table-iggj` ; `.table-ordo` : `#camp-table-ordo`, zone `table-ordo`, `#tirer-table-ordo` ; résultats dans `#message` | huit tables d10 de l'IGG (p. 56-61), douze tables d'Ordo (IPG p. 26-28) | Campagne / bloc « Tables du MJ » |
+| [ ] | `.tirage-patron` (dernier Avantage ou Handicap tiré), `donner-au-patron` | donner le tirage au Patron (MRG p. 124 ; IPG p. 26-28) | Campagne / bloc « Tables du MJ » |
+| [ ] | `.evenements` : `#camp-evt-table`, zone `evenement-entre-missions` (`#des-evenement-entre-missions`), `#tirer-evenement`, `.liste-evenements` (nom, table, jet, page) ; avis « Aucun événement » | événements entre missions, d100 (Core p. 230-231 ; PL p. 133 ; IPG p. 126-127) | Campagne / bloc « Événements » ; nombre sur la carte |
+| [ ] | `.activites` : `#camp-act-activite` (groupes par type, source), `#camp-act-participant` (recharge les contacts proposés), `#camp-act-competence`, `#camp-act-seuil`, `#camp-act-difficulte`, `#camp-act-bonusdr`, `#camp-act-avantages`, `#camp-act-desavantages`, `#camp-act-faction`, `#camp-act-contactids`, `#camp-act-concerne`, zone `activite` (`#des-activite`), `#lancer-activite` | activités entre missions (Core p. 229-234 ; PL p. 134-145 ; MRG ; IPG p. 130-138) | Campagne / bloc « Activités » |
+| [ ] | `.recherche-archives` : `#camp-arch-faction`, `#camp-arch-perso`, `#des-delai-archive` (cases `#camp-arch-jet`, `#camp-arch-relance`, non sondées), `#delai-recherche-archive` ; délai dans `#message` | recherche d'archives (MRG p. 108) | Campagne / bloc « Archives et tarifs » |
+| [ ] | `details.tarifs-services` : passage en voidship, soins Medicae par qualité, communications par portée | tarifs en consultation seule (MRG p. 89, 104-105, 107) | Campagne / bloc « Archives et tarifs » |
+| [ ] | `#t-journal-campagne`, `#journal-campagne` (`li.j-<type>`, libellé `LIBELLE_JOURNAL_CAMPAGNE`, texte `texteEntreeJournalCampagne`) ; avis « Aucune entrée » | journal de campagne, y compris séances, repos, fin de mission et suivi corrigé venus de Préparer | Campagne / journal (défile dans sa case) |
+
+Bibliothèque ne change pas dans ce chantier (spec, § 4).
