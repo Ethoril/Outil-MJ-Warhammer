@@ -1,8 +1,8 @@
 /**
  * Journal affiché de la rencontre : une ligne par entrée `{ type, round, texte }`, la dernière en vue.
- * Destiné au socle commun (`js/ui/`) avant le chantier d'Imperium : n'importer ici rien de `cthulhu/`.
+ * Socle commun à Cthulhu et à L'Ombre : n'importer ici rien d'un jeu.
  */
-import { esc } from '../js/ui/socle-jeu.js';
+import { esc } from './socle-jeu.js';
 
 export const journalHtml = journal => `<ol id="journal">${journal.map(l => `<li class="j-${esc(l.type)}">${l.round ? `<span class="r">R${l.round}</span> ` : ''}${esc(l.texte)}</li>`).join('')}</ol>`;
 

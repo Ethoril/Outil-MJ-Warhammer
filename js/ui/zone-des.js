@@ -1,9 +1,9 @@
 /**
  * Zone de dés d'un écran de jeu : cases à saisir ou à lancer, dés bonus et malus nets affichés à côté, cases qui suivent les
  * demandes du moteur sans perdre la saisie ni le focus. Aucune règle ici : les tirages et les demandes viennent de l'appelant.
- * Destinée au socle commun (`js/ui/`) avant le chantier d'Imperium : n'importer ici rien de `cthulhu/`.
+ * Socle commun à Cthulhu et à L'Ombre : n'importer ici rien d'un jeu.
  */
-import { esc } from '../js/ui/socle-jeu.js';
+import { esc } from './socle-jeu.js';
 
 /** Texte à côté d'une case de d100 : les dés bonus ou malus nets que le moteur y appliquera, puis le détail du dernier tirage. */
 export const libelleDesNets = net => (net ? `${Math.abs(net)} dé${Math.abs(net) > 1 ? 's' : ''} ${net > 0 ? 'bonus' : 'malus'}` : '');

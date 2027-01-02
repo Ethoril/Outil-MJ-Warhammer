@@ -8,7 +8,7 @@ import { trouverSort, PALIERS_SUGGESTION, TABLES_EFFETS_COLLATERAUX, sortsPropos
 import { options, $, nombre, rendreTest } from './ui-commun.js';
 import * as R from './rencontre.js';
 
-/** `lirePlanRes()` : plan de la résolution en attente, tenu par la page ; `majZoneDemandes` vient de `zone-des.js`, le reste du socle. */
+/** `lirePlanRes()` : plan de la résolution en attente, tenu par la page ; `majZoneDemandes` vient de `js/ui/zone-des.js`, le reste du socle. */
 export function creerMagie({ rencontre, rendreChamps, majZoneDemandes, lirePlanRes }) {
   /** Fiche d'informations affichée avant de lancer : coût, temps, portée, durée, conditions, rappel et page imprimée. */
   function infosSortHtml(acteur, sortId) {

@@ -3,7 +3,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ouvrir } from '../audit-2112/page-jeu.helper.mjs';
-import { journalHtml } from '../../../cthulhu/journal.js';
+import { journalHtml } from '../../../js/ui/journal.js';
 import { ajouterProfil } from '../../../cthulhu/profils.js';
 import { composerRencontre } from '../../../cthulhu/rencontre.js';
 
@@ -29,7 +29,7 @@ test('journal : après un rendu, la dernière ligne est en vue', async () => {
 
 test('zone de dés et journal : aucun import de cthulhu/, pour passer tels quels au socle commun', () => {
   for (const nom of ['zone-des', 'journal']) {
-    const src = readFileSync(new URL(`../../../cthulhu/${nom}.js`, import.meta.url), 'utf8');
-    assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).filter(p => !p.startsWith('../js/')), [], nom);
+    const src = readFileSync(new URL(`../../../js/ui/${nom}.js`, import.meta.url), 'utf8');
+    assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).filter(p => !p.startsWith('./')), [], nom);
   }
 });

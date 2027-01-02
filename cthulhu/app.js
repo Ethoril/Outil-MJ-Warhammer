@@ -2,7 +2,7 @@
  * Page de L'Appel de Cthulhu 7e (lot C3 du chantier multi-jeux).
  *
  * Ce fichier porte l'interface, lancée seulement dans un navigateur : l'assemblage de l'écran Jouer, ses événements et le démarrage.
- * Préparer : `ui-preparer.js` ; attaques : `ui-attaques.js` ; magie : `ui-magie.js` ; dés saisis : `zone-des.js` ; journal : `journal.js`.
+ * Préparer : `ui-preparer.js` ; attaques : `ui-attaques.js` ; magie : `ui-magie.js` ; dés saisis : `js/ui/zone-des.js` ; journal : `js/ui/journal.js`.
  * La séance (`creerSeance` : état, historique, sauvegarde, fichiers) vit dans `seance.js`, sans DOM ; son API est
  * réexportée ici pour les imports existants.
  *
@@ -28,8 +28,8 @@ import { MARQUES_CTHULHU, montrablesDe, cibleRequise } from './effets-carte.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
 import { creerSeance } from './seance.js';
 import { $, ETAT, options, rendreTest, pluriel, nombre } from './ui-commun.js';
-import { creerZoneDes, zoneDesNets } from './zone-des.js';
-import { journalHtml, defilerJournal } from './journal.js';
+import { creerZoneDes, zoneDesNets } from '../js/ui/zone-des.js';
+import { journalHtml, defilerJournal } from '../js/ui/journal.js';
 import { creerPreparer } from './ui-preparer.js';
 import { creerMagie } from './ui-magie.js';
 import { creerAttaques } from './ui-attaques.js';

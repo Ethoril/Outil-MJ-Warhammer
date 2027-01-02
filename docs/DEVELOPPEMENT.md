@@ -25,7 +25,7 @@ js/
   ui/                     vues et composants (workspace, panneau de résolution, campagne, fiches, carte, dialogues v5-*)
 cthulhu/                  L’Appel de Cthulhu 7e : application autonome (index.html, app.js), règles, rencontre, séance
                           écrans : app.js (Jouer, événements, démarrage), ui-preparer.js, ui-attaques.js, ui-magie.js ;
-                          zone-des.js et journal.js, sans rien de Cthulhu, iront au socle commun
+                          dés saisis et journal : js/ui/zone-des.js et js/ui/journal.js (socle commun)
 imperium/                 Imperium Maledictum : même organisation, données dans donnees/, écrans ui-*.js
 ombre/                    L’Ombre du Seigneur Démon : même organisation, données dans donnees/
 assets/                   icônes et images

@@ -12,7 +12,7 @@
 
 ## Fait
 
-`cthulhu/app.js` (2 611 lignes, 1 286 après) : `ui-preparer.js`, `ui-attaques.js`, `ui-magie.js`, `ui-commun.js`, `zone-des.js`, `journal.js`.
+`cthulhu/app.js` (2 611 lignes, 1 286 après) : `ui-preparer.js`, `ui-attaques.js`, `ui-magie.js`, `ui-commun.js`, et au socle commun `js/ui/zone-des.js`, `js/ui/journal.js`.
 `lancerInterface` et la ligne `exigerConnexion(undefined…` restent dans `app.js` : `tests/unit/audit-2112/page-jeu.helper.mjs` réécrit ce texte.
 
 ## À découper au passage
@@ -25,7 +25,7 @@
 | `js/ui/workspace-view.js` | 4 300 | Un chantier sur la résolution ou la cible | D'abord une seule fonction « changer de cible » (écrite trois fois) ; ensuite seulement, le contrôleur de résolution |
 | `js/main.js` | 2 509 | Prochain travail sur l'initiative ou la surprise | La saisie d'initiative, environ 550 lignes |
 
-**Avant la refonte d'Imperium** : passer au socle commun (`js/ui/`) la zone de dés et le journal. Partir de `cthulhu/zone-des.js` et `cthulhu/journal.js`, qui n'importent rien de `cthulhu/` (gardé par `tests/unit/cthulhu/modules-ecran.test.mjs`).
+La zone de dés et le journal sont au socle commun (`js/ui/zone-des.js`, `js/ui/journal.js`) depuis le lot 1 de la refonte d'Imperium ; ils n'importent rien d'un jeu (gardé par `tests/unit/cthulhu/modules-ecran.test.mjs` et `tests/unit/chapeau/modules-communs.test.mjs`).
 
 **Tests à adapter d'abord** : ils lisent le texte source et resteraient verts sans plus rien contrôler si le code déménageait.
 - `imperium/rencontre.js` : `tests/unit/chapeau/effets-couverture.test.mjs` (liste des actions exportées).

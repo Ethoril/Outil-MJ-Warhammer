@@ -27,7 +27,9 @@ const MODULES_COMMUNS = Object.freeze([
   // Socle commun d’interface des pages de Cthulhu, d’Imperium et de L’Ombre (lot 7A) et saisie commune des dés.
   // Synchronisation de ces trois jeux entre postes (lot 8).
   'js/core/synchro-jeux.js', 'js/core/depot-jeux.js', 'js/ui/synchro-jeu.js', 'js/version.js', 'vendor/firebase/firebase-database.js',
-  'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/ui/socle-ecran.js', 'js/ui/socle-ecran.css', 'js/core/saisie-commune.js'
+  'js/ui/socle-jeu.js', 'js/ui/socle-jeu.css', 'js/ui/socle-ecran.js', 'js/ui/socle-ecran.css', 'js/core/saisie-commune.js',
+  // Zone de dés saisis et journal, communs à Cthulhu et à L’Ombre (lot 1 de la refonte d’Imperium).
+  'js/ui/zone-des.js', 'js/ui/journal.js'
 ]);
 
 function fermeture(entree) {
@@ -59,6 +61,14 @@ for (const module of MODULES_COMMUNS) {
     assert.deepEqual(dehors, [], `${module} importe hors du chapeau : ${dehors.join(', ')}`);
   });
 }
+
+test('CA9 : socle-ecran, zone-des et journal ne testent jamais le nom du jeu (hors commentaires)', () => {
+  for (const chemin of ['js/ui/socle-ecran.js', 'js/ui/zone-des.js', 'js/ui/journal.js']) {
+    const code = readFileSync(join(ROOT, chemin), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+    assert.doesNotMatch(code, /imperium|cthulhu|(?<!n)ombre|warhammer/i, `${chemin} cite un nom de jeu`);
+    assert.doesNotMatch(code, /core\/jeux\.js/, `${chemin} importe js/core/jeux.js`);
+  }
+});
 
 test('le registre des jeux et le sélecteur ne chargent aucune règle d’un jeu', () => {
   assert.deepEqual(fermeture('js/core/jeux.js'), []);

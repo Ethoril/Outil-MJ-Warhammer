@@ -7,7 +7,7 @@ import {
   DIFFICULTES_TRANCHES
 } from './regles.js';
 import { $, pluriel, nombre } from './ui-commun.js';
-import { zoneDesNets, libelleDesNets } from './zone-des.js';
+import { zoneDesNets, libelleDesNets } from '../js/ui/zone-des.js';
 import * as R from './rencontre.js';
 
 export function creerAttaques({ rencontre, ajouterBoutonsLancer }) {
