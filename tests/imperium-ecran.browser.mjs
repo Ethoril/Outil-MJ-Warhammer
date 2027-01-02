@@ -219,6 +219,7 @@ try {
     await mesurerBlocs(nom);
     if (nom === 'tour-pj' && !(await page.locator('[data-zone="frise"] .portrait').count())) defauts.push('tour-pj : pas de frise, clic sur un portrait non essayé');
     else if (nom === 'tour-pj') {
+      assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'acolyte', 'par défaut, la fiche de l\'acteur courant');
       await mesurerFiches(nom);
       await page.locator('[data-zone="frise"] .portrait[data-voir-fiche="acolyte"]').click();
       // Un clic sur un portrait ne change ni le tour ni aucune liste de cible ; il montre la fiche et marque le portrait.
@@ -227,7 +228,6 @@ try {
         marquee: document.querySelector('[data-choisir-cible][aria-pressed="true"]')?.dataset.choisirCible ?? null }));
       const avant = await lire();
       const portrait = page.locator('[data-zone="frise"] .portrait[data-voir-fiche="cultiste-2"]');
-      assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'acolyte', 'par défaut, la fiche de l\'acteur courant');
       await portrait.click();
       assert.deepEqual(await lire(), avant, 'un clic sur la frise ne change ni le tour, ni une cible, ni le cartouche marqué');
       assert.match(avant.tour ?? '', /Acolyte/);
@@ -276,11 +276,23 @@ try {
     const avant = await lireListes();
     const compte = await cliquerCartouche(id);
     assert.deepEqual(await valeurs(), attendu(avant, id), `cartouche ${id} : chaque liste qui le propose le prend, les autres gardent leur valeur`);
-    assert.deepEqual(await lireCible(), { marquees: [id], fiche: [id] }, `cartouche ${id} : un cartouche marqué, la fiche de la cible`);
+    // Le bloc montré est la mêlée : un allié n'y est pas proposé, l'écran continue de montrer la cible que la mêlée frapperait.
+    const visee = (await valeurs())['melee-cible'];
+    assert.deepEqual(await lireCible(), { marquees: [visee], fiche: [visee] }, `cartouche ${id} : le cartouche marqué et la fiche disent la cible du bloc montré`);
+    await page.locator('[data-zone="bas"] [data-choisir-bloc="soins"]').click();
+    assert.deepEqual(await lireCible(), { marquees: [id], fiche: [id] }, `cartouche ${id} : les soins montrent leur propre cible`);
+    await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
     for (const [liste, n] of Object.entries(compte)) assert.ok(n <= 1 && avant[liste]?.valeur !== id && avant[liste]?.options.includes(id), `cartouche ${id} : ${liste} déclenché ${n} fois`);
     for (const [liste, v] of Object.entries(avant)) if (v.valeur !== id && v.options.includes(id)) assert.equal(compte[liste], 1, `cartouche ${id} : ${liste} change une fois`);
   }
   assert.equal((await lireListes())['melee-cible'].valeur, 'ganger-3');
+  // Se soigner soi-même : la cible des soins est l'acteur, sa fiche est montrée et un re-rendu du même tour ne la remplace pas.
+  await (await au(page, '#soins-cible')).selectOption('acolyte');
+  assert.deepEqual(await lireCible(), { marquees: [], fiche: ['acolyte'] }, 'soins de l\'acteur : sa fiche de cible');
+  await page.locator('[data-action="superiorite-plus"]').click();
+  await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 1');
+  assert.equal((await valeurs())['soins-cible'], 'acolyte', 'les soins gardent l\'acteur après un re-rendu');
+  assert.deepEqual(await lireCible(), { marquees: [], fiche: ['acolyte'] });
   // Changer une liste à la main : cartouche et fiche suivent, les autres listes qui proposent la cible aussi, chacune une seule fois.
   await changes();
   await (await au(page, '#melee-cible')).selectOption('chasseur-de-primes');
@@ -322,6 +334,21 @@ try {
   await expect(page.locator('#message')).not.toBeEmpty();
   await page.locator('[data-zone="bas"] [data-choisir-bloc="test"]').click();
   assert.deepEqual(await relire(), voulues, 'saisies gardées après une action d\'un autre bloc');
+
+  // « Traiter » sur une fiche, dé vide : le bloc Soins s'ouvre et l'écran montre le patient, pas l'ancienne cible.
+  const critique = { localisation: 'tete', nom: 'Critique', traitementRequis: true, traitee: false };
+  await charger({ ...tourPJ, participants: tourPJ.participants.map(p => p.id === 'psy' ? { ...p, critiques: [critique] } : p) }, 'traiter');
+  await (await au(page, '[data-action="traiter-critique"][data-id="psy"]')).click();
+  await expect(page.locator('[data-bloc="soins"]')).toBeVisible();
+  assert.deepEqual([(await valeurs())['soins-cible'], await lireCible()], ['psy', { marquees: ['psy'], fiche: ['psy'] }], 'traiter : la cible montrée est le patient');
+  // Un allié sans Corruption choisi d'un clic ne fait pas proposer le domaine Corruption.
+  await charger(tourPJ, 'suggestions');
+  await cliquerCartouche('psy');
+  assert.equal(await page.locator('.suggestions [data-ouvrir="corruption"]').count(), 0, 'pas de suggestion Corruption pour un allié sans Corruption');
+  // Passer la main depuis une fiche ou un bloc qui disparaît : le clavier ne retombe pas hors du panneau.
+  await (await au(page, '#tactique-couvert')).focus();
+  await page.evaluate(() => document.querySelector('#fin-tour').click());
+  assert.ok(await page.evaluate(() => document.querySelector('#panneau-jouer').contains(document.activeElement)), 'focus gardé dans Jouer quand le bloc est remis au défaut');
 
   // Un bloc caché ne piège pas : un refus montre le bloc de sa zone, une suggestion ouvre d'abord « Domaines ».
   await charger(tourPJ, 'refus-cache');
@@ -370,6 +397,20 @@ try {
     return out;
   });
   defauts.push(...etroit.map(t => `390 px : ${t}`));
+  const debords = () => page.evaluate(() => [...document.querySelectorAll('#panneau-jouer :is(button, select, input, summary)')].filter(el => el.getClientRects().length && !el.closest('[data-zone="frise"], [data-bloc="domaines"]'))
+    .map(el => [el.id || el.dataset.action || el.dataset.choisirBloc || el.localName, el.getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.right > innerWidth + 1).map(([n, b]) => `${n} ${Math.round(b.left)}→${Math.round(b.right)}`)
+    .concat(document.documentElement.scrollWidth > innerWidth ? ['page trop large'] : []));
+  for (const bloc of await page.locator('[data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc))) {
+    await page.locator(`[data-zone="bas"] [data-choisir-bloc="${bloc}"]`).click();
+    defauts.push(...(await debords()).map(t => `390 px / ${bloc} : ${t}`));
+  }
+  for (const id of ['acolyte', 'psy', 'chasseur-de-primes']) {
+    await page.locator(`[data-zone="frise"] .portrait[data-voir-fiche="${id}"]`).click();
+    defauts.push(...(await debords()).map(t => `390 px / fiche ${id} : ${t}`));
+  }
+  await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
+  assert.ok(await page.evaluate(() => document.querySelector('.zone-centre > .cibles').getBoundingClientRect().top < document.querySelector('#carte-action').getBoundingClientRect().top), '390 px : les cibles avant l\'action');
+  assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector('#participants tr.fiche:not([hidden])')).gridTemplateColumns.split(' ').length <= 2), '390 px : fiche sur deux colonnes');
   await page.locator('details.fichiers > summary').click();
   await expect(page.locator('#abandonner-rencontre')).toBeVisible();
 

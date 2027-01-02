@@ -63,7 +63,8 @@ tr.cachee { opacity: .65; }
    (en-têtes et cellules sur plusieurs lignes, sélecteurs et champs resserrés, étiquettes empilées). */
 #participants th, #participants td { padding: 4px 3px; overflow-wrap: break-word; }
 #participants label { display: block; margin: 2px 0; }
-#participants select { max-width: 7em; }
+#participants [data-libelle="Zone"] select { max-width: 7em; }
+#participants select { max-width: 100%; }
 /* RV8 : colonne Destin, chaque liste occupe toute la largeur de sa cellule, sous son libellé, et se lit en entier. */
 #participants select[id^="destin-"] { display: block; max-width: none; width: 100%; font-size: .88em; padding-left: 3px; }
 #participants th:nth-child(7) { width: 14em; }
@@ -147,7 +148,13 @@ tr.cachee { opacity: .65; }
 }
 @media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } .zone-centre > #carte-action { flex: none; } }
 /* Une zone de dés est un bloc : sa case et son bouton « Lancer » passent à la ligne au lieu de dépasser la largeur d'un téléphone. */
-@media (max-width: 700px) { .ecran-jeu .saisie-des:not(:empty) { display: block; } }
+@media (max-width: 700px) {
+  .ecran-jeu .saisie-des:not(:empty) { display: block; }
+  #carte-action fieldset:not(.vehicule, .vehicule fieldset) > label { flex-wrap: wrap; max-width: 100%; }
+  #participants tr.fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #participants td[data-libelle="Blessures"] { grid-column: 1; grid-row: 3; }
+  #participants td[data-libelle="Critiques"] { grid-column: 2; grid-row: 3; }
+}
 
 /* Badges : états, Critiques, Destin, Désespéré, Supériorité. */
 .badge { font-size: 11px; padding: 0 5px; border-radius: 8px; background: rgba(127, 127, 127, .2); }
@@ -211,7 +218,7 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 #carte-action :is([tabindex="-1"], select, input, summary) { scroll-margin-block: 16px; }
 #carte-action [tabindex="-1"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 1000px) {
-  #carte-action { order: -1; }
+  .jeu:not(.ecran-jeu) #carte-action { order: -1; }
   #carte-etat { overflow-x: auto; }
 }
 .domaines { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }

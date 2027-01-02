@@ -713,6 +713,7 @@ function lancerInterface(compte) {
   const vue = { cible: null, acteur: undefined, contexte: null, bloc: null, memoire: new Map(), propage: false };
   /** Listes de cible de l'action : elles suivent la cible d'un tour à l'autre. Les listes des domaines ne la suivent qu'à un clic ou un choix à la main. */
   const LISTES_ATTAQUE = ['melee-cible', 'tir-cible', 'soins-cible'];
+  const CIBLE_DU_BLOC = { melee: 'melee-cible', tir: 'tir-cible', soins: 'soins-cible', tactique: 'tir-cible' }; // « Viser » vise la cible du tir
   const LISTES_CIBLE = [...new Set([...LISTES_ATTAQUE, ...ciblesDomaines])];
   function oublierSaisiesJouer() {
     const panneau = $('#panneau-jouer');
@@ -730,13 +731,19 @@ function lancerInterface(compte) {
     vue.bloc = nom;
     vue.memoire.set(vue.contexte, nom);
     montrerBloc($('#panneau-jouer'), nom);
+    afficherCible();
   }
 
-  /** Marque la cible dans les cartouches et montre sa fiche à droite (ou la ligne « Aucune cible »). */
+  /**
+   * Marque la cible dans les cartouches et montre sa fiche à droite (ou la ligne « Aucune cible »). Un bloc qui a sa propre liste montre ce
+   * que cette liste vise : un allié choisi pour des soins n'est jamais affiché comme la cible d'une attaque qui en frapperait un autre.
+   */
   function afficherCible() {
     const panneau = $('#panneau-jouer');
-    for (const b of panneau.querySelectorAll('[data-choisir-cible]')) b.setAttribute('aria-pressed', String(b.dataset.choisirCible === vue.cible));
-    for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== vue.cible;
+    const liste = CIBLE_DU_BLOC[vue.bloc] && panneau.querySelector('#' + CIBLE_DU_BLOC[vue.bloc]);
+    const montree = liste ? liste.value : vue.cible;
+    for (const b of panneau.querySelectorAll('[data-choisir-cible]')) b.setAttribute('aria-pressed', String(b.dataset.choisirCible === montree));
+    for (const f of panneau.querySelectorAll('[data-fiche-cible]')) f.hidden = f.dataset.ficheCible !== montree;
     const vide = panneau.querySelector('[data-fiche-cible-vide]');
     if (vide) vide.hidden = Boolean(panneau.querySelector('[data-fiche-cible]:not([hidden])'));
   }
@@ -767,7 +774,7 @@ function lancerInterface(compte) {
   function placerCible(r, acteur, nouveauTour) {
     const panneau = $('#panneau-jouer');
     if (!acteur || r.enAttente) return afficherCible();
-    const possibles = new Set(r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id).map(p => p.id));
+    const possibles = new Set(r.participants.filter(p => R.enJeu(p)).map(p => p.id));
     if (!nouveauTour && possibles.has(vue.cible)) return afficherCible();
     const listes = ['melee-cible', 'tir-cible'].map(nom => panneau.querySelector('#' + nom)).filter(Boolean)
       .map(el => ({ valeur: el.value, options: [...el.options].map(o => o.value) }));
@@ -790,6 +797,7 @@ function lancerInterface(compte) {
     }
     if (!presents.has(vue.bloc)) vue.bloc = blocParDefaut(r, acteur, presents);
     montrerBloc(panneau, vue.bloc);
+    afficherCible();
   }
 
   /**
@@ -887,7 +895,7 @@ function lancerInterface(compte) {
           <details class="domaine" data-domaine="vehicules"><summary>Véhicules (Core p. 225-227, MRG p. 69-73)</summary>${rendrePanneauVehicules(r, ui)}</details>
         </section></div>
       </section>`,
-      droite: `${cibles.map(p => ficheCibleHtml(r, p)).join('')}${ficheCibleVideHtml()}
+      droite: `${(cibles.length ? r.participants.filter(p => R.enJeu(p)) : []).map(p => ficheCibleHtml(r, p)).join('')}${ficheCibleVideHtml()}
       <section class="carte" id="carte-etat" aria-labelledby="t-etat">
         <h2 id="t-etat">État de la rencontre</h2>
         <p class="options-actives">Options actives : ${Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune'}</p>
@@ -941,7 +949,11 @@ function lancerInterface(compte) {
       if (!panneau.hidden) $('#decision').focus();
     } else if (!panneau.hidden) {
       if (decisionAvant) $('#action').focus();
-      else if (focusId) panneau.querySelector('#' + CSS.escape(focusId))?.focus({ preventScroll: true });
+      else if (focusId) {
+        const el = panneau.querySelector('#' + CSS.escape(focusId));
+        // Un élément d'un bloc ou d'une fiche cachés ne prend pas le focus : il revient à l'action.
+        (el?.closest('[hidden]') ? $('#action') : el)?.focus({ preventScroll: true });
+      }
     }
   }
 
@@ -1061,7 +1073,8 @@ function lancerInterface(compte) {
       const panneau = $('#panneau-jouer');
       choisirCible(b.dataset.choisirCible);
       // Les suggestions de domaines suivent la cible, comme après un choix à la main dans l'une de ses listes.
-      const source = ciblesDomaines.find(nom => panneau.querySelector('#' + nom)?.value === vue.cible);
+      // « corr-cible-expo » propose toujours la Corruption (exposition) : elle ne sert de source que choisie à la main.
+      const source = ciblesDomaines.find(nom => nom !== 'corr-cible-expo' && panneau.querySelector('#' + nom)?.value === vue.cible);
       if (source) { panneau.dataset.sourceCible = source; actualiserDomaines(panneau, rencontre()); }
       return;
     }
@@ -1189,8 +1202,7 @@ function lancerInterface(compte) {
         return jouer('bouclier-zone', s => R.parerBouclierZone(s, { id, zoneSourceId }));
       }
       case 'traiter-critique': {
-        const cible = $('#soins-cible');
-        if (cible) cible.value = id;
+        choisirCible(id, { liste: ['soins-cible'], silencieux: true });
         const mode = $('#soins-mode');
         if (mode) mode.value = 'critique';
         const competence = $('#soins-competence');
