@@ -85,11 +85,11 @@ try {
   await expect(page.locator('tr[data-participant="vex"]')).toContainText('Aveuglé');
   await clic('[data-action="terminer-effet"]');
   await expect(page.locator('tr[data-participant="vex"] [data-action="retirer-etat"]')).toHaveCount(0);
-  await clic('[data-action="dissiper-nuage"]');
+  await (await au(page, '[data-action="dissiper-nuage"]')).first().click(); // le nuage est dans le bloc Zones
   await expect(page.locator('[data-action="dissiper-nuage"]')).toHaveCount(0);
 
   // Mine cérébrale
-  await page.locator('#mine-cible').selectOption({ label: 'Gros' });
+  await (await au(page, '#mine-cible')).selectOption({ label: 'Gros' });
   await page.locator('#des-mine input').first().fill('90');
   await page.locator('#des-mine input').nth(1).fill('2');
   await clic('#mine-declencher');

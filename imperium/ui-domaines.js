@@ -41,12 +41,37 @@ export function navigationDomaines() {
 
 export const ciblesDomaines = ['melee-cible', 'tir-cible', 'corr-cible-expo', 'seuil-cible', 'poss-id', 'poss-resister-id'];
 
+/** Marque la carte (barre d'actions) de chaque domaine proposé, retire la marque des autres : affichage seul, aucun nouveau rendu. */
+function marquerCartes(panneau, choix) {
+  for (const id of Object.keys(noms)) {
+    const carte = panneau.querySelector(`[data-zone="bas"] [data-choisir-bloc="${id}"]`);
+    if (!carte) continue;
+    const propose = choix.find(c => c.domaine === id);
+    if (propose) {
+      carte.setAttribute('data-propose', '');
+      carte.setAttribute('title', `Proposé : ${propose.libelle}`);
+    } else {
+      carte.removeAttribute('data-propose');
+      carte.removeAttribute('title');
+    }
+    let marque = carte.querySelector('.marque-propose');
+    if (propose && !marque) {
+      marque = document.createElement('span');
+      marque.className = 'marque-propose';
+      marque.setAttribute('aria-hidden', 'true');
+      marque.textContent = '!';
+      carte.append(marque);
+    } else if (!propose) marque?.remove();
+  }
+}
+
 export function actualiserDomaines(panneau, r) {
-  const liens = panneau.querySelector('.suggestions');
-  if (!liens) return;
   const source = panneau.dataset.sourceCible;
   const cible = source && panneau.querySelector('#' + source);
   const choix = proposerDomaines(r, cible?.value, cible?.id === 'corr-cible-expo');
+  marquerCartes(panneau, choix);
+  const liens = panneau.querySelector('.suggestions');
+  if (!liens) return;
   liens.replaceChildren(...choix.map(c => {
     const b = document.createElement('button');
     b.type = 'button';

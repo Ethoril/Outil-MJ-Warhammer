@@ -116,17 +116,18 @@ test('la frise rendue marque le tour, la décision et la barre de Blessures', ()
 // --- Lot 4 : cartouches par zone, barre d'actions, fiche de la cible (docs/specs/refonte-imperium/spec.md, § 2, 3 et CA2, CA3) ---
 const reserveGrenade = () => ajouterProfil(ajouterArme(reserve, trouverArmeCatalogue('grenade-hallucinogene')), { ...pj, id: 'lanceur', nom: 'Lanceur', armes: ['epee', 'pistolet-laser', 'grenade-hallucinogene'], competences: { Mêlée: 50, Tir: 50 }, source: 'test' });
 const blocs = cartes => cartes.map(c => c.bloc);
+const CONSULTATION = ['psychique', 'corruption', 'montures', 'vehicules', 'zones', 'rencontre', 'journal'];
 
-test('cartesActions : avant le premier round, Test et Domaines seuls ; Commencer n’est pas une carte', () => {
-  assert.deepEqual(blocs(ecran.cartesActions(composee(), null)), ['test', 'domaines']);
+test('cartesActions : avant le premier round, Test et les blocs à consulter seuls ; Commencer n’est pas une carte', () => {
+  assert.deepEqual(blocs(ecran.cartesActions(composee(), null)), ['test', ...CONSULTATION]);
 });
 
-test('cartesActions : au tour d’un participant, Mêlée, Tirer, Tactique, Soins, Test, Domaines ; Tirer absente sans arme à distance', () => {
+test('cartesActions : au tour d’un participant, Mêlée, Tirer, Tactique, Soins, Test et les blocs à consulter ; Tirer absente sans arme à distance', () => {
   const r = commencee();
   const avecTir = r.participants.find(p => p.id === 'psy');
   const sansTir = r.participants.find(p => p.id === 'acolyte');
-  assert.deepEqual(blocs(ecran.cartesActions(r, avecTir)), ['melee', 'tir', 'tactique', 'soins', 'test', 'domaines']);
-  assert.deepEqual(blocs(ecran.cartesActions(r, sansTir)), ['melee', 'tactique', 'soins', 'test', 'domaines']);
+  assert.deepEqual(blocs(ecran.cartesActions(r, avecTir)), ['melee', 'tir', 'tactique', 'soins', 'test', ...CONSULTATION]);
+  assert.deepEqual(blocs(ecran.cartesActions(r, sansTir)), ['melee', 'tactique', 'soins', 'test', ...CONSULTATION]);
   const melee = ecran.cartesActions(r, avecTir).find(c => c.bloc === 'melee');
   assert.equal(melee.titre, 'Mêlée');
   assert.ok(ecran.cartesActions(r, avecTir).every(c => c.titre && typeof c.detail === 'string'));
@@ -137,14 +138,15 @@ test('cartesActions : Explosion seulement quand l’acteur a une attaque de zone
   assert.equal(blocs(ecran.cartesActions(r, r.participants[0])).includes('explosion'), false);
   const rg = R.commencerRound(R.composerRencontre(reserveGrenade(), ['lanceur', 'ganger']));
   const lanceur = rg.participants.find(p => p.id === 'lanceur');
-  assert.deepEqual(blocs(ecran.cartesActions(rg, lanceur)), ['melee', 'tir', 'explosion', 'tactique', 'soins', 'test', 'domaines']);
+  assert.deepEqual(blocs(ecran.cartesActions(rg, lanceur)), ['melee', 'tir', 'explosion', 'tactique', 'soins', 'test', ...CONSULTATION]);
+  assert.equal(ecran.cartesActions(rg, lanceur).length, 13, 'treize cartes au plus');
   const mine = { ...r, armes: { ...r.armes, 'mine-test': { id: 'mine-test', nom: 'Mine', type: 'tir', effets: [{ id: 'mine-cerebrale' }] } } };
   assert.equal(blocs(ecran.cartesActions(mine, null)).includes('explosion'), true, 'la mine se déclenche aussi avant le round 1');
 });
 
-test('cartesActions : pendant une décision en attente, seuls les domaines (les autres commandes sont désactivées)', () => {
+test('cartesActions : pendant une décision en attente, seules les cartes des blocs à consulter (les autres commandes sont désactivées)', () => {
   const r = { ...commencee(), enAttente: { type: 'egalite', params: {} } };
-  assert.deepEqual(blocs(ecran.cartesActions(r, R.acteurCourant(r))), ['domaines']);
+  assert.deepEqual(blocs(ecran.cartesActions(r, R.acteurCourant(r))), CONSULTATION);
 });
 
 test('cartesActions : un champ absent ne fait rien planter et ne réécrit rien', () => {
@@ -158,10 +160,10 @@ test('cartesActions : un champ absent ne fait rien planter et ne réécrit rien'
 test('blocParDefaut : Mêlée (ou Tirer sans arme de mêlée), Test avant le round 1, aucun pendant une attente', () => {
   const r = commencee();
   const acolyte = r.participants.find(p => p.id === 'acolyte');
-  const presents = new Set(['melee', 'tir', 'tactique', 'soins', 'test', 'domaines']);
+  const presents = new Set(['melee', 'tir', 'tactique', 'soins', 'test', ...CONSULTATION]);
   assert.equal(ecran.blocParDefaut(r, acolyte, presents), 'melee');
   assert.equal(ecran.blocParDefaut(r, acolyte, new Set(['tactique', 'test'])), 'tactique');
-  assert.equal(ecran.blocParDefaut(composee(), null, new Set(['test', 'domaines'])), 'test');
+  assert.equal(ecran.blocParDefaut(composee(), null, new Set(['test', ...CONSULTATION])), 'test');
   assert.equal(ecran.blocParDefaut({ ...r, enAttente: { type: 'egalite', params: {} } }, acolyte, presents), null);
   assert.equal(ecran.blocParDefaut(r, null, new Set()), null);
   assert.equal(ecran.blocParDefaut(r, { ...acolyte, armes: ['pistolet-laser'] }, presents), 'tir', 'sans arme de mêlée, le tir d’abord');
@@ -219,4 +221,21 @@ test('ficheCibleHtml : lecture seule, Blessures, armure, états, engagement, zon
   const vide = ecran.ficheCibleHtml({ ...r, engages: undefined }, nu);
   assert.doesNotMatch(vide, /undefined|NaN|Armure|Engagé|Blessures 0|\(\)/, 'un champ absent ne s’affiche pas');
   assert.match(ecran.ficheCibleVideHtml(), /Aucune cible/);
+});
+
+// --- Lot 5 : « À décider », domaines en blocs, zones, rencontre, journal ---
+test('titreADecider : le compte n’est écrit que s’il y a quelque chose à décider', () => {
+  assert.equal(ecran.titreADecider(0), 'À décider');
+  assert.equal(ecran.titreADecider(1), 'À décider · 1');
+  assert.equal(ecran.titreADecider(2), 'À décider · 2');
+});
+
+test('cartesActions : le journal annonce ses lignes ; un journal absent se lit comme vide, sans rien réécrire', () => {
+  const r = commencee();
+  const journal = ecran.cartesActions(r, R.acteurCourant(r)).find(c => c.bloc === 'journal');
+  assert.equal(journal.detail, `${r.journal.length} ligne${r.journal.length > 1 ? 's' : ''}`);
+  const sans = { ...r, journal: undefined };
+  assert.equal(ecran.cartesActions(sans, R.acteurCourant(r)).find(c => c.bloc === 'journal').detail, '0 ligne');
+  assert.equal(sans.journal, undefined);
+  assert.deepEqual(ecran.DOMAINES, ['psychique', 'corruption', 'montures', 'vehicules']);
 });

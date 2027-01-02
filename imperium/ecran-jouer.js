@@ -64,16 +64,34 @@ export function participantsVises(r) {
 /** Armes de l'acteur d'un type, comme les listes d'arme de l'action les proposent (`optionsArmes` de ui-jouer.js). */
 const armesDe = (r, acteur, type) => (acteur?.armes ?? []).map(id => r.armes[id]).filter(a => a && a.type === type && (type !== 'tir' || viseUneCible(a)));
 
+/** Les quatre domaines de la rencontre, chacun sa carte et son bloc (`details.domaine[data-domaine]` logé dans le bloc du même nom). */
+export const DOMAINES = Object.freeze(['psychique', 'corruption', 'montures', 'vehicules']);
+
 /**
- * Cartes de la barre du bas : un bloc du centre chacune. Ni Tirer (sans arme à distance) ni Explosion (rien à proposer) ne sont présentes
- * quand la commande n'existe pas : le rendu de l'action ne les produit pas non plus. Avant le premier round, pas d'acteur : Test et Domaines
- * (et Explosion si une mine cérébrale est dans la rencontre). « Commencer » n'est pas une carte : il est toujours visible.
+ * Cartes des blocs qui se consultent : les quatre domaines, les zones, l'état de la rencontre et le journal. Toujours présentes, même pendant
+ * une décision en attente (le moteur n'accepte alors rien d'autre : leurs commandes sont désactivées, on les lit seulement).
+ */
+function cartesDeConsultation(r) {
+  return [
+    { bloc: 'psychique', titre: 'Psychique', detail: 'pouvoirs, Warp' },
+    { bloc: 'corruption', titre: 'Corruption', detail: 'suivi, possession' },
+    { bloc: 'montures', titre: 'Montures', detail: 'monter, familiers' },
+    { bloc: 'vehicules', titre: 'Véhicules', detail: 'conduite' },
+    { bloc: 'zones', titre: 'Zones', detail: 'traits, engagements' },
+    { bloc: 'rencontre', titre: 'Rencontre', detail: 'options actives' },
+    { bloc: 'journal', titre: 'Journal', detail: `${r.journal?.length ?? 0} ligne${(r.journal?.length ?? 0) > 1 ? 's' : ''}` }
+  ];
+}
+
+/**
+ * Cartes de la barre du bas : un bloc du centre chacune, jusqu'à treize. Ni Tirer (sans arme à distance) ni Explosion (rien à proposer) ne sont
+ * présentes quand la commande n'existe pas : le rendu de l'action ne les produit pas non plus. Avant le premier round, pas d'acteur : Test et les
+ * blocs à consulter (et Explosion si une mine cérébrale est dans la rencontre). « Commencer » n'est pas une carte : il est toujours visible.
+ * Pendant une décision en attente, seules les cartes à consulter sont présentes.
  */
 export function cartesActions(r, acteur) {
-  const domaines = { bloc: 'domaines', titre: 'Domaines', detail: 'psychique, corruption, montures, véhicules' };
-  // Une décision en attente : le moteur n'accepte rien d'autre, les commandes des autres blocs sont désactivées. La décision a toute la place ;
-  // les domaines restent consultables (ils proposent « Revenir à la décision »).
-  if (r.enAttente) return [domaines];
+  const consultation = cartesDeConsultation(r);
+  if (r.enAttente) return consultation;
   const cartes = [];
   const melee = armesDe(r, acteur, 'melee')[0], tir = armesDe(r, acteur, 'tir')[0];
   if (acteur) cartes.push({ bloc: 'melee', titre: 'Mêlée', detail: melee?.nom ?? 'Mains nues' });
@@ -83,9 +101,12 @@ export function cartesActions(r, acteur) {
   const mine = rendreMine(r, '') !== '';
   if (zone || mine) cartes.push({ bloc: 'explosion', titre: 'Explosion', detail: zone && mine ? 'zone, mine cérébrale' : zone ? 'attaque de zone' : 'mine cérébrale' });
   if (acteur) cartes.push({ bloc: 'tactique', titre: 'Tactique', detail: 'viser, couvert, recharger' }, { bloc: 'soins', titre: 'Soins', detail: 'premiers soins, critiques' });
-  cartes.push({ bloc: 'test', titre: 'Test', detail: 'libre ou opposé' }, domaines);
+  cartes.push({ bloc: 'test', titre: 'Test', detail: 'libre ou opposé' }, ...consultation);
   return cartes;
 }
+
+/** Titre de la case « À décider » : le compte n'est écrit que s'il y a quelque chose à décider. */
+export const titreADecider = n => `À décider${n > 0 ? ` · ${n}` : ''}`;
 
 /**
  * Premier bloc montré : la mêlée (le tir pour qui n'a pas d'arme de mêlée) pendant un tour, le test avant le premier round, aucun pendant

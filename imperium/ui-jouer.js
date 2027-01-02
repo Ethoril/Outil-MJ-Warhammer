@@ -238,24 +238,11 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
         '<button type="button" id="commencer" class="principal">Commencer le round 1</button></div>';
     }
     let html = '';
-    if (e) {
-      if (e.type === 'egalite-init') html += rendreEgaliteInit(r, e);
-      else if (e.type === 'inversion') html += rendreInversion(r, e);
-      else if (e.type === 'egalite') html += rendreEgalite(r, e);
-      else if (e.type === 'relance-scroll') html += rendreRelanceScroll(r, ui); // Rouleau consacré (IPG p. 95)
-      else if (e.type === 'tir-en-melee') html += rendreTirEnMelee(r, e); // Balle perdue (option p. 314)
-      else if (e.type === 'entree-zone') html += rendreEntreeZone(r, e); // Arme Null, gaz (IPG p. 78, 89-90)
-      else if (e.type === 'forger-ame') html += rendreForgerAme(r, ui); // Forger son âme après le tirage (Core p. 220)
-      const concerne = r.participants.find(p => p.id === e.params?.id);
-      const precision = concerne && e.type !== 'egalite' ? ' · ' + esc(concerne.nom) : '';
-      html = '<section id="decision" tabindex="-1" aria-labelledby="titre-decision">' +
-        '<strong id="titre-decision">Décision en attente' + precision + '</strong>' + html +
-        '<small>Résolvez cette décision avant de poursuivre la rencontre.</small></section>';
-    }
     const acteur = R.acteurCourant(r);
     if (!acteur) return html;
     html += '<h3>Au tour de ' + esc(acteur.nom) + '</h3>';
-    // Un bloc par action (`data-bloc`, un seul montré) : la décision en attente et le passage de tour restent hors des blocs, toujours visibles.
+    // Un bloc par action (`data-bloc`, un seul montré) ; la décision en attente et les dés du passage de tour sont dans « À décider »
+    // (`rendreDecision`, `rendreFinDeTour`), toujours visibles.
     const bloc = (nom, contenu) => contenu ? '<div data-bloc="' + nom + '">' + contenu + '</div>' : '';
     const optsLoc = '<option value="">Aléatoire</option>' + LOCALISATIONS.map(l => '<option value="' + esc(l) + '">' + esc(LIBELLE_TOUCHE[l] || l) + '</option>').join('');
     const optsSup = (r.superiorite > 0 && !acteur.superioriteUtiliseeCeTour) ? '<label><input type="checkbox" id="%s"> Utiliser la supériorité</label>' : '';
@@ -320,9 +307,35 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       '<span class="saisie-des" id="des-soins" data-zone-des="soins"></span>' +
       '<button type="button" id="soigner" class="principal">Soigner</button></fieldset></div>';
 
-    html += '<fieldset class="action-fin"><legend>Fin de tour</legend>' +
-      '<span class="saisie-des" id="des-tour" data-zone-des="tour"></span></fieldset>';
     return html;
+  }
+
+  /**
+   * Décision en attente (cadre `#decision`, tel quel), relogée dans « À décider » par `rendreJouer` : elle n'est plus dans `#action`. Vide sans attente.
+   */
+  function rendreDecision(r) {
+    const e = r.enAttente;
+    if (!e) return '';
+    let html = '';
+    if (e.type === 'egalite-init') html += rendreEgaliteInit(r, e);
+    else if (e.type === 'inversion') html += rendreInversion(r, e);
+    else if (e.type === 'egalite') html += rendreEgalite(r, e);
+    else if (e.type === 'relance-scroll') html += rendreRelanceScroll(r, ui); // Rouleau consacré (IPG p. 95)
+    else if (e.type === 'tir-en-melee') html += rendreTirEnMelee(r, e); // Balle perdue (option p. 314)
+    else if (e.type === 'entree-zone') html += rendreEntreeZone(r, e); // Arme Null, gaz (IPG p. 78, 89-90)
+    else if (e.type === 'forger-ame') html += rendreForgerAme(r, ui); // Forger son âme après le tirage (Core p. 220)
+    const concerne = r.participants.find(p => p.id === e.params?.id);
+    const precision = concerne && e.type !== 'egalite' ? ' · ' + esc(concerne.nom) : '';
+    return '<section id="decision" tabindex="-1" aria-labelledby="titre-decision">' +
+      '<strong id="titre-decision">Décision en attente' + precision + '</strong>' + html +
+      '<small>Résolvez cette décision avant de poursuivre la rencontre.</small></section>';
+  }
+
+  /** Dés du passage de tour (`#des-tour`, zone `tour`), relogés dans « À décider » : le cadre ne se montre que s'il a des dés à saisir. */
+  function rendreFinDeTour(r) {
+    if (!R.acteurCourant(r)) return '';
+    return '<fieldset class="action-fin"><legend>Fin de tour</legend>' +
+      '<span class="saisie-des" id="des-tour" data-zone-des="tour"></span></fieldset>';
   }
 
   function rendreOutils(r) {
@@ -353,5 +366,5 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
     return html + (mine ? '<div data-bloc="explosion">' + mine + '</div>' : '');
   }
 
-  return { rendreZones, rendreParticipants, rendreAction, rendreOutils };
+  return { rendreZones, rendreParticipants, rendreAction, rendreDecision, rendreFinDeTour, rendreOutils };
 }

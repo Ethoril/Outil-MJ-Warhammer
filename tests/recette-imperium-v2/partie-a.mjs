@@ -195,7 +195,7 @@ async function v2_0(ctx) {
     await amorcerJet(page, 0.895); await boutonLancer(casesMelee.nth(1)).click();
     await expect(casesMelee.nth(1)).toHaveValue('90');
     await page.locator('#attaquer').click();
-    const inversion = page.locator('#action .inversion');
+    const inversion = page.locator('#decision .inversion');
     const okInv = await controle(ecarts, 'Avantage (Charge) + échec à 72 : cadre d’inversion « Inverser en 27 » attendu (Livre de base p. 189)', async () => {
       await expect(inversion).toBeVisible();
       await expect(inversion).toContainText('Inverser en 27');
@@ -204,7 +204,7 @@ async function v2_0(ctx) {
     if (okInv) {
       await inversion.locator('[data-inversion="reverse"]').click();
       await controle(ecarts, 'Après inversion : attaque résolue (Ganger 11/13 comme en v1, engagement)', async () => {
-        await expect(page.locator('#action .inversion')).toHaveCount(0);
+        await expect(page.locator('#decision .inversion')).toHaveCount(0);
         await expect(page.locator('#participants tr[data-participant="ganger"]')).toContainText('11/13');
         await expect(page.locator('.engagements')).toContainText('engagé avec');
       });

@@ -70,14 +70,14 @@ tr.cachee { opacity: .65; }
 #participants th:nth-child(7) { width: 14em; }
 #participants input[type=number] { width: 3.4em; }
 #participants .saisie-des { display: inline-block; margin: 2px 0; padding: 2px 4px; }
-#carte-etat { overflow-x: hidden; }
 
 /* Écran Jouer sur la grille du socle (lot 3) : le tableau des participants, l'action, les outils et les domaines, les options, les zones et
    le journal sont logés tels quels dans leur zone, qui défile au besoin ; la page, jamais. La frise porte un détail de plus que celle des
    autres jeux (Blessures, critiques, Destin, Charge Warp, rôle) : ligne plus haute, détail sur plusieurs lignes. */
 .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: auto; }
 .zone-droite > * { flex: none; }
-/* Lot 4 : le centre se partage entre les cartouches (leur hauteur) et l'action (le reste) ; l'action ne défile que pour « Domaines ». */
+/* Le centre se partage entre les cartouches (leur hauteur) et l'action (le reste) ; le bloc montré tient dans la case, sauf Psychique, Corruption,
+   Montures, Véhicules et le journal, qui défilent dans la leur (la zone, elle, ne défile jamais). */
 .zone-centre > .cibles { flex: none; padding: 6px 10px; }
 .zone-centre > #carte-action { flex: 1 1 0; min-height: 0; }
 #t-action, .cibles > h2 { font-size: 11px; margin: 0 0 3px; }
@@ -91,20 +91,50 @@ tr.cachee { opacity: .65; }
 .zone-centre .cartouche b { font-size: 11px; font-weight: 400; color: var(--texte); }
 .groupe-zone + .groupe-zone { margin-top: 5px; }
 .nom-zone { font-size: 11px; font-weight: 600; margin: 0 0 3px; color: var(--texte); }
-.carte-action small { color: var(--texte); }
-.carte-action { padding: 5px 10px; }
+/* Barre d'actions : jusqu'à treize cartes de 100 px à 1440 px, intitulé et détail sur deux lignes au plus ; la carte d'un domaine proposé porte une marque. */
+.carte-action { position: relative; padding: 3px 6px; }
+.carte-action b { font-size: 12.5px; }
+.carte-action small { color: var(--texte); font-size: 10.5px; line-height: 1.2; }
+.carte-action[data-propose] { border-color: var(--marque); }
+.carte-action[data-propose] b { padding-right: 16px; }
+.marque-propose { position: absolute; top: 3px; right: 3px; width: 15px; height: 15px; line-height: 15px; border-radius: 50%; text-align: center; font-weight: 800; font-size: 11px; background: var(--marque); color: var(--bg); }
 
 /* Blocs de l'action : champs en ligne (libellé et commande côte à côte, à la ligne au besoin) pour que chaque bloc tienne dans le centre ;
    « Fin de tour » (dés du passage de tour) n'occupe de place que s'il a des dés à montrer. */
-#carte-action { padding: 5px 10px 2px; }
+#carte-action { padding: 5px 10px 2px; display: flex; flex-direction: column; }
+#carte-action > * { flex: none; }
+#carte-action .outils { display: contents; }
 #carte-action :is(select, input:not([type=checkbox])) { padding-block: 1px; }
+/* Les blocs d'état (zones, rencontre, journal) sont posés dans le cadre de l'action : pas de second cadre. */
+#carte-action .carte { border: 0; padding: 0; background: none; box-shadow: none; margin: 0; }
+#carte-action .carte > h2 { margin-top: 0; }
+#carte-action #carte-zones .zones { margin-top: 0; }
+/* Journal : le filtre reste en haut, la liste défile dans la case. */
+#carte-action > [data-bloc="journal"]:not([hidden]) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#carte-journal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#carte-journal #journal { flex: 1; min-height: 0; max-height: none; overflow-y: auto; margin: 4px 0 0; }
 #carte-action .saisie-des:not(:empty) { margin: 0; padding: 3px 8px; }
 /* Les cartouches servent à choisir une cible : le test n'en a pas l'usage, la place va à ses commandes et aux dés du passage de tour. */
 .zone-centre:has([data-bloc="test"]:not([hidden])) > .cibles { display: none; }
 #carte-action fieldset:not(.vehicule, .vehicule fieldset) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; }
 #carte-action fieldset:not(.vehicule, .vehicule fieldset) > legend { flex: 1 0 100%; margin: 0; font-size: 13px; font-weight: 600; }
 #carte-action fieldset:not(.vehicule, .vehicule fieldset) > label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 0; }
-#carte-action .action-fin:has(> .saisie-des:empty) { display: none; }
+/* « À décider » : la décision et les dés du passage de tour, en tête de la droite ; le cadre ne prend que la place de ce qu'il porte. */
+.zone-droite > .a-decider { flex: none; overflow: visible; }
+#a-decider .action-fin:has(> .saisie-des:empty) { display: none; }
+#a-decider .action-fin { margin: 0; padding: 0; }
+#a-decider #decision + .action-fin { margin-top: 8px; }
+#a-decider .action-fin .saisie-des:not(:empty) { display: block; margin: 0; padding: 3px 8px; }
+#a-decider .rien { margin: 0; }
+/* Pendant une décision, les dés du passage de tour n'ont rien à demander (le moteur n'accepte que la décision) : seul leur message d'attente serait là. */
+#a-decider #decision ~ .action-fin { display: none; }
+/* Chaque case de dé partage sa ligne avec son libellé et « Lancer » : la décision tient dans la droite sans la faire défiler. */
+#a-decider .saisie-des:empty { display: none; }
+#a-decider .saisie-des:not(:empty) { padding: 3px 6px; }
+/* « Aucune cible choisie » n'a rien à dire pendant une décision (les cartouches de cible ne sont pas proposées). */
+#a-decider:has(#decision) ~ [data-fiche-cible-vide] { display: none; }
+#a-decider .saisie-des label { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 6px; margin: 2px 0; }
+#a-decider .saisie-des label > :is(input, button) { flex: none; }
 #action > h3, #carte-action .commencer h3 { font-size: 13px; margin: 0 0 3px; }
 #carte-action .commencer .avis { margin: 2px 0 4px; }
 
@@ -142,13 +172,13 @@ tr.cachee { opacity: .65; }
   .entete-ecran .onglets button { padding: 4px 6px; }
   .entete-ecran .tour { gap: 6px; }
   .entete-ecran .statut { max-width: 56px; }
-  #panneau-jouer.ecran-jeu { grid-template-columns: clamp(330px, 30vw, 440px) minmax(0, 1fr) clamp(240px, 21.5vw, 310px); grid-template-rows: 104px minmax(0, 1fr) 64px; }
-  .zone-droite > #carte-journal { flex: 1 1 140px; min-height: 140px; display: flex; flex-direction: column; overflow: hidden; }
-  .zone-droite #journal { flex: 1; min-height: 0; max-height: none; }
+  #panneau-jouer.ecran-jeu { grid-template-columns: clamp(330px, 28vw, 410px) minmax(0, 1fr) clamp(250px, 23.5vw, 340px); grid-template-rows: 104px minmax(0, 1fr) 64px; }
 }
 @media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } .zone-centre > #carte-action { flex: none; } }
 /* Une zone de dés est un bloc : sa case et son bouton « Lancer » passent à la ligne au lieu de dépasser la largeur d'un téléphone. */
 @media (max-width: 700px) {
+  /* Une décision (ou les dés du passage de tour) se lit avant tout le reste, la frise exceptée. */
+  .ecran-jeu:is(:has(#decision), :has(#des-tour input[data-champ-des])) { grid-template-areas: "frise" "droite" "bas" "centre" "acteur"; }
   .ecran-jeu .saisie-des:not(:empty) { display: block; }
   #carte-action fieldset:not(.vehicule, .vehicule fieldset) > label { flex-wrap: wrap; max-width: 100%; }
   #participants tr.fiche { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -202,12 +232,14 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .acces-domaines .suggestions, .acces-domaines details > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .acces-domaines button { text-align: left; overflow-wrap: anywhere; }
 .acces-domaines .suggestions button { background: var(--ligne-courante); border-color: var(--accent); }
-.acces-domaines summary, .domaines a { color: var(--accent); cursor: pointer; font-weight: 600; padding-block: 6px; }
+.acces-domaines summary { color: var(--marque); cursor: pointer; font-weight: 600; padding-block: 6px; }
+.domaines a { color: var(--texte); text-decoration: underline; cursor: pointer; font-weight: 600; padding-block: 6px; }
+.domaines small { color: var(--texte); }
 .domaines a { display: inline-block; font-size: 13px; }
-#decision { border-left: 3px solid var(--accent); padding: 8px; margin-bottom: 12px; background: var(--avis); }
+#decision { border-left: 3px solid var(--accent); padding: 8px; margin-bottom: 0; background: var(--avis); }
 #decision > strong { display: block; margin-bottom: 6px; }
 #decision > small { display: block; margin-top: 6px; }
-#decision button { margin: 2px 4px 2px 0; }
+#decision button { margin: 2px 4px 2px 0; white-space: normal; text-align: left; }
 #decision .saisie-des:not(:empty) { display: block; }
 #decision :is(.egalite, .relance-scroll, .tir-en-melee, .forger-ame) { border: 0; padding: 0; }
 #decision .inversion { color: inherit; }

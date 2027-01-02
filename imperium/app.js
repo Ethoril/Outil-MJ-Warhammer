@@ -40,7 +40,7 @@ import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPA
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 import { creerPreparer, LIBELLE_OPTION, lireTraits } from './ui-preparer.js';
 import { creerJouer } from './ui-jouer.js';
-import { portraitsDe, participantsVises, cartesActions, blocParDefaut, cibleApresRendu, cartouchesParZoneHtml, ficheCibleHtml, ficheCibleVideHtml } from './ecran-jouer.js';
+import { portraitsDe, participantsVises, cartesActions, blocParDefaut, cibleApresRendu, cartouchesParZoneHtml, ficheCibleHtml, ficheCibleVideHtml, titreADecider } from './ecran-jouer.js';
 import { grilleHtml, friseHtml, barreActionsHtml, montrerFiche, montrerBloc } from '../js/ui/socle-ecran.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
 
@@ -599,6 +599,7 @@ function lancerInterface(compte) {
       ajouterBoutonsLancer(zone);
       });
     }
+    majADecider();
   }
 
   function modesTirOptions(arme) {
@@ -666,7 +667,7 @@ function lancerInterface(compte) {
     if (p && Object.prototype.hasOwnProperty.call(p.competences || {}, courant)) comp.value = courant;
   }
 
-  const { rendreZones, rendreParticipants, rendreAction, rendreOutils } = creerJouer({ ui, lireEtat: () => seance.etat, optionsCompetences });
+  const { rendreZones, rendreParticipants, rendreAction, rendreDecision, rendreFinDeTour, rendreOutils } = creerJouer({ ui, lireEtat: () => seance.etat, optionsCompetences });
 
   function rendreJournal() {
     const r = rencontre();
@@ -713,7 +714,9 @@ function lancerInterface(compte) {
   const vue = { cible: null, acteur: undefined, contexte: null, bloc: null, memoire: new Map(), propage: false };
   /** Listes de cible de l'action : elles suivent la cible d'un tour à l'autre. Les listes des domaines ne la suivent qu'à un clic ou un choix à la main. */
   const LISTES_ATTAQUE = ['melee-cible', 'tir-cible', 'soins-cible'];
-  const CIBLE_DU_BLOC = { melee: 'melee-cible', tir: 'tir-cible', soins: 'soins-cible', tactique: 'tir-cible' }; // « Viser » vise la cible du tir
+  // « Viser » vise la cible du tir ; la Corruption a sa liste d'exposition (`corr-cible-expo`, les autres listes du bloc désignent un possédé, un
+  // résistant, un tireur de seuil… : elles ne sont pas forcées). Psychique : la liste `psy-cible` ne propose pas d'identifiant de participant.
+  const CIBLE_DU_BLOC = { melee: 'melee-cible', tir: 'tir-cible', soins: 'soins-cible', tactique: 'tir-cible', corruption: 'corr-cible-expo' };
   const LISTES_CIBLE = [...new Set([...LISTES_ATTAQUE, ...ciblesDomaines])];
   function oublierSaisiesJouer() {
     const panneau = $('#panneau-jouer');
@@ -726,12 +729,57 @@ function lancerInterface(compte) {
     choixOptionsArme.clear();
   }
 
+  /**
+   * Montre un bloc du centre (aucun si `nom` est nul). Le bloc d'un domaine s'y montre ouvert et porte l'accès rapide aux domaines (un seul
+   * exemplaire dans la page : il suit le bloc montré) ; le journal se montre à sa dernière ligne.
+   */
+  function montrerLeBloc(panneau, nom) {
+    montrerBloc(panneau, nom);
+    if (!nom) return;
+    const domaine = panneau.querySelector(`details.domaine[data-domaine="${nom}"]`);
+    if (domaine) {
+      domaine.open = true;
+      const acces = panneau.querySelector('.acces-domaines');
+      if (acces && acces.parentElement !== domaine.closest('[data-bloc]')) domaine.closest('[data-bloc]').prepend(acces);
+    }
+    if (nom === 'journal') { const ol = panneau.querySelector('#journal'); if (ol) ol.scrollTop = ol.scrollHeight; }
+  }
+
   /** Montre un bloc du centre et le retient pour le reste du tour. */
   function afficherBloc(nom) {
     vue.bloc = nom;
     vue.memoire.set(vue.contexte, nom);
-    montrerBloc($('#panneau-jouer'), nom);
+    montrerLeBloc($('#panneau-jouer'), nom);
     afficherCible();
+  }
+
+  /**
+   * « À décider » : le compte du titre (la décision en attente, les dés du passage de tour quand le moteur en demande), « Rien à décider » sinon, et
+   * la marque sur la frise du participant dont les dés de fin de tour sont attendus. Relu après chaque sondage des dés, qui seul sait si la zone
+   * `tour` a des dés à saisir (et pour qui).
+   */
+  function majADecider() {
+    const cadre = $('#a-decider');
+    const r = rencontre();
+    if (!cadre || !r) return;
+    const decision = cadre.querySelector('#decision') ? 1 : 0;
+    const tour = cadre.querySelector('#des-tour input[data-champ-des]') ? 1 : 0;
+    cadre.querySelector('h2').textContent = titreADecider(decision + tour);
+    cadre.querySelector('.rien').hidden = decision + tour > 0;
+    for (const m of document.querySelectorAll('[data-zone="frise"] [data-marque-tour]')) m.remove();
+    // Les dés du passage de tour sont ceux de l'état d'un participant qui commence son tour (clé `enflamme:<id>`) : c'est lui qu'on marque.
+    const segments = new Set([...cadre.querySelectorAll('#des-tour input[data-cle]')].flatMap(c => c.dataset.cle.split(':')));
+    for (const p of tour ? r.participants.filter(x => segments.has(x.id)) : []) {
+      const portrait = document.querySelector(`[data-zone="frise"] .portrait[data-voir-fiche="${CSS.escape(p.id)}"]`);
+      if (!portrait || portrait.querySelector('.marque-decision')) continue;
+      const marque = document.createElement('span');
+      marque.className = 'marque-decision';
+      marque.dataset.marqueTour = '1';
+      marque.title = 'Décision en attente';
+      marque.setAttribute('aria-label', 'Décision en attente');
+      marque.textContent = '!';
+      portrait.prepend(marque);
+    }
   }
 
   /**
@@ -796,7 +844,7 @@ function lancerInterface(compte) {
       vue.contexte = contexte;
     }
     if (!presents.has(vue.bloc)) vue.bloc = blocParDefaut(r, acteur, presents);
-    montrerBloc(panneau, vue.bloc);
+    montrerLeBloc(panneau, vue.bloc);
     afficherCible();
   }
 
@@ -845,7 +893,6 @@ function lancerInterface(compte) {
       for (const [cle, valeurs] of desSuspendus) presets.set(cle, valeurs);
       desSuspendus = null;
     }
-    const ouverts = [...panneau.querySelectorAll('details.domaine[open]')].map(d => d.dataset.domaine);
     const traitsOuverts = [...panneau.querySelectorAll('details.traits-profil[open]')].map(d => d.dataset.traitsDe);
     const menuOuvert = panneau.querySelector('.acces-domaines details')?.open;
     const actif = document.activeElement;
@@ -877,8 +924,11 @@ function lancerInterface(compte) {
     rendreBarreTour(r, acteur);
     // Cartouches et fiche de la cible : pendant une décision en attente, ni l'un ni l'autre (les commandes de cible sont désactivées).
     const cibles = !r.enAttente && acteur ? r.participants.filter(p => R.enJeu(p) && p.id !== acteur.id) : [];
-    // Lot 4 : fiches, cartouches, barre d'actions et fiche de la cible. Lot 5 : « À décider » (`#decision` et les dés du passage de tour restent
-    // hors des blocs, toujours visibles), domaines en blocs séparés, zones et journal ; d'ici là, un bloc provisoire « Domaines ».
+    // « À décider » en tête de la droite : `#decision` (tel quel) et les dés du passage de tour (`#des-tour`), toujours visibles ; la fiche de la
+    // cible suit. Le centre montre un seul bloc : une action, un test, un domaine, les zones, l'état de la rencontre ou le journal.
+    const domaine = (id, titre, contenu, acces = '') => `<div data-bloc="${id}">${acces}<section class="domaines" aria-label="${titre}">
+          <details class="domaine" data-domaine="${id}" open><summary>${titre}</summary>${contenu}</details></section></div>`;
+    const options = Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune';
     panneau.innerHTML = grilleHtml({
       frise: friseHtml(portraitsDe(r, participantsVises(r))),
       acteur: `<section class="carte" aria-label="Participants">${rendreParticipants(r)}</section>`,
@@ -887,27 +937,26 @@ function lancerInterface(compte) {
         <h2 id="t-action">Action</h2>
         <div id="action" tabindex="-1">${rendreAction(r)}</div>
         <div class="outils">${rendreOutils(r)}</div>
-        <div data-bloc="domaines">${r.enAttente ? '' : navigationDomaines()}
-        <section class="domaines" aria-label="Domaines de la rencontre">
-          <details class="domaine" data-domaine="psychique"><summary>Psychique (Core p. 161-166)</summary>${rendrePanneauPsychique(r, ui)}</details>
-          <details class="domaine" data-domaine="corruption"><summary>Corruption et possession (Core p. 220-225, IGG p. 50/79-83)</summary>${rendrePanneauCorruption(r, ui)}</details>
-          <details class="domaine" data-domaine="montures"><summary>Montures et familiers (Core p. 203, IPG p. 101-103, PL p. 112-114)</summary>${rendrePanneauMonture(r, ui)}</details>
-          <details class="domaine" data-domaine="vehicules"><summary>Véhicules (Core p. 225-227, MRG p. 69-73)</summary>${rendrePanneauVehicules(r, ui)}</details>
+        ${domaine('psychique', 'Psychique (Core p. 161-166)', rendrePanneauPsychique(r, ui), r.enAttente ? '' : navigationDomaines())}
+        ${domaine('corruption', 'Corruption et possession (Core p. 220-225, IGG p. 50/79-83)', rendrePanneauCorruption(r, ui))}
+        ${domaine('montures', 'Montures et familiers (Core p. 203, IPG p. 101-103, PL p. 112-114)', rendrePanneauMonture(r, ui))}
+        ${domaine('vehicules', 'Véhicules (Core p. 225-227, MRG p. 69-73)', rendrePanneauVehicules(r, ui))}
+        <div data-bloc="zones"><section class="carte" id="carte-zones" aria-label="Zones et engagements">${rendreZones(r)}</section></div>
+        <div data-bloc="rencontre"><section class="carte" id="carte-etat" aria-labelledby="t-etat">
+          <h2 id="t-etat">État de la rencontre</h2>
+          <p class="options-actives">Options actives : ${options}</p>
+        </section></div>
+        <div data-bloc="journal"><section class="carte" id="carte-journal" aria-labelledby="t-journal">
+          <h2 id="t-journal">Journal</h2>
+          <label>Afficher <select id="filtre-round">${optionsFiltre.join('')}</select></label>
+          <ol id="journal"></ol>
         </section></div>
       </section>`,
-      droite: `${(cibles.length ? r.participants.filter(p => R.enJeu(p)) : []).map(p => ficheCibleHtml(r, p)).join('')}${ficheCibleVideHtml()}
-      <section class="carte" id="carte-etat" aria-labelledby="t-etat">
-        <h2 id="t-etat">État de la rencontre</h2>
-        <p class="options-actives">Options actives : ${Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune'}</p>
-        ${rendreZones(r)}
-      </section>
-      <section class="carte" id="carte-journal" aria-labelledby="t-journal">
-        <h2 id="t-journal">Journal</h2>
-        <label>Afficher <select id="filtre-round">${optionsFiltre.join('')}</select></label>
-        <ol id="journal"></ol>
-      </section>`,
+      droite: `<div class="cadre a-decider" id="a-decider"><h2>${titreADecider(0)}</h2>${rendreDecision(r)}${rendreFinDeTour(r)}<p class="rien"><small>Rien à décider.</small></p></div>
+      ${(cibles.length ? r.participants.filter(p => R.enJeu(p)) : []).map(p => ficheCibleHtml(r, p)).join('')}${ficheCibleVideHtml()}`,
       bas: barreActionsHtml(cartesActions(r, acteur))
     });
+    majADecider();
 
     for (const id of ['libre-qui', 'oppose-a', 'oppose-b']) {
       const v = gardees.get(id);
@@ -924,7 +973,7 @@ function lancerInterface(compte) {
     majModesTir();
     majOptionsArme();
     for (const d of panneau.querySelectorAll('details.domaine')) {
-      d.open = ouverts.includes(d.dataset.domaine);
+      d.open = true; // le domaine est ouvert dès que son bloc est montré
       const retour = document.createElement('a');
       retour.href = r.enAttente ? '#decision' : '#action';
       retour.textContent = r.enAttente ? 'Revenir à la décision' : 'Revenir à l’action';
@@ -1066,9 +1115,10 @@ function lancerInterface(compte) {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     // Ce qui ouvre un domaine montre d'abord son bloc : un bloc caché ne doit jamais piéger.
-    if (b.dataset.ouvrir) { afficherBloc('domaines'); return ouvrirDomaine(b); }
+    if (b.dataset.ouvrir) { afficherBloc(b.dataset.ouvrir); return ouvrirDomaine(b); }
     if (b.dataset.voirFiche !== undefined) return consulterParticipant(b.dataset.voirFiche);
-    if (b.dataset.choisirBloc) return afficherBloc(b.dataset.choisirBloc);
+    // Pendant une décision, aucun bloc n'est montré d'office : recliquer la carte du bloc montré le referme, la décision reste seule à l'écran.
+    if (b.dataset.choisirBloc) return afficherBloc(rencontre()?.enAttente && vue.bloc === b.dataset.choisirBloc ? null : b.dataset.choisirBloc);
     if (b.dataset.choisirCible) {
       const panneau = $('#panneau-jouer');
       choisirCible(b.dataset.choisirCible);

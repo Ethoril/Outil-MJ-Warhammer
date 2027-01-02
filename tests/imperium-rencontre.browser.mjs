@@ -144,7 +144,7 @@ async function parcours(browser, origin, port) {
   await expect(casesMelee.nth(1)).toHaveValue('90');
   await page.locator('#attaquer').click();
   // Avantage (Charge) + échec : inversion facultative (p. 189) — le MJ choisit, tout le reste est désactivé.
-  const inversion = page.locator('#action .inversion');
+  const inversion = page.locator('#decision .inversion');
   await expect(inversion).toBeVisible();
   await expect(inversion).toContainText('Inverser en 27');
   // Le cadre dit que le jet peut être inversé (Avantage, p. 189), pas « jet double ».
@@ -161,7 +161,7 @@ async function parcours(browser, origin, port) {
   assert.ok(autres.length >= 5, 'les autres boutons du jeu sont là…');
   for (const bouton of autres) await expect(bouton).toBeDisabled(); // … et désactivés tant que le MJ n’a pas choisi
   await inversion.locator('[data-inversion="reverse"]').click();
-  await expect(page.locator('#action .inversion')).toHaveCount(0);
+  await expect(page.locator('#decision .inversion')).toHaveCount(0);
   await expect(casesMelee.nth(0)).toHaveValue(''); // cases consommées vidées après l’action réussie
   await expect(ligneGanger).toContainText('11/13'); // 2+BF3 + (DR +3 - -5) - armure 2 = 11 dégâts (p. 211-213)
   await expect(page.locator('.engagements')).toContainText('engagé avec'); // engagement automatique (p. 212)
@@ -191,9 +191,9 @@ async function parcours(browser, origin, port) {
   await boutonLancer(casesTir.nth(1)).click();
   await expect(casesTir.nth(1)).toHaveValue('30');
   await page.locator('#tirer').click();
-  await expect(page.locator('#action .inversion')).toBeVisible();
-  await expect(page.locator('#action .inversion')).toContainText('Inverser en 3');
-  await page.locator('#action .inversion [data-inversion="keep"]').click();
+  await expect(page.locator('#decision .inversion')).toBeVisible();
+  await expect(page.locator('#decision .inversion')).toContainText('Inverser en 3');
+  await page.locator('#decision .inversion [data-inversion="keep"]').click();
   await expect(ligneGanger).toContainText('11/13'); // dégâts 5 + DR final +1 - (armure 2 + couvert 4) = 0 (p. 212, 204)
   await expect(ligneAcolyte).toContainText('Pistolet laser 3/4'); // une munition consommée (p. 123-125)
   assert.match(await journal(page), /DR final \+1/);
@@ -332,7 +332,7 @@ async function parcours(browser, origin, port) {
   await casesOppose.nth(0).fill('30');
   await casesOppose.nth(1).fill('30');
   await page.locator('#oppose-lancer').click();
-  const egalite = page.locator('#action .egalite');
+  const egalite = page.locator('#decision .egalite');
   await expect(egalite).toBeVisible();
   const autres2 = await page.locator('#panneau-jouer button:not(.egalite button):not([data-nav])').all();
   for (const bouton of autres2) await expect(bouton).toBeDisabled();
@@ -349,16 +349,16 @@ async function parcours(browser, origin, port) {
   await boutonLancer(casesEgalite.nth(1)).click();
   await expect(casesEgalite.nth(1)).toHaveValue('70');
   await egalite.locator('[data-egalite="relancer"]').click();
-  await expect(page.locator('#action .egalite')).toHaveCount(0);
+  await expect(page.locator('#decision .egalite')).toHaveCount(0);
   assert.match(await journal(page), /Acolyte DR \+2 vs Exécuteur DR -2 -> Acolyte gagne/);
   // Annuler défait la relance (l’égalité revient), rétablir la refait.
   await page.locator('#annuler').click();
-  await expect(page.locator('#action .egalite')).toBeVisible();
+  await expect(page.locator('#decision .egalite')).toBeVisible();
   await page.locator('#retablir').click();
-  await expect(page.locator('#action .egalite')).toHaveCount(0);
+  await expect(page.locator('#decision .egalite')).toHaveCount(0);
 
   // Filtre du journal par round : « Avant le combat » = round 0, « tous » = aucun filtre.
-  await page.locator('#filtre-round').selectOption('2');
+  await (await au(page, '#filtre-round')).selectOption('2');
   const rangs = await page.locator('#journal li .r').allTextContents();
   assert.ok(rangs.length > 0 && rangs.every(r => r === 'R2'), `filtre round 2 : ${rangs.join(',')}`);
   await page.locator('#filtre-round').selectOption('0');
