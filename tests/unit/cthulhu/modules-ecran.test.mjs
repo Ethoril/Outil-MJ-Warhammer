@@ -27,7 +27,7 @@ test('journal : après un rendu, la dernière ligne est en vue', async () => {
   assert.equal(page.$('#journal').scrollTop, 777);
 });
 
-test('zone de dés et journal : aucun import de cthulhu/, pour passer tels quels au socle commun', () => {
+test('zone de dés et journal : aucun import d’un jeu (socle commun)', () => {
   for (const nom of ['zone-des', 'journal']) {
     const src = readFileSync(new URL(`../../../js/ui/${nom}.js`, import.meta.url), 'utf8');
     assert.deepEqual([...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).filter(p => !p.startsWith('./')), [], nom);

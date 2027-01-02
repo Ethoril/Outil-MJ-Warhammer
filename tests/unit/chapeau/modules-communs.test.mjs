@@ -62,10 +62,13 @@ for (const module of MODULES_COMMUNS) {
   });
 }
 
+// Une seule passe, chaînes gardées : un « // » dans une chaîne n’avale pas le code qui suit.
+const sansCommentaires = src => src.replace(/('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*$/gm, '$1');
+
 test('CA9 : socle-ecran, zone-des et journal ne testent jamais le nom du jeu (hors commentaires)', () => {
   for (const chemin of ['js/ui/socle-ecran.js', 'js/ui/zone-des.js', 'js/ui/journal.js']) {
-    const code = readFileSync(join(ROOT, chemin), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
-    assert.doesNotMatch(code, /imperium|cthulhu|(?<!n)ombre|warhammer/i, `${chemin} cite un nom de jeu`);
+    const code = sansCommentaires(readFileSync(join(ROOT, chemin), 'utf8')).replace(/[nN]ombre/g, '');
+    assert.doesNotMatch(code, /imperium|cthulhu|ombre|warhammer|wfrp/i, `${chemin} cite un nom de jeu`);
     assert.doesNotMatch(code, /core\/jeux\.js/, `${chemin} importe js/core/jeux.js`);
   }
 });

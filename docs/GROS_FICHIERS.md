@@ -47,5 +47,5 @@ La zone de dés et le journal sont au socle commun (`js/ui/zone-des.js`, `js/ui/
 
 ## Copies entre les trois jeux
 
-- **À mettre en commun** : l'envoi des gestes à la carte (une trentaine de lignes), le journal, la zone de dés, le brouillon de Préparer.
+- **À mettre en commun** : l'envoi des gestes à la carte (une trentaine de lignes), le brouillon de Préparer. Le journal et la zone de dés y sont déjà (`js/ui/`), à brancher sur L'Ombre.
 - **À laisser par jeu** : ordre du tour, blessures et mort, effets, jets attendus. Les livres ont des règles différentes.
