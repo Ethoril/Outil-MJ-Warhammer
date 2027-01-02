@@ -156,7 +156,7 @@ async function parcours(browser, origin, port) {
   assert.equal(new Set(idsZonesInv).size, idsZonesInv.length, `ids de zones d’inversion uniques : ${idsZonesInv.join(', ')}`);
   const idsChampsInv = await inversion.locator('input[data-champ-des]').evaluateAll(els => els.map(e => e.id));
   assert.equal(new Set(idsChampsInv).size, idsChampsInv.length, `ids de champs de dés uniques dans l’inversion : ${idsChampsInv.join(', ')}`);
-  const autres = await page.locator('#panneau-jouer button:not(.inversion button)').all();
+  const autres = await page.locator('#panneau-jouer button:not([data-nav]):not(.inversion button)').all(); // la frise (data-nav) n'agit que sur l'affichage
   assert.ok(autres.length >= 5, 'les autres boutons du jeu sont là…');
   for (const bouton of autres) await expect(bouton).toBeDisabled(); // … et désactivés tant que le MJ n’a pas choisi
   await inversion.locator('[data-inversion="reverse"]').click();
@@ -333,7 +333,7 @@ async function parcours(browser, origin, port) {
   await page.locator('#oppose-lancer').click();
   const egalite = page.locator('#action .egalite');
   await expect(egalite).toBeVisible();
-  const autres2 = await page.locator('#panneau-jouer button:not(.egalite button)').all();
+  const autres2 = await page.locator('#panneau-jouer button:not(.egalite button):not([data-nav])').all();
   for (const bouton of autres2) await expect(bouton).toBeDisabled();
   const casesEgalite = page.locator('#des-egalite input[data-champ-des]');
   const j6 = await journal(page);
@@ -392,6 +392,7 @@ async function parcours(browser, origin, port) {
   assert.ok(stockage.cles.every(cle => cle.startsWith('imperium.')), `clés : ${stockage.cles}`);
 
   // Thème partagé : bascule sans erreur, seule la clé « wfrp.theme » est ajoutée au clic.
+  await page.locator('details.fichiers > summary').click(); // le thème est dans « ⋯ »
   const boutonTheme = page.locator('#btn-theme-toggle');
   await expect(boutonTheme).toBeVisible();
   await expect(boutonTheme).toHaveText('Thème : Sombre');
@@ -401,6 +402,7 @@ async function parcours(browser, origin, port) {
   assert.equal(await page.evaluate(() => localStorage.getItem('wfrp.theme')), 'light');
   await boutonTheme.click();
   await expect(boutonTheme).toHaveText('Thème : Système');
+  await page.locator('details.fichiers > summary').click();
 
   // Export, fin de rencontre (report du suivi dans Préparer), import (la rencontre revient), refus Warhammer/Cthulhu.
   // La clôture doit conserver la campagne renseignée en plus de reporter le suivi de l’Acolyte.
@@ -422,7 +424,7 @@ async function parcours(browser, origin, port) {
   await page.locator('#onglet-jouer').click();
 
   async function exporter(cible = page) {
-    const menu = cible.locator('summary', { hasText: 'Fichiers' });
+    const menu = cible.locator('details.fichiers > summary');
     await menu.click();
     const [telechargement] = await Promise.all([cible.waitForEvent('download'), cible.getByRole('button', { name: 'Sauvegarder dans un fichier' }).click()]);
     await menu.click();
@@ -511,11 +513,13 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
   await page.locator('#onglet-jouer').click();
   await expect(page.locator('#round')).toHaveText('Round 4');
+  await page.locator('details.fichiers > summary').click(); // « Abandonner » est dans « ⋯ »
   const abandon = page.locator('[data-action="abandonner-rencontre"]');
   await abandon.click();
   await expect(abandon).toContainText('Confirmer');
   await expect(page.locator('#round')).toHaveText('Round 4');
   await abandon.click();
+  await page.locator('details.fichiers > summary').click();
   assert.deepEqual((await exporter()).contenu, { ...fichier.contenu, rencontre: null });
   await page.locator('#annuler').click();
   assert.deepEqual((await exporter()).contenu, fichier.contenu);

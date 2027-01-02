@@ -1,10 +1,11 @@
 /**
  * Contrastes WCAG AA (4,5 ; 3 pour un grand texte) des textes visibles, dans le thème demandé. Fonds semi-transparents et opacités
- * composés ; commandes désactivées exemptées. Rend la liste des défauts, sans doublon.
+ * composés ; commandes désactivées exemptées. Rend la liste des défauts, sans doublon. `portee` : sélecteur des éléments examinés
+ * (toute la page par défaut).
  */
-export async function contrastes(page, theme) {
+export async function contrastes(page, theme, portee = 'body *') {
   const avant = await page.evaluate(t => { const a = document.documentElement.dataset.theme; document.documentElement.dataset.theme = t; return a; }, theme);
-  const defauts = await page.evaluate(() => {
+  const defauts = await page.evaluate(portee => {
     const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
     const rgba = c => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); const d = ctx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
     const poser = (dessus, dessous, a = dessus[3]) => [0, 1, 2].map(i => dessus[i] * a + dessous[i] * (1 - a)).concat(1);
@@ -20,7 +21,7 @@ export async function contrastes(page, theme) {
       return { fond, exterieur, opacite };
     };
     const out = new Set();
-    for (const el of document.querySelectorAll('body *')) {
+    for (const el of document.querySelectorAll(portee)) {
       if (el.closest('#ecran-connexion, script, style, option, optgroup, .sr-only') || !el.getClientRects().length || el.matches(':disabled')) continue;
       const champ = el.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea');
       const texte = champ ? (el.value || el.placeholder) : [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.data).join('').trim();
@@ -34,7 +35,7 @@ export async function contrastes(page, theme) {
       if (ratio < (grand ? 3 : 4.5)) out.add(`${el.localName}${el.id ? `#${el.id}` : ''}.${[...el.classList].join('.')} « ${texte.slice(0, 24)} » ${ratio.toFixed(2)}${opacite < 1 ? ` (opacité ${opacite.toFixed(2)})` : ''}`);
     }
     return [...out];
-  });
+  }, portee);
   await page.evaluate(t => { document.documentElement.dataset.theme = t; }, avant);
   return defauts.map(d => `${theme} : ${d}`);
 }

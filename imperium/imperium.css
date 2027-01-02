@@ -23,6 +23,7 @@
   --destin: #e0c26a;
   --critique: #e0735a;
   --superiorite: #c9a24b;
+  --marque: #e0c26a; /* tour en cours et décision en attente sur la frise (socle-ecran.css) */
 }
 
 :root[data-theme="light"] {
@@ -33,6 +34,7 @@
   --destin: #6b500c;
   --critique: #9b2317;
   --superiorite: #8a6116;
+  --marque: #6b500c;
 }
 
 @media (prefers-color-scheme: light) {
@@ -44,12 +46,15 @@
     --destin: #6b500c;
     --critique: #9b2317;
     --superiorite: #8a6116;
+    --marque: #6b500c;
   }
 }
 
 .entete h1 small { font-weight: 400; opacity: .8; }
 /* Indicateur de Supériorité dans l’en-tête (p. 196-197) : badge or/laiton. */
-.superiorite { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--superiorite); background: color-mix(in srgb, var(--superiorite) 16%, var(--bg)); color: var(--superiorite); }
+.superiorite { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--superiorite); background: color-mix(in srgb, var(--superiorite) 16%, var(--bg)); color: var(--texte); }
+.superiorite-outils { display: inline-flex; align-items: center; gap: 4px; }
+.superiorite-outils button { padding: 1px 6px; }
 
 .jeu { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, .9fr) minmax(280px, .8fr); gap: 12px; }
 #panneau-preparer { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: start; }
@@ -65,6 +70,28 @@ tr.cachee { opacity: .65; }
 #participants input[type=number] { width: 3.4em; }
 #participants .saisie-des { display: inline-block; margin: 2px 0; padding: 2px 4px; }
 #carte-etat { overflow-x: hidden; }
+
+/* Écran Jouer sur la grille du socle (lot 3) : le tableau des participants, l'action, les outils et les domaines, les options, les zones et
+   le journal sont logés tels quels dans leur zone, qui défile au besoin ; la page, jamais. La frise porte un détail de plus que celle des
+   autres jeux (Blessures, critiques, Destin, Charge Warp, rôle) : ligne plus haute, détail sur plusieurs lignes. */
+.ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: auto; }
+.zone-centre > *, .zone-droite > * { flex: none; }
+.zone-frise .portrait .detail { white-space: normal; font-size: 10.5px; line-height: 1.25; overflow: visible; }
+.zone-frise .portrait { grid-template-rows: auto 1fr 4px; }
+@media (min-width: 1101px) {
+  /* Quatre onglets et les commandes de tour : la barre de 52 px tient en 1440 px sans rogner le nom de l'acteur. */
+  .entete-ecran { gap: 6px; padding: 0 8px; }
+  .entete-ecran h1 { margin-right: 0; }
+  .entete-ecran .onglets button { padding: 4px 6px; }
+  .entete-ecran .tour { gap: 6px; }
+  .entete-ecran .statut { max-width: 56px; }
+  #panneau-jouer.ecran-jeu { grid-template-columns: 560px minmax(0, 1fr) 310px; grid-template-rows: 104px minmax(0, 1fr) 84px; }
+  .zone-droite > #carte-journal { flex: 1 1 140px; min-height: 140px; display: flex; flex-direction: column; overflow: hidden; }
+  .zone-droite #journal { flex: 1; min-height: 0; max-height: none; }
+}
+@media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } }
+/* Une zone de dés est un bloc : sa case et son bouton « Lancer » passent à la ligne au lieu de dépasser la largeur d'un téléphone. */
+@media (max-width: 700px) { .ecran-jeu .saisie-des:not(:empty) { display: block; } }
 
 /* Badges : états, Critiques, Destin, Désespéré, Supériorité. */
 .badge { font-size: 11px; padding: 0 5px; border-radius: 8px; background: rgba(127, 127, 127, .2); }

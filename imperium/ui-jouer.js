@@ -39,14 +39,6 @@ const LIBELLE_DEFENSE_MELEE = { opposition: 'Opposition (Mêlée, p. 211)', esqu
 export function creerJouer({ ui, lireEtat, optionsCompetences }) {
   function enJeuListe(r) { return r.participants.filter(p => R.enJeu(p)); }
 
-  function rendreSuperiorite(r) {
-    return '<div class="superiorite-outils">' +
-      '<span class="badge superiorite">Supériorité : ' + r.superiorite + '</span>' +
-      '<button type="button" data-action="superiorite-moins" aria-label="Retirer un point de supériorité">-</button>' +
-      '<button type="button" data-action="superiorite-plus" aria-label="Ajouter un point de supériorité">+</button>' +
-      '</div>';
-  }
-
   function rendreZones(r) {
     let html = '<div class="zones">';
     r.zones.forEach(z => {
@@ -327,8 +319,7 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       '<button type="button" id="soigner" class="principal">Soigner</button></fieldset>';
 
     html += '<fieldset class="action-fin"><legend>Fin de tour</legend>' +
-      '<span class="saisie-des" id="des-tour" data-zone-des="tour"></span>' +
-      '<button type="button" id="fin-tour" class="principal">Passer le tour</button></fieldset>';
+      '<span class="saisie-des" id="des-tour" data-zone-des="tour"></span></fieldset>';
     return html;
   }
 
@@ -358,5 +349,5 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
     return html + rendreMine(r, quiOpts);
   }
 
-  return { rendreSuperiorite, rendreZones, rendreParticipants, rendreAction, rendreOutils };
+  return { rendreZones, rendreParticipants, rendreAction, rendreOutils };
 }

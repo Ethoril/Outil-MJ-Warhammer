@@ -40,6 +40,8 @@ import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPA
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 import { creerPreparer, LIBELLE_OPTION, lireTraits } from './ui-preparer.js';
 import { creerJouer } from './ui-jouer.js';
+import { portraitsDe, participantsVises } from './ecran-jouer.js';
+import { grilleHtml, friseHtml, montrerFiche } from '../js/ui/socle-ecran.js';
 import { exigerConnexion } from '../js/core/connexion-requise.js';
 
 /** Table fusionnée des 5 `REQUETES_ZONES` des sous-vues (POINT-9) : type de zone -> (dataset, etat) => requête. */
@@ -170,7 +172,12 @@ function lancerInterface(compte) {
       : r.roundSurprise ? 'Round 0 (surprise)'
       : `Round ${r.round}`,
     apresEntete: r => { $('#superiorite-entete').textContent = `Supériorité : ${r ? r.superiorite : 0}`; },
-    rendrePanneaux: () => { rendrePreparer(); rendreJouer(); rendreCampagne(); rendreBibliothequePanneau(); },
+    rendrePanneaux: () => {
+      // Avant les panneaux : sans la hauteur fixe, une zone ne peut pas reprendre sa position de défilement. Préparer, Campagne et
+      // Bibliothèque défilent comme la page.
+      document.body.classList.toggle('ecran-fixe', ui.onglet === 'jouer' && Boolean(rencontre()));
+      rendrePreparer(); rendreJouer(); rendreCampagne(); rendreBibliothequePanneau();
+    },
     remettreAZero: () => {
       oublierSaisiesJouer();
       ui.edition = null; ui.compo = {}; ui.zones = null;
@@ -657,7 +664,7 @@ function lancerInterface(compte) {
     if (p && Object.prototype.hasOwnProperty.call(p.competences || {}, courant)) comp.value = courant;
   }
 
-  const { rendreSuperiorite, rendreZones, rendreParticipants, rendreAction, rendreOutils } = creerJouer({ ui, lireEtat: () => seance.etat, optionsCompetences });
+  const { rendreZones, rendreParticipants, rendreAction, rendreOutils } = creerJouer({ ui, lireEtat: () => seance.etat, optionsCompetences });
 
   function rendreJournal() {
     const r = rencontre();
@@ -704,10 +711,44 @@ function lancerInterface(compte) {
     choixOptionsArme.clear();
   }
 
+  /**
+   * Barre du haut : à qui le tour, Supériorité et ses boutons, « Passer le tour », « Terminer la rencontre » et, dans « ⋯ »,
+   * « Abandonner la rencontre ». Cachés sans rencontre. Pendant une décision en attente, le moteur n'accepte rien d'autre : ces commandes
+   * sortent du panneau Jouer, elles sont donc désactivées ici, comme l'étaient celles du panneau.
+   */
+  function rendreBarreTour(r, acteur) {
+    $('#tour-de').textContent = r && acteur ? `au tour de ${acteur.nom}` : '';
+    $('#superiorite-outils').hidden = !r;
+    $('#fin-tour').hidden = !acteur;
+    for (const b of [$('#terminer-rencontre'), $('#abandonner-rencontre')]) {
+      b.hidden = !r;
+      // Une confirmation armée ne survit pas à un rendu, comme quand ces boutons étaient rendus avec le panneau.
+      if (b.dataset.confirmer === '1') b.textContent = b.dataset.libelle;
+      b.dataset.confirmer = '';
+    }
+    for (const b of document.querySelectorAll('#superiorite-outils button, #fin-tour, #terminer-rencontre, #abandonner-rencontre')) b.disabled = Boolean(r?.enAttente);
+  }
+
+  /** Clic sur un portrait de la frise : amène la ligne du participant en vue dans sa zone et marque le portrait. Rien d'autre ne change. */
+  function consulterParticipant(id) {
+    const panneau = $('#panneau-jouer');
+    ui.consulte = id;
+    montrerFiche(panneau, id);
+    const ligne = panneau.querySelector(`#participants tr[data-participant="${CSS.escape(id)}"]`);
+    const zone = ligne?.closest('[data-zone]');
+    if (!zone) return;
+    const z = zone.getBoundingClientRect(), l = ligne.getBoundingClientRect();
+    if (l.top < z.top || l.height > z.height) zone.scrollTop -= z.top - l.top;
+    else if (l.bottom > z.bottom) zone.scrollTop += l.bottom - z.bottom;
+  }
+
   function rendreJouer() {
     const panneau = $('#panneau-jouer');
     const r = rencontre();
+    panneau.classList.toggle('ecran-jeu', Boolean(r));
+    panneau.classList.toggle('jeu', !r);
     if (!r) {
+      rendreBarreTour(null, null);
       oublierSaisiesJouer();
       panneau.innerHTML = `<section class="carte"><h2>Aucune rencontre en cours</h2>
         <p>Composez une rencontre depuis la réserve, dans l’onglet Préparer.</p>
@@ -746,19 +787,17 @@ function lancerInterface(compte) {
       '<option value="0"' + (ui.filtreRound === 0 ? ' selected' : '') + '>Avant le combat</option>'];
     for (let n = 1; n <= r.round; n++) optionsFiltre.push('<option value="' + n + '"' + (ui.filtreRound === n ? ' selected' : '') + '>Round ' + n + '</option>');
 
-    panneau.innerHTML = `
-      <section class="carte" id="carte-etat" aria-labelledby="t-etat">
-        <h2 id="t-etat">État de la rencontre</h2>
-        ${rendreSuperiorite(r)}
-        <p class="options-actives">Options actives : ${Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune'}</p>
-        ${rendreZones(r)}
-        ${rendreParticipants(r)}
-      </section>
-      <section class="carte" id="carte-action" aria-labelledby="t-action">
+    // Position de défilement de chaque zone, remise après le rendu.
+    const defilements = [...panneau.querySelectorAll('[data-zone]')].map(z => [z.dataset.zone, z.scrollTop, z.scrollLeft]);
+    rendreBarreTour(r, r.ordre.length ? R.acteurCourant(r) : null);
+    // Lot 3 : le contenu actuel est logé tel quel dans la grille (fiches, cartouches et barre d'actions : lot 4 ; décisions, domaines en
+    // blocs et zones : lot 5). Acteur : le tableau des participants ; centre : action, outils, domaines ; droite : options actives, zones, journal.
+    panneau.innerHTML = grilleHtml({
+      frise: friseHtml(portraitsDe(r, participantsVises(r))),
+      acteur: `<section class="carte" aria-label="Participants">${rendreParticipants(r)}</section>`,
+      centre: `<section class="carte" id="carte-action" aria-labelledby="t-action">
         <h2 id="t-action">Action</h2>
         <div id="action" tabindex="-1">${rendreAction(r)}</div>
-        <p class="barre fin"><button type="button" data-action="terminer-rencontre" title="Reporte blessures, critiques, Destin et états des PJ sur la réserve (p. 214-215, 220)">Terminer la rencontre</button>
-        <button type="button" data-action="abandonner-rencontre" title="Sans rien reporter sur la réserve">Abandonner la rencontre</button></p>
         <hr>
         <div class="outils">${rendreOutils(r)}</div>
         <section class="domaines" aria-label="Domaines de la rencontre">
@@ -767,12 +806,19 @@ function lancerInterface(compte) {
           <details class="domaine" data-domaine="montures"><summary>Montures et familiers (Core p. 203, IPG p. 101-103, PL p. 112-114)</summary>${rendrePanneauMonture(r, ui)}</details>
           <details class="domaine" data-domaine="vehicules"><summary>Véhicules (Core p. 225-227, MRG p. 69-73)</summary>${rendrePanneauVehicules(r, ui)}</details>
         </section>
+      </section>`,
+      droite: `<section class="carte" id="carte-etat" aria-labelledby="t-etat">
+        <h2 id="t-etat">État de la rencontre</h2>
+        <p class="options-actives">Options actives : ${Object.keys(LIBELLE_OPTION).filter(cle => r.options?.[cle] === true).map(cle => LIBELLE_OPTION[cle]).join(', ') || 'aucune'}</p>
+        ${rendreZones(r)}
       </section>
       <section class="carte" id="carte-journal" aria-labelledby="t-journal">
         <h2 id="t-journal">Journal</h2>
         <label>Afficher <select id="filtre-round">${optionsFiltre.join('')}</select></label>
         <ol id="journal"></ol>
-      </section>`;
+      </section>`,
+      bas: ''
+    });
 
     for (const id of ['libre-qui', 'oppose-a', 'oppose-b']) {
       const v = gardees.get(id);
@@ -800,8 +846,14 @@ function lancerInterface(compte) {
     majDesZones(presets);
     ajouterBoutonsLancer(panneau);
     rendreJournal();
+    if (r.participants.some(p => p.id === ui.consulte)) montrerFiche(panneau, ui.consulte);
+    for (const [nom, haut, gauche] of defilements) {
+      const zone = panneau.querySelector(`[data-zone="${nom}"]`);
+      if (zone) { zone.scrollTop = haut; zone.scrollLeft = gauche; }
+    }
     if (r.enAttente) {
-      panneau.querySelectorAll('button, input, select:not(#filtre-round)').forEach(b => {
+      // La frise (`data-nav`) reste utilisable : elle ne joue rien, elle n'agit que sur l'affichage.
+      panneau.querySelectorAll('button:not([data-nav]), input, select:not(#filtre-round)').forEach(b => {
         if (!b.closest('#decision')) b.disabled = true;
       });
       if (!panneau.hidden) $('#decision').focus();
@@ -920,6 +972,7 @@ function lancerInterface(compte) {
     const b = ev.target.closest('button');
     if (!b || b.disabled) return;
     if (b.dataset.ouvrir) return ouvrirDomaine(b);
+    if (b.dataset.voirFiche !== undefined) return consulterParticipant(b.dataset.voirFiche);
     // Clics communs (socle) : onglets (voir estOnglet),
     // Annuler/Rétablir, Fichiers, versions, effacer, fermer le formulaire.
     if (cliquer(b)) return;

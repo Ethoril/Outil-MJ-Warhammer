@@ -9,6 +9,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../js/ui/chapeau-theme.css">
   <link rel="stylesheet" href="../js/ui/socle-jeu.css">
+  <link rel="stylesheet" href="../js/ui/socle-ecran.css">
   <link rel="stylesheet" href="./imperium.css">
   <link rel="stylesheet" href="../js/ui/sortie-sure.css">
   <link rel="stylesheet" href="../js/ui/auras-carte.css">
@@ -39,27 +40,36 @@
       <noscript><p>Cette page a besoin de JavaScript.</p></noscript>
     </div>
   </div>
-  <header class="entete">
-    <h1>Imperium Maledictum</h1>
-    <div id="app-menu-jeux" class="menu-jeux" role="group" aria-labelledby="app-menu-h-jeux" hidden>
-      <span id="app-menu-h-jeux">Jeu</span>
-      <span id="app-menu-jeux-liste" class="liste-jeux"></span>
-    </div>
+  <header class="entete entete-ecran">
+    <h1>Imperium</h1>
     <nav class="onglets" role="tablist" aria-label="Écrans">
       <button type="button" role="tab" id="onglet-preparer" data-onglet="preparer" aria-controls="panneau-preparer" aria-selected="true">Préparer</button>
       <button type="button" role="tab" id="onglet-jouer" data-onglet="jouer" aria-controls="panneau-jouer" aria-selected="false">Jouer</button>
       <button type="button" role="tab" id="onglet-campagne" data-onglet="campagne" aria-controls="panneau-campagne" aria-selected="false">Campagne</button>
       <button type="button" role="tab" id="onglet-bibliotheque" data-onglet="bibliotheque" aria-controls="panneau-bibliotheque" aria-selected="false">Bibliothèque</button>
     </nav>
-    <span id="round" class="round"></span>
-    <span id="superiorite-entete" class="superiorite" role="status" title="Supériorité du groupe de PJ (p. 196-197)">Supériorité : 0</span>
-    <button type="button" id="annuler" disabled>↶ Annuler</button>
-    <button type="button" id="retablir" disabled>↷ Rétablir</button>
+    <div class="tour">
+      <span id="round" class="round"></span><span id="tour-de"></span>
+      <span id="superiorite-outils" class="superiorite-outils" hidden>
+        <span id="superiorite-entete" class="superiorite" role="status" title="Supériorité du groupe de PJ (p. 196-197)">Supériorité : 0</span>
+        <button type="button" data-action="superiorite-moins" aria-label="Retirer un point de supériorité">-</button>
+        <button type="button" data-action="superiorite-plus" aria-label="Ajouter un point de supériorité">+</button>
+      </span>
+      <button type="button" id="fin-tour" class="principal" hidden>Passer le tour</button>
+    </div>
+    <button type="button" id="terminer-rencontre" data-action="terminer-rencontre" title="Reporte blessures, critiques, Destin et états des PJ sur la réserve (p. 214-215, 220)" hidden>Terminer la rencontre</button>
     <span id="statut-sauvegarde" class="statut" role="status" aria-live="polite"></span>
-    <button type="button" id="btn-theme-toggle">Thème : Sombre</button>
+    <button type="button" id="annuler" title="Annuler" aria-label="Annuler" disabled>↶</button>
+    <button type="button" id="retablir" title="Rétablir" aria-label="Rétablir" disabled>↷</button>
     <details class="fichiers">
-      <summary>Fichiers</summary>
+      <summary aria-label="Menu : abandon, jeux, thème et fichiers" title="Abandon, jeux, thème et fichiers">⋯</summary>
       <div class="menu">
+        <button type="button" id="abandonner-rencontre" class="danger" data-action="abandonner-rencontre" title="Sans rien reporter sur la réserve" hidden>Abandonner la rencontre</button>
+        <div id="app-menu-jeux" class="menu-jeux" role="group" aria-labelledby="app-menu-h-jeux" hidden>
+          <span id="app-menu-h-jeux">Jeu</span>
+          <span id="app-menu-jeux-liste" class="liste-jeux"></span>
+        </div>
+        <button type="button" id="btn-theme-toggle">Thème : Sombre</button>
         <button type="button" data-action="exporter">Sauvegarder dans un fichier</button>
         <button type="button" data-action="importer">Charger un fichier</button>
         <input type="file" id="fichier-import" accept=".json,application/json" hidden>

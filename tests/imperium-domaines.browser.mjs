@@ -33,7 +33,7 @@ function exemple() {
 }
 
 async function exporter(page) {
-  const menu = page.locator('summary', { hasText: 'Fichiers' });
+  const menu = page.locator('details.fichiers > summary');
   await menu.click();
   const [f] = await Promise.all([page.waitForEvent('download'), page.locator('[data-action="exporter"]').click()]);
   await menu.click();
