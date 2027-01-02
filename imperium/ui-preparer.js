@@ -360,14 +360,14 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     const zones = zonesActuelles();
     const cles = Object.keys(LIBELLE_OPTION);
     return `<section class="carte" aria-labelledby="t-composer">
-      <h2 id="t-composer">La rencontre</h2>
+      <div class="titre-liste"><h2 id="t-composer">La rencontre</h2>
+        <button type="button" data-action="ajouter-zone">Ajouter une zone</button></div>
       ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
       <div id="choisis" class="choisis"></div>
       <fieldset class="options-rencontre"><legend class="sr-only">Options de la rencontre</legend>
         <div id="liste-zones">${zones.map(z => `<p><label>Nom de la zone <input type="text" data-zone-nom="${esc(z.id)}" value="${esc(z.nom)}"></label>
           <button type="button" data-action="supprimer-zone" data-id="${esc(z.id)}"${zones.length <= 1 ? ' disabled' : ''} title="${zones.length <= 1 ? 'Au moins une zone est conservée' : 'Retirer cette zone'}">Retirer</button></p>`).join('')}</div>
         <div class="champs ligne-rencontre">
-          <button type="button" data-action="ajouter-zone">Ajouter une zone</button>
           <label>Supériorité initiale (0-3, p. 196) <input type="number" min="0" max="3" id="superiorite-initiale" value="${ui.superiorite ?? 0}"></label>
           <label>Surprise (p. 199) <select id="surprise">
             <option value=""${ui.surprise === '' ? ' selected' : ''}>aucune</option>

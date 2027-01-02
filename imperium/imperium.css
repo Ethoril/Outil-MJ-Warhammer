@@ -231,14 +231,17 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .ecran-preparer .formulaire h3 { margin: 0 0 6px; font-size: 15px; }
 .ecran-preparer .formulaire > .defile { padding-right: 4px; }
 .ecran-preparer .pied { padding-top: 6px; }
-.ecran-preparer #liste-zones { max-height: 100px; overflow-y: auto; margin: 0 0 6px; }
-.ecran-preparer #liste-zones p { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 0 0 4px; }
+/* Zones et options sur deux colonnes : même garnie, rencontre en cours et options dépliées, « La rencontre » laisse 200 px à la liste d'armes. */
+.ecran-preparer #liste-zones { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 4px 12px; max-height: 68px; overflow-y: auto; margin: 0 0 6px; }
+.ecran-preparer #liste-zones input { width: 100px; }
+.ecran-preparer .avis { margin: 0 0 6px; }
+.ecran-preparer #liste-zones p { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 0; }
 .ecran-preparer .options-rencontre { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ecran-preparer .ligne-rencontre { gap: 6px 16px; align-items: center; }
 .ecran-preparer .ligne-rencontre label { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin: 0; }
 .ecran-preparer .options-regles { margin-top: 6px; }
 .ecran-preparer .options-regles > summary { cursor: pointer; font-weight: 600; padding-block: 3px; }
-.ecran-preparer .options-regles > label { display: block; margin: 3px 0 0 6px; }
+.ecran-preparer .options-regles > label { display: inline-block; width: calc(50% - 10px); min-width: 250px; margin: 3px 0 0 6px; }
 .ecran-preparer .choisis { max-height: 64px; margin-bottom: 6px; }
 .ecran-preparer .choisi small { color: var(--texte); opacity: .85; }
 .ecran-preparer td.compo label { display: block; margin: 0 0 2px; white-space: nowrap; }

@@ -76,7 +76,10 @@ try {
         const els = document.querySelectorAll(sel);
         if (els.length !== 1) { out.push(`${sel} : ${els.length} exemplaire(s)`); continue; }
         const r = els[0].getBoundingClientRect();
-        if (!els[0].getClientRects().length || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.push(`${sel} caché ou hors fenêtre`);
+        // Une option de règle peut attendre dans son repli (une ouverture) ; toute autre commande est visible d’emblée.
+        const replie = els[0].closest('details:not([open])');
+        if (replie && els[0].matches('[data-option-regle]') && replie.matches('.options-regles')) continue;
+        if (!els[0].checkVisibility() || !r.width || r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) out.push(`${sel} caché ou hors fenêtre`);
       }
       return { out, listes };
     }, { communes: COMMANDES_UNIQUES, masquee: formulaire === 'profil' ? '[data-action="nouveau-profil"]' : formulaire === 'arme' ? '[data-action="nouvelle-arme"]' : null });
@@ -126,6 +129,48 @@ try {
     await charger(page, { rencontre: enCours });
     await mesurer(page, 'rencontre en cours');
     await expect(page.locator('#composer')).toBeDisabled();
+    assert.deepEqual(page.erreurs, []);
+    await page.context().close();
+  }
+
+  // ---------------------------------------------------------------- CA8 : « La rencontre » garnie (douze profils, six zones), options dépliées
+  {
+    const page = await nouvelleFenetre();
+    const garnir = async () => {
+      await page.locator('[data-compo="acolyte"]').check();
+      for (let i = 1; i <= 11; i++) await page.locator(`input[data-compo="figurant-${i}"]`).fill('2');
+      for (let i = 0; i < 5; i++) await page.locator('[data-action="ajouter-zone"]').click();
+      assert.equal(await page.locator('.choisi').count(), 12);
+      assert.equal(await page.locator('[data-zone-nom]').count(), 6);
+    };
+    for (const rencontre of [null, enCours]) {
+      const quand = rencontre ? 'garnie, rencontre en cours' : 'garnie';
+      await charger(page, { rencontre, reserve: longue });
+      await garnir();
+      await mesurer(page, quand);
+      await page.locator('details.options-regles > summary').click();
+      await mesurer(page, `${quand}, options dépliées`);
+      // Cocher une option met le résumé à jour ; le repli reste ouvert après un nouveau rendu.
+      await page.locator('#opt-tirEnMelee').check();
+      await expect(page.locator('details.options-regles > summary')).toContainText('1 active');
+      await page.locator('[data-action="nouvelle-arme"]').click();
+      assert.equal(await page.locator('details.options-regles').evaluate(d => d.open), true, 'les options restent dépliées');
+      await mesurer(page, `${quand}, options dépliées, nouvelle arme`, { formulaire: 'arme' });
+      const corps = await page.locator('#form-arme .defile').evaluate(el => el.clientHeight);
+      if (corps < 150) defauts.push(`${quand} : corps du formulaire d’arme écrasé (${corps} px)`);
+    }
+    // La zone affichée suit un renommage puis une suppression.
+    await charger(page, { reserve: longue });
+    await garnir();
+    await page.locator('select[data-compo-zone="figurant-1"]').selectOption('zone-2');
+    const puce = page.locator('.choisi', { has: page.locator('[data-retirer-compo="figurant-1"]') });
+    await page.locator('[data-zone-nom="zone-2"]').fill('Hangar');
+    await page.locator('[data-zone-nom="zone-2"]').blur();
+    await expect(puce).toContainText('Hangar');
+    await page.locator('[data-action="supprimer-zone"][data-id="zone-2"]').click();
+    await expect(puce).not.toContainText('Hangar');
+    await expect(puce).toContainText('Zone 1');
+    assert.equal(await page.locator('select[data-compo-zone="figurant-1"]').inputValue(), 'zone-1');
     assert.deepEqual(page.erreurs, []);
     await page.context().close();
   }
@@ -293,7 +338,7 @@ try {
     await page.locator('#onglet-preparer').click();
     assert.equal(await page.locator('#form-arme [name="specialisation"]').inputValue(), 'Mêlée (brouillon)');
     assert.ok(Math.abs(await page.locator('#form-arme .defile').evaluate(el => el.scrollTop) - hautArme) <= 1, 'défilement du formulaire d’arme gardé');
-    // Supprimer la fiche en cours d'édition ferme son formulaire : la liste revient, le focus aussi.
+    // Annuler ferme le formulaire : la liste revient, le focus aussi.
     await page.locator('#form-arme [data-action="fermer-formulaire"]').click();
     assert.ok(await focusVisible(page));
     assert.deepEqual(page.erreurs, []);
@@ -364,6 +409,7 @@ try {
       defauts.push(...out.map(t => `${largeur} px, ${etape} : ${t}`));
     };
     await verifier('réserve');
+    await page.locator('details.options-regles > summary').click();
     for (const sel of COMMANDES_UNIQUES) {
       const c = page.locator(sel);
       if (await c.count() !== 1) { defauts.push(`${largeur} px : ${sel} en ${await c.count()} exemplaire(s)`); continue; }
