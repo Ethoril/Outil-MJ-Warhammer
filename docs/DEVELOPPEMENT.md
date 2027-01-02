@@ -27,8 +27,9 @@ cthulhu/                  L’Appel de Cthulhu 7e : application autonome (index.
                           écrans : app.js (Jouer, événements, démarrage), ui-preparer.js, ui-attaques.js, ui-magie.js ;
                           dés saisis et journal : js/ui/zone-des.js et js/ui/journal.js (socle commun)
 imperium/                 Imperium Maledictum : même organisation, données dans donnees/, écrans ui-*.js
-                          app.js (socle, panneau Jouer, Campagne, Bibliothèque, événements) ; ui-preparer.js (Préparer) et
-                          ui-jouer.js (participants, zones, décisions, action, outils), contexte passé en paramètre ;
+                          app.js (socle, panneau Jouer, zones de dés de Campagne, Bibliothèque, événements) ; ui-preparer.js
+                          (Préparer), ui-jouer.js (participants, zones, décisions, action, outils) et ui-campagne-panneau.js
+                          (panneau Campagne : rendu, brouillons, enregistrement du Patron), contexte passé en paramètre ;
                           ecran-jouer.js (modèle de la frise, fonctions pures, sur la grille de js/ui/socle-ecran.js) ;
                           ecran-preparer.js (filtres, profils choisis, résumé des options : fonctions pures de Préparer)
 ombre/                    L’Ombre du Seigneur Démon : même organisation, données dans donnees/

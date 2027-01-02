@@ -506,7 +506,7 @@ export function texteEntreeJournalCampagne(l, { campagne = null, profils = [] } 
 }
 
 /** Fiche du Patron (Core p. 17-44) : noms français résolus dans les données du moteur, anglais en infobulle. */
-function rendrePatron(campagne) {
+export function rendrePatron(campagne) {
   const p = campagne?.patron;
   let html = '<fieldset class="fiche-patron"><legend>Patron (Core p. 17-44)</legend>';
   if (!p) {
@@ -568,7 +568,7 @@ function rendrePatron(campagne) {
 }
 
 /** Influence (Core p. 192-195) : table par faction, Influence du Patron (secrète MJ) et personnelle. */
-function rendreInfluence(etat, campagne) {
+export function rendreInfluence(etat, campagne) {
   const persoIds = [...new Set([
     ...Object.keys(campagne?.influencePersonnelle ?? {}),
     ...(etat?.reserve?.profils ?? []).map(p => p.id)
@@ -596,7 +596,7 @@ function rendreInfluence(etat, campagne) {
 }
 
 /** Contacts (Core p. 193 ; IGG p. 123-124) et Consolidation (Core p. 194, 232 : « 3 contacts à +1 »). */
-function rendreContacts(etat, campagne) {
+export function rendreContacts(etat, campagne) {
   const contacts = campagne?.contacts ?? [];
   let html = '<fieldset class="contacts"><legend>Contacts (Core p. 193-194)</legend>';
   if (contacts.length) {
@@ -643,7 +643,7 @@ function rendreContacts(etat, campagne) {
 }
 
 /** Événements entre missions (d100, Core p. 230-231 ; PL p. 133) avec zone de dés sondée. */
-function rendreEvenements(campagne, ui) {
+export function rendreEvenements(campagne, ui) {
   const table = ui.tableEvenement ?? 'core';
   const evenements = campagne?.evenements ?? [];
   let html = '<fieldset class="evenements"><legend>Événements entre missions (d100, Core p. 230-231 ; PL p. 133)</legend>' +
@@ -675,7 +675,7 @@ function optionsContactsPerso(campagne, persoId) {
  * Activités (efforts) entre missions Core / PL (Core p. 229-234 ; PL p. 134-145) avec zone de
  * dés sondée par `sondeCampagne` via la zone `data-zone-des="activite"`.
  */
-function rendreActivites(etat, campagne, ui) {
+export function rendreActivites(etat, campagne, ui) {
   const premiere = ACTIVITES_CAMPAGNE[0]?.id ?? '';
   const activiteId = ui.activite ?? premiere;
   const profilId = ui.participantActivite ?? etat?.reserve?.profils?.[0]?.id ?? '';
@@ -703,7 +703,7 @@ function rendreActivites(etat, campagne, ui) {
  * `data-action` câblés par I32) ; jauge par test secret sondée via la zone
  * `data-zone-des="jauger-subtilite"`.
  */
-function rendreSubtilite(etat, campagne, ui) {
+export function rendreSubtilite(etat, campagne, ui) {
   const s = campagne?.subtilite;
   const actif = s?.actif === true;
   const niveau = actif ? consulterNiveauSubtilite(s.note ?? 10) : null;
@@ -739,7 +739,7 @@ function rendreSubtilite(etat, campagne, ui) {
  * Mercenaires (Hirelings) et Loyauté (MRG p. 97-98) : liste avec comportement de la Loyauté
  * résolu dans le moteur, ajustements +/-1 sans dé (boutons `data-action`), formulaire d'ajout.
  */
-function rendreHirelings(etat, campagne) {
+export function rendreHirelings(etat, campagne) {
   const hirelings = campagne?.hirelings ?? [];
   let html = '<fieldset class="hirelings"><legend>Mercenaires (MRG p. 97-98)</legend>';
   if (hirelings.length) {
@@ -777,7 +777,7 @@ function rendreHirelings(etat, campagne) {
  * Réquisition inquisitionienne (IPG p. 98-99) avec zone de dés sondée
  * (`data-zone-des="requisition-inquisition"`).
  */
-function rendreRequisitions(etat, campagne, ui) {
+export function rendreRequisitions(etat, campagne, ui) {
   const profilId = ui.participantRequisition ?? etat?.reserve?.profils?.[0]?.id ?? '';
   return '<fieldset class="requisitions"><legend>Réquisition inquisitionienne (IPG p. 98-99)</legend>' +
     '<label>Participant <select id="camp-req-participant">' + optionsProfils(etat, profilId) + '</select></label>' +
@@ -802,7 +802,7 @@ function rendreRequisitions(etat, campagne, ui) {
  * Débriefing avec un Patron Inquisiteur (IGG p. 60) avec zone de dés sondée
  * (`data-zone-des="debriefing"`).
  */
-function rendreDebriefing(etat, ui) {
+export function rendreDebriefing(etat, ui) {
   const profilId = ui.participantDebriefing ?? etat?.reserve?.profils?.[0]?.id ?? '';
   return '<fieldset class="debriefing"><legend>Débriefing (IGG p. 60)</legend>' +
     '<label>Participant <select id="camp-deb-participant">' + optionsProfils(etat, profilId) + '</select></label>' +
@@ -822,7 +822,7 @@ function rendreDebriefing(etat, ui) {
  * Tables à dés du MJ : tables MRG (p. 89-92, 121, 124) et tables d10 de l'IGG (p. 56-61),
  * chacune avec sa zone de dés sondée (`table-mrg`, `table-inquisition-mj`).
  */
-function rendreTablesMJ(ui) {
+export function rendreTablesMJ(ui) {
   const tableMRG = ui.tableMRG ?? Object.keys(TABLES_MRG)[0];
   const tableIGG = ui.tableIGG ?? Object.keys(TABLES_INQUISITION_MJ)[0];
   const tableOrdo = ui.tableOrdo ?? Object.keys(TABLES_ORDO)[0];
@@ -869,7 +869,7 @@ function libelleTestSoins(test) {
  * (p. 89), soins Medicae (p. 104-105), communications (p. 107). Section repliée, en listes qui
  * passent à la ligne (lisible à 390 px sans défilement horizontal).
  */
-function rendreTarifsServices() {
+export function rendreTarifsServices() {
   let html = '<details class="tarifs-services"><summary>Tarifs des services (MRG p. 89, 104-105, 107)</summary>' +
     '<p><small>Consultation seule : aucun achat n’est déclenché. Montants en solars.</small></p>';
   html += '<h4>Passage en voidship (MRG p. 89)</h4><ul>' + TABLE_TARIFS_VOIDSHIP.map(q =>
@@ -920,7 +920,7 @@ function rendreTiragePatron(tirage) {
  * Les cases de dés sont rendues ici mais PAS sondées (hors REQUETES_ZONES, comme les tables MRG :
  * `delaiRechercheArchive` ne prend pas la campagne) : app.js lit les cases directement.
  */
-function rendreRechercheArchives(etat, ui) {
+export function rendreRechercheArchives(etat, ui) {
   return '<fieldset class="recherche-archives"><legend>Recherche d’archives (MRG p. 108)</legend>' +
     '<label>Faction <select id="camp-arch-faction">' + optionsFactions(ui.factionArchives ?? '') + '</select></label>' +
     '<label>Personnage <select id="camp-arch-perso">' + optionsProfils(etat, ui.participantArchives ?? etat?.reserve?.profils?.[0]?.id ?? '') + '</select></label>' +

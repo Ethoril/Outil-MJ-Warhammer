@@ -15,6 +15,7 @@
 `cthulhu/app.js` (2 611 lignes, 1 286 après) : `ui-preparer.js`, `ui-attaques.js`, `ui-magie.js`, `ui-commun.js`, et au socle commun `js/ui/zone-des.js`, `js/ui/journal.js`.
 `lancerInterface` et la ligne `exigerConnexion(undefined…` restent dans `app.js` : `tests/unit/audit-2112/page-jeu.helper.mjs` réécrit ce texte.
 `imperium/app.js` (2 149 lignes, 1 408 après, lot im-lot2 de la refonte d'Imperium) : `ui-preparer.js` (`creerPreparer`, plus les libellés que partage Jouer) et `ui-jouer.js` (`creerJouer` : participants, zones, décisions, action, outils). Même convention que Cthulhu : contexte passé en paramètre, `lireEtat()` pour la séance. Restent dans `app.js` : `lancerInterface`, la ligne `exigerConnexion(undefined…`, `CHAMPS_VEHICULE`, `rendreJouer`, Campagne, Bibliothèque et les événements.
+`imperium/app.js` (1 631 lignes, 1 588 après, lot im-lot7) : `ui-campagne-panneau.js` (`creerPanneauCampagne` : `rendreCampagne`, `enregistrerPatron`, brouillon du Patron), et les douze rendus de blocs de `ui-campagne.js` exportés. Restent dans `app.js` : `CHAMPS_ZONES_CAMPAGNE`, `BOUTON_ZONE`, `jouerCampagneSaisi` et les `case` de Campagne.
 
 ## À découper au passage
 

@@ -11,8 +11,9 @@
  *
  * Le rendu de Préparer (réserve, formulaires, composition) est dans `ui-preparer.js` (`creerPreparer`), celui des blocs de
  * Jouer (participants, zones, décisions en attente, action du tour, outils) dans `ui-jouer.js` (`creerJouer`) : le contexte de
- * la page leur est passé en paramètre. Restent ici `lancerInterface`, le panneau Jouer (`rendreJouer`), Campagne, Bibliothèque
- * et les événements.
+ * la page leur est passé en paramètre ; le panneau Campagne (rendu, enregistrement du Patron) est dans `ui-campagne-panneau.js`
+ * (`creerPanneauCampagne`). Restent ici `lancerInterface`, le panneau Jouer (`rendreJouer`), les zones de dés de Campagne,
+ * la Bibliothèque et les événements.
  *
  * Imports : uniquement `imperium/` et les modules communs du chapeau (liste gardée par
  * tests/unit/chapeau/modules-communs.test.mjs). Rien de Warhammer. Le nom de la base et le préfixe des
@@ -36,7 +37,8 @@ import { rendrePanneauPsychique, REQUETES_ZONES as RZ_PSY } from './ui-psychique
 import { actualiserDomaines, ouvrirDomaine, ciblesDomaines, navigationDomaines } from './ui-domaines.js';
 import { rendrePanneauCorruption, REQUETES_ZONES as RZ_COR } from './ui-corruption.js';
 import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, prochainIdVehicule, REQUETES_ZONES as RZ_VEH } from './ui-vehicules-montures.js';
-import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPAGNE, texteEntreeJournalCampagne } from './ui-campagne.js';
+import { REQUETES_ZONES as RZ_CAMP } from './ui-campagne.js';
+import { creerPanneauCampagne } from './ui-campagne-panneau.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 import { creerPreparer, LIBELLE_OPTION, lireTraits } from './ui-preparer.js';
 import { filtresVides } from './ecran-preparer.js';
@@ -1023,55 +1025,10 @@ function lancerInterface(compte) {
 
   // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
 
-  // Le libellé du type d'entrée et le texte français de chaque ligne viennent de ui-campagne.js
-  // (texteEntreeJournalCampagne : ids résolus en noms français, booléens en oui/non, résultat détaillé).
-
-  // Conserver les brouillons, sans réinjecter l’ancienne fiche après un choix, une crise ou une annulation.
-  let fichePatron = new Map();
-  let subtiliteRendue;
-
-  function enregistrerPatron(remplacement = false) {
-    return agir('patron', etat => {
-      const campagne = etat.campagne ?? C.creerCampagne();
-      const edition = campagne.patron && !remplacement;
-      const donnees = {};
-      for (const [id, valeur] of garderChamps($('#panneau-campagne .patron-form'))) {
-        if (edition && valeur === fichePatron.get(id)) continue;
-        const cle = id.slice('camp-patron-'.length);
-        donnees[cle] = ['boons', 'liabilities'].includes(cle) ? valeur.split(',').filter(Boolean) : valeur;
-      }
-      const suivante = edition ? C.modifierPatron(campagne, donnees) : C.definirPatron(campagne, donnees);
-      return suivante === campagne ? etat : { ...etat, campagne: suivante };
-    });
-  }
-
-  function rendreCampagne() {
-    const panneau = $('#panneau-campagne');
-    const presets = presetsDe(panneau);
-    const gardees = garderChamps(panneau);
-    for (const id of champsAVider) gardees.delete(id);
-    const campagne = seance.etat.campagne ?? C.creerCampagne();
-    const entrees = campagne.journal ?? [];
-    panneau.innerHTML = `<section class="carte" id="carte-campagne">${rendrePanneauCampagne(seance.etat, ui)}</section>
-      <section class="carte" aria-labelledby="t-journal-campagne">
-        <h2 id="t-journal-campagne">Journal de campagne</h2>
-        ${entrees.length
-          ? '<ol id="journal-campagne">' + entrees.map(l => '<li class="j-' + esc(l.type || 'note') + '"><strong>' + esc(LIBELLE_JOURNAL_CAMPAGNE[l.type] ?? l.type ?? 'note') + '</strong> — ' + esc(texteEntreeJournalCampagne(l, { campagne, profils: seance.etat?.reserve?.profils ?? [] })) + '</li>').join('') + '</ol>'
-          : '<p class="avis">Aucune entrée pour l’instant.</p>'}
-      </section>`;
-    const nouvelleFiche = garderChamps(panneau.querySelector('.patron-form'));
-    const changement = ['camp-patron-nom', 'camp-patron-faction'].some(id => fichePatron.get(id) !== nouvelleFiche.get(id));
-    for (const [id, valeur] of nouvelleFiche) {
-      if (changement || fichePatron.get(id) !== valeur) gardees.delete(id);
-    }
-    fichePatron = nouvelleFiche;
-    const subtilite = campagne.subtilite;
-    if (subtilite?.actif !== subtiliteRendue?.actif || subtilite?.note !== subtiliteRendue?.note) gardees.delete('camp-sub-note');
-    subtiliteRendue = subtilite;
-    rendreChamps(panneau, gardees);
-    majDesZones(presets);
-    ajouterBoutonsLancer(panneau);
-  }
+  // Le panneau (rendu, brouillons, enregistrement du Patron) est dans `ui-campagne-panneau.js`.
+  const { rendreCampagne, enregistrerPatron } = creerPanneauCampagne({
+    ui, lireEtat: () => seance.etat, agir, $, garderChamps, rendreChamps, presetsDe, majDesZones, ajouterBoutonsLancer, champsAVider
+  });
 
   // --- Rendu : onglet Bibliothèque ---------------------------------------------------------------------------------------
 
