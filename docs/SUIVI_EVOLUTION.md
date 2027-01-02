@@ -10,6 +10,20 @@ Les versions récentes sont décrites plus bas, de la plus récente à la plus a
 | E09–E10 | Intégré et validé dans la vraie coquille | Navigation Préparer/Jouer/Bibliothèque, profils complets, recherche actions/tags, favoris, règles réelles, sélection et suivi du tour. |
 | E11–E17 | Intégré ; parcours navigateur bornés passants | `tests/browser-index.mjs` couvre lancement, suspension/reprise, clôture, personnage persistant, E15, E16 et E04 sur l’index réel. |
 
+## 4.24.0 — nouvel écran d'Imperium Maledictum (02/01/2027)
+
+Portage sur Imperium de l'interface de Warhammer, après Cthulhu (4.23.0). Spec, critères et relevé des fonctions : `docs/specs/refonte-imperium/`. Règles, sauvegardes, synchronisation et liaison carte inchangées.
+
+- **Jouer** tient dans la fenêtre à 1440 × 800 (3 619 px de haut avant, à douze combattants) : frise des combattants, une fiche à gauche, une action à la fois au centre, « À décider » et la cible à droite, commandes du tour en haut. Un clic sur un cartouche choisit la cible de la mêlée, du tir, des soins et des domaines.
+- **Préparer** aussi (2 028 px avant) : réserve et armes défilent dans leur case, avec recherche et filtres ; « La rencontre » montre qui est choisi ; un formulaire prend la place de sa liste.
+- **Campagne** aussi (3 937 px avant) : dix cartes, un seul bloc montré, journal à droite. Une marque signale un tirage en attente dans « Tables du MJ », et une saisie refusée montre son bloc et son motif.
+- **Défilent encore dans leur case** : Psychique, Corruption, Montures, Véhicules, les journaux, et dans Campagne Patron, les tarifs ouverts et Influence au-delà de deux personnages.
+- **Changements de geste** : commandes de tour visibles sur les quatre onglets pendant une rencontre ; un profil ou une arme ne se supprime plus pendant qu'on modifie une fiche de la même liste ; « Terminer » avec de la Charge Warp demande « Confirmer la fin ».
+- **Message** : « Faites d'abord le choix en attente ci-dessus » perd « ci-dessus », la décision étant maintenant à droite (`imperium/rencontre.js`, texte seul).
+- **Découpage** : `imperium/app.js` cède Préparer, Jouer et Campagne à `ui-preparer.js`, `ui-jouer.js`, `ui-campagne-panneau.js` et aux modules `ecran-*.js` ; la zone de dés et le journal de Cthulhu passent au socle commun (`js/ui/`), pour L'Ombre ensuite.
+- Tests : `tests/imperium-ecran.browser.mjs`, `tests/imperium-preparer-ecran.browser.mjs`, `tests/imperium-campagne-ecran.browser.mjs`, `tests/imperium-releve.browser.mjs` (chaque fonction de l'ancien écran atteinte en deux ouvertures au plus) ; `tests/recette-imperium-v2` adaptée au nouvel écran.
+- **Reste connu** : à 1280 × 720, la frise et le centre de Jouer défilent (seul 1440 × 800 était visé).
+
 ## 4.23.1 — tri des parcours navigateur et défauts d'affichage (29/12/2026)
 
 Les 53 parcours navigateur déjà rouges en 4.22.1 sont triés : 45 tests vieillis (réparés, aucun retiré ; deux cachaient aussi un vrai défaut), 5 vrais défauts, 3 liés à la machine ou déjà verts. Règles, sauvegardes et liaison carte inchangées.

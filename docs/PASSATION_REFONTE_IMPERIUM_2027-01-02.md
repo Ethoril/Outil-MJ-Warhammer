@@ -1,4 +1,4 @@
-# Passation : refonte de l'écran d'Imperium Maledictum (02/01/2027, après le lot 8)
+# Passation : refonte de l'écran d'Imperium Maledictum (02/01/2027, après le lot 9, chantier prêt à publier)
 
 Branche locale `claude/project-thread-cymj99`, dans `E:\Outil MJ Warhammer` (dossier principal). Non poussée. `origin/main` (`1a33badd`, tests réparés) y est fusionné.
 
@@ -22,6 +22,8 @@ Branche locale `claude/project-thread-cymj99`, dans `E:\Outil MJ Warhammer` (dos
 
 - **Lot 8** (`49b5e034`, puis le commit de cette passation) : Campagne ne défile plus à 1440 × 800. Module neuf `imperium/ecran-campagne.js` : dix cartes, un seul bloc montré, journal à droite ; `motifDuRefus` étendu à Campagne. Parcours neuf `tests/imperium-campagne-ecran.browser.mjs` (CA10 à CA12, pire cas, 1 000 et 390 px). Codé par Team (Sonnet, 21 minutes), relu par Antigravity (six remarques, toutes justes ; second tour : conforme), corrigées par Claude : anciennes saisies et tirage en attente encore là après l'import d'une autre sauvegarde, journal écrasé sous 1 100 px, défilement perdu en changeant d'onglet, motif de refus resté affiché après une recherche d'archives réussie, deux tests sans effet. Retouche de Claude après le second tour, sur capture, donc non relue : formulaires du Patron en pleine largeur (831 px de haut au lieu de 1 064). Hauteurs au pire cas, pour 656 px : Contacts 650, les autres blocs non exceptés sous 470. Mutations vues rouges : six annoncées par Team ; chez Claude, chacun des défauts corrigés, plus l'indépendance des blocs de Jouer et de Campagne. Verts, relancés par Claude : unitaires `imperium/`, `chapeau/` et `audit-2112/`, les 15 `tests/imperium-*.browser.mjs`, `cthulhu-ecran`. CA6 vide.
 
+- **Lot 9** (`d1a3fb6d` à `ef5da17b`, puis le commit de version) : recette, version 4.24.0. Message « choix en attente » sans « ci-dessus » (exception notée à CA6) ; trois retouches de Campagne en écran étroit, signalées par la relecture des formulaires du Patron (Antigravity : conforme). `recette-imperium-v2` adaptée au nouvel écran : quinze points conformes (parties A et B par Team, montures, véhicules et trois remarques d'Antigravity par Claude ; second tour : réglé). Relevé coché à 128 lignes sur 129 par `tests/imperium-releve.browser.mjs` (Team) ; neuf remarques d'Antigravity corrigées par Claude, sans second tour. Reste non coché : « Actualiser » (mise à jour), que le navigateur de test ne peut pas montrer. Verts, relancés par Claude sur la version finale : 10 860 tests unitaires, les 16 `tests/imperium-*.browser.mjs`, les quinze points, `cthulhu-ecran`, `refonte-ecran-browser`, `ombre-rencontre`.
+
 ## Choix retenus par défaut (David peut les changer, rien de bloquant)
 - Campagne en dix cartes : Réquisition avec Débriefing, Archives avec Tarifs.
 - Défilent dans leur case : Corruption, Patron, Tarifs ouverts, Influence au-delà de deux personnages.
@@ -32,8 +34,7 @@ Branche locale `claude/project-thread-cymj99`, dans `E:\Outil MJ Warhammer` (dos
 - Imperium garde ses propres dés et son journal ; les modules communs servent à Cthulhu et serviront à L'Ombre.
 
 ## Reste à faire
-Lot 9 de `docs/specs/refonte-imperium/spec.md`, la recette : relevé coché, contrastes, CA6 et CA9, suite complète, `recette-imperium-v2`, `refonte-ecran-browser`, `ombre-rencontre`, version et notes ; puis demander à David son accord pour publier. Ne rien pousser avant.
-`tests/recette-imperium-v2/partie-c.mjs` a été adapté au lot 8 sans être lancé.
+L'accord de David pour publier (push sur `main`), puis supprimer la branche. Rien n'est poussé.
 À montrer à David : Campagne avec une réserve de plus de deux profils fait défiler Influence en largeur (exception prévue) ; la table compte aussi les PNJ de la réserve, comme avant.
 Après chaque lot, relecture par l'autre délégué que celui qui a codé.
 
@@ -44,7 +45,7 @@ Après chaque lot, relecture par l'autre délégué que celui qui a codé.
 - Hors critères : à 1280 × 720, la frise défile et le centre déborde (signalé par Team ; les critères ne visent que 1440 × 800).
 - Team a mis 36 minutes au lot 4, 27 au lot 5, 16 au lot 6, 2 au lot 7, 21 au lot 8 ; Antigravity 5 à 15 minutes par tour.
 - `rendreJouer` (assemblage du panneau) et `optionsCompetences` sont restés dans `app.js` ; les libellés partagés (`LIBELLE_KIND`, `LIBELLE_CAMP`, `LIBELLE_ROLE`, `ecrireTraits`…) sont exportés par `ui-preparer.js`.
-- `recette-imperium-v2` n'a pas été relancée depuis le lot 3 (le lot 4 cache en plus blocs et fiches : passer par `au()`) : elle atteint déjà « ⋯ » par `details.fichiers > summary`, mais le menu des jeux d'Imperium et les commandes déplacées y restent à vérifier (lot 9).
+- (Réglé au lot 9.) `recette-imperium-v2` n'avait pas été relancée depuis le lot 3 (le lot 4 cache en plus blocs et fiches : passer par `au()`) : elle atteint déjà « ⋯ » par `details.fichiers > summary`, mais le menu des jeux d'Imperium et les commandes déplacées y restent à vérifier (lot 9).
 - Commande de capture : `CAPTURES=tmp/cap-lot8 timeout 120 node tests/imperium-ecran.browser.mjs` (Git Bash).
 - `tmp/lib-portee.cjs` (non versionné) trouve les identifiants non définis dans un module ; les parcours navigateur d'Imperium peuvent tourner en parallèle.
 - Contrôle complet d'un lot en moins de deux minutes, six tests à la fois : `bash tmp/controle-lot8.sh` (non versionné) ; journaux dans `tmp/controle-lot8/`. Ne pas croire le « tout vert » de Team sans le relancer.

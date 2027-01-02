@@ -1,4 +1,4 @@
-# Outil MJ — Warhammer (v4.23.1)
+# Outil MJ — Warhammer (v4.24.0)
 
 Un assistant de combat et de campagne pour meneur de jeu, dans le navigateur. Il tient l'initiative, résout les attaques, les sorts et les blessures selon les règles du livre, et garde l'état de chaque personnage d'une séance à l'autre. Le meneur saisit les dés lancés à la table, ou laisse l'outil les lancer.
 
@@ -64,6 +64,10 @@ La carte est facultative : l'outil fonctionne seul.
 ## Nouveautés
 
 L'historique complet, version par version, est dans [docs/SUIVI_EVOLUTION.md](docs/SUIVI_EVOLUTION.md).
+
+### Janvier 2027
+
+- **4.24** : nouvel écran pour Imperium, sur le modèle de Warhammer et de Cthulhu. Jouer, Préparer et Campagne tiennent dans la fenêtre, une action à la fois, et la cible se choisit d'un clic.
 
 ### Décembre 2026
 
