@@ -816,6 +816,18 @@ function lancerInterface(compte) {
   }
 
   /**
+   * Les suggestions de domaines suivent la cible posée par un cartouche ou par la liste des soins, comme après un choix à la main dans l'une de
+   * leurs listes. « corr-cible-expo » propose toujours la Corruption (exposition) : elle ne sert de source que choisie à la main.
+   */
+  function suivreCibleDomaines() {
+    const panneau = $('#panneau-jouer');
+    const source = ciblesDomaines.find(nom => nom !== 'corr-cible-expo' && panneau.querySelector('#' + nom)?.value === vue.cible);
+    if (source) panneau.dataset.sourceCible = source;
+    else delete panneau.dataset.sourceCible; // l'acteur lui-même (soins) : les suggestions sont les siennes
+    actualiserDomaines(panneau, rencontre());
+  }
+
+  /**
    * Après un rendu : au changement de tour, la cible gardée si une liste d'attaque la propose encore, sinon celle que ces listes montrent
    * vraiment (le cartouche marqué ne dit jamais autre chose que la liste). Dans le même tour, la cible reste tant qu'elle est en jeu.
    */
@@ -839,7 +851,8 @@ function lancerInterface(compte) {
     const contexte = r.enAttente ? `attente:${r.enAttente.type}` : acteur ? `tour:${acteur.id}` : 'avant';
     if (contexte !== vue.contexte) {
       // Une décision en attente ne fait pas oublier le bloc du tour qu'elle interrompt ; un autre acteur, oui.
-      if (!contexte.startsWith('attente') && !vue.contexte?.startsWith('attente')) vue.memoire.clear();
+      if (vue.contexte?.startsWith('attente')) vue.memoire.delete(vue.contexte); // résolue : la prochaine arrive sans bloc ouvert
+      else if (!contexte.startsWith('attente')) vue.memoire.clear();
       vue.bloc = vue.memoire.get(contexte) ?? null;
       vue.contexte = contexte;
     }
@@ -1120,13 +1133,8 @@ function lancerInterface(compte) {
     // Pendant une décision, aucun bloc n'est montré d'office : recliquer la carte du bloc montré le referme, la décision reste seule à l'écran.
     if (b.dataset.choisirBloc) return afficherBloc(rencontre()?.enAttente && vue.bloc === b.dataset.choisirBloc ? null : b.dataset.choisirBloc);
     if (b.dataset.choisirCible) {
-      const panneau = $('#panneau-jouer');
       choisirCible(b.dataset.choisirCible);
-      // Les suggestions de domaines suivent la cible, comme après un choix à la main dans l'une de ses listes.
-      // « corr-cible-expo » propose toujours la Corruption (exposition) : elle ne sert de source que choisie à la main.
-      const source = ciblesDomaines.find(nom => nom !== 'corr-cible-expo' && panneau.querySelector('#' + nom)?.value === vue.cible);
-      if (source) { panneau.dataset.sourceCible = source; actualiserDomaines(panneau, rencontre()); }
-      return;
+      return suivreCibleDomaines();
     }
     // Clics communs (socle) : onglets (voir estOnglet),
     // Annuler/Rétablir, Fichiers, versions, effacer, fermer le formulaire.
@@ -1490,7 +1498,10 @@ function lancerInterface(compte) {
       actualiserDomaines(panneau, rencontre());
     }
     // Un choix à la main dans une liste de cible vaut pour toutes les autres qui proposent ce participant, comme un clic sur son cartouche.
-    if (LISTES_CIBLE.includes(el.id) && !vue.propage && el.closest('#panneau-jouer') && el.value) choisirCible(el.value, { sauf: el });
+    if (LISTES_CIBLE.includes(el.id) && !vue.propage && el.closest('#panneau-jouer') && el.value) {
+      choisirCible(el.value, { sauf: el });
+      if (!ciblesDomaines.includes(el.id)) suivreCibleDomaines();
+    }
     if (el.dataset?.compo) {
       const courant = ui.compo[el.dataset.compo] ?? { n: 0, zoneId: null };
       ui.compo[el.dataset.compo] = { ...courant, n: el.type === 'checkbox' ? Number(el.checked) : Math.max(0, Math.min(9, Number(el.value) || 0)) };

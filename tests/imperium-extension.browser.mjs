@@ -180,8 +180,10 @@ async function jouer(browser, origin, port) {
   // Les 4 panneaux de domaine de la rencontre, sous #carte-action, chacun dans un <details>.
   const domaines = page.locator('#carte-action .domaines > details.domaine');
   assert.equal(await domaines.count(), 4, '4 domaines en <details> sous #carte-action');
-  await au(page, '#carte-action .domaines > details.domaine > summary');
-  for (const d of await domaines.all()) await d.locator('> summary').click();
+  for (const nom of ['psychique', 'corruption', 'montures', 'vehicules']) {
+    await page.locator(`[data-zone="bas"] [data-choisir-bloc="${nom}"]`).click();
+    await expect(page.locator(`#carte-action details.domaine[data-domaine="${nom}"] > summary`)).toBeVisible();
+  }
   await expect(page.locator('#carte-action .domaines > details.domaine[open]')).toHaveCount(4);
   // Refus sur case vide (une fois pour l'onglet) : aucun jet, état et journal inchangés.
   const cases = page.locator('#des-melee input[data-champ-des]');

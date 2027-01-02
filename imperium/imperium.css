@@ -174,7 +174,10 @@ tr.cachee { opacity: .65; }
   .entete-ecran .statut { max-width: 56px; }
   #panneau-jouer.ecran-jeu { grid-template-columns: clamp(330px, 28vw, 410px) minmax(0, 1fr) clamp(250px, 23.5vw, 340px); grid-template-rows: 104px minmax(0, 1fr) 64px; }
 }
-@media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } .zone-centre > #carte-action { flex: none; } }
+@media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } .zone-centre > #carte-action { flex: none; }
+  /* La case n'a plus de hauteur fixe : le journal garde la sienne et défile au-delà. */
+  #carte-action > [data-bloc="journal"]:not([hidden]), #carte-journal, #carte-journal #journal { flex: none; }
+  #carte-journal #journal { max-height: 60vh; } }
 /* Une zone de dés est un bloc : sa case et son bouton « Lancer » passent à la ligne au lieu de dépasser la largeur d'un téléphone. */
 @media (max-width: 700px) {
   /* Une décision (ou les dés du passage de tour) se lit avant tout le reste, la frise exceptée. */

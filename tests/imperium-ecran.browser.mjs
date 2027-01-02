@@ -461,6 +461,21 @@ try {
   await page.locator('.suggestions [data-ouvrir="psychique"]').click();
   await expect(page.locator('#psy-pouvoir')).toBeFocused();
   assert.equal(await page.locator('.acces-domaines').count(), 1, 'un seul accès rapide aux domaines dans la page');
+  // Un choix à la main dans la liste des soins met la marque à jour comme un clic sur un cartouche, dans les deux sens.
+  const soins = await au(page, '#soins-cible');
+  await soins.selectOption('cultiste');
+  await expect(propose('corruption')).toHaveCount(0);
+  await soins.selectOption('ganger');
+  await expect(propose('corruption')).toHaveAttribute('title', /Ganger/);
+
+  // Une décision résolue oublie le bloc consulté : la même attente qui revient (ici par « Annuler ») arrive sans bloc ouvert.
+  await charger(ETAPES.find(e => e[0] === 'test-oppose-egalite')[1], 'attente-revenue');
+  await page.locator('[data-zone="bas"] [data-choisir-bloc="corruption"]').click();
+  await page.locator('#decision button:not([disabled])').first().click();
+  await expect(page.locator('#decision')).toHaveCount(0);
+  await page.locator('#annuler').click();
+  await expect(page.locator('#decision')).toBeVisible();
+  await expect(page.locator('[data-bloc]:not([hidden])')).toHaveCount(0);
 
   // Avant le premier round, « Commencer » est visible d'emblée ; l'état de la rencontre montre ses options actives.
   await charger(composee, 'commencer');
@@ -607,7 +622,7 @@ try {
   await page.locator('[data-zone="bas"] [data-choisir-bloc="journal"]').click();
   for (const sel of ['#journal', '#filtre-round']) {
     const b = await page.locator(sel).boundingBox();
-    if (!b || b.x < 0 || b.x + b.width > 391) defauts.push(`390 px : ${sel} absent ou déborde (${JSON.stringify(b)})`);
+    if (!b || b.height < 15 || b.x < 0 || b.x + b.width > 391) defauts.push(`390 px : ${sel} absent ou déborde (${JSON.stringify(b)})`);
   }
   await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
   const debords = () => page.evaluate(() => [...document.querySelectorAll('#panneau-jouer :is(button, select, input, summary)')].filter(el => el.getClientRects().length && !el.closest('[data-zone="frise"], [data-bloc="psychique"], [data-bloc="corruption"], [data-bloc="montures"], [data-bloc="vehicules"]'))
