@@ -26,7 +26,7 @@ et, en cas de saisie refusée, son `#refus-de` (`app.js:249`, retiré à la sais
 | [x] | `#app-menu-jeux`, `#app-menu-jeux-liste`, `#btn-theme-toggle` | jeu, thème | ⋯ |
 | [x] | `details.fichiers` : `exporter`, `importer`, `#fichier-import`, `versions` et sa liste `#versions`, `effacer` | menu Fichiers | ⋯ |
 | [ ] | `#btn-maj-recherche`, `#btn-maj-appliquer`, `#maj-statut` | mise à jour | ⋯ |
-| [x] | `#message` | messages, refus, résultats des tables de Campagne | sous la barre du haut (inchangé) |
+| [x] | `#message` | messages, refus, résultats des tables de Campagne | en bas à droite sur Préparer, Jouer et Campagne ; sous la barre du haut ailleurs |
 
 ## Rencontre composée, décisions
 
@@ -48,7 +48,7 @@ et, en cas de saisie refusée, son `#refus-de` (`app.js:249`, retiré à la sais
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [x] | rang, nom, genre, rôle, camp | ordre d'initiative | frise |
+| [x] | rang, nom, genre, rôle, camp | ordre d'initiative | rang et nom : frise ; genre, rôle et camp : fiche |
 | [x] | Blessures x/max | blessures | frise et fiche |
 | [x] | Résolution, Init, Psyker et Charge Warp, Corruption et seuil | valeurs suivies | fiche |
 | [x] | champ de force (hors service, actif, inactif), `basculer-champ-force` (`app.js:1144`) | champ de force (p. 142) | fiche |
@@ -69,7 +69,7 @@ et, en cas de saisie refusée, son `#refus-de` (`app.js:249`, retiré à la sais
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [x] | `.zone[data-zone-id]`, zone courante | zones de la rencontre | cartouches groupés par zone |
+| [x] | `.zone[data-zone-id]`, zone courante | zones de la rencontre | cartouches groupés par zone ; état des zones et zone courante : bloc « Zones » |
 | [x] | `#traits-zone-<id>` (`data-traits-zone`) | traits de zone | bloc « Zones » |
 | [x] | `rendreNuages`, `dissiper-nuage` | nuages de gaz ou de fumée | bloc « Zones » |
 | [x] | badges d'engagement, `desengager` | paires engagées | bloc « Zones » ; badge sur le cartouche |
@@ -100,7 +100,7 @@ et, en cas de saisie refusée, son `#refus-de` (`app.js:249`, retiré à la sais
 
 | ✓ | Identifiant | Rôle | Emplacement prévu |
 |---|---|---|---|
-| [x] | `nav.acces-domaines`, `.suggestions`, `data-ouvrir` (`proposerDomaines`) | domaines suggérés pour l'acteur | marque sur les cartes de la barre d'actions |
+| [x] | `nav.acces-domaines`, `.suggestions`, `data-ouvrir` (`proposerDomaines`) | domaines suggérés pour l'acteur | marque sur les cartes de la barre d'actions, et rappel en tête du bloc de domaine ouvert |
 | [x] | `.jauges-warp`, `.jauge-psyker`, `p.jauge-warp` (alerte Seuil dépassé, plancher des pouvoirs soutenus), `ul.pouvoirs-soutenus`, `cesser-pouvoir-soutenu` | Charge Warp des psykers, pouvoirs soutenus | bloc « Psychique » ; Charge Warp aussi sur la frise |
 | [x] | `#manifester`, zone `manifester` (`#des-manifester`) : `#psy-pouvoir`, `#psy-cible`, `#psy-pousser`, `#psy-antipsy-null-zone`, `#psy-antipsy-null-courte`, `#psy-antipsy-null-hood`, `#psy-antipsy-armure-gravee`, `#psy-antipsy-sceaux`, `#psy-antipsy-relais`, `#psy-antipsy-emprunte-sens`, `#psy-bonusdr`, `#psy-avantages`, `#psy-desavantages` | manifester un pouvoir (p. 161-163), protections anti-psychiques | bloc « Psychique » |
 | [x] | `#purgation`, zone `purgation` (`#des-purgation`) : `#psy-horscombat`, `#psy-scroll`, `#psy-aide`, `#psy-subtle`, `#psy-relancesur` | purgation (p. 163-164 ; IPG p. 95) | bloc « Psychique » |

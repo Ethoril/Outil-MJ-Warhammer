@@ -97,7 +97,7 @@ function riche(acteurId) {
       effetsTemporaires: [{ cle: 'halluc-1', nom: 'Gaz hallucinogène', rounds: 3, page: 89, effet: 'Hallucinations.', livre: 'IPG' }] },
     psy: { chargeWarp: 20, pouvoirsSoutenus: [{ id: 'smite', nom: 'Smite', warpRating: 2 }] },
     cultiste: { techThrall: true }, 'cultiste-2': { modeFamilier: 'familier-inquisition' }, executeur: { capacites: ['nier-sorcier'], taille: 'grande' },
-    ganger: { corruption: 5, possession: { actif: true }, connecteNoosphere: true },
+    ganger: { mutations: ['tentacule-cinglant'], malignites: ['coeur-noir'], perilsTech: ['voix-des-morts'], marquesChaos: ['bec'], corruption: 5, possession: { actif: true }, connecteNoosphere: true },
     'ganger-2': { evasionVehiculeDR: 2 }
   };
   r = { ...r, participants: r.participants.map(p => (patch[p.id] ? { ...p, ...patch[p.id] } : p)),
@@ -173,10 +173,11 @@ const V = [
   L('B8', '.relance-scroll', K('relance-scroll', [], ['.relance-scroll', ['[data-relance-scroll]', 2], { sel: '#des-relance-scroll-relancer', zone: true }, { sel: '#des-relance-scroll-garder', zone: true }])),
   L('B9', '#entree-zone', K('entree-zone', [], ['#entree-zone', zd('entree-zone')])),
   L('B10', '.forger-ame', K('forger-ame', [], ['.forger-ame', ['[data-forger-ame]', 2]])),
-  L('B11', 'lien « Revenir', K('acolyte', ['carte:psychique'], [{ sel: 'details[data-domaine="psychique"] > a', texte: 'Revenir à l’action' }, '#a-decider'])),
+  L('B11', 'lien « Revenir', K('acolyte', ['carte:psychique'], [{ sel: 'details[data-domaine="psychique"] > a', texte: 'Revenir à l’action' }, '#a-decider']),
+    K('inversion', ['carte:psychique'], [{ sel: 'details[data-domaine="psychique"] > a', texte: 'Revenir à la décision' }, '#decision'])),
 
   // ---- C : frise et fiche
-  L('C1', 'rang, nom', K('acolyte', ['portrait:ganger'], [{ sel: '[data-zone="frise"] .portrait[data-voir-fiche="ganger"]', texte: /\d+\s*Ganger/ }, { sel: fiche('[data-libelle="Nom"]'), texte: /Ganger.*(PNJ|Ennemi)/s }])),
+  L('C1', 'rang, nom', K('acolyte', ['portrait:ganger'], [{ sel: '[data-zone="frise"] .portrait[data-voir-fiche="ganger"]', texte: /\d+\s*Ganger/ }, { sel: fiche('[data-libelle="Nom"]'), texte: /Ganger.*PNJ.* · Troupe · ennemi/is }])),
   L('C2', 'Blessures x/max', K('acolyte', ['portrait:ganger'], [{ sel: '[data-zone="frise"] .portrait[data-voir-fiche="ganger"] .detail', texte: /Blessures \d+\/\d+/ }, { sel: fiche('[data-libelle="Blessures"]'), texte: /\d+\/\d+/ }])),
   L('C3', 'Résolution, Init', K('psy', ['portrait:psy'], [{ sel: fiche('[data-libelle="Nom"]'), texte: /Résolution.*Init.*Psyker.*Charge Warp.*Corruption.*Seuil/s }])),
   L('C4', 'champ de force', K('acolyte', ['portrait:acolyte'], [{ sel: fiche('[data-action="basculer-champ-force"]'), texte: 'Désactiver' }, { sel: fiche('[data-libelle="Nom"]'), texte: 'Champ de force Rosarius (actif)' }])),
@@ -190,7 +191,7 @@ const V = [
     K('composee-critique', ['portrait:acolyte'], [{ sel: fiche('[data-libelle="Critiques"]'), texte: 'à traiter au round 1' }])),
   L('C11', 'retirer-etat', K('acolyte', ['portrait:acolyte'], [fiche('[data-action="retirer-etat"]'), '#etat-add-acolyte', '#etat-niveau-acolyte', fiche('[data-action="ajouter-etat"]')])),
   L('C12', 'rendreEffetsTemporaires', K('acolyte', ['portrait:acolyte'], [fiche('[data-action="terminer-effet"]')])),
-  L('C13', '.badge.destin', K('acolyte', ['portrait:acolyte'], [{ sel: fiche('.badge.destin'), texte: /Destin/ , n: 2 }, { sel: '[data-zone="frise"] .portrait[data-voir-fiche="acolyte"] .detail', texte: /Destin \d+\/\d+/ }])),
+  L('C13', '.badge.destin', K('acolyte', ['portrait:acolyte'], [{ sel: fiche('.badge.destin'), textes: [/Destin \d+\/\d+/, /brûlé 1/], n: 2 }, { sel: '[data-zone="frise"] .portrait[data-voir-fiche="acolyte"] .detail', texte: /Destin \d+\/\d+/ }])),
   L('C14', '#destin-effet-', K('acolyte', ['portrait:acolyte', 'choisir:#destin-effet-acolyte=retirerEtat'], ['#destin-effet-acolyte', '#destin-etat-acolyte', '#des-destin-acolyte', fiche('[data-action="depenser-destin"]')])),
   L('C15', '#destin-brule-', K('acolyte', ['portrait:acolyte', 'choisir:#destin-brule-acolyte=pourEmpereur'], ['#destin-brule-acolyte', '#destin-jet-acolyte', fiche('[data-action="bruler-destin"]')])),
   L('C16', 'munitions par arme', K('acolyte', ['portrait:acolyte'], [{ sel: fiche('[data-libelle="Munitions"]'), texte: /\d+\/\d+/ }])),
@@ -228,7 +229,7 @@ const V = [
   L('F4', '#filtre-round', K('acolyte', ['carte:journal'], ['#filtre-round', '#journal']), K('acolyte', [], [{ sel: '[data-zone="bas"] [data-choisir-bloc="journal"] small', texte: /ligne/ }])),
 
   // ---- G : domaines
-  L('G1', 'nav.acces-domaines', K('psy', ['carte:psychique'], ['nav.acces-domaines', '.suggestions', ['.suggestions [data-ouvrir]', '+'], { sel: '[data-zone="bas"] [data-choisir-bloc="psychique"] .marque-propose', texte: '!' }])),
+  L('G1', 'nav.acces-domaines', K('psy', ['carte:psychique'], ['nav.acces-domaines', '.acces-domaines details', '.suggestions', ['.suggestions [data-ouvrir]', '+'], { sel: '[data-zone="bas"] [data-choisir-bloc="psychique"] .marque-propose', texte: '!' }])),
   L('G2', '.jauges-warp', K('psy', ['carte:psychique'], ['.jauges-warp', ['.jauge-psyker', '+'], ['p.jauge-warp', '+'], '.jauge-warp .alerte', 'ul.pouvoirs-soutenus', ['[data-action="cesser-pouvoir-soutenu"]', 2],
     { sel: '[data-zone="frise"] .portrait[data-voir-fiche="psy"] .detail', texte: /Charge Warp/ }])),
   L('G3', '#manifester', K('psy', ['carte:psychique'], ['#manifester', zd('manifester'), ...ids('psy-pouvoir', 'psy-cible', 'psy-pousser', 'psy-antipsy-null-zone', 'psy-antipsy-null-courte', 'psy-antipsy-null-hood', 'psy-antipsy-armure-gravee',
@@ -253,7 +254,8 @@ const V = [
   L('G18', '#tirer-daemonblade', K('psy', ['carte:corruption'], ['#tirer-daemonblade', zd('tirer-daemonblade'), ...ids('lame-id', 'lame-avantages', 'lame-desavantages', 'lame-destin'), '[data-action="corruption-daemonblade"]'])),
   L('G19', '#fortify-sanctity', K('psy', ['carte:corruption'], ['#fortify-sanctity', zd('fortify-sanctity'), ...ids('sanctity-id', 'sanctity-niveau', 'sanctity-competence', 'sanctity-avantages', 'sanctity-desavantages')])),
   L('G20', '.options-regles', K('psy', ['carte:corruption'], ['#panneau-jouer .options-regles', ['#panneau-jouer .option-regle', '+'], ['[data-action="basculer-option"]', '+'], ['[id^="opt-jouer-"]', '+']])),
-  L('G21', '.listes-corruption', K('psy', ['carte:corruption'], ['.listes-corruption', '#corr-liste-cible'])),
+  L('G21', '.listes-corruption', K('psy', ['carte:corruption', 'choisir:#corr-liste-cible=ganger'], ['#corr-liste-cible',
+    { sel: '.listes-corruption', texte: /Mutations \(p\. 222\) : Tentacule cinglant.*Malignités \(p\. 223\) : Cœur noir.*Périls de la Technologie \(p\. 128\) : Voix des morts.*Marques du Chaos.*Bec/s }])),
   L('G22', '#monture-candidate', K('psy', ['carte:montures'], ['#monture-candidate', '#monture-sanglage', '[data-action="monter"]', '[data-action="descendre"]'])),
   L('G23', '#changer-instinct', K('psy', ['carte:montures'], ['#changer-instinct', zd('instinct-tech-thrall'), ...ids('thrall-cible', 'thrall-type', 'thrall-instinct')])),
   L('G24', '#entretien-familier', K('psy', ['carte:montures'], ['#entretien-familier', zd('entretien-familier'), ...ids('familier-cible', 'familier-ordre', 'familier-conforme', 'familier-missions', 'familier-echecs'), '[data-action="obeissance-familier"]'])),
@@ -282,7 +284,7 @@ const LIGNE = 'tr[data-profil="acolyte"]';
 V.push(
   L('H1', 'tr.groupe', K('preparer', [], [premier('tr.groupe'), premier('tr[data-profil]'), premier('[data-compo]'), premier('[data-compo-zone]')])),
   L('H2', 'valeurs dérivées', K('preparer', [], [{ sel: LIGNE, texte: /Blessures \d+ · Critiques \d+ · Init \d+ · Armure \d+ · Résolution \d+ · .*Épée/ }])),
-  L('H3', 'suivi affiché', K('preparer', [], [{ sel: LIGNE, texte: /Blessures \d+\/\d+ · Critiques \d+\/\d+ · Destin \d+\/\d+ · Corruption \d+/ }])),
+  L('H3', 'suivi affiché', K('preparer', [], [{ sel: LIGNE, texte: /Blessures \d+\/\d+ · Critiques \d+\/\d+ · Destin \d+\/\d+ · Corruption \d+/ }, { sel: LIGNE, texte: 'Aveuglé' }])),
   L('H4', 'modifier-profil', K('preparer', [], ['[data-action="nouveau-profil"]', `${LIGNE} [data-action="modifier-profil"]`, `${LIGNE} [data-action="supprimer-profil"]`])),
   L('H5', 'details.corriger-suivi', K('preparer', [`details:${LIGNE} details.corriger-suivi:has([data-action="corriger-destin"])`], [`${LIGNE} [data-action="corriger-destin"]`, `${LIGNE} [data-suivi="destin"]`]),
     K('preparer', [`details:${LIGNE} details.corriger-suivi:has([data-action="corriger-suivi"])`], [`${LIGNE} [data-action="corriger-suivi"]`, `${LIGNE} [data-suivi="blessures"]`, `${LIGNE} [data-suivi="corruption"]`, `${LIGNE} [data-suivi="etat"]`, premier(`${LIGNE} [data-suivi-retirer]`)])),
@@ -296,7 +298,7 @@ V.push(
   L('H12', '#composer', K('preparer', [], ['#composer']), K('preparer-encours', [], [{ sel: '#panneau-preparer', texte: 'Une rencontre est en cours' }])),
   L('H13', 'lignes d\'armes', K('preparer', [], [premier('[data-action="modifier-arme"]'), premier('[data-action="supprimer-arme"]'), '[data-action="nouvelle-arme"]']),
     K('preparer', [{ clic: '[data-action="nouvelle-arme"]', defaire: `#form-arme ${FERMER_FORMULAIRE}` }], ['#form-arme'])),
-  L('H14', 'fieldset.tirage-lame', K('preparer', [{ clic: '[data-action="nouvelle-arme"]', defaire: `#form-arme ${FERMER_FORMULAIRE}` }], ['fieldset.tirage-lame', ['[data-tirage-lame]', 3], '#demon-pouvoir', '#demon-bizarrerie', '#demon-defaut', '#form-arme [name="bizarrerie"]']))
+  L('H14', 'fieldset.tirage-lame', K('preparer', [{ clic: '[data-action="nouvelle-arme"]', defaire: `#form-arme ${FERMER_FORMULAIRE}` }], ['fieldset.tirage-lame', ['[data-tirage-lame]', 3], ...['pouvoir', 'bizarrerie', 'defaut'].map(n => `#demon-${n} + button`), '#demon-pouvoir', '#demon-bizarrerie', '#demon-defaut', '#form-arme [name="bizarrerie"]']))
 );
 
 // ---- I : Campagne
@@ -320,7 +322,7 @@ V.push(
   L('I10', '.contact-predef', K('campagne', ['carte:contacts'], ['.contact-predef', '#camp-contact-predef', '[data-action="contact-predefini"]'])),
   L('I11', '.consolidation', K('campagne', ['carte:contacts'], ['.consolidation', '#camp-consol-perso', '#camp-consol-faction', '[data-action="consolider-influence"]'])),
   L('I12', '.erosion', K('campagne', ['carte:contacts'], ['.erosion', '#camp-erosion-perso', '#camp-erosion-faction', '[data-action="verifier-erosion"]'])),
-  L('I13', '.subtilite-etat', K('campagne', ['carte:subtilite'], ['.subtilite-etat', { sel: '#panneau-campagne [data-zone="bas"] [data-choisir-bloc="subtilite"] small', texte: /note 10/ }, '#camp-sub-note', premier('[data-action="activer-subtilite"]')]),
+  L('I13', '.subtilite-etat', K('campagne', ['carte:subtilite'], ['.subtilite-etat', { sel: '#panneau-campagne [data-zone="bas"] [data-choisir-bloc="subtilite"] small', texte: /note 10/ }, '#camp-sub-note', '[data-action="activer-subtilite"][data-actif="1"]', '[data-action="activer-subtilite"][data-actif="0"]']),
     K('campagne-neuve', ['carte:subtilite'], ['#panneau-campagne .avis:has-text("Subtilité inactive")', '#camp-sub-note', premier('[data-action="activer-subtilite"]')])),
   L('I14', '.checklist-subtilite', K('campagne', ['carte:subtilite'], ['.checklist-subtilite', ...ids('camp-sub-temoins', 'camp-sub-preuves', 'camp-sub-positif'), '[data-action="appliquer-checklist-subtilite"]'])),
   L('I15', '.jauger-subtilite', K('campagne', ['carte:subtilite'], ['.jauger-subtilite', ...ids('camp-sub-participant', 'camp-sub-competence', 'camp-sub-seuil', 'camp-sub-difficulte', 'camp-sub-bonusdr', 'camp-sub-avantages', 'camp-sub-desavantages', 'jauger-subtilite'), zd('jauger-subtilite')])),
@@ -453,6 +455,7 @@ try {
     if (v.attache) return;
     if (v.zone && !(await loc.locator('input').count())) { zonesSansCase.push(v.sel); return; }
     for (let i = 0; i < total; i++) await expect(loc.nth(i), `${contexteTexte} : ${v.sel} visible`).toBeVisible();
+    if (v.textes) await expect(loc, `${contexteTexte} : textes de ${v.sel}`).toContainText(v.textes);
     if (v.texte !== undefined) await expect(loc.first(), `${contexteTexte} : texte de ${v.sel}`).toContainText(v.texte);
   };
 
