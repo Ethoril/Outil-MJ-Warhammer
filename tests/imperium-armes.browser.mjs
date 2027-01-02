@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { creerReserve, ajouterProfil, ajouterArme } from '../imperium/profils.js';
 import { copierProfilPourReserve, trouverArmeCatalogue } from '../imperium/donnees/catalogue.js';
 import { FORMAT_FICHIER, VERSION_FICHIER } from '../imperium/seance.js';
@@ -59,11 +60,11 @@ try {
   await expect(page.locator('#action')).toContainText('Au tour de Vex');
 
   // Tir : la munition psybolt est proposée au bolter ancien, le dé d'armure du démon est demandé
-  const munition = page.locator('[data-option-arme="munition"]');
+  const munition = await au(page, '[data-option-arme="munition"]');
   await expect(munition).toBeVisible();
   await munition.selectOption('munitions-psybolt');
   // Changer l'arme de mêlée ne touche pas à la munition ; le vrai nom gravé ne vaut que pour la cible choisie
-  await page.locator('#melee-arme').selectOption('baton-de-vrai-nom');
+  await (await au(page, '#melee-arme')).selectOption('baton-de-vrai-nom');
   await expect(munition).toHaveValue('munitions-psybolt');
   const vraiNom = page.locator('[data-option-arme="vrai-nom"]');
   await vraiNom.check();
@@ -74,7 +75,7 @@ try {
   await page.locator('#melee-cible').selectOption(cibles[0]);
   await expect(vraiNom).toBeChecked();
   await page.locator('#melee-arme').selectOption('marteau-nemesis-une-main');
-  await page.locator('#tir-defense').selectOption('aucune');
+  await (await au(page, '#tir-defense')).selectOption('aucune');
   const casesTir = page.locator('#des-tir input[data-champ-des]');
   await casesTir.first().fill('45');
   await expect(page.locator('#des-tir')).toContainText('Armure de démon mineur');
@@ -100,7 +101,7 @@ try {
   while (!(await page.locator('#des-tir input[data-champ-des]').count()) || await page.locator('#journal').getByText('Démon mineur').count()) await clic('#annuler');
 
   // Mêlée : le marteau Nemesis anéantit le démon qui rate sa Discipline, sans dé d'armure
-  await page.locator('#melee-arme').selectOption('marteau-nemesis-une-main');
+  await (await au(page, '#melee-arme')).selectOption('marteau-nemesis-une-main');
   await page.locator('#melee-defense').selectOption('aucune');
   const casesMelee = page.locator('#des-melee input[data-champ-des]');
   await casesMelee.first().fill('45');

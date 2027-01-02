@@ -56,7 +56,7 @@ function lireTraits(texte) {
 }
 const ecrireTraits = traits => (traits ?? []).map(t => (t.valeur !== undefined ? `${t.id} ${t.valeur}${t.niveau === 'majeur' ? ' majeur' : ''}` : t.id)).join(', ');
 
-export { LIBELLE_KIND, LIBELLE_CAMP, LIBELLE_ROLE, LIBELLE_OPTION, lireTraits, ecrireTraits };
+export { LIBELLE_KIND, LIBELLE_CAMP, LIBELLE_ROLE, LIBELLE_OPTION, LIBELLE_LOCALISATION, lireTraits, ecrireTraits };
 
 /**
  * `ui` : état d’affichage de la page (édition, composition, zones, options) ; `lireEtat()` : état de la séance ; le reste vient du socle

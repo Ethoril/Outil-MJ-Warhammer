@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { creerReserve, ajouterProfil, ajouterArme } from '../imperium/profils.js';
 import { trouverArmeCatalogue } from '../imperium/donnees/catalogue.js';
 import { FORMAT_FICHIER, VERSION_FICHIER } from '../imperium/seance.js';
@@ -64,15 +65,15 @@ try {
   assert.equal(await page.locator('#tactique-recharger option').count(), 0);
 
   // Gaz sur la zone 2, puis Gros y est déplacé hors de son tour : rien ; Vex y entre à son tour : décision
-  await page.locator('#zone-arme').selectOption('grenade-hallucinogene');
+  await (await au(page, '#zone-arme')).selectOption('grenade-hallucinogene');
   await page.locator('#zone-visee').selectOption({ label: 'Zone 2' });
   await page.locator('#des-zone input').fill('30');
   await clic('#attaquer-zone');
   await expect(page.locator('[data-action="dissiper-nuage"]')).toContainText('Gaz hallucinogène, 3 round(s)');
-  const zoneDe = id => page.locator(`[data-zone-p="${id}"]`);
-  await zoneDe('gros').selectOption({ label: 'Zone 2' });
+  const zoneDe = id => au(page, `[data-zone-p="${id}"]`);
+  await (await zoneDe('gros')).selectOption({ label: 'Zone 2' });
   await expect(page.locator('#decision')).toHaveCount(0);
-  await zoneDe('vex').selectOption({ label: 'Zone 2' });
+  await (await zoneDe('vex')).selectOption({ label: 'Zone 2' });
   await expect(page.locator('#decision')).toContainText('Vex entre dans une zone qui l’affecte');
   const cases = page.locator('#des-entree-zone input');
   await cases.nth(0).fill('90');

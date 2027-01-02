@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { etatDeDepart, FORMAT_FICHIER, VERSION_FICHIER } from '../imperium/seance.js';
 import { ajouterProfil } from '../imperium/profils.js';
 import { instancierVehicule } from '../imperium/ui-vehicules-montures.js';
@@ -53,7 +54,7 @@ async function verifier(page) {
   await expect(el('#action h3')).toContainText('Oracle');
   await expect(el('#opt-jouer-tirEnMelee')).toBeChecked();
   const acces = domaine => el(`.suggestions [data-ouvrir="${domaine}"]`);
-  const tous = el('.acces-domaines summary');
+  const tous = await au(page, '.acces-domaines summary');
   await tous.focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
@@ -63,15 +64,15 @@ async function verifier(page) {
   await acces('psychique').press('Enter');
   await expect(el('#psy-pouvoir')).toBeFocused();
   await el('#psy-bonusdr').fill('2');
-  await el('#tir-cible').selectOption('ganger-2');
+  await (await au(page, '#tir-cible')).selectOption('ganger-2');
   await expect(acces('corruption')).toContainText('Ganger 2');
-  await acces('corruption').press('Enter');
+  await (await au(page, '.suggestions [data-ouvrir="corruption"]')).press('Enter');
   await expect(el('.jauge-corruption[data-participant="ganger-2"]')).toBeFocused();
-  await el('#tir-cible').selectOption('ganger');
+  await (await au(page, '#tir-cible')).selectOption('ganger');
   await expect(acces('corruption')).toHaveCount(0);
-  await el('#corr-cible-expo').selectOption('ganger');
+  await (await au(page, '#corr-cible-expo')).selectOption('ganger');
   await expect(acces('corruption')).toContainText('Ganger');
-  await acces('vehicules').press('Enter');
+  await (await au(page, '.suggestions [data-ouvrir="vehicules"]')).press('Enter');
   const veh = n => el(`fieldset[data-vehicule-id="cargo-hauler-${n}"]`);
   const de = n => el(`#des-attaque-cargo-hauler-${n} [data-champ-des]`).first();
   await expect(veh(2).locator('.veh-deplacer-zone')).toBeFocused();
@@ -102,7 +103,7 @@ async function verifier(page) {
   assert.equal(await el('#carte-action').evaluate(e => e.scrollWidth <= e.clientWidth + 1), true, 'Action sans défilement horizontal');
   console.log('PASS — clavier, cible, saisies, refus et deux véhicules distincts à 390 px');
 
-  await el('#oppose-a').selectOption('ganger');
+  await (await au(page, '#oppose-a')).selectOption('ganger');
   await el('#oppose-b').selectOption('ganger-2');
   for (const c of await el('#des-oppose input').all()) await c.fill('50');
   await el('#oppose-lancer').press('Enter');
@@ -118,7 +119,7 @@ async function verifier(page) {
   await expect(el('#action')).toBeFocused();
   await expect(de(1)).toHaveValue('3');
   await expect(de(2)).toHaveValue('6');
-  await el('#des-attaque-cargo-hauler-1 [data-champ-des]').nth(1).fill('3');
+  await (await au(page, '#des-attaque-cargo-hauler-1 [data-champ-des]')).nth(1).fill('3');
   // Équipage touché par une attaque : les Dégâts sont ceux du coup (Core p. 227), aucun 1d10 à saisir.
   await expect(el('#des-attaque-cargo-hauler-1 [data-cle="equipage-touche"]')).toHaveCount(0);
   await veh(1).locator('.veh-attaquer').click();

@@ -9,17 +9,19 @@ import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
 import { contrastes } from './helpers/contraste.mjs';
 import { au } from './helpers/ecran-jeu.mjs';
+import { ciblesDomaines } from '../imperium/ui-domaines.js';
 import { ajouterArme, ajouterProfil } from '../imperium/profils.js';
 import { trouverArmeCatalogue } from '../imperium/donnees/catalogue.js';
 import { etatDeDepart, FORMAT_FICHIER, VERSION_FICHIER } from '../imperium/seance.js';
 import { fournisseurStrict } from '../imperium/saisie-des.js';
 import * as R from '../imperium/rencontre.js';
 
-// Zones qui défilent encore dans leur case : la fiche (tableau des participants, lot 4) et le centre et la droite (action, outils, domaines,
-// options, zones, journal : lots 4 et 5). À vider au fur et à mesure ; toute autre zone qui défile fait échouer le test.
-const DEFILENT_ENCORE = ['acteur', 'centre', 'droite'];
+// Zones qui défilent encore dans leur case : le centre (l'action y est en blocs depuis le lot 4, mais le bloc provisoire « Domaines » et
+// « À décider » défilent jusqu'au lot 5 : `mesurerBlocs` exige, carte par carte, qu'aucun autre bloc ne défile) et la droite (options, zones,
+// journal : lot 5). À vider au fur et à mesure ; toute autre zone qui défile fait échouer le test.
+const DEFILENT_ENCORE = ['centre', 'droite'];
 const ZONES = ['frise', 'acteur', 'centre', 'droite', 'bas'];
-const PORTEE_CONTRASTE = 'header.entete *, [data-zone="frise"] *';
+const PORTEE_CONTRASTE = 'header.entete *, [data-zone="frise"] *, [data-zone="bas"] *, [data-zone="centre"] .cartouche, [data-zone="centre"] .cartouche *, .fiche:not([hidden]) *, .fiche-cible *';
 
 const contenu = etatDeDepart();
 const pj = { kind: 'PJ', camp: 'pj', taille: 'moyenne', vitesse: 'normale', armure: 2, resolution: 2, destinMax: 3 };
@@ -69,7 +71,7 @@ const browser = await launchBrowser();
 const defauts = [];
 const hauteurs = new Map(); // zone -> [hauteur du contenu, hauteur de la case] la plus grande vue
 try {
-  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 800 } });
+  const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: Number(process.env.LARGEUR ?? 1440), height: Number(process.env.HAUTEUR ?? 800) } });
   await blockExternalNetwork(context, serveur.port);
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
@@ -126,6 +128,16 @@ try {
       const frise = document.querySelector('[data-zone="frise"]')?.getBoundingClientRect();
       if (portraits.length !== 12) out.push(`frise : ${portraits.length} portraits au lieu de 12`);
       else if (portraits.some(p => { const b = p.getBoundingClientRect(); return b.left < frise.left - 1 || b.right > frise.right + 1; })) out.push('frise : un portrait déborde, il faut la faire défiler');
+      // Une seule fiche montrée, et rien n'y est coupé : chaque commande visible tient dans la zone de la fiche.
+      const fichesVues = [...document.querySelectorAll('#participants tr[data-participant]:not([hidden])')];
+      if (fichesVues.length !== 1) out.push(`${fichesVues.length} fiches visibles au lieu d'une`);
+      if (document.querySelectorAll('#participants tr[data-participant]:not([data-fiche])').length) out.push('une ligne du tableau n\'est pas une fiche (data-fiche)');
+      const zoneFiche = document.querySelector('[data-zone="acteur"]').getBoundingClientRect();
+      for (const el of document.querySelectorAll('[data-zone="acteur"] :is(button, select, input, summary)')) {
+        if (!visible(el)) continue;
+        const b = el.getBoundingClientRect();
+        if (b.left < zoneFiche.left - 1 || b.right > zoneFiche.right + 1 || b.top < zoneFiche.top - 1 || b.bottom > zoneFiche.bottom + 1) out.push(`fiche : ${el.id || el.dataset.action || el.localName} coupé ou hors de la zone`);
+      }
       return { out, vus };
     }, { rencontre, round, zones: ZONES, tolerees: DEFILENT_ENCORE });
     defauts.push(...trouve.out.map(t => `${etape} : ${t}`));
@@ -137,35 +149,105 @@ try {
     if (process.env.CAPTURES) await page.screenshot({ path: `${process.env.CAPTURES}/${etape}.png` });
   };
 
+  // Chaque carte de la barre d'actions : le bloc montré est seul visible, tient dans le centre sans défiler (exception : « Domaines », bloc
+  // provisoire du lot 4) et rien n'y est coupé : ni les cadres, ni une commande visible ne dépassent la zone (un `overflow: hidden` ne doit
+  // rien masquer). L'état de départ (aucune carte cliquée) est mesuré aussi : pendant une décision, aucun bloc n'est montré.
+  const mesurerBlocs = async etape => {
+    const cartes = await page.locator('[data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc));
+    if (!cartes.length) defauts.push(`${etape} : aucune carte dans la barre d'actions`);
+    for (const carte of [null, ...cartes]) {
+      if (carte) await page.locator(`[data-zone="bas"] [data-choisir-bloc="${carte}"]`).click();
+      const trouve = await page.evaluate(carte => {
+        const out = [], visible = el => Boolean(el.getClientRects().length);
+        const montres = [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))];
+        if (carte && (montres.length !== 1 || montres[0] !== carte)) out.push(`blocs montrés : [${montres}] au lieu de [${carte}]`);
+        if (!carte && montres.length > 1) out.push(`blocs montrés au départ : [${montres}]`);
+        const pressee = [...document.querySelectorAll('[data-zone="bas"] [data-choisir-bloc][aria-pressed="true"]')].map(b => b.dataset.choisirBloc);
+        if (carte && (pressee.length !== 1 || pressee[0] !== carte)) out.push(`cartes marquées : [${pressee}]`);
+        const zone = document.querySelector('[data-zone="centre"]'), z = zone.getBoundingClientRect();
+        const domaines = montres.includes('domaines');
+        if (!domaines) {
+          if (zone.scrollHeight > zone.clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1) out.push(`centre défile : ${zone.scrollWidth}×${zone.scrollHeight} pour ${zone.clientWidth}×${zone.clientHeight}`);
+          for (const c of zone.querySelectorAll('.cadre, [data-bloc]:not([hidden])')) {
+            if (visible(c) && (c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1)) out.push(`cadre ${c.className || c.dataset.bloc} coupé : ${c.scrollWidth}×${c.scrollHeight} pour ${c.clientWidth}×${c.clientHeight}`);
+          }
+          for (const el of zone.querySelectorAll('button, select, input:not([type=hidden]), textarea, summary')) {
+            if (!visible(el)) continue;
+            const b = el.getBoundingClientRect();
+            if (b.left < z.left - 1 || b.right > z.right + 1 || b.top < z.top - 1 || b.bottom > z.bottom + 1) out.push(`${el.id || el.dataset.action || el.localName} hors du centre (${Math.round(b.top)}→${Math.round(b.bottom)} pour ${Math.round(z.top)}→${Math.round(z.bottom)}, ${Math.round(b.left)}→${Math.round(b.right)})`);
+          }
+        }
+        const doc = document.documentElement;
+        if (doc.scrollHeight > innerHeight || doc.scrollWidth > innerWidth) out.push(`page ${doc.scrollWidth}×${doc.scrollHeight}`);
+        return out;
+      }, carte);
+      defauts.push(...trouve.map(t => `${etape} / ${carte ?? 'départ'} : ${t}`));
+      if (process.env.CAPTURES && carte) await page.screenshot({ path: `${process.env.CAPTURES}/${etape}-${carte}.png` });
+    }
+  };
+  // Chaque fiche depuis la frise : une seule visible, la bonne, qui tient dans sa zone sans rien couper.
+  const mesurerFiches = async etape => {
+    const ids = await page.locator('[data-zone="frise"] .portrait').evaluateAll(els => els.map(e => e.dataset.voirFiche));
+    if (ids.length !== 12) defauts.push(`${etape} : ${ids.length} portraits au lieu de 12`);
+    for (const id of ids) {
+      await page.locator(`[data-zone="frise"] .portrait[data-voir-fiche="${id}"]`).click();
+      const trouve = await page.evaluate(id => {
+        const out = [], visible = el => Boolean(el.getClientRects().length);
+        const vues = [...document.querySelectorAll('.fiche:not([hidden])')].map(f => f.dataset.fiche);
+        if (vues.length !== 1 || vues[0] !== id) out.push(`fiches visibles [${vues}] au lieu de [${id}]`);
+        const zone = document.querySelector('[data-zone="acteur"]'), z = zone.getBoundingClientRect();
+        if (zone.scrollHeight > zone.clientHeight + 1 || zone.scrollWidth > zone.clientWidth + 1) out.push(`fiche défile : ${zone.scrollWidth}×${zone.scrollHeight} pour ${zone.clientWidth}×${zone.clientHeight}`);
+        for (const el of zone.querySelectorAll('.fiche:not([hidden]) :is(button, select, input, summary)')) {
+          if (!visible(el)) continue;
+          const b = el.getBoundingClientRect();
+          if (b.left < z.left - 1 || b.right > z.right + 1 || b.top < z.top - 1 || b.bottom > z.bottom + 1) out.push(`${el.id || el.dataset.action || el.localName} coupé (${Math.round(b.top)}→${Math.round(b.bottom)} pour ${Math.round(z.top)}→${Math.round(z.bottom)})`);
+        }
+        const sansIntitule = [...document.querySelectorAll('.fiche:not([hidden]) > td')].filter(td => !td.dataset.libelle).length;
+        if (sansIntitule) out.push(`${sansIntitule} case(s) sans intitulé (data-libelle)`);
+        return { out, hauteur: Math.round(document.querySelector('.fiche:not([hidden])').getBoundingClientRect().height), place: zone.clientHeight };
+      }, id);
+      defauts.push(...trouve.out.map(t => `${etape} / fiche ${id} : ${t}`));
+      if (trouve.hauteur > (fiches.get(id)?.hauteur ?? 0)) fiches.set(id, { hauteur: trouve.hauteur, place: trouve.place });
+    }
+  };
+  const fiches = new Map(); // id -> plus grande hauteur de fiche vue
+
   for (const [nom, rencontre, round, retoucher] of ETAPES) {
     await charger(rencontre, nom);
     if (retoucher) await retoucher(page);
     await mesurer(nom, { round });
+    await mesurerBlocs(nom);
     if (nom === 'tour-pj' && !(await page.locator('[data-zone="frise"] .portrait').count())) defauts.push('tour-pj : pas de frise, clic sur un portrait non essayé');
     else if (nom === 'tour-pj') {
-      // Un clic sur un portrait ne change ni le tour ni aucune liste de cible ; il amène sa ligne en vue et marque le portrait.
+      await mesurerFiches(nom);
+      await page.locator('[data-zone="frise"] .portrait[data-voir-fiche="acolyte"]').click();
+      // Un clic sur un portrait ne change ni le tour ni aucune liste de cible ; il montre la fiche et marque le portrait.
       const lire = () => page.evaluate(() => ({ tour: document.querySelector('#tour-de')?.textContent ?? null,
-        cibles: ['melee-cible', 'tir-cible', 'soins-cible'].map(id => document.getElementById(id)?.value ?? null) }));
+        cibles: ['melee-cible', 'tir-cible', 'soins-cible'].map(id => document.getElementById(id)?.value ?? null),
+        marquee: document.querySelector('[data-choisir-cible][aria-pressed="true"]')?.dataset.choisirCible ?? null }));
       const avant = await lire();
       const portrait = page.locator('[data-zone="frise"] .portrait[data-voir-fiche="cultiste-2"]');
+      assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'acolyte', 'par défaut, la fiche de l\'acteur courant');
       await portrait.click();
-      assert.deepEqual(await lire(), avant, 'un clic sur la frise ne change ni le tour ni une cible');
+      assert.deepEqual(await lire(), avant, 'un clic sur la frise ne change ni le tour, ni une cible, ni le cartouche marqué');
       assert.match(avant.tour ?? '', /Acolyte/);
       await expect(portrait).toHaveClass(/consulte/);
-      const enVue = await page.evaluate(() => {
-        const ligne = document.querySelector('#participants tr[data-participant="cultiste-2"]').getBoundingClientRect();
-        const zone = document.querySelector('[data-zone="acteur"]').getBoundingClientRect();
-        return ligne.top >= zone.top - 1 && ligne.bottom <= zone.bottom + 1;
-      });
-      assert.equal(enVue, true, 'la ligne du portrait cliqué est amenée en vue dans sa zone');
+      assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'cultiste-2');
+      await expect(page.locator('.fiche:not([hidden]) #zone-p-cultiste-2')).toBeVisible();
       await mesurer('tour-pj-apres-clic');
-      // Un re-rendu (ici Supériorité +1, commande de la barre du haut) garde la position de défilement de chaque zone.
-      await page.evaluate(() => { document.querySelector('[data-zone="acteur"]').scrollTop = 400; document.querySelector('[data-zone="centre"]').scrollTop = 150; });
+      // Un re-rendu du même tour (ici Supériorité +1, commande de la barre du haut) garde la fiche consultée, le bloc montré et la position
+      // de défilement de la droite.
+      await page.locator('[data-zone="bas"] [data-choisir-bloc="tactique"]').click();
+      await page.evaluate(() => { document.querySelector('[data-zone="droite"]').scrollTop = 150; });
+      const defile = await page.evaluate(() => document.querySelector('[data-zone="droite"]').scrollTop);
       await page.locator('[data-action="superiorite-plus"]').click();
       await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 1');
-      assert.deepEqual(await page.evaluate(() => ['acteur', 'centre'].map(z => document.querySelector(`[data-zone="${z}"]`).scrollTop)), [400, 150], 'défilement des zones gardé au re-rendu');
+      assert.equal(await page.evaluate(() => document.querySelector('[data-zone="droite"]').scrollTop), defile, 'défilement de la droite gardé au re-rendu');
+      assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'cultiste-2', 'la fiche consultée survit à un re-rendu du même tour');
+      assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]), ['tactique'], 'le bloc survit à un re-rendu du même tour');
       await page.locator('[data-action="superiorite-moins"]').click();
       await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 0');
+      await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
     }
     // Pendant une décision en attente, les commandes de tour (sorties du panneau) sont désactivées, comme l'étaient celles du panneau.
     if (nom === 'melee-inversion' || nom === 'egalite-init') {
@@ -173,6 +255,84 @@ try {
         if (await page.locator(sel).isVisible()) await expect(page.locator(sel), `${nom} : ${sel}`).toBeDisabled();
       }
     }
+  }
+
+  // CA2 : un clic sur un cartouche fixe la cible de #melee-cible, #tir-cible, #soins-cible et des listes de `ciblesDomaines` qui proposent ce
+  // participant ; une liste qui ne le propose pas garde sa valeur ; rien n'est déclenché deux fois.
+  const LISTES = [...new Set(['melee-cible', 'tir-cible', 'soins-cible', ...ciblesDomaines])];
+  const lireListes = () => page.evaluate(ids => Object.fromEntries(ids.map(id => document.getElementById(id)).filter(Boolean).map(el => [el.id, { valeur: el.value, options: [...el.options].map(o => o.value) }])), LISTES);
+  const lireCible = () => page.evaluate(() => ({ marquees: [...document.querySelectorAll('[data-choisir-cible][aria-pressed="true"]')].map(b => b.dataset.choisirCible),
+    fiche: [...document.querySelectorAll('[data-fiche-cible]:not([hidden])')].map(f => f.dataset.ficheCible) }));
+  await charger(tourPJ, 'cible');
+  await page.evaluate(() => {
+    window.__changes = {};
+    document.addEventListener('change', e => { if (e.target.id) window.__changes[e.target.id] = (window.__changes[e.target.id] ?? 0) + 1; }, true);
+  });
+  const changes = () => page.evaluate(() => { const c = window.__changes; window.__changes = {}; return c; });
+  const cliquerCartouche = async id => { await changes(); await page.locator(`[data-zone="centre"] .cartouche[data-choisir-cible="${id}"]`).click(); return changes(); };
+  const attendu = (avant, id) => Object.fromEntries(Object.entries(avant).map(([l, v]) => [l, v.options.includes(id) ? id : v.valeur]));
+  const valeurs = async () => Object.fromEntries(Object.entries(await lireListes()).map(([l, v]) => [l, v.valeur]));
+  for (const id of ['cultiste-2', 'psy', 'ganger-3']) {
+    const avant = await lireListes();
+    const compte = await cliquerCartouche(id);
+    assert.deepEqual(await valeurs(), attendu(avant, id), `cartouche ${id} : chaque liste qui le propose le prend, les autres gardent leur valeur`);
+    assert.deepEqual(await lireCible(), { marquees: [id], fiche: [id] }, `cartouche ${id} : un cartouche marqué, la fiche de la cible`);
+    for (const [liste, n] of Object.entries(compte)) assert.ok(n <= 1 && avant[liste]?.valeur !== id && avant[liste]?.options.includes(id), `cartouche ${id} : ${liste} déclenché ${n} fois`);
+    for (const [liste, v] of Object.entries(avant)) if (v.valeur !== id && v.options.includes(id)) assert.equal(compte[liste], 1, `cartouche ${id} : ${liste} change une fois`);
+  }
+  assert.equal((await lireListes())['melee-cible'].valeur, 'ganger-3');
+  // Changer une liste à la main : cartouche et fiche suivent, les autres listes qui proposent la cible aussi, chacune une seule fois.
+  await changes();
+  await (await au(page, '#melee-cible')).selectOption('chasseur-de-primes');
+  const compte = await changes();
+  assert.deepEqual(await lireCible(), { marquees: ['chasseur-de-primes'], fiche: ['chasseur-de-primes'] }, 'une liste changée à la main met à jour cartouche et fiche de la cible');
+  assert.equal((await lireListes())['tir-cible'].valeur, 'chasseur-de-primes');
+  assert.equal((await lireListes())['soins-cible'].valeur, 'chasseur-de-primes');
+  assert.equal(compte['melee-cible'], 1, 'la liste changée ne se déclenche qu\'une fois');
+  assert.equal(compte['tir-cible'], 1, 'les autres listes : une fois');
+  // Tour suivant : la cible gardée si une liste d'attaque la propose encore, sinon celle que les listes montrent vraiment.
+  for (let tour = 0; tour < 3; tour++) {
+    const gardee = (await lireCible()).marquees[0];
+    await page.locator('#fin-tour').click();
+    await expect(page.locator('#fin-tour')).toBeEnabled();
+    const listes = await lireListes();
+    const marquee = await lireCible();
+    const proposee = ['melee-cible', 'tir-cible'].some(l => listes[l]?.options.includes(gardee));
+    const attendue = proposee ? gardee : listes['melee-cible']?.valeur ?? listes['tir-cible']?.valeur;
+    assert.deepEqual(marquee, { marquees: [attendue], fiche: [attendue] }, `tour suivant ${tour} : cible marquée ${marquee.marquees} pour la cible gardée ${gardee}, mêlée ${listes['melee-cible']?.valeur}`);
+    for (const l of ['melee-cible', 'tir-cible']) if (listes[l]?.options.length) assert.equal(listes[l].valeur, attendue, `tour suivant ${tour} : ${l} dit autre chose que le cartouche marqué`);
+  }
+  // Un clic sur la frise ne change ni cible ni tour.
+  const avantFrise = { listes: await valeurs(), cible: await lireCible(), tour: await page.locator('#tour-de').textContent() };
+  await page.locator('[data-zone="frise"] .portrait[data-voir-fiche="executeur"]').click();
+  assert.deepEqual({ listes: await valeurs(), cible: await lireCible(), tour: await page.locator('#tour-de').textContent() }, avantFrise);
+
+  // CA3 : un bloc à la fois ; les saisies et les dés saisis restent en passant d'un bloc à l'autre, puis après une action d'un autre bloc.
+  await charger(tourPJ, 'saisies');
+  const champs = [['#melee-avantages', '2'], ['#des-melee input[data-champ-des]', '25'], ['#tir-avantages', '3'], ['#des-tir input[data-champ-des]', '30'],
+    ['#soins-competence', 'Vigilance'], ['#libre-avantages', '1'], ['#des-libre input[data-champ-des]', '44'], ['#oppose-a-dr', '2']];
+  const remplir = async () => { for (const [sel, v] of champs) { const c = (await au(page, sel)).first(); if (await c.evaluate(e => e.localName) === 'select') await c.selectOption(v); else await c.fill(v); } };
+  const relire = () => page.evaluate(sels => sels.map(s => document.querySelector(s)?.value ?? null), champs.map(c => c[0]));
+  const voulues = champs.map(c => c[1]);
+  await remplir();
+  assert.deepEqual(await relire(), voulues, 'saisies posées');
+  for (const bloc of ['melee', 'tir', 'tactique', 'soins', 'test', 'domaines', 'melee']) await page.locator(`[data-zone="bas"] [data-choisir-bloc="${bloc}"]`).click();
+  assert.deepEqual(await relire(), voulues, 'saisies gardées en passant d\'un bloc à l\'autre');
+  await (await au(page, '[data-action="esquiver"]')).click();
+  await expect(page.locator('#message')).not.toBeEmpty();
+  await page.locator('[data-zone="bas"] [data-choisir-bloc="test"]').click();
+  assert.deepEqual(await relire(), voulues, 'saisies gardées après une action d\'un autre bloc');
+
+  // Un bloc caché ne piège pas : un refus montre le bloc de sa zone, une suggestion ouvre d'abord « Domaines ».
+  await charger(tourPJ, 'refus-cache');
+  await page.locator('[data-zone="bas"] [data-choisir-bloc="domaines"]').click();
+  await page.evaluate(() => document.querySelector('#attaquer')?.click());
+  await expect(page.locator('[data-bloc="melee"]')).toBeVisible();
+  await expect(page.locator('#refus-de')).toHaveCount(1);
+  await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
+  if (await page.locator('[data-ouvrir]').count()) {
+    await page.evaluate(() => document.querySelector('[data-ouvrir]').click());
+    await expect(page.locator('[data-bloc="domaines"]')).toBeVisible();
   }
 
   // Terminer la rencontre, depuis la barre du haut.
@@ -216,6 +376,8 @@ try {
   assert.deepEqual(erreurs, []);
   console.log('Zones qui défilent encore (tolérées, à vider aux lots 4 et 5) :');
   for (const [zone, [texte, etape]] of hauteurs) console.log(`  ${zone} : ${texte} (au plus, à l'étape ${etape})`);
+  const hautes = [...fiches].sort((a, b) => b[1].hauteur - a[1].hauteur).slice(0, 3).map(([id, f]) => `${id} ${f.hauteur}/${f.place}`);
+  console.log(`Fiches les plus hautes (contenu/place, px) : ${hautes.join(', ')}`);
   assert.deepEqual(defauts, [], defauts.join('\n'));
   console.log('Écran Jouer d\'Imperium : CA1 (charpente), barre du haut et frise verts à douze combattants.');
 } finally {

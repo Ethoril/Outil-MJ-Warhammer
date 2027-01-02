@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { portraitsDe, participantsVises } from '../../../imperium/ecran-jouer.js';
-import { friseHtml } from '../../../js/ui/socle-ecran.js';
+import * as ecran from '../../../imperium/ecran-jouer.js';
+import { friseHtml, barreActionsHtml } from '../../../js/ui/socle-ecran.js';
 import { seuilWarpDe } from '../../../imperium/psychique.js';
-import { ajouterProfil } from '../../../imperium/profils.js';
+import { ajouterProfil, ajouterArme } from '../../../imperium/profils.js';
+import { trouverArmeCatalogue } from '../../../imperium/donnees/catalogue.js';
 import { etatDeDepart } from '../../../imperium/seance.js';
 import * as R from '../../../imperium/rencontre.js';
 
@@ -109,4 +111,112 @@ test('la frise rendue marque le tour, la décision et la barre de Blessures', ()
   assert.equal((html.match(/class="portrait /g) ?? []).length, r.participants.length);
   assert.equal((html.match(/aria-current="true"/g) ?? []).length, 1);
   assert.equal((html.match(/marque-decision/g) ?? []).length, 1);
+});
+
+// --- Lot 4 : cartouches par zone, barre d'actions, fiche de la cible (docs/specs/refonte-imperium/spec.md, § 2, 3 et CA2, CA3) ---
+const reserveGrenade = () => ajouterProfil(ajouterArme(reserve, trouverArmeCatalogue('grenade-hallucinogene')), { ...pj, id: 'lanceur', nom: 'Lanceur', armes: ['epee', 'pistolet-laser', 'grenade-hallucinogene'], competences: { Mêlée: 50, Tir: 50 }, source: 'test' });
+const blocs = cartes => cartes.map(c => c.bloc);
+
+test('cartesActions : avant le premier round, Test et Domaines seuls ; Commencer n’est pas une carte', () => {
+  assert.deepEqual(blocs(ecran.cartesActions(composee(), null)), ['test', 'domaines']);
+});
+
+test('cartesActions : au tour d’un participant, Mêlée, Tirer, Tactique, Soins, Test, Domaines ; Tirer absente sans arme à distance', () => {
+  const r = commencee();
+  const avecTir = r.participants.find(p => p.id === 'psy');
+  const sansTir = r.participants.find(p => p.id === 'acolyte');
+  assert.deepEqual(blocs(ecran.cartesActions(r, avecTir)), ['melee', 'tir', 'tactique', 'soins', 'test', 'domaines']);
+  assert.deepEqual(blocs(ecran.cartesActions(r, sansTir)), ['melee', 'tactique', 'soins', 'test', 'domaines']);
+  const melee = ecran.cartesActions(r, avecTir).find(c => c.bloc === 'melee');
+  assert.equal(melee.titre, 'Mêlée');
+  assert.ok(ecran.cartesActions(r, avecTir).every(c => c.titre && typeof c.detail === 'string'));
+});
+
+test('cartesActions : Explosion seulement quand l’acteur a une attaque de zone, ou que la rencontre porte une mine cérébrale', () => {
+  const r = commencee();
+  assert.equal(blocs(ecran.cartesActions(r, r.participants[0])).includes('explosion'), false);
+  const rg = R.commencerRound(R.composerRencontre(reserveGrenade(), ['lanceur', 'ganger']));
+  const lanceur = rg.participants.find(p => p.id === 'lanceur');
+  assert.deepEqual(blocs(ecran.cartesActions(rg, lanceur)), ['melee', 'tir', 'explosion', 'tactique', 'soins', 'test', 'domaines']);
+  const mine = { ...r, armes: { ...r.armes, 'mine-test': { id: 'mine-test', nom: 'Mine', type: 'tir', effets: [{ id: 'mine-cerebrale' }] } } };
+  assert.equal(blocs(ecran.cartesActions(mine, null)).includes('explosion'), true, 'la mine se déclenche aussi avant le round 1');
+});
+
+test('cartesActions : pendant une décision en attente, seuls les domaines (les autres commandes sont désactivées)', () => {
+  const r = { ...commencee(), enAttente: { type: 'egalite', params: {} } };
+  assert.deepEqual(blocs(ecran.cartesActions(r, R.acteurCourant(r))), ['domaines']);
+});
+
+test('cartesActions : un champ absent ne fait rien planter et ne réécrit rien', () => {
+  const r = commencee();
+  const avant = structuredClone(r);
+  assert.doesNotThrow(() => ecran.cartesActions(r, { ...r.participants[0], armes: [] }));
+  assert.deepEqual(r, avant);
+  assert.doesNotMatch(barreActionsHtml(ecran.cartesActions(r, r.participants[0])), /undefined|NaN/);
+});
+
+test('blocParDefaut : Mêlée (ou Tirer sans arme de mêlée), Test avant le round 1, aucun pendant une attente', () => {
+  const r = commencee();
+  const acolyte = r.participants.find(p => p.id === 'acolyte');
+  const presents = new Set(['melee', 'tir', 'tactique', 'soins', 'test', 'domaines']);
+  assert.equal(ecran.blocParDefaut(r, acolyte, presents), 'melee');
+  assert.equal(ecran.blocParDefaut(r, acolyte, new Set(['tactique', 'test'])), 'tactique');
+  assert.equal(ecran.blocParDefaut(composee(), null, new Set(['test', 'domaines'])), 'test');
+  assert.equal(ecran.blocParDefaut({ ...r, enAttente: { type: 'egalite', params: {} } }, acolyte, presents), null);
+  assert.equal(ecran.blocParDefaut(r, null, new Set()), null);
+  assert.equal(ecran.blocParDefaut(r, { ...acolyte, armes: ['pistolet-laser'] }, presents), 'tir', 'sans arme de mêlée, le tir d’abord');
+});
+
+test('cibleApresRendu : la cible gardée si une liste d’attaque la propose, sinon ce que la première liste montre', () => {
+  const listes = [{ valeur: 'b', options: ['a', 'b'] }, { valeur: 'a', options: ['a', 'b', 'c'] }];
+  assert.equal(ecran.cibleApresRendu('a', listes), 'a');
+  assert.equal(ecran.cibleApresRendu('c', listes), 'c', 'proposée par une des listes seulement');
+  assert.equal(ecran.cibleApresRendu('z', listes), 'b', 'plus proposée : la liste montre b, le cartouche marqué aussi');
+  assert.equal(ecran.cibleApresRendu(null, listes), 'b');
+  assert.equal(ecran.cibleApresRendu('a', []), null);
+  assert.equal(ecran.cibleApresRendu('a', [{ valeur: '', options: [] }]), null);
+});
+
+test('cartouches : groupés par zone, retirés exclus, Blessures, camp et engagement sur le cartouche', () => {
+  let r = commencee();
+  r = { ...r, zones: [{ id: 'z1', nom: 'Couloir', traits: [] }, { id: 'z2', nom: 'Salle', traits: [] }],
+    participants: r.participants.map(p => ({ ...p, zoneId: p.id === 'chef-de-gang' ? 'z2' : 'z1' })), engages: [['acolyte', 'ganger']] };
+  r = avec(avec(r, 'ganger-2', { etat: 'mort' }), 'ganger', { blessures: 2 });
+  const groupes = ecran.cartouchesParZone(r);
+  assert.deepEqual(groupes.map(g => g.zone.nom), ['Couloir', 'Salle']);
+  const tous = groupes.flatMap(g => g.cibles);
+  assert.equal(tous.some(c => c.id === 'ganger-2'), false, 'un mort n’est pas une cible');
+  assert.deepEqual(groupes[1].cibles.map(c => c.id), ['chef-de-gang']);
+  const ganger = tous.find(c => c.id === 'ganger');
+  const max = r.participants.find(p => p.id === 'ganger').blessuresMax;
+  assert.match(ganger.detail, new RegExp(`^2/${max}`));
+  assert.match(ganger.detail, /engagé/);
+  assert.doesNotMatch(tous.find(c => c.id === 'psy').detail, /engagé/);
+  assert.equal(ganger.camp, 'ennemi');
+  const html = ecran.cartouchesParZoneHtml(r);
+  assert.equal((html.match(/data-choisir-cible=/g) ?? []).length, tous.length);
+  assert.match(html, /Couloir/);
+  assert.match(html, /Salle/);
+  const une = ecran.cartouchesParZoneHtml({ ...r, zones: [r.zones[0]], participants: r.participants.map(p => ({ ...p, zoneId: 'z1' })) });
+  assert.equal(une.includes('Couloir'), false, 'une seule zone : pas de nom de zone');
+});
+
+test('ficheCibleHtml : lecture seule, Blessures, armure, états, engagement, zone, « Voir sa fiche »', () => {
+  let r = commencee();
+  r = avec(r, 'ganger', { blessures: 3, armure: 2, etats: [{ id: 'aveugle' }] });
+  r = { ...r, engages: [['acolyte', 'ganger']] };
+  const html = ecran.ficheCibleHtml(r, r.participants.find(p => p.id === 'ganger'));
+  assert.match(html, /data-fiche-cible="ganger"/);
+  assert.match(html, /data-voir-fiche="ganger"/);
+  assert.match(html, /Voir sa fiche/);
+  assert.match(html, /Blessures/);
+  assert.match(html, /Armure 2/);
+  assert.match(html, /Acolyte/, 'engagé avec');
+  assert.match(html, new RegExp(r.zones[0].nom));
+  assert.doesNotMatch(html, /<(input|select|textarea)|data-action=/, 'lecture seule');
+  assert.doesNotMatch(html, /undefined|NaN/);
+  const nu = { id: 'x', nom: 'X', kind: 'PNJ', camp: 'ennemi' };
+  const vide = ecran.ficheCibleHtml({ ...r, engages: undefined }, nu);
+  assert.doesNotMatch(vide, /undefined|NaN|Armure|Engagé|Blessures 0|\(\)/, 'un champ absent ne s’affiche pas');
+  assert.match(ecran.ficheCibleVideHtml(), /Aucune cible/);
 });

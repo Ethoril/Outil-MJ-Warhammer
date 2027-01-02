@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
 
 async function exporter(page) {
@@ -34,7 +35,8 @@ async function composer(page, pj, pnj = {}) {
   await expect(page.locator('#panneau-jouer .badge.destin').first()).toBeVisible();
 }
 
-const ouvrirDomaine = (page, d) => page.evaluate(d => { document.querySelector(`details.domaine[data-domaine="${d}"]`).open = true; }, d);
+const ouvrirDomaine = async (page, d) => { await au(page, `details.domaine[data-domaine="${d}"]`); await ouvrirDomaineDom(page, d); };
+const ouvrirDomaineDom = (page, d) => page.evaluate(d => { document.querySelector(`details.domaine[data-domaine="${d}"]`).open = true; }, d);
 
 async function remplirDes(page, zone, valeurs) {
   // Les cases suivantes n'apparaissent qu'une fois la précédente remplie.

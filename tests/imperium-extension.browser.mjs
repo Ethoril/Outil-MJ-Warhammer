@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -102,6 +103,7 @@ async function remplirZone(page, zone, v = 0.5) {
 
 /** Ouvre le <details> d'un domaine de la rencontre (re-rendu ferme les détails à chaque action). */
 async function ouvrirDomaine(page, nom) {
+  await au(page, `#carte-action details.domaine[data-domaine="${nom}"]`);
   await page.locator(`#carte-action details.domaine[data-domaine="${nom}"]`).evaluate(el => { el.open = true; });
 }
 
@@ -178,12 +180,14 @@ async function jouer(browser, origin, port) {
   // Les 4 panneaux de domaine de la rencontre, sous #carte-action, chacun dans un <details>.
   const domaines = page.locator('#carte-action .domaines > details.domaine');
   assert.equal(await domaines.count(), 4, '4 domaines en <details> sous #carte-action');
+  await au(page, '#carte-action .domaines > details.domaine > summary');
   for (const d of await domaines.all()) await d.locator('> summary').click();
   await expect(page.locator('#carte-action .domaines > details.domaine[open]')).toHaveCount(4);
   // Refus sur case vide (une fois pour l'onglet) : aucun jet, état et journal inchangés.
   const cases = page.locator('#des-melee input[data-champ-des]');
   assert.ok(await cases.count() > 0, 'cases de la zone mêlée');
   const j0 = await journal(page);
+  await au(page, '#attaquer');
   await page.locator('#attaquer').click();
   await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
   await expect(cases.nth(0)).toHaveAttribute('aria-invalid', 'true');

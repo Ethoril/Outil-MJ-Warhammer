@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { creerReserve, ajouterProfil, ajouterArme } from '../imperium/profils.js';
 import { trouverArmeCatalogue } from '../imperium/donnees/catalogue.js';
 import { FORMAT_FICHIER, VERSION_FICHIER } from '../imperium/seance.js';
@@ -73,17 +74,17 @@ try {
   await expect(page.locator('#journal')).toContainText('Lance-grenades (Grenade krak)');
 
   // Lance-flammes sur une zone : danger mineur affiché sur la zone
-  await page.locator('#zone-arme').selectOption('lance-flammes');
+  await (await au(page, '#zone-arme')).selectOption('lance-flammes');
   await clic('#attaquer-zone');
   await expect(page.locator('[data-action="dissiper-nuage"]')).toContainText('Flammes du lance-flammes, 2 round(s)');
   // Traits du profil sous le nom, repliés, et gardés ouverts au rendu suivant
   const traits = page.locator('details.traits-profil[data-traits-de="petit"]');
   await expect(traits).toHaveCount(1);
   assert.equal(await traits.evaluate(d => d.open), false);
-  await traits.locator('summary').click();
+  await (await au(page, 'details.traits-profil[data-traits-de="petit"] summary')).click();
   await expect(traits).toContainText('trait d’essai');
   await page.locator('details.domaine[data-domaine="psychique"]').evaluate(d => { d.open = true; });
-  await page.locator('#abj-difficulte').selectOption('difficile');
+  await (await au(page, '#abj-difficulte')).selectOption('difficile');
   await remplirDes('#des-abjuration');
   await clic('#abjurer');
   await expect(page.locator('#journal')).toContainText('test de FM Difficile, Réaction utilisée');

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 import { MAP_LINK_CHANNEL } from '../js/core/map-link-protocol.js';
 import { creerReserve, ajouterArme, ajouterProfil } from '../imperium/profils.js';
 import { trouverArmeCatalogue } from '../imperium/donnees/catalogue.js';
@@ -53,24 +54,25 @@ try {
   // Sans carte : la mise en scène le dit et n'envoie rien
   const scene = page.locator('tr[data-participant="gros"] details');
   assert.equal(await page.locator('tr[data-participant="vex"] details').count(), 0, 'pas de mise en scène pour un PJ');
-  await scene.locator('summary').click();
+  await (await au(page, 'tr[data-participant="gros"] details summary')).click();
   await scene.getByRole('button', { name: 'Apparition' }).click();
   await expect(page.locator('#message')).toContainText('La carte n’est pas connectée');
   assert.deepEqual(await effets(), []);
 
   await page.evaluate(() => window.__brancher());
   await expect(page.locator('#map-link-indicator')).toHaveAttribute('data-state', 'connected');
-  if (!await scene.evaluate(d => d.open)) await scene.locator('summary').click();
+  if (!await scene.evaluate(d => d.open)) await (await au(page, 'tr[data-participant="gros"] details summary')).click();
   await scene.getByRole('button', { name: 'Apparition' }).click();
   assert.deepEqual(await effets(), [['fx.trait', { ref: 'p:gros', trait: 'reveal' }]]);
   await scene.getByRole('button', { name: 'Disparition dans l’ombre' }).click();
   assert.deepEqual(await effets(), [['fx.trait', { ref: 'p:gros', trait: 'vanish' }]]);
 
-  await page.locator('#tir-cible').selectOption('grand');
-  await clic('[data-action="viser"]');
+  await (await au(page, '#tir-cible')).selectOption('grand');
+  await (await au(page, '[data-action="viser"]')).first().click();
   assert.deepEqual(await effets(), [['fx.action', { ref: 'pj:vex', action: 'aim', targets: [{ ref: 'p:grand' }] }]]);
 
   // Attaque de zone sans esquive : Vex, Gros et Grand sont dans la même zone
+  await au(page, '#zone-esquive');
   const zone = page.locator('fieldset', { has: page.locator('[data-action="attaquer-zone"], #attaquer-zone') }).last();
   await zone.locator('select[id*="esquive"]').selectOption('aucune');
   await zone.locator('input[data-champ-des]').first().fill('21');

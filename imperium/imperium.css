@@ -75,7 +75,61 @@ tr.cachee { opacity: .65; }
    le journal sont logés tels quels dans leur zone, qui défile au besoin ; la page, jamais. La frise porte un détail de plus que celle des
    autres jeux (Blessures, critiques, Destin, Charge Warp, rôle) : ligne plus haute, détail sur plusieurs lignes. */
 .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: auto; }
-.zone-centre > *, .zone-droite > * { flex: none; }
+.zone-droite > * { flex: none; }
+/* Lot 4 : le centre se partage entre les cartouches (leur hauteur) et l'action (le reste) ; l'action ne défile que pour « Domaines ». */
+.zone-centre > .cibles { flex: none; padding: 6px 10px; }
+.zone-centre > #carte-action { flex: 1 1 0; min-height: 0; }
+#t-action, .cibles > h2 { font-size: 11px; margin: 0 0 3px; }
+#t-action { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* titre du bloc, lu par les lecteurs d'écran seulement */
+[data-bloc][hidden], .fiche[hidden], [data-fiche-cible][hidden], [data-fiche-cible-vide][hidden] { display: none; }
+#participants tr.fiche[hidden] { display: none; }
+
+/* Cartouches : six par ligne à 1440 px, nom puis Blessures, camp et engagement ; groupés par zone de la rencontre. */
+.zone-centre .cartouches { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 4px 5px; }
+.zone-centre .cartouche { flex-direction: column; justify-content: flex-start; gap: 0; padding: 2px 6px 3px; font-size: 12px; line-height: 1.2; }
+.zone-centre .cartouche b { font-size: 11px; font-weight: 400; color: var(--texte); }
+.groupe-zone + .groupe-zone { margin-top: 5px; }
+.nom-zone { font-size: 11px; font-weight: 600; margin: 0 0 3px; color: var(--texte); }
+.carte-action small { color: var(--texte); }
+.carte-action { padding: 5px 10px; }
+
+/* Blocs de l'action : champs en ligne (libellé et commande côte à côte, à la ligne au besoin) pour que chaque bloc tienne dans le centre ;
+   « Fin de tour » (dés du passage de tour) n'occupe de place que s'il a des dés à montrer. */
+#carte-action { padding: 5px 10px 2px; }
+#carte-action :is(select, input:not([type=checkbox])) { padding-block: 1px; }
+#carte-action .saisie-des:not(:empty) { margin: 0; padding: 3px 8px; }
+/* Les cartouches servent à choisir une cible : le test n'en a pas l'usage, la place va à ses commandes et aux dés du passage de tour. */
+.zone-centre:has([data-bloc="test"]:not([hidden])) > .cibles { display: none; }
+#carte-action fieldset:not(.vehicule, .vehicule fieldset) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 6px; }
+#carte-action fieldset:not(.vehicule, .vehicule fieldset) > legend { flex: 1 0 100%; margin: 0; font-size: 13px; font-weight: 600; }
+#carte-action fieldset:not(.vehicule, .vehicule fieldset) > label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 0; }
+#carte-action .action-fin:has(> .saisie-des:empty) { display: none; }
+#action > h3, #carte-action .commencer h3 { font-size: 13px; margin: 0 0 3px; }
+#carte-action .commencer .avis { margin: 2px 0 4px; }
+
+/* Fiche du participant : la ligne du tableau posée en colonne, chaque case sous son intitulé (`data-libelle`) ; une seule est montrée. */
+#participants, #participants tbody { display: block; }
+#participants thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } /* en-tête lu par les lecteurs d'écran seulement */
+#participants tr.fiche { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px 10px; align-content: start; padding: 6px 10px; border: 1px solid var(--bord); border-left: 4px solid var(--ton-camp, var(--camp-neutre)); border-radius: 9px; background: var(--carte); box-sizing: border-box; }
+#participants tr.fiche.courant { border-color: var(--marque); background: var(--ligne-courante); }
+#participants tr.fiche td { display: block; padding: 0; min-width: 0; border: 0; }
+#participants tr.fiche td::before { content: attr(data-libelle); display: block; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--texte); }
+#participants tr.fiche td[data-libelle="Nom"]::before { display: none; }
+#participants td[data-libelle="Nom"] > strong { display: block; font-size: 14px; }
+#participants td[data-libelle="Nom"], #participants td[data-libelle="États"], #participants td[data-libelle="Destin"], #participants td[data-libelle="Munitions"] { grid-column: 1 / -1; }
+#participants td[data-libelle="Rang"] { grid-column: 1; }
+#participants td[data-libelle="Zone"] { grid-column: 2; }
+#participants td[data-libelle="Blessures"] { grid-column: 3; }
+#participants td[data-libelle="Critiques"] { grid-column: 4; }
+#participants td[data-libelle="Nom"] { grid-row: 1; }
+#participants td[data-libelle="Rang"], #participants td[data-libelle="Zone"], #participants td[data-libelle="Blessures"], #participants td[data-libelle="Critiques"] { grid-row: 2; }
+#participants td[data-libelle="Nom"] small { font-size: 11.5px; line-height: 1.25; color: var(--texte); }
+#participants td[data-libelle="Nom"] br { display: none; }
+#participants td[data-libelle="Nom"] small, #participants td[data-libelle="Nom"] > label, #participants td[data-libelle="Nom"] > button { margin-right: .7em; }
+#participants td[data-libelle="Destin"] { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+#participants tr.fiche td[data-libelle="Destin"]::before, #participants td[data-libelle="Destin"] br { display: none; }
+#participants td[data-libelle="Destin"] > label { flex: 1 1 100%; margin: 0; }
+#participants small, #participants td { font-size: 12.5px; }
 .zone-frise .portrait .detail { white-space: normal; font-size: 10.5px; line-height: 1.25; overflow: visible; }
 .zone-frise .portrait { grid-template-rows: auto 1fr 4px; }
 .zone-droite label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
@@ -87,11 +141,11 @@ tr.cachee { opacity: .65; }
   .entete-ecran .onglets button { padding: 4px 6px; }
   .entete-ecran .tour { gap: 6px; }
   .entete-ecran .statut { max-width: 56px; }
-  #panneau-jouer.ecran-jeu { grid-template-columns: 560px minmax(0, 1fr) 310px; grid-template-rows: 104px minmax(0, 1fr) 84px; }
+  #panneau-jouer.ecran-jeu { grid-template-columns: clamp(330px, 30vw, 440px) minmax(0, 1fr) clamp(240px, 21.5vw, 310px); grid-template-rows: 104px minmax(0, 1fr) 64px; }
   .zone-droite > #carte-journal { flex: 1 1 140px; min-height: 140px; display: flex; flex-direction: column; overflow: hidden; }
   .zone-droite #journal { flex: 1; min-height: 0; max-height: none; }
 }
-@media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } }
+@media (max-width: 1100px) { .ecran-jeu > :is(.zone-acteur, .zone-centre, .zone-droite) { overflow: visible; } .zone-centre > #carte-action { flex: none; } }
 /* Une zone de dés est un bloc : sa case et son bouton « Lancer » passent à la ligne au lieu de dépasser la largeur d'un téléphone. */
 @media (max-width: 700px) { .ecran-jeu .saisie-des:not(:empty) { display: block; } }
 

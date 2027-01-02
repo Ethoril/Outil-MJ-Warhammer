@@ -12,7 +12,6 @@ import { rendreAttaqueZone, rendreMine, rendreEntreeZone, rendreNuages, rendreEf
 import { seuilWarpDe } from './psychique.js';
 import { seuilCorruptionDe } from './corruption.js';
 import { rendreRelanceScroll } from './ui-psychique.js';
-import { navigationDomaines } from './ui-domaines.js';
 import { rendreForgerAme } from './ui-corruption.js';
 import { LIBELLE_KIND, LIBELLE_CAMP, LIBELLE_ROLE, ecrireTraits } from './ui-preparer.js';
 
@@ -81,12 +80,13 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
     lignes.forEach(p => {
       const courant = r.ordre[r.indexTour] === p.id;
       const mort = p.etat === 'mort' || p.etat === 'vaincu';
-      let cls = 'camp-' + (p.camp === 'pj' ? 'pj' : p.camp === 'ennemi' ? 'ennemi' : 'neutre');
+      // Chaque ligne est la fiche du participant (écran à blocs) : une seule est montrée (`montrerFiche`) ; chaque case porte son intitulé.
+      let cls = 'fiche camp-' + (p.camp === 'pj' ? 'pj' : p.camp === 'ennemi' ? 'ennemi' : 'neutre');
       if (courant) cls += ' courant';
       if (mort) cls += ' etat-mort';
-      html += '<tr class="' + cls + '" data-participant="' + esc(p.id) + '">';
-      html += '<td>' + (rang[p.id] || '—') + '</td>';
-      html += '<td><strong>' + esc(p.nom) + '</strong><br><small>' + esc(LIBELLE_KIND[p.kind] || p.kind || '') + (p.role ? ' · ' + esc(LIBELLE_ROLE[p.role] || p.role) : '') + ' · ' + esc(LIBELLE_CAMP[p.camp] || p.camp) + '</small>' +
+      html += '<tr class="' + cls + '" data-participant="' + esc(p.id) + '" data-fiche="' + esc(p.id) + '">';
+      html += '<td data-libelle="Rang">' + (rang[p.id] || '—') + '</td>';
+      html += '<td data-libelle="Nom"><strong>' + esc(p.nom) + '</strong><br><small>' + esc(LIBELLE_KIND[p.kind] || p.kind || '') + (p.role ? ' · ' + esc(LIBELLE_ROLE[p.role] || p.role) : '') + ' · ' + esc(LIBELLE_CAMP[p.camp] || p.camp) + '</small>' +
         (p.resolution != null ? '<br><small>Résolution ' + p.resolution + '</small>' : '') +
         (p.initiative != null ? '<br><small>Init ' + p.initiative + '</small>' : '') +
         (p.psyker ? '<br><small>Psyker' + (p.psyker.assermente ? ' assermenté' : '') + ' · Charge Warp ' + (p.chargeWarp ?? 0) + '/Seuil ' + seuilWarpDe(p) + ' (p. 163)</small>' : '') +
@@ -106,12 +106,12 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="reveal">Apparition</button> ' +
           '<button type="button" data-action="scene-carte" data-id="' + esc(p.id) + '" data-trait="vanish">Disparition dans l’ombre</button>' +
           '<br><small>Joue l’effet sur le pion déjà posé ; le pion ne bouge pas.</small></details>' : '') + '</td>';
-      html += '<td><select id="zone-p-' + esc(p.id) + '" data-zone-p="' + esc(p.id) + '">' +
+      html += '<td data-libelle="Zone"><select id="zone-p-' + esc(p.id) + '" data-zone-p="' + esc(p.id) + '">' +
         r.zones.map(z => '<option value="' + esc(z.id) + '"' + (p.zoneId === z.id ? ' selected' : '') + '>' + esc(z.nom) + '</option>').join('') +
         '</select></td>';
-      html += '<td>' + p.blessures + '/' + p.blessuresMax + '</td>';
+      html += '<td data-libelle="Blessures">' + p.blessures + '/' + p.blessuresMax + '</td>';
       const nonTraitees = (p.critiques || []).filter(c => c.traitementRequis && !c.traitee).length;
-      html += '<td>' + (p.critiques || []).map(c => '<span class="badge critique" title="' + esc(c.nom + (c.page ? ' (p. ' + c.page + ')' : '')) + '">' + esc(LIBELLE_TOUCHE[c.localisation] || c.localisation) + '</span>').join('') +
+      html += '<td data-libelle="Critiques">' + (p.critiques || []).map(c => '<span class="badge critique" title="' + esc(c.nom + (c.page ? ' (p. ' + c.page + ')' : '')) + '">' + esc(LIBELLE_TOUCHE[c.localisation] || c.localisation) + '</span>').join('') +
         ' <small>' + (p.critiques || []).length + '/' + p.critiquesMax + (nonTraitees > 0 ? ' — ' + nonTraitees + ' à traiter' : '') + '</small>' +
         (nonTraitees > 0 ? (r.ordre.length && R.acteurCourant(r) ? ' <button type="button" data-action="traiter-critique" data-id="' + esc(p.id) + '">Traiter</button>' : ' <small>(à traiter au round 1 : le soin est l’action d’un participant)</small>') : '') + '</td>';
       let etats = (p.etats || []).map(e => {
@@ -127,12 +127,12 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       etats += '<select id="etat-add-' + esc(p.id) + '" data-etat-add="' + esc(p.id) + '" aria-label="Ajouter un état à ' + esc(p.nom) + '">' + optsEtats + '</select>' +
         '<select id="etat-niveau-' + esc(p.id) + '" class="cachee"' + (defAjout.niveaux ? '' : ' hidden') + '><option value="mineur">mineur</option><option value="majeur">majeur</option></select>' +
         '<button type="button" data-action="ajouter-etat" data-id="' + esc(p.id) + '">Ajouter</button>';
-      html += '<td>' + rendreEffetsTemporaires(p) + etats + '</td>';
+      html += '<td data-libelle="États">' + rendreEffetsTemporaires(p) + etats + '</td>';
       if (p.kind === 'PJ') {
         // Au rendu, l'effet / la brûlure sélectionnés sont les premiers de leur liste.
         const effetDestinDefaut = Object.keys(LIBELLE_EFFET_DESTIN)[0];
         const effetBruleDefaut = Object.keys(LIBELLE_EFFET_BRULE)[0];
-        html += '<td><span class="badge destin">Destin ' + p.destin + '/' + p.destinMax + '</span>' +
+        html += '<td data-libelle="Destin"><span class="badge destin">Destin ' + p.destin + '/' + p.destinMax + '</span>' +
           (p.destinBrule > 0 ? ' <span class="badge destin">brûlé ' + p.destinBrule + '</span>' : '') +
           '<br><label>Effet (p. 220) <select id="destin-effet-' + esc(p.id) + '" data-destin-effet="' + esc(p.id) + '">' +
           Object.entries(LIBELLE_EFFET_DESTIN).map(([id, lib]) => '<option value="' + esc(id) + '">' + esc(lib) + '</option>').join('') +
@@ -146,13 +146,13 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
           '<input type="number" min="1" max="100" id="destin-jet-' + esc(p.id) + '" class="cachee"' + (effetBruleDefaut === 'pourEmpereur' ? '' : ' hidden') + ' aria-label="Jet de dé pour l’Empereur">' +
           ' <button type="button" data-action="bruler-destin" data-id="' + esc(p.id) + '">Brûler</button></td>';
       } else {
-        html += '<td>—</td>';
+        html += '<td data-libelle="Destin">—</td>';
       }
       const armesMun = p.armes.map(id => r.armes[id]).filter(a => a && a.chargeur).map(a => {
         const m = p.munitionsParArme && p.munitionsParArme[a.id] != null ? p.munitionsParArme[a.id] : a.chargeur;
         return esc(a.nom) + ' ' + m + '/' + a.chargeur;
       }).join('<br>');
-      html += '<td>' + (armesMun || '—') + '</td>';
+      html += '<td data-libelle="Munitions">' + (armesMun || '—') + '</td>';
       html += '</tr>';
     });
     html += '</tbody></table>';
@@ -231,10 +231,11 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
   function rendreAction(r) {
     const e = r.enAttente;
     if (!e && !r.round && !r.ordre.length) {
-      return '<h3>Rencontre composée</h3>' + navigationDomaines() +
+      // Toujours visible, hors des blocs : avant le premier round, c'est la seule chose à faire. L'accès aux domaines est dans leur bloc.
+      return '<div class="commencer"><h3>Rencontre composée</h3>' +
         '<p class="avis">Aucun round commencé. Lancez le round 1 (une surprise éventuelle se jouera en round 0).</p>' +
         '<span class="saisie-des" id="des-commencer" data-zone-des="commencer"></span>' +
-        '<button type="button" id="commencer" class="principal">Commencer le round 1</button>';
+        '<button type="button" id="commencer" class="principal">Commencer le round 1</button></div>';
     }
     let html = '';
     if (e) {
@@ -252,13 +253,14 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
         '<small>Résolvez cette décision avant de poursuivre la rencontre.</small></section>';
     }
     const acteur = R.acteurCourant(r);
-    if (!acteur) return html || navigationDomaines();
+    if (!acteur) return html;
     html += '<h3>Au tour de ' + esc(acteur.nom) + '</h3>';
-    if (!e) html += navigationDomaines();
+    // Un bloc par action (`data-bloc`, un seul montré) : la décision en attente et le passage de tour restent hors des blocs, toujours visibles.
+    const bloc = (nom, contenu) => contenu ? '<div data-bloc="' + nom + '">' + contenu + '</div>' : '';
     const optsLoc = '<option value="">Aléatoire</option>' + LOCALISATIONS.map(l => '<option value="' + esc(l) + '">' + esc(LIBELLE_TOUCHE[l] || l) + '</option>').join('');
     const optsSup = (r.superiorite > 0 && !acteur.superioriteUtiliseeCeTour) ? '<label><input type="checkbox" id="%s"> Utiliser la supériorité</label>' : '';
 
-    html += '<fieldset class="action-melee"><legend>Attaque de mêlée</legend>' +
+    html += '<div data-bloc="melee"><fieldset class="action-melee"><legend>Attaque de mêlée</legend>' +
       '<label>Arme <select id="melee-arme">' + optionsArmes(r, acteur, 'melee') + '</select></label>' +
       '<span id="melee-options"></span>' +
       '<label>Cible <select id="melee-cible">' + optionsParticipants(r, p => p.camp !== acteur.camp) + '</select></label>' +
@@ -270,11 +272,11 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       '<label>Avantages <input type="number" min="0" max="5" id="melee-avantages" value="0"></label>' +
       '<label>Désavantages <input type="number" min="0" max="5" id="melee-desavantages" value="0"></label>' +
       '<span class="saisie-des" id="des-melee" data-zone-des="melee"></span>' +
-      '<button type="button" id="attaquer" class="principal">Attaquer</button></fieldset>';
+      '<button type="button" id="attaquer" class="principal">Attaquer</button></fieldset></div>';
 
     // Tir (p. 212) : sans arme à distance, le tir n'est pas proposé (recette RV1), comme Warhammer.
     const optsArmesTir = optionsArmes(r, acteur, 'tir');
-    html += '<fieldset class="action-tir"><legend>Attaque à distance</legend>';
+    html += '<div data-bloc="tir"><fieldset class="action-tir"><legend>Attaque à distance</legend>';
     if (optsArmesTir) {
       html +=
       '<label>Arme <select id="tir-arme">' + optsArmesTir + '</select></label>' +
@@ -295,10 +297,10 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
     } else {
       html += '<p class="avis">Aucune arme à distance pour ' + esc(acteur.nom) + '.</p>';
     }
-    html += '</fieldset>';
-    html += rendreAttaqueZone(r, acteur, !!optsSup);
+    html += '</fieldset></div>';
+    html += bloc('explosion', rendreAttaqueZone(r, acteur, !!optsSup));
 
-    html += '<fieldset class="action-tactiques"><legend>Actions tactiques</legend>' +
+    html += '<div data-bloc="tactique"><fieldset class="action-tactiques"><legend>Actions tactiques</legend>' +
       '<button type="button" data-action="viser">Viser</button>' +
       '<button type="button" data-action="esquiver">Esquiver</button>' +
       '<label>Couvert <select id="tactique-couvert">' + Object.entries(LIBELLE_COUVERT).map(([id, lib]) => '<option value="' + esc(id) + '">' + esc(lib) + '</option>').join('') + '</select></label>' +
@@ -309,14 +311,14 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       '<button type="button" data-action="recharger">Recharger</button>' +
       '<label>Aider <select id="tactique-aider">' + optionsParticipants(r, p => p.camp === acteur.camp && p.id !== acteur.id) + '</select></label>' +
       '<button type="button" data-action="aider">Aider</button>' +
-      '<button type="button" data-action="fuir">Fuir</button></fieldset>';
+      '<button type="button" data-action="fuir">Fuir</button></fieldset></div>';
 
-    html += '<fieldset class="action-soins"><legend>Premiers soins</legend>' +
+    html += '<div data-bloc="soins"><fieldset class="action-soins"><legend>Premiers soins</legend>' +
       '<label>Cible <select id="soins-cible">' + optionsParticipants(r) + '</select></label>' +
       '<label>Mode <select id="soins-mode"><option value="soin">Soin</option><option value="critique">Traiter une critique</option></select></label>' +
       '<label>Compétence <select id="soins-competence">' + optionsCompetences(acteur) + '</select></label>' +
       '<span class="saisie-des" id="des-soins" data-zone-des="soins"></span>' +
-      '<button type="button" id="soigner" class="principal">Soigner</button></fieldset>';
+      '<button type="button" id="soigner" class="principal">Soigner</button></fieldset></div>';
 
     html += '<fieldset class="action-fin"><legend>Fin de tour</legend>' +
       '<span class="saisie-des" id="des-tour" data-zone-des="tour"></span></fieldset>';
@@ -326,7 +328,7 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
   function rendreOutils(r) {
     const quiOpts = enJeuListe(r).map(p => '<option value="' + esc(p.id) + '">' + esc(p.nom) + '</option>').join('');
     const diffOpts = Object.values(DIFFICULTES).map(d => '<option value="' + esc(d.id) + '"' + (d.id === 'intermediaire' ? ' selected' : '') + '>' + esc(d.libelle) + '</option>').join('');
-    let html = '<fieldset class="outil-libre"><legend>Test libre</legend>' +
+    let html = '<div data-bloc="test"><fieldset class="outil-libre"><legend>Test libre</legend>' +
       '<label>Qui <select id="libre-qui">' + quiOpts + '</select></label>' +
       '<label>Compétence <select id="libre-competence"></select></label>' +
       '<label>Difficulté <select id="libre-difficulte">' + diffOpts + '</select></label>' +
@@ -345,8 +347,10 @@ export function creerJouer({ ui, lireEtat, optionsCompetences }) {
       '<label><input type="checkbox" id="oppose-pouvoir"> B résiste à un pouvoir psychique (Paria, Endurci : p. 320-321)</label>' +
       '<label>Difficulté <select id="oppose-difficulte">' + diffOpts + '</select></label>' +
       '<span class="saisie-des" id="des-oppose" data-zone-des="oppose"></span>' +
-      '<button type="button" id="oppose-lancer" class="principal">Lancer le test opposé</button></fieldset>';
-    return html + rendreMine(r, quiOpts);
+      '<button type="button" id="oppose-lancer" class="principal">Lancer le test opposé</button></fieldset></div>';
+    // La mine cérébrale se range avec l'attaque de zone (bloc « Explosion »).
+    const mine = rendreMine(r, quiOpts);
+    return html + (mine ? '<div data-bloc="explosion">' + mine + '</div>' : '');
   }
 
   return { rendreZones, rendreParticipants, rendreAction, rendreOutils };

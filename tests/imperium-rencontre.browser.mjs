@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { startStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -108,7 +109,7 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#participants')).toContainText('Ganger');
   await expect(page.locator('#participants')).toContainText('Abri');
   // Enflammé est le 1er état de la liste et a des niveaux (p. 356) : le sélecteur de niveau est visible au 1er rendu.
-  await expect(page.locator('#etat-niveau-executeur')).toBeVisible();
+  await expect(await au(page, '#etat-niveau-executeur')).toBeVisible();
 
   // Round 1 : Ganger (Init 7, Ag 40) avant Acolyte (Init 7, Ag 30) ; Supériorité 2 > Résolution 1 -> Désespéré (p. 197).
   await page.getByRole('button', { name: 'Commencer le round 1' }).click();
@@ -174,14 +175,14 @@ async function parcours(browser, origin, port) {
   await expect(page.locator('#action h3')).toContainText('Au tour de Ganger');
 
   // Ganger : se mettre à couvert (moyen) et esquiver, puis fin de tour.
-  await page.locator('#tactique-couvert').selectOption('moyen');
+  await (await au(page, '#tactique-couvert')).selectOption('moyen');
   await page.locator('[data-action="se-couvrir"]').click();
   await page.locator('[data-action="esquiver"]').click();
   await page.locator('#fin-tour').click();
   await expect(page.locator('#action h3')).toContainText('Au tour de Acolyte');
 
   // Tir en rafale (Burst) : 40 à l'attaque, 30 à l'esquive -> inversion défensive, on garde 30 (DR +1, touche DR final +1).
-  await page.locator('#tir-mode').selectOption('rafale');
+  await (await au(page, '#tir-mode')).selectOption('rafale');
   const casesTir = page.locator('#des-tir input[data-champ-des]');
   await amorcerJet(page, 0.395); // d100 -> 40
   await boutonLancer(casesTir.nth(0)).click();
@@ -199,7 +200,7 @@ async function parcours(browser, origin, port) {
   assert.match(await journal(page), /subit 0 dégâts/);
 
   // État Enflammé (mineur) sur l'Exécuteur : le passage de tour exige un 1d5 (refus si vide, puis résolution).
-  await page.locator('#etat-add-executeur').selectOption('enflamme');
+  await (await au(page, '#etat-add-executeur')).selectOption('enflamme');
   await expect(page.locator('#etat-niveau-executeur')).toBeVisible(); // Enflammé a des niveaux (p. 356)
   await page.locator('#etat-niveau-executeur').selectOption('mineur');
   await page.locator('[data-action="ajouter-etat"][data-id="executeur"]').click();
@@ -266,7 +267,7 @@ async function parcours(browser, origin, port) {
   assert.ok(!(await journal(page)).includes('meurt sur le coup'), 'pas de mort immédiate de table ici');
 
   // Premiers soins (Médecine) sur l'Exécuteur : refus sur case vide, puis 30 -> DR +2, 3 blessures récupérées (p. 219).
-  await page.locator('#soins-cible').selectOption({ label: 'Exécuteur' });
+  await (await au(page, '#soins-cible')).selectOption({ label: 'Exécuteur' });
   await page.locator('#soins-competence').selectOption('Médecine');
   const caseSoins = page.locator('#des-soins input[data-champ-des]');
   const j3 = await journal(page);
@@ -283,7 +284,7 @@ async function parcours(browser, origin, port) {
 
   // Test libre (Vigilance) : refus sur case vide, puis 90 -> échec journalisé.
   // Changement de participant : la liste des compétences de « Test libre » suit (#libre-competence).
-  await page.locator('#libre-qui').selectOption({ label: 'Exécuteur' });
+  await (await au(page, '#libre-qui')).selectOption({ label: 'Exécuteur' });
   await expect(page.locator('#libre-competence')).toContainText('Athlétisme'); // compétence de l’Exécuteur (p. 327)
   await expect(page.locator('#libre-competence')).not.toContainText('Médecine'); // pas dans celles de l’Exécuteur
   await page.locator('#libre-qui').selectOption({ label: 'Acolyte' });
@@ -302,7 +303,7 @@ async function parcours(browser, origin, port) {
   assert.match(await journal(page), /Vigilance 90 : échec/);
 
   // Destin : « relancer » exige un d100 sondé (refus si vide), 20 -> le test de Vigilance est relancé (p. 220).
-  await page.locator('#destin-effet-acolyte').selectOption('relancer');
+  await (await au(page, '#destin-effet-acolyte')).selectOption('relancer');
   const caseDestin = page.locator('#des-destin-acolyte input[data-champ-des]');
   await expect(caseDestin).toBeVisible();
   const j5 = await journal(page);
@@ -323,7 +324,7 @@ async function parcours(browser, origin, port) {
   await expect(ligneAcolyte).toContainText('brûlé 1');
 
   // Test opposé Vigilance 50 vs 50, 30 et 30 : égalité parfaite (p. 190) -> relancer, dés saisis, Acolyte gagne.
-  await page.locator('#oppose-a').selectOption({ label: 'Acolyte' });
+  await (await au(page, '#oppose-a')).selectOption({ label: 'Acolyte' });
   await page.locator('#oppose-a-comp').selectOption('Vigilance');
   await page.locator('#oppose-b').selectOption({ label: 'Exécuteur' });
   await page.locator('#oppose-b-comp').selectOption('Vigilance');
