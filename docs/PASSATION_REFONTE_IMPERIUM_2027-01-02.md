@@ -32,7 +32,7 @@ Lots 4 à 9 de `docs/specs/refonte-imperium/spec.md`, un par fil. **Prochain : l
 - **Team** : `git mv`, `sed -i` et les commandes composées avec `cd &&` lui sont refusés ; il s'arrête alors au milieu du lot. Lui demander de créer les fichiers avec ses outils d'édition, ou faire soi-même le déplacement. `git add` et `git commit` passent.
 - **Antigravity** : en lecture seule (`agy_ask`, `agy_review`), le terminal lui est refusé et la réponse peut revenir vide ; écrire dans le brief « outils de lecture et de recherche seulement » et lui donner le diff dans un fichier. Modèle employé : `gemini-4-neon-high`. Ses numéros de ligne sont parfois décalés de quelques lignes.
 - `rendreJouer` (assemblage du panneau) et `optionsCompetences` sont restés dans `app.js` ; les libellés partagés (`LIBELLE_KIND`, `LIBELLE_CAMP`, `LIBELLE_ROLE`, `ecrireTraits`…) sont exportés par `ui-preparer.js`.
-- `recette-imperium-v2` cherche encore le menu « Fichiers » : à adapter au lot 9, comme prévu.
+- `recette-imperium-v2` n'a pas été relancée depuis le lot 3 : elle atteint déjà « ⋯ » par `details.fichiers > summary`, mais le menu des jeux d'Imperium et les commandes déplacées y restent à vérifier (lot 9).
 - Commande de capture : `CAPTURES=tmp/cap-lot3 timeout 120 node tests/imperium-ecran.browser.mjs` (Git Bash).
 - `tmp/lib-portee.cjs` (non versionné) trouve les identifiants non définis dans un module ; les parcours navigateur d'Imperium peuvent tourner en parallèle.
 - Scripts de mesure non versionnés : `tmp/mesure-imperium.mjs` (base du lot 3) et `tmp/mesure-campagne.mjs` (base du lot 8).
