@@ -438,12 +438,12 @@ try {
     await page.context().close();
   }
 
-  // ---------------------------------------------------------------- Campagne et Bibliothèque gardent le défilement de la page
+  // ---------------------------------------------------------------- Campagne est fixe (lot 8, tests/imperium-campagne-ecran.browser.mjs) ; la Bibliothèque garde le défilement de la page
   {
     const page = await nouvelleFenetre();
     await charger(page);
     assert.ok(await page.evaluate(() => document.body.classList.contains('ecran-fixe')), 'Préparer : page fixe');
-    for (const onglet of ['campagne', 'bibliotheque']) {
+    for (const onglet of ['bibliotheque']) {
       await page.locator(`#onglet-${onglet}`).click();
       assert.equal(await page.evaluate(() => document.body.classList.contains('ecran-fixe')), false, `${onglet} garde le défilement de la page`);
     }

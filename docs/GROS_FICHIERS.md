@@ -21,7 +21,7 @@
 
 | Fichier | Lignes | Quand | Quoi |
 |---|---|---|---|
-| `imperium/app.js` | 1 588 | À son lot de refonte d'écran | Préparer, le rendu de Jouer et le panneau Campagne sont sortis ; Jouer et Préparer sont sur le socle commun (`js/ui/socle-ecran.js`), reste Campagne (lot 8) |
+| `imperium/app.js` | 1 588 | À son lot de refonte d'écran | Préparer, le rendu de Jouer et le panneau Campagne sont sortis ; Jouer, Préparer et Campagne (`ecran-campagne.js`, lot 8) sont sur le socle commun (`js/ui/socle-ecran.js`) |
 | `js/core/store.js` | 6 689 | Un chantier sur l'une des sept zones | Sept zones de règles (magie, divin, corruption, mort, ressources, créatures, résolution), environ 2 700 lignes, une à une. La sauvegarde et la synchro restent ensemble |
 | `imperium/rencontre.js` | 4 677 | Un chantier sur l'une des quatre zones | Corruption, montures, psychique, véhicules. Tour, tir, mêlée et zones s'appellent entre eux et restent |
 | `js/ui/workspace-view.js` | 4 300 | Un chantier sur la résolution ou la cible | D'abord une seule fonction « changer de cible » (écrite trois fois) ; ensuite seulement, le contrôleur de résolution |

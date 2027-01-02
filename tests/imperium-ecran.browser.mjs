@@ -183,7 +183,7 @@ try {
   // `overflow: hidden` ne doit rien masquer) ; les autres ne dépassent jamais en largeur. L'état de départ (aucune carte cliquée) est mesuré
   // aussi : pendant une décision, aucun bloc n'est montré, et seules les cartes des blocs à consulter sont présentes.
   const mesurerBlocs = async etape => {
-    const cartes = await page.locator('[data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc));
+    const cartes = await page.locator('#panneau-jouer [data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc));
     if (!cartes.length) defauts.push(`${etape} : aucune carte dans la barre d'actions`);
     if (await page.locator('#decision').count()) {
       const en_trop = cartes.filter(c => !BLOCS_DE_CONSULTATION.includes(c));
@@ -191,13 +191,13 @@ try {
       if (cartes.length !== BLOCS_DE_CONSULTATION.length) defauts.push(`${etape} : ${cartes.length} cartes pendant une décision au lieu de ${BLOCS_DE_CONSULTATION.length}`);
     }
     for (const carte of [null, ...cartes]) {
-      if (carte) await page.locator(`[data-zone="bas"] [data-choisir-bloc="${carte}"]`).click();
+      if (carte) await page.locator(`#panneau-jouer [data-zone="bas"] [data-choisir-bloc="${carte}"]`).click();
       const trouve = await page.evaluate(({ carte, defilent }) => {
         const out = [], visible = el => Boolean(el.getClientRects().length);
-        const montres = [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))];
+        const montres = [...new Set([...document.querySelectorAll('#panneau-jouer [data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))];
         if (carte && (montres.length !== 1 || montres[0] !== carte)) out.push(`blocs montrés : [${montres}] au lieu de [${carte}]`);
         if (!carte && montres.length > 1) out.push(`blocs montrés au départ : [${montres}]`);
-        const pressee = [...document.querySelectorAll('[data-zone="bas"] [data-choisir-bloc][aria-pressed="true"]')].map(b => b.dataset.choisirBloc);
+        const pressee = [...document.querySelectorAll('#panneau-jouer [data-zone="bas"] [data-choisir-bloc][aria-pressed="true"]')].map(b => b.dataset.choisirBloc);
         if (carte && (pressee.length !== 1 || pressee[0] !== carte)) out.push(`cartes marquées : [${pressee}]`);
         const zone = document.querySelector('[data-zone="centre"]'), z = zone.getBoundingClientRect();
         const defile = montres.some(b => defilent.includes(b));
@@ -285,7 +285,7 @@ try {
       await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 1');
       assert.equal(await page.evaluate(() => document.querySelector('[data-zone="droite"]').scrollTop), defile, 'défilement de la droite gardé au re-rendu');
       assert.equal(await page.locator('.fiche:not([hidden])').getAttribute('data-fiche'), 'cultiste-2', 'la fiche consultée survit à un re-rendu du même tour');
-      assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]), ['tactique'], 'le bloc survit à un re-rendu du même tour');
+      assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('#panneau-jouer [data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]), ['tactique'], 'le bloc survit à un re-rendu du même tour');
       await page.locator('[data-action="superiorite-moins"]').click();
       await expect(page.locator('#superiorite-entete')).toHaveText('Supériorité : 0');
       await page.locator('[data-zone="bas"] [data-choisir-bloc="melee"]').click();
@@ -475,12 +475,12 @@ try {
   await expect(page.locator('#decision')).toHaveCount(0);
   await page.locator('#annuler').click();
   await expect(page.locator('#decision')).toBeVisible();
-  await expect(page.locator('[data-bloc]:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#panneau-jouer [data-bloc]:not([hidden])')).toHaveCount(0);
 
   // Avant le premier round, « Commencer » est visible d'emblée ; l'état de la rencontre montre ses options actives.
   await charger(composee, 'commencer');
   await expect(page.locator('#commencer')).toBeVisible();
-  assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]), ['test'], 'avant le premier round, le test est le bloc montré');
+  assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll('#panneau-jouer [data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]), ['test'], 'avant le premier round, le test est le bloc montré');
   await page.locator('[data-zone="bas"] [data-choisir-bloc="rencontre"]').click();
   await expect(page.locator('#carte-etat .options-actives')).toBeVisible();
   await expect(page.locator('#commencer')).toBeVisible();
@@ -522,7 +522,7 @@ try {
     if (JSON.stringify(trouve.marques) !== JSON.stringify([...marques].sort())) defauts.push(`${nom} : frise marquée [${trouve.marques}] au lieu de [${[...marques].sort()}]`);
     for (const theme of ['dark', 'light']) defauts.push(...(await contrastes(page, theme, '#a-decider, #a-decider *')).map(t => `${nom} : ${t}`));
   };
-  const montres = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]);
+  const montres = () => page.evaluate(() => [...new Set([...document.querySelectorAll('#panneau-jouer [data-bloc]')].filter(e => !e.hidden).map(e => e.dataset.bloc))]);
   let avecChamp = 0;
   for (const [type, rencontre] of ATTENTES) {
     await charger(rencontre, `a-decider-${type}`);
@@ -567,7 +567,7 @@ try {
   let casesVues = 0;
   for (const [nom, rencontre] of etatsLancer) {
     await charger(rencontre, `lancer-${nom}`);
-    const blocs = await page.locator('[data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc));
+    const blocs = await page.locator('#panneau-jouer [data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc));
     for (const bloc of blocs) {
       await page.locator(`[data-zone="bas"] [data-choisir-bloc="${bloc}"]`).click();
       const cases = await page.evaluate(() => [...document.querySelectorAll('#panneau-jouer input[data-champ-des]')].filter(el => el.getClientRects().length).map(el => {
@@ -628,7 +628,7 @@ try {
   const debords = () => page.evaluate(() => [...document.querySelectorAll('#panneau-jouer :is(button, select, input, summary)')].filter(el => el.getClientRects().length && !el.closest('[data-zone="frise"], [data-bloc="psychique"], [data-bloc="corruption"], [data-bloc="montures"], [data-bloc="vehicules"]'))
     .map(el => [el.id || el.dataset.action || el.dataset.choisirBloc || el.localName, el.getBoundingClientRect()]).filter(([, b]) => b.left < 0 || b.right > innerWidth + 1).map(([n, b]) => `${n} ${Math.round(b.left)}→${Math.round(b.right)}`)
     .concat(document.documentElement.scrollWidth > innerWidth ? ['page trop large'] : []));
-  for (const bloc of await page.locator('[data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc))) {
+  for (const bloc of await page.locator('#panneau-jouer [data-zone="bas"] [data-choisir-bloc]').evaluateAll(els => els.map(e => e.dataset.choisirBloc))) {
     await page.locator(`[data-zone="bas"] [data-choisir-bloc="${bloc}"]`).click();
     defauts.push(...(await debords()).map(t => `390 px / ${bloc} : ${t}`));
   }

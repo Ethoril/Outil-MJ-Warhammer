@@ -176,9 +176,9 @@ function lancerInterface(compte) {
       : `Round ${r.round}`,
     apresEntete: r => { $('#superiorite-entete').textContent = `Supériorité : ${r ? r.superiorite : 0}`; },
     rendrePanneaux: () => {
-      // Avant les panneaux : sans la hauteur fixe, une zone ne peut pas reprendre sa position de défilement. Campagne et Bibliothèque
-      // défilent comme la page.
-      document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || (ui.onglet === 'jouer' && Boolean(rencontre())));
+      // Avant les panneaux : sans la hauteur fixe, une zone ne peut pas reprendre sa position de défilement. Seule la Bibliothèque
+      // défile comme la page.
+      document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || ui.onglet === 'campagne' || (ui.onglet === 'jouer' && Boolean(rencontre())));
       rendrePreparer(); rendreJouer(); rendreCampagne(); rendreBibliothequePanneau();
     },
     remettreAZero: () => {
@@ -207,13 +207,16 @@ function lancerInterface(compte) {
     return Number.isFinite(n) ? n : 1;
   }
 
-  /** Refus d'une saisie dans une zone de dés du panneau Jouer : le motif s'affiche dans la zone, son bloc montré et son domaine ouvert. */
+  /**
+   * Refus d'une saisie dans une zone de dés de Jouer ou de Campagne (`#des-delai-archive`, recherche d'archives, comprise) : le motif
+   * s'affiche dans la zone, son bloc montré (celui de Jouer ou celui de Campagne) et son domaine ouvert.
+   */
   function motifDuRefus(el, texte) {
     $('#refus-de')?.remove();
-    const zone = el?.closest('#panneau-jouer [data-zone-des]');
+    const zone = el?.closest('#panneau-jouer [data-zone-des], #panneau-campagne [data-zone-des], #panneau-campagne #des-delai-archive');
     if (zone) {
       const bloc = zone.closest('[data-bloc]');
-      if (bloc) afficherBloc(bloc.dataset.bloc);
+      if (bloc) (zone.closest('#panneau-campagne') ? afficherBlocCampagne : afficherBloc)(bloc.dataset.bloc);
       const domaine = zone.closest('details.domaine');
       if (domaine) domaine.open = true;
       const motif = document.createElement('span');
@@ -1026,7 +1029,7 @@ function lancerInterface(compte) {
   // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
 
   // Le panneau (rendu, brouillons, enregistrement du Patron) est dans `ui-campagne-panneau.js`.
-  const { rendreCampagne, enregistrerPatron } = creerPanneauCampagne({
+  const { rendreCampagne, enregistrerPatron, afficherBlocCampagne } = creerPanneauCampagne({
     ui, lireEtat: () => seance.etat, agir, $, garderChamps, rendreChamps, presetsDe, majDesZones, ajouterBoutonsLancer, champsAVider
   });
 
@@ -1090,6 +1093,8 @@ function lancerInterface(compte) {
     if (b.dataset.ouvrir) { afficherBloc(b.dataset.ouvrir); return ouvrirDomaine(b); }
     if (b.dataset.voirFiche !== undefined) return consulterParticipant(b.dataset.voirFiche);
     // Pendant une décision, aucun bloc n'est montré d'office : recliquer la carte du bloc montré le referme, la décision reste seule à l'écran.
+    // Les cartes de Campagne ont leurs propres blocs : un clic là ne change pas le bloc de Jouer, et inversement.
+    if (b.dataset.choisirBloc && b.closest('#panneau-campagne')) return afficherBlocCampagne(b.dataset.choisirBloc);
     if (b.dataset.choisirBloc) return afficherBloc(rencontre()?.enAttente && vue.bloc === b.dataset.choisirBloc ? null : b.dataset.choisirBloc);
     if (b.dataset.choisirCible) {
       choisirCible(b.dataset.choisirCible);
@@ -1559,7 +1564,7 @@ function lancerInterface(compte) {
     const el = ev.target;
     if (el.matches('[aria-invalid="true"]')) {
       el.removeAttribute('aria-invalid');
-      el.closest('[data-zone-des]')?.querySelector('#refus-de')?.remove();
+      el.closest('[data-zone-des], #des-delai-archive')?.querySelector('#refus-de')?.remove();
     }
     if (el.dataset?.biblioTexte !== undefined) { ui.biblio = { ...ui.biblio, texte: el.value }; return; } // re-rendu au « change » seulement
     if (el.closest?.('#panneau-jouer') || el.closest?.('#panneau-campagne')) { recopierChampZone(el); majDesZones(); }

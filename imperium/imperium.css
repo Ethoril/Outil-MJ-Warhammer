@@ -312,18 +312,57 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .biblio-fiche { margin-top: 8px; }
 .biblio-dossier-lien { font-weight: 600; }
 
-/* Journal de campagne. */
-#journal-campagne { margin: 0; padding-left: 20px; max-height: 50vh; overflow: auto; font-size: 13px; }
+/* Écran Campagne (lot 8) sur trois zones du socle : le bloc choisi au centre (un seul, dans sa case), le journal à droite, les dix cartes en bas.
+   Les fieldset des blocs sont posés tels quels, en lignes de champs (comme ceux de l'action de Jouer) ; le bloc ou le journal défile dans sa case
+   s'il est trop long (Patron, tarifs ouverts, Influence au-delà de deux personnages), la page jamais. */
+@media (min-width: 1101px) {
+  #panneau-campagne.ecran-jeu { grid-template: "centre droite" minmax(0, 1fr) "bas bas" 64px / minmax(0, 1fr) clamp(250px, 23.5vw, 340px); }
+}
+@media (max-width: 1100px) {
+  #panneau-campagne.ecran-jeu { grid-template: "bas bas" auto "centre droite" auto / minmax(0, 1fr) 290px; }
+  #panneau-campagne .zone-droite > .cadre, #panneau-campagne #journal-campagne { flex: none; }
+  #panneau-campagne #journal-campagne { max-height: 60vh; }
+}
+@media (max-width: 700px) {
+  #panneau-campagne.ecran-jeu { grid-template: "bas" auto "centre" auto "droite" auto / minmax(0, 1fr); }
+}
+#panneau-campagne .zone-droite > .cadre { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#journal-campagne { flex: 1; min-height: 0; overflow-y: auto; margin: 4px 0 0; padding-left: 20px; font-size: 13px; }
 #journal-campagne li { padding: 3px 0; border-bottom: 1px dotted var(--bord); }
-
+#carte-campagne { padding: 5px 10px 2px; overflow: auto; }
+#carte-campagne > .panneau-campagne { margin: 0; min-width: 0; }
+#carte-campagne > .panneau-campagne > legend { font-size: 11px; margin: 0 0 3px; }
+#carte-campagne :is(select, input:not([type=checkbox])) { padding-block: 1px; max-width: 100%; min-width: 0; }
+#carte-campagne fieldset:not(.panneau-campagne) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; max-width: 100%; margin: 0 0 6px; }
+#carte-campagne fieldset:not(.panneau-campagne) > legend { flex: 1 0 100%; margin: 0; font-size: 13px; font-weight: 600; }
+#carte-campagne fieldset:not(.panneau-campagne) > label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px 4px; max-width: 100%; margin: 0; }
+#carte-campagne label select { max-width: 24em; text-overflow: ellipsis; }
+#carte-campagne fieldset fieldset { flex: 1 1 280px; }
+/* Checklist de la Subtilité : trois questions longues côte à côte, la case devant son texte. */
+#carte-campagne .checklist-subtilite { flex: 1 0 100%; }
+#carte-campagne .checklist-subtilite > label { flex: 1 1 30%; align-items: flex-start; border-radius: 8px; font-size: 12px; line-height: 1.25; }
+#carte-campagne .jauger-subtilite { flex: 1 0 100%; }
+@media (max-width: 700px) {
+  #carte-campagne fieldset:not(.panneau-campagne) > label { flex-wrap: wrap; }
+  #carte-campagne .checklist-subtilite > label { flex-basis: 100%; }
+}
+#carte-campagne :is(legend, button) { overflow-wrap: anywhere; }
+#carte-campagne label { overflow-wrap: break-word; }
+#carte-campagne :is(ul, ol, p) { margin: 2px 0; }
+#carte-campagne .saisie-des:not(:empty) { margin: 0; padding: 3px 8px; }
+#carte-campagne .tirage-patron { flex: 1 0 100%; margin: 0; }
+/* Table d'Influence : la valeur et ses ± sur une seule ligne, cases serrées (deux personnages tiennent dans la case). */
+#carte-campagne .table-influence { border-collapse: collapse; font-size: 12.5px; }
+#carte-campagne .table-influence :is(th, td) { padding: 1px 6px; white-space: nowrap; text-align: left; }
+#carte-campagne .table-influence th { white-space: normal; max-width: 12em; }
+#carte-campagne .table-influence button { padding: 0 5px; font-size: 11.5px; line-height: 1.3; }
 /* Notes de coquille du catalogue (livre corrigé par l'outil) et champ de véhicule. */
 .note-coquille { font-size: 12px; color: var(--doux); font-style: italic; }
 fieldset.vehicule { border-left: 3px solid var(--accent); }
 .fiche-vehicule, .occupants-vehicule { font-size: 13px; }
 .actions-vehicule-base, .actions-vehicule-combat, .actions-vehicule-ejection { margin: 6px 0; padding: 6px; border: 1px dashed var(--bord); border-radius: 4px; max-width: 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-start; }
 details.domaine[data-domaine="vehicules"], fieldset.action-vehicules, fieldset.vehicule, fieldset.vehicule fieldset { min-width: 0; max-width: 100%; box-sizing: border-box; }
-/* Tarifs des services (Campagne) : le panneau est plus large que l'écran à cause d'autres champs ; la consultation reste dans la largeur visible. */
-details.tarifs-services { box-sizing: border-box; max-width: calc(100vw - 5rem); }
+/* Tarifs des services (Campagne) : consultation seule, dans la largeur de la case du bloc. */
 details.tarifs-services > summary { cursor: pointer; font-weight: 600; }
 details.tarifs-services ul { padding-left: 18px; font-size: 13px; }
 fieldset.vehicule select, fieldset.vehicule input:not([type="checkbox"]):not([type="radio"]) { max-width: 100%; min-width: 0; }

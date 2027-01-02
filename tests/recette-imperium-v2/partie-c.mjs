@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { routeComptesConnectes } from '../helpers/compte-connecte.mjs';
+import { au } from '../helpers/ecran-jeu.mjs';
 
 const racine = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -440,7 +441,7 @@ const lignesJournalCampagne = page => page.locator('#journal-campagne li').allIn
  */
 async function jouerCampagne(page, ecarts, { nom, zone, bouton, v = 0.5, refus = false, attendu = 'journal' }) {
   const panneau = page.locator('#panneau-campagne');
-  const z = zone ? panneau.locator(zone) : null;
+  const z = zone ? await au(page, zone) : null; // Campagne montre un seul bloc : on ouvre celui de la zone comme le MJ
   if (z) {
     const n = await z.locator('input[data-champ-des]').count();
     if (!n) ecarts.push(`${nom} : attendu des dés demandés dans des cases vides, aucune case dans ${zone}.`);
@@ -449,14 +450,14 @@ async function jouerCampagne(page, ecarts, { nom, zone, bouton, v = 0.5, refus =
   }
   const avant = (await lignesJournalCampagne(page)).length;
   if (refus && z) {
-    await panneau.locator(bouton).click();
+    await (await au(page, bouton)).click();
     const m = await page.locator('#message').innerText();
     if (!/aucune valeur saisie/.test(m)) ecarts.push(`${nom} : case vide, attendu un refus « aucune valeur saisie », constaté « ${m} ».`);
     if ((await lignesJournalCampagne(page)).length !== avant) ecarts.push(`${nom} : case vide, une ligne est pourtant écrite au journal de campagne.`);
   }
   if (z) await remplirZone(page, z, v);
   await page.evaluate(() => { const m = document.querySelector('#message'); if (m) m.textContent = ''; });
-  await panneau.locator(bouton).click();
+  await (await au(page, bouton)).click();
   await page.waitForTimeout(150);
   const lignes = await lignesJournalCampagne(page);
   const msg = (await page.locator('#message').innerText()).trim();
@@ -489,7 +490,7 @@ async function v2_12(ctx) {
     // Patron pré-tiré du Livre de base.
     const predefs = await panneau.locator('#camp-patron-predef option').allInnerTexts();
     remarques.push(`Patrons pré-tirés proposés : ${predefs.join(' ; ')}.`);
-    await panneau.locator('[data-action="patron-predefini"]').click();
+    await (await au(page, '[data-action="patron-predefini"]')).click();
     const fiche1 = (await panneau.locator('.fiche-patron').innerText()).replace(/\s+/g, ' ');
     if (!(await lignesJournalCampagne(page)).some(l => /Patron défini/.test(l))) ecarts.push('Patron pré-tiré : attendu « Patron défini » au journal de campagne, absent.');
     remarques.push(`Fiche Patron (pré-tiré) : ${fiche1.slice(0, 300)}`);
@@ -507,7 +508,7 @@ async function v2_12(ctx) {
     if (!/Ordo/.test(fiche2)) ecarts.push(`Patron Inquisiteur pré-tiré : attendu l'Ordo sur la fiche (IGG p. 62-73), constaté « ${fiche2.slice(0, 120)} ».`);
 
     // Influence : +1 Patron, puis +1 personnel (Core p. 192).
-    await panneau.locator('#camp-inf-motif').fill('Recette : service rendu');
+    await (await au(page, '#camp-inf-motif')).fill('Recette : service rendu');
     const avantInf = (await lignesJournalCampagne(page)).length;
     await panneau.locator('[data-action="ajuster-influence-patron"][data-delta="1"]').first().click();
     const persoPlus = panneau.locator('[data-action="ajuster-influence-personnelle"][data-delta="1"]').first();
@@ -517,7 +518,7 @@ async function v2_12(ctx) {
     remarques.push(`Influence : ${lInf.join(' | ')}`);
 
     // Contact (Core p. 193) puis contact nommé (IGG p. 125-134).
-    await panneau.locator('#camp-contact-nom').fill('Informateur');
+    await (await au(page, '#camp-contact-nom')).fill('Informateur');
     await panneau.locator('#camp-contact-faction').selectOption({ index: 1 });
     await panneau.locator('#camp-contact-perso').selectOption('acolyte');
     await panneau.locator('[data-action="ajouter-contact"]').click();
@@ -537,10 +538,10 @@ async function v2_12(ctx) {
       if (!candidats.length) { ecarts.push(`Activités : aucune activité du ${livre} proposée.`); continue; }
       let a = candidats[0];
       for (const c of candidats.slice(0, 8)) {
-        await panneau.locator('#camp-act-activite').selectOption(c.v);
+        await (await au(page, '#camp-act-activite')).selectOption(c.v);
         if (await panneau.locator('#des-activite input[data-champ-des]').count()) { a = c; break; }
       }
-      await panneau.locator('#camp-act-activite').selectOption(a.v);
+      await (await au(page, '#camp-act-activite')).selectOption(a.v);
       await panneau.locator('#camp-act-participant').selectOption('acolyte');
       const res = await jouerCampagne(page, ecarts, { nom: `Activité ${livre} (${a.t})`, zone: '#des-activite', bouton: '#lancer-activite', v: 0.24, refus: premier });
       premier = false;
@@ -556,7 +557,7 @@ async function v2_12(ctx) {
 
     // Événement entre missions : table Core puis table Inquisition (IPG p. 126-127), d100 = 51.
     for (const table of ['core', 'inquisition']) {
-      await panneau.locator('#camp-evt-table').selectOption(table);
+      await (await au(page, '#camp-evt-table')).selectOption(table);
       const res = await jouerCampagne(page, ecarts, { nom: `Événement (${table})`, zone: '#des-evenement-entre-missions', bouton: '#tirer-evenement', v: 0.5 });
       remarques.push(`Événement ${table} (d100 51) : ${res.slice(0, 260)}`);
     }
@@ -577,10 +578,10 @@ async function v2_13(ctx) {
   try {
     const page = await preparerCampagne(ctx, context, ecouter);
     const panneau = page.locator('#panneau-campagne');
-    await panneau.locator('[data-action="patron-predefini"]').click();
+    await (await au(page, '[data-action="patron-predefini"]')).click();
 
     // Subtilité (IPG p. 116-124) puis checklist de fin de rencontre.
-    await panneau.locator('#camp-sub-note').fill('8');
+    await (await au(page, '#camp-sub-note')).fill('8');
     await panneau.locator('[data-action="activer-subtilite"][data-actif="1"]').click();
     const etatSub = await panneau.locator('.subtilite-etat').innerText().catch(() => '');
     if (!/Active/.test(etatSub)) ecarts.push(`Subtilité : attendu « Active » après activation, constaté « ${etatSub} ».`);
@@ -594,14 +595,14 @@ async function v2_13(ctx) {
     await ctx.capture(page, 'subtilite');
 
     // Réquisition (IPG p. 98-99), Débriefing (IGG p. 60).
-    await panneau.locator('#camp-req-faction').selectOption({ index: 1 });
+    await (await au(page, '#camp-req-faction')).selectOption({ index: 1 });
     await panneau.locator('#camp-req-ressource').fill('Navette');
     remarques.push(`Réquisition : ${(await jouerCampagne(page, ecarts, { nom: 'Réquisition', zone: '#des-requisition', bouton: '#lancer-requisition', v: 0.24, refus: true })).slice(0, 200)}`);
     await panneau.locator('#camp-deb-preuves').fill('2');
     remarques.push(`Débriefing : ${(await jouerCampagne(page, ecarts, { nom: 'Débriefing', zone: '#des-debriefing', bouton: '#lancer-debriefing', v: 0.24 })).slice(0, 200)}`);
 
     // Mercenaires et Loyauté (MRG p. 97-98).
-    await panneau.locator('#camp-hire-nom').fill('Garde du corps');
+    await (await au(page, '#camp-hire-nom')).fill('Garde du corps');
     await panneau.locator('#camp-hire-perso').selectOption('acolyte');
     remarques.push(`Mercenaire : ${(await jouerCampagne(page, ecarts, { nom: 'Ajout d\'un mercenaire', bouton: '[data-action="ajouter-hireling"]' })).slice(0, 200)}`);
     const loy = panneau.locator('[data-action="ajuster-loyaute-hireling"][data-delta="1"]').first();
@@ -618,7 +619,7 @@ async function v2_13(ctx) {
 
     // Crise de foi (IPG p. 35), érosion des Contacts (Core p. 194), recherche d'archives (MRG p. 108).
     // 1. Refus : le Patron pré-tiré (Decantus, MRG p. 123-124) ne porte pas le Handicap « Crise de foi ».
-    await panneau.locator('#camp-crise-faction').selectOption({ index: 1 });
+    await (await au(page, '#camp-crise-faction')).selectOption({ index: 1 });
     await panneau.locator('[data-action="crise-de-foi"]').click();
     const msgCrise = await page.locator('#message').innerText();
     remarques.push(`Crise de foi (Patron sans le Handicap « Crise de foi ») : message « ${msgCrise} ».`);
@@ -627,7 +628,7 @@ async function v2_13(ctx) {
     if (!/le Handicap « Crise de foi »/.test(msgCrise)) ecarts.push(`Crise de foi : le refus devrait citer « le Handicap « Crise de foi » », constaté « ${msgCrise} ».`);
     // 2. Crise aboutie : le MJ définit un Patron Inquisiteur portant le Handicap « Crise de foi » (IPG p. 35)
     //    via le formulaire « Définir le Patron » (listes d'Avantages/Handicaps du moteur, Core p. 29-41).
-    await panneau.locator('#camp-patron-nom').fill('Inquisiteur Vane');
+    await (await au(page, '#camp-patron-nom')).fill('Inquisiteur Vane');
     await panneau.locator('#camp-patron-faction').selectOption('inquisition');
     await panneau.locator('#camp-patron-philosophie').selectOption('thorian');
     await panneau.locator('#camp-patron-liabilities').selectOption(['crisis-of-faith']);
@@ -667,12 +668,12 @@ async function v2_13(ctx) {
     if (!/Philosophie : Isstvanien/.test(ficheCrise) || /Philosophie : Thorien/.test(ficheCrise)) ecarts.push(`Crise de foi aboutie : la fiche doit afficher la nouvelle Philosophie « Isstvanien » à la place de « Thorien » (IPG p. 35) ; fiche : « ${ficheCrise.replace(/\s+/g, ' ').slice(0, 300)} ».`);
     const msgApres = await page.locator('#message').innerText();
     if (/crisis-of-faith/.test(msgApres)) ecarts.push(`Crise de foi aboutie : identifiant anglais « crisis-of-faith » dans le message « ${msgApres} ».`);
-    await panneau.locator('#camp-erosion-perso').selectOption('acolyte');
+    await (await au(page, '#camp-erosion-perso')).selectOption('acolyte');
     await panneau.locator('#camp-erosion-faction').selectOption({ index: 1 });
     const ero = await jouerCampagne(page, ecarts, { nom: 'Érosion des Contacts', bouton: '[data-action="verifier-erosion"]' });
     remarques.push(`Érosion : ${ero.slice(0, 200)}`);
     if (/erosion (true|false)|verrou (true|false)/.test(ero + resChk)) ecarts.push('Journal de campagne : booléens bruts affichés (« erosion false », « verrou false ») au lieu d\'un libellé français.');
-    await panneau.locator('#camp-arch-faction').selectOption({ index: 1 });
+    await (await au(page, '#camp-arch-faction')).selectOption({ index: 1 });
     remarques.push(`Archives : ${(await jouerCampagne(page, ecarts, { nom: 'Recherche d’archives', zone: '#des-delai-archive', bouton: '#delai-recherche-archive', v: 0.4, attendu: 'message' })).slice(0, 220)}`);
     await page.locator('#message').scrollIntoViewIfNeeded().catch(() => {});
     await ctx.capture(page, 'archives');
@@ -706,11 +707,11 @@ async function v2_14(ctx) {
       // Campagne : Patron pré-tiré + contact.
       await page.keyboard.press('3');
       const panneau = page.locator('#panneau-campagne');
-      await panneau.locator('[data-action="patron-predefini"]').click();
-      await panneau.locator('#camp-contact-nom').fill('Informateur');
+      await (await au(page, '[data-action="patron-predefini"]')).click();
+      await (await au(page, '#camp-contact-nom')).fill('Informateur');
       await panneau.locator('[data-action="ajouter-contact"]').click();
       const nbJc = (await lignesJournalCampagne(page)).length;
-      const patron = await panneau.locator('.patron-nom').innerText();
+      const patron = await (await au(page, '.patron-nom')).innerText();
       await page.waitForTimeout(600); // laisse la sauvegarde automatique s'écrire
       await page.reload();
       await attendrePret(page);
@@ -728,7 +729,7 @@ async function v2_14(ctx) {
       if (patron2 !== patron) ecarts.push(`Rechargement en pleine campagne : Patron attendu « ${patron} », constaté « ${patron2} ».`);
       const nbJc2 = (await lignesJournalCampagne(page)).length;
       if (nbJc2 !== nbJc) ecarts.push(`Rechargement : journal de campagne attendu ${nbJc} entrées, constaté ${nbJc2}.`);
-      if (!/Informateur/.test(await panneau.locator('.contacts').innerText())) ecarts.push('Rechargement : contact « Informateur » perdu.');
+      if (!/Informateur/.test(await (await au(page, '.contacts')).innerText())) ecarts.push('Rechargement : contact « Informateur » perdu.');
       remarques.push(`Rechargement : Round 1, ${nbPart2} participants, acteur « ${acteur2} », Patron « ${patron2} », ${nbJc2} entrées au journal de campagne.`);
       await ctx.capture(page, 'campagne-apres-rechargement');
       // Export par le menu « Fichiers ».

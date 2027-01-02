@@ -1,16 +1,17 @@
 /**
- * Panneau de l’onglet Campagne d’Imperium Maledictum : rendu du panneau (fiche de campagne et journal) en gardant les champs
- * saisis, et enregistrement du Patron. Texte déplacé tel quel depuis `imperium/app.js` (lot im-lot7) ; le contexte de la page
- * est passé en paramètre. Restent dans `app.js` : `CHAMPS_ZONES_CAMPAGNE`, `BOUTON_ZONE`, `jouerCampagneSaisi` et les `case`
- * de Campagne.
+ * Panneau de l’onglet Campagne d’Imperium Maledictum : rendu du panneau (trois zones de l'écran Campagne, `ecran-campagne.js`) en gardant les
+ * champs saisis, le bloc choisi et le défilement des cases, et enregistrement du Patron. Texte déplacé tel quel depuis `imperium/app.js` (lot
+ * im-lot7) ; le contexte de la page est passé en paramètre. Restent dans `app.js` : `CHAMPS_ZONES_CAMPAGNE`, `BOUTON_ZONE`,
+ * `jouerCampagneSaisi` et les `case` de Campagne.
  */
-import { esc } from '../js/ui/socle-jeu.js';
+import { montrerBloc } from '../js/ui/socle-ecran.js';
 import * as C from './campagne.js';
-import { rendrePanneauCampagne, LIBELLE_JOURNAL_CAMPAGNE, texteEntreeJournalCampagne } from './ui-campagne.js';
+import { ecranCampagneHtml, blocDeCampagne } from './ecran-campagne.js';
 
 /**
  * `ui` : état d’affichage de la page ; `lireEtat()` : état de la séance (la séance est réassignée dans `app.js`) ;
  * `champsAVider` : ensemble des champs à ne pas restituer (constante de `app.js`, jamais réassignée).
+ * Le bloc choisi est gardé dans `ui.blocCampagne` (affichage seul, jamais dans la sauvegarde).
  */
 export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rendreChamps, presetsDe, majDesZones, ajouterBoutonsLancer, champsAVider }) {
   // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
@@ -37,20 +38,29 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
     });
   }
 
+  /** Montre un bloc du centre et le retient (affichage seul) ; un autre bloc se lit depuis son début. */
+  function afficherBlocCampagne(nom) {
+    const panneau = $('#panneau-campagne');
+    const bloc = blocDeCampagne({ blocCampagne: nom });
+    if (bloc !== blocDeCampagne(ui)) panneau.querySelector('#carte-campagne').scrollTop = 0;
+    ui.blocCampagne = bloc;
+    montrerBloc(panneau, bloc);
+  }
+
+  /** Cases qui défilent : le bloc (`#carte-campagne`) et le journal ; leur position survit au re-rendu. */
+  const CASES_DEFILANTES = ['#carte-campagne', '#journal-campagne'];
+
   function rendreCampagne() {
     const panneau = $('#panneau-campagne');
     const presets = presetsDe(panneau);
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
     const campagne = lireEtat().campagne ?? C.creerCampagne();
-    const entrees = campagne.journal ?? [];
-    panneau.innerHTML = `<section class="carte" id="carte-campagne">${rendrePanneauCampagne(lireEtat(), ui)}</section>
-      <section class="carte" aria-labelledby="t-journal-campagne">
-        <h2 id="t-journal-campagne">Journal de campagne</h2>
-        ${entrees.length
-          ? '<ol id="journal-campagne">' + entrees.map(l => '<li class="j-' + esc(l.type || 'note') + '"><strong>' + esc(LIBELLE_JOURNAL_CAMPAGNE[l.type] ?? l.type ?? 'note') + '</strong> — ' + esc(texteEntreeJournalCampagne(l, { campagne, profils: lireEtat()?.reserve?.profils ?? [] })) + '</li>').join('') + '</ol>'
-          : '<p class="avis">Aucune entrée pour l’instant.</p>'}
-      </section>`;
+    const defilements = CASES_DEFILANTES.map(sel => [sel, panneau.querySelector(sel)]).filter(([, el]) => el).map(([sel, el]) => [sel, el.scrollTop, el.scrollLeft]);
+    const actif = document.activeElement;
+    const focusId = panneau.contains(actif) && actif.id;
+    panneau.classList.add('ecran-jeu', 'ecran-campagne');
+    panneau.innerHTML = ecranCampagneHtml(lireEtat(), ui);
     const nouvelleFiche = garderChamps(panneau.querySelector('.patron-form'));
     const changement = ['camp-patron-nom', 'camp-patron-faction'].some(id => fichePatron.get(id) !== nouvelleFiche.get(id));
     for (const [id, valeur] of nouvelleFiche) {
@@ -63,7 +73,18 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
     rendreChamps(panneau, gardees);
     majDesZones(presets);
     ajouterBoutonsLancer(panneau);
+    // Le bloc choisi est remis après chaque rendu : les dix blocs sont rendus montrés, un seul reste.
+    montrerBloc(panneau, blocDeCampagne(ui));
+    for (const [sel, haut, gauche] of defilements) {
+      const el = panneau.querySelector(sel);
+      if (el) { el.scrollTop = haut; el.scrollLeft = gauche; }
+    }
+    // Le focus revient à la commande qui l'avait, si elle est visible ; jamais sur un élément d'un bloc caché.
+    if (focusId && !panneau.hidden) {
+      const el = panneau.querySelector('#' + CSS.escape(focusId));
+      if (el && !el.closest('[hidden]')) el.focus({ preventScroll: true });
+    }
   }
 
-  return { rendreCampagne, enregistrerPatron };
+  return { rendreCampagne, enregistrerPatron, afficherBlocCampagne };
 }

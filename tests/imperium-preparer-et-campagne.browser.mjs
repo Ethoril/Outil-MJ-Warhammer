@@ -5,6 +5,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { blockExternalNetwork, startStaticServer } from './helpers/static-server.mjs';
+import { au } from './helpers/ecran-jeu.mjs';
 
 async function exporter(page) {
   const menu = page.locator('details.fichiers > summary');
@@ -117,8 +118,8 @@ async function suiviCorrige(page) {
 // Table MRG de Decantus : résultat lisible, puis donné au Patron, gardé au rechargement (MRG p. 124).
 async function tableDecantus(page) {
   await page.locator('#onglet-campagne').click();
-  await page.locator('[data-action="patron-predefini"]').click();
-  await page.locator('#camp-table-mrg').selectOption('boons-liabilities-decantus');
+  await (await au(page, '[data-action="patron-predefini"]')).click();
+  await (await au(page, '#camp-table-mrg')).selectOption('boons-liabilities-decantus');
   await remplirDes(page, 'des-table-mrg', [3]);
   await page.locator('#tirer-table-mrg').click();
   const texte = await page.locator('#message').textContent();
@@ -150,7 +151,7 @@ async function tarifsServices(page) {
   const section = page.locator('details.tarifs-services');
   await expect(section).toHaveCount(1);
   assert.equal(await section.evaluate(d => d.open), false, 'repliée au départ');
-  await section.locator('summary').click();
+  await (await au(page, 'details.tarifs-services > summary')).click();
   await expect(section.locator('li', { hasText: 'Chœur astropathique' })).toBeVisible();
   await expect(section).toContainText('500 solars dans un même système');
   await expect(section).toContainText('effort, les faveurs ou les pots-de-vin');

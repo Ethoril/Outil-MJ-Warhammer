@@ -88,7 +88,7 @@ async function c6(page) {
   const avant = (await exporter(page)).reserve.profils.find(p => p.id === 'alix').suivi.corruption;
   assert.equal(avant, 4);
   await page.locator('#onglet-campagne').click();
-  await page.locator('#camp-act-activite').selectOption('mental-sanitisation');
+  await (await au(page, '#camp-act-activite')).selectOption('mental-sanitisation');
   await page.locator('#camp-act-participant').selectOption('alix');
   await remplirDes(page, 'des-activite', [5]);
   await page.locator('#lancer-activite').click();

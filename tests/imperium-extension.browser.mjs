@@ -219,7 +219,7 @@ async function campagne(browser, origin, port) {
   const cases = page.locator('#des-activite input[data-champ-des]');
   assert.ok(await cases.count() > 0, 'cases de la zone activité');
   // Refus sur case vide (une fois pour l'onglet).
-  await page.locator('#lancer-activite').click();
+  await (await au(page, '#lancer-activite')).click();
   await expect(page.locator('#message')).toContainText(/aucune valeur saisie/);
   await expect(cases.nth(0)).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#panneau-campagne')).toContainText('Aucune entrée');
@@ -231,7 +231,7 @@ async function campagne(browser, origin, port) {
   await expect(page.locator('#journal-campagne li')).toHaveCount(1);
   await expect(page.locator('#journal-campagne')).toContainText('Activité entre missions');
   // Action sans dé : Patron pré-tiré (MRG p. 123-124), sans passer par la rencontre.
-  await page.locator('[data-action="patron-predefini"]').click();
+  await (await au(page, '[data-action="patron-predefini"]')).click();
   await expect(page.locator('#journal-campagne')).toContainText('Patron défini');
   await expect(page.locator('.patron-nom')).toBeVisible();
   assert.deepEqual(erreurs, [], `erreurs console : ${erreurs.join(' | ')}`);
@@ -522,16 +522,16 @@ async function campagneI32c(browser, origin, port) {
   // Table d'événements inquisition (IPG p. 126-127).
   await expect(panneau.locator('#camp-evt-table option[value="inquisition"]')).toHaveText(/IPG p\. 126-127/);
   // Patron Inquisiteur pré-tiré (IGG p. 62-73) : noms français de l'Ordo et de la Philosophie (IPG p. 26-31).
-  await panneau.locator('#camp-patron-iggj').selectOption('ksenia-baek');
+  await (await au(page, '#camp-patron-iggj')).selectOption('ksenia-baek');
   await panneau.locator('[data-action="patron-inquisition-mj"]').click();
   await expect(panneau.locator('.ordo-nom')).toContainText('Ordo Hereticus');
   await expect(panneau.locator('.philosophie-nom')).toContainText('Thorien');
   // Subtilité : la note est lue dans le champ camp-sub-note (IPG p. 116-118).
-  await panneau.locator('#camp-sub-note').fill('8');
+  await (await au(page, '#camp-sub-note')).fill('8');
   await panneau.locator('[data-action="activer-subtilite"][data-actif="1"]').click();
   await expect(panneau.locator('.subtilite-etat')).toContainText(/Active — note 8 : Discret/);
   // Événement inquisition tiré (d100 saisi) -> journal de campagne.
-  await panneau.locator('#camp-evt-table').selectOption('inquisition');
+  await (await au(page, '#camp-evt-table')).selectOption('inquisition');
   const zoneEvt = panneau.locator('#des-evenement-entre-missions');
   await amorcerJet(page, 0.5);
   await boutonLancer(zoneEvt.locator('input[data-champ-des]').first()).click();
@@ -539,14 +539,14 @@ async function campagneI32c(browser, origin, port) {
   await panneau.locator('#tirer-evenement').click();
   await expect(page.locator('#journal-campagne')).toContainText('Événement entre missions');
   // Activité IPG sondée par sondeCampagne (erase-truth, IPG p. 130) avec l'Acolyte.
-  await panneau.locator('#camp-act-activite').selectOption('erase-truth');
+  await (await au(page, '#camp-act-activite')).selectOption('erase-truth');
   const zoneAct = panneau.locator('#des-activite');
   assert.ok(await zoneAct.locator('input[data-champ-des]').count() > 0, 'cases de la zone activité IPG');
   await remplirZone(page, zoneAct, 0.24);
   await panneau.locator('#lancer-activite').click();
   await expect(page.locator('#journal-campagne')).toContainText('Activité entre missions');
   // Contact ajouté, Influence modifiée (IGG p. 124), érosion vérifiée (Core p. 194).
-  await panneau.locator('#camp-contact-nom').fill('Informateur');
+  await (await au(page, '#camp-contact-nom')).fill('Informateur');
   await panneau.locator('#camp-contact-faction').selectOption('mechanicus');
   await panneau.locator('#camp-contact-perso').selectOption('acolyte');
   await panneau.locator('#camp-contact-influence').fill('-2');
@@ -559,11 +559,11 @@ async function campagneI32c(browser, origin, port) {
   await panneau.locator('[data-action="verifier-erosion"]').click();
   await expect(page.locator('#journal-campagne')).toContainText('Érosion des contacts');
   // Crise de foi (IPG p. 35) : bouton câblé (ici sans la Liability -> refus moteur affiché).
-  await panneau.locator('#camp-crise-faction').selectOption('mechanicus');
+  await (await au(page, '#camp-crise-faction')).selectOption('mechanicus');
   await panneau.locator('[data-action="crise-de-foi"]').click();
   await expect(page.locator('#message')).toContainText(/Impossible/);
   // Recherche d'archives (MRG p. 108) : 1d10 saisi au bouton « Lancer », résultat en message.
-  await panneau.locator('#camp-arch-faction').selectOption('mechanicus');
+  await (await au(page, '#camp-arch-faction')).selectOption('mechanicus');
   const caseJet = panneau.locator('#camp-arch-jet');
   await amorcerJet(page, 0.4); // 1d10 -> 5
   await boutonLancer(caseJet).click();

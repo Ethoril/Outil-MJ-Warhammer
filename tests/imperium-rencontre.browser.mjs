@@ -409,17 +409,17 @@ async function parcours(browser, origin, port) {
   // La clôture doit conserver la campagne renseignée en plus de reporter le suivi de l’Acolyte.
   await page.locator('#onglet-campagne').click();
   const campagne = page.locator('#panneau-campagne');
-  await campagne.locator('[data-action="patron-predefini"]').click();
-  await campagne.locator('[data-action="ajuster-influence-patron"][data-faction="mechanicus"][data-delta="-1"]').click();
+  await (await au(page, '[data-action="patron-predefini"]')).click();
+  await (await au(page, '[data-action="ajuster-influence-patron"][data-faction="mechanicus"][data-delta="-1"]')).click();
   await campagne.locator('[data-action="ajuster-influence-personnelle"][data-perso="acolyte"][data-faction="mechanicus"][data-delta="1"]').click();
-  await campagne.locator('#camp-contact-nom').fill('Informateur');
+  await (await au(page, '#camp-contact-nom')).fill('Informateur');
   await campagne.locator('#camp-contact-faction').selectOption('mechanicus');
   await campagne.locator('#camp-contact-perso').selectOption('acolyte');
   await campagne.locator('#camp-contact-influence').fill('-2');
   await campagne.locator('[data-action="ajouter-contact"]').click();
-  await campagne.locator('#camp-sub-note').fill('8');
+  await (await au(page, '#camp-sub-note')).fill('8');
   await campagne.locator('[data-action="activer-subtilite"][data-actif="1"]').click();
-  await campagne.locator('#des-evenement-entre-missions input[data-champ-des]').first().fill('51');
+  await (await au(page, '#des-evenement-entre-missions input[data-champ-des]')).first().fill('51');
   await campagne.locator('#tirer-evenement').click();
   await expect(campagne.locator('#journal-campagne')).toContainText('Événement entre missions');
   await page.locator('#onglet-jouer').click();
@@ -480,10 +480,11 @@ async function parcours(browser, origin, port) {
   await expect(copie.locator('tr[data-profil="acolyte"]')).toContainText('Blessures 0/16');
   await copie.locator('#onglet-campagne').click();
   await expect(copie.locator('.patron-nom')).toContainText('Apsilon Decantus');
+  await au(copie, '.liste-contacts li');
   await expect(copie.locator('.liste-contacts li')).toContainText(/Informateur.*personnage Acolyte, Influence -2/); // nom, pas l'identifiant
   const nbEntrees = fin.contenu.campagne.journal.length;
   await expect(copie.locator('#journal-campagne li')).toHaveCount(nbEntrees);
-  await copie.locator('#des-activite input[data-champ-des]').first().fill('51');
+  await (await au(copie, '#des-activite input[data-champ-des]')).first().fill('51');
   await copie.locator('#lancer-activite').click();
   await expect(copie.locator('#journal-campagne li')).toHaveCount(nbEntrees + 1);
   await expect(copie.locator('#journal-campagne')).toContainText('Activité entre missions');
