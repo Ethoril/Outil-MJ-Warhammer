@@ -468,3 +468,10 @@ test('imperium/projection-carte.js et imperium/app.js sont précachés dans sw.j
   assert.ok(listés.includes('imperium/projection-carte.js'), 'imperium/projection-carte.js dans ASSETS_TO_CACHE');
   assert.ok(listés.includes('imperium/app.js'), 'imperium/app.js dans ASSETS_TO_CACHE');
 });
+
+test('chaque fichier de la fermeture d’imports de imperium/app.js est précaché dans sw.js', () => {
+  const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
+  const listés = new Set([...sw.matchAll(/'\.\/([^']*)'/g)].map(m => m[1]).filter(Boolean));
+  const manquants = ['imperium/app.js', ...fermeture('imperium/app.js')].filter(chemin => !listés.has(chemin));
+  assert.deepEqual(manquants, [], `importés par imperium/app.js (directement ou non) mais absents d’ASSETS_TO_CACHE : ${manquants.join(', ')}`);
+});
