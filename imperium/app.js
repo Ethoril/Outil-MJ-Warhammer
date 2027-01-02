@@ -182,7 +182,7 @@ function lancerInterface(compte) {
       rendrePreparer(); rendreJouer(); rendreCampagne(); rendreBibliothequePanneau();
     },
     remettreAZero: () => {
-      oublierSaisiesJouer();
+      oublierSaisiesJouer(); oublierSaisiesCampagne();
       ui.edition = null; ui.compo = {}; ui.zones = null;
       ui.superiorite = 0; ui.surprise = ''; ui.filtreRound = 'tous';
       ui.filtres = filtresVides(); ui.hauts = {};
@@ -1029,7 +1029,7 @@ function lancerInterface(compte) {
   // --- Rendu : onglet Campagne ------------------------------------------------------------------------------------------
 
   // Le panneau (rendu, brouillons, enregistrement du Patron) est dans `ui-campagne-panneau.js`.
-  const { rendreCampagne, enregistrerPatron, afficherBlocCampagne } = creerPanneauCampagne({
+  const { rendreCampagne, enregistrerPatron, afficherBlocCampagne, oublierSaisiesCampagne } = creerPanneauCampagne({
     ui, lireEtat: () => seance.etat, agir, $, garderChamps, rendreChamps, presetsDe, majDesZones, ajouterBoutonsLancer, champsAVider
   });
 
@@ -1417,6 +1417,9 @@ function lancerInterface(compte) {
       case 'delai-recherche-archive': {
         // MRG p. 108 : 1d10 - Influence du Patron - Influence personnelle ; 10 naturel -> +1d10 (relance).
         // `delaiRechercheArchive` ne prend pas la campagne : résultat affiché en message, rien d'écrit.
+        // Rien n'est rendu de nouveau ici : le motif et la marque d'un refus précédent s'effacent à la main.
+        $('#des-delai-archive #refus-de')?.remove();
+        $('#camp-arch-relance')?.removeAttribute('aria-invalid');
         const el = $('#camp-arch-jet');
         const r = validerEntier(el?.value, { min: 1, max: 10, libelle: 'Recherche d’archives (1d10, MRG p. 108)' });
         if (!r.ok) { bloquerSaisie(el, r.message); return { change: false, erreur: null }; }

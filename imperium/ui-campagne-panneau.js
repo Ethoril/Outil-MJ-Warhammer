@@ -42,13 +42,28 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
   function afficherBlocCampagne(nom) {
     const panneau = $('#panneau-campagne');
     const bloc = blocDeCampagne({ blocCampagne: nom });
-    if (bloc !== blocDeCampagne(ui)) panneau.querySelector('#carte-campagne').scrollTop = 0;
+    if (bloc !== blocDeCampagne(ui)) { panneau.querySelector('#carte-campagne').scrollTop = 0; places.delete('carte-campagne'); }
     ui.blocCampagne = bloc;
     montrerBloc(panneau, bloc);
   }
 
   /** Cases qui défilent : le bloc (`#carte-campagne`) et le journal ; leur position survit au re-rendu. */
-  const CASES_DEFILANTES = ['#carte-campagne', '#journal-campagne'];
+  const CASES_DEFILANTES = ['carte-campagne', 'journal-campagne'];
+  /** Place de chaque case, notée quand le MJ la fait défiler : une case cachée (autre onglet) la perd. */
+  const places = new Map();
+  document.addEventListener('scroll', ev => {
+    const el = ev.target;
+    if (CASES_DEFILANTES.includes(el.id) && el.clientHeight) places.set(el.id, [el.scrollTop, el.scrollLeft]);
+  }, true);
+
+  /** Autre sauvegarde (import, restauration, réception) ou tout effacé : rien de l'ancienne campagne ne reste à l'écran. */
+  function oublierSaisiesCampagne() {
+    $('#panneau-campagne').replaceChildren();
+    places.clear();
+    fichePatron = new Map();
+    subtiliteRendue = undefined;
+    Object.assign(ui, { blocCampagne: null, tiragePatron: null, modifTransit: undefined, participantActivite: undefined });
+  }
 
   function rendreCampagne() {
     const panneau = $('#panneau-campagne');
@@ -56,7 +71,6 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
     const gardees = garderChamps(panneau);
     for (const id of champsAVider) gardees.delete(id);
     const campagne = lireEtat().campagne ?? C.creerCampagne();
-    const defilements = CASES_DEFILANTES.map(sel => [sel, panneau.querySelector(sel)]).filter(([, el]) => el).map(([sel, el]) => [sel, el.scrollTop, el.scrollLeft]);
     const actif = document.activeElement;
     const focusId = panneau.contains(actif) && actif.id;
     panneau.classList.add('ecran-jeu', 'ecran-campagne');
@@ -75,8 +89,8 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
     ajouterBoutonsLancer(panneau);
     // Le bloc choisi est remis après chaque rendu : les dix blocs sont rendus montrés, un seul reste.
     montrerBloc(panneau, blocDeCampagne(ui));
-    for (const [sel, haut, gauche] of defilements) {
-      const el = panneau.querySelector(sel);
+    for (const [id, [haut, gauche]] of places) {
+      const el = $('#' + id);
       if (el) { el.scrollTop = haut; el.scrollLeft = gauche; }
     }
     // Le focus revient à la commande qui l'avait, si elle est visible ; jamais sur un élément d'un bloc caché.
@@ -86,5 +100,5 @@ export function creerPanneauCampagne({ ui, lireEtat, agir, $, garderChamps, rend
     }
   }
 
-  return { rendreCampagne, enregistrerPatron, afficherBlocCampagne };
+  return { rendreCampagne, enregistrerPatron, afficherBlocCampagne, oublierSaisiesCampagne };
 }

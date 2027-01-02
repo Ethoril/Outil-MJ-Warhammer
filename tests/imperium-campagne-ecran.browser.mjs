@@ -264,8 +264,6 @@ try {
     await page.locator('#onglet-bibliotheque').click();
     await page.locator('#onglet-campagne').click();
     await verifier('après un passage par la Bibliothèque', 'activites');
-    // Le clic d'une carte de Campagne ne touche pas le bloc de Jouer : pas de rencontre, rien à montrer là-bas.
-    assert.equal(await page.locator('#panneau-jouer [data-bloc]:not([hidden])').count(), 0);
 
     // Refus, dans le bloc même : message dans la zone, focus dans la case.
     await montrer(page, 'activites');
@@ -303,6 +301,76 @@ try {
     await page.evaluate(() => document.querySelector('#tirer-table-ordo').click());
     await page.evaluate(() => document.querySelector('#delai-recherche-archive').click());
     assert.equal(await page.locator('#refus-de').count(), 1);
+    assert.deepEqual(page.erreurs, []);
+    await page.context().close();
+  }
+
+  // ---------------------------------------------------------------- Recherche d'archives : le motif de la relance cède quand la recherche aboutit
+  {
+    const page = await nouvelleFenetre();
+    await charger(page, campagneRemplie());
+    await (await au(page, '#camp-arch-jet')).fill('10');
+    await page.locator('#delai-recherche-archive').click();
+    await expect(page.locator('#des-delai-archive #refus-de')).toContainText('10 naturel');
+    await page.locator('#camp-arch-jet').fill('5');
+    await page.locator('#delai-recherche-archive').click();
+    await expect(page.locator('#message')).toContainText('1d10=5');
+    await expect(page.locator('#refus-de')).toHaveCount(0);
+    await expect(page.locator('#panneau-campagne [aria-invalid="true"]')).toHaveCount(0);
+    await page.context().close();
+  }
+
+  // ---------------------------------------------------------------- Défilement gardé d'un onglet à l'autre ; blocs de Jouer et de Campagne indépendants
+  {
+    const page = await nouvelleFenetre();
+    let camp = campagnePire();
+    for (let i = 0; i < 30; i++) camp = C.ajouterContact(camp, { nom: `Témoin ${i}`, factionId: f[0].id, persoId: 'psy', influence: 1, role: '' });
+    await charger(page, camp);
+    const places = () => page.evaluate(() => ['#carte-campagne', '#journal-campagne'].map(s => document.querySelector(s).scrollTop));
+    await page.evaluate(() => { for (const s of ['#carte-campagne', '#journal-campagne']) document.querySelector(s).scrollTop = 120; });
+    assert.deepEqual(await places(), [120, 120], 'le montage fait défiler les deux cases');
+    await page.waitForTimeout(100);
+    await page.locator('#onglet-jouer').click();
+    await page.locator('#onglet-campagne').click();
+    assert.deepEqual(await places(), [120, 120], 'défilement gardé après un aller-retour d’onglet');
+    await montrer(page, 'contacts');
+    assert.equal((await places())[0], 0, 'un autre bloc se lit depuis son début');
+
+    await page.locator('#onglet-preparer').click();
+    await page.locator('#panneau-preparer input[type="checkbox"][data-compo]').first().check();
+    await page.locator('#composer').click();
+    await page.locator('#onglet-jouer').click();
+    const deJouer = () => page.evaluate(() => [...document.querySelectorAll('#panneau-jouer [data-bloc]:not([hidden])')].map(b => b.dataset.bloc));
+    await page.locator('#panneau-jouer [data-choisir-bloc="journal"]').click();
+    assert.deepEqual(await deJouer(), ['journal']);
+    await page.locator('#onglet-campagne').click();
+    assert.deepEqual(await blocMontre(page), ['contacts'], 'une carte de Jouer ne change pas le bloc de Campagne');
+    await montrer(page, 'mercenaires');
+    assert.deepEqual(await deJouer(), ['journal'], 'une carte de Campagne ne change pas le bloc de Jouer');
+    assert.deepEqual(await blocMontre(page), ['mercenaires']);
+    assert.deepEqual(page.erreurs, []);
+    await page.context().close();
+  }
+
+  // ---------------------------------------------------------------- Une autre sauvegarde chargée : rien de l'ancienne campagne ne reste à l'écran
+  {
+    const page = await nouvelleFenetre();
+    await charger(page, null);
+    await (await au(page, '#camp-patron-notes')).fill('note de l’ancienne campagne');
+    await (await au(page, '#camp-inf-motif')).fill('ancien motif');
+    await (await au(page, '#des-evenement-entre-missions input[data-champ-des]')).fill('45');
+    await (await au(page, '#camp-act-participant')).selectOption('psy');
+    await (await au(page, '#des-table-ordo input[data-champ-des]')).fill('5');
+    await page.locator('#tirer-table-ordo').click();
+    await expect(page.locator('.marque-propose')).toHaveCount(1);
+    const fichier = { jeu: 'imperium', format: FORMAT_FICHIER, formatVersion: VERSION_FICHIER, contenu: { ...depart, reserve: reserveDepart, campagne: null, rencontre: null } };
+    await page.locator('#fichier-import').setInputFiles({ name: 'autre.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(fichier)) });
+    await expect(page.locator('#message')).toContainText('Sauvegarde chargée');
+    await page.locator('#onglet-campagne').click();
+    assert.equal(await page.locator('.marque-propose, .tirage-patron').count(), 0, 'le tirage de l’ancienne campagne est oublié');
+    for (const sel of ['#camp-patron-notes', '#camp-inf-motif', '#des-evenement-entre-missions input[data-champ-des]']) assert.equal(await valeur(page, sel), '', `${sel} vidé`);
+    assert.notEqual(await valeur(page, '#camp-act-participant'), 'psy', 'participant par défaut');
+    assert.deepEqual(await blocMontre(page), ['patron'], 'Patron montré par défaut');
     assert.deepEqual(page.erreurs, []);
     await page.context().close();
   }
@@ -357,9 +425,13 @@ try {
   for (const largeur of [1000, 390]) {
     const page = await nouvelleFenetre(largeur, 800);
     await charger(page, campagnePire(), reserveLongue);
-    for (const bloc of [...BLOCS, 'archives']) {
+    for (const [bloc, tarifs] of [...BLOCS.map(b => [b, false]), ['archives', true]]) {
       await montrer(page, bloc);
-      if (bloc === 'archives' && !(await page.locator('details.tarifs-services[open]').count())) { /* premier passage : fermé */ } else if (bloc === 'archives') await page.locator('details.tarifs-services > summary').click();
+      if (tarifs) await page.locator('details.tarifs-services > summary').click();
+      assert.equal(await page.locator('details.tarifs-services[open]').count(), tarifs ? 1 : 0, 'tarifs ouverts au second passage seulement');
+      // Le journal garde sa hauteur, même à côté (ou au-dessous) d'un bloc court, et reste dans son cadre.
+      const j = await page.evaluate(() => { const ol = document.querySelector('#journal-campagne'), c = ol.closest('.cadre').getBoundingClientRect(); return { haut: ol.clientHeight, contenu: ol.scrollHeight, sort: ol.getBoundingClientRect().bottom - c.bottom }; });
+      if (j.haut < Math.min(j.contenu, 300) || j.sort > 1) defauts.push(`${largeur} px — ${bloc} : journal écrasé (${j.haut} px pour ${j.contenu}, sort du cadre de ${Math.round(j.sort)})`);
       const ecart = await page.evaluate(({ bloc, largeur }) => {
         const out = [], doc = document.documentElement, carte = document.querySelector('#carte-campagne');
         if (doc.scrollWidth > innerWidth) out.push(`page ${doc.scrollWidth} pour ${innerWidth}`);

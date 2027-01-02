@@ -315,6 +315,8 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 /* Écran Campagne (lot 8) sur trois zones du socle : le bloc choisi au centre (un seul, dans sa case), le journal à droite, les dix cartes en bas.
    Les fieldset des blocs sont posés tels quels, en lignes de champs (comme ceux de l'action de Jouer) ; le bloc ou le journal défile dans sa case
    s'il est trop long (Patron, tarifs ouverts, Influence au-delà de deux personnages), la page jamais. */
+#panneau-campagne .zone-droite > .cadre { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+#journal-campagne { flex: 1; min-height: 0; overflow-y: auto; margin: 4px 0 0; padding-left: 20px; font-size: 13px; }
 @media (min-width: 1101px) {
   #panneau-campagne.ecran-jeu { grid-template: "centre droite" minmax(0, 1fr) "bas bas" 64px / minmax(0, 1fr) clamp(250px, 23.5vw, 340px); }
 }
@@ -326,8 +328,6 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 @media (max-width: 700px) {
   #panneau-campagne.ecran-jeu { grid-template: "bas" auto "centre" auto "droite" auto / minmax(0, 1fr); }
 }
-#panneau-campagne .zone-droite > .cadre { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-#journal-campagne { flex: 1; min-height: 0; overflow-y: auto; margin: 4px 0 0; padding-left: 20px; font-size: 13px; }
 #journal-campagne li { padding: 3px 0; border-bottom: 1px dotted var(--bord); }
 #carte-campagne { padding: 5px 10px 2px; overflow: auto; }
 #carte-campagne > .panneau-campagne { margin: 0; min-width: 0; }
@@ -337,7 +337,9 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 #carte-campagne fieldset:not(.panneau-campagne) > legend { flex: 1 0 100%; margin: 0; font-size: 13px; font-weight: 600; }
 #carte-campagne fieldset:not(.panneau-campagne) > label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px 4px; max-width: 100%; margin: 0; }
 #carte-campagne label select { max-width: 24em; text-overflow: ellipsis; }
-#carte-campagne fieldset fieldset { flex: 1 1 280px; }
+#carte-campagne fieldset fieldset { flex: 1 1 280px; align-self: flex-start; }
+/* Les formulaires du Patron prennent toute la largeur : serrés à côté des Patrons pré-tirés, ils laissaient les deux tiers de la case vides. */
+#carte-campagne :is(.patron-form, .crise-de-foi) { flex: 1 0 100%; }
 /* Checklist de la Subtilité : trois questions longues côte à côte, la case devant son texte. */
 #carte-campagne .checklist-subtilite { flex: 1 0 100%; }
 #carte-campagne .checklist-subtilite > label { flex: 1 1 30%; align-items: flex-start; border-radius: 8px; font-size: 12px; line-height: 1.25; }
