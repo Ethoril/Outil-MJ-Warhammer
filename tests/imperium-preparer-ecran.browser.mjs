@@ -167,10 +167,14 @@ try {
     await page.locator('[data-zone-nom="zone-2"]').fill('Hangar');
     await page.locator('[data-zone-nom="zone-2"]').blur();
     await expect(puce).toContainText('Hangar');
+    await expect(page.locator('select[data-compo-zone="figurant-1"] option[value="zone-2"]')).toHaveText('Hangar');
     await page.locator('[data-action="supprimer-zone"][data-id="zone-2"]').click();
     await expect(puce).not.toContainText('Hangar');
     await expect(puce).toContainText('Zone 1');
     assert.equal(await page.locator('select[data-compo-zone="figurant-1"]').inputValue(), 'zone-1');
+    // L'affichage retombe de lui-même sur la première zone : seule la composition prouve que le choix périmé est oublié.
+    await page.locator('#composer').click();
+    await expect(page.locator('#panneau-jouer')).toBeVisible();
     assert.deepEqual(page.erreurs, []);
     await page.context().close();
   }

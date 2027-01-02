@@ -15,13 +15,13 @@
 `cthulhu/app.js` (2 611 lignes, 1 286 après) : `ui-preparer.js`, `ui-attaques.js`, `ui-magie.js`, `ui-commun.js`, et au socle commun `js/ui/zone-des.js`, `js/ui/journal.js`.
 `lancerInterface` et la ligne `exigerConnexion(undefined…` restent dans `app.js` : `tests/unit/audit-2112/page-jeu.helper.mjs` réécrit ce texte.
 `imperium/app.js` (2 149 lignes, 1 408 après, lot im-lot2 de la refonte d'Imperium) : `ui-preparer.js` (`creerPreparer`, plus les libellés que partage Jouer) et `ui-jouer.js` (`creerJouer` : participants, zones, décisions, action, outils). Même convention que Cthulhu : contexte passé en paramètre, `lireEtat()` pour la séance. Restent dans `app.js` : `lancerInterface`, la ligne `exigerConnexion(undefined…`, `CHAMPS_VEHICULE`, `rendreJouer`, Campagne, Bibliothèque et les événements.
-`imperium/app.js` (1 631 lignes, 1 588 après, lot im-lot7) : `ui-campagne-panneau.js` (`creerPanneauCampagne` : `rendreCampagne`, `enregistrerPatron`, brouillon du Patron), et les douze rendus de blocs de `ui-campagne.js` exportés. Restent dans `app.js` : `CHAMPS_ZONES_CAMPAGNE`, `BOUTON_ZONE`, `jouerCampagneSaisi` et les `case` de Campagne.
+`imperium/app.js` (1 631 lignes, 1 588 après, lot im-lot7) : `ui-campagne-panneau.js` (`creerPanneauCampagne` : `rendreCampagne`, `enregistrerPatron`, brouillons du Patron et de la Subtilité), et les douze rendus de blocs de `ui-campagne.js` exportés. Restent dans `app.js` : `CHAMPS_ZONES_CAMPAGNE`, `BOUTON_ZONE`, `jouerCampagneSaisi` et les `case` de Campagne.
 
 ## À découper au passage
 
 | Fichier | Lignes | Quand | Quoi |
 |---|---|---|---|
-| `imperium/app.js` | 1 408 | À son lot de refonte d'écran | Préparer et le rendu de Jouer sont sortis (lot im-lot2) ; reste à le poser sur le socle commun (`js/ui/socle-ecran.js`), comme Cthulhu |
+| `imperium/app.js` | 1 588 | À son lot de refonte d'écran | Préparer, le rendu de Jouer et le panneau Campagne sont sortis ; Jouer et Préparer sont sur le socle commun (`js/ui/socle-ecran.js`), reste Campagne (lot 8) |
 | `js/core/store.js` | 6 689 | Un chantier sur l'une des sept zones | Sept zones de règles (magie, divin, corruption, mort, ressources, créatures, résolution), environ 2 700 lignes, une à une. La sauvegarde et la synchro restent ensemble |
 | `imperium/rencontre.js` | 4 677 | Un chantier sur l'une des quatre zones | Corruption, montures, psychique, véhicules. Tour, tir, mêlée et zones s'appellent entre eux et restent |
 | `js/ui/workspace-view.js` | 4 300 | Un chantier sur la résolution ou la cible | D'abord une seule fonction « changer de cible » (écrite trois fois) ; ensuite seulement, le contrôleur de résolution |
