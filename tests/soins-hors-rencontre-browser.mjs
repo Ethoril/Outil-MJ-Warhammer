@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { expect } from 'playwright/test';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), base = '/Outil-MJ-Warhammer/';
 const server = createStaticServer({ root, base, headers: { 'Cache-Control': 'no-store' } });
@@ -61,13 +62,13 @@ try {
   assert.deepEqual(saved.persistentCharacters.map(row => [row.name, row.hp]).sort(), [['Hilda', 6], ['Otto', 19]]);
   assert.deepEqual(saved.extensions.v5.aftermathRegister.incidents.map(row => row.status), ['open', 'open', 'archived']);
   await page.locator('#toast-container').getByRole('button', { name: 'Annuler' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().length === 3; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().length === 3; });
   saved = await read();
   assert.deepEqual([saved.persistentCharacters.length, saved.extensions.v5.aftermathRegister.incidents.map(row => row.status)], [0, ['open', 'open', 'open']], 'un seul ↶ annule gardes et archivages');
   await endButton.click();
   await dialog.getByLabel(/Garder « Otto »/).check();
   await dialog.getByRole('button', { name: 'Terminer le combat' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().length === 0; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listParticipants().length === 0; });
 
   // 3. Campagne : personnages suivis listés avec leurs PV, pastille « Hors rencontre », aucun ancien libellé.
   await page.locator('#tab-campaign').click();
@@ -142,7 +143,7 @@ try {
   if (!await characters.evaluate(element => element.open)) await characters.locator('summary').click();
   await characters.locator('.row').filter({ hasText: 'Hilda' }).getByRole('button', { name: 'Supprimer' }).click();
   await confirm.getByRole('button', { name: 'Supprimer et archiver' }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listPersistentCharacters().length === 1; });
+  await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.listPersistentCharacters().length === 1; });
   saved = await read();
   assert.deepEqual(saved.extensions.v5.aftermathRegister.incidents.map(row => row.status), ['archived', 'open', 'archived']);
   assert.equal(saved.extensions.v5.aftermathRegister.diseases[0].status, 'archived');

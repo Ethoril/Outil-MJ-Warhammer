@@ -6,6 +6,7 @@ import { createCriticalAftermathRecord } from '../js/core/v5-critical-aftermath.
 import { getV5CriticalEffect } from '../js/data/v5-crits.js';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 // Parcours navigateur F2-J2 : une fracture issue d'un critique appliqué par l'interface, son Test d'immobilisation, l'avancement du calendrier jusqu'à la guérison,
 // puis une main perdue confirmée dans le registre F2-I : arme à deux mains refusée, main directrice cochée et pénalité vérifiée dans la résolution, Undo/Redo.
@@ -63,7 +64,7 @@ try{
  await waitStatus(/suivi des séquelles ouvert/);
  const handBox=opening.filter({hasText:'Perte : main'});await handBox.getByLabel(/Côté · Perte/).selectOption('left');await handBox.getByLabel(/Main directrice/).check();
  await handBox.getByRole('button',{name:/Ouvrir le suivi des séquelles de Manchot/}).click();
- await page.waitForFunction(async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getAftermathState().sequelae?.length===2;});
+ await attendre(page, async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getAftermathState().sequelae?.length===2;});
  let register=(await read()).extensions.v5.aftermathRegister;
  const bone=register.sequelae.find(row=>row.kind==='broken-bone'),lost=register.sequelae.find(row=>row.kind==='loss');
  assert.deepEqual([bone.id,bone.endDay,bone.side],[`${occurrence[0].id}:j2:injury:0`,34,'left'],'identifiant stable dérivé de l’occurrence, 30 + 1d10 jours');
@@ -92,7 +93,7 @@ try{
  const incident=campaign.locator('.campaign-detail .workspace-aftermath-incident').filter({has:page.locator('h4',{hasText:'Garde'})});
  await incident.locator('summary',{hasText:'Déclarer le critique guéri'}).click();
  await incident.getByLabel('Les malus temporaires sont terminés').check();await incident.getByLabel(/Les États du critique sont retirés/).check();await incident.getByRole('button',{name:'Clore'}).click();
- await page.waitForFunction(async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getAftermathState().incidents.some(row=>row.status==='closed');});
+ await attendre(page, async()=>{const{Store}=await import('/Outil-MJ-Warhammer/js/main.js');return Store.getAftermathState().incidents.some(row=>row.status==='closed');});
  register=(await read()).extensions.v5.aftermathRegister;
  assert.equal(register.sequelae.find(row=>row.kind==='broken-bone').finalTest.waived,true);
  assert.equal(register.sequelae.find(row=>row.kind==='loss').status,'permanent');

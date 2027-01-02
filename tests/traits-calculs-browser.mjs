@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
 import { closeU1Drawer } from './helpers/u1-drawer.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 // Traits calculés (docs/specs/traits-calculs, L8) : une rencontre avec un porteur de Sang corrosif, un Instable, deux Stupides, un porteur de Bond,
 // un mort porteur d'Increvable et un adversaire avec Élan traverse un Round entier dans le vrai navigateur.
@@ -73,7 +74,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.workspace-primary[data-focus-key="apply"]:not([disabled])'));
   const apply = page.getByRole('button', { name: /^Appliquer \d+ dégâts? à Acide$/ });
   await apply.click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return JSON.parse(Store.getFullJSON()).combat.participants.find(row => row.id === 'acid').hp < 20; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return JSON.parse(Store.getFullJSON()).combat.participants.find(row => row.id === 'acid').hp < 20; });
   const wounded = await state();
   assert.equal(person(wounded, 'acid').hp, 13, 'l’Acide perd 7 Blessures');
   assert.equal(person(wounded, 'hero').hp, 13, 'le Héros engagé perd 10 − BE 3 = 7 Blessures (Sang corrosif)');
@@ -86,7 +87,7 @@ try {
   const nextTurn = () => page.locator('.combat-banner-primary').click();
   for (const expected of ['acid', 'inst', 'stup', 'stup2', 'horse', 'undying', 'sent']) {
     await nextTurn();
-    await page.waitForFunction(async id => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return JSON.parse(Store.getFullJSON()).combat.currentActorId === id; }, expected);
+    await attendre(page, async id => { const { Store } = await import('/js/main.js'); await Store.whenIdle(); return JSON.parse(Store.getFullJSON()).combat.currentActorId === id; }, expected);
   }
   assert.equal((await state()).combat.round, 1, 'toujours le Round 1');
   await nextTurn();

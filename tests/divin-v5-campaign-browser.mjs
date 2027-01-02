@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'tmp/divin/campaign-browser');
@@ -73,11 +74,11 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' }); await ready();
   assert.deepEqual(await readClock(), advanced, 'native IDB reload preserves exact clock receipt');
   await page.getByRole('button', { name: 'Annuler', exact: true }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds === 0; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds === 0; });
   assert.deepEqual(await readClock(), initial);
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'Rétablir', exact: false }).click();
-  await page.waitForFunction(async () => { const { Store } = await import('/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds === 3600; });
+  await attendre(page, async () => { const { Store } = await import('/js/main.js'); return JSON.parse(Store.getFullJSON()).extensions.v5.gameClock.campaignSeconds === 3600; });
   assert.deepEqual(await readClock(), advanced);
   check('Reload, Undo and Redo restore clock and receipt together without wall time');
   await open(); await amount.fill('0.1'); await unit.selectOption('seconds'); await reason.fill('Fraction invalide');

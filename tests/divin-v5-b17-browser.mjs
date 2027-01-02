@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),output=resolve(root,'tmp/gpt-phase-b/b17/browser');mkdirSync(output,{recursive:true});
 const server=createStaticServer({ root });
 let browser,page;const receipt={passed:false,checks:[],screenshots:[]};
@@ -26,13 +27,13 @@ try{
  const priestOf=async()=>(await snap()).combat.participants.find(r=>r.id==='priest');
  await panel.getByRole('combobox',{name:'Type d’absolution',exact:true}).selectOption('gm-wrath');await panel.getByRole('combobox',{name:'Culte de l’absolution',exact:true}).selectOption('Myrmidia');await panel.getByRole('textbox',{name:'Motif MJ du Courroux',exact:true}).fill('Insulte à la déesse');await panel.getByRole('button',{name:'Préparer l’absolution',exact:true}).click();
  await panel.locator('[data-divine-action="recovery-calculate"]').click();await panel.getByRole('spinbutton',{name:'Jet du nouveau Courroux (d100)',exact:true}).fill('6');await panel.locator('[data-divine-action="recovery-calculate"]').click();assert.equal((await priestOf()).extensions.v5.divine.sin,1,'aperçu inerte');
- await panel.locator('[data-divine-action="recovery-apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').states.some(s=>s.name==='À Terre');});assert.equal((await priestOf()).extensions.v5.divine.sin,0);
+ await panel.locator('[data-divine-action="recovery-apply"]').click();await attendre(page, async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').states.some(s=>s.name==='À Terre');});assert.equal((await priestOf()).extensions.v5.divine.sin,0);
  receipt.checks.push('Courroux décidé par le MJ : table jouée sans Test de Prière à Péché positif, À Terre appliqué');
  await panel.locator('details').filter({has:page.locator('summary').filter({hasText:/^Péchés :/})}).locator('summary').first().click();
  await panel.getByRole('combobox',{name:'Événement de Péché',exact:true}).selectOption('l06-217-sin-award');await panel.getByRole('spinbutton',{name:/Péchés à attribuer/}).fill('2');await panel.getByRole('textbox',{name:'Fait constaté par le MJ',exact:true}).fill('Parjure public');
  await panel.getByRole('combobox',{name:'Confirmer l’événement',exact:true}).selectOption('true');
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'pas de débordement '+width);const file='b17-events-'+width+'.png';await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
- await page.setViewportSize({width:1440,height:900});await panel.getByRole('button',{name:'Exécuter l’événement de Péché',exact:true}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divine.sin===2;});
+ await page.setViewportSize({width:1440,height:900});await panel.getByRole('button',{name:'Exécuter l’événement de Péché',exact:true}).click();await attendre(page, async()=>{const{Store}=await import('/js/main.js');return Store.listParticipants().find(r=>r.id==='priest').extensions.v5.divine.sin===2;});
  const rec=(await priestOf()).extensions.v5.divineSinEvents[0];assert.equal(rec.eventId,'l06-217-sin-award');assert.ok((await panel.innerText()).includes('Commandements, présages et usages'));
  receipt.checks.push('Événement sourcé : confirmation et fait saisis dans les vrais champs, 2 Péchés attribués, reçu et rappels visibles');
  await page.reload({waitUntil:'domcontentloaded'});await ready();assert.equal((await priestOf()).extensions.v5.divine.sin,2);

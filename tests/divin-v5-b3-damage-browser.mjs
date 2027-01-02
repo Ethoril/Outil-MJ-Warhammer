@@ -7,6 +7,7 @@ import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer, blockExternalNetwork } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),output=resolve(root,'tmp/gpt-phase-b/b3-browser');mkdirSync(output,{recursive:true});
 const server=createStaticServer({ root, headers: { 'Cache-Control': 'no-store' } });
 const receipt={passed:false,checks:[],screenshots:[]};let browser,page;
@@ -45,12 +46,12 @@ try{
  assert.equal(await panel.locator('[data-divine-action="apply"]').isEnabled(),true);assert.deepEqual(await snapshot(),before);
  receipt.checks.push('51–55 : vrais champs de dés obligatoires, pas de texte de remplacement ; projection inerte de six Blessures');
  for(const width of [1440,390]){await page.setViewportSize({width,height:width===390?844:900});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const file=`wrath-damage-${width}.png`;await page.screenshot({path:resolve(output,file),fullPage:true});receipt.screenshots.push(file);}
- await panel.locator('[data-divine-action="apply"]').click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length===1;});
+ await panel.locator('[data-divine-action="apply"]').click();await attendre(page, async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length===1;});
  let state=await snapshot(),priest=state.combat.participants.find(row=>row.id==='priest');assert.equal(priest.hp,24);assert.equal(priest.extensions.v5.divine.sin,1);assert.equal(priest.extensions.v5.hasMomentum,false);assert.ok(priest.states.some(row=>row.name==='Sonné'));assert.equal(state.combat.participants.find(row=>row.id==='ally').hp,30);
  assert.equal(state.extensions.v5.divineExecutions[0].wrathDamageReceipt.proof.sinAtTest,2);
  receipt.checks.push('Application réelle : prêtre seul, Sonné, Momentum perdu, deux Péchés pour le calcul puis décrément');
- await page.getByRole('button',{name:'Annuler',exact:true}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return !JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length;});assert.deepEqual((await snapshot()).combat,before.combat);
- await page.getByRole('button',{name:'Menu',exact:true}).click();await page.getByRole('button',{name:'Rétablir',exact:false}).click();await page.waitForFunction(async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length===1;});
+ await page.getByRole('button',{name:'Annuler',exact:true}).click();await attendre(page, async()=>{const{Store}=await import('/js/main.js');return !JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length;});assert.deepEqual((await snapshot()).combat,before.combat);
+ await page.getByRole('button',{name:'Menu',exact:true}).click();await page.getByRole('button',{name:'Rétablir',exact:false}).click();await attendre(page, async()=>{const{Store}=await import('/js/main.js');return JSON.parse(Store.getFullJSON()).extensions.v5.divineExecutions?.length===1;});
  await page.reload({waitUntil:'domcontentloaded'});await ready();state=await snapshot();priest=state.combat.participants.find(row=>row.id==='priest');assert.equal(priest.hp,24);assert.ok(priest.states.some(row=>row.name==='Sonné'));assert.equal(state.extensions.v5.divineExecutions[0].wrathDamageReceipt.damage.woundsLost,6);
  receipt.checks.push('Annuler, Rétablir et rechargement IndexedDB natif conservent PV, États et reçu sourcé');assert.deepEqual(errors,[]);receipt.passed=true;
 }catch(error){receipt.error=error.stack;if(page)await page.screenshot({path:resolve(output,'failure.png'),fullPage:true}).catch(()=>{});throw error;}finally{receipt.completedAt=new Date().toISOString();writeFileSync(resolve(output,'receipt.json'),JSON.stringify(receipt,null,2)+'\n');await browser?.close();await new Promise(done=>server.close(done));}

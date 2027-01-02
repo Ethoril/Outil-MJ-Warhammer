@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { launchBrowser } from './helpers/browser.mjs';
 import { createStaticServer } from './helpers/static-server.mjs';
+import { attendre } from './helpers/attendre.mjs';
 
 const root=fileURLToPath(new URL('..',import.meta.url));
 const server=createStaticServer({ root });
@@ -36,7 +37,7 @@ try{
  await twoHands.uncheck();
  await dialog.getByRole('button',{name:'Enregistrer',exact:true}).click();
  // L'enregistrement enchaîne deux commandes Store : attendre la seconde (état monté) avant de lire.
- await page.waitForFunction(async({id})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.mounted===true;},setup);
+ await attendre(page, async({id})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.mounted===true;}, setup);
  const persisted=await page.evaluate(async({id,itemId})=>{const {Store}=await import('./js/main.js'),person=Store.listParticipants().find(row=>row.id===id);return {mounted:person.extensions.v5.mounted,hands:person.extensions.v5.weaponHandsByEquipmentId[itemId],scene:Store.getActiveScene().participants.find(row=>row.id===id).extensions.v5.weaponHandsByEquipmentId[itemId],hp:person.hp,effect:person.extensions.v5.spellEffects?.[0]?.id};},setup);
  assert.deepEqual(persisted,{mounted:true,hands:1,scene:1,hp:19,effect:'concurrent-ui'});
  const afterSave=await page.evaluate(async({id,itemId})=>{const {Store}=await import('./js/main.js');const p=Store.listParticipants().find(row=>row.id===id);return {mounted:p.extensions.v5.mounted,hands:p.extensions.v5.weaponHandsByEquipmentId[itemId],hp:p.hp,effects:p.extensions.v5.spellEffects};},setup);
@@ -47,9 +48,9 @@ try{
  assert.deepEqual(undone,{mounted:false,hands:2,hp:19,effects:[{id:'concurrent-ui',name:'Effet concurrent'}]},'Undo rétablit exactement mounted/mains sans perdre la modification concurrente');
  assert.equal(await page.locator('#btn-redo').isDisabled(),false);
  await page.keyboard.press('Control+Shift+Z');
- await page.waitForFunction(async({id,itemId})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.weaponHandsByEquipmentId?.[itemId]===1;},setup);
+ await attendre(page, async({id,itemId})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.weaponHandsByEquipmentId?.[itemId]===1;}, setup);
  await page.keyboard.press('Control+Shift+Z');
- await page.waitForFunction(async({id})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.mounted===true;},setup);
+ await attendre(page, async({id})=>{const {Store}=await import('./js/main.js');return Store.listParticipants().find(row=>row.id===id)?.extensions?.v5?.mounted===true;}, setup);
  const redone=await page.evaluate(async({id,itemId})=>{const {Store}=await import('./js/main.js');const p=Store.listParticipants().find(row=>row.id===id);return {mounted:p.extensions.v5.mounted,hands:p.extensions.v5.weaponHandsByEquipmentId[itemId],hp:p.hp,effects:p.extensions.v5.spellEffects};},setup);
  assert.deepEqual(redone,{mounted:true,hands:1,hp:19,effects:[{id:'concurrent-ui',name:'Effet concurrent'}]},'Redo restaure exactement mounted/mains et garde le champ concurrent');
  await page.reload();await page.waitForSelector('#tab-combat');

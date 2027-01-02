@@ -8,6 +8,7 @@ import { openU1Settings, openU1TurnActions } from './helpers/u1-drawer.mjs';
 import L23 from '../js/data/bestiary/L23.json' with { type: 'json' };
 import L25 from '../js/data/bestiary/L25.json' with { type: 'json' };
 import { buildParticipantFromBestiary } from '../js/core/bestiary-profiles.js';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url)), base = '/Outil-MJ-Warhammer/';
 const server = createStaticServer({ root, base, headers: { 'Cache-Control': 'no-store' } });
@@ -82,7 +83,7 @@ try {
     await viser();
     await calculer('20', '80');
     await combat.locator('.workspace-resolution-footer').getByRole('button', { name: /Appliquer .* à Garde/ }).click();
-    await page.waitForFunction(async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
+    await attendre(page, async () => { const { Store } = await import('/Outil-MJ-Warhammer/js/main.js'); return Store.getCombat().participants.get('b')?.hp < 30; });
     await openU1TurnActions(combat);
     await combat.getByRole('combobox', { name: 'Attaque réussie déjà appliquée ce Tour' }).selectOption({ index: 1 });
     await combat.getByRole('combobox', { name: 'Athlétisme de Garde' }).selectOption(ATHLETICS);

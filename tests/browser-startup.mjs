@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync, mkdirSync } from 'node:fs';
 import { resolve, sep, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { attendre } from './helpers/attendre.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const output = resolve(root, 'tmp/startup-receipt');
@@ -134,7 +135,7 @@ try {
   servePrevious = false;
   console.log(`PWA : demande de mise à jour ${APP_VERSION}`);
   await bounded(oldPage.evaluate(async () => (await navigator.serviceWorker.getRegistration()).update()),'mise à jour du Service Worker');
-  await oldPage.waitForFunction(async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, undefined, { timeout: 30000 });
+  await attendre(oldPage, async () => !!(await navigator.serviceWorker.getRegistration())?.waiting, undefined, { delai: 30000 });
   console.log('PWA : nouveau worker en attente, fermeture du dernier ancien onglet');
   await bounded(oldPage.close(),'fermeture ancienne page');
   let activated = false;
@@ -149,10 +150,10 @@ try {
   console.log('PWA : nouveau cache actif, rechargement natif');
   const newPage = await upgrade.newPage(); await configureFilter(upgrade, newPage);
   await newPage.goto(url, { waitUntil: 'domcontentloaded' }); await ready(newPage);
-  await newPage.waitForFunction(async current => {
+  await attendre(newPage, async current => {
     const names = await caches.keys();
     return names.includes(current) && !names.includes('wfrp-cache-v3.12.0');
-  }, currentCache, { timeout: 20000 });
+  }, currentCache, { delai: 20000 });
   assert.deepEqual(await profile(newPage, 'upgrade-preserved'), oldProfile);
   assert.deepEqual(await readDurable(newPage), oldState, 'worker upgrade preserves the native IDB envelope');
   await newPage.screenshot({ path: resolve(output, `upgrade312-to${APP_VERSION}.png`), fullPage: true });
