@@ -336,7 +336,7 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 #carte-campagne fieldset:not(.panneau-campagne) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; max-width: 100%; margin: 0 0 6px; }
 #carte-campagne fieldset:not(.panneau-campagne) > legend { flex: 1 0 100%; margin: 0; font-size: 13px; font-weight: 600; }
 #carte-campagne fieldset:not(.panneau-campagne) > label { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 2px 4px; max-width: 100%; margin: 0; }
-#carte-campagne label select { max-width: 24em; text-overflow: ellipsis; }
+#carte-campagne label select { text-overflow: ellipsis; }
 #carte-campagne fieldset fieldset { flex: 1 1 280px; align-self: flex-start; }
 /* Les formulaires du Patron prennent toute la largeur : serrés à côté des Patrons pré-tirés, ils laissaient les deux tiers de la case vides. */
 #carte-campagne :is(.patron-form, .crise-de-foi) { flex: 1 0 100%; }
@@ -344,8 +344,12 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 #carte-campagne .checklist-subtilite { flex: 1 0 100%; }
 #carte-campagne .checklist-subtilite > label { flex: 1 1 30%; align-items: flex-start; border-radius: 8px; font-size: 12px; line-height: 1.25; }
 #carte-campagne .jauger-subtilite { flex: 1 0 100%; }
-@media (max-width: 700px) {
+/* Écran étroit : une liste suivie d'un long texte passe à la ligne au lieu d'être écrasée, un long bouton aussi. */
+@media (max-width: 1100px) {
   #carte-campagne fieldset:not(.panneau-campagne) > label { flex-wrap: wrap; }
+  #carte-campagne button { white-space: normal; }
+}
+@media (max-width: 700px) {
   #carte-campagne .checklist-subtilite > label { flex-basis: 100%; }
 }
 #carte-campagne :is(legend, button) { overflow-wrap: anywhere; }

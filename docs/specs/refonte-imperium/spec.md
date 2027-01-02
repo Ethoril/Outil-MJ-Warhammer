@@ -122,6 +122,8 @@ qui importe le socle et les rendus de blocs de `ui-campagne.js`, exportés au lo
   `regles.js`, `seance.js`, `saisie-des.js`, `projection-carte.js`, `campagne.js`, `psychique.js`, `corruption.js`,
   `vehicules.js`, `js/core/`) : `git diff --stat main -- <ces fichiers>` vide, mêmes exports aux mêmes saisies
   (`tests/imperium-attentes.browser.mjs` vert).
+  Seule exception (lot 9) : `rencontre.js`, ligne 170, le message « Faites d'abord le choix en attente ci-dessus » perd « ci-dessus »,
+  la décision étant maintenant à droite ; aucune règle ne change.
 - **CA7** Chaque case de dé garde son bouton « Lancer » (`verifierBoutonsLancer` de `tests/imperium-rencontre.browser.mjs`
   sur chaque bloc) ; thèmes clair et sombre au contraste AA (`tests/helpers/contraste.mjs`).
 - **CA8** Préparer ne défile pas à 1440 × 800 avec la réserve de départ, deux PJ et un formulaire ouvert.

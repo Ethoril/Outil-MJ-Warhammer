@@ -57,7 +57,7 @@ test('RV5-1/2 : balle perdue à choisir (phrase, p. 314) et garde « choix en at
   proprete(t);
   const refus = R.engager(s2, 'psy', 'cible');
   assert.equal(refus.journal.at(-1).type, 'erreur');
-  assert.match(dernier(refus), /Faites d'abord le choix en attente ci-dessus\./);
+  assert.match(dernier(refus), /Faites d'abord le choix en attente\./);
   assert.doesNotMatch(dernier(refus), /choisirInversion|trancherEgalite|resoudreEgaliteInitiative|résolvez/);
   proprete(dernier(refus));
 });

@@ -167,7 +167,7 @@ export const acteurCourant = state => (state.ordre.length > state.indexTour ? pa
 
 /** Garde : bloque toute action tant qu'une décision est en attente (libellés français au journal, recettes RV1/RV5). */
 function refuserSiEnAttente(state) {
-  return state.enAttente ? noter(state, 'Faites d\'abord le choix en attente ci-dessus.', 'erreur') : null;
+  return state.enAttente ? noter(state, 'Faites d\'abord le choix en attente.', 'erreur') : null;
 }
 
 const CAMP_SURPRENANT = surprise => (surprise === 'pj' ? 'pj' : 'ennemi');
