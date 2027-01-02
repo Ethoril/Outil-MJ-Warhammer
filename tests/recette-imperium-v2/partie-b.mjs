@@ -58,7 +58,7 @@ async function remplir(page, zoneSel, choix = () => 0.5) {
   const zone = typeof zoneSel === 'string' ? page.locator(zoneSel) : zoneSel;
   const faites = [];
   for (let passe = 0; passe < 12; passe++) {
-    if (typeof zoneSel === 'string') await au(page, `${zoneSel} input[data-champ-des]`).catch(() => {}); // ouvre le bloc de la zone de dés
+    if (typeof zoneSel === 'string') await au(page, `${zoneSel} input[data-champ-des]`); // ouvre le bloc de la zone de dés
     const cases = zone.locator('input[data-champ-des]');
     const n = await cases.count();
     let rempli = false;
@@ -103,8 +103,7 @@ async function agir(page, sel, pref = 'keep') {
 /** Ouvre, comme le MJ, le bloc ou la fiche qui contient l'élément du locator (au() ne prend qu'un sélecteur). */
 async function atteindre(page, loc) {
   await loc.first().evaluate(el => el.setAttribute('data-recette-cible', '1'));
-  await au(page, '[data-recette-cible="1"]');
-  await loc.first().evaluate(el => el.removeAttribute('data-recette-cible'));
+  try { await au(page, '[data-recette-cible="1"]'); } finally { await loc.first().evaluate(el => el.removeAttribute('data-recette-cible')); }
 }
 
 async function ouvrirDomaine(page, nom) {
@@ -279,7 +278,7 @@ async function v25(ctx) {
     const invDef = await page.locator('[data-inversion^="defense"], [data-inversion]').allInnerTexts();
     if (!invDef.length) ecarts.push('Bouclier + épée en défense : l\'arme devait gagner Défensive (p. 142) et donc l\'Avantage (p. 124) ; aucun choix d\'inversion proposé.');
     else remarques.push(`Défense au bouclier : Avantage proposé (${invDef.map(t => t.trim()).join(' / ')}) ; « Garder » retenu.`);
-    const txtAttente = await page.locator('#carte-action').innerText();
+    const txtAttente = (await page.locator('#a-decider, #carte-action').allInnerTexts()).join('\n'); // la décision est affichée à droite
     if (/choisirInversion|trancherEgalite|resoudreEgaliteInitiative/.test(txtAttente)) ecarts.push('Écran Action pendant un choix d\'inversion : le message affiche des noms de fonctions du moteur (« choisirInversion / trancherEgalite / resoudreEgaliteInitiative ») au lieu d\'un texte pour le MJ.');
     await ctx.capture(page, 'bouclier-inversion');
     jBouclier += await resoudreInversions(page, 'keep');

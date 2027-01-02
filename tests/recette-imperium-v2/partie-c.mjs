@@ -79,7 +79,7 @@ async function remplirZone(page, zone, v = 0.5) {
   throw new Error('remplirZone : des cases restent vides après 10 passes');
 }
 
-const ouvrirDomaine = (page, nom) => page.locator(`#carte-action details.domaine[data-domaine="${nom}"]`).evaluate(el => { el.open = true; });
+const ouvrirDomaine = async (page, nom) => (await au(page, `#carte-action details.domaine[data-domaine="${nom}"]`)).evaluate(el => { el.open = true; });
 
 async function ajouterProfilBiblio(page, recherche, profilId) {
   await page.keyboard.press('4');

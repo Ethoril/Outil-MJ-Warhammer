@@ -367,6 +367,7 @@ async function v2_2(ctx) {
     const garde = page.locator('#participants tr[data-participant="garde"]');
     await au(page, '#participants tr[data-participant="voyant"]');
     const tVoyant = await voyant.innerText();
+    await au(page, '#participants tr[data-participant="garde"]');
     const tGarde = await garde.innerText();
     remarques.push(`Fiche Jouer du psyker : « ${tVoyant.split('\n').slice(0, 6).join(' / ')} ».`);
     remarques.push(`Fiche Jouer du PJ protégé : « ${tGarde.split('\n').slice(0, 7).join(' / ')} ».`);
