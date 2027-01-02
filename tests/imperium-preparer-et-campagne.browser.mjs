@@ -74,6 +74,8 @@ async function destinPlafonne(page) {
 async function profilSupprime(page) {
   await page.locator('#onglet-preparer').click();
   await page.locator('[data-action="modifier-profil"][data-id="miserable"]').click();
+  // Le formulaire a pris la place de la Réserve (lot 6) : on remet la liste à la vue pour atteindre « Supprimer », comme le ferait une suppression venue d'ailleurs (autre appareil, annulation).
+  await page.locator('[data-liste="profils"]').evaluate(el => { el.closest('section').hidden = false; });
   const supprimer = page.locator('[data-action="supprimer-profil"][data-id="miserable"]');
   await supprimer.click();
   await supprimer.click();

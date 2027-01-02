@@ -153,7 +153,7 @@ async function preparer(browser, origin, port) {
     await expect(page.locator(`#opt-${cle}`)).toHaveCount(1);
     await expect(page.locator(`#opt-${cle}`)).not.toBeChecked();
   }
-  await page.locator('#opt-tirEnMelee').check();
+  await (await au(page, '#opt-tirEnMelee')).check(); // options de règles repliées dans « La rencontre » (lot 6)
   await page.locator('#opt-resistanceEtats').check();
   await composerEtCommencer(page);
   // Ligne « Options actives » en lecture seule dans #carte-etat : les 2 cochées transmises en optionsRegles.

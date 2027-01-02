@@ -39,6 +39,7 @@ import { rendrePanneauMonture, rendrePanneauVehicules, instancierVehicule, proch
 import { rendrePanneauCampagne, REQUETES_ZONES as RZ_CAMP, LIBELLE_JOURNAL_CAMPAGNE, texteEntreeJournalCampagne } from './ui-campagne.js';
 import { rendreBibliotheque, REQUETES_ZONES as RZ_BIBLIO } from './ui-bibliotheque.js';
 import { creerPreparer, LIBELLE_OPTION, lireTraits } from './ui-preparer.js';
+import { filtresVides } from './ecran-preparer.js';
 import { creerJouer } from './ui-jouer.js';
 import { portraitsDe, participantsVises, cartesActions, blocParDefaut, cibleApresRendu, cartouchesParZoneHtml, ficheCibleHtml, ficheCibleVideHtml, titreADecider } from './ecran-jouer.js';
 import { grilleHtml, friseHtml, barreActionsHtml, montrerFiche, montrerBloc } from '../js/ui/socle-ecran.js';
@@ -157,7 +158,7 @@ const CLASSE_ZONE_VEHICULE = Object.freeze({
 
 function lancerInterface(compte) {
   const $ = sel => document.querySelector(sel);
-  const ui = { onglet: 'preparer', edition: null, compo: {}, zones: null, surprise: '', superiorite: 0, filtreRound: 'tous', versions: false,
+  const ui = { onglet: 'preparer', edition: null, compo: {}, zones: null, surprise: '', superiorite: 0, filtreRound: 'tous', versions: false, filtres: filtresVides(), hauts: {},
     options: { ...OPTIONS_DEFAUT }, biblio: {} };
   let seance = null;
 
@@ -173,15 +174,16 @@ function lancerInterface(compte) {
       : `Round ${r.round}`,
     apresEntete: r => { $('#superiorite-entete').textContent = `Supériorité : ${r ? r.superiorite : 0}`; },
     rendrePanneaux: () => {
-      // Avant les panneaux : sans la hauteur fixe, une zone ne peut pas reprendre sa position de défilement. Préparer, Campagne et
-      // Bibliothèque défilent comme la page.
-      document.body.classList.toggle('ecran-fixe', ui.onglet === 'jouer' && Boolean(rencontre()));
+      // Avant les panneaux : sans la hauteur fixe, une zone ne peut pas reprendre sa position de défilement. Campagne et Bibliothèque
+      // défilent comme la page.
+      document.body.classList.toggle('ecran-fixe', ui.onglet === 'preparer' || (ui.onglet === 'jouer' && Boolean(rencontre())));
       rendrePreparer(); rendreJouer(); rendreCampagne(); rendreBibliothequePanneau();
     },
     remettreAZero: () => {
       oublierSaisiesJouer();
       ui.edition = null; ui.compo = {}; ui.zones = null;
       ui.superiorite = 0; ui.surprise = ''; ui.filtreRound = 'tous';
+      ui.filtres = filtresVides(); ui.hauts = {};
     },
     resumeImport: bilan => `${bilan.profils} profil(s), ${bilan.armes} arme(s)`,
     // Onglets et bouton « Aller à Préparer » ; les boutons de la Bibliothèque portent aussi data-onglet (« armes », …),
@@ -353,7 +355,7 @@ function lancerInterface(compte) {
 
   // --- Rendu : préparer -----------------------------------------------------------------------------------------------
 
-  const { zonesActuelles, rendrePreparer, composer, enregistrerProfil, enregistrerArme, majDerives, fermerEditionSupprimee } = creerPreparer({ ui, lireEtat: () => seance.etat, message, agir, rendre, ajouterBoutonsLancer, $ });
+  const { zonesActuelles, rendrePreparer, composer, enregistrerProfil, enregistrerArme, majDerives, fermerEditionSupprimee, clic: clicPreparer, saisie: saisiePreparer, majChoisis, majResume } = creerPreparer({ ui, lireEtat: () => seance.etat, message, agir, rendre, ajouterBoutonsLancer, $ });
 
   // ---- Onglet Jouer ----
 
@@ -1138,7 +1140,7 @@ function lancerInterface(compte) {
     }
     // Clics communs (socle) : onglets (voir estOnglet),
     // Annuler/Rétablir, Fichiers, versions, effacer, fermer le formulaire.
-    if (cliquer(b)) return;
+    if (cliquer(b) || clicPreparer(b)) return;
     const id = b.dataset.id;
     if (b.dataset.relanceScroll !== undefined) {
       // Rouleau consacré (IPG p. 95) : « Relancer » / « Garder », chacun avec sa zone de dés.
@@ -1199,8 +1201,6 @@ function lancerInterface(compte) {
     }
     switch (b.dataset.action ?? b.id) {
       case 'composer': return composer();
-      case 'nouveau-profil': ui.edition = { cible: 'profil', id: null }; return rendre();
-      case 'modifier-profil': ui.edition = { cible: 'profil', id }; return rendre();
       case 'corriger-destin': {
         const destin = b.closest('.corriger-suivi').querySelector('[data-suivi="destin"]').value;
         return agir('destin-corrige', etat => ({ ...etat, reserve: corrigerDestin(etat.reserve, id, destin) }));
@@ -1215,8 +1215,6 @@ function lancerInterface(compte) {
       case 'repos-nuit': return agir('repos', etat => reposer(etat));
       case 'repos-journee': return agir('repos', etat => reposer(etat, { journee: true }));
       case 'fin-de-mission': return agir('fin-de-mission', finDeMission);
-      case 'nouvelle-arme': ui.edition = { cible: 'arme', id: null }; return rendre();
-      case 'modifier-arme': ui.edition = { cible: 'arme', id }; return rendre();
       // La fiche supprimée pendant son édition ferme son formulaire (sinon il viserait un id disparu).
       case 'supprimer-profil': return confirmer(b, 'Confirmer la suppression', () => agir('profil-supprime', etat => supprimerProfilDeSeance(etat, id), { avantRendre: fermerEditionSupprimee('profil', id) }));
       case 'supprimer-arme': return agir('arme-supprimee', etat => ({ ...etat, reserve: supprimerArme(etat.reserve, id) }), { avantRendre: fermerEditionSupprimee('arme', id) });
@@ -1505,9 +1503,11 @@ function lancerInterface(compte) {
     if (el.dataset?.compo) {
       const courant = ui.compo[el.dataset.compo] ?? { n: 0, zoneId: null };
       ui.compo[el.dataset.compo] = { ...courant, n: el.type === 'checkbox' ? Number(el.checked) : Math.max(0, Math.min(9, Number(el.value) || 0)) };
+      majChoisis();
     } else if (el.dataset?.compoZone) {
       const courant = ui.compo[el.dataset.compoZone] ?? { n: 0, zoneId: null };
       ui.compo[el.dataset.compoZone] = { ...courant, zoneId: el.value || null };
+      majChoisis();
     } else if (el.dataset?.zoneNom) {
       ui.zones = zonesActuelles().map(z => (z.id === el.dataset.zoneNom ? { ...z, nom: el.value } : z));
       return rendre(); // les sélecteurs de zone doivent reflèter le nouveau nom
@@ -1565,6 +1565,7 @@ function lancerInterface(compte) {
       return rendre();
     } else if (el.dataset?.optionRegle) {
       ui.options[el.dataset.optionRegle] = el.checked; // options de règles de la composition (Préparer)
+      majResume();
     } else if (el.id === 'vehicule-catalogue' || el.id === 'vehicule-zone') {
       // Le bouton « Ajouter le véhicule » resynchronise ses data-* : catalogue, zone et id d'instance
       // recalculé par prochainIdVehicule (note I30b, p. 225-226).
@@ -1596,6 +1597,7 @@ function lancerInterface(compte) {
     }
   });
   document.addEventListener('input', ev => {
+    if (saisiePreparer(ev.target)) return;
     if (ev.target.closest?.('#form-profil')) return majDerives();
     const el = ev.target;
     if (el.matches('[aria-invalid="true"]')) {

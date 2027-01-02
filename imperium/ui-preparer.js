@@ -5,6 +5,7 @@
  */
 import { participantCamp } from '../js/core/participant-camp.js';
 import { esc } from '../js/ui/socle-jeu.js';
+import { filtresHtml, appliquerFiltre } from '../js/ui/socle-ecran.js';
 import { remplacerProfil, LIBELLE_ETAT_SUIVI, destinDisponible, lireCompetences, ecrireCompetences } from './seance.js';
 import {
   KINDS, CAMPS, TYPES_ARME, ajouterArme, modifierArme, ajouterProfil, normaliserProfil, valeursDerivees, idDepuisNom,
@@ -20,6 +21,9 @@ import {
   completerArme, completerProfil, completerReserve, POUVOIRS_CATALOGUE, PROTECTIONS_CATALOGUE
 } from './donnees/catalogue.js';
 import { champsEffetsArme, lireEffetsArme, champsWarpProfil, lireWarpProfil, ARMURES_ANTI_WARP } from './ui-armes.js';
+import {
+  GENRES_PROFILS, GENRES_ARMES, LIBELLE_TYPE_ARME, genreDeProfil, rechercheDeProfil, rechercheDArme, choisisHtml, nombreOptionsActives, resumeOptions
+} from './ecran-preparer.js';
 
 /** Libellés français des 4 options de règles (p. 314, IGG p. 50/79-83), éteintes par défaut. */
 const LIBELLE_OPTION = Object.freeze({
@@ -38,7 +42,6 @@ const LIBELLE_ROLE = { troupe: 'Troupe', elite: 'Élite', chef: 'Chef' };
 const LIBELLE_PORTEE = { immediate: 'Immédiate', courte: 'Courte', moyenne: 'Moyenne', longue: 'Longue', extreme: 'Extrême' };
 const LIBELLE_TAILLE = { minuscule: 'Minuscule', petite: 'Petite', moyenne: 'Moyenne', grande: 'Grande', enorme: 'Énorme', monstrueuse: 'Monstrueuse' };
 const LIBELLE_VITESSE = { lente: 'Lente', normale: 'Normale', rapide: 'Rapide' };
-const LIBELLE_TYPE_ARME = { melee: 'Mêlée', tir: 'Tir' };
 const LIBELLE_ETAT = Object.fromEntries(ETATS.map(e => [e.id, e.libelle]));
 
 /** Traits d’arme saisis en texte (« burst, penetrating 2, inflict sonne ») -> `[{ id, valeur? }]`. */
@@ -109,7 +112,7 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     const armure = typeof d.armure === 'number' ? String(d.armure) : Object.entries(d.armure ?? {}).map(([k, v]) => `${LIBELLE_LOCALISATION[k] ?? k} ${v}`).join(', ');
     const armes = (p.armes ?? []).map(id => lireEtat().reserve.armes[id]?.nom ?? id).join(', ');
     const valeurs = `<small>Blessures ${d.blessuresMax} · Critiques ${d.critiquesMax} · Init ${d.initiative} · Armure ${esc(armure)}${p.resolution !== null && p.resolution !== undefined ? ` · Résolution ${p.resolution}` : ''}${armes ? ` · ${esc(armes)}` : ''}</small>`;
-    return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })}" data-profil="${esc(p.id)}">
+    return `<tr class="camp-${participantCamp({ camp: p.camp, kind: p.kind })}" data-profil="${esc(p.id)}" data-genre="${esc(genreDeProfil(p))}" data-cherche="${esc(rechercheDeProfil(p))}">
       <td class="compo">${compo}</td>
       <td>${profil}</td>
       <td>${valeurs}</td>
@@ -144,6 +147,7 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     const armesCases = Object.values(reserve.armes).map(a => `<label><input type="checkbox" name="armes" value="${esc(a.id)}"${p?.armes?.includes(a.id) ? ' checked' : ''}> ${esc(a.nom)}</label>`).join('');
     return `<form id="form-profil" class="formulaire" aria-label="${p ? `Modifier ${esc(p.nom)}` : 'Nouveau profil'}">
       <h3>${p ? `Modifier ${esc(p.nom)}` : 'Nouveau profil'}</h3>
+      <div class="defile">
       <div class="champs">
         <label>Nom <input type="text" name="nom" required value="${esc(p?.nom)}"></label>
         <label>Type ${p?.kind === 'PJ'
@@ -203,7 +207,8 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
       <label class="large">Traits <textarea name="traitsTexte" rows="2">${esc(p?.traitsTexte)}</textarea></label>
       <label class="large">Notes <textarea name="notes" rows="2">${esc(p?.notes)}</textarea></label>
       <label>Source <input type="text" name="source" value="${esc(p?.source)}" placeholder="Livre de base p. …"></label>
-      <p><button type="submit" class="principal">${p ? 'Enregistrer' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
+      </div>
+      <p class="pied"><button type="submit" class="principal">${p ? 'Enregistrer' : 'Créer le profil'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
 
@@ -296,9 +301,10 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     let donnees;
     try { donnees = lireFormulaireProfil(form); } catch (erreur) { return message(erreur.message, 'erreur'); }
     const id = ui.edition.id;
+    const avant = idsDe('profils');
     const r = agir(id ? 'profil-modifie' : 'profil-cree', etat => ({ ...etat,
       reserve: id ? remplacerProfil(etat.reserve, id, donnees) : ajouterProfil(etat.reserve, donnees) }));
-    if (r.change) { ui.edition = null; rendre(); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('modifier-profil', id ?? idNeuf('profils', avant)); message(id ? 'Profil enregistré.' : 'Profil créé.'); }
   }
 
   function formulaireArme() {
@@ -308,6 +314,7 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     const porteeDefaut = a?.portee ?? (a?.type === 'tir' ? 'moyenne' : 'immediate');
     return `<form id="form-arme" class="formulaire" aria-label="${a ? `Modifier ${esc(a.nom)}` : 'Nouvelle arme'}">
       <h3>${a ? `Modifier ${esc(a.nom)}` : 'Nouvelle arme'}</h3>
+      <div class="defile">
       <div class="champs">
         <label>Nom <input type="text" name="nom" required value="${esc(a?.nom)}"></label>
         <label>Type <select name="type">${TYPES_ARME.map(t => `<option value="${t}"${(a?.type ?? 'melee') === t ? ' selected' : ''}>${LIBELLE_TYPE_ARME[t]}</option>`).join('')}</select></label>
@@ -320,12 +327,13 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
       <label class="large">Traits, séparés par des virgules (« burst, penetrating 2, inflict sonne »)<textarea name="traits" rows="2">${esc(ecrireTraits(a?.traits))}</textarea></label>
       ${champsEffetsArme(a)}
       <label>Source <input type="text" name="source" value="${esc(a?.source)}" placeholder="Livre de base p. …"></label>
-      <p><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
+      </div>
+      <p class="pied"><button type="submit" class="principal">${a ? 'Enregistrer' : 'Créer l’arme'}</button> <button type="button" data-action="fermer-formulaire">Annuler</button></p>
     </form>`;
   }
 
   function ligneArme(a) {
-    return `<tr><td><strong>${esc(a.nom)}</strong></td>
+    return `<tr data-genre="${esc(a.type)}" data-cherche="${esc(rechercheDArme(a))}"><td><strong>${esc(a.nom)}</strong></td>
       <td><small>${LIBELLE_TYPE_ARME[a.type] ?? a.type}${a.specialisation ? ` · ${esc(a.specialisation)}` : ''} · dégâts ${a.degatsBase}${a.ajouteBF ? ' +BF' : ''} (p. 128) · portée ${LIBELLE_PORTEE[a.portee] ?? a.portee}${a.chargeur !== null ? ` · chargeur ${a.chargeur}` : ''}${a.traits?.length ? ` · ${esc(ecrireTraits(a.traits))}` : ''}${a.source ? ` · ${esc(a.source)}` : ''}</small></td>
       <td class="actions"><button type="button" data-action="modifier-arme" data-id="${esc(a.id)}">Modifier</button>
         <button type="button" data-action="supprimer-arme" data-id="${esc(a.id)}">Supprimer</button></td></tr>`;
@@ -341,41 +349,66 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
       ...lireEffetsArme(ui.edition.id ? completerArme(lireEtat().reserve.armes[ui.edition.id]) : null, texte('famille'), f.getAll('effets').map(String), texte('bizarrerie'))
     };
     const id = ui.edition.id;
+    const avant = idsDe('armes');
     const r = agir(id ? 'arme-modifiee' : 'arme-creee', etat => ({ ...etat,
       reserve: id ? modifierArme(etat.reserve, id, donnees) : ajouterArme(etat.reserve, { ...donnees, id: idDepuisNom(donnees.nom, Object.keys(etat.reserve.armes)) }) }));
-    if (r.change) { ui.edition = null; rendre(); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
+    if (r.change) { ui.edition = null; rendre(); montrerLigne('modifier-arme', id ?? idNeuf('armes', avant)); message(id ? 'Arme enregistrée.' : 'Arme créée.'); }
   }
 
-  /** Zones initiales éditables (minimum 1), Supériorité initiale (p. 196) et Surprise (p. 199). */
-  function optionsRencontre(enCours) {
+  /** « La rencontre » : choisis, zones de départ (minimum 1), Supériorité initiale (p. 196), Surprise (p. 199), options de règles, composer, séance et repos. */
+  function carteRencontre(enCours, optionsOuvertes) {
     const zones = zonesActuelles();
-    return `<fieldset><legend>Options de la rencontre</legend>
-      <div id="liste-zones">${zones.map(z => `<p><label>Nom de la zone <input type="text" data-zone-nom="${esc(z.id)}" value="${esc(z.nom)}"></label>
-        <button type="button" data-action="supprimer-zone" data-id="${esc(z.id)}"${zones.length <= 1 ? ' disabled' : ''} title="${zones.length <= 1 ? 'Au moins une zone est conservée' : 'Retirer cette zone'}">Retirer</button></p>`).join('')}</div>
-      <p><button type="button" data-action="ajouter-zone">Ajouter une zone</button></p>
-      <div class="champs">
-        <label>Supériorité initiale (0-3, p. 196) <input type="number" min="0" max="3" id="superiorite-initiale" value="${ui.superiorite ?? 0}"></label>
-        <label>Surprise (p. 199) <select id="surprise">
-          <option value=""${ui.surprise === '' ? ' selected' : ''}>aucune</option>
-          <option value="pj"${ui.surprise === 'pj' ? ' selected' : ''}>Les PJ surprennent</option>
-          <option value="ennemi"${ui.surprise === 'ennemi' ? ' selected' : ''}>L’ennemi surprend</option>
-        </select></label>
-      </div>
-      <fieldset><legend>Options de règles (p. 314, IGG p. 50/79-83 — éteintes par défaut)</legend>
-        ${Object.entries(LIBELLE_OPTION).map(([cle, lib]) => `<label><input type="checkbox" id="opt-${cle}" data-option-regle="${cle}"${ui.options[cle] ? ' checked' : ''}> ${lib}</label>`).join('')}
+    const cles = Object.keys(LIBELLE_OPTION);
+    return `<section class="carte" aria-labelledby="t-composer">
+      <h2 id="t-composer">La rencontre</h2>
+      ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
+      <div id="choisis" class="choisis"></div>
+      <fieldset class="options-rencontre"><legend class="sr-only">Options de la rencontre</legend>
+        <div id="liste-zones">${zones.map(z => `<p><label>Nom de la zone <input type="text" data-zone-nom="${esc(z.id)}" value="${esc(z.nom)}"></label>
+          <button type="button" data-action="supprimer-zone" data-id="${esc(z.id)}"${zones.length <= 1 ? ' disabled' : ''} title="${zones.length <= 1 ? 'Au moins une zone est conservée' : 'Retirer cette zone'}">Retirer</button></p>`).join('')}</div>
+        <div class="champs ligne-rencontre">
+          <button type="button" data-action="ajouter-zone">Ajouter une zone</button>
+          <label>Supériorité initiale (0-3, p. 196) <input type="number" min="0" max="3" id="superiorite-initiale" value="${ui.superiorite ?? 0}"></label>
+          <label>Surprise (p. 199) <select id="surprise">
+            <option value=""${ui.surprise === '' ? ' selected' : ''}>aucune</option>
+            <option value="pj"${ui.surprise === 'pj' ? ' selected' : ''}>Les PJ surprennent</option>
+            <option value="ennemi"${ui.surprise === 'ennemi' ? ' selected' : ''}>L’ennemi surprend</option>
+          </select></label>
+        </div>
+        <details class="options-regles"${optionsOuvertes ? ' open' : ''}><summary>Options de règles (p. 314, IGG p. 50/79-83 — éteintes par défaut) : <span data-resume-options>${resumeOptions(nombreOptionsActives(ui.options, cles), cles.length)}</span></summary>
+          ${Object.entries(LIBELLE_OPTION).map(([cle, lib]) => `<label><input type="checkbox" id="opt-${cle}" data-option-regle="${cle}"${ui.options[cle] ? ' checked' : ''}> ${lib}</label>`).join('')}
+        </details>
       </fieldset>
       <p class="barre">
         <button type="button" id="composer" class="principal" data-action="composer"${enCours ? ' disabled' : ''}>Composer la rencontre</button>
-        <button type="button" data-action="nouveau-profil">Nouveau profil</button>
       </p>
-    </fieldset>`;
+      <p class="barre">
+        <button type="button" data-action="nouvelle-seance" title="Chaque PJ retrouve le Destin dépensé, jamais le Destin brûlé (p. 220)">Nouvelle séance</button>
+        <button type="button" data-action="repos-nuit" title="Chaque PJ retire son bonus d’Endurance en Blessures, une fois par jour (p. 219)"${enCours ? ' disabled' : ''}>Bonne nuit de repos</button>
+        <button type="button" data-action="repos-journee" title="Journée sans effort : deux fois le bonus d’Endurance (p. 219)"${enCours ? ' disabled' : ''}>Journée entière de repos</button>
+        <button type="button" data-action="fin-de-mission" title="Retire les effets d’activités qui durent jusqu’à la fin de la mission (p. 233-234)"${enCours ? ' disabled' : ''}>Fin de mission</button>
+      </p>
+    </section>`;
   }
+
+  /** Place de chaque liste et du corps du formulaire, notée quand le MJ les fait défiler : une liste cachée (formulaire, autre onglet) la perd. */
+  document.addEventListener('scroll', ev => {
+    const zone = ev.target;
+    if (zone.matches?.('.defile') && zone.clientHeight) ui.hauts[zone.dataset.liste ?? 'form'] = zone.scrollTop;
+  }, true);
+
+  const visible = el => Boolean(el && el.isConnected && el.getClientRects().length && !el.closest('[hidden]'));
+  const premierVisible = (...candidats) => candidats.find(visible);
+
+  /** Ce que le MJ a ouvert, pour lui rendre le focus à la fermeture du formulaire. */
+  let retour = null;
 
   function rendrePreparer() {
     const { reserve, rencontre: r } = lireEtat();
+    const panneau = $('#panneau-preparer');
     const groupe = kind => {
       const lignes = reserve.profils.filter(p => p.kind === kind).map(ligneProfil).join('');
-      return lignes ? `<tbody><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
+      return lignes ? `<tbody data-groupe><tr class="groupe"><th colspan="4">${LIBELLE_KIND[kind]}</th></tr>${lignes}</tbody>` : '';
     };
     const armes = Object.values(reserve.armes).map(ligneArme).join('');
     const enCours = r !== null;
@@ -386,29 +419,31 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     const modeleArme = cible === 'arme' ? formulaireArme() : '';
     const modele = modeleProfil || modeleArme;
     const brouillon = modele && ui.edition.modele === modele ? $(`#form-${cible}`) : null;
+    if (modele && !brouillon) ui.hauts.form = 0; // une édition neuve commence en haut
     if (modele) ui.edition.modele = modele;
-    $('#panneau-preparer').innerHTML = `
-      <section class="carte" aria-labelledby="t-reserve">
-        <h2 id="t-reserve">Réserve de profils</h2>
-        ${enCours ? '<p class="avis">Une rencontre est en cours : terminez-la ou abandonnez-la dans l’onglet Jouer avant d’en composer une autre.</p>' : ''}
-        <table><thead><tr><th>Rencontre</th><th>Profil</th><th>Valeurs</th><th><span class="sr-only">Actions</span></th></tr></thead>
+    const avaitFormulaire = Boolean(panneau.querySelector('[data-edition]'));
+    const optionsOuvertes = panneau.querySelector('details.options-regles')?.open ?? false;
+    // Le formulaire de profil prend la place de la Réserve, celui d'arme celle des Armes ; la liste remplacée reste dans la page, cachée.
+    panneau.innerHTML = `
+      ${modeleProfil ? `<section class="carte pleine" data-edition>${modeleProfil}</section>` : ''}
+      <section class="carte pleine" aria-labelledby="t-reserve"${modeleProfil ? ' hidden' : ''}>
+        <div class="titre-liste"><h2 id="t-reserve">Réserve de profils</h2>
+          ${filtresHtml('profils', { libelle: 'Chercher un profil', genres: GENRES_PROFILS, actif: ui.filtres.profils })}
+          <button type="button" data-action="nouveau-profil">Nouveau profil</button></div>
+        <div class="defile" data-liste="profils"><table><thead class="sr-only"><tr><th>Rencontre</th><th>Profil</th><th>Valeurs</th><th>Actions</th></tr></thead>
           ${groupe('PJ')}${groupe('PNJ')}</table>
-        <p class="barre">
-          <button type="button" data-action="nouvelle-seance" title="Chaque PJ retrouve le Destin dépensé, jamais le Destin brûlé (p. 220)">Nouvelle séance</button>
-          <button type="button" data-action="repos-nuit" title="Chaque PJ retire son bonus d’Endurance en Blessures, une fois par jour (p. 219)"${enCours ? ' disabled' : ''}>Bonne nuit de repos</button>
-          <button type="button" data-action="repos-journee" title="Journée sans effort : deux fois le bonus d’Endurance (p. 219)"${enCours ? ' disabled' : ''}>Journée entière de repos</button>
-          <button type="button" data-action="fin-de-mission" title="Retire les effets d’activités qui durent jusqu’à la fin de la mission (p. 233-234)"${enCours ? ' disabled' : ''}>Fin de mission</button>
-        </p>
-        ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}
-        ${optionsRencontre(enCours)}
-        ${modeleProfil}
+          ${reserve.profils.length ? '' : '<p>La réserve est vide : créez un profil.</p>'}</div>
       </section>
-      <section class="carte" aria-labelledby="t-armes">
-        <h2 id="t-armes">Armes</h2>
-        <table><tbody>${armes}</tbody></table>
-        <p class="barre"><button type="button" data-action="nouvelle-arme">Nouvelle arme</button></p>
-        ${modeleArme}
-      </section>`;
+      <div class="colonne">
+        ${carteRencontre(enCours, optionsOuvertes)}
+        ${modeleArme ? `<section class="carte pleine" data-edition>${modeleArme}</section>` : ''}
+        <section class="carte pleine" aria-labelledby="t-armes"${modeleArme ? ' hidden' : ''}>
+          <div class="titre-liste"><h2 id="t-armes">Armes</h2>
+            ${filtresHtml('armes', { libelle: 'Chercher une arme', genres: GENRES_ARMES, actif: ui.filtres.armes })}
+            <button type="button" data-action="nouvelle-arme">Nouvelle arme</button></div>
+          <div class="defile" data-liste="armes"><table><tbody>${armes}</tbody></table></div>
+        </section>
+      </div>`;
     if (brouillon) {
       if (cible === 'profil') {
         // Conserver les saisies, mais reprendre le type verrouillé de la fiche.
@@ -419,8 +454,99 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
       neuf.after(brouillon);
       neuf.remove();
     }
-    ajouterBoutonsLancer($('#panneau-preparer')); // tirage d'une lame démoniaque (IPG p. 80)
+    majChoisis();
+    for (const liste of ['profils', 'armes']) {
+      appliquerFiltre(panneau, liste, ui.filtres[liste]);
+      panneau.querySelector(`[data-liste="${liste}"]`).scrollTop = ui.hauts[liste] ?? 0;
+    }
+    const corps = panneau.querySelector('[data-edition] .defile');
+    if (corps) corps.scrollTop = ui.hauts.form ?? 0;
+    ajouterBoutonsLancer(panneau); // tirage d'une lame démoniaque (IPG p. 80)
     majDerives();
+    // Le formulaire fermé emportait le focus : il revient à ce qui l'avait ouvert, ou au bouton « Nouveau… » (un élément visible).
+    const actif = document.activeElement;
+    if (avaitFormulaire && !modele && ui.onglet === 'preparer' && (!actif || actif === document.body || !visible(actif))) {
+      const o = retour;
+      const ouvreur = o?.id ? panneau.querySelector(`[data-action="${o.action}"][data-id="${CSS.escape(o.id)}"]`) : null;
+      premierVisible(ouvreur, panneau.querySelector(`[data-action="${o?.vide ?? 'nouveau-profil'}"]`))?.focus();
+    }
+  }
+
+  function majChoisis() {
+    const zone = $('#choisis');
+    if (zone) zone.innerHTML = choisisHtml(lireEtat().reserve.profils, ui.compo, zonesActuelles());
+  }
+
+  function majResume() {
+    const cles = Object.keys(LIBELLE_OPTION);
+    const zone = $('[data-resume-options]');
+    if (zone) zone.textContent = resumeOptions(nombreOptionsActives(ui.options, cles), cles.length);
+  }
+
+  /** Ce qui vient d'être enregistré reste à l'écran : la recherche s'efface si la ligne n'y répond plus, et la liste défile jusqu'à elle. */
+  function montrerLigne(action, id) {
+    const bouton = $(`#panneau-preparer [data-action="${action}"][data-id="${CSS.escape(id)}"]`);
+    const ligne = bouton?.closest('[data-cherche]');
+    if (!ligne) return;
+    const zone = ligne.closest('.defile');
+    const liste = zone.dataset.liste;
+    if (ligne.hidden) {
+      filtrer(liste, { texte: '', genre: '' });
+      $(`[data-filtre-texte="${liste}"]`).value = '';
+    }
+    const l = ligne.getBoundingClientRect(), z = zone.getBoundingClientRect();
+    if (l.top < z.top || l.bottom > z.bottom) zone.scrollTop += l.top - z.top - (z.height - l.height) / 2;
+    bouton.focus();
+  }
+
+  /** Le curseur dans le nom : le MJ écrit tout de suite, et le formulaire est à l'écran même là où la page défile (téléphone). */
+  function ouvrirFormulaire(cible, id) {
+    retour = { action: cible === 'profil' ? 'modifier-profil' : 'modifier-arme', id, vide: cible === 'profil' ? 'nouveau-profil' : 'nouvelle-arme' };
+    ui.edition = { cible, id };
+    rendre();
+    $(`#form-${cible} [name="nom"]`)?.focus();
+  }
+
+  const idsDe = liste => (liste === 'armes' ? Object.keys(lireEtat().reserve.armes) : lireEtat().reserve.profils.map(p => p.id));
+  const idNeuf = (liste, avant) => idsDe(liste).find(id => !avant.includes(id));
+
+  function filtrer(liste, changement) {
+    Object.assign(ui.filtres[liste], changement);
+    appliquerFiltre($('#panneau-preparer'), liste, ui.filtres[liste]);
+    $(`[data-liste="${liste}"]`).scrollTop = 0;
+    ui.hauts[liste] = 0;
+  }
+
+  /** Gestes propres à Préparer ; rend vrai si le clic était pour cet écran. */
+  function clic(b) {
+    if (b.dataset.filtreGenre) { filtrer(b.dataset.filtreGenre, { genre: b.dataset.valeur }); return true; }
+    if (b.dataset.retirerCompo) {
+      const id = b.dataset.retirerCompo;
+      ui.compo[id] = { ...ui.compo[id], n: 0 };
+      const champ = $(`#panneau-preparer [data-compo="${CSS.escape(id)}"]`);
+      if (champ?.type === 'checkbox') champ.checked = false;
+      else if (champ) champ.value = '0';
+      const rang = [...document.querySelectorAll('[data-retirer-compo]')].indexOf(b);
+      majChoisis();
+      // Au clavier, le focus passe au voisin au lieu de repartir du haut de la page.
+      const restants = [...document.querySelectorAll('[data-retirer-compo]')];
+      premierVisible(restants[rang], restants.at(-1), $('#composer:not(:disabled)'), $('[data-filtre-texte="profils"]'), $('[data-action="ajouter-zone"]'))?.focus();
+      return true;
+    }
+    switch (b.dataset.action) {
+      case 'nouveau-profil': ouvrirFormulaire('profil', null); return true;
+      case 'modifier-profil': ouvrirFormulaire('profil', b.dataset.id); return true;
+      case 'nouvelle-arme': ouvrirFormulaire('arme', null); return true;
+      case 'modifier-arme': ouvrirFormulaire('arme', b.dataset.id); return true;
+      default: return false;
+    }
+  }
+
+  /** Saisie dans une barre de recherche : rend vrai si elle était pour cet écran. */
+  function saisie(el) {
+    if (!el.dataset?.filtreTexte) return false;
+    filtrer(el.dataset.filtreTexte, { texte: el.value });
+    return true;
   }
 
   function composer() {
@@ -439,5 +565,5 @@ export function creerPreparer({ ui, lireEtat, message, agir, rendre, ajouterBout
     if (r.change) { ui.onglet = 'jouer'; rendre(); message('Rencontre composée.'); }
   }
 
-  return { zonesActuelles, rendrePreparer, composer, enregistrerProfil, enregistrerArme, majDerives, fermerEditionSupprimee };
+  return { zonesActuelles, rendrePreparer, composer, enregistrerProfil, enregistrerArme, majDerives, fermerEditionSupprimee, clic, saisie, majChoisis, majResume };
 }

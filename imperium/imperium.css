@@ -57,7 +57,6 @@
 .superiorite-outils button { padding: 1px 6px; }
 
 .jeu { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, .9fr) minmax(280px, .8fr); gap: 12px; }
-#panneau-preparer { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 tr.cachee { opacity: .65; }
 /* Recette RV1 : le tableau des participants tient dans son panneau à 1440 px, sans barre horizontale
    (en-têtes et cellules sur plusieurs lignes, sélecteurs et champs resserrés, étiquettes empilées). */
@@ -222,7 +221,36 @@ input[aria-invalid="true"] { border-color: var(--alerte); outline: 2px solid var
 .j-superiorite { color: var(--superiorite); font-weight: 600; }
 .j-destin { color: var(--destin); }
 
-@media (max-width: 1000px) { .jeu, #panneau-preparer { grid-template-columns: 1fr; } }
+@media (max-width: 1000px) { .jeu { grid-template-columns: 1fr; } }
+
+/* Écran Préparer (lot 6) sur le socle (.ecran-preparer, socle-ecran.css) : Réserve à gauche ; à droite « La rencontre » (choisis, zones,
+   Supériorité, surprise, options de règles repliées, composer, séance et repos) puis les Armes. Les listes défilent dans leur case ; un
+   formulaire prend la place de sa liste, dont le corps défile et dont « Enregistrer » et « Annuler » restent en bas. */
+.ecran-preparer h2 { font-size: 16px; margin: 0 0 6px; }
+.ecran-preparer .titre-liste h2 { margin: 0; }
+.ecran-preparer .formulaire h3 { margin: 0 0 6px; font-size: 15px; }
+.ecran-preparer .formulaire > .defile { padding-right: 4px; }
+.ecran-preparer .pied { padding-top: 6px; }
+.ecran-preparer #liste-zones { max-height: 100px; overflow-y: auto; margin: 0 0 6px; }
+.ecran-preparer #liste-zones p { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin: 0 0 4px; }
+.ecran-preparer .options-rencontre { border: 0; padding: 0; margin: 0; min-width: 0; }
+.ecran-preparer .ligne-rencontre { gap: 6px 16px; align-items: center; }
+.ecran-preparer .ligne-rencontre label { display: inline-flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin: 0; }
+.ecran-preparer .options-regles { margin-top: 6px; }
+.ecran-preparer .options-regles > summary { cursor: pointer; font-weight: 600; padding-block: 3px; }
+.ecran-preparer .options-regles > label { display: block; margin: 3px 0 0 6px; }
+.ecran-preparer .choisis { max-height: 64px; margin-bottom: 6px; }
+.ecran-preparer .choisi small { color: var(--texte); opacity: .85; }
+.ecran-preparer td.compo label { display: block; margin: 0 0 2px; white-space: nowrap; }
+.ecran-preparer td.compo select { max-width: 9em; }
+.ecran-preparer .formulaire :is(fieldset, label) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.ecran-preparer .formulaire :is(select, input:not([type=checkbox]):not([type=radio]), textarea) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+.ecran-preparer .formulaire label { overflow-wrap: anywhere; }
+.ecran-preparer :is(input, textarea)::placeholder { color: var(--texte); font-style: italic; opacity: 1; } /* AA dans les deux thèmes ; l'italique distingue l'indice d'une saisie */
+.ecran-preparer tr.groupe th { color: var(--texte); }
+.ecran-preparer .defile td { font-size: 13px; }
+.ecran-preparer .defile details.corriger-suivi { margin-top: 4px; }
+.ecran-preparer .defile details.corriger-suivi label { display: block; margin: 3px 0; }
 
 /* --- Lot I32a : onglets Campagne / Bibliothèque, sous-vues de la rencontre (POINT-9) --- */
 

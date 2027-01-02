@@ -8,12 +8,12 @@ export async function au(page, sel) {
     if (!el) return null;
     return { bloc: el.closest('[data-bloc][hidden]')?.dataset.bloc ?? null, fiche: el.closest('[data-fiche][hidden]')?.dataset.fiche ?? null,
       menu: Boolean(el.closest('details.fichiers:not([open])')) && el.localName !== 'summary',
-      replie: Boolean(el.closest('details.autres-reglages:not([open])')) };
+      replie: Boolean(el.closest('details.autres-reglages:not([open]), details.options-regles:not([open])')) };
   }, sel).catch(() => null); // sélecteur propre à Playwright : rien à ouvrir
   if (lieu?.bloc) await page.locator(`[data-choisir-bloc="${lieu.bloc}"]`).first().click();
   if (lieu?.fiche) await page.locator(`[data-voir-fiche="${lieu.fiche}"]`).first().click();
   if (lieu?.menu) await page.locator('details.fichiers > summary').click();
-  if (lieu?.replie) await page.locator('details.autres-reglages:not([open])', { has: page.locator(sel) }).locator('summary').click();
+  if (lieu?.replie) await page.locator('details.autres-reglages:not([open]), details.options-regles:not([open])', { has: page.locator(sel) }).locator('summary').first().click();
   return page.locator(sel);
 }
 
