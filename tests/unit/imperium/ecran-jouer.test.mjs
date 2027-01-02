@@ -79,6 +79,7 @@ test('hors de combat, camp et marque « à décider »', () => {
   const portraits = portraitsDe(r, new Set(['psy']));
   assert.equal(de(portraits, 'ganger-2').hors, true);
   assert.equal(de(portraits, 'ganger').hors, false);
+  for (const etat of ['vaincu', 'fui', 'retire-du-service']) assert.equal(de(portraitsDe(avec(commencee(), 'ganger-2', { etat })), 'ganger-2').hors, true, etat);
   assert.deepEqual(portraits.filter(p => p.decision).map(p => p.id), ['psy']);
   assert.deepEqual([de(portraits, 'acolyte').camp, de(portraits, 'ganger').camp], ['pj', 'ennemi']);
   assert.equal(portraitsDe(r).some(p => p.decision), false);
@@ -89,9 +90,14 @@ test('participantsVises : ceux que l’attente du moteur concerne, et eux seuls'
   assert.deepEqual([...participantsVises(r)], []);
   const vises = enAttente => [...participantsVises({ ...r, enAttente })].sort();
   assert.deepEqual(vises({ type: 'egalite-init', a: 'ganger', b: 'ganger-2' }), ['ganger', 'ganger-2']);
-  assert.deepEqual(vises({ type: 'inversion', params: { id: 'psy', cibleId: 'ganger' } }), ['ganger', 'psy']);
+  const inversion = (params, ...cotes) => vises({ type: 'inversion', params, inversions: cotes.map(cote => ({ cote })) });
+  assert.deepEqual(inversion({ id: 'psy', cibleId: 'ganger' }, 'attaque'), ['psy']);
+  assert.deepEqual(inversion({ id: 'psy', cibleId: 'ganger' }, 'defense'), ['ganger']);
+  assert.deepEqual(inversion({ id: 'psy', cibleId: 'ganger' }, 'attaque', 'defense'), ['ganger', 'psy']);
+  assert.deepEqual(inversion({ id: 'psy', cibleId: 'ganger' }, 'test'), ['psy']);
+  assert.deepEqual(inversion({ idA: 'acolyte', idB: 'ganger' }, 'b'), ['ganger']);
   assert.deepEqual(vises({ type: 'egalite', params: { idA: 'acolyte', idB: 'ganger' } }), ['acolyte', 'ganger']);
-  assert.deepEqual(vises({ type: 'tir-en-melee', params: { id: 'psy' }, candidats: ['acolyte', 'ganger'] }), ['acolyte', 'ganger', 'psy']);
+  assert.deepEqual(vises({ type: 'tir-en-melee', params: { id: 'psy', cibleId: 'ganger-2' }, candidats: ['acolyte', 'ganger'] }), ['acolyte', 'ganger', 'psy']);
   assert.deepEqual(vises({ type: 'entree-zone', params: { id: 'ganger' }, ids: ['ganger', 'chef-de-gang'] }), ['chef-de-gang', 'ganger']);
   assert.deepEqual(vises({ type: 'forger-ame', params: { id: 'psy' } }), ['psy']);
   assert.deepEqual(vises({ type: 'relance-scroll', params: { id: 'inconnu' } }), [], 'un id hors de la rencontre est ignoré');

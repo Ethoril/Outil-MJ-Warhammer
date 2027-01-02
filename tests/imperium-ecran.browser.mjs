@@ -119,6 +119,9 @@ try {
           if (tolerees.includes(nom)) vus[nom] = texte; else out.push(`zone ${nom} défile : ${texte}`);
         }
       }
+      // Une case qui coupe ses commandes les rend inaccessibles : aucune ne dépasse à droite (« Engager » compris).
+      const droite = document.querySelector('[data-zone="droite"]')?.getBoundingClientRect().right;
+      for (const el of document.querySelectorAll('[data-zone="droite"] :is(button, select, input)')) if (visible(el) && el.getBoundingClientRect().right > droite) out.push(`droite : ${el.id || el.dataset.action} coupé`);
       const portraits = [...document.querySelectorAll('[data-zone="frise"] .portrait')];
       const frise = document.querySelector('[data-zone="frise"]')?.getBoundingClientRect();
       if (portraits.length !== 12) out.push(`frise : ${portraits.length} portraits au lieu de 12`);
@@ -182,6 +185,13 @@ try {
     await expect(page.locator('#round')).toHaveText('Aucune rencontre');
     await mesurer('terminer', { rencontre: false });
   }
+
+  // Le premier clic demande confirmation quand un psyker garde de la Charge Warp : la barre du haut reste entière, le détail est dans le message.
+  await charger({ ...tourPJ, participants: tourPJ.participants.map(p => p.id === 'psy' ? { ...p, chargeWarp: 3 } : p) }, 'confirmation');
+  await page.locator('#terminer-rencontre').click();
+  await expect(page.locator('#terminer-rencontre')).toHaveText('Confirmer la fin');
+  await expect(page.locator('#message')).toContainText('Psyker : Charge Warp 3');
+  await mesurer('confirmation');
 
   // À 390 px de large : rien ne dépasse en largeur, les commandes restent accessibles (la page défile en hauteur).
   await page.setViewportSize({ width: 390, height: 800 });

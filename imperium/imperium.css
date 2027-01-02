@@ -78,6 +78,8 @@ tr.cachee { opacity: .65; }
 .zone-centre > *, .zone-droite > * { flex: none; }
 .zone-frise .portrait .detail { white-space: normal; font-size: 10.5px; line-height: 1.25; overflow: visible; }
 .zone-frise .portrait { grid-template-rows: auto 1fr 4px; }
+.zone-droite label { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.zone-droite :is(select, input) { max-width: 100%; min-width: 0; }
 @media (min-width: 1101px) {
   /* Quatre onglets et les commandes de tour : la barre de 52 px tient en 1440 px sans rogner le nom de l'acteur. */
   .entete-ecran { gap: 6px; padding: 0 8px; }

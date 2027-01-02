@@ -34,17 +34,24 @@ export function portraitsDe(r, avecDecision = new Set()) {
     const restant = p.blessuresMax != null ? Math.max(0, Number(p.blessuresMax) - (Number(p.blessures) || 0)) : 0;
     return { id: p.id, nom: p.nom, camp: participantCamp({ camp: p.camp, kind: p.kind }), rang, detail: detailDe(p),
       valeur: restant, max: p.blessuresMax ?? 0, tour: acteurId === p.id, joue: rang !== null && rang < rangActeur,
-      hors: p.etat === 'mort' || p.etat === 'vaincu', cachee: p.cachee === true, decision: avecDecision.has(p.id) };
+      hors: !R.enJeu(p), cachee: p.cachee === true, decision: avecDecision.has(p.id) };
   });
 }
 
-/** Participants que l'attente du moteur (`r.enAttente`) concerne : ceux qu'elle nomme, et eux seuls. */
+/**
+ * Participants que l'attente du moteur (`r.enAttente`) concerne, et eux seuls : une inversion ne marque que le côté qui choisit (`cote`),
+ * un tir en mêlée le tireur et les victimes possibles, pas la cible d'origine.
+ */
 export function participantsVises(r) {
   const e = r.enAttente;
   const ids = new Set();
   if (!e) return ids;
   const connus = new Set(r.participants.map(p => p.id));
-  for (const id of [e.a, e.b, e.params?.id, e.params?.cibleId, e.params?.idA, e.params?.idB, ...(e.candidats ?? []), ...(e.ids ?? [])]) {
+  const { id: qui, cibleId, idA, idB } = e.params ?? {};
+  const cotes = e.type === 'inversion' ? (e.inversions ?? []).map(i => i.cote) : null;
+  const actifs = cotes ? [!cotes.every(c => c === 'defense' || c === 'b') && (qui ?? idA), cotes.includes('defense') && cibleId, cotes.includes('b') && idB]
+    : [qui, idA, idB, e.candidats ? null : cibleId];
+  for (const id of [e.a, e.b, ...actifs, ...(e.candidats ?? []), ...(e.ids ?? [])]) {
     if (id && connus.has(id)) ids.add(id);
   }
   return ids;

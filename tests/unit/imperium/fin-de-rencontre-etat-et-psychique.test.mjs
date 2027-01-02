@@ -214,8 +214,9 @@ test('« Terminer » nomme la Charge Warp, les pouvoirs soutenus et les Périls 
   const bouton = page.$('[data-action="terminer-rencontre"]');
   page.clic(bouton);
   assert.ok(page.seance.etat.rencontre, 'premier clic : rien n’est effacé');
-  assert.match(bouton.textContent, /Alix : Charge Warp 4, pouvoir\(s\) soutenu\(s\) Bouclier psychique, Périls du Warp en attente/);
-  assert.match(bouton.textContent, /p\. 162, 163, 166/);
+  assert.equal(bouton.textContent, 'Confirmer la fin');
+  assert.match(page.message(), /Alix : Charge Warp 4, pouvoir\(s\) soutenu\(s\) Bouclier psychique, Périls du Warp en attente/);
+  assert.match(page.message(), /p\. 162, 163, 166/);
   page.clic(bouton);
   assert.equal(page.seance.etat.rencontre, null, 'second clic : la rencontre est terminée');
   page.seance.annuler();

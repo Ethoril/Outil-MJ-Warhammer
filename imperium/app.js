@@ -708,6 +708,7 @@ function lancerInterface(compte) {
     panneau.replaceChildren();
     delete panneau.dataset.sourceCible;
     desSuspendus = null;
+    ui.consulte = null;
     choixOptionsArme.clear();
   }
 
@@ -1075,7 +1076,8 @@ function lancerInterface(compte) {
         // p. 162, 163, 166 : Charge Warp, soutiens et Périls en attente ne passent pas à la rencontre suivante
         const effaces = effacesALaCloture(seance.etat.rencontre);
         if (!effaces.length) return agir('fin-rencontre', terminerRencontre);
-        return confirmer(b, `Confirmer : effacer ${effaces.join(' ; ')} (p. 162, 163, 166)`, () => agir('fin-rencontre', terminerRencontre));
+        if (b.dataset.confirmer !== '1') message(`Terminer efface ${effaces.join(' ; ')} (p. 162, 163, 166). Cliquez encore pour confirmer.`); // la barre de 52 px n'a pas la place du détail
+        return confirmer(b, 'Confirmer la fin', () => agir('fin-rencontre', terminerRencontre));
       }
       case 'abandonner-rencontre': return confirmer(b, 'Confirmer : rien n’est reporté', () => { ui.onglet = 'preparer'; agir('abandon-rencontre', etat => ({ ...etat, rencontre: null })); });
       // --- Onglet Jouer ---
